@@ -122,8 +122,8 @@ mehreren gibt es nicht; unbekannte und doppelte Einträge im Prüffall weisen `M
 
 **Mutationen:** Lauf am 2026-12-25 auf `9b9b99cc5` in einer Wegwerfkopie, der Grundlauf war grün. Jede Mutation der
 Matrix wurde an einem Fall ihrer Zelle rot. Dazu rot: `systemRoles` liest die Berechtigungsnamen der Katalogrollen (P6),
-der fehlende Principal gilt allein bei `principalType` als leerer Wert (P7), und ein nicht geführter Principal erhält die
-Systemrolle eines anderen Eintrags (P10).
+der fehlende Principal gilt allein bei `principalType` als leerer Wert (P7), und ein nicht geführter Principal
+erhält die Systemrolle eines anderen Eintrags (P10).
 
 **Dritter Kommentar:** Auch der Fall „Bedingung liest fields der Anfrage und scheitert an fremder Textform“ in
 `ModelDecisionTest` sagte, der Leser nehme `resource.offerId` und `resource.relationTypeId` nicht an. Er tut es; der
