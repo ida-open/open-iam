@@ -149,8 +149,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) liegt in `done/`. Kein
 Slice in `in-progress/` nennt in §3 `ProcessKernel.kt`, `ProcessWorker.kt`, `ProcessClaimPlanner.kt` oder
 `ProcessTransitions.kt` (Ort: die Pläne in `in-progress/`). Das
-[Planreview](../../../reviews/2026-12-25-slice-784-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
-frei. Er wartet weder auf [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) noch auf
+[Planreview](../../../reviews/2026-12-25-slice-784-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
+Angabe des Koordinators am 2026-12-25 freigegeben. Er wartet weder auf
+[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) noch auf
 [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor

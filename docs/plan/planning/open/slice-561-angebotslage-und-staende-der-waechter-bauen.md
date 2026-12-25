@@ -84,7 +84,8 @@ Policy-Bedingung an `wave-005-iam`, die übrigen Wege an die Slices unten.
   [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), weil es `replayDeletion` aus
   [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) voraussetzt.
 - Die Bestätigung von `unknown` in `Offers` und `Link` —
-  [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+  [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) (Speicher) und
+  [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md).
 - Die Zugriffsschranke, `DIRECT`, `REVOKED` und `revoke` am Schreiber der Zugriffsdatensätze mit `SEC-53` (h) —
   [slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) in `wave-005-iam`, vor slice-508:
   `open-iam-access` hat noch keinen `MutationGuard`.

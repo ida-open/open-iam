@@ -153,7 +153,7 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Neuntens“, Teile „vor dem Auslöser“ und „Stand ohne die Stelle“ (`make test`, `make e2e-embedded`) | B2, B1 |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Zehntens: Person verzögert“ · „Zehntens: Dritter“ (`make test`, `make e2e-embedded`) | T1, T2 · T1 mit V |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Elftens“ (`make test`) | T3 bis T5, B3 |
-| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Zwölftens“ (`make test`): Urheber der Beiträge · offener Eintrag · fehlendes Feld | B4 · B4 · B5; übrige Teile [slice-648](slice-648-entzug-im-zweifel.md) und [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
+| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Zwölftens“ (`make test`): Urheber der Beiträge · offener Eintrag · fehlendes Feld | B4 · B4 · B5; übrige Teile [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md) und [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), hingenommene Bedrohungen | Ausnahme: hingenommen; der Dritte steht in T1, die übrigen haben keinen Beleg, den ein Fall prüfen könnte |
 | DoD Beleg / Warten / Frist | B1 bis B5 / W1 bis W3 / T1 bis T5 |
 

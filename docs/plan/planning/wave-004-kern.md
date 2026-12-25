@@ -104,16 +104,18 @@ vergessen wird.
 | [slice-784](open/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) | Fäden, Abschalten und Mandantensperre im Prozess-Worker | SPEC-454, SPEC-1010, SPEC-428, SPEC-301 |
 | [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md) | Registrierte Prozess-Activities ausführen | SPEC-401, SPEC-454, SPEC-462 |
 | [slice-303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) | Entscheidungswirkungen an der Laufzeit | SPEC-456, SPEC-461, SPEC-462 |
+| [slice-789](open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) | Stände der Vorschau und des Modells im Audit nennen | SPEC-123, SPEC-386, SPEC-388 |
 | [slice-641](open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | Offene Positionen auf der Ereignisgrundlage behandeln | SPEC-401 |
-| [slice-787](open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) | Pseudonymisierte Werte auf der Ereignisgrundlage | SPEC-401, SPEC-238, SPEC-242 |
+| [slice-787](open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) | Pseudonymisierte Werte auf der Ereignisgrundlage | SPEC-401, SPEC-238, SPEC-242, SPEC-457 |
 | [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
 | [slice-168](open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) | Kernszenarien der Rückführung und Pseudonymisierungsläufe | SPEC-239, SPEC-241, SPEC-484 |
-| [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Bestätigung von Ständen mit unbekannten Urhebern bauen | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
+| [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Speichervertrag für die Bestätigung von Ständen mit unbekannten Urhebern | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
 | [slice-642](open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) | Urheber über berechnete Attribute zählen | SPEC-401, SPEC-004 |
 | [slice-775](in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) | Gestörten Mandanten im Prozess-Worker überspringen | SPEC-486, SPEC-454 |
 | [slice-777](open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) | Gestörten Mandanten in den übrigen Läufen überspringen | SPEC-486, SPEC-531 |
 | [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) | Eingaben einer Activity auf der Ereignisgrundlage | SPEC-401, SPEC-441 |
-| [slice-785](open/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) | Provisionierungsaufträge in der festgelegten Sperrfolge bearbeiten | SPEC-386, SPEC-441, SPEC-119, SPEC-365, SPEC-301 |
+| [slice-785](open/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) | Provisionierungsaufträge in der festgelegten Sperrfolge bearbeiten | SPEC-386, SPEC-441, SPEC-119, SPEC-365, SPEC-301, SPEC-440 |
+| [slice-788](open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) | Mandantensperre während eines Provisionierungsauftrags beachten | SPEC-301, SPEC-210, SPEC-119 |
 | [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) | Module mit Activities ohne Driving Ports prüfen | SPEC-082, SPEC-401, SPEC-299 |
 | [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) | Letzten Ausgang am Neuberechnungsauftrag speichern | SPEC-004, SPEC-441 |
 | [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) | Neuberechnung vor der Standwahl abwarten | SPEC-401, SPEC-124 |
@@ -124,6 +126,7 @@ vergessen wird.
 | [slice-312](open/slice-312-produktive-prozessausdruecke-anbinden.md) | Produktive Prozessausdrücke | SPEC-457, SPEC-460, SPEC-462 |
 | [slice-646](open/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md) | Regel-Szenarien zu fehlenden Werten und Validierungen | SPEC-466 |
 | [slice-648](open/slice-648-entzug-im-zweifel.md) | Entzug im Zweifel ausführen | SPEC-401, SPEC-123 |
+| [slice-790](open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md) | Entzug im Zweifel neben einem unbestimmten Attribut ausführen | SPEC-401, SPEC-124, SPEC-462 |
 | [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) | Prozess nach einem Scheitern am geänderten Stand weiterlaufen lassen | SPEC-401, SPEC-123, SPEC-124 |
 | [slice-448](open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen der Port-Module angleichen (Nr. 2, 4, 13–15, 18) | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470, SPEC-222, SPEC-314, SPEC-123, SPEC-532, SPEC-402, SPEC-204, SPEC-004, SPEC-239, SPEC-501, SPEC-366, SPEC-483, SPEC-514, SPEC-515, SPEC-530 |
 | [slice-366](in-progress/slice-366-principal-quellen-im-modellausdruck-belegen.md) | Principal-Quellen im Modellausdruck belegen | SPEC-460, SPEC-384 |
@@ -137,6 +140,7 @@ vergessen wird.
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen | SPEC-236, SPEC-461, SPEC-460, SPEC-441 |
 | [slice-762](open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) | Fremde Zeilen in der Policy verwerfen | SPEC-300, SPEC-388, SPEC-441, SPEC-385 |
 | [slice-783](open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md) | Fremde Zeilen in der Neuberechnung verwerfen | SPEC-300, SPEC-441 |
+| [slice-791](open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) | Fremde Zeilen außerhalb der Engine verwerfen | SPEC-300, SPEC-441 |
 | [slice-567](open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) | Fehlerbehandlung der Worker nach `java.lang.Error` | SPEC-486, SPEC-531, SPEC-382 |
 | [slice-057](done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) | Instanzgrundlage für die Entscheidung auf dem Stand des Ereignisses | SPEC-124, SPEC-454 |
 | [slice-061](done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) | Urheber über Relationspfade und andere Auslöser: Träger und Einrichtung | SPEC-402, SPEC-459 |
@@ -445,7 +449,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 - Die offenen Slices stehen in §4 oben, in der Reihenfolge ihrer Abarbeitung. Wessen Vorgänger in `done/` liegen, darf
   vorgezogen werden; maßgeblich ist die Startbedingung in §4 des jeweiligen Plans. Die längste Kette ist 735 → 296 →
-  615 → 635 → 303 → 312 → 304 → 290.
+  615 → 635 → 303 → 304 → 290.
 - Wave 003 liefert Persistenz, Objekt- und Relationsspeicher sowie die Speicherbelege für Audit und Aufträge.
 - Die produktiven Ports aus Slice 277 und 278 gehen Slice 153 voraus. Die Rückführung aus Slice 279
   und die Läufe aus Slice 739 und 740 gehen Slice 168 voraus; Slice 739 folgt Slice 280 und 632, Slice 740 folgt Slice
@@ -618,8 +622,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     folgt auf slice-775 und wartet sonst auf keinen Slice. slice-784, slice-776 und slice-297 laufen nicht neben einem
     anderen Slice an `ProcessKernel.kt`.
   - Sperrfolge der Provisionierung:
-    [slice-785](open/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md), vor slice-660
-    (`wave-016-fachdomaenenunabhaengiges-blf`), nicht neben slice-777; slice-297 wartet nicht auf ihn.
+    [slice-785](open/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) →
+    [slice-788](open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md), dieser auch nach
+    der Freigabe von Lastenheft 0.136.0. Beide vor slice-660 (`wave-016-fachdomaenenunabhaengiges-blf`) und nicht neben
+    slice-777, slice-785 möglichst davor; slice-297 wartet auf keinen von beiden.
   - Module austragen: slice-296 →
     [slice-771](open/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) →
     [slice-772](open/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) →
@@ -636,10 +642,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-561 auch nach slice-434 und nach slice-280; dieser erzeugt dieselben DDL-Stände.
   - Objektpfade der Engine: slice-528, slice-545 und slice-061 → slice-434 → slice-561 → slice-568 → slice-569;
     slice-434 und slice-561 nacheinander, weil beide die Prozessbefehle und die Validierungen der Engine ändern;
-    slice-434 darf neben slice-296 laufen, nicht neben slice-448.
+    slice-434 darf neben slice-296 laufen.
     [slice-762](open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) ändert allein `blf-policy` und wartet auf
     keinen Slice. Nach slice-434 folgt [slice-783](open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md), an
-    `blf-engine` nicht neben slice-642, slice-774 oder slice-777.
+    `blf-engine` nicht neben slice-642, slice-774 oder slice-777. Nach slice-434 und slice-296 folgt
+    [slice-791](open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md), nicht neben slice-783, slice-297 oder
+    slice-641.
   - Unbekannte Urheber in der Neuberechnung: slice-315 und slice-571 →
     [slice-582](done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Er führt
     `unknown` in `RightsChange` ein;
@@ -657,10 +665,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) →
     [slice-704](open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) (Validierungen mit diesem
     Vergleich), dieser auch nach slice-302 und slice-696. slice-615 und slice-633 →
-    [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-302 und slice-635 →
-    slice-303. slice-704 und slice-635 dürfen nach slice-615 nebeneinander laufen, slice-704 nicht neben slice-561;
-    der Bau beider
-    ist nach slice-615 und slice-434 freigegeben.
+    [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-296, slice-775 und
+    slice-434 → slice-303 → [slice-789](open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md);
+    slice-615 und slice-635 sind keine Vorgänger. slice-704 und slice-635 dürfen nach slice-615 nebeneinander laufen,
+    slice-704 nicht neben slice-561; der Bau beider ist nach slice-615 und slice-434 freigegeben.
     [slice-632](done/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630 und liegt vor
     slice-739; [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
     slice-317, slice-302, slice-696, slice-704, slice-635 und slice-739. slice-304 folgt slice-704. Schlüsselwechsel:
@@ -685,9 +693,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dieser auch nach slice-280, →
     [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md); slice-617, slice-296 und slice-775 →
     [slice-641](open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →
-    [slice-648](open/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651. slice-641 und slice-635 →
-    [slice-787](open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); slice-648, slice-699 und slice-780
-    warten nicht darauf. Die letzten Teile liegen in
+    [slice-648](open/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651. slice-648 und slice-642 →
+    [slice-790](open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md), dieser vor slice-643. slice-641
+    und slice-635 → [slice-787](open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); slice-648,
+    slice-699 und slice-780 warten nicht darauf. Die letzten Teile liegen in
     `wave-014-nachtraege-am-kern`: [slice-643](open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) braucht
     die Quellmengen aus slice-581, [slice-653](open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md)
     folgt auf slice-641 und slice-780, [slice-652](open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md)
@@ -720,8 +729,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Szenarien ohne eigenen Bau:
     [slice-644](open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) ohne offenen Vorgänger;
     [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) nach slice-614;
-    [slice-646](open/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md) nach slice-302 und
-    slice-303.
+    [slice-646](open/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md) nach slice-302, ohne offenen
+    Vorgänger.
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-571 und
     slice-602 → slice-446; slice-602 →
     [slice-782](in-progress/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) → slice-743. slice-446
@@ -729,23 +738,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-782 können nebeneinander laufen. slice-743 steht nach slice-782, weil beide `TenantAllowlist.kt`, das Double
     und die Szenarien ändern und slice-782 `actor` und `WARN` einführt. In dieser Welle wartet kein Slice auf slice-743;
     er liegt vor ihrer Closure in `done/`, weil slice-712 in `wave-005-iam` den Stand der Installation braucht.
-  - Abweisungen am Aussteller: slice-280 → slice-745 → slice-567, dieser auch nach slice-777. slice-280 legt den ersten
-    Worker in `blf-security` an und ändert dieselbe Schemaressource; slice-567 behandelt danach alle Worker. slice-745
-    hängt nicht an slice-743.
+  - Abweisungen am Aussteller: slice-280 → slice-745. slice-280 legt den ersten Worker in `blf-security` an
+    und ändert dieselbe Schemaressource.
+  - Fehler der Worker: slice-280 → slice-777 → slice-567. Er wartet auf drei Sätze des Architects, nicht auf slice-745;
+    wer von beiden als Zweiter auf `main` geht, bindet dessen Worker an.
   - Regelwirkungen, Prozessausdrücke, Runtime und Engine-Grenzen:
-    slice-317 → slice-302 → slice-303 → slice-312 → slice-304 → slice-290 (vollständige
+    slice-317 → slice-302 → slice-303 → slice-304 → slice-290 (vollständige
     Writerintegration von 302 nach 317, disjunkte 302-Grundlagen wie unten).
-    304 trägt den ganzen öffentlichen Runtime-Port und den Gegenstand von 305. 312 bleibt fachlich nach 303
-    gebunden und übernimmt zuerst die gemeinsamen Auswertungsdateien (`Evaluator.kt`, Paket-/Regelchecker
-    und `StepEvaluation`). 304 übernimmt diese nach 312s tatsächlicher Integration auf `main` und deren
-    Freigabe zur Anschlussarbeit. 290 erhält die Auswertungs-/Runtime-Dateien danach von 304.
-    Die disjunkten Paket-/Checker-/Kern- und eigenen Fallträger von 302 können parallel zum Urheberstrang
-    entstehen. 061 → 315 hat Vorrang bei `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectRelationWriter.kt`,
-    `ObjectWriteBack.kt`, `ObjectMutationHooks.kt`, `ObjectDeletionCleanup.kt` und beiden Kompositionen sowie
-    den geteilten Tests. 302 übernimmt die gemeinsamen Dateien erst nach bestätigter Übergabe auf integriertem
-    Besitzstand. Die vollständige 315/566/561-Folge bleibt verbindlich. 566 darf nach unabhängig geprüfter
-    und freigegebener Umplanung die reservierte Paket- und Typbindung der vorhandenen Prozessausdrücke
-    mit eigenen regulären
+    304 trägt den ganzen öffentlichen Runtime-Port und den Gegenstand von 305. slice-312 steht
+    außerhalb der Kette: Er startet nach slice-296, slice-775 und slice-434, vor oder nach slice-303, aber nicht neben
+    slice-303, slice-615, slice-635 oder slice-704, weil sie dieselben Auswertungsdateien ändern. 290 erhält die
+    Auswertungs-/Runtime-Dateien danach von 304. Die disjunkten Paket-/Checker-/Kern- und eigenen Fallträger von 302
+    können parallel zum Urheberstrang entstehen. 061 → 315 hat Vorrang bei `EngineObjectWriter.kt`,
+    `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectWriteBack.kt`, `ObjectMutationHooks.kt`,
+    `ObjectDeletionCleanup.kt` und beiden Kompositionen sowie den geteilten Tests. 302 übernimmt die gemeinsamen Dateien
+    erst nach bestätigter Übergabe auf integriertem Besitzstand. Die vollständige 315/566/561-Folge bleibt verbindlich.
+    566 darf nach unabhängig geprüfter und freigegebener Umplanung die reservierte Paket- und Typbindung der vorhandenen
+    Prozessausdrücke mit eigenen regulären
     Modell- und Checker-Fällen vorziehen. Bei Prozessauswertung, Writer-/Kompositions- und Strukturprüfungsdateien
     steht die konkrete Übergabe vor der gemeinsamen Änderung. 302 hält die von 566
     beanspruchten Prozesspfade bis zu dessen tatsächlicher Integration frei. 317 kann nach tatsächlichem
@@ -758,7 +767,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     geschützten Schreibstand einschließlich fachlicher Eindeutigkeitsprüfung, Datenbankgrenze und tatsächlicher
     regulärer Belege an 302, das seinen eigenen
     regulären REJECT-Writeranschluss darauf vollendet. Der 303-Anschluss setzt 566 auf `main` voraus.
-    302, 303, 312 und 304 integrieren in dieser Reihenfolge; Signaturen, Sensoren, Strukturbelege und Matrix
+    302, 303 und 304 integrieren in dieser Reihenfolge; Signaturen, Sensoren, Strukturbelege und Matrix
     auf dem jeweils gemeinsamen Stand.
     Die weitere Komposition führt SEC-05 in slice-512 aus. Dort liegen Vergleich und vollständiger LH-Matrixbeleg.
 - Jeder Slice dieser Welle, der Fälle schreibt, trägt für jeden neuen oder geänderten Fall die Kennungen, die er
@@ -797,8 +806,11 @@ der Closure-Trigger unerreichbar wird.
   [slice-315](done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) mit ihren regulären
   W4-Archivwegen, Angebotslage als Stand und Stände der Wächter im Prozessbefehl bei
   [slice-561](open/slice-561-angebotslage-und-staende-der-waechter-bauen.md) und
-  [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), die CNF-Fälle bei
-  [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+  [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), der Speichervertrag der
+  Bestätigung mit `CNF-03` bei
+  [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Port und
+  Durchstich der Bestätigung ([slice-792](open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md),
+  [slice-793](open/slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md)) gehören zu Welle 005.
   Zugriffsschranke und Datensätze der Zugriffe mit (h) trägt
   [slice-750](open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) in Welle 005.
   [slice-508](open/slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) prüft (j) an AccessOffers,

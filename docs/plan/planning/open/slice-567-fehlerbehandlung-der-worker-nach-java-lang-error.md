@@ -15,13 +15,15 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler),
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) (Scope).
 
-**Berührte Spec-Stellen:** `SPEC-486` Nr. 5 a) bis d) · `SPEC-531` Nr. 5 · `SPEC-382` Nr. 1 b) · `SPEC-128` ·
-`SPEC-992` · `SPEC-993` · `ARC-008`
+**Berührte Spec-Stellen:** `SPEC-486` Nr. 1 b) und Nr. 5 · `SPEC-531` Nr. 5 · `SPEC-382` Nr. 1 b) · `SPEC-128` ·
+`SPEC-455` Nr. 2 c) und Nr. 5 · `SPEC-992` · `SPEC-993` · `ARC-008` — im Slice nicht geändert; drei Sätze zu `SPEC-486`
+legt der Architect vorher fest (§4).
 
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Schnitt aus
-[slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md)). **Datum:** 2026-12-19.
+[slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md)). **Datum:** 2026-12-19;
+fortgeschrieben 2026-12-25.
 
 ---
 
@@ -40,34 +42,33 @@ Herkunft: Zeile F03 von [slice-558](../done/slice-558-spezifikation-der-offenen-
 zuweist; geschnitten bei der Einsortierung am 2026-12-19
 ([Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md), Zeile slice-290).
 
-**Ziel:** Die drei Worker im Hauptquelltext — `RecalculationWorker` (`RULE_ACTIVATION`, `RECALCULATION`,
-`RECALCULATION_CATCHUP`, nach
-[slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md)
-auch `EVENT_PROCESSING`, eine Arbeit ohne Zählung), `ProcessWorker` (`PROCESS_STEP`, `PROCESS_WAKE`, `PROCESS_CLEANUP`)
-und `ProvisioningWorker` (`PROVISIONING_ORDER`) — behandeln einen `java.lang.Error` aus `runDue` nach `SPEC-486` Nr. 5
-und `SPEC-531` Nr. 5: `VirtualMachineError` beendet alle Fäden des Workers und ruft `onFatal` der Komposition, die
-Referenzanwendung hält die JVM mit `Runtime.halt(1)`; jeder andere `Error` setzt eine Arbeit mit gezählter Einheit in
-neuem Faden fort und hält jede andere Arbeit im Replikat an, mit `blf.work.halted` bzw. `iam.work.halted`; die Logzeile
-nennt `operation` und `error`, weder Typ noch Nachricht noch Stapel.
+**Ziel:** Ein `java.lang.Error` lässt keinen Worker still stehen, kostet keine unbeteiligte Einheit einen Versuch und
+ist für den Betreiber sichtbar. Das gilt für jeden Worker, der beim Start des Slice auf `main` liegt:
+`RecalculationWorker`, `ProcessWorker`, `PseudonymizationRunWorker` (heute allein der Abgleich des Schlüsselbestands)
+und `ProvisioningWorker`. Messbefehl: `git grep -ln 'runDue(' -- '*/adapter/driving/*.kt'`.
+
+**Offene Fragen an den Architect** ([Planreview](../../../reviews/2026-12-25-slice-567-plan-review.md), F-1 bis F-3):
+
+1. Was geschieht mit den Einheiten, die derselbe Aufruf schon übernommen hat? Empfehlung: Er bearbeitet sie noch und
+   endet danach mit dem ersten `Error`; ein `VirtualMachineError` endet sofort. Sonst verbraucht der Neustart die
+   Versuche unbeteiligter Einheiten.
+2. Woher weiß der Worker, ob die Einheit zählt? Empfehlung: Die Umsetzung kennzeichnet es am laufenden Faden; ohne
+   Kennzeichnung hält die Arbeit an.
+3. Was gilt für einen `Error` bei der Prüfung nach dem letzten Versuch? Empfehlung: Er zählt wie ein gescheiterter
+   letzter Versuch, und die Einheit endet.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Limits, Fehlerdaten und `SEC-05` am Laufzeiteinstieg —
-  [slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md); dieser Slice ist sein vierter
-  Liefer-Punkt, als eigener Slice geschnitten.
-- Arbeiten ohne Worker im Hauptquelltext (`EVENT_DELIVERY`, Abgleich des Schlüsselbestands, `PSEUDONYMIZATION_RUN`,
-  Quellenlauf, Neuableitung): Ihre Fälle aus F03 trägt der Slice, der ihren Worker baut — für `EVENT_DELIVERY`
-  [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md), für den Quellenlauf
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), für den Schlüsselabgleich
-  [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), für den
-  Pseudonymisierungslauf [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md).
-  Messbefehl des Bestands: `git grep -ln 'runDue(' -- '*/adapter/driving/*.kt'` nennt allein die drei Worker oben. Ohne
-  Worker gibt es keinen Ort, an dem der Fall den Fehler beobachtet; die Regel steht für sie in `SPEC-486` Nr. 5.
-- Eine Zählung für Arbeiten ohne Zählung — in F03 verworfen (neue Felder in mehreren Speichern, der Defekt bliebe).
-
-Abweichung von der Fall-Liste in F03: Der Fall „`EVENT_DELIVERY` angehalten, `RECALCULATION` läuft weiter“ läuft hier
-mit `RULE_ACTIVATION` im selben Worker; die Fälle zum Abgleich des Schlüsselbestands und zum Beginn eines Quellenlaufs
-gehen an die Slices im Ausschluss oben.
+- `ISSUER_REJECTION_SUMMARY` — [slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md). Wer von
+  beiden als Zweiter auf `main` geht, bindet dessen Worker an die Behandlung und ergänzt W3.
+- `EVENT_DELIVERY` — [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md);
+  Pseudonymisierungslauf mit Lease —
+  [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md); Quellenlauf —
+  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
+- Limits und Fehlerdaten am Laufzeiteinstieg —
+  [slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
+- Keine Zeitsteuerung für `ProvisioningWorker`.
+- Keine Zählung für Arbeiten ohne Zählung — in F03 verworfen.
 
 ## 2. Definition of Done
 
@@ -76,35 +77,32 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `VirtualMachineError`: Ein `OutOfMemoryError` aus `runDue` in jedem der drei Worker ruft `onFatal` genau einmal,
-      danach läuft kein Faden des Workers und er nimmt keine Einheit mehr an; ohne Rückruf endet allein der Worker. Die
-      Basiskomposition der Referenzanwendung reicht einen Rückruf, der `Runtime.halt(1)` ruft, hinter einer
-      austauschbaren Stelle, die der Fall beobachtet. Zu
-      [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf).
-- [ ] Anderer `Error`: `LinkageError` bei `RECALCULATION` und bei `PROVISIONING_ORDER`: neuer Faden, der Auftrag endet
-      nach seiner Zählung (`MAX_RECALC_ATTEMPTS` bzw. Zählung des Auftrags); bei `RULE_ACTIVATION`, `EVENT_PROCESSING`,
-      einem `BRANCH`-Schritt und bei `PROCESS_WAKE`: Arbeit im Replikat angehalten, kein zweiter Aufruf der Einheit,
-      `blf.work.halted` nennt die Arbeit mit 1, die übrigen Arbeiten desselben Workers laufen weiter. Logzeile mit
-      `operation` und `error` (`ERROR`, `VIRTUAL_MACHINE_ERROR`) ohne Typ, Nachricht und Stapel. Rot unter „Faden ohne
-      Zählung neu starten“, „Einheit ohne Zählung fortsetzen“ und „Typ des Fehlers im Log“, je in einem eigenen
-      Arbeitsbaum (`AGENTS.md` §6).
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
-      Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
-      `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach
-      dem letzten Merge von `main` in den Zweig.
-- [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
-      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); der Diff ändert die Basiskomposition
-      unter `referenzanwendung/`, ein Auslöser nach `SPEC-542` Anm. 10 Nr. 7, und die Closure fährt die E2E-Targets
-      nach Nr. 1 dort.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
-      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
-      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update: Die Betreiberanleitung nennt `blf.work.halted`, `iam.work.halted` und den Neustart des Replikats
-      durch die Überwachung des Betreibers.
+### Liefer-Punkte
+
+- [ ] **Anhalten der JVM:** W1, W6, W7 und W10.
+- [ ] **Fortsetzen oder anhalten:** W2 bis W5, W8 und W9.
+- [ ] **Meldung:** W11 und W12; die Betreiberanleitung nennt beide Metriken und den Neustart.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+      in §3 stimmt mit dem gebauten Stand überein.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
+      dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
-      weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
-      angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
@@ -117,42 +115,93 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (Stellen im Kopf) | read | Constraint; `SPEC-486` Nr. 5 und `SPEC-531` Nr. 5 stehen |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/adapter/driving/RecalculationWorker.kt` | update | Behandlung je Fehlerart und Arbeit, Rückruf, Anhalten je Arbeit |
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/adapter/driving/ProcessWorker.kt` | update | dasselbe; `PROCESS_STEP` mit Zählung, `BRANCH` und `PROCESS_WAKE` ohne |
-| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/adapter/driving/ProvisioningWorker.kt` | update | dasselbe; `iam.work.halted` |
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Rückruf `onFatal` mit `Runtime.halt(1)` |
-| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationWorkerTest.kt` | update | Fälle aus §2 zu `RULE_ACTIVATION`, `RECALCULATION` und `EVENT_PROCESSING` |
-| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/adapter/driving/ProcessWorkerTest.kt` | update | Fälle aus §2 zu `BRANCH` und `PROCESS_WAKE` |
-| Testquelle des `ProvisioningWorker` in `open-iam-provisioning` | neu | Fälle aus §2 zu `PROVISIONING_ORDER` |
-| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/BasiskompositionTest.kt` | update | Rückruf der Komposition |
-| Betreiberanleitung unter `docs/user/`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Metriken und Neustart; Matrix; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| neue Klasse in `blf-model` neben `TenantRun.kt` | neu | Kennzeichnung am Faden (Frage 2), dazu die gemeinsame Behandlung: Fehlerart, angehaltene Arbeiten, Rückruf einmal, Zeile, Momentwert |
+| `FrameworkLog.kt` (`blf-model`) | update | Momentwert an- und abmelden, ohne Adapter ohne Wirkung |
+| `RecalculationWorker.kt` | update | Behandlung, neuer Faden |
+| `RecalculationRunner.kt` | update | Kennzeichnung, Rest der Gruppe, Prüfung nach dem letzten Versuch |
+| `ProcessWorker.kt`, `WorkRounds.kt` | update | Behandlung; angehaltene Arbeit fällt aus dem Takt |
+| `ProcessKernel.kt`, `ProcessClaimPlanner.kt` | update | wie `RecalculationRunner.kt` |
+| `PseudonymizationRunWorker.kt` | update | Behandlung |
+| `ProvisioningWorker.kt`, `OrderProcessor.kt` | update | Behandlung in `runOnce`; Kennzeichnung |
+| `Basiskomposition.kt` | update | Rückruf hinter einer austauschbaren Stelle, Beobachtungs-Adapter an die Worker |
+| Tests: `RecalculationWorkerTest.kt`, `ProcessWorkerTest.kt`, `BasiskompositionTest.kt`, neue Klassen in `blf-model`, `blf-security` und `open-iam-provisioning` | neu / update | Zellen |
+| `docs/user/auftraege-und-warteschlangen.md`, `docs/user/komposition.md` | update | Metriken, Neustart, Rückruf |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `tools/repo/process-proof/soll.tsv`, `stempel/` | update, soweit nötig | Matrix, Beschreibung der neuen Fälle, Sollform, Stempel aus den Läufen |
 
-- Zustandsraum der Fälle: Fehlerart (`VirtualMachineError` · anderer `Error`) × Einheit (mit Zählung · ohne Zählung) ×
-  Worker (drei) × Rückruf (gereicht · fehlt, nur bei `VirtualMachineError`). Vor dem Code nennt §3 die Matrix mit
-  Erwartung und Mutation je Zelle und die Satztabelle zu `SPEC-486` Nr. 5 a) bis d).
+Die Behandlung steht einmal in `blf-model`, nicht je Worker: Jeder dieser Worker darf das Modul schon verwenden, auch
+`open-iam-provisioning`.
+
+**Größe:** etwa 11 Kotlin-Dateien im Hauptquelltext.
+
+**Matrix nach Klassen.** „Anderer `Error`“ ist ein geworfener `LinkageError`. Jeder Fehler wird geworfen, nie ausgelöst.
+Je Worker heißt: `RecalculationWorker`, `ProcessWorker`, `PseudonymizationRunWorker`.
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| W1 | `OutOfMemoryError` und `StackOverflowError` aus `runDue`, je Worker, mit und ohne `onFatal` | `onFatal` genau einmal mit demselben Fehler; danach kein Aufruf von `runDue`, und alle Fäden enden; ohne Rückruf endet allein der Worker | Unit | Faden läuft weiter; Rückruf je Faden; `StackOverflowError` wie ein anderer `Error` |
+| W2 | anderer `Error` aus einer Einheit mit Lease: `RECALCULATION`, `PROCESS_STEP`, `PROVISIONING_ORDER` vor und nach dem ersten schreibenden Aufruf | die Arbeit läuft weiter; die Einheit kommt nach Ablauf der Lease wieder und endet nach ihrer Höchstzahl (`QUARANTINED` bzw. `FAILED`) | Unit | Arbeit hält an; Ablauf zählt nicht |
+| W3 | anderer `Error` ohne Zählung, je ein Fall: `RULE_ACTIVATION`, `RECALCULATION_CATCHUP`, `EVENT_PROCESSING`, `BRANCH` in `PROCESS_STEP`, `PROCESS_WAKE`, `PROCESS_ABORT`, `PROCESS_CLEANUP`, Abgleich des Schlüsselbestands; dazu `RECALCULATION` und `PROVISIONING_ORDER` vor der Übernahme | kein zweiter Aufruf dieser Arbeit; die übrigen Arbeiten desselben Workers laufen weiter | Unit | Einheit ohne Zählung fortsetzen; ganzer Worker hält an; fehlende Kennzeichnung gilt als gezählt |
+| W4 | drei übernommene Einheiten A, B und C, der `Error` fällt bei A, bei B, bei A und B; für `RECALCULATION` und `PROCESS_STEP`; mit zweitem Mandanten | C läuft im selben Aufruf und verliert keinen Versuch; der Aufruf endet mit dem ersten `Error`; der zweite Mandant ist beim nächsten Aufruf an der Reihe; ein `OutOfMemoryError` bei A beendet sofort | Unit | Abbruch nach A: C endet ohne einen Lauf nach der Höchstzahl |
+| W5 | verbrauchte Versuche, letzte Lease abgelaufen, die erneute Prüfung wirft einen anderen `Error`; für `RECALCULATION` und `PROCESS_STEP`, auch über `advance` | die Einheit endet; eine zweite fällige Einheit desselben Mandanten wird übernommen; ein `OutOfMemoryError` verlässt den Aufruf | Unit | `Error` verlässt die Übernahme; auch `VirtualMachineError` gefangen |
+| W6 | `RecalculationWorker` mit zwei Fäden: a) beide zugleich mit `OutOfMemoryError`; b) einer damit, der andere in einem laufenden Aufruf; c) beide zugleich in einer Arbeit, die angehalten wird | a) ein Rückruf; b) der Rückruf wartet nicht auf den anderen Faden; c) nach dem Anhalten beginnt kein Faden sie mehr, ein laufender Aufruf endet | Unit | Rückruf nach dem Warten; Anhalten je Faden |
+| W7 | `onFatal` a) ruft `close` des Workers, b) wirft; c) das Schreiben der Logzeile wirft | a) kehrt zurück; b) der Worker ist beendet; c) der Rückruf läuft dennoch | Unit | `close` wartet auf den eigenen Faden; Log vor dem Rückruf ohne Schutz |
+| W8 | `ProvisioningWorker.runOnce`: `OutOfMemoryError`; anderer `Error` mit und ohne Lease; danach ein weiterer Aufruf | 0 bearbeitet, keine weitere Gruppe; mit Lease bearbeitet der nächste Aufruf wieder; ohne Lease und nach `OutOfMemoryError` ruft er `runDue` nicht mehr | Unit | `Error` erreicht den Aufrufer; angehaltene Arbeit läuft wieder an |
+| W9 | Fortsetzen: Wartezeit, dann ein neuer Faden; `close` während der Wartezeit; Abbruch des Fadens | nicht vor der Wartezeit; nach `close` entsteht kein Faden; genau so viele Fäden wie vorher | Unit | sofortiger Neustart; Faden nach `close`; alter und neuer Faden zugleich |
+| W10 | Basiskomposition: Rückruf an jedem Worker | die austauschbare Stelle erhält den Aufruf mit Status 1; ihr Standardwert ist `Runtime.halt` | Unit | ein Worker ohne Rückruf; `exit` statt `halt` |
+| W11 | Logzeile bei W1, W2 und W3; der Fehler trägt einen Prüfwert als Nachricht und Ursache | eine Zeile je Fehler mit `operation` und `error` (`VIRTUAL_MACHINE_ERROR` bzw. `ERROR`), sonst weder Typ noch Nachricht noch Stapel; auch ohne Adapter | Unit | Typ oder Ausnahme im Log |
+| W12 | Momentwert vor und nach dem Anhalten, zwei angehaltene Arbeiten, nach `close`, ohne Adapter | vorher kein Wert, danach je Arbeit 1 mit `work`; `iam.work.halted` für `PROVISIONING_ORDER`; nach `close` abgemeldet; ohne Adapter ohne Wirkung | Unit | Zähler statt Momentwert; Name des Kerns für die IAM-Arbeit; nicht abgemeldet |
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-486` Nr. 5, Einleitung: `Error` unverändert, Transaktion ohne Wirkung, Lease bleibt | W2; an `TenantRun`: Ausnahme, [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M8 |
+| ebenda, neu: Kennzeichnung; ohne sie gilt c) | W2, W3 |
+| Nr. 5 a): Fäden, keine Einheit mehr, Zeile, Rückruf, `halt(1)`, ohne Rückruf | W1, W6, W7, W10 |
+| Nr. 5 b): Zeile, Wartezeit, neuer Faden, Ende über die Zählung | W2, W9, W11 |
+| ebenda, neu: übernommene Einheiten der Gruppe; Prüfung nach dem letzten Versuch | W4, W5 |
+| ebenda: Pseudonymisierungslauf, `DOMAIN_PROVISIONING_ORDER`, Neuableitung, Quellenlauf | Ausnahme: [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md), [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md), [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md); die Neuableitung trägt der Slice ihres Workers |
+| Nr. 5 c): Arbeit hält an, übrige laufen; Neustart nimmt sie wieder auf | W3, W6, W8; Neustart: der Zustand liegt allein im Worker, Review |
+| ebenda: Beginn eines Quellenlaufs, Probelauf | Ausnahme: [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
+| Nr. 5 d), `SPEC-128` | W11 |
+| `SPEC-531` Nr. 5, `SPEC-993` | W8, W12 |
+| `SPEC-531` Nr. 5 mit `SPEC-486` Nr. 5 b): neuer Faden bei `PROVISIONING_ORDER` | Ausnahme: der Worker hat keinen eigenen Faden (W8) |
+| `SPEC-992`, `SPEC-455` Nr. 2 c) und Nr. 5 | W12 |
+| DoD Anhalten der JVM / Fortsetzen oder anhalten / Meldung | W1, W6, W7, W10 / W2 bis W5, W8, W9 / W11, W12 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
+**Einplanung** (`open` → `next`): Der Architect hat die drei Fragen aus §1 beantwortet, und die Sätze zu `SPEC-486`
+Nr. 1 b) und Nr. 5 stehen auf `main`. Weicht die Antwort von der Empfehlung ab, sind W2 bis W5 dagegen zu lesen.
+
 **Start** (`next` → `in-progress`): [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
-und [slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) liegen in `done/`: slice-777 ändert mit
-[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) dieselben drei Worker und
-legt die Wartezeit nach einem gescheiterten Aufruf fest, slice-745 bringt einen weiteren Worker. slice-735 liegt in
-`done/` (erfüllt), weil er `EVENT_PROCESSING` in denselben Worker bringt.
-[slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) ist kein Vorgänger: Er ändert keinen
-Worker. Kein Slice in `in-progress/` ändert einen der Worker oder die Basiskomposition (Ort: die Pläne in
-`in-progress/`).
+liegt in `done/`, und mit ihm
+[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) und
+[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md). Kein Slice in `in-progress/`
+nennt in §3 `ProcessKernel.kt`, `ProcessClaimPlanner.kt`, `ProcessWorker.kt`, `RecalculationRunner.kt`,
+`OrderProcessor.kt` oder die Basiskomposition (Ort: die Pläne in `in-progress/`), namentlich
+[slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md),
+[slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
+[slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md).
+[slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) und
+[slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) halten den Start nicht an. Das
+[Planreview](../../../reviews/2026-12-25-slice-567-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
+frei.
+
+**Reihenfolge zu [slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md):** besser danach. Er
+gibt dem `ProcessWorker` mehrere Fäden und eine Frist beim Abschalten; W6 und W9 gelten dann auch für ihn. Beginnt
+dieser Slice vorher, nimmt slice-784 beide Zellen auf.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Rückruf verlangt eine Änderung an einem Port in `blf-api`
-  oder `open-iam-api`; F03 legt ihn als Parameter des Workers fest, eine Port-Änderung geht in einen eigenen Slice
-  davor.
-- `in-progress` → `open` (blockiert): Eine Arbeit eines der drei Worker hat weder eine Zählung nach `SPEC-486` Nr. 5 b)
-  noch eine Nennung in c); dann folgt eine Festlegung vor dem Bau.
+- `in-progress` → `next` (zu groß): W4 und W5 mit `RecalculationRunner.kt`, `ProcessKernel.kt` und
+  `ProcessClaimPlanner.kt` gehen zuerst, die Worker als eigener Slice danach. Umgekehrt nicht: Ohne W4 schadet der
+  Neustart.
+- `in-progress` → `open` (blockiert): Der Rückruf oder die Kennzeichnung verlangt eine Änderung an einem Port; der
+  Architect entscheidet.
 
 ## 5. Closure-Trigger
 
@@ -170,8 +219,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Für den Abgleich des Schlüsselbestands plant heute kein Slice einen Worker; seine Fälle aus F03 haben damit keinen
-  Träger. — **Ausgang:** bei Closure; bis dahin steht es im Bericht der Einsortierung.
+- Für den Abgleich des Schlüsselbestands plante kein Slice einen Träger seiner Fälle. — **Ausgang:** entfallen; dieser
+  Slice trägt sie (W3).
 - Ein Fall mit `OutOfMemoryError` stört die JVM des Testlaufs, wenn er den Fehler wirklich auslöst statt ihn zu werfen.
   — **Ausgang:** bei Closure.
 
@@ -212,7 +261,7 @@ Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
 
-**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-19 durchgegangen. Treffer:
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-19 und am 2026-12-25 durchgegangen. Treffer:
 `BEO-ALL/tragende-stelle-ohne-fall` — jede Zelle der Matrix in §3 trägt eine Mutation.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

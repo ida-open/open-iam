@@ -73,7 +73,7 @@ danach das Merkmal an ihrer eigenen Identität.
   Bindung beim Einschränkungsprotokoll (Nr. 5 und 6) —
   [slice-565](slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md).
 - Bestätigung von `unknown` in der Schutzlage (Nr. 2 d)) —
-  [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md), Fall `CNF-02`.
+  [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md), Fall `CNF-02`.
 - Die Pflicht, beim Entfernen eines Ziels den Handelnden zu nennen —
   [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md).
 - Kein Schreibweg der Schutzlage und kein `CAU-E2E-21` e) —
@@ -200,8 +200,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `done/`, damit auch
 [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md). Kein Slice in
 `in-progress/` nennt in §3 `ObjectProcessObjectCommands.kt` oder `ObjectProcessRelationCommands.kt` (Ort: Pläne in
-`in-progress/`). Der Nutzer gibt den Bau frei. Das [Planreview](../../../reviews/2026-12-25-slice-563-plan-review.md)
-ist eingearbeitet.
+`in-progress/`). Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben. Das
+[Planreview](../../../reviews/2026-12-25-slice-563-plan-review.md) ist eingearbeitet.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),

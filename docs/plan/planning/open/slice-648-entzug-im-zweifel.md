@@ -17,13 +17,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) ·
 [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) Nr. 1, 4 und 5
 
-**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (5) und (7), d) bis f), h) dritter Fall und zwölftens ·
-`SPEC-124` (`results`) · `SPEC-441` Nr. 4 f) · `SPEC-462` Nr. 3 und 4 · `SPEC-123` (`REVOKED_IN_DOUBT`) —
-gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (5), d) bis f) und h) dritter Fall · `SPEC-124` (`results`) · `SPEC-441`
+Nr. 4 f) · `SPEC-123` (`REVOKED_IN_DOUBT`) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
-**Autor:** Claude (Planner). **Datum:** 2026-12-23.
+**Autor:** Claude (Planner). **Datum:** 2026-12-23; fortgeschrieben 2026-12-25.
 
 ---
 
@@ -39,14 +38,24 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Hätte die Ereignisgrundlage O bei irgendeinem Wert der offenen Position zu einem Entzug geführt, entzieht
 der Prozess, statt zu enden. Eine Person kann einen fälligen Entzug damit nicht verhindern, indem sie danach eine
 Eingabe löscht oder ändert. Das Audit nennt den Grund `REVOKED_IN_DOUBT`.
-Das gilt auch, wenn N ein unbestimmtes Attribut liest und schon am `EVALUATE_RULE`.
+
+**Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-648-plan-review.md), F-1): Den Entzug
+neben einem unbestimmten Attribut trägt [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine anderen Befehle im Zweifel: Ein `UPDATE_OBJECT` wirkt nicht im Zweifel, auch wenn es etwas einschränkt
   (`SPEC-401` Nr. 4 a) (5)).
 - Keine offenen berechneten Attribute — [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md);
-  hier entsteht die offene Position aus einer direkten Eingabe, auch neben einem unbestimmten Attribut auf N.
+  hier entsteht die offene Position aus einer direkten Eingabe.
+- Kein unbestimmtes Attribut auf N, auch nicht am `EVALUATE_RULE` —
+  [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md); ob O das Attribut aus der
+  Ereignisversion trägt, sagt erst die Abfrage aus [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
+- Kein Vergleich gleicher Werte an einem pseudonymisierten Attribut —
+  [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); bis dahin gilt die Position als offen,
+  auch wenn beide Wege denselben Wert ergeben, und eine Rolle kann im Zweifel enden.
+- Kein Halt vor `INVOKE_ACTIVITY` im Test — [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) führt
+  den Schritt ein und ergänzt die Zelle.
 - Kein Wiederherstellen einer im Zweifel entzogenen Rolle: Das macht die Folgeinstanz, wenn die Regel sie ergibt.
 
 ## 2. Definition of Done
@@ -95,14 +104,20 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`, die Suche nach möglichen Befehlen aus [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | update | zweiter Ausgang |
 | `ProcessWegwechsel.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessStepAudit.kt` (`blf-process`) | update | Weg zum Warteschritt, Ausführung, Grund |
+| `ProcessFieldEvidence.kt` (`blf-process`) | update | Beleg `NOT_EVALUATED` (Z2) |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditProcessSelection.kt`, `tools/repo/ports/signaturstand.txt` | update | neuer Grund |
-| `ProcessStandwahlTest.kt`, `ProcessWegwechselTest.kt`; neue Klasse für Z1 bis Z13 | update / neu | Zellen der Stufe Unit |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | Zelle Z1 |
+| `ProcessStandwahlTest.kt`, `ProcessWegwechselTest.kt`; neue Klasse für die Zellen | update / neu | Zellen der Stufe Unit |
+| `ProzessEreignisgrundlageDurchstichTest.kt` | update | Z1, wie slice-641 |
 | `docs/user/betrieb-audit.md`, `docs/user/auftraege-und-warteschlangen.md` | update | Bedeutung des Grunds und was zu prüfen ist |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 10 Kotlin-Dateien.
+**Größe:** etwa 9 Kotlin-Dateien.
+
+**Bestehendes Ziel:** Der Schritt bereitet die gefundenen Entzüge in ihrer Reihenfolge mit `prepare` vor, nach der
+Instanzsperre und mit den Urhebern von O und N. `NO_EFFECT` heißt: Das Ziel besteht nicht, der nächste folgt. Eine
+Abweisung heißt: Es besteht, und der dritte Ausgang gilt. Liegt der Entzug hinter einem Warteschritt, verwirft der
+Schritt die Vorbereitung und setzt den Weg fest. `apply` folgt allein am fälligen Befehl.
 
 **Matrix nach Klassen** (U ist die betroffene Person, X eine unbeteiligte; O ist die Ereignisgrundlage, N der
 gesperrte Stand):
@@ -110,54 +125,61 @@ gesperrte Stand):
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | Z1 | Fall drittens aus Nr. 4 h): Pfadobjekt gelöscht, N entzieht nichts mehr, O könnte entziehen | Rolle endet, `REVOKED_IN_DOUBT`, eine Folgeinstanz | Unit, E2E | Instanz hält |
-| Z2 | möglicher Entzug hinter einem Warteschritt | Weg zum Warteschritt mit diesem Grund; nach dem Ereignis Entzug mit diesem Grund, genau einmal | Unit | nur der unmittelbar nächste Befehl zählt; Grund fehlt beim zweiten Commit |
-| Z3 | zwei mögliche Entzüge, der erste ohne bestehendes Ziel; beide mit Ziel | der zweite; der aus `then` | Unit | erster ohne Prüfung; `otherwise` zuerst |
+| Z2 | möglicher Entzug hinter einem Warteschritt, der Weg weicht vom gelaufenen ab | Weg zum Warteschritt mit diesem Grund; das Resultat der offenen Regel steht ohne `decisionId` und `processBasis`, mit den Urhebern des Wegs; nach dem Ereignis Entzug mit diesem Grund, genau einmal; ein späterer `UPDATE_OBJECT` nennt für diese Regel `NOT_EVALUATED` | Unit | nur der unmittelbar nächste Befehl zählt; Grund fehlt beim zweiten Commit; eine Kennung wird erzeugt; Resultat gilt als fehlende Herkunft |
+| Z3 | zwei mögliche Entzüge, je `END_ASSIGNMENT` und `DELETE_RELATION`, der erste ohne bestehendes Ziel; beide mit Ziel | der zweite; der aus `then`; der andere bleibt; der Rechtezähler steigt genau einmal | Unit | erster ohne Prüfung; `otherwise` zuerst; verworfene Vorbereitung wirkt |
 | Z4 | kein möglicher Entzug mit bestehendem Ziel | `FAILED` mit `PROVENANCE_MISSING` | Unit | `REVOKED_IN_DOUBT` ohne Wirkung |
 | Z5 | ein Feld des Entzugs liest die offene Position | `FAILED` | Unit | Ziel wird aus dem heutigen Wert gebildet |
 | Z6 | möglicher Befehl ist `UPDATE_OBJECT` | `FAILED` | Unit | jeder einschränkende Befehl wirkt |
 | Z7 | `BRANCH`, der nicht von der offenen Position abhängt, führt vom Entzug weg | kein Entzug | Unit | jeder `BRANCH` nimmt beide Ziele |
 | Z8 | Entzug hebt ein Verbot zu Gunsten eines Urhebers von O bzw. allein von N auf | `FAILED`, keine Wirkung, die Abweisung im Audit | Unit | Prüfung entfällt; nur Urheber von O zählen |
 | Z9 | Auditereignis zu Z1 und Z2 | `candidate` ist O, kein Wert, keine Urheberliste; Hashes bestehender Ereignisse unverändert | Unit | Grund nach c) steht darin; Wert steht darin |
-| Z10 | N liest `k` unbestimmt und ergibt keinen Befehl, O liest `k` aus der Ereignisversion und dazu eine offene direkte Position; möglicher Entzug; keiner | Entzug im Zweifel ohne gescheiterten Versuch; `FAILED` mit `PROVENANCE_MISSING` | Unit, E2E | der erste Ausgang nach (5) wird mit N versucht; der Versuch scheitert vorher |
-| Z11 | wie Z10 am `EVALUATE_RULE`; danach der `APPLY_COMMAND` (zwölftens: Ergebnis ohne `decisionId`) | Resultat des Wegs ohne `decisionId` und `processBasis`, Beleg `NOT_EVALUATED`, kein Decision Trace mit Ergebnis, `REVOKED_IN_DOUBT` am Commit; kein `PROVENANCE_MISSING`; der Befehl wertet beide Kandidaten neu aus, seine Herkunft nennt die `commandId` | Unit | eine Kennung wird erzeugt; das Resultat gilt als fehlende Herkunft oder als Grundlage der Wahl |
-| Z12 | wie Z10, der Entzug höbe ein Verbot zu Gunsten einer Person auf, die allein am Vermerk von `k` steht | `FAILED`, keine Wirkung | Unit | die Urheber des Vermerks fehlen |
-| Z13 | wie Z1, der einzige mögliche Entzug liegt hinter `INVOKE_ACTIVITY`; ebenso hinter `EMIT_EVENT`; das Ziel besteht | `FAILED` mit `PROVENANCE_MISSING`; kein Entzug, die Activity läuft nicht, kein Ereignis entsteht | Unit | die Suche läuft über eine Activity oder `EMIT_EVENT` hinweg |
+| Z13 | wie Z1, der einzige mögliche Entzug liegt hinter `EMIT_EVENT`; das Ziel besteht | `FAILED` mit `PROVENANCE_MISSING`; kein Entzug, kein Ereignis | Unit | die Suche läuft über `EMIT_EVENT` hinweg |
+| Z14 | N betrifft niemand Hinzugekommenen, wirkt aber nicht: a) Vorbereitung mit `OWN_ADVANTAGE_REJECTED`; b) N-Zweig nach e) gesperrt; je mit und ohne möglichen Entzug | Entzug im Zweifel; ohne einen `FAILED` mit `PROVENANCE_MISSING` | Unit | Rückgriff auf O ohne Suche; gesperrter Zweig wirkt; `FAILED` trotz möglichem Entzug |
+| Z15 | wie Z1, die fremde Änderung stammt allein von einem nicht betroffenen Dritten | Rolle endet, `REVOKED_IN_DOUBT`, keine Folgeinstanz | Unit | Folgeinstanz bei jedem Entzug im Zweifel; hinzugekommene Person wird verlangt |
+| Z16 | a) beide möglichen Wege ergeben an der Position denselben Wert (O16 c) aus [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md)); b) mehrere zusammenlaufende `BRANCH` vor dem möglichen Entzug (O18 dort) | a) kein Entzug im Zweifel; b) der Entzug wird gefunden und wirkt genau einmal | Unit | a) Position gilt als offen; b) Suche je Weg |
+| Z17 | ein Entzug, zu dem `then` über `EMIT_EVENT` und `otherwise` unmittelbar führt; Gegenprobe: beide Wege führen über `EMIT_EVENT` | `REVOKED_IN_DOUBT`; Gegenprobe: kein Entzug im Zweifel | Unit | der erste Besuch entscheidet |
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| (5) „Entzug im Zweifel“ Satz 1: bei irgendeinem Wert, auch über Warteschritte, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`, kein Feld liest eine offene Position | Z1, Z2, Z5, Z13 |
+| (5) „Entzug im Zweifel“ Satz 1: bei irgendeinem Wert, auch über Warteschritte, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`, kein Feld liest eine offene Position | Z1, Z2, Z5, Z13, Z17; Teil `INVOKE_ACTIVITY`: Ausnahme, [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) (V6) |
+| (5): der erste zutreffende Punkt | Z14 |
 | Satz 2: abhängiger `BRANCH` nimmt beide Ziele, jeder andere folgt O | Z1, Z7 |
 | Satz 3 und 4: Reihenfolge und bestehendes Ziel; ohne Ziel der nächste Punkt | Z3, Z4 |
 | Satz 5: Vorbereitung, Wegwechsel, Folgeinstanz; Grund im Audit | Z1, Z2, Z8, Z9 |
+| Satz 5: Folgeinstanz nach f) | Z1, Z15 |
 | Satz 6: Urheber von O und N | Z8 |
 | dritter Ausgang: `UPDATE_OBJECT` wirkt nicht im Zweifel; Abweisung nach d) | Z6, Z8 |
+| `SPEC-401` Nr. 4 a) (5): beide Wege mit demselben Wert sind nicht offen; Suche je Schritt höchstens einmal, ohne einen Weg zu verlieren | Z16, Z17 |
 | `SPEC-401` Nr. 4 h), drittens, letzter Satz | Z1 |
-| (7): N ohne Befehl, erster Punkt der Ausgänge gilt nicht, zweiter und dritter gelten; kein gescheiterter Versuch | Z10 bei offener direkter Position; bei offenem Attribut [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) C13, C14 |
-| (7): Regelschritt im Zweifel, Resultat ohne `decisionId`, `NOT_EVALUATED`, kein Decision Trace mit Ergebnis, Audit; Resultat ist keine Grundlage der nächsten Wahl; `SPEC-462` Nr. 3 und 4 | Z11 |
-| (7): Urheber des Vermerks für d) | Z12; je Beitrag und offenem Eintrag [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) B4 |
-| `SPEC-401` Nr. 4 h), zwölftens, „nennen keine `decisionId`“ | Z11 |
-| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Zwölftens“, Teil „eine `decisionId` ohne Auswertung entsteht“ (`make test`) | Z11 |
+| (7), alle Sätze; `SPEC-401` Nr. 4 h), zwölftens; `SPEC-462` Nr. 3 und 4 | Ausnahme: [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md), [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
+| `SPEC-124`: Resultat im Zweifel; `SPEC-441` Nr. 4 f): `NOT_EVALUATED` | Z2 |
+| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Zwölftens“ | Ausnahme: [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md) |
 | `SPEC-123`: Grund an jedem Commit, Vorrang, keine Werte, bestehende Hashes | Z2, Z9 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Möglicher Entzug hinter einem Warteschritt …“ (`make test`) | Z2, Z3, Z5, Z6 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Entzug im Zweifel hebt ein Verbot … auf“ (`make test`) | Z8 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Eingabe gelöscht …“, Ausgang „möglicher Entzug von O“ (`make test`, `make e2e-embedded`) | Z1 |
-| DoD Entzug / Audit | Z1 bis Z8, Z10 bis Z13 / Z1, Z2, Z9, Z11 |
+| DoD Entzug / Audit | Z1 bis Z8, Z13 bis Z17 / Z1, Z2, Z9 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
-[slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) liegen in
-`done/`, und kein Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`.
+**Start** (`next` → `in-progress`): [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegt in
+`done/`; [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) ist erfüllt.
+Kein Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort:
+die Pläne in `in-progress/`), namentlich [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) und
+[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md). Das
+[Planreview](../../../reviews/2026-12-25-slice-648-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
+frei.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): Z2 geht als eigener Slice zum Warteschritt, vor
-  [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md).
+  [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md).
 - `in-progress` → `open` (blockiert): Der Prozessnachweis (`make process-proof-check`) lässt den Weg von O nicht zu,
   ohne eine festgelegte Form zu ändern.
 
