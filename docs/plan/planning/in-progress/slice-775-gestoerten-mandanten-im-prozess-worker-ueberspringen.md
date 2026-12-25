@@ -148,19 +148,23 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | Lauf über alle Mandanten; Code am Ende |
-| `ProcessClaimPlanner.kt`, `ProcessTransitions.kt`, `StepDeferralSignals.kt` in `blf-process` | update | Wiederholung ohne Übernahme, Meldung |
+| `ProcessClaimPlanner.kt`, `ProcessTransitions.kt` in `blf-process` | update | Wiederholung ohne Übernahme |
+| `ProcessClaimBooking.kt` in `blf-process` | neu | Buchung der Übernahme samt Wiederholung ohne Versuch und Audit, aus `ProcessKernel` herausgezogen (Klassengröße) |
 | `ProcessWorker.kt` | update | Backoff statt Abstand nach einem gescheiterten Aufruf (M15) |
+| `WorkRounds.kt` neben `ProcessWorker.kt` | neu | Takt je Arbeit, mit gestellter Zeit prüfbar |
+| `ProvisioningBackoff.kt` in `blf-model` | neu | bisher `StepBackoff` in `StepFailure.kt`; ein Driving Adapter darf den Kern nicht importieren |
 | `TenantRun.kt` in `blf-model` | neu | Lauf über alle Mandanten samt Meldung nach `SPEC-486` Nr. 1 b) und c); ersetzt `acrossTenants` und nimmt auch `TENANT`. [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) nutzt sie unverändert |
 | `FrameworkLog.kt` in `blf-model` | update | verwirft eine Ausnahme des Beobachtungs-Adapters (`SPEC-455` Nr. 4) |
 | `TenantRunTest.kt` in `blf-model-tests` | neu | M8, M9, M16 und M18 an der Klasse |
 | `tools/repo/process-proof/AuthorityRules.java`, `soll.tsv` | update | die Buchung ohne Übernahme als eigener `InstanceTransition` mit `ProcessAuthority.Package`; ihr Schreibort in der Ortsregel; das Delta wird vor dem Fortschreiben gelesen |
 | `ProcessActivationTest.kt`, `ProcessEmitEventTest.kt` und weitere Fälle, die an der Übernahme `RULE_SNAPSHOT_UNAVAILABLE` erwarten | update | erwarten danach die Wiederholung ohne Versuch; kein Fall entfällt |
-| neue Klasse in `blf-process` (Tests) | neu | Zellen der Stufe Unit |
-| neue Klasse unter `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`, mit eigener Datenbank | neu | M10 |
+| `ProcessUnavailableStandTest.kt` in `blf-testing` samt `ProcessWorld.kt` | neu / update | M1 bis M6, M8, M11, M12, M14 am Prozesskern; mehrere Mandanten und Pakete gibt es dort |
+| `WorkRoundsTest.kt` und `ProcessWorkerTest.kt` in `blf-process` | neu / update | M15 |
+| `ProzessWorkerStoerungDurchstichTest.kt` unter `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`, mit eigener Datenbank | neu | M10 |
 | `docs/user/komposition.md`, `docs/user/auftraege-und-warteschlangen.md` | update | Satz unter „Deklaration entfernen“ endet nach „nichts zu tun haben“; Meldung |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 7 Kotlin-Dateien im Hauptquelltext.
+**Größe:** 9 Kotlin-Dateien im Hauptquelltext, davon 4 neu.
 
 **Matrix nach Klassen** (Mandanten A, B und C in `ACTIVE`, aufsteigend nach Kennung, je mit einer fälligen Einheit.
 „Lädt nicht“ meint den gebundenen Stand der Instanz. „Wartet“ heißt: `RUNNING`, gleicher Schritt, `stepAttempts` und
@@ -209,11 +213,17 @@ Namen des Zählers.
   `Error`. Das tut es heute nicht; es gilt danach auch für seine drei anderen Aufrufer.
 
 **Nicht in der Klasse:** die Wartezeit des Workers nach einem gescheiterten Aufruf. Sie bleibt im Worker, mit dem
-Backoff des Moduls: in `blf-process` `StepBackoff`.
+Backoff aus `SPEC-166`: `ProvisioningBackoff` in `blf-model`.
 
 **Buchung:** `FailedAttempt` passt nicht, es löscht die Lease. Der neue Übergang schreibt allein `step_deferrals` und
 `next_run_at`. Er entsteht unter der Paketsperre, nachdem der Abbruch dort erneut geprüft ist, in derselben
 Transaktion wie die Übernahme der übrigen. Die Meldung folgt nach dem Commit.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ProcessActivationTest` „ungeklaerte Zuordnung laesst neue Uebernahme unveraendert und verbucht den laufenden Versuch“ | `ProcessActivationTest` „ungeklaerte Zuordnung wiederholt die neue Uebernahme ohne Versuch und verbucht den laufenden“ | Ziel hält alles |
 
 **Satztabelle:**
 
@@ -235,6 +245,10 @@ Transaktion wie die Übernahme der übrigen. Die Meldung folgt nach dem Commit.
 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), `SPEC-300` Nr. 11 (getrennt sind Daten, nicht Betriebsmittel) | Ausnahme: verlangt die Trennung des Laufs nicht; sie folgt aus `SPEC-486` |
 | DoD Trennung / Meldung / Anleitung | M1 bis M6, M8, M10 bis M12, M15, M16, M18 / M9, M14 / Review |
 | [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) Nr. 2: Schreibort der Buchung | `make process-proof-check` |
+
+- **Planänderung 2026-12-25** (Implementer): Die Buchung liegt in `ProcessClaimBooking`, weil `ProcessKernel` mit ihr
+  über 600 Zeilen käme; die Ortsregel nennt sie als Schreibort. Das Backoff liegt in `blf-model`, weil
+  `make architecture-check` den Import aus dem Kern in den Worker abweist. `StepDeferralSignals` bleibt unverändert.
 
 ## 4. Trigger
 

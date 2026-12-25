@@ -10,16 +10,25 @@ import java.util.TreeMap
 /**
  * Logeinträge und Zähler des Frameworks: mit [observer] an den Port, ohne ihn gehen Einträge an `System.Logger` unter
  * [name], und Zähler entfallen (SPEC-455 Nr. 5). `message` ist ein fester Text, die Felder tragen allein Kennungen.
+ * Eine Ausnahme von [observer] bleibt ohne Wirkung (SPEC-455 Nr. 4), ein `java.lang.Error` nicht.
  */
 class FrameworkLog(private val observer: ObservabilityPort?, private val clock: Clock, private val name: String) {
     fun count(metric: String, attributes: Map<String, String>) {
-        observer?.count(metric, 1, attributes)
+        discarding { observer?.count(metric, 1, attributes) }
     }
 
     fun log(level: LogLevel, message: String, fields: Map<String, String>) {
-        if (observer != null) return observer.log(LogEntry(level, clock.now(), message, fields))
+        if (observer != null) return discarding { observer.log(LogEntry(level, clock.now(), message, fields)) }
         val text = TreeMap(fields).entries.joinToString(" ", "$message ") { "${it.key}=${it.value}" }
         System.getLogger(name).log(SYSTEM_LEVELS.getValue(level), text)
+    }
+
+    private inline fun discarding(signal: () -> Unit) {
+        try {
+            signal()
+        } catch (_: Exception) {
+            return
+        }
     }
 
     companion object {

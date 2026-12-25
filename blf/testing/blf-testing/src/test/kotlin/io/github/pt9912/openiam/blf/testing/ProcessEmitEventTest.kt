@@ -504,9 +504,10 @@ internal class ProcessEmitEventTest {
     }
 
     /**
-     * Ein Kern ohne die Deklaration des aktiven Stands übernimmt die Instanz nicht.
+     * Ein Kern ohne die Deklaration des gebundenen Stands übernimmt die Instanz nicht und wiederholt sie ohne Versuch.
      *
      * @spec SPEC-005 Nr. 5 b)
+     * @spec SPEC-124 Übernahme nicht möglich
      */
     @Test
     fun `ohne die Deklaration des aktiven Stands bleibt die Instanz stehen`() {
@@ -514,10 +515,11 @@ internal class ProcessEmitEventTest {
         val before = instance(tenant)
         val without = world.kernel(eventTypes = TYPES.filterNot { it.type == MELDUNG })
 
-        assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, assertThrows<BlfException> { without.claim(tenant) }.code)
+        assertEquals(0, without.claim(tenant).size)
 
-        assertEquals(before, instance(tenant))
+        assertEquals(world.deferred(tenant, before), instance(tenant))
         assertEquals(emptyList<OutboxEntry>(), rows(tenant))
+        due(tenant)
         val restarted = world.kernel()
         assertEquals(StepOutcome.STEPPED, restarted.step(restarted.claim(tenant).single()))
         assertEquals(1, rows(tenant).size)

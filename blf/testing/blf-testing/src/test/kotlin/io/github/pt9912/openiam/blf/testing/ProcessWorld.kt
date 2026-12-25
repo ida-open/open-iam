@@ -143,6 +143,9 @@ internal class ProcessWorld(
     /** Die Testfälle beobachten getrennt die Verfügbarkeit des Inhalts und der Aktivierungsmetadaten. */
     val unavailableSequences = mutableSetOf<String>()
     val unavailableContent = mutableSetOf<String>()
+
+    /** Versionen, deren Stand der Katalog nicht kennt. */
+    val missingStands = mutableSetOf<String>()
     val contentReads = mutableListOf<String>()
 
     private val catalog = object : CatalogView {
@@ -156,6 +159,7 @@ internal class ProcessWorld(
 
         override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String): RuleStandContent? {
             contentReads += version
+            if (version in missingStands) return null
             return history[tenantId]?.get(packageId to version)?.let { bound ->
                 if (version in unavailableContent) bound.copy(canonical = "{}") else bound
             }
@@ -271,8 +275,12 @@ internal class ProcessWorld(
 
     /** Die Transaktion zu jedem Eintrag in [audited], in derselben Folge. */
     val auditTransactions = mutableListOf<Transaction>()
+
+    /** Damit scheitert jedes Audit, solange es gesetzt ist. */
+    var auditFailure: RuntimeException? = null
     val audit = object : AuditWriter {
         override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
+            auditFailure?.let { throw it }
             audited += events
             repeat(events.size) { auditTransactions += tx }
         }
@@ -362,6 +370,18 @@ internal class ProcessWorld(
 
     /** Die Instanzen des Mandanten. */
     fun instances(tenant: TenantId) = table(tenant, ProcessKernel.TABLE)
+
+    /**
+     * [before] nach einer Wiederholung ohne Versuch (SPEC-124): Allein `step_deferrals` und `next_run_at` weichen ab. Die
+     * Fälligkeit stammt aus der gespeicherten Zeile und liegt nach der Uhrzeit.
+     */
+    fun deferred(tenant: TenantId, before: Record): Record {
+        val stored = instances(tenant).single { it.fields["instance_id"] == before.fields["instance_id"] }
+        val due = stored.fields.getValue("next_run_at") as RecordValue.DateTime
+        check(due.value > clock.now()) { "keine Wartezeit" }
+        val count = (before.fields.getValue("step_deferrals") as TypedValue.Integer).value
+        return Record(before.fields + mapOf("step_deferrals" to TypedValue.Integer(count + 1), "next_run_at" to due))
+    }
 
     /** Die vorgemerkten Ereignisse des Mandanten. */
     fun expected(tenant: TenantId) = table(tenant, "blf_expected_event")

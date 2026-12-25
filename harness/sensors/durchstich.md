@@ -464,6 +464,10 @@ nicht, und erfüllt den Warteschritt der Instanz, die es erzeugt hat; der gestel
 `ProzessEreignisVorteilDurchstichTest` legt über ein erzeugtes Ereignis eine nicht erlaubte Beziehung zugunsten einer
 anderen Person an und weist die zugunsten der auslösenden ab (`POL-E2E-033`, Teilfall `EMIT_EVENT`). · seit slice-296
 
+`ProzessWorkerStoerungDurchstichTest` startet die Komposition ohne eine Deklaration, die der Stand einer laufenden
+Instanz nennt: Der `ProcessWorker` beendet die Instanzen eines zweiten Pakets im selben und in einem zweiten Mandanten;
+die erste wartet und endet nach einem Start mit der Deklaration. · seit slice-775
+
 ## Pseudonymisierte Werte aus einem Prozess
 
 `ProzessPseudonymDurchstichTest` fährt Prozesse, die neue stabile und rückführbare Werte setzen, mit freigegebenem

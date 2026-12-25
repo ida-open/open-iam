@@ -50,7 +50,6 @@ import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.StepCauseEvaluation
 import io.github.pt9912.openiam.blf.api.StepEvaluation
 import io.github.pt9912.openiam.blf.api.StepInputs
-import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -64,11 +63,14 @@ import io.github.pt9912.openiam.blf.api.WaitingProcesses
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.process.ProcessActivation.Decision
+import io.github.pt9912.openiam.blf.model.FrameworkLog
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.PackageLoad
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
+import io.github.pt9912.openiam.blf.model.ProvisioningBackoff
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.Step
+import io.github.pt9912.openiam.blf.model.TenantRun
 import io.github.pt9912.openiam.blf.model.loadRejection
 import io.github.pt9912.openiam.blf.model.loadRejectionAuditUnavailable
 import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
@@ -247,9 +249,13 @@ class ProcessKernel(
     private val loaded = ConcurrentHashMap<String, List<LoadedProcessDefinition>>()
     private val activation = ProcessActivation(records, catalog, claimSize)
     private val instances = ProcessInstances(records)
-    private val backoff = StepBackoff(random)
+    private val backoff = ProvisioningBackoff(random)
     private val deferralSignals = StepDeferralSignals(observability, clock)
+    private val tenantRun = TenantRun(
+        FrameworkLog(observability, clock, ProcessKernel::class.java.name), clock, "blf.work.tenant.failed",
+    )
     private val claims = ProcessClaimPlanner(::definition, this.evaluation)
+    private val booking = ProcessClaimBooking(activation, instances, audit, clock, backoff)
     private val awaiting = ProcessAwaiting(records, clock, eventRetention, claimSize)
     private val dispatcher = execution?.let {
         ProcessDispatch(unitOfWork, records, this.counters, tenants, clock, it, claimSize, backoff)
@@ -297,12 +303,13 @@ class ProcessKernel(
         }
         val state = if (work == BackgroundWork.PROCESS_CLEANUP) null else TenantState.ACTIVE
         return when (scope) {
-            is WorkScope.Tenant -> runTenant(work, scope.tenantId)
+            is WorkScope.Tenant -> tenantRun.one(work.name, scope.tenantId) { runTenant(work, it) }
             WorkScope.AllTenants -> {
                 val listed = persistence {
                     retrying(TransactionScope.Installation) { tx -> tenants.list(tx, state) }
                 }
-                acrossTenants(listed) { runTenant(work, it) }
+                val open = listed.filter { it.state != TenantState.DELETED }.map { it.tenantId }
+                tenantRun.all(work.name, open) { runTenant(work, it) }
             }
             WorkScope.Installation ->
                 throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")
@@ -327,11 +334,17 @@ class ProcessKernel(
     /** Übernimmt fällige Instanzen des Mandanten; geliefert werden die übernommenen mit ihrer neuen `leaseVersion`. */
     fun claim(tenantId: TenantId): List<ProcessInstance> = claimDue(tenantId).claimed
 
-    private data class Due(val claimed: List<ProcessInstance>, val progressed: Int, val more: Boolean)
+    private data class Due(
+        val claimed: List<ProcessInstance>, val progressed: Int, val more: Boolean,
+        val deferred: List<ClaimDeferral> = emptyList(),
+    )
 
-    private fun claimDue(tenantId: TenantId): Due = auditedClaim(
-        ErrorCode.PERSISTENCE_UNAVAILABLE, { closed -> readRemainingDue(tenantId, closed) },
-    ) {
+    /** Die Meldung einer Wiederholung ohne Versuch folgt nach dem Commit (SPEC-455 Nr. 2 b)). */
+    private fun claimDue(tenantId: TenantId): Due = claimGroup(tenantId).also { due ->
+        due.deferred.forEach { deferralSignals.deferred(it.current, it.code.name) }
+    }
+
+    private fun claimGroup(tenantId: TenantId): Due = auditedClaim({ closed -> readRemainingDue(tenantId, closed) }) {
         retrying(TransactionScope.Tenant(tenantId)) { tx ->
             counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
             if (!active(tx, tenantId)) return@retrying Due(emptyList(), 0, false)
@@ -348,6 +361,7 @@ class ProcessKernel(
                 .forEach { clearCommands(tx, it) }
             val holds = ordered.map { it.packageId }.distinct().sorted().associateWith { lockPackage(tx, tenantId, it) }
             val claimed = mutableListOf<ProcessInstance>()
+            val deferred = mutableListOf<ClaimDeferral>()
             val audits = mutableListOf<AuditEventDraft>()
             var progressed = 0
             for (current in ordered) {
@@ -359,28 +373,30 @@ class ProcessKernel(
 
                     progressed++
                 } else {
-                    val candidate = candidates[current.instanceId] ?: throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-                    requireClaimable(candidate, decision)
-                    val taken = claimOne(hold, candidate, now)
-                    if (taken != null) claimed += taken
-                    else if (candidate.waitChanges != null || candidate.invalidCauses) progressed++
+                    val candidate = candidates[current.instanceId]
+                    if (candidate == null || decision != decisions.getValue(current)) {
+                        throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+                    }
+                    if (candidate is ClaimDeferral) {
+                        booking.defer(hold, candidate, now)
+                        deferred += candidate
+                    } else if (candidate is ProcessClaimPlan) {
+                        val taken = booking.claim(hold, candidate, now)
+                        if (taken != null) claimed += taken
+                        else if (candidate.waitChanges != null || candidate.invalidCauses) progressed++
+                    }
                 }
             }
-            if (audits.isNotEmpty()) audit.append(tx, TransactionScope.Tenant(tenantId), audits)
-            Due(claimed, progressed, page.next != null)
+            booking.append(tx, tenantId, audits, deferred)
+            Due(claimed, progressed + deferred.size, page.next != null, deferred)
         }
     }
 
-    private fun claimPlan(tx: Transaction, current: ProcessInstance, now: Instant, decision: Decision): ProcessClaimPlan {
-        val plan = claims.plan(tx, current, now)
-        requireClaimable(plan, decision)
-        return plan
-    }
-
     /** Vor einem neuen Versuch ist die Zuordnung geklärt; eine geschuldete Abschlussbuchung bleibt möglich. */
-    private fun requireClaimable(plan: ProcessClaimPlan, decision: Decision) {
-        if (decision is Decision.Marked) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-        if (decision == Decision.Unresolved && !plan.exhausted && !plan.invalidCauses) sequenceUnavailable()
+    private fun claimPlan(tx: Transaction, current: ProcessInstance, now: Instant, decision: Decision): ProcessClaim {
+        val plan = claims.plan(tx, current, now)
+        val open = decision == Decision.Unresolved && plan is ProcessClaimPlan && !plan.exhausted && !plan.invalidCauses
+        return if (open) ClaimDeferral(current, ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, stand = null) else plan
     }
 
     private fun readRemainingDue(tenantId: TenantId, closed: Boolean): Due = persistence {
@@ -396,40 +412,8 @@ class ProcessKernel(
         DUE_INDEX, listOf(text(RUNNING)), to = Bound(RecordValue.DateTime(now), inclusive = true), limit = limit,
     )
 
-    /**
-     * Sperrt die Instanz `EXCLUSIVE` (SPEC-454 Nr. 11), bevor einer der Wege schreibt; weicht der gesperrte Stand
-     * vom gelesenen ab, ist das ein Konflikt.
-     */
-    private fun claimOne(hold: ProcessAuthority.Package, plan: ProcessClaimPlan, now: Instant): ProcessInstance? {
-        val current = plan.current
-        instances.lockUnchanged(hold.tx, current)
-        if (plan.exhausted) {
-            if (!instances.write(InstanceTransition.ExpiredBudget(hold, current))) {
-                throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-            }
-            return null
-        }
-        if (plan.invalidCauses) {
-            if (!instances.write(InstanceTransition.InvalidCauses(hold, current))) {
-                throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-            }
-            return null
-        }
-        val continuation = ContinueProcess.checked(activation, hold, current, plan.loaded)
-        if (plan.waitChanges != null) {
-            if (!instances.write(InstanceTransition.WaitProgress(continuation, plan.waitChanges))) {
-                throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-            }
-            return null
-        }
-        val leaseUntil = now.plus(continuation.definition.stepTimeoutSeconds?.let(Duration::ofSeconds) ?: STEP_TIMEOUT)
-        val claim = InstanceTransition.Claim(continuation, leaseUntil)
-        if (!instances.write(claim)) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-        return claim.taken
-    }
-
     override fun advance(execution: ProcessExecutionRef): ProcessAdvance {
-        val attempt = auditedClaim(afterExhausted = { AdvanceRead(null, null) }) {
+        val attempt = auditedClaim({ AdvanceRead(null, null) }) {
             retrying(TransactionScope.Tenant(execution.tenantId)) { tx ->
                 counters.lock(tx, execution.tenantId, CounterKey.Rights, CounterMode.SHARED)
                 val state = tenants.find(tx, execution.tenantId, LockMode.SHARED)?.state
@@ -447,10 +431,13 @@ class ProcessKernel(
                 val plan = claimPlan(tx, current, now, decision)
                 if (plan.terminal) clearCommands(tx, current)
                 val hold = lockPackage(tx, current.tenantId, current.packageId)
-                requireClaimable(plan, activation.abortFor(hold.tx, current))
-                AdvanceRead(claimOne(hold, plan, now), null)
+                if (activation.abortFor(hold.tx, current) != decision) {
+                    throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+                }
+                advanceClaim(hold, plan, now)
             }
         }
+        attempt.deferred?.let { deferralSignals.deferred(it.current, it.code.name) }
         attempt.response?.let { return it }
         attempt.claimed?.let(::step)
         return persistence {
@@ -460,7 +447,18 @@ class ProcessKernel(
         }
     }
 
-    private data class AdvanceRead(val claimed: ProcessInstance?, val response: ProcessAdvance?)
+    private fun advanceClaim(hold: ProcessAuthority.Package, plan: ProcessClaim, now: Instant): AdvanceRead = when (plan) {
+        is ProcessClaimPlan -> AdvanceRead(booking.claim(hold, plan, now), null)
+        is ClaimDeferral -> {
+            val delay = booking.defer(hold, plan, now)
+            booking.append(hold.tx, hold.tenantId, emptyList(), listOf(plan))
+            AdvanceRead(null, wait(delay), plan)
+        }
+    }
+
+    private data class AdvanceRead(
+        val claimed: ProcessInstance?, val response: ProcessAdvance?, val deferred: ClaimDeferral? = null,
+    )
 
     private fun find(tx: Transaction, ref: ProcessExecutionRef): ProcessInstance? =
         instances.read(tx, ref.tenantId, ref.instanceId, LockMode.NONE)
@@ -557,7 +555,7 @@ class ProcessKernel(
             return StepOutcome.DISCARDED
         }
         val source = StepFailure(failure)
-        val event = source.rejectedLoad?.let { (stand, code) -> loadRejection(claimed, stand, code) } ?: source.event
+        val event = source.rejectedLoad?.let { (stand, code) -> stand.loadRejection(claimed, code, clock.now()) } ?: source.event
         val knownLimit = maxAttempts ?: MAX_ATTEMPTS.takeIf { source.ruleLoad }
         return try {
             val outcome = fail(claimed, event, knownLimit, countAttempt = source.deferral == null, final = source.final)
@@ -710,53 +708,23 @@ class ProcessKernel(
         return FailurePlan.Retry(attempts, deferrals, clock.now().plus(delay))
     }
 
-    /** Fehlerbuchung nach dem gelesenen Versuch und dem noch geschuldeten Budget. */
-    private sealed interface FailurePlan {
-        val terminal: Boolean
-        val outcome: StepOutcome
-        fun transition(hold: ProcessAuthority.Package, current: ProcessInstance): InstanceTransition
-
-        data object Exhausted : FailurePlan {
-            override val terminal get() = true
-            override val outcome get() = StepOutcome.FAILED
-            override fun transition(hold: ProcessAuthority.Package, current: ProcessInstance): InstanceTransition =
-                InstanceTransition.ExpiredBudget(hold, current)
-        }
-
-        class Retry(
-            private val attempts: Long, private val deferrals: Long, private val retryAt: Instant,
-        ) : FailurePlan {
-            override val terminal get() = false
-            override val outcome get() = StepOutcome.RETRY
-            override fun transition(hold: ProcessAuthority.Package, current: ProcessInstance): InstanceTransition =
-                InstanceTransition.FailedAttempt(hold, current, attempts, deferrals, retryAt)
-        }
-    }
-
-    private fun loadRejection(instance: ProcessInstance, stand: RejectedStand, code: ErrorCode): AuditEventDraft =
-        stand.loadRejection(instance.tenantId, instance.correlationId, code, clock.now(), UUID.randomUUID())
-
-    /** Die Folge-Transaktion schreibt Audit und gegebenenfalls das Ende der erschöpften Instanz. */
-    private fun <T> auditedClaim(
-        workerError: ErrorCode? = null, afterExhausted: (Boolean) -> T, work: () -> T,
-    ): T = try {
+    /** Die Folge-Transaktion schreibt Audit und Ende der erschöpften Instanz. */
+    private fun <T> auditedClaim(afterExhausted: (Boolean) -> T, work: () -> T): T = try {
         persistence(work)
     } catch (rejection: ClaimLoadRejected) {
-        val closed = recordClaimRejection(rejection)
-        if (rejection.exhausted) afterExhausted(closed)
-        else throw BlfException(workerError ?: rejection.failure.code)
+        afterExhausted(recordClaimRejection(rejection))
     }
 
     private fun recordClaimRejection(rejection: ClaimLoadRejected): Boolean {
         val tenantId = rejection.instance.tenantId
         val scope = TransactionScope.Tenant(tenantId)
-        val draft = loadRejection(rejection.instance, rejection.failure.rejectedStand, rejection.failure.code)
+        val draft = rejection.failure.rejectedStand.loadRejection(rejection.instance, rejection.failure.code, clock.now())
         return try {
             retrying(scope) { tx ->
                 counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
-                if (rejection.exhausted && !finishExpiredLease(tx, rejection.instance)) return@retrying false
+                if (!finishExpiredLease(tx, rejection.instance)) return@retrying false
                 audit.append(tx, scope, listOf(draft))
-                rejection.exhausted
+                true
             }
         } catch (failure: RuntimeException) {
             loadRejectionAuditUnavailable(rejection.failure.code)
@@ -872,6 +840,29 @@ class ProcessKernel(
 
         /** `TRANSACTION_MAX_ATTEMPTS` (SPEC-445). */
         const val TRANSACTION_MAX_ATTEMPTS = 5
+    }
+}
+
+/** Fehlerbuchung nach dem gelesenen Versuch und dem noch geschuldeten Budget. */
+private sealed interface FailurePlan {
+    val terminal: Boolean
+    val outcome: StepOutcome
+    fun transition(hold: ProcessAuthority.Package, current: ProcessInstance): InstanceTransition
+
+    data object Exhausted : FailurePlan {
+        override val terminal get() = true
+        override val outcome get() = StepOutcome.FAILED
+        override fun transition(hold: ProcessAuthority.Package, current: ProcessInstance): InstanceTransition =
+            InstanceTransition.ExpiredBudget(hold, current)
+    }
+
+    class Retry(
+        private val attempts: Long, private val deferrals: Long, private val retryAt: Instant,
+    ) : FailurePlan {
+        override val terminal get() = false
+        override val outcome get() = StepOutcome.RETRY
+        override fun transition(hold: ProcessAuthority.Package, current: ProcessInstance): InstanceTransition =
+            InstanceTransition.FailedAttempt(hold, current, attempts, deferrals, retryAt)
     }
 }
 
@@ -1080,25 +1071,6 @@ private fun wait(duration: Duration): ProcessAdvance {
     return ProcessAdvance(ProcessNext.WAIT, Duration.ofMillis(rounded))
 }
 
-/** Ein Ausfall der Datenhaltung eines Mandanten hält die übrigen nicht auf; der erste bricht am Ende ab. */
-private fun acrossTenants(listed: List<Tenant>, run: (TenantId) -> WorkResult): WorkResult {
-    var processed = 0
-    var more = false
-    var persistenceFailure: BlfException? = null
-    listed.filter { it.state != TenantState.DELETED }.forEach { tenant ->
-        try {
-            val result = run(tenant.tenantId)
-            processed += result.processed
-            more = more || result.more
-        } catch (failure: BlfException) {
-            if (failure.code != ErrorCode.PERSISTENCE_UNAVAILABLE) throw failure
-            if (persistenceFailure == null) persistenceFailure = failure
-        }
-    }
-    persistenceFailure?.let { throw it }
-    return WorkResult(processed, more)
-}
-
 private fun context(instance: ProcessInstance, step: Step) = ProcessCommandContext(
     tenantId = instance.tenantId,
     process = ProcessRef(instance.packageId, instance.definitionId, instance.definitionVersion),
@@ -1123,8 +1095,6 @@ private fun commandId(instance: ProcessInstance, step: Step) =
     "${instance.instanceId}:${step.stepId}:${instance.pathChanges}"
 
 private fun text(value: String) = TypedValue.Text(value)
-
-private fun sequenceUnavailable(): Nothing = throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
 
 private class Fenced : RuntimeException("Lease nicht mehr gehalten")
 
