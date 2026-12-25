@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.135.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.136.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-25
 
@@ -4286,12 +4286,21 @@ Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandant
   ist installationsweit eindeutig und wird nie wiederverwendet, auch nicht nach der Löschung. Das Anlegen nimmt die
   Kennung des Mandanten; es teilt keinen Principal und keine Berechtigung im neuen Mandanten zu, dessen Policy ist
   zunächst leer (Deny-by-default, LH-FA-06).
-- b) Sperren: Ein gesperrter Mandant weist jeden Aufruf in seinem Kontext mit einer eindeutigen Fehlerkennung ab,
-  bevor ein Zugriff auf Daten erfolgt; seine Daten bleiben unverändert, außer durch das Anwenden der Ablage bei der
-  Initialisierung (LH-FA-09, LH-FA-55 d)) und das Festhalten zugestellter Ereignisse (LH-FA-04); die daraus
-  entstehenden Aufträge ruhen. Aufträge und zeitgesteuerte Übergänge des Mandanten ruhen, solange er gesperrt ist, und
-  werden nach dem Aufheben der Sperre verarbeitet; eine Rezertifizierungskampagne, deren Frist in der Sperre ablief,
-  entzieht dann nicht automatisch (LH-FA-42 i)). Das Ruhen gilt auch für Entzüge.
+- b) Sperren: Ein gesperrter Mandant weist jeden Aufruf in seinem Kontext mit einer eindeutigen Fehlerkennung ab, bevor
+  ein Zugriff auf Daten erfolgt; seine Daten bleiben unverändert, außer durch das Anwenden der Ablage bei der
+  Initialisierung (LH-FA-09, LH-FA-55 d)), das Festhalten zugestellter Ereignisse (LH-FA-04) und das Festhalten der
+  Kennung eines Objekts, dessen Anlage in einem Zielsystem vor dem Sperren begonnen hat, sowie eines ungeklärten
+  Ausgangs eines vor dem Sperren begonnenen Aufrufs; die daraus entstehenden Aufträge ruhen. Aufträge und zeitgesteuerte
+  Übergänge des Mandanten ruhen, solange er gesperrt ist, und werden nach dem Aufheben der Sperre verarbeitet; eine
+  Rezertifizierungskampagne, deren Frist in der Sperre ablief, entzieht dann nicht automatisch (LH-FA-42 i)). Das Ruhen
+  gilt auch für Entzüge. Nach dem Sperren beginnt kein Aufruf an ein Zielsystem mehr, auch nicht für einen Auftrag in
+  Bearbeitung. Ein Aufruf, den das System vorher freigegeben hat, gilt als begonnen und kann während der Sperre noch
+  wirken; ein vorher begonnener Vorgang darf dazu noch lesen, aber nichts Weiteres ändern. Liefert das Zielsystem auf
+  eine so begonnene Anlage die Kennung des Kontos, hält das System sie fest und, wo das erste Aktivieren aussteht, auch
+  das, damit es das Konto nach dem Aufheben als eigenes erkennt; der Auftrag selbst bleibt unverändert. Dasselbe gilt
+  für jedes andere Objekt, das das System in einem Zielsystem anlegt; ebenso hält es fest, dass der Ausgang eines
+  begonnenen Aufrufs ungeklärt ist. Geht die Antwort verloren oder nennt sie keine Kennung, gilt für ein Konto LH-FA-05
+  k), für jedes andere Objekt LH-FA-62 e) und f).
 - c) Löschen mit Frist: Die Anforderung der Löschung setzt den Mandanten in den Zustand „zur Löschung vorgemerkt“, in
   dem er sich wie ein gesperrter verhält. Die Löschfrist ist je Installation konfigurierbar (ganze Tage, mindestens ein
   Tag; ein kürzerer Wert wird abgewiesen), und ihr Default ist dokumentiert. Bis zum Ablauf der Frist stellt eine
@@ -4343,6 +4352,18 @@ Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandant
   gesperrt wird und später die Sperre aufgehoben wird. Dann: weist er während der Sperre jeden Aufruf in seinem Kontext
   mit einer eindeutigen Fehlerkennung ab, ohne Mutation und ohne Ereignis, der Auftrag ruht; nach dem Aufheben ist er
   aktiv, seine Daten sind unverändert, und der Auftrag wird verarbeitet; beide Übergänge sind im Audit des Mandanten.
+- **Boundary (Sperre während eines Auftrags):** Gegeben: Zwei Aufträge in Bearbeitung; für den einen hat die Anlage
+  eines Kontos begonnen, der andere entzieht zwei Zuordnungen, und die erste ist entzogen. Wenn: der Mandant gesperrt
+  oder zur Löschung vorgemerkt wird, das Zielsystem danach die Anlage bestätigt und die Kennung des Kontos liefert und
+  später die Sperre aufgehoben oder die Vormerkung zurückgenommen wird. Dann: ist während der Sperre die Kennung des
+  Kontos festgehalten, beide Aufträge sind unverändert, kein weiterer Aufruf an ein Zielsystem beginnt, außer einem
+  Lesen, das zu einem vorher begonnenen Vorgang gehört, und die zweite Zuordnung besteht fort; danach werden beide
+  Aufträge verarbeitet, ohne dass die Unterbrechung als gescheiterter Versuch zählt, im Zielsystem steht genau ein
+  Konto, das als eigenes erkannt ist, und beide Zuordnungen sind entzogen.
+- **Boundary (ungeklärter Ausgang während der Sperre):** Gegeben: Eine Fachdomäne ohne IAM und ein vor dem Sperren
+  begonnener Aufruf, der ein Recht herstellt. Wenn: der Mandant gesperrt wird, der Aufruf danach ohne Antwort endet und
+  die Sperre später aufgehoben wird. Dann: ist während der Sperre festgehalten, dass sein Ausgang ungeklärt ist, und
+  kein weiterer ändernder Aufruf an ein Zielsystem beginnt; nach dem Aufheben gilt LH-FA-62 e).
 - **Happy Path (Löschen):** Gegeben: Ein Mandant A mit Objekten mit synthetischen Personendaten, einem
   pseudonymisierten Attribut und einer Löschfrist von einem Tag, und ein Mandant B. Wenn: die Löschung von A angefordert
   wird und die Frist abläuft. Dann: ist A gelöscht; ein Payload-Scanner findet die synthetischen Personendaten und das
@@ -8587,3 +8608,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.133.0 | 2026-12-24 | Warten auf eine Sperre am Ziel: Außerhalb der IAM-Provisionierung wartet der Auftrag, wenn das Ziel das rechtzeitige Ende einer zum Schreiben nötigen Sperre nicht sicherstellt oder nicht zeigt oder das Verwerfen eines liegen gebliebenen eigenen Entwurfs abweist; dauert es an, wird es gemeldet, und nach der Behebung läuft er ohne Entscheidung einer Person weiter (LH-FA-62 f), ergänzt, und „Boundary (Sperre am Ziel)“, neu) | — |
 | 0.134.0 | 2026-12-25 | Ereignis im gesperrten Mandanten: Ein innerhalb der Aufbewahrungsfrist zugestelltes Ereignis eines gesperrten Mandanten wirkt für die Prozesse nach dem Aufheben der Sperre, auch nach Ablauf der Frist, und hält andere Mandanten nicht auf; festgehalten werden Typ, Art der Änderung, Kennungen, Version, Zeitpunkt und auslösende Personen, bis es verarbeitet ist (LH-FA-04, LH-FA-37 b), ergänzt, und „Boundary (Ereignis im gesperrten Mandanten)“, neu) | — |
 | 0.135.0 | 2026-12-25 | Dauerhafte Speicherung im Zielsystem: Außerhalb der IAM-Provisionierung gilt eine Änderung, die ein Neustart des Zielsystems zurücknehmen kann, erst als verifiziert, wenn ihre dauerhafte Speicherung belegt ist; bis dahin wartet der Auftrag, wird gemeldet und führt eine verlorene Änderung erneut aus (LH-FA-62 f), ergänzt, und „Boundary (dauerhafte Speicherung)“, neu) | — |
+| 0.136.0 | 2026-12-25 | Sperre eines Mandanten während eines Auftrags: Nach dem Sperren beginnt kein Aufruf an ein Zielsystem mehr; ein schon begonnener kann noch wirken, und was das Zielsystem darauf belegt, etwa die Kennung eines angelegten Kontos, oder dass der Ausgang ungeklärt ist, wird festgehalten (LH-FA-37 b), ergänzt, und „Boundary (Sperre während eines Auftrags)“ und „Boundary (ungeklärter Ausgang während der Sperre)“, neu) | — |
