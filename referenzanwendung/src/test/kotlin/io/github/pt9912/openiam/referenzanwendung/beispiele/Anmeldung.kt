@@ -6,8 +6,9 @@ import io.github.pt9912.openiam.blf.api.SecurityContext
 import java.time.Instant
 
 /**
- * Angaben eines Access Tokens, das **bereits geprüft ist**: Signatur, Aussteller, Audience, Typ und Laufzeit. Diese
- * Klasse prüft nichts davon. [principalId] ist `sub`, [ausgestelltUm] `iat`, [angemeldetUm] `auth_time`.
+ * Angaben eines Access Tokens, das **bereits geprüft ist**: Signatur, Aussteller, Audience, Typ und Laufzeit, dazu ein
+ * nicht leeres `sub`. Diese Klasse prüft nichts davon. [principalId] ist `sub`, [ausgestelltUm] `iat`, [angemeldetUm]
+ * `auth_time`.
  */
 class GeprueftesToken(
     val issuer: String,
@@ -28,6 +29,7 @@ class Anmeldung(
 ) {
     fun kontext(token: GeprueftesToken, correlationId: String): SecurityContext {
         val mandant = mandant(token.claims[mandantClaim])
+        val rechte = berechtigungen(berechtigungClaim?.let(token.claims::get))
         bindung.pruefen(Angemeldet(token.issuer, token.principalId, setOf(mandant)), mandant, correlationId)
         return SecurityContext(
             principalId = token.principalId,
@@ -35,7 +37,7 @@ class Anmeldung(
             issuer = token.issuer,
             tenantId = mandant,
             identityId = null,
-            permissions = berechtigungen(berechtigungClaim?.let(token.claims::get)),
+            permissions = rechte,
             authenticatedAt = token.angemeldetUm ?: token.ausgestelltUm,
             correlationId = correlationId,
         )

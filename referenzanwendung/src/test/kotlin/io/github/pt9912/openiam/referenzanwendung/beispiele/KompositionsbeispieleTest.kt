@@ -103,6 +103,22 @@ class KompositionsbeispieleTest {
     }
 
     /**
+     * Ein Container ruft beim Abbruch des Starts auch `close`.
+     *
+     * @spec SPEC-428 Nr. 7
+     */
+    @Test
+    fun `die Bean schliesst auch nach einem gescheiterten Start`() {
+        val framework = Beobachtet()
+        val bean = FrameworkBean(framework, InitializationRequest())
+        framework.speicher.failNextInitialization(InitializationFailed(ErrorCode.PORT_UNAVAILABLE))
+        assertThrows<InitializationFailed> { bean.starten() }
+        bean.close()
+        assertFalse(bean.bereit)
+        assertEquals(LifecycleState.CLOSED, framework.state())
+    }
+
+    /**
      * Aussteller mit Liste, für alle Mandanten und ohne Angabe, je mit einem Mandanten in und außerhalb der Liste, je
      * von der Anmeldung ausgewiesen und nicht.
      *
@@ -173,7 +189,11 @@ class KompositionsbeispieleTest {
     }
 
     /**
+     * Erfasst wird allein ein Aufruf, der jede übrige Prüfung besteht: Mit einem unlesbaren Berechtigungsclaim entsteht
+     * kein Eintrag, auch bei einem Mandanten außerhalb der Geltung des Ausstellers.
+     *
      * @spec SPEC-300 Nr. 2 c)
+     * @spec SPEC-300 Nr. 2 e)
      * @spec SPEC-480 Nr. 5
      */
     @Test
@@ -187,7 +207,9 @@ class KompositionsbeispieleTest {
         }
         assertEquals(ErrorCode.TENANT_CONTEXT_AMBIGUOUS, code("mandant" to listOf("werkstatt", "lager")))
         for (falsch in listOf(7, listOf("a", 7))) {
-            assertEquals(ErrorCode.ACCESS_DENIED, code("mandant" to "werkstatt", "rechte" to falsch))
+            for (mandant in listOf("werkstatt", "lager")) {
+                assertEquals(ErrorCode.ACCESS_DENIED, code("mandant" to mandant, "rechte" to falsch))
+            }
         }
         assertEquals(emptyList<List<String?>>(), erfasst.eintraege)
         assertEquals(ErrorCode.ACCESS_DENIED, code("mandant" to "lager"))

@@ -164,18 +164,19 @@ Aussagen-Berührung steht hier gar nicht.
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | C1 | Initialisierung gelingt; gelingt mit nicht erreichbarem Port; scheitert | Übergaben und Annahme von Anfragen erst nach `READY`, in dieser Reihenfolge; der Port ist gemeldet; bei `InitializationFailed` weder Übergabe noch Annahme, Zustand `CREATED` | Unit an `MemoryLifecycle` | Annahme vor `initialize`; Bericht verworfen; Fehler verschluckt |
-| C2 | Behälter startet, startet nicht, hält an | bereit erst nach `initialize`; bei Fehler nicht bereit; `close` führt zu `CLOSED`, ein zweites `close` wirkt nicht | Unit an `MemoryLifecycle` | bereit vor `initialize`; `shutdown` fehlt |
+| C2 | Behälter startet, startet nicht, hält an | bereit erst nach `initialize`; bei Fehler nicht bereit; `close` führt zu `CLOSED`, auch direkt nach einem gescheiterten Start; ein zweites `close` wirkt nicht | Unit an `MemoryLifecycle` | bereit vor `initialize`; `shutdown` fehlt; `shutdown` nur bei `READY` |
 | C3 | Aussteller (Liste, alle, nicht konfiguriert) × Mandant (von der Authentisierung ausgewiesen, nicht ausgewiesen) × Mandant in der Liste (ja, nein); Konfiguration mit leerer Liste oder leerer Begründung | Mandant nur, wenn beide Bindungen gelten, sonst `ACCESS_DENIED`; erfasst allein die Abweisung am Aussteller, mit der `correlationId` des Aufrufs; scheitert das Erfassen, ist es dessen Fehler; ungültige Konfiguration abgewiesen | Unit, Erfassung als Double im Fall | je Bindung einmal ausgelassen; Erfassung fehlt; Erfassung auch bei nicht ausgewiesenem Mandanten |
-| C4 | Mandantenclaim (einer, keiner, mehrere) × Zeit (`auth_time`, allein `iat`) × Berechtigungen (Claim nicht benannt, Array, Text mit Leerzeichen) | Felder nach der Tabelle; `TENANT_CONTEXT_MISSING` bzw. `TENANT_CONTEXT_AMBIGUOUS`; ohne benannten Claim leere Berechtigungen, auch wenn `scope` vorliegt; `correlationId` vom Aufrufer | Unit | erster von mehreren Mandanten genommen; `scope` still übernommen; `iat` vor `auth_time` |
+| C4 | Mandantenclaim (einer, keiner, mehrere) × Zeit (`auth_time`, allein `iat`) × Berechtigungen (Claim nicht benannt, Array, Text mit Leerzeichen) | Felder nach der Tabelle; `TENANT_CONTEXT_MISSING` bzw. `TENANT_CONTEXT_AMBIGUOUS`; ohne benannten Claim leere Berechtigungen, auch wenn `scope` vorliegt; Claim anderen Typs `ACCESS_DENIED` ohne Erfassung; `correlationId` vom Aufrufer | Unit | erster von mehreren Mandanten genommen; `scope` still übernommen; `iat` vor `auth_time`; Bindung vor den Berechtigungen geprüft |
 | C5 | `OBS-CT-01` bis `OBS-CT-04` | bestanden | Unit mit `ObservabilityContract` | bei vollem Puffer warten; Fehler des Empfängers durchreichen |
 
-**Mutationen:** gelaufen am 2026-12-25 in einer Wegwerfkopie, JDK 21; ohne Mutation alle Fälle grün, 18 von 18 rot.
+**Mutationen:** gelaufen am 2026-12-25 in einer Wegwerfkopie, JDK 21; ohne Mutation alle Fälle grün, 20 von 20 rot.
 
 - C1: Annahme vor `initialize`; `unreachable` verworfen; `tlsDeviations` verworfen; Fehler verschluckt.
-- C2: bereit vor `initialize`; `shutdown` fehlt.
+- C2: bereit vor `initialize`; `shutdown` fehlt; `shutdown` nur bei `READY`.
 - C3: Bindung an die Anmeldung fehlt; Aussteller ohne Angabe gilt; Liste nicht geprüft; Erfassung fehlt; Erfassung auch
   bei nicht ausgewiesenem Mandanten; leere Liste angenommen; Begründung aus Leerraum angenommen.
-- C4: erster von mehreren Mandanten; `scope` still übernommen; `iat` vor `auth_time`.
+- C4: erster von mehreren Mandanten; `scope` still übernommen; `iat` vor `auth_time`; Bindung vor den
+  Berechtigungen geprüft.
 - C5: Warten bei vollem Puffer; Fehler des Empfängers durchgereicht.
 
 **Satztabelle:**

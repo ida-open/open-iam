@@ -13,7 +13,8 @@ Bausteine und diese Anleitung, aber keine fertige Komposition.
 eine Vorlage für Ihre eigene, kein Baustein des Frameworks.
 
 **So hängen die Teile zusammen:** Die Pfeile zeigen, wer wen aufruft. Der Kern kennt allein die Ports; welcher
-Adapter dahinter steht, bestimmen Sie.
+Adapter dahinter steht, bestimmen Sie. Gezeigt sind die häufigsten Adapter; auch eine eigene Policy hängt an einem
+Driven Port.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
@@ -26,7 +27,7 @@ flowchart LR
       ITG["Integration für ein<br/>Anwendungsframework"]
     end
     DRV["Driving<br/>Ports"]
-    KERN["Kern und Module<br/>blf-* und<br/>open-iam-*"]
+    KERN["Kern und Module<br/>des Frameworks"]
     DVN["Driven<br/>Ports"]
     subgraph AUS["Driven Adapter: setzen um"]
       DH["Datenhaltung"]
@@ -324,7 +325,8 @@ weder Konstruktion noch Verdrahtung initialisieren. Mit einer
    [Betreiberbindungen](ziele-und-quellen.md#betreiberbindungen-übergeben).
 3. Bedienen Sie Anfragen.
 
-**Beispiel:** Die Funktion hält diese Reihenfolge ein und gibt Fehler und Befunde an Ihre Überwachung, aus
+**Beispiel:** Die Funktion hält diese Reihenfolge ein und meldet Fehler, nicht erreichbare Ports und Abweichungen der
+Transportabsicherung an Ihre Überwachung. Die übrigen Felder des Berichts werten Sie ebenso aus. Der Ausschnitt steht in
 [`Initialisierung.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Initialisierung.kt):
 
 ```kotlin
@@ -462,6 +464,9 @@ class FrameworkBean(
     }
 }
 ```
+
+Den Bericht werten Sie auch hier aus, und die [Übergaben nach der Initialisierung](#das-framework-initialisieren)
+gehören in `starten`. Gibt es Übergaben, melden Sie die Anwendung erst danach als bereit.
 
 Mit `blf-spring-boot-starter` oder `blf-micronaut` entfällt diese Klasse, weil die Integration beide Aufrufe selbst
 macht.
@@ -788,13 +793,15 @@ und Single Sign-on liefert der Provider, nicht das Framework.
    Klein- oder Großschreibung; eine andere wird mit `SCHEMA_VALIDATION_FAILED` abgewiesen, wie an jedem Driving Port.
 
 **Beispiel für einen eigenen Adapter:** Der OIDC-Adapter prüft das Token und bildet den Sicherheitskontext selbst.
-Ohne ihn **muss Ihre Anwendung das Token vorher prüfen**: Signatur, Aussteller, Audience, Typ und Laufzeit. Das Beispiel
-prüft nichts davon und ersetzt die Prüfung nicht. Es beginnt danach und nimmt ein `GeprueftesToken`, aus
+Ohne ihn **muss Ihre Anwendung das Token vorher prüfen**: Signatur, Aussteller, Audience, Typ und Laufzeit, dazu ein
+nicht leeres `sub`. Das Beispiel prüft nichts davon und ersetzt die Prüfung nicht. Es beginnt danach und nimmt ein
+`GeprueftesToken`, aus
 [`Anmeldung.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Anmeldung.kt):
 
 ```kotlin
 fun kontext(token: GeprueftesToken, correlationId: String): SecurityContext {
     val mandant = mandant(token.claims[mandantClaim])
+    val rechte = berechtigungen(berechtigungClaim?.let(token.claims::get))
     bindung.pruefen(Angemeldet(token.issuer, token.principalId, setOf(mandant)), mandant, correlationId)
     return SecurityContext(
         principalId = token.principalId,
@@ -802,7 +809,7 @@ fun kontext(token: GeprueftesToken, correlationId: String): SecurityContext {
         issuer = token.issuer,
         tenantId = mandant,
         identityId = null,
-        permissions = berechtigungen(berechtigungClaim?.let(token.claims::get)),
+        permissions = rechte,
         authenticatedAt = token.angemeldetUm ?: token.ausgestelltUm,
         correlationId = correlationId,
     )
@@ -810,7 +817,9 @@ fun kontext(token: GeprueftesToken, correlationId: String): SecurityContext {
 ```
 
 `bindung` ist das Beispiel zum [Mandanten eines Aufrufs](#den-mandanten-eines-aufrufs-bestimmen). Nennt der
-Mandantenclaim keinen oder mehrere Mandanten, weist `mandant` den Aufruf ab.
+Mandantenclaim keinen oder mehrere Mandanten, weist `mandant` den Aufruf ab. Hat der Berechtigungsclaim einen anderen
+Typ als Text oder Array aus Texten, weist das Beispiel mit `ACCESS_DENIED` ab, ohne Eintrag im Audit; der OIDC-Adapter
+meldet dafür `TOKEN_REJECTED`.
 
 **Erfolg:** Ein gültiges Access Token ergibt einen
 [Sicherheitskontext](#nachschlagen-sicherheitskontext-aus-dem-token); ein Token mit falscher Audience wird abgewiesen,
@@ -1086,8 +1095,9 @@ class Signalpuffer(plaetze: Int, private val empfaenger: (Signal) -> Unit) {
 }
 ```
 
-`GepufferteTelemetrie` in derselben Datei setzt damit den ganzen Port um. Prüfen Sie Ihre Umsetzung mit
-`ObservabilityContract` aus `blf-testing`.
+`GepufferteTelemetrie` in derselben Datei setzt damit den ganzen Port um. Rufen Sie ihr `exportieren` regelmäßig in
+einem eigenen Faden auf; sonst sendet sie nichts. Prüfen Sie Ihre Umsetzung mit `ObservabilityContract` aus
+`blf-testing`.
 
 **Erfolg:** Metriken wie `blf.audit.checkpoint.age` erscheinen am Empfänger.
 
