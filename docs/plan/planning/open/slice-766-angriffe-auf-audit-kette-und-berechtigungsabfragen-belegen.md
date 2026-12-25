@@ -37,8 +37,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Drei Security-Fälle zu Kette, Prüfpunkten, Aufbewahrung und Abfragen laufen vollständig in der
 Basiskomposition mit PostgreSQL.
 
-**Herkunft:** Abgleich der Fälle der Spezifikation mit Plänen und Tags am 2026-12-25: Diese Szenarien trug kein offener
-Plan.
+**Herkunft:** Abgleich der Fälle der Spezifikation mit Plänen und Tags am 2026-12-25: Diese Fälle trug allein der
+Sammellauf slice-518.
 
 **Warum ein eigener Slice:**
 [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) baut

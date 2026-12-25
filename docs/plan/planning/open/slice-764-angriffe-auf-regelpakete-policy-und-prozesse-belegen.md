@@ -38,8 +38,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Fünf Security-Fälle zu Regelpaketen, Ausfall der Policy, fremden Beziehungen und Korrelation laufen
 vollständig in der Basiskomposition mit PostgreSQL.
 
-**Herkunft:** Abgleich der Fälle der Spezifikation mit Plänen und Tags am 2026-12-25: Diese Szenarien trug kein offener
-Plan.
+**Herkunft:** Abgleich der Fälle der Spezifikation mit Plänen und Tags am 2026-12-25: Diese Fälle trug allein der
+Sammellauf slice-518.
 
 **Warum ein eigener Slice:** Die Funktionen sind in [wave-004-kern](../wave-004-kern.md) gebaut oder entstehen dort.
 [slice-518](slice-518-security-negativtests-mit-runner-fixtures-und-bericht-bauen.md) führt am Ende den ganzen Katalog

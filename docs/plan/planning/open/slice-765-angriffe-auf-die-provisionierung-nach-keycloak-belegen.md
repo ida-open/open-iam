@@ -36,8 +36,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Drei Security-Fälle zu Zielantwort, Zugangsdaten und Rechten des Connectors laufen vollständig in der
 Basiskomposition gegen Keycloak.
 
-**Herkunft:** Abgleich der Fälle der Spezifikation mit Plänen und Tags am 2026-12-25: Diese Szenarien trug kein offener
-Plan.
+**Herkunft:** Abgleich der Fälle der Spezifikation mit Plänen und Tags am 2026-12-25: Diese Fälle trug allein der
+Sammellauf slice-518.
 
 **Warum ein eigener Slice:** Der Connector ist gebaut, und
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) stellt seine Komposition um. Die Fälle
