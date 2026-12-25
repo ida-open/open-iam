@@ -144,7 +144,7 @@ object Referenzschema {
         val profile = args.getOrElse(1) { "legacy" }
         val path = Path.of(args.first())
         when (profile) {
-            in installationProofs -> installationProofs.getValue(profile)(path)
+            "replay-catalog-upgrade", "module-origin-upgrade", "module-origin-migrate" -> installationProof(profile, path)
             "registry-upgrade-plan" -> RegistryTextUpgrade.prepare(path, requiredEnv("OPENIAM_REGISTRY_PLAN_REVISION"),
                 connection("OPENIAM_REGISTRY_PLAN_SOURCE_JDBC_URL"), connection("OPENIAM_REGISTRY_PLAN_TARGET_JDBC_URL"))
             "registry-upgrade" -> RegistryTextUpgrade.install(path, connection("OPENIAM_REGISTRY_UPGRADE_JDBC_URL"))
@@ -185,11 +185,11 @@ object Referenzschema {
     private fun connection(variable: String): () -> Connection = { ToolConnection.open(variable, requiredEnv(variable)) }
 
     /** Einrichtung und Fortschreibung von Bestandskatalog und Nachweis der Modultabellen. */
-    private val installationProofs: Map<String, (Path) -> Unit> = mapOf(
-        "replay-catalog-upgrade" to ::adoptReplayCatalog,
-        "module-origin-upgrade" to ::adoptModuleOrigin,
-        "module-origin-migrate" to ::migrateModules,
-    )
+    private fun installationProof(profile: String, ddl: Path) = when (profile) {
+        "replay-catalog-upgrade" -> adoptReplayCatalog(ddl)
+        "module-origin-upgrade" -> adoptModuleOrigin(ddl)
+        else -> migrateModules(ddl)
+    }
 
     private fun adoptReplayCatalog(ddl: Path) {
         connection("OPENIAM_REPLAY_CATALOG_JDBC_URL")().use { connection ->

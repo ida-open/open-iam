@@ -418,6 +418,25 @@ class ModultabellenNachweisIntegrationTest {
         assertFalse(austragen(url, ressource("blf-security")))
     }
 
+    /** @spec SPEC-256 Nr. 1 · die nachgerüstete Freigabeliste der Installation, eine Tabelle ohne Mandanten */
+    @Test
+    fun `H10 Die Nachrüstung der Freigabeliste der Installation schreibt den Nachweis fort`() {
+        val liste = "blf_installation_allowlist"
+        val vorher = Modulnachweis.ohne(alle, liste)
+        val anlage = ddl(REFERENZSCHEMA).split(';').single { it.trimStart().startsWith("CREATE TABLE \"$liste\"") }
+        val url = umgebung.datenbank(REFERENZSCHEMA)
+        umgebung.sql(url, "DROP TABLE $liste")
+        uebernehmen(url, vorher)
+        assertFalse(austragen(url, ressource("blf-catalog")))
+        verbunden(url) {
+            PostgresReplayCatalogSetup.migrateModules(it, PostgresModuleMigration(vorher, alle), anlage)
+        }
+        assertEquals(alle.manifest, zuordnungIn(url))
+        assertTrue(austragen(url, ressource("blf-catalog")))
+        umgebung.sql(url, "INSERT INTO $liste (entries, version) VALUES ('[]', 1)")
+        assertFalse(austragen(url, ressource("blf-catalog")))
+    }
+
     /** @spec SPEC-256 Nr. 1 · ohne Nachweis legt kein Werkzeuglauf einen an; ein widersprüchlicher hält ihn an */
     @Test
     fun `H10 Ein Werkzeuglauf legt keinen Nachweis an und weist einen widersprüchlichen ab`() {
