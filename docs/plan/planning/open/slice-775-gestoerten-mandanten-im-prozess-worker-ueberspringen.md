@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-005` Nr. 3 und Nr. 4 a) · `SPEC-454` Nr. 3 b) und Nr. 7 · `SPEC-041` i) · `SPEC-442` Nr. 1 c) · `SPEC-455` Nr. 2
 b) und Nr. 4 · `SPEC-128` · `SPEC-684` · `SPEC-1011` — vor dem Bau festgelegt, im Slice nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-775.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
