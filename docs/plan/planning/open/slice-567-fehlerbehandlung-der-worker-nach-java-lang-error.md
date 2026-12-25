@@ -200,8 +200,8 @@ dem früheren Satz (M8); W13 löst diesen Teil ab.
 
 **Start** (`next` → `in-progress`): [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
 und
-[slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) liegen in `done/`, und mit ihnen
-[slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) und
+[slice-784](../in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) liegen in `done/`, und
+mit ihnen [slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) und
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md). Kein Slice in `in-progress/`
 nennt in §3 `ProcessKernel.kt`, `ProcessClaimPlanner.kt`, `ProcessWorker.kt`, `RecalculationRunner.kt`,
 `OrderProcessor.kt` oder die Basiskomposition (Ort: die Pläne in `in-progress/`), namentlich
@@ -214,8 +214,8 @@ Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-777 und slice-784.
 
 **Berührungen:**
 
-- [slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) ändert dieselbe Übernahme. Seine
-  Rücknahme eines Versuchs nach einer Sperre gilt vor der Frage, ob der letzte Versuch ansteht.
+- [slice-784](../in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) ändert dieselbe
+  Übernahme. Seine Rücknahme eines Versuchs nach einer Sperre gilt vor der Frage, ob der letzte Versuch ansteht.
 - [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md): Die eigene Gruppe einer Activity und die
   nach Nr. 5 e) sind dieselbe Grenze. Wer als Zweiter baut, nutzt die des Ersten.
 
