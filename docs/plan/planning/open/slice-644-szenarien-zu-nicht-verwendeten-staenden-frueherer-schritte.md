@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Verantwortlich:** —
 
-**Autor:** Claude (Planner). **Datum:** 2026-12-23.
+**Autor:** Claude (Planner). **Datum:** 2026-12-23; fortgeschrieben 2026-12-25.
 
 ---
 
@@ -53,8 +53,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Szenarien:** `SEC-53` (n), (o) und (p) laufen mit allen Gegenproben in `make e2e-embedded`; jede in der
-      Spezifikation genannte Mutation wird rot.
+- [ ] **Szenarien:** `SEC-53` (n), (o) und (p) laufen mit ihren Gegenproben in `make e2e-embedded`, ausgenommen
+      „`result` im Feld“ ([slice-312](slice-312-produktive-prozessausdruecke-anbinden.md)); jede übrige dort genannte
+      Mutation wird rot.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -86,20 +87,27 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Testklasse; `ProzessUrheberFixture.kt`) | neu / update | Zellen N1 bis N6 |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Testklasse mit eigener Datenbank) | neu | Zellen N1 bis N6 |
+| ebenda `ProzessUrheberFixture.kt` | update | verstellbare Uhr und Ereignislauf wie `ProzessRechteFixture`, Zahlenattribut an `UrheberIdentitaet`, Lesen von `origin_causes` |
 | `docs/developer/spec-abdeckung.md`, `harness/sensors/durchstich.md`, `harness/README.md` §Sensors | update | Matrix und Beschreibung der neuen Fälle |
 
 **Größe:** 2 bis 3 Kotlin-Dateien.
+
+**Gemeinsamer Aufbau:** Auslöser ist `RelationChanged.v2` mit `CREATED` zu `urheber_mitglied_person`: V hängt den
+Eintrag an die Identität von U, alles andere legt X an. Der zweite Schritt ist `ASSIGN_ROLE` für diese Identität. So
+greift die Standwahl nicht, und keine Handlung von U löst den Prozess aus. Die Beziehung in N3 ist
+`urheber_mitglied_einheit`. „Nach dem ersten Versuch“ heißt: Die Instanz steht mit einem gezählten Versuch auf
+`RUNNING`, U handelt, dann rückt die Uhr über das Backoff.
 
 **Matrix nach Klassen** (alle in `make e2e-embedded`):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| N1 | (n): Regel des ersten Schritts teilt durch ein Attribut von U mit dem Wert 0; U setzt es vor bzw. nach dem ersten gescheiterten Versuch auf 1; Resultat wird nicht verwendet | U trägt die Rolle, die Zuweisung nennt U nicht als Urheber | E2E | jedes Regelresultat zählt |
-| N2 | N1 mit `BRANCH`; mit Feld des zweiten Schritts, das das Resultat liest | je `OWN_ADVANTAGE_REJECTED` | E2E | Resultat am `BRANCH` bzw. im Feld ohne Urheber |
-| N3 | (o): erster Schritt legt eine Beziehung mit `max` 1 ohne Vorteil an; U entfernt die bestehende vorher bzw. nach dem ersten gescheiterten Versuch | U trägt die Rolle, die Zuweisung nennt U nicht als Urheber | E2E | geprüfte Kantenmenge eines früheren Schritts zählt |
+| N1 | (n): Regel des ersten Schritts teilt über den Pfad durch ein Zahlenattribut der Identität von U mit dem Wert 0; U setzt es vor bzw. nach dem ersten gescheiterten Versuch auf 1; kein Schritt verwendet das Resultat | U trägt die Rolle, `origin_causes` der Zuweisung nennt V und nicht U; im zweiten Lauf vorher `RUNNING` mit einem Versuch | E2E | jedes Regelresultat zählt |
+| N2 | N1 mit einem `BRANCH` über das Resultat | `OWN_ADVANTAGE_REJECTED`, keine Rolle, `FAILED` | E2E | Regelresultat am `BRANCH` ohne Urheber |
+| N3 | (o): erster Schritt legt mit `CREATE_RELATION` die Beziehung zur Einheit aus `ziel` an (`max` 1, kein Vorteil für U); U entfernt die bestehende vor bzw. nach dem ersten gescheiterten Versuch | Beziehung besteht, U trägt die Rolle, `origin_causes` nennt V und nicht U; im zweiten Lauf vorher `RUNNING` mit einem Versuch | E2E | geprüfte Kantenmenge eines früheren Schritts zählt |
 | N4 | N3 mit Feld des zweiten Schritts, das die Beziehung über einen Pfad liest | `OWN_ADVANTAGE_REJECTED` | E2E | Pfadlesung ohne Kantenmenge |
-| N5 | (p): erster Schritt wartet auf ein Ereignis, U führt es mit der Korrelation der Instanz herbei; Inhalt wird nicht gelesen | `OWN_ADVANTAGE_REJECTED` | E2E | Urheber des konsumierten Ereignisses werden nicht vereinigt |
+| N5 | (p): erster Schritt wartet mit `WAIT_FOR_EVENT` auf `ObjectChanged.v2`, `UPDATED`; U ändert mit der Korrelation von V ein Objekt, das kein Schritt liest | vorher `RUNNING` am Warteschritt; danach `OWN_ADVANTAGE_REJECTED`, `causes` der Instanz nennen V und U | E2E | Urheber des konsumierten Ereignisses werden nicht vereinigt |
 | N6 | N5 mit X statt U | U trägt die Rolle | E2E | jede Person am Ereignis führt zur Abweisung |
 
 **Satztabelle:**
@@ -109,7 +117,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SEC-53` (n): Ablauf und Orakel; Gegenproben | N1; N2 |
 | `SEC-53` (o): Ablauf und Orakel; Gegenprobe | N3; N4 |
 | `SEC-53` (p): Ablauf und Orakel; Gegenprobe | N5; N6 |
-| Teilfall „`result` im Feld“ in (n) | N2, sobald ein Feld `result` lesen darf; das bindet [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md) |
+| Teilfall „`result` im Feld“ in (n) | Ausnahme: [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md), Zelle R-2 |
 | DoD Szenarien | N1 bis N6 |
 
 ## 4. Trigger
@@ -118,10 +126,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt in `done/`, und kein
-Slice in `in-progress/` nennt in §3 `ProzessUrheberFixture.kt`. Weitere Vorgänger gibt es nicht. Ist
-[slice-312](slice-312-produktive-prozessausdruecke-anbinden.md) beim Start nicht in `done/`, bleibt der Teilfall
-„`result` im Feld“ aus N2 dort; der Start-Commit trägt ihn dann in dessen Plan ein.
+[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt in `done/`. Kein Slice in
+`in-progress/` nennt in §3 `ProzessUrheberFixture.kt`. Weitere Vorgänger gibt es nicht. Der Nutzer gibt den Bau frei.
+Das [Planreview](../../../reviews/2026-12-25-slice-644-plan-review.md) ist eingearbeitet.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -144,8 +151,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Teilfall „`result` im Feld“ bleibt ohne Beleg, wenn
-  [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md) ihn nicht aufnimmt — **Ausgang:** bei der Closure.
+Keine offenen Risiken.
 
 ## 7. Closure-Notiz
 

@@ -150,7 +150,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-772](slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) und
 [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) liegen in `done/`, und kein Slice in `in-progress/`
 ändert `Basiskomposition.kt`. Das [Planreview](../../../reviews/2026-12-25-slice-572-plan-review.md) ist eingearbeitet,
-die Nachschau bestanden; es fehlt die Baufreigabe des Nutzers.
+die Nachschau bestanden. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-772
+und slice-316.
 
 **Berührungen:** [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
 [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),

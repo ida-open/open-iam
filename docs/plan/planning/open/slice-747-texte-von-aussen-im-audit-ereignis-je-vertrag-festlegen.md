@@ -72,7 +72,8 @@ nichts geändert.
 - Kein ungültiger Principal im Sicherheitskontext —
   [slice-748](slice-748-ungueltige-principals-am-driving-port-abweisen.md).
 - Keine Zeichen in Freigeberschlüsseln —
-  [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) Nr. 12.
+  [slice-782](../in-progress/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md)
+  Nr. 12.
 - Kein `LINK` eines Principals — [slice-746](slice-746-zuordnungen-der-principals-aendern-und-aenderungen-zustimmen.md).
 - Kein Aussteller in der Konfiguration des OIDC-Adapters —
   [slice-511](slice-511-providerneutrale-authentisierung-bauen.md).

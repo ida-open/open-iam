@@ -53,6 +53,8 @@ Grund.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Keine Schutzlage bei der Freigabe einer Abbildung —
+  [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) direkt danach; vorher kein Release.
 - Die Szenarien der Rollenpflege (`GOV-E2E-001`, `-053`) — sie laufen in
   [slice-755](slice-755-rollen-zuweisungen-und-anfragen-im-e2e-belegen.md).
 - Anfragen und Angebote — sie trägt slice-508.

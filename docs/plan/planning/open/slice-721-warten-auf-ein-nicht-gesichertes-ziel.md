@@ -144,8 +144,8 @@ liegt nach der Vorlage unter `docs/reviews/`.
 **Start** (`next` → `in-progress`): [slice-688](slice-688-warten-auf-ein-belegtes-ziel.md) liegt in `done/`. Kein
 Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
-**Bindung nach außen:** in `done/`, bevor [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md)
-beginnt; kein Release der Bibliothek vor slice-687.
+**Bindung nach außen:** in `done/`, bevor [slice-778](slice-778-auf-dauerhafte-speicherung-im-ziel-warten.md) beginnt;
+kein Release der Bibliothek vor slice-687.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

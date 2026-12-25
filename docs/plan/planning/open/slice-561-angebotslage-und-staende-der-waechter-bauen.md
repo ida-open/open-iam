@@ -95,8 +95,10 @@ Policy-Bedingung an `wave-005-iam`, die übrigen Wege an die Slices unten.
   in slice-460.
 - Die Frage an die Policy bei einem geschützten Merkmal mit `SEC-53` (i) und dem Anteil der Policy an `SEC-53` (q) —
   `wave-005-iam` (Roadmap): Kein Modul schützt heute ein Merkmal.
-- `Link` bei einem Relationsbefehl, dessen Quelle eine Identität ist — slice-563, mit der Schutzlage: Allein der
-  Schutz des Korrelationsmerkmals braucht diese Lesung.
+- `Link` bei einem Relationsbefehl, dessen Quelle eine Identität ist — slice-563, mit der Schutzlage: Allein der Schutz
+  des Korrelationsmerkmals braucht diese Lesung. Dieser Slice hält dafür `mutations.lock` auch am Relationsbefehl vor
+  jeder Lesung eines Objekts: slice-563 nennt dort in `MutationTargets` den Quelltyp aus der Deklaration der
+  Relationsart, nicht den gelesenen Typ.
 - `SEC-43`, `SEC-77` und die Fälle zu `SPEC-408` Nr. 6 — die Slices, die diese Freigaben bauen.
 
 ## 2. Definition of Done

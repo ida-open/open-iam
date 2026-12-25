@@ -68,7 +68,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `EVALUATE_RULE` und `APPLY_COMMAND` verwenden dieselbe Typ- und Pfadsemantik. PostgreSQL belegt den
       Objektbezug am Schritt, einen tatsächlich gelesenen Relationswert und den beibehaltenen Eingabetyp
       bis zum regulären Befehlsaufruf. Ein vorhandenes `result` folgt dem gespeicherten Regelergebnis,
-      auch bei der erneuten Auswertung gespeicherter Eingaben mit `evaluateRecorded` (R-1).
+      auch bei der erneuten Auswertung gespeicherter Eingaben mit `evaluateRecorded` (R-1). `SEC-53` (n) läuft mit
+      `result` im Feld (R-2).
 - [ ] Ein noch nicht ausgeführter früherer Schritt liefert einen fehlenden Ausdruckswert. Ein verlangtes
       Befehlsfeld mit fehlendem Wert führt nach SPEC-462 Nr. 4 zu `EVALUATION_ERROR` ohne Fachwirkung.
       Der gültige Pfad unterscheidet ein weggelassenes optionales Feld und einen ausgewerteten Wert.
@@ -110,6 +111,7 @@ Schreibung die Eingaben fest und nennt diesen Slice als Träger für `results` i
 | Zelle | Aufbau | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | R-1 Erneute Auswertung mit `result` | Ein Befehlsfeld wählt seinen Wert nach dem Ergebnis eines früheren `EVALUATE_RULE`. `evaluateRecorded` erhält `results` mit wahr, eigener Lauf mit falsch, eigener Lauf ohne den Eintrag; weitere Lesungen gibt es nicht | Der Wert folgt je Lauf dem übergebenen Ergebnis und gleicht dem des regulären Schritts mit demselben Ergebnis. Ohne Eintrag ist `result` ein fehlender Wert; ergibt das Feld so keinen Wert, `EVALUATION_ERROR` | Unit | `results` wird nicht übergeben; ein fehlendes Ergebnis gilt als falsch; die Regel wird am heutigen Stand neu ausgewertet |
+| R-2 `SEC-53` (n), Feld | Aufbau von N1 aus [slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md); ein Feld des zweiten Schritts liest das Regelresultat mit `result` | `OWN_ADVANTAGE_REJECTED`, keine Rolle; mit X statt U trägt U die Rolle | E2E | `result` im Feld ohne Urheber |
 
 Die vollständige `result`-Semantik aus §2 übernimmt nach gemeinsamer Prüfung und Freigabe den in 566
 integrierten neutralen Herkunftsvertrag nach

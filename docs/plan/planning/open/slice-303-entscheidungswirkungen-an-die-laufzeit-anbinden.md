@@ -80,8 +80,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die Instanz hält den Regelbefund und seine Decision-ID nach SPEC-462 Nr. 3.
       Ein gescheiterter Paketladeversuch am Prozessschritt erreicht den vorgesehenen Auditpfad.
       REG-E2E-013 (Prozessteil) belegt in PostgreSQL das Audit eines regulären Befehls nach `EVALUATE_RULE`;
-      `evaluations` hält alle für die Änderung ausgewerteten Stände, auch die ohne Treffer, mit Version
-      und normierten Treffern, das ausgewertete Berechtigungsmodell und für frühere Prozessregel-
+      `evaluations` hält alle für die Änderung ausgewerteten Stände, auch die der Vorschau (V1), auch die ohne Treffer,
+      mit Version und normierten Treffern, das ausgewertete Berechtigungsmodell und für frühere Prozessregel-
       auswertungen die zugehörigen Decision-IDs nach SPEC-123 und SPEC-456 Nr. 5. Nach Aktivierung
       eines neuen Paketstands nennt das frühere Auditereignis weiterhin den früheren Stand und keine
       Attributwerte. Der Nachweis vervollständigt den von 302 getragenen Objektteil einschließlich
@@ -117,6 +117,13 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-process`: `ProcessKernel.kt`, Schritt-/Katalogzulassungsprüfung, vorhandene Prozessfallträger | update / Abgleich | Regulärer `EVALUATE_RULE`, Ergebnis-/Instanz-/Decision-ID-Wirkung und BRANCH. |
 | `referenzanwendung`: produktive Prozessbindung, eigener PG-Entscheidungsdurchstich; bestehende `ProzessAktivierungDurchstichTest.kt`, `ProzessLadeauditDurchstichTest.kt` | update / neu | Tatsächliche Paketannahme, beide Entscheidungseffekte, Fortsetzung, Fachwirkung, Ladeaudit und REG-E2E-013 Prozessteil mit historischem Audit und Decision-ID. |
 | `tools/repo/process-proof/`, `tools/repo/ports/signaturstand.txt`, `harness/README.md`, betroffene `harness/sensors/`, `docs/developer/spec-abdeckung.md` | update / Abgleich | Betroffene Prozessformen unabhängig abgleichen, tatsächliche Signaturen, Sensoren und Matrix nach main-Abgleich. |
+
+**Zelle zu den Ständen der Vorschau** (2026-12-25, aus dem [Planreview zu
+slice-645](../../../reviews/2026-12-25-slice-645-plan-review.md)):
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| V1 | Änderung einer Eingabe eines berechneten Attributs bei aktivem Berechtigungsmodell, das es liest | `evaluations` nennt Stand und Regel (`SPEC-123` „Ausgewertete Regeln“ a), `SPEC-386` Nr. 4 f)) | Unit, E2E | `evaluations` nennt allein Validierungen und das Berechtigungsmodell |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix

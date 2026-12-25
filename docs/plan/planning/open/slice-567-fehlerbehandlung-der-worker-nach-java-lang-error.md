@@ -137,12 +137,14 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`):
-[slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) liegt mit dem Kernnachweis in der
-Basiskomposition in `done/`; beide ändern den
-Weg eines Fehlers aus `runDue`, und die Fehlerdaten am Laufzeiteinstieg stehen vor der Behandlung am Worker. slice-735
-liegt in `done/`, weil er `EVENT_PROCESSING` in denselben Worker bringt. Kein Slice in `in-progress/` ändert einen der
-drei Worker oder die Basiskomposition (Ort: die Pläne in `in-progress/`).
+**Start** (`next` → `in-progress`): [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
+und [slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) liegen in `done/`: slice-777 ändert mit
+[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) dieselben drei Worker und
+legt die Wartezeit nach einem gescheiterten Aufruf fest, slice-745 bringt einen weiteren Worker. slice-735 liegt in
+`done/` (erfüllt), weil er `EVENT_PROCESSING` in denselben Worker bringt.
+[slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) ist kein Vorgänger: Er ändert keinen
+Worker. Kein Slice in `in-progress/` ändert einen der Worker oder die Basiskomposition (Ort: die Pläne in
+`in-progress/`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

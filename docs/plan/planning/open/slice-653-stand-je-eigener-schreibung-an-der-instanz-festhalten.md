@@ -39,8 +39,8 @@ eine fremde Änderung von der eigenen Schreibung des Prozesses.
 
 **Warum ein eigener Slice:** Beide Felder gelten nur zusammen und nur vollständig. Fehlt die Schreibung einer Activity
 in der Liste, gilt sie als fremd, und ein Entzug im Zweifel wirkt ohne Grund. Der Slice liegt deshalb nach
-[slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md), der eine Activity ihrer Instanz
-zuordnet, und schreibt alle Arten in einem Zug.
+[slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md), der eine Activity ihrer Instanz zuordnet,
+und schreibt alle Arten in einem Zug.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -131,10 +131,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet;
-[slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegt in `done/`, damit auch
+[slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
+[slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) liegen in `done/`, damit auch
 [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) und
-[slice-640](../done/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md), und kein Slice
-in `in-progress/` nennt
+[slice-640](../done/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md), und kein Slice in `in-progress/` nennt
 in §3 `ObjectProcessObjectCommands.kt` oder `ProcessKernel.kt`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor

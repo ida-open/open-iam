@@ -1,0 +1,233 @@
+# Slice slice-783: Fremde Zeilen in der Neuberechnung verwerfen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:**
+[LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) c) ·
+[LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
+
+**Berührte Spec-Stellen:** `SPEC-300` Nr. 5 · `SPEC-441` Nr. 4 a) (2) und Nr. 6 — gelesen, nicht geändert.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-25.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Liefert `RecalculationStore` einen Auftrag, einen Vermerk oder einen offenen Urheber eines anderen Mandanten,
+entsteht daraus keine Neuberechnung, und kein eigener Auftrag bleibt seinetwegen liegen.
+
+**Herkunft:** Befund F-3 des [Planreviews zu slice-434](../../../reviews/2026-12-25-slice-434-plan-review.md).
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) verwirft solche
+Zeilen auf den Objektpfaden; hier folgt die Neuberechnung.
+
+**Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-762-plan-review.md), F-1): aus
+[slice-762](slice-762-fremde-zeilen-in-der-policy-verwerfen.md), der die Policy trägt.
+
+**Ist, gelesen am 2026-12-25:** Die Leser von `RecalculationStore` in `blf-engine` übernehmen Aufträge, Vermerke und
+offene Urheber, ohne ihren Mandanten zu prüfen. `due` hat keinen Cursor: Stehen vorn so viele fremde Aufträge, wie die
+Gruppe groß ist, laufen die eigenen dahinter nie.
+
+**Grenze:** `due` sperrt auch die fremden Zeilen bis zum Ende der Transaktion; das ist Sache des Adapters.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Objektpfade und keine Änderung an `MutationReadView` —
+  [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
+- Keine Anzahl, die der Adapter bildet (`countPending`, `countQuarantined`) — nicht erkennbar,
+  Grenze in `SPEC-300` Nr. 5; die Isolationsfälle halten sie.
+- Keine Lesesicht der Policy — [slice-762](slice-762-fremde-zeilen-in-der-policy-verwerfen.md).
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Neuberechnung:** Fremde Aufträge, Vermerke und offene Urheber sind weder Kandidat noch Treffer, und die eigenen
+      laufen (Q1 bis Q6).
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+      in §3 stimmt mit dem gebauten Stand überein.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/core/blf-engine/src/main/` (Leser von `RecalculationStore`: `RecalculationRunner.kt`, `RecalculationCatchup.kt`, `RecalculationBlockAccess.kt`, `RecalculationInputs.kt`, `RuleActivationWork.kt`, `RecalculationScheduler.kt`, `InitialCalculationProof.kt`, `RuleGraphCalculationPreview.kt`, `RecalculationRightCheck.kt`) | update | Eine Stelle vor dem Speicher verwirft fremde Aufträge, Vermerke und offene Urheber; sie behält den Zugang `PortableRecalculationBlocks` |
+| `CheckedStores.kt` in `blf-engine` | update | Hülle um `RecalculationStore` neben denen aus slice-434 |
+| `blf/core/blf-engine/src/test/` | update / neu | Fälle zur Matrix mit einem Double, das die fremde Zeile einstreut |
+| `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix; Stempel aus den Läufen |
+
+**Zustandsraum:** Lesung (je Methode) × Zeile (eigene, fremde) × Stelle in der Seite (allein, gemischt, mehr fremde als
+eine Gruppe).
+
+**Matrix nach Klassen:**
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| Q1 | `due`, `find`, `findByCause` und `unfinished` liefern einen fremden Auftrag, allein und neben eigenen; bei `due` stehen vor dem ersten eigenen mehr fremde als eine Gruppe, auch bei jedem weiteren Aufruf | der fremde bleibt unberührt und unausgeführt; die eigenen laufen im selben Aufruf bis zur Gruppengröße; `more` stimmt für die eigenen | Unit | fremder Auftrag ausgeführt; allein gefiltert, die Grenze der Abfrage nicht erhöht; `more` nach fremden Zeilen bestimmt |
+| Q2 | `findBlock`, `blocksOf` und `blocks` liefern einen fremden Vermerk | kein Vermerk; in der Seite kein Treffer und in keinem Cursor | Unit | fremder Vermerk hält die Berechnung auf |
+| Q3 | `openCauses` und `unattachedCauses` liefern fremde offene Urheber; bei `unattachedCauses` zuerst eine volle Seite allein aus fremden, danach ein eigener, und eine volle Seite, deren letzte Zeile fremd ist | ihre Urheber gehen in keinen Auftrag ein; der eigene wird im selben Aufruf nachgeholt, jede Zeile genau einmal gelesen; kein `ScopeViolation` | Unit | fremder Urheber übernommen; Ende nach der Zahl der verbliebenen Zeilen; fremde Zeile unverändert als Cursor |
+| Q4 | Log zu Q1 bis Q3 und Q6 | je Verstoß ein Eintrag ohne Kennung, Wert und Mandant | Unit | Eintrag fehlt; Kennung im Text |
+| Q5 | Speicher mit `PortableRecalculationBlocks`: Vermerk mit einem Ausgangswert außerhalb von `TypedValue`, je beim Lesen, Schreiben und beim Nachweis der ersten Berechnung | wie ohne Prüfung vor dem Speicher | Unit | Hülle ohne diesen Zugang: `IllegalStateException` |
+| Q6 | `openActivations` liefert einen fremden Aktivierungsauftrag, der vor dem eigenen an der Reihe wäre; je in `RULE_ACTIVATION` und in der Vorschau | der fremde bleibt unberührt, der eigene läuft; `more` stimmt; in der Vorschau gilt sein Typ nicht als ausstehend | Unit | fremder ausgeführt; Typ des fremden zählt in der Vorschau |
+
+Das Double prüft den Mandanten des Cursors wie der Adapter.
+
+Der Cursor für die nächste Lesung trägt den Schlüssel der letzten gelieferten Zeile, auch einer fremden, und den
+eigenen Mandanten. Der Vertrag erlaubt das: Allein der Schlüssel zählt, und die Position braucht keinen Eintrag.
+
+**Aufrufer von `RecalculationStore` in `blf-engine`** (Suche am 2026-12-25; beim Start zu wiederholen):
+
+| Aufrufer | Ausgang |
+|---|---|
+| `RecalculationRunner.kt`: `due` beim Übernehmen und bei der Prüfung auf weitere Arbeit | Q1 |
+| `RecalculationRunner.kt`: `find` an drei Stellen | Q1 |
+| `RecalculationScheduler.kt`: `findByCause` | Q1 |
+| `RecalculationScheduler.kt`: `blocksOf`, `portableBlocksOf` | Q2, Q5 |
+| `RecalculationScheduler.kt`: `openCauses` an zwei Stellen | Q3 |
+| `RecalculationInputs.kt`: `openCauses` | Q3 |
+| `RecalculationCatchup.kt`: `unattachedCauses` | Q3 |
+| `RuleActivationWork.kt`: `openActivations` | Q6 |
+| `RuleGraphCalculationPreview.kt`: `unfinished`; `openCauses`; `openActivations`; Vermerk über `RecalculationBlockAccess` | Q1; Q3; Q6; Q2 |
+| `InitialCalculationProof.kt`: `findBlock`, `findPortableBlock`; `openCauses` | Q2, Q5; Q3 |
+| `RecalculationBlockAccess.kt`: `findBlock`, `blocksOf`, `findPortableBlock`, `portableBlocksOf`, `putPortableBlock`, `putBlock` | Q2, Q5 |
+| `RecalculationRightCheck.kt`: Vermerke über `RecalculationBlockAccess` | Q2 |
+| `RecalculationPriority.kt`: `completedSequences`, `recordCompletedSequence` | Ausnahme: Zahlen je Attribut ohne Mandant, nicht erkennbar (§1) |
+| `insert`, `update`, `completeJob`, `removeBlock`, `addOpenCause`, `attachJobs`, `removeOpenCauses`, `updateActivation` | Ausnahme: Schreiben unter dem eigenen Mandanten; der Eingang stammt aus den geprüften Lesungen darüber |
+| `blocks`, `list`, `countPending`, `countQuarantined` | kein Aufrufer in `blf-engine`; `blocks` an der Hülle: Q2; `list` ebenso: Q1 |
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-300` Nr. 5: verwerfen, bevor etwas entsteht | Q1 bis Q3, Q6 |
+| Nr. 5: Bestand, Seite und Cursor | Q1, Q2, Q3 |
+| Nr. 5: Log | Q4 |
+| Nr. 5: Grenze | Ausnahme: nicht erkennbar (§1) |
+| `SPEC-441` Nr. 6 i): Vermerke mit jedem bestimmten Wert | Q5 |
+| DoD Neuberechnung | Q1 bis Q6 |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`):
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt in
+`done/`; er legt mit `CheckedStores.kt` die Form fest. Kein Slice in `in-progress/` ändert den Hauptquelltext von
+`blf-engine` (Ort: die Pläne in `in-progress/`), auch nicht
+[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) oder
+[slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md). Der Nutzer hat den Bau nach Angabe
+des Koordinators am 2026-12-25 freigegeben, nach slice-434. Das
+[Planreview](../../../reviews/2026-12-25-slice-762-plan-review.md) und die
+[Nachschau](../../../reviews/2026-12-25-slice-783-plan-nachschau.md) auf die Liste der Aufrufer sind eingearbeitet.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): Vermerke und Urheber (Q2, Q3, Q5) gehen als eigener Slice direkt danach; Q6 bleibt
+  bei Q1.
+- `in-progress` → `open` (blockiert): Eine Zeile trägt an einer genannten Lesung keinen Mandanten; der Architect
+  entscheidet, ob der Port ihn liefert.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, Review und Verifikation liegen vor, und die
+Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- **Aufwand:** Das Weiterlesen hinter fremden Zeilen kostet Lesungen; bei einem fehlerhaften Adapter wächst die
+  Grenze der Abfrage mit der Zahl der fremden Aufträge. — **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-engine`.
+
+**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-25, beim Start gegen das
+[Register](../observations/README.md) zu wiederholen: `BEO-ALL/benannt-statt-gebaut-ohne-traeger`.
+
+Alle berührten Sub-Areas GF.

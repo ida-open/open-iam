@@ -169,8 +169,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
 liegt auf `main`. Das
-[Planreview](../../../reviews/2026-12-25-slice-771-plan-review.md) ist eingearbeitet, die Nachschau bestanden; der
-Nutzer gibt den Bau eigens frei.
+[Planreview](../../../reviews/2026-12-25-slice-771-plan-review.md) ist eingearbeitet, die Nachschau bestanden. Der
+Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-296.
 
 **Berührungen:** [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert
 `DdlFixtureQuellen.kt` und die DDL-Stände und geht voraus. Dieser Slice darf vorher beginnen, erzeugt die Stände aber
