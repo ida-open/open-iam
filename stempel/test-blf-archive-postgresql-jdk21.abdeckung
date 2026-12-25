@@ -1,10 +1,10 @@
 format 1
 einheit test-blf-archive-postgresql-jdk21
-hash 83b73e4e52128c483146d68018bb85c150d863865055cc4d45a240b6d67d3065
+hash 62d97b426492e5ccfc82722205d6b51bf33c5223be2ff7a6d8948bacccd2fb11
 klasse 5eec0eb8b9d40aee io/github/pt9912/openiam/blf/api/ArchivePage 111100000000000000000
-klasse 1cc520c873f71035 io/github/pt9912/openiam/blf/api/BlfException 110111
+klasse 0947bf8c373ed19f io/github/pt9912/openiam/blf/api/BlfException 110111
 klasse a576fd4b78be4800 io/github/pt9912/openiam/blf/api/DeletionEntry 11111000000000000000100001
-klasse 931a83f527f4e648 io/github/pt9912/openiam/blf/api/ErrorCode 10001111111111111111111111111111111111111111111111111111111111111111111111111111111111
+klasse e5a53131ff6cf713 io/github/pt9912/openiam/blf/api/ErrorCode 100011111111111111111111111111111111111111111111111111111111111111111111111111111111111
 klasse c8d44a517976ba7e io/github/pt9912/openiam/blf/api/MarkCategory 100011
 klasse 3a3623d356a4e970 io/github/pt9912/openiam/blf/api/MarkEntry 11001111000000000000000000000000100000001
 klasse 330be10cf6093e98 io/github/pt9912/openiam/blf/api/MarkOp 100011
