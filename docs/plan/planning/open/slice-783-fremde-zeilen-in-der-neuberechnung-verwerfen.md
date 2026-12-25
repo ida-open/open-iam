@@ -66,7 +66,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Neuberechnung:** Fremde Aufträge, Vermerke und offene Urheber sind weder Kandidat noch Treffer, und die eigenen
-      laufen (Q1 bis Q5).
+      laufen (Q1 bis Q6).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -99,6 +99,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-engine/src/main/` (Leser von `RecalculationStore`: `RecalculationRunner.kt`, `RecalculationCatchup.kt`, `RecalculationBlockAccess.kt`, `RecalculationInputs.kt`, `RuleActivationWork.kt`, `RecalculationScheduler.kt`, `InitialCalculationProof.kt`, `RuleGraphCalculationPreview.kt`, `RecalculationRightCheck.kt`) | update | Eine Stelle vor dem Speicher verwirft fremde Aufträge, Vermerke und offene Urheber; sie behält den Zugang `PortableRecalculationBlocks` |
+| `CheckedStores.kt` in `blf-engine` | update | Hülle um `RecalculationStore` neben denen aus slice-434 |
 | `blf/core/blf-engine/src/test/` | update / neu | Fälle zur Matrix mit einem Double, das die fremde Zeile einstreut |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix; Stempel aus den Läufen |
 
@@ -111,9 +112,15 @@ eine Gruppe).
 |---|---|---|---|---|
 | Q1 | `due`, `find`, `findByCause` und `unfinished` liefern einen fremden Auftrag, allein und neben eigenen; bei `due` stehen vor dem ersten eigenen mehr fremde als eine Gruppe, auch bei jedem weiteren Aufruf | der fremde bleibt unberührt und unausgeführt; die eigenen laufen im selben Aufruf bis zur Gruppengröße; `more` stimmt für die eigenen | Unit | fremder Auftrag ausgeführt; allein gefiltert, die Grenze der Abfrage nicht erhöht; `more` nach fremden Zeilen bestimmt |
 | Q2 | `findBlock`, `blocksOf` und `blocks` liefern einen fremden Vermerk | kein Vermerk; in der Seite kein Treffer und in keinem Cursor | Unit | fremder Vermerk hält die Berechnung auf |
-| Q3 | `openCauses`, `unattachedCauses` und `openActivations` liefern fremde Zeilen | ihre Urheber gehen in keinen Auftrag ein | Unit | fremder Urheber übernommen |
-| Q4 | Log zu Q1 bis Q3 | je Verstoß ein Eintrag ohne Kennung, Wert und Mandant | Unit | Eintrag fehlt; Kennung im Text |
+| Q3 | `openCauses` und `unattachedCauses` liefern fremde offene Urheber; bei `unattachedCauses` zuerst eine volle Seite allein aus fremden, danach ein eigener, und eine volle Seite, deren letzte Zeile fremd ist | ihre Urheber gehen in keinen Auftrag ein; der eigene wird im selben Aufruf nachgeholt, jede Zeile genau einmal gelesen; kein `ScopeViolation` | Unit | fremder Urheber übernommen; Ende nach der Zahl der verbliebenen Zeilen; fremde Zeile unverändert als Cursor |
+| Q4 | Log zu Q1 bis Q3 und Q6 | je Verstoß ein Eintrag ohne Kennung, Wert und Mandant | Unit | Eintrag fehlt; Kennung im Text |
 | Q5 | Speicher mit `PortableRecalculationBlocks`: Vermerk mit einem Ausgangswert außerhalb von `TypedValue`, je beim Lesen, Schreiben und beim Nachweis der ersten Berechnung | wie ohne Prüfung vor dem Speicher | Unit | Hülle ohne diesen Zugang: `IllegalStateException` |
+| Q6 | `openActivations` liefert einen fremden Aktivierungsauftrag, der vor dem eigenen an der Reihe wäre; je in `RULE_ACTIVATION` und in der Vorschau | der fremde bleibt unberührt, der eigene läuft; `more` stimmt; in der Vorschau gilt sein Typ nicht als ausstehend | Unit | fremder ausgeführt; Typ des fremden zählt in der Vorschau |
+
+Das Double prüft den Mandanten des Cursors wie der Adapter.
+
+Der Cursor für die nächste Lesung trägt den Schlüssel der letzten gelieferten Zeile, auch einer fremden, und den
+eigenen Mandanten. Der Vertrag erlaubt das: Allein der Schlüssel zählt, und die Position braucht keinen Eintrag.
 
 **Aufrufer von `RecalculationStore` in `blf-engine`** (Suche am 2026-12-25; beim Start zu wiederholen):
 
@@ -126,8 +133,8 @@ eine Gruppe).
 | `RecalculationScheduler.kt`: `openCauses` an zwei Stellen | Q3 |
 | `RecalculationInputs.kt`: `openCauses` | Q3 |
 | `RecalculationCatchup.kt`: `unattachedCauses` | Q3 |
-| `RuleActivationWork.kt`: `openActivations` | Q3 |
-| `RuleGraphCalculationPreview.kt`: `unfinished`; `openCauses`, `openActivations`; Vermerk über `RecalculationBlockAccess` | Q1; Q3; Q2 |
+| `RuleActivationWork.kt`: `openActivations` | Q6 |
+| `RuleGraphCalculationPreview.kt`: `unfinished`; `openCauses`; `openActivations`; Vermerk über `RecalculationBlockAccess` | Q1; Q3; Q6; Q2 |
 | `InitialCalculationProof.kt`: `findBlock`, `findPortableBlock`; `openCauses` | Q2, Q5; Q3 |
 | `RecalculationBlockAccess.kt`: `findBlock`, `blocksOf`, `findPortableBlock`, `portableBlocksOf`, `putPortableBlock`, `putBlock` | Q2, Q5 |
 | `RecalculationRightCheck.kt`: Vermerke über `RecalculationBlockAccess` | Q2 |
@@ -139,12 +146,12 @@ eine Gruppe).
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-300` Nr. 5: verwerfen, bevor etwas entsteht | Q1 bis Q3 |
-| Nr. 5: Bestand, Seite und Cursor | Q1, Q2 |
+| `SPEC-300` Nr. 5: verwerfen, bevor etwas entsteht | Q1 bis Q3, Q6 |
+| Nr. 5: Bestand, Seite und Cursor | Q1, Q2, Q3 |
 | Nr. 5: Log | Q4 |
 | Nr. 5: Grenze | Ausnahme: nicht erkennbar (§1) |
 | `SPEC-441` Nr. 6 i): Vermerke mit jedem bestimmten Wert | Q5 |
-| DoD Neuberechnung | Q1 bis Q5 |
+| DoD Neuberechnung | Q1 bis Q6 |
 
 ## 4. Trigger
 
@@ -158,13 +165,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) oder
 [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md). Der Nutzer hat den Bau nach Angabe
-des Koordinators am 2026-12-25 freigegeben, nach slice-434 und nach der kurzen Nachschau. Das
-[Planreview](../../../reviews/2026-12-25-slice-762-plan-review.md) ist eingearbeitet; eine kurze Nachschau auf die Liste
-der Aufrufer liegt unter `docs/reviews/`.
+des Koordinators am 2026-12-25 freigegeben, nach slice-434. Das
+[Planreview](../../../reviews/2026-12-25-slice-762-plan-review.md) und die
+[Nachschau](../../../reviews/2026-12-25-slice-783-plan-nachschau.md) auf die Liste der Aufrufer sind eingearbeitet.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Vermerke und Urheber (Q2, Q3, Q5) gehen als eigener Slice direkt danach.
+- `in-progress` → `next` (zu groß): Vermerke und Urheber (Q2, Q3, Q5) gehen als eigener Slice direkt danach; Q6 bleibt
+  bei Q1.
 - `in-progress` → `open` (blockiert): Eine Zeile trägt an einer genannten Lesung keinen Mandanten; der Architect
   entscheidet, ob der Port ihn liefert.
 

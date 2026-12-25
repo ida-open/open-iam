@@ -614,8 +614,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-784](open/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md), →
     [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md), dieser auch nach slice-641;
     slice-297 → [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md). slice-784
-    folgt auf slice-775 und wartet sonst auf keinen Slice. slice-776 und slice-297 laufen nicht neben einem anderen
-    Slice an `ProcessKernel.kt`.
+    folgt auf slice-775 und wartet sonst auf keinen Slice. slice-784, slice-776 und slice-297 laufen nicht neben einem
+    anderen Slice an `ProcessKernel.kt`.
   - Sperrfolge der Provisionierung:
     [slice-785](open/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md), vor slice-660
     (`wave-016-fachdomaenenunabhaengiges-blf`), nicht neben slice-777; slice-297 wartet nicht auf ihn.
