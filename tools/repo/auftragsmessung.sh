@@ -3,7 +3,9 @@
 # Compose-Dateien der E2E und misst den Durchsatz der Provisionierungsauftraege (AuftragsdurchsatzMessung).
 # Zusage: <protokoll> fuehrt je Lauf eine Zeile mit Tabulatoren; das Skript nennt danach je Reihe den Median. Die
 # Umgebung wird beim Ende entfernt, auch nach einem Fehler, samt Volume. Kein Gate, kein Stempel, kein Laufnachweis.
-# Exit: der von gradle.sh; 2, wenn <protokoll> fehlt oder PostgreSQL keinen Port nennt.
+# Der Task aus auftragsmessung.init.gradle.kts laeuft ohne Netz mit den gepinnten JDKs. Kopplung: JDKs, Gradle-Ablage und
+# Schalter sind die von gradle.sh; durchstich-schema.sh ruft gradle.sh vorher und prueft dort Werkzeuge und Wrapper.
+# Exit: der von Gradle; 2, wenn <protokoll> fehlt oder PostgreSQL keinen Port nennt.
 set -euo pipefail
 
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
@@ -36,12 +38,25 @@ address="$("${compose[@]}" port postgres 5432)"
 	echo "auftragsmessung: kein Port fuer postgres" >&2
 	exit 2
 }
+tools="$(cd -P "$root/.harness/state/tools" && pwd)"
+jdks=""
+for major in $(sed -n 's/^supported=//p' "$root/gradle/jvm-targets.properties" | tr ',' ' '); do
+	version="$(sed -n "s/^jdk$major|\([^|]*\)|.*/\1/p" "$root/tools/repo/tool-pins.txt")"
+	jdks="$jdks${jdks:+,}$tools/jdk$major-$version"
+	[ "$major" != "$(sed -n 's/^default=//p' "$root/gradle/jvm-targets.properties")" ] ||
+		export JAVA_HOME="$tools/jdk$major-$version"
+done
+unset JAVA_OPTS JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS
+export GRADLE_USER_HOME="$root/.cache-gradle"
+export GRADLE_OPTS="-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=1 -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=1"
 OPENIAM_DURCHSTICH_JDBC_URL="jdbc:postgresql://$address/durchstich?user=postgres" \
 	OPENIAM_DURCHSTICH_SCHEMA_GENERATOR="$generator" \
 	OPENIAM_ARCHIVE_COMPOSE_PROJECT="$project" \
 	OPENIAM_ARCHIVE_COMPOSE_FILES="$base:$archive" \
 	OPENIAM_AUFTRAGSMESSUNG_PROTOKOLL="$protokoll" \
-	bash "$root/tools/repo/gradle.sh" auftragsmessung
+	"$root/gradlew" -p "$root" --no-daemon --console=plain "-Dorg.gradle.java.installations.paths=$jdks" \
+	-Pkotlin.compiler.execution.strategy=in-process --offline --dependency-verification strict \
+	--init-script "$root/tools/repo/auftragsmessung.init.gradle.kts" :referenzanwendung:auftragsmessung
 
 # Median je Konten und Replikaten; Lauf 0 waermt die JVM.
 export LC_ALL=C

@@ -160,7 +160,7 @@ class AuftragssperrfolgeDurchstichTest {
         val run = work(app(WORKER, worker))
         command.await()
         awaitBlocked(WORKER, COMMAND)
-        assertEquals(listOf("LEASED"), states(tenant))
+        assertEquals(listOf("IN_PROGRESS"), states(tenant))
         command.resume()
 
         assertEquals(1, run.get(LIMIT, TimeUnit.SECONDS).processed)
@@ -197,7 +197,7 @@ class AuftragssperrfolgeDurchstichTest {
         assertTrue(held.await(LIMIT, TimeUnit.SECONDS), "Der Zielaufruf erreicht das Lesen nach dem Schreiben nicht")
         try {
             awaitBlocked(WORKER, HOLDER)
-            assertEquals(listOf("LEASED"), states(tenant))
+            assertEquals(listOf("IN_PROGRESS"), states(tenant))
         } finally {
             release.countDown()
         }
