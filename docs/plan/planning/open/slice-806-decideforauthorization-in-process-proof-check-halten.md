@@ -1,4 +1,4 @@
-# Slice slice-806: decideForAuthorization in process-proof-check halten
+# Slice slice-806: decideForAuthorization und checkScope in process-proof-check halten
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -17,8 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0149](../../adr/0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md) ·
 [ADR-0237](../../adr/0237-eintrag-der-auswahlliste-ohne-treffer.md)
 
-**Berührte Spec-Stellen:** `SPEC-082` (Struktur-Fitness, Auswahllisten) · `SPEC-300` · `SPEC-382` Nr. 1 — gelesen, nicht
-geändert.
+**Berührte Spec-Stellen:** `SPEC-082` (Struktur-Fitness, Auswahllisten) · `SPEC-300` Nr. 5 · `SPEC-382` Nr. 1 ·
+`SPEC-385` Nr. 6 · `SPEC-388` Nr. 1 und Nr. 7 a) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -28,8 +28,8 @@ geändert.
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** `make process-proof-check` hält den Körper von `TenantModelPolicy.decideForAuthorization`, sodass jede
-Änderung daran eine Abweichung der Sollform ist und fachlich gelesen wird.
+**Ziel:** `make process-proof-check` hält die Körper von `TenantModelPolicy.decideForAuthorization` und `checkScope`,
+sodass jede Änderung daran eine Abweichung der Sollform ist und fachlich gelesen wird.
 
 **Anlass:** [slice-804](../done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md),
 [Verifikation](../../../reviews/2026-12-25-slice-804-verifikation.md) V-2.
@@ -42,6 +42,7 @@ der Lauf meldete nichts.
   `decideForAuthorization` und übersetzt `RejectedModelLoad` in `POLICY_UNAVAILABLE`.
 - `decideForAuthorization` prüft den Geltungsraum, legt die Hülle gegen fremde Zeilen an und setzt die Zeitgrenze, in je
   einem Zweig für eine Sicht mit und ohne Zeitgrenze. In keiner Liste steht der Name.
+  Die Transaktion prüft sie über die private Methode `checkScope`, die ebenfalls in keiner Liste steht.
 - Die Komposition (`Basiskomposition.kt`, `BlfModelComposition.kt`) ruft `decideForAuthorization` direkt. Der gehaltene
   Körper `decide` liegt also nicht auf ihrem Weg.
 
@@ -49,8 +50,14 @@ der Lauf meldete nichts.
 
 - Keine Änderung am Verhalten der Policy — es geht allein um den Wächter; ein fachlicher Fehler, der beim Lesen
   auffällt, geht an den Architect.
-- Keine weiteren Körper, etwa die Hülle in `CheckedPolicyView.kt` und `MutationReadView` — ihre Regeln halten die Fälle
-  P1 bis P10 aus slice-762 in `make test`; dass die Hülle angelegt wird, hält danach der neue Eintrag.
+- Keine weiteren Körper auf dem Weg der Entscheidung. Ihr Verhalten halten Fälle in `make test`:
+  - die Hülle in `CheckedPolicyView.kt` und `MutationReadView`: P1 bis P10 aus
+    [slice-762](../done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md); dass die Hülle angelegt wird, hält danach
+    der neue Eintrag;
+  - `checkedEnvelope` und `foreignOperation`: die Fälle zu Digest, Paket, Version und Operation in
+    `TenantModelPolicyTest`;
+  - `path`, `target`, `step`, `forms` und `pseudonymsEqual` an `ModelEvaluation` und die Klasse `ModelPath`:
+    `ModelPathTest`, `ModelPathDecisionTest` und `PseudonymEqualityDecisionTest`.
 - `decideInstallation` bleibt außerhalb — es antwortet fest mit `DENY`, die Entscheidung dazu baut
   [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md).
 - Der Eintrag `decide` bleibt — sein Körper übersetzt den Ladegrund, und eine Streichung nähme Schutz weg.
@@ -59,10 +66,12 @@ der Lauf meldete nichts.
 
 ### Liefer-Punkte
 
-- [ ] **Auswahl:** `decideForAuthorization` steht am Eintrag `TenantModelPolicy`; die Sollform gewinnt genau die Zeilen
-      dieses Körpers samt seinen synthetischen Teilen, keine andere Zeile ändert sich oder entfällt, auf beiden JDKs.
-- [ ] **Fachlich gelesen:** §3 nennt zu jeder neuen Zeile, was ihr Körper tut, geprüft gegen `SPEC-300` und `SPEC-382`
-      Nr. 1; das Review liest sie unabhängig noch einmal.
+- [ ] **Auswahl:** `decideForAuthorization` und `checkScope` stehen am Eintrag `TenantModelPolicy`; die Sollform
+      gewinnt genau die Zeilen dieser Körper samt ihren synthetischen Teilen, keine andere Zeile ändert sich oder
+      entfällt, auf beiden JDKs.
+- [ ] **Fachlich gelesen:** §3 nennt zu jeder neuen Zeile, was ihr Körper tut, geprüft gegen `SPEC-300` Nr. 5,
+      `SPEC-382` Nr. 1, `SPEC-385` Nr. 6 und `SPEC-388` Nr. 1 und Nr. 7 a); das Review liest sie unabhängig noch
+      einmal.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -88,15 +97,15 @@ der Lauf meldete nichts.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `tools/repo/process-proof/ExpressionProofPolicy.java` | update | `decideForAuthorization` am Eintrag `TenantModelPolicy` |
+| `tools/repo/process-proof/ExpressionProofPolicy.java` | update | `decideForAuthorization` und `checkScope` am Eintrag `TenantModelPolicy` |
 | `tools/repo/process-proof/soll.tsv` | update | neue Zeilen aus dem Lauf; das Delta wird vor dem Fortschreiben gelesen |
 | dieser Plan, §3 | update | Tabelle „Neue Zeilen“ mit der fachlichen Prüfung |
 
 Neue Testfälle in Kotlin entstehen nicht; die Matrix der Abdeckung bleibt deshalb gleich. Die Sensor-Beschreibung nennt
 keine einzelnen Einträge und ändert sich nicht.
 
-**Matrix**, Träger je Zelle ist `make process-proof-check` auf JDK 21 und JDK 25; vor dem Bau laufen E2 bis E6 einmal
-ohne den neuen Eintrag und sind dort grün, das belegt den Gegenstand:
+**Matrix**, Träger je Zelle ist `make process-proof-check` auf JDK 21 und JDK 25; vor dem Bau laufen E2 bis E6 und
+E8 einmal ohne den neuen Eintrag und sind dort grün, das belegt den Gegenstand:
 
 | Zelle | Stand des Körpers | Erwartung | Rote Mutation |
 |---|---|---|---|
@@ -107,8 +116,13 @@ ohne den neuen Eintrag und sind dort grün, das belegt den Gegenstand:
 | E5 | Prüfung der Transaktion fehlt | Abweichung der Sollform | `checkScope` entfällt |
 | E6 | Zeitgrenze fehlt | Abweichung der Sollform | `decideFromActive` ohne `withinPolicyBudget` |
 | E7 | Methode umbenannt, Sollform nachgezogen | `PROCESS-STRUCTURE-06` mit dem Eintrag | Methode umbenannt |
+| E8 | `checkScope` wirft nicht | Abweichung der Sollform | Rumpf von `checkScope` leer |
 
-**Neue Zeilen:** Der Implementer trägt hier je Zeile von `soll.tsv` ein, was ihr Körper tut und welche Stelle der
+**Neue Zeilen:** Gelesen wird der Körper in `build/reports/process-proof/jdk<n>/jvm-bodies.txt` neben dem
+Kotlin-Quelltext, nicht allein die Prüfsumme in `soll.tsv`. Erwartet sind vier Zeilen: `decideForAuthorization`, ihre
+zwei Lambdas und `checkScope`. Eine andere Zahl wird vor dem Fortschreiben geklärt.
+
+Der Implementer trägt hier je Zeile von `soll.tsv` ein, was ihr Körper tut und welche Stelle der
 Spezifikation es verlangt. Zu prüfen sind mindestens: fremder Geltungsraum ergibt `ScopeViolation`; beide Zweige lesen
 allein über die Hülle; die Grenze ist die der Policy; ein abgewiesener Ladestand verlässt die Methode als
 `RejectedModelLoad`, jeder andere Ausgang folgt `attempt`.
@@ -120,7 +134,7 @@ allein über die Hülle; die Grenze ist die der Policy; ein abgewiesener Ladesta
 | DoD Auswahl | E1, dazu der Vergleich von `actual.tsv` vor und nach dem Eintrag |
 | DoD Fachlich gelesen | Tabelle „Neue Zeilen“, Gegenlesung im Review |
 | `SPEC-082`, Auswahllisten: Ein Eintrag muss an den gebauten Klassen treffen | E7 |
-| [ADR-0149](../../adr/0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md), Fitness Function „Tatsächliche Struktur und Konsum“ | E1 bis E6, `make process-proof-check` |
+| [ADR-0149](../../adr/0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md), Fitness Function „Tatsächliche Struktur und Konsum“ | E1 bis E6 und E8, `make process-proof-check` |
 | [ADR-0149](../../adr/0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md), Fitness Function, übrige Zeilen | Ausnahme: Der Slice ändert keinen Hauptcode; ihre Fälle bestehen und laufen in `make gates` |
 | [ADR-0237](../../adr/0237-eintrag-der-auswahlliste-ohne-treffer.md), Fitness Function: gebaute Klassen je JDK | E7, `make process-proof-check` |
 
@@ -130,12 +144,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 unter zwei
-Bedingungen freigegeben: Das Planreview zu diesem Slice liegt bestanden unter `docs/reviews/`, und
-[slice-804](../done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) liegt auf
-`main` in `done/`. Dazu ändert kein Slice in `in-progress/` die Datei `tools/repo/process-proof/soll.tsv` (Ort: die
-Pläne in `in-progress/`). Das betrifft [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
-[slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md), neben denen er nicht läuft, und
-[slice-743](../in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md), der sie heute ändert.
+Bedingungen freigegeben, beide sind erfüllt: Das [Planreview](../../../reviews/2026-12-25-slice-806-plan-review.md) ist
+bestanden, seine Befunde sind eingearbeitet, und
+[slice-804](../done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) liegt auf `main` in
+`done/`.
+
+Dazu ändert kein Slice in `in-progress/` die Datei `tools/repo/process-proof/soll.tsv` (Ort: die Pläne in
+`in-progress/` und je Zweig `git diff --name-only main...<zweig>`). Offen ist deshalb noch, dass
+[slice-743](../in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) auf `main` liegt; sein Zweig
+ändert sie. Neben [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
+[slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) läuft er nicht.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -160,7 +178,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die neue Sollform hält den Körper so fest, wie er heute ist, auch einen übersehenen Fehler. — **Ausgang:** bei der
+- Die neue Sollform hält die Körper so fest, wie sie heute sind, auch einen übersehenen Fehler. — **Ausgang:** bei der
   Closure.
 - Ein weiterer tragender Körper der Policy steht in keiner Liste. — **Ausgang:** bei der Closure.
 
@@ -199,7 +217,7 @@ Hälften.
 
 **Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-25, beim Start gegen das
 [Register](../observations/README.md) zu wiederholen: `BEO-ALL/waechter-verliert-gegenstand-beim-umbau` (verkörpert;
-hier fehlte der Eintrag von Anfang an) und `BEO-ALL/waechter-vor-dem-bestand` (daher laufen E2 bis E6 zuerst ohne den
-Eintrag).
+hier fehlte der Eintrag von Anfang an) und `BEO-ALL/waechter-vor-dem-bestand` (daher laufen E2 bis E6 und E8 zuerst
+ohne den Eintrag).
 
 Alle berührten Sub-Areas GF.
