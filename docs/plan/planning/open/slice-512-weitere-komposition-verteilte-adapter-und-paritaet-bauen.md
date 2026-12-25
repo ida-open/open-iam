@@ -155,7 +155,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Obergrenze der Abweisungen am Aussteller über beide Wege (`SPEC-352` Nr. 7): `SEC-113` und `E2E-056` laufen in
       beiden Kompositionen, `SEC-112` und `SEC-114` zusätzlich in der weiteren.
 - [ ] **E2E-Szenarien:** `E2E-009`, `E2E-012`, `E2E-015`, `E2E-016`, `E2E-045`, `E2E-047`, `E2E-048`, `E2E-051`,
-      `E2E-052`, `MSG-E2E-001` bis `MSG-E2E-010` (je mit NATS und Kafka), `START-E2E-001` bis `START-E2E-004` (je mit
+      `E2E-052`, `MSG-E2E-001` bis `MSG-E2E-011` (je mit NATS und Kafka), `START-E2E-001` bis `START-E2E-004` (je mit
       Spring Boot und Micronaut), `PRC-E2E-001`, `GOV-E2E-039`, `PROV-E2E-002`, `PROV-E2E-003`, `PROV-E2E-009`,
       `PROV-E2E-016`, `PROV-E2E-017`, `PSEUDO-E2E-013` laufen vollständig in den Kompositionen, die ihr Wortlaut nennt;
       dazu der REST-Teil von `PSEUDO-E2E-004`. Jeder Teilfall hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt
@@ -255,6 +255,9 @@ ebenso `QUE-E2E-010` und `QUE-E2E-011` ([slice-460](slice-460-iam-quellenloeschu
 zwei parallelen Worker aus `LC-E2E-010` und der REST-Teilfall aus `GOV-E2E-031`. `GOV-E2E-039` braucht den
 `ProvisioningOrderPort`, ebenso die Handlungen an Aufträgen aus `GOV-E2E-020` und `GOV-E2E-021`.
 
+**Gesperrter Mandant am Broker:** [slice-744](slice-744-nachrichten-eines-gesperrten-mandanten-ruhen-lassen.md) baut das
+Ruhen beider Rollen und liegt vorher in `done/`. Hier laufen `MSG-E2E-011` und der verteilte Teil von `SEC-92`.
+
 **Auf der Zustellung im Prozess aufgesetzt:**
 [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) baut die Zustellung an Verbraucher nach
 `SPEC-492` und liest das Merkmal der Installation; wartende Instanzen setzt
@@ -272,7 +275,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) (`PolicyQueryPort` für
 `SPEC-398`) und
 [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) (`UndeterminedValuePort`)
-liegen in `done/`, ebenso
+liegen in `done/`, ebenso [slice-744](slice-744-nachrichten-eines-gesperrten-mandanten-ruhen-lassen.md),
 [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) bis
 [slice-713](slice-713-zielobjekte-aus-anwendungstypen-bauen.md) und
 [slice-751](slice-751-schema-vergleich-und-policy-grundfaelle-im-e2e-belegen.md) bis
