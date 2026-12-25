@@ -380,6 +380,24 @@ und der Quellenverwaltung, die übrigen zum Teil mit der Bestandsaufnahme.
 | B-5 | Lauf der Bestandsaufnahme ohne Berechtigung anfordern | `{ INVENTORY_RUN, "-" }` | übergebene `targetId` steht in `id` |
 | B-6 | `SEC-43`: Quellenlauf ohne Berechtigung anfordern; Quelle mit unbekannter Kennung ändern, freigeben, entfernen | Art nach der Tabelle in `SPEC-366` Nr. 3, `id` `-`, ohne `version` | übergebene Kennung steht in `id` |
 
+### Angriffe auf Quellenkonfiguration und Läufe
+
+`SEC-43` ohne die beiden Teilfälle zu Sperre und Sperrvermerk, die
+[slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) trägt. Die Zellen gehören zum Teil mit dem
+Quellenlauf und der Quellenverwaltung und laufen in `make e2e-embedded`; ihr `@spec`-Tag nennt `SEC-43`. Den Lauf des
+ganzen Katalogs in beiden Kompositionen trägt
+[slice-518](slice-518-security-negativtests-mit-runner-fixtures-und-bericht-bauen.md). Jede Abweisung ändert nichts und
+ist auditiert; den Objektbezug belegt B-6.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| F-1 | Freigabe einer geänderten Quellenkonfiguration durch den Vorschlagenden und seinen zweiten Principal; Freigabe eines angehaltenen Laufs durch den Anfordernden und seinen zweiten Principal | je `FOUR_EYES_VIOLATION`; bisherige Konfiguration wirkt weiter, der Lauf bleibt `HELD` | Vergleich allein des Principals; Prüfung allein bei der Konfiguration |
+| F-2 | P ändert die Quelle, Q gibt sie frei; der erste und ein späterer Lauf liefern beiden je eine Vorgesetzte, ein Attribut mit zusätzlichen Rechten und ein Abgleichsmerkmal | in beiden Läufen bleiben die Werte von P und Q unverändert und sind `HELD_BACK`, übrige wirken | Beteiligte allein im ersten Lauf geprüft; allein der Vorschlagende geprüft |
+| F-3 | Freigabe eines angehaltenen Laufs nach Ablauf der Haltefrist | `SOURCE_RUN_STATE_INVALID`, nichts angewandt | Frist allein von der Zeitsteuerung geprüft |
+| F-4 | Principal setzt über den Objektport das Korrelationsmerkmal einer fremden Identität ohne Erlaubnis und das der eigenen mit Erlaubnis | `ACCESS_DENIED`; `FOUR_EYES_VIOLATION` | Schutz des Merkmals entfällt; Personenvergleich entfällt |
+| F-5 | Geführtes Attribut einer verknüpften Identität ändern über Objektport, `APPLY_COMMAND` und Regel; dazu derselbe Wert | je `ATTRIBUTE_SOURCE_MANAGED`; der gleiche Wert ist zulässig | je Weg: Wächter nicht gerufen |
+| F-6 | Vorschlagen, freigeben, Lauf anfordern, Lauf freigeben, Quelle entfernen: ohne Erlaubnis; Freigaben ohne aktive Personenidentität | je `ACCESS_DENIED`; `IDENTITY_CONTEXT_MISSING` | je Handlung eine ausgelassene Prüfung |
+
 ### Ausnehmungsschutz bei bestätigter Zuordnung
 
 Aus slice-315 übernommen (Code-Review Teil B, F-4). Voraussetzung ist, dass
@@ -473,12 +491,13 @@ Mandantenverwaltung ruft beim Anlegen in derselben Transaktion die Operation aus
 Kette des neuen Mandanten schreibt (`SPEC-267` Nr. 11 f); Zellen T-1 und T-2 aus §3). Bei einem Schnitt übernimmt der
 Teil mit dem Löschworker die Bindung an 564, die vollständigen Zustands- und Signalnachweise aus §2 und M-1 bis M-12.
 Der Teil mit der Quellenverwaltung übernimmt auch `SourcePort.remove`, die Einheitsfälle zu `Link` und `Protection`
-mit ihren roten Gegenproben sowie SEC-53 (m) mit seinem Gegenfall. Der Teil mit der Bestandsaufnahme übernimmt die
-Zellen L-1 bis L-7, S-1 und S-2, B-1 bis B-5, die Zellen des Ausnehmungsschutzes und P-2 aus §3, der Teil mit dem
-Quellenlauf RU-7; er startet erst, wenn [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) in `done/`
-liegt. Der Teil mit der Bestandsaufnahme übernimmt auch den vierten und fünften Fall von `BES-E2E-009` und, was
-[slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md) aus den ersten drei nicht ausführen kann,
-je mit `changedBy` beim Entfernen und Wiederholen. Q-7 bis Q-10 übernimmt der Teil, der als erster eine Zurückhaltung
+mit ihren roten Gegenproben, SEC-53 (m) mit seinem Gegenfall sowie B-6 und F-1 bis F-6 (`SEC-43`). Der Teil mit der
+Bestandsaufnahme übernimmt die Zellen L-1 bis L-7, S-1 und S-2, B-1 bis B-5, die Zellen des Ausnehmungsschutzes und P-2
+aus §3, der Teil mit dem Quellenlauf RU-7; er startet erst, wenn
+[slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) in `done/` liegt. Der Teil mit der Bestandsaufnahme
+übernimmt auch den vierten und fünften Fall von `BES-E2E-009` und, was
+[slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md) aus den ersten drei nicht ausführen kann, je
+mit `changedBy` beim Entfernen und Wiederholen. Q-7 bis Q-10 übernimmt der Teil, der als erster eine Zurückhaltung
 schreibt; das ist der Quellenlauf. `QUE-E2E-055` braucht das produktive Löschen und Entknüpfen und läuft deshalb in
 [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md). Der Teil mit den Positionen des
 Keycloak-Connectors startet erst, wenn slice-462 (`IdentityPort`) und slice-508 (Zugriffsanfragen) in `done/` liegen;
