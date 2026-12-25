@@ -24,7 +24,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Schnitt aus
-[slice-434](slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md)). **Datum:** 2026-12-19.
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md)). **Datum:** 2026-12-19.
 
 ---
 
@@ -38,7 +38,7 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 Herkunft: die Stellen **Nr. 1, 2, 10 und 12 bis 16** der Tabelle in §1 von
-[slice-434](slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md), geschnitten bei der
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md), geschnitten bei der
 Einsortierung
 nach [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) (Eingang: der
 [Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md), Teil 434c). Frage, Ist bei Aufnahme
@@ -53,7 +53,7 @@ bestätigen das Ist; Nr. 10 und 16 ändern es.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die übrigen Stellen der Tabelle —
-  [slice-434](slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) (Nr. 3, 4, 5, 7, 17)
+  [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) (Nr. 3, 4, 5, 7, 17)
   und
   [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (Nr. 6, 8, 9, 11, 18).
 - Die Fälle von [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md),
@@ -69,7 +69,7 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Je Stelle Nr. 1, 2, 10 und 12 bis 16 folgt der Code der Spalte „Erwartung für den Bau“ in
-      [slice-434](slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) §1; eine Zeile,
+      [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) §1; eine Zeile,
       die das Ist bestätigt, ändert ihn nicht.
 - [ ] Je dieser Stellen ein Fall mit seiner Spezifikationsstelle im KDoc und eine rote Mutation, die in einem eigenen
       Arbeitsbaum läuft (`AGENTS.md` §6). Zu Nr. 16 je skalarem Elementtyp ein Fall der Ordnung und ein Fall, in dem
@@ -155,7 +155,7 @@ dasteht.
 
 - Nr. 10 ändert den Code eines fehlenden vorbereiteten Pfads von `PORT_NOT_CONFIGURED` auf `EVALUATION_ERROR`; Fälle
   anderer Module, die den alten Code erwarten, ändern sich mit, und ein Lauf mit Testumgebung kann betroffen sein (aus
-  [slice-434](slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) §6). — **Ausgang:** bei
+  [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) §6). — **Ausgang:** bei
   Closure.
 
 ## 7. Closure-Notiz
