@@ -165,7 +165,7 @@ der Kern aus den Belegen folgert, belegen C7 und C9 in `make test` und mit Postg
 | (5) „Offen“: Attribut nach (4) drittem Punkt; getilgter Wert | C2; C11 |
 | `SPEC-401` Nr. 4 a) (5) „Offen“: berechnetes Attribut aus einer offenen Position | C17 |
 | (5) „Activity“: berechnetes Attribut als Eingang | C19; übrige Eingänge: Ausnahme, [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) |
-| (7): Attribut nach (4) auf O offen; aus der Ereignisversion trotz eigener Schreibungen | C13, C14; Ausnahme: [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md) (C15) |
+| (7): Attribut nach (4) auf O offen; aus der Ereignisversion trotz eigener Schreibungen | C13, C14, sie ersetzen C15 b) aus [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md), dort scheitert der Versuch noch; C15 a): Ausnahme, derselbe |
 | (7): Urheber der fremd festgestellten Änderungen für d) | C16; offene Position C18; Vermerk [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md) Z12, Beiträge und offene Einträge [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) B4 |
 | `SPEC-401` Nr. 4 h), neuntens, „hat er einen Eingang von `k` geschrieben“ und „allein eine Zuweisung“ dazu | C13, C14 |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Neuntens“ (`make test`, `make e2e-embedded`), Teil mit eigener Schreibung | C13, C14 |
