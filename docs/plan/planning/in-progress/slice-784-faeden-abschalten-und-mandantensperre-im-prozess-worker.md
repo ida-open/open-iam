@@ -38,8 +38,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 des Mandanten kostet einen Schritt keinen Versuch, sodass ein Entzug nicht an ihr scheitert.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-297-plan-review-2.md), F-5): aus
-[slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md). Beide Teile gelten für jeden Schritt und brauchen
-keine Activity.
+[slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md). Beide Teile gelten für jeden Schritt und
+brauchen keine Activity.
 
 **Ist, gelesen am 2026-12-25:** `ProcessWorker` führt einen Faden; `close` wartet ohne Grenze auf den laufenden Aufruf.
 Eine Übernahme, deren Lease nach einer Sperre des Mandanten abläuft, zählt als gescheiterter Versuch.
@@ -49,8 +49,8 @@ Eine Übernahme, deren Lease nach einer Sperre des Mandanten abläuft, zählt al
 - Keine Activity, keine Plätze und keine eigene Gruppe für Activities —
   [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
 - Kein `FrameworkLifecycle.shutdown` —
-  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) baut es. Hier endet der Worker mit
-  der Frist und nennt
+  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) baut es. Hier endet der
+  Worker mit der Frist und nennt
   die Zahl der noch laufenden Aufrufe, die `unfinished` aufnimmt.
 - Keine Behandlung von `java.lang.Error` im Worker —
   [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
@@ -163,19 +163,21 @@ Angabe des Koordinators am 2026-12-25 freigegeben. Er wartet weder auf
   geht voraus: Benennt dieser Slice einen gehaltenen Körper um, meldet `make process-proof-check` den alten Eintrag.
 - [slice-806](../open/slice-806-decideforauthorization-in-process-proof-check-halten.md) ändert
   `tools/repo/process-proof/soll.tsv`; er läuft nicht neben diesem Slice.
-- [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), [slice-648](../open/slice-648-entzug-im-zweifel.md),
+- [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+  [slice-648](../open/slice-648-entzug-im-zweifel.md),
   [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md),
   [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md),
   [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
   [slice-736](../open/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
-  [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) ändern `ProcessKernel.kt`; sie laufen nicht neben
-  diesem Slice.
+  [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) ändern `ProcessKernel.kt`; sie laufen nicht
+  neben diesem Slice.
 - [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) ändert `ProcessWorker.kt` und
   die Übernahme; er folgt diesem Slice und gilt für jeden Faden.
 - [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
   [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
   [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) und
-  [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) ändern `ProcessTransitions.kt`.
+  [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) ändern
+  `ProcessTransitions.kt`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
