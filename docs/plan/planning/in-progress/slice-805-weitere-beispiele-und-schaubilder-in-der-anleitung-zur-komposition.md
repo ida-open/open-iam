@@ -198,12 +198,12 @@ beide `docs/user/komposition.md` ändern. Kein anderer Slice in `in-progress/` n
 
 **Berührungen — sie halten den Start nicht an; wer als Zweiter auf `main` geht, zieht nach:**
 
-- [slice-745](../open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) ändert denselben Abschnitt zum Mandanten
-  und plant dort ein Beispiel. Es zeigt dann allein, wie die Komposition Port und Worker bindet.
+- [slice-745](../open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) ändert denselben Abschnitt zum
+  Mandanten und plant dort ein Beispiel. Es zeigt dann allein, wie die Komposition Port und Worker bindet.
 - [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md),
   [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md) und
-  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) bauen, was hinter den Beispielen
-  steht. Der Implementer dort prüft das Beispiel an seiner Umsetzung.
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) bauen, was hinter den
+  Beispielen steht. Der Implementer dort prüft das Beispiel an seiner Umsetzung.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
