@@ -287,6 +287,24 @@ internal class StoreAnswersTest : ProcessValidationFixture() {
     }
 
     /**
+     * R2: Eine eigene Relation, deren Quelle fehlt bzw. einem anderen Mandanten gehört, lässt sich nicht entfernen.
+     *
+     * @spec SPEC-300 Nr. 6 Quelle eines anderen Mandanten
+     */
+    @Test
+    fun `eine Relation ohne eigene Quelle entfernt der Objektport nicht`() {
+        val unit = seed("unit", 2)
+        val row = link("reviewers", ObjectInstance(tenant, UUID(0, 1), "article", "", 1, emptyMap()), unit, 1)
+        for (stored in listOf(false, true)) {
+            if (stored) foreign("article", 1)
+            failed(ErrorCode.OBJECT_NOT_FOUND, events = 1) {
+                port.deleteRelation(context, RelationDeletion(commandId(), "reviewers", row.relationId, 1))
+            }
+        }
+        assertEquals(row, rows[row.relationId])
+    }
+
+    /**
      * R3: Zwischen den eigenen Zeilen und am Ende der Seite steht eine fremde. Einträge und `nextCursor` gleichen der
      * Liste ohne sie, auf jeder Seite.
      *

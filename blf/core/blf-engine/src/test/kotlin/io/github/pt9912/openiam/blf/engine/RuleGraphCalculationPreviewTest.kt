@@ -133,8 +133,8 @@ class RuleGraphCalculationPreviewTest {
 
     /**
      * R10: Die Regel liest über zwei bestehende Beziehungen; das Objekt der zweiten fehlt bzw. ist fremd. Mit einer
-     * geplanten Anlage liest allein das Nachher sie, mit einer Löschung des Teams allein das Vorher. Der fremde
-     * Bestand steht im Log.
+     * geplanten Anlage liest allein das Nachher sie, mit einer Löschung des Teams allein das Vorher. Auch die Frage
+     * nach ausstehenden Eingaben eines nicht betroffenen Werts endet so. Der fremde Bestand steht im Log.
      *
      * @spec SPEC-441 Nr. 1 b) fehlendes Ende in der Vorschau
      * @spec SPEC-300 Nr. 5
@@ -155,7 +155,12 @@ class RuleGraphCalculationPreviewTest {
             }
             assertEquals(if (row == null) emptySet() else setOf(StoreAnswers.FOREIGN_ROW), log.toSet())
         }
+        val unrelated = PlannedChange(listOf(PlannedObjectChange(null, created, emptyMap())), emptyList())
+        val pending = PreviewSelection(emptySet(), setOf(points), BUDGET)
+        replacedSecond = { null }
+        assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, unrelated, pending), "ausstehender Wert")
         replacedSecond = { it }
+        assertTrue(values(preview.preview(tx, tenant, unrelated, pending)).entries.isEmpty())
         for (change in changes) values(preview.preview(tx, tenant, change, selection))
     }
 
