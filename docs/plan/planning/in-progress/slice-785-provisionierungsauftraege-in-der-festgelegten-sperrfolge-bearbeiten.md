@@ -182,6 +182,9 @@ unveränderten Konten in P9 um mehr als ein Zehntel, geht der Befund vor der Clo
 
 **Stand am Code zu P4 und P6:**
 
+- **Kopplung der Messung:** `tools/repo/auftragsmessung.sh` startet den Gradle-Wrapper selbst. JDKs, Gradle-Ablage und
+  Schalter (ohne Netz, strenge Prüfsummen, kein Daemon) sind die von `tools/repo/gradle.sh`; ändert sich dort einer,
+  zieht die Änderung das Messskript nach. `gradle.sh` bleibt unverändert, weil es Eingang fast jedes Stempels ist.
 - Das Löschen einer Identität über den Objektport endet mit `POLICY_UNAVAILABLE`, bevor ein Teilnehmer läuft. P4 prüft
   am Port das Ändern und das Anwenden des Löschprotokolls; das Löschen je Ziel prüft der Fall im Modul.
 - Eine wartende Prozessinstanz sperrt die Transaktion des Objektports nicht: Sie schreibt das Ereignis und legt neue
