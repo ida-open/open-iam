@@ -23,7 +23,7 @@ gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
-**Autor:** Claude (Planner). **Datum:** 2026-12-24.
+**Autor:** Claude (Planner). **Datum:** 2026-12-24; fortgeschrieben 2026-12-25.
 
 ---
 
@@ -70,7 +70,6 @@ Sammelereignis.
 - Kein Einlesen der Werte aus Text (`E2E-056` (e): 1,5 und eine Dauer ohne Einheit) und kein `FrameworkLifecycle`: Der
   Kern nimmt Zahl und Dauer typisiert und prüft ihren Bereich; den Zustand trägt
   [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
-- Kein Upgrade vorhandener Entwicklungsdatenbanken: Sie werden neu angelegt, wie bei slice-743; es gibt kein Release.
 
 ## 2. Definition of Done
 
@@ -124,8 +123,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml` | update | Tabelle `blf_installation_issuer_rejection` mit Index `summary_due_at` |
 | `blf/core/blf-security/src/test/` | neu | Einheitsfälle |
 | `blf/testing/blf-testing/src/test/` | neu | Vertragsläufe `IRP-SC` und `BGW-SC` am Kern |
+| `BackgroundWorkScenarios.kt`, `BackgroundWorkOwnershipTest.kt` in `blf-testing` | update | Umsetzung ohne Arbeit mit Mandant: `BGW-SC-08` prüft sie mit `INSTALLATION`; `BGW-SC-07` und `BGW-SC-09` haben dort keinen Gegenstand und tragen das als Teil-Vermerk |
 | `blf/testing/blf-testing/src/testFixtures/` (`MemoryIssuerAudit.kt`, `MemoryPersistence.kt`) | update | Sammelereignis des Doubles mit `rejectionSummary`; Tabelle im Bestand, soweit dort aufgezählt |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (Fixtures unter `ddl/`, Fälle, die Tabellen aufzählen) | update | Neutrales Schema und DDL mit `make integration-ddl-schreiben-blf-persistence-postgresql` |
+| `DdlFixtureQuellen.kt`, Migrationspaar, `NeutralesUpgradeIntegrationTest.kt`, `docs/referenzanwendung/registry-text-upgrade.md` | update | Tabelle im Bestand nachrüsten, Form wie in slice-280 |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Port, Worker, Werte und Metrik binden |
 | `referenzanwendung/src/test/` (`ReferenzschemaTest.kt`) | update | Tabelle im Sollbestand |
 | `referenzanwendung/src/durchstich/` | neu | Fälle mit PostgreSQL |
@@ -153,12 +154,14 @@ Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
 | R10 | `runDue` vor der Initialisierung; mit `TENANT` oder `ALL_TENANTS`; mit fremder Arbeit | `NOT_INITIALIZED`; `SCHEMA_VALIDATION_FAILED` | Unit | Geltungsraum nicht geprüft |
 | R11 | Erfassen scheitert unter der Zahl; Zähler scheitert über der Zahl; Commit scheitert | je `PERSISTENCE_UNAVAILABLE`; Kette, Zeile und Metrik unverändert; der Platz unter der Zahl bleibt frei | Unit; unter der Zahl auch Vertrag | Fehler über der Zahl verschluckt; Metrik vor dem Commit |
 | R12 | Sammelereignis der Arbeit scheitert, danach nicht mehr; andere Zeilen derselben Gruppe | `PERSISTENCE_UNAVAILABLE`, Zeile unverändert; der nächste Lauf fügt genau eines an; schon festgeschriebene Zeilen bleiben | Unit | Zeile trotz Fehler zurückgesetzt; eine Transaktion für die ganze Gruppe |
-| R13 | Konflikt im ersten Versuch; Konflikt bis zur Höchstzahl | ein Ereignis, `total` und Metrik je einmal erhöht; `PERSISTENCE_UNAVAILABLE` ohne Wirkung | Unit | keine Wiederholung; Metrik je Versuch |
+| R13 | Konflikt im ersten Versuch; Konflikt bis zur Höchstzahl; Commit mit unbekanntem Ausgang | ein Ereignis, `total` und Metrik je einmal erhöht; `PERSISTENCE_UNAVAILABLE` ohne Wirkung; dabei `PERSISTENCE_UNAVAILABLE` ohne Wiederholung und ohne Metrik | Unit | keine Wiederholung; Metrik je Versuch; unbekannter Ausgang wird wiederholt |
 | R14 | Metrik nach den Abweisungen 1 bis 5, nach dem Sammelereignis, ohne `ObservabilityPort` und mit einem, der wirft | `blf.issuer.rejections` 5 mit `issuer` und `path` `ISSUER`, ohne Principal und Mandant; das Sammelereignis zählt nicht; `record` gelingt | Unit | nur einzeln erfasste gezählt; Fehler der Telemetrie bricht ab |
 | R15 | Zahl 0, −1, 1; Fenster 0, −1 s, 1 s | 0, −1 und 0, −1 s je `INSTALLATION_CONFIGURATION_INVALID` mit dem Parameter; 1 und 1 s gelten; Voreinstellung 100 und 1 Stunde | Unit | Grenze um eins verschoben; Parameter fehlt; andere Voreinstellung |
-| R16 | zehn gleichzeitige Abweisungen aus zwei Instanzen, zuerst ohne Zeile; dazu Arbeit und Anfügen eines anderen Ereignisses an dieselbe Kette zugleich | genau 3 einzeln, `over_count` 7, danach ein Sammelereignis mit `count` 7; keine Verklemmung; Prüfung der Kette ohne Befund | E2E (PostgreSQL) | Zeile nicht gesperrt; fehlende Zeile nicht gesperrt; Kettenkopf vor der Zeile gesperrt |
+| R16 | zehn gleichzeitige Abweisungen aus zwei Instanzen, zuerst ohne Zeile; dazu Arbeit und Anfügen eines anderen Ereignisses an dieselbe Kette zugleich | genau 3 einzeln, `over_count` 7, danach ein Sammelereignis mit `count` 7; keine Verklemmung; Prüfung der Kette ohne Befund; `from` liegt nicht nach `to` | E2E (PostgreSQL) | Zeile nicht gesperrt; fehlende Zeile nicht gesperrt; Kettenkopf vor der Zeile gesperrt; Uhr vor der Sperre gelesen |
 | R17 | Neustart zwischen der zweiten und dritten Abweisung; Worker der Komposition nach dem Start und nach dem Abstand, mit gestellter Uhr | die dritte steht einzeln, die vierte nicht; das Sammelereignis entsteht ohne weiteren Aufruf | E2E (PostgreSQL) | Zähler im Speicher; Worker nicht gebunden |
 | R18 | Worker: Aufruf scheitert, danach nicht mehr; `more` wahr; `close` | der Worker läuft weiter; ruft sofort erneut auf; endet | Unit | Faden endet nach dem Fehler; wartet trotz `more` |
+| R19 | `BGW-SC-01` bis `BGW-SC-09` gegen Double und Kern, die allein `ISSUER_REJECTION_SUMMARY` führen; dazu die Umsetzungen mit Mandantenarbeit wie bisher | grün; Teil-Vermerk allein an `BGW-SC-03`, `BGW-SC-04`, `BGW-SC-07` und `BGW-SC-09`; vor `READY` `NOT_INITIALIZED` mit unveränderter Zeile | Vertrag | Prüfung auf `READY` entfällt; Teil-Vermerk auch bei Mandantenarbeit |
+| R20 | Bestand ohne `blf_installation_issuer_rejection`: Migrationspaar, danach vier Abweisungen und die Arbeit nach dem Ende des Fensters | die Tabelle steht mit Index; drei Ereignisse einzeln, ein Sammelereignis mit `count` 1 | Integration | Paar fehlt; Index fehlt |
 
 **Satztabelle:**
 
@@ -171,17 +174,17 @@ Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
 | `SPEC-352` Nr. 7 a): Schlüssel ist der Aussteller | R4; Weg der Verwaltung: Ausnahme, [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
 | Nr. 7 b): Werte | R15; Form im Text der Konfiguration: Ausnahme, [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) mit `E2E-056` (e) |
 | Nr. 7 c): Fenster | R5 |
-| Nr. 7 d), `SPEC-446` Nr. 5: Tabelle und Index | R3; Sollbestand in `ReferenzschemaTest` |
+| Nr. 7 d), `SPEC-446` Nr. 5: Tabelle und Index | R3; Sollbestand in `ReferenzschemaTest`; Bestand nachrüsten: R20 |
 | Nr. 7 e): Reihenfolge der Schritte und Sperren | R2, R3, R5, R6, R16 |
 | Nr. 7 f): Sammelereignis | R6, R7 |
-| Nr. 7 g), `SPEC-486`, `SPEC-536`: Hintergrundarbeit | R8, R9, R10, R12, R17, R18 |
+| Nr. 7 g), `SPEC-486`, `SPEC-536`: Hintergrundarbeit | R8, R9, R10, R12, R17, R18, R19 |
 | Nr. 7 h): Ausfall bei der Abweisung | R11, R13; Abbruch des Prozesses vor der Erfassung: Ausnahme, [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) mit `SEC-114` (e) |
 | Nr. 7 i), `SPEC-535`: Metrik | R14; `path` `TENANT_ADMINISTRATION`: Ausnahme, [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
 | Nr. 7 j): Zugehörigkeit | R2, R7, R16 |
 | Nr. 7 k): Grenze | Ausnahme: beschreibt eine Hinnahme, keine Wirkung |
 | Nr. 7 l): Nachweis | `SEC-112` (a) bis (f): Kern in R2, R3, R5 bis R8, R16; über den Adapter [slice-511](slice-511-providerneutrale-authentisierung-bauen.md). `SEC-114` (a) bis (d): Kern in R11, R12, R17; über den Adapter [slice-511](slice-511-providerneutrale-authentisierung-bauen.md). `SEC-113`, `E2E-056`: Ausnahme, [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | [ADR-0093](../../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md) Fitness Function (`make test`, `make contract-test`) | Kern in `make test` mit R2 bis R15; `ISO-09`, `SEC-112` und `SEC-114` vollständig in [slice-511](slice-511-providerneutrale-authentisierung-bauen.md), `SEC-113` und `E2E-056` in [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
-| DoD Erfassung / Sammelereignis / Komposition | R1 bis R6, R11, R13, R16 / R6 bis R10, R12 / R14, R15, R17, R18 |
+| DoD Erfassung / Sammelereignis / Komposition | R1 bis R6, R11, R13, R16 / R6 bis R10, R12, R19 / R14, R15, R17, R18, R20 |
 
 ## 4. Trigger
 
@@ -191,8 +194,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegt in `done/`; er legt den
 ersten Worker in `blf-security` an und ändert dieselbe Schemaressource und die Basiskomposition. `SPEC-352` Nr. 7 f)
-nennt die neue UUID auf `main`. Das Planreview zu diesem Slice liegt unter `docs/reviews/` und ist eingearbeitet, und
-der Nutzer gibt den Bau frei.
+nennt die neue UUID auf `main`. Das [Planreview](../../../reviews/2026-12-25-slice-745-plan-review.md) ist
+eingearbeitet. Der Nutzer bestätigt, dass vorhandene Datenbanken die Tabelle nachgerüstet bekommen (F-4), und gibt den
+Bau frei.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) und der Teil von
@@ -208,6 +212,9 @@ Worker mit auf.
   [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern `blf-security.yaml` und den Worker aus
   slice-280; [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) bringt mit
   `AUDIT_CHECKPOINT` eine weitere Arbeit in das Modul.
+- [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) ändert `BGW-SC-07` und die
+  Fixture der Szenarien; [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) ändert `blf-security.yaml` und die
+  Basiskomposition. Wer als Zweiter auf `main` geht, gleicht an.
 - [slice-715](slice-715-hoechstzahl-der-transaktionsversuche-je-installation-einstellen.md) macht die Höchstzahl der
   Versuche einstellbar, nach dieser Welle.
 
