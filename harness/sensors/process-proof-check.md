@@ -40,7 +40,7 @@ muss an den gelesenen Hauptklassen treffen, auf jedem JDK für sich. Trifft eine
 `PROCESS-STRUCTURE-06` mit Liste, Klasse und Name; fehlt die ganze Klasse, steht ein Befund für sie. Ein Name trifft
 nur an einer Methode, ein gleichnamiges Feld genügt nicht. An einem beobachteten Aufruf (`JvmProofPolicy-Aufruf`)
 müssen Klasse und Methode bestehen, ein Aufruf nicht. Das Fortschreiben von `soll.tsv` behebt den Befund nicht: Wer
-einen gehaltenen Körper umbenennt oder verschiebt, zieht den Eintrag auf den neuen Ort nach.
+einen gehaltenen Körper umbenennt oder verschiebt, zieht den Eintrag auf den neuen Ort nach. · seit slice-804
 
 ## Beispiele
 
