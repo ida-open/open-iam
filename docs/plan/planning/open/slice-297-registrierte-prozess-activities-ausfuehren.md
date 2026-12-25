@@ -324,6 +324,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Command-Fähigkeit bleibt gegenüber dem beendeten Schritt gültig. **Ausgang:** bei Closure.
+- Bis der Provisionierungs-Worker den Rechtezähler sperrt, kann der Abschluss an ihm mit `CONFLICT` scheitern; er wird
+  wiederholt, bei erschöpften Wiederholungen zählt ein Versuch.
+  Den Worker ändert [slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md).
+  **Ausgang:** bei Closure.
 - Hängende Activities ohne eigene Zeitgrenze belegen alle Plätze für Activities eines Replikats. **Ausgang:** bei
   Closure.
 

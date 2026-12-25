@@ -151,8 +151,9 @@ Parallele Sessions:
   Vorabfestlegung. Die W16-Produktstränge und `wave-005-iam` laufen nach `wave-004-kern` nebeneinander; die Slices von
   `wave-005-iam`, die `open-iam-provisioning` ändern, starten erst mit
   [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) in `done/`, weil er die
-  Zustandsmaschine aus `open-iam-provisioning` in `blf-provisioning` zieht. BLF hängt von keinem IAM-Modul ab
-  (`SPEC-674` Nr. 1).
+  Zustandsmaschine aus `open-iam-provisioning` in `blf-provisioning` zieht.
+  [slice-785](../open/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md)
+  (`wave-004-kern`) läuft davor. BLF hängt von keinem IAM-Modul ab (`SPEC-674` Nr. 1).
 - Jede Session beansprucht einen Slice durch den `git mv` auf `main` und nennt in `Verantwortlich:` ihren Zweig.
 - Eine Änderung an einem Port nach M2 ist ein eigener Slice, der den Signaturstand und die betroffenen Adapter nennt.
 - `wave-011-testabdeckung` hat keine Vorgänger-Welle, ihr Trigger ist `slice-320` in `done/`; sie läuft neben
@@ -522,3 +523,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-25 | [slice-745](../open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) rüstet seine Tabelle in vorhandenen Datenbanken nach; der Nutzer bestätigt das vor dem Start. | [Planreview](../../../reviews/2026-12-25-slice-745-plan-review.md): `slice-280`, `slice-279` und `slice-774` rüsten ebenso nach. |
 | 2026-12-25 | `wave-004-kern` erhält [slice-784](../open/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) (Fäden, Abschalten und Mandantensperre im Prozess-Worker) aus [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md), nach `slice-775`; `slice-297` folgt ihm. | [Planreview](../../../reviews/2026-12-25-slice-297-plan-review-2.md): `slice-297` ist zu groß, und die Sperre des Mandanten kostet heute auch Entzüge Versuche. |
 | 2026-12-25 | [slice-279](../open/slice-279-produktive-rueckfuehrung-anbinden.md) hat Matrix und Satztabelle; er startet nach `slice-280` und nach den Festlegungen zu gesperrtem Schlüssel und gelöschtem Objekt. [slice-665](../open/slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md) erhält die Zelle T19. | [Planreview](../../../reviews/2026-12-25-slice-279-plan-review.md): Die Zusagen standen ohne Fälle im Plan. |
+| 2026-12-25 | `wave-004-kern` erhält [slice-785](../open/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) (Provisionierungsaufträge in der festgelegten Sperrfolge bearbeiten), vor `slice-660` und nicht neben `slice-777`. Der Bau ist nicht freigegeben. | [Review](../../../reviews/2026-12-25-spec-462-sperren-review.md): Der Provisionierungs-Worker sperrt den Rechtezähler nicht und die Zeilen in anderer Folge als ein Befehl. |
