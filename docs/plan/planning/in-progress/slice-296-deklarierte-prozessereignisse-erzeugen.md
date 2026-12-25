@@ -402,12 +402,10 @@ deklariert. Ereignis und Schrittausgang stehen in einem Commit, ein Ausfall hint
 Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand selbst ein Recht (P3).
 
 - **Ausstehend vor `done/`:**
-  - Nachtrag des Reviews zum Teil nach `ecd7efc26` (W1, W3, P3, Reste von E13 und R1). Das
-    [Code-Review](../../../reviews/2026-12-24-slice-296-review.md) deckt allein den Teil davor.
-  - Verifikation. Bis beide vorliegen, bleiben die drei Liefer-Punkte, „E2E-Szenario“, „Review“ und die Zeile zur
-    Dokumentation in §2 offen.
-  - Matrix: Sie entstand auf `7987d9216`. Der letzte Merge von `main` brachte `SPEC-1009`, das ihr fehlt.
-    `make spec-abdeckung` läuft auf dem Stand für `main` neu, dann das Häkchen „Tags“.
+  - Prüfung der Nachbesserung zu V-1 bis V-3 der Verifikation (E14, E15, V5). Bis sie vorliegt, bleiben die drei
+    Liefer-Punkte, „E2E-Szenario“, „Review“, „Tags“ und die Zeile zur Dokumentation in §2 offen.
+  - Matrix: Sie entstand auf `625794d91` und enthält `SPEC-1009` (V-4). Bringt der letzte Merge von `main` weitere
+    Festlegungen, läuft `make spec-abdeckung` auf dem Stand für `main` neu.
   - `make gates` auf `main` nach dem Merge.
 - **Was hat funktioniert:** Das Plan-Review hielt den Slice vor dem Bau klein: Der Auslöser, die übrigen Teilfälle von
   `POL-E2E-033` und das Vormerken nach dem Commit wurden eigene Slices. Es fand auch die Übernahme nach dem letzten
@@ -418,9 +416,8 @@ Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand sel
     W1, W3, P3 und die Reste von E13 und R1 kamen danach.
   - `make e2e-embedded` war auf `24e32c67d` einmal rot: `ProzessTest` blieb stehen. Ursache war kein Testfehler, sondern
     der Lauf über alle Mandanten im Prozesskern (§6).
-- **Läufe:** unten. Die Laufnachweise der E2E-Targets nennen sauberen Arbeitsbaum. Seit `a58d6f805` ändern sich allein
-  Dateien unter `docs/` und `spec/`; nach `SPEC-542` Anm. 10 Nr. 6 b) gilt der Lauf von `make e2e-embedded` weiter.
-  `stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
+- **Läufe:** unten, auf dem Stand mit slice-366. `2ea2ea2e3` unterscheidet sich von `625794d91` allein in Stempeln und
+  Matrix; danach ändert sich allein dieser Plan.
 - **Lerneintrag, benannte Lücke:** Kein Fall prüfte, dass ein Mandant mit nicht ladbarem Stand die Prozessschritte der
   übrigen nicht anhält. Die Fälle je Klasse hatten einen eigenen Bestand; erst der volle Lauf stellte einen gestörten
   Mandanten neben andere. Die eigene Datenbank für die neue Klasse nimmt den Befund aus dem Lauf, deshalb steht er in §6
@@ -449,22 +446,22 @@ Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand sel
   - [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
     [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
     [slice-771](../open/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) folgen auf `main`.
-- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Die Folge-Slices liegen vor; `slice-775` liegt noch
-  auf dem Zweig `plan-start`. Die Belege im Register liegen vor. Die Prüfung der Wellen-Closure steht aus.
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Die Folge-Slices liegen vor. Die Belege im
+  Register liegen vor. Die Prüfung der Wellen-Closure steht aus.
 - **Risiken aus §6:** drei entfallen, eines eingetreten, eines weiter offen; Ausgänge dort.
 
 ### Läufe
 
 | Target | Commit | Exit |
 |---|---|---|
-| `make process-proof-check` | `7987d9216` | 0 |
-| `make test` | `7987d9216` | 0 |
-| `make contract-test` | `7987d9216` | 0 |
-| `make integration-test` | `7987d9216` | 0 |
-| `make spec-abdeckung` | `7987d9216` | 0 |
-| `make gates` | `a58d6f805` | 0 |
-| `make e2e-embedded` | `a58d6f805` | 0 |
-| `make keycloak-e2e-embedded` | `b0ff40c30` | 0 |
+| `make process-proof-check` | `625794d91` | 0 |
+| `make test` | `625794d91` | 0 |
+| `make contract-test` | `625794d91` | 0 |
+| `make integration-test` | `625794d91` | 0 |
+| `make spec-abdeckung` | `625794d91` | 0 |
+| `make gates` | `2ea2ea2e3` | 0 |
+| `make e2e-embedded` | `2ea2ea2e3` | 0 |
+| `make keycloak-e2e-embedded` | `2ea2ea2e3` | 0 |
 | `make gates` auf `main` | steht aus | steht aus |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
