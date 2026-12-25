@@ -19,9 +19,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) ·
 [ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md) ·
 [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md) ·
-[ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md).
+[ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) ·
+[ADR-0127](../../adr/0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md).
 
-**Berührte Spec-Stellen:** `SPEC-125` e) bis i) · `SPEC-337` Nr. 4 und Nr. 7 · `SPEC-341` Nr. 7, Nr. 9 und Nr. 11 b) ·
+**Berührte Spec-Stellen:** `SPEC-125` e) bis i) · `SPEC-337` Nr. 4 und Nr. 7 · `SPEC-341` Nr. 1 c), Nr. 7, Nr. 9,
+Nr. 10 d) und Nr. 11 b) · `SPEC-388` Nr. 1 b) · `SPEC-440` Nr. 5 g) und Nr. 6 i) ·
 `SPEC-362` Nr. 1 bis Nr. 7 ·
 `SPEC-340` Nr. 6 · `SPEC-366` Nr. 1 · `SPEC-386` Nr. 6 · `SPEC-411` Nr. 1, Nr. 8 und Nr. 10 · `SPEC-428` Nr. 3 f).
 
@@ -110,7 +112,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) für die Wiederanwendung
       gebaut hat, in derselben Transaktion (Zeile in §3); eine zweite Umsetzung entsteht nicht.
       Ruheeinträge zu Beziehungen des gelöschten Objekts enden in derselben Transaktion (RL-1 bis RL-4, jede unter ihrer
-      Mutation rot).
+      Mutation rot). `ObjectCommandPort.delete` löscht eine Identität: Die Object-Komponente ruft
+      `MutationParticipant.removing`, verarbeitet die Wirkungen und weist wegen `participantRequired` nicht mehr ab
+      (LO-1 bis LO-12, jede unter ihrer Mutation rot).
 - [ ] Nach Commit übernimmt die externe Ablage die ausstehenden `SET`- und `CLEAR`-Einträge wiederholbar.
       Initialisierung und Quellenlauf wenden die Reihenfolge Löschprotokoll vor Vermerken an. Der
       Wiederanlauf hält bei erneut wirksamer Löschung dieselbe Zählerfolge und die Idempotenz bei Wiederholung.
@@ -149,6 +153,14 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/application/open-iam-identity/src/main/` | update | Produktiver Writer für Quellenverknüpfungen und Vermerke, Einbindung von IdentityRemovalParticipant und Zählerteilnehmer, ausstehende `SOURCE_BLOCK`-Einträge und ihre Wiedergabe. |
 | `iam/application/open-iam-identity/src/test/` | update | Fachliche Zustände und Mandantengrenze an vorhandenen Testverträgen halten. |
 | `referenzanwendung/` | update | IAM-Teilnehmer an den vorhandenen Löschprotokoll- und Archivrahmen binden und den produktiven Ablauf mit PostgreSQL beobachten, einschließlich SEC-53 (k) am Quellenport. |
+| `blf/ports/blf-api/src/main/` (`Catalog.kt` mit `MutationParticipant`, `PlannedChange.kt`) | update | Operation `removing`; `RightsChange` erhält `pending` |
+| `tools/repo/ports/signaturstand.txt` | update | mit `make port-signaturen-schreiben` |
+| `blf/core/blf-engine/src/main/` (`ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectMutationHooks.kt`) | update | Abweisung bei `participantRequired` entfällt an beiden Stellen; Aufruf von `removing`, Vereinigung, Entfernen, eine Prüfung, Audit. Vereinigung und Vertragsrand stehen für das Löschprotokoll in `ArchivedObjectDeletion.kt`; eine zweite Fassung entsteht nicht |
+| `blf/core/blf-policy/src/main/` (`ModelRightsChangeGuard.kt`) | update | Prüfung auf eigene Vorteile liest `pending` und nimmt das Vorher aus `before` |
+| `iam/application/open-iam-identity/src/main/` (`IdentityMutationParticipant.kt`), `iam/application/open-iam-access/src/main/`, `iam/application/open-iam-provisioning/src/main/`, weitere Module mit Folgen nach `SPEC-125` h) | update | `removing` in `open-iam-identity`, `IdentityRemovalParticipant` in den übrigen, je mit Wirkung und Ereignissen |
+| `blf/testing/blf-testing/src/main/`, `src/test/` (`ObjectPortMutationBoundaryTest.kt`, `ObjectPortKernelFixture.kt`) | update | Vertragsfälle LO-3 bis LO-5; der Fall „pflichtiger Modulteilnehmer lässt die Objektlöschung bis zur Löschanbindung offen“ entfällt mit der Sperre, sein Ersatz ist LO-3 |
+| `referenzanwendung/src/test/` (`ProvisioningModuleStartTest.kt`) | update | L-13 erwartet nicht mehr `POLICY_UNAVAILABLE`: LO-1 und LO-2 |
+| `tools/repo/process-proof/`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | soweit der Diff gehaltene Körper oder die Beschreibung der Läufe berührt |
 | `docs/developer/spec-abdeckung.md` | update | Erzeugte Matrix der neuen Festlegungsbelege. |
 
 ### Trägersuche und Nachweisgrenze
@@ -159,6 +171,33 @@ ein Objekt ohne eingehende Referenzen als Gegenstand, Slice 458 den Mandantenlö
 benannte Löschweg für teilnehmerpflichtige Typen bekommt mit Slice 460 den konkreten Träger für die Identität
 an der führenden Quelle. Die übrigen Fachteilnehmer bleiben nach `SPEC-125` h) und i) an ihren Modulverträgen
 gebunden. Dieser Slice verbindet sie und belegt ihre Wirkung im Löschpfad der Identität.
+
+### Löschen über den Objektport
+
+Heute endet `ObjectCommandPort.delete` für eine Identität immer mit `POLICY_UNAVAILABLE`: `ObjectComponent` weist einen
+Typ mit `participantRequired` ab, und `removing` gibt es nicht. `SPEC-440` Nr. 6 i) sagt, dass die Markierung keine
+Löschung abweist. Zwei Fälle halten den Zwischenstand: L-13 in `ProvisioningModuleStartTest` und „pflichtiger
+Modulteilnehmer lässt die Objektlöschung bis zur Löschanbindung offen“ in `ObjectPortMutationBoundaryTest`. Sperre,
+Aufruf und beide Fälle ändert dieser Slice zusammen. Wo eine Zelle ein Testdouble nennt, ist es ein Teilnehmer, dessen
+Wirkung der Fall vorgibt.
+
+| Zelle | Aufbau | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| LO-1 (ersetzt L-13) | Identität in `ACTIVE` mit offenem Auftrag, ohne `account` | `OBJECT_REFERENCED`; Objekt und Auftrag unverändert | Unit, Referenzkomposition | Abweisung mit `POLICY_UNAVAILABLE` bleibt; Teilnehmer der Provisionierung prüft `SPEC-125` i) nicht |
+| LO-2 | Identität ohne Zuweisung und ohne Paar; Identität in `DELETED`, deren Paare alle nach i) nicht hindern | Löschen gelingt je über `ObjectCommandPort.delete`; Eintrag im Löschprotokoll | Unit, Referenzkomposition | Abweisung wegen der Markierung bleibt |
+| LO-3 | Double an einem markierten und an einem nicht markierten Typ; falsche erwartete Version; eingehende Relation, die allein die Wirkung entfernt | `removing` einmal, nach der Version und vor der Prüfung der Referenzen; beim nicht markierten Typ und bei falscher Version nie; das Löschen gelingt | Vertrag, `make contract-test` | Aufruf fehlt; Aufruf vor der Version oder nach den Referenzen; Aufruf bei jedem Typ |
+| LO-4 | `removing` wirft eine `BlfException`; Abweisung in h) nach `removing` | Code des Teilnehmers bzw. `OBJECT_REFERENCED`; Stand unverändert | Vertrag, `make contract-test` | Ausnahme übergangen; Wirkung vor der Abweisung festgeschrieben |
+| LO-5 | Double nennt Konto samt `account_of`, ohne sie zu schreiben; eine Relation mit `ownAudit` | Komponente entfernt beide, je ein `ObjectChanged.v2` bzw. `RelationChanged.v2`; `OBJECT_DELETE` und `RELATION_DELETE` allein ohne `ownAudit`; `applied` nennt sie | Vertrag, `make contract-test` | Wirkung nicht entfernt; `ownAudit` übergangen; Entferntes fehlt in `applied` |
+| LO-6 | Relationen in beiden Richtungen zu bestehenden Objekten, `removedWithTarget` und ausgehend | entfernt; beide Enden sind vor der Änderung gesperrt | Unit | `prepareObjectRemoval` sperrt bei markiertem Typ allein das Objekt |
+| LO-7 | Principal von Person X löscht eine Identität von X in `PLANNED` mit Zuweisung in `SCHEDULED`, deren Berechtigung ein Verbot nennt | `OWN_ADVANTAGE_REJECTED`; Stand unverändert | Unit | Guard liest das Vorher aus der Lesesicht |
+| LO-8 | wie LO-7, statt der Zuweisung ein vorgemerkter Zugriff in eine Gruppe, deren Mitgliedschaft ein Verbot trägt | `OWN_ADVANTAGE_REJECTED` | Unit | `pending` fehlt |
+| LO-9 | der löschende Principal ist allein der gelöschten Identität zugeordnet; sie hat eine Zuweisung in `SCHEDULED` mit Verbot | `OWN_ADVANTAGE_REJECTED` | Unit | `identityMembership` fehlt |
+| LO-10 | Identität in `PLANNED` mit Zuweisung in `SCHEDULED`, Zugriff aus einer Anfrage und offener Anfrage als Begünstigte, mit den Modulen statt eines Doubles | `ROLE_ASSIGNMENT_CHANGE` mit dem Principal, `ACCESS_REQUEST_CHANGE` mit `governance-scheduler`, alle mit der `correlationId` des Commands; zum Zugriff genau ein `ACCESS_GRANT_CHANGE`, kein `RELATION_DELETE`, genau ein `RelationChanged.v2` | Unit | Handelnder je Ereignis vertauscht; Ereignis doppelt; eigene `correlationId` |
+| LO-11 | zwei Teilnehmer nennen dieselbe Zuweisung; einer nennt ein Objekt eines anderen Mandanten; zwei nennen dieselbe Relation | je Abbruch mit `IllegalStateException` ohne Kennungen, Stand unverändert; bei der Relation ein Eintrag | Unit | Vertragsrand nicht geprüft; Relation doppelt |
+| LO-12 | Identität mit Lebenszyklus `DELETED` und bestätigt deaktiviertem Konto | Löschen gelingt, Konto samt `account_of` entfernt | E2E, `make e2e-embedded` | Teilnehmer der Provisionierung nicht gerufen |
+
+Beim Anwenden des Löschprotokolls läuft `removing` nicht; dafür gelten die Fälle aus
+[slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) unverändert.
 
 ### Ruheeinträge beim Löschen
 
@@ -201,6 +240,16 @@ Objektport das Löschen einer Identität ab.
 | Festlegung | Zustände, Beleg und Gegenprobe |
 |---|---|
 | `SPEC-362` Nr. 1 bis Nr. 4, `SPEC-386` Nr. 6 | Der Quellenlauf legt die Verknüpfung im Mandanten an. Entknüpfen, `UNLINKED`, Aufheben und berechtigtes erneutes Verknüpfen halten die Schutzwirkung. Ein gleiches Merkmal in der anderen Quelle oder im anderen Mandanten prüft den jeweiligen Geltungsbereich der Sperre bzw. des Vermerks. Fehlende Prüfung, falsche Suchwertdomäne, Entknüpfen für die eigene Person, unberechtigtes Aufheben und Weiterarbeiten trotz fehlender Verifizierbarkeit müssen auffallen. |
+| `SPEC-440` Nr. 6 i), Markierung weist keine Löschung ab; Löschen zusammen mit dem Modul | LO-1, LO-2, LO-3 |
+| `SPEC-440` Nr. 5 g), `SPEC-341` Nr. 1 c): Ort und Reihenfolge von `removing`, Abbruch | LO-3, LO-4 |
+| `SPEC-440` Nr. 6 i) (1) und (2): Vereinigung, Vertragsrand | LO-11 |
+| `SPEC-440` Nr. 6 i) (3): Entfernen, Ereignisse, `applied` | LO-5, LO-6 |
+| `SPEC-440` Nr. 6 i) (4), `SPEC-388` Nr. 1 b): eine Prüfung der ganzen Änderung, Vorher aus `before` | LO-7, LO-8, LO-9 |
+| `SPEC-440` Nr. 6 i) (5) und (6): Handelnde, Audit allein durch die Komponente | LO-10 |
+| `SPEC-440` Nr. 6 i): Löschprotokoll ohne `removing` | Ausnahme: belegt durch slice-315 |
+| `SPEC-341` Nr. 10 d): `removeIdentity` mit `WriteContext` und Wirkung | LO-10, LO-12; die Signatur ändert [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
+| [ADR-0127](../../adr/0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md), Fitness Function: Port-Contract-Fall · drei Fälle zu eigenen Vorteilen · `actor` und Audit · Vertragsrand · Durchstich | LO-3 bis LO-5 · LO-7 bis LO-9 · LO-10 · LO-11 · LO-12 |
+| ebenda: `blf-engine` hängt nicht von `open-iam-*` ab | `make architecture-check` |
 | `SPEC-125` f), h) und i), `SPEC-341` Nr. 7, `SPEC-362` Nr. 4 b) | Löschen ohne Quelle, mit Verknüpfung und mit bereits bestehender Sperre. Beobachtet werden das entfernte Objekt samt dem für die Identität zuständigen Modulbestand, der Quellenzähler in der richtigen Transaktionsphase, `DELETED` und der ausstehende Archiveintrag. Aktive Zuweisung oder ein nach i) hinderndes Ziel weist ab. Eine erzwungene Rücknahme nach begonnener Änderung lässt Objekt, Daten, Quelle und Archivauftrag im Vorzustand. Weglassen eines Pflichtteilnehmers, von Verknüpfungsabbau, von Vermerk oder ausstehendem Eintrag bricht die jeweilige Probe. |
 | [LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) e), [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Negative (Löschumfang gehaltener Bestände)“ | Erster Lauf von `BES-E2E-055` über die produktive Identitätslöschung: Identität mit vollzogener und offener Zuordnung, Einträgen im Bericht und in einem angehaltenen Lauf. Danach fehlen Zuordnungen, Einträge und Werte, die Freigabe des Laufs wird abgewiesen, eine andere Identität behält ihre Zuordnung, und das Konto lässt sich neu zuordnen. Eine Abweisung oder Rücknahme lässt die Zuordnungen stehen. Rot, wenn die produktive Löschung den Teilnehmer der Provisionierung nicht ruft oder ihn außerhalb ihrer Transaktion ruft. Die Zellen am Teilnehmer selbst und den Lauf nach Restore trägt slice-510. |
 | `SPEC-125` e) | Identität mit je einem Auftrag jedes Zustands, einer davon in `IN_PROGRESS`, dazu ein Auftrag einer anderen Identität. Nach der produktiven Löschung fehlen in jedem Auftrag der Identität `desired`, externe Kennungen und Einträge der Zuordnungen; allein nicht abgeschlossene sind `DISCARDED` mit `SOURCE_OBJECT_DELETED` und den Urhebern der Löschung; der laufende Worker schreibt nichts mehr zurück; der fremde Auftrag ist unverändert. Eine Rücknahme lässt alle Aufträge stehen. Rot, wenn die Löschung die Bereinigung nicht oder außerhalb ihrer Transaktion ruft, abgeschlossene Aufträge auslässt oder `leaseVersion` nicht erhöht (Unit; Rücknahme und laufender Worker auch Integration). |
@@ -236,7 +285,8 @@ vor der Implementierung gegen `SPEC-125` h) und i) zu bestätigen.
 [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) liegt in
 `done/`. Der Teil von slice-510 mit der Bestandsaufnahme
 und ihrem Teilnehmer am Löschen liegt in `done/`; `BES-E2E-055` und die Festlegung dazu stehen dann in der
-Spezifikation.
+Spezifikation. [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) liegt in `done/`;
+LO-8 und LO-10 brauchen Anfragen, vorgemerkte Zugriffe und Zuweisungen in `SCHEDULED`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -268,6 +318,8 @@ dasteht.
   über die gebundenen Ports und beobachtet den Archiveintrag nach Commit.
 - Fehlt ein Fachteilnehmer, kann ein isolierter Quellenvermerk den unvollständigen Löschumfang verdecken. Der
   vollständige IAM-Pfad und seine Rücknahme tragen das Orakel in §3.
+- Mit LO-1 bis LO-12 ändert der Slice neben dem Quellenweg auch Kern und Policy. Der Planner prüft vor
+  `open` → `next`, ob das Löschen über den Objektport ein eigener Slice davor wird.
 
 ## 7. Closure-Notiz
 

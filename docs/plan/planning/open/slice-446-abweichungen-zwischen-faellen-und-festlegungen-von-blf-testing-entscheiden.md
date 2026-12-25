@@ -131,7 +131,7 @@ auf (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
    Bau-Slice der Zeile `wave-005-iam` `removing` einführt; so lange hält die Object-Komponente die Löschung eines
    teilnehmerpflichtigen Typs auf. Sein KDoc sagt: „Zwischenstand: Ohne `removing` hält der Objektport die Löschung an;
    die Markierung allein weist nach SPEC-440 Nr. 6 i) keine Löschung ab.“ Der Bau-Slice entfernt Sperre und Fall
-   zusammen.
+   zusammen; das ist [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) (LO-3).
 7. **Aufrufer nach dem vollen Puffer:** `EngineContractsTest` „nach dem Fall haelt ein voller Puffer keinen Aufrufer
    des Testdoubles mehr“ trägt `SPEC-299` Nr. 2 c) und `SPEC-455` Nr. 7 für den ersten Teil (`OBS-CT-03` schlägt bei
    der Verletzung als einziger fehl; „keine Ausnahme, keine Blockade“); dass danach kein Aufrufer gehalten wird
