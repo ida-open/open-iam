@@ -226,9 +226,9 @@ der Vorlage unter `docs/reviews/`. Der Text der Spezifikation ist gegengelesen
 [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegen in `done/`.
 [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
 `main`; er ändert `ObjectProcessRelationCommands.kt` ebenso. Der berichtigte vierte Gegenfall in `SPEC-401` Nr. 4 h)
-liegt auf `main` (Text ausstehend). Der Nutzer hat den Bau noch nicht freigegeben. slice-651 geht voraus, weil er
-dieselben Dateien ändert und V4 dort den Fall zu Z6 festlegt. Der Planner liest §3 dann gegen den Stand auf `main`.
-[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+liegt auf `main`; Review und Freigabe des Nutzers stehen aus. Der Nutzer hat den Bau noch nicht freigegeben. slice-651
+geht voraus, weil er dieselben Dateien ändert und V4 dort den Fall zu Z6 festlegt. Der Planner liest §3 dann gegen den
+Stand auf `main`. [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md), [slice-648](slice-648-entzug-im-zweifel.md),
 [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
 [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) ändern dieselben Dateien. Kein Slice in

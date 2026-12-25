@@ -99,13 +99,12 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/testing/blf-testing/src/test`: `ReidentificationKernelContractTest.kt`, `ReidentificationKernelFixture.kt` | neu | S1 bis S4 |
 | `blf/testing/blf-testing/src/main`: `ReidentificationPersonScenarios.kt`, `ReidentificationRepetitionScenarios.kt` | update | S2, S3; das Leserecht je Objekt als eigenes, zusätzliches Mittel, damit bestehende Fixtures weiter laufen (`SPEC-299` Nr. 2 c)) |
-| `blf/testing/blf-testing/src/main`: `ReidentificationScenarios.kt` | update | S8 im Fall `.1`; die Teilnummern 1 bis 24 bleiben |
+| `blf/testing/blf-testing/src/main`: `ReidentificationScenarios.kt` | update | S8 im Fall `.1`, mit derselben Fixture; die Teilnummern 1 bis 24 bleiben |
 | `blf/testing/blf-testing/src/testFixtures` und `src/test`: `MemoryReidentification.kt`, `RepetitionDefect.kt`, `RepetitionViolations.kt` | update | Verletzungen zu S2 und S3 |
 | ebenda: `PseudonymDefect.kt`, `PseudonymViolationTest.kt` | update | drei Verletzungen zu S8 |
-| `referenzanwendung/src/durchstich/`: die Klasse aus [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) zur Rückführung, `ProtectedValuesFixture.kt` | update | S5 bis S7, S9 |
+| `referenzanwendung/src/durchstich/`: die Klasse aus [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) zur Rückführung, `ProtectedValuesFixture.kt` | update | S5 bis S7, S9; Fixture mit Leserecht je Attribut, zwei Objekten desselben Typs und je zwei rückführbaren Attributen |
 | `harness/README.md`, `harness/sensors/durchstich.md`, `harness/sensors/contract-test.md` | update | neue Fälle der Targets |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix; Stempel schreibt allein der Lauf |
-| `docs/user/pseudonymisierung.md` | update | `REIDENTIFICATION_DENIED` ohne „anderes Objekt oder Attribut“, falls die Zeile dann noch so steht |
 
 **Größe:** etwa 11 Kotlin-Dateien (Schätzung).
 
@@ -120,7 +119,7 @@ Aussagen-Berührung steht hier gar nicht.
 | S5 | `PSEUDO-E2E-006`: Anforderung, Freigabe, Ausführung; Selbstfreigabe; zweite Ausführung; C ruft `request`, `decide` und `execute`; stabiles Attribut; Ausführung nach `expiresAt` | Codes nach `SPEC-242`; je Aufruf genau ein Ereignis `REIDENTIFICATION` mit Phase und Ergebnis, abgewiesene mit `REJECTED` und Code; Klartext genau einmal, in der Antwort der Ausführung | E2E | abgewiesener Aufruf ohne Ereignis; zweites Ereignis bei der Ausführung |
 | S6 | Scanner nach S5, auch nach einer mit `PERSISTENCE_UNAVAILABLE` gescheiterten Ausführung | Canary und Formen an keinem Ort nach `SPEC-242`, im Tresor allein versiegelt | E2E | Klartext im Ereignis bzw. in der Fehlermeldung |
 | S7 | `PSEUDO-E2E-006.24`: Frist verstrichen, je `REQUESTED` und `APPROVED`; zuerst Aufruf durch C, danach berechtigt je `read`, `decide` und `execute`; Uhr zurückgestellt; frische Verbindung | nach C steht der alte Zustand in der Zeile, nach dem berechtigten Aufruf `EXPIRED`, auch nach dem Zurückstellen | E2E | Ablauf mit der Abweisung zurückgerollt; Frist vor der Berechtigung |
-| S8 | `PSEUDO-E2E-006.1`, erweitert: O1 und O2 desselben Typs mit je zwei rückführbaren Attributen; für A je eine Freigabe für O1 mit dem ersten Attribut und für O2, beide `APPROVED`; A führt die erste aus | allein der Klartext des ersten Attributs von O1; `read` nennt vor und nach der Freigabe Objekt, Attribute und Zweck der Anforderung; die Freigabe für O2 bleibt `APPROVED` | Unit (`make contract-test`) | am Double und am Kern je: `execute` liefert alle rückführbaren Attribute des Objekts; die Freigabe wird über den Anfordernden statt über die `grantId` gewählt; `decide` ändert die Attribute |
+| S8 | `PSEUDO-E2E-006.1`, erweitert: O1 und O2 desselben Typs mit je zwei rückführbaren Attributen und vier verschiedenen Klartexten, die A alle lesen darf; für A eine Freigabe für O1 mit dem ersten Attribut und eine für O2 mit beiden, beide `APPROVED`; A führt die erste aus | allein der Klartext des ersten Attributs von O1; `read` nennt vor und nach der Freigabe Objekt, Attribute und Zweck der Anforderung; die Freigabe für O2 bleibt `APPROVED` | Unit (`make contract-test`) | am Double und am Kern je: `execute` liefert alle rückführbaren Attribute des Objekts; die Freigabe wird über den Anfordernden statt über die `grantId` gewählt; `decide` ändert die Attribute |
 | S9 | `SEC-24` (d): Aufbau wie S8 in der Basiskomposition | wie S8; das Ereignis `REIDENTIFICATION` nennt O1 und das erste Attribut, ohne Klartext | E2E | wie S8; dazu: das Ereignis nennt alle Attribute |
 
 **Satztabelle:**

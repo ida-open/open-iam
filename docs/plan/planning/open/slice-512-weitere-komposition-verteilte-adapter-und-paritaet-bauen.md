@@ -172,6 +172,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Mutation; sein `@spec`-Tag nennt die Kennung.
 - [ ] **`SEC-18`** (`SPEC-057`) läuft in beiden Kompositionen und an jedem dann gebauten Connector, mit den Zellen SW-2
       und SW-3 aus §3; sein `@spec`-Tag nennt die Kennung.
+- [ ] **`SEC-29`** (`SPEC-057`): (a) bis (g) laufen auch in der weiteren Komposition, der Teil von (f) über die
+      Schnittstelle mit der Zelle LR-1 aus §3; der `@spec`-Tag nennt die Kennung.
 - [ ] **`SEC-24`** (`SPEC-057`): (a) bis (d) und (f) laufen auch in der weiteren Komposition, (d) dazu über die
       Schnittstelle nach `SPEC-252` mit der Zelle RF-1 aus §3; der `@spec`-Tag nennt die Kennung.
 - [ ] `make gates` grün.
@@ -223,7 +225,16 @@ Gruppenklasse aus slice-501, slice-502 oder slice-503 in `done/`.
 
 | Zelle | Aufbau | Erwartung | Rote Mutation |
 |---|---|---|---|
-| RF-1 (`SEC-24` (d)) | O1 und O2 desselben Typs mit je zwei rückführbaren Attributen; für denselben Anfordernden je eine Freigabe für O1 mit dem ersten Attribut und für O2, beide `APPROVED`; `POST /v1/reidentification-requests/{grantId}/execute` für die erste, die Anfrage nennt zusätzlich O2 und das zweite Attribut | allein der Klartext des ersten Attributs von O1; das Ereignis nennt O1 und das erste Attribut; die Freigabe für O2 bleibt `APPROVED` | der Adapter übernimmt Objekt oder Attribut aus der Anfrage |
+| RF-1 (`SEC-24` (d)) | O1 und O2 desselben Typs mit je zwei rückführbaren Attributen und vier verschiedenen Klartexten, die der Anfordernde alle lesen darf; für ihn eine Freigabe für O1 mit dem ersten Attribut und eine für O2 mit beiden, beide `APPROVED`; `POST /v1/reidentification-requests/{grantId}/execute` für die erste, die Anfrage nennt zusätzlich O2 und das zweite Attribut | allein der Klartext des ersten Attributs von O1; das Ereignis nennt O1 und das erste Attribut; die Freigabe für O2 bleibt `APPROVED` | der Adapter übernimmt Objekt oder Attribut aus der Anfrage |
+
+**Gleichheitsauswahl und Leserechte über die Schnittstelle** (`SPEC-025`, `SPEC-238` Nr. 3 c), `SPEC-057`, Stufe E2E);
+Voraussetzung: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) und
+[slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) in `done/`:
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| GA-1 (`SPEC-025`) | `GET /v1/objects` mit einem Suchwert, den der Adapter nicht nach dem Datentyp des Attributs bilden kann, und mit unbekanntem Attribut; je ohne und mit Leserecht | ohne Leserecht `ACCESS_DENIED`, in beiden Fällen gleich; mit Leserecht `SCHEMA_VALIDATION_FAILED` für den nicht bildbaren Wert, `ACCESS_DENIED` für das unbekannte Attribut | der Adapter weist den Wert ab, bevor der Port die Rechte prüft |
+| LR-1 (`SEC-29` (f)) | fünf Principals nach Anm. 7: `GET /v1/types` ohne `schema.read`; `GET /v1/objects` mit den Auswahlen aus (f); die Sammel-Wiederaufnahme mit SW-2 | nach Anm. 8 (f); der Canary fehlt überall | die Prüfung von `schema.read` entfällt; der Cursor zählt nicht lesbare Treffer |
 
 **Zellen zu Ausfall und Rückkehr** (`SPEC-488`, `make e2e-distributed`, Stufe E2E). Für jede gilt das gemeinsame Orakel
 nach Nr. 3: Jeder Command mit Erfolgsantwort steht in Zustand, Audit und Outbox; jede Zeile ist versandt und hat je

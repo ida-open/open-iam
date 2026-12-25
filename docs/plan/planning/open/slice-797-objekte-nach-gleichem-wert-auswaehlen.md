@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-025` · `SPEC-238` Nr. 2 und Nr. 3 · `SPEC-288` · `SPEC-292` · `SPEC-042` h) ·
 `SPEC-242` (`PSEUDO-E2E-004`, `-016`) · `SPEC-057` (`SEC-29`, `SEC-73`) · `SPEC-085` (`E2E-010`, `E2E-039`) — im Slice
-nicht geändert; der Satz zu `SPEC-025` geht vorher auf `main` (§4).
+nicht geändert; der Text zu `SPEC-025` geht vorher auf `main` (§4).
 
 **Verantwortlich:** —
 
@@ -54,7 +54,9 @@ alle vier Operationen gebaut sind.
 - Nicht der REST-Teil von `PSEUDO-E2E-004` und nicht die Abfragearten Teiltext, Bereich, Muster und Sortierung:
   `AttributeQuery` hat dafür kein Feld, sie entstehen erst an der Schnittstelle —
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
-- Aus `SEC-29` nur (f) und (g) zur Gleichheitsauswahl; (a) bis (e) prüfen den Objektport und nicht diese Operation.
+- Aus `SEC-29` nur (f) und (g) zur Gleichheitsauswahl: (a) bis (e) prüfen den Objektport —
+  [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md); der Teil von (f) über die Schnittstelle
+  — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Nicht die übrigen Teile von `E2E-010` — [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md).
 
 ## 2. Definition of Done
@@ -107,7 +109,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Komponente) | neu | Prüfreihenfolge, Seiten, Audit |
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Runtime.kt`, `tools/repo/ports/signaturstand.txt` | update | `AttributeQuery.value` und `ProposedChange.properties` als `ObjectValue` |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Runtime.kt`, `tools/repo/ports/signaturstand.txt` | update | `AttributeQuery.value` als `ObjectValue`; `ProposedChange` mit `properties`, `addRelations` und `removeRelations` |
 | `blf/testing/blf-testing`: `RuntimeScenarios.kt`, `RuntimeReadScenarios.kt`, `MemoryRuntime.kt` | update | neue Wertform in Testkit und Double |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/`: `BlfModelComposition.kt`, `Basiskomposition.kt` | update | Komponente erreichbar |
 | neue Klasse in `blf-engine`, `src/test/` | neu | Zellen der Stufe Unit; `BLR-SC-11` und `-12` über einen Testaufbau, der allein diese Operation durchreicht |
@@ -122,7 +124,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|---|---|
 | Q1 | Korrelation im Kontext und in der Anfrage unzulässig oder verschieden | Fehler vor jedem Datenzugriff | Unit, E2E | Prüfung nach der Policy |
 | Q2 | je Schritt der Prüfreihenfolge aus `SPEC-238` Nr. 3 c) zwei Fehler zugleich; eine nicht deklarierte `attributeId` | der frühere Schritt entscheidet; `ACCESS_DENIED` | Unit | zwei Schritte vertauscht |
-| Q3 | Suchwert je Datentyp; je falscher Typ; Liste | Treffer; `SCHEMA_VALIDATION_FAILED` | Unit, E2E | Datum oder Dezimalwert nicht suchbar |
+| Q3 | Suchwert je Datentyp; je falscher Typ, auch eine Liste; Attribut vom Typ Liste | Treffer; `SCHEMA_VALIDATION_FAILED`; `QUERY_ATTRIBUTE_NOT_INDEXED` | Unit, E2E | Datum oder Dezimalwert nicht suchbar; falscher Typ ergibt eine leere Seite; Listenattribut wird durchsucht |
 | Q4 | Dezimalwert `1.0` und `1.00`, Zeitpunkt in zwei zulässigen Schreibweisen | derselbe Treffer | E2E | Vergleich der Schreibweise |
 | Q5 | Attribut ohne Index und ohne Eindeutigkeit | `QUERY_ATTRIBUTE_NOT_INDEXED`, kein Durchsuchen | Unit | Tabelle wird durchsucht |
 | Q6 | drei Treffer, der mittlere nicht lesbar; letzter Treffer nicht lesbar | lesbare in Kennungsreihenfolge; Cursor nach dem letzten lesbaren, allein bei einem weiteren lesbaren | E2E | Cursor verrät den nicht lesbaren |
@@ -161,7 +163,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-042` h), `E2E-039` | Q1, Q12; `evaluate`: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), N1; Command: gebaut |
 | `PSEUDO-E2E-004` / `PSEUDO-E2E-016` | Q5, Q11, Q13 / Q9, Q14 bis Q16 |
 | `PSEUDO-E2E-016`: Teiltextabfrage | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), siehe b) |
-| `SEC-73` / `SEC-29` (f), (g) / `E2E-010` | Q9, Q10, Q14 / Q17 / Q18 |
+| `SEC-73` / `SEC-29` (f), (g) / `E2E-010` | Q9, Q10, Q14 / Q17; Rest: Ausnahme, [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) und [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) / Q18 |
 | DoD Auswahl / Pseudonymisierte Werte / Nachweis | Q1 bis Q6, Q17 bis Q19 / Q7 bis Q11, Q13 bis Q16 / Q12 und die E2E-Zellen |
 
 ## 4. Trigger
@@ -173,12 +175,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 1. [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
    `main`: Er ändert die Objektpfade, die diese Auswahl liest.
-2. Der Satz zu `SPEC-025`, nach dem `ValidationRequest.properties`, `ProposedChange.properties` und
-   `AttributeQuery.value` dieselbe Wertform tragen wie das Objekt (`ObjectValue`), liegt auf `main` (Text ausstehend).
+2. Der Text zu `SPEC-025` und `SPEC-456` Nr. 3, nach dem `AttributeQuery.value` und `ProposedChange` dieselbe
+   Wertform tragen wie das Objekt (`ObjectValue`), liegt auf `main`; Review und Freigabe des Nutzers stehen aus.
 3. Kein Slice in `in-progress/` nennt in §3 `BlfModelComposition.kt` oder `Basiskomposition.kt` (Ort: die Pläne in
    `in-progress/`).
 
 Der Nutzer hat den Bau noch nicht freigegeben.
+
+**Aufbau zu `SEC-29`:** Die fünf Principals mit ihrem Modell baut dieser Slice oder
+[slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md), wer zuerst baut; der andere nutzt
+den Aufbau.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.

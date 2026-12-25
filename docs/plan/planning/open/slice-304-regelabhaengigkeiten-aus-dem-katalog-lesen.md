@@ -25,8 +25,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-025` · `SPEC-029` · `SPEC-033` · `SPEC-041` i) · `SPEC-042` h) · `SPEC-238` Nr. 1 b)
 und c) · `SPEC-456` Nr. 1 bis Nr. 6 · `SPEC-460` · `SPEC-461` Nr. 3 und Nr. 5 · `SPEC-466` (`REG-E2E-012`) · `SPEC-085`
-(`E2E-019`, `E2E-039`) · `SPEC-057` (`SEC-79`) — im Slice nicht geändert; der Satz zu `SPEC-025` geht vorher auf `main`
-(§4). Träger der Lastenheft-Positionen in §2 nach
+(`E2E-019`, `E2E-039`) · `SPEC-057` (`SEC-79`) — im Slice nicht geändert; der Text zu `SPEC-025` und `SPEC-456` Nr. 3
+geht vorher auf `main` (§4). Träger der Lastenheft-Positionen in §2 nach
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md), von
 `SPEC-025`, `SPEC-029` und `SPEC-033` nach
 [slice-491](../done/wave-015-restabdeckung/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md)
@@ -142,7 +142,7 @@ Aussagen-Berührung steht hier gar nicht.
 | E3 | eine Validierung scheitert in der Auswertung, eine zweite trifft zu | Fehler der Auswertung für den ganzen Aufruf, ohne `ValidationResult` (`SPEC-456` Nr. 2 b)) | Unit | die Abweisung der zweiten wird geliefert |
 | E3a | `TYPE_MISMATCH` an einem Attribut, das eine Validierung liest; eine zweite Validierung weist ab; eigener Lauf: ein davon unabhängiger Teilausdruck der ersten scheitert | Typbefund und allein die Abweisung der zweiten; eigener Lauf: Fehler ohne `ValidationResult` | Unit | der gespeicherte Wert ersetzt den falschen; die betroffene Regel weist ab |
 | E4 | Regel liest ein Attribut ohne Leserecht, am Objekt und über einen Pfad | `ACCESS_DENIED` ohne Auswertung und ohne Namen des Werts | Unit, E2E | Pfad nicht geprüft |
-| E5 | `evaluate` mit `change` je Datentyp, ohne `change`, mit Relation | Ergebnis am gedachten Stand, `persisted = false`; Bestand, Version, Outbox und Aufträge gleich | Unit, E2E | Auswertung am gespeicherten Stand; Schreiben |
+| E5 | Simulation mit `change` je Datentyp, auch Liste und `null`, mit Relation; ohne `change`; je mit unbekanntem Attribut und mit falschem Typ | Ergebnis am gedachten Stand, `null` entfernt den Wert, `persisted = false`; die letzten zwei `SCHEMA_VALIDATION_FAILED` ohne Auswertung; Bestand, Version, Outbox und Aufträge gleich | Unit, E2E | Auswertung am gespeicherten Stand; Schreiben; falscher Typ wird ausgewertet; `null` lässt den Wert stehen |
 | E6 | ohne `ruleId`, mit `ruleId`, mit unbekannter `ruleId`; aktiver und früherer Stand | nach `SPEC-456` Nr. 3 | Unit | `ruleId` ohne Wirkung |
 | E7 | je Wirkung eine zutreffende und eine nicht zutreffende Regel, Regelkennungen nicht in Paketreihenfolge; ein zweites Paket mit zutreffender Regel | `matchedRuleIds` und `effects` in der Reihenfolge des Arrays `rules`, allein aus dem gewählten Paket, eigene `decisionId`, kein Wert | Unit, E2E | Wirkung einer nicht zutreffenden Regel; Ordnung nach Regelkennung; Regel des zweiten Pakets erscheint |
 | E8 | Simulation mit abhängigen Berechnungen an lesbaren und nicht lesbaren Objekten | `affectedObjects` allein die lesbaren, `restrictedToReadable` wahr | E2E | nicht lesbares Objekt genannt |
@@ -176,7 +176,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Nr. 2 b) | E3, E3a |
 | Nr. 3: Stand, Versionskennung | E6, V3 |
 | Nr. 3: Regeln ohne `ruleId`; Reihenfolge; `effects` | E6; E7 |
-| Nr. 3 a), b) | V2; E5, E8, V5 |
+| Nr. 3 a), b); b) auch Wertform, `null`, unbekanntes Attribut und falscher Typ | V2; E5, E8, V5 |
 | Nr. 4: Fehler | E1, E3, E10, L1, V2 bis V4, P1 bis P4 |
 | Nr. 5: `persisted` falsch, kein eigener Datensatz, kein `processBasis` | E5, V2 |
 | Nr. 5: festgehaltene Entscheidung; a) | Ausnahme: [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
@@ -204,8 +204,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
    [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
    [slice-796](slice-796-regelabhaengigkeiten-abfragen.md) und
    [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md) liegen in `done/`.
-2. Der Satz zu `SPEC-025`, nach dem `ProposedChange.properties` dieselbe Wertform trägt wie das Objekt (`ObjectValue`),
-   liegt auf `main` (Text ausstehend).
+2. Der Text zu `SPEC-025` und `SPEC-456` Nr. 3, nach dem `ProposedChange` dieselbe Wertform trägt wie das Objekt
+   (`ObjectValue`), liegt auf `main`; Review und Freigabe des Nutzers stehen aus.
 3. Kein Slice in `in-progress/` nennt in §3 `ObjectValidations.kt`, `ValidationRules.kt` oder
    `RuleGraphCalculationPreview.kt` (Ort: die Pläne in `in-progress/`).
 

@@ -26,10 +26,10 @@ und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-si
 [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md)
 
 **Berührte Spec-Stellen:** `SPEC-006` · `SPEC-043` · `SPEC-047` · `SPEC-120` · `SPEC-127` · `SPEC-172` bis `SPEC-174` ·
-`SPEC-208` · `SPEC-385` Nr. 6 · `SPEC-388` Nr. 1 d) · `SPEC-457` Nr. 2 · `SPEC-460` Nr. 11 · `SPEC-057` (`SEC-05`) — im
-Slice nicht geändert; vier Sätze gehen vorher auf `main` (§4). Träger von `SPEC-047` und `SPEC-173` nach
-[slice-491](../done/wave-015-restabdeckung/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md)
-(Klasse Produkt).
+`SPEC-208` · `SPEC-128` · `SPEC-385` Nr. 6 · `SPEC-386` Nr. 4 f) und Nr. 5 · `SPEC-388` Nr. 1 d) · `SPEC-428` Nr. 3 a) ·
+`SPEC-457` Nr. 2 · `SPEC-460` Nr. 11 · `SPEC-057` (`SEC-05`) — im Slice nicht geändert; der Text des Architects geht
+vorher auf `main` (§4). Träger von `SPEC-047` und `SPEC-173` nach
+[slice-491](../done/wave-015-restabdeckung/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md) (Klasse Produkt).
 
 **Verantwortlich:** —
 
@@ -50,8 +50,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Validierung am Objekt, Neuberechnung, Prozessschritt, Vorschau und Lesen der Relationspfade. Ein Prozessschritt hat
 dabei ein Budget für alle seine Felder. `maxDuration` bricht mit `EVALUATION_TIMEOUT` ab.
 
-**Fehler im Bestand:** Heute bekommt ein Prozessschritt je Feld ein neues Budget (`ProcessStepEvaluation.kt` ruft
-`Evaluator.evaluateStep` je Feld). Nach `SPEC-460` Nr. 11 ist der Schritt mit allen Ausdrücken eine Auswertung. Ein
+**Fehler im Bestand:** Das ist allein ein Fehler im Code gegen `SPEC-460` Nr. 11; die Spezifikation ändert sich
+dafür nicht. Heute bekommt ein Prozessschritt je Feld ein neues Budget (`ProcessStepEvaluation.kt` ruft
+`Evaluator.evaluateStep` je Feld). Nach dieser Stelle ist der Schritt mit allen Ausdrücken eine Auswertung. Ein
 Befehl mit mehreren Feldern überschreitet `maxSteps` und `maxInputBytes` deshalb um das Vielfache, ohne abzubrechen.
 Dieser Slice behebt das (G4).
 
@@ -61,6 +62,9 @@ Dieser Slice behebt das (G4).
   [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) übernimmt die Einstellungen beim Bau.
 - Verhalten der Worker nach `java.lang.Error` — es trägt
   [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+- Nicht `TimedOut` an Aufrufern der Vorschau, die es noch nicht gibt: die Prüfung nach `SPEC-404` trägt
+  [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md), die nach `SPEC-648` Nr. 7
+  [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md).
 - Nicht der Vergleich zweier Kompositionen —
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
@@ -73,7 +77,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Grenzen:** Die eingestellten Grenzen gelten an jeder Auswertung, je Prozessschritt einmal (G1 bis G6, K1, K2).
+- [ ] **Grenzen:** Die eingestellten Grenzen gelten an jeder Auswertung, je Prozessschritt einmal (G1 bis G8, K1, K2).
 - [ ] **Laufzeit:** `maxDuration` bricht ohne Teilzustand ab, und das Lesen zählt nicht mit (T1 bis T5).
 - [ ] **Nachweis:** SEC-05 (a) bis (f) läuft in `make e2e-embedded` (S1 bis S6). Fixture, Einstellungen und
   Ergebnisse stehen für den Vergleich in
@@ -120,14 +124,18 @@ Aussagen-Berührung steht hier gar nicht.
 | `Evaluator.kt` (`blf-engine`) | update | Budget aus Einstellungen, Laufzeit, Eingabe einmal je Auswertung |
 | `ValidationRules.kt`, `RecalculationPreparation.kt`, `RuleGraphCalculationPreview.kt`, `RelationExpressionReads.kt` | update | Einstellungen je Weg |
 | `ProcessStepEvaluation.kt` | update | ein Budget je Schritt; behebt den Fehler im Bestand (§1) |
-| `RulePackageReader` in `RulePackage.kt` (`blf-model`), `RulePackageCatalog.kt` (`blf-catalog`) | update | eingestellte Tiefe bei der Übergabe, 32 beim Laden |
+| `RulePackageReader` in `RulePackage.kt` (`blf-model`), `RulePackageCatalog.kt` (`blf-catalog`) | update | eingestellte Tiefe bei Übergabe und Aktivierung, 32 beim Laden; Logeintrag |
 | `ExpressionValues.kt` (`blf-policy`) | update | eingestellte Wertgrenze |
+| `CalculatedValuePreview.kt` (`blf-api`), `tools/repo/ports/signaturstand.txt` | update | Ergebnis `TimedOut` |
+| `ModelRightsChangeGuard.kt`, `MutationModelComparison.kt` (`blf-policy`) | update | `TimedOut` wird `POLICY_UNAVAILABLE` |
+| `CalculatedValuePreviewContract.kt`, `MemoryPreview.kt` (`blf-testing`) | update | Testkit und Double |
 | `Basiskomposition.kt`, `BlfModelComposition.kt` | update | fünf Einstellungen, Prüfung beim Start |
 | `EvaluatorTest.kt`, `RelationEvaluationBudgetTest.kt`; neue Klasse für G1 bis T5 | update / neu | Stufe Unit |
 | neue Klasse zu SEC-05 unter `referenzanwendung/src/durchstich/` | neu | Stufe E2E |
+| `docs/user/regelpakete.md` (Absatz „Grenzen“) | update | nennt heute 32 als feste Grenze |
 | `docs/user/`, `tools/repo/process-proof/soll.tsv`, `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, Matrix, Stempel | update | Folgen |
 
-**Größe:** rund zehn Hauptdateien, 19 Zellen, drei Liefer-Punkte.
+**Größe:** rund 13 Hauptdateien, 21 Zellen, drei Liefer-Punkte.
 
 **Matrix nach Klassen**:
 
@@ -135,19 +143,21 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|---|---|
 | G1 | je Weg (Validierung, Neuberechnung, Prozessschritt, Vorschau, Relationspfad) eine eingestellte, kleinere Grenze `maxSteps` | Abbruch mit `limit = maxSteps` an jedem Weg | Unit | ein Weg nimmt die Vorgabe |
 | G2 | `maxSteps`, `maxInputBytes`, `maxValueBytes` je genau an der Grenze und eins darüber | Abschluss; Abbruch mit dem eigenen `limit` | Unit | Grenze um eins verschoben; falsches `limit` |
-| G3 | `maxDepth` kleiner als die Tiefe eines aktiven Stands; Übergabe eines solchen Pakets | Laden gelingt, Auswertung bricht mit `limit = maxDepth` ab; Übergabe weist ab | Unit | Laden weist ab; Auswertung nimmt 32 |
+| G3 | `maxDepth` unter die Tiefe eines Ausdrucks gesenkt, je Regel und Prozessdefinition: aktiver Stand; Übergabe eines solchen Pakets; Aktivierung eines vor dem Senken übergebenen | Laden gelingt, Auswertung bricht mit `limit = maxDepth` ab; Übergabe und Aktivierung weisen je ab | Unit | Laden weist ab; Auswertung nimmt 32; allein die Übergabe prüft |
 | G4 | Fehler im Bestand: Prozessbefehl mit drei Feldern, je Feld unter, zusammen über `maxSteps` bzw. `maxInputBytes`; Objekt passt einmal, aber nicht dreimal in `maxInputBytes` | die ersten beiden brechen ab; der dritte schließt ab | Unit | Budget je Feld; Objekt je Feld gezählt |
 | G5 | Regel mit `when` und `value`, zusammen über `maxSteps` | Abbruch | Unit | Budget je Ausdruck |
-| G6 | eingestellte Wertgrenze an einer Policy-Bedingung | Abbruch nach `SPEC-385` Nr. 6 mit dem eingestellten Wert | Unit | Policy nimmt die Vorgabe |
+| G6 | eingestellte Wertgrenze an einer Policy-Bedingung; eigener Lauf: Bedingung tiefer als das eingestellte `maxDepth`, höchstens 32 | Abbruch nach `SPEC-385` Nr. 6 mit dem eingestellten Wert; die tiefere Bedingung wird übergeben und ausgewertet | Unit | Policy nimmt die Vorgabe; `maxDepth` gilt auch für das Modell |
+| G7 | Eine Instanz lädt einen Stand mit einem Ausdruck über dem eingestellten `maxDepth` und wertet ihn mehrmals aus; danach ein zweiter solcher Stand; Gegenprobe ohne solchen Ausdruck | je Stand genau ein Logeintrag `WARN` mit den Feldern nach `SPEC-128`, ohne Ausdruck und ohne Wert; in der Gegenprobe keiner | Unit | kein Eintrag; Eintrag je Auswertung; Ausdruck im Eintrag |
+| G8 | Änderung am Ende eines Relationspfads, der länger ist als das gesenkte `maxDepth` | Der Auftrag am abhängigen Objekt entsteht und scheitert sichtbar mit `limit = maxDepth`; kein Wert | Unit | Suche der Abhängigen endet bei `maxDepth`, es entsteht kein Auftrag |
 | K1 | keine Einstellung; alle fünf eingestellt | Vorgaben nach `SPEC-006`, `SPEC-172` bis `SPEC-174`, `SPEC-208`; die eingestellten Werte | Unit | ein Wert wird nicht durchgereicht |
-| K2 | null, negativ, `maxDepth` 33 | Komposition startet nicht, die Meldung nennt die Einstellung | Unit | unzulässiger Wert gilt |
+| K2 | je Grenze null und negativ; `maxDepth` 33; Gegenprobe `maxDepth` 1 und 32 | die Initialisierung scheitert mit `INSTALLATION_CONFIGURATION_INVALID` und dem Namen der Grenze in `parameter`; die Gegenprobe startet | Unit | unzulässiger Wert gilt; `parameter` fehlt oder nennt eine andere Grenze |
 | T1 | gestellte monotone Uhr genau an und nach `maxDuration` | Abschluss; `EVALUATION_TIMEOUT` ohne `limit` | Unit | Wanduhr; Abbruch an der Grenze |
 | T2 | Neuberechnung mit `EVALUATION_TIMEOUT` | ein gezählter Versuch, kein Wert, kein Ereignis | Unit | Wert wird geschrieben; Versuch zählt nicht |
 | T3 | Prozessschritt mit `EVALUATION_TIMEOUT` | Ausgang nach `SPEC-457` Nr. 2, keine Wirkung | Unit | Schritt gilt als erledigt |
-| T4 | Vorschau mit `EVALUATION_TIMEOUT`; Gegenprobe `EVALUATION_ERROR` | `POLICY_UNAVAILABLE`; bisheriger Wert | Unit | bisheriger Wert auch beim ersten |
+| T4 | Vorschau mit `EVALUATION_TIMEOUT`, an ihr selbst und an jedem gebauten Aufrufer; Gegenprobe `EVALUATION_ERROR` | `TimedOut`, die Prüfung endet mit `POLICY_UNAVAILABLE`, und die Änderung entsteht nicht; Gegenprobe: bisheriger Wert | Unit | bisheriger Wert auch beim ersten; ein Aufrufer behandelt `TimedOut` als „kein Vorteil“ |
 | T5 | Lesen eines Relationspfads und der Gleichheitsformen dauert länger als `maxDuration` | kein Abbruch: Lesen zählt nicht | Unit | Uhr läuft beim Lesen |
 | S1 | SEC-05 (a): Validierung am Schreiben eines Objekts über `maxSteps`; über einem nach der Aktivierung gesenkten `maxDepth` | Fehler mit dem jeweiligen `limit`; Objekt, Version und Outbox gleich | E2E | Objekt wird trotz Abbruch geschrieben |
-| S2 | SEC-05 (b): Kette aus 16 Verdopplungen auf 1 KiB | Abbruch mit `limit = maxValueBytes` an der elften Ebene, dort kein Wert und kein Ereignis | E2E | Wertgrenze fehlt |
+| S2 | SEC-05 (b): Kette aus 16 Verdopplungen auf 1 KiB, `maxInputBytes` 4 MiB, sonst Vorgaben | Abbruch mit `limit = maxValueBytes` an der elften Ebene; die Werte der Ebenen 1 bis 10 bleiben, ab der elften entsteht weder Wert noch Ereignis | E2E | Wertgrenze fehlt; der Abbruch nimmt frühere Ebenen zurück; Ereignis der elften Ebene |
 | S3 | SEC-05 (c): Objekt über `maxInputBytes`, zweimal derselbe Aufruf | beide Male `limit = maxInputBytes`, Objekt und Outbox gleich | E2E | Eingabe wird nicht gezählt |
 | S4 | SEC-05 (d) mit gestellter Uhr in der Basiskomposition | `EVALUATION_TIMEOUT` ohne Teilzustand | E2E | wie T1 |
 | S5 | SEC-05 (e): je eine Regel mit genau `maxSteps`, genau `maxDepth`, einer Eingabe von genau `maxInputBytes`, einem Wert von genau `maxValueBytes` | jede schließt ab und schreibt ihren Wert | E2E | Abbruch schon an der Grenze |
@@ -160,15 +170,17 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-043` a), b) | G2; Größen je Datentyp gebaut (`EvaluatorTest`) |
 | `SPEC-043` c) | S1 bis S3, S5; Vergleich zweier Kompositionen: Ausnahme, [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | `SPEC-043` d), `SPEC-120`, `SPEC-173` | T1 bis T5, S4 |
-| `SPEC-043` e), `SPEC-006` | G3 |
-| `SPEC-043` f), `SPEC-047` | G1 bis G5, S1 bis S3 |
-| `SPEC-043` g), `SPEC-127`, `SPEC-172` bis `SPEC-174`, `SPEC-208` | K1, K2 |
+| `SPEC-043` e), `SPEC-006` | G3, K2 |
+| `SPEC-043` e) (1) / (2), `SPEC-128` / (3) | G3 / G7 / G6 |
+| [`LH-FA-03.a`](../../../../spec/specification.md#lh-fa-03a--recalculation): Suche der Abhängigen bis `MAX_EXPRESSION_DEPTH` | G8 |
+| `SPEC-043` f), `SPEC-047`; frühere Ergebnisse bleiben | G1 bis G5, S1 bis S3; S2 |
+| `SPEC-043` g), `SPEC-127`, `SPEC-172` bis `SPEC-174`, `SPEC-208`; `SPEC-428` Nr. 3 a) | K1, K2; K2 |
 | `SPEC-043` h), `SPEC-385` Nr. 6 | G6 |
 | `SPEC-460` Nr. 11 | G4, G5 |
-| `SPEC-388` Nr. 1 d) zu `EVALUATION_TIMEOUT` | T4 |
+| `SPEC-388` Nr. 1 d), `SPEC-386` Nr. 4 f) und Nr. 5 zu `EVALUATION_TIMEOUT` | T4; `SPEC-404`: Ausnahme, [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md); `SPEC-648` Nr. 7: Ausnahme, [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md) |
 | SEC-05 (a) bis (f), Basiskomposition | S1 bis S6; weitere Komposition: Ausnahme, [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | `BusinessLogicRuntime.validate` und `evaluate` | Ausnahme: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), Zelle B1; liegt er früher in `done/`, ist der Port ein weiterer Weg in G1 |
-| DoD Grenzen / Laufzeit / Nachweis | G1 bis G6, K1, K2 / T1 bis T5 / S1 bis S6 |
+| DoD Grenzen / Laufzeit / Nachweis | G1 bis G8, K1, K2 / T1 bis T5 / S1 bis S6 |
 
 ## 4. Trigger
 
@@ -180,7 +192,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 1. [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
    `main`; er ändert `Evaluator.kt`, `RelationExpressionReads.kt`, `RuleGraphCalculationPreview.kt` und
    `RecalculationPreparation.kt`.
-2. Die Sätze zu `SPEC-043` e) und f), `SPEC-057` Anm. 1 (b) und `SPEC-388` Nr. 1 d) liegen auf `main` (Text ausstehend).
+2. Der Text zu `SPEC-043` e) bis g), `SPEC-006`, `SPEC-128`, `SPEC-386` Nr. 4 f) und Nr. 5, `SPEC-388` Nr. 1 d),
+   `SPEC-460` Nr. 11 und `SEC-05` (a), (b) und (f) liegt auf `main`; Review und Freigabe des Nutzers stehen aus.
 3. Kein Slice in `in-progress/` nennt in §3 eine Datei aus der Tabelle dort (Ort: die Pläne in `in-progress/`).
 
 Der Nutzer hat den Bau noch nicht freigegeben.
@@ -196,12 +209,15 @@ Der Nutzer hat den Bau noch nicht freigegeben.
 [slice-783](slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),
 [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) und
 [slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) ändern dieselben Auswertungsdateien,
+[slice-762](slice-762-fremde-zeilen-in-der-policy-verwerfen.md) und ebenfalls slice-789 `ModelRightsChangeGuard.kt`,
 [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md),
 [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
 [slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) `RulePackage.kt`,
 [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
 [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
-[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) die Kompositionen. Keiner ist Vorgänger; keiner
+[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) die Kompositionen. `TimedOut` nennt die
+ausgewerteten Regeln, sobald slice-789 das für die übrigen Ergebnisse der Vorschau baut; wer von beiden als Zweiter
+baut, zieht das Feld nach. Keiner ist Vorgänger; keiner
 läuft daneben an denselben Dateien. [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) ist kein
 Vorgänger.
 

@@ -192,6 +192,13 @@ Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle 
 | D-3 | `E2E-066` (c): dieselbe Installation ohne `blf-decision-types` | `TYPE_REGISTRATION_INVALID` mit `decision_delegation` in `parameter` | `blf-decision` verlangt den Typ nicht | `make e2e-embedded` |
 | D-4 | Build-Dateien: `blf-decision-types` nennt allein `blf-api`; `blf-decision` nennt `blf-decision-types` nicht | kein Befund | Die Build-Datei von `blf-decision-types` nennt `blf-model`; die von `blf-decision` nennt `blf-decision-types` | `make architecture-check` |
 
+**Zelle zur Prüfung eigener Vorteile** (`SPEC-648` Nr. 7, `SPEC-388` Nr. 1 d)), aus
+[slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md):
+
+| Zelle | Fall | Erwartung | Rote Mutation | Lauf |
+|---|---|---|---|---|
+| D-5 | Vorschau berechneter Werte endet mit `TimedOut` | `POLICY_UNAVAILABLE`, die Änderung entsteht nicht | das Zeitende gilt als „kein Vorteil“ | `make test` |
+
 **Verteilter Lauf:** `E2E-066` gilt nach `SPEC-085` in beiden Läufen. D-1 bis D-3 tragen den der Basiskomposition. Den
 der weiteren Komposition mit `make e2e-distributed` übernimmt
 [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), der dieses Target erst baut. Liegt

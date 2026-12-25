@@ -1,4 +1,4 @@
-# Slice slice-798: Mandantenkontext und Mandantengrenze im E2E belegen
+# Slice slice-798: Mandantenkontext, Mandantengrenze und Leserechte im E2E belegen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)
 
 **Berührte Spec-Stellen:** `SPEC-085` (`E2E-010`, `E2E-020`) · `SPEC-300` · `SPEC-301` · `SPEC-302` · `SPEC-126` ·
-`SPEC-123` · `SPEC-086` — gelesen, nicht geändert.
+`SPEC-123` · `SPEC-086` · `SPEC-125` · `SPEC-057` (`SEC-29`) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -33,13 +33,20 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** `E2E-020` läuft vollständig und `E2E-010` bis auf die Gleichheitsauswahl in der Basiskomposition mit
-PostgreSQL.
+**Ziel:** In der Basiskomposition mit PostgreSQL laufen `E2E-020` vollständig, `E2E-010` bis auf die
+Gleichheitsauswahl und `SEC-29` (a) bis (e) samt (g) am Objektport.
+
+**Bestand zu `SEC-29`:** Kein Fall trägt die Kennung, und kein E2E-Fall prüft die Rollenmatrix. Teile laufen in
+`make test` am Kern mit einer Test-Policy: `OQP-SC-01` zu (d), `OCP-SC-07` und `OCP-SC-08` zu (e),
+`ObjectAttributeChecksTest` zu `HIDE` in (a). Sie prüfen weder das Modell noch die fünf Principals; den Tag tragen
+deshalb die Zellen S1 bis S6.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Nicht die Gleichheitsauswahl aus `E2E-010` — [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md) baut die
-  Operation und trägt den Teilfall (Q18).
+  Operation und trägt den Teilfall (Q18), ebenso
+  `SEC-29` (f) am Port (Q17); den Teil von (f) über die Schnittstelle trägt
+  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Nicht die sieben Szenarien zu Typen, Mandanten und Pseudonymen aus
   [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) — sie liegen in einer anderen Welle.
 - Nicht die weitere Komposition — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
@@ -56,6 +63,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Mandantenkontext:** `E2E-020` läuft vollständig (M1 bis M7).
 - [ ] **Mandantengrenze:** `E2E-010` läuft bis auf die Gleichheitsauswahl (T1 bis T5).
+- [ ] **Leserechte:** `SEC-29` (a) bis (e) und (g) laufen am Objektport (S1 bis S6).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -85,10 +93,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (je eine neue Klasse zu `E2E-020` und `E2E-010`) | neu | M1 bis M7; T1 bis T5 |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (je eine neue Klasse zu `E2E-020`, `E2E-010` und `SEC-29`; Fixture der fünf Principals) | neu | M1 bis M7; T1 bis T5; S1 bis S6 |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
 
-**Größe:** etwa drei Kotlin-Dateien (Schätzung), zwölf Zellen.
+**Größe:** etwa fünf Kotlin-Dateien (Schätzung), 18 Zellen.
 
 **Matrix nach Klassen**:
 
@@ -106,6 +114,12 @@ Aussagen-Berührung steht hier gar nicht.
 | T3 | Bestand in B nach T1 und T2: Objekt, Relation, Regelpaket, Outbox-Ereignis | Versionen und Historie unverändert, kein Ereignis und kein Audit in B | E2E | Abweisung wird in der Kette von B erfasst |
 | T4 | derselbe `@Unique`-Wert in A und in B, danach ein zweites Mal in A | gelingt; gelingt; `UNIQUENESS_VIOLATED` | E2E | Eindeutigkeit über Mandanten hinweg |
 | T5 | Audit-Ketten von A und B | eigene Kettenwurzel; keine Kette nennt den anderen Mandanten | E2E | gemeinsame Kette |
+| S1 | `SEC-29` (a), fünf Principals nach Anm. 7: O lesen, je mit `HIDE`, mit `DENY` und ohne Festlegung für A | wer A nicht lesen darf: bei `HIDE` und ohne Festlegung fehlt A, die übrigen Attribute sind da; bei `DENY` `ACCESS_DENIED`; wer A lesen darf, erhält es; (3) je `ACCESS_DENIED` | E2E | `HIDE` liefert den Wert; `DENY` lässt ihn nur weg; ohne Festlegung wird er geliefert |
+| S2 | (b), je Principal: A ohne Festlegung schreiben, neben einem erlaubten Attribut | `ACCESS_DENIED`; Objekt und Version unverändert | E2E | das Schreibrecht am Attribut wird nicht gefragt; das erlaubte Attribut wird geschrieben |
+| S3 | (c), je Principal: Objekt eines Typs, zu dem das Modell keine Regel nennt | `ACCESS_DENIED` ohne Werte | E2E | ohne Regel gilt `ALLOW` |
+| S4 | (d), je Principal: nicht vorhandene Kennung; nicht lesbares Objekt | nicht vorhanden: (1) und (5) `OBJECT_NOT_FOUND`, sonst `ACCESS_DENIED`; nicht lesbar: immer `ACCESS_DENIED`; für (2) bis (4) Code und Text beider Antworten gleich | E2E | Existenz vor dem Recht geprüft; (2) gilt als uneingeschränkt |
+| S5 | (e), je Principal mit Schreibrecht: Relation auf ein nicht vorhandenes und auf ein nicht lesbares Ziel; Löschen eines Objekts, auf das ein lesbares und ein nicht lesbares Objekt zeigen, und eines, auf das allein ein nicht lesbares zeigt | je `RELATION_INVALID` mit gleichem Text; `OBJECT_REFERENCED` ohne Kennung des nicht lesbaren | E2E | nicht lesbares Ziel ergibt `ACCESS_DENIED`; die Antwort nennt das nicht lesbare Objekt |
+| S6 | (g) nach S1 bis S5: Antworten, Fehlermeldungen, Outbox und Log; Bestand vor und nach jedem abgewiesenen Aufruf | der Canary fehlt überall; keine Mutation, kein Ereignis | E2E | Canary in der Fehlermeldung von S2; Ereignis bei einer Abweisung |
 
 **Satztabelle:**
 
@@ -119,7 +133,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `E2E-010`: Relation | T2 |
 | `E2E-010`: B unverändert | T3 |
 | `E2E-010`: `@Unique`-Wert; Ketten | T4; T5 |
-| DoD Mandantenkontext / Mandantengrenze | M1 bis M7 / T1 bis T5 |
+| `SEC-29` (a) / (b) / (c) / (d) / (e) | S1 / S2 / S3 / S4 / S5 |
+| `SEC-29` (f) | Ausnahme: [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md), Q17; Schnittstelle: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), LR-1 |
+| `SEC-29` (g); in allen Fällen keine Mutation, keine Outbox | S6 |
+| `SEC-29`, Spalte „beide“: weitere Komposition | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| DoD Mandantenkontext / Mandantengrenze / Leserechte | M1 bis M7 / T1 bis T5 / S1 bis S6 |
 
 ## 4. Trigger
 
@@ -127,11 +145,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Kein Vorgänger; der Slice ändert allein Testquellen. Der Nutzer hat
-den Bau noch nicht freigegeben.
+den Bau noch nicht freigegeben. Den Aufbau der fünf Principals nutzt auch
+[slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md); wer zuerst baut, legt ihn an.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): `E2E-020` und `E2E-010` trennen sich.
+- `in-progress` → `next` (zu groß): `SEC-29` geht als eigener Slice direkt danach.
 - `in-progress` → `open` (blockiert): Ein Szenario zeigt einen Fehler im Hauptcode; der Slice wartet auf dessen
   Korrektur.
 
@@ -153,6 +172,9 @@ dasteht.
 
 - Teile beider Szenarien könnten schon belegt sein, ohne ihre Kennung zu tragen; dann bekommt der bestehende Fall den
   Tag statt eines zweiten — **Ausgang:** bei der Closure.
+- `SPEC-126` sagt, `OBJECT_REFERENCED` nenne nur die Kennungen lesbarer Referenzierer; der Kern nennt keine Kennung.
+  Ob er die lesbaren nennen muss, entscheidet der Architect; S5 verlangt nur, dass die nicht lesbare fehlt —
+  **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

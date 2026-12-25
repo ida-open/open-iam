@@ -134,7 +134,7 @@ vergessen wird.
 | [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) | Prozess nach einem Scheitern am geänderten Stand weiterlaufen lassen | SPEC-401, SPEC-123, SPEC-124 |
 | [slice-448](open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen der Port-Module angleichen (Nr. 2, 4, 13–15, 18) | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470, SPEC-222, SPEC-314, SPEC-123, SPEC-532, SPEC-402, SPEC-204, SPEC-004, SPEC-239, SPEC-501, SPEC-366, SPEC-483, SPEC-514, SPEC-515, SPEC-530 |
 | [slice-366](in-progress/slice-366-principal-quellen-im-modellausdruck-belegen.md) | Principal-Quellen im Modellausdruck belegen | SPEC-460, SPEC-384 |
-| [slice-798](open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) | Mandantenkontext und Mandantengrenze im E2E belegen | SPEC-085, SPEC-300, SPEC-302 |
+| [slice-798](open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) | Mandantenkontext, Mandantengrenze und Leserechte im E2E belegen | SPEC-057, SPEC-085, SPEC-126, SPEC-300 |
 | [slice-304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Regelprüfung und Simulation an der Laufzeit anbinden | SPEC-025, SPEC-033, SPEC-456 |
 | [slice-568](open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) | Rechte und Prüfreaktionen der Objektpfade der Engine bauen | SPEC-440, SPEC-388, SPEC-386, SPEC-366 |
 | [slice-446](open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen von blf-testing | SPEC-443, SPEC-357, SPEC-336, SPEC-087, SPEC-236, SPEC-120, SPEC-235, SPEC-440, SPEC-455, SPEC-429, SPEC-299 |
@@ -764,25 +764,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-303, aber nicht neben slice-303, slice-615, slice-635 oder slice-704, weil sie dieselben Auswertungsdateien
     ändern. slice-290 steht außerhalb der Kette: Er startet nach slice-434, vor oder nach slice-303, aber nicht neben
     Slices, die dieselben Auswertungsdateien ändern. Er kommt so früh wie möglich, weil er einen Fehler im Bestand
-    behebt: Ein Prozessschritt hat heute je Feld ein eigenes Budget. Er wartet auf vier Sätze der Spezifikation. Die
-    disjunkten Paket-/Checker-/Kern- und eigenen Fallträger von 302 können parallel zum Urheberstrang entstehen. 061 →
-    315 hat Vorrang bei `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectWriteBack.kt`,
-    `ObjectMutationHooks.kt`, `ObjectDeletionCleanup.kt` und beiden Kompositionen sowie den geteilten Tests. 302
-    übernimmt die gemeinsamen Dateien erst nach bestätigter Übergabe auf integriertem Besitzstand. Die vollständige
-    315/566/561-Folge bleibt verbindlich. 566 darf nach unabhängig geprüfter und freigegebener Umplanung die reservierte
-    Paket- und Typbindung der vorhandenen Prozessausdrücke mit eigenen regulären Modell- und Checker-Fällen vorziehen.
-    Bei Prozessauswertung, Writer-/Kompositions- und Strukturprüfungsdateien steht die konkrete Übergabe vor der
-    gemeinsamen Änderung. 302 hält die von 566 beanspruchten Prozesspfade bis zu dessen tatsächlicher Integration frei.
-    317 kann nach tatsächlichem Architect-Startabgleich mit reserviertem disjunktem Pseudonymbaustein- und eigenem
-    Unit-Fall-Pfad im eigenen Worktree starten. Die vollständige Lieferung bleibt bis zur gebundenen Produktintegration
-    auf seinem Zweig. Die gemeinsame produktive Writer-/Kompositionsbindung von 317 folgt nach der tatsächlich
-    integrierten 061-/315-/566-Grundlage und den konkreten Schreibübergaben der verbindlichen Urheberfolge (561, danach
-    563 und 562 bei ihren jeweils tatsächlich gemeinsam beanspruchten Pfaden). 317 übergibt den vollständig integrierten
-    geschützten Schreibstand einschließlich fachlicher Eindeutigkeitsprüfung, Datenbankgrenze und tatsächlicher
-    regulärer Belege an 302, das seinen eigenen regulären REJECT-Writeranschluss darauf vollendet. Der 303-Anschluss
-    setzt 566 auf `main` voraus. 302, 303 und 304 integrieren in dieser Reihenfolge; Signaturen, Sensoren,
-    Strukturbelege und Matrix auf dem jeweils gemeinsamen Stand. Die weitere Komposition führt SEC-05 in slice-512 aus.
-    Dort liegen Vergleich und vollständiger LH-Matrixbeleg.
+    behebt: Ein Prozessschritt hat heute je Feld ein eigenes Budget. Er wartet auf den Text zu den Grenzen der
+    Auswertung. Die disjunkten Paket-/Checker-/Kern- und eigenen Fallträger von 302 können parallel zum Urheberstrang
+    entstehen. 061 → 315 hat Vorrang bei `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectRelationWriter.kt`,
+    `ObjectWriteBack.kt`, `ObjectMutationHooks.kt`, `ObjectDeletionCleanup.kt` und beiden Kompositionen sowie den
+    geteilten Tests. 302 übernimmt die gemeinsamen Dateien erst nach bestätigter Übergabe auf integriertem Besitzstand.
+    Die vollständige 315/566/561-Folge bleibt verbindlich. 566 darf nach unabhängig geprüfter und freigegebener
+    Umplanung die reservierte Paket- und Typbindung der vorhandenen Prozessausdrücke mit eigenen regulären Modell- und
+    Checker-Fällen vorziehen. Bei Prozessauswertung, Writer-/Kompositions- und Strukturprüfungsdateien steht die
+    konkrete Übergabe vor der gemeinsamen Änderung. 302 hält die von 566 beanspruchten Prozesspfade bis zu dessen
+    tatsächlicher Integration frei. 317 kann nach tatsächlichem Architect-Startabgleich mit reserviertem disjunktem
+    Pseudonymbaustein- und eigenem Unit-Fall-Pfad im eigenen Worktree starten. Die vollständige Lieferung bleibt bis zur
+    gebundenen Produktintegration auf seinem Zweig. Die gemeinsame produktive Writer-/Kompositionsbindung von 317 folgt
+    nach der tatsächlich integrierten 061-/315-/566-Grundlage und den konkreten Schreibübergaben der verbindlichen
+    Urheberfolge (561, danach 563 und 562 bei ihren jeweils tatsächlich gemeinsam beanspruchten Pfaden). 317 übergibt
+    den vollständig integrierten geschützten Schreibstand einschließlich fachlicher Eindeutigkeitsprüfung,
+    Datenbankgrenze und tatsächlicher regulärer Belege an 302, das seinen eigenen regulären REJECT-Writeranschluss
+    darauf vollendet. Der 303-Anschluss setzt 566 auf `main` voraus. 302, 303 und 304 integrieren in dieser Reihenfolge;
+    Signaturen, Sensoren, Strukturbelege und Matrix auf dem jeweils gemeinsamen Stand. Die weitere Komposition führt
+    SEC-05 in slice-512 aus. Dort liegen Vergleich und vollständiger LH-Matrixbeleg.
 - Jeder Slice dieser Welle, der Fälle schreibt, trägt für jeden neuen oder geänderten Fall die Kennungen, die er
   prüft, als `@spec` im KDoc ([ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1
   und Nr. 5; Syntax in `harness/sensors/spec-abdeckung.md` §Der Tag) und committet die Matrix aus `make
