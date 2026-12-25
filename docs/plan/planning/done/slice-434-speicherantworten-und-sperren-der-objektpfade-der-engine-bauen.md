@@ -172,11 +172,11 @@ Stelle in der Tabelle darunter
 - `restrictedToReadable`, `POLICY_QUERY_SCAN_SIZE` und Prüfwerte (`SPEC-300` Nr. 5, `SPEC-387` Nr. 7) — die Slices,
   die diese Ports bauen; heute hat keiner eine Umsetzung.
 - Die Lesesicht im Entscheidungsweg der Policy (`ModelPath` und `ModelEvaluation` in `blf-policy`) —
-  [slice-762](../open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md), nach diesem; dieser Slice
+  [slice-762](../in-progress/slice-762-fremde-zeilen-in-der-policy-verwerfen.md), nach diesem; dieser Slice
   filtert die
   Lesesicht allein in `MutationReadView`.
 - Aufträge, Vermerke und offene Urheber eines anderen Mandanten aus `RecalculationStore` —
-  [slice-762](../open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md); sie sind keine Objektpfade.
+  [slice-762](../in-progress/slice-762-fremde-zeilen-in-der-policy-verwerfen.md); sie sind keine Objektpfade.
 - Keine Fälle zu Zeilen, die kein Befehl der Spezifikation erreicht (nicht erreichbar, gleichwertig) — sie stehen mit
   Begründung in slice-334 §3.
 - Kein Anheben einer Untergrenze — das tut slice-334 nach der Sperrklinke.
@@ -200,14 +200,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `RecalculationStoreBlockCases`: `removeBlock` mit veralteter und mit passender `version` und ohne Vermerk.
       `ContractViolationTest` erwartet `BLOCK_REMOVE_STALE_ACCEPTED` danach unter `PERS-CT-12` und `PERS-CT-25`.
       `blocksCompareAndSet` bleibt unter `PERS-CT-12`. Jede Zelle aus §3 hat ihren Fall.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form.
-- [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+- [x] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); der Vertragslauf gegen PostgreSQL ändert
       sich, die Closure fährt `make integration-test`. Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7,
-      fährt die Closure die E2E-Targets nach Nr. 1 dort. — `make gates` Exit 0 auf `50482f7a6`, Stempel gültig; E2E und
-      der Lauf auf `main` stehen aus, siehe §7.
+      fährt die Closure die E2E-Targets nach Nr. 1 dort. — `make gates` Exit 0 auf `50482f7a6`, Stempel gültig; beide
+      E2E-Targets Exit 0. Auf `main`
+      Exit 0 (`104e3c702`), siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -318,7 +319,7 @@ Zu V-4 färbt die bestehende Verletzung `BLOCK_REMOVE_IGNORES_ATTRIBUTE` in `Con
 
 **Grenze zu R10:** Der Fall gilt allein, wo die Engine das Objekt selbst liest. Zwischenobjekte eines Beziehungswegs
 der Policy liest niemand; `SPEC-441` Nr. 1 b) verlangt es nicht. Was `blf-policy` selbst liest, trägt
-[slice-762](../open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md). `MutationReadView` verwirft
+[slice-762](../in-progress/slice-762-fremde-zeilen-in-der-policy-verwerfen.md). `MutationReadView` verwirft
 fremde
 Zeilen und liest für niemanden zusätzlich.
 
@@ -407,7 +408,7 @@ dasteht.
   ausgeben, und ein Lauf mit Testumgebung kann betroffen sein. — **Ausgang:** eingetreten und im Slice behandelt.
   `deleteRelation` mit fehlender oder fremder Quelle endet mit `OBJECT_NOT_FOUND` statt mit einem Programmfehler, und
   Testdoubles, die gegen den Vertrag ordneten, ordnen jetzt nach den Bytes der Kennung. Der geänderte Vertragsfall zu
-  `PERS-CT-25` lief in `make integration-test`. Zum ganzen Weg gehören die E2E-Läufe aus §7.
+  `PERS-CT-25` lief in `make integration-test`. Den ganzen Weg belegen die E2E-Läufe in §7.
 - Eine Stelle bleibt ohne Reaktion, weil die Festlegung dem Lastenheft widerspräche; sie wird eine benannte Grenze.
   — **Ausgang:** entfallen. Alle fünf Stellen sind gebaut; die Verifikation fand keine Abweichung.
 
@@ -425,17 +426,15 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Closure, vorbereitet am 2026-12-25.** Die Objektpfade von `blf-engine` vertrauen dem Speicher nicht mehr blind. Eine
+**Closure am 2026-12-25.** Die Objektpfade von `blf-engine` vertrauen dem Speicher nicht mehr blind. Eine
 Zeile eines anderen Mandanten wird verworfen, bevor etwas aus ihr entsteht. Eine vertragswidrige Antwort endet mit
 Rollback und einem festgelegten Code. Verlorene Vermerke, fremde Fehlercodes und die Sperre des Objekts folgen der
 Spezifikation.
 
-- **Ausstehend vor `done/`:**
-  - `make e2e-embedded` und `make keycloak-e2e-embedded`, gemeinsam für slice-434, slice-742 und slice-782.
-    Slice-434 allein löst sie nicht aus, der gemeinsame Diff ändert aber Dateien unter `referenzanwendung/`.
-  - Matrix: Sie entstand auf `00279e20e`, vor dem letzten Merge von `main`; `SPEC-1014` fehlt ihr. Nach dem letzten
-    Merge läuft `make spec-abdeckung` neu, danach das Häkchen dazu.
-  - `make gates` auf `main` nach dem Merge.
+- **Auf `main` nach dem Merge (`104e3c702`):** `make test`, `make spec-abdeckung` und `make gates` Exit 0, 2026-12-25.
+- **E2E und Matrix:** Beide E2E-Targets liefen gemeinsam für slice-434, slice-742 und slice-782. Nach `50482f7a6` ändern
+  sich allein Dateien unter `docs/`, auch durch den letzten Merge von `main`; sie lösen nach `SPEC-542` Anm. 10 Nr. 6
+  keinen Lauf aus. Die Matrix ist nach diesem Merge neu erzeugt.
 - **Was hat funktioniert:** Eine gemeinsame Hülle (`CheckedStores.kt`) trägt die Prüfung für alle Leser. Die Schleifen
   der Leser blieben unverändert, weil eine volle Seite stets mit einer eigenen Zeile endet.
 - **Was ging anders als geplant:**
@@ -446,8 +445,8 @@ Spezifikation.
 - **Review und Verifikation:** [Review](../../../reviews/2026-12-25-slice-434-review.md) mit
   [Nachschau](../../../reviews/2026-12-25-slice-434-nachschau.md) frei,
   [Verifikation](../../../reviews/2026-12-25-slice-434-verifikation.md) mit
-  [Nachverifikation](../../../reviews/2026-12-25-slice-434-nachverifikation.md) frei, E2E vorbehalten. F-1 und V-1 bis
-  V-4 sind behoben.
+  [Nachverifikation](../../../reviews/2026-12-25-slice-434-nachverifikation.md) frei; der Vorbehalt zu E2E ist mit den
+  Läufen erfüllt. F-1 und V-1 bis V-4 sind behoben.
 - **Lerneintrag, benannte Lücke:** Die Zellen folgten den Lagen des Speichers und den Pfaden am Objektport. Die Prüfung
   sitzt aber je Klasse, die einen Speicher annimmt. Fiel sie im Prozessschritt weg, folgte er einer fremden Beziehung,
   und alles blieb grün. Eine gemeinsame Hülle belegt sich nicht selbst: Jede Stelle, die sie anlegt, braucht einen Fall.
@@ -468,7 +467,7 @@ Spezifikation.
     `blf-security`, [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) für die IAM-Module.
   - F-3, Aufwand beim Nachlesen: slice-791 §6. Er trifft allein bei einem Verstoß des Adapters zu und endet immer.
   - V-3 lässt für slice-791 nichts übrig.
-  - Policy und Neuberechnung: [slice-762](../open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) und
+  - Policy und Neuberechnung: [slice-762](../in-progress/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) und
     [slice-783](../open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md). Übrige Stellen aus §1:
     [slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) und
     [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
@@ -483,9 +482,11 @@ Spezifikation.
 | `make gates`, slice-434 mit slice-296 | `54c6de901` | 0 |
 | `make integration-test` | `45ed2e7b8` | 0 |
 | `make gates`, gemeinsam mit slice-742 und slice-782 | `50482f7a6` | 0 |
-| `make e2e-embedded` | steht aus | steht aus |
-| `make keycloak-e2e-embedded` | steht aus | steht aus |
-| `make gates` auf `main` | steht aus | steht aus |
+| `make e2e-embedded` | `50482f7a6` | 0 |
+| `make keycloak-e2e-embedded` | `059e172df` | 0 |
+| `make test`, nach dem letzten Merge von `main` | `e6ca2b744` | 0 |
+| `make spec-abdeckung`, nach dem letzten Merge von `main` | `e6ca2b744` | 0 |
+| `make gates` auf `main` | `104e3c702` | 0 |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

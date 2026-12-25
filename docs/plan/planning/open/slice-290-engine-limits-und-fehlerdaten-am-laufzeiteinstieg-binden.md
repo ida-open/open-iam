@@ -194,7 +194,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): alle:
 
-1. [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
+1. [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
    `main`; er ändert `Evaluator.kt`, `RelationExpressionReads.kt`, `RuleGraphCalculationPreview.kt` und
    `RecalculationPreparation.kt`.
 2. Der Text zu `SPEC-043` e) bis g), `SPEC-006`, `SPEC-128`, `SPEC-386` Nr. 4 f) und Nr. 5, `SPEC-388` Nr. 1 d),
@@ -216,8 +216,8 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 [slice-783](slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),
 [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) und
 [slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) ändern dieselben Auswertungsdateien,
-[slice-762](slice-762-fremde-zeilen-in-der-policy-verwerfen.md) und ebenfalls slice-789 `ModelRightsChangeGuard.kt`,
-[slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md),
+[slice-762](../in-progress/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) und ebenfalls slice-789
+`ModelRightsChangeGuard.kt`, [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md),
 [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
 [slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) `RulePackage.kt`,
 [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),

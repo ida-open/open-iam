@@ -147,7 +147,7 @@ Der Haken zu `SPEC-047` und `SPEC-173` in der Matrix der Festlegungen bleibt unt
 
 **§4 Start:**
 
-> [slice-434](../plan/planning/in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md)
+> [slice-434](../plan/planning/done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md)
 > liegt auf
 > `main`; er ändert `Evaluator.kt`, `RelationExpressionReads.kt`, `RuleGraphCalculationPreview.kt` und
 > `RecalculationPreparation.kt`. Die Sätze zu `SPEC-043` e) und f), `SPEC-057` Anm. 1 (b) und `SPEC-388` Nr. 1 d)

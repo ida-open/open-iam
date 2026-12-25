@@ -204,14 +204,25 @@ nicht. Die Testinstanz muss dafür am Konto erkennen lassen, ob ein Passwort ges
 - Active Directory ist nicht der Identity Provider der Referenzanwendung; es ist allein Provisionierungsziel
   ([Ziele und Quellen, Active Directory anbinden](../user/ziele-und-quellen.md#active-directory-anbinden)).
 
+## Freigabeschlüssel der Referenzkomposition
+
+`Basiskomposition.allowlistPort` übernimmt Mandantenlisten; Aufbau, Übergabe und Meldungen stehen unter
+[Freigabeschlüssel übergeben](../user/autorisierung-einrichten.md#die-liste-der-freigabeschlüssel-übergeben).
+
+Beim Wechsel von einer Referenzkomposition mit unversionierten Belegen geben Sie die von ihr verwendeten öffentlichen
+Altschlüssel per `allowlist` mit. Die Komposition nutzt diese explizite historische Quelle beim Laden solcher Belege.
+Die aktuelle Liste übergeben Sie über den Port.
+
 ## Principal- und Ruhenssicht der Referenzkomposition
 
 Die Basiskomposition bindet die Schlüsselverwahrung und das PostgreSQL-Archiv beim Start
-des registrierten Identity-Profils. Übergeben Sie einen `LookupKeyProvider` mit getrennten
-Schlüsseln je Mandant. Binden Sie `DeletionLogArchive` und `DurableMarkArchive` über
-`identityDeletionArchive` und `identityMarkArchive`; denselben konfigurierten `PostgresArchive`
+des registrierten Identity-Profils (Bestandsprofil). Übergeben Sie als `identityLookupKeys` den
+`LookupKeyProvider` Ihrer Schlüsselverwahrung mit getrennten Schlüsseln je Mandant. Binden Sie `DeletionLogArchive` und
+`DurableMarkArchive` über `identityDeletionArchive` und `identityMarkArchive`; denselben konfigurierten
+`PostgresArchive`
 können Sie für beide übergeben. Er verwendet das geprüfte TLS-Profil und Zugang aus dem
-`SecretProvider`. Eine fehlende Bindung führt zu `PORT_NOT_CONFIGURED`.
+`SecretProvider`. Die Komposition prüft die Bindungen vor der Freigabe. Eine fehlende Bindung führt zu
+`PORT_NOT_CONFIGURED`.
 Die Komposition setzt das abgeleitete Modulschema von `open-iam-identity` und erfasste
 Mandantenzeitzonen voraus. `identityReads()` gibt den gebundenen Objektleseport sowie
 die internen Principal- und Ruhensleser zurück.

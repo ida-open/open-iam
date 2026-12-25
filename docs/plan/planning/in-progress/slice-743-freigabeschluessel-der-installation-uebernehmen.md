@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-336` Nr. 1 bis Nr. 5 · `SPEC-446` Nr. 3 a) und Nr. 5 · `SPEC-352` Nr. 1 und Nr. 6 ·
 `SPEC-354` · `SPEC-128` · `SEC-36` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-743.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-24.
 
@@ -55,22 +55,23 @@ deshalb.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Übergabe und keine Aktivierung von Paketen der Installation —
-  [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) baut sie und prüft dort die Unterschriften gegen
-  den Stand aus diesem Slice.
+  [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) baut sie und prüft dort die
+  Unterschriften gegen den Stand aus diesem Slice.
 - Keine Freigabe der Konfiguration der Installation (`SPEC-554`) —
-  [slice-538](slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md) liest denselben Stand.
+  [slice-538](../open/slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md) liest denselben Stand.
 - Kein `actor` und kein `WARN` für den Mandanten und keine gemeinsame Prüfung der Angabe —
-  [slice-782](../in-progress/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) Nr. 11; dieser
+  [slice-782](../done/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) Nr. 11; dieser
   Slice wendet beides auf die Installation an.
-- Kein `FrameworkLifecycle` — [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md). Hier
-  zählt allein, dass die Übergabe vor der Initialisierung mit `NOT_INITIALIZED` endet.
+- Kein `FrameworkLifecycle` —
+  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md). Hier zählt allein, dass
+  die Übergabe vor der Initialisierung mit `NOT_INITIALIZED` endet.
 - Keine eigene Prüfung der Zeichen in `keyId` und `principal` — sie baut
-  [slice-782](../in-progress/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) Nr. 12 in der
+  [slice-782](../done/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) Nr. 12 in der
   gemeinsamen Prüfung der Liste; hier belegt I5, dass sie auch für die Installation gilt.
 - Kein Upgrade vorhandener Entwicklungsdatenbanken und kein eigenes Target dafür — sie werden neu angelegt (Entscheidung
   des Nutzers vom 2026-12-24, nach Angabe des Koordinators). Es gibt noch kein Release, und einen Stand der
   Installation, der zu übernehmen wäre, gibt es nicht.
-- Kein verteilter Lauf — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+- Kein verteilter Lauf — [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
 ## 2. Definition of Done
 
@@ -122,7 +123,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-catalog/src/main/` (`TenantAllowlist.kt`) | update | Geltungsraum Mandant oder Installation für Übernahme, Lesen, Sperre und Reihenfolge; Kennung der Installation als Parameter; der Name der Klasse bleibt |
 | `blf/core/blf-catalog/src/main/resources/META-INF/open-iam/schema/blf-catalog.yaml` | update | Tabelle `blf_installation_allowlist`: `version` als Schlüssel, `entries` |
 | `blf/core/blf-catalog/src/test/` (`TenantAllowlistTest.kt`, `CatalogFixture.kt`) | update | Einheitsfälle |
-| `blf/testing/blf-testing/src/main/` (`AllowlistScenarios.kt`) | update | Teil-Vermerk: Der Träger „wave-004-kern beim Anschluss der produktiven Übernahme“ entfällt; genannt sind die Fälle dieses Slice und für die Aktivierung in der Installation [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) |
+| `blf/testing/blf-testing/src/main/` (`AllowlistScenarios.kt`) | update | Teil-Vermerk: Der Träger „wave-004-kern beim Anschluss der produktiven Übernahme“ entfällt; genannt sind die Fälle dieses Slice und für die Aktivierung in der Installation [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) |
 | `blf/testing/blf-testing/src/test/` (Vertragslauf am Kern) | neu | `ALW-SC-01` bis `ALW-SC-10` gegen `TenantAllowlist` |
 | `blf/testing/blf-testing/src/test/` (`KatalogWelt.kt`, `ModellWelt.kt`) | update | Kennung in den Aufbauten |
 | `blf/testing/blf-testing/src/testFixtures/` (`MemoryPersistence.kt`) | update | Neue Tabelle im Tabellenbestand, soweit dort aufgezählt |
@@ -153,7 +154,7 @@ einen Principal, nennt keinen). Rangfolge: Initialisierung vor Kennung vor Liste
 | I3 | erste Übergabe leer; erste Übergabe gültig; dieselbe umsortiert; geändert; danach leer | `version` 0 ohne Änderung; 1; 1 ohne Änderung; 2; 3 | Unit; leer und erste auch Vertrag | leere Erstübergabe gespeichert; Reihenfolge zählt; leere Liste gilt als „keine Übergabe“ |
 | I4 | Schlüssel hinzugefügt, entfernt, geändert, allein der Principal geändert | je genau ein `ALLOWLIST_CHANGE` mit `EXECUTED`, `id` gleich der Kennung, `version` und den Kennungen der Schlüssel, in der Kette der Installation und in keiner eines Mandanten | Unit; E2E eine Änderung | Ereignis in der Kette eines Mandanten; `id` fest oder leer; `tenantId` gesetzt |
 | I5 | ungültige Liste ohne und mit geltendem Stand: doppelte `keyId`, ein Schlüssel mit zwei Principals, `keyId` mit U+FFFF | `ALLOWLIST_INVALID`; genau ein `REJECTED` mit der `version` des geltenden Stands, zuerst 0; Stand bleibt; keine Sperre | Unit; Abweisung auch Vertrag | Liste übernommen; Ereignis fehlt; `version` der Übergabe; Sperre gesetzt; Zeichenprüfung allein beim Mandanten |
-| I6 | `changedBy` und Fälle (a) bis (d) und (f) wie Zelle Nr. 11 von [slice-782](../in-progress/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) | wie dort; `WARN` trägt `scope` gleich `installation` und kein `tenant_id` | Unit | `tenant_id` im Eintrag; `scope` fehlt; Wert im Log |
+| I6 | `changedBy` und Fälle (a) bis (d) und (f) wie Zelle Nr. 11 von [slice-782](../done/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) | wie dort; `WARN` trägt `scope` gleich `installation` und kein `tenant_id` | Unit | `tenant_id` im Eintrag; `scope` fehlt; Wert im Log |
 | I7 | Speichern scheitert; Erfassen der Übernahme scheitert; Commit scheitert; danach Übergabe ohne Änderung | je `PERSISTENCE_UNAVAILABLE`, Stand und Kette unverändert, Installation gesperrt; die nächste gelungene Übergabe hebt die Sperre auf | Unit; E2E Erfassen scheitert | Sperre fehlt; bleibt nach Erfolg; Stand ohne Ereignis gespeichert |
 | I8 | Erfassen einer Abweisung scheitert | `PERSISTENCE_UNAVAILABLE`, keine Sperre | Unit | Sperre gesetzt |
 | I9 | Sperre der Installation; Sperre eines Mandanten; Mandant `SUSPENDED` | der jeweils andere Geltungsraum bleibt frei und übernimmt weiter | Unit; getrennte Stände auch Vertrag | gemeinsame Sperre; Zustand eines Mandanten geprüft |
@@ -182,13 +183,13 @@ Testklasse auf einer eigenen Datenbank (`installDerivedSchema`), die jeder Fall 
 | Nr. 1: Mandant gesperrt oder gelöscht | Ausnahme: gilt allein für Mandanten, Bestand; I9 belegt, dass er die Installation nicht berührt |
 | Nr. 2: Vergleich, Zählung, leere Übergabe | I3 |
 | Nr. 3: eine Transaktion, Compare-and-Set, Ereignis | I4, I7, I10 |
-| Nr. 4: geltender Stand je Aufruf, Schlüsselhistorie | I12; Prüfung einer Unterschrift der Installation: Ausnahme, [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) |
-| Nr. 5: Fehlschlag und Sperre | I7, I9, I11; Reihenfolge von Übernahme und Aktivierung beim Mandanten I13; `RULE_PACKAGE_NOT_APPROVED` beim Aktivieren in der Installation: Ausnahme, [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) |
+| Nr. 4: geltender Stand je Aufruf, Schlüsselhistorie | I12; Prüfung einer Unterschrift der Installation: Ausnahme, [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) |
+| Nr. 5: Fehlschlag und Sperre | I7, I9, I11; Reihenfolge von Übernahme und Aktivierung beim Mandanten I13; `RULE_PACKAGE_NOT_APPROVED` beim Aktivieren in der Installation: Ausnahme, [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) |
 | `SPEC-446` Nr. 3 a) und Nr. 5: Tabelle ohne Mandant, Schlüssel `version` | I3 am Tabellenbestand, I10 an PostgreSQL; Sollbestand in `ReferenzschemaTest` |
 | `SPEC-352` Nr. 1 und Nr. 6: Tabelle und Kette der Installation | I4 |
 | `SPEC-354`: Form der Kennung | I2 |
-| `SEC-36`: geänderte Liste der Installation | I4 (E2E); verteilter Lauf: Ausnahme, [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
-| [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) Boundary und Negative (Freigabeschlüssel), für die Installation | I3 mit I6; I7 bis zur Sperre, die Aktivierung in [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) |
+| `SEC-36`: geänderte Liste der Installation | I4 (E2E); verteilter Lauf: Ausnahme, [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) Boundary und Negative (Freigabeschlüssel), für die Installation | I3 mit I6; I7 bis zur Sperre, die Aktivierung in [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) |
 | [ADR-0050](../../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md) Fitness Function, `SEC-36` | I4 bis I7 |
 | DoD Übernahme / Stand und Sperre / Nachweis am Kern | I1 bis I8, I10, I11, I14 / I7, I9, I12, I13 / Vertragszellen, I4, I7, I10 |
 
@@ -198,20 +199,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-782](../in-progress/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) liegt in `done/`;
+[slice-782](../done/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) liegt in `done/`;
 er ändert `TenantAllowlist.kt`, das Double und die Szenarien und führt `actor` und `WARN` ein. Der Teil ist am
 2026-12-25 aus slice-446 herausgelöst. Das [Planreview](../../../reviews/2026-12-24-slice-743-plan-review.md) ist
 eingearbeitet. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-782.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) und der Teil von
-[slice-538](slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md) zur Freigabe der Konfiguration beginnen;
-beide liegen in anderen Wellen.
+[slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) und der Teil von
+[slice-538](../open/slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md) zur Freigabe der Konfiguration
+beginnen; beide liegen in anderen Wellen.
 
 **Berührungen — sie halten den Start nicht an; wer als Zweiter auf `main` geht, zieht nach:**
 
-- [slice-715](slice-715-hoechstzahl-der-transaktionsversuche-je-installation-einstellen.md) ändert den Konstruktor von
-  `TenantAllowlist`, nach dieser Welle.
+- [slice-715](../open/slice-715-hoechstzahl-der-transaktionsversuche-je-installation-einstellen.md) ändert den
+  Konstruktor von `TenantAllowlist`, nach dieser Welle.
 - Jeder Slice, der eine Tabelle hinzufügt, schreibt dieselben Schema-Fixtures neu; sie werden neu erzeugt, nicht von
   Hand gemischt.
 
@@ -238,8 +239,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Stand ohne Nutzer:** Bis [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) liest kein produktiver
-  Weg den Stand der Installation; Lesen und Sperre sind allein in `blf-catalog` belegt. — **Ausgang:** bei der Closure.
+- **Stand ohne Nutzer:** Bis [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) liest kein
+  produktiver Weg den Stand der Installation; Lesen und Sperre sind allein in `blf-catalog` belegt. — **Ausgang:** bei
+  der Closure.
 - Der Vertragslauf am Kern kann beim Mandanten Abweichungen zeigen, die bisher kein Fall sah. — **Ausgang:** bei der
   Closure.
 

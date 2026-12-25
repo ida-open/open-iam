@@ -372,7 +372,7 @@ immer aus dem gebundenen Adapter; der Schalter `processEventsFromBroker` ist ent
     [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) folgen
     auf `main` nach slice-296, [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) nimmt
     `EVENT_PROCESSING` mit auf; ihre Pläne nennen es schon.
-  - [slice-742](../in-progress/slice-742-code-beispiele-in-der-anleitung-zur-komposition.md) sagt beim Beispiel zur
+  - [slice-742](../done/slice-742-code-beispiele-in-der-anleitung-zur-komposition.md) sagt beim Beispiel zur
     Hintergrundarbeit, dass `RecalculationWorker` auch wartende Instanzen fortsetzt.
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Die Folge-Slices liegen vor. Zu den zwei offenen
   Fragen aus §6 gibt es noch keinen Slice; der Architect entscheidet zuerst. Die Belege im Register liegen vor. Die

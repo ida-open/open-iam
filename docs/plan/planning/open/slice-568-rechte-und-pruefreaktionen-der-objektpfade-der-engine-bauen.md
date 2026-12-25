@@ -25,7 +25,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Schnitt aus
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md)). **Datum:**
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md)). **Datum:**
 2026-12-19.
 
 ---
@@ -40,7 +40,7 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 Herkunft: die Stellen **Nr. 6, 8, 9, 11 und 18** der Tabelle in §1 von
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md), geschnitten bei
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md), geschnitten bei
 der
 Einsortierung nach
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) (Eingang: der
@@ -52,7 +52,7 @@ mehrere Handelnde an, wie es sein Vertrag sagt. Für die übrigen Stellen steht 
 sie, wo noch keiner es tut.
 
 **Ist, gelesen am 2026-12-25** — die Nummern sind die der Tabelle in
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md):
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md):
 
 - Nr. 6, **offen:** `ObjectMutationRights.check` weist den Befehl mit dem Code der Prüfung ab, gleich welchem.
   `RecalculationRightCheck` wirft ihn weiter, und `RecalculationRunner` zählt ihn als Versuch; `AssignmentGate` in
@@ -76,7 +76,7 @@ sie, wo noch keiner es tut.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die übrigen Stellen der Tabelle —
-  [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) (Nr. 3, 4, 5,
+  [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) (Nr. 3, 4, 5,
   7, 17)
   und
   [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) (Nr. 1, 2, 10, 12 bis 16).
@@ -186,7 +186,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
 [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) liegen in `done/`; alle drei ändern die
 Schreibwege von `blf-engine`. Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in
 `in-progress/`). Das [Planreview](../../../reviews/2026-12-25-slice-568-569-plan-review.md) ist bestanden und

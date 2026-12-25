@@ -67,7 +67,7 @@ bleiben, wie sie sind. Das Aufheben der Sperre endet als `CONFLICT`, bis der Bes
 
 - Keine Hülle, kein Prozess und keine Sicherheit —
   [slice-791](slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md).
-- Keine Lesesicht der Policy — [slice-762](slice-762-fremde-zeilen-in-der-policy-verwerfen.md).
+- Keine Lesesicht der Policy — [slice-762](../in-progress/slice-762-fremde-zeilen-in-der-policy-verwerfen.md).
 - Keine Antwort ohne Mandant (`typeOf`, `Record`, Zählungen) — nicht erkennbar, Grenze in `SPEC-300` Nr. 5.
 - Keine geänderte Sperrfolge und keine Mandantensperre an Aufträgen —
   [slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und

@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Vorteile sieht sie zusammen. Niemand umgeht sie, indem er eine Änderung aufteilt.
 
 **Herkunft:** Nr. 11 der Tabelle in
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md), Teil „mehrere
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md), Teil „mehrere
 Änderungen“; geschnitten aus [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) nach
 dem [Planreview](../../../reviews/2026-12-25-slice-568-569-plan-review.md) (F-2).
 
