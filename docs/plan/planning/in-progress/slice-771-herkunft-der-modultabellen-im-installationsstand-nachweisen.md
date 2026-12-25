@@ -63,17 +63,17 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Nachweis:** Die Bereitstellung schreibt Schema und Nachweis in einer Transaktion; der Start ändert ihn nicht.
-- [ ] **Bestand:** Migration und Restore übernehmen fortgeführte Tabellen gegen das Inventar des Ausgangsstands. Ohne
+- [x] **Nachweis:** Die Bereitstellung schreibt Schema und Nachweis in einer Transaktion; der Start ändert ihn nicht.
+- [x] **Bestand:** Migration und Restore übernehmen fortgeführte Tabellen gegen das Inventar des Ausgangsstands. Ohne
       vollständige Zuordnung gibt es keinen Nachweis.
-- [ ] **Austragen:** `deregister` liefert `DEREGISTERED` nur bei ganzem Nachweis und Leere, sonst `IN_USE` mit
+- [x] **Austragen:** `deregister` liefert `DEREGISTERED` nur bei ganzem Nachweis und Leere, sonst `IN_USE` mit
       unverändertem Verzeichnis.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
@@ -82,12 +82,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -259,8 +259,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Unvollständige Zuordnungen nach einem Restore können auch ein leeres Modul blockieren; die Anleitung zeigt den Weg zum
-  vollständigen Nachweis. — **Ausgang:** bei der Closure.
+- Unvollständige Zuordnungen nach einem Restore können auch ein leeres Modul blockieren; die Anleitung zeigt den Weg
+  zum vollständigen Nachweis. — **Ausgang:** weiter offen und akzeptiert. Das Modul bleibt eingetragen, keine Daten
+  entgehen dem Löschen eines Mandanten. `adoptModules` richtet den Nachweis aus den Unterlagen des Sicherungsstands
+  ein, H8 belegt es. Fehlen diese Unterlagen, bleibt das Modul eingetragen.
 
 ## 7. Closure-Notiz
 
@@ -276,7 +278,71 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure am 2026-12-25, die Läufe auf dem gemeinsamen Stand mit
+[slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) folgen.** Die Bereitstellung
+schreibt, welche Tabellen zu welchem Modul gehören, in derselben Transaktion wie das Schema. `deregister` trägt ein
+Modul allein aus, wenn dieser Nachweis vollständig und jede genannte Tabelle über alle Mandanten leer ist; sonst
+bleibt der Eintrag mit `IN_USE`. Einen vorhandenen Bestand übernehmen `make module-origin-upgrade` und
+`make module-origin-migrate`.
+
+- **Was hat funktioniert:** Port, Signaturstand und `ModuleRegistry` blieben unverändert; der Adapter prüft den
+  Nachweis hinter `inspect`. Ein Dump trägt den Nachweis mit den Tabellen desselben Stands, H8 fährt das mit `pg_dump`
+  und `pg_restore`.
+- **Was ging anders als geplant:**
+  - Ein übergebenes Skript mit eigenem `COMMIT` hob die gemeinsame Transaktion auf, und nichts bemerkte es (Review
+    F-1). Die Prüfung über einen Sicherungspunkt mit festem Namen ließ sich noch umgehen (V-1); der Name ist jetzt je
+    Aufruf zufällig, und der Abbruch trägt den Fehler des Skripts als Ursache (V-2).
+  - Die Upgrade-Läufe verlangten zuerst einen Bestandskatalog, auch wo weder er noch ein Nachweis besteht. Sie laufen
+    dort jetzt ohne beide weiter (`161c2354a`, Mutation bei H10).
+  - Der neue E2E-Fall war im ersten vollen Lauf rot: Er trug die Module nach dem Austragen erneut ein und brach dabei
+    ab. `ca7cb5d9f` stellt den Aufbau um; der gezielte Lauf ist grün und unter seiner Mutation rot.
+- **Review und Verifikation:** [Planreview](../../../reviews/2026-12-25-slice-771-plan-review.md) eingearbeitet,
+  [Review](../../../reviews/2026-12-25-slice-771-review.md) frei,
+  [Verifikation](../../../reviews/2026-12-25-slice-771-verifikation.md) frei. F-1 bis F-3 und V-1 bis V-3 sind
+  behoben. Für eine Tabelle, die allein der Nachweis nennt und die physisch fehlt, gibt es keinen eigenen Fall; der
+  Code liest sie auf demselben Weg wie die geprüfte.
+- **Lerneintrag, benannte Lücke:** Der Plan verlangte Schema und Nachweis in einer Transaktion, nannte aber das Skript
+  des Betreibers nicht als Eingang, der sie beenden kann. Was eine Zusage trägt und von außen kommt, wird geprüft,
+  nicht allein in der Anleitung verlangt.
+- **Vorschläge für die Wellen-Closure, nicht eingetragen:** Führt ein Werkzeug übergebenes SQL in seiner Transaktion
+  aus, nennt §3 eine Zelle, in der das Skript sie beendet. Kommt eine Prüfung zu einem bestehenden Upgrade-Weg, nennt
+  §3 den Bestand, dem ihre Grundlage fehlt. Ein neuer E2E-Fall läuft einmal gezielt, bevor der volle Lauf startet.
+- **Verkörpert:** nichts.
+- **Beobachtungs-Register:** neu
+  [voraussetzung-allein-in-der-anleitung](../observations/BEO-ALL/voraussetzung-allein-in-der-anleitung/evidence/slice-771.md)
+  (F-1),
+  [pruefung-verlangt-mehr-als-der-altbestand-hat](../observations/BEO-ALL/pruefung-verlangt-mehr-als-der-altbestand-hat/evidence/slice-771.md)
+  und
+  [neuer-e2e-fall-vor-dem-vollen-lauf-nur-uebersetzt](../observations/BEO-ALL/neuer-e2e-fall-vor-dem-vollen-lauf-nur-uebersetzt/evidence/slice-771.md).
+  Weitere Belege:
+  [Wächter-Zusage gilt am Rand nicht](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/evidence/slice-771.md)
+  (V-1) und [Plan-Tabelle neben dem Code](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-771.md)
+  (V-3). `BEO-ALL/modultabellenherkunft-nach-restore-unbelegt` ist gestrichen: Der Beleg liegt mit H8 vor.
+  `BEO-ALL/benannt-statt-gebaut-ohne-traeger` ohne Beleg: Jede Ausnahme in §3 hat ihren Träger. F-2, F-3 und V-2 ohne
+  Eintrag: im Slice behoben.
+- **Folge-Slices:** keiner neu.
+  [slice-772](../open/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) liest den Nachweis
+  für `provenEmpty`, [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) sperrt laufende
+  Schreiber und Werkzeugläufe aus. Ergänzt sind außerdem
+  [slice-610](../open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md),
+  [slice-745](../open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md),
+  [slice-279](../open/slice-279-produktive-rueckfuehrung-anbinden.md),
+  [slice-316](../open/slice-316-explizite-archivabschaltung-anbinden.md) und
+  [slice-606](../open/slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md).
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Die Belege im Register liegen vor. Die Prüfung
+  der Wellen-Closure steht aus.
+- **Risiko aus §6:** weiter offen und akzeptiert; Ausgang dort.
+
+### Läufe
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make gates`, `make stempel-check` | `8f63ad1dd` | 0 |
+| `make e2e-embedded`, voller Lauf vor der Korrektur des Falls | `31693e55d` | 1 |
+| `make integration-test`, `make stempel-check`, `make gates` auf dem gemeinsamen Stand | folgt | folgt |
+| `make e2e-embedded` auf dem gemeinsamen Stand | folgt | folgt |
+| `make keycloak-e2e-embedded` auf dem gemeinsamen Stand | folgt | folgt |
+| `make gates` auf `main` | folgt | folgt |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -295,7 +361,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert die Persistenz,
 `blf-engine` und die Werkzeuge der Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-25, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/benannt-statt-gebaut-ohne-traeger`.
+**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-25 gegen das
+[Register](../observations/README.md): `BEO-ALL/benannt-statt-gebaut-ohne-traeger`, an der Closure dazu
+`BEO-ALL/modultabellenherkunft-nach-restore-unbelegt`.
 
 Alle berührten Sub-Areas GF.

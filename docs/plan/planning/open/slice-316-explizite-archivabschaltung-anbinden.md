@@ -292,8 +292,9 @@ dasteht.
   **Ausgang:** bei Closure.
 - E2E-029 bleibt ohne den Teil zum Löschen des Mandanten unvollständig; die Abdeckungsmatrix führt den Fall nur mit
   dieser Grenze im KDoc. **Ausgang:** bei Closure.
-- Eine Datenhaltung aus der Entwicklung ohne die neue Tabelle startet nicht. Es gibt kein Release; der Implementer nennt
-  im Bericht, ob ein vorhandenes Upgrade-Target sie anlegt. **Ausgang:** bei Closure.
+- Eine Datenhaltung aus der Entwicklung ohne die neue Tabelle startet nicht. Es gibt kein Release. Mit einem
+  Vorwärtsskript legt `make module-origin-migrate` sie an und schreibt einen eingerichteten Nachweis der Modultabellen
+  fort; der Implementer nennt im Bericht, ob das Skript entsteht. **Ausgang:** bei Closure.
 
 Fragen an den Architect: keine.
 
