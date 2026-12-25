@@ -398,7 +398,7 @@ dasteht.
   mit fehlendem Wert und bekommt einen Befund, keine Ausnahme.
 - [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md),
   [slice-365](../done/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md),
-  [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-belegen.md),
+  [slice-366](../in-progress/slice-366-principal-quellen-im-modellausdruck-belegen.md),
   [slice-375](../done/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) und
   [slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) ändern `ModelEvaluation`
   nach diesem Slice. Jeder nennt in §1 den Gleichlauf mit dem Vergleich und in §4 diesen Slice in `done/` als

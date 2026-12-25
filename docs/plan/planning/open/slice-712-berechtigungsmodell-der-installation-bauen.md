@@ -54,7 +54,7 @@ Installation mit `ScopeViolation` ab; eine Ablage für Pakete der Installation g
   [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Negative (Mandantenverwaltung).
 - `principal.principalId` und `principal.principalType` als Quellen des Ausdrucks —
   [slice-308](../done/slice-308-sammlungs-regelausdruecke-anbinden.md) hat sie gebaut,
-  [slice-366](slice-366-principal-quellen-im-modellausdruck-belegen.md) belegt sie. Die Abweisung von
+  [slice-366](../in-progress/slice-366-principal-quellen-im-modellausdruck-belegen.md) belegt sie. Die Abweisung von
   `principal.systemRoles` im Modell der Installation (`SPEC-384` Nr. 8) liegt hier (K5), weil es vorher keinen Weg gibt,
   ein solches Modell zu prüfen.
 - Simulation und Berechtigungsabfragen über das Modell —
@@ -177,7 +177,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Der Operator gibt den Bau eigens frei.
 [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und
-[slice-366](slice-366-principal-quellen-im-modellausdruck-belegen.md) liegt in `done/`; er belegt die Quellen, die
+[slice-366](../in-progress/slice-366-principal-quellen-im-modellausdruck-belegen.md) liegt in `done/`; er belegt die
+Quellen, die
 [slice-308](../done/slice-308-sammlungs-regelausdruecke-anbinden.md) gebaut hat: Rechte der Installation entstehen
 allein aus Bedingungen über Aufrufer und Aufruf.
 
