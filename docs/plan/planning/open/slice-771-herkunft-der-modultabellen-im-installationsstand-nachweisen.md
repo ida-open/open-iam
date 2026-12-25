@@ -16,8 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) ·
 [ADR-0137](../../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md) Nr. 4 und Nr. 6
 
-**Berührte Spec-Stellen:** `SPEC-256` Nr. 1 · `SPEC-428` Nr. 8 b) bis g) · `SPEC-446` · `SPEC-514` — gelesen, nicht
-geändert.
+**Berührte Spec-Stellen:** `SPEC-256` Nr. 1 · `SPEC-428` Nr. 8 b) bis g) · `SPEC-441` Nr. 9 (`PERS-CT-33`) · `SPEC-446`
+· `SPEC-514` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -81,8 +81,6 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
       alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Der Slice ändert Start oder Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal
-      zusätzlich vor dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -102,9 +100,11 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresInstallationModules.kt`, `PostgresInstallationManifestStore.kt`), Adaptergrundschema und DDL-Stände | update | Nachweis je Artefakt mit allen Tabellen; Prüfung beim Austragen |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ModuleRegistry.kt` | update | `DEREGISTERED` allein bei ganzem Nachweis und Leere |
-| Schemabereitstellung, Migrations- und Restore-Werkzeuge der Referenzanwendung | update | Schema und Nachweis in einer Transaktion; Übernahme gegen das Inventar des Ausgangsstands |
-| `blf/testing/blf-testing/` (`MemoryInstallationManifestStore.kt`), `ModuleRegistryTest.kt`, `InstallationModulesIntegrationTest.kt`, `ModuleRegistryPostgresTest.kt` | update | Fälle H1 bis H8 |
+| Ersteinrichtung (`replay-layouts.sql`), `PostgresReplayCatalogSetup.kt`, `PostgresProcessActivationUpgrade.kt`, `PostgresValueFormUpgrade.kt`, Nachrüstung der Lauftabelle aus [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) | update | Schema und Nachweis in einer Transaktion über eine gemeinsame Funktion; Übernahme gegen das Inventar des Ausgangsstands und den Systemkatalog |
+| `blf/testing/blf-testing/` (`MemoryInstallationManifestStore.kt`), `ModuleRegistryTest.kt`, `InstallationModulesIntegrationTest.kt`, `ModuleRegistryPostgresTest.kt` | update | Fälle H1 bis H11 |
+| `blf/testing/blf-testing/src/main/` (`InstallationManifestContract.kt`) | update | Aufbau von `PERS-CT-33` richtet den Nachweis ein; dazu ein Fall ohne Nachweis, der keine Leere belegt |
+| `DdlFixtureQuellen.kt`, `src/integration/fixtures/ddl/` | update | Tabelle des Nachweises im Grundschema und Migrationspaar davor/danach; alle Stände mit Grundschema neu erzeugt (`make integration-ddl-schreiben-blf-persistence-postgresql`) |
+| `docs/referenzanwendung/registry-text-upgrade.md` | update | Nachweis für einen vorhandenen Bestand einrichten |
 | `docs/user/betrieb-restore.md` | update | Austragen, Nachweis und Übernahme nach einem Restore |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -115,11 +115,37 @@ Aussagen-Berührung steht hier gar nicht.
 | H1 | Ersteinrichtung, Modul leer | `DEREGISTERED`, Nachweis bleibt | Integration | Nachweis beim Austragen entfernt |
 | H2 | Zeile in der aktuellen Tabelle, allein im zweiten Mandanten | `IN_USE` | Integration | allein ein Mandant gelesen |
 | H3 | Zeile allein in einem früheren Layout bzw. allein in der Historie | `IN_USE` | Integration | allein aktuelle Deklaration gelesen |
-| H4 | Nachweis fehlt, nennt das Artefakt nicht, ist widersprüchlich oder von einem anderen Stand; Tabellen leer | je `IN_USE` | Integration | fehlende Zuordnung zählt als leer |
+| H4 | Nachweis fehlt, auch weil seine Tabelle fehlt, nennt das Artefakt nicht, ist widersprüchlich oder von einem anderen Stand; Tabellen leer | je `IN_USE` | Integration | fehlende Zuordnung zählt als leer |
 | H5 | Artefakt nachweislich ohne Tabellen | `DEREGISTERED` | Integration | wie unbekannt behandelt |
 | H6 | Tabelle von zwei Artefakten getragen, belegt | beide `IN_USE` | Integration | allein dem ersten zugeordnet |
 | H7 | Migration mit unvollständigem Ausgangsinventar; Schemaänderung scheitert | kein neuer Nachweis; Schema und Nachweis unverändert | Integration | Nachweis in eigener Transaktion |
 | H8 | Sicherung ohne Nachweis zurückgespielt | `IN_USE`, bis die Übernahme mit dem Inventar des Sicherungsstands gelingt | Integration | Katalog der aktuellen Anwendung genügt |
+| H9 | Übernahme oder Migration, während in der Datenbank eine Tabelle mit einem der Präfixe des Frameworks steht, die weder das Grundschema noch die Zuordnung nennt | kein Nachweis; der Fehler nennt die Tabelle; Schema und Nachweis unverändert | Integration | allein geprüft, ob genannte Tabellen vorhanden sind |
+| H10 | je Upgrade-Target aus den Festlegungen unten, vorher mit Nachweis; danach eine Zeile allein in der neuen Tabelle | Nachweis führt die neue Tabelle; `deregister` ist `IN_USE` | Integration | Target schreibt den Nachweis nicht fort |
+| H11 | Komposition mit weiterem Modul startet und trägt es ein | Nachweis unverändert; Austragen des nicht nachgewiesenen Moduls ist `IN_USE` | Integration | Eintragen ergänzt den Nachweis |
+
+**Vollständigkeit in beide Richtungen:** Die Bereitstellung liest unter ihren Sperren die vorhandenen Tabellen aus dem
+Systemkatalog (`PostgresCatalogDigest.tables`). Jede mit einem Präfix nach `SPEC-256` Nr. 5 (`obj_`, `rel_`, `pfm_`,
+`pfv_`, `blf_`, `iam_`, `ext_`) steht entweder im Adaptergrundschema oder in der Zuordnung; sonst entsteht kein
+Nachweis. Start und Austragen lesen den Systemkatalog nicht.
+
+**Quelle der Zuordnung:** Die Zuordnung entsteht aus denselben `CurrentModuleLayout` je Artefakt, die
+`referenceModuleRegistry` aus Providern, Snapshots und Ressourcen bildet, und aus den Tabellen des Ausgangsinventars.
+Der Aufbau ohne Typregister führt Rollen und Konten ohne Artefakt; für ihn entsteht kein Nachweis, und das Austragen
+ist dort `IN_USE`, bis [slice-610](slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md) ihn
+ablöst.
+
+**Prüfung beim Austragen:** `inspect` nimmt als Solldomäne die Vereinigung aus dem Nachweis des Artefakts und der
+aktuellen Deklaration. Fehlt der Nachweis oder nennt er eine Tabelle der Deklaration nicht, endet `inspect` mit
+`ManifestUnreadable`; `deregister` macht daraus schon heute `IN_USE`. Port, Signaturstand und `ModuleRegistry` bleiben
+unverändert.
+
+**Schreibwege des Nachweises,** alle über eine gemeinsame Funktion der Bereitstellung in der Transaktion ihres DDL:
+Ersteinrichtung (`replay-layouts.sql` bzw. sein Gegenstück), `PostgresReplayCatalogSetup.adopt` und `migrate`,
+`make process-activation-upgrade`, `make value-form-upgrade` und die Nachrüstung der Lauftabelle aus
+[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md). Ein Target, das nur Spalten oder
+Tabellen des Grundschemas ändert, lässt den Nachweis stehen. Fehlt der Nachweis vor dem Lauf, legt keines ihn an; das
+tut allein die Übernahme.
 
 **Satztabelle:**
 
@@ -127,10 +153,14 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|
 | `SPEC-256` Nr. 1: Nachweis je Artefakt mit Historie und früheren Layouts | H1, H3, H5, H6 |
 | `SPEC-256` Nr. 1: Schema und Nachweis in einer Transaktion | H7 |
+| `SPEC-256` Nr. 1: Vergleich mit dem physischen Schema | H9 |
+| `SPEC-256` Nr. 1: Registrierung in der Laufzeit verändert den Nachweis nicht | H11 |
+| `SPEC-256` Nr. 1: Ausschluss laufender Bindungen und Werkzeugläufe bei einer Änderung | Ausnahme: [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md); bis dahin gilt die Anleitung, alle Instanzen anzuhalten |
+| `SPEC-441` Nr. 9, `PERS-CT-33`: ohne Nachweis keine Leere | H4, Vertragsfall in beiden Adaptern |
 | `SPEC-428` Nr. 8 b): Leerheit über alle Mandanten, `IN_USE` | H2, H3, H4 |
 | `SPEC-428` Nr. 8 b): Ausschluss laufender Schreiber | Ausnahme: [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) |
 | [ADR-0137](../../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md) Nr. 4: unvollständiger Nachweis verhindert das Austragen | H4, H7, H8 |
-| DoD Nachweis / Bestand / Austragen | H1, H5, H7 / H7, H8 / H1 bis H6 |
+| DoD Nachweis / Bestand / Austragen | H1, H5, H7, H11 / H7 bis H10 / H1 bis H6 |
 
 ## 4. Trigger
 
@@ -138,8 +168,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
-liegt auf `main`. Ein Planreview dieses Slice liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den
-Bau eigens frei.
+liegt auf `main`. Das
+[Planreview](../../../reviews/2026-12-25-slice-771-plan-review.md) ist eingearbeitet; eine Nachschau auf §3 und §4
+steht aus, und der Nutzer gibt den Bau eigens frei.
+
+**Berührungen:** [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert
+`DdlFixtureQuellen.kt` und die DDL-Stände und geht voraus. Dieser Slice darf vorher beginnen, erzeugt die Stände aber
+erst nach dem Merge von [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und nimmt
+dessen Lauftabelle auf. [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) ergänzt danach eine Tabelle in
+`blf-engine.yaml` und erzeugt die Stände neu.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-772](slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) beginnt; `provenEmpty` liest den
@@ -147,7 +184,7 @@ Nachweis.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Migration und Restore (H7, H8) gehen in einen eigenen Slice; bis dahin gibt es für
+- `in-progress` → `next` (zu groß): Die Übernahme (H7 bis H9) geht in einen eigenen Slice; bis dahin gibt es für
   einen fortgeführten Bestand keinen Nachweis, und das Austragen endet mit `IN_USE`.
 - `in-progress` → `open` (blockiert): Das Inventar eines Ausgangsstands lässt sich aus den Artefakten nicht bilden; der
   Architect entscheidet.

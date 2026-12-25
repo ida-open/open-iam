@@ -263,8 +263,8 @@ der Teil von [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bau
 [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) dürfen tauschen;
 dieser Slice liegt in jedem Fall vor [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), weil
 dessen Bindung den hier geordneten Startweg umhüllt. Das
-[Planreview](../../../reviews/2026-12-25-slice-316-plan-review.md) ist eingearbeitet; eine kurze Nachschau auf §2 bis §4
-steht aus. Der Nutzer gibt den Bau eigens frei.
+[Planreview](../../../reviews/2026-12-25-slice-316-plan-review.md) ist eingearbeitet, die Nachschau bestanden. Der
+Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-280, slice-073 und slice-615.
 
 **Bindung nach außen:** Dieser Slice liegt vor
 [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md)

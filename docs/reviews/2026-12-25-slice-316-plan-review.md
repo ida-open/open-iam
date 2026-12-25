@@ -144,3 +144,24 @@ Ist-Stand im Plan überholt
 ein Schnitt ist nicht nötig. Eine Nachschau genügt auf §2 bis §4.
 
 **Übergabe:** an den Planner; er zieht slice-522 und slice-763 mit.
+
+## Nachtrag: Nachschau
+
+**Review-Art:** Plan, Nachschau auf §2 bis §4 · **Gegenstand:** slice-316 auf `plan-start` `9df6f07e6`; Code auf
+slice-296 `a58d6f805` · **Skill:** `.harness/skills/reviewer.md` @ Version 18 · **Modell:** claude-opus-5-6
+
+Nur gelesen: kein Gate, kein Testlauf. Grundlage ist der Bericht `2026-12-25-slice-316-plan-review.md`.
+
+| Befund | Ausgang |
+|---|---|
+| F-1 (E2E-043, SEC-70) | behoben; slice-522 trägt E2E-043 und den Teil „vor und während“, slice-763 verweist dorthin |
+| F-2 (Abschaltung mit Restore-Angabe) | behoben; R1, R2 und die Reihenfolge des Starts |
+| F-3 (Vermerk über die Abschaltung hinweg) | behoben; W1, W2 |
+| F-4 (mehrere Instanzen) | behoben; M1, M2 |
+| F-5 (Abbruch beim Anwenden) | behoben; W3 |
+| F-6, F-7 (A6, Ist-Angaben) | behoben |
+
+Neue Befunde: keine. In §4 entfällt der Satz „eine kurze Nachschau auf §2 bis §4 steht aus“.
+
+**Verdikt:** baubar. Der Start folgt der Reihenfolge an `Basiskomposition.kt` in §4: nach slice-296, dem letzten Schritt
+von slice-280, slice-073 und slice-615. Allein slice-296 genügt also nicht.

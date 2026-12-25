@@ -597,7 +597,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-771](open/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) →
     [slice-772](open/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) →
     [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), dieser auch nach slice-316. Die
-    ersten zwei ändern `Basiskomposition.kt` nicht.
+    ersten zwei ändern `Basiskomposition.kt` nicht; slice-771 erzeugt seine DDL-Stände erst nach dem Merge von
+    slice-280.
   - Regelausdrücke: [slice-528](done/slice-528-objektbefehle-eines-prozesses-anbinden.md) → slice-308.
     Nach der Integration von 564 kann 308 disjunkten Produktionscode im eigenen Arbeitsbaum umsetzen und
     die Nachweise vorbereiten. Der Startabgleich und die Meldung neuer Abnahmeforderungen stehen in 308 §4.

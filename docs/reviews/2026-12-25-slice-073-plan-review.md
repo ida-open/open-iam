@@ -199,3 +199,24 @@ slice-296 auf `main` liegt. Eine kurze Nachschau auf §1 bis §4 genügt.
 
 **Übergabe:** an den Planner. Er zieht mit dem Schnitt auch `wave-004-kern` (Closure-Trigger und den Satz zum
 gemeinsamen Rollenweg in PostgreSQL und Keycloak), die Roadmap, slice-512, slice-514 und CO-008 R-32 nach.
+
+## Nachtrag: Nachschau
+
+**Review-Art:** Plan, Nachschau auf §1 bis §4 · **Gegenstand:** slice-073 auf `plan-start` `9df6f07e6`; Code auf
+slice-296 `a58d6f805` · **Skill:** `.harness/skills/reviewer.md` @ Version 18 · **Modell:** claude-opus-5-6
+
+Nur gelesen: kein Gate, kein Testlauf. Grundlage ist der Bericht `2026-12-25-slice-073-plan-review.md`.
+
+| Befund | Ausgang |
+|---|---|
+| F-1, F-2 (Keycloak-Weg, Entfernen von `GrantPolicy`) | behoben; Träger ist slice-769 nach slice-608 bis 610 und 523 |
+| F-3 (Startweg mit Rechten) | behoben; Ausschluss in §1, Zellen Z-4 bis Z-6 |
+| F-4 (Zellen, Satztabelle, Mutationen) | behoben |
+| F-5 (Umbau der Fixtures) | behoben |
+| F-6 (E2E-042) | behoben; Träger ist slice-768 |
+| F-7 (`CursorKeyProvider`) | behoben; Träger ist slice-514 |
+| F-8, F-9 (Ist-Angaben, Berührungen) | behoben |
+
+Neue Befunde: keine.
+
+**Verdikt:** baubar, sobald slice-296 auf `main` liegt und der Nutzer den Bau freigibt.
