@@ -113,7 +113,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `RecalculationCatchup.kt`, `RecalculationRunner.kt` in `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` | update | ruft `TenantRun`; eigene Schleife über die Mandanten entfällt. Die Schleife über die Seiten in `RecalculationCatchup` bleibt samt ihrer Prüfung des Cursors aus [slice-783](../in-progress/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md) |
+| `RecalculationCatchup.kt`, `RecalculationRunner.kt` in `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` | update | ruft `TenantRun`; eigene Schleife über die Mandanten entfällt. Die Schleife über die Seiten in `RecalculationCatchup` bleibt samt ihrer Prüfung des Cursors aus [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md) |
 | `RuleActivationWork.kt` in `blf-engine`, `OrderProcessor.kt` in `open-iam-provisioning` | update | ruft `TenantRun`; eigene Schleife entfällt |
 | `BackgroundWorkScenarios.kt`, `MemoryBackgroundWork.kt` und `EntryViolationTest.kt` in `blf-testing` | update | Vertragsfall nach `SPEC-486` Nr. 4 (M13) |
 | `EventProcessing.kt` in `blf-engine` | update | ruft `TenantRun`; eigene Schleife entfällt |

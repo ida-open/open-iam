@@ -104,7 +104,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Persistence.kt` | update | `ActivationJob`, `activationsOf`; Signaturstand |
 | `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/RulePackageCatalog.kt` | update | geänderte Regeln gegen den Vorgänger bestimmen, Rechtezähler mitgeben |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RuleActivationWork.kt` | update | Fortschreiben erhält die neuen Felder |
-| `CheckedRecalculationStore.kt` in `blf-engine`, dazu `CheckedRecalculationStoreTest.kt` | update | `activationsOf` in der Hülle gegen fremde Zeilen aus [slice-783](../in-progress/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md); ohne eigene Umsetzung reicht sie die Antwort ungeprüft durch (H1) |
+| `CheckedRecalculationStore.kt` in `blf-engine`, dazu `CheckedRecalculationStoreTest.kt` | update | `activationsOf` in der Hülle gegen fremde Zeilen aus [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md); ohne eigene Umsetzung reicht sie die Antwort ungeprüft durch (H1) |
 | `blf/testing/blf-testing/src/testFixtures/` (`MemoryRecalculationStoreInputs.kt`), `blf/testing/blf-testing/src/main/` (`RecalculationStoreInputCases.kt`) | update | Speicher des Testkits, Vertragsfall |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresRecalculationInputs.kt`, `META-INF/open-iam/postgresql-base.yaml`) | update | Abbildung, Schema, Upgrade |
 | `blf/core/blf-catalog/src/test/`, `blf/testing/blf-testing/src/test/` (`RuleActivationWorkTest.kt`), `blf/adapters/driven/blf-persistence-postgresql/src/integration/` | update | Zellen |

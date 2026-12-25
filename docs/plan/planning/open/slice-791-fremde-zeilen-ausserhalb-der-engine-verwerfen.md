@@ -64,7 +64,7 @@ oder über `open-iam-api`; es entsteht keine neue Projektkante.
   `BlfObjectPolicyData` der Referenzanwendung und `ReadableEqualityForms` in `blf-security`: Sie liefern die Sicht, die
   die Policy prüft.
 - Keine Aufträge, Vermerke und offenen Urheber der Neuberechnung —
-  [slice-783](../in-progress/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md).
+  [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md).
 - Keine Antwort ohne Mandant (`typeOf`, `ObjectEntry`, `Record`, Urhebermengen aus `StandCauseStore`, Zählungen) — nicht
   erkennbar, Grenze in `SPEC-300` Nr. 5; die Isolationsfälle halten sie.
 - Keine Änderung an der Prüfung der Audit-Kette — sie soll einen fremden Eintrag melden, nicht verschweigen.
@@ -182,7 +182,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
 [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) liegen in `done/`. Kein Slice in
 `in-progress/` nennt in §3 `CheckedStores.kt` oder eine der Hauptcode-Dateien aus §3 (Ort: die Pläne in `in-progress/`),
-namentlich [slice-783](../in-progress/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),
+namentlich [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),
 [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md),
 [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), [slice-648](slice-648-entzug-im-zweifel.md),
