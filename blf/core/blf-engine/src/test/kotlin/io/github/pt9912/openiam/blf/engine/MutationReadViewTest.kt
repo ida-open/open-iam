@@ -183,6 +183,9 @@ class MutationReadViewTest {
             assertEquals(expected, pages(3, 2, { it: ViewRelation -> it.relation.relationId }) { from, limit ->
                 view.relations("link", node, RelationEnd.SOURCE, from, limit)
             }.map { it.relation.relationId })
+            for (read in listOf<() -> Any>(
+                { view.page("note", null, 2) }, { view.relations("link", node, RelationEnd.SOURCE, null, 2) },
+            )) assertEquals(List(2) { StoreAnswers.FOREIGN_ROW }, storeLog { read() }, "keine Zeile zweimal gelesen")
             assertEquals(listOf(StoreAnswers.FOREIGN_ROW), storeLog { assertNull(view.find("note", ids[0])) })
             assertEquals(ids[2], view.find("note", ids[2])?.id)
         }
