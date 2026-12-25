@@ -161,7 +161,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `ProcessUnavailableStandTest.kt` in `blf-testing` samt `ProcessWorld.kt` | neu / update | M1 bis M6, M8, M11, M12, M14 am Prozesskern; mehrere Mandanten und Pakete gibt es dort |
 | `WorkRoundsTest.kt` und `ProcessWorkerTest.kt` in `blf-process` | neu / update | M15 |
 | `ProzessWorkerStoerungDurchstichTest.kt` unter `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`, mit eigener Datenbank | neu | M10 |
-| `docs/user/komposition.md`, `docs/user/auftraege-und-warteschlangen.md` | update | Satz unter „Deklaration entfernen“ endet nach „nichts zu tun haben“; Meldung |
+| `docs/user/komposition.md`, `docs/user/auftraege-und-warteschlangen.md` | update | In der Tabelle „Eigene Ereignistypen“ unter „Prozesse ausführen“ entfällt die Zeile „Zu früh entfernt, in anderen Mandanten?“, und „Zu früh entfernt, im selben Mandanten?“ wird „Zu früh entfernt?“; Meldung |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** 9 Kotlin-Dateien im Hauptquelltext, davon 4 neu.
