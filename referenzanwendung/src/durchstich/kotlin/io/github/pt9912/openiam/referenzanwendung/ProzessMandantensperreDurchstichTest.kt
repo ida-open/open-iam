@@ -14,32 +14,37 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
-import java.nio.file.Path
 import java.sql.DriverManager
 import java.sql.ResultSet
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
 
 /**
  * Eine Sperre des Mandanten während der Übernahme eines Entzugs gegen PostgreSQL (F2). Die Definition erlaubt einen
  * Versuch mit 30 Sekunden Lease; die Uhr der Komposition steht und rückt allein mit [now] vor.
  */
 class ProzessMandantensperreDurchstichTest {
-    private lateinit var url: String
-    private val connections = { DriverManager.getConnection(url) }
-    private val registry = Basiskomposition.registry()
+    private val jdbcUrl = System.getProperty("openiam.durchstich.jdbcUrl").orEmpty().also {
+        check(it.isNotBlank()) { "openiam.durchstich.jdbcUrl fehlt" }
+    }
+    private val connections = { DriverManager.getConnection(jdbcUrl) }
     private val freigabe = Freigabe()
     private var now: Instant = Instant.now()
+
+    @BeforeEach
+    fun schema() {
+        connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
+    }
 
     private fun app() = Basiskomposition(
         connections, clock = Clock { now }, targets = emptyList(),
         secrets = SecretProvider { error("nicht aufgerufen") },
         identityLookupKeys = LegacyIdentityFixture.keys, identityDeletionArchive = LegacyIdentityFixture.archive,
-        identityMarkArchive = LegacyIdentityFixture.archive, registry = registry,
+        identityMarkArchive = LegacyIdentityFixture.archive,
     )
 
     private fun context(tenant: TenantId) = SecurityContext(
@@ -118,8 +123,7 @@ class ProzessMandantensperreDurchstichTest {
      * @spec SPEC-301 Nr. 1 f) locks bei der Übernahme eines Prozessschritts
      */
     @Test
-    fun `eine Sperre während der Lease hält den Entzug beim letzten Versuch nicht auf`(@TempDir work: Path) {
-        url = installDerivedSchema("prozess_sperre_lease", Referenzschema.registry(registry), work)
+    fun `eine Sperre während der Lease hält den Entzug beim letzten Versuch nicht auf`() {
         val mandanten = Mandanten(2)
         app().use { app ->
             for (lock in listOf(Duration.ofSeconds(5), Duration.ofSeconds(90))) {
@@ -145,8 +149,7 @@ class ProzessMandantensperreDurchstichTest {
      * @spec SPEC-454 Nr. 3 c) Absturz zählt als gescheiterter Versuch
      */
     @Test
-    fun `eine Sperre vor der Übernahme lässt den Absturz zählen`(@TempDir work: Path) {
-        url = installDerivedSchema("prozess_sperre_vorher", Referenzschema.registry(registry), work)
+    fun `eine Sperre vor der Übernahme lässt den Absturz zählen`() {
         app().use { app ->
             val tenant = Mandanten(1).next()
             prepare(app, tenant)
