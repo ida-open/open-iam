@@ -1441,6 +1441,20 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      verwirft sie nach SPEC-300 Nr. 5. Einer vertragswidrigen Antwort folgt der Anwendungsfall nicht, rollt zurück und
      endet mit `PERSISTENCE_UNAVAILABLE`, bei einer Entscheidung oder Prüfung auf Vorteile mit `POLICY_UNAVAILABLE`
      (SPEC-382 Nr. 1 b)). Das Log nennt weder Werte noch fremde Kennungen.
+   - b) **Relation ohne Ende:** Folgt der Anwendungsfall einer Relation des Mandanten, vorwärts oder rückwärts, liest er
+     das Objekt am anderen Ende und liefert der Speicher dazu keine Zeile oder nur eine, die er nach SPEC-300 Nr. 5
+     verwirft, lässt er weder die Relation aus noch den Pfad dort enden: Sonst liefe ein Verbot, eine Validierung oder
+     eine Prüfung auf eigene Vorteile leer. Ein Speicher, der Nr. 4 c) hält, führt keine solche Relation; ohne Verstoß
+     entsteht die Lage allein, wenn eine andere Transaktion Relation und Objekt zwischen zwei Lesungen entfernt. Der
+     Versuch endet deshalb ohne Wirkung und wird wie bei `CONFLICT` wiederholt; danach ist das Ergebnis
+     `PERSISTENCE_UNAVAILABLE` (Nr. 2 e)). Bei einer Entscheidung oder Prüfung auf Vorteile ist es ohne Wiederholung
+     `POLICY_UNAVAILABLE` wie nach a): Eine Entscheidung liest aus einem Lesestand (SPEC-385 Nr. 10), und während einer
+     Prüfung auf Vorteile hält der Rechtezähler jede Transaktion auf, die eine ihrer Relationen entfernt (SPEC-386
+     Nr. 6). Ein Zwischenobjekt, von dem die Auswertung allein die Kennung braucht, muss sie nicht lesen, so bei einem
+     Beziehungsweg der Policy (SPEC-385 Nr. 5): Die Relation zählt dann als bestehend, ein Verbot über den Weg wirkt,
+     und kein Wert des Objekts geht in das Ergebnis ein. Für `getRelation` und `listRelations` gilt SPEC-440 Nr. 4 c);
+     ein fehlendes Ende ist dort nicht lesbar. Legt ein Aufruf eine Relation an oder entfernt er sie, gelten für deren
+     eigene Enden SPEC-383 Nr. 3 und SPEC-402 Nr. 7 f).
 2. **UnitOfWork:**
 
    ```text
@@ -3303,7 +3317,8 @@ Fehlercodes in SPEC-302, der Nachweis in SPEC-304.
    Läufen im Hintergrund; kein Zugriff liest oder ändert eine Zeile eines anderen Mandanten. Liefert ein Speicher oder
    die Lesesicht dennoch eine, auch ein eigener Adapter, der diese Pflicht verletzt, verwirft der Anwendungsfall sie,
    bevor er etwas aus ihr bildet, als gäbe es sie nicht: Er folgt ihr nicht, liest sie nicht und fragt keinen Wächter.
-   Nach Kennung gelesen ergibt sie die Antwort für eine nicht vorhandene Kennung nach Nr. 6. Liest er einen Bestand, in
+   Nach Kennung gelesen ergibt sie die Antwort für eine nicht vorhandene Kennung nach Nr. 6; ist sie das Ende einer
+   Relation des Mandanten, der er folgt, gilt SPEC-441 Nr. 1 b). Liest er einen Bestand, in
    einer Liste, einer Seite, einer Zählung, einer Prüfung oder einer Arbeit im Hintergrund, ist sie weder Kandidat noch
    Treffer: Sie zählt weder gegen `limit` noch gegen eine Höchstzahl geprüfter Kandidaten wie `POLICY_QUERY_SCAN_SIZE`
    (SPEC-387 Nr. 7 a)) noch in eine Anzahl, sie setzt weder `restrictedToReadable` noch ein anderes Feld der Antwort und
@@ -10052,10 +10067,10 @@ effect { kind: SET_CALCULATED_ATTRIBUTE, attributeId, value }
 6. **Fehler beim Lesen über einen Relationspfad:** Ein Fehler beim Auflösen eines Pfads wirkt erst, wenn die Auswertung
    diesen Pfad liest; ein nicht gelesener Pfad bleibt ohne Wirkung. Gelesen endet die Auswertung mit dem Code des
    Fehlers: der Grenze nach SPEC-172, `TransactionFailed` nach SPEC-441 Nr. 2 e), eine vertragswidrige Antwort nach
-   SPEC-441 Nr. 1 a). Fehlt ein vorbereiteter Pfad, den die Auswertung liest, oder nennt er ein Attribut, das der
-   Zieltyp im gelesenen Stand nicht führt, ist das `EVALUATION_ERROR`, nicht `PORT_NOT_CONFIGURED`. Ein Fehler beim
-   Lesen der Gleichheitsformen eines Vergleichs wirkt ebenso erst mit diesem Vergleich, mit dem Code nach SPEC-238
-   Nr. 1 f).
+   SPEC-441 Nr. 1 a), eine Relation ohne Ende nach SPEC-441 Nr. 1 b). Fehlt ein vorbereiteter Pfad, den die Auswertung
+   liest, oder nennt er ein Attribut, das der Zieltyp im gelesenen Stand nicht führt, ist das `EVALUATION_ERROR`, nicht
+   `PORT_NOT_CONFIGURED`. Ein Fehler beim Lesen der Gleichheitsformen eines Vergleichs wirkt ebenso erst mit diesem
+   Vergleich, mit dem Code nach SPEC-238 Nr. 1 f).
 
 ### SPEC-462 — Prozessdefinition: Auslöser, Schritte, Fristen und Activities
 Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse); ergänzt SPEC-005
@@ -36705,3 +36720,4 @@ Ziel nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, i
 | 2026-12-25 | Zustellung ohne Messaging-Adapter: Scheitert die Verarbeitung eines Ereignisses für die Prozessinstanzen, wird sie ohne Höchstzahl wiederholt, zählt je Versuch in `blf.events.processing.failed` und erzeugt einen Logeintrag; `E2E-044` ergänzt (SPEC-492 Nr. 3 e), SPEC-1009, SPEC-128, SPEC-455 Nr. 2 b)) ([LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen), [LH-QA-03](lastenheft.md#lh-qa-03--observability-und-datenschutz)) |
 | 2026-12-25 | Nachrichten eines gesperrten Mandanten über einen Messaging-Adapter: Der Empfang quittiert sie, sodass sie andere Mandanten nicht aufhalten; Aufträge der Neuberechnung entstehen und ruhen, Ereignisse für Prozesse ruhen als eigener Datensatz ohne Inhalt und werden nach dem Aufheben verarbeitet, auch nach Ablauf der Aufbewahrungsfrist; neue Arbeit `PROCESS_RESTING_EVENT`, neue Tabelle `blf_process_resting_event`, ein gescheiterter Versuch zählt in `blf.events.processing.failed`; neuer Fall `MSG-E2E-011`, `SEC-92` ergänzt (SPEC-057, SPEC-301 Nr. 5 b) und Nr. 6, SPEC-307, SPEC-402 Nr. 3 c), SPEC-428 Nr. 3 h), SPEC-429 Nr. 6, SPEC-446 Nr. 1 und Nr. 5, SPEC-462 Nr. 6 g), SPEC-486, SPEC-1009, THR-069) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung)) |
 | 2026-12-25 | Objektbezug abgewiesener Aktionen: Hat das Bezugsobjekt keine Kennung und legt die Stelle der Aktion nichts anderes fest, trägt `objectRef` als `id` einen Strich und keine `version`; die Abweisung der Zugriffsschranke nennt die Identität als `OBJECT`, und ein Wächter mit eigener Aktion bestimmt deren Ereignis mit `event` in der zulässigen Form (SPEC-123 c), SPEC-314 Nr. 4, SPEC-366 Nr. 1 a), SPEC-401 Nr. 3 e), SPEC-424 Nr. 2, `E2E-033`, `GOV-E2E-031`) ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-52](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte)) |
+| 2026-12-25 | Klargestellt, Relation ohne Ende: Liefert der Speicher zum Objekt am anderen Ende einer Relation, der der Anwendungsfall folgt und das er liest, keine oder nur die Zeile eines anderen Mandanten, wird die Relation nicht ausgelassen; der Versuch endet wie bei `CONFLICT`, danach mit `PERSISTENCE_UNAVAILABLE`, bei einer Entscheidung oder Prüfung auf Vorteile mit `POLICY_UNAVAILABLE` (SPEC-441 Nr. 1 b), SPEC-300 Nr. 5, SPEC-461 Nr. 6) ([LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
