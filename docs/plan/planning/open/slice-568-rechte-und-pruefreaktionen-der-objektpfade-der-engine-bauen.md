@@ -25,7 +25,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Schnitt aus
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md)). **Datum:** 2026-12-19.
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md)). **Datum:**
+2026-12-19.
 
 ---
 
@@ -39,7 +40,8 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 Herkunft: die Stellen **Nr. 6, 8, 9, 11 und 18** der Tabelle in §1 von
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md), geschnitten bei der
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md), geschnitten bei
+der
 Einsortierung nach
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) (Eingang: der
 [Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md), Teil 434b). Frage, Ist bei Aufnahme
@@ -53,7 +55,8 @@ abweicht, folgt der Code ihr.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die übrigen Stellen der Tabelle —
-  [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) (Nr. 3, 4, 5, 7, 17)
+  [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) (Nr. 3, 4, 5,
+  7, 17)
   und
   [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) (Nr. 1, 2, 10, 12 bis 16).
 - Fälle zu Wegen, die der Hauptquelltext noch nicht führt (etwa der Lauf einer führenden Quelle in Nr. 9 oder der
@@ -79,7 +82,8 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Je Stelle Nr. 6, 8, 9, 11 und 18 folgt der Code der Spalte „Erwartung für den Bau“ in
-      [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) §1; eine Zeile,
+      [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) §1; eine
+      Zeile,
       die das Ist bestätigt, ändert ihn nicht.
 - [ ] Je dieser Stellen ein Fall mit seiner Spezifikationsstelle im KDoc und eine rote Mutation, die in einem eigenen
       Arbeitsbaum läuft (`AGENTS.md` §6). Zu Nr. 18 unterscheidet der Fall die drei Zustände (gleich, verschieden,
@@ -128,7 +132,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt in `done/`; beide
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt in
+`done/`; beide
 ändern die Schreibwege von `blf-engine`. Kein Slice
 in `in-progress/` ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`).
 
@@ -156,7 +161,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Festlegung ändert das Ist einer Stelle, und Fälle in anderen Modulen, die es ausgeben, ändern sich mit (aus
-  [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) §6). — **Ausgang:** bei
+  [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) §6). —
+  **Ausgang:** bei
   Closure.
 
 ## 7. Closure-Notiz

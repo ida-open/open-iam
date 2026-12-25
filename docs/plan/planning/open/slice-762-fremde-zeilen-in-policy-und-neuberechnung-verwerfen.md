@@ -37,7 +37,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 noch eine Neuberechnung.
 
 **Herkunft:** Befund F-3 des [Planreviews zu slice-434](../../../reviews/2026-12-25-slice-434-plan-review.md).
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) verwirft solche Zeilen auf den
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) verwirft solche
+Zeilen auf den
 Objektpfaden; hier folgen die beiden Wege daneben.
 
 **Ist, gelesen am 2026-12-25:** `ModelPath` und `ModelEvaluation` in `blf-policy` lesen Objekte und Beziehungen der
@@ -138,7 +139,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt in `done/`; er legt die
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt in
+`done/`; er legt die
 Form des Verwerfens fest. `SPEC-441` Nr. 1 b) steht auf `main`. Kein Slice in `in-progress/` ändert den Hauptquelltext
 von `blf-engine` oder `blf-policy` (Ort: die Pläne in `in-progress/`). Das Planreview liegt unter `docs/reviews/` und
 ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
