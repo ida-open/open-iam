@@ -35,8 +35,8 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Wer eine Anwendung zusammensetzt, findet in `docs/user/komposition.md` zu sieben Aufgaben ein kurzes Beispiel
-aus Code, der übersetzt wird, und den Link auf die ganze Datei.
+**Ziel:** Wer eine Anwendung zusammensetzt, findet in `docs/user/komposition.md` zu den Aufgaben aus §2 ein kurzes
+Beispiel aus Code, der übersetzt wird, und den Link auf die ganze Datei.
 
 **Herkunft:** Hinweis des Nutzers am 2026-12-24: viel Prosa, kaum Code. Er hat Anlage und Bau freigegeben (nach Angabe
 des Koordinators). Es gibt noch kein Release.
@@ -71,8 +71,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [x] **Beispiele:** Im Testquellsatz der Referenzanwendung liegen übersetzte und ausgeführte Beispiele zu sieben
-      Aufgaben: Ports verdrahten; eigenen Typ anmelden; `SecretProvider` und `LookupKeyProvider` umsetzen; Person
+- [x] **Beispiele:** Im Testquellsatz der Referenzanwendung liegen übersetzte und ausgeführte Beispiele zu
+      diesen Aufgaben: Ports verdrahten; eigenen Typ anmelden; `SecretProvider` und `LookupKeyProvider` umsetzen; Person
       anlegen und ändern; Hintergrundarbeit starten und beenden; Stand der Prozesse lesen; Keycloak anbinden.
 - [x] **Anleitung:** `docs/user/komposition.md` zeigt zu jeder dieser Aufgaben einen kurzen Ausschnitt und verlinkt
       direkt davor die Datei. Text, den ein Ausschnitt ersetzt, entfällt; keine Aussage und kein Anker geht verloren.
@@ -89,7 +89,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Der Diff ändert Dateien unter `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Die
       Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). — steht aus, siehe §7.
-- [ ] `make gates` grün. — Exit 0 auf `4b6eed880`; der Lauf auf `main` steht aus, siehe §7.
+- [ ] `make gates` grün. — Exit 0 auf `4b6eed880` und, gemeinsam mit slice-434, auf `50482f7a6`; der Lauf auf
+      `main` steht aus, siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -140,11 +141,8 @@ Aussagen-Berührung steht hier gar nicht.
   die [Verträge](../../../user/eigenen-adapter-schreiben.md#nachschlagen-besonderheiten-je-port).
 - **Anker:** Überschriften bleiben wörtlich, weil andere Dokumente auf sie zeigen.
 
-**Wohin welches Beispiel**, geprüft am Code von `main` am 2026-12-24; der Implementer prüft es beim Bau erneut:
-
-- „Eine erste IAM-Anwendung …“: eigener Typ. „Ports verdrahten“: Verdrahtung und Provider.
-- „Alles in einem JVM-Prozess betreiben“: Hintergrundarbeit. „Prozesse ausführen“: Stand lesen.
-- „Zielsysteme …“: Keycloak. „Wiederholungen sicher machen“: Person anlegen und ändern.
+**Wohin welches Beispiel:** Das zeigt die Anleitung selbst. Jeder Ausschnitt verlinkt seine Datei, und
+`make docs-check-host` prüft das Ziel des Links.
 
 **Gebaut, aber ohne eigenes Beispiel** — die Gründe stehen allein hier, nicht in der Anleitung:
 
@@ -245,7 +243,7 @@ Keycloak (B7) nennt deshalb bei der Übergabe, wer handelt. Das
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Beispiele und Umbau der Anleitung gehen nicht in einem Review
   durch; Hintergrundarbeit, Prozesse und Keycloak werden dann ein eigener Slice.
-- `in-progress` → `open` (blockiert): Ein Beispiel zu einer der sieben Aufgaben braucht eine Änderung in produktivem
+- `in-progress` → `open` (blockiert): Ein Beispiel zu einer der Aufgaben aus §2 braucht eine Änderung in produktivem
   Code; der Mensch entscheidet, ob der Abschnitt ohne Beispiel bleibt.
 
 ## 5. Closure-Trigger
@@ -268,7 +266,7 @@ dasteht.
   allein die Anleitung, hält das Review den Ausschnitt gegen die Datei. Die Datei selbst bleibt durch Übersetzung und
   Fälle richtig, und der Link führt immer zum geltenden Stand. — **Ausgang:** weiter offen, im Register als
   [Ausschnitt ohne Abgleich](../observations/BEO-ALL/ausschnitt-der-anleitung-ohne-abgleich/evidence/slice-742.md). Am
-  Stand `4b6eed880` sind alle acht Ausschnitte wörtlich. Ein eigener Slice folgt nach §1, wenn dem Nutzer die Form
+  Stand `4b6eed880` sind alle Ausschnitte wörtlich. Ein eigener Slice folgt nach §1, wenn dem Nutzer die Form
   gefällt.
 - Ein Beispiel zeigt die Referenzkomposition, und ein Leser hält sie für einen Baustein. — **Ausgang:** entfallen. Jeder
   Ausschnitt nennt sie Vorlage. Kennung und Rechte verlangt das Beispiel ohne Voreinstellung; was die Vorlage sonst
@@ -288,16 +286,15 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Closure, vorbereitet am 2026-12-25.** `docs/user/komposition.md` zeigt zu sieben Aufgaben kurze Ausschnitte aus Code,
-der übersetzt und in Fällen ausgeführt wird, je mit Link auf die ganze Datei. Die Seite hat zugleich weniger Prosa als
-vorher: 515 statt 593 Zeilen, samt dem Text aus slice-296.
+**Closure, vorbereitet am 2026-12-25.** `docs/user/komposition.md` zeigt zu den Aufgaben aus §2 kurze Ausschnitte aus
+Code, der übersetzt und in Fällen ausgeführt wird, je mit Link auf die ganze Datei. Die Seite hat zugleich weniger Prosa
+als vorher.
 
 - **Ausstehend vor `done/`:**
-  - [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) liegt vorher auf `main`; sein
-    Anteil ist in diesem Zweig schon enthalten.
-  - `make e2e-embedded` und `make keycloak-e2e-embedded` auf dem Stand nach diesem Merge: Der Diff ändert Dateien unter
-    `referenzanwendung/`. Sie belegen auch B5 und B6.
-  - Matrix nach dem letzten Merge mit `make spec-abdeckung` neu erzeugen; danach das Häkchen zu `@spec` und Matrix.
+  - `make e2e-embedded` und `make keycloak-e2e-embedded`, gemeinsam für slice-434, slice-742 und slice-782.
+    Sie belegen auch B5 und B6.
+  - Matrix: Sie entstand auf `00279e20e`, vor dem letzten Merge von `main`; `SPEC-1014` fehlt ihr. Nach dem letzten
+    Merge läuft `make spec-abdeckung` neu, danach das Häkchen dazu.
   - `make gates` auf `main` nach dem Merge.
 - **Was hat funktioniert:** Jedes Beispiel läuft in einem Fall. Deshalb ließ sich F-1 im Code beheben und nicht nur im
   Text: Wer die Rechte weglässt, dessen Aufruf übersetzt nicht.
@@ -309,8 +306,10 @@ vorher: 515 statt 593 Zeilen, samt dem Text aus slice-296.
   F-5; die Nachschau dort ist bestanden. Die [Verifikation](../../../reviews/2026-12-25-slice-742-verifikation.md) ist
   nicht blockierend: 26 eigene Mutationen, alle rot. V-1 und V-2 sind eingearbeitet, der Plan ist zu `GanzerWegTest.kt`
   nachgezogen.
-- **Läufe:** `make gates` auf `4b6eed880` mit Exit 0, samt `make test`. Danach ändern sich allein Dateien unter
-  `docs/`. `stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
+- **Läufe:** `make gates` auf `4b6eed880` und auf `50482f7a6`, dort gemeinsam mit slice-434 und slice-782, je mit
+  Exit 0. Die Beispiele sind auf beiden Ständen gleich
+  ([Nachverifikation](../../../reviews/2026-12-25-slice-434-nachverifikation.md)).
+  `stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
 - **Lerneintrag, benannte Lücke:** Das erste Beispiel übernahm still die festen Rechte und die Kennung der Vorlage. Es
   lief und war grün, denn genau die Voreinstellungen machten es lauffähig. Wer es abschrieb, hätte eine
   Rechteverwaltung ohne Berechtigungsmodell gehabt, ohne dass etwas scheitert. Kein Fall fragte danach, was das

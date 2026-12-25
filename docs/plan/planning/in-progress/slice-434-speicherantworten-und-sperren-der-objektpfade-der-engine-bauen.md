@@ -188,9 +188,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Je Stelle Nr. 3, 4, 5, 7 und 17 der Tabelle in §1 folgt der Code ihr. Nr. 4 und Nr. 7 sind im
+- [x] Je Stelle Nr. 3, 4, 5, 7 und 17 der Tabelle in §1 folgt der Code ihr. Nr. 4 und Nr. 7 sind im
       Hauptcode gebaut, dort fehlen allein Fälle.
-- [ ] Je dieser Stellen ein Fall mit seiner Spezifikationsstelle im KDoc und eine rote Mutation, die in einem eigenen
+- [x] Je dieser Stellen ein Fall mit seiner Spezifikationsstelle im KDoc und eine rote Mutation, die in einem eigenen
       Arbeitsbaum läuft (`AGENTS.md` §6). Zu Nr. 17 legt sich `RelationRowsOfForeignTenantTest` fest: Eine fremde
       Relation ergibt keinen Fehler und kein Ziel. Ein fremdes Zielobjekt ergibt einen Fehler nach `SPEC-441` Nr. 1 b)
       und kein Ziel. Der Fall zum Delta in `ObjectMutationRightsTest` bleibt ein Programmfehler ohne Aufruf des Guards
@@ -206,12 +206,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); der Vertragslauf gegen PostgreSQL ändert
       sich, die Closure fährt `make integration-test`. Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7,
-      fährt die Closure die E2E-Targets nach Nr. 1 dort.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      fährt die Closure die E2E-Targets nach Nr. 1 dort. — `make gates` Exit 0 auf `50482f7a6`, Stempel gültig; E2E und
+      der Lauf auf `main` stehen aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -402,8 +404,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Festlegung ändert das Ist einer Stelle (etwa den Aufwand der Vorschau); dann ändern sich Fälle, die ihn
-  ausgeben, und ein Lauf mit Testumgebung kann betroffen sein.
+  ausgeben, und ein Lauf mit Testumgebung kann betroffen sein. — **Ausgang:** eingetreten und im Slice behandelt.
+  `deleteRelation` mit fehlender oder fremder Quelle endet mit `OBJECT_NOT_FOUND` statt mit einem Programmfehler, und
+  Testdoubles, die gegen den Vertrag ordneten, ordnen jetzt nach den Bytes der Kennung. Der geänderte Vertragsfall zu
+  `PERS-CT-25` lief in `make integration-test`. Zum ganzen Weg gehören die E2E-Läufe aus §7.
 - Eine Stelle bleibt ohne Reaktion, weil die Festlegung dem Lastenheft widerspräche; sie wird eine benannte Grenze.
+  — **Ausgang:** entfallen. Alle fünf Stellen sind gebaut; die Verifikation fand keine Abweichung.
 
 ## 7. Closure-Notiz
 
@@ -419,7 +425,67 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen bis zur Closure.
+**Closure, vorbereitet am 2026-12-25.** Die Objektpfade von `blf-engine` vertrauen dem Speicher nicht mehr blind. Eine
+Zeile eines anderen Mandanten wird verworfen, bevor etwas aus ihr entsteht. Eine vertragswidrige Antwort endet mit
+Rollback und einem festgelegten Code. Verlorene Vermerke, fremde Fehlercodes und die Sperre des Objekts folgen der
+Spezifikation.
+
+- **Ausstehend vor `done/`:**
+  - `make e2e-embedded` und `make keycloak-e2e-embedded`, gemeinsam für slice-434, slice-742 und slice-782.
+    Slice-434 allein löst sie nicht aus, der gemeinsame Diff ändert aber Dateien unter `referenzanwendung/`.
+  - Matrix: Sie entstand auf `00279e20e`, vor dem letzten Merge von `main`; `SPEC-1014` fehlt ihr. Nach dem letzten
+    Merge läuft `make spec-abdeckung` neu, danach das Häkchen dazu.
+  - `make gates` auf `main` nach dem Merge.
+- **Was hat funktioniert:** Eine gemeinsame Hülle (`CheckedStores.kt`) trägt die Prüfung für alle Leser. Die Schleifen
+  der Leser blieben unverändert, weil eine volle Seite stets mit einer eigenen Zeile endet.
+- **Was ging anders als geplant:**
+  - Das Review fand einen Leser, der den Fehler eines Pfads überging: Die Prüfung auf Vorteile sah einen ausstehenden
+    Wert nicht (F-1). Vor dem Slice brach dieselbe Lage als Programmfehler ab.
+  - Die Verifikation schaltete die Prüfung je Klasse einzeln ab und fand Klassen ohne Fall (V-2, V-3), dazu eine Lücke
+    beim Ersetzen eines Vermerks (V-1). R11, R12 und der Fall zu V1 kamen danach; der Hauptcode blieb unverändert.
+- **Review und Verifikation:** [Review](../../../reviews/2026-12-25-slice-434-review.md) mit
+  [Nachschau](../../../reviews/2026-12-25-slice-434-nachschau.md) frei,
+  [Verifikation](../../../reviews/2026-12-25-slice-434-verifikation.md) mit
+  [Nachverifikation](../../../reviews/2026-12-25-slice-434-nachverifikation.md) frei, E2E vorbehalten. F-1 und V-1 bis
+  V-4 sind behoben.
+- **Lerneintrag, benannte Lücke:** Die Zellen folgten den Lagen des Speichers und den Pfaden am Objektport. Die Prüfung
+  sitzt aber je Klasse, die einen Speicher annimmt. Fiel sie im Prozessschritt weg, folgte er einer fremden Beziehung,
+  und alles blieb grün. Eine gemeinsame Hülle belegt sich nicht selbst: Jede Stelle, die sie anlegt, braucht einen Fall.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Baut ein Slice eine Prüfung als Hülle, nennt §3 jede Stelle,
+  die sie anlegt, und die Mutation entfernt sie je Stelle einzeln. Hält ein Datensatz einen Fehler fest, statt ihn zu
+  werfen, nennt §3 jeden Leser und was er mit dem Fehler tut.
+- **Verkörpert:** nichts. Die Regel zur tragenden Stelle ohne Fall besteht schon.
+- **Beobachtungs-Register:** Beleg zu
+  [Tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-434.md) (V-1 bis V-3);
+  neu
+  [Festgehaltener Fehler übergangen](../observations/BEO-ALL/festgehaltener-fehler-uebergangen/evidence/slice-434.md)
+  (F-1); Beleg zu
+  [Erzeugte Matrix veraltet](../observations/BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet/evidence/slice-434.md).
+  V-4 ohne Eintrag: im Slice behoben.
+- **Folge-Slices:**
+  - F-2, Leser außerhalb von `blf-engine`:
+    [slice-791](../open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) für `blf-process` und
+    `blf-security`, [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) für die IAM-Module.
+  - F-3, Aufwand beim Nachlesen: slice-791 §6. Er trifft allein bei einem Verstoß des Adapters zu und endet immer.
+  - V-3 lässt für slice-791 nichts übrig.
+  - Policy und Neuberechnung: [slice-762](../open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) und
+    [slice-783](../open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md). Übrige Stellen aus §1:
+    [slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) und
+    [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slices und Belege im Register liegen vor. Die
+  Prüfung der Wellen-Closure steht aus.
+- **Risiken aus §6:** eines eingetreten, eines entfallen; Ausgänge dort.
+
+### Läufe
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make gates`, slice-434 mit slice-296 | `54c6de901` | 0 |
+| `make integration-test` | `45ed2e7b8` | 0 |
+| `make gates`, gemeinsam mit slice-742 und slice-782 | `50482f7a6` | 0 |
+| `make e2e-embedded` | steht aus | steht aus |
+| `make keycloak-e2e-embedded` | steht aus | steht aus |
+| `make gates` auf `main` | steht aus | steht aus |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
