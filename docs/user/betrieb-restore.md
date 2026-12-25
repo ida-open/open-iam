@@ -406,9 +406,16 @@ Eine gemeinsame Ablage darf beide Argumente erfüllen. Die Komposition prüft di
 
 ## Stillgelegtes Modul austragen
 
-Beenden Sie vor dem Austragen jeden anderen Prozess, der das Modul bindet. Rufen Sie in einer Werkzeugkomposition
-mit dem Modul `ModuleRegistry.deregister(artifactName)` auf. Der Lauf prüft die Tabellen der Schemaressource und
-der registrierten Typen über alle Mandanten unter ausschließlicher Sperre des Verzeichniseintrags.
+Beenden Sie vor dem Austragen jeden anderen Prozess, der das Modul bindet.
+
+Prüfen Sie danach, und vor dem Austragen, auch frühere Tabellen des Moduls: Hat sich sein Tabellenaufbau seit der
+Einrichtung geändert, sehen Sie in jeder älteren Tabelle und in ihrer Historie selbst nach, ob sie für alle Mandanten
+leer ist. Tragen Sie das Modul nicht aus, solange dort Zeilen stehen: Das spätere Löschen eines Mandanten erreicht die
+Tabellen eines ausgetragenen Moduls nicht, und seine personenbezogenen Daten blieben stehen.
+
+Rufen Sie dann in einer Werkzeugkomposition mit dem Modul `ModuleRegistry.deregister(artifactName)` auf. Der Lauf prüft
+die Tabellen der Schemaressource und der registrierten Typen über alle Mandanten unter ausschließlicher Sperre des
+Verzeichniseintrags.
 Bei belegter oder unlesbarer Tabelle bleibt der Eintrag erhalten (`IN_USE`). Bei nachgewiesener Leerheit entfernt
 der Lauf den Eintrag und meldet `DEREGISTERED`. Die leeren Tabellen kann der Betreiber danach entfernen.
 Ein erneuter Start mit dem Modul trägt es wieder ein.
