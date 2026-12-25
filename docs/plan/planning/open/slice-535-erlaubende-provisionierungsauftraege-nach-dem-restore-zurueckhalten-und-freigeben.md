@@ -175,7 +175,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **E2E-Szenarien:** `POL-E2E-003` läuft vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts hat einen
       Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der Slice
       nach `in-progress/` geht. Das gilt allein, wenn dieser Slice den `SystemRoleProvider` als erster von
-      [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
+      [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md),
       [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md) und
       [slice-591](slice-591-uebergaben-zu-fehlerhaften-vermerken-bestaetigen.md) in die Basiskomposition einbindet;
       sonst entfällt die Zeile mit Verweis auf den ersten.
@@ -215,7 +215,7 @@ vor dem Code.
 | Testdateien in `open-iam-provisioning` und `open-iam-testing` | neu / update | Kriterien in **Bezug** |
 | `iam/ports/open-iam-api/src/test/java/…/JavaCallersTest.java` (`JAV-01`) | update | Java-Aufruf neuer Operationen |
 | `blf/core/blf-security/src/main/` (`DefaultAuthorizationStep.kt`) | update | `provisioning.order.release-held` in `RESERVED` (`SPEC-383`, Kennzeichen `S`) |
-| `referenzanwendung/src/main/` (`Basiskomposition.kt`) | update | `SystemRoleProvider` mit zwei Personen je Mandant, falls ihn [slice-591](slice-591-uebergaben-zu-fehlerhaften-vermerken-bestaetigen.md) oder [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) noch nicht gebaut hat |
+| `referenzanwendung/src/main/` (`Basiskomposition.kt`) | update | `SystemRoleProvider` mit zwei Personen je Mandant, falls ihn [slice-591](slice-591-uebergaben-zu-fehlerhaften-vermerken-bestaetigen.md) oder [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md) noch nicht gebaut hat |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
 **Zustandsraum (die Matrix mit Fällen steht vor dem ersten Code-Commit hier):**

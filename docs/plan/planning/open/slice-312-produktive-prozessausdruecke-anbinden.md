@@ -15,11 +15,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) ·
 [ADR-0021](../../adr/0021-workflow-engine.md).
 
-**Berührte Spec-Stellen:** SPEC-186 · SPEC-401 Nr. 4 a) (2) · SPEC-457, auch Nr. 6 h) · SPEC-460 · SPEC-461 · SPEC-462.
+**Berührte Spec-Stellen:** `SPEC-041` d) · `SPEC-124` · `SPEC-186` · `SPEC-401` Nr. 4 a) (2) · `SPEC-402` Nr. 7 e) ·
+`SPEC-457`, auch Nr. 6 h) · `SPEC-460` · `SPEC-461` · `SPEC-462` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
-**Autor:** Codex (Planner). **Datum:** 2026-12-09.
+**Autor:** Codex (Planner). **Datum:** 2026-12-09; fortgeschrieben 2026-12-25.
 
 ---
 
@@ -32,25 +33,22 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Prozessdefinitionen verwenden die spezifizierten Ausdrücke am Schrittstand. Frühere
-Regelergebnisse und Werte vom auslösenden Objekt liefern typgeprüfte Eingaben für spätere Schritte.
+**Ziel:** Ein Feld eines `APPLY_COMMAND` liest mit `{ "op": "result", "stepId": … }`, ob ein früherer `EVALUATE_RULE`
+zutraf. Der Wert ist geprüft, folgt dem gewählten Kandidaten und trägt die Urheber des Ergebnisses weiter.
 
-**Abgrenzung**
+**Ist:** Relationspfade, Typprüfung und Herkunft der Felder stehen
+([slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)). Der Prozesskern nimmt
+`resultSteps` entgegen; die Engine liefert keine, weil der Leser `result` abweist.
 
-- [Slice 303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) liefert die Regelwirkungen
-  und den gemeinsamen Compiler für betroffene Regeleffekte.
-- [Slice 543](../done/slice-543-standwahl-ohne-eigenaenderungen.md) trägt die Auswahl der Prozessbasis,
-  [Slice 545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md) ihre Ergänzung um Eigenänderungen.
-  Dieser Slice bindet die Eingaben an den für den Schritt gewählten Stand.
-- [Slice 297](slice-297-registrierte-prozess-activities-ausfuehren.md) trägt die Ausführung und
-  die Laufzeitgrenze der Activity.
-- [Slice 566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liefert die
-  tatsächlich gebundene
-  Relationspfad-Herkunft für die bereits ausführbare `DECIDE`- und Befehlsauswertung samt der dafür nötigen
-  minimalen Paket-/Checker- und Auslöserbindung, persistierten Ergebnisursachen und ihrer Weitergabe am Weg.
-  312 baut auf ihrem integrierten und verifizierten Stand den vollständigen Prozessausdrucks-/Compilervertrag
-  einschließlich `result` und der vollständigen Typ-/Pfadabnahme. Die schon gelieferten Prozesslesungen und
-  ihre Herkunft bleiben an sämtlichen hier tatsächlich angeschlossenen Schrittwerten wirksam.
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Kein `result` in Parametern einer Activity — [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md)
+  nutzt denselben Leser und dieselbe Auswertung.
+- Keine Regel mit `REQUEST_ACTION` — [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+- Kein Vergleich pseudonymisierter Attribute im Feld —
+  [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Die Abweisung unzulässiger Verwendung
+  gilt (P5).
+- Keine Suche über mögliche Wege — [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
 
 ## 2. Definition of Done
 
@@ -59,34 +57,33 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der Prozesscompiler erlaubt `result` für einen früheren `EVALUATE_RULE` und die typisierten
-      `resource`-Pfade aus SPEC-460. Eine falsche Schrittkennungsart, eine Vorwärtsreferenz und `result`
-      außerhalb der Prozessdefinition liefern den spezifizierten Fehler mit Pfad. Die Prüfung pseudonymisierter
-      Attribute aus
-      [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md)
-      gilt auch für Ausdrücke mit `result`.
-- [ ] `EVALUATE_RULE` und `APPLY_COMMAND` verwenden dieselbe Typ- und Pfadsemantik. PostgreSQL belegt den
-      Objektbezug am Schritt, einen tatsächlich gelesenen Relationswert und den beibehaltenen Eingabetyp
-      bis zum regulären Befehlsaufruf. Ein vorhandenes `result` folgt dem gespeicherten Regelergebnis,
-      auch bei der erneuten Auswertung gespeicherter Eingaben mit `evaluateRecorded` (R-1). `SEC-53` (n) läuft mit
-      `result` im Feld (R-2).
-- [ ] Ein noch nicht ausgeführter früherer Schritt liefert einen fehlenden Ausdruckswert. Ein verlangtes
-      Befehlsfeld mit fehlendem Wert führt nach SPEC-462 Nr. 4 zu `EVALUATION_ERROR` ohne Fachwirkung.
-      Der gültige Pfad unterscheidet ein weggelassenes optionales Feld und einen ausgewerteten Wert.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
-      Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
-      [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
-      Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
-      Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
+### Liefer-Punkte
+
+- [ ] **Prüfen:** Der Leser nimmt `result` allein in einer Prozessdefinition an und bindet es an einen früher in der
+      Liste stehenden `EVALUATE_RULE`; Typ `BOOLEAN` (P1 bis P5).
+- [ ] **Auswerten:** Feld, Standwahl und erneute Auswertung lesen das übergebene Ergebnis; fehlt es, fehlt der Wert
+      (P6, P9, P10, R-1).
+- [ ] **Urheber:** `resultSteps` nennt jeden ausgewerteten Bezug; Schreibung und Beleg tragen dessen Urheber
+      (P7, P8, P11, R-2).
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+      in §3 stimmt mit dem gebauten Stand überein.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
-      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
-      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
-      Neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Der Ausgang steht in §7.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
@@ -99,65 +96,93 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Paketmodell, `RuleChecker`, `Evaluator` und `StepEvaluation` | Update | Prozessausdrücke und Schrittwerte. |
-| `ProcessStepEvaluation.kt`, `RecordedFieldEvaluationTest.kt` (`blf-engine`, aus slice-617) | Update | `evaluateRecorded` wertet `result` aus den übergebenen `results` aus (R-1). |
-| PostgreSQL-Durchstich | Update | Paketannahme, Regelergebnis, Relation und produktive Befehlsfelder. |
-| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+| `RulePackage.kt`, `ExpressionNodes.kt` (`blf-model`) | update | Knoten `Expr.Result`, Leser je Zusammenhang, `containsForeignOperation`, `depth` |
+| `RuleChecker.kt` (`blf-rules`) | update | Bezug auf früheren `EVALUATE_RULE`, Typ `BOOLEAN` |
+| `Evaluator.kt`, `ProcessStepEvaluation.kt` (`blf-engine`) | update | Wert aus `results`, `resultSteps` in beiden Trägern, `evaluateRecorded`; KDoc „Grenze“ entfällt |
+| `ModelEvaluation.kt`, `ModelPackageReader.kt`, `ModelExpressionTypes.kt`, `TenantModelPolicy.kt`, `MutationCondition.kt`, `UnknownCauseSearch.kt` (`blf-policy`) | update, soweit ihr `when` kein `else` hat | der Knoten kommt dort nie an; der Zweig bricht ab, ohne einen Wert zu liefern |
+| `ProcessReadBinding.kt`, `ProcessPathWrite.kt` (`blf-process`) | read, sonst update | haben ein `else`; `result` liest weder Objekt noch Pfad (P9) |
+| Tests in `blf-model`, `blf-rules`, `blf-engine` (`RecordedFieldEvaluationTest.kt`) und `blf-testing` | neu / update | Zellen der Stufe Unit |
+| neue Klasse unter `referenzanwendung/src/durchstich/` | neu | P12, R-2 |
+| `docs/user/regelpakete.md` | update | `result` nennt „nur in Prozessen“; ergänzen: nicht ausgeführter Schritt und `coalesce` |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `tools/repo/process-proof/soll.tsv`, `stempel/` | update, soweit nötig | Matrix, Beschreibung der neuen Fälle, Sollform, Stempel aus den Läufen |
 
-**Zelle zur erneuten Auswertung.**
-[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) hält je eigener
-Schreibung die Eingaben fest und nennt diesen Slice als Träger für `results` in der Engine.
+**Größe:** etwa 5 Kotlin-Dateien im Hauptquelltext mit Verhalten, dazu bis zu 6 mit einem Zweig in `blf-policy`.
 
-| Zelle | Aufbau | Erwartung | Teststufe | Rote Mutation |
+**Matrix nach Klassen** (Definition mit `EVALUATE_RULE` r1, danach `APPLY_COMMAND` c1; c1 liest r1):
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
+| P1 | `result` in einem Feld nach Nr. 4 (`identityId` über `if`), in `properties` unmittelbar an einem `BOOLEAN`-Attribut, geschachtelt in `and`, `not`, `isNull` und `coalesce` | angenommen | Unit | `result` allein auf oberster Ebene gelesen |
+| P2 | `stepId` nennt a) einen später stehenden `EVALUATE_RULE`, b) c1 selbst, c) einen `BRANCH`, d) keinen Schritt; e) `stepId` fehlt; f) unbekanntes Feld am Knoten | je `PROCESS_DEFINITION_INVALID` mit dem Pfad des Knotens | Unit | Reihenfolge nicht geprüft; Schrittart nicht geprüft; unbekanntes Feld übergangen |
+| P3 | `result` a) im `when` einer Regel, b) im Ausdruck einer `VALIDATE`- oder berechneten Regel, c) in einer Bedingung des Modells | a), b) `RULE_PACKAGE_REJECTED`, c) Abweisung des Modells, je mit Pfad | Unit | `result` in die gemeinsame Menge `OPERATIONS` aufgenommen |
+| P4 | gespeicherter Stand wird geladen: a) `result` im Prozess und ein anderer Verstoß, b) `result` in einer Regel, c) gültiges `result` im Prozess | a) nicht als fremde Operation gemeldet, b) als fremde Operation, c) lädt | Unit | `containsForeignOperation` unverändert; `result` überall zugelassen |
+| P5 | a) `result` an einem Feld anderen Typs und in `add`; b) `exists(result)`; c) `if(result, x, literal)` mit pseudonymisiertem x; d) `if(result, INTEGER, DECIMAL)` | a) bis c) `PROCESS_DEFINITION_INVALID` mit Pfad; d) angenommen, das Ergebnis ist `DECIMAL` | Unit | Typ des Knotens frei; `exists` nimmt jeden Ausdruck; Zweige nicht auf Pseudonyme geprüft |
+| P6 | Ergebnis wahr, falsch und nicht ausgeführt; je unmittelbar am Attribut und mit `coalesce(result, false)` | Wert folgt dem Ergebnis; nicht ausgeführt: unmittelbar `EVALUATION_ERROR` ohne Wirkung, mit `coalesce` der Ersatz; ein nicht gewählter Zweig mit Fehler zählt | Unit | fehlendes Ergebnis gilt als falsch; Kurzschluss bei `if` |
+| P7 | Urheber: r1 mit bekannter Menge, mit `unknown`, mit leerer Menge; r1 in zwei Feldern; ein zweites Feld ohne `result`; r1 nicht ausgeführt | die Schreibung trägt die Menge von r1 genau einmal; das Feld ohne `result` nennt keinen Bezug; `unknown` führt nach `CAUSES_MISSING`; nicht ausgeführt: Bezug ohne Beitrag | Unit | `resultSteps` leer; allein der gewählte Zweig nennt seinen Bezug; Bezug am ganzen Schritt statt am Feld |
+| P8 | Standwahl: r1 ist auf O falsch und auf N wahr; auch mit r1 allein auf einem Weg ausgeführt | jeder Kandidat liest sein eigenes Ergebnis; `CandidateDependencies` und `ExpressionReadCauses` nennen dieselben Schritte; der Beleg nennt am nicht ausgeführten `NOT_EVALUATED` | Unit | beide Kandidaten lesen das Ergebnis der Instanz; Bezüge nur in einem der beiden Träger |
+| P9 | ein Feld aus `result` allein, das auslösende Objekt ist gelöscht; ein Feld liest zusätzlich `resource` | ohne Lesung läuft der Schritt; mit Lesung `EVALUATION_ERROR` | Unit | `result` gilt als Lesung des Objekts |
+| P10 | Grenzen: `result` an der größten zulässigen Tiefe und eine Stufe tiefer; Zahl der Schritte an und über der Grenze | jeder `result`-Knoten zählt als ein Schritt und mit seiner Tiefe; darüber Abweisung bzw. `EVALUATION_BUDGET_EXCEEDED` | Unit | Knoten zählt nicht |
+| P11 | eigene Schreibung, deren Feld r1 liest; danach ein Schritt, der sie zurückliest | `originalState` nennt `{ stepId, matched }` je Schritt einmal, in der Reihenfolge der Auswertung, ohne `matched` bei nicht ausgeführtem r1; die erneute Auswertung ergibt denselben Wert | Unit, mit echter Engine | Eingabe doppelt; `matched: false` statt fehlend |
+| P12 | Ganzer Weg: Regel trifft zu und trifft nicht zu; das Feld wählt danach die Rolle bzw. den Wert | der geschriebene Wert, sein Audit und seine Urheber stimmen | E2E mit PostgreSQL | `results` nicht übergeben |
 | R-1 Erneute Auswertung mit `result` | Ein Befehlsfeld wählt seinen Wert nach dem Ergebnis eines früheren `EVALUATE_RULE`. `evaluateRecorded` erhält `results` mit wahr, eigener Lauf mit falsch, eigener Lauf ohne den Eintrag; weitere Lesungen gibt es nicht | Der Wert folgt je Lauf dem übergebenen Ergebnis und gleicht dem des regulären Schritts mit demselben Ergebnis. Ohne Eintrag ist `result` ein fehlender Wert; ergibt das Feld so keinen Wert, `EVALUATION_ERROR` | Unit | `results` wird nicht übergeben; ein fehlendes Ergebnis gilt als falsch; die Regel wird am heutigen Stand neu ausgewertet |
 | R-2 `SEC-53` (n), Feld | Aufbau von N1 aus [slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md); ein Feld des zweiten Schritts liest das Regelresultat mit `result` | `OWN_ADVANTAGE_REJECTED`, keine Rolle; mit X statt U trägt U die Rolle | E2E | `result` im Feld ohne Urheber |
 
-Die vollständige `result`-Semantik aus §2 übernimmt nach gemeinsamer Prüfung und Freigabe den in 566
-integrierten neutralen Herkunftsvertrag nach
-[ADR-0151](../../adr/0151-aufrufgebundene-standursachen-der-prozessauswertung.md) und den gespeicherten
-Ergebnisbezug nach SPEC-124.
-Die regulären Unit- und PostgreSQL-Fälle der vorhandenen bzw. neuen Prozessausdrucksträger beobachten `result`
-aus dem tatsächlich gespeicherten Ergebnis mit seiner vollständig gebundenen gültigen `CauseSet`-Menge. Die
-neutrale Bindung trägt die tatsächlich ausgewerteten früheren Ergebnisbezüge; ein bekanntes oder unbekanntes
-vorheriges Ergebnis gibt seine jeweils geschuldete Menge weiter. Ein belegbar noch nicht ausgeführter früherer
-Schritt trägt keinen Ergebnisursachenbeitrag; die bereits zugesagte Fehlwertsemantik gilt. Eine tatsächlich
-konstante Auswertung trägt ihren bekannten leeren Ausdrucksbeitrag samt der geltenden fachlichen Root-Lesung.
-Die gemeinsame Ausdrucks-/Befehlsprüfung hält die vorhandenen Typ-, Pfad-, Entscheidungs- und Positionsbelege,
-reguläre Fachwirkung und gespeicherte Ursachen am vollständigen integrierten Produktpfad. Die vollständigen
-ursprünglichen Fälle in §2 bleiben verbindlich.
+R-1: [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) hält je eigener
+Schreibung die Eingaben fest und nennt diesen Slice als Träger für `results` in der Engine. R-2 geht an
+[slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md), wenn dieser beim Start nicht in
+`done/` liegt.
 
-- **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
-  weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
-  der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
-  ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
-  der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
-  und Abgrenzung bleiben.
+O16 d) aus [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md): Dort ist die Auswertung gestellt,
+solange dieser Slice nicht auf `main` liegt. Wer von beiden als Zweiter auf `main` geht, ergänzt O16 d) mit der echten
+Engine.
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-460` Nr. 2: Form; allein in einer Prozessdefinition | P1, P2 e) und f), P3 |
+| `SPEC-460` Nr. 5 und Nr. 6: Typ, `exists` | P5 |
+| `SPEC-460` Nr. 10: fehlt bei nicht ausgeführtem Schritt; kein Kurzschluss | P6 |
+| `SPEC-460` Nr. 11: Grenzen, Reihenfolge | P10, P11 |
+| `SPEC-462` Nr. 3: früherer `EVALUATE_RULE`; `BOOLEAN`; gibt die Urheber weiter | P2, P5, P7 |
+| `SPEC-462` Nr. 4: Feld ohne Wert; Regelresultat des gewählten Kandidaten | P6, P8 |
+| `SPEC-462` Nr. 2 c): fehlendes Objekt | P9 |
+| `SPEC-457`: `resultSteps` je Ausdruck; Gleichheit der beiden Träger; `evaluateRecorded` | P7, P8, R-1 |
+| `SPEC-124`: Eingaben eines `result`-Knotens; `NOT_EVALUATED` | P8, P11 |
+| `SPEC-041` d): fremde Operation beim Laden | P4 |
+| `SPEC-402` Nr. 7 e), `SEC-53` (n) | P7, R-2 |
+| `SPEC-401` Nr. 4 a) (5): offenes Regelresultat | Ausnahme: [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md); O16 d) mit echter Engine: siehe unter der Matrix |
+| DoD Prüfen / Auswerten / Urheber | P1 bis P5 / P6, P9, P10, P12, R-1 / P7, P8, P11, P12, R-2 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Slice 278 und Slice 303 stellen den produktiven Schrittpfad und
-seine Entscheidungsregeln bereit.
-[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) liegt in `done/`; R-1
-braucht dessen `evaluateRecorded`. Die für die geprüften Feldtypen benötigten Ausdrucksfamilien sind angebunden. Der von
-566 integrierte und unabhängig nachgewiesene Leser- und Herkunftsstand ist über 302/303 vorhanden. Nach 303 besitzt 312
-zuerst die gemeinsamen Dateiänderungen an `Evaluator.kt`, dem Paket-/Regelchecker-Bestand und `StepEvaluation`. Die
-vollständig angebundene `result`-Auswertung und die vollständige Typ-/Pfadprüfung verwenden die bestehende interne
-Herkunftsübergabe und die gespeicherten Ergebnisursachen. Der integrierte Produktstand von 312 wird danach an 304
-übergeben; die Runtime-Integration in diesen gemeinsamen Dateien folgt erst dieser Übergabe.
+**Start** (`next` → `in-progress`): [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md),
+[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) und
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegen auf
+`main`. Kein Slice in `in-progress/` nennt in §3 `Evaluator.kt`, `RulePackage.kt`, `RuleChecker.kt` oder
+`ProcessStepEvaluation.kt` (Ort: die Pläne in `in-progress/`), namentlich
+[slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
+[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
+[slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und
+[slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); keiner von ihnen ist Vorgänger. Für R-2
+liegt [slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) in `done/`; sonst geht R-2
+mit seinem Haken an ihn, und der Slice startet ohne sie. Das
+[Planreview](../../../reviews/2026-12-25-slice-312-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
+frei.
 
 **Rückführungen**
 
-- `in-progress` → `next`: Ein für den Nachweis erforderlicher Ausdruckstyp braucht seine vertikale Typanbindung.
-- `in-progress` → `open`: Das frühere Regelergebnis oder dessen Objektstand ist aus dem Produktpfad nicht lesbar.
+- `in-progress` → `next` (zu groß): Die Urheber (P7, P8, P11, R-2) gehen nie allein danach; dann geht der ganze Weg am
+  `BOOLEAN`-Attribut zuerst, die übrigen Felder als eigener Slice direkt danach.
+- `in-progress` → `open` (blockiert): Das Regelergebnis des gewählten Kandidaten ist an der Auswertung nicht lesbar.
 
 ## 5. Closure-Trigger
 
-Der produktive Pfad und sein PostgreSQL-Nachweis liegen auf `main`. `make gates` besteht.
-Unabhängiger Review und Verifikation sind verankert. §7 enthält den Lerneintrag.
+Die Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, Review und Verifikation liegen vor, und die
+Closure-Notiz nennt den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 

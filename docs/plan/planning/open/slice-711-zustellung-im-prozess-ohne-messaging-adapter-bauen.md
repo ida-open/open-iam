@@ -180,7 +180,7 @@ Antwort (`ACKNOWLEDGE`, `RETRY`, Ausnahme, Abbruch) × Mandant (aktiv, gesperrt)
 | Nr. 6 Lauf | Z9, X1 |
 | Nr. 7 b), c) | Z10 |
 | Nr. 7 a), d), e), Nr. 8 | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), weil sie einen Messaging-Adapter brauchen |
-| Fälle zu `EVENT_DELIVERY` nach `SPEC-486` Nr. 5, aus [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) | Z4, I4 |
+| Fälle zu `EVENT_DELIVERY` nach `SPEC-486` Nr. 5, aus [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) | Z4, I4, über die gemeinsame Behandlung aus slice-567; wer als Zweiter auf `main` geht, bindet den Worker an |
 | [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md), Fitness Function, Zeile „E2E ohne Messaging-Adapter“ | X1, X2; `E2E-045` und `E2E-047` in [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | [ADR-0081](../../adr/0081-hingenommene-bedrohungen-der-zustellung-im-prozess-der-korrelation-und-der-vorgaenge.md), Fitness Function, Zeilen „Security-Negativtests“: `SEC-87`, `SEC-88` | X3, X4 in `make e2e-embedded`; das Soll-Target der ADR ist nicht gebaut |
 | [ADR-0006](../../adr/0006-transaktionale-outbox.md), Fitness Function, Zeile „Smoke der Basiskomposition“ | X1 (Neustart nach dem Commit) |

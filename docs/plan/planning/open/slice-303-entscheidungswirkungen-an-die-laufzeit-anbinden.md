@@ -48,10 +48,10 @@ Prozessbefehl allein Validierungen und Berechtigungsmodell, an `ASSIGN_ROLE` und
 der Vorschau und das Modell an den Rollenbefehlen trägt
 [slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md).
 
-**Offene Frage an den Architect** (Frage 1): Wie erreichen die früheren Auswertungen den Handler? Empfehlung aus dem
-Review, für `SPEC-401` Nr. 3: Feld `evaluations[]` an `ProcessCommandContext`, dazu in a): „`evaluations` nennt je vor
-dem Befehl ausgeführtem `EVALUATE_RULE` der Instanz einen Eintrag nach SPEC-123, bei der Standwahl den Resultaten des
-gewählten Kandidaten entnommen; der Handler nimmt sie in jedes Ereignis des Befehls auf, auch in eine Abweisung.“
+**Entscheidung des Architects** (Frage 1; `SPEC-401` Nr. 3 a), `SPEC-123` a)): `ProcessCommandContext` trägt
+`evaluations[]` ohne Vorgabewert. Es zählen die Resultate, die für den Befehl gelten, also nicht die eines verlassenen
+Wegs oder des verworfenen Kandidaten. Ein im Zweifel festgehaltenes Resultat ergibt einen Eintrag ohne `decisionId` und
+ohne Treffer.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -107,7 +107,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `RulePackage.kt` (`blf-model`), `RuleChecker.kt` (`blf-rules`), `ProcessStepEvaluation.kt` (`blf-engine`) | update | R1 bis R3 |
-| `Process.kt` (`blf-api`), `tools/repo/ports/signaturstand.txt` | update | Feld an `ProcessCommandContext` |
+| `Process.kt` (`blf-api`), `tools/repo/ports/signaturstand.txt` | update | Feld an `ProcessCommandContext`, ohne Vorgabewert; dazu die Testdateien, die ihn bilden |
 | `ProcessKernel.kt`, `ProcessCommandStep.kt` (`blf-process`) | update | Einträge aus den Resultaten der Instanz bzw. des Kandidaten |
 | `ProcessCommandChecks.kt`, `ObjectTransactions.kt` (`blf-engine`), `AssignmentGate.kt` (`open-iam-access`) | update | Einträge in jedes Ereignis |
 | Einheitsfälle dieser Module; neue Durchstichklasse | update / neu | R1 bis R3, D1 bis D4 |
@@ -121,9 +121,9 @@ Aussagen-Berührung steht hier gar nicht.
 | R1 | Paket mit `REQUEST_ACTION`: gültig, mit und ohne `when`; `action` leer, mit 65 Zeichen, mit unzulässigem Zeichen; Feld `decision` daneben; `when` nicht `BOOLEAN`; `when` mit unzulässig verwendetem pseudonymisiertem Attribut | gültig gelesen; sonst `RULE_PACKAGE_REJECTED` mit Regel und Feldpfad | Unit | Form ungeprüft; `when` ohne Typprüfung |
 | R2 | `EVALUATE_RULE` nennt `REQUEST_ACTION`; nennt `REJECT` bzw. `SET_CALCULATED_ATTRIBUTE`; Regel eines anderen Typs | zulässig; je `PROCESS_DEFINITION_INVALID` | Unit | jede Wirkung zulässig |
 | R3 | `REQUEST_ACTION` mit `when` wahr, falsch, ohne Wert, ohne `when`; danach `BRANCH` | trifft zu, nicht, nicht, zu; der Weg folgt; `decisionId` an der Instanz; keine Version, keine Zeile der Outbox, kein Auftrag, kein Audit aus der Auswertung | Unit, E2E | fehlender Wert trifft zu; Auswertung erzeugt eine Wirkung |
-| D1 | zwei `EVALUATE_RULE`, eine zutreffend, danach je `CREATE_OBJECT`, `UPDATE_OBJECT`, `CREATE_RELATION`, `DELETE_RELATION`, `ASSIGN_ROLE`, `END_ASSIGNMENT`; ein dritter Regelschritt hinter dem Befehl | zwei Einträge mit Paket, Version und eigener `decisionId`; `matchedRuleIds` nennt die zutreffende, sonst leer; der dritte fehlt; Reihenfolge nach SPEC-123 | Unit | nur der letzte Schritt; nur zutreffende; Rollenbefehle ohne Einträge |
-| D2 | derselbe Befehl wird abgewiesen: Validierung, eigener Vorteil; zwei Versuche | jedes Ereignis `REJECTED` nennt dieselben Einträge | Unit | Einträge allein bei `EXECUTED` |
-| D3 | Standwahl: N wirkt; Rückgriff auf O | die Einträge gehören zum gewählten Kandidaten und gleichen den Resultaten der Instanz | Unit | Resultate des gelaufenen Wegs; Resultate von N nach dem Rückgriff |
+| D1 | zwei `EVALUATE_RULE`, eine zutreffend, danach je Befehlsart mit gebautem Handler: Objekt, Relation, `REPLACE_RELATION`, `ASSIGN_ROLE`, `END_ASSIGNMENT`; ein dritter Regelschritt hinter dem Befehl, ein vierter auf dem nicht genommenen Zweig | zwei Einträge mit Paket, Version und eigener `decisionId`; `matchedRuleIds` nennt die zutreffende, sonst leer; dritter und vierter fehlen; untereinander in der Reihenfolge der Schritte, im Ereignis nach `SPEC-123` | Unit | nur der letzte Schritt; nur zutreffende; Rollenbefehle ohne Einträge |
+| D2 | derselbe Befehl wird abgewiesen: Validierung, eigener Vorteil, Wächter mit eigener Aktion; je zwei Versuche | jedes Ereignis `REJECTED` nennt dieselben Einträge | Unit | Einträge allein bei `EXECUTED` |
+| D3 | Standwahl: N wirkt; Rückgriff auf O; Wegwechsel, danach ein Befehl auf dem neuen Weg; im Zweifel festgehaltenes Resultat, danach der Entzug | die Einträge gehören zum gewählten Kandidaten und gleichen den Resultaten der Instanz; ohne neue Auswertung ein Eintrag ohne `decisionId`, `matchedRuleIds` leer | Unit | Resultate des gelaufenen Wegs; Resultate von N nach dem Rückgriff; Resultat im Zweifel als Treffer genannt |
 | D4 | `REG-E2E-013`, Prozessteil: Befehl nach `EVALUATE_RULE` unter zwei Validierungspaketen und einem Modell; danach ein neuer Stand des Prozesspakets | das Ereignis nennt alle Stände und die `decisionId`; das frühere nennt weiter den früheren Stand; kein Attributwert | E2E | `evaluations` ohne den Regelschritt; Stand zur Lesezeit bestimmt |
 
 **Satztabelle:**
@@ -133,7 +133,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-461` Nr. 1 und 4 zu `REQUEST_ACTION` | R1, R3; zu `DECIDE` gebaut |
 | `SPEC-461` Nr. 5: `effects` | Ausnahme: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
 | `SPEC-462` Nr. 3 Satz 1 bis 3 | R2, R3 |
-| `SPEC-123` „Ausgewertete Regeln“ a): `EVALUATE_RULE` der Instanz | D1 bis D3 |
+| `SPEC-123` „Ausgewertete Regeln“ a), `SPEC-401` Nr. 3 a): `evaluations` | D1 bis D3; im Zweifel festgehaltenes Resultat: Ausnahme, [slice-648](slice-648-entzug-im-zweifel.md), soweit dort erst gebaut |
+| `SPEC-462` Nr. 5 g): dieselben Einträge an jedem Befehl einer Activity | Ausnahme: [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) (V7); liegt er vorher auf `main`, trägt dieser Slice die Zelle |
+| `REQUEST_ASSIGNMENT` | Ausnahme: [slice-616](slice-616-prozessbefehl-request-assignment-bauen.md), der seinen Handler baut |
 | ebenda: Bestimmung vor dem Schreiben; Modell an Rollenbefehlen | Ausnahme: [slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) |
 | ebenda: Funktionstrennungsregeln | Ausnahme: [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) |
 | ebenda b), c) | D1, D2 |
@@ -150,18 +152,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md),
 [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) und
 [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegen auf
-`main`. Der Architect hat Frage 1 beantwortet, und der Satz steht in der Spezifikation. Kein Slice in `in-progress/`
+`main`. Der Satz zu `evaluations` steht seit dem 2026-12-25 auf
+`main`. Kein Slice in `in-progress/`
 nennt in §3 `ProcessStepEvaluation.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort: die Pläne in
 `in-progress/`). [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) sind keine Vorgänger: Wer von den dreien
 später kommt, gleicht `RuleChecker.kt` und `ProcessStepEvaluation.kt` ab. Das
-[Planreview](../../../reviews/2026-12-25-slice-303-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
-frei.
+[Planreview](../../../reviews/2026-12-25-slice-303-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
+Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md),
-[slice-312](slice-312-produktive-prozessausdruecke-anbinden.md) und
+[slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) und
 [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnen.
+
+**Berührung:** [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md) ändert `RulePackage.kt`, `RuleChecker.kt`
+und `ProcessStepEvaluation.kt` ebenso; er ist weder Vorgänger noch Nachfolger und läuft nicht daneben.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

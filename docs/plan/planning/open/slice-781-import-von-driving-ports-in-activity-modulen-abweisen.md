@@ -146,8 +146,8 @@ das Modul einer Activity, den Einstieg des Testkits und `ARCH-NEG-19` in dieser 
 **Start** (`next` → `in-progress`): [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) und
 [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md) liegen in `done/`. Kein Slice in
 `in-progress/` ändert `.a-check.yml` (Ort: die Pläne in `in-progress/`). Das
-[Planreview](../../../reviews/2026-12-25-slice-781-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
-frei.
+[Planreview](../../../reviews/2026-12-25-slice-781-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
+Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt; `SEC-57` ist erst damit ganz
 belegt.

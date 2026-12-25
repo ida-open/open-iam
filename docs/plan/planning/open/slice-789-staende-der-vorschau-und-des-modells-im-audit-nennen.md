@@ -16,8 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 · [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) ·
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)
 
-**Berührte Spec-Stellen:** `SPEC-123` („Ausgewertete Regeln“) · `SPEC-386` Nr. 4 f) · `SPEC-388` Nr. 1 a) und d) — im
-Slice nicht geändert; die Form an den Verträgen legt der Architect vorher fest (§4).
+**Berührte Spec-Stellen:** `SPEC-123` („Ausgewertete Regeln“) · `SPEC-386` Nr. 4 f) · `SPEC-388` Nr. 1 a) und d) ·
+`SPEC-404` Nr. 7 — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -43,9 +43,9 @@ Attribute ausgewertet hat, und bei der Vergabe und Beendigung einer Rolle das Be
 **Ist:** Die Vorschau ruft der Wächter in `blf-policy`; weder `PreviewResult` noch `RightsCheck` geben die ausgewerteten
 Stände zurück. `AssignmentGate` schreibt das Audit von `ASSIGN_ROLE` und `END_ASSIGNMENT` ohne Berechtigungsmodell.
 
-**Offene Frage an den Architect** (Frage 2): Wie nennt die Prüfung ihre Stände, und was zählt als eine Auswertung?
-Empfehlung aus dem Review: `evaluations[]` an `PreviewResult.Values` und an beiden Formen von `RightsCheck`, dort samt
-dem Modell; je Objekt und berechnetem Attribut ein Eintrag, gleich wie oft die Vorschau es rechnet.
+**Entscheidung des Architects** (Frage 2; `SPEC-388` Nr. 1 a) und d), `SPEC-404` Nr. 7, `SPEC-123` a)): `evaluations[]`
+steht an jeder Form von `PreviewResult`, an beiden Formen von `RightsCheck`, dort samt Modell, und an beiden Antworten
+von `DerivedEffectGuard`. Je Änderung und berechnetem Attribut entsteht ein Eintrag, nicht je Objekt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -65,9 +65,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Vorschau:** `evaluations` nennt jeden Stand, den die Vorschau vor dem Schreiben ausgewertet hat (V1, V3).
-- [ ] **Rollenbefehle:** Das Ereignis zu `ASSIGN_ROLE` und `END_ASSIGNMENT` nennt das ausgewertete Berechtigungsmodell
-      (V2).
+- [ ] **Vorschau:** `evaluations` nennt jeden Stand, den die Vorschau vor dem Schreiben ausgewertet hat, je Attribut
+      einmal, auch bei einer Abweisung (V1 bis V3).
+- [ ] **Rollenbefehle:** Das Ereignis zu `ASSIGN_ROLE` und `END_ASSIGNMENT` nennt das angewandte Berechtigungsmodell
+      (V5).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -99,10 +100,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `RightsChangeGuard.kt`, `CalculatedValuePreview` mit `PreviewResult` (`blf-api`), `tools/repo/ports/signaturstand.txt` | update | ausgewertete Stände an den Ergebnissen; Form nach der Festlegung (§4) |
+| `RightsChangeGuard.kt`, `CalculatedValuePreview.kt` mit `PreviewResult` (`blf-api`), `tools/repo/ports/signaturstand.txt` | update | ausgewertete Stände an den Ergebnissen |
 | `RuleGraphCalculationPreview.kt` (`blf-engine`), `ModelRightsChangeGuard.kt` (`blf-policy`) | update | Stände sammeln und weiterreichen |
-| `ObjectTransactions.kt` (`blf-engine`), `AssignmentGate.kt` (`open-iam-access`) | update | Einträge in jedes Ereignis |
-| Vertragssätze zu Vorschau und Wächter in `blf-testing` samt Doubles | update | V1 bis V3 am Vertrag |
+| `EvaluatedStands.kt`, `ObjectTransactions.kt` (`blf-engine`), `AssignmentGate.kt` (`open-iam-access`) | update | Einträge in jedes Ereignis |
+| Vertragssätze zu Vorschau und Wächter in `blf-testing` samt Doubles | update | V1 bis V3 am Vertrag; Doubles |
 | Einheitsfälle dieser Module, `referenzanwendung/src/durchstich/` | update / neu | Zellen der Matrix |
 | `docs/user/betrieb-audit.md` | update | was `evaluations` nennt |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -111,28 +112,33 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| V1 | Änderung einer Eingabe eines berechneten Attributs bei aktivem Berechtigungsmodell, das es liest | `evaluations` nennt Stand und Regel (`SPEC-123` „Ausgewertete Regeln“ a), `SPEC-386` Nr. 4 f)) | Unit, E2E | `evaluations` nennt allein Validierungen und das Berechtigungsmodell |
-| V2 | `ASSIGN_ROLE` und `END_ASSIGNMENT` bei aktivem Berechtigungsmodell, je ausgeführt und abgewiesen | jedes Ereignis nennt das ausgewertete Modell mit Version; ohne aktives Modell keinen Eintrag dazu | Unit | Modell fehlt an einem der Befehle; Modell allein bei `EXECUTED` |
-| V3 | wie V1, die Vorschau rechnet dasselbe Attribut vorher, nachher und ohne ruhende Beziehungen | ein Eintrag je Objekt und berechnetem Attribut; Zählung: Festlegung folgt (§4) | Unit | ein Eintrag je Rechnung |
+| V1 | Änderung einer Eingabe eines berechneten Attributs bei aktivem Modell, das es liest; drei betroffene Objekte, davon eines mit ruhender Beziehung | genau ein Eintrag mit Stand und rechnender Regel und einer mit dem Modell | Unit, E2E | `evaluations` nennt allein Validierungen und Modell; ein Eintrag je Objekt oder Sicht |
+| V2 | drei Attribute aus zwei Paketen: eine Regel scheitert für ein Objekt, eine für jedes, eine nie; ein ausgewähltes Attribut ohne betroffenes Objekt; ein nicht ausgewähltes Attribut aus einem dritten Paket geht als Zwischenwert ein; eine Regel ergibt für jedes Objekt einen fehlenden Wert | je ausgewertetem Attribut ein Eintrag, die überall gescheiterte ohne Treffer; das ohne betroffenes Objekt fehlt; für den Zwischenwert ein Eintrag mit dessen Stand; bei fehlendem Wert nennt `matchedRuleIds` die Regel | Unit | gescheiterte Regel fehlt; ausgewähltes ohne Auswertung genannt; allein ausgewählte Attribute genannt; fehlender Wert gilt als gescheitert |
+| V3 | Abweisung mit `OWN_ADVANTAGE_REJECTED`; Vorschau endet nach dem ersten Attribut mit `LimitExceeded` bzw. `MissingInput` | das Ereignis `REJECTED` nennt die bis dahin ausgewerteten Stände | Unit | Einträge allein bei `Allow`; Abbruch ohne Einträge |
+| V4 | `account` registriert: dieselbe Regel in der Prüfung der Rechte und der Konten; ohne aktives Modell allein in der zweiten | je ein Eintrag; ohne Modell keines genannt | Unit | je Prüfung ein Eintrag; Stände von `DerivedEffectGuard` fehlen |
+| V5 | `ASSIGN_ROLE` und `END_ASSIGNMENT` bei aktivem Modell; dazu eine Prüfung ohne Handelnden und ohne `unknown` | das Ereignis nennt das Modell; ohne angewandtes Modell keinen Eintrag | Unit | Modell fehlt; genannt ohne Anwendung |
+
+V4 ist eine Ausnahme bis zu dem Slice, der `DerivedEffectGuard` umsetzt: Im Hauptquelltext ist er noch nicht gebaut.
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-123` „Ausgewertete Regeln“ a): Bestimmung vor dem Schreiben | V1, V3 |
-| ebenda: Modell an Rollenbefehlen | V2 |
+| `SPEC-123` „Ausgewertete Regeln“ a): Bestimmung vor dem Schreiben, ein Eintrag je Attribut | V1, V2 |
+| ebenda c), `SPEC-388` Nr. 1 a) und d): Einträge bei Abweisung | V3 |
+| `SPEC-404` Nr. 7: Antworten von `DerivedEffectGuard` | Ausnahme: V4, siehe unter der Matrix |
+| ebenda: Modell an Rollenbefehlen | V5 |
 | ebenda: `EVALUATE_RULE` der Instanz | Ausnahme: [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
 | ebenda: Funktionstrennungsregeln | Ausnahme: [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) |
 | `SPEC-386` Nr. 4 f): Vorschau berechneter Werte | V1 |
-| DoD Vorschau / Rollenbefehle | V1, V3 / V2 |
+| DoD Vorschau / Rollenbefehle | V1 bis V3 / V5 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Der Architect hat Frage 2 beantwortet, der Text steht in der Spezifikation, und §3
-führt V3 ohne „Festlegung folgt“.
+**Einplanung** (`open` → `next`): Der Text zu Frage 2 steht in der Spezifikation. Erfüllt am 2026-12-25.
 
 **Start** (`next` → `in-progress`): [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) liegt in
 `done/`. Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-policy` oder nennt in §3
@@ -143,7 +149,7 @@ Slice liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Die Rollenbefehle (V2) gehen als eigener Slice direkt danach.
+- `in-progress` → `next` (zu groß): Die Rollenbefehle (V5) gehen als eigener Slice direkt danach.
 - `in-progress` → `open` (blockiert): Eine Auswertung der Vorschau lässt sich keinem Stand zuordnen; der Architect
   entscheidet.
 

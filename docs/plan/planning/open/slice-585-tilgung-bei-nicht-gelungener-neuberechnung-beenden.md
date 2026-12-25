@@ -52,8 +52,9 @@ Verwerfen aus [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunter
 - Kein Bau von `RecalculationJobPort` und kein Ende des Vermerks des Verwerfens bei gelungener Berechnung — sie tragen
   [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) und
   [slice-417](slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md); beide liegen vorher.
-- Kein Bestätigen der Stände — es trägt
-  [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+- Kein Bestätigen der Stände — es tragen
+  [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) (Speicher) und
+  [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md).
 - Keine Tilgung in Aufträgen der Provisionierung — sie trägt
   [slice-587](slice-587-berechnete-werte-geloeschter-objekte-in-auftraegen-und-bericht-tilgen.md).
 

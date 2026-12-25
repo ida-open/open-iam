@@ -117,7 +117,7 @@ greift die Standwahl nicht, und keine Handlung von U löst den Prozess aus. Die 
 | `SEC-53` (n): Ablauf und Orakel; Gegenproben | N1; N2 |
 | `SEC-53` (o): Ablauf und Orakel; Gegenprobe | N3; N4 |
 | `SEC-53` (p): Ablauf und Orakel; Gegenprobe | N5; N6 |
-| Teilfall „`result` im Feld“ in (n) | Ausnahme: [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md), Zelle R-2 |
+| Teilfall „`result` im Feld“ in (n) | Ausnahme: [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md), Zelle R-2; liegt er vorher ohne R-2 in `done/`, trägt dieser Slice die Zelle |
 | DoD Szenarien | N1 bis N6 |
 
 ## 4. Trigger
@@ -127,8 +127,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt in `done/`. Kein Slice in
-`in-progress/` nennt in §3 `ProzessUrheberFixture.kt`. Weitere Vorgänger gibt es nicht. Der Nutzer gibt den Bau frei.
-Das [Planreview](../../../reviews/2026-12-25-slice-644-plan-review.md) ist eingearbeitet.
+`in-progress/` nennt in §3 `ProzessUrheberFixture.kt`. Weitere Vorgänger gibt es nicht. Der Nutzer hat den Bau nach
+Angabe des Koordinators am 2026-12-25 freigegeben. Das
+[Planreview](../../../reviews/2026-12-25-slice-644-plan-review.md) ist eingearbeitet.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

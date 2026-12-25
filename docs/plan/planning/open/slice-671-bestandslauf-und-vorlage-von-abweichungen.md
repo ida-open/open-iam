@@ -77,7 +77,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Vorlage und Antwort:** `DriftHandler` mit den Angaben der Vorlage und der Wirkung jeder Antwort; V-1 bis
       V-12 und V-22 bis V-31 sind grün, ihre Mutationen rot.
 - [ ] **Bestandslauf:** `DomainInventoryPort` mit Bearbeitung über die Schleife, Wiederaufnahme,
-      Unvollständigkeit und Klassifikation; V-13 bis V-21 und V-32 bis V-35 sind grün, ihre Mutationen rot.
+      Unvollständigkeit und Klassifikation; V-13 bis V-21 und V-32 bis V-36 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt die drei Antworten, wann erneut gefragt wird, was ein
       unvollständiger Lauf nicht belegt, dass keine Antwort nicht deklarierten Inhalt entfernt und was `decide` darf:
       eigene Datensätze in der übergebenen Transaktion lesen und schreiben, aber weder `execute` noch `record` noch ein
@@ -178,6 +178,7 @@ nichts anderes, ist `inventory = COMPLETE` nachgewiesen (Vorspann von `SPEC-682`
 | V-29 Unbekannter Ausgang des Commits | B, `PRV-CT-210`, Unbekannter Ausgang | Der Commit gelang, sein Ausgang ist unbekannt: kein Ereignis mit `REPORT_ONLY`; bei erneuter Vorlage findet `decide` seinen Befund | Unbekannter Ausgang gilt als `REPORT_ONLY` |
 | V-30 Zweite Abweichung | B, `PRV-CT-210`, Zweite Abweichung | In derselben `desiredVersion`: eigene Vorlage, eigener Befund | Zweite Abweichung nicht vorgelegt |
 | V-31 Sperre der Ressource | B, `PRV-CT-210` | Eine neue Sollversion gleichzeitig mit `decide` entsteht erst nach dem Commit | Ressource erst nach `decide` gesperrt |
+| V-36 Sperre des Mandanten im Lauf | B, Zusatz nach `SPEC-301` Nr. 6 a) (1) | Sperre je (a) zwischen zwei Seiten, (b) nach der letzten Seite, vor Bericht, Ereignissen und Aufträgen; je `SUSPENDED` und `DELETION_PENDING`; danach Aufheben: kein weiteres Lesen; kein Bericht, kein Ereignis, kein Auftrag; nach dem Aufheben beginnt der Lauf von vorn und endet mit genau einem Bericht | Prüfung allein vor dem Lesen; Lauf setzt an der alten Seite fort |
 | Nicht geführte Objekte bis slice-677 | B, Übergangsfall ohne Kennung | Lauf mit je einem nicht geführten Objekt mit `ownershipMarker` wahr, falsch und leer: `COMPLETE`, `foreign` ist 3, keines wird genannt oder geändert. In slice-677 ersetzt N-1 den Fall | Objekt mit wahrem Merkmal fehlt in der Zahl; Name im Audit |
 
 Dass `decide` weder `execute` noch `record` noch ein anderes System ruft, ist eine Pflicht der Fachdomäne und hat hier
@@ -202,8 +203,8 @@ slice-667.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat V-1 bis V-35 und den Übergangsfall gegen die Spezifikation gelesen;
-V-32 bis V-35 sind noch ungeprüft; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Ein Reviewer hat V-1 bis V-36 und den Übergangsfall gegen die Spezifikation gelesen;
+V-32 bis V-36 sind noch ungeprüft; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-716](slice-716-zeitgrenze-und-lease-je-zielaufruf.md)
 liegt in `done/`. Über jede

@@ -128,7 +128,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 kein Slice in `in-progress/` nennt in §3 `Basiskomposition.kt`.
 
 **Bindung nach außen:** [slice-609](slice-609-konten-in-der-basiskomposition-registrieren.md) startet erst, wenn dieser
-Slice in `done/` liegt. `slice-562`, `slice-563` und `slice-603` hängen nicht davon ab; `slice-562` und `slice-603`
+Slice in `done/` liegt. `slice-793`, `slice-563` und `slice-603` hängen nicht davon ab; `slice-793` und `slice-603`
 ändern aber dieselbe Datei und laufen nicht gleichzeitig.
 [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md) und
 [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) brauchen beide Typen im Betrieb.

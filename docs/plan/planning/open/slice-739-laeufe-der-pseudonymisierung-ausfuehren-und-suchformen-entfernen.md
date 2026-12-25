@@ -56,7 +56,9 @@ c) gilt hier nicht als belegt.
 - Nicht die Wirkung auf Regeln nach der Vernichtung —
   [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - Keine REST-Abbildung der Läufe — `SPEC-252` gehört zum REST-Adapter.
-- Keine Behandlung von `java.lang.Error` — [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+- Keine gemeinsame Behandlung von `java.lang.Error` im Worker —
+  [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md). Der Lauf mit Lease entsteht hier; B17 und
+  B18 trägt, wer als Zweiter auf `main` geht.
 
 ## 2. Definition of Done
 
@@ -156,6 +158,8 @@ Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
 | B15 | `BGW-SC-01` bis `BGW-SC-09` mit dem Kern, `BGW-SC-04` mit vorbereitetem Abgleich | grün; der Bericht führt keinen Teil als `teil` | Unit (`make contract-test`) | gesperrter Mandant läuft; `ALL_TENANTS` vermischt Mandanten |
 | B16a | Fehlende `pfv_` am Speicher: ein Attribut mit Formen des vernichteten Schlüssels in `pfm_` und in früheren Versionen, `pfv_` nicht angelegt; danach die Übernahme aus slice-632 | volle Gruppen aus `pfm_` dürfen gelingen; die erste Gruppe, die `pfm_` nicht mehr füllt, scheitert ohne Wirkung, auch bei leerer `pfm_`: nie 0; nach der Übernahme führt `pfv_` die Formen des Schlüssels aus früheren Versionen; die Gruppen bis 0 entfernen jede Zeile mit seiner `key_id` aus `pfm_` und `pfv_`; Zeilen eines zweiten Schlüssels bleiben, auch wenn ihre `value_form` unter dem vernichteten steht | Integration | `removeForms` fragt vor dem Zugriff den Katalog ab und zählt eine fehlende `pfv_` als leer |
 | B16b | derselbe Stand in eigener Datenbank mit dem Lauf `PURGE_KEY_FORMS`; keine Instanz in `RUNNING`, jedes `ObjectChanged.v2` verarbeitet; danach bei ruhendem Worker die Übernahme aus slice-632 über `Referenzschema.installValueForms` mit dem DDL des gepinnten Generators, dann `resume` | der Lauf endet nicht `COMPLETED`, nach den Versuchen ist er `QUARANTINED` mit `reasonCode` `PERSISTENCE_UNAVAILABLE`; nach Übernahme und `resume` `COMPLETED`, und keine Zeile mit der `key_id` des vernichteten Schlüssels liegt in `pfm_` und `pfv_` | E2E | `removeForms` fragt vor dem Zugriff den Katalog ab und zählt eine fehlende `pfv_` als leer |
+| B17 | ein anderer `Error` aus einem Lauf mit Lease | die Arbeit läuft weiter; der Lauf kommt nach Ablauf der Lease wieder und endet nach `MAX_RECALC_ATTEMPTS` `QUARANTINED` | Unit | Arbeit hält an; Ablauf zählt nicht |
+| B18 | zwei übernommene Läufe, der `Error` fällt beim ersten; dazu ein `OutOfMemoryError` | der zweite läuft im selben Aufruf und verliert keinen Versuch; ein `OutOfMemoryError` beendet sofort | Unit | Abbruch nach dem ersten |
 
 **Satztabelle:**
 
@@ -185,7 +189,7 @@ Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
 | `SPEC-484` Nr. 7: Worker in `blf-security` über `BackgroundWorkPort` | B15 |
 | `SPEC-486` Nr. 1 bis 3: Gruppe, `processed`, `more`, alle Mandanten, Fehler | B8, B9, B15 |
 | `SPEC-486` Nr. 4 und 4 a) | B15 |
-| `SPEC-486` Nr. 5 | Ausnahme: Träger [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) |
+| `SPEC-486` Nr. 5 | B17, B18 am Lauf mit Lease; die gemeinsame Behandlung im Worker: Ausnahme, [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) |
 | `PSEUDO-E2E-008` | B14 |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md), Fitness Function: `make pseudonymization-e2e-*`, Berichtsprüfung, `make security-negative-test`, `make conformance-check` | Ausnahme: Diese Targets gibt es noch nicht; die Fälle liegen in den Stufen oben. Den formalen Nachweis schneidet [slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) zu |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): Kern IAM-frei (`ARCH-NEG-09`); [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): kein Datenbanktreiber im Kern | `make architecture-check` und `make architecture-fixtures` in `make gates` |
@@ -193,7 +197,7 @@ Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): Driving-Port-Szenarien je Umsetzung | B15; die des Laufports [slice-168](slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): `PERS-CT` | `make contract-test`; der Port der Persistenz ändert sich nicht |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): E2E-031 bis -034 | Ausnahme: anderer Gegenstand |
-| DoD Laufpfad / Sicht / Restore und Komposition | B1 bis B9, B16a, B16b / B10 bis B12 / B13a bis B15 |
+| DoD Laufpfad / Sicht / Restore und Komposition | B1 bis B9, B16a, B16b, B17, B18 / B10 bis B12 / B13a bis B15 |
 
 ## 4. Trigger
 
