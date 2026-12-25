@@ -203,11 +203,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form.
-- [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+- [x] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); der Vertragslauf gegen PostgreSQL ändert
       sich, die Closure fährt `make integration-test`. Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7,
       fährt die Closure die E2E-Targets nach Nr. 1 dort. — `make gates` Exit 0 auf `50482f7a6`, Stempel gültig; beide
-      E2E-Targets Exit 0. Auf `main` nach dem Merge, siehe §7.
+      E2E-Targets Exit 0. Auf `main`
+      Exit 0 (`104e3c702`), siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -430,7 +431,7 @@ Zeile eines anderen Mandanten wird verworfen, bevor etwas aus ihr entsteht. Eine
 Rollback und einem festgelegten Code. Verlorene Vermerke, fremde Fehlercodes und die Sperre des Objekts folgen der
 Spezifikation.
 
-- **Nach dem Merge:** `make gates` auf `main`; das Häkchen in §2 und die letzte Zeile der Tabelle „Läufe“ folgen dort.
+- **Auf `main` nach dem Merge (`104e3c702`):** `make test`, `make spec-abdeckung` und `make gates` Exit 0, 2026-12-25.
 - **E2E und Matrix:** Beide E2E-Targets liefen gemeinsam für slice-434, slice-742 und slice-782. Nach `50482f7a6` ändern
   sich allein Dateien unter `docs/`, auch durch den letzten Merge von `main`; sie lösen nach `SPEC-542` Anm. 10 Nr. 6
   keinen Lauf aus. Die Matrix ist nach diesem Merge neu erzeugt.
@@ -485,7 +486,7 @@ Spezifikation.
 | `make keycloak-e2e-embedded` | `059e172df` | 0 |
 | `make test`, nach dem letzten Merge von `main` | `e6ca2b744` | 0 |
 | `make spec-abdeckung`, nach dem letzten Merge von `main` | `e6ca2b744` | 0 |
-| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
+| `make gates` auf `main` | `104e3c702` | 0 |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
