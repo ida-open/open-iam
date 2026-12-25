@@ -64,7 +64,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Ereignis seines eigenen Befehls warten (I6, I7, I8, I11).
 - [ ] **Verarbeitung:** `EVENT_PROCESSING` verarbeitet jede offene Zeile genau einmal wirksam (I1, I2, I3, I5, I12,
       I13).
-- [ ] **Lauf:** Der Worker der Referenzanwendung führt die Arbeit aus, auch nach einem Neustart (I9, I10, I15).
+- [ ] **Lauf:** Der Worker der Referenzanwendung führt die Arbeit aus, auch nach einem Neustart (I9, I10, I15, I18).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -164,7 +164,7 @@ Gelesen am Stand `df4150482`. Die Festlegungen 1 bis 7 gelten; genauer:
 | `blf/core/blf-engine/src/test/`, `blf/core/blf-process/src/test/`, `blf/testing/blf-testing/src/test/`, `referenzanwendung/src/durchstich/` | neu / update | Fälle je Teststufe, bestehende Fälle unten |
 | `referenzanwendung/src/test/`: `KompositionsStartTest.kt`, `BasiskompositionTest.kt` | update | Prozessrolle folgt aus dem Adapter (I15 a); ein Fall entfällt |
 | `referenzanwendung/src/durchstich/`: `ProzessKorrelationDurchstichTest.kt`, `CalculationMessagingDurchstichTest.kt`, `ProzessBrokerDurchstichTest.kt`, `CalculationGraphFixture.kt` | update | I15 b; mit Adapter beide Abonnements; der Schalter der Fixture heißt `withProcess` und gilt Regelpaket und Recht |
-| `docs/user/auftraege-und-warteschlangen.md`, `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Verhalten, Target-Zeilen, Matrix, Stempel aus den Läufen |
+| `docs/user/auftraege-und-warteschlangen.md`, `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Verhalten, Sensor-Beschreibungen, Matrix, Stempel aus den Läufen. `harness/README.md` bleibt unverändert: Die Zeilen von `make test` und `make e2e-embedded` haben die erlaubte Länge schon erreicht, und die Bindung ändert sich nicht |
 
 **Größe:** etwa 6 Kotlin-Dateien im Hauptcode, keine Tabelle, keine DDL.
 
@@ -208,6 +208,9 @@ Zelle ist gefahren und wird unter ihrer Mutation rot. I4 ist hier nicht vergeben
 | I13 | die älteste Zeile scheitert dauerhaft (Stand ihrer Instanz nicht ladbar), Gruppengröße 1 | sie bleibt offen und wird nach dem Backoff erneut versucht; spätere Zeilen werden verarbeitet; ein zweiter Mandant mit offener Zeile läuft im selben Aufruf weiter | Unit | Ausnahme beendet den Lauf; immer nur die erste Gruppe; Ausnahme einer Zeile beendet den Lauf über die Mandanten |
 | I14 | der Stand der wartenden Instanz ist beim Laden abgewiesen | die Zeile bleibt offen; je Versuch ein `RULE_PACKAGE_CHANGE` mit `LOADED`, `REJECTED` und der `correlationId` des Ereignisses | Unit | Ausnahme ohne Audit vermerkt |
 | I15 | Basiskomposition mit Messaging-Adapter, ohne weitere Angabe: (a) Abonnements beim Start; (b) Ereignis mit Startdefinition und wartender Instanz | (a) genau `recalculation` und `process` mit ihren Typen; (b) der Commit legt keine Instanz an und ändert keine; vor dem Empfang ist `awaited` der wartenden leer; nach dem Empfang der Rolle `process` ist die neue angelegt, und die wartende läuft einmal weiter; eine zweite Zustellung derselben Nachricht ändert nichts | (a) Unit, (b) E2E | (a) Rolle `process` fehlt; (b) Schreiber ruft `ProcessStarter` auch mit Adapter; Empfang der Rolle `process` legt an, ohne wartende Instanzen fortzusetzen |
+| I16 | Anlage einer Instanz im Commit des Schreibers und Verarbeitung eines offenen Ereignisses derselben Korrelation, auf das sie wartet, überschneiden sich. Die erste Seite hält nach ihren Schreibungen vor dem Commit an, bis die Datenbank die zweite als wartend ausweist oder diese geendet hat; beide Reihenfolgen | die zweite Seite wartet; danach steht das Ereignis genau einmal in `awaited` der neuen Instanz, und sie läuft einmal weiter | E2E | Anlage ohne Sperre der Korrelation, in beiden Reihenfolgen |
+| I17 | offenes Ereignis der Korrelation von vor dem Auslöser, verarbeitet nach der Anlage; daneben eines mit demselben Zeitpunkt wie der Auslöser | das ältere setzt `handledAt` und bleibt ohne Vormerkung; das gleichzeitige zählt | Unit | Vergleich mit `triggerOccurredAt` entfällt |
+| I18 | neutrale Modellkomposition mit offenem Ereignis | ihr Worker setzt `handledAt` | E2E | Worker ohne `EVENT_PROCESSING` |
 
 **Zu I12:** Vor der Trennung hat der Schreiber jedes Ereignis schon verarbeitet, aber nie `handledAt` gesetzt. Eine
 Instanz führt auch verbrauchte Ereignisse weiter; daran erkennt die Verarbeitung sie, wenn der Eintrag abgelaufen ist.
@@ -226,6 +229,8 @@ Instanz führt auch verbrauchte Ereignisse weiter; daran erkennt die Verarbeitun
 | `SPEC-440` Nr. 6 h), `SPEC-429` Nr. 5 d), mit Adapter legt allein die Rolle `process` an | I15 |
 | `SPEC-462` Nr. 6 a) und c), Vormerken und Festhalten | I1, I3, I7 |
 | `SPEC-462` Nr. 6 d), `SPEC-386` Nr. 6, Sperrfolge | I8 |
+| `SPEC-462` Nr. 6 d), Anlage und Verarbeitung nacheinander unter der Sperre der Korrelation | I16 |
+| `SPEC-462` Nr. 6, ein Ereignis zählt nicht vor dem Auslöser | I17 |
 | `SPEC-005` Nr. 4 c), Abbruch durch das nächste Ereignis | I11 |
 | `SPEC-301` Nr. 5 b), eine entfernte offene Zeile bleibt ohne Wirkung | I5; den Löschlauf selbst belegt slice-458 |
 | `SPEC-166`, Backoff einer gescheiterten Zeile | I13 |
