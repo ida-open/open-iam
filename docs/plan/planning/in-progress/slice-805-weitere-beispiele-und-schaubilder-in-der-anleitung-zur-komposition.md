@@ -93,15 +93,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [x] Satztabelle: §3 stimmt mit dem gebauten Stand überein; jede Zelle hat ihren Fall in der genannten Teststufe und
       wird unter ihrer Mutation rot.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Der Diff ändert Dateien unter `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Die
+- [x] Der Diff ändert Dateien unter `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Die
       Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
+- [x] `make gates` grün.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -268,15 +268,14 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Closure vorbereitet am 2026-12-25; der Slice ist noch nicht geschlossen.** `docs/user/komposition.md` zeigt auch zu
+**Closure am 2026-12-25.** `docs/user/komposition.md` zeigt auch zu
 Initialisierung, Anwendungsframework, Mandant, Access Tokens und Telemetrie einen Ausschnitt aus Code, der übersetzt und
 in Fällen ausgeführt wird, je mit Link auf die Datei. Zwei Schaubilder zeigen den Aufbau und die Betriebsformen.
 
-- **OFFEN, Einmischen von `main`:** nach dem Merge von slice-804; Matrix und Stempel neu erzeugen, `make stempel-check`
-  ansehen, danach die zwei Häkchen dazu in §2.
-- **OFFEN, Gates auf dem Endstand:** `make gates`; danach das Häkchen in §2.
-- **OFFEN, E2E:** `make e2e-embedded` und `make keycloak-e2e-embedded` nacheinander auf dem Stand für `main`, je mit
-  Exit und Commit in der Tabelle „Läufe“; danach das Häkchen in §2.
+- **E2E und Matrix:** Beide E2E-Targets liefen nacheinander auf `4a1279fd1`, je mit Exit 0: `make e2e-embedded` mit 310
+  Fällen, `make keycloak-e2e-embedded` mit 14 Fällen und dem ganzen Weg. Matrix und Stempel sind auf `9d260f961`, nach
+  dem Merge von slice-804, neu erzeugt und in `4a1279fd1` committet. Danach kam von `main` (`7903eabb8`) allein Markdown
+  unter `docs/`; es löst nach `SPEC-542` Anm. 10 Nr. 6 keinen Lauf aus.
 - **Werkzeug der Schaubilder:** Mermaid 11.16.0 im Browser Chromium, gesteuert mit puppeteer-core 25.3.0. Beide Bilder
   sind aus dem Text der Seite gerendert, je auf hellem und auf dunklem Grund, und angesehen. Die Bilder liegen nicht im
   Repository. Das Werkzeug ist weder gepinnt noch Teil eines Gates; es diente allein der Ansicht.
@@ -315,11 +314,10 @@ in Fällen ausgeführt wird, je mit Link auf die Datei. Zwei Schaubilder zeigen 
 |---|---|---|
 | `make process-proof-check`, `make test`, `make contract-test`, `make spec-abdeckung` | `1ec8346e6` | 0 |
 | `make gates` | `9a6b17c44` | 0 |
-| `make spec-abdeckung` nach dem Einmischen von `main` | OFFEN | OFFEN |
-| `make stempel-check` nach dem Einmischen von `main` | OFFEN | OFFEN |
-| `make gates` auf dem Endstand | OFFEN | OFFEN |
-| `make e2e-embedded` | OFFEN | OFFEN |
-| `make keycloak-e2e-embedded` | OFFEN | OFFEN |
+| `make process-proof-check`, `make test`, `make contract-test`, `make spec-abdeckung`, `make stempel-check`, nach dem Einmischen von `main` | `9d260f961` | 0 |
+| `make gates` | `4a1279fd1` | 0 |
+| `make e2e-embedded` | `4a1279fd1` | 0 |
+| `make keycloak-e2e-embedded` | `4a1279fd1` | 0 |
 | `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
