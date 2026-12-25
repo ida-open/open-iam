@@ -239,7 +239,7 @@ Aussagen-Berührung steht hier gar nicht.
 | A3 | Nr. 3: Lesesicht der Prüfung auf Vorteile liefert eine Seite wie in A1 | `POLICY_UNAVAILABLE`, auditiert, nichts geschrieben | Seite wird verwendet |
 | A4 | Nr. 3 und Nr. 17: Auswertung liest einen von zwei Pfaden; der andere hätte a) eine vertragswidrige Seite, b) eine Relation ohne Ende wie in R6, c) ein Ziel über der Grenze der Eingabe. Zwei Regeln lesen je einen der Pfade, in beiden Reihenfolgen des Vorablesens | der Befehl gelingt; gelesen `PERSISTENCE_UNAVAILABLE`, bei c) `EVALUATION_BUDGET_EXCEEDED`; die zweite Regel rechnet richtig, auch wenn ihr Pfad nach dem gescheiterten steht | Fehler wirkt ohne Lesen; Vorablesen endet nach dem ersten gescheiterten Pfad |
 | A5 | Nr. 3: Vorschau berechneter Werte, der Wert ist allein wegen einer offenen Eingabe ausstehend; die Lesesicht liefert an seinem Pfad a) die Seite umgekehrt, b) ein Objekt mit anderer Kennung; je an der Vorschau (`blf-engine`) und am ausgelieferten Rechtevergleich (`blf-testing`); dazu c) am Rechtevergleich ein Fehler der Auswertung, zwei Beziehungen bei `max` 1 | `POLICY_UNAVAILABLE`, der Vergleich lässt die Änderung nicht zu; mit heiler Sicht ist der Wert ausstehend und der eigene Vorteil abgewiesen; bei c) behält der Wert seinen Stand, die Änderung gelingt | Fehler des Pfads übergangen; jeder Fehler des Pfads beendet die Vorschau |
-| V1 | Nr. 4: `putBlock` bzw. `removeBlock` liefert einmal `false`, danach `true`; je beim Zurückschreiben und beim Löschen des Objekts | zweiter Versuch gelingt, der erste schrieb nichts | `false` übergangen |
+| V1 | Nr. 4: `putBlock` bzw. `removeBlock` liefert einmal `false`, danach `true`; je beim Zurückschreiben (Anlegen, Ersetzen durch einen weiteren Auftrag, Entfernen) und beim Löschen des Objekts | zweiter Versuch gelingt, der erste schrieb nichts; der ersetzte Vermerk führt beide Aufträge | `false` übergangen |
 | V2 | Nr. 4: immer `false` beim Löschen | `PERSISTENCE_UNAVAILABLE` nach der Höchstzahl der Versuche | `false` übergangen |
 | S1 | Nr. 5: je Operation (`insert`, `update`, `delete` am Objekt; `insert`, `delete` an der Relation) jeder der drei Codes, am Objektport | der eigene Code allein nach `SPEC-441` Nr. 4 c), sonst `PERSISTENCE_UNAVAILABLE`; nichts geschrieben | fremder Code weitergereicht; eigener Code als Ausfall |
 | S2 | Nr. 5: dieselben Paare an einem Objekt- und einem Relationsbefehl eines Prozesses | eigener Code als `CommandRejected`, sonst `PERSISTENCE_UNAVAILABLE`, keine Abweisung | wie S1 |
@@ -254,6 +254,8 @@ Aussagen-Berührung steht hier gar nicht.
 | R8 | Nr. 17: Log zu R1 und R4 | ein Eintrag je Verstoß, ohne Kennung, Wert und Mandant; die Antwort nennt ihn nicht | Eintrag fehlt; Kennung im Text |
 | R9 | wie R6, beim ersten Versuch fehlt das Ziel, beim zweiten auch die Relation | der Befehl gelingt ohne die Relation | erster Versuch endet mit `PERSISTENCE_UNAVAILABLE` |
 | R10 | Vorschau berechneter Werte (`CalculatedValuePreview`): Eine Regel liest über eine eigene Relation ein a) fremdes, b) fehlendes Objekt, je im Vorher und im Nachher | `MissingInput`, damit `POLICY_UNAVAILABLE`, auditiert, nichts geschrieben; bei a) ein Logeintrag nach R8 | Relation ausgelassen: Werte ohne das Objekt; `find` von `MutationReadView` liefert die fremde Zeile |
+| R11 | Nr. 3 und Nr. 17 im Prozessschritt, je am Kandidaten und am gespeicherten Objekt: a) fremde Kante, b) fremdes und fehlendes Ende, c) doppelte Kante und Objekt anderer Kennung, d) fremdes auslösendes Objekt (allein gespeichert); dazu e) fremde Kante auf ein eigenes Ziel bei der Neuberechnung | a) wie ohne Kante; b) `CONFLICT`; c) `PERSISTENCE_UNAVAILABLE`; d) `EVALUATION_ERROR` wie beim fehlenden Objekt; e) Wert wie ohne die Kante | Prüfung im Konstruktor entfällt, je für Objekte und für Relationen |
+| R12 | Nr. 3 und Nr. 17 an den übrigen Diensten mit eigener Prüfung: fremde Zeile an `EngineObjectWriter`, `RecalculationScheduler`, `RecalculationCatchup` und `CalculationBrokerRole`; anderes Objekt an `EngineObjectWriter`; vertragswidrige Seite an `RuleActivationWork`; einmal fehlendes Objekt bzw. Nebenobjekt an `ArchivedObjectDeletion` | fremd wie nicht vorhanden: `OBJECT_NOT_FOUND` bzw. kein Auftrag; vertragswidrig `PERSISTENCE_UNAVAILABLE` ohne Wirkung; fehlend: der Eintrag wird wiederholt und wirkt einmal | Prüfung im Konstruktor entfällt, je Dienst; fehlendes Objekt als Programmfehler |
 
 **Abgleich mit dem Bau** (2026-12-25):
 
@@ -295,6 +297,10 @@ Mutationen zu A5 an `ee28c3aa5` in einer Wegwerfkopie, unverändert grün:
 | `POLICY_UNAVAILABLE` gilt als Fehler der Auswertung | dieselben vier Lagen |
 | jeder Fehler des Pfads beendet die Vorschau | Rechtevergleich bei c): `POLICY_UNAVAILABLE` statt `Allow` |
 
+**Nach der Verifikation** ([Report](../../../reviews/2026-12-25-slice-434-verifikation.md)): V-1 schließt der vierte
+Teil des Falls zu V1, V-2 die Zelle R11, V-3 die Zelle R12. Zu V-4 führt der Vertragsfall zu `PERS-CT-25` einen zweiten
+Vermerk desselben Objekts. Der Hauptcode bleibt unverändert.
+
 **Grenze zu R10:** Der Fall gilt allein, wo die Engine das Objekt selbst liest. Zwischenobjekte eines Beziehungswegs
 der Policy liest niemand; `SPEC-441` Nr. 1 b) verlangt es nicht. Was `blf-policy` selbst liest, trägt
 [slice-762](../open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md). `MutationReadView` verwirft
@@ -310,12 +316,12 @@ ein Fall, der die Zelle schon trägt, bekommt nur den Tag.
 
 | Satz | Zellen |
 |---|---|
-| `SPEC-441` Nr. 1 a) | A1 bis A5 |
+| `SPEC-441` Nr. 1 a) | A1 bis A5, R11, R12 |
 | `SPEC-441` Nr. 6 d), `PERS-CT-25` | V1, V2 und der Vertragsfall |
 | `SPEC-441` Nr. 4 c), `SPEC-401` Nr. 3 e) | S1, S2 |
 | `SPEC-440` Nr. 5 d) | L1 |
-| `SPEC-300` Nr. 5 und Nr. 6 | R1 bis R8 |
-| `SPEC-441` Nr. 1 b), `SPEC-461` Nr. 6 | R6, R9, R10, A4, A5 |
+| `SPEC-300` Nr. 5 und Nr. 6 | R1 bis R8, R11, R12 |
+| `SPEC-441` Nr. 1 b), `SPEC-461` Nr. 6 | R6, R9 bis R12, A4, A5 |
 | `SPEC-441` Nr. 1 b), `getRelation` und `listRelations` mit fehlendem Ende | Ausnahme: `SPEC-440` Nr. 4 c) gilt unverändert, die Lesbarkeit entscheidet der Autorisierungsschritt |
 | `SPEC-441` Nr. 4 a) (2) | R3, R4 für Relationen; `page` und `pageByValue`: Ausnahme, ohne Mandant in der Antwort |
 | `SPEC-387` Nr. 7 | Ausnahme: Port ohne Umsetzung |
