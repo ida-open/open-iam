@@ -336,7 +336,7 @@ seines eigenen Befehls wartet, läuft damit weiter statt auf `FAILED` zu enden. 
 immer aus dem gebundenen Adapter; der Schalter `processEventsFromBroker` ist entfallen.
 
 - **Gemeinsame Läufe:** `make gates`, `make e2e-embedded` und `make keycloak-e2e-embedded` liefen auf `405475f00`
-  zusammen mit [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md), je Exit 0; danach
+  zusammen mit [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md), je Exit 0; danach
   kommen allein Dateien unter `docs/` dazu.
 - **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice.
 - **Was hat funktioniert:** Der Planreview fand vor dem Bau, dass die Mutation zu I8 an der ersten Erwartung grün

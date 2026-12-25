@@ -206,7 +206,7 @@ Dateitabelle zieht nach.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md)
+**Start** (`next` → `in-progress`): [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md)
 liegt in `done/`, und kein Slice in `in-progress/` ändert `docs/user/komposition.md`, ohne dass die Änderung auf seinem
 Zweig committet ist. Aus slice-602 kommt die Regel zu `changedBy` in `docs/user/ziele-und-quellen.md`; das Beispiel zu
 Keycloak (B7) nennt deshalb bei der Übergabe, wer handelt. Das
