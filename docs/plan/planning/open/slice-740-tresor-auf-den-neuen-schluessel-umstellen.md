@@ -45,7 +45,7 @@ gesetzt haben. Zwei Teile belegen andere: die Gleichheitsauswahl und die Rückf�
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Nicht die Gleichheitsauswahl aus `PSEUDO-E2E-014` und M1, solange `findByAttribute` fehlt — wer von diesem Slice und
-  [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) später schließt, fährt sie.
+  [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md) später schließt, fährt sie.
 - Nicht die Regel `eq` aus `PSEUDO-E2E-014` —
   [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - Nicht die Rückführung über `ReidentificationPort` nach dem Lauf (`PSEUDO-E2E-009`, `-020`) —
@@ -195,7 +195,7 @@ M1 und M2 stammen aus dem ungeteilten slice-280; M1 trägt die Vorbedingung aus 
 | Nr. 3 (1) bis (3) und Beispiel | C11 |
 | `SPEC-236` Nr. 8 j): gebundene Lesung | C1 |
 | `PSEUDO-E2E-014`: Regel `eq` | Ausnahme: Träger [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), Zelle E2 |
-| `PSEUDO-E2E-014`: Gleichheitsauswahl | Ausnahme mit Bedingung nach §1: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), wenn er später schließt; sonst Teilfall in C8 und C10 |
+| `PSEUDO-E2E-014`: Gleichheitsauswahl | Ausnahme mit Bedingung nach §1: [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md), wenn er später schließt; sonst Teilfall in C8 und C10 |
 | [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) „neuer Schlüssel fehlt einer Instanz“: Migrationsauftrag und Pseudonym auf den anderen Instanzen | M1; Gleichheitsabfrage wie die Zeile darüber |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md), Fitness Function: `VLT-CT-07`; im Lauf Objektzustand und Gruppenfortschritt | erster Teil gebaut mit slice-638; zweiter C1 und C3 |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile E2E zu `PSEUDO-E2E-014` | [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
@@ -227,8 +227,9 @@ mit einem Eintrag unter einem vernichteten Tresorschlüssel tut. Der Nutzer hat 
 Koordinators beides angenommen: Der Lauf wird fertig und nennt die Zahl der betroffenen Objekte, `total` ist ein
 Richtwert.
 
-slice-304 und slice-615 sind keine Startbedingung: Auswahl und Regel tragen nach §1 andere. Liegt slice-304 beim Start
-in `done/`, nimmt §3 die Auswahl als Teilfälle in C8, C10 und M1 auf.
+[slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md) und slice-615 sind keine Startbedingung: Auswahl und
+Regel tragen nach §1 andere. Liegt [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md) beim Start in
+`done/`, nimmt §3 die Auswahl als Teilfälle in C8, C10 und M1 auf.
 
 **Rückführungen**
 
@@ -258,7 +259,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
   300 s passen (`SPEC-164`). Ihre Dauer an einem großen Bestand ist nicht gemessen; reicht die Lease nicht, endet der
   Lauf in der Quarantäne, und es braucht eine Zähloperation am Port mit eigener ADR. — **Ausgang:** bei der Closure; §7
   nennt eine Messung mit Objektzahl und Dauer.
-- Schließen slice-304 und dieser Slice nebeneinander, kann jeder den anderen für den Träger der Auswahl halten. —
+- Schließen [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md) und dieser Slice nebeneinander, kann jeder
+  den anderen für den Träger der Auswahl halten. —
   **Ausgang:** bei der Closure; wer als Zweiter nach `main` geht, trägt sie.
 
 ## 7. Closure-Notiz

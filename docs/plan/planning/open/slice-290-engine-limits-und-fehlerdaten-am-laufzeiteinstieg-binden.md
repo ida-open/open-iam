@@ -1,4 +1,4 @@
-# Slice slice-290: Engine-Limits und Fehlerdaten am Laufzeiteinstieg binden
+# Slice slice-290: Grenzen der Auswertung einstellen und überall durchsetzen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -12,25 +12,28 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:**
-[LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
-· [LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) ·
+[LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) ·
+[LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) ·
 [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) ·
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) ·
-[ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)
-· Träger des Nachweises in der Basiskomposition zu
+[ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md) ·
+[ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) · Träger des Nachweises in der
+Basiskomposition zu
 [LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) Boundary
 und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) nach
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
-(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Den
-kompositionsübergreifenden Nachweis und die zugehörigen LH-Matrixeinträge trägt
-[slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+(Klasse Produkt). Den kompositionsübergreifenden Nachweis trägt
+[slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md)
 
-**Berührte Spec-Stellen:** SPEC-043 · SPEC-047 · SPEC-127 · SPEC-173 · SPEC-186 · SPEC-456 —
-Träger von `SPEC-047` und `SPEC-173` nach slice-491 (Klasse Produkt).
+**Berührte Spec-Stellen:** `SPEC-006` · `SPEC-043` · `SPEC-047` · `SPEC-120` · `SPEC-127` · `SPEC-172` bis `SPEC-174` ·
+`SPEC-208` · `SPEC-385` Nr. 6 · `SPEC-388` Nr. 1 d) · `SPEC-457` Nr. 2 · `SPEC-460` Nr. 11 · `SPEC-057` (`SEC-05`) — im
+Slice nicht geändert; vier Sätze gehen vorher auf `main` (§4). Träger von `SPEC-047` und `SPEC-173` nach
+[slice-491](../done/wave-015-restabdeckung/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md)
+(Klasse Produkt).
 
 **Verantwortlich:** —
 
-**Autor:** Codex. **Datum:** 2026-12-09.
+**Autor:** Codex. **Datum:** 2026-12-09; Einstieg und Matrix neu am 2026-12-25.
 
 ---
 
@@ -43,19 +46,23 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die produktiven Auswertungseinstiege wenden die verifizierten Engine-Grenzen an und führen die benannte
-Grenze im Fehlerbeleg. Die Basiskomposition liefert den ersten SEC-05-Lauf.
-[slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) führt denselben Satz in der weiteren
-Komposition aus.
+**Ziel:** Die fünf Grenzen einer Auswertung sind in der Basiskomposition einstellbar und gelten an jeder Auswertung:
+Validierung am Objekt, Neuberechnung, Prozessschritt, Vorschau und Lesen der Relationspfade. Ein Prozessschritt hat
+dabei ein Budget für alle seine Felder. `maxDuration` bricht mit `EVALUATION_TIMEOUT` ab.
 
-**Abgrenzung**
+**Fehler im Bestand:** Heute bekommt ein Prozessschritt je Feld ein neues Budget (`ProcessStepEvaluation.kt` ruft
+`Evaluator.evaluateStep` je Feld). Nach `SPEC-460` Nr. 11 ist der Schritt mit allen Ausdrücken eine Auswertung. Ein
+Befehl mit mehreren Feldern überschreitet `maxSteps` und `maxInputBytes` deshalb um das Vielfache, ohne abzubrechen.
+Dieser Slice behebt das (G4).
 
-- Skalare Relationspfade und die deterministischen Prüfungen ihres ersten Produktionspfads liefert Slice 281.
-  Mehrfachpfade führt Slice 285.
-- Die Behandlung eines `java.lang.Error` am Worker-Einstieg (F03 aus
-  [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §6) —
-  [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md), am 2026-12-19 aus diesem Slice
-  geschnitten, weil sie ein vierter Liefer-Punkt wäre.
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- `BusinessLogicRuntime.evaluate` und `validate` — sie gibt es noch nicht;
+  [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) übernimmt die Einstellungen beim Bau.
+- Verhalten der Worker nach `java.lang.Error` — es trägt
+  [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+- Nicht der Vergleich zweier Kompositionen —
+  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
 ## 2. Definition of Done
 
@@ -64,22 +71,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Basiskomposition bindet die nach SPEC-127 bestätigten Einstellungen für `maxDepth`, `maxSteps`,
-      `maxInputBytes`, `maxValueBytes` und `maxDuration` an die produktive Regelauswertung.
-- [ ] Der produktive Einstieg meldet für jede überschrittene deterministische Grenze
-      `EVALUATION_BUDGET_EXCEEDED` mit dem zugehörigen `limit` nach SPEC-047. Der Schutz auf Basis der
-      Monotonuhr meldet `EVALUATION_TIMEOUT`. In beiden Fällen bleiben Teilmutation und Outbox-Effekt aus.
-- [ ] SEC-05 (a)–(f) nach SPEC-057 Anm. 1/2 läuft in der Basiskomposition, einschließlich Abschluss an der
-      Grenze sowie der Fälle zu Regel- und Relationszyklen. Fixtures, Einstellungen und deterministische
-      Ergebnisse sind für den Vergleich in
-      [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) verfügbar. (d) prüft den
-      Laufzeitschutz einzeln.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
-      Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
-      [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
-      Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
-      Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
-      ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
+### Liefer-Punkte
+
+- [ ] **Grenzen:** Die eingestellten Grenzen gelten an jeder Auswertung, je Prozessschritt einmal (G1 bis G6, K1, K2).
+- [ ] **Laufzeit:** `maxDuration` bricht ohne Teilzustand ab, und das Lesen zählt nicht mit (T1 bis T5).
+- [ ] **Nachweis:** SEC-05 (a) bis (f) läuft in `make e2e-embedded` (S1 bis S6). Fixture, Einstellungen und
+  Ergebnisse stehen für den Vergleich in
+  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) bereit.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+      in §3 stimmt mit dem gebauten Stand überein.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
+- [ ] Der Diff ändert `referenzanwendung/`: Die Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`;
+      §7 nennt je Target Exit und Commit (`SPEC-542` Anm. 10 Nr. 6 b)).
 - [ ] Der Bericht der Basiskomposition ordnet die bestätigten Grenzen und den Fehlerausgang der Teilprüfung von
       [LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)
       Boundary und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) zu. Die
@@ -88,15 +97,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis)
       je mindestens einen bestandenen Fall aus, der ihren Wortlaut prüft. Die LH-Tags für den vollständigen
       Paritätsnachweis und dessen Matrixbeleg entstehen mit dem Vergleich in 512.
+- [ ] Die Betriebsdokumentation nennt die fünf Einstellungen mit Vorgabe, zulässigem Bereich und Folge einer
+      Überschreitung.
 - [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
-      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
-      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -107,30 +117,98 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt` und `BusinessLogicRuntime.evaluate` aus slice-304 | update | Der Konfigurationseingang der Basiskomposition übernimmt die fünf Einstellungen nach SPEC-127 und übergibt sie über den echten Runtime-Einstieg an die Auswertung. |
-| Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
-| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+| `Evaluator.kt` (`blf-engine`) | update | Budget aus Einstellungen, Laufzeit, Eingabe einmal je Auswertung |
+| `ValidationRules.kt`, `RecalculationPreparation.kt`, `RuleGraphCalculationPreview.kt`, `RelationExpressionReads.kt` | update | Einstellungen je Weg |
+| `ProcessStepEvaluation.kt` | update | ein Budget je Schritt; behebt den Fehler im Bestand (§1) |
+| `RulePackageReader` in `RulePackage.kt` (`blf-model`), `RulePackageCatalog.kt` (`blf-catalog`) | update | eingestellte Tiefe bei der Übergabe, 32 beim Laden |
+| `ExpressionValues.kt` (`blf-policy`) | update | eingestellte Wertgrenze |
+| `Basiskomposition.kt`, `BlfModelComposition.kt` | update | fünf Einstellungen, Prüfung beim Start |
+| `EvaluatorTest.kt`, `RelationEvaluationBudgetTest.kt`; neue Klasse für G1 bis T5 | update / neu | Stufe Unit |
+| neue Klasse zu SEC-05 unter `referenzanwendung/src/durchstich/` | neu | Stufe E2E |
+| `docs/user/`, `tools/repo/process-proof/soll.tsv`, `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, Matrix, Stempel | update | Folgen |
 
-- **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
-  weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
-  der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
-  ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
-  der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
-  und Abgrenzung bleiben.
+**Größe:** rund zehn Hauptdateien, 19 Zellen, drei Liefer-Punkte.
+
+**Matrix nach Klassen**:
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| G1 | je Weg (Validierung, Neuberechnung, Prozessschritt, Vorschau, Relationspfad) eine eingestellte, kleinere Grenze `maxSteps` | Abbruch mit `limit = maxSteps` an jedem Weg | Unit | ein Weg nimmt die Vorgabe |
+| G2 | `maxSteps`, `maxInputBytes`, `maxValueBytes` je genau an der Grenze und eins darüber | Abschluss; Abbruch mit dem eigenen `limit` | Unit | Grenze um eins verschoben; falsches `limit` |
+| G3 | `maxDepth` kleiner als die Tiefe eines aktiven Stands; Übergabe eines solchen Pakets | Laden gelingt, Auswertung bricht mit `limit = maxDepth` ab; Übergabe weist ab | Unit | Laden weist ab; Auswertung nimmt 32 |
+| G4 | Fehler im Bestand: Prozessbefehl mit drei Feldern, je Feld unter, zusammen über `maxSteps` bzw. `maxInputBytes`; Objekt passt einmal, aber nicht dreimal in `maxInputBytes` | die ersten beiden brechen ab; der dritte schließt ab | Unit | Budget je Feld; Objekt je Feld gezählt |
+| G5 | Regel mit `when` und `value`, zusammen über `maxSteps` | Abbruch | Unit | Budget je Ausdruck |
+| G6 | eingestellte Wertgrenze an einer Policy-Bedingung | Abbruch nach `SPEC-385` Nr. 6 mit dem eingestellten Wert | Unit | Policy nimmt die Vorgabe |
+| K1 | keine Einstellung; alle fünf eingestellt | Vorgaben nach `SPEC-006`, `SPEC-172` bis `SPEC-174`, `SPEC-208`; die eingestellten Werte | Unit | ein Wert wird nicht durchgereicht |
+| K2 | null, negativ, `maxDepth` 33 | Komposition startet nicht, die Meldung nennt die Einstellung | Unit | unzulässiger Wert gilt |
+| T1 | gestellte monotone Uhr genau an und nach `maxDuration` | Abschluss; `EVALUATION_TIMEOUT` ohne `limit` | Unit | Wanduhr; Abbruch an der Grenze |
+| T2 | Neuberechnung mit `EVALUATION_TIMEOUT` | ein gezählter Versuch, kein Wert, kein Ereignis | Unit | Wert wird geschrieben; Versuch zählt nicht |
+| T3 | Prozessschritt mit `EVALUATION_TIMEOUT` | Ausgang nach `SPEC-457` Nr. 2, keine Wirkung | Unit | Schritt gilt als erledigt |
+| T4 | Vorschau mit `EVALUATION_TIMEOUT`; Gegenprobe `EVALUATION_ERROR` | `POLICY_UNAVAILABLE`; bisheriger Wert | Unit | bisheriger Wert auch beim ersten |
+| T5 | Lesen eines Relationspfads und der Gleichheitsformen dauert länger als `maxDuration` | kein Abbruch: Lesen zählt nicht | Unit | Uhr läuft beim Lesen |
+| S1 | SEC-05 (a): Validierung am Schreiben eines Objekts über `maxSteps`; über einem nach der Aktivierung gesenkten `maxDepth` | Fehler mit dem jeweiligen `limit`; Objekt, Version und Outbox gleich | E2E | Objekt wird trotz Abbruch geschrieben |
+| S2 | SEC-05 (b): Kette aus 16 Verdopplungen auf 1 KiB | Abbruch mit `limit = maxValueBytes` an der elften Ebene, dort kein Wert und kein Ereignis | E2E | Wertgrenze fehlt |
+| S3 | SEC-05 (c): Objekt über `maxInputBytes`, zweimal derselbe Aufruf | beide Male `limit = maxInputBytes`, Objekt und Outbox gleich | E2E | Eingabe wird nicht gezählt |
+| S4 | SEC-05 (d) mit gestellter Uhr in der Basiskomposition | `EVALUATION_TIMEOUT` ohne Teilzustand | E2E | wie T1 |
+| S5 | SEC-05 (e): je eine Regel mit genau `maxSteps`, genau `maxDepth`, einer Eingabe von genau `maxInputBytes`, einem Wert von genau `maxValueBytes` | jede schließt ab und schreibt ihren Wert | E2E | Abbruch schon an der Grenze |
+| S6 | SEC-05 (f): Entwurf mit direktem und mit transitivem Selbstbezug; Pfad über Relationen A, B, A; Pfad länger als ein nach der Aktivierung gesenktes `maxDepth` | `RULE_CYCLE_DETECTED`, aktiver Stand bleibt; Ergebnis des Pfads; `limit = maxDepth` ohne Teilmutation | E2E | allein der direkte Selbstbezug wird erkannt; der Pfad bricht am wiederholten Objekt ab; Pfadschritte zählen nicht |
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-043` a), b) | G2; Größen je Datentyp gebaut (`EvaluatorTest`) |
+| `SPEC-043` c) | S1 bis S3, S5; Vergleich zweier Kompositionen: Ausnahme, [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| `SPEC-043` d), `SPEC-120`, `SPEC-173` | T1 bis T5, S4 |
+| `SPEC-043` e), `SPEC-006` | G3 |
+| `SPEC-043` f), `SPEC-047` | G1 bis G5, S1 bis S3 |
+| `SPEC-043` g), `SPEC-127`, `SPEC-172` bis `SPEC-174`, `SPEC-208` | K1, K2 |
+| `SPEC-043` h), `SPEC-385` Nr. 6 | G6 |
+| `SPEC-460` Nr. 11 | G4, G5 |
+| `SPEC-388` Nr. 1 d) zu `EVALUATION_TIMEOUT` | T4 |
+| SEC-05 (a) bis (f), Basiskomposition | S1 bis S6; weitere Komposition: Ausnahme, [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| `BusinessLogicRuntime.validate` und `evaluate` | Ausnahme: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), Zelle B1; liegt er früher in `done/`, ist der Port ein weiterer Weg in G1 |
+| DoD Grenzen / Laufzeit / Nachweis | G1 bis G6, K1, K2 / T1 bis T5 / S1 bis S6 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der skalare Relationsausdruck aus Slice 281 ist belegt.
-[Slice 304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) liegt nach 302 und 303 in `done/` auf `main`.
-Die Basiskomposition wertet über `BusinessLogicRuntime.evaluate` am gebundenen Paketstand aus.
+**Start** (`next` → `in-progress`): alle:
+
+1. [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
+   `main`; er ändert `Evaluator.kt`, `RelationExpressionReads.kt`, `RuleGraphCalculationPreview.kt` und
+   `RecalculationPreparation.kt`.
+2. Die Sätze zu `SPEC-043` e) und f), `SPEC-057` Anm. 1 (b) und `SPEC-388` Nr. 1 d) liegen auf `main` (Text ausstehend).
+3. Kein Slice in `in-progress/` nennt in §3 eine Datei aus der Tabelle dort (Ort: die Pläne in `in-progress/`).
+
+Der Nutzer hat den Bau noch nicht freigegeben.
+
+**Berührung:** [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
+[slice-312](slice-312-produktive-prozessausdruecke-anbinden.md),
+[slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
+[slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md),
+[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
+[slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
+[slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
+[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
+[slice-783](slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),
+[slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) und
+[slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) ändern dieselben Auswertungsdateien,
+[slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md),
+[slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
+[slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) `RulePackage.kt`,
+[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
+[slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
+[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) die Kompositionen. Keiner ist Vorgänger; keiner
+läuft daneben an denselben Dateien. [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) ist kein
+Vorgänger.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zurück zur Zerlegung): Der Produktionspfad benötigt einen eigenen vorgelagerten Slice.
-- `in-progress` → `open` (blockiert): Eine genannte Vorbedingung ist nicht erfüllt.
+- `in-progress` → `next` (zu groß): Die Laufzeit (T1 bis T5, S4) geht als eigener Slice direkt danach.
+- `in-progress` → `open` (blockiert): Eine Startbedingung erweist sich als nicht erfüllt.
 
 ## 5. Closure-Trigger
 
@@ -138,8 +216,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die Lieferpunkte am produktiven Einstieg der Basiskomposition sind belegt, `make gates` ist grün und die Closure-Notiz
-verankert den Review.
+Die Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, Review und Verifikation liegen vor, und die
+Closure-Notiz nennt den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
@@ -148,14 +226,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Eine frühzeitige Zeitüberschreitung in einem Paritätslauf muss als Ausführungsfehler erkennbar bleiben.
-- Die Betriebsfolge eines unverändert weitergereichten `java.lang.Error` am Worker-Einstieg ist festgelegt
-  (2026-12-19, nach der Antwort des Betreibers auf F03,
-  [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3 und §6):
-  SPEC-486 Nr. 5, SPEC-531 Nr. 5 und SPEC-359 Nr. 8, Erwartung und rote Mutationen in der Zeile F03 dort. Quelle
-  [Slice 062](../done/slice-062-pruefungen-von-kern-und-regelpaket.md) §6. — **Ausgang:** entfallen: der Bau ist am
-  2026-12-19 als [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) geschnitten; dieser Slice
-  ändert die Fehlerbehandlung am Worker-Einstieg nicht.
+- Eine frühzeitige Zeitüberschreitung in einem Paritätslauf muss als Ausführungsfehler erkennbar bleiben — **Ausgang:**
+  weiter offen, geht an [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), der die
+  Paritätsläufe fährt.
+- Ein Budget je Schritt kann einen Prozess abbrechen, der heute durchläuft (G4) — **Ausgang:** bei der Closure; die
+  Betriebsdokumentation nennt die Folge.
 
 ## 7. Closure-Notiz
 
@@ -171,7 +246,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+Entsteht bei der Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -187,16 +262,11 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen.** Regelprüfung und produktive Verarbeitung sind durch eigene Verträge
-und Prüfpfade getrennt. Der Slice arbeitet auf einem Bestand aus Reader, Ports und Repository-Gates.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-engine`, `blf-policy`,
+`blf-model`, `blf-catalog` und die Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten.** Die Welle führt die Sichtung unter §4. Für diesen Slice sind
-die vorhandenen Erwartungen aus den produktiven Durchstichen und die Abdeckung der Gegenfälle relevant.
+**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-25, beim Start gegen das
+[Register](../observations/README.md) zu wiederholen: `BEO-ALL/verhalten-erst-im-ganzen-weg`,
+`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`.
 
-### Sub-Area: Regelverarbeitung im Framework
-
-- **Modus:** GF.
-- **Konventionen-Dichte:** Der Kern verwendet vorhandene Typregistratur, Ports und Testaufbauten.
-- **Phase-Reife:** Der neue Pfad wird am bestehenden Persistenz- und Durchstichaufbau gebunden.
-- **Evidenz-/Diskrepanz-Risiko:** Die E2E-Fälle unterscheiden angebundene und bloß vorhandene Funktionen.
-- **Reconciliation-Aufwand:** Der Slice erfasst Abweichungen zwischen seinem Produktionspfad und den Lieferpunkten.
+Alle berührten Sub-Areas GF.
