@@ -60,12 +60,12 @@ deshalb.
 - Keine Freigabe der Konfiguration der Installation (`SPEC-554`) —
   [slice-538](slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md) liest denselben Stand.
 - Kein `actor` und kein `WARN` für den Mandanten und keine gemeinsame Prüfung der Angabe —
-  [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) Nr. 11; dieser
+  [slice-782](slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) Nr. 11; dieser
   Slice wendet beides auf die Installation an.
 - Kein `FrameworkLifecycle` — [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md). Hier
   zählt allein, dass die Übergabe vor der Initialisierung mit `NOT_INITIALIZED` endet.
 - Keine eigene Prüfung der Zeichen in `keyId` und `principal` — sie baut
-  [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) Nr. 12 in der
+  [slice-782](slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) Nr. 12 in der
   gemeinsamen Prüfung der Liste; hier belegt I5, dass sie auch für die Installation gilt.
 - Kein Upgrade vorhandener Entwicklungsdatenbanken und kein eigenes Target dafür — sie werden neu angelegt (Entscheidung
   des Nutzers vom 2026-12-24, nach Angabe des Koordinators). Es gibt noch kein Release, und einen Stand der
@@ -153,7 +153,7 @@ einen Principal, nennt keinen). Rangfolge: Initialisierung vor Kennung vor Liste
 | I3 | erste Übergabe leer; erste Übergabe gültig; dieselbe umsortiert; geändert; danach leer | `version` 0 ohne Änderung; 1; 1 ohne Änderung; 2; 3 | Unit; leer und erste auch Vertrag | leere Erstübergabe gespeichert; Reihenfolge zählt; leere Liste gilt als „keine Übergabe“ |
 | I4 | Schlüssel hinzugefügt, entfernt, geändert, allein der Principal geändert | je genau ein `ALLOWLIST_CHANGE` mit `EXECUTED`, `id` gleich der Kennung, `version` und den Kennungen der Schlüssel, in der Kette der Installation und in keiner eines Mandanten | Unit; E2E eine Änderung | Ereignis in der Kette eines Mandanten; `id` fest oder leer; `tenantId` gesetzt |
 | I5 | ungültige Liste ohne und mit geltendem Stand: doppelte `keyId`, ein Schlüssel mit zwei Principals, `keyId` mit U+FFFF | `ALLOWLIST_INVALID`; genau ein `REJECTED` mit der `version` des geltenden Stands, zuerst 0; Stand bleibt; keine Sperre | Unit; Abweisung auch Vertrag | Liste übernommen; Ereignis fehlt; `version` der Übergabe; Sperre gesetzt; Zeichenprüfung allein beim Mandanten |
-| I6 | `changedBy` und Fälle (a) bis (d) und (f) wie Zelle Nr. 11 von [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) | wie dort; `WARN` trägt `scope` gleich `installation` und kein `tenant_id` | Unit | `tenant_id` im Eintrag; `scope` fehlt; Wert im Log |
+| I6 | `changedBy` und Fälle (a) bis (d) und (f) wie Zelle Nr. 11 von [slice-782](slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) | wie dort; `WARN` trägt `scope` gleich `installation` und kein `tenant_id` | Unit | `tenant_id` im Eintrag; `scope` fehlt; Wert im Log |
 | I7 | Speichern scheitert; Erfassen der Übernahme scheitert; Commit scheitert; danach Übergabe ohne Änderung | je `PERSISTENCE_UNAVAILABLE`, Stand und Kette unverändert, Installation gesperrt; die nächste gelungene Übergabe hebt die Sperre auf | Unit; E2E Erfassen scheitert | Sperre fehlt; bleibt nach Erfolg; Stand ohne Ereignis gespeichert |
 | I8 | Erfassen einer Abweisung scheitert | `PERSISTENCE_UNAVAILABLE`, keine Sperre | Unit | Sperre gesetzt |
 | I9 | Sperre der Installation; Sperre eines Mandanten; Mandant `SUSPENDED` | der jeweils andere Geltungsraum bleibt frei und übernimmt weiter | Unit; getrennte Stände auch Vertrag | gemeinsame Sperre; Zustand eines Mandanten geprüft |
@@ -198,10 +198,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) liegt in `done/`;
-er ändert `TenantAllowlist.kt`, das Double und die Szenarien und führt `actor` und `WARN` ein. Das
-[Planreview](../../../reviews/2026-12-24-slice-743-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau unter
-diesen beiden Bedingungen am 2026-12-24 freigegeben (nach Angabe des Koordinators).
+[slice-782](slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) liegt in `done/`;
+er ändert `TenantAllowlist.kt`, das Double und die Szenarien und führt `actor` und `WARN` ein. Der Teil ist am
+2026-12-25 aus slice-446 herausgelöst. Das [Planreview](../../../reviews/2026-12-24-slice-743-plan-review.md) ist
+eingearbeitet. Der Nutzer hat den Bau unter diesen beiden Bedingungen am 2026-12-24 freigegeben (nach Angabe des
+Koordinators).
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) und der Teil von
