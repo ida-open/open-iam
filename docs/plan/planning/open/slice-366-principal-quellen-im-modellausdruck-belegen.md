@@ -1,4 +1,4 @@
-# Slice slice-366: Quellen principal im Modellausdruck lesen
+# Slice slice-366: Principal-Quellen im Modellausdruck belegen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -15,7 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-460` Nr. 3 b) · `SPEC-384` Nr. 2 d) und Nr. 8 · `SPEC-382` Nr. 3.
+**Berührte Spec-Stellen:** `SPEC-460` Nr. 3 b) und d) · `SPEC-384` Nr. 2 d) und Nr. 4 c) · `SPEC-385` Nr. 3 und
+Nr. 4 · `SPEC-382` Nr. 3 und Nr. 6 · `SPEC-386` Nr. 4 a) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -32,34 +33,28 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ein Ausdruck des Modells liest `principal.principalId`, `principal.principalType` und
-`principal.systemRoles`, wie `SPEC-460` Nr. 3 b) und `SPEC-384` Nr. 2 d) sie als Quellen nennen. Die `systemRoles` eines
-Principals im Prüffall wirken damit auf eine Bedingung. Das Modell der Installation nennt `principal.systemRoles` nach
-`SPEC-384` Nr. 8 weiter nicht.
+**Ziel:** Fälle belegen, dass eine Bedingung des Modells `principal.principalId`, `principal.principalType` und
+`principal.systemRoles` nach `SPEC-460` Nr. 3 b) und `SPEC-385` Nr. 3 liest: in der Entscheidung, im Prüffall und
+im Vergleich eigener Vorteile. Die Anwenderdokumentation nennt die Quellen und die zulässigen Ausdrücke.
 
-Abweichung aus [slice-343](../done/wave-011-testabdeckung/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md)
-§6 (Verifikation
-A-2): Der Parser des Ausdrucks weist die Namen ab, weil `IDENTIFIER` in `blf-model` (`RulePackage.kt`) keine
-Großbuchstaben zulässt; die Zweige in `ModelPackageReader` sind unerreichbar (Proben P77, P80, P81 in slice-343 §3
-grün). Das Code-Review von slice-343 nennt diese Abweichung die schwerste, weil ihre Ursache in `blf-model` liegt und
-sie das Modell der Installation nach Nr. 8 mitbetrifft. Der Slice gleicht den Code an; die Spezifikation bleibt.
+**Ist, geprüft am 2026-12-25:** [slice-308](../done/slice-308-sammlungs-regelausdruecke-anbinden.md) hat Parser,
+Typprüfung und Auswertung gebaut. `principal.issuer` ist in der Entscheidung belegt, die Annahme aller vier Quellen in
+`ModelPackageReadTest`. Der Hauptcode bleibt; ein roter Fall ist eine Planänderung.
 
-**Bündelung:** „`systemRoles` ohne Wirkung“ aus slice-343 §6 ist Folge derselben Ursache: Ohne die Quelle kann keine
-Regel die Systemrollen beobachten. Beide Punkte schließt dieselbe Änderung.
+**Herkunft:** Abweichungen aus
+[slice-343](../done/wave-011-testabdeckung/slice-343-lesen-von-modellpaket-und-prueffaellen-belegen.md) §6 (Verifikation
+A-2). Die Proben P77, P80 und P81 dort gehen in den Zellen P1, P2, P5 und P10 auf.
 
-**Gleichlauf mit dem Änderungsvergleich:** Der Wächter gegen Änderungen zu eigenen Gunsten wertet Bedingungen in
-`MutationConditionReader` aus;
-[slice-391](../done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) legt in seiner
-Frage 1 fest, ob dieser die Auswertung aus `ModelEvaluation` mitbenutzt. Mitbenutzt: Jede Änderung dieses Slice an der
-Auswertung wirkt auch im Wächter, die Fälle von slice-391 laufen mit, und ein roter ist eine Plan-Änderung. Nicht
-mitbenutzt: Dieser Slice gleicht `MutationConditionReader` im selben Diff an, mit einem Fall je geänderter Zelle durch
-`RightsChangeGuard.check`. Betroffen sind die neuen Quellen `principal.*`: Im Vergleich sind sie offen (`SPEC-386` Nr. 4
-a)), nicht gelesen.
+**Änderungsvergleich:** `principal.*` ist dort offen (`SPEC-386` Nr. 4 a)). `MutationModelComparison` behandelt jeden
+Namen dieser Quelle gleich; Zelle P8 belegt es für `systemRoles`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine weiteren Operatoren oder Typen im Ausdruck —
   [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
+- Das Modell der Installation und die Abweisung von `principal.systemRoles` darin (`SPEC-384` Nr. 8) —
+  [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md), Zelle K5: Bis dahin gibt es keinen Weg, ein
+  solches Modell zu prüfen.
 - Kein weiterer Bezeichnerraum für Regelpakete — nur die Quellen, die `SPEC-460` Nr. 3 b) nennt, werden lesbar; ein
   Bezeichner eines Regelpakets folgt weiter seiner Form.
 
@@ -70,14 +65,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `blf-model`: Der Parser liest die drei Quellen nach `SPEC-460` Nr. 3 b); ein Fall in `blf-model-tests` je Quelle
-      und ein Gegenfall, dass ein anderer Bezeichner mit Großbuchstaben weiter abgewiesen wird.
-- [ ] `blf-policy`: je Quelle ein Prüffall mit `ALLOW` und `DENY` über `checkCandidate` zu
-      [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell); `systemRoles` eines Principals wirken
-      auf eine Bedingung; die Proben P77, P80, P81 aus slice-343 §3 werden rot.
-- [ ] Installation: Ein Modell der Installation mit `principal.systemRoles` wird nach `SPEC-384` Nr. 8 abgewiesen, ein
-      Fall zu [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung); jedes Glied
-      einzeln mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
+- [ ] Entscheidung und Prüffall: Jede Zelle aus §3 hat ihren Fall und wird unter ihrer Mutation rot.
+- [ ] Kommentare: Die Grenzen in `ModelDecisionTest` und an „Principal ohne Eintrag hat keine Identitaet“ in
+      `ModelCaseReadTest` sagen nicht mehr, der Parser nehme die Quellen nicht an.
+- [ ] Anwenderdokumentation: `autorisierung-einrichten.md` nennt Quellen, Funktionen und Literale, wie das Modell sie
+      annimmt.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -88,7 +80,6 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
@@ -103,12 +94,43 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/domain/blf-model/src/main/` (`RulePackage.kt`) | update | Quellen im Parser |
-| `blf/testing/blf-model-tests/src/test/` | update | Fälle zum Parser |
-| `blf/core/blf-policy/src/main/` (`ModelPackageReader`, `ModelEvaluation`) | update, falls nötig | Quellen und Prüfung der Installation |
-| `blf/core/blf-policy/src/test/` | update | Prüffälle |
-| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
-| `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| `blf/core/blf-policy/src/test/` (`ModelDecisionTest`, `ModelCaseReadTest`, `ChangeKindGuardTest`, `DecisionFixture`) | update | Zellen P1 bis P8; `DecisionFixture.subject` nimmt Systemrollen und den Typ des Principals entgegen |
+| `blf/testing/blf-testing/src/test/` | neu | Zelle P9: Autorisierungsschritt mit ausgelieferter Policy und `SystemRoleProvider` |
+| `docs/user/autorisierung-einrichten.md` | update | Quellen, Funktionen und Literale, wie das Modell sie annimmt; Wortlaut zu F-4 im [Planreview](../../../reviews/2026-12-25-slice-366-plan-review.md), ohne Baustand und Planung |
+| `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix und Stempel aus den Läufen |
+
+**Matrix:**
+
+| Zelle | Lage | Erwartung | Stufe | Rote Mutation |
+|---|---|---|---|---|
+| P1 | `eq(principal.principalId, …)` mit eigener und fremder Kennung, als Erlaubnis und als Verbot neben einer Erlaubnis | Erlaubnis `ALLOW` bzw. `DENY`; Verbot `DENY` bzw. `ALLOW` | Unit | `principalId` liest `issuer` |
+| P2 | `eq(principal.principalType, "USER")`, mit `call`: gleicher und anderer Typ; als Erlaubnis und als Verbot | wie P1 | Unit | `principalType` liest `principalId` |
+| P3 | wie P2, Principal mit Typ `USER`, aber ohne `call`; dazu `exists(principal.principalType)` | Bedingung unbekannt: Erlaubnis `DENY`, Verbot `DENY` | Unit | Bindung von `principalType` an `call` entfällt |
+| P4 | mit `call`, aber ohne Typ am Principal | `eq` unbekannt: Erlaubnis `DENY`, Verbot `DENY`; `exists` falsch | Unit | fehlender Typ als leerer Text |
+| P5 | `containsItem(principal.systemRoles, "security-officer")`, mit der Systemrolle und ohne; als Erlaubnis und als Verbot | mit: `ALLOW`, Verbot `DENY`; ohne: `DENY`, Verbot `ALLOW` | Unit | `systemRoles` immer leer |
+| P6 | ohne Systemrolle; `security-officer` steht in `call.permissions` und als Berechtigungsname einer Katalogrolle | `DENY` | Unit | `systemRoles` liest `call.permissions` |
+| P7 | Frage eines Prozesses, Erlaubnis für ihn, dazu ein Verbot ohne `process` über je eine der drei Quellen | `DENY` | Unit | fehlender Principal gilt als leerer Wert |
+| P8 | eigene Änderung schafft den Weg zu einer Erlaubnis mit P5 als Bedingung; dasselbe als Verbot | Erlaubnis `OWN_ADVANTAGE_REJECTED`; Verbot zulässig | Unit | `principal.*` im Vergleich nicht offen |
+| P9 | Autorisierungsschritt, aktives Modell mit der Erlaubnis aus P5; der Provider teilt die Rolle zu und entzieht sie vor der nächsten Entscheidung; eine Aktion, die nicht vorbehalten ist | erst `ALLOW`, dann `ACCESS_DENIED` | Unit | Systemrollen über die Entscheidung hinaus gehalten; Rollen nicht an den Port gegeben |
+| P10 | Prüffälle über `checkCandidate` zu P1, P2, P3 und P5; dazu ein Principal, den `principals` nicht führt | Ergebnis je Fall gleich der Entscheidung; ohne Eintrag keine Systemrolle | Unit | `systemRoles` des Falls nicht übernommen |
+
+Die Menge der Systemrollen ist geschlossen und führt allein `security-officer` (`SPEC-382` Nr. 3). Einen Principal mit
+mehreren gibt es nicht; unbekannte und doppelte Einträge im Prüffall weisen `ModelCaseReadTest` und
+`ModelCaseSetsTest` schon ab.
+
+**Satztabelle:**
+
+| Satz | Zellen |
+|---|---|
+| `SPEC-460` Nr. 3 b) | P1, P2, P5; `principal.issuer`: Bestand |
+| `SPEC-460` Nr. 3 d) | Bestand: `CollectionDateExpressionsTest`, `ModelPackageReadTest` |
+| `SPEC-385` Nr. 3 | P3, P7 |
+| `SPEC-385` Nr. 4 | P4 |
+| `SPEC-382` Nr. 3 und Nr. 6 | P5, P6, P9; Ausfall des Providers: Bestand in `SecurityTest` |
+| `SPEC-384` Nr. 4 c) | P10 |
+| `SPEC-386` Nr. 4 a) | P8 |
+| `SPEC-384` Nr. 8 | Ausnahme: [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md), K5 |
+| DoD Entscheidung und Prüffall / Kommentare / Anwenderdokumentation | P1 bis P10 / Review / Review gegen `ModelExpressionTypesTest` und `ModelExpressionValuesTest` |
 
 - Die Untergrenzen von `blf-model` und `blf-policy` gelten weiter; wer Code ändert, bringt die Fälle mit
   (`wave-011-testabdeckung` §5).
@@ -125,18 +147,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-391](../done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) liegt in `done/`,
-weil seine Frage 1 festlegt, wo dieser Slice den Vergleich angleicht, und
-[slice-377](../done/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md) liegt in `done/` (der
-Strang in
-`blf-policy` läuft nacheinander: slice-365, slice-375, slice-377, dieser). Kein Slice, der `blf-model` oder
-`blf-policy` ändert, liegt in `in-progress/` (Ort: die Pläne in `in-progress/`).
+[slice-391](../done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md),
+[slice-377](../done/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md) und
+[slice-308](../done/slice-308-sammlungs-regelausdruecke-anbinden.md) liegen in `done/`. Der Slice ändert keinen
+Hauptcode und darf neben slice-296, slice-280 und slice-434 laufen. Nach dem Zusammenführen fahren die Test-Einheiten
+mit ungültigem Stempel neu. Das [Planreview](../../../reviews/2026-12-25-slice-366-plan-review.md) ist eingearbeitet.
+Der Nutzer gibt den Bau eigens frei; die Freigabe steht aus.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Änderung am Parser berührt die Form der Bezeichner in
-  Regelpaketen; dann trennt der Planner den Teil von `blf-model` ab.
-- `in-progress` → `open` (blockiert): Die Form der Quellen verlangt eine Entscheidung über `SPEC-460` Nr. 3 b) hinaus.
+- `in-progress` → `next` (zu groß): Ein Fall wird rot und verlangt Hauptcode in `blf-policy`; der Planner ergänzt §3 und
+  den Start.
+- `in-progress` → `open` (blockiert): Ein Fall wird rot, weil die Spezifikation eine Lage offen lässt; der Architect
+  entscheidet.
 
 ## 5. Closure-Trigger
 
@@ -153,7 +176,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Parser liest jedes Regelpaket; eine Änderung an `IDENTIFIER` kann Pakete annehmen, die heute abgewiesen werden.
+- Ein Fall wird rot, weil die Auswertung abweicht. Dann braucht der Slice Hauptcode in `blf-policy`; er wartet auf
+  jeden Slice, der dort ändert. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
@@ -185,8 +209,8 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt `blf-model`,
-`blf-model-tests` und `blf-policy`.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt die Tests
+von `blf-policy` und `blf-testing` und die Anwenderdokumentation.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-11 durchgegangen. Treffer:
 `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert) — jedes Glied einzeln mutieren.
