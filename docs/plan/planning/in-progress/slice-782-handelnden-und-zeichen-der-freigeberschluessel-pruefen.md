@@ -10,7 +10,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Welle:** [wave-004-kern](../wave-004-kern.md) —
-[slice-743](slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut darauf auf und liegt vor der Closure der
+[slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut darauf auf und liegt vor der Closure der
 Welle in `done/`.
 
 **Bezug:**
@@ -40,7 +40,7 @@ Freigeberschlüssel, und eine Liste mit Zeichen, die ein Audit-Ereignis nicht f�
 Aktivierungen zu sperren.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-446-plan-review.md), F-1): aus
-[slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md); die Nummern 11 und
+[slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md); die Nummern 11 und
 12 behalten hier ihre Zahl.
 
 - Nr. 11, **Handelnder der Freigeberschlüssel:** `TenantAllowlist` setzt `changedBy ?: SYSTEM` und übernimmt damit auch
@@ -55,9 +55,9 @@ Aktivierungen zu sperren.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Übergabe der Freigeberschlüssel der Installation — `TenantAllowlist` nimmt sie heute nicht an
-  (`PORT_NOT_CONFIGURED`); [slice-743](slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut sie.
+  (`PORT_NOT_CONFIGURED`); [slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut sie.
 - Keine der Nummern 1 bis 10 zu den Fällen von `blf-testing` —
-  [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md).
+  [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md).
 - Keine Änderung der Spezifikation — beide Festlegungen stehen in `SPEC-336` Nr. 1.
 
 ## 2. Definition of Done
@@ -133,7 +133,7 @@ Den Eintrag schreibt derselbe Weg wie in
 | `SPEC-336` Nr. 1 und Nr. 3, `SEC-36`: `actor` in `ALLOWLIST_CHANGE` bei `EXECUTED` und `REJECTED`; eine Angabe, die keinen nennt, steht nicht im Ereignis und macht die Liste nicht ungültig | Nr. 11 |
 | `SPEC-336` Nr. 1: genau ein Logeintrag `WARN` je Übergabe, auch abgewiesen und ohne Änderung, ohne den Wert | Nr. 11 |
 | `SPEC-336` Nr. 1, `SEC-36`: Zeichen in `keyId` und `principal`; das Ereignis nennt keines von beiden | Nr. 12 |
-| `SPEC-336` Nr. 1, `SPEC-128`: für die Installation mit `scope` statt `tenant_id` | Ausnahme: [slice-743](slice-743-freigabeschluessel-der-installation-uebernehmen.md) |
+| `SPEC-336` Nr. 1, `SPEC-128`: für die Installation mit `scope` statt `tenant_id` | Ausnahme: [slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) |
 | DoD Handelnder / Zeichen | Nr. 11 / Nr. 12 |
 
 ## 4. Trigger
@@ -148,7 +148,7 @@ in `done/` (erfüllt). Kein Slice in `in-progress/` ändert `TenantAllowlist.kt`
 Paketprüfung und hält den Start nicht an. Der Nutzer hat den Bau am 2026-12-25 freigegeben.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-743](slice-743-freigabeschluessel-der-installation-uebernehmen.md) beginnt.
+[slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
