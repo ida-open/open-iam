@@ -538,7 +538,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-001](../../spec/specification.md#spec-001--objektinstanz) | 4 | 0 | 0 | 0 |
 | [SPEC-002](../../spec/specification.md#spec-002--schema-snapshot) | 1 | 0 | 0 | 0 |
 | [SPEC-004](../../spec/specification.md#spec-004--recalculation-job) | 29 | 0 | 0 | 9 |
-| [SPEC-005](../../spec/specification.md#spec-005--prozessdefinition) | 29 | 0 | 2 | 12 |
+| [SPEC-005](../../spec/specification.md#spec-005--prozessdefinition) | 31 | 0 | 2 | 12 |
 | [SPEC-006](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-008](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-009](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 1 | 0 | 0 | 0 |
@@ -563,7 +563,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-119](../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) | 16 | 0 | 0 | 5 |
 | [SPEC-120](../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | 2 | 0 | 0 | 0 |
 | [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 73 | 0 | 2 | 5 |
-| [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 80 | 0 | 1 | 10 |
+| [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 81 | 0 | 1 | 10 |
 | [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 35 | 0 | 0 | 5 |
 | [SPEC-126](../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) | 3 | 0 | 0 | 0 |
 | [SPEC-128](../../spec/specification.md#spec-128--logfelder) | 6 | 0 | 0 | 0 |
@@ -1063,6 +1063,8 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-1009](../../spec/specification.md#5-metriken-und-tracing-felder) |
 | [SPEC-1010](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-1012](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-1013](../../spec/specification.md#spec-1013--einschränkungen-einer-externen-fachdomäne-in-der-ablage) |
+| [SPEC-1014](../../spec/specification.md#5-metriken-und-tracing-felder) |
 | [SPEC-102](../../spec/specification.md#spec-102--weitere-komposition-und-remote-api) |
 | [SPEC-103](../../spec/specification.md#spec-103--iam-bom-und-publikation) |
 | [SPEC-105](../../spec/specification.md#spec-105--library-first-e2e-oracle) |

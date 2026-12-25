@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-archive-postgresql-jdk21
-hash e948575d33d523df0bb7ba37afca5fa7ed43d899aa6facbf1a925bd2172d4414
+hash f020ebfe6aeb36e3d2b0a48b088a20854a18f43f268f7b48eecab3ba3f5b1929
 klasse 5eec0eb8b9d40aee io/github/pt9912/openiam/blf/api/ArchivePage 111100000000000000000
 klasse 0947bf8c373ed19f io/github/pt9912/openiam/blf/api/BlfException 110111
 klasse a576fd4b78be4800 io/github/pt9912/openiam/blf/api/DeletionEntry 11111000000000000000100001
