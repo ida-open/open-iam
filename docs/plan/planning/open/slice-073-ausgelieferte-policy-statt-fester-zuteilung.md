@@ -15,7 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md),
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-384` · `SPEC-126`
+**Berührte Spec-Stellen:** `SPEC-382` · `SPEC-384` · `SPEC-385` · `SPEC-386` · `SPEC-388` · `SPEC-126` — gelesen, nicht
+geändert.
 
 **Verantwortlich:** —
 
@@ -32,53 +33,36 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Referenzanwendung autorisiert über die ausgelieferte Policy aus `blf-policy` , die ein
-Berechtigungsmodell
-auswertet (`SPEC-384`); ohne aktives Modell verweigert sie alles, worüber sie entscheidet
-([ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md) Nr. 4). Die feste Zuteilung
-`GrantPolicy`
-ist heute deny-by-default, also kein Rechte-Loch, aber nicht die ausgelieferte Policy. Der Slice gehört zum Umfang
-von
-`wave-004-kern`, die die Policy baut; die Roadmap führt ihn dort.
+**Ziel:** Jede `Basiskomposition` mit registriertem `role` entscheidet über die ausgelieferte Policy. Der Schalter
+`tenantPolicyEnabled` entfällt; maßgeblich ist allein, ob die Registry `role` führt. Ohne aktives Modell verweigert
+sie alles, worüber die Policy entscheidet, und `grants` haben dort keine Wirkung. Die Referenzanwendung führt ein
+Berechtigungsmodell für ihren Weg.
 
-Wave 003 liefert die Modellaktivierung für das Messprofil in
-[slice-267](../done/wave-003-persistenz/slice-267-signierten-mandantenmodellstand-aktivieren.md) und bindet sie in
-[slice-268](../done/wave-003-persistenz/slice-268-aktives-modell-in-neuberechnungs-messkomposition-binden.md) an
-Policy und Worker.
-[Slice 294](../done/slice-294-signiertes-mandantenmodell-und-policy-lesesicht.md) liefert Modellreader,
-Compiler und lesende Policy am PostgreSQL-Bestand.
-[Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md)
-bindet den Vorteilsweg des Objektpfads. Dieser Slice stellt die Referenzkomposition auf diese Bausteine um.
-Die `Basiskomposition` bindet den Vorteilsweg nur mit `tenantPolicyEnabled = true`; mit dem Default `false` bleibt
-`GrantPolicy` die Policy. Mit DoD 2 entfällt dieser Default.
-[Slice 321](../done/slice-321-loeschen-und-relationsbefehle-unter-aktivem-modell-pruefen.md) bindet Löschen und
-Relationsbefehle unter aktivem Modell, die der Relationswechsel und die Löschung einer gelesenen Relation brauchen.
-Vor dem Start der Referenzkomposition mit Identity-Typartefakt sind die Teilnehmer nach SPEC-341 Nr. 1 angebunden.
+**Schon gebaut:** Bindung, Rechtevergleich und Modellprüfung (hinter dem Schalter), Zuweisung und Abweisung im
+Prozess unter aktivem Modell, Nachholen mit und ohne entfernte Outbox-Zeile. **Fehlt:** die Bindung als Regelfall, das
+Modell als Datei, der `DENY`-Teil der Gegenprobe zum Ziel und der gemeinsame Weg vom Relationswechsel bis zum
+Entscheid.
 
-[Slice 298](../done/slice-298-mandantengebundene-principal-und-ruhenssicht-anbinden.md) und
-[Slice 299](../done/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md)
-liefern Principal- und Ruhenssicht sowie produktive
-Access-Quellen. [Slice 301](../done/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md)
-bindet den geschützten Identity-Objektpfad.
-[Slice 300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md)
-führt die geschützte Prozesszuweisung und den Entzug aus. Welle 004 nutzt dafür die Referenzinstallation ohne
-Governance-Antragsweg nach SPEC-314 Nr. 1.
-
-Die Vorteilsprüfung für rechtewirksame Relationswerte vereinigt die offenen Urheber aller tatsächlich gelesenen
-Kanten und Endobjekte nach `SPEC-386` Nr. 8 b) und e). Der gemeinsame Durchstich belegt, dass die Policy einen
-aus einer Relationsänderung neu berechneten Wert zur Zuweisung und zum Entzug einer Rolle verwendet.
-
-Der Policy-Graph aus
-[slice-455](../done/wave-011-testabdeckung/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md)
-§3 trägt die Gegenprobe für `SPEC-384` Nr. 2 f) am bestehenden Nachweis der Modellbindung. Sie vergleicht dieselbe
-Relationsfrage bei unverändert wirksamer Rolle, erreichbarem Ziel desselben Typs und unverändertem Pfad. Eine
-neutrale Quellressource hält das unabhängige Verbot aus dem Fall heraus. Der Zielwert allein entscheidet zwischen
-`ALLOW` und `DENY`.
-
-Löst [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-32 auf.
+**Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-073-plan-review.md)): `E2E-042` trägt
+[slice-768](slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md), das Entfernen von `GrantPolicy` und den
+Keycloak-Weg unter der Policy
+[slice-769](slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- `GrantPolicy` in Kompositionen ohne registrierte Rolle und der Keycloak-Weg unter der Policy — sie brauchen `role`
+  und `account` im Betrieb und `DerivedEffectGuard`
+  ([slice-608](slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md),
+  [slice-609](slice-609-konten-in-der-basiskomposition-registrieren.md),
+  [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md)) und das Ende des Aufbaus ohne
+  Typregister ([slice-610](slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md)). Träger:
+  [slice-769](slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md).
+  [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-32 bleibt bis dahin offen und nennt ihn.
+- `E2E-042` — Träger: [slice-768](slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md).
+- Kein Startweg mit Rechten: Der Start der Komposition übergibt, unterschreibt und aktiviert kein Modell, und das
+  Repository führt keinen Freigabeschlüssel außerhalb der Tests.
+- `CursorKeyProvider` samt Prüfung beim Start — er dient allein den Berechtigungsabfragen. Träger:
+  [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) mit `PolicyQueryPort`.
 - Modell der Installation für die Mandantenverwaltung — `wave-005-iam`.
 - Eingebaute Policy-Datensatzpfade bei Zuweisungen, Anträgen und Kampagnen — `wave-005-iam` mit ihren
   produktiven IAM-Datensatzlesern. Die Referenzkomposition belegt hier den Objekt- und Relationsweg.
@@ -92,28 +76,28 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Referenzkomposition bindet die nach SPEC-384/385 nachgewiesene Policy und die beim Kompositionsstart
-      erforderlichen Verträge. Ohne aktiven Stand verweigert der integrierte Weg, worüber die Policy entscheidet.
-      Beim aktiven Stand belegt die Gegenprobe derselben Relationsfrage `ALLOW` bei passendem und `DENY` bei
-      abweichendem Zielattribut. Rolle, Zieltyp und Pfad bleiben wirksam. Der Fall wird bei einem Bruch des
-      eingebundenen Verhaltens rot.
-- [ ] Die Referenzanwendung liefert ein Modell für die Berechtigungen des Wegs und aktiviert es; `GrantPolicy` steht
-      in keiner Komposition mehr; `make e2e-embedded` und `make keycloak-e2e-embedded`
-      grün.
-      Ein tatsächlicher Relationswechsel ändert den berechneten Wert. Zuweisung und Entzug der Rolle werden für
-      denselben Mandanten in PostgreSQL, im Policy-Entscheid und am Ziel Keycloak sichtbar. Ein fehlender aktiver
-      Modellstand sowie eine fehlende Pflichtbindung haben ihren eigenen Abweisungsfall.
-- [ ] Das Fixture für E2E-042 führt die Nachholarbeit aus Slice 284 und die Rechtewirkung des aktiven Modells
-      zusammen. Es beschreibt beide Ausgangszustände der Outbox-Zeile und die Orakel nach SPEC-085. Die
-      Basiskomposition belegt die vorhandenen Nachhol- und Prozesspfade. Den Lauf des Fixtures im verteilten
-      Betriebsmodell trägt [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) in Welle
-      007.
+- [ ] **Bindung:** Eine Komposition mit registriertem `role` bindet die ausgelieferte Policy ohne Schalter. Ohne
+      aktives Modell ist jede Entscheidung der Policy eine Verweigerung, auch mit übergebenen `grants`. Ein fehlender
+      Pflichtvertrag aus `SPEC-388` Nr. 1 hält den Start an, außer `CursorKeyProvider` (§1).
+- [ ] **Modell:** Die Referenzanwendung führt ein Berechtigungsmodell mit Prüffällen als Datei. Es knüpft die ersten
+      Rechte an `call.permissions` und nennt die Rolle des Wegs über `permission`. Ein Principal ohne zugeordnete
+      Identität übergibt es mit zwei Unterschriften und aktiviert es über `RuleCatalogPort`, ohne Erlaubnis.
+- [ ] **Weg:** Ein Relationswechsel ändert in PostgreSQL den berechneten Wert. Der Prozess weist die Rolle zu und
+      beendet sie nach dem nächsten Wechsel. Der Entscheid der Policy folgt beiden Übergängen. Dieselbe Frage nach
+      einer Relation ergibt `ALLOW` bei passendem und `DENY` bei abweichendem Zielattribut.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Stufe und wird unter ihrer Mutation rot; die Satztabelle stimmt
+      mit dem gebauten Stand überein.
+- [ ] Der Slice ändert Start oder Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal
+      zusätzlich vor dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
+- [ ] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
+      alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -137,11 +121,46 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-policy` in der Referenzkomposition | update | Den lesenden Kernvertrag aus Slice 294 mit den produktiven Aufrufern verbinden |
-| Basiskomposition, Modell der Referenzanwendung | update | Modell liefern und aktivieren |
-| Tests | update | Fälle mit und ohne Modell. `TenantPolicyGraphDurchstichTest.kt` trägt die Zielattribut-Gegenprobe. |
-| `tests/e2e/` | neu / update | Fixture E2E-042 nach SPEC-083 mit beiden Ausgangszuständen und den Orakeln aus SPEC-085; Übergabe an den Runner in Welle 007. |
-| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Policy nach registriertem `role`; `tenantPolicyEnabled` entfällt |
+| `referenzanwendung/src/main/resources/regelpakete/` | neu | Berechtigungsmodell des Wegs mit Prüffällen |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu / update | Neue Klasse zu Z-1, Z-4 bis Z-6, Z-8 und Z-9; `TenantPolicyGraphDurchstichTest.kt` zu Z-7; Umbau von `MutationRightsFixture.kt` und `ProzessRechteFixture.kt` |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/` | update | Z-2, Z-3; `BasiskompositionTest.kt` und `GleichheitsformenStartTest.kt` ohne Schalter |
+| `docs/user/autorisierung-einrichten.md` | update | Ein Satz zum Beispielmodell; Wortlaut im [Planreview](../../../reviews/2026-12-25-slice-073-plan-review.md) |
+| `tools/repo/process-proof/soll.tsv` | update, soweit betroffen | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+**Umbau der Fixtures:** `MutationRightsFixture` und `ProzessRechteFixture` säen heute mit abgeschalteter Policy. Sie
+legen ihren Bestand künftig wie `TenantPolicyGraphFixture` über `insertFixture` samt Datensätzen des Lebenszyklus an,
+nicht über Befehle. Kein Fall ändert dabei seine Erwartung oder die Version seines Modells. `GleichheitsformenStartTest`
+und `BasiskompositionTest` wählen die Policy über die Registry statt über den Schalter.
+
+**Matrix:**
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| Z-1 | Registry mit `role`, `grants` erlauben `object.create`, kein Modell; Principal mit `iam-admin` legt an | `ACCESS_DENIED`, kein Objekt, kein Ereignis | Bindung fällt auf `GrantPolicy` zurück | E2E |
+| Z-2 | Registry ohne `role` | Start wie bisher mit `GrantPolicy` | Bedingung umgekehrt | Unit |
+| Z-3 | Registry mit `role`, je ein Pflichtvertrag fehlt | `PORT_NOT_CONFIGURED` mit dem Namen des Ports, vor der ersten Verbindung | Prüfung für einen Port entfernt | Unit |
+| Z-4 | Kein Modell; Principal ohne Identität übergibt und aktiviert das Modell der Referenzanwendung mit zwei Unterschriften | aktiv; danach gelingt die Anlage aus Z-1 | Aktivierung fragt die Policy | E2E |
+| Z-5 | wie Z-4 mit einer Unterschrift; ferner mit zugeordneter, nicht aktiver Identität | abgewiesen und auditiert; es ist weiter kein Modell aktiv | Zahl der Unterschriften bzw. Zustand der Identität nicht geprüft | E2E, soweit nicht in `TenantModelPostgresTest` belegt |
+| Z-6 | Start der Komposition mit leerem Katalog | kein aktives Modell, kein Ereignis der Aktivierung | Start aktiviert die Datei | E2E |
+| Z-7 | `relation.create` bei gleicher Rolle, gleichem Zieltyp und Pfad; Zielattribut passt bzw. weicht ab; Quelle neutral | `ALLOW` bzw. `DENY` | `condition` des `target` nicht ausgewertet | E2E (`TenantPolicyGraphDurchstichTest`) |
+| Z-8 | Relation der Identität wechselt auf eine Einheit mit passendem Wert, danach zurück; auslösend ist eine andere Person | Wert, Zuweisung und Entscheid `ALLOW`; danach Zuweisung beendet und `DENY` | Entzug nicht ausgeführt; Policy liest beendete Zuweisungen | E2E |
+| Z-9 | wie Z-8, auslösend ist die begünstigte Person | keine Zuweisung, `OWN_ADVANTAGE_REJECTED` im Audit | Urheber der Relation fehlt im Vergleich | E2E, soweit nicht in `ProzessUrheberDurchstichTest` belegt |
+
+**Satztabelle:**
+
+| Satz | Zelle oder Ausnahme |
+|---|---|
+| `SPEC-384` Nr. 2 a) und f): Rolle, Ziel | Z-7, Z-8 |
+| `SPEC-384` Nr. 5 und Nr. 6 a), c): Aktivierung ohne Erlaubnis, zwei Unterschriften, Identität | Z-4, Z-5 |
+| `SPEC-384` Nr. 7: ohne Modell `DENY`, kein Startweg | Z-1, Z-6 |
+| `SPEC-384` Nr. 8: Modell der Installation | Ausnahme: `wave-005-iam`, [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) |
+| `SPEC-385` Nr. 2: Reihenfolge der Entscheidung | Ausnahme: belegt in `blf-policy` |
+| `SPEC-386` Nr. 8: Urheber der gelesenen Kanten | Z-9 |
+| `SPEC-388` Nr. 1: Pflichtverträge | Z-3; Ausnahme `CursorKeyProvider`: [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) |
+| [ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md) Nr. 4: ausgelieferte Policy statt fester Zuteilung | Z-1, Z-2; Kompositionen ohne `role`: Ausnahme, [slice-769](slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md) |
+| DoD Bindung / Modell / Weg | Z-1 bis Z-3 / Z-4 bis Z-6 / Z-7 bis Z-9 |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
@@ -155,23 +174,27 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Welle 004 ist eröffnet. Slices 294, 291, 298, 299, 300, 301 und 321 liegen in
-`done/`.
-Die Teilnehmer nach SPEC-341 Nr. 1 und die Pflichtverträge nach SPEC-388 und SPEC-366 sind für die
-Referenzkomposition bindbar. Die Nachholarbeit aus Slice 284 und der Prozesspfad der Basiskomposition
-sind für den Aufbau des E2E-042-Fixtures produktiv gebunden.
-Der Relations- und Rollenaufbau kann die geprüften Quellen im gleichen Mandanten
-aufrufen. Fällt sein produktives Prozessprofil unter SPEC-401 Nr. 4, liegt
-[slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md) mit dem Kandidatenweg in `done/`; führt das
-Profil über
-einen `BRANCH`, auch [slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md), und schreibt es mit
-einem
-Objektbefehl am auslösenden Objekt, auch [slice-545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md).
+**Start** (`next` → `in-progress`): [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
+liegt auf `main`, und kein Slice in `in-progress/` hat offene Änderungen an `Basiskomposition.kt` außerhalb seines
+Zweigs. Das Planreview liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
+
+**Berührungen — wer als Zweiter auf `main` geht, zieht nach:**
+[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
+[slice-316](slice-316-explizite-archivabschaltung-anbinden.md),
+[slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) und
+[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) in
+`Basiskomposition.kt` und, soweit dort genannt, `tools/repo/process-proof/soll.tsv`;
+[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) außerdem bei
+`PolicyQuellen.kt`. [slice-742](../in-progress/slice-742-code-beispiele-in-der-anleitung-zur-komposition.md) berührt
+dieser Slice nur in `harness/` und der Matrix, solange er `docs/user/komposition.md` nicht ändert.
+
+**Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-768](slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Das Modell des Wegs verlangt Bedingungen, die die
-  Regelsprache der Welle noch nicht auswertet; DoD Punkt 2 wartet dann auf deren Slice.
+- `in-progress` → `next` (zu groß): Der Umbau der Fixtures verschiebt Modellversionen bestehender Fälle; er geht als
+  eigener Slice voraus.
 - `in-progress` → `open` (blockiert — Carveout?): Eine Folge-ADR zu
   [ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md) ändert den Startweg ohne Modell.
 
