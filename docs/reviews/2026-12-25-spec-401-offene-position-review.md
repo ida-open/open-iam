@@ -107,3 +107,15 @@ dann nicht nötig.
 
 **Übergabe:** Befunde und Wortlaute gehen an den Verfasser, die Zellen an den Planner. Der Report ersetzt keine
 Verifikation.
+
+## Nachtrag: Abgleich der zweiten Fassung
+
+**Gegenstand:** `s-641-zwei-wege-r2.patch` (SHA-256 beginnt mit `e024d6b9`) und `s-299-grenze-r2.patch` auf `main`
+`542b907ef`.
+
+| Befund | Ergebnis |
+|---|---|
+| F-1 | behoben. Der abweichende Halbsatz „Führt von den möglichen Wegen zu einem Schritt einer über einen `EVALUATE_RULE` und ein anderer nicht“ ist genauer als der Wortlaut des Reviews: Der träfe auch, wenn kein Weg über die Regel führt; dann fehlt das Resultat fest und ist nicht offen |
+| F-2, F-3, F-4 | behoben, Wortlaute übernommen |
+
+**Verdikt nach dem Abgleich:** beide Patches frei. Das Verdikt oben gilt der ersten Fassung.
