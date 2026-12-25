@@ -120,7 +120,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` | update | Schema, Fall der Gleichzeitigkeit |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` | update | Port bereitstellen, Teilnehmer binden, abgeleitete Schemadatei |
 | `referenzanwendung/src/durchstich/` | neu | `GOV-E2E-018` an zwei Instanzen |
-| `docs/user/autorisierung-einrichten.md` | update | Abgleich des vorhandenen Abschnitts mit dem gebauten Verhalten |
+| `docs/user/autorisierung-einrichten.md` | update | Abgleich des vorhandenen Abschnitts mit dem gebauten Verhalten; bei `PRINCIPAL_OPENING_INVALID` auch die ungültige Kennung nennen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Zustandsraum:** Mandant (unbekannt, aktiv, gesperrt) · `openingId` (ungültig, neu, geführt mit gleichem oder anderem
@@ -132,12 +132,13 @@ Restore mit und ohne Angabe). Rangfolge in `open`: Mandant vor Kennung vor Frist
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | O1 | `open` mit neuer Kennung, aktiver Mandant | Datensatz `OPEN` mit `openedAt`, ohne `closedAt`; ein Ereignis `OPENED` mit Kennung und `until`, `actor` `operator`; Zähler erhöht | Unit, Vertrag | Ereignis fehlt; Zähler bleibt |
-| O2 | Mandant unbekannt; gesperrt; gesperrt und zugleich Kennung mit anderem `until` | `TENANT_UNKNOWN`; `TENANT_SUSPENDED` in beiden Fällen; kein Datensatz | Unit, Vertrag | Prüfung entfällt; Kennung vor dem Mandanten geprüft |
-| O3 | Kennung leer, 1, 64 und 65 Zeichen; je ein Zeichen außerhalb der Menge, auch Umlaut | 1 und 64 gelingen, sonst `PRINCIPAL_OPENING_INVALID` ohne Datensatz | Unit, Vertrag | Grenze um eins verschoben; Buchstaben jeder Schrift zugelassen |
-| O4 | `until` gleich `now`, 1 µs danach, `now` + 24 h, 1 µs darüber, Vergangenheit | `now` + 1 µs und `now` + 24 h gelingen; sonst `PRINCIPAL_OPENING_INVALID`, ein Ereignis `REJECTED`, kein Datensatz | Unit, Vertrag | `<` und `≤` vertauscht; Ereignis fehlt |
-| O5 | geführte Kennung mit gleichem `until`: offen, geschlossen, abgelaufen | gespeicherter Stand, kein Ereignis, geschlossen bleibt geschlossen | Unit, Vertrag | Wiederholung öffnet erneut; Frist vor der Kennung geprüft |
-| O6 | geführte Kennung mit anderem `until`: offen, geschlossen, abgelaufen; dieselbe Kennung in einem zweiten Mandanten | `PRINCIPAL_OPENING_INVALID`, Datensatz gleich; der zweite Mandant öffnet | Unit, Vertrag | `until` überschrieben; Suche ohne Mandant |
+| O2 | Mandant unbekannt; gesperrt; gesperrt und zugleich Kennung mit anderem `until` | `TENANT_UNKNOWN`; `TENANT_SUSPENDED` in beiden Fällen; kein Datensatz; kein Ereignis | Unit, Vertrag | Prüfung entfällt; Kennung vor dem Mandanten geprüft; Abweisung wegen des Mandanten erfasst |
+| O3 | Kennung leer, 1, 64 und 65 Zeichen; je ein Zeichen außerhalb der Menge, auch Umlaut; ein einzelnes Surrogat; U+FFFF | 1 und 64 gelingen; sonst `PRINCIPAL_OPENING_INVALID`, ein Ereignis `REJECTED` mit `reasonCode`, `actor` `operator`, ohne `principalOpening`; kein Datensatz; die Kennung steht weder im Ereignis noch im Log | Unit, Vertrag | Grenze um eins verschoben; Buchstaben jeder Schrift zugelassen; Ereignis fehlt; `principalOpening` mit der ungültigen Kennung; Ersatzwert `invalid` |
+| O4 | `until` gleich `now`, 1 µs danach, `now` + 24 h, 1 µs darüber, Vergangenheit; `now` auf ganzer Mikrosekunde: `now` + 900 ns, `now` + 24 h + 900 ns; `Instant.MAX` | `now` + 1 µs und `now` + 24 h gelingen; sonst `PRINCIPAL_OPENING_INVALID`, ein Ereignis `REJECTED`, kein Datensatz; `now` + 900 ns wird abgewiesen; `now` + 24 h + 900 ns gelingt und ist als `now` + 24 h gespeichert; `Instant.MAX` wird abgewiesen, Ereignis ohne `principalOpening` | Unit, Vertrag | `<` und `≤` vertauscht; Ereignis fehlt; Frist vor dem Kürzen geprüft; gerundet statt gekürzt |
+| O5 | geführte Kennung mit gleichem `until`: offen, geschlossen, abgelaufen; Wiederholung mit demselben feineren `until` (Nanosekunden) | gespeicherter Stand, kein Ereignis, geschlossen bleibt geschlossen; derselbe gespeicherte Stand, die erste Rückgabe gleicht der zweiten in jedem Feld | Unit, Vertrag | Wiederholung öffnet erneut; Frist vor der Kennung geprüft; Vergleich mit dem ungekürzten Wert; Rückgabe mit ungekürztem `until` oder `openedAt` |
+| O6 | geführte Kennung mit anderem `until`: offen, geschlossen, abgelaufen; dieselbe Kennung in einem zweiten Mandanten | `PRINCIPAL_OPENING_INVALID`, Datensatz gleich, ein Ereignis `REJECTED` mit der Kennung und dem übergebenen `until`; der zweite Mandant öffnet | Unit, Vertrag | `until` überschrieben; Suche ohne Mandant; Ereignis fehlt; Ereignis nennt das gespeicherte `until` |
 | O7 | Audit scheitert bei `open`; bei `close` | Fehler, keine Öffnung; Fehler, Öffnung bleibt `OPEN` | Unit | Ereignis in eigener Transaktion |
+| O8 | Das Schreiben des Ereignisses einer Abweisung scheitert | `PERSISTENCE_UNAVAILABLE`, nichts geändert (`SPEC-442` Nr. 3) | Unit | `PRINCIPAL_OPENING_INVALID` trotz Fehler |
 | C1 | `close` bei keiner, einer und zwei offenen, dazu einer abgelaufenen und einer geschlossenen Öffnung | jede `OPEN` wird `CLOSED` mit `closedAt` und je einem Ereignis `CLOSED`; die geschlossene bleibt; ohne offene kein Ereignis | Unit, Vertrag | nur die erste geschlossen; abgelaufene ausgelassen |
 | C2 | `close` im gesperrten Mandanten; ein zweiter Mandant mit offener Öffnung | geschlossen; der zweite bleibt offen | Unit, Vertrag | Prüfung auf aktiv; Schließen ohne Mandant |
 | W1 | direkte Änderung nach Ende des Startzustands: ohne Öffnung, offen vor `until`, genau bei `until`, nach `close` | nur bei offener Öffnung vor `until` zulässig, sonst `PRINCIPAL_APPROVAL_REQUIRED` ohne Änderung | Unit | Zustand oder Zeit nicht geprüft; `≤` statt `<` |
@@ -160,6 +161,7 @@ Restore mit und ohne Angabe). Rangfolge in `open`: Mandant vor Kennung vor Frist
 | `SPEC-347` Nr. 2 b) | O3, O5, O6 |
 | `SPEC-347` Nr. 2 c), `SPEC-355` | O4 |
 | `SPEC-347` Nr. 2 d) | O1, O7 |
+| `SPEC-347` Nr. 2 e) | O2, O3, O4, O6, O8 |
 | `SPEC-347` Nr. 3 | C1, C2, O7 |
 | `SPEC-347` Nr. 4 | W1 bis W3, W5; in allen Instanzen E1 |
 | `SPEC-347` Nr. 5 | W4 |
@@ -169,7 +171,7 @@ Restore mit und ohne Angabe). Rangfolge in `open`: Mandant vor Kennung vor Frist
 | `SPEC-346` Nr. 4 b) und c) | W1, W2 |
 | `SPEC-346` Nr. 10: Öffnung und Schließung erhöhen den Zähler | O1, C1, W5 |
 | `SPEC-346` Nr. 11: Öffnungen entfallen mit dem Mandanten | Ausnahme: Das Löschen des Mandanten baut [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md); die Tabelle trägt `tenant_id` |
-| `SPEC-349` Nr. 3 b) | O1, O4, C1, R1 |
+| `SPEC-349` Nr. 3 b) | O1, O3, O4, O6, C1, R1 |
 | `SPEC-349` Nr. 4 | Tabelle im Schema; O6, Integration |
 | `SPEC-349` Nr. 5, letzter Satz | W5 |
 | `SPEC-349` Nr. 7 c) | O3, O5 |
@@ -183,7 +185,7 @@ Restore mit und ohne Angabe). Rangfolge in `open`: Mandant vor Kennung vor Frist
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Die offenen Festlegungen aus §6 sind entschieden und in der Matrix nachgezogen.
+**Einplanung** (`open` → `next`): `SPEC-347` Nr. 2 e) steht auf `main`.
 
 **Start** (`next` → `in-progress`):
 [slice-746](slice-746-zuordnungen-der-principals-aendern-und-aenderungen-zustimmen.md) liegt in `done/`, bei einer
@@ -213,12 +215,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Erfasste Abweisungen:** `SPEC-347` verlangt das Ereignis ausdrücklich nur bei der Frist (Nr. 2 c)). Ob auch eine
+- **Erfasste Abweisungen:** `SPEC-347` verlangte das Ereignis ausdrücklich nur bei der Frist (Nr. 2 c)). Ob auch eine
   ungültige Kennung, ein anderes `until` und ein gesperrter Mandant erfasst werden und was das Ereignis bei einer
-  ungültigen Kennung nennt, legt der Architect vor `next` fest. — **Ausgang:** bei der Closure.
-- **Genauigkeit von `until`:** Der Speicher kürzt auf Mikrosekunden. Ohne Festlegung ist eine Wiederholung mit
-  feinerem `until` ein anderer Wert. Der Architect legt es vor `next` fest, O5 erhält dann den Fall. —
-  **Ausgang:** bei der Closure.
+  ungültigen Kennung nennt, war offen. — **Ausgang:** entfallen, festgelegt in `SPEC-347` Nr. 2 e) und `SPEC-349` Nr. 3
+  b).
+- **Genauigkeit von `until`:** Der Speicher kürzt auf Mikrosekunden. Ob eine Wiederholung mit
+  feinerem `until` ein anderer Wert ist, war offen. — **Ausgang:** entfallen, festgelegt in `SPEC-347` Nr. 2 b).
 - **Schemadatei neben anderen Slices:** Weitere Slices ändern `open-iam-identity.yaml` und die abgeleiteten Schemas. Wer
   als Zweiter auf `main` geht, leitet neu ab und fährt die Integration. — **Ausgang:** bei der Closure.
 

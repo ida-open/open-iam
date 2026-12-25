@@ -57,9 +57,9 @@ Sammelereignis.
   [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) baut ihn mit `ISO-09`, `SEC-112` und `SEC-114` in der
   Basiskomposition.
 - Kein Zählen der Mandantenverwaltung (`path` `TENANT_ADMINISTRATION`):
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) baut sie. Über welchen Weg
-  `open-iam-identity` den Zähler in `blf-security` erreicht, sagt die Spezifikation nicht; das entscheidet vorher der
-  Architect (§6). Dieser Slice führt den Zähler je Aussteller, nicht je Weg.
+  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) baut sie. Der Weg ist
+  `TenantRejectionRecorder` (`SPEC-440` Nr. 6 n)); Vertrag, Umsetzung und Aufruf baut slice-510. Hier entsteht die
+  Erfassung so, dass sie Ereignis und `path` als Eingabe nimmt.
 - `SEC-113` und `E2E-056` und die Läufe der weiteren Komposition: Sie brauchen beide Wege,
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) trägt sie.
 - Keine Festlegung zu Zeichen in `principalId`, die ein Audit-Ereignis nicht führen kann —
@@ -146,8 +146,8 @@ Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
 | R3 | Abweisungen 4 und 5 im Fenster | kein Ereignis; `total` 5, `over_count` 2, `over_from` und `over_to` die Zeitpunkte der vierten und fünften, `summary_due_at` Beginn plus Fenster | Unit; Vertrag ohne die Spalten | Zahl um eins verschoben; `over_from` je Abweisung überschrieben; Fälligkeit ab der vierten |
 | R4 | zwei Aussteller im selben Fenster; zwei Principals eines Ausstellers | je Aussteller ein eigener Zähler; die Principals teilen ihn | Unit; Aussteller auch Vertrag | gemeinsamer Zähler; Zähler je Principal |
 | R5 | Abweisung 1 s vor dem Ende; genau am Ende; erste Abweisung zu einer ungeraden Uhrzeit | die erste zählt im alten Fenster; die zweite beginnt ein neues mit `window_start` gleich `now`, `total` 1; kein Raster | Unit; Ende auch Vertrag | Ende eingeschlossen; Fenster auf die volle Stunde gelegt; Fenster gleitet |
-| R6 | Fenster zu Ende, `over_count` 2, die Arbeit lief nicht; nächste Abweisung | zuerst das Sammelereignis, dann das Ereignis der Abweisung, in einer Transaktion; bei `over_count` 0 kein Sammelereignis | Unit; Reihenfolge auch Vertrag | Reihenfolge vertauscht; Sammelereignis mit `count` 0 |
-| R7 | Inhalt des Sammelereignisses aus R6 und aus der Arbeit | `actor` `system` und `issuer-rejection-summary`, `objectRef` `ISSUER` ohne `version`, `REJECTED` ohne `reasonCode`, `count` 2, `from`, `to`; kein Principal, Mandant oder Weg; danach `over_count` 0 und `over_from`, `over_to`, `summary_due_at` leer | Unit | `count` gleich `total`; Zeile nicht zurückgesetzt; Grund gesetzt |
+| R6 | Fenster zu Ende, `over_count` 2, die Arbeit lief nicht; nächste Abweisung | zuerst das Sammelereignis, dann das Ereignis der Abweisung, in einer Transaktion; bei `over_count` 0 kein Sammelereignis; das Ereignis der Abweisung trägt die `correlationId` des Aufrufs, das Sammelereignis eine andere | Unit; Reihenfolge auch Vertrag | Reihenfolge vertauscht; Sammelereignis mit `count` 0; Sammelereignis übernimmt die `correlationId` der auslösenden Abweisung |
+| R7 | Inhalt des Sammelereignisses aus R6 und aus der Arbeit | `actor` `system` und `issuer-rejection-summary`, `objectRef` `ISSUER` ohne `version`, `REJECTED` ohne `reasonCode`, `count` 2, `from`, `to`; kein Principal, Mandant oder Weg; danach `over_count` 0 und `over_from`, `over_to`, `summary_due_at` leer; `correlationId` ist eine UUID und je Sammelereignis neu | Unit | `count` gleich `total`; Zeile nicht zurückgesetzt; Grund gesetzt; feste `correlationId` |
 | R8 | Arbeit 1 s vor dem Ende; am Ende; ein zweites Mal; nach einem Ausfall über mehrere Fenster | (0, falsch) ohne Ereignis; ein Sammelereignis; keines; das ausstehende genau einmal | Unit | Fälligkeit zu früh; zweites Ereignis |
 | R9 | fällige Zeilen gleich der Gruppengröße; eine mehr; verschiedene Fälligkeiten | `more` falsch; wahr, der nächste Aufruf bearbeitet den Rest; aufsteigend nach `summary_due_at` | Unit; Gruppen auch Vertrag | `more` immer falsch; Gruppe ohne Grenze; unsortiert |
 | R10 | `runDue` vor der Initialisierung; mit `TENANT` oder `ALL_TENANTS`; mit fremder Arbeit | `NOT_INITIALIZED`; `SCHEMA_VALIDATION_FAILED` | Unit | Geltungsraum nicht geprüft |
@@ -173,7 +173,7 @@ Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
 | Nr. 7 c): Fenster | R5 |
 | Nr. 7 d), `SPEC-446` Nr. 5: Tabelle und Index | R3; Sollbestand in `ReferenzschemaTest` |
 | Nr. 7 e): Reihenfolge der Schritte und Sperren | R2, R3, R5, R6, R16 |
-| Nr. 7 f): Sammelereignis | R7; `correlationId` im Weg der Abweisung: offen, §6 |
+| Nr. 7 f): Sammelereignis | R6, R7 |
 | Nr. 7 g), `SPEC-486`, `SPEC-536`: Hintergrundarbeit | R8, R9, R10, R12, R17, R18 |
 | Nr. 7 h): Ausfall bei der Abweisung | R11, R13; Abbruch des Prozesses vor der Erfassung: Ausnahme, [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) mit `SEC-114` (e) |
 | Nr. 7 i), `SPEC-535`: Metrik | R14; `path` `TENANT_ADMINISTRATION`: Ausnahme, [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
@@ -190,8 +190,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegt in `done/`; er legt den
-ersten Worker in `blf-security` an und ändert dieselbe Schemaressource und die Basiskomposition. Das Planreview zu
-diesem Slice liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau frei.
+ersten Worker in `blf-security` an und ändert dieselbe Schemaressource und die Basiskomposition. `SPEC-352` Nr. 7 f)
+nennt die neue UUID auf `main`. Das Planreview zu diesem Slice liegt unter `docs/reviews/` und ist eingearbeitet, und
+der Nutzer gibt den Bau frei.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) und der Teil von
@@ -234,12 +235,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - **Weg der Mandantenverwaltung zum Zähler:** `SPEC-352` Nr. 7 e) verlangt Zähler und Ereignis in einer Transaktion,
-  nennt für `open-iam-identity` aber keinen Port. Der Architect legt ihn vor
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) fest; dieser Slice braucht ihn
-  nicht. — **Ausgang:** bei der Closure.
+  nennt für `open-iam-identity` aber keinen Port. — **Ausgang:** entfallen, festgelegt in `SPEC-440` Nr. 6 n).
 - **`correlationId` des Sammelereignisses:** `SPEC-352` Nr. 7 f) sagt „bildet der Lauf, der es anfügt“. Ob das bei der
-  nächsten Abweisung deren `correlationId` ist oder eine neue, bleibt offen; der Architect entscheidet vor dem Start. —
-  **Ausgang:** bei der Closure.
+  nächsten Abweisung deren `correlationId` ist oder eine neue, war offen. — **Ausgang:** entfallen, festgelegt in
+  `SPEC-352` Nr. 7 f).
 - **Port ohne Aufrufer:** Bis [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) ruft kein Adapter des
   Frameworks den Port; ein eigener Adapter der Anwendung kann ihn nutzen. — **Ausgang:** bei der Closure.
 

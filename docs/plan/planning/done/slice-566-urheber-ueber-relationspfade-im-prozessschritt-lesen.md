@@ -79,7 +79,7 @@ Instanz. `CREATE_OBJECT` hat kein Zielobjekt und trägt die Urheber der Wirkung.
 - Bedingungen außerhalb der Stände nach
   [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) (Einzelschreiber, `Offers`,
   `Link` , Policy-Bedingung) —
-  [slice-561](../open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md);
+  [slice-561](../open/slice-561-angebotslage-und-staende-der-waechter-bauen.md);
   Schutzlage und Bestätigung —
   [slice-563](../open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
   [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Sie setzen diesen
@@ -350,7 +350,7 @@ das betrifft vor allem H8 bis H12.
 | `UPDATE_OBJECT` und `CREATE_OBJECT` | B1 bis B3 |
 | Fälle `SEC-53`, Beispiel aus §1, erzwungene Reihenfolge | Im Durchstich D1 bis D8, Da, Db, De bis Dg; als Einheitsfall Dc, Dd, L8 und L11 (Tabelle „Stufe der Fälle“) |
 | `EMIT_EVENT` (W-7), `result`-Knoten, Activity | Ausnahme: Schrittarten und Knoten bauen slice-296, slice-312 bzw. slice-297; der Vertrag führt `resultSteps` bereits |
-| Angebotslage in (g) | Nicht in diesem Slice: der Stand `Offers` ist nicht gebaut; Träger ist [slice-561](../open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) (§1) |
+| Angebotslage in (g) | Nicht in diesem Slice: der Stand `Offers` ist nicht gebaut; Träger ist [slice-561](../open/slice-561-angebotslage-und-staende-der-waechter-bauen.md) (§1) |
 | Fälle (h) bis (m) | Ausnahme: slice-561, slice-562 und slice-563 (§1) |
 | Fälle (n) bis (p) | Ausnahme: seit dem Lastenheft 0.118.0; Träger ist [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
 | `SPEC-401` Nr. 4 a) (1) bis (5) und die Fälle dazu in Nr. 4 h) | Ausnahme: neu gefasst mit [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md); Träger ist [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). H0 bis H13 belegen Nr. 4 a) (6) |
