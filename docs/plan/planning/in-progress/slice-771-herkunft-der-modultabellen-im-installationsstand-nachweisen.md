@@ -132,8 +132,8 @@ Nachweis. Start und Austragen lesen den Systemkatalog nicht.
 **Quelle der Zuordnung:** Die Zuordnung entsteht aus denselben `CurrentModuleLayout` je Artefakt, die
 `referenceModuleRegistry` aus Providern, Snapshots und Ressourcen bildet, und aus den Tabellen des Ausgangsinventars.
 Der Aufbau ohne Typregister führt Rollen und Konten ohne Artefakt; für ihn entsteht kein Nachweis, und das Austragen
-ist dort `IN_USE`, bis [slice-610](../open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md) ihn
-ablöst.
+ist dort `IN_USE`, bis [slice-610](../open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md)
+ihn ablöst.
 
 **Prüfung beim Austragen:** `inspect` nimmt als Solldomäne die Vereinigung aus dem Nachweis des Artefakts und der
 aktuellen Deklaration. Fehlt der Nachweis oder nennt er eine Tabelle der Deklaration nicht, endet `inspect` mit
@@ -175,12 +175,12 @@ Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach 
 **Berührungen:** [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert
 `DdlFixtureQuellen.kt` und die DDL-Stände und geht voraus. Dieser Slice darf vorher beginnen, erzeugt die Stände aber
 erst nach dem Merge von [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und nimmt
-dessen Lauftabelle auf. [slice-316](../open/slice-316-explizite-archivabschaltung-anbinden.md) ergänzt danach eine Tabelle in
-`blf-engine.yaml` und erzeugt die Stände neu.
+dessen Lauftabelle auf. [slice-316](../open/slice-316-explizite-archivabschaltung-anbinden.md) ergänzt danach eine
+Tabelle in `blf-engine.yaml` und erzeugt die Stände neu.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-772](../open/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) beginnt; `provenEmpty` liest den
-Nachweis.
+[slice-772](../open/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) beginnt; `provenEmpty`
+liest den Nachweis.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

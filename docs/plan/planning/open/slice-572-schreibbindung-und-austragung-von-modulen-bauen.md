@@ -37,9 +37,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 nachweislich leeres Modul austragen, sobald seine letzte Bindung und sein letzter aufgenommener Schreibvorgang enden.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-572-plan-review.md)): Den Nachweis der
-Tabellen baut [slice-771](../in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md), Port und
-Vertragsfall [slice-772](slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md); hier werden beide
-gebunden. Den Vertrag entscheidet
+Tabellen baut [slice-771](../in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md), Port
+und Vertragsfall [slice-772](slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md); hier werden
+beide gebunden. Den Vertrag entscheidet
 [slice-560](../done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md), Verzeichnis und Werkzeug
 liefert [slice-564](../done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md).
 
@@ -62,8 +62,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       und Driving Ports melden `NOT_INITIALIZED`. Den Übergang nach `CLOSED` und den neuen Versuch derselben
       Komposition baut [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
 - [ ] **Austragen:** Der Werkzeuglauf erwirbt zuerst den Ausschluss und prüft darunter den Nachweis aus
-      [slice-771](../in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md). Die Anleitung nennt
-      Verbindungsbudget, Stilllegung alter Schreiber vor dem ersten Einsatz, `IN_USE` und technische Fehler.
+      [slice-771](../in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md). Die
+      Anleitung nennt Verbindungsbudget, Stilllegung alter Schreiber vor dem ersten Einsatz, `IN_USE` und technische
+      Fehler.
 - [ ] **Aufwand:** `make skalierungsmessung` nennt im selben Profil Durchsatz und Sitzungen vor und nach dem Schutz.
 - [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
