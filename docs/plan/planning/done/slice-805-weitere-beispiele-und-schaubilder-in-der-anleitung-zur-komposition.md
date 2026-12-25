@@ -318,7 +318,7 @@ in Fällen ausgeführt wird, je mit Link auf die Datei. Zwei Schaubilder zeigen 
 | `make gates` | `4a1279fd1` | 0 |
 | `make e2e-embedded` | `4a1279fd1` | 0 |
 | `make keycloak-e2e-embedded` | `4a1279fd1` | 0 |
-| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
+| `make gates` auf `main` | `0adc8ebd9` | 0 |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
