@@ -276,7 +276,7 @@ nichts. Im Audit steht nur, wer wirklich genannt ist, sonst das System; eine unb
 den Wert.
 
 - **Gemeinsame Läufe:** `make gates` und beide E2E-Targets liefen auf `405475f00` zusammen mit
-  [slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md), je Exit 0.
+  [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md), je Exit 0.
 - **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice.
 - **Was hat funktioniert:** Der Planreview fand vor dem Bau, dass eine Prüfung vor jeder Wirkung den falschen Code
   meldet (F-1). Die Prüfung steht deshalb nach der Belegung und vor dem ersten Schreiben des Stands; P4 hält das.

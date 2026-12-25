@@ -216,7 +216,7 @@ Keycloak (B7) nennt deshalb bei der Übergabe, wer handelt. Das
 
 - [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) ändert auf seinem Zweig „Prozesse
   ausführen“ in derselben Anleitung. Sein Text zu den Ereignistypen bleibt erhalten.
-- [slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) entfernt den
+- [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) entfernt den
   Parameter `processEventsFromBroker` der Referenzkomposition. Kein Beispiel nennt ihn; die Beispiele übergeben
   Parameter mit Namen. Er ändert auch `ProzessTest.kt`, das B6 umbaut, und die Stempel der Referenzanwendung; die
   Stempel schreibt nach dem Merge der eigene Lauf. Danach setzt `RecalculationWorker` auch wartende Prozessinstanzen
