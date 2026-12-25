@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md) (Ende des Kontexts)
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 3 d) · `SPEC-279` Nr. 1 · `SPEC-057` (`SEC-57`) · `SPEC-486` Nr. 1 b) und Nr.
-3 · `SPEC-531` Nr. 3 — im Slice nicht geändert; den Satz zu `SPEC-486` legt der Architect vorher fest (§4).
+3 · `SPEC-531` Nr. 3 — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -140,8 +140,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Einplanung** (`open` → `next`): `SPEC-486` Nr. 1 b) und Nr. 3 nennen auf `main` `ACCESS_DENIED` aus dem
-Ausführungskontext einer Activity. Der Architect bestätigt den Wortlaut aus dem
-[Planreview](../../../reviews/2026-12-25-slice-776-plan-review.md) (F-3).
+Ausführungskontext einer Activity. Erfüllt am 2026-12-25.
 
 **Start** (`next` → `in-progress`):
 [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) und
@@ -151,8 +150,8 @@ Ausführungskontext einer Activity. Der Architect bestätigt den Wortlaut aus de
 [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) ein, der dieselben Operationen
 `runDue` umbaut. Neben [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) darf der
 Slice laufen; wer später auf `main` geht, prüft `PseudonymKeyWork`. Das
-[Planreview](../../../reviews/2026-12-25-slice-776-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
-frei.
+[Planreview](../../../reviews/2026-12-25-slice-776-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau nach Angabe
+des Koordinators am 2026-12-25 freigegeben, nach slice-775 und slice-434.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) beginnt.

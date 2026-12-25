@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md) (Ende des Kontexts)
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 3 d) · `SPEC-299` Nr. 2 g) · `SPEC-082` (`ARCH-NEG-19`) · `SPEC-057`
-(`SEC-57`) — im Slice nicht geändert; den Text legt der Architect vorher fest (§4).
+(`SEC-57`) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -103,9 +103,9 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | neue Klasse in `blf-testing`, Ergänzung in `open-iam-testing` | neu | Einstieg, Liste der Ports als Klassenreferenzen, Lesen der Klassendateien ohne neue Abhängigkeit |
-| `.a-check.yml`, Beispiele unter `tools/repo/architecture/`, `harness/sensors/architecture-check.md` | update | `ARCH-NEG-19` |
+| `.a-check.yml`, `tools/repo/architecture-fixtures.sh`, Beispiele unter `tools/repo/architecture/`, `harness/sensors/architecture-check.md` | update | `ARCH-NEG-19` |
 | Vollständigkeitsfall in `referenzanwendung/src/test/` | update | Beide Listen zusammen gleichen den Driving Ports, die G6 aus [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md) einordnet |
-| `docs/user/komposition.md`, `docs/user/autorisierung-einrichten.md` | update | eigenes Modul für Activities, Aufruf der Prüfung, Grenzen |
+| `docs/user/komposition.md`, `docs/user/autorisierung-einrichten.md` | update | eigenes Modul für Activities, Aufruf der Prüfung, Grenzen; dazu: „Enthält das Modul Kotlin und Java, legt Gradle beide getrennt ab: Übergeben Sie dann auch das zweite Klassenverzeichnis, oder prüfen Sie das gebaute JAR. Sonst bleibt eine Verletzung dort unbemerkt.“ |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `stempel/` | update | Matrix, Beschreibung der Regel, Stempel aus den Läufen |
 
 **Matrix nach Klassen:**
@@ -113,10 +113,10 @@ Aussagen-Berührung steht hier gar nicht.
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | T1 | Modul mit Activity ohne Driving Port, als Verzeichnis und als JAR | kein Befund | Unit | jede Klasse gilt als Befund |
-| T2 | Port genannt in der Activity, in einer anderen Klasse desselben Orts, allein als Parametertyp, allein als Feldtyp, je Verzeichnis und JAR | je ein Befund mit Ort, Klasse und Port | Unit | allein die Klasse der Activity gelesen; allein Aufrufe gelesen |
+| T2 | Port genannt in der Activity, in einer anderen Klasse desselben Orts, allein als Parametertyp, allein als Feldtyp, allein als Typargument eines Felds, je Verzeichnis und JAR | je ein Befund mit Ort, Klasse und Port | Unit | allein die Klasse der Activity gelesen; allein Aufrufe gelesen; Signatur nicht gelesen |
 | T3 | Port aus `open-iam-api` | Befund über `open-iam-testing`; `blf-testing` allein meldet keinen | Unit | Ergänzung fehlt |
 | T4 | leere Liste; Activity ohne lesbaren Ort; Ort ohne Klasse | Fehler des Aufrufs | Unit | leere Menge besteht |
-| T5 | zwei Activities aus zwei Orten, eine verletzt; Verletzung allein am zusätzlich genannten Ort | je genau ein Befund | Unit | allein der erste Ort gelesen; zusätzlicher Ort übergangen |
+| T5 | zwei Activities aus zwei Orten, eine verletzt; Verletzung allein am zusätzlich genannten Ort; Activity in Kotlin, Port allein in einer Java-Klasse desselben Moduls, je mit zweitem Verzeichnis und als JAR | je genau ein Befund | Unit | allein der erste Ort gelesen; zusätzlicher Ort übergangen |
 | T6 | ein Driving Port kommt hinzu, ohne in einer Liste zu stehen | Fall wird rot | Unit, `referenzanwendung` | Port aus der Liste entfernt |
 | T7 | Klasse in `open-iam-access` setzt `ProcessActivity` um, Kotlin mit Alias und Java; Gegenprobe im Kommentar | Befund; ohne Befund | `make architecture-fixtures` | Regel entfällt; Modul in die erlaubten Orte aufgenommen |
 
@@ -127,7 +127,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-401` Nr. 3 d): Kein Modul einer Activity nennt einen Driving Port; Modul ist der Ort der Klasse | T1, T2 |
 | `SPEC-401` Nr. 3 d), übrige Sätze | Ausnahme: [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md) |
 | `SPEC-299` Nr. 2 g): jede Klasse am Ort jeder Activity, weitere Orte; Meldung mit Ort, Klasse und Port | T2, T5 |
-| `SPEC-299` Nr. 2 g): Ports je Testkit | T3, T6 |
+| `SPEC-299` Nr. 2 g): Ports je Testkit | T3, T6; Ports aus `blf-provisioning-api`: Ausnahme, [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); mit dem Modul wird T6 rot, bis sie in der Liste stehen |
 | `SPEC-299` Nr. 2 g): Fehler des Aufrufs | T4 |
 | `SPEC-299` Nr. 2 g): Grenze | Ausnahme: hingenommen (§1); Anwenderdokumentation |
 | `SPEC-082`, `ARCH-NEG-19` | T1 bis T5 für Anwendungen; T7 für dieses Repository |
@@ -141,12 +141,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Einplanung** (`open` → `next`): `SPEC-401` Nr. 3 d), `SPEC-299` Nr. 2 g), `SPEC-082` und `SEC-57` nennen auf `main`
-das Modul einer Activity, den Einstieg des Testkits und `ARCH-NEG-19` in dieser Form.
+das Modul einer Activity, den Einstieg des Testkits und `ARCH-NEG-19` in dieser Form. Erfüllt am 2026-12-25.
 
 **Start** (`next` → `in-progress`): [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) und
 [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md) liegen in `done/`. Kein Slice in
-`in-progress/` ändert `.a-check.yml` (Ort: die Pläne in `in-progress/`). Ein Planreview dieses Slice liegt unter
-`docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
+`in-progress/` ändert `.a-check.yml` (Ort: die Pläne in `in-progress/`). Das
+[Planreview](../../../reviews/2026-12-25-slice-781-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
+frei.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt; `SEC-57` ist erst damit ganz
 belegt.

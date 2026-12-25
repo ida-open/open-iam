@@ -16,8 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) ·
 [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md) (Sperre des Mandanten)
 
-**Berührte Spec-Stellen:** `SPEC-454` Nr. 3 c) und Nr. 7 · `SPEC-1010` · `SPEC-301` Nr. 1 f) · `SPEC-428` Nr. 7 ·
-`SPEC-486` Nr. 1 — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-454` Nr. 3 c) und Nr. 7 · `SPEC-1010` · `SPEC-301` Nr. 1 f) · `SPEC-428` Nr. 2 und Nr.
+7 · `SPEC-486` Nr. 1 — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -50,7 +50,8 @@ Eine Übernahme, deren Lease nach einer Sperre des Mandanten abläuft, zählt al
   [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md).
 - Kein `FrameworkLifecycle.shutdown` —
   [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) baut es. Hier endet der Worker mit
-  der Frist und nennt die Zahl der offenen Schritte, die `unfinished` aufnimmt.
+  der Frist und nennt
+  die Zahl der noch laufenden Aufrufe, die `unfinished` aufnimmt.
 - Keine Behandlung von `java.lang.Error` im Worker —
   [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 
@@ -64,7 +65,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Fäden:** Der Worker führt `PROCESS_WORKER_THREADS` Fäden mit gemeinsamem Backoff und gemeinsamem Takt je Arbeit
-      und endet mit der Frist. F1, F3 und F4 sind belegt.
+      und endet mit der Frist. F1 und F3 bis F5 sind belegt.
 - [ ] **Sperre des Mandanten:** Sie zählt bei keinem Schritt als Versuch. F2 ist belegt.
 
 ### Abnahme- und Closure-Pflichten
@@ -101,6 +102,8 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `ProcessWorker.kt` in `blf-process` | update | Fäden, gemeinsames Backoff und gemeinsamer Takt je Arbeit, Abschalten mit Frist; keine Unterbrechung eines laufenden Schritts |
 | `ProcessClaimPlanner.kt`, `ProcessTransitions.kt` | update | Übernahme nach einer Sperre des Mandanten geht vom früheren Wert von `stepAttempts` aus, vor jeder Prüfung der Höchstzahl |
+| `ProcessKernel.kt`, `ProcessClaimBooking.kt` | update | `locks` des Mandanten an die Planung der Übernahme, in `claimDue` und `advance`; Zustand der Komposition |
+| `WorkRounds.kt` | update | Takt und Backoff für alle Fäden gemeinsam; `PROCESS_STEP` läuft in mehreren Fäden zugleich, `PROCESS_CLEANUP` in einem |
 | `tools/repo/process-proof/`, `soll.tsv` | update, soweit nötig | Sollform des geänderten Übergangs; das Delta wird vor dem Fortschreiben gelesen |
 | `Basiskomposition.kt` | update | `PROCESS_WORKER_THREADS` prüfen und übergeben; Frist beim Abschalten |
 | neue Klassen in `blf-process` (Tests), `ProcessWorkerTest.kt` | neu / update | Zellen der Stufe Unit |
@@ -115,7 +118,13 @@ Aussagen-Berührung steht hier gar nicht.
 | F1 | zwei Fäden, ein angehaltener Schritt von A, eine fällige Instanz von B; `PROCESS_WORKER_THREADS` 1 | B wirkt, bevor A weiterläuft; `INSTALLATION_CONFIGURATION_INVALID` | Unit | ein Faden; Wert nicht geprüft |
 | F2 | `EVALUATE_RULE` und `APPLY_COMMAND` mit `END_ASSIGNMENT`, `maxAttempts` 1: Sperre des Mandanten nach der Übernahme, Aufheben vor und nach Ablauf der Lease; Gegenlauf: Sperre begann und endete vor der Übernahme, dann Absturz | der Schritt wirkt danach, `stepAttempts` 1; im Gegenlauf `FAILED` | Unit, E2E | Sperre zählt als Versuch; jede Sperre in `locks` zählt; Korrektur erst nach der Prüfung der Höchstzahl |
 | F3 | zwei Fäden, eine Arbeit scheitert dauerhaft; dazu `PROCESS_CLEANUP` | zwischen zwei Aufrufen der gescheiterten Arbeit liegt das Backoff, gleich welcher Faden sie ruft; `PROCESS_CLEANUP` läuft je Abstand einmal | Unit | jeder Faden führt eigene Zeiten |
-| F4 | Abschalten mit Frist, während ein Schritt angehalten ist; Gegenlauf: Er endet vorher | endet mit der Frist, `unfinished` zählt ihn; im Gegenlauf wirkt er | Unit | Warten ohne Grenze |
+| F4 | Abschalten mit Frist, während ein Schritt angehalten ist, dahinter eine weitere fällige Instanz; er kehrt nach der Frist zurück; Gegenlauf: Er endet vorher; ein wartender Faden ohne Arbeit | endet mit der Frist und nennt einen laufenden Aufruf; der späte Schritt schreibt nichts fest, seine Lease läuft ab; keine neue Übernahme nach Beginn des Abschaltens; der angehaltene Faden wird nicht unterbrochen; im Gegenlauf wirkt der Schritt; ohne Arbeit endet es sofort | Unit | Warten ohne Grenze; später Schritt schreibt fest; Unterbrechung des Fadens; Übernahme während des Abschaltens |
+| F5 | `runDue` und `advance` vor dem Bereitsein und nach dem Abschalten | `NOT_INITIALIZED`, keine Übernahme | Unit | Prüfung fehlt an einer der beiden |
+
+Der `ProcessKernel` erhält den Zustand wie `RecalculationCatchup` und `EventProcessing` als Abfrage von der
+Komposition. Er prüft ihn zuerst in `runDue` und `advance` und noch einmal in jeder Transaktion eines Schritts vor dem
+Festschreiben. Bis zur Frist dürfen übernommene Schritte festschreiben; eine neue Übernahme beginnt schon vorher nicht
+mehr.
 
 **Satztabelle:**
 
@@ -127,8 +136,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-454` Nr. 7: mit Prozess-Adapter führt der Worker keine Schritte aus | Bestand; die Zahl der Fäden gilt allein ohne Adapter |
 | `SPEC-486` Nr. 1 b), Backoff nach einem gescheiterten Aufruf | F3; ein Faden: Bestand aus [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M15 |
 | `SPEC-428` Nr. 7: Ende mit der Frist, offene Arbeit gezählt | F4; `FrameworkLifecycle`: Ausnahme, [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
+| `SPEC-428` Nr. 2: `NOT_INITIALIZED` vor dem Bereitsein und nach dem Abschalten | F5 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Eine Sperre des Mandanten zählt als Versuch“ | F2 |
-| DoD Fäden / Sperre des Mandanten | F1, F3, F4 / F2 |
+| DoD Fäden / Sperre des Mandanten | F1, F3 bis F5 / F2 |
 
 ## 4. Trigger
 
@@ -137,16 +147,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) liegt in `done/`. Kein
-Slice in `in-progress/` nennt in §3 `ProcessWorker.kt`, `ProcessClaimPlanner.kt` oder `ProcessTransitions.kt` (Ort: die
-Pläne in `in-progress/`). Ein kurzes Planreview dieses Slice liegt unter `docs/reviews/` und ist eingearbeitet, und der
-Nutzer gibt den Bau eigens frei. Er wartet weder auf [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md)
-noch auf [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
+Slice in `in-progress/` nennt in §3 `ProcessKernel.kt`, `ProcessWorker.kt`, `ProcessClaimPlanner.kt` oder
+`ProcessTransitions.kt` (Ort: die Pläne in `in-progress/`). Das
+[Planreview](../../../reviews/2026-12-25-slice-784-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
+frei. Er wartet weder auf [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) noch auf
+[slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) beginnt.
 
 **Berührungen — sie halten den Start nicht an; wer als Zweiter auf `main` geht, zieht nach:**
 
+- [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), [slice-648](slice-648-entzug-im-zweifel.md),
+  [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md),
+  [slice-653](slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md),
+  [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
+  [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
+  [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) ändern `ProcessKernel.kt`; sie laufen nicht neben
+  diesem Slice.
 - [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) ändert `ProcessWorker.kt`; er gilt danach
   für jeden Faden.
 - [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),

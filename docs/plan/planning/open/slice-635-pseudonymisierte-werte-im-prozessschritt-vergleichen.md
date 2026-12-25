@@ -137,7 +137,7 @@ und `RuleChecker.kt` mit [slice-303](slice-303-entscheidungswirkungen-an-die-lau
 | `SPEC-238` Nr. 1 vor a): jede Auswertung der Engine, auch im Prozessschritt | P3, P9 |
 | a) Dekorator in der Komposition | C1 |
 | c) Satz 1 und 2: gesetzter und vorgegebener Wert | Ausnahme: [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
-| c) Satz 3: Wert auf der Ereignisgrundlage | Ausnahme: [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) (O6, O14); bis dahin ist ein solches Feld `EVALUATION_ERROR` und die Position offen, nie „ungleich“ |
+| c) Satz 3: Wert auf der Ereignisgrundlage | Ausnahme: [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O6, O14); bis dahin ist ein solches Feld `EVALUATION_ERROR` und die Position offen, nie „ungleich“ |
 | `SPEC-238` Nr. 1: gilt auch im Prozessschritt; Zulässigkeit mit `PROCESS_DEFINITION_INVALID` | T1, T2, P3 |
 | d) Satz 2: frühere Version und Position eines Kandidaten | P1, P3 |
 | d) Satz 3: Zwischenänderung macht den Vergleich weder anders noch unentscheidbar | P1 |
@@ -165,7 +165,8 @@ auf `main`. Kein Slice in `in-progress/` nennt in §3 `ProcessStepEvaluation.kt`
 `in-progress/`), namentlich [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
 [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md) und
 [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md). Das
-[Planreview](../../../reviews/2026-12-25-slice-635-plan-review.md) ist eingearbeitet. Der Nutzer gibt den Bau frei.
+[Planreview](../../../reviews/2026-12-25-slice-635-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau nach Angabe
+des Koordinators am 2026-12-25 freigegeben, nach slice-615 und slice-434.
 
 **[slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) darf daneben laufen:** Beide geben in
 `RuleChecker.kt` je eine eigene Art von Ausdruck frei und reichen in `Basiskomposition.kt` dieselbe Quelle an

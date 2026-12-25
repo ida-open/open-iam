@@ -168,7 +168,7 @@ Ausfall und Fehler.
 | b) Leserechte und `pseudonym.query` des Aufrufs | Ausnahme: gilt für `validate` und `evaluate` — [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
 | c) Satz 1: gesetzter Wert mit den Formen der Mutation | R2, B1, B2 |
 | c) Satz 2: Wert aus `validate` oder `change` | Ausnahme: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
-| c) Satz 3: Wert auf der Ereignisgrundlage aus gespeicherten Eingaben | Ausnahme: [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) (O6, O14) |
+| c) Satz 3: Wert auf der Ereignisgrundlage aus gespeicherten Eingaben | Ausnahme: [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O6, O14) |
 | d) Formen des gelesenen Werts | R1; frühere Version mit [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | e) nicht entscheidbar, auch an derselben Position; fehlender Wert geht vor | R3, R5 |
 | f) Ausfall ohne Schreibung; erst beim Vergleich; Fehler der Datenhaltung und Grenzen | R4; V8 und S2 aus [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
@@ -186,7 +186,8 @@ Ausfall und Fehler.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der Operator gibt den Bau eigens frei, und es liegen in `done/`:
+**Start** (`next` → `in-progress`): Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach
+slice-615 und slice-434. Es liegen in `done/`:
 
 - [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), der den Vergleich
       baut,

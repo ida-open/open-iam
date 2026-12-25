@@ -16,13 +16,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 1, 2 und 7 ·
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)
 
-**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (5), c), d), f) und g) · `SPEC-124` ·
-`SPEC-238` Nr. 1 c) ·
-`SPEC-242` (`PSEUDO-E2E-024` (f)) — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (5), c), d), f) und g) · `SPEC-123` · `SPEC-124` · `SPEC-386` Nr. 6 —
+gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
-**Autor:** Claude (Planner). **Datum:** 2026-12-23.
+**Autor:** Claude (Planner). **Datum:** 2026-12-23; fortgeschrieben 2026-12-25.
 
 ---
 
@@ -47,8 +46,16 @@ mit nicht mehr lesbarer Eingabe mit `PROVENANCE_MISSING`, auch wenn N nur entzie
 [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md). Sie brauchen eine ausführbare Activity; der
 Rest wartet darauf nicht.
 
+Die pseudonymisierten Werte (O2 bis O4, O6, O14) gehen nach dem
+[Planreview](../../../reviews/2026-12-25-slice-641-plan-review.md) (F-1) an
+[slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md).
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Keine pseudonymisierten Werte auf O (O2 bis O4, O6, O14) —
+  [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); sie brauchen den Vergleich aus
+  [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Bis dahin ist ein solcher Vergleich
+  `EVALUATION_ERROR` und die Position offen.
 - Keine Activity als Eingabe und kein Beleg einer Schreibung über `execute` —
   [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md). Bis dahin endet eine Position mit einer
   solchen Herkunft wie heute mit `PROVENANCE_MISSING`.
@@ -56,10 +63,6 @@ Rest wartet darauf nicht.
   Fall wie der dritte Ausgang, also ohne Wirkung.
 - Keine berechneten Attribute auf O, auch kein getilgter berechneter Wert —
   [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md).
-- Keine Wiederholungsregel bei Ausfall der Schlüsselverwaltung — sie baut
-  [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md);
-  hier wird
-  sie aus der Standwahl erreicht.
 
 ## 2. Definition of Done
 
@@ -71,7 +74,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Erkennen:** Eine nicht mehr gleich lesbare Eingabe und eine gescheiterte Auswertung machen die Position
-      offen; ohne fremde Änderung ist keine offen.
+      offen; ohne fremde Änderung ist keine offen. Eine fehlende Herkunft gilt nicht als offen (O17).
 - [ ] **Ausgang:** N wirkt in den Fällen aus (5); sonst `FAILED` mit `PROVENANCE_MISSING` und, wenn eine
       hinzugekommene Identität betroffen ist, mit Folgeinstanz.
 - [ ] **Übernommene Angaben:** `adoptedCauses` zählt bei der Frage, wer hinzugekommen ist, und nur dort.
@@ -106,15 +109,17 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`; neue Datei für die möglichen nächsten Befehle | update / neu | offene Position, Wahl, Suche über beide Ziele eines `BRANCH` |
-| `ProcessCommandStep.kt`, `ProcessInstances.kt`, `ProcessTransitions.kt` (`blf-process`) | update | `FAILED` mit Folgeinstanz |
-| `ProcessStandwahlTest.kt`, `ProcessStandwahlCausesTest.kt`, `ProcessWegwechselTest.kt`; neue Klasse für O1 bis O6 und O8 bis O14 | update / neu | Zellen der Stufe Unit |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | Zellen der Stufe E2E |
+| `ProcessStandwahl.kt`, `ProcessVersionHistory.kt`, `CheckedProcessCandidate.kt`; neue Datei für die möglichen nächsten Befehle | update / neu | offen getrennt von fehlender Herkunft, Wahl, Suche |
+| `OriginalStateRecording.kt` | update | `open` im Eintrag (O5, O16) |
+| `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessInstances.kt`, `ProcessTransitions.kt` | update | `FAILED` mit Folgeinstanz; das Anlegen liegt außerhalb von `ProcessKernel`, der nahe an der Grenze von 600 Zeilen steht |
+| `ProcessStandwahlTest.kt`, `ProcessStandwahlCausesTest.kt`, `ProcessWegwechselTest.kt`; neue Klasse für die Zellen | update / neu | Zellen der Stufe Unit |
+| `ProcessOriginalStateRecordingTest.kt` | update | geänderter Ausgang bei offener Position |
+| `ProzessEreignisgrundlageDurchstichTest.kt` | update | Zellen der Stufe E2E, statt in `ProzessStandwahlPostgresTest.kt` |
 | `docs/user/auftraege-und-warteschlangen.md` | update | Prozesse, die mit `PROVENANCE_MISSING` enden, und ihre Folgeinstanz |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 9 Kotlin-Dateien.
+**Größe:** etwa 13 Kotlin-Dateien; Hauptcode in 8.
 
 **Matrix nach Klassen** (U ist die betroffene Person, X eine unbeteiligte; O ist die Ereignisgrundlage, N der
 gesperrte Stand):
@@ -122,18 +127,15 @@ gesperrte Stand):
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | O1 | über einen Pfad gelesenes Objekt gelöscht | offen | Unit, E2E | O behält den alten Wert oder liest „fehlt“ |
-| O2 | Attribut einer Eingabe inzwischen pseudonymisiert | offen | Unit | Form wird mit dem Klartext verglichen |
-| O3 | Schlüssel einer verglichenen Form vernichtet | offen | Unit | `EVALUATION_ERROR` beendet den Schritt |
-| O4 | erneute Auswertung scheitert mit `PSEUDONYMIZATION_UNAVAILABLE`; danach behoben | keine Wahl, Wiederholung ohne Versuch; danach der Wert von O | Unit | Position gilt als offen |
-| O5 | erneute Auswertung scheitert sonst; benötigte Eingabe ist selbst offen | offen | Unit | Fehler beendet den Schritt; Offenheit geht über den Eintrag verloren |
-| O6 | pseudonymisiertes Attribut, auf O und N verschiedene Werte, alles lesbar | O trägt die Form des Schreibers, nicht offen | Unit | Klartext auf O |
+| O5 | erneute Auswertung scheitert; benötigte Eingabe ist selbst offen: N schreibt aus der offenen Position weiter, ein dritter Schritt liest die Kopie | offen; der Eintrag der Kopie nennt `open` | Unit | Fehler beendet den Schritt; Offenheit geht über den Eintrag verloren |
 | O8 | offen, N ist `END_ASSIGNMENT` bzw. `DELETE_RELATION` | N wirkt | Unit, E2E | Instanz hält |
-| O9 | offen, weder N noch ein möglicher nächster Befehl von O betrifft eine hinzugekommene Identität | N wirkt, auch hinter `BRANCH` und Warteschritt gesucht | Unit, E2E | nur der Befehl von N wird geprüft; nur ein Ziel des `BRANCH` |
-| O10 | wie O9, aber der N-Zweig ist nach e) gesperrt; das Feld mit der Identität liest die offene Position | N wirkt nicht | Unit | Sperre entfällt; Identität gilt als nicht betroffen |
-| O11 | offen, eine hinzugekommene Identität ist betroffen; Auslöser belegt bzw. nicht belegt; Abweisung von N nach d) | `FAILED` mit `PROVENANCE_MISSING`; Folgeinstanz genau einmal bzw. keine | Unit, E2E | N wirkt; Folgeinstanz fehlt oder entsteht doppelt |
+| O9 | offen, weder N noch ein möglicher nächster Befehl von O betrifft eine hinzugekommene Identität; der mögliche Befehl liegt je hinter `BRANCH`, Warteschritt und `EMIT_EVENT`; Gegenprobe: Er betrifft eine | N wirkt mit `FOREIGN_CHANGE`; Gegenprobe wie O11 | Unit, E2E | nur der Befehl von N wird geprüft; nur ein Ziel des `BRANCH`; Suche endet am `EMIT_EVENT` |
+| O10 | wie O9, aber a) der N-Zweig ist nach e) gesperrt; b) das Feld mit der Identität liest die offene Position, und es gibt eine hinzugekommene | N wirkt nicht; a) ohne, b) mit Folgeinstanz, sonst wie O11 | Unit | Sperre entfällt; Identität gilt als nicht betroffen |
+| O11 | offen, eine hinzugekommene Identität ist betroffen: a) Auslöser belegt, b) nicht belegt, c) Vorbereitung weist N mit `OWN_ADVANTAGE_REJECTED` ab, d) zu diesem Ereignis besteht schon eine Folgeinstanz | `FAILED` mit `PROVENANCE_MISSING`, keine Wirkung; a) und c) genau eine Folgeinstanz im selben Commit, vom Audit genannt, Korrelationen vor der Instanz gesperrt; b) keine; d) keine zweite | Unit; a) auch E2E | N wirkt; Rückgriff auf O; Folgeinstanz fehlt, entsteht doppelt oder in eigenem Commit |
 | O12 | U ändert `s`, der Prozess kopiert `s` nach `c`; dasselbe, wenn ein Dritter `c` vorher setzt und die Schreibung ohne Wirkung bleibt; ein Schritt liest `c` | U zählt beide Male als hinzugekommen, die Rolle endet; `adoptedCauses` geht nicht in die Prüfung auf eigene Vorteile ein | Unit, E2E | Feld wird nicht gelesen; es zählt auch für O |
 | O13 | keine fremde Änderung nach dem Ereignis | keine Position offen, O und N gleich | Unit | jede Eingabe über einen Pfad gilt als offen |
-| O14 | `PSEUDO-E2E-024` (f): Der Prozess setzt X (`TOKENIZED`) aus einer gewöhnlichen Position S und beendet danach eine Rolle von U, wenn `ne` zwischen X des Objekts und X eines Objekts M gilt; S trägt beim Ereignis einen Klartext ohne Tresoreintrag, U ändert S vor dem ersten Schritt auf den Klartext von M | nicht offen: auf O ungleich, die Rolle endet genau einmal; der Tresor führt keinen Eintrag zum Klartext der Ereignisversion | Unit, E2E | Wert ohne Eintrag gilt als nicht entscheidbar; das Auswerten legt einen Eintrag an |
+| O16 | N führt einen `UPDATE_OBJECT` aus, den O nur bei einem der möglichen Werte erreicht; ein späterer Schritt liest die Position | Eintrag nennt `open`; die Position ist offen | Unit | Eintrag ohne Wert; O liest den Wert des Ereignisses |
+| O17 | eigene Version ohne Eintrag; Eintrag außerhalb der belegten Versionen; N wäre `END_ASSIGNMENT` | `FAILED` mit `PROVENANCE_MISSING`, die Rolle bleibt, keine Folgeinstanz | Unit | fehlender Beleg gilt als offen |
 
 **Satztabelle:**
 
@@ -143,20 +145,21 @@ gesperrte Stand):
 | (5): fremd ist, was nicht diese Instanz schrieb | O12; Schreibung einer Activity: Ausnahme, [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) |
 | (5): Neuberechnung, Aktivierung, Feststellung an berechneten Attributen | Ausnahme: [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
 | (5): über eine eigene Schreibung übernommene Änderungen samt Weg, auch bei `NO_EFFECT` | O12 |
-| (5) „Offen“: gelöscht, pseudonymisiert, Schlüssel vernichtet, Eingabe selbst offen, Auswertung scheitert | O1 bis O3, O5 |
+| (5) „Offen“: gelöscht, Eingabe selbst offen, Auswertung scheitert | O1, O5, O16 |
+| (5) „Offen“: pseudonymisiert, Schlüssel vernichtet; `PSEUDONYMIZATION_UNAVAILABLE` | Ausnahme: [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O2 bis O4) |
+| (1) und g): fehlender Beleg ist nicht offen | O17 |
 | (5) „Offen“: getilgter berechneter Wert | Ausnahme: [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md); Tilgung baut [slice-584](slice-584-berechnete-werte-geloeschter-objekte-tilgen.md) |
-| (5) „Offen“: `PSEUDONYMIZATION_UNAVAILABLE` | O4 |
 | (5) „Activity“ | Ausnahme: [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) |
 | `SPEC-441` Nr. 4 f) (3): `processWrite` bei `execute` | Ausnahme: [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) |
 | (5) erster Ausgang | O8, O9, O10 |
 | (5) zweiter Ausgang | Ausnahme: [slice-648](slice-648-entzug-im-zweifel.md) |
 | (5) dritter Ausgang, auch nach Abweisung; Folgeinstanz mit dem Commit von `FAILED` | O11 |
-| (2) letzter Satz: Form des Schreibers; das Auswerten legt keine an; Vergleich nach `SPEC-238` Nr. 1 c) | O6, O14 |
-| `PSEUDO-E2E-024` (f) | O14; die übrigen Fälle [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) und [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| (2) letzter Satz; `PSEUDO-E2E-024` (f) | Ausnahme: [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O6, O14) |
+| `SPEC-123`: `followUpInstanceId` am Commit von `FAILED` | O11 |
 | `SPEC-124`: `adoptedCauses` zählt allein für c) | O12 |
-| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Eingabe gelöscht, getilgt, pseudonymisiert …“ (`make test`, `make e2e-embedded`) | O1 bis O3, O5, O8, O9, O11; Activity [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md); Ausgang „möglicher Entzug von O“ [slice-648](slice-648-entzug-im-zweifel.md); „getilgt“ [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
+| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Eingabe gelöscht, getilgt, pseudonymisiert …“ (`make test`, `make e2e-embedded`) | O1, O5, O8, O9, O11; „pseudonymisiert“ [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); Activity [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md); Ausgang „möglicher Entzug von O“ [slice-648](slice-648-entzug-im-zweifel.md); „getilgt“ [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „U ändert `s` nach dem Auslöser …“ | O12 bei direkter Lesung; über ein berechnetes Attribut [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
-| DoD Erkennen / Ausgang / Übernommene Angaben | O1 bis O6, O13, O14 / O8 bis O11 / O12 |
+| DoD Erkennen / Ausgang / Übernommene Angaben | O1, O5, O13, O16, O17 / O8 bis O11 / O12 |
 
 ## 4. Trigger
 
@@ -164,16 +167,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
-[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
-[slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) liegen in `done/`: O2, O3, O6
-und O14 brauchen geschriebene pseudonymisierte Werte und ihren Vergleich im Schritt; dass ein Prozess solche Werte
-schreibt, liefert [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), Vorgänger
-von slice-633.
-[slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
-ist Vorgänger
-von [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Kein Slice in `in-progress/`
-nennt in §3 `ProcessStandwahl.kt`.
+[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) liegt in `done/`.
+[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
+[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) liegen auf `main`. Der
+Architect hat die Frage zu O16 beantwortet, und der Satz steht in der Spezifikation. Kein Slice in `in-progress/` nennt
+in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort: die Pläne in `in-progress/`),
+namentlich [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-648](slice-648-entzug-im-zweifel.md),
+[slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) und
+[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md). Das
+[Planreview](../../../reviews/2026-12-25-slice-641-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
+frei.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

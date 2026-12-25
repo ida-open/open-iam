@@ -201,8 +201,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-782](../in-progress/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) liegt in `done/`;
 er ändert `TenantAllowlist.kt`, das Double und die Szenarien und führt `actor` und `WARN` ein. Der Teil ist am
 2026-12-25 aus slice-446 herausgelöst. Das [Planreview](../../../reviews/2026-12-24-slice-743-plan-review.md) ist
-eingearbeitet. Der Nutzer hat den Bau unter diesen beiden Bedingungen am 2026-12-24 freigegeben (nach Angabe des
-Koordinators).
+eingearbeitet. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-782.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) und der Teil von
