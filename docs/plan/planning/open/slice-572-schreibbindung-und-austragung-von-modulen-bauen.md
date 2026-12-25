@@ -97,7 +97,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ModuleRegistry.kt`, `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/ReferenceModuleRegistry.kt` | update | Bindung vor dem Eintragen, Werkzeuglauf unter Ausschluss |
 | `Basiskomposition.kt`, `BlfModelComposition.kt` ebenda | update | Hülle um jede schreibende Transaktion, an einer Stelle |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresUnitOfWork.kt` | update | `rightsSnapshot` weist schreibende Operationen ab |
-| Upgrade-Targets und Schemabereitstellung (`StandCauseUpgrade.kt`, `PostgresValueFormUpgrade.kt` und die übrigen) | update | Ausschluss ohne Warten |
+| Upgrade-Targets und Schemabereitstellung (`StandCauseUpgrade.kt`, `PostgresValueFormUpgrade.kt`, `PostgresReplayCatalogSetup.kt` mit `adopt`, `adoptModules`, `migrate` und `migrateModules`, `ProcessActivationInstallation.java` und die übrigen) | update | Ausschluss ohne Warten |
 | `ModuleRegistryTest.kt`, `InstallationModulesIntegrationTest.kt`, `ModuleRegistryPostgresTest.kt`, Start- und Abschaltfälle beider Kompositionen; `ManifestStructureTest.kt`, `ManifestWiringTest.kt` | update / neu | K1 bis K9; `ManifestStructureTest.kt`, `ManifestWiringTest.kt`: erlaubte Form mit Ausschluss vor dem Lesen; ein Gegenbeispiel ohne Ausschluss wird abgewiesen |
 | `docs/user/betrieb-restore.md`, `harness/README.md` §Sensors, `harness/sensors/`, `tools/repo/process-proof/soll.tsv`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Anleitung, Beschreibung der Läufe und der Messung, Sollform, Matrix, Stempel |
 
@@ -108,7 +108,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `unitOfWork` beider Kompositionen, auch Worker, Hintergrundarbeit, Broker-Eingang und Start | geschützt, an einer Stelle umhüllt |
 | `PostgresUnitOfWork.rightsSnapshot` | bleibt ohne Modulschutz, wird dafür nachweislich nicht schreibfähig: Der Adapter weist in dieser Betriebsart jede schreibende Operation vor der Anweisung als Programmfehler ab. `READ ONLY` scheidet aus, weil der Leseweg den Mandantensatz mit `FOR SHARE` sperrt |
 | `PostgresUnitOfWork.readOnlySnapshot` | nur lesend, unverändert |
-| Upgrade-Targets und Schemabereitstellung | erwerben den Ausschluss der betroffenen Artefakte, ohne zu warten, und enden bei Belegung ohne Änderung |
+| Upgrade-Targets und Schemabereitstellung | erwerben den Ausschluss der betroffenen Artefakte, ohne zu warten, und enden bei Belegung ohne Änderung; der Erwerb liegt vor dem DDL und vor `LOCK TABLE` in `ModuleOriginProof.publication`, das auf laufende Schreiber wartet. Betroffen sind die Artefakte der Zuordnung davor und danach |
+
+**Aufbau der E2E-Fälle:** Ohne Nachweis der Modultabellen endet jedes Austragen mit `IN_USE`. K5, K7 und K8 richten
+ihn deshalb ein (`installDerivedSchema` mit `modules` aus `Referenzschema.moduleInventory`); sonst wäre K7 aus dem
+falschen Grund grün.
 
 Schreibt heute ein Weg über `rightsSnapshot`, stellt der Implementer ihn auf `unitOfWork` um und nennt ihn hier.
 
