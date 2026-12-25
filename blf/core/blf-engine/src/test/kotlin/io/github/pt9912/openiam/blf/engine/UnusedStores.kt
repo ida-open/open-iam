@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.RecalculationBlockKey
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlocks
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlock
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.OpenInputCause
@@ -139,4 +142,22 @@ object UnusedRecalculationBlocks : RecalculationStoreBlocks {
 
     override fun blocks(tx: Transaction, tenantId: TenantId, after: RecalculationBlock?, limit: Int):
         List<RecalculationBlock> = throw UnsupportedOperationException()
+}
+
+/** Vermerke mit jedem bestimmten Wert, deren Operationen ein Test für seinen konkreten Pfad überschreibt. */
+object UnusedPortableBlocks : PortableRecalculationBlocks {
+    override fun findPortableBlock(
+        tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String,
+    ): PortableRecalculationBlock? = throw UnsupportedOperationException()
+
+    override fun portableBlocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID):
+        List<PortableRecalculationBlock> = throw UnsupportedOperationException()
+
+    override fun putPortableBlock(
+        tx: Transaction, tenantId: TenantId, block: PortableRecalculationBlock, expectedVersion: Long?,
+    ): Boolean = throw UnsupportedOperationException()
+
+    override fun portableBlocks(
+        tx: Transaction, tenantId: TenantId, after: RecalculationBlockKey?, limit: Int,
+    ): List<PortableRecalculationBlock> = throw UnsupportedOperationException()
 }

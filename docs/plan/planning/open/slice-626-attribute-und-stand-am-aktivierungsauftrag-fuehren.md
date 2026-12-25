@@ -104,6 +104,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Persistence.kt` | update | `ActivationJob`, `activationsOf`; Signaturstand |
 | `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/RulePackageCatalog.kt` | update | geänderte Regeln gegen den Vorgänger bestimmen, Rechtezähler mitgeben |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RuleActivationWork.kt` | update | Fortschreiben erhält die neuen Felder |
+| `CheckedRecalculationStore.kt` in `blf-engine`, dazu `CheckedRecalculationStoreTest.kt` | update | `activationsOf` in der Hülle gegen fremde Zeilen aus [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md); ohne eigene Umsetzung reicht sie die Antwort ungeprüft durch (H1) |
 | `blf/testing/blf-testing/src/testFixtures/` (`MemoryRecalculationStoreInputs.kt`), `blf/testing/blf-testing/src/main/` (`RecalculationStoreInputCases.kt`) | update | Speicher des Testkits, Vertragsfall |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresRecalculationInputs.kt`, `META-INF/open-iam/postgresql-base.yaml`) | update | Abbildung, Schema, Upgrade |
 | `blf/core/blf-catalog/src/test/`, `blf/testing/blf-testing/src/test/` (`RuleActivationWorkTest.kt`), `blf/adapters/driven/blf-persistence-postgresql/src/integration/` | update | Zellen |
@@ -115,6 +116,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | Zelle | Klasse | Erwartung | Rote Mutation | Stufe |
 |---|---|---|---|---|
 | P1 | `PERS-CT-12` als Ganzes | wie dort | je eine: abgeschlossene fehlen; Reihenfolge nach Anlage statt `revision`; anderer Typ; anderer Mandant; Feld geht verloren | U, I |
+| H1 | `activationsOf` liefert der Engine einen Auftrag eines anderen Mandanten, allein und neben eigenen | der fremde fehlt, die eigenen bleiben in ihrer Folge; ein Logeintrag ohne Wert und Kennung | Antwort ungeprüft durchgereicht | U |
 | A1 | Neuer Stand gegen den aktiven: Regel neu; Ausdruck geändert; unverändert; entfernt | genannt; genannt; nicht genannt; nicht genannt | alle Attribute des Typs; allein neue | U |
 | A2 | Erster Stand eines Pakets; Regeln an zwei Typen; anderes Paket mit eigener Regel | alle Attribute; je Typ allein seine; anderes Paket unberührt | Attribute aller Typen im selben Auftrag | U |
 | A3 | Gleicher Ausdruck in anderer Schreibweise derselben Datei (Reihenfolge der Felder, Leerraum) | nicht genannt | Vergleich der Bytes statt des Inhalts | U |
@@ -135,6 +137,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | Nr. 6: `updateActivation` ändert allein diesen Typ, per Compare-and-Set | P1 |
 | Nr. 10: 32 Operationen in fünf Teilen | `make port-signaturen-check`, nach [slice-625](slice-625-beitraege-eines-vermerks-speichern.md) und [slice-637](slice-637-portablen-zugang-zu-vermerken-verlangen.md) |
 | `SPEC-386` Nr. 9 a) (1): Fehlen dem Auftrag die Felder, gelten jedes berechnete Attribut des Typs und 0 | B1 für das Lesen; die Wirkung: [slice-621](slice-621-urheber-zwischen-aktivierung-und-neuberechnung-zaehlen.md) |
+| `SPEC-300` Nr. 5: fremde Zeile verworfen, bevor etwas entsteht | H1 |
 | [ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md), Fitness Function | Ausnahme: prüft die Berechnung — [slice-621](slice-621-urheber-zwischen-aktivierung-und-neuberechnung-zaehlen.md) |
 | DoD Schreiben / Lesen / Bestand | A1 bis A6, D1 / P1 / B1 |
 

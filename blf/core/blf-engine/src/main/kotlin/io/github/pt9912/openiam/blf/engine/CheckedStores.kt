@@ -128,28 +128,14 @@ private class CheckedRelationStore(private val store: RelationStore) : RelationS
         tenantId, after, limit, { it.relationTypeId == relationTypeId && it.targetId == targetId },
     ) { cursor, size -> store.byTarget(tx, tenantId, relationTypeId, targetId, cursor, size) }
 
-    /**
-     * Bis zu [limit] eigene Relationen hinter [after]. Kürzer als [limit] ist die Seite allein am Ende des Speichers:
-     * Es folgt aus der Zahl der gelieferten Zeilen, und die nächste Lesung beginnt hinter der letzten gelieferten, auch
-     * einer fremden. Sie verlangt nur die noch fehlenden, sodass eine volle Seite mit einer eigenen Zeile endet und
-     * keine Zeile zweimal gelesen wird.
-     */
     private fun page(
         tenantId: TenantId, after: UUID?, limit: Int, selected: (RelationInstance) -> Boolean,
         fetch: (UUID?, Int) -> List<RelationInstance>,
-    ): List<RelationInstance> {
-        val own = ArrayList<RelationInstance>()
-        var cursor = after
-        do {
-            val missing = limit - own.size
-            val rows = fetch(cursor, missing)
-            StoreAnswers.requirePage(rows.map(RelationInstance::relationId), cursor, missing)
-            own += StoreAnswers.own(tenantId, rows, RelationInstance::tenantId)
-                .onEach { StoreAnswers.require(selected(it)) }
-            cursor = rows.lastOrNull()?.relationId
-        } while (rows.size == missing && own.size < limit)
-        return own
-    }
+    ): List<RelationInstance> = StoreAnswers.ownPage(
+        tenantId, after, limit, RelationInstance::tenantId, RelationInstance::relationId,
+    ) { cursor, size ->
+        fetch(cursor, size).also { StoreAnswers.requirePage(it.map(RelationInstance::relationId), cursor, size) }
+    }.onEach { StoreAnswers.require(selected(it)) }
 }
 
 /** Prüfung gelieferter Antworten; Logeinträge nennen weder Werte noch Kennungen. */
@@ -164,6 +150,35 @@ internal object StoreAnswers {
         if (own.size < rows.size) {
             LOG.log(System.Logger.Level.WARNING, FOREIGN_ROW)
         }
+        return own
+    }
+
+    /** Die Zeile [row], wenn sie dem Mandanten [tenantId] gehört. */
+    fun <T : Any> ownRow(tenantId: TenantId, row: T?, tenantOf: (T) -> TenantId): T? =
+        own(tenantId, listOfNotNull(row), tenantOf).singleOrNull()
+
+    /**
+     * Bis zu [limit] eigene Zeilen hinter [after]. Kürzer als [limit] ist die Seite allein am Ende des Speichers: Es
+     * folgt aus der Zahl der gelieferten Zeilen, und die nächste Lesung beginnt hinter der letzten gelieferten, auch
+     * einer fremden. Sie verlangt nur die noch fehlenden, sodass eine volle Seite mit einer eigenen Zeile endet und
+     * keine Zeile zweimal gelesen wird. Mehr Zeilen als verlangt und eine Lesung, die zu einem Cursor zurückkehrt,
+     * sind vertragswidrig.
+     */
+    fun <T, C : Any> ownPage(
+        tenantId: TenantId, after: C?, limit: Int, tenantOf: (T) -> TenantId, positionOf: (T) -> C,
+        fetch: (C?, Int) -> List<T>,
+    ): List<T> {
+        val own = ArrayList<T>()
+        var cursor = after
+        val cursors = hashSetOf(after)
+        do {
+            val missing = limit - own.size
+            val rows = fetch(cursor, missing)
+            val last = rows.lastOrNull()?.let(positionOf)
+            require(rows.size <= missing && (last == null || cursors.add(last)))
+            own += own(tenantId, rows, tenantOf)
+            cursor = last
+        } while (rows.size == missing && own.size < limit)
         return own
     }
 

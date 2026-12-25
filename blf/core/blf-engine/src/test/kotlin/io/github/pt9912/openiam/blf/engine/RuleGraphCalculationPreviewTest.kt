@@ -1,5 +1,9 @@
 package io.github.pt9912.openiam.blf.engine
 
+import java.time.Instant
+import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -504,6 +508,55 @@ class RuleGraphCalculationPreviewTest {
         ): RecalculationBlock? {
             requireOwnTenant(tx, tenantId)
             return null
+        }
+    }
+
+    /** Speicher mit je einer fremden Zeile zu jeder Lesung der Vorschau; [portable] bietet zusätzlich Vermerke mit jedem Wert. */
+    private fun foreignJobs(portable: Boolean): RecalculationStore {
+        val causes = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+        val typed = object : RecalculationStore by NoOpenJobs {
+            override fun openActivations(tx: Transaction, tenantId: TenantId) =
+                listOf(ActivationJob(stranger, "punkte", 1, "team", causes, null, false, 1))
+
+            override fun unfinished(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>) =
+                listOf(RecalculationJob(stranger, UUID(3, 1), teamId, "team", RuleVersion("punkte", "1"),
+                    RecalculationCause.Change(teamId), 1, causes, RecalculationStatus.PENDING, 0, Instant.EPOCH, 0, null))
+
+            override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>) =
+                listOf(OpenInputCause(stranger, UUID(2, 1), secondId, "score", null, null, secondId, 1, null, causes, null))
+
+            override fun findBlock(tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String) =
+                RecalculationBlock(stranger, objectId, attributeId, TypedValue.Integer(99), emptyList(), causes,
+                    emptyList(), Instant.EPOCH, 1)
+        }
+        return if (!portable) typed else object : RecalculationStore by typed,
+            PortableRecalculationBlocks by UnusedPortableBlocks {
+            override fun findPortableBlock(tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String) =
+                PortableRecalculationBlock(RecalculationBlockKey(stranger, objectId, attributeId),
+                    ObjectValue.IntegerList(listOf(99)), emptyList(), causes, emptyList(), Instant.EPOCH, 1)
+        }
+    }
+
+    /**
+     * Q1, Q2, Q3, Q6 in der Vorschau, je Art von Speicher: Ein fremder Aktivierungsauftrag, Auftrag, offener Urheber und
+     * Vermerk lassen keinen Wert ausstehen und ersetzen keinen Vorherwert.
+     *
+     * @spec SPEC-300 Nr. 5 fremde Zeilen in der Vorschau
+     */
+    @Test
+    fun `fremde Zeilen der Neuberechnung aendern die Vorschau nicht`() {
+        for (portable in listOf(false, true)) {
+            val foreign = RuleGraphCalculationPreview(
+                RuleStands(catalog, ProcessDeclarations(emptyList())), catalog, InMemoryObjects(InMemoryState()),
+                UnusedRelations, foreignJobs(portable), { _, _, _ -> View() },
+                { _, _, relations -> relations.map { false } },
+            )
+            val candidate = selection.copy(pendingCandidates = setOf(points))
+            val log = storeLog {
+                assertEquals(preview.preview(tx, tenant, raised, candidate), foreign.preview(tx, tenant, raised, candidate))
+            }
+            assertEquals(List(4) { StoreAnswers.FOREIGN_ROW }, log.take(4))
+            assertEquals(setOf(StoreAnswers.FOREIGN_ROW), log.toSet())
         }
     }
 

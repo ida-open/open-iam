@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleApprovalChange
 import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
@@ -45,8 +46,9 @@ internal class RuleActivationWorkTest {
         groupSize: Int = 2,
         load: (Transaction, TenantId, String, Long) -> RuleStand? = ::readStand,
         objects: ObjectStoreReads = world.objects,
+        jobs: RecalculationStore = world.jobs,
     ) = RuleActivationWork(
-        world.memoryUnitOfWork, world.tenants, world.jobs, objects, load, fixture.clock, world.counters,
+        world.memoryUnitOfWork, world.tenants, jobs, objects, load, fixture.clock, world.counters,
         { initialized }, world.audit, groupSize,
     )
 
@@ -116,6 +118,32 @@ internal class RuleActivationWorkTest {
         }
         assertTrue(fixture.jobs(other).isEmpty())
         assertEquals(1, open(other).size)
+    }
+
+    /**
+     * Q6: Der Speicher liefert vor dem eigenen Aktivierungsauftrag einen fremden, der an der Reihe wäre. Der Aufruf
+     * bearbeitet den eigenen und meldet keinen Rest; der fremde bleibt unberührt, auch wenn er allein steht.
+     *
+     * @spec SPEC-300 Nr. 5 fremder Aktivierungsauftrag
+     */
+    @Test
+    fun `Ein fremder Aktivierungsauftrag haelt den eigenen nicht auf`() {
+        val target = fixture.storeObject(tenant, 1)
+        fixture.storeObject(other, 2)
+        val (_, activation) = activate()
+        activate(other)
+        val foreign = activation.copy(tenantId = other, sequence = 0, version = 0)
+        val mixed = object : RecalculationStore by world.jobs {
+            override fun openActivations(tx: Transaction, tenantId: TenantId) =
+                listOf(foreign) + world.jobs.openActivations(tx, tenantId)
+        }
+
+        assertEquals(WorkResult(1, false), worker(jobs = mixed).runDue(BackgroundWork.RULE_ACTIVATION, scope))
+        assertEquals(WorkResult(0, false), worker(jobs = mixed).runDue(BackgroundWork.RULE_ACTIVATION, scope))
+        assertEquals(listOf(target), fixture.jobs(tenant).map { it.objectId })
+        assertTrue(open().isEmpty())
+        assertTrue(fixture.jobs(other).isEmpty())
+        assertEquals(1L, open(other).single().version)
     }
 
     /**

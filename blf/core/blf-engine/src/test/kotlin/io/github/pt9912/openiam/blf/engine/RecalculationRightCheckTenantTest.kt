@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -142,13 +143,13 @@ class RecalculationRightCheckTenantTest {
         RecalculationStatus.IN_PROGRESS, 0, Instant.EPOCH, 1, null,
     )
 
-    private fun run(rightCheck: RecalculationRightCheck = this.rightCheck) {
+    private fun run(rightCheck: RecalculationRightCheck = this.rightCheck): RecalculationRightCheck.Decision {
         val after = stored.copy(properties = stored.properties + ("summary" to TypedValue.Text("neu")))
         val prepared = RecalculationPreparation.Prepared(
             null, stored.version, after, CounterMode.ADVANCE, relevant = setOf("summary"),
             readAttributes = setOf(objectId to "title"),
         )
-        unitOfWork.execute(TransactionScope.Tenant(own)) { tx ->
+        return unitOfWork.execute(TransactionScope.Tenant(own)) { tx ->
             rightCheck.check(tx, job, rightCheck.open(tx, job), stored, after, prepared)
         }
     }
@@ -255,5 +256,65 @@ class RecalculationRightCheckTenantTest {
         verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
         run(RecalculationRightCheck(guard, portableStore, { Instant.EPOCH }))
         assertOnlyOwn("putPortableBlock")
+    }
+
+    /**
+     * Q2, Q3 je Art von Speicher: Neben den eigenen offenen Urhebern stehen fremde, und das Attribut trägt allein einen
+     * fremden Vermerk. Der Urheber des fremden Mandanten geht nicht ein, und die Prüfung läuft ohne Vermerk.
+     *
+     * @spec SPEC-300 Nr. 5 fremder Vermerk und fremder offener Urheber beim Rückschreiben
+     */
+    @Test
+    fun `fremde Vermerke und offene Urheber gehen in die Prüfung nicht ein`() {
+        val typed = object : RecalculationStore by store {
+            override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>) =
+                causesOf.values.flatten()
+
+            override fun blocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID) =
+                listOf(blockOf(foreign, TypedValue.Text("alt")))
+        }
+        val portable = object : RecalculationStore by typed, PortableRecalculationBlocks by portableStore {
+            override fun portableBlocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID) =
+                listOf(portableBlock(foreign))
+        }
+        for (store in listOf(typed, portable)) {
+            calls.clear()
+            val log = storeLog {
+                val decision = run(RecalculationRightCheck(guard, store, { Instant.EPOCH }))
+                assertEquals(listOf("anleger"), decision.causes.actors.map { it.principalId })
+                assertEquals(setOf("summary"), decision.written)
+            }
+            assertEquals(1, tenantsOf("guard.open").size)
+            assertEquals(emptyList<TenantId>(), tenantsOf("removeBlock"))
+            assertEquals(setOf(StoreAnswers.FOREIGN_ROW), log.toSet())
+        }
+    }
+
+    private fun portableBlock(tenant: TenantId) = PortableRecalculationBlock(
+        RecalculationBlockKey(tenant, objectId, "summary"), ObjectValue.IntegerList(listOf(1)), listOf(titleInput),
+        creator, emptyList(), since, 3,
+    )
+
+    /**
+     * Q5: Ein eigener Vermerk mit einer Liste als Ausgangswert ist gelesen, und nach der Ablehnung trägt der
+     * geschriebene Vermerk diesen Ausgangswert weiter.
+     *
+     * @spec SPEC-441 Nr. 6 i) Ausgangswert außerhalb von TypedValue
+     */
+    @Test
+    fun `ein Vermerk mit einer Liste als Ausgangswert ist lesbar und fortgeschrieben`() {
+        val written = mutableListOf<PortableRecalculationBlock>()
+        val portable = object : RecalculationStore by store, PortableRecalculationBlocks by portableStore {
+            override fun portableBlocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID) =
+                listOf(portableBlock(own))
+
+            override fun putPortableBlock(
+                tx: Transaction, tenantId: TenantId, block: PortableRecalculationBlock, expectedVersion: Long?,
+            ) = written.add(block)
+        }
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        run(RecalculationRightCheck(guard, portable, { Instant.EPOCH }))
+        assertEquals(ObjectValue.IntegerList(listOf(1)), written.single().baseline)
+        assertEquals(4L, written.single().version)
     }
 }
