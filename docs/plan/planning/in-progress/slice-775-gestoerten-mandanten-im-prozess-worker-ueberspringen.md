@@ -108,34 +108,34 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Trennung:** Eine Instanz, deren Stand nicht lädt, hält keine andere Instanz auf, und ein scheiternder Mandant
+- [x] **Trennung:** Eine Instanz, deren Stand nicht lädt, hält keine andere Instanz auf, und ein scheiternder Mandant
       bei den Läufen des Prozesskerns keinen anderen, auch nicht durch den Abstand des Workers; der Aufruf endet dann
       mit `PERSISTENCE_UNAVAILABLE` (M1 bis M6, M8, M10 bis M12, M15, M16 und M18).
-- [ ] **Meldung:** Der Betreiber sieht die wartende Instanz und den scheiternden Mandanten mit Code, ohne Inhalt (M9 und
+- [x] **Meldung:** Der Betreiber sieht die wartende Instanz und den scheiternden Mandanten mit Code, ohne Inhalt (M9 und
       M14).
-- [ ] **Anleitung:** `docs/user/komposition.md` sagt nicht mehr, dass eine entfernte Deklaration Prozessschritte in
+- [x] **Anleitung:** `docs/user/komposition.md` sagt nicht mehr, dass eine entfernte Deklaration Prozessschritte in
       anderen Mandanten anhält; `docs/user/auftraege-und-warteschlangen.md` nennt beide Meldungen, was hilft und dass
       die Instanz danach von selbst weiterläuft, spätestens nach 5 Minuten.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [ ] `make gates` grün. — Exit 0 auf `9fe7764c2`; auf `main` nach dem Merge, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -318,18 +318,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - **Verzögerung nach der Behebung:** Lädt der Stand wieder, läuft die Instanz spätestens nach 300 s weiter, ein
-  geschuldeter Entzug also ebenso spät. — **Ausgang:** bei der Closure.
+  geschuldeter Entzug also ebenso spät. — **Ausgang:** weiter offen als festgelegtes Verhalten, ohne Folge-Slice. M6
+  hält die Höchstzeit, die Anleitung nennt sie.
 - **Benachbarter Text:** [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) ändert `SPEC-454`
   Nr. 3 c)
-  und den Prozesskern; wer zweiter ist, gleicht an. — **Ausgang:** bei der Closure.
+  und den Prozesskern; wer zweiter ist, gleicht an. — **Ausgang:** weiter offen; zweiter ist
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md), er gleicht an.
 - **Nicht lesbare Zeile:** Lässt sich die Zeile einer Instanz nicht lesen, scheitert weiter der ganze Mandant; die
-  Meldung nennt ihn. — **Ausgang:** bei der Closure.
+  Meldung nennt ihn. — **Ausgang:** weiter offen, bewusst ausgeschlossen (§1), ohne Folge-Slice. Die übrigen Mandanten
+  laufen weiter (M8), der Betreiber sieht Mandant und Code (M9).
 - **Gemeinsame Klasse mit einem Nutzer:** `TenantRun` hat bis
   [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) allein den Prozesskern
   als
   Nutzer. Passt ihre Form dort nicht, ändert
   [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) sie samt Prozesskern. —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** weiter offen; das trägt slice-777 §6.
 
 ## 7. Closure-Notiz
 
@@ -345,7 +348,60 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure am 2026-12-25.** Eine Instanz, deren Stand nicht lädt, wartet und hält keine andere mehr auf. Scheitert ein
+Mandant in einem Lauf des Prozesskerns, laufen die übrigen weiter, und der Betreiber sieht Mandant und Code.
+
+- **Nach dem Merge:** `make gates` auf `main`; das Häkchen in §2 und die letzte Zeile der Tabelle „Läufe“ folgen dort.
+- **E2E und Matrix:** Beide E2E-Targets liefen gemeinsam für slice-280 und slice-775. Nach `9fe7764c2` ändern sich
+  allein Markdown-Dateien außerhalb von `referenzanwendung/`, auch durch den letzten Merge von `main`; sie lösen nach
+  `SPEC-542` Anm. 10 Nr. 6 keinen Lauf aus. Die Matrix ist nach diesem Merge neu erzeugt und unverändert.
+- **Was hat funktioniert:** `TenantRun` trägt Lauf, Meldung und Drossel an einer Stelle und ist dort mit gestellter Uhr
+  geprüft; der Prozesskern braucht je Arbeit nur einen Fall dazu.
+- **Was ging anders als geplant:**
+  - Der Umbau zog die Übernahme in neue Methoden und Klassen. 31 gehaltene Körper fielen aus der Auswahlliste von
+    `make process-proof-check`, und das Gate blieb grün (Review F-1). Jeder hat jetzt einen Ersatz, siehe „Körper der
+    Übernahme“ in §3.
+  - Zwei Wettläufe zwischen Planung und Paketsperre hatten keinen Fall: der Abbruch (Review F-2) und die Übernahme durch
+    einen anderen Kern (Verifikation V-1). M12a und M12b kamen dazu; der Code war an beiden Stellen richtig.
+- **Review und Verifikation:** [Planreview](../../../reviews/2026-12-25-slice-775-plan-review.md),
+  [Review mit Nachschau](../../../reviews/2026-12-25-slice-775-review.md),
+  [Verifikation](../../../reviews/2026-12-25-slice-775-verifikation.md) und
+  [Nachschau](../../../reviews/2026-12-25-slice-280-775-nachschau.md) am gemeinsamen Stand frei. F-1 bis F-4, V-1 und
+  V-3 sind behoben. Der Fall zu V-1 wird unter seiner Mutation rot.
+- **V-2 und V-4 ohne Änderung:** Das Backoff zählt ab Beginn der Runde; `SPEC-486` Nr. 1 b) nennt keinen
+  Bezugszeitpunkt. `harness/README.md` ändert allein slice-280.
+- **Lerneintrag, benannte Lücke:** `make process-proof-check` hält Körper unter ihrem Namen. Verschwindet der Name,
+  verschwindet die Prüfung ohne Befund, und das Fortschreiben der Sollform nimmt das hin. Wer einen gehaltenen Körper
+  verschiebt, vergleicht deshalb die Sollform vor und nach dem Umbau und nennt je weggefallener Zeile ihren Ersatz.
+- **Verkörpert:** nichts. Den Wächter dazu baut
+  [slice-804](../open/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md).
+- **Beobachtungs-Register:** Beleg zu
+  [Wächter verliert seinen
+  Gegenstand](../observations/BEO-ALL/waechter-verliert-gegenstand-beim-umbau/evidence/slice-775.md) (F-1), der dritte;
+  Ausgang `geplant` mit slice-804. Belege zu [Tragende Stelle ohne
+  Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-775.md) (F-2, V-1), [Kommentar beschreibt nicht
+  den Code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-775.md) (F-3) und [Anleitung nach
+  dem Merge falsch](../observations/BEO-ALL/anleitung-nach-dem-zusammenfuehren-falsch/evidence/slice-775.md) (V-3).
+  `BEO-ALL/uebergebener-befund-ohne-traeger` ohne Beleg: Nachschau F-1 hat mit slice-777 einen Träger. F-4 ohne Eintrag:
+  im Slice behoben.
+- **Folge-Slices:** übrige Läufe
+  [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md); Wiederanlauf nach
+  `java.lang.Error` [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md); Wächter
+  slice-804.
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slices und Belege im Register liegen vor. Die
+  Prüfung der Wellen-Closure steht aus.
+- **Risiken aus §6:** vier weiter offen; Ausgänge dort.
+
+### Läufe
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make process-proof-check`, `make test`, `make contract-test`, `make integration-test` | `dc8c25af3` | 0 |
+| `make gates` | `9fe7764c2` | 0 |
+| `make e2e-embedded` | `9fe7764c2` | 0 |
+| `make keycloak-e2e-embedded` | `9fe7764c2` | 0 |
+| `make test`, `make spec-abdeckung`, nach dem letzten Merge von `main` | `5eaede9e7` | 0 |
+| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

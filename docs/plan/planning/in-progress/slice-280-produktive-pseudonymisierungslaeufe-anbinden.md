@@ -80,41 +80,41 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Abgleich:** Jede Änderung des Bestands ist je Mandant genau einmal erfasst, mit ihrem Ereignis; eine veraltete
+- [x] **Abgleich:** Jede Änderung des Bestands ist je Mandant genau einmal erfasst, mit ihrem Ereignis; eine veraltete
       oder ausgefallene Sicht ändert nichts (A1, A2, A4 bis A6, A8, A10 bis A13, A17).
-- [ ] **Läufe:** Jeder Anlass legt seine Läufe in derselben Transaktion an; sie bleiben in `PENDING`
+- [x] **Läufe:** Jeder Anlass legt seine Läufe in derselben Transaktion an; sie bleiben in `PENDING`
       (A3, A5, A12, A14, A15).
-- [ ] **Komposition:** Ein Worker führt den Abgleich nach der Initialisierung und im Abstand
+- [x] **Komposition:** Ein Worker führt den Abgleich nach der Initialisierung und im Abstand
       `PSEUDONYM_KEY_CHECK_INTERVAL` aus (A7, A9, A16).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot, auf committetem
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot, auf committetem
       Stand in einer Wegwerfkopie; die Satztabelle in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5); `make
       spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main`
       in den Zweig.
-- [ ] `SPEC-495` trägt mindestens einen bestandenen Fall mit `@spec`-Tag, der ihren Wortlaut prüft; die
+- [x] `SPEC-495` trägt mindestens einen bestandenen Fall mit `@spec`-Tag, der ihren Wortlaut prüft; die
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
-- [ ] `docs/user/pseudonymisierung.md` nennt die Regel zum Vernichten aus §1, ohne Baustand.
-- [ ] `make port-signaturen-check` ist grün; der Signaturstand ändert sich allein um den Eintrag
+- [x] `docs/user/pseudonymisierung.md` nennt die Regel zum Vernichten aus §1, ohne Baustand.
+- [x] `make port-signaturen-check` ist grün; der Signaturstand ändert sich allein um den Eintrag
       `PSEUDONYMIZATION_CONFIGURATION_INVALID` in `ErrorCode`
       ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) Nr. 4).
-- [ ] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
+- [x] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
       dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
+- [x] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
       jedes E2E-Target nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+- [ ] `make gates` grün. — Exit 0 auf `9fe7764c2`; auf `main` nach dem Merge, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -249,25 +249,92 @@ Verifikation und Lerneintrag.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offene Risiken werden bei Closure aufgelöst.
 
 - `PSEUDONYMIZATION_CONFIGURATION_INVALID` fehlte im Enum `ErrorCode`. Entschieden: Der Eintrag kommt mit diesem
-  Slice, der Portvertrag ändert sich sonst nicht. — **Ausgang:** bei der Closure.
+  Slice, der Portvertrag ändert sich sonst nicht. — **Ausgang:** eingetreten und behoben. Der Eintrag ist gebaut, der
+  Signaturstand ändert sich allein um ihn.
 - Akzeptiert: Nennt `keys` eine Kennung doppelt oder außerhalb der Form, übergeht der Abgleich sie ohne eigene Meldung;
   eine Vernichtung ist dann erst nach der Korrektur erfasst. Mutationen, die einen pseudonymisierten Wert setzen, enden
-  bis dahin mit `PSEUDONYMIZATION_UNAVAILABLE`. — **Ausgang:** bei der Closure.
-- Zwischen A und C stehen Läufe in `PENDING`, und ein Betreiber hält den Wechsel für abgeschlossen. — **Ausgang:** bei
-  der Closure; Gegenmittel ist der Satz in der Anwenderdokumentation.
+  bis dahin mit `PSEUDONYMIZATION_UNAVAILABLE`. — **Ausgang:** weiter offen, wie akzeptiert, ohne Folge-Slice. A17
+  belegt, dass der nächste Abgleich nach der Korrektur die Vernichtung nachholt und andere Schlüssel nicht warten.
+- Zwischen A und C stehen Läufe in `PENDING`, und ein Betreiber hält den Wechsel für abgeschlossen. — **Ausgang:**
+  weiter offen bis [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md). Der Satz in
+  `docs/user/pseudonymisierung.md` steht: Ein Lauf in `PENDING` erlaubt keine Vernichtung. Ein Release gibt es bis
+  dahin nicht (§1).
 - Die Lauftabelle trägt Felder für Lease und Versuche, die erst B benutzt; passen sie nicht, braucht B ein weiteres
-  Migrationspaar. — **Ausgang:** bei der Closure.
+  Migrationspaar. — **Ausgang:** weiter offen; das trägt
+  [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) §4 als
+  Rückführung.
 - Bei vielen Anlässen sammeln sich bis C mehrere Läufe je Attribut. Jeder wird später abgearbeitet; der Aufwand ist
-  nicht gemessen. — **Ausgang:** bei der Closure.
+  nicht gemessen. — **Ausgang:** weiter offen; das trägt
+  [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) §6.
 - Der Umfang bleibt groß (17 Zellen). Reicht er für einen Lauf nicht, geht der Worker mit A7, A14 und A16 in einen
-  eigenen Slice. — **Ausgang:** bei der Closure.
+  eigenen Slice. — **Ausgang:** entfallen; der Worker ist hier gebaut, kein Teil ist abgespalten.
 
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
 `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Entsteht bei der Closure.
+**Closure am 2026-12-25.** Das Framework gleicht den Schlüsselbestand je Mandant mit dem Port ab. Jede Änderung ist
+genau einmal erfasst, mit Audit-Ereignis, Siegelzeile und den Läufen, die daraus folgen, in einer Transaktion. Die Läufe
+bleiben in `PENDING`, bis slice-739 und slice-740 sie ausführen (§1).
+
+- **Nach dem Merge:** `make gates` auf `main`; das Häkchen in §2 und die letzte Zeile der Tabelle „Läufe“ folgen dort.
+- **E2E und Matrix:** Beide E2E-Targets liefen gemeinsam für slice-280 und slice-775. Nach `9fe7764c2` ändern sich
+  allein Markdown-Dateien außerhalb von `referenzanwendung/`, auch durch den letzten Merge von `main`; sie lösen nach
+  `SPEC-542` Anm. 10 Nr. 6 keinen Lauf aus. Die Matrix ist nach diesem Merge neu erzeugt und unverändert.
+- **Was hat funktioniert:** Der Teilreview prüfte Abgleich, Läufe und Worker, bevor die Komposition sie band. Seine
+  Befunde waren behoben, als die E2E-Fälle entstanden.
+- **Was ging anders als geplant:**
+  - Der Code hielt an mehreren Stellen, die kein Fall traf: der Filter auf `MAC`, die zweite Prüfung des Mandanten und
+    die Sperre des Rechtezählers (Teilreview F-1), danach der Vergleich an der Siegelzeile (Review F-1). Die Fälle kamen
+    dazu, der Code dieser Stellen blieb.
+  - §3 A5 schrieb dem E2E-Fall eine Mutation zu, die ihn nicht rot macht (Review F-2). Sie steht jetzt beim Unit-Fall.
+  - Die Anleitung zur Hintergrundarbeit entstand zugleich in slice-742 und kannte den neuen Worker nicht. Wer ihr
+    gefolgt wäre, hätte den Bestand nie abgeglichen (Verifikation V-2). Beispiel und Tabelle nennen ihn jetzt.
+- **Review und Verifikation:** [Planreview](../../../reviews/2026-12-24-slice-280-plan-review.md),
+  [Teilreview](../../../reviews/2026-12-24-slice-280-teilreview.md),
+  [Review zum `reasonCode`](../../../reviews/2026-12-24-slice-280-reasoncode-review.md),
+  [Review](../../../reviews/2026-12-25-slice-280-review.md),
+  [Verifikation](../../../reviews/2026-12-25-slice-280-verifikation.md) und
+  [Nachschau](../../../reviews/2026-12-25-slice-280-775-nachschau.md) frei. F-1 bis F-3 und V-1 bis V-4 sind behoben. Zu
+  V-3 liefen die drei Mutationen in einer Wegwerfkopie an `PseudonymSchluesselabgleichDurchstichTest`; jede machte die
+  erwarteten Fälle rot.
+- **Lerneintrag, benannte Lücke:** Zwei bedingte Schreibungen in derselben Transaktion verdecken einander. Fällt der
+  Vergleich an der einen weg, weist die andere den Konflikt ab, und der Fall bleibt grün. Ein Wettlauf belegt nur die
+  Schreibung, die in ihm allein verliert.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Schreibt eine Transaktion mehrere Zeilen je mit Vergleich,
+  nennt §3 je Zeile einen Fall, in dem allein sie verliert. Bringt ein Slice einen Worker, nennt §3 jede Anleitung, die
+  alle Worker aufzählt, auch wenn sie noch auf einem anderen Zweig liegt.
+- **Verkörpert:** nichts. Die Regel zur tragenden Stelle ohne Fall besteht schon.
+- **Beobachtungs-Register:** Beleg zu
+  [Tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-280.md) (Teilreview F-1,
+  Review F-1); neu [Anleitung nach dem Merge
+  falsch](../observations/BEO-ALL/anleitung-nach-dem-zusammenfuehren-falsch/evidence/slice-280.md) (V-2).
+  `BEO-ALL/eingabepruefung-vor-berechtigung` ohne Beleg: Der Abgleich nimmt keine Eingabe eines Aufrufers. Review F-2,
+  F-3, V-1, V-3 und V-4 ohne Eintrag: im Slice behoben.
+- **Folge-Slices:**
+  - Läufe ausführen: [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
+    und [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md).
+  - Übrige Mandanten bei jedem anderen Fehler (Review F-3) und die Frist in `heldAtCommit` (Nachschau F-1):
+    [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md).
+  - Aus `PSEUDO-E2E-015` die Gleichheitsauswahl:
+    [slice-797](../open/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), er schließt später; die Regel `eq`:
+    [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slices und Belege im Register liegen vor. Die
+  Prüfung der Wellen-Closure steht aus.
+- **Risiken aus §6:** eines eingetreten, eines entfallen, vier weiter offen; Ausgänge dort.
+
+### Läufe
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make e2e-embedded`, vor dem Review | `69bfb73bd` | 0 |
+| `make process-proof-check`, `make test`, `make contract-test`, `make integration-test` | `dc8c25af3` | 0 |
+| `make gates` | `9fe7764c2` | 0 |
+| `make e2e-embedded` | `9fe7764c2` | 0 |
+| `make keycloak-e2e-embedded` | `9fe7764c2` | 0 |
+| `make test`, `make spec-abdeckung`, nach dem letzten Merge von `main` | `5eaede9e7` | 0 |
+| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

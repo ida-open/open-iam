@@ -124,6 +124,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `RecalculationWorker.kt` | update | Backoff statt Abstand nach einem gescheiterten Aufruf (M15) |
 | Klassen in `blf-engine`, `blf-security` und `open-iam-provisioning` (Tests) | neu / update | Zellen der Stufe Unit |
 | `docs/user/auftraege-und-warteschlangen.md` | update | Meldung |
+| `ProtectedValuesFixture.kt` unter `referenzanwendung/src/durchstich/` | update | Frist in `heldAtCommit`, siehe unten |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `tools/repo/process-proof/soll.tsv`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Sollform, Stempel aus den Läufen |
 
 **Größe:** etwa 12 Kotlin-Dateien im Hauptquelltext, dazu zwei im Testkit (Schätzung).
@@ -160,6 +161,25 @@ M8 gilt je Lauf: `RECALCULATION`, `RECALCULATION_CATCHUP`, `RULE_ACTIVATION`, `E
 | `SPEC-492` Nr. 3 e): Trennung je Zeile bei `EVENT_PROCESSING` | Ausnahme: Bestand, unverändert; der Lauf über die Mandanten M7 |
 | Läufe des Prozesskerns | Ausnahme: [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) |
 | DoD Trennung / Meldung / Anleitung | M7, M8, M13, M15 / M8, M17 / Review |
+
+**Frist in `heldAtCommit`,** übernommen aus der
+[Nachschau](../../../reviews/2026-12-25-slice-280-775-nachschau.md) zu slice-280 und slice-775, F-1: Endet der Halter
+nicht und erreicht er auch keinen Commit nach einer Schreibung, etwa weil er auf eine Sperre der Datenbank wartet, läuft
+die Schleife ohne Frist. Vor die Schleife kommt
+`val limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS)`, die Schleife lautet dann:
+
+```kotlin
+            while (!paused.await(20, TimeUnit.MILLISECONDS)) {
+                if (holder.isDone) {
+                    holder.join()
+                    error("Halter endete ohne Schreibung")
+                }
+                check(System.nanoTime() < limit) { "Halter erreicht keinen Commit" }
+            }
+```
+
+Die Datei ist eine Testquelle der Stufe E2E und damit ein Auslöser der E2E-Targets. Das ändert hier nichts: Der Slice
+ändert mit der Komposition ohnehin einen.
 
 ## 4. Trigger
 

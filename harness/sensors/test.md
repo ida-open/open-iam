@@ -455,10 +455,10 @@ Fälligkeit, Grenzen des Abstands, gleichzeitige Aufrufe und Unterbrechen. `Pseu
 `TenantRunTest` in `blf-model-tests` fährt den Lauf über die Mandanten an gestelltem Adapter und gestellter Uhr:
 Scheitern mit und ohne Code, Ursache, Fehler des Aufrufs, `Error`, Abbruch des Fadens, Zähler, Frist der Logeinträge und
 werfender Adapter. `ProcessUnavailableStandTest` in `blf-testing` fährt den Prozesskern mit nicht ladbaren Instanzen je
-Ursache und Schrittart, neben einem Entzug, über eine Gruppe hinaus und bis zur Behebung, dazu Abbruch, auch zwischen
-Planung und Paketsperre, abgelaufene
-Lease, fehlendes Audit, `advance`, Signale und einen scheiternden Mandanten je Arbeit. `WorkRoundsTest` in `blf-process`
-hält den Takt des Workers mit gestellter Zeit, `ProcessWorkerTest` seine Bindung daran. · seit slice-775
+Ursache und Schrittart, neben einem Entzug, über eine Gruppe hinaus und bis zur Behebung, dazu Abbruch und fremde
+Übernahme zwischen Planung und Paketsperre, abgelaufene Lease, fehlendes Audit, `advance`, Signale und einen
+scheiternden Mandanten je Arbeit. `WorkRoundsTest` in `blf-process` hält den Takt des Workers mit gestellter Zeit,
+`ProcessWorkerTest` seine Bindung daran. · seit slice-775
 
 `ProcessUndeterminedAttributeTest` in `blf-process` hält die Wahl bei einem unbestimmten Attribut: Entzug, Wegwechsel
 und Regelresultat aus dem Stand des Ereignisses, den gescheiterten Versuch ohne Entzug, mit einem anderen Befehl davor,
