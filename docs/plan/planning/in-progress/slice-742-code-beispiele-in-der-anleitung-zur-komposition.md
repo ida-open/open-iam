@@ -177,8 +177,8 @@ kommt mit dem bauenden Slice:
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| B1 | Verdrahtung vollständig, ohne und mit Restore-Angabe; Korrelationskennung mit 64 Zeichen, die keine UUID ist | Komposition entsteht, die Anlage gelingt, der Start mit Angabe prüft die Audit-Ketten | Unit am Tabellenbestand | Beispiel bindet `LookupKeyProvider`, eine Ablage, die Auditschlüssel, das Typregister oder die Länge der Korrelationskennung nicht |
-| B2 | eigener Typ mit `TypeModuleProvider` | Registratur führt Typ und Felder des Beispiels | Unit | Provider nennt die Klasse nicht |
+| B1 | Verdrahtung vollständig, ohne und mit Restore-Angabe; Korrelationskennung mit 64 Zeichen, die keine UUID ist; Start ohne zugeteilte Rechte | Komposition entsteht, die Anlage gelingt und ist ohne Rechte `ACCESS_DENIED`; der Start mit Angabe prüft die Audit-Ketten, und die Kette der Installation nennt die übergebene Kennung | Unit am Tabellenbestand | Beispiel bindet `LookupKeyProvider`, eine Ablage, die Auditschlüssel, das Typregister, die Rechte, die `installationId` oder die Länge der Korrelationskennung nicht |
+| B2 | eigener Typ mit `TypeModuleProvider` | Registratur führt Typ und Felder des Beispiels, die Eindeutigkeit von `serial_number` und die Höchstzahl 1 von `device_user` | Unit | Provider nennt die Klasse nicht; `@Unique` bzw. `max = 1` fehlt |
 | B3 | `SecretProvider` und `LookupKeyProvider` des Beispiels | bestehen `SecretProviderContract` und `LookupKeyContract` des Testkits | Unit | fremder Mandant erhält den Schlüssel; unbekannte Referenz liefert einen Wert |
 | B4 | Person anlegen, ändern, Änderung mit derselben `commandId` wiederholen | Version 2, geänderter Wert, zweite Wirkung bleibt aus; eine neue `commandId` endet mit `OBJECT_VERSION_CONFLICT` | Unit am Tabellenbestand | erwartete Version falsch; neue `commandId` bei der Wiederholung |
 | B5 | `RecalculationWorker` starten, einen Neuberechnungsauftrag bearbeiten, beenden | je ein Faden für Neuberechnung und Prozesse läuft; Auftrag bearbeitet; nach `close` läuft keiner | E2E (`make e2e-embedded`) | Worker nicht gestartet; nicht geschlossen |
@@ -196,6 +196,10 @@ B3 (4), B4 (3) und B7 (4) mit `BeispieleTest`; B5 (4: Neuberechnung bzw. Prozess
 und B6 (3) mit `NeuberechnungTest` und `ProzessTest`, je Mutation gegen ein eigenes PostgreSQL. Jede färbte den Fall
 ihrer Zelle rot. Die beiden Testklassen liefen davor unverändert grün, 14 und 17 Fälle. Das ersetzt die E2E-Targets der
 Closure nicht.
+
+**Nach dem Review am 2026-12-25** ([Report](../../../reviews/2026-12-25-slice-742-review.md)): `verdrahten` verlangt
+`installationId` und die Rechte ohne Voreinstellung, damit das Beispiel die Werte der Vorlage nicht still übernimmt
+(F-1). B2 prüft auch `@Unique` und `max = 1` (F-8). Die Anleitung ist nach dem Vorschlag des Reports gekürzt.
 
 **Satztabelle:**
 
