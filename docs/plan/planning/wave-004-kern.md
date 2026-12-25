@@ -624,9 +624,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-434, nicht neben slice-777, → [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md),
     dieser auch nach slice-296, slice-767 und
     [slice-784](open/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md), →
-    [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md), dieser auch nach slice-641
-    und einer Entscheidung des Nutzers zum nicht entscheidbaren Vergleich (dort §6); die Texte zu `SPEC-401` Nr. 4 a)
-    (5) „Activity“ stehen auf `main`; slice-297 →
+    [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md), dieser auch nach slice-641;
+    die Texte zu `SPEC-401` Nr. 4 a) (5) „Activity“ und (8) stehen auf `main`; slice-297 →
     [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md). slice-784
     folgt auf slice-775 und wartet sonst auf keinen Slice. slice-784, slice-776 und slice-297 laufen nicht neben einem
     anderen Slice an `ProcessKernel.kt`.

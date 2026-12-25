@@ -79,8 +79,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Unbestimmtes Attribut:** Mit Beleg läuft der Prozess weiter, ohne ihn scheitert der Versuch; U1 bis U7, Y1 und
       Y2 sind grün, ihre Mutationen rot.
-- [ ] **Ruhende Beziehung unmittelbar gelesen:** Entscheiden die Sichten erst auf N verschieden, gilt dasselbe; U8 und
-      Y3 sind grün, ihre Mutationen rot.
+- [ ] **Ruhende Beziehung unmittelbar gelesen:** Entscheiden die Sichten erst auf N verschieden, gilt dasselbe; U8, U11
+      und Y3 sind grün, ihre Mutationen rot.
 - [ ] **Urheber, Vorrang und Audit:** U9 und U10 sind grün, ihre Mutationen rot; das Audit nennt `REJECTED_FALLBACK` mit
       `EVALUATION_BASIS_DORMANT`. U1 läuft auch in `make e2e-embedded`.
 
@@ -133,7 +133,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa vier Kotlin-Dateien im Hauptcode, 13 Zellen, drei Liefer-Punkte. Keine neue Tabelle, Spalte oder
+**Größe:** etwa vier Kotlin-Dateien im Hauptcode, 14 Zellen, drei Liefer-Punkte. Keine neue Tabelle, Spalte oder
 Port-Änderung.
 
 **Zustandsraum:** Ausgang von N (unbestimmtes Attribut, Sichten verschieden) × Stand auf O (bestimmt aus der
@@ -160,9 +160,15 @@ nichts anderes steht, liest der Weg K, und O ergibt erst `ASSIGN_ROLE`, dann den
 | U8 | Eine Regel liest unmittelbar eine ruhende Beziehung und eine Angabe. (a) U ändert die Angabe, nun entscheiden beide Sichten verschieden, auf O gleich; (b) niemand ändert etwas, die Beziehung ruht seit dem Auslöser, und beide Sichten entscheiden verschieden; (c) die Regel liest ein berechnetes Attribut und die ruhende Beziehung; allein ein anderes Objekt ändert sich, das Attribut bekommt einen anderen bestimmten Wert, und nun entscheiden beide Sichten verschieden | (a) weiter; (b) und (c) gescheiterter Versuch | Unit | (a) allein unbestimmte Attribute zählen; (b) O wird nicht auf seine Auswertbarkeit geprüft; (c) jeder Unterschied an einem berechneten Attribut zählt |
 | U9 | `REPLACE_RELATION` ist nächster und letzter Entzug: (a) die bisherige Beziehung besteht; (b) der Ersatz nützte auf O der Person V, die K unbestimmt gemacht hat, eigener Lauf: die neben einer belegten Änderung die Regel von K aktiviert hat; dabei nennt allein die Aktivierung V, weder ein Beitrag am Vermerk noch die Urhebermenge von K | (a) Beziehung zum ursprünglichen Ziel, Urheber von O und N; (b) keine Wirkung, Abweisung auditiert, ein Versuch mit `EVALUATION_BASIS_DORMANT` | Unit | (b) nur die Urheber von O ohne den neuesten Stand zählen; die Beiträge des Vermerks fehlen; die Urheber der Aktivierung fehlen |
 | U10 | Nächster Befehl von O ist `END_ASSIGNMENT`; Ursache wie U1 und wie U5 | die Rolle endet je nach [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Audit `UNDETERMINED_ATTRIBUTE`, bei hinzugekommener U `ADDED_IDENTITY` | Unit | k) geht a) (7) vor; `REJECTED_FALLBACK` verdrängt den Grund |
+| U11 | wie U8 (c), die Regel liest dazu `exists(s)`: (a) niemand ändert `s`, der Schlüssel seiner Form ist vernichtet; (b) `s` trägt beim Ereignis allein eine Form unter K1, U setzt es nach dem Wechsel auf K2 neu, K1 wird vernichtet | (a) gescheiterter Versuch; (b) weiter | Unit | (a) der Vergleich läuft auch bei derselben Version; (b) nicht entscheidbar gilt als gleich |
 | Y1 | wie U1, der Prozess hat selbst einen Eingang von K geschrieben: die Aufgabe des Vermerks steht aus und die Frist läuft; danach ist K auf O offen | `WAIT` ohne Versuch; danach Ausgang wie ohne die neuen Fälle | Unit | das Weiterlaufen geht dem Warten vor; ein offenes Attribut gilt auf O als bestimmt |
 | Y2 | wie U1, die geänderte Angabe geht erst über einen berechneten Zwischenwert in K ein, der selbst gleich bleibt | weiter | Unit | allein unmittelbare Eingänge von K zählen |
 | Y3 | wie U8 (c), dazu ändert U eine Angabe, aus der das berechnete Attribut entsteht; dasselbe ohne Liste der eigenen Schreibungen | weiter; gescheiterter Versuch | Unit | ein berechnetes Attribut zählt nie; die fehlende Liste gilt als leer |
+
+U11 baut auf U8 (c), nicht auf U8 (b): Dort scheitert die Auswertung von N und die von O nicht, und das berechnete
+Attribut zählt nicht als Unterschied. So entscheidet allein der Vergleich von `s`. Bei U8 (b) scheiterte auch O, und
+die Mutation zu (a) bliebe grün. In den Zellen zum Vergleich ist `s` `DETERMINISTIC`, K1 der ältere, K2 der neuere
+`MAC`-Schlüssel; der lesende Schritt verwendet `exists(s)`, nicht `eq`, sofern die Zelle nichts anderes nennt.
 
 **Satztabelle:**
 
@@ -175,6 +181,7 @@ nichts anderes steht, liest der Weg K, und O ergibt erst `ASSIGN_ROLE`, dann den
 | … Änderung an anderem Objekt, Relation, Ruheeintrag, Aktivierung genügt nicht, schließt aber nicht aus | U4, U5, U7 (b); U6 |
 | … nicht ohne `originalState` | U7 (c) |
 | k) (1), verschiedene Sichten: O nicht, verschiedene Werte am auslösenden Objekt; Beleg beim berechneten Attribut; ohne `originalState` zählt es nicht | U8 (a), (b); U8 (c), Y3; Y3 |
+| a) (8) an k) (1), verschiedene Sichten | U11 |
 | k) (3): `causes` des Vermerks und jeder fremden Änderung und Aktivierung | U9 (b) |
 | k) (4): Regelschritt | U1 am `EVALUATE_RULE`; U8 |
 | k) (6): Fehler des Versuchs | U9 (b) |
@@ -182,7 +189,7 @@ nichts anderes steht, liest der Weg K, und O ergibt erst `ASSIGN_ROLE`, dann den
 | `SPEC-123`: Grund beim Weiterlaufen und beim unmittelbaren Entzug; `rejectedCode` | U1; U10 |
 | `SPEC-340` Nr. 3 d) und Nr. 7 a): Weiterlaufen ist kein Schrittfehler | U1, U8 (a): kein Versuch gezählt |
 | Fitness Function [ADR-0212](../../adr/0212-weiterlaufen-bei-unbestimmtem-attribut.md), U1 bis U10 | gleichnamige Zellen in der dort genannten Stufe |
-| DoD Unbestimmtes Attribut / Ruhende Beziehung / Urheber, Vorrang, Audit | U1 bis U7, Y1, Y2 / U8, Y3 / U9, U10, U1 |
+| DoD Unbestimmtes Attribut / Ruhende Beziehung / Urheber, Vorrang, Audit | U1 bis U7, Y1, Y2 / U8, U11, Y3 / U9, U10, U1 |
 
 ## 4. Trigger
 

@@ -73,7 +73,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Vergleich auf O:** Ein auf O ausgerechneter Wert wird mit den Formen seines Klartexts verglichen, ohne
-      Tresoreintrag; der Klartext einer gespeicherten Version nie (O2, O6, O14, O19 bis O22).
+      Tresoreintrag; der Klartext einer gespeicherten Version nie (O2, O6, O14, O19 bis O23;
+      A15 aus slice-780, falls slice-780 und slice-699 vorher in `done/` liegen).
 - [ ] **Ausfall:** Fallen die Formen aus, gibt es keine Wahl und keinen gezählten Versuch (O4).
 
 ### Abnahme- und Closure-Pflichten
@@ -109,10 +110,10 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `CandidateSubject` und `RecordedFieldInputs` in `blf-api`, `tools/repo/ports/signaturstand.txt` | update | Herkunft eines ausgerechneten Werts |
-| `OriginalStateValues.kt`, `ProcessVersionHistory.kt`, `OriginalStateRecording.kt` in `blf-process` | update | Herkunft bis zum Kandidaten; Gleichheit in O20 |
+| `OriginalStateValues.kt`, `ProcessVersionHistory.kt`, `OriginalStateRecording.kt` in `blf-process` | update | Herkunft bis zum Kandidaten; Gleichheit in O20 und O23. `OriginalStateRecording.kt` behandelt einen Wert mit gespeicherter Form heute stets als ungleich und weicht damit von `SPEC-401` Nr. 4 a) (2) und (8) ab; O23 behebt das |
 | `ProcessStepEvaluation.kt` und der gemeinsame Vergleich aus [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) in `blf-engine`; Vertrag für die Formen eines Klartexts neben `PseudonymVersionForms` | update / neu | Vergleich ohne gespeicherte Form |
 | Umsetzung in `blf-security` über `PseudonymEqualityForms`; `Basiskomposition.kt` | update | Bindung |
-| `RecordedFieldEvaluationTest.kt` (`blf-engine`); neue Klasse in `blf-testing` neben `ProcessPseudonymStepTest` | update / neu | O2; O4, O6, O14, O19 bis O22 |
+| `RecordedFieldEvaluationTest.kt` (`blf-engine`); neue Klasse in `blf-testing` neben `ProcessPseudonymStepTest` | update / neu | O2; O4, O6, O14, O19 bis O23 |
 | `ProzessPseudonymDurchstichTest.kt`, `ProzessPseudonymFixture.kt` | update | O14 |
 | `tools/repo/process-proof/soll.tsv`, `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Sollform, das Delta wird vor dem Fortschreiben gelesen; Matrix; Beschreibung der neuen Fälle; Stempel aus den Läufen |
 
@@ -131,6 +132,12 @@ ist die Ereignisgrundlage, N der gesperrte Stand):
 | O20 | wie O16 c) aus [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) an einem pseudonymisierten Attribut: O erreicht den Schreibschritt nur bei einem der möglichen Werte und schriebe den Klartext, den X auf O schon trägt, einmal aus einer gespeicherten Form unter abgelöstem Schlüssel, einmal ausgerechnet; Gegenprobe: anderer Klartext | nicht offen, kein Entzug im Zweifel, Urheber beider Wege; Gegenprobe offen; ist der gemeinsame Schlüssel vernichtet, ist die Position offen | Unit | Klartext gegen Form gilt stets als verschieden; nicht entscheidbar gilt als gleich |
 | O21 | Schritt 2 schreibt ein Feld, dessen Ausdruck X mit X eines Pfadziels vergleicht; X auf O stammt aus dem Eintrag von Schritt 1. Schritt 3 liest das Feld von Schritt 2 | `evaluateRecorded` vergleicht X über seine Formen; Schritt 3 trägt den Wert, den O beim Schreiben ergab | Unit | `evaluatedAttributes` allein an `CandidateSubject`: `EVALUATION_ERROR`, die Position gilt als offen |
 | O22 | O6 und O19, danach Eintrag, Beobachtung, Ereignis, Fehlertext, Trace, Audit und Log durchsucht, auch nach einem gescheiterten Vergleich | kein Klartext und keine Form | Unit | Klartext in Fehlertext, Ereignis oder Beobachtung |
+| O23 | Der Befehl schreibt `s` aus einem `if` über eine direkt gelesene Angabe und einen Wert über eine Relation; U ändert die direkt gelesene Angabe; O ergibt den Klartext, den `s` in der Ereignisversion schon trägt, N einen anderen; danach wird das gelesene Objekt gelöscht | der Eintrag nennt die Ereignisversion; `s` bleibt auf O bekannt | Unit | ein gespeicherter Wert gilt stets als ungleich: Der Eintrag nennt die Eingaben, `s` ist offen |
+
+In O23 ist `s` `DETERMINISTIC`.
+
+Dazu A15 aus [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md), falls slice-780 und
+[slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) vorher in `done/` liegen.
 
 Den vernichteten Schlüssel (früher O3) belegt
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) mit P9 (c), den Ausfall an gespeicherten
@@ -150,8 +157,8 @@ Eingaben mit P9 (d).
 | `SPEC-457` Nr. 5 a): `evaluatedAttributes`, jeder andere Klartext ohne Form | O6, O2 |
 | `SPEC-457` Nr. 6 h): dasselbe an gespeicherten Eingaben, Ergebnis als Klartext | O21 |
 | `SPEC-457` Nr. 5 a): Klartext allein im Speicher des Schritts | O22 |
-| `SPEC-401` Nr. 4 a) (5): Vergleich an einem pseudonymisierten Attribut | O20 |
-| DoD Vergleich auf O / Ausfall | O2, O6, O14, O19 bis O22 / O4 |
+| `SPEC-401` Nr. 4 a) (8) an (5) „Offen“ und an (2) | O20; O23 |
+| DoD Vergleich auf O / Ausfall | O2, O6, O14, O19 bis O23, dazu A15 aus slice-780, falls slice-780 und slice-699 vorher in `done/` liegen / O4 |
 
 ## 4. Trigger
 
