@@ -200,11 +200,14 @@ tut allein die Übernahme.
 |---|---|---|
 | H1 | Ersteinrichtung schreibt keinen Nachweis; Austragen entfernt ihn; Nachweis im Modellprofil weggelassen | H1; Fall des Modellprofils in `ReferenzschemaOfflineProfileTest` |
 | H2 | Zeilen des zweiten Mandanten nicht gelesen | H2 |
+| E2E: ohne Nachweis bleibt das leere Modul eingetragen | fehlender Nachweis fällt auf die Deklaration des Moduls zurück | `ModuleRegistryPostgresTest`, Fall zum Austragen mit dem echten `deregister` |
 | H3 | allein die geltende Deklaration geprüft; Historie ausgelassen; allein ein Layout je Artefakt | je Fall von H3, `PostgresModuleInventoryTest` |
+| H3, Tabelle ohne Schemaressource | allein die geltende Deklaration geprüft | Fall mit der von Hand übernommenen Tabelle |
 | H4 | je einzeln: ohne Nachweis, nicht genanntes Artefakt, fehlende deklarierte Tabelle, Prüfsumme, Stand | je Fall von H4; Vertragsfall in beiden Adaptern, `ManifestLayoutJdbcTest` |
 | H5 | Artefakt ohne Tabellen fehlt in der Zuordnung | H5 |
 | H6 | gemeinsame Tabelle allein beim ersten Artefakt | H6 |
 | H7 | je Weg (`migrate`, `migrateModules`, `adoptModules`) DDL vorab festgeschrieben; Ausgangszuordnung nicht verglichen; nicht fortgeschrieben; fehlender Nachweis angelegt | je Fall von H7 |
+| H7, Ende der Transaktion | je einzeln ohne `ProvisioningScript`: `adopt`, `adoptModules`, `migrate`, `migrateModules`, Formtabellen; Prüfung nach gelungenem bzw. nach gescheitertem Skript entfernt; verlorener Sicherungspunkt nicht erkannt | je Weg der Fall von H7, für Formtabellen von H10, für `adopt` in `ReplayCatalogIntegrationTest` |
 | H8 | Übernahme ohne Vergleich; ungültiger Nachweis sperrt die Übernahme | je Fall von H8 |
 | H9 | je Präfix ausgelassen; geteilte Tabelle übersehen; fehlende genannte Tabelle nicht gesperrt | je Fall von H9 |
 | H10 | Prozessaktivierung, Formtabellen und `migrateModules` je ohne Fortschreibung; Bestandskatalog auch ohne Nachweis verlangt; DDL vorab festgeschrieben; Formtabelle allein bei einem Artefakt; fehlende Tabelle des Nachweises bricht ab | je Fall von H10 |
