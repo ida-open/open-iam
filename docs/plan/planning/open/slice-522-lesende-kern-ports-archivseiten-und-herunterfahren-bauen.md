@@ -106,6 +106,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die Initialisierung mit `TRANSACTION_ADAPTER_NOT_CONFIGURED` (`SPEC-120`), bevor eine Anfrage angenommen wird,
       und die Testdatenbank sieht keine Anweisung. Rot, wenn der Start ohne `UnitOfWork` gelingt oder einen anderen
       Code meldet.
+- [ ] **Security-Fall:** `SEC-94` (`SPEC-057`) läuft vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts
+      hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der
+      Slice nach `in-progress/` geht.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
