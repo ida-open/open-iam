@@ -135,7 +135,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `ReferenzschemaTest.kt` (`referenzanwendung`) | update | Tabellenmenge des Referenzschemas |
 | `blf/core/blf-security/src/test/`, `blf/testing/blf-testing/src/test/` | neu | Unit-Zellen: `PseudonymAbgleichTest`, `PseudonymLaufanlageTest` und `PseudonymKeyWorkTest` am Speicher der Tests (`AbgleichWelt`), `PseudonymizationRunWorkerTest` im Kern |
 | `komposition/Basiskomposition.kt` (`referenzanwendung`) | update | Abgleich, Worker und Intervall binden; kommt zuletzt |
-| `referenzanwendung/src/durchstich/` | neu | A5, A9 und A16: `PseudonymSchluesselabgleichDurchstichTest` an `ProtectedValuesFixture` |
+| `referenzanwendung/src/durchstich/` | neu | A5, A9 und A16: `PseudonymSchluesselabgleichDurchstichTest` an `ProtectedValuesFixture`; `heldAtCommit` scheitert, wenn der Halter ohne Schreibung endet |
 | `KompositionsStartTest.kt` (`referenzanwendung`) | update | A16 ohne Schlüsselverwaltung, A7 an der Komposition |
 | `Hintergrundarbeit.kt`, `docs/user/komposition.md` | update | Beispiel und Anleitung starten auch den Worker des Abgleichs |
 | `PseudonymEqualityFormsTest.kt`, `ObjectCommandContentTest.kt` | update | A9: Marke, Länge und Zweck des aktiven Schlüssels an jeder der beiden Prüfstellen |
