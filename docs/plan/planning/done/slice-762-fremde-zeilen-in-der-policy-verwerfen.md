@@ -85,7 +85,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). — Kein Auslöser, siehe §7.
-- [ ] `make gates` grün. — Exit 0 auf `21107021c`; auf `main` nach dem Merge, siehe §7.
+- [x] `make gates` grün. — Exit 0 auf `21107021c`; auf `main`
+      Exit 0 (`a4c22d9fe`), siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -263,7 +264,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 eines anderen Mandanten gibt kein Recht und lässt kein Verbot leerlaufen; eine vertragswidrige Seite ergibt
 `POLICY_UNAVAILABLE`.
 
-- **Nach dem Merge:** `make gates` auf `main`; das Häkchen in §2 und die letzte Zeile der Tabelle „Läufe“ folgen dort.
+- **Auf `main` nach dem Merge (`a4c22d9fe`):** `make test`, `make spec-abdeckung` und `make gates` Exit 0, 2026-12-25.
 - **E2E und Matrix:** Kein E2E-Lauf: Gegenüber `main` ändert der Zweig keine Datei nach `SPEC-542` Anm. 10 Nr. 7, die
   [Verifikation](../../../reviews/2026-12-25-slice-762-verifikation.md) bestätigt es. Die Matrix ist auf
   `a6a01abac` neu erzeugt und unverändert; danach kamen von `main` allein Umbrüche in Plänen.
@@ -304,7 +305,7 @@ eines anderen Mandanten gibt kein Recht und lässt kein Verbot leerlaufen; eine 
 | `make process-proof-check`, `make test`, `make contract-test`, `make spec-abdeckung`, `make stempel-check` | `fbfc0a18d` | 0 |
 | `make gates` | `21107021c` | 0 |
 | `make test`, `make spec-abdeckung`, nach dem Einmischen von `main` | `a6a01abac` | 0 |
-| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
+| `make gates` auf `main` | `a4c22d9fe` | 0 |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
