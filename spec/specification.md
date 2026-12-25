@@ -4676,11 +4676,13 @@ führende Null, die Stufen mit `.` getrennt, etwa `args[1].args[0]`; ist der Aus
 Text. `reads` nennt je erreichtem Weg der Relationen eine Lesung, auch mehrere gleiche und auch eine ohne Wert; erreicht
 der Pfad kein Objekt, ist es leer. Benennt ein Pfad keinen `attr`-Knoten oder fehlt oder doppelt sich der Eintrag eines
 Knotens, scheitert die erneute Auswertung (SPEC-401 Nr. 4 a) (5)). `omitted` steht mit `true`, wenn
-der Befehl nach SPEC-401 Nr. 4 k) ausgelassen wurde, und fehlt sonst. `adoptedCauses` steht dann und sonst allein, wenn
-die Schreibung mit N ohne Wirkung blieb (`NO_EFFECT`) und N für den Feldwert oder den Weg zum Befehl fremde Änderungen
-las: die Vereinigung der Urheber, die N daraus nach SPEC-401 Nr. 4 b) führte, auch aus früheren Einträgen. Bei einer
-Wirkung trägt sie der Feldbeleg der Version (SPEC-441 Nr. 4 f)). Es zählt allein nach SPEC-401 Nr. 4 a) (5) für c),
-nicht für O und nicht in
+der Befehl nach SPEC-401 Nr. 4 k) ausgelassen wurde, und fehlt sonst. `adoptedCauses` steht allein, wenn der Befehl
+ausgelassen wurde oder die Schreibung mit N ohne Wirkung blieb (`NO_EFFECT`) und N in beiden Fällen für den Feldwert
+oder den Weg zum Befehl fremde Änderungen las: die Vereinigung der Urheber, die N daraus nach SPEC-401 Nr. 4 b) führte,
+auch aus früheren Einträgen; scheiterte bei einem ausgelassenen Befehl die Auswertung von N, sind es die nach SPEC-401
+Nr. 4 k) (3) ohne die des Ereignisses. Las N nichts Fremdes, fehlt das Feld auch bei `omitted`. Bei einer Wirkung trägt
+sie der Feldbeleg der Version (SPEC-441 Nr. 4 f)). Es zählt allein nach SPEC-401 Nr. 4 a) (5) für c), nicht für O und
+nicht in
 der Prüfung auf eigene Vorteile. Die Liste entsteht im Commit des Schritts allein im Kern, nennt keinen Wert und
 entfällt mit der Instanz. Kein Driving Port, kein Audit-Ereignis, Log, Trace und keine Metrik gibt sie aus. Trägt
 `causes` eines Eintrags `unknown`, gilt für O dasselbe wie bei einem Regelresultat. Eine ungültige Form eines Eintrags,
@@ -5780,7 +5782,7 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        der Wirkung. Ob O diesen Wert trägt oder die Position offen ist, bestimmt (5) „Activity“, wenn ein Schritt sie
        liest.
      - (2) **Herkunft statt Wert:** Trägt die Position in der Objektversion nach dem Schritt oder in der Ereignisversion
-       denselben typisierten Wert, nennt der Eintrag diese Version. Sonst nennt er die Eingaben, aus denen der
+       denselben typisierten Wert (8), nennt der Eintrag diese Version. Sonst nennt er die Eingaben, aus denen der
        Feldausdruck auf O den Wert ergab: je gelesener Position, auch über Relationen und auch bei Abwesenheit, ihre
        Objektversion oder den früheren Eintrag, aus dem O sie hatte, und je `result` das Regelresultat auf O. Liest ein
        späterer Schritt die Position auf O, wertet der Kern denselben Ausdruck der gebundenen Definition auf genau
@@ -5796,7 +5798,7 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        seines Trägers, N den gespeicherten Wert. Geht eine Position, die einen Eintrag hat oder die eine Activity der
        Instanz schrieb, unmittelbar oder über andere berechnete Attribute nach dem `dependencyGraph` der aktiven Stände
        in ein berechnetes Attribut des auslösenden Objekts ein, gilt für O der erste zutreffende Punkt:
-       - Trägt O an jeder dieser Positionen denselben typisierten Wert wie die Ereignisversion, trägt O das Attribut
+       - Trägt O an jeder dieser Positionen denselben typisierten Wert wie die Ereignisversion (8), trägt O das Attribut
          aus der Ereignisversion; so bleiben auch über Relationen eingegangene Werte die der Ereignisversion.
        - Ist nach (5) festgestellt, dass seine Eingänge nach dem Ereignis niemand fremd geändert hat, trägt O das
          Attribut aus der gesperrten Version: In sie ging dann allein ein, was auch die sofortige Verarbeitung ergibt.
@@ -5855,18 +5857,20 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        eines Auftrags, auf den sie oder der Schritt wartet, mit `POLICY_UNAVAILABLE` endete. Trägt das Attribut nach
        dieser Frist noch einen bestimmten Wert, während Folgen eines Zwischenwerts ausstehen, liest N es in diesem
        Schritt wie eines mit `UndeterminedValue`, und es gilt (7); gespeichert wird dadurch nichts.
-     - (5) **Fremde Änderung und offene Position:** Ohne fremde Änderung nach dem Ereignis ist keine Position offen,
-       denn dann sind O und N gleich. Fremd ist eine Änderung, die nicht diese Instanz schrieb, und eine Aktivierung,
-       die die Regel eines gelesenen berechneten Attributs einführt oder ändert. Die Neuberechnung eines Attributs ist
-       selbst nie fremd, gleich welche Urheber ihre Version trägt; es zählen die Änderungen an ihren Eingängen, in jeder
-       Stufe. Auch hinzugekommen nach c) sind über ein Attribut nach (4) allein Identitäten aus den Urhebern solcher
-       Änderungen und Aktivierungen. Für c) gehören zu den fremden Änderungen an einer gelesenen Position oder einem
-       Eingang auch solche, die nach b) über eine eigene Schreibung dorthin gelangten, samt denen, die deren Weg
-       bestimmten; das gilt auch, wenn die eigene Schreibung ohne Wirkung blieb (`NO_EFFECT`); bei einem `APPLY_COMMAND`
-       stehen ihre Urheber dann in `adoptedCauses` des Eintrags (SPEC-124), bei einer Activity folgen sie aus ihren
-       Eingängen.
+     - (5) **Fremde Änderung und offene Position:** Ohne fremde Änderung nach dem Ereignis und ohne einen nach k)
+       ausgelassenen Befehl ist keine Position offen, denn dann sind O und N gleich. Trägt O nach einem ausgelassenen
+       Befehl einen anderen Wert als das Objekt, wirkt dieser Unterschied in diesem Punkt wie eine festgestellte fremde
+       Änderung; hinzugekommen ist dadurch allein, wer es nach `adoptedCauses` seines Eintrags ist (SPEC-124). Fremd ist
+       eine Änderung, die nicht diese Instanz schrieb, und eine Aktivierung, die die Regel eines gelesenen berechneten
+       Attributs einführt oder ändert. Die Neuberechnung eines Attributs ist selbst nie fremd, gleich welche Urheber
+       ihre Version trägt; es zählen die Änderungen an ihren Eingängen, in jeder Stufe. Auch hinzugekommen nach c) sind
+       über ein Attribut nach (4) allein Identitäten aus den Urhebern solcher Änderungen und Aktivierungen. Für c)
+       gehören zu den fremden Änderungen an einer gelesenen Position oder einem Eingang auch solche, die nach b) über
+       eine eigene Schreibung dorthin gelangten, samt denen, die deren Weg bestimmten; das gilt auch, wenn die eigene
+       Schreibung ohne Wirkung blieb (`NO_EFFECT`); bei einem `APPLY_COMMAND` stehen ihre Urheber dann in
+       `adoptedCauses` des Eintrags (SPEC-124), bei einer Activity folgen sie aus ihren Eingängen.
        - **Festgestellt** ist sie, wenn O an einer eingehenden Position des auslösenden Objekts einen anderen
-         typisierten Wert trägt als die gesperrte Version, wenn eine solche Position auf O offen ist oder dort eine
+         typisierten Wert trägt als die gesperrte Version (8), wenn eine solche Position auf O offen ist oder dort eine
          Fremdversion nach der Ereignisversion eine solche Position nennt; wenn sich die Quellmengen des Attributs
          (SPEC-997) in Ereignisversion und gesperrter Version in einem Objekt unterscheiden, das nicht allein durch eine
          eigene Änderung hinzukam oder entfiel; wenn ein Objekt daraus eine Fremdversion mit einer gelesenen Position
@@ -5895,10 +5899,10 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
          Werte einer offenen Position erreicht und bei einem anderen nicht; der Eintrag nennt `open` und die Urheber
          beider Wege. Dasselbe gilt, wenn das Feld, das sein Objekt nennt, auf O eine offene Position liest. Steht der
          Wert fest, den O dort schriebe, und gleicht er dem, den O an der Position schon trägt, ist sie nicht offen: Der
-         Eintrag nennt ihn nach (2), ebenso mit den Urhebern beider Wege. An einem pseudonymisierten Attribut
-         entscheidet das der Vergleich nach SPEC-238 Nr. 1; ist er nicht entscheidbar, ist die Position offen. Jede
-         offene Position setzt eine fremde Änderung voraus: O und N ergaben beim Schreiben Verschiedenes, oder O las
-         dabei schon eine offene Position.
+         Eintrag nennt ihn nach (2), ebenso mit den Urhebern beider Wege. Ob er ihm gleicht, bestimmt (8); an einem
+         pseudonymisierten Attribut ist die Position bei einem nicht entscheidbaren Vergleich also offen. Jede offene
+         Position setzt eine fremde Änderung oder einen nach k) ausgelassenen Befehl voraus: O und N ergaben beim
+         Schreiben Verschiedenes, der Befehl wirkte nicht, oder O las dabei schon eine offene Position.
        - **Activity:** Schreibt eine Activity über `ProcessCommands` eine Position des auslösenden Objekts, auch ohne
          sie zu ändern, sind Eingänge die Position selbst und was die Parameter der Activity und der Weg zu ihr lasen.
          Ohne fremde Änderung daran trägt O den Wert der Objektversion nach dem Befehl, mit einer ist die Position
@@ -5910,11 +5914,11 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
            Activity. Eine spätere, auch an der Position selbst, ändert nicht, was die Activity schrieb.
          - **Fremd geändert** ist ein Eingang am auslösenden Objekt, wenn er auf O unmittelbar vor dem Befehl offen war,
            wenn O dort zu diesem Zeitpunkt einen anderen typisierten Wert trug als die Objektversion unmittelbar vor dem
-           Befehl oder wenn deren Wert nach b) auf eine fremde Änderung zurückgeht. Eine Position, die eine Bedingung
-           liest, ist es auch, wenn eine Fremdversion nach dem Ereignis und vor dem Befehl sie nennt. Spätere eigene
-           Schreibungen ändern daran nichts. Ein berechnetes Attribut ist es nach „Festgestellt“, mit der Objektversion
-           unmittelbar vor dem Befehl an Stelle der gesperrten; steht nicht fest, ob eine Änderung vor dem Befehl lag,
-           zählt sie.
+           Befehl (8) oder wenn deren Wert nach b) auf eine fremde Änderung zurückgeht. Eine Position, die eine
+           Bedingung liest, ist es auch, wenn eine Fremdversion nach dem Ereignis und vor dem Befehl sie nennt. Spätere
+           eigene Schreibungen ändern daran nichts. Ein berechnetes Attribut ist es nach „Festgestellt“, mit der
+           Objektversion unmittelbar vor dem Befehl an Stelle der gesperrten; steht nicht fest, ob eine Änderung vor dem
+           Befehl lag, zählt sie.
          - **Nicht feststellbar** ist es, wenn kein Eingang fremd geändert ist und ein Ausdruck nach dem ersten Punkt
            über eine Relation liest oder ein berechnetes Attribut, für das es nach „Nicht feststellbar“ offenbleibt.
          - **Kandidat N** liest die Position am gesperrten Stand. Ihre Herkunft nach b) folgt aus denselben Eingängen,
@@ -5976,6 +5980,16 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        festgehaltenes Resultat ist keine fehlende Herkunft nach g) und keine Grundlage der nächsten Wahl: Der folgende
        `APPLY_COMMAND` wertet die Regel für beide Kandidaten neu aus. Die `decisionId` einer Wirkung danach folgt
        SPEC-462 Nr. 4 wie ohne ausgeführten `EVALUATE_RULE`.
+     - (8) **Vergleich zweier Werte:** Ob zwei typisierte Werte derselben Position des auslösenden Objekts gleich sind,
+       bestimmt in (2), (4), (5) und k) (1) der erste zutreffende Punkt:
+       - Stammen beide aus einer Objektversion und steht fest, dass keine Version nach der früheren bis zur späteren die
+         Position nennt (SPEC-441 Nr. 4 f) (3)), ist es ohne Vergleich derselbe Wert, auch wenn der Schlüssel seiner
+         Form vernichtet ist.
+       - Fehlt der Wert auf beiden Seiten, sind sie gleich, fehlt er auf einer, sind sie verschieden.
+       - An einem pseudonymisierten Attribut entscheidet der Vergleich nach SPEC-238 Nr. 1. Ist er nicht entscheidbar,
+         gelten die Werte als verschieden. Ein Ausfall nach SPEC-238 Nr. 1 f) entscheidet nichts: Es fällt keine Wahl,
+         und der Schritt wird ohne Versuch wiederholt (SPEC-124).
+       - Sonst entscheiden die typisierten Werte.
 
      Die Urhebermengen der Stände, die O liest, auch über Relationen, nimmt O nicht zur Ereignisversion, sondern aus
      dem neuesten Stand ihrer Träger; sie kommen zu den Urhebern der Instanz hinzu (SPEC-402 Nr. 7 d) und e)).
@@ -6290,8 +6304,8 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
          O nach (2). Der Fall gilt nicht für eine Instanz ohne `originalState` (a) (6)).
        - N liest kein unbestimmtes Attribut, seine Auswertung endet nach SPEC-340 Nr. 3 d) (4) mit
          `EVALUATION_BASIS_DORMANT`, die von O nicht, und O und N tragen an mindestens einer gelesenen Position des
-         auslösenden Objekts verschiedene typisierte Werte. Ein berechnetes Attribut zählt dafür nur, wenn nach a) (5)
-         eine fremde Änderung an einem eingehenden Attribut des auslösenden Objekts festgestellt ist; ohne
+         auslösenden Objekts verschiedene typisierte Werte (a) (8)). Ein berechnetes Attribut zählt dafür nur, wenn nach
+         a) (5) eine fremde Änderung an einem eingehenden Attribut des auslösenden Objekts festgestellt ist; ohne
          `originalState` zählt es nicht. Dann verwendet der Schritt O nach (2).
        - O ist nach c) oder d) gewählt und weicht nach c) von N ab, und die Vorbereitung von O weist mit
          `CommandRejected` ab. Dann wird der Befehl nach (2) ausgelassen, wenn er auslassbar ist.
@@ -6306,7 +6320,7 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        auslassbar ist, sonst gilt (6). `UPDATE_OBJECT`, `CREATE_OBJECT`, `CREATE_RELATION`, `ASSIGN_ROLE` und
        `REQUEST_ASSIGNMENT` werden ohne Vorbereitung von O ausgelassen. Ausgelassen heißt: Der Befehl wird nicht
        angewandt, und der Schritt endet mit `NO_EFFECT`. Bei `UPDATE_OBJECT` nennt der Eintrag nach a) (1), was O ergab,
-       mit `omitted` und den Urhebern von N in `adoptedCauses`.
+       mit `omitted` und in `adoptedCauses` den Urhebern, die N aus fremden Änderungen führte (SPEC-124).
      - (3) **Urheber:** In der Vorbereitung und an der Wirkung von O gelten die von O und die von N. Scheiterte die
        Auswertung von N, sind die von N die des Ereignisses und jeder Fremdänderung nach der Ereignisversion an einer
        Position, die der Schritt oder der Weg zu ihm nennt. Bei einem unbestimmten Attribut kommen die in a) (7)
@@ -29902,7 +29916,9 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
      ersten Datensatz. `REKEY_VAULT` verarbeitet Objekte aufsteigend nach Kennung, je Objekt die Einträge aller
      gespeicherten Versionen, in Gruppen von `PSEUDONYM_REKEY_BATCH_SIZE` (SPEC-248), `PURGE_KEY_FORMS`
      Gleichheitsformen nach d), je Gruppe in einer Transaktion; Wiederholung, Lease, Fencing und Wiederaufnahme aus der
-     Quarantäne wie bei den Recalculation-Aufträgen (SPEC-213, SPEC-004).
+     Quarantäne wie bei den Recalculation-Aufträgen (SPEC-213, SPEC-004). Ein Aufruf von `runDue` bearbeitet je Mandant
+     höchstens einen Lauf und davon höchstens eine Gruppe (SPEC-486 Nr. 1). Jeder weitere fällige Lauf behält `status`
+     und `attempts`; ist er bearbeitbar, ist `more` wahr.
    - b) `REKEY_VAULT` bindet jeden Eintrag mit `getForUpdate` nach SPEC-236 Nr. 8 j), öffnet den gebundenen Eintrag
      mit seinem bisherigen Schlüssel (SPEC-239 Nr. 7), siegelt ihn mit dem aktiven `VAULT`-Schlüssel neu und ergänzt
      seine Suchschlüssel um die aller lesbaren `MAC`-Schlüssel, ohne den Objektzustand zu berühren. Er entfernt allein
@@ -37530,3 +37546,5 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-25 | Struktur-Fitness der Prozesswirkung: Ein Eintrag der beiden Auswahllisten, auf den in den gebauten Hauptklassen nichts passt, ist der neue Befund `PROCESS-STRUCTURE-06`, ebenso ein beobachteter Aufruf, dessen Klasse oder Methode fehlt, je gepinntem JDK und unabhängig von der Sollform (SPEC-082) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)) |
 | 2026-12-25 | `Error` im Worker, ergänzt: Er beendet allein die Arbeit in seinem Mandanten, ein `VirtualMachineError` den ganzen Aufruf; die Umsetzung kennzeichnet, ob die Einheit zählt; eine Einheit, deren Lease ohne Ausgang ablief oder deren letzter Versuch ansteht, wird allein übernommen, je Replikat und Arbeit höchstens eine mit abgelaufener Lease zugleich; ein `Error` in der Prüfung nach dem letzten Versuch beendet die Einheit (SPEC-486 Nr. 1 b) und Nr. 5, SPEC-004 j), SPEC-454 Nr. 7) ([LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
 | 2026-12-25 | Schreibung einer Activity auf der Ereignisgrundlage: Ihre Eingänge folgen aus der gebundenen Definition; es zählen fremde Änderungen zwischen Ereignis und Befehl, eine spätere nicht. Lässt ihr Befehl eine genannte Position unverändert, hält die Instanz das in `originalState` fest. Die Schreibung einer anderen Instanz ohne Feldbeleg ist eine fremde Änderung, keine fehlende Herkunft (SPEC-124, SPEC-401 Nr. 4 a) (1), (4), (5) und k) (5), SPEC-441 Nr. 4 f) (3), SPEC-456 Nr. 5 a)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
+| 2026-12-25 | Vergleich zweier Werte auf der Ereignisgrundlage, eine Regel für alle Stellen: Nannte seit der früheren Version keine die Position, ist es derselbe Wert, auch nach der Vernichtung des Schlüssels; ein nicht entscheidbarer Vergleich pseudonymisierter Werte gilt als verschieden. Klargestellt: Eine Position ist auch nach einem ausgelassenen Befehl offen, ohne fremde Änderung; als übernommene Urheber nennt sein Eintrag allein die aus fremden Änderungen und keine, wenn es keine gab (SPEC-124, SPEC-401 Nr. 4 a) (2), (4), (5), (8) und k) (1), (2)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
+| 2026-12-25 | Klargestellt, Läufe der Pseudonymisierung: Ein Aufruf bearbeitet je Mandant höchstens einen Lauf mit höchstens einer Gruppe; ein weiterer fälliger behält Zustand und Versuche (SPEC-241 Nr. 2 a), SPEC-486 Nr. 1) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)) |
