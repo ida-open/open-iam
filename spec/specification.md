@@ -1468,7 +1468,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      Beziehungsweg der Policy (SPEC-385 Nr. 5): Die Relation zählt dann als bestehend, ein Verbot über den Weg wirkt,
      und kein Wert des Objekts geht in das Ergebnis ein. Für `getRelation` und `listRelations` gilt SPEC-440 Nr. 4 c);
      ein fehlendes Ende ist dort nicht lesbar. Legt ein Aufruf eine Relation an oder entfernt er sie, gelten für deren
-     eigene Enden SPEC-383 Nr. 3 und SPEC-402 Nr. 7 f).
+     eigene Enden SPEC-383 Nr. 3 und SPEC-402 Nr. 7 f). Den Sollzustand eines Kontos, das abzuschalten ist, bestimmt der
+     Anwendungsfall auch ohne das fehlende Ende (SPEC-225 Nr. 2).
 2. **UnitOfWork:**
 
    ```text
@@ -22834,6 +22835,18 @@ Zielobjekts mit Lebenszyklus (SPEC-137 Nr. 10).
    Gruppe selbst, etwa ihre Policies, nicht die Mitgliedschaften anderer Subjekte in ihr. Bei den übrigen Zielen
    bleiben die Zuordnungen im Ziel bei `TEMPORARY_ABSENCE` und `SECURITY_HOLD` erhalten
    (SPEC-220 Nr. 5), und bei `LEFT` werden sie mit dem Deaktivieren in einem Auftrag entzogen.
+
+   **Abschalten ohne vollständiges `E`** ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) p)): Ein Konto
+   abzuschalten scheitert nie daran, dass sich `E` nicht bestimmen lässt. Wo die Tabelle keine Zuordnung verlangt, auch
+   in einem Ziel ohne Deaktivieren, braucht die Ableitung `E` nicht. Lässt sich `E` bei `TEMPORARY_ABSENCE` oder
+   `SECURITY_HOLD` nicht vollständig bestimmen, etwa weil zu einer Zuweisung die Rolle fehlt (SPEC-441 Nr. 1 b)),
+   verlangt die Zielvorgabe für ein Ziel mit Deaktivieren `DISABLED` und führt kein Feld `assignments`: Der Auftrag
+   deaktiviert das Konto und lässt dessen Zuordnungen unverändert (SPEC-450 Nr. 2 c)). Allein die Zuordnungen der
+   vorhandenen Rollen nennt sie nicht, denn eine genannte Menge ist vollständig, und das Ziel verlöre die übrigen. Ein
+   noch ausstehender Entzug einer Zuordnung wird dann erst mit der nächsten Ableitung ausgeführt, die `E` vollständig
+   bestimmt; bis dahin ist das Konto deaktiviert. Der Ausfall eines Ports ist kein solcher Fall. Für `ACTIVE`, auch beim
+   Aufheben der Sperre und bei der Rückkehr, gilt SPEC-441 Nr. 1 b): Kein Konto wird aktiv, solange `E` unvollständig
+   ist.
 3. **Aufträge:** Jede Änderung des abgeleiteten Sollzustands eines Ziels, durch einen Übergang des Lebenszyklus, durch
    Beginn, Ende, Zuweisung oder Entzug einer Rolle, durch freigegebene Berechtigungen einer Rolle (SPEC-308 Nr. 5 b))
    oder durch die Freigabe einer Abbildung oder des Einschaltens der Erstübernahme (SPEC-408 Nr. 7 d)), ebenso das
@@ -37276,6 +37289,7 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-25 | Klargestellt, mehrere Änderungen je Aufruf von `ObjectWriter`: Ändert oder löscht ein Aufruf dasselbe Objekt zweimal, legt er dieselbe Relation in zwei Änderungen an oder entfernt sie in zweien oder löscht er ein Objekt, das eine andere Änderung als Ende einer Relation nennt, ist das eine verletzte Vorbedingung; nichts wird geschrieben. Entfernen und Anlegen derselben Relation bleibt zulässig (SPEC-440 Nr. 6 b)) ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)) |
 | 2026-12-25 | Lastenheft 0.135.0, dauerhafte Speicherung, außer für `iam`: Der Connector nennt je Lesen `persistence`; eine wirksame, aber nicht belegt gespeicherte Änderung ist nicht `VERIFIED`, der Auftrag wartet mit `NOT_PERSISTED` ohne Zähler, wird gemeldet mit `transition = CHANGE_NOT_PERSISTED` und sendet erneut, wenn das Ziel sie verliert. `PRV-CT-221`, `PTC-CT-37`, `THR-520` und `SEC-541` neu (SPEC-674 Nr. 3, SPEC-675 Nr. 5 und Nr. 7 f), SPEC-677 Nr. 4 und Nr. 7 a), SPEC-678 Nr. 1 und Nr. 2, SPEC-679 Nr. 2, SPEC-681, SPEC-682, SPEC-1004, SPEC-057, SPEC-113) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-25 | Klargestellt: Einen ändernden Aufruf aus dem Ausführungskontext einer Activity weist jeder Driving Port unmittelbar nach `NOT_INITIALIZED` mit `ACCESS_DENIED` ab, auch die der Hintergrundarbeit; dort endet der Aufruf damit unverändert. Ein Audit-Ereignis entsteht dabei nicht (SPEC-401 Nr. 3 d), SPEC-486 Nr. 1 b) und Nr. 3, SPEC-531 Nr. 3) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
+| 2026-12-25 | Klargestellt, Abschalten eines Kontos: Es scheitert nicht daran, dass zu einer Zuweisung die Rolle fehlt; bei `TEMPORARY_ABSENCE` und `SECURITY_HOLD` deaktiviert der Auftrag dann das Konto und lässt seine Zuordnungen unverändert. Aktiv wird ein Konto erst mit vollständigen Berechtigungen (SPEC-225 Nr. 2, SPEC-441 Nr. 1 b)) ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität)) |
 | 2026-12-25 | Module mit Activities: Das Modul ist der Ort, aus dem die Klasse der registrierten Activity geladen ist; das Testkit prüft für Anwendungen, dass es keinen Driving Port nennt, und in den Hauptquellen dieses Repositorys steht keine Activity (SPEC-401 Nr. 3 d), SPEC-299 Nr. 2 g), SPEC-082 `ARCH-NEG-19`, SPEC-057 SEC-57) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)) |
 | 2026-12-25 | Rückführung, Codes der Ausführung: Ein widerrufener oder kompromittierter Tresorschlüssel ist `PSEUDONYMIZATION_UNAVAILABLE`, ein gelöschtes Objekt `OBJECT_NOT_FOUND`, ein Attribut ohne Wert `REIDENTIFICATION_NOT_POSSIBLE`; gelesen wird der geltende Stand, und das Löschen des Objekts lässt die Freigabe bis zu ihrem Ablauf bestehen (SPEC-237 Nr. 5, SPEC-239 Nr. 3 h) und Nr. 4, SPEC-241 Nr. 3) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)) |
 | 2026-12-25 | Sperren im Abschluss einer Activity: Er sperrt vorab allein den Rechtezähler, bei mehreren Befehlen mindestens ausschließlich; die übrigen Sperren nimmt jeder Befehl selbst. Die Sperre wechselt höchstens zur erhöhenden; der Lastbericht nennt auch Transaktionen mit ausschließlicher Sperre (SPEC-462 Nr. 5 g), SPEC-386 Nr. 6, SPEC-401 Nr. 3 c), SPEC-203 Nr. 1) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)) |
