@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# auftragsmessung.sh <protokoll> — Laufskript von make auftragsmessung: startet PostgreSQL und das Archiv aus den
+# auftragsmessung.sh <protokoll> — misst Provisionierungsauftraege: startet PostgreSQL und das Archiv aus den
 # Compose-Dateien der E2E und misst den Durchsatz der Provisionierungsauftraege (AuftragsdurchsatzMessung).
 # Zusage: <protokoll> fuehrt je Lauf eine Zeile mit Tabulatoren; das Skript nennt danach je Reihe den Median. Die
 # Umgebung wird beim Ende entfernt, auch nach einem Fehler, samt Volume. Kein Gate, kein Stempel, kein Laufnachweis.

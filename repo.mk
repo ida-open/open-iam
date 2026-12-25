@@ -355,11 +355,3 @@ LAEUFE ?= 5
 
 skalierungsmessung: ## Neuberechnung mit einem und zwei Worker-Replikaten gegen PostgreSQL aus Docker Compose; braucht Docker, Images beim ersten Lauf mit Netz — KEIN Gate
 	@bash tools/repo/skalierungsmessung.sh "$(PROTOKOLL)" "$(AUFTRAEGE)" "$(LAEUFE)"
-
-# Durchsatz der Provisionierungsauftraege. Ein Werkzeug, kein Gate; Protokoll nach AUFTRAGSPROTOKOLL.
-.PHONY: auftragsmessung
-
-AUFTRAGSPROTOKOLL ?= build/auftragsmessung.tsv
-
-auftragsmessung: ## Durchsatz der Provisionierungsauftraege mit einem und zwei Replikaten gegen PostgreSQL aus Docker Compose; braucht Docker — KEIN Gate
-	@bash tools/repo/auftragsmessung.sh "$(AUFTRAGSPROTOKOLL)"

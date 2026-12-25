@@ -67,7 +67,7 @@ Fehler in der Aufzeichnung bleibt das bereits ermittelte fachliche Ergebnis im P
 ## Durchsatz der Provisionierungsaufträge
 
 ```bash
-make auftragsmessung AUFTRAGSPROTOKOLL=/tmp/auftragsmessung.tsv
+bash tools/repo/auftragsmessung.sh /tmp/auftragsmessung.tsv
 ```
 
 Der Lauf misst die Bearbeitung der Aufträge ([Skript](../../tools/repo/auftragsmessung.sh)) gegen PostgreSQL
