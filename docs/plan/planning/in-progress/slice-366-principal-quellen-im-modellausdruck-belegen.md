@@ -53,7 +53,8 @@ Namen dieser Quelle gleich; Zelle P8 belegt es für `systemRoles`.
 - Keine weiteren Operatoren oder Typen im Ausdruck —
   [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
 - Das Modell der Installation und die Abweisung von `principal.systemRoles` darin (`SPEC-384` Nr. 8) —
-  [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md), Zelle K5: Bis dahin gibt es keinen Weg, ein
+  [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md), Zelle K5: Bis dahin gibt es keinen Weg,
+  ein
   solches Modell zu prüfen.
 - Kein weiterer Bezeichnerraum für Regelpakete — nur die Quellen, die `SPEC-460` Nr. 3 b) nennt, werden lesbar; ein
   Bezeichner eines Regelpakets folgt weiter seiner Form.
