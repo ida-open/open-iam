@@ -89,10 +89,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
-      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). — steht aus, siehe §7.
-- [ ] `make gates` grün. — Exit 0 auf `e023271a0`; der Lauf auf `main` steht aus, siehe §7.
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). — Exit 0 auf `405475f00`.
+- [ ] `make gates` grün. — Exit 0 auf `e023271a0` und `405475f00`; der Lauf auf `main` steht aus, siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -270,17 +270,14 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Closure, vorbereitet am 2026-12-25.** Wer ein Ziel entfernt, nennt mit `changedBy`, wer handelt. Fehlt die Angabe oder
+**Closure am 2026-12-25.** Wer ein Ziel entfernt, nennt mit `changedBy`, wer handelt. Fehlt die Angabe oder
 nennt sie niemanden, weist das Framework die ganze Übergabe mit `OPERATOR_BINDING_ACTOR_MISSING` ab und übernimmt
 nichts. Im Audit steht nur, wer wirklich genannt ist, sonst das System; eine unbrauchbare Angabe meldet das Log ohne
 den Wert.
 
-- **Ausstehend vor `done/`:**
-  - `make e2e-embedded` und `make keycloak-e2e-embedded`: `OperatorBindingPostgresTest.kt` ist ein Auslöser nach
-    `SPEC-542` Anm. 10 Nr. 7. Beide laufen gemeinsam mit
-    [slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) auf dem
-    gemischten Stand. Commit und Exit fehlen noch in der Tabelle unten.
-  - `make gates` auf `main` nach dem Merge.
+- **Gemeinsame Läufe:** `make gates` und beide E2E-Targets liefen auf `405475f00` zusammen mit
+  [slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md), je Exit 0.
+- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice.
 - **Was hat funktioniert:** Der Planreview fand vor dem Bau, dass eine Prüfung vor jeder Wirkung den falschen Code
   meldet (F-1). Die Prüfung steht deshalb nach der Belegung und vor dem ersten Schreiben des Stands; P4 hält das.
 - **Was ging anders als geplant:**
@@ -323,8 +320,8 @@ den Wert.
 | `make integration-test` | `c643bbf71` | 0 |
 | `make spec-abdeckung` | `c643bbf71` | 0 |
 | `make gates` | `e023271a0` | 0 |
-| `make e2e-embedded` | steht aus | steht aus |
-| `make keycloak-e2e-embedded` | steht aus | steht aus |
+| `make e2e-embedded` | `405475f00` | 0 |
+| `make keycloak-e2e-embedded` | `405475f00` | 0 |
 
 Nach `e023271a0` ändern sich auf diesem Zweig allein Markdown-Dateien unter `docs/`, `spec/` und `harness/`.
 `stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
