@@ -4589,8 +4589,9 @@ je `UPDATE_OBJECT` eines eigenen `APPLY_COMMAND` und Attributposition in
 Commit-Reihenfolge, was der Schritt auf der Ereignisgrundlage ergab (SPEC-401 Nr. 4 a)): `version` ist die Version des
 auslösenden Objekts nach dem Schritt, auch wenn ein anderer sie schrieb, und gilt als Positionsversion des Werts auf O
 (SPEC-457 Nr. 5 a)). `value` nennt die Objektversion, die an derselben Position denselben Wert trägt, oder die Eingaben
-des Feldausdrucks, bei einer offenen Eingabe `open` (SPEC-401 Nr. 4 a) (5)); es fehlt, wenn O an der Position nichts
-schrieb. `inputs` gehören zu dem Ausdruck, den der Schritt mit dieser `commandId` für `properties.<attributeId>` nennt.
+des Feldausdrucks, bei einer offenen Eingabe oder einem offenen Weg `open` (SPEC-401 Nr. 4 a) (5)); es fehlt, wenn
+feststeht, dass O an der Position nichts schrieb. `inputs` gehören zu dem Ausdruck, den der Schritt mit dieser
+`commandId` für `properties.<attributeId>` nennt.
 Je `attr`-Knoten steht genau ein Eintrag mit `expressionPath`, auch bei gleicher Lesung an mehreren Stellen, und je
 `stepId` eines `result`-Knotens genau einer, in der Reihenfolge der Auswertung (SPEC-460 Nr. 11). `expressionPath` ist
 der Weg von der Wurzel dieses Ausdrucks zum Knoten: je Stufe `args[<i>]` mit der Stelle des Arguments ab 0, dezimal ohne
@@ -5684,11 +5685,12 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        bestimmten; das gilt auch, wenn die eigene Schreibung ohne Wirkung blieb (`NO_EFFECT`); ihre Urheber stehen
        dann in `adoptedCauses` des Eintrags (SPEC-124).
        - **Festgestellt** ist sie, wenn O an einer eingehenden Position des auslösenden Objekts einen anderen
-         typisierten Wert trägt als die gesperrte Version oder dort eine Fremdversion nach der Ereignisversion eine
-         solche Position nennt; wenn sich die Quellmengen des Attributs (SPEC-997) in Ereignisversion und gesperrter
-         Version in einem Objekt unterscheiden, das nicht allein durch eine eigene Änderung hinzukam oder entfiel;
-         wenn ein Objekt daraus eine Fremdversion mit einer gelesenen Position trägt, deren `objectEvent.occurredAt`
-         nach `triggerOccurredAt` liegt; oder wenn das `activatedAt` der Aktivierung danach liegt.
+         typisierten Wert trägt als die gesperrte Version, wenn eine solche Position auf O offen ist oder dort eine
+         Fremdversion nach der Ereignisversion eine solche Position nennt; wenn sich die Quellmengen des Attributs
+         (SPEC-997) in Ereignisversion und gesperrter Version in einem Objekt unterscheiden, das nicht allein durch eine
+         eigene Änderung hinzukam oder entfiel; wenn ein Objekt daraus eine Fremdversion mit einer gelesenen Position
+         trägt, deren `objectEvent.occurredAt` nach `triggerOccurredAt` liegt; oder wenn das `activatedAt` der
+         Aktivierung danach liegt.
          Festgestellt ist sie auch durch eine Änderung, deren `revision` höher ist als `startRevision` und deren Stelle
          und `revision` nicht gemeinsam in einem Eintrag von `ownWrites` stehen (SPEC-124), auch mit `sameValue`.
          Solche Änderungen sind die Beiträge am Vermerk des Attributs und die offenen Einträge (SPEC-386 Nr. 8 e))
@@ -5707,12 +5709,25 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
          einer Form vernichtet. Ebenso, wenn die erneute Auswertung nach (2) scheitert, außer mit
          `PSEUDONYMIZATION_UNAVAILABLE`: Dann fällt keine Wahl, und der Schritt wird ohne Versuch wiederholt (SPEC-124).
          Fehlt der gebundene Stand oder ist er nicht nachgewiesen (`RULE_SNAPSHOT_UNAVAILABLE`,
-         `RULE_PACKAGE_INTEGRITY_FAILED`), ist die Position deshalb nicht offen; der Schritt scheitert nach
-         SPEC-457 Nr. 2. Eine offene Position setzt voraus, dass O und N beim Schreiben Verschiedenes ergaben, also eine
-         fremde Änderung.
+         `RULE_PACKAGE_INTEGRITY_FAILED`), ist die Position deshalb nicht offen; der Schritt scheitert nach SPEC-457
+         Nr. 2. Offen ist auch eine Position, die ein eigener `UPDATE_OBJECT` nennt, wenn O ihn bei einem der möglichen
+         Werte einer offenen Position erreicht und bei einem anderen nicht; der Eintrag nennt `open` und die Urheber
+         beider Wege. Dasselbe gilt, wenn das Feld, das sein Objekt nennt, auf O eine offene Position liest. Steht der
+         Wert fest, den O dort schriebe, und gleicht er dem, den O an der Position schon trägt, ist sie nicht offen: Der
+         Eintrag nennt ihn nach (2), ebenso mit den Urhebern beider Wege. Jede offene Position setzt eine fremde
+         Änderung voraus: O und N ergaben beim Schreiben Verschiedenes, oder O las dabei schon eine offene Position.
        - **Activity:** Für eine Position, die eine Activity über `ProcessCommands` geschrieben hat, sind Eingänge die
          Position selbst und was die Parameter der Activity und der Weg zu ihr lasen. Ohne fremde Änderung daran trägt
          O den Wert der gesperrten Version, mit einer ist sie offen; ist es nicht feststellbar, gilt g).
+
+       **Mögliche Wege:** Wohin O bei irgendeinem Wert der offenen Positionen führt, bestimmt eine Suche über die
+       Schritte der gebundenen Definition: Jeder `BRANCH`, der von einer offenen Position abhängt oder je nach Weg
+       Verschiedenes ergibt, nimmt beide Ziele. Sie besucht jeden Schritt höchstens einmal, auch wenn mehrere Wege zu
+       ihm führen. Dabei geht kein Weg verloren: Führt von den möglichen Wegen zu einem Schritt einer über einen
+       `EVALUATE_RULE` und ein anderer nicht, ist dessen Regelresultat dort offen; ein Feld oder Parameter, das es mit
+       `result` liest, liest eine offene Position. Ein Befehl liegt nur dann hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`,
+       wenn jeder mögliche Weg zu ihm darüber führt. Für einen Eintrag vereinigt sie die Urheber aller Schritte, die sie
+       bis zum fälligen Schritt oder bis zum Ende eines Wegs besucht, der ihn nicht erreicht.
 
        Liest O eine offene Position, gilt der erste zutreffende Punkt:
        - N wirkt, wenn sein Befehl `END_ASSIGNMENT` oder `DELETE_RELATION` ist oder wenn der N-Zweig nicht nach e)
@@ -5722,13 +5737,12 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
          solche gibt.
        - **Entzug im Zweifel:** Führt O bei irgendeinem Wert der offenen Position als nächsten Befehl zu
          `END_ASSIGNMENT` oder `DELETE_RELATION`, auch über Warteschritte, nicht aber hinter `INVOKE_ACTIVITY` oder
-         `EMIT_EVENT`, und liest kein Feld dieses Befehls eine offene Position, gilt dieser Weg als Wahl von O. Dabei
-         nimmt jeder `BRANCH`, der von ihr abhängt, beide Ziele; jeder andere folgt seiner Auswertung auf O. Bei
-         mehreren solchen Befehlen gilt der erste in der Reihenfolge `then` vor `otherwise`, dessen Zuweisung oder
-         Relation besteht. Besteht keine, gibt es nichts zu
-         entziehen, und es gilt der nächste Punkt. Vorbereitung, Wegwechsel und Folgeinstanz folgen d) bis f), das
-         Audit nennt den Grund `REVOKED_IN_DOUBT` (SPEC-123). Urheber sind die von O und N, bei einem unbestimmten
-         Attribut auch die in (7) genannten.
+         `EMIT_EVENT`, und liest kein Feld dieses Befehls eine offene Position, gilt dieser Weg als Wahl von O. Die
+         Suche folgt den möglichen Wegen; jeder übrige `BRANCH` folgt seiner Auswertung auf O. Bei mehreren solchen
+         Befehlen gilt der erste in der Reihenfolge `then` vor `otherwise`, dessen Zuweisung oder Relation besteht.
+         Besteht keine, gibt es nichts zu entziehen, und es gilt der nächste Punkt. Vorbereitung, Wegwechsel und
+         Folgeinstanz folgen d) bis f), das Audit nennt den Grund `REVOKED_IN_DOUBT` (SPEC-123). Urheber sind die von O
+         und N, bei einem unbestimmten Attribut auch die in (7) genannten.
        - Sonst, auch bei einer Abweisung nach d), gilt g). Ein `UPDATE_OBJECT` wirkt nicht im Zweifel, auch wenn es
          etwas einschränkt. Betrifft einer der genannten Befehle eine hinzugekommene Identität, legt der Commit von
          `FAILED` abweichend von g) die Folgeinstanz nach f) an, wenn deren Auslöser belegt ist.
@@ -5743,18 +5757,18 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      - (7) **Unbestimmtes Attribut:** Liest N ein Attribut mit `UndeterminedValue` und ist nach (4) nicht zu warten,
        ergibt N keinen Befehl; c) und der erste Punkt der Ausgänge in (5) gelten dann nicht. Ist das Attribut nach (4)
        auf O offen, gelten der zweite und dritte Punkt der Ausgänge in (5). Für d) zählen dabei auch die `causes` aller
-       Beiträge des Vermerks und die jeder Änderung und Aktivierung, die nach (5) als fremd festgestellt ist, gleich
-       aus welchem Beleg: die des Beitrags, des Eintrags, der Fremdversion oder der Aktivierung, beim Unterschied der
-       Quellmengen die Urhebermenge des Attributs; SPEC-402 Nr. 9 bleibt unberührt. Trägt O es aus der Ereignisversion
-       und ist der nächste Befehl von O `END_ASSIGNMENT` oder `DELETE_RELATION`, wirkt O nach d) bis f) mit den
-       Urhebern von O; den Grund im Audit nennt SPEC-123. Beides ist kein gescheiterter Versuch. Sonst gilt k), wenn
-       dessen Voraussetzungen vorliegen; andernfalls scheitert der Versuch nach SPEC-340 Nr. 3 d). Der nächste Befehl
-       zählt in diesem Punkt überall auch hinter Warteschritten, wie beim Entzug im Zweifel, nicht aber hinter
+       Beiträge des Vermerks und die jeder Änderung und Aktivierung, die nach (5) als fremd festgestellt ist, gleich aus
+       welchem Beleg: die des Beitrags, des Eintrags, der Fremdversion oder der Aktivierung, beim Unterschied der
+       Quellmengen die Urhebermenge des Attributs, bei einer offenen Position die `causes` ihres Eintrags und die
+       Urheber der fremden Änderungen, durch die sie offen ist; SPEC-402 Nr. 9 bleibt unberührt. Trägt O es aus der
+       Ereignisversion und ist der nächste Befehl von O `END_ASSIGNMENT` oder `DELETE_RELATION`, wirkt O nach d) bis f)
+       mit den Urhebern von O; den Grund im Audit nennt SPEC-123. Beides ist kein gescheiterter Versuch. Sonst gilt k),
+       wenn dessen Voraussetzungen vorliegen; andernfalls scheitert der Versuch nach SPEC-340 Nr. 3 d). Der nächste
+       Befehl zählt in diesem Punkt überall auch hinter Warteschritten, wie beim Entzug im Zweifel, nicht aber hinter
        `INVOKE_ACTIVITY` oder `EMIT_EVENT`: Der Commit setzt den Weg von O fest, der Warteschritt läuft regulär, und der
        Befehl danach wählt neu. Als hinzugekommen zählen auch die Identitäten aus den `causes` jeder so festgestellten
-       Änderung. Für einen `EVALUATE_RULE` unter
-       `ObjectChanged.v2`, der das Attribut liest, gelten (4), (5) und dieser Punkt ebenso: Führt O von dort als
-       nächsten Befehl zu einem Entzug, auch im Zweifel, hält der Schritt das
+       Änderung. Für einen `EVALUATE_RULE` unter `ObjectChanged.v2`, der das Attribut liest, gelten (4), (5) und dieser
+       Punkt ebenso: Führt O von dort als nächsten Befehl zu einem Entzug, auch im Zweifel, hält der Schritt das
        Regelresultat dieses Wegs mit dessen Urhebern fest. Trägt O das Attribut aus der Ereignisversion, nennt es die
        `decisionId` und den Beleg der Auswertung auf O. Im Zweifel fehlt `decisionId`, denn keine Auswertung hatte ein
        Ergebnis; ein Decision Trace mit Ergebnis entsteht nicht, Feld- und Wegbelege (SPEC-441 Nr. 4 f)) nennen
@@ -31099,11 +31113,12 @@ Anforderung hinzu.
      eingespielten Defekten bleiben im Testquellsatz von `blf-testing` und fahren die Doubles von dort. Unit-Fälle
      anderer Module binden sie nach SPEC-542 Anm. 10 Nr. 1 a).
    - g) **Module mit Activities:** Das Testkit bietet einen Einstieg, dem die Anwendung ihre registrierten Activities
-     übergibt, bei Bedarf mit weiteren Orten desselben Moduls. Er liest jede Klasse am Ort jeder Activity (SPEC-401 Nr.
-     3 d)) und meldet je Klasse Ort, Klasse und genannten Driving Port nach SPEC-279 Nr. 1. `blf-testing` kennt die
+     übergibt, bei Bedarf mit weiteren Orten desselben Moduls. Er liest jede Klasse am Ort jeder Activity (SPEC-401
+     Nr. 3 d)) und meldet je Klasse Ort, Klasse und genannten Driving Port nach SPEC-279 Nr. 1. `blf-testing` kennt die
      Ports aus `blf-api` und `blf-provisioning-api`, `open-iam-testing` dazu die aus `open-iam-api`. Eine leere Liste,
      eine Activity ohne lesbaren Ort und ein Ort ohne Klasse sind ein Fehler des Aufrufs, nie ein Bestehen. Grenze: Ein
-     anderes Modul, das die Activity ruft, und einen zur Laufzeit gebildeten Namen sieht er nicht.
+     anderes Modul, das die Activity ruft, einen Port, den sie nur über eine ihn umsetzende Klasse nennt, und einen zur
+     Laufzeit gebildeten Namen sieht er nicht.
 3. **Persistenzadapter:** Ein Adapter für ein weiteres Datenbankprodukt ist ein Driven Adapter für die Ports der
    Persistenz und führt seinen eigenen Dialekt (SPEC-254 Nr. 3). Das Framework liefert nur `blf-persistence-postgresql`
    (SPEC-107); jedes weitere Produkt schreibt der Anwender. Zusätzlich zu Nr. 2 sind die Bausteine um den Port
@@ -36983,3 +36998,5 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-25 | Sperren im Abschluss einer Activity: Er sperrt vorab allein den Rechtezähler, bei mehreren Befehlen mindestens ausschließlich; die übrigen Sperren nimmt jeder Befehl selbst. Die Sperre wechselt höchstens zur erhöhenden; der Lastbericht nennt auch Transaktionen mit ausschließlicher Sperre (SPEC-462 Nr. 5 g), SPEC-386 Nr. 6, SPEC-401 Nr. 3 c), SPEC-203 Nr. 1) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)) |
 | 2026-12-25 | Sperrreihenfolge um Zielpaare, Aufträge und Nachweise der Anlage des IAM ergänzt; eine Transaktion, die ein Konto ändert und den Bedarf nicht bestimmen kann, erhöht den Rechtezähler (SPEC-386 Nr. 6) ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | 2026-12-25 | Lastenheft 0.136.0, Sperre des Mandanten während eines laufenden Provisionierungsauftrags: kein weiterer Zielaufruf, der Auftrag bleibt unverändert, und die Unterbrechung zählt nicht als gescheiterter Versuch; der Beleg einer schon gesendeten Anlage bleibt erhalten; Grenze für einen Aufruf, der vor der Sperre freigegeben ist (SPEC-301 Nr. 1 f) und Nr. 6 a), SPEC-210, SEC-31) ([LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)) |
+| 2026-12-25 | Ereignisgrundlage eines Prozesses, offener Weg: Erreicht O einen eigenen Schreibschritt nur bei einem der möglichen Werte einer offenen Position, ist auch dessen Position offen, mit den Urhebern beider Wege, außer beide Wege ergeben denselben Wert; ein berechnetes Attribut daraus ist auf O offen; die Suche nach möglichen Wegen besucht jeden Schritt höchstens einmal (SPEC-401 Nr. 4 a) (5), SPEC-124) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
+| 2026-12-25 | Klargestellt, Prüfung der Module mit Activities: Der Einstieg des Testkits erkennt nicht, wenn eine Activity statt des Ports eine Klasse nennt, die ihn umsetzt (SPEC-299 Nr. 2 g)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
