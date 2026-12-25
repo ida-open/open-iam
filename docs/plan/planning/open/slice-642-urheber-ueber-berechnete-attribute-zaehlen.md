@@ -43,7 +43,8 @@ die der Leser unmittelbar liest. `RecalculationRunner` zählt einen Durchlauf oh
 `ObservabilityPort`.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-642-plan-review.md)): Das Warten auf
-die Neuberechnung baut [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md); es braucht drei Festlegungen.
+die Neuberechnung baut [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md), den letzten Ausgang eines
+Auftrags speichert vorher [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md).
 Dieser Teil braucht keine und schließt die Sicherheitslücke zuerst: Niemand erhält eine Rolle aus eigener Angabe, auch
 ohne Warten.
 
@@ -161,7 +162,8 @@ betrifft [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md),
 Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-296 und slice-434.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) beginnt.
+[slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
+[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) beginnen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

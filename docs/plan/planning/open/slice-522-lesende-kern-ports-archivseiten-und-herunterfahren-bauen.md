@@ -154,6 +154,10 @@ der Wortlaut aufspannt, und die Satztabelle mit dem Ausgang jedes Satzes.
   jedem anderen Schreiben aus; der Bericht trägt `restoreId` und je Kette eine Prüfung, ohne Angabe fehlen beide. Ein
   zweiter Aufruf nach `READY` mit anderer Angabe ist `INITIALIZATION_STATE_INVALID` ohne Wirkung. Rot, wenn `initialize`
   die Angabe nicht weiterreicht oder den Bericht ohne Prüfung liefert (Unit).
+- **Wiederaufnahme und `lastCode`**, übernommen aus
+  [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md): Die Wiederaufnahme eines Auftrags
+  entfernt `lastCode` (`SPEC-004`): Ein Auftrag mit `lastCode`, der in `QUARANTINED` steht, trägt nach
+  `ResumeRecalculationJob` keines. Rote Mutation: Das Feld bleibt stehen. (Unit)
 
 **Übergabe aus** [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) (`SPEC-428` Nr. 4, 5, 7 und 8
 a)):
