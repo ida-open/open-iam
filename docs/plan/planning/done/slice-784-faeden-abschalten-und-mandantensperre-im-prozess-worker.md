@@ -349,7 +349,7 @@ Versuch.
 | `make stempel-check`, `make gates` auf dem gemeinsamen Stand | `30b9cff73` | 0 |
 | `make e2e-embedded` | `09e5533b9` | 0 |
 | `make keycloak-e2e-embedded` | `09e5533b9` | 0 |
-| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
+| `make gates` auf `main` | `e60375221` | 0 |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
