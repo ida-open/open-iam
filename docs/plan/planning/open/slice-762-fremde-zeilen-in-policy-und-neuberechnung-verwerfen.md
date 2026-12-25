@@ -15,8 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) c) ·
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation)
 
-**Berührte Spec-Stellen:** `SPEC-300` Nr. 5 und Nr. 6 · `SPEC-388` Nr. 1 · `SPEC-385` Nr. 5 · `SPEC-441` Nr. 4 a) (2)
-und Nr. 6 — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-300` Nr. 5 und Nr. 6 · `SPEC-388` Nr. 1 · `SPEC-385` Nr. 5 · `SPEC-441` Nr. 1 b), Nr. 4
+a) (2) und Nr. 6 — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -61,7 +61,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Policy:** Die Entscheidung folgt keiner fremden Beziehung und liest kein fremdes Objekt (P1 bis P5).
+- [ ] **Policy:** Die Entscheidung folgt keiner fremden Beziehung und liest kein fremdes Objekt (P1 bis P6).
 - [ ] **Neuberechnung:** Fremde Aufträge, Vermerke und offene Urheber sind weder Kandidat noch Treffer (Q1 bis Q4).
 
 ### Abnahme- und Closure-Pflichten
@@ -109,10 +109,11 @@ fremder Zeilen).
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | P1 | die einzige Beziehung eines Wegs ist fremd; daneben ein Weg mit eigener | der erste Weg gibt kein Recht, der zweite schon | Unit | fremde Beziehung verfolgt |
-| P2 | eigene Beziehung auf ein a) fremdes, b) fehlendes Ziel | Festlegung folgt (§4) | Unit | Festlegung folgt (§4) |
+| P2 | Entscheidung über einen Weg mit einer eigenen Beziehung auf ein a) fremdes, b) fehlendes Objekt, vorwärts und rückwärts; daneben ein gültiger Weg; je mit einer Erlaubnis und einem Verbot über die Beziehung | a) und b) gleich: `POLICY_UNAVAILABLE` ohne Wiederholung, nie `ALLOW`; bei a) ein Logeintrag nach Q4 | Unit | Beziehung ausgelassen: das Verbot läuft leer; Weg endet dort ohne Fehler |
 | P3 | Lesesicht liefert zur Kennung von Subjekt, Ressource bzw. Ziel ein fremdes Objekt | Entscheidung wie bei einer unbenutzten Kennung, nie `ALLOW` | Unit | je Lesung: Objekt verwendet |
 | P4 | volle erste Seite allein aus fremden Beziehungen, danach eine eigene, die ein Verbot trägt | das Verbot trifft zu | Unit | gekürzte Seite gilt als Ende |
 | P5 | Prüfung auf Vorteile mit fremder Beziehung | gleicher Ausgang wie ohne sie | Unit | fremde Beziehung zählt als Vorteil |
+| P6 | wie R10 in slice-434, über `ModelPath`: Prüfung auf Vorteile mit einer eigenen Beziehung auf ein a) fremdes, b) fehlendes Objekt, über die der eigene Vorteil entstünde | `POLICY_UNAVAILABLE`, auditiert, nichts geschrieben | Unit | Beziehung ausgelassen: der Befehl gelingt |
 | Q1 | `due`, `find`, `findByCause` und `unfinished` liefern einen fremden Auftrag, allein und neben eigenen | der fremde bleibt unberührt und unausgeführt, die eigenen laufen; die Gruppe endet nicht vor der letzten eigenen | Unit | fremder Auftrag ausgeführt; gekürzte Gruppe gilt als Ende |
 | Q2 | `findBlock`, `blocksOf` und `blocks` liefern einen fremden Vermerk | kein Vermerk; in der Seite kein Treffer und in keinem Cursor | Unit | fremder Vermerk hält die Berechnung auf |
 | Q3 | `openCauses`, `unattachedCauses` und `openActivations` liefern fremde Zeilen | ihre Urheber gehen in keinen Auftrag ein | Unit | fremder Urheber übernommen |
@@ -122,12 +123,13 @@ fremder Zeilen).
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-300` Nr. 5: verwerfen, bevor etwas entsteht | P1 bis P5, Q1 bis Q3 |
+| `SPEC-300` Nr. 5: verwerfen, bevor etwas entsteht | P1 bis P6, Q1 bis Q3 |
 | Nr. 5: Bestand, Seite und Cursor | P4, Q1, Q2 |
 | Nr. 5: Log | Q4 |
 | Nr. 5: Grenze | Ausnahme: nicht erkennbar (§1) |
 | Nr. 6: Antwort wie für eine unbenutzte Kennung | P3 |
-| DoD Policy / Neuberechnung | P1 bis P5 / Q1 bis Q4 |
+| `SPEC-441` Nr. 1 b) | P2, P6 |
+| DoD Policy / Neuberechnung | P1 bis P6 / Q1 bis Q4 |
 
 ## 4. Trigger
 
@@ -136,10 +138,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-434](slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt in `done/`; er legt die
-Form des Verwerfens fest. Die Festlegung zu `SPEC-300` Nr. 5 (Beziehung auf eine fremde oder fehlende Zeile) steht auf
-`main`, und P2 führt sie. Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-engine` oder `blf-policy`
-(Ort: die Pläne in `in-progress/`). Das Planreview liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer
-gibt den Bau eigens frei.
+Form des Verwerfens fest. `SPEC-441` Nr. 1 b) steht auf `main`. Kein Slice in `in-progress/` ändert den Hauptquelltext
+von `blf-engine` oder `blf-policy` (Ort: die Pläne in `in-progress/`). Das Planreview liegt unter `docs/reviews/` und
+ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -163,6 +164,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
+- **Lesen des anderen Endes:** `ModelPath` folgt heute den Kennungen einer Beziehung, ohne das Objekt am anderen Ende zu
+  lesen; P2 b) und P6 b) brauchen diese Lesung je erreichtem Knoten. Sie kostet Zeit im Budget der Entscheidung. Der
+  Architect bestätigt vor `next`, dass das gewollt ist. — **Ausgang:** bei der Closure.
 - **Aufwand:** Das Weiterlesen hinter fremden Zeilen kostet Lesungen; bei einem fehlerhaften Adapter kann die Policy an
   ihre Zeitgrenze stoßen und verweigert dann. — **Ausgang:** bei der Closure.
 
