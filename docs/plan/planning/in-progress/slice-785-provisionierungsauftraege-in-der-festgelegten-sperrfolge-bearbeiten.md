@@ -91,9 +91,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Die Messwerte zu P9 stehen in der Closure-Notiz.
 - [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
@@ -101,7 +101,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [x] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
       dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
-- [x] `make gates` grün.
+- [ ] `make gates` grün.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -310,6 +310,11 @@ dasteht.
   auch die dahinter, ohne Zeitgrenze der Sperre. (Review, F-6) — **Ausgang:** weiter offen; zeigt der Betrieb solche
   Wartezeiten, gehört eine Zeitgrenze in die Spezifikation. Träger bis dahin:
   [wave-004-kern](../wave-004-kern.md) §4.
+- Der Vergleich offener Transaktionen in `AuftragssperrfolgeDurchstichTest` liest nach Ablauf seiner Frist nicht noch
+  einmal. Steht der Testprozess zwischen erster Abfrage und Fristprüfung mindestens fünf Sekunden still, wird der Fall
+  ohne Fehler im Produkt rot. (Nachschau, N-2) — **Ausgang:** weiter offen, hingenommen. Der Stillstand ist sehr
+  unwahrscheinlich, und er macht den Fall höchstens zu Unrecht rot, nie zu Unrecht grün. Der fertige Vorschlag steht in
+  der [Nachschau](../../../reviews/2026-12-25-slice-785-nachschau.md) für die nächste Änderung an der Datei.
 
 ## 7. Closure-Notiz
 
@@ -325,16 +330,30 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Vorbereitet am 2026-12-25;** die beiden vollen E2E-Läufe stehen aus. Worker, Überholen und Löschen
-sperren in derselben Folge; in den nachgestellten Fällen an PostgreSQL tritt kein Deadlock auf. Das kostet
-Durchsatz, die Werte stehen unten.
+**Vorbereitet am 2026-12-25;** die Läufe nach `bf2c9ce26` und die beiden vollen E2E-Läufe stehen aus.
+Worker, Überholen und Löschen sperren in derselben Folge; in den nachgestellten Fällen an PostgreSQL tritt
+kein Deadlock auf. Das kostet Durchsatz, die Werte stehen unten.
 
 - **E2E und Matrix:** Der Slice ändert die Komposition; beide E2E-Targets sind geschuldet (`SPEC-542` Anm. 10 Nr. 7).
-  Ihr Ergebnis auf dem Stand für `main` folgt. Vor dem Review lief `make e2e-embedded` mit 328 Fällen und Exit 0 auf
-  `7b5052b0b`. Die Matrix ist nach dem Einmischen von `main` neu erzeugt, 0 Befunde.
+  Vor dem Review lief `make e2e-embedded` mit 328 Fällen und Exit 0 auf `7b5052b0b`.
+  Der erste volle Lauf an der Closure, auf `d575d60ee`, war rot (nächster Punkt). Die Wiederholung beider Targets auf
+  dem Stand nach `bf2c9ce26` folgt; danach kommen allein Dateien unter `docs/` hinzu.
+  Die Matrix nach `bf2c9ce26` folgt (Nachschau, N-1).
+- **Der rote Lauf:** `make e2e-embedded` auf `d575d60ee`, 330 von 331 Fällen grün. Rot war in
+  `AuftragssperrfolgeDurchstichTest` der angehaltene Zielaufruf am Haltepunkt `LESEN`: „keine offene Transaktion des
+  Workers“, erwartet 0, gezählt 1. Der Fall zählte alle Sitzungen unter dem Anwendungsnamen der Komposition. Unter
+  demselben Namen führt ihr Faden `archive-delivery` kurze eigene Transaktionen. Das Produkt hat keinen Fehler.
+  - **Erschlossen:** Im roten Lauf selbst ist der Faden nicht beobachtet; das Protokoll nennt allein die Zahl. Der
+    Worker scheidet aus, weil die Komposition seinen Zielaufruf sonst vor dem Haltepunkt abgewiesen hätte.
+  - **Beobachtet:** In den Wiederholungen liehen neben dem angehaltenen Worker während 36 Aufrufen andere Fäden
+    609-mal eine Verbindung aus, jedes Mal `archive-delivery`.
+  - **Behoben** in `bf2c9ce26`, ohne Änderung am Produkt (§3, „Vergleich der offenen Transaktionen“): In 45 weiteren
+    Halten war 33-mal bei der ersten Abfrage eine Transaktion offen, und alle 45 blieben grün. Mit einer im Fall offen
+    gehaltenen Transaktion wurden alle drei Haltepunkte rot. Beides lief in Wegwerfkopien.
 - **Was hat funktioniert:** Alle ändernden Transaktionen laufen durch einen Eingang (`OrderTransactions`), der den
   Rechtezähler sperrt und danach die Uhr liest. Die Fälle an PostgreSQL zählen `40P01` und `40001`; so verdeckt die
-  Wiederholung keinen Deadlock. Alle sieben Mutationen dort sind rot, der Lauf ohne Mutation ist mit 13 von 13 grün.
+  Wiederholung keinen Deadlock. Alle sieben Mutationen dort waren auf
+  `7b5052b0b` rot, der Lauf ohne Mutation mit 13 von 13 grün.
 - **Was ging anders als geplant:**
   - `ObjectWriter.prepare` genügt für den Bedarf der Erhöhung nicht (§3). Der Worker erhöht deshalb bei jeder Änderung
     am Konto; genau bestimmt es slice-190.
@@ -346,13 +365,17 @@ Durchsatz, die Werte stehen unten.
 - **Review und Verifikation:** [Planreview](../../../reviews/2026-12-25-slice-785-plan-review.md) eingearbeitet,
   [Review](../../../reviews/2026-12-25-slice-785-review.md) und
   [Verifikation](../../../reviews/2026-12-25-slice-785-verifikation.md) frei. F-2 bis F-5, V-1 und V-2 sind umgesetzt;
-  F-1 und F-6 stehen in §6.
+  F-1 und F-6 stehen in §6. Die [Nachschau](../../../reviews/2026-12-25-slice-785-nachschau.md) zu `bf2c9ce26` ist
+  frei; N-1 erledigt der Lauf von `make spec-abdeckung`, N-2 steht in §6.
 - **Lerneintrag, benannte Lücke:** Eine Sperrfolge gilt für die ganze Transaktion, nicht für den Baustein. Der Slice
   ordnet die Provisionierung. Hängt ein Teilnehmer sein Audit selbst an, hält er den Kettenkopf vor den Sperren der
   Teilnehmer nach ihm. Der Vertrag von `MutationParticipant.applied` lässt das zu.
 - **Vorschlag für die Wellen-Closure, nicht eingetragen:** Legt ein Slice eine Sperrfolge fest, führt §3 je Transaktion
   jeden Beteiligten mit seinen Sperren, auch Teilnehmer anderer Module und das Audit, und einen Fall mit mehreren
   Einheiten in einer Transaktion.
+  [Hintergrundlauf ändert den
+  Testaufbau](../observations/BEO-ALL/hintergrundlauf-aendert-den-testaufbau/state.md) hat mit diesem Slice drei Belege,
+  alle zum Archivversand der Komposition; die Welle weist einen Ausgang zu.
 - **Verkörpert:** nichts.
 - **Beobachtungs-Register:**
   - Neu:
@@ -370,7 +393,9 @@ Durchsatz, die Werte stehen unten.
     [Kotlin-Zeile über 120
     Zeichen](../observations/BEO-ALL/kotlin-zeile-ueber-120-zeichen/evidence/slice-785.md) (F-4) und
     [Beleg und gelaufener Stand
-    getrennt](../observations/BEO-ALL/beleg-und-gelaufener-stand-getrennt/evidence/slice-785.md) (V-2).
+    getrennt](../observations/BEO-ALL/beleg-und-gelaufener-stand-getrennt/evidence/slice-785.md) (V-2),
+    dazu zum roten Lauf [Hintergrundlauf ändert den
+    Testaufbau](../observations/BEO-ALL/hintergrundlauf-aendert-den-testaufbau/evidence/slice-785.md).
 - **Folge-Slices:** keiner neu.
   - [slice-788](../open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) trägt die Sperre
     des Mandanten während eines Versuchs und wiederholt P9.
@@ -379,7 +404,7 @@ Durchsatz, die Werte stehen unten.
     [wave-004-kern](../wave-004-kern.md) §4.
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slices und Belege im Register liegen vor. Die
   Prüfung der Wellen-Closure steht aus.
-- **Risiken aus §6:** eines eingetreten und angenommen, zwei weiter offen; Ausgänge dort.
+- **Risiken aus §6:** eines eingetreten und angenommen, drei weiter offen; Ausgänge dort.
 
 **Messwerte zu P9**, gemessen am 2026-12-25; Umfang und Kopien in §3. Median und Spannweite aus sechs Werten, der
 Unterschied aus den Medianen.
@@ -430,6 +455,9 @@ diesen führt die Messung nach `SPEC-203`.
 | `make e2e-embedded` vor dem Review, 328 Fälle, sauberer Baum laut Laufnachweis | `7b5052b0b` | 0 |
 | `make solid-check`, `make process-proof-check`, `make architecture-check`, `make test`, `make contract-test`, `make spec-abdeckung` | `bd966256d` | 0 |
 | `make stempel-check`, `make gates` | `d575d60ee` | 0 |
+| `make e2e-embedded`, 330 von 331 Fällen grün | `d575d60ee` | rot |
+| `make solid-check`, `make process-proof-check`, `make architecture-check`, `make test`, `make contract-test`, `make spec-abdeckung` | `bf2c9ce26` | folgt |
+| `make stempel-check`, `make gates` | folgt | folgt |
 | `make e2e-embedded` | folgt | folgt |
 | `make keycloak-e2e-embedded` | folgt | folgt |
 | `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
