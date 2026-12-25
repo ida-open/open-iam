@@ -162,9 +162,11 @@ später kommt, gleicht `RuleChecker.kt` und `ProcessStepEvaluation.kt` ab. Das
 Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md),
-[slice-312](slice-312-produktive-prozessausdruecke-anbinden.md) und
+[slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) und
 [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnen.
+
+**Berührung:** [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md) ändert `RulePackage.kt`, `RuleChecker.kt`
+und `ProcessStepEvaluation.kt` ebenso; er ist weder Vorgänger noch Nachfolger und läuft nicht daneben.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

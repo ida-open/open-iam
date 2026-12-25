@@ -117,7 +117,7 @@ greift die Standwahl nicht, und keine Handlung von U löst den Prozess aus. Die 
 | `SEC-53` (n): Ablauf und Orakel; Gegenproben | N1; N2 |
 | `SEC-53` (o): Ablauf und Orakel; Gegenprobe | N3; N4 |
 | `SEC-53` (p): Ablauf und Orakel; Gegenprobe | N5; N6 |
-| Teilfall „`result` im Feld“ in (n) | Ausnahme: [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md), Zelle R-2 |
+| Teilfall „`result` im Feld“ in (n) | Ausnahme: [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md), Zelle R-2; liegt er vorher ohne R-2 in `done/`, trägt dieser Slice die Zelle |
 | DoD Szenarien | N1 bis N6 |
 
 ## 4. Trigger

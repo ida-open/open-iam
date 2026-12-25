@@ -221,10 +221,10 @@ Ihre gemeinsamen Fachkerne stehen zur Verfügung. Ebenso liegt
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) in `done/`: `validate` wertet
 Validierungen mit seinem Vergleich aus.
 Der registrierte Suchpfad und die Gleichheitsbindung aus 314 sind verfügbar. Die Sicherheitskontext- und
-Kennungsprüfung aus 062 ist produktiv bindbar. Nach 303 besitzt 312 zuerst die gemeinsam beanspruchten
-Auswertungsdateien, insbesondere `Evaluator.kt`. Als Startvoraussetzung für 304 liegt 312 integriert
-in `done/` auf `main` und hat diese Dateien zur Anschlussarbeit freigegeben. 304 übernimmt sie
-mit dem integrierten Produktstand.
+Kennungsprüfung aus 062 ist produktiv bindbar. [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md) ist eine
+Berührung, kein Vorgänger: In einer Regel ist `result` unzulässig, also entsteht daraus keine Abhängigkeit. Kein Slice
+in `in-progress/` nennt in §3 `Evaluator.kt`, `RulePackage.kt` oder `ProcessStepEvaluation.kt` (Ort: die Pläne in
+`in-progress/`).
 Die übrigen betroffenen gemeinsamen Dateien sind tatsächlich übergeben. Die Runtime-Bindung ist
 der Liefergegenstand dieses Slice.
 

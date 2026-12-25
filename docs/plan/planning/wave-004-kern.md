@@ -449,7 +449,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 - Die offenen Slices stehen in §4 oben, in der Reihenfolge ihrer Abarbeitung. Wessen Vorgänger in `done/` liegen, darf
   vorgezogen werden; maßgeblich ist die Startbedingung in §4 des jeweiligen Plans. Die längste Kette ist 735 → 296 →
-  615 → 635 → 303 → 312 → 304 → 290.
+  615 → 635 → 303 → 304 → 290.
 - Wave 003 liefert Persistenz, Objekt- und Relationsspeicher sowie die Speicherbelege für Audit und Aufträge.
 - Die produktiven Ports aus Slice 277 und 278 gehen Slice 153 voraus. Die Rückführung aus Slice 279
   und die Läufe aus Slice 739 und 740 gehen Slice 168 voraus; Slice 739 folgt Slice 280 und 632, Slice 740 folgt Slice
@@ -738,23 +738,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-782 können nebeneinander laufen. slice-743 steht nach slice-782, weil beide `TenantAllowlist.kt`, das Double
     und die Szenarien ändern und slice-782 `actor` und `WARN` einführt. In dieser Welle wartet kein Slice auf slice-743;
     er liegt vor ihrer Closure in `done/`, weil slice-712 in `wave-005-iam` den Stand der Installation braucht.
-  - Abweisungen am Aussteller: slice-280 → slice-745 → slice-567, dieser auch nach slice-777. slice-280 legt den ersten
-    Worker in `blf-security` an und ändert dieselbe Schemaressource; slice-567 behandelt danach alle Worker. slice-745
-    hängt nicht an slice-743.
+  - Abweisungen am Aussteller: slice-280 → slice-745. slice-280 legt den ersten Worker in `blf-security` an
+    und ändert dieselbe Schemaressource.
+  - Fehler der Worker: slice-280 → slice-777 → slice-567. Er wartet auf drei Sätze des Architects, nicht auf slice-745;
+    wer von beiden als Zweiter auf `main` geht, bindet dessen Worker an.
   - Regelwirkungen, Prozessausdrücke, Runtime und Engine-Grenzen:
-    slice-317 → slice-302 → slice-303 → slice-312 → slice-304 → slice-290 (vollständige
+    slice-317 → slice-302 → slice-303 → slice-304 → slice-290 (vollständige
     Writerintegration von 302 nach 317, disjunkte 302-Grundlagen wie unten).
-    304 trägt den ganzen öffentlichen Runtime-Port und den Gegenstand von 305. 312 bleibt fachlich nach 303
-    gebunden und übernimmt zuerst die gemeinsamen Auswertungsdateien (`Evaluator.kt`, Paket-/Regelchecker
-    und `StepEvaluation`). 304 übernimmt diese nach 312s tatsächlicher Integration auf `main` und deren
-    Freigabe zur Anschlussarbeit. 290 erhält die Auswertungs-/Runtime-Dateien danach von 304.
-    Die disjunkten Paket-/Checker-/Kern- und eigenen Fallträger von 302 können parallel zum Urheberstrang
-    entstehen. 061 → 315 hat Vorrang bei `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectRelationWriter.kt`,
-    `ObjectWriteBack.kt`, `ObjectMutationHooks.kt`, `ObjectDeletionCleanup.kt` und beiden Kompositionen sowie
-    den geteilten Tests. 302 übernimmt die gemeinsamen Dateien erst nach bestätigter Übergabe auf integriertem
-    Besitzstand. Die vollständige 315/566/561-Folge bleibt verbindlich. 566 darf nach unabhängig geprüfter
-    und freigegebener Umplanung die reservierte Paket- und Typbindung der vorhandenen Prozessausdrücke
-    mit eigenen regulären
+    304 trägt den ganzen öffentlichen Runtime-Port und den Gegenstand von 305. slice-312 steht
+    außerhalb der Kette: Er startet nach slice-296, slice-775 und slice-434, vor oder nach slice-303, aber nicht neben
+    slice-303, slice-615, slice-635 oder slice-704, weil sie dieselben Auswertungsdateien ändern. 290 erhält die
+    Auswertungs-/Runtime-Dateien danach von 304. Die disjunkten Paket-/Checker-/Kern- und eigenen Fallträger von 302
+    können parallel zum Urheberstrang entstehen. 061 → 315 hat Vorrang bei `EngineObjectWriter.kt`,
+    `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectWriteBack.kt`, `ObjectMutationHooks.kt`,
+    `ObjectDeletionCleanup.kt` und beiden Kompositionen sowie den geteilten Tests. 302 übernimmt die gemeinsamen Dateien
+    erst nach bestätigter Übergabe auf integriertem Besitzstand. Die vollständige 315/566/561-Folge bleibt verbindlich.
+    566 darf nach unabhängig geprüfter und freigegebener Umplanung die reservierte Paket- und Typbindung der vorhandenen
+    Prozessausdrücke mit eigenen regulären
     Modell- und Checker-Fällen vorziehen. Bei Prozessauswertung, Writer-/Kompositions- und Strukturprüfungsdateien
     steht die konkrete Übergabe vor der gemeinsamen Änderung. 302 hält die von 566
     beanspruchten Prozesspfade bis zu dessen tatsächlicher Integration frei. 317 kann nach tatsächlichem
@@ -767,7 +767,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     geschützten Schreibstand einschließlich fachlicher Eindeutigkeitsprüfung, Datenbankgrenze und tatsächlicher
     regulärer Belege an 302, das seinen eigenen
     regulären REJECT-Writeranschluss darauf vollendet. Der 303-Anschluss setzt 566 auf `main` voraus.
-    302, 303, 312 und 304 integrieren in dieser Reihenfolge; Signaturen, Sensoren, Strukturbelege und Matrix
+    302, 303 und 304 integrieren in dieser Reihenfolge; Signaturen, Sensoren, Strukturbelege und Matrix
     auf dem jeweils gemeinsamen Stand.
     Die weitere Komposition führt SEC-05 in slice-512 aus. Dort liegen Vergleich und vollständiger LH-Matrixbeleg.
 - Jeder Slice dieser Welle, der Fälle schreibt, trägt für jeden neuen oder geänderten Fall die Kennungen, die er
