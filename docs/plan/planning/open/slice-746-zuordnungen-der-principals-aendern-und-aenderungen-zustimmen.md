@@ -49,6 +49,9 @@ löst sie beim Löschen aus der Ablage. Die Tabellen der Anforderungen und jeder
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Die Szenarien `GOV-E2E-016`, `-017` und `-019` —
+  [slice-758](slice-758-personenregeln-ueber-alle-handlungen-im-e2e-belegen.md); sie brauchen auch Rollenpflege,
+  Quellenlauf, Löschen und das Wiederöffnen.
 - Keine Abfrage (`get`, `list`, `findByPrincipal`) —
   [slice-532](slice-532-zuordnungen-der-principals-berechtigt-abfragen.md); er wird nicht ausgeweitet, weil er das
   Schreiben als anderen Gegenstand ausschließt.

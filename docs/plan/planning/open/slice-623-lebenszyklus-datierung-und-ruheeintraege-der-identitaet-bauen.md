@@ -50,6 +50,10 @@ slice-490 und slice-492 sind archiviert und nennen weiter slice-510; für diese 
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Die Szenarien `LC-E2E` und `IDN-E2E`, die §2 nicht nennt — sie laufen nach diesem Slice in
+  [slice-753](slice-753-lebenszyklus-der-identitaet-im-e2e-belegen.md) und
+  [slice-754](slice-754-datierung-und-dienstidentitaeten-im-e2e-belegen.md); Löschen und Rückkehr danach in
+  [slice-554](slice-554-attribute-loeschen-und-verwaltungsrollen-im-keycloak-connector-bauen.md).
 - Mandantenverwaltung, Löschlauf der Mandanten, Quellenlauf und Bestandsaufnahme — sie trägt
   [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md). Der Löschlauf hängt sich an
   die hier gebaute Zeitsteuerung `ARC-060`, der Quellenlauf ruft den hier gebauten Austritt auf.

@@ -54,6 +54,9 @@ Grund.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Die Szenarien `GOV-E2E` und `IDN-E2E` zu Anfragen, Zuweisungen, Vertretung und Angeboten — sie laufen in
+  [slice-755](slice-755-rollen-zuweisungen-und-anfragen-im-e2e-belegen.md) und
+  [slice-756](slice-756-zugriffsangebote-im-e2e-belegen.md).
 - Funktionstrennung, Rezertifizierung und Berichte — sie trägt slice-509.
 - Die Zugriffsschranke, `DIRECT`, `REVOKED` und `AccessGrantPort.revoke` mit `SEC-53` (h) —
   [slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) baut sie vorher.

@@ -53,6 +53,8 @@ Grund.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Die Szenarien der Rollenpflege (`GOV-E2E-001`, `-053`) — sie laufen in
+  [slice-755](slice-755-rollen-zuweisungen-und-anfragen-im-e2e-belegen.md).
 - Anfragen und Angebote — sie trägt slice-508.
 - Zuordnungen der Aufträge als Stellen der Abbildungsversion — sie trägt
   [slice-577](slice-577-zuordnungen-der-auftraege-als-stellen-der-abbildungsversion-fuehren.md), der nach diesem Slice
