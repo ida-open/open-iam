@@ -309,6 +309,24 @@ Bestandszeile danach nicht mehr, weil ihr Schlüssel belegt ist; beide Folgeinst
 `make integration-test-blf-persistence-postgresql` belegt den Nachschritt mit einer, zwei und drei Zeilen je Schlüssel,
 mit belegtem Schlüssel, mit beendeten Folgezeilen und mit einem zweiten Lauf.
 
+## Pseudonymisierungsläufe nachrüsten
+
+Führt Ihr Bestand noch keine Tabelle `blf_pseudonymization_run`, ergänzen Sie sie vor dem Start der neuen Anwendung. Der
+Abgleich des Schlüsselbestands legt darin die Läufe der Pseudonymisierung an. Halten Sie die Anwendung mit allen
+Replikaten und Workern an und sichern Sie die Datenbank.
+
+Das Paar führt vom
+[Schema ohne Lauftabelle](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/pseudonymization-run-upgrade-before.yaml)
+zur aktuellen
+[Sicherheitsressource](../../blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml).
+Fehlen auch die Tabellen `blf_pseudonym_key` und `blf_pseudonym_seal_state`, führt vorher ein Paar vom
+[Schema ohne Schlüsselstand](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/pseudonym-state-upgrade-before.yaml)
+zum Schema ohne Lauftabelle. Erzeugen Sie die Vorwärtsskripte wie bei den
+[Prozesswartezeiten](#prozesswartezeiten-und-aufträge-nachrüsten) und spielen Sie sie in einer Transaktion ein.
+
+Erfasster Schlüsselstand und Siegelzeile behalten ihre Werte, die Lauftabelle ist anfangs leer.
+`make integration-test-blf-persistence-postgresql` belegt das und den Katalog der Neuinstallation.
+
 ## Prozessaktivierung im Entwicklungsaltbestand
 
 Für einen Entwicklungsstand ohne persistierte Wirkbeginne und Abbruchfestlegungen beenden Sie alle
@@ -372,3 +390,24 @@ Beim Aufruf desselben gebundenen abgeschlossenen Upgrades entsteht keine weitere
 passenden Abschlussbeleg und abweichende Kataloge erfordern die Klärung des
 Bereitstellungsstands vor dem Start der neuen Schreiber.
 Bei fehlender Commitbestätigung führen Sie denselben gebundenen Plan erneut unter Wartungsbedingungen aus.
+
+## Bestandskatalog der installierten Tabellen
+
+Was der Katalog belegt und wann Sie ihn übernehmen, steht im Leitfaden zum Restore:
+[Tabellen übernehmen](../user/betrieb-restore.md#installierte-objekt--und-relationstabellen-übernehmen).
+
+**Neue Installation:** Bei einer frischen Ableitung des Referenzschemas entstehen `replay-layouts.manifest` für die
+Sicherungsunterlagen und `replay-layouts.sql` für die gemeinsame Installation mit dem erzeugten DDL. Archivieren Sie die
+Manifestdatei mit der eindeutigen Versions- und Sicherungszuordnung in den Installationsunterlagen.
+
+**Ältere Sicherung ohne Katalog:** Beenden Sie alle Schreiber und verhindern Sie Neustarts bis zum Abschluss der
+Bereitstellung. Übergeben Sie dem Migrationsprozess:
+
+| Variable | Inhalt |
+|---|---|
+| `OPENIAM_REPLAY_CATALOG_JDBC_URL` | die PostgreSQL-Verbindung |
+| `OPENIAM_BACKUP_LAYOUT_MANIFEST` | das Sicherungsinventar |
+| `OPENIAM_MIGRATION_LAYOUT_MANIFEST` | die zur Übernahme vorgesehenen Layouts, in einer eigenen Datei |
+
+`make replay-catalog-upgrade` vergleicht beide Dateien, sperrt die benannten Tabellen und installiert und befüllt den
+Katalog in einer Transaktion. Bei einer Abweichung bleibt der alte Bestand erhalten.

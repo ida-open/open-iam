@@ -31,7 +31,7 @@ Boundary „Löschen und Vernichten“) ·
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
 
 **Ziel:** Ein Worker führt die Läufe aus, die
-[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) anlegt, und entfernt mit
+[slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) anlegt, und entfernt mit
 `PURGE_KEY_FORMS` die Suchformen eines vernichteten Schlüssels. Der Betreiber liest den Fortschritt und nimmt einen Lauf
 aus der Quarantäne wieder auf.
 
@@ -159,7 +159,7 @@ Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
 | B16a | Fehlende `pfv_` am Speicher: ein Attribut mit Formen des vernichteten Schlüssels in `pfm_` und in früheren Versionen, `pfv_` nicht angelegt; danach die Übernahme aus slice-632 | volle Gruppen aus `pfm_` dürfen gelingen; die erste Gruppe, die `pfm_` nicht mehr füllt, scheitert ohne Wirkung, auch bei leerer `pfm_`: nie 0; nach der Übernahme führt `pfv_` die Formen des Schlüssels aus früheren Versionen; die Gruppen bis 0 entfernen jede Zeile mit seiner `key_id` aus `pfm_` und `pfv_`; Zeilen eines zweiten Schlüssels bleiben, auch wenn ihre `value_form` unter dem vernichteten steht | Integration | `removeForms` fragt vor dem Zugriff den Katalog ab und zählt eine fehlende `pfv_` als leer |
 | B16b | derselbe Stand in eigener Datenbank mit dem Lauf `PURGE_KEY_FORMS`; keine Instanz in `RUNNING`, jedes `ObjectChanged.v2` verarbeitet; danach bei ruhendem Worker die Übernahme aus slice-632 über `Referenzschema.installValueForms` mit dem DDL des gepinnten Generators, dann `resume` | der Lauf endet nicht `COMPLETED`, nach den Versuchen ist er `QUARANTINED` mit `reasonCode` `PERSISTENCE_UNAVAILABLE`; nach Übernahme und `resume` `COMPLETED`, und keine Zeile mit der `key_id` des vernichteten Schlüssels liegt in `pfm_` und `pfv_` | E2E | `removeForms` fragt vor dem Zugriff den Katalog ab und zählt eine fehlende `pfv_` als leer |
 | B17 | ein anderer `Error` aus einem Lauf mit Lease | die Arbeit läuft weiter; der Lauf kommt nach Ablauf der Lease wieder und endet nach `MAX_RECALC_ATTEMPTS` `QUARANTINED` | Unit | Arbeit hält an; Ablauf zählt nicht |
-| B18 | zwei übernommene Läufe, der `Error` fällt beim ersten; dazu ein `OutOfMemoryError` | der zweite läuft im selben Aufruf und verliert keinen Versuch; ein `OutOfMemoryError` beendet sofort | Unit | Abbruch nach dem ersten |
+| B18 | ein Aufruf mit `ALL_TENANTS`: a) zwei fällige Läufe in zwei Mandanten, ein anderer `Error` fällt beim ersten; b) wie a), dazu ein zweiter fälliger Lauf im Mandanten des ersten; c) wie a) mit `OutOfMemoryError` | a) der zweite läuft im selben Aufruf und verliert keinen Versuch, danach endet der Aufruf mit dem `Error`; b) der weitere Lauf bleibt `PENDING` und fällig, `attempts` unverändert, der nächste Aufruf übernimmt ihn; c) der Aufruf endet sofort, der zweite bleibt `PENDING` mit unverändertem `attempts` | Unit | Abbruch nach dem ersten; der Aufruf übernimmt im Mandanten beide Läufe; `OutOfMemoryError` läuft weiter |
 
 **Satztabelle:**
 
@@ -170,14 +170,14 @@ Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
 | Nr. 2: erster Abgleich erfasst die Vernichtung erneut und legt die Läufe an, ohne nach Formen zu fragen | B13a, B13b |
 | Nr. 2: kein eigener Schritt im Restore | B13d; Probe: der Diff ändert den Restore nicht |
 | Nr. 2: bis zum Ende des Laufs gilt Nr. 3 | B14; die Nutzung hängt an `keys`, nicht am Lauf |
-| Nr. 2: Schlüssel fehlt in `keys`: nichts erfasst, kein Lauf | [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), Zelle A4 |
+| Nr. 2: Schlüssel fehlt in `keys`: nichts erfasst, kein Lauf | [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), Zelle A4 |
 | Nr. 2: Vernichtung vor der Sicherung erfasst | B13c |
 | `PSEUDO-E2E-012`: vernichteter `MAC`-Schlüssel | B13a |
 | `PSEUDO-E2E-012`: vernichteter `VAULT`-Schlüssel; übriger Ablauf | Ausnahme: Träger [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), Zelle C19; [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) |
 | Nr. 3: Nutzung endet, Formen entfallen, der Lauf entfernt sie | B4, B14; Regeln [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | Nr. 3: Reihenfolge bei `TOKENIZED` und Tresorschlüssel | Ausnahme: Grenze aus §1; Träger [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) |
 | Nr. 4: Kette unverändert prüfbar | B14 |
-| `SPEC-241` Nr. 2 a): Gruppen, eine Transaktion je Gruppe, Wiederholung, Lease, Fencing, Quarantäne | B1, B2, B5 bis B7 |
+| `SPEC-241` Nr. 2 a): Gruppen, eine Transaktion je Gruppe, Wiederholung, Lease, Fencing, Quarantäne | B1, B2, B5 bis B7; mehrere fällige Läufe eines Mandanten B18 b) |
 | Nr. 2 b), letzter Satz: beide Ablagen, Objektzustand und andere Formen unberührt | B4 |
 | Nr. 2 c): idempotent, Fortschritt abfragbar, Ereignis am Anfang und Ende, `reasonCode` | B2, B7, B9, B11 |
 | Nr. 2 d): Gruppe in Formen, `processed`, kein `total`, Ende bei 0, Übernahme, kein Provider | B1 bis B3, B6, B13a, B13b; Provider: B4 mit ausgefallenem Provider |
@@ -188,6 +188,7 @@ Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
 | `SPEC-484` Nr. 3 bis 6, 8: Sicht, Wiederaufnahme, Mandant, Fehler, `commandId` | B10 bis B12 |
 | `SPEC-484` Nr. 7: Worker in `blf-security` über `BackgroundWorkPort` | B15 |
 | `SPEC-486` Nr. 1 bis 3: Gruppe, `processed`, `more`, alle Mandanten, Fehler | B8, B9, B15 |
+| `SPEC-486` Nr. 1 b): `Error` beendet allein die Arbeit in seinem Mandanten; höchstens eine Gruppe je Mandant und Aufruf | B18 |
 | `SPEC-486` Nr. 4 und 4 a) | B15 |
 | `SPEC-486` Nr. 5 | B17, B18 am Lauf mit Lease; die gemeinsame Behandlung im Worker: Ausnahme, [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) |
 | `PSEUDO-E2E-008` | B14 |
@@ -209,7 +210,7 @@ Architects zum Restore liegt vor und ändert den Schnitt nicht. Entschieden ist 
 slice-280 und slice-740.
 
 **Start** (`next` → `in-progress`):
-[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und
+[slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und
 [slice-632](../done/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) liegen in `done/`. B16a und
 B16b brauchen die Übernahme aus slice-632; ihr
 [Review](../../../reviews/2026-12-24-slice-739-nachtrag-plan-review.md) liegt vor und blockiert den Start nicht.

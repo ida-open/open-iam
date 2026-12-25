@@ -51,7 +51,7 @@ PostgreSQL-Speicher ist das eine zweite Verteidigungslinie; einen Verstoß dort 
 **Ort der Prüfung:** `CheckedStores.kt` aus slice-434 zieht von `blf-engine` nach `blf-model` und wird öffentlich. Die
 Klassen brauchen allein Typen aus `blf-api`. Jedes betroffene Modul erreicht `blf-model` schon, über seine Build-Datei
 oder über `open-iam-api`; es entsteht keine neue Projektkante.
-[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) legt `TenantRun` und
+[slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) legt `TenantRun` und
 `FrameworkLog` ebenso dort ab.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:

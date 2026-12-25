@@ -134,7 +134,7 @@ mehr.
 | `SPEC-454` Nr. 7, `SPEC-1010`: Fäden je Replikat, ungültiger Wert | F1 |
 | `SPEC-454` Nr. 7: Plätze und Gruppe einer Activity | Ausnahme: [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) W2 bis W4 |
 | `SPEC-454` Nr. 7: mit Prozess-Adapter führt der Worker keine Schritte aus | Bestand; die Zahl der Fäden gilt allein ohne Adapter |
-| `SPEC-486` Nr. 1 b), Backoff nach einem gescheiterten Aufruf | F3; ein Faden: Bestand aus [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M15 |
+| `SPEC-486` Nr. 1 b), Backoff nach einem gescheiterten Aufruf | F3; ein Faden: Bestand aus [slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M15 |
 | `SPEC-428` Nr. 7: Ende mit der Frist, offene Arbeit gezählt | F4; `FrameworkLifecycle`: Ausnahme, [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
 | `SPEC-428` Nr. 2: `NOT_INITIALIZED` vor dem Bereitsein und nach dem Abschalten | F5 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Eine Sperre des Mandanten zählt als Versuch“ | F2 |
@@ -146,7 +146,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) liegt in `done/`. Kein
+[slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) liegt in `done/`. Kein
 Slice in `in-progress/` nennt in §3 `ProcessKernel.kt`, `ProcessWorker.kt`, `ProcessClaimPlanner.kt` oder
 `ProcessTransitions.kt` (Ort: die Pläne in `in-progress/`). Das
 [Planreview](../../../reviews/2026-12-25-slice-784-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
@@ -159,6 +159,8 @@ Angabe des Koordinators am 2026-12-25 freigegeben. Er wartet weder auf
 
 **Berührungen — sie halten den Start nicht an; wer als Zweiter auf `main` geht, zieht nach:**
 
+- [slice-804](../in-progress/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md)
+  ändert `tools/repo/process-proof/` und geht möglichst voraus; er läuft nicht neben diesem Slice.
 - [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), [slice-648](slice-648-entzug-im-zweifel.md),
   [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md),
   [slice-653](slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md),

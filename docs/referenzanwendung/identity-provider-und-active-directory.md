@@ -204,14 +204,25 @@ nicht. Die Testinstanz muss dafür am Konto erkennen lassen, ob ein Passwort ges
 - Active Directory ist nicht der Identity Provider der Referenzanwendung; es ist allein Provisionierungsziel
   ([Ziele und Quellen, Active Directory anbinden](../user/ziele-und-quellen.md#active-directory-anbinden)).
 
+## Freigabeschlüssel der Referenzkomposition
+
+`Basiskomposition.allowlistPort` übernimmt Mandantenlisten; Aufbau, Übergabe und Meldungen stehen unter
+[Freigabeschlüssel übergeben](../user/autorisierung-einrichten.md#die-liste-der-freigabeschlüssel-übergeben).
+
+Beim Wechsel von einer Referenzkomposition mit unversionierten Belegen geben Sie die von ihr verwendeten öffentlichen
+Altschlüssel per `allowlist` mit. Die Komposition nutzt diese explizite historische Quelle beim Laden solcher Belege.
+Die aktuelle Liste übergeben Sie über den Port.
+
 ## Principal- und Ruhenssicht der Referenzkomposition
 
 Die Basiskomposition bindet die Schlüsselverwahrung und das PostgreSQL-Archiv beim Start
-des registrierten Identity-Profils. Übergeben Sie einen `LookupKeyProvider` mit getrennten
-Schlüsseln je Mandant. Binden Sie `DeletionLogArchive` und `DurableMarkArchive` über
-`identityDeletionArchive` und `identityMarkArchive`; denselben konfigurierten `PostgresArchive`
+des registrierten Identity-Profils (Bestandsprofil). Übergeben Sie als `identityLookupKeys` den
+`LookupKeyProvider` Ihrer Schlüsselverwahrung mit getrennten Schlüsseln je Mandant. Binden Sie `DeletionLogArchive` und
+`DurableMarkArchive` über `identityDeletionArchive` und `identityMarkArchive`; denselben konfigurierten
+`PostgresArchive`
 können Sie für beide übergeben. Er verwendet das geprüfte TLS-Profil und Zugang aus dem
-`SecretProvider`. Eine fehlende Bindung führt zu `PORT_NOT_CONFIGURED`.
+`SecretProvider`. Die Komposition prüft die Bindungen vor der Freigabe. Eine fehlende Bindung führt zu
+`PORT_NOT_CONFIGURED`.
 Die Komposition setzt das abgeleitete Modulschema von `open-iam-identity` und erfasste
 Mandantenzeitzonen voraus. `identityReads()` gibt den gebundenen Objektleseport sowie
 die internen Principal- und Ruhensleser zurück.
@@ -227,7 +238,10 @@ der Prüfung je Audit-Kette in `auditVerification` zurück. Vorgehen und Meldung
 [Datenhaltung wiederherstellen](../user/betrieb-restore.md#datenhaltung-wiederherstellen).
 
 Registriert das Identity-Profil pseudonymisierte Attribute, übergeben Sie `pseudonymKeys` als
-`PseudonymKeyProvider`. Die Basiskomposition bindet den erfassten MAC-Schlüsselbestand aus dem
+`PseudonymKeyProvider`. `pseudonymizationWorker()` liefert den Worker, der den Schlüsselbestand je Mandant abgleicht;
+starten Sie ihn mit den übrigen und schließen Sie ihn vor der Komposition. Den Abstand setzt
+`pseudonymKeyCheckInterval` (60 s, 1 bis 300 s); einen anderen Wert weist der Bau mit
+`PSEUDONYMIZATION_CONFIGURATION_INVALID` ab. Die Basiskomposition bindet den erfassten MAC-Schlüsselbestand aus dem
 Modulschema `blf-security` und den PostgreSQL-Tresor. Bei einem quellgeführten Attribut erhält eine
 bestätigte Gleichheit die gespeicherte Form und Objektversion. Fehlt im Provider ein als gebraucht und
 noch nicht als vernichtet erfasster MAC-Schlüssel, meldet der Vergleich `PSEUDONYMIZATION_UNAVAILABLE`.

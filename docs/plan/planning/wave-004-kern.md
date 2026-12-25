@@ -82,7 +82,7 @@ vergessen wird.
 |---|---|---|
 | [slice-735](done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) | Wartende Prozessinstanzen ohne Broker nach dem Commit fortsetzen | SPEC-492, SPEC-440, SPEC-462 |
 | [slice-296](done/slice-296-deklarierte-prozessereignisse-erzeugen.md) | Deklarierte Prozessereignisse erzeugen | SPEC-402, SPEC-462, SPEC-465 |
-| [slice-280](in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) | Schlüsselabgleich und Anlage der Pseudonymisierungsläufe | SPEC-236, SPEC-241, SPEC-495 |
+| [slice-280](done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) | Schlüsselabgleich und Anlage der Pseudonymisierungsläufe | SPEC-236, SPEC-241, SPEC-495 |
 | [slice-602](done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) | Ziel nur mit handelndem Principal entfernen | SPEC-357, SPEC-368, SPEC-440, [ADR-0161](../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) |
 | [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | Ausgelieferte Policy in jeder Komposition mit Rolle | SPEC-382, SPEC-384 |
 | [slice-768](open/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) | Nachholen nach verspätetem Ereignis am Kern belegen | SPEC-083, SPEC-085 |
@@ -115,13 +115,13 @@ vergessen wird.
 | [slice-795](open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) | Läufe der Pseudonymisierung mit dem Kern und im E2E belegen | SPEC-239, SPEC-241, SPEC-242 |
 | [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Speichervertrag für die Bestätigung von Ständen mit unbekannten Urhebern | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
 | [slice-642](open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) | Urheber über berechnete Attribute zählen | SPEC-401, SPEC-004 |
-| [slice-775](in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) | Gestörten Mandanten im Prozess-Worker überspringen | SPEC-486, SPEC-454 |
+| [slice-775](done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) | Gestörten Mandanten im Prozess-Worker überspringen | SPEC-486, SPEC-454 |
 | [slice-777](open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) | Gestörten Mandanten in den übrigen Läufen überspringen | SPEC-486, SPEC-531 |
 | [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) | Eingaben einer Activity auf der Ereignisgrundlage | SPEC-401, SPEC-441 |
 | [slice-785](open/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) | Provisionierungsaufträge in der festgelegten Sperrfolge bearbeiten | SPEC-386, SPEC-441, SPEC-119, SPEC-365, SPEC-301, SPEC-440 |
 | [slice-788](open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) | Mandantensperre während eines Provisionierungsauftrags beachten | SPEC-301, SPEC-210, SPEC-119 |
 | [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) | Module mit Activities ohne Driving Ports prüfen | SPEC-082, SPEC-401, SPEC-299 |
-| [slice-804](open/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) | Gehaltene Körper ohne Treffer in process-proof-check melden | SPEC-082, SPEC-005 |
+| [slice-804](in-progress/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) | Gehaltene Körper ohne Treffer in process-proof-check melden | SPEC-082, SPEC-005 |
 | [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) | Letzten Ausgang am Neuberechnungsauftrag speichern | SPEC-004, SPEC-441 |
 | [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) | Neuberechnung vor der Standwahl abwarten | SPEC-401, SPEC-124 |
 | [slice-771](open/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) | Herkunft der Modultabellen im Installationsstand nachweisen | SPEC-256, SPEC-428 |
@@ -609,14 +609,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   laufen je in Folge; ein Strang hält einen anderen nicht an, außer wo eine Datei geteilt ist (Ort: §3 der Pläne).
   - `blf-policy` und `blf-model`: slice-365 (nach slice-391 und slice-362) → slice-375 → slice-377 → slice-366; dieser
     ändert keinen Hauptcode und darf neben slice-296, slice-280 und slice-434 laufen.
-  - `Basiskomposition.kt`: [slice-280](in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) (sein
+  - `Basiskomposition.kt`: [slice-280](done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) (sein
     letzter Schritt) → [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) →
     [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) →
     [slice-316](open/slice-316-explizite-archivabschaltung-anbinden.md) →
     [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md); slice-073 und slice-615 dürfen
     tauschen. slice-296 liegt vor allen auf `main`.
   - `ProcessKernel.kt`: slice-296 →
-    [slice-775](in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)
+    [slice-775](done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)
     → slice-642, slice-648, slice-699, slice-774 und slice-767. Daneben slice-775, slice-434 und slice-280 →
     [slice-777](open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) (die übrigen Läufe);
     darauf wartet keiner der anderen.
@@ -625,14 +625,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     dieser auch nach slice-296, slice-767 und
     [slice-784](open/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md), →
     [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md), dieser auch nach slice-641
-    und den Texten zu `SPEC-401` Nr. 4 a) (5) „Activity“, die freigegeben sind und nach denen zu slice-567 auf `main`
-    gehen; slice-297 → [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md). slice-784
+    und einer Entscheidung des Nutzers zum nicht entscheidbaren Vergleich (dort §6); die Texte zu `SPEC-401` Nr. 4 a)
+    (5) „Activity“ stehen auf `main`; slice-297 →
+    [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md). slice-784
     folgt auf slice-775 und wartet sonst auf keinen Slice. slice-784, slice-776 und slice-297 laufen nicht neben einem
     anderen Slice an `ProcessKernel.kt`.
   - Prüfung der Prozessübergänge: slice-775 →
-    [slice-804](open/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md),
-    dieser auch nach einer ADR und einem Satz zu `SPEC-082`, möglichst vor slice-784, slice-776 und slice-297, weil sie
-    `ProcessKernel.kt` umbauen. Der Bau ist nicht freigegeben.
+    [slice-804](in-progress/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md),
+    möglichst vor slice-784, slice-776 und slice-297, weil sie `ProcessKernel.kt` umbauen; keiner von ihnen wartet
+    darauf. Der Bau ist freigegeben.
   - Sperrfolge der Provisionierung:
     [slice-785](open/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) →
     [slice-788](open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md), dieser auch nach
@@ -757,8 +758,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     er liegt vor ihrer Closure in `done/`, weil slice-712 in `wave-005-iam` den Stand der Installation braucht.
   - Abweisungen am Aussteller: slice-280 → slice-745. slice-280 legt den ersten Worker in `blf-security` an
     und ändert dieselbe Schemaressource.
-  - Fehler der Worker: slice-280 → slice-777 → slice-567, dieser auch nach slice-784. Die Texte des Architects dazu sind
-    freigegeben und gehen nach der Closure von slice-775 auf `main`, vor denen zu slice-780. Er wartet nicht auf
+  - Fehler der Worker: slice-280 → slice-777 → slice-567, dieser auch nach slice-784. Die Texte des Architects dazu
+    stehen auf `main`. Er wartet nicht auf
     slice-745; wer von beiden als Zweiter auf `main` geht, bindet dessen Worker an.
   - Regelwirkungen, Prozessausdrücke, Runtime und Engine-Grenzen:
     slice-317 → slice-302 → slice-303 → slice-304 (vollständige

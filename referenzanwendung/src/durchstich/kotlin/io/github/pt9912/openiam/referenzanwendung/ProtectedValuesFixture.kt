@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyPurpose
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
@@ -32,15 +33,18 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObj
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresVaultSetup
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyRecord
+import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyWork
 import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import java.sql.Connection
 import java.sql.DriverManager
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import org.junit.jupiter.api.assertThrows
 
@@ -56,6 +60,12 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
     val stand = MemoryPseudonymKeys(null, confirmationRequired = false)
     val keys = FailingKeys(stand)
     private val stock = RecordPseudonymKeyStore(PostgresRecordStore(javaClass.classLoader, listOf("blf-security")))
+
+    /** Uhr jeder Instanz dieses Mandanten. */
+    @Volatile var now: Instant = NOW
+
+    /** Zahl der Lesungen der Uhr. */
+    val clockReads = AtomicInteger()
     val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val hook = ThreadLocal<(String, String) -> Unit>()
     val app = replica(keys)
@@ -69,12 +79,15 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
         stand.introduce(tenant, "vault-1", KeyPurpose.VAULT, 256, NOW.minusSeconds(100))
     }
 
-    /** Eine weitere Instanz der Anwendung mit dem Schlüsselbestand [provider]. */
-    fun replica(provider: PseudonymKeyProvider) = Basiskomposition(
+    /** Eine weitere Instanz der Anwendung mit dem Schlüsselbestand [provider] und dem Abstand [interval]. */
+    fun replica(
+        provider: PseudonymKeyProvider, interval: Duration = PseudonymKeyWork.PSEUDONYM_KEY_CHECK_INTERVAL,
+    ) = Basiskomposition(
         { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") },
-        grants = GRANTS, registry = registry, clock = Clock { NOW }, identityLookupKeys = ReferenzStartarchiv.keys,
+        grants = GRANTS, registry = registry, clock = Clock { now.also { clockReads.incrementAndGet() } },
+        identityLookupKeys = ReferenzStartarchiv.keys,
         identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
-        pseudonymKeys = provider, lease = { take -> { observe(take()) } },
+        pseudonymKeys = provider, pseudonymKeyCheckInterval = interval, lease = { take -> { observe(take()) } },
     )
 
     /** Führt [work] aus; [events] erhält je Anweisung `prepare` mit ihrem Text, dazu `commit` und `rollback`. */
@@ -110,7 +123,10 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
             }, first)
         }
         val result = try {
-            while (!paused.await(20, TimeUnit.MILLISECONDS)) if (holder.isDone) holder.join()
+            while (!paused.await(20, TimeUnit.MILLISECONDS)) if (holder.isDone) {
+                holder.join()
+                error("Halter endete ohne Schreibung")
+            }
             during()
         } finally {
             release.countDown()
@@ -195,6 +211,25 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
         }
     }
 
+    /** Die Ereignisse `PSEUDONYM_KEY_CHANGE` als Kennung und Grund, in der Reihenfolge der Kette. */
+    fun keyEvents(): List<String> = query("SELECT object_id || ' ' || reason_code FROM blf_audit WHERE tenant_id = " +
+        "'${tenant.value}' AND action = 'PSEUDONYM_KEY_CHANGE' ORDER BY sequence")
+
+    /** Die Läufe als Art, Attribut, Zustand und Schlüssel, geordnet. */
+    fun runs(): List<String> = query("SELECT concat_ws(' ', kind, attribute_id, status, seal_key_id, " +
+        "destroyed_key_id) FROM blf_pseudonymization_run WHERE tenant_id = '${tenant.value}' ORDER BY 1")
+
+    /** Der erfasste Stand der Schlüssel, geordnet nach Kennung. */
+    fun recorded(): List<PseudonymKeyRecord> = app.unitOfWork.execute(scope) { stock.readKeys(it, tenant) }
+
+    fun sealKeyId(): String? = app.unitOfWork.execute(scope) { stock.readSeal(it, tenant)?.keyId }
+
+    /** Ändert den Satz des Mandanten mit [change]. */
+    fun tenant(change: (Tenant) -> Tenant) = app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+        val stored = checkNotNull(app.tenants.find(tx, tenant, LockMode.EXCLUSIVE))
+        check(app.tenants.update(tx, change(stored).copy(version = stored.version + 1), stored.version))
+    }
+
     private fun query(sql: String): List<String> = DriverManager.getConnection(url).use { admin ->
         admin.createStatement().use { statement ->
             statement.executeQuery(sql).use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
@@ -217,10 +252,12 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
 
         fun texts(vararg values: Pair<String, String>) = values.associate { (id, value) -> id to TypedValue.Text(value) }
 
-        /** Legt Rollen und Tresor der Datenbank [url] an; einmal je Lauf der Umgebung. */
+        /** Legt den Tresor der Datenbank [url] an und die Rollen des Servers, soweit sie fehlen. */
         fun install(url: String) = DriverManager.getConnection(url).use { admin ->
             admin.createStatement().use { sql ->
-                sql.execute("CREATE ROLE $VAULT_OWNER NOLOGIN; CREATE ROLE $RUNTIME_ROLE LOGIN")
+                for (role in listOf("$VAULT_OWNER NOLOGIN", "$RUNTIME_ROLE LOGIN")) {
+                    sql.execute("DO \$\$ BEGIN CREATE ROLE $role; EXCEPTION WHEN duplicate_object THEN NULL; END \$\$")
+                }
                 sql.execute(PostgresVaultSetup.sql(VAULT_OWNER, RUNTIME_ROLE))
                 sql.execute("GRANT USAGE ON SCHEMA public TO $RUNTIME_ROLE")
                 sql.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO $RUNTIME_ROLE")

@@ -92,7 +92,7 @@ Der Vergleich prüft den am gespeicherten Wert oder an seinen Tresorsuchschlüss
 den mandantenweit als gebraucht erfassten MAC-Schlüsselbestand nach SPEC-236 Nr. 4 und 5.
 [Slice 318](../done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) liefert dessen persistente Lesebindung.
 Die Bindung setzt Schlüsselprovider und Persistenz voraus.
-[Slice 280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
+[Slice 280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
 führt den Bestand im produktiven Pseudonymisierungslauf nach.
 
 ## 4. Trigger

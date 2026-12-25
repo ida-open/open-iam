@@ -160,7 +160,7 @@ nach Angabe des Koordinators am 2026-12-25 freigegeben.
 [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
 [slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) ändern `RuleChecker.kt`; keiner läuft
 daneben. [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) ändert `RuleChecker.kt` und
-`Basiskomposition.kt`, [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
+`Basiskomposition.kt`, [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
 `Basiskomposition.kt`; beide liegen beim Start auf `main`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor

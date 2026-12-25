@@ -153,7 +153,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 die Nachschau bestanden. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-772
 und slice-316.
 
-**Berührungen:** [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
+**Berührungen:** [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
 [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
 [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
 [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) ändern `Basiskomposition.kt` und gehen voraus.

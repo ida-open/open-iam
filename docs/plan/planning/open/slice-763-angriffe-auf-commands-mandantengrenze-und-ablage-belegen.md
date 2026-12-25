@@ -142,7 +142,7 @@ sie nicht, wird der Slice an seinen Liefer-Punkten geteilt.
 
 **Start** (`next` → `in-progress`): Der Operator gibt den Bau eigens frei.
 [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und
-[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegt in `done/` (`SEC-117`).
+[slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegt in `done/` (`SEC-117`).
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) beginnt, das die Fälle in der

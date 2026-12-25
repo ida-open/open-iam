@@ -1358,11 +1358,12 @@ ist kein Fehler ([SPEC-486](specification.md#spec-486--driving-port-der-hintergr
 IAM-Modul setzt den Port für seine Arbeiten um und weist die Arbeit eines anderen Moduls ab
 ([SPEC-531](specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module) Nr. 3). Die Worker der
 Zeitsteuerung und der Läufe gehören zu [`ARC-060`](#arc-060), [`ARC-081`](#arc-081) und [`ARC-098`](#arc-098).
-Ein `java.lang.Error` aus `runDue` erreicht den Worker: Bei einem `VirtualMachineError` endet er und übergibt den
-Fehler einem Rückruf, den ihm die Komposition reicht; die Referenzanwendung beendet darin die JVM. Bei jedem anderen
-`Error` setzt er die Arbeit einer Einheit mit Zählung in einem neuen Faden fort und hält sie bei jeder anderen Einheit
-im Replikat an
-([SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) Nr. 5).
+Ein `java.lang.Error` aus `runDue` erreicht den Worker: Bei einem `VirtualMachineError` endet er und übergibt den Fehler
+einem Rückruf, den ihm die Komposition reicht; die Referenzanwendung beendet darin die JVM. Bei jedem anderen `Error`
+setzt er die Arbeit einer Einheit mit Zählung in einem neuen Faden fort und hält sie bei jeder anderen Einheit im
+Replikat an; die übrigen Mandanten bearbeitet der Aufruf noch. Eine Einheit, deren Lease ohne Ausgang ablief, übernimmt
+ein Aufruf danach allein ([SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) Nr. 1 b)
+und Nr. 5).
 Den Ablauf von `DRIFT_CHECK` zeigt die Sequenz
 [Drift-Prüfung und Drift-Policy](#use-case-lh-fa-05--drift-prüfung-und-drift-policy).
 

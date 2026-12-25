@@ -239,9 +239,14 @@ internal class ProcessActivationTest {
         ).plus(beleg.keys).filter { it in audit })
     }
 
-    /** @spec SPEC-005 Nr. 4 Fehlende Zuordnung vor neuer Übernahme und nach bereits übernommener Lease. */
+    /**
+     * Vor einer neuen Übernahme wird die Instanz ohne Versuch wiederholt, der laufende Versuch zählt.
+     *
+     * @spec SPEC-005 Nr. 4 a) Fehlende Zuordnung vor neuer Übernahme und nach bereits übernommener Lease
+     * @spec SPEC-124 Übernahme nicht möglich
+     */
     @Test
-    fun `ungeklaerte Zuordnung laesst neue Uebernahme unveraendert und verbucht den laufenden Versuch`() {
+    fun `ungeklaerte Zuordnung wiederholt die neue Uebernahme ohne Versuch und verbucht den laufenden`() {
         val tenant = world.tenant("sequenz-offen", file("1", listOf("a"), evaluate = true))
         val kernel = world.kernel()
         start(kernel, tenant, world.clock.now())
@@ -251,8 +256,9 @@ internal class ProcessActivationTest {
         world.unavailableSequences += "1"
         val worker = world.kernel()
         val before = world.instances(tenant)
-        assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, assertThrows<BlfException> { worker.claim(tenant) }.code)
-        assertEquals(before, world.instances(tenant))
+        assertTrue(worker.claim(tenant).isEmpty())
+        val waiting = before.map { if (id(it) == leased.instanceId) it else world.deferred(tenant, it) }
+        assertEquals(waiting, world.instances(tenant))
         assertEquals(StepOutcome.RETRY, worker.step(leased))
         val row = world.instances(tenant).single { id(it) == leased.instanceId }
         assertEquals("RUNNING", world.field(row, "status"))
@@ -280,8 +286,9 @@ internal class ProcessActivationTest {
         world.unavailableContent += "1"
         val worker = world.kernel()
         val before = world.instances(tenant)
-        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { worker.claim(tenant) }.code)
-        assertEquals(before, world.instances(tenant))
+        assertTrue(worker.claim(tenant).isEmpty())
+        val waiting = before.map { if (id(it) == leased.instanceId) it else world.deferred(tenant, it) }
+        assertEquals(waiting, world.instances(tenant))
         assertEquals(StepOutcome.RETRY, worker.step(leased))
         val row = world.instances(tenant).single { id(it) == leased.instanceId }
         assertEquals("RUNNING", world.field(row, "status"))
@@ -335,11 +342,12 @@ internal class ProcessActivationTest {
                     world.process(world.kernel(), tenant, world.event(UUID.randomUUID(), correlation, "CREATED"))
                 }
                 assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.code)
+                assertEquals(before, world.instances(tenant))
             } else {
                 world.offset = world.offset.plusSeconds(61)
-                assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, assertThrows<BlfException> { world.kernel().claim(tenant) }.code)
+                assertTrue(world.kernel().claim(tenant).isEmpty())
+                assertEquals(before.map { world.deferred(tenant, it) }, world.instances(tenant))
             }
-            assertEquals(before, world.instances(tenant))
             world.unavailableSequences.clear()
             assertEquals(WorkResult(1, false), world.kernel().runDue(BackgroundWork.PROCESS_ABORT, WorkScope.Tenant(tenant)))
             assertEquals("ABORTED", world.field(world.instances(tenant).single(), "status"))

@@ -1,14 +1,14 @@
 format 1
 einheit test-blf-rules-jdk21
-hash 47e469a610da42fb4e72411b712232f642e325283297bf6bfc05a2618e8eb1b6
+hash 1ba39758256d026bbcb4f087083bc3c937de9c0ae46e8600041c572ce3bf99fb
 klasse 86c7c528f550dce9 io/github/pt9912/openiam/blf/api/AttributeDeclaration 11110001011111100000000000000000000000
 klasse f0f85280af568942 io/github/pt9912/openiam/blf/api/AttributeRead 111110000000000001000001
 klasse 55e5bbec362c6039 io/github/pt9912/openiam/blf/api/AttributeType 100111
-klasse 0947bf8c373ed19f io/github/pt9912/openiam/blf/api/BlfException 110001
+klasse 37c01e40fa649361 io/github/pt9912/openiam/blf/api/BlfException 110001
 klasse 047808981fbeb4a7 io/github/pt9912/openiam/blf/api/CommandDeclaration 110001110000000000000000000000000000
 klasse b3e35fa95785835c io/github/pt9912/openiam/blf/api/DataType 111111
 klasse ad31c39c0aee6ebd io/github/pt9912/openiam/blf/api/DecimalDefinition 100000000000000000
-klasse e5a53131ff6cf713 io/github/pt9912/openiam/blf/api/ErrorCode 100011111111111111111111111111111111111111111111111111111111111111111111111111111111111
+klasse 81119001a4800a7c io/github/pt9912/openiam/blf/api/ErrorCode 1000111111111111111111111111111111111111111111111111111111111111111111111111111111111111
 klasse 49cb40bae41ee47d io/github/pt9912/openiam/blf/api/EventTypeDeclaration 1111000000000000000
 klasse ce984aacd2411012 io/github/pt9912/openiam/blf/api/FieldDeclaration 111110000000000000000000
 klasse 76dc2d078fa3614b io/github/pt9912/openiam/blf/api/ObjectValue$Date 11000000000000

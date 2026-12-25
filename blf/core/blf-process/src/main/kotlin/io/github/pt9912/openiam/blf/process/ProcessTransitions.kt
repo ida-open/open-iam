@@ -121,6 +121,19 @@ internal sealed interface InstanceTransition {
         )
     }
 
+    /** Wiederholung ohne Übernahme (SPEC-124): Status, Schritt, Versuche und Lease bleiben. */
+    class DeferredClaim(
+        private val authority: ProcessAuthority.Package, override val current: ProcessInstance,
+        private val retryAt: Instant,
+    ) : InstanceTransition {
+        override val tx get() = authority.tx
+        init { authority.requireInstance(current) }
+        override fun fields() = mapOf(
+            "step_deferrals" to TypedValue.Integer(current.stepDeferrals + 1),
+            "next_run_at" to RecordValue.DateTime(retryAt),
+        )
+    }
+
     /** Ende nach einem gezählten Versuch. */
     class ExpiredBudget(
         private val authority: ProcessAuthority.Package, override val current: ProcessInstance,

@@ -661,12 +661,12 @@ Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext dieses 
   `causeId` = `packageId`) nennt `ruleVersion` dasselbe Paket; ein Auftrag mit anderem Paket lässt sich nicht
   bilden (`IllegalArgumentException`).
 - j) **Übernahme und Abschluss:** Eine Transaktion übernimmt nach b) bis zu einer Gruppe fälliger Aufträge des Mandanten
-  (`RECALCULATION_CLAIM_SIZE`, SPEC-510) und schreibt fest, bevor einer verarbeitet wird; einen Auftrag, den eine andere
-  Übernahme gerade sperrt, überspringt sie. Je Auftrag schreibt danach eine eigene Transaktion die Werte zurück und
-  setzt `COMPLETED` per Compare-and-Set auf die `leaseVersion` der Übernahme; scheitert es, entfällt auch das
-  Zurückschreiben (SPEC-213). Ändert die Neuberechnung keinen Wert, schreibt sie kein Objekt. Ein Fehler setzt den
-  Auftrag nach d) bzw. e) zurück. Die Worker eines Replikats führen `RECALCULATION_WORKER_THREADS` Fäden (SPEC-511); ein
-  Faden ohne Fälliges wartet `RECALCULATION_IDLE_WAIT` (SPEC-512).
+  (`RECALCULATION_CLAIM_SIZE`, SPEC-510), einen nach SPEC-486 Nr. 5 e) allein, und schreibt fest, bevor einer
+  verarbeitet wird; einen Auftrag, den eine andere Übernahme gerade sperrt, überspringt sie. Je Auftrag schreibt danach
+  eine eigene Transaktion die Werte zurück und setzt `COMPLETED` per Compare-and-Set auf die `leaseVersion` der
+  Übernahme; scheitert es, entfällt auch das Zurückschreiben (SPEC-213). Ändert die Neuberechnung keinen Wert, schreibt
+  sie kein Objekt. Ein Fehler setzt den Auftrag nach d) bzw. e) zurück. Die Worker eines Replikats führen
+  `RECALCULATION_WORKER_THREADS` Fäden (SPEC-511); ein Faden ohne Fälliges wartet `RECALCULATION_IDLE_WAIT` (SPEC-512).
   Die Transaktion der Berechnung vereinigt die Urhebermenge jedes Attributs, dessen Ergebnis sie nach dem Vorrang
   unten und der Prüfung nach h) zurückschreibt oder bestätigt oder für das sie nach SPEC-386 Nr. 9 a)
   `UndeterminedValue` setzt oder den Vermerk ergänzt oder beendet. Für eine neue Objektversion bildet der Schreiber
@@ -681,16 +681,15 @@ Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext dieses 
   Wiederholungsweg ohne Wirkung nach SPEC-386 Nr. 9 a) (3). Das Verwerfen folgt l), das Beenden eines Vermerks durch
   Bestätigen SPEC-403 Nr. 4.
   - **Gelesen und unverändert (Lesart der Spezifikation, vom Operator am 2026-12-17 bestätigt):** Einen fälligen
-    Auftrag, den die Übernahme liest, aber weder übernimmt noch ändert, zählt sie nicht zur Gruppe; sie liest hinter
-    ihm weiter, bis die Gruppe voll ist oder kein weiterer fälliger Auftrag folgt. Unverändert bleibt etwa ein
-    Auftrag, dessen `attempts` `MAX_RECALC_ATTEMPTS`
-    erreicht hat und dessen Lease abgelaufen ist, wenn die Prüfung seines letzten Versuchs mit `POLICY_UNAVAILABLE`
-    oder `POLICY_LIMIT_EXCEEDED` endet. Im selben Aufruf ist er nicht bearbeitbar nach SPEC-486 Nr. 1: Bleiben allein
-    solche Aufträge fällig, meldet der Aufruf keinen Rest, und der Faden wartet `RECALCULATION_IDLE_WAIT`. Das
-    Lastenheft regelt die Reihenfolge der Übernahme nicht;
-    [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) sagt im Happy Path zu,
-    dass der Zielwert eines entstandenen Auftrags aktualisiert wird. Ein Auftrag, den die Übernahme nicht abschließen
-    kann, hält deshalb keinen später fälligen auf.
+    Auftrag, den die Übernahme liest, aber weder übernimmt noch ändert, zählt sie nicht zur Gruppe; sie liest hinter ihm
+    weiter, bis die Gruppe voll ist, sie nach SPEC-486 Nr. 5 e) vor einem Auftrag endet oder kein weiterer fälliger
+    Auftrag folgt. Unverändert bleibt etwa ein Auftrag, dessen `attempts` `MAX_RECALC_ATTEMPTS` erreicht hat und dessen
+    Lease abgelaufen ist, wenn die Prüfung seines letzten Versuchs mit `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`
+    endet. Im selben Aufruf ist er nicht bearbeitbar nach SPEC-486 Nr. 1: Bleiben allein solche Aufträge fällig, meldet
+    der Aufruf keinen Rest, und der Faden wartet `RECALCULATION_IDLE_WAIT`. Das Lastenheft regelt die Reihenfolge der
+    Übernahme nicht; [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) sagt im Happy
+    Path zu, dass der Zielwert eines entstandenen Auftrags aktualisiert wird. Ein Auftrag, den die Übernahme nicht
+    abschließen kann, hält deshalb keinen später fälligen auf.
   - **Ausgelassene Position:** Liest der Ausdruck einer Position eine andere mit offener Tilgung, lässt der Auftrag sie
     aus und schreibt die übrigen zurück (SPEC-998 Nr. 3 a)). Solange er eine ausgelassen hat, geht er nach `PENDING`,
     ohne dass `attempts` steigt, mit dem Backoff wie nach `POLICY_LIMIT_EXCEEDED` (SPEC-382 Nr. 7), und bleibt in den
@@ -1865,8 +1864,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        SPEC-401 Nr. 4 entspricht die Menge genau den Attributkennungen der geprüften Feldbelege. `execute` nach
        SPEC-401 Nr. 3 b), auch aus einer Activity, schreibt für jede neue Objektversion die Positionsmenge und
        `processWrite` mit Instanz-, Schritt- und Befehlskennung aus seinem `ProcessCommandContext` und leerem `fields`.
-       Das belegt, welche Instanz schrieb, und ist kein Feldbeleg; für eine solche Position des auslösenden Objekts gilt
-       SPEC-401 Nr. 4 a) (5) „Activity“.
+       Das belegt, welche Instanz schrieb, und ist kein Feldbeleg. Schrieb eine Activity der lesenden Instanz die
+       Position des auslösenden Objekts, gilt SPEC-401 Nr. 4 a) (5) „Activity“. Schrieb eine andere Instanz sie, ist das
+       eine fremde Änderung mit den `causes` der Version, und das leere `fields` ist keine fehlende Herkunft.
        Die Erfassung der Eingaben und Urheber einer Activity richtet sich nach SPEC-402 Nr. 7 e) und f).
        Ein Vorgang ohne neue gespeicherte Objektversion legt keinen Beleg an. Bei Objektlöschung gilt (4).
      - (4) Objekt- und Mandantenlöschung löschen Herkunft gemeinsam mit der Historie nach a) und d). Schutz und
@@ -2924,15 +2924,15 @@ DependencyGraph   { rules[] { packageId, rulePackageVersion, ruleId,
    `decisionId` in der Herkunft einer Zuweisung (SPEC-309). `persisted` ist wahr, wo `decisionId` so festgehalten wird,
    und in jeder Antwort von `evaluate` falsch. Die Erklärung einer früheren Entscheidung folgt aus dem Audit und den
    Regeln des genannten Stands; den Trace einer Abfrage ohne Änderung hält, wer sie ruft.
-   - a) Für eine festgehaltene `decisionId` der Kandidatenwahl nach SPEC-401 steht `processBasis` am Regelergebnis
-     der Prozessinstanz (SPEC-124). Bei O nennt `inputObjectVersion` die dauerhaft gebundene Ereignisversion,
-     `ownOverlays` nennt die tatsächlich für diese Auswertung überlagerten Positionen je `version` ihres Eintrags in
-     `originalState` (SPEC-124), ohne diese Liste je Eigenversion, in Commit-Reihenfolge. Eine entfernte Position
-     zählt, wenn die Auswertung ihre Abwesenheit liest.
-     Bei N steht in `inputObjectVersion` die gesperrte Version und `ownOverlays` ist leer. `lockedObjectVersion`
-     nennt bei beiden die bei der Auswahl gesperrte Version. Ein daraus gebildeter Prozess-Trace übernimmt diese
-     Zuordnung, einschließlich `inputObjectVersion` aus `processBasis`. Die Antwort von `evaluate` hat kein
-     `processBasis`. Die Zuordnung führt keine Attributwerte.
+   - a) Für eine festgehaltene `decisionId` der Kandidatenwahl nach SPEC-401 steht `processBasis` am Regelergebnis der
+     Prozessinstanz (SPEC-124). Bei O nennt `inputObjectVersion` die dauerhaft gebundene Ereignisversion, `ownOverlays`
+     nennt die tatsächlich für diese Auswertung überlagerten Positionen je `version` ihres Eintrags in `originalState`
+     (SPEC-124), eine, die eine Activity änderte, je Version nach deren Befehl, ohne diese Liste je Eigenversion, in
+     Commit-Reihenfolge. Eine entfernte Position zählt, wenn die Auswertung ihre Abwesenheit liest. Bei N steht in
+     `inputObjectVersion` die gesperrte Version und `ownOverlays` ist leer. `lockedObjectVersion` nennt bei beiden die
+     bei der Auswahl gesperrte Version. Ein daraus gebildeter Prozess-Trace übernimmt diese Zuordnung, einschließlich
+     `inputObjectVersion` aus `processBasis`. Die Antwort von `evaluate` hat kein `processBasis`. Die Zuordnung führt
+     keine Attributwerte.
 6. **Keine Aussage über nicht lesbare Werte** ([LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation)): `validate`
    und `evaluate` verlangen, dass der Aufrufer alles lesen darf, was die für den Aufruf ausgewerteten Regeln lesen,
    gleich ob die Auswertung den Zweig erreicht. Geprüft wird vor der Auswertung des Ergebnisses.
@@ -4659,13 +4659,16 @@ und die beim letzten Rückwechsel gesperrte Objektversion (SPEC-401 Nr. 4 e)). `
 der Rückwechsel nach SPEC-401 Nr. 4 k) entstand, und fehlt sonst. Beide Felder entstehen allein im Kern. Bis zum ersten
 Rückwechsel bleibt `branchReturns` leer. Fehlt bei einer Bestandsinstanz die Wegwechselzahl, gilt für bereits
 gespeicherte Befehlskennungen 0. Fehlende Ereignisgrundlage oder Herkunft folgt SPEC-401 Nr. 4 g). `originalState` hält
-je `UPDATE_OBJECT` eines eigenen `APPLY_COMMAND` und Attributposition in
-Commit-Reihenfolge, was der Schritt auf der Ereignisgrundlage ergab (SPEC-401 Nr. 4 a)): `version` ist die Version des
-auslösenden Objekts nach dem Schritt, auch wenn ein anderer sie schrieb, und gilt als Positionsversion des Werts auf O
-(SPEC-457 Nr. 5 a)). `value` nennt die Objektversion, die an derselben Position denselben Wert trägt, oder die Eingaben
-des Feldausdrucks, bei einer offenen Eingabe oder einem offenen Weg `open` (SPEC-401 Nr. 4 a) (5)); es fehlt, wenn
-feststeht, dass O an der Position nichts schrieb. `inputs` gehören zu dem Ausdruck, den der Schritt mit dieser
-`commandId` für `properties.<attributeId>` nennt.
+je `UPDATE_OBJECT` eines eigenen `APPLY_COMMAND` und Attributposition in Commit-Reihenfolge, was der Schritt auf der
+Ereignisgrundlage ergab (SPEC-401 Nr. 4 a)): `version` ist die Version des auslösenden Objekts nach dem Schritt, auch
+wenn ein anderer sie schrieb, und gilt als Positionsversion des Werts auf O (SPEC-457 Nr. 5 a)). `value` nennt die
+Objektversion, die an derselben Position denselben Wert trägt, oder die Eingaben des Feldausdrucks, bei einer offenen
+Eingabe oder einem offenen Weg `open` (SPEC-401 Nr. 4 a) (5)); es fehlt, wenn feststeht, dass O an der Position nichts
+schrieb. Je Position des auslösenden Objekts, die ein `UPDATE_OBJECT` einer eigenen Activity nennt und unverändert
+lässt, führt die Liste an derselben Stelle der Commit-Reihenfolge einen Eintrag mit der `commandId` des Befehls, der
+Version nach ihm in `version` und `value` und den Urhebern der Wirkung in `causes`; `adoptedCauses` und `omitted` fehlen
+(SPEC-401 Nr. 4 a) (1)). `inputs` gehören zu dem Ausdruck, den der Schritt mit dieser `commandId` für
+`properties.<attributeId>` nennt.
 Je `attr`-Knoten steht genau ein Eintrag mit `expressionPath`, auch bei gleicher Lesung an mehreren Stellen, und je
 `stepId` eines `result`-Knotens genau einer, in der Reihenfolge der Auswertung (SPEC-460 Nr. 11). `expressionPath` ist
 der Weg von der Wurzel dieses Ausdrucks zum Knoten: je Stufe `args[<i>]` mit der Stelle des Arguments ab 0, dezimal ohne
@@ -5771,7 +5774,11 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        `originalState` der Instanz fest (SPEC-124), auch bei `NO_EFFECT`: je Attributposition des auslösenden Objekts,
        die der Befehl von O oder von N nennt, ein Eintrag mit der Herkunft des Werts und den Urhebern. Beide Kandidaten
        sind dafür schon ausgewertet. Keine spätere Änderung an einer Relation oder einem Zielobjekt ändert O. Ein
-       Wegwechsel und ein gescheiterter Schritt schreiben keinen Eintrag.
+       Wegwechsel und ein gescheiterter Schritt schreiben keinen Eintrag. Für jede Position des auslösenden Objekts, die
+       ein `UPDATE_OBJECT` einer Activity nennt und unverändert lässt, hält der Commit des Abschlusses (SPEC-462 Nr. 5
+       g)) ebenfalls einen Eintrag fest: mit der Objektversion nach dem Befehl als Herkunft des Werts und den Urhebern
+       der Wirkung. Ob O diesen Wert trägt oder die Position offen ist, bestimmt (5) „Activity“, wenn ein Schritt sie
+       liest.
      - (2) **Herkunft statt Wert:** Trägt die Position in der Objektversion nach dem Schritt oder in der Ereignisversion
        denselben typisierten Wert, nennt der Eintrag diese Version. Sonst nennt er die Eingaben, aus denen der
        Feldausdruck auf O den Wert ergab: je gelesener Position, auch über Relationen und auch bei Abwesenheit, ihre
@@ -5786,9 +5793,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        berechnetes Attribut nach (4) oder einen weiteren Eintrag. So zählt auch, wessen Angabe allein O gelesen hat. N
        ist davon nicht berührt.
      - (4) **Berechnete Attribute:** Kein Kandidat berechnet ein Attribut selbst; jeder liest es mit der Urhebermenge
-       seines Trägers, N den gespeicherten Wert. Geht eine Position mit Eintrag unmittelbar oder über andere
-       berechnete Attribute nach dem `dependencyGraph` der aktiven Stände in ein berechnetes Attribut des auslösenden
-       Objekts ein, gilt für O der erste zutreffende Punkt:
+       seines Trägers, N den gespeicherten Wert. Geht eine Position, die einen Eintrag hat oder die eine Activity der
+       Instanz schrieb, unmittelbar oder über andere berechnete Attribute nach dem `dependencyGraph` der aktiven Stände
+       in ein berechnetes Attribut des auslösenden Objekts ein, gilt für O der erste zutreffende Punkt:
        - Trägt O an jeder dieser Positionen denselben typisierten Wert wie die Ereignisversion, trägt O das Attribut
          aus der Ereignisversion; so bleiben auch über Relationen eingegangene Werte die der Ereignisversion.
        - Ist nach (5) festgestellt, dass seine Eingänge nach dem Ereignis niemand fremd geändert hat, trägt O das
@@ -5851,12 +5858,13 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      - (5) **Fremde Änderung und offene Position:** Ohne fremde Änderung nach dem Ereignis ist keine Position offen,
        denn dann sind O und N gleich. Fremd ist eine Änderung, die nicht diese Instanz schrieb, und eine Aktivierung,
        die die Regel eines gelesenen berechneten Attributs einführt oder ändert. Die Neuberechnung eines Attributs ist
-       selbst nie fremd, gleich welche Urheber ihre Version trägt; es zählen die Änderungen an ihren Eingängen, in
-       jeder Stufe. Auch hinzugekommen nach c) sind über ein Attribut nach (4) allein Identitäten aus den Urhebern
-       solcher Änderungen und Aktivierungen. Für c) gehören zu den fremden Änderungen an einer gelesenen Position oder
-       einem Eingang auch solche, die nach b) über eine eigene Schreibung dorthin gelangten, samt denen, die deren Weg
-       bestimmten; das gilt auch, wenn die eigene Schreibung ohne Wirkung blieb (`NO_EFFECT`); ihre Urheber stehen
-       dann in `adoptedCauses` des Eintrags (SPEC-124).
+       selbst nie fremd, gleich welche Urheber ihre Version trägt; es zählen die Änderungen an ihren Eingängen, in jeder
+       Stufe. Auch hinzugekommen nach c) sind über ein Attribut nach (4) allein Identitäten aus den Urhebern solcher
+       Änderungen und Aktivierungen. Für c) gehören zu den fremden Änderungen an einer gelesenen Position oder einem
+       Eingang auch solche, die nach b) über eine eigene Schreibung dorthin gelangten, samt denen, die deren Weg
+       bestimmten; das gilt auch, wenn die eigene Schreibung ohne Wirkung blieb (`NO_EFFECT`); bei einem `APPLY_COMMAND`
+       stehen ihre Urheber dann in `adoptedCauses` des Eintrags (SPEC-124), bei einer Activity folgen sie aus ihren
+       Eingängen.
        - **Festgestellt** ist sie, wenn O an einer eingehenden Position des auslösenden Objekts einen anderen
          typisierten Wert trägt als die gesperrte Version, wenn eine solche Position auf O offen ist oder dort eine
          Fremdversion nach der Ereignisversion eine solche Position nennt; wenn sich die Quellmengen des Attributs
@@ -5891,9 +5899,26 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
          entscheidet das der Vergleich nach SPEC-238 Nr. 1; ist er nicht entscheidbar, ist die Position offen. Jede
          offene Position setzt eine fremde Änderung voraus: O und N ergaben beim Schreiben Verschiedenes, oder O las
          dabei schon eine offene Position.
-       - **Activity:** Für eine Position, die eine Activity über `ProcessCommands` geschrieben hat, sind Eingänge die
-         Position selbst und was die Parameter der Activity und der Weg zu ihr lasen. Ohne fremde Änderung daran trägt
-         O den Wert der gesperrten Version, mit einer ist sie offen; ist es nicht feststellbar, gilt g).
+       - **Activity:** Schreibt eine Activity über `ProcessCommands` eine Position des auslösenden Objekts, auch ohne
+         sie zu ändern, sind Eingänge die Position selbst und was die Parameter der Activity und der Weg zu ihr lasen.
+         Ohne fremde Änderung daran trägt O den Wert der Objektversion nach dem Befehl, mit einer ist die Position
+         offen; ist es nicht feststellbar, gilt g).
+         - **Was Parameter und Weg lasen,** nennt die gebundene Definition: die Ausdrücke der Parameter und die
+           Bedingungen der Regeln, deren Resultat ein Parameter liest oder über deren Resultat ein `BRANCH` verzweigt,
+           von dem ein Weg zur Activity führt.
+         - **Zeitraum:** Es zählen Änderungen nach dem Ereignis und vor dem Befehl, auch solche nach dem Start der
+           Activity. Eine spätere, auch an der Position selbst, ändert nicht, was die Activity schrieb.
+         - **Fremd geändert** ist ein Eingang am auslösenden Objekt, wenn er auf O unmittelbar vor dem Befehl offen war,
+           wenn O dort zu diesem Zeitpunkt einen anderen typisierten Wert trug als die Objektversion unmittelbar vor dem
+           Befehl oder wenn deren Wert nach b) auf eine fremde Änderung zurückgeht. Eine Position, die eine Bedingung
+           liest, ist es auch, wenn eine Fremdversion nach dem Ereignis und vor dem Befehl sie nennt. Spätere eigene
+           Schreibungen ändern daran nichts. Ein berechnetes Attribut ist es nach „Festgestellt“, mit der Objektversion
+           unmittelbar vor dem Befehl an Stelle der gesperrten; steht nicht fest, ob eine Änderung vor dem Befehl lag,
+           zählt sie.
+         - **Nicht feststellbar** ist es, wenn kein Eingang fremd geändert ist und ein Ausdruck nach dem ersten Punkt
+           über eine Relation liest oder ein berechnetes Attribut, für das es nach „Nicht feststellbar“ offenbleibt.
+         - **Kandidat N** liest die Position am gesperrten Stand. Ihre Herkunft nach b) folgt aus denselben Eingängen,
+           ohne Feldbeleg; die Urheber der festgestellten Änderungen zählen für c).
 
        **Mögliche Wege:** Wohin O bei irgendeinem Wert der offenen Positionen führt, bestimmt eine Suche über die
        Schritte der gebundenen Definition: Jeder `BRANCH`, der von einer offenen Position abhängt oder je nach Weg
@@ -6292,10 +6317,10 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        auf N eine Position nach (5) liest. Er hält das Regelresultat von O mit der `decisionId` seiner Auswertung und
        den Urhebern nach (3) fest. Der folgende `APPLY_COMMAND` wählt neu.
      - (5) **Ausgelassene Position:** Liest N für den Befehl oder den Weg zu ihm unmittelbar am auslösenden Objekt eine
-       Position, deren letzter Eintrag in `originalState` `omitted` trägt, und nennt seither keine Fremdversion sie,
-       wirkt N nicht. Wählt nicht schon c) O, verwendet der Schritt O nach (2). Das gilt auch, wenn kein Entzug mehr
-       aussteht; die dort auszulassenden Befehle werden auch dann ausgelassen. Liest O dabei eine offene Position, gilt
-       a) (5) ohne dessen ersten Punkt.
+       Position, deren letzter Eintrag in `originalState` `omitted` trägt, und nennt seither weder eine Fremdversion
+       noch ein Befehl einer Activity sie, wirkt N nicht. Wählt nicht schon c) O, verwendet der Schritt O nach (2). Das
+       gilt auch, wenn kein Entzug mehr aussteht; die dort auszulassenden Befehle werden auch dann ausgelassen. Liest O
+       dabei eine offene Position, gilt a) (5) ohne dessen ersten Punkt.
      - (6) **Zählung:** Weiterlaufen ist kein gescheiterter Versuch. Scheitert auch O und ist der Befehl nicht
        auslassbar, gilt der Fehler von N nach Nr. 3 e), bei einem unbestimmten Attribut `EVALUATION_BASIS_DORMANT`, ohne
        einen solchen der von O; scheitert O mit einem Fehler, der keinen Versuch zählt, gilt dieser. Eine Abweisung von
@@ -11839,15 +11864,16 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
    Setzen von `nextRunAt` bleibt. Alle Prozesse einer Installation, die Instanzen anlegen oder ausführen, binden
    denselben Adapter oder keinen; das Framework vergleicht das nicht. Der Worker führt je Replikat
    `PROCESS_WORKER_THREADS` Fäden (SPEC-1010). Activities laufen je Replikat zugleich in höchstens einem Faden weniger,
-   sodass einer stets für die übrige Arbeit bleibt. Eine Activity belegt ihren Platz ab der Übernahme, bis ihr `execute`
-   endet, auch nach Ablauf der Frist, oder bis der Durchlauf endet, ohne sie zu starten. Ist ein Platz frei, bildet eine
-   Instanz, deren aktueller Schritt `INVOKE_ACTIVITY` ist, in `PROCESS_STEP` eine eigene Gruppe: Steht sie unter den
-   fälligen vorn, übernimmt der Aufruf im Mandanten allein sie, sonst endet die Gruppe vor ihr, und `more` ist wahr. So
-   läuft keine Lease einer anderen Instanz ab, während die Activity läuft. Sind alle Plätze belegt, bleibt sie
-   unverändert fällig, ohne Übernahme und ohne Versuch, und `more` zählt sie nicht; die übrigen fälligen Instanzen
-   übernimmt der Aufruf dennoch, gleich wie viele solche vor ihnen stehen. Abbruch und Ende nach dem letzten Versuch
-   brauchen keinen Platz. Mit Prozess-Adapter bestimmt die Engine, wie viele Aufrufe von `advance` zugleich laufen;
-   einen freien Platz sichert das Framework dort nicht zu.
+   sodass einer stets für die übrige Arbeit bleibt. Eine eigene Gruppe bildet auch eine Instanz nach SPEC-486 Nr. 5 e).
+   Eine Activity belegt ihren Platz ab der Übernahme, bis ihr `execute` endet, auch nach Ablauf der Frist, oder bis der
+   Durchlauf endet, ohne sie zu starten. Ist ein Platz frei, bildet eine Instanz, deren aktueller Schritt
+   `INVOKE_ACTIVITY` ist, in `PROCESS_STEP` eine eigene Gruppe: Steht sie unter den fälligen vorn, übernimmt der Aufruf
+   im Mandanten allein sie, sonst endet die Gruppe vor ihr, und `more` ist wahr. So läuft keine Lease einer anderen
+   Instanz ab, während die Activity läuft. Sind alle Plätze belegt, bleibt sie unverändert fällig, ohne Übernahme und
+   ohne Versuch, und `more` zählt sie nicht; die übrigen fälligen Instanzen übernimmt der Aufruf dennoch, gleich wie
+   viele solche vor ihnen stehen. Abbruch und Ende nach dem letzten Versuch brauchen keinen Platz. Mit Prozess-Adapter
+   bestimmt die Engine, wie viele Aufrufe von `advance` zugleich laufen; einen freien Platz sichert das Framework dort
+   nicht zu.
 8. **Inhalt und Absicherung:** An die Engine gehen allein die Felder von `ProcessExecutionRef`, keine Attributwerte,
    Urheber oder Zugangsdaten. Die Verbindung folgt SPEC-267 (`workflow-engine`). Ist die Engine nicht erreichbar,
    warten die Instanzen (SPEC-428 Nr. 3 c)). Eine ungültige Angabe seiner Konfiguration weist der Adapter beim Erzeugen
@@ -14639,10 +14665,26 @@ fachliche Betriebswirkung aus. Die realen Katalog-/Prozess-/Speicher-/Kompositio
 | `PROCESS-STRUCTURE-03` | Abweichende unmittelbare geschlossene Sperr-/Tx-/Wirkungsbrücke, unabhängige weitere Wirkungssenke oder fachlich unzulässige Updateform |
 | `PROCESS-STRUCTURE-04` | Abweichung von der geschlossenen DDL-/Schema-/Installerform oder eine abgelöste persistente Zustandsquelle |
 | `PROCESS-STRUCTURE-05` | Unvollständige Projektion eines neutralen Herkunftstupels oder zweite unabhängig konstruierte Herkunft am Verbraucher |
+| `PROCESS-STRUCTURE-06` | Eintrag einer Auswahlliste oder Name eines beobachteten Aufrufs, auf den in den gelesenen Hauptklassen nichts passt |
 
 Die korrekte technische Beispielstruktur besteht. Jede abweichende Form erzeugt den konkret erwarteten Befund der
 betroffenen symbolischen Stelle. Die tatsächliche Hauptartefaktprüfung und die technische Fixture-Prüfung sind
 verbindlich im Gate-Aufbau gebunden; ihr Bericht stellt die tatsächlich geprüften Artefakte und Ergebnisse fest.
+
+**Auswahllisten:** Welche Körper der Hauptartefakte der Prüflauf als geschlossene Form hält, bestimmen zwei Listen von
+Namen: die der Prozessübergänge und die der Ausdrucksrelationen (SPEC-460 Nr. 12). Ein Eintrag nennt eine Klasse, einen
+Anfang oder Teil von Klassennamen oder an einer Klasse einen Namen oder Namensanfang.
+
+- **Befund:** Wählt ein Eintrag keine gelesene Klasse und keinen gelesenen Körper aus, ist das `PROCESS-STRUCTURE-06`
+  mit Exit 1. Der Befund nennt Liste, Klasse und Name, je Eintrag einmal; fehlt die Klasse ganz, steht ein Befund für
+  die Klasse an Stelle ihrer Namen.
+- **Maß:** Es gelten die gebauten Hauptklassen und dieselbe Regel, nach der der Lauf auswählt, nicht die Sollform. Ihr
+  Fortschreiben behebt den Befund nicht, und er steht neben jedem anderen Befund desselben Laufs.
+- **JDK:** Geprüft wird je gepinntem JDK einzeln. Ein Treffer auf dem einen ersetzt keinen auf dem anderen.
+- **Beobachtete Aufrufe** wählen keinen Körper aus. Ein Name ohne Aufruf ist kein Befund, etwa ein Schreibzugriff, den
+  noch niemand ausführt. Ist die genannte Klasse nicht gelesen oder steht die genannte Methode nicht an ihr, ist das
+  ebenfalls `PROCESS-STRUCTURE-06`.
+- **Grenze:** Zieht Code in eine neue Methode und trifft der bisherige Name weiter, entsteht kein Befund.
 
 ### SPEC-279 — Hexagonale Struktur und Nachweis
 
@@ -18323,10 +18365,13 @@ WorkResult     { processed: Int, more: Boolean }
      so vielte Wiederholung in Folge erneut auf, spätestens nach seinem Abstand. So verarbeitet er den Rest der übrigen
      Mandanten weiter. Die Ausnahme des ersten gescheiterten Mandanten trägt der Fehler im Prozess als Ursache; das
      Framework schreibt sie in kein Log. Einen Fehler, den der Abschnitt der Arbeit an ihrer Einheit bucht, meldet der
-     Aufruf nicht. Sofort und unverändert enden allein ein `java.lang.Error` (Nr. 5), der Abbruch des aufrufenden
-     Fadens, ohne Meldung nach c), und die Fehler des Aufrufs selbst: `NOT_INITIALIZED`, `ACCESS_DENIED` nach SPEC-401
-     Nr. 3 d), `SCHEMA_VALIDATION_FAILED` wegen `work` oder `scope` und `TENANT_UNKNOWN` bei `TENANT`. Einen Mandanten,
-     der während des Aufrufs `DELETED` wird, lässt `ALL_TENANTS` aus.
+     Aufruf nicht. Ein `java.lang.Error` außer einem `VirtualMachineError` (Nr. 5) beendet allein die Arbeit in seinem
+     Mandanten: Der Aufruf bearbeitet die übrigen und endet danach unverändert mit dem ersten solchen `Error`, auch wenn
+     daneben ein Mandant nach dieser Nummer scheiterte. Sofort und unverändert enden allein ein `VirtualMachineError`
+     (in der Prüfung nach Nr. 5 f) nach deren weiterer Transaktion), ein anderer `Error` außerhalb der Arbeit in einem
+     Mandanten, der Abbruch des aufrufenden Fadens, ohne Meldung nach c), und die Fehler des Aufrufs selbst:
+     `NOT_INITIALIZED`, `ACCESS_DENIED` nach SPEC-401 Nr. 3 d), `SCHEMA_VALIDATION_FAILED` wegen `work` oder `scope` und
+     `TENANT_UNKNOWN` bei `TENANT`. Einen Mandanten, der während des Aufrufs `DELETED` wird, lässt `ALL_TENANTS` aus.
    - c) **Signal:** Jedes Scheitern nach b) zählt in `blf.work.tenant.failed` (SPEC-1011) und erzeugt einen Logeintrag
      der Stufe `WARN` mit `operation` (Name der Arbeit), `tenant_id` und `code`; ohne Fehlercode fehlt `code` in beiden.
      `code` ist der Fehlercode des Mandanten, nicht der des Aufrufs. Weder Inhalt noch Text der Ausnahme steht darin
@@ -18349,35 +18394,60 @@ WorkResult     { processed: Int, more: Boolean }
      `SUSPENDED` und `DELETION_PENDING` ohne `erasureStartedAt` das Ergebnis `WorkResult(1, false)`, den
      bearbeiteten Abgleich und unveränderte Läufe.
      Fehlt die zusätzliche Fixture bei einer Umsetzung dieser Arbeit, führt der Bericht diesen Teil als `teil`.
-5. **`Error` im Worker** ([LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)): Ein
-   `java.lang.Error` aus der Arbeit an einer Einheit verlässt `runDue` unverändert (SPEC-382 Nr. 1 b)); die
-   Transaktion der Einheit endet ohne Wirkung, und ihre Lease bleibt bis zu ihrem Ablauf belegt. Der Worker, der
-   `runDue` aufruft, behandelt ihn je Fehlerart und Arbeit, für die Arbeiten dieser Tabelle und der Tabelle in
-   SPEC-531:
+5. **`Error` im Worker** ([LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)): Ein `java.lang.Error`
+   aus der Arbeit an einer Einheit verlässt `runDue` unverändert (SPEC-382 Nr. 1 b)), bei mehreren Mandanten nach Nr. 1
+   b); die Transaktion der Einheit endet ohne Wirkung, und ihre Lease bleibt bis zu ihrem Ablauf belegt. Der Worker, der
+   `runDue` aufruft, behandelt ihn je Fehlerart und Arbeit, für die Arbeiten dieser Tabelle und der Tabelle in SPEC-531.
+   Ob b) oder c) gilt, sagt ihm die Umsetzung mit einer Kennzeichnung außerhalb des `Error`: b) gilt allein, wenn jeder
+   `Error` des Aufrufs aus einer Einheit nach b) mit gehaltener Lease oder aus der Prüfung nach f) kam; sonst und ohne
+   Kennzeichnung gilt c).
    - a) `VirtualMachineError`, jede Arbeit: Der Worker beendet alle seine Fäden, nimmt keine Einheit mehr an, schreibt
      die Zeile nach d) und übergibt den Fehler dem Rückruf `onFatal(error: VirtualMachineError)`, den ihm die
-     Komposition reicht. Die Referenzanwendung beendet darin die JVM mit `Runtime.halt(1)`, ohne Shutdown-Hooks; neu
-     starten muss sie die Überwachung des Betreibers. Das Framework beendet selbst keine JVM; ohne Rückruf endet
-     allein der Worker.
+     Komposition reicht, einmal, auch wenn mehrere Fäden so enden, und ohne auf laufende Aufrufe anderer Fäden zu
+     warten. Die Referenzanwendung beendet darin die JVM mit `Runtime.halt(1)`, ohne Shutdown-Hooks; neu starten muss
+     sie die Überwachung des Betreibers. Das Framework beendet selbst keine JVM; ohne Rückruf endet allein der Worker.
    - b) Jeder andere `Error` bei einer Einheit mit Zählung, deren Lease nach ihrem Ablauf als Versuch zählt,
      abschließend ein Recalculation-Auftrag (`RECALCULATION`, SPEC-004 b) und d)), ein Schritt mit Lease einer
-     Prozessinstanz (`PROCESS_STEP`, SPEC-454 Nr. 3 c)), ein Pseudonymisierungslauf (`PSEUDONYMIZATION_RUN`,
-     SPEC-241 Nr. 2 a)), ein Provisionierungsauftrag (`PROVISIONING_ORDER` und
-     `DOMAIN_PROVISIONING_ORDER`, SPEC-119, SPEC-210), eine Gruppe oder ein
-     Paar einer Neuableitung (`TARGET_DERIVATION`, SPEC-408 Nr. 7 d) (5)) und ein Quellenlauf mit Lease
-     (`SOURCE_RUN`, SPEC-359 Nr. 8): Der Worker schreibt die Zeile nach d) und setzt die Arbeit nach seiner Wartezeit in
-     einem neuen Faden fort. Die Einheit kommt nach dem Ablauf ihrer Lease wieder und endet über ihre Zählung.
+     Prozessinstanz (`PROCESS_STEP`, SPEC-454 Nr. 3 c)), ein Pseudonymisierungslauf (`PSEUDONYMIZATION_RUN`, SPEC-241
+     Nr. 2 a)), ein Provisionierungsauftrag (`PROVISIONING_ORDER` und `DOMAIN_PROVISIONING_ORDER`, SPEC-119, SPEC-210),
+     eine Gruppe oder ein Paar einer Neuableitung (`TARGET_DERIVATION`, SPEC-408 Nr. 7 d) (5)) und ein Quellenlauf mit
+     Lease (`SOURCE_RUN`, SPEC-359 Nr. 8): Der Worker schreibt die Zeile nach d) und setzt die Arbeit nach seiner
+     Wartezeit in einem neuen Faden fort; ein Worker ohne eigenen Faden setzt sie mit seinem nächsten Aufruf fort. Die
+     Einheit kommt nach dem Ablauf ihrer Lease wieder und endet über ihre Zählung.
    - c) Jeder andere `Error` bei jeder anderen Einheit der Arbeiten beider Tabellen, auch einer Einheit ohne Zählung in
      einer Arbeit aus b): `BRANCH` und Warteschritte (SPEC-454 Nr. 3 c)), der wiederholte Aufruf von `wake`
-     (`PROCESS_WAKE`, SPEC-454 Nr. 4), der Abgleich des Schlüsselbestands (SPEC-236 Nr. 4), Beginn eines Quellenlaufs
-     zu einem fälligen Zeitpunkt vor seiner Lease und ein Probelauf (SPEC-359 Nr. 2 und Nr. 3). Der Worker hält diese
-     Arbeit im Replikat an und nimmt für sie keine Einheit mehr an; er schreibt die Zeile nach d), und
-     `blf.work.halted` (SPEC-992) bzw. `iam.work.halted` (SPEC-993) nennt die Arbeit mit 1. Die übrigen Arbeiten
-     laufen weiter. Ein anderes Replikat
-     nimmt die Einheit nach dem Ablauf ihrer Lease, ohne Lease sofort, und hält die Arbeit ebenso an, höchstens einmal
-     je Replikat. Erst ein Neustart des Replikats nimmt sie wieder auf.
+     (`PROCESS_WAKE`, SPEC-454 Nr. 4), der Abgleich des Schlüsselbestands (SPEC-236 Nr. 4), Beginn eines Quellenlaufs zu
+     einem fälligen Zeitpunkt vor seiner Lease und ein Probelauf (SPEC-359 Nr. 2 und Nr. 3). Der Worker hält diese
+     Arbeit im Replikat an und nimmt für sie in keinem Faden mehr eine Einheit an, ein laufender Aufruf endet noch; er
+     schreibt die Zeile nach d), und `blf.work.halted` (SPEC-992) bzw. `iam.work.halted` (SPEC-993) nennt die Arbeit mit
+     1. Die übrigen Arbeiten laufen weiter. Ein anderes Replikat nimmt die Einheit nach dem Ablauf ihrer Lease, ohne
+     Lease sofort, und hält die Arbeit ebenso an, höchstens einmal je Replikat. Erst ein Neustart des Replikats nimmt
+     sie wieder auf.
    - d) Die Zeile im Log (SPEC-128) trägt in `operation` den Namen der Arbeit und in `error` `VIRTUAL_MACHINE_ERROR`
      bzw. `ERROR`; sie nennt weder Typ noch Nachricht noch Stapel des Fehlers.
+   - e) **Übernahme mehrerer Einheiten:** Endet ein Aufruf oder sein Prozess an einer Einheit, verlieren die übrigen,
+     die dieselbe Transaktion übernommen hat, ohne Lauf diesen Versuch. Damit keine von ihnen an einer fremden endet,
+     bildet eine Einheit mit Zählung eine eigene Gruppe, wenn ihre vorige Lease ohne Ausgang ablief oder der Versuch
+     nach der Höchstzahl ihr letzter wäre: Steht sie unter den fälligen vorn, übernimmt der Aufruf im Mandanten allein
+     sie, sonst endet die Gruppe vor ihr, und `more` ist wahr. Eine Einheit, die der Aufruf ohne Übernahme abschließt
+     oder unverändert lässt, zählt dabei nicht. Je Replikat und Arbeit läuft zugleich höchstens eine Einheit, deren
+     vorige Lease ohne Ausgang ablief. Eine übernommene belegt diesen Platz, bis ihr Lauf endet oder ihre neue Lease
+     abläuft, eine nach f) geprüfte, bis die Prüfung samt der weiteren Transaktion endet, auch mit einem Fehler,
+     längstens für `ORDER_LEASE_DURATION` (SPEC-164) ab Beginn der Prüfung. Endet der Lauf oder die Prüfung mit einem
+     `VirtualMachineError`, wird der Platz nicht wieder frei; der Worker nimmt dann nach a) ohnehin keine Einheit mehr
+     an. Ist er belegt, bleibt jede weitere solche unverändert fällig, ohne Übernahme und ohne Versuch, und `more` zählt
+     sie nicht. So kostet eine Einheit, an der Aufrufe enden, jede andere ihrer Gruppe höchstens einen Versuch und nie
+     den letzten, auch bei mehreren Fäden. Das gilt nach a), nach b) und nach einem Absturz. Endet der Prozess, verliert
+     auch eine Einheit einer anderen Gruppe, die gerade in einem anderen Faden läuft, diesen Versuch; er kann ihr
+     letzter sein. Dieser Buchstabe gilt für `runDue` mit `RECALCULATION` und `PROCESS_STEP`; jede andere Arbeit nach b)
+     folgt ihrem Abschnitt.
+   - f) **Prüfung nach dem letzten Versuch:** Trifft ein `Error` die erneute Prüfung einer Einheit, deren Versuche
+     verbraucht sind und deren letzte Lease abgelaufen ist (`RECALCULATION`, `PROCESS_STEP`, ebenso bei `advance`),
+     endet diese Transaktion ohne Wirkung. Eine weitere beendet die Einheit wie nach einem gescheiterten letzten
+     Versuch, ohne erneut zu prüfen, aber allein, wenn sie unter ihrer Sperre noch denselben Zustand, dieselbe
+     `leaseVersion` und dieselbe abgelaufene Lease hat und ihr Mandant `ACTIVE` ist; sonst ändert sie nichts. Danach
+     verlässt der `Error` den Aufruf, und es gilt a) bzw. b). So hält die Einheit weder ihre Arbeit an, noch startet der
+     Prozess an ihr immer wieder neu. Gelingt die weitere Transaktion nicht, prüft der nächste Aufruf erneut.
 
 ### SPEC-531 — Driving Port der Hintergrundarbeit der IAM-Module
 Technische Ausführung von [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) für die Worker
@@ -37457,3 +37527,6 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-25 | Klargestellt, Prüfung des Mandanten: Was „vor jedem Zugriff“ bei unbekanntem und gesperrtem Mandanten heißt; gelesen werden allein Mandantensatz und Rechtezähler. Hängt die Sperrart von Ständen des Mandanten ab, prüft der Aufruf den Mandanten zuvor ohne Sperre und nach dem Rechtezähler erneut, vor dem Vergleich der Versionen. `E2E-020` nennt die zulässigen Tabellen abschließend, verlangt je Anweisung die `tenantId` des Aufrufs und belegt die Erfassung (SPEC-300 Nr. 3, SPEC-302, SPEC-386 Nr. 6, SPEC-440 Nr. 5 a)) ([LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation)) |
 | 2026-12-25 | Mehrere Werte je Feld einer Ressource: Bedarf, Sollzustand, Istzustand, Bestand und Schreibaufruf tragen je Feld eine Menge einzelner Werte (`Map<Text, Set<TypedValue>>`). Ein Bedarf nennt je Feld mit `EXCLUSIVE` genau einen Eintrag, mit `UNION` mindestens einen; `absentEntries` nennt je Feld einen oder mehrere. Die leere Menge leert ein Feld im Schreibaufruf; Reihenfolge und Häufigkeit sagen nichts. Gilt ein leeres Feld im Ziel als unbeschränkt, sagt das die Beschreibung des Connectors. Eine Ablösung macht aus `UNION` kein `EXCLUSIVE`, solange ein Bedarf dort mehrere Einträge verlangt. `PRV-CT-225` neu, `PTC-CT-01` ergänzt (SPEC-001, SPEC-675 Nr. 1, Nr. 2, Nr. 5 und Nr. 7 b), SPEC-677 Nr. 1 f), SPEC-678 Nr. 1, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-25 | Eine Schutzmaßnahme öffnet keinen Zugang: `removalGrants` je Feld und `memberRemovalGrants` je Klasse sind anzugeben und haben keine Voreinstellung mehr. Öffnet das Entfernen eines Mitglieds oder Eintrags, den eine Schutzmaßnahme nennt, bei `LAST` auch des letzten neben einem genannten, einen Zugang, wird es nie gesendet, auch ohne Sperre; alles Übrige wird sofort entzogen, der Rest ist zurückgehalten und als `PROTECTIVE_MEASURE_BLOCKED` gemeldet, bis der Sollzustand einen anderen Eintrag verlangt, die Ressource nicht mehr besteht oder die Maßnahme endet. Löschen, Deaktivieren und der Wegfall des letzten gewöhnlichen Bedarfs bleiben; für `iam` ändert sich nichts. Neue Metrik `blf.provisioning.protective.withheld.age` mit dem Alter des frühesten Beginns je Feld und Mitgliedermenge. `PRV-CT-226` neu, `PRV-CT-93` geändert (SPEC-675 Nr. 1 und Nr. 5, SPEC-676 Nr. 3, SPEC-677 Nr. 7 b) und f), SPEC-682, SPEC-1014, SPEC-455 Nr. 2) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-25 | Struktur-Fitness der Prozesswirkung: Ein Eintrag der beiden Auswahllisten, auf den in den gebauten Hauptklassen nichts passt, ist der neue Befund `PROCESS-STRUCTURE-06`, ebenso ein beobachteter Aufruf, dessen Klasse oder Methode fehlt, je gepinntem JDK und unabhängig von der Sollform (SPEC-082) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)) |
+| 2026-12-25 | `Error` im Worker, ergänzt: Er beendet allein die Arbeit in seinem Mandanten, ein `VirtualMachineError` den ganzen Aufruf; die Umsetzung kennzeichnet, ob die Einheit zählt; eine Einheit, deren Lease ohne Ausgang ablief oder deren letzter Versuch ansteht, wird allein übernommen, je Replikat und Arbeit höchstens eine mit abgelaufener Lease zugleich; ein `Error` in der Prüfung nach dem letzten Versuch beendet die Einheit (SPEC-486 Nr. 1 b) und Nr. 5, SPEC-004 j), SPEC-454 Nr. 7) ([LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
+| 2026-12-25 | Schreibung einer Activity auf der Ereignisgrundlage: Ihre Eingänge folgen aus der gebundenen Definition; es zählen fremde Änderungen zwischen Ereignis und Befehl, eine spätere nicht. Lässt ihr Befehl eine genannte Position unverändert, hält die Instanz das in `originalState` fest. Die Schreibung einer anderen Instanz ohne Feldbeleg ist eine fremde Änderung, keine fehlende Herkunft (SPEC-124, SPEC-401 Nr. 4 a) (1), (4), (5) und k) (5), SPEC-441 Nr. 4 f) (3), SPEC-456 Nr. 5 a)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |

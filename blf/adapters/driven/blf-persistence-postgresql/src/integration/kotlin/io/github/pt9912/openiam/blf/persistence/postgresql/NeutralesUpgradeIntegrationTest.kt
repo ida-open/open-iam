@@ -127,6 +127,57 @@ class NeutralesUpgradeIntegrationTest {
     }
 
     /**
+     * Eine Datenbank mit erfasstem Schlüsselstand und Siegelzeile erhält über den Hinweg `pseudonymization-run-upgrade`
+     * die leere Lauftabelle: Schlüsselstand und Zeile bleiben gleich, der Katalog der drei Tabellen gleicht dem der
+     * Neuinstallation, und beide Laufarten sind ohne `total`, `unreadable` und `cursor` les- und schreibbar.
+     *
+     * @spec SPEC-241 Nr. 2
+     */
+    @Test
+    fun `Upgrade der Lauftabelle erhält Schlüsselstand und Siegelzeile und ergibt den Katalog der Neuinstallation`() {
+        val url = umgebung.datenbank(UPGRADE_VORHER)
+        val unit = unit(url)
+        upgrade(url, "pseudonym-state-upgrade")
+        val key = Record(mapOf(
+            "key_id" to text("k1"), "purpose" to text("VAULT"), "activated_at" to text(Instant.EPOCH),
+            "revoked_at" to text(Instant.EPOCH.plusSeconds(1)), "version" to TypedValue.Integer(2),
+        ))
+        val seal = Record(
+            mapOf("state_key" to text("seal"), "key_id" to text("k1"), "valid_from" to text(Instant.EPOCH)),
+        )
+        val alt = PostgresRecordStore(vorher, listOf("pseudonymization-run-upgrade-before"))
+        val former = unit.execute(scope) { tx ->
+            alt.insert(tx, tenant, KEY, key)
+            alt.insert(tx, tenant, SEAL, seal)
+            alt.get(tx, tenant, KEY, listOf(text("k1")), LockMode.NONE) to
+                alt.get(tx, tenant, SEAL, listOf(text("seal")), LockMode.NONE)
+        }
+        assertEquals("k1", (former.first?.fields?.get("key_id") as? TypedValue.Text)?.value)
+        upgrade(url, "pseudonymization-run-upgrade")
+        assertEquals(0L, count(url, RUN))
+        val tables = listOf(KEY, SEAL, RUN)
+        assertEquals(katalog(umgebung.datenbank(REFERENZSCHEMA), tables), katalog(url, tables))
+        val current = PostgresRecordStore(nachher, listOf("blf-security"))
+        val runs = mapOf("REKEY_VAULT" to "seal_key_id", "PURGE_KEY_FORMS" to "destroyed_key_id")
+            .map { (kind, column) -> UUID.randomUUID() to lauf(kind) + (column to text("k1")) }
+        unit.execute(scope) { tx ->
+            assertEquals(former.first, current.get(tx, tenant, KEY, listOf(text("k1")), LockMode.NONE))
+            assertEquals(former.second, current.get(tx, tenant, SEAL, listOf(text("seal")), LockMode.NONE))
+            for ((id, fields) in runs) {
+                current.insert(tx, tenant, RUN, Record(fields + ("run_id" to RecordValue.Uuid(id))))
+            }
+        }
+        unit.execute(scope) { tx ->
+            for ((id, fields) in runs) {
+                val stored = current.get(tx, tenant, RUN, listOf(RecordValue.Uuid(id)), LockMode.NONE)
+                val read = checkNotNull(stored).fields
+                assertEquals(fields, read.filterValues { it != null } - "run_id")
+                for (column in listOf("total", "unreadable", "cursor")) assertNull(read[column], column)
+            }
+        }
+    }
+
+    /**
      * Eine Bestandsinstanz aus dem Schema vor den Wartezeiten erhält über die vier Prozess-Hinwege und den
      * Nachschritt des Adapters ihren gewöhnlichen Startschlüssel in der Textform des Kerns, ohne Ereignisversion,
      * Urheber, Belegfelder und Zahl der Durchläufe ohne Versuch.
@@ -512,6 +563,31 @@ class NeutralesUpgradeIntegrationTest {
         "next_run_at" to RecordValue.DateTime(Instant.EPOCH), "lease_version" to TypedValue.Integer(0),
     ))
 
+    /** Ein Lauf in `PENDING` mit den Pflichtspalten von `blf_pseudonymization_run` außer `run_id`. */
+    private fun lauf(kind: String): Map<String, RecordValue> = mapOf(
+        "kind" to text(kind), "type_id" to text("person"), "attribute_id" to text("mail"), "status" to text("PENDING"),
+        "processed" to TypedValue.Integer(0), "started_at" to RecordValue.DateTime(Instant.EPOCH),
+        "causes" to text("{}"), "attempts" to TypedValue.Integer(0),
+        "next_run_at" to RecordValue.DateTime(Instant.EPOCH), "lease_version" to TypedValue.Integer(0),
+    )
+
+    /** Spalten mit Typ, Pflicht und Vorgabe, Constraints und Indizes von [tables], geordnet. */
+    private fun katalog(url: String, tables: List<String>): List<String> = DriverManager.getConnection(url).use {
+        val names = tables.joinToString(",") { name -> "'$name'::regclass" }
+        it.createStatement().use { statement ->
+            statement.executeQuery("""
+                SELECT concat_ws('|', attrelid::regclass, attname, format_type(atttypid, atttypmod), attnotnull,
+                        pg_get_expr(adbin, adrelid)) AS line
+                    FROM pg_attribute LEFT JOIN pg_attrdef ON adrelid = attrelid AND adnum = attnum
+                    WHERE attrelid IN ($names) AND attnum > 0 AND NOT attisdropped
+                UNION ALL SELECT concat_ws('|', conrelid::regclass, conname, pg_get_constraintdef(oid))
+                    FROM pg_constraint WHERE conrelid IN ($names)
+                UNION ALL SELECT pg_get_indexdef(indexrelid) FROM pg_index WHERE indrelid IN ($names)
+                ORDER BY line
+            """.trimIndent()).use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
+        }
+    }
+
     private fun count(url: String, table: String): Long = DriverManager.getConnection(url).use { connection ->
         connection.createStatement().use { statement ->
             statement.executeQuery("SELECT count(*) FROM $table").use { rows -> rows.next(); rows.getLong(1) }
@@ -528,6 +604,8 @@ class NeutralesUpgradeIntegrationTest {
         const val REVISION = "iam_assignment_revision"
         const val CLAIM = "blf_installation_binding_claim"
         const val SEAL = "blf_pseudonym_seal_state"
+        const val KEY = "blf_pseudonym_key"
+        const val RUN = "blf_pseudonymization_run"
         const val PROCESS = "blf_process_instance"
         val BELEGFELDER = listOf("original_state", "own_writes", "start_revision", "block_waits")
         const val PROCESS_START_KEY = "/META-INF/open-iam/postgresql-process-start-key.sql"

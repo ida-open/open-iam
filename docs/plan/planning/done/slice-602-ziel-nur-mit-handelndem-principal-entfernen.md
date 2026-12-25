@@ -219,7 +219,7 @@ Nutzer hat den Bau am 2026-12-24 freigegeben (nach Angabe des Koordinators). Das
 [Planreview](../../../reviews/2026-12-24-slice-602-plan-review.md) und die
 [Nachschau](../../../reviews/2026-12-24-slice-602-446-plan-nachschau.md) sind eingearbeitet.
 
-**Kein Hindernis für den Start:** [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
+**Kein Hindernis für den Start:** [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
 ändert zugleich `Errors.kt`, `ErrorCodeTest.kt` und `signaturstand.txt`. Wer als Zweiter auf `main` geht, löst den
 Konflikt und schreibt den Signaturstand mit `make port-signaturen-schreiben` neu.
 
@@ -295,7 +295,7 @@ den Wert.
   - [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) und
     [slice-748](../open/slice-748-ungueltige-principals-am-driving-port-abweisen.md) nutzen `ActingPrincipal`. Die
     Zeichenprüfung allein ist nur in `blf-model` sichtbar; slice-446 braucht sie für Nr. 12 und macht sie aufrufbar.
-  - [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert ebenfalls `Errors.kt`,
+  - [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert ebenfalls `Errors.kt`,
     `ErrorCodeTest.kt` und den Signaturstand (§4).
 - **Lerneintrag, benannte Lücke:** Die Satztabelle fasste mehrere Sätze der Festlegung zur Anleitung in einer Zeile
   zusammen. Ein Satz fehlte darin, und erst die Verifikation fand ihn (V-1). Die Regel „jeder Satz“ besteht schon; es

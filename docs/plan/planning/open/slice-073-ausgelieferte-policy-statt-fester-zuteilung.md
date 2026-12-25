@@ -183,7 +183,7 @@ Zweigs. Das
 Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-296.
 
 **Berührungen — wer als Zweiter auf `main` geht, zieht nach:**
-[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
+[slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
 [slice-316](slice-316-explizite-archivabschaltung-anbinden.md),
 [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) und
 [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) in
