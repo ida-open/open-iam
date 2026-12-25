@@ -163,7 +163,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-308](../done/slice-308-sammlungs-regelausdruecke-anbinden.md) liegen in `done/`. Der Slice ändert keinen
 Hauptcode und darf neben slice-296, slice-280 und slice-434 laufen. Nach dem Zusammenführen fahren die Test-Einheiten
 mit ungültigem Stempel neu. Das [Planreview](../../../reviews/2026-12-25-slice-366-plan-review.md) ist eingearbeitet.
-Der Nutzer gibt den Bau eigens frei; die Freigabe steht aus.
+Der Nutzer gibt den Bau eigens frei; der Nutzer hat den Bau am 2026-12-25 freigegeben.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

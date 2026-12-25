@@ -131,8 +131,9 @@ der Rechte zuteilt, gibt es nicht.
      `principal.principalId`, `principal.principalType` und `principal.systemRoles`, über den Aufruf `call.time` und
      `call.permissions`. Eine `principalId` ist nur zusammen mit ihrem `issuer` eindeutig: Vergleichen Sie beide.
      `principal.systemRoles` nennt allein, was Ihr `SystemRoleProvider` zuteilt; ein gleicher Name in
-     `call.permissions` oder in einer Rolle zählt nicht. Fragt ein Prozess, gibt es keinen Handelnden: Ein Verbot, das
-     `principal.*` liest, trifft dann zu.
+     `call.permissions` oder in einer Rolle zählt nicht. Fragt ein Prozess, gibt es keinen Handelnden: Ein Verbot,
+     dessen Bedingung `principal.*` liest, trifft dann zu. Nennt es außerdem eine Berechtigung (`permission`) oder einen
+     Weg (`path`), trifft es bei einem Prozess nie zu.
    - **Geschützte Attribute:** je Attribut einmal und mit Pflichtangabe `onDenied`, ob es beim Lesen ausgeblendet
      (`HIDE`) oder der Abruf verweigert wird (`DENY`). Ein Attribut, das das Framework schützt und das Modell nicht
      führt, wird beim Lesen ausgeblendet, wenn keine zutreffende Erlaubnis es nennt oder ein Verbot zutrifft.
