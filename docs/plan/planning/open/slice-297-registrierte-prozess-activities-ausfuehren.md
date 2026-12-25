@@ -89,7 +89,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       nach `in-progress/` geht.
 - [ ] **Security-Fall:** `SEC-57` (`SPEC-057`) läuft vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts
       hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der
-      Slice nach `in-progress/` geht. Die Abweisung des Imports belegt `make architecture-check` mit `ARCH-NEG-19`.
+      Slice nach `in-progress/` geht. Den Teil zum Import (`ARCH-NEG-19`) belegt
+      [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -225,7 +226,7 @@ Der Test hält die Activity über ein Double an, ohne Wartezeit (`SOLID-ZEIT-01`
 | `SPEC-462` Nr. 5 g) | R3, R5, B1, B2, B8, U1, U2, A1, A4, A5 |
 | `SPEC-462` Nr. 5 h) | R1, R4, B4 |
 | `SPEC-401` Nr. 1 e), Nr. 3 b), c), e) | B6; B5, B7; B1; B2, B4 |
-| `SPEC-401` Nr. 3 d) | Ausnahme: [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md); `SEC-57` mit laufender Activity S1 |
+| `SPEC-401` Nr. 3 d) | Ausnahme: [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md), Import [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md); `SEC-57` mit laufender Activity S1 |
 | `SPEC-401` Nr. 4 a) (4) | D5 |
 | `SPEC-401` Nr. 4 a) (7) | V4 |
 | `SPEC-005` Nr. 4 b), `E2E-024` | A1, A2 |
