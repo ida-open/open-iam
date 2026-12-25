@@ -265,6 +265,25 @@ class PseudonymSchluesselabgleichDurchstichTest {
         }
     }
 
+    /**
+     * Eine Komposition mit einem Abstand von 10 s gleicht nach 10 s erneut ab, eine Nanosekunde davor nicht.
+     *
+     * @spec SPEC-495
+     */
+    @Test
+    fun `der eingestellte Abstand gilt in der Komposition`() = world("abgleich-abstand") { world ->
+        world.replica(world.keys, Duration.ofSeconds(10)).use { app ->
+            assertEquals(WorkResult(1, false), run(world, app))
+            world.next(MAC, "mac-1", "mac-2")
+            world.now = NOW.plusSeconds(10).minusNanos(1)
+            assertEquals(WorkResult(0, false), run(world, app))
+            assertEquals(FIRST_EVENTS, world.keyEvents())
+            world.now = NOW.plusSeconds(10)
+            assertEquals(WorkResult(1, false), run(world, app))
+            assertEquals(FIRST_EVENTS + listOf("mac-1 RETIRED", "mac-2 INTRODUCED"), world.keyEvents())
+        }
+    }
+
     /** Wartet, bis der Worker nach diesem Aufruf mindestens zwei Durchgänge begonnen und einen beendet hat. */
     private fun awaitRounds(world: ProtectedValuesFixture) {
         val tenants = world.app.unitOfWork.execute(TransactionScope.Installation) {
