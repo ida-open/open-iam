@@ -225,7 +225,7 @@ nach dessen Einmischen.
 | V1 | `EVALUATE_RULE`, Attribut allein durch die Änderung eines anderen Objekts unbestimmt, O führt zum Entzug hinter `EMIT_EVENT` (Folgelauf unten) | Versuch scheitert; weder Ereignis noch Entzug (`SPEC-401` Nr. 4 a) (7)) | Unit | Suche geht über `EMIT_EVENT` hinweg |
 | V2 | wie V1 am Befehl | wie V1 | Unit | wie V1 |
 | V3 | `EMIT_EVENT` ist schon ausgeführt, der Entzug folgt unmittelbar bzw. hinter einem Warteschritt | der Entzug wirkt | Unit | Suche endet an jedem `EMIT_EVENT` des Wegs |
-| V5 | wie V3, `EMIT_EVENT` nennt mit `next` den Entzug, dazwischen steht eine Zuweisung | der Entzug wirkt (`SPEC-401` Nr. 4 a) (7), `SPEC-462` Nr. 1) | Unit | `next` am Ereignis bei der Standwahl nicht beachtet |
+| V5 | wie V3, `EMIT_EVENT` nennt mit `next` den Entzug, dazwischen steht eine Zuweisung, die mit `END` endet | der Entzug wirkt (`SPEC-401` Nr. 4 a) (7), `SPEC-462` Nr. 1) | Unit | `next` am Ereignis bei der Standwahl nicht beachtet |
 | P3 | `POL-E2E-033`, Teilfall `EMIT_EVENT`; Modell ohne Erlaubnis für die Beziehung. Instanz A der begünstigten bzw. einer anderen Person erzeugt X; Instanz B, von einer unbeteiligten Person mit gleicher Korrelation ausgelöst, wartet auf X und legt die Beziehung an | für die andere besteht die Beziehung; für die begünstigte keine Änderung, Audit `REJECTED`, Instanz B `FAILED` | E2E | X ohne die Urheber von A |
 
 **E13 an der wartenden Instanz:** Im Schritt hält die Mandantenbindung der Transaktion die Zeile in A. Die Mutation
@@ -286,6 +286,10 @@ Brokereingang. Berühren können sich das Ende der Parameterliste und der `init`
 einer eigenen Datei; wer als Zweiter integriert, führt die beiden Stellen zusammen und fährt `BasiskompositionTest` neu.
 `tools/repo/process-proof/soll.tsv` ändern auch slice-634 und slice-735 (§1). Wer als Zweiter integriert, bildet die
 Sollform neu aus der Istform beider JDKs, statt die Zeilen von Hand zu mischen.
+
+**Mutationen zu E14, E15 und V5:** Lauf am 2026-12-25 in einer Wegwerfkopie auf `a3fc4636f`, für V5 mit dem hier
+berichtigten Fall. Der Grundlauf war grün, jede Mutation aus der Tabelle wurde an ihrem Fall rot. Im ersten Zuschnitt
+von V5 führte die Zuweisung weiter zum Entzug, und die Mutation blieb grün; jetzt endet sie mit `END`.
 
 ### Bindung und Folgelauf
 
