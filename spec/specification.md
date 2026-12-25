@@ -1876,7 +1876,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      ```text
      StandCauseStore {
        unite(tx, tenantId, stand: StandKey, causes: CauseSet)
-       read(tx, tenantId, stand: StandKey): CauseSet
+       read(tx, tenantId, stand: StandKey, usedVersion: version?): CauseSet                    // Pflichtangabe
+       unknownSubjects(tx, tenantId, after?: CauseSubject, limit): List<CauseSubject>          // CauseSubject: SPEC-994
+       unknownStands(tx, tenantId, subject: CauseSubject, members: Set<attributeId | relationTypeId>): List<StandKey>
        recordSetup(tx, tenantId, typeId, members: Set<attributeId | relationTypeId>)
        lockForConfirm(tx, tenantId, keys: List<StandKey>): Map<StandKey, CauseSet>
        confirm(tx, tenantId, stand: StandKey, actors: CauseSet, confirmedFrom, expected: CauseSet)
@@ -1939,6 +1941,21 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        lässt jeden anderen Eintrag stehen, setzt `confirmedFrom` und ergänzt `confirmedBy` um die `actors`, die
        `confirmers` liefert; sonst ist es `CONFLICT` ohne Schreiben. Beide
        gelten im Mandanten der Transaktion (SPEC-441 Nr. 2 g)). Gerufen werden sie allein nach SPEC-994 Nr. 6.
+     - (7) **Finden und Lesen ab Version:** `unknownSubjects` nennt jeden Gegenstand nach SPEC-994 Nr. 1 mit mindestens
+       einem Stand, dessen Menge `unknown` trägt, genau einmal, in der Reihenfolge nach SPEC-994 Nr. 2 nach `after`,
+       höchstens `limit`; `unknownStands` nennt diese Stände. Beide zählen Stände ohne eigenen Träger über ihre
+       Ersatzmenge mit. Welche Attribute und Relationsarten der Typ eines Objekts führt, übergibt der Aufrufer wie bei
+       `recordSetup` in `members`; bei einer Relationsart und einem Mitglied ist es leer. Eine Zuweisungslage und eine
+       Verknüpfungslage ohne eigenen Träger nennt `unknownStands` nicht: Ob es sie gibt, wissen allein ihre Module, und
+       der Aufrufer ergänzt sie (SPEC-994 Nr. 3). Ihr Objekt nennt `unknownSubjects` dennoch, denn ihre Ersatzmenge ist
+       die von `$id`.
+       `read` mit `usedVersion` vereinigt `unknown`, wenn der Träger `confirmedFrom` führt und `usedVersion` davor
+       liegt; fehlt der Träger und ist seine Ersatzmenge die von `$id` (SPEC-402 Nr. 7 h) (1)), gilt auch
+       `confirmedFrom` des Trägers von `$id`. Mit `null` gilt der aktuelle Stand. `usedVersion` ist Pflichtangabe ohne
+       Standardwert: Wer den Wert einer Position verwendet, nennt dessen Objektversion, bei einem Kandidaten die aus
+       `positionVersions`, sonst `inputObjectVersion`, auch für einen ausgerechneten Wert (SPEC-457 Nr. 5 a)); `null`
+       übergibt allein, wer den aktuellen Stand in der Transaktion des Schritts liest. Zu einer anderen Art von Stand
+       ist sie `null`, sonst ein Programmfehler.
      - (5) Nachweis: `PERS-CT-29` (Nr. 9).
 5. **Outbox:**
 
@@ -2266,7 +2283,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-26` | `RecalculationStore`, `eraseTenant`: in A zwei Aufträge, ein Aktivierungsauftrag, zwei offene Einträge (einer mit zwei Kennungen in `jobs`) und ein Vermerk mit zwei Beiträgen, in B je ein Auftrag, ein offener Eintrag und ein Vermerk; `eraseTenant` von A mit `limit` 4, nochmals mit 4, nochmals | 4, dann 2, dann 0; nach dem dritten Aufruf fehlt jede Zeile von A, keine Zeile blieb halb (kein Eintrag ohne Kennungen, kein Vermerk ohne Beiträge, solange er besteht), B ändert sich nicht |
    | `PERS-CT-27` | `UnitOfWork`: `execute` aus einem eigenen Thread des Falls, je einmal mit `TENANT(A)` und mit `INSTALLATION`; `work` hält den Thread fest, in dem es läuft | In beiden Geltungsräumen ist es der Thread, der `execute` gerufen hat |
    | `PERS-CT-28` | Abgebrochene Transaktion (Nr. 2 a)), `RecordStore` über die Probetabellen: in `execute(TENANT(A))` ein Datensatz d1 in einer Tabelle mit eindeutigem Index, danach ein zweiter mit demselben Wert des Index; `work` fängt die `RecordViolation` und kehrt normal zurück; in einer zweiten Ausführung fängt `work` sie und ruft danach `get` von d1; in einer dritten Ausführung, im Aufbau von `relation-store`, nachdem eine eigene Transaktion Quelle und Ziel angelegt hat, legt es eine Relation r1 zwischen ihnen an und eine zweite mit derselben `relationId`, fängt die `StoreViolation` und kehrt normal zurück; in einer vierten, wieder über die Probetabellen, schreibt es d1, fängt einen Fehler der Datenhaltung, den das Mittel `ContractWriteFaults.failNextWrite` des Aufbaus (Fehlerinjektion nach SPEC-087 und SPEC-299 Nr. 2 d)) am folgenden Schreiben in der Datenhaltung auslöst, und kehrt normal zurück; in einer fünften, im Aufbau von `counter-store`, `RIGHTS` von A nie erhöht, ruft es `ADVANCE` ohne `expected` und danach `ADVANCE` mit `expected` 0, fängt das `TransactionFailed` mit `CONFLICT` und kehrt normal zurück; im Aufbau von `recalculation-store`, nachdem eine eigene Transaktion einen Auftrag j1 mit einer Änderung als Ursache, einen Auftrag j2 mit eigener Kennung und einer Aktivierung als Ursache, sonst gleich j1 (Objekt, Regelversion, `causeVersion`), angelegt und für ein Objekt o1 die Folge 4 eines Attributs geschrieben hat: in einer sechsten legt es einen Auftrag j3 mit eigener Ursache an, dann eine Kopie von j2 mit der Kennung von j1, deren Ursache schon belegt ist, sodass das Anlegen nichts schreibt und die Kennung vergleicht, fängt das `CONFLICT` und kehrt normal zurück; in einer siebten schreibt es mit `recordCompletedSequence` die Folge 1 für ein Objekt o2, dann die Folge 2 desselben Attributs für o1, fängt das `CONFLICT` und kehrt normal zurück; nach jeder Ausführung in einer neuen Transaktion `get` von d1, `find` von r1, `READ` auf `RIGHTS` von A, `find` von j3 bzw. `completedSequences` von o2 | Jede der sieben Ausführungen endet mit einer Ausnahme ohne Fehlercode, die weder `TransactionFailed` noch `BlfException` ist; in der zweiten wirft schon das `get` nach der Verletzung; d1, r1 und j3 sind nicht festgeschrieben, `RIGHTS` von A steht auf 0, o2 hat keine Folge |
-   | `PERS-CT-29` | `StandCauseStore` (`portId` `stand-cause-store`) mit `ObjectStore` und `RelationStore`: `confirm` nach `lockForConfirm` ersetzt allein `unknown`, ein bekannter Eintrag W bleibt, `confirmedFrom` gesetzt, `confirmers` nennt genau V und F, ein Träger gleicher Kennung im anderen Mandanten unverändert; ein offener `unite` hält `lockForConfirm` auf, ein `unite` wartet auf die offene Sperre; `confirm` mit veraltetem `expected` ist `CONFLICT` ohne Schreiben (rote Mutationen: Sperre geteilt, `confirm` ohne Vergleich, W entfernt); Anlegen mit Positionen und vollständiger Urheberzuordnung, `update` mit einer genannten Position gleichen Werts und einem ungenannten Nachbarattribut, eine genannte Position mit neuem Wert und eine entfernte Position mit `null`, zwei zulässige Kodierungen eines numerisch gleichen Dezimallistenwerts in beiden Vergleichen des Update-Vertrags, ein leerer Listenwert, ein fehlender Wert und ein `UndeterminedValue`, Relation anlegen und entfernen, `unite` ohne Version, Eintrag mit `unknown`, zwei Transaktionen auf demselben Träger, Lesen nach dem Wert in derselben Transaktion; erstes `unite`, erstes `update`, erste Relation und erstes Lesen ohne Träger an einem Objekt der Einrichtung (Attribut im Einrichtungsstand und außerhalb; das Objekt legen die Mittel des Aufrufers ohne Träger an, SPEC-299 Nr. 2 d), danach `recordSetup`), an einem gekennzeichneten Objekt ohne Einrichtungsstand (Träger der Einrichtung über die Mittel des Aufrufers), an einem später angelegten Objekt mit einem Attribut außerhalb des Einrichtungsstands und an einer Identität; `recordSetup` zweimal; Löschen des Objekts; zwei Mandanten mit denselben Kennungen; Abbruch; `insert` und `update` je mit einem fehlenden und einem zusätzlichen Eintrag der Urheberzuordnung, `update` mit widersprüchlichen gültigen Angaben an einer genannten Position, einschließlich der Unterscheidung fehlender Wert, leerer Listenwert und `UndeterminedValue`, vollständiger gültiger Schreibmengen-/Urheberzuordnung und widersprüchlichem vollständigem Nachzustand, veralteter erwarteter Version, vorhandene Geltungsraumfälle mit Beobachtung der Standmengen; `Link` und `Offers`: `unite`, Lesen und Lesen ohne Träger, an einer Identität der Einrichtung und einer später angelegten, in einem Mandanten mit und ohne Einrichtung, in zwei Mandanten mit derselben Kennung der Identität bzw. derselben `relationTypeId`; `Protection`: `unite`, Lesen, Lesen ohne Träger, zwei Mandanten mit demselben Mitglied | Jede Menge enthält jede vereinigte, nichts wird ersetzt, `unknown` bleibt; das Lesen enthält jeden Eintrag vor dem Wert; `insert` legt `$id` und jede Position mit den `causes` der Anlage an; beim `update` vereinigt der Schreiber die Urheber jeder genannten Position und erhält die ungenannten Eigenschaften und ihre Urhebermengen; beide Vergleiche akzeptieren die zulässigen numerisch gleichen Kodierungen und unterscheiden fehlenden Wert, leeren Listenwert sowie `UndeterminedValue`; die neue Version, ihre Historie und die Fortschreibung bilden einen gemeinsamen Commit; ein angelegter Träger beginnt mit der Ersatzmenge nach SPEC-402 Nr. 7 h) (`unknown` am Objekt der Einrichtung, `OPERATION` außerhalb des Einrichtungsstands, `unknown` am gekennzeichneten Objekt ohne Einrichtungsstand, am später angelegten Objekt die Menge seiner Anlage), das Lesen ohne Träger liefert sie ebenso; der zweite `recordSetup` ändert nichts; die Träger des Objekts entfallen mit ihm; Mandanten getrennt; nach Abbruch nichts vereinigt; bei fehlender oder zusätzlicher Urheberangabe oder Widerspruch an einer genannten Position Programmfehler vor jedem Zugriff; bei widersprüchlichem vollständigem Nachzustand und passender erwarteter Version Programmfehler vor jedem Schreiben; bei abweichender erwarteter Version `false`, die geltenden Geltungsraumfälle bleiben erfüllt, Bestand und Urhebermengen bei jedem Fehler oder Konflikt unverändert; `Link` ohne Träger liefert die Menge von `$id` der Identität, `Offers` ohne Träger `OPERATION`, beide Mandanten getrennt; `Protection` ohne Träger `OPERATION`, Mandanten getrennt; rot unter „Anlegen ohne Ersatzmenge“, „`Offers` ohne Träger `unknown`“, „`insert` mit Ersatzmenge“ und „`OPERATION` ohne Einrichtungsstand“ |
+   | `PERS-CT-29` | `StandCauseStore` (`portId` `stand-cause-store`) mit `ObjectStore` und `RelationStore`: `confirm` nach `lockForConfirm` ersetzt allein `unknown`, ein bekannter Eintrag W bleibt, `confirmedFrom` gesetzt, `confirmers` nennt genau V und F, ein Träger gleicher Kennung im anderen Mandanten unverändert; ein offener `unite` hält `lockForConfirm` auf, ein `unite` wartet auf die offene Sperre; `confirm` mit veraltetem `expected` ist `CONFLICT` ohne Schreiben (rote Mutationen: Sperre geteilt, `confirm` ohne Vergleich, W entfernt); Anlegen mit Positionen und vollständiger Urheberzuordnung, `update` mit einer genannten Position gleichen Werts und einem ungenannten Nachbarattribut, eine genannte Position mit neuem Wert und eine entfernte Position mit `null`, zwei zulässige Kodierungen eines numerisch gleichen Dezimallistenwerts in beiden Vergleichen des Update-Vertrags, ein leerer Listenwert, ein fehlender Wert und ein `UndeterminedValue`, Relation anlegen und entfernen, `unite` ohne Version, Eintrag mit `unknown`, zwei Transaktionen auf demselben Träger, Lesen nach dem Wert in derselben Transaktion; erstes `unite`, erstes `update`, erste Relation und erstes Lesen ohne Träger an einem Objekt der Einrichtung (Attribut im Einrichtungsstand und außerhalb; das Objekt legen die Mittel des Aufrufers ohne Träger an, SPEC-299 Nr. 2 d), danach `recordSetup`), an einem gekennzeichneten Objekt ohne Einrichtungsstand (Träger der Einrichtung über die Mittel des Aufrufers), an einem später angelegten Objekt mit einem Attribut außerhalb des Einrichtungsstands und an einer Identität; `recordSetup` zweimal; Löschen des Objekts; zwei Mandanten mit denselben Kennungen; Abbruch; `insert` und `update` je mit einem fehlenden und einem zusätzlichen Eintrag der Urheberzuordnung, `update` mit widersprüchlichen gültigen Angaben an einer genannten Position, einschließlich der Unterscheidung fehlender Wert, leerer Listenwert und `UndeterminedValue`, vollständiger gültiger Schreibmengen-/Urheberzuordnung und widersprüchlichem vollständigem Nachzustand, veralteter erwarteter Version, vorhandene Geltungsraumfälle mit Beobachtung der Standmengen; `Link` und `Offers`: `unite`, Lesen und Lesen ohne Träger, an einer Identität der Einrichtung und einer später angelegten, in einem Mandanten mit und ohne Einrichtung, in zwei Mandanten mit derselben Kennung der Identität bzw. derselben `relationTypeId`; `Protection`: `unite`, Lesen, Lesen ohne Träger, zwei Mandanten mit demselben Mitglied; Finden und Lesen ab Version nach Nr. 4 g) (7): Gegenstände jeder Art mit und ohne `unknown`, eines allein über die Ersatzmenge, `limit` 1 über alle Seiten, `read` mit älterer, gleicher und neuerer `usedVersion` und mit `null` nach einer Bestätigung | Jede Menge enthält jede vereinigte, nichts wird ersetzt, `unknown` bleibt; das Lesen enthält jeden Eintrag vor dem Wert; `insert` legt `$id` und jede Position mit den `causes` der Anlage an; beim `update` vereinigt der Schreiber die Urheber jeder genannten Position und erhält die ungenannten Eigenschaften und ihre Urhebermengen; beide Vergleiche akzeptieren die zulässigen numerisch gleichen Kodierungen und unterscheiden fehlenden Wert, leeren Listenwert sowie `UndeterminedValue`; die neue Version, ihre Historie und die Fortschreibung bilden einen gemeinsamen Commit; ein angelegter Träger beginnt mit der Ersatzmenge nach SPEC-402 Nr. 7 h) (`unknown` am Objekt der Einrichtung, `OPERATION` außerhalb des Einrichtungsstands, `unknown` am gekennzeichneten Objekt ohne Einrichtungsstand, am später angelegten Objekt die Menge seiner Anlage), das Lesen ohne Träger liefert sie ebenso; der zweite `recordSetup` ändert nichts; die Träger des Objekts entfallen mit ihm; Mandanten getrennt; nach Abbruch nichts vereinigt; bei fehlender oder zusätzlicher Urheberangabe oder Widerspruch an einer genannten Position Programmfehler vor jedem Zugriff; bei widersprüchlichem vollständigem Nachzustand und passender erwarteter Version Programmfehler vor jedem Schreiben; bei abweichender erwarteter Version `false`, die geltenden Geltungsraumfälle bleiben erfüllt, Bestand und Urhebermengen bei jedem Fehler oder Konflikt unverändert; `Link` ohne Träger liefert die Menge von `$id` der Identität, `Offers` ohne Träger `OPERATION`, beide Mandanten getrennt; `Protection` ohne Träger `OPERATION`, Mandanten getrennt; jeder Gegenstand mit `unknown` steht genau einmal in der festgelegten Reihenfolge, allein die ältere `usedVersion` bringt `unknown` mit; rot unter „Anlegen ohne Ersatzmenge“, „`Offers` ohne Träger `unknown`“, „`insert` mit Ersatzmenge“ und „`OPERATION` ohne Einrichtungsstand“ |
    | `PERS-CT-30` | `ModuleUseStore` mit zwei getrennten Bindungen desselben Artefakts, einer abweichenden und einem Werkzeug. Je einmal Arbeit in Mandant und Installation. | Jede der beiden Bindungen allein verhindert den Ausschluss, die abweichende allein erlaubt ihn. Ein bereits geschützter Schreibvorgang verhindert ihn bis Commit bzw. Rollback, auch nach Schließen seiner Bindung. Spätere Transaktionen derselben Bindung scheitern auch nach Neubindung eines Replikats. Eine erfolgreiche Ausschlusstransaktion hält eine neue Bindung bis zum Ende von der Benutzung ab. Zweimaliges Schließen der ersten Bindung lässt die zweite wirksam. Im Mandantenraum liefern `tryExclude` und `provenEmpty` vor jedem Zugriff `ScopeViolation`. Im Installationsraum liefert `provenEmpty` allein unter eigenem Ausschluss und bei belegtem Leerstand wahr, bei fehlendem Nachweis oder Daten falsch. Ohne eigenen Ausschluss meldet es den Programmfehler. |
    | `PERS-CT-31` | `InstallationManifestStore`: installationsweite Zählung und vollständige Lesung desselben stabilen Verzeichnisses auf neutralem Bestand über mehrere Seiten, zwei reguläre Verzeichnisoperationen unter gemeinsamer Sperre, normale Lesestörung und fehlerhafte Lesebestätigung, reservierter Storezugang | Eindeutige vollständige Namensmenge; gemeinsame Sperre bis Tx-Ende; keine erfolgreiche Lesebestätigung bei Lese- oder Vollständigkeitsfehler; Zugriff nur über zuständigen Vertrag |
    | `PERS-CT-32` | `InstallationManifestStore`: Registrierung der vollständigen deklarierten Menge einschließlich Module ohne eigene Zeilen, tatsächlicher Nachzustand, bestätigter bzw. nicht bestätigter Transaktionsrücklauf | Additiver vollständiger persistierter Bestand; erfolgreiche Registrierungsbestätigung erst nach Commit derselben Komposition; bei technischem Fehler keine Freigabe |
@@ -5608,14 +5625,14 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        die der Befehl von O oder von N nennt, ein Eintrag mit der Herkunft des Werts und den Urhebern. Beide Kandidaten
        sind dafür schon ausgewertet. Keine spätere Änderung an einer Relation oder einem Zielobjekt ändert O. Ein
        Wegwechsel und ein gescheiterter Schritt schreiben keinen Eintrag.
-     - (2) **Herkunft statt Wert:** Trägt die Position in der Objektversion nach dem Schritt oder in der
-       Ereignisversion denselben typisierten Wert, nennt der Eintrag diese Version. Sonst nennt er die Eingaben, aus
-       denen der Feldausdruck auf O den Wert ergab: je gelesener Position, auch über Relationen und auch bei
-       Abwesenheit, ihre Objektversion oder den früheren Eintrag, aus dem O sie hatte, und je `result` das
-       Regelresultat auf O. Liest ein späterer Schritt die Position auf O, wertet der Kern denselben Ausdruck der
-       gebundenen Definition auf genau diesen Eingaben aus und liest weder Relationen noch heutige Werte. Ist das
-       Attribut pseudonymisiert, trägt O den Wert in der Form, die der Schreiber bildet; das Auswerten legt keine an,
-       und für den Vergleich gilt SPEC-238 Nr. 1 c).
+     - (2) **Herkunft statt Wert:** Trägt die Position in der Objektversion nach dem Schritt oder in der Ereignisversion
+       denselben typisierten Wert, nennt der Eintrag diese Version. Sonst nennt er die Eingaben, aus denen der
+       Feldausdruck auf O den Wert ergab: je gelesener Position, auch über Relationen und auch bei Abwesenheit, ihre
+       Objektversion oder den früheren Eintrag, aus dem O sie hatte, und je `result` das Regelresultat auf O. Liest ein
+       späterer Schritt die Position auf O, wertet der Kern denselben Ausdruck der gebundenen Definition auf genau
+       diesen Eingaben aus und liest weder Relationen noch heutige Werte. Ist das Attribut pseudonymisiert, ergibt das
+       Auswerten den Klartext, aus dem der Schreiber die Form bildete (SPEC-457 Nr. 6 h)); es legt keine Form an, und
+       verglichen wird er allein über seine Formen nach SPEC-238 Nr. 1 c).
      - (3) **Urheber:** Der Eintrag trägt die Urheber, die O für diesen Befehl nach SPEC-402 Nr. 7 e) hatte; erreichte
        O ihn nicht, die seines bekannten Wegs. Sie zählen neben der Menge des neuesten Stands (SPEC-402 Nr. 7 d)),
        sobald O die Position oder einen Wert liest, in den sie eingeht, in jeder Stufe: einen Feldwert nach (2), ein
@@ -5723,8 +5740,10 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
          Werte einer offenen Position erreicht und bei einem anderen nicht; der Eintrag nennt `open` und die Urheber
          beider Wege. Dasselbe gilt, wenn das Feld, das sein Objekt nennt, auf O eine offene Position liest. Steht der
          Wert fest, den O dort schriebe, und gleicht er dem, den O an der Position schon trägt, ist sie nicht offen: Der
-         Eintrag nennt ihn nach (2), ebenso mit den Urhebern beider Wege. Jede offene Position setzt eine fremde
-         Änderung voraus: O und N ergaben beim Schreiben Verschiedenes, oder O las dabei schon eine offene Position.
+         Eintrag nennt ihn nach (2), ebenso mit den Urhebern beider Wege. An einem pseudonymisierten Attribut
+         entscheidet das der Vergleich nach SPEC-238 Nr. 1; ist er nicht entscheidbar, ist die Position offen. Jede
+         offene Position setzt eine fremde Änderung voraus: O und N ergaben beim Schreiben Verschiedenes, oder O las
+         dabei schon eine offene Position.
        - **Activity:** Für eine Position, die eine Activity über `ProcessCommands` geschrieben hat, sind Eingänge die
          Position selbst und was die Parameter der Activity und der Weg zu ihr lasen. Ohne fremde Änderung daran trägt
          O den Wert der gesperrten Version, mit einer ist sie offen; ist es nicht feststellbar, gilt g).
@@ -6356,9 +6375,9 @@ Policy.
      der Transaktion der Lesung nach dessen Wert gelesen, am auslösenden Objekt unter dessen Sperre; weil er nur wächst,
      enthält er so jeden Urheber des verwendeten Werts, und Einträge späterer Schreibungen zählen mit. Kann eine
      Umsetzung diese Reihenfolge nicht halten, ist die Menge `unknown`. Für einen bestätigten Stand gilt das ab
-     `confirmedFrom`; eine ältere Version bringt `unknown` mit (SPEC-994 Nr. 7). An einer Position mit Einträgen in
-     `originalState` zählen für O zusätzlich deren `causes`, auch wenn O einen Wert liest, in den sie eingeht (SPEC-401
-     Nr. 4 a) (3)).
+     `confirmedFrom`; eine ältere Version bringt `unknown` mit (SPEC-994 Nr. 7); deshalb nennt die Lesung dem Speicher
+     die verwendete Version (SPEC-441 Nr. 4 g) (7)). An einer Position mit Einträgen in `originalState` zählen für O
+     zusätzlich deren `causes`, auch wenn O einen Wert liest, in den sie eingeht (SPEC-401 Nr. 4 a) (3)).
    - e) **Schritt:** Jeder Wert, den eine Auswertung eines Prozesses verwendet, bringt die Menge seines Stands nach
      d) mit: jeder `attr`-Knoten, direkt am auslösenden Objekt und über jeden `path`, und jede Kantenmenge, die ein
      `path` durchläuft, für jeden Auslöser. Das fachlich erforderliche Bestehen des auslösenden Objekts, das eine
@@ -7462,7 +7481,8 @@ schon besteht, gelten bei jeder.
    bestimmen, erhöht sie. So ergeben zwei Änderungen, die nur zusammen einen Vorteil bilden, nie beide eine Bestätigung,
    und eine Änderung wird nie neben einer Aktivierung oder Abbildung festgeschrieben, die ihren Wert erst zur Eingabe
    macht, ohne diese zu sehen. Jede andere ändernde Transaktion des Mandanten sperrt den Zähler als erste Anweisung
-   geteilt, der Abschluss einer Activity mit mehreren Befehlen ausschließlich ohne Erhöhung (SPEC-462 Nr. 5 g)), sodass
+   geteilt, der Abschluss einer Activity mit mehreren Befehlen und die Freigabe unbekannter Urheber (SPEC-994 Nr. 6)
+   ausschließlich ohne Erhöhung (SPEC-462 Nr. 5 g)), sodass
    eine Aktivierung oder geänderte Abbildung erst nach ihr festgeschrieben wird; eine wartende Erhöhung hat Vorrang vor
    später angeforderten geteilten Sperren. Die Prüfung nimmt außerdem den Zähler der Zuordnungen (SPEC-348 Nr. 7). Die
    erste Anweisung bezeichnet die erste der Facharbeit. Der technische Schutz der Modulbindung am Transaktionseingang
@@ -8692,6 +8712,39 @@ SPEC-402 Nr. 7 a), deren Urhebermenge `unknown` trägt.
    aktuellen Stand und sagt das. Ein pseudonymisierter Wert erscheint als Pseudonym. `previewDigest` ist SHA-256 über
    Gegenstand, jeden gezeigten Inhalt, die Versionen und die Mengen der Träger, in der Textform nach SPEC-403 Nr. 3.
    Die Vorschau schreibt nichts; Werte stehen nie in Log, Trace, Audit oder Ereignis.
+   **Inhalt aus Modulen:** Positionen und Relationen liest `blf-engine` selbst. Was ein IAM-Modul führt, liefert der
+   Vertrag `StandContentSource` (`blf-api`), den die Komposition je Modul bindet; `blf-engine` hängt von keinem ab.
+
+   ```text
+   StandContentSource {
+     stands(tx, tenantId, subject: CauseSubject): List<StandKey>        // Stände mit Inhalt, auch ohne eigenen Träger
+     content(tx, tenantId, stand: StandKey): StandContent
+   }
+   StandContent      { entries[] StandContentEntry, questions[] { action, resource }, identities[] identityId }
+   StandContentEntry { kind, id, fields: Map<name, text> }
+   ```
+
+   Umsetzung je Modul: `open-iam-identity` Ruheeinträge, Verknüpfungslage und seinen Beitrag zur Schutzlage (SPEC-365
+   Nr. 4 e)); `open-iam-access` vorgemerkte Zugriffe, Zuweisungs- und Angebotslage; `open-iam-provisioning` seinen
+   Beitrag zur Schutzlage (SPEC-365 Nr. 4 b)). Zu einer Kantenmenge und einer Schutzlage fragt der Kern jede gebundene
+   Quelle und zeigt alle Antworten; ein Mitglied ist geschützt, wenn eine es nennt.
+   - a) `entries` nennt den zu zeigenden Inhalt mit Kennungen, Zuständen, Zeitpunkten und Versionen in fester Ordnung
+     nach `kind` und `id`; der Kern ordnet die Einträge aller Quellen eines Stands zusammen ebenso; so geht er in
+     `previewDigest` ein. Ein Klartext eines pseudonymisierten Attributs steht nie darin. `questions` nennt die
+     Leserechte nach Nr. 4 für alles Gezeigte, `identities` die Identitäten, die der gelieferte Inhalt nennt, soweit
+     Nr. 5 b) sie ausschließt, beides vollständig, auch für einen Eintrag, den der Aufrufer nicht lesen darf. Ob eine
+     Identität der eigenen Person Quelle oder Ziel einer Beziehung der Art ist oder das Mitglied trägt, prüft der Kern
+     selbst, allein an den Identitäten der eigenen Person (SPEC-348 Nr. 7 a)). Der Kern prüft beides, bevor er etwas
+     zeigt.
+   - b) `stands` ergänzt `unknownStands` (SPEC-441 Nr. 4 g) (7)) um Zuweisungs- und Verknüpfungslagen, die Inhalt, aber
+     keinen Träger haben; der Kern liest ihre Menge und behält die mit `unknown`. Eine Zuweisungslage ohne Träger und
+     ohne je bestandene Zuweisung und eine Verknüpfungslage ohne Träger und ohne Verknüpfung zeigt die Vorschau nicht;
+     ihre Ersatzmenge folgt der bestätigten Menge von `$id`.
+   - c) Eine Quelle schreibt nichts, liest im Mandanten der Transaktion und liefert für eine unbekannte oder
+     mandantenfremde Kennung leere Angaben; ein Ausfall ist ein Fehler, nie eine leere Antwort. Ist ein genanntes Modul
+     mit diesem Port komponiert und fehlt seine Quelle, scheitert die Initialisierung mit `PORT_NOT_CONFIGURED`. Trägt
+     eine Zuweisungs-, Verknüpfungs-, Angebots- oder Schutzlage `unknown` und ist keines ihrer Module komponiert, enden
+     `preview`, `propose` und `approve` ebenso; niemand bestätigt Ungesehenes.
 4. **Berechtigung** (Deny-by-default, SPEC-383): `causes.unknown.read` für `list` und `preview`,
    `causes.confirm.propose` (`E`) für `propose` und `withdraw`, `causes.confirm.approve` (`E`, `S`) für `approve` und
    `reject`. Gefragt wird je Gegenstand mit der Ressource nach SPEC-383: ein Objekt als `OBJECT`, eine Relationsart
@@ -8717,17 +8770,20 @@ SPEC-402 Nr. 7 a), deren Urhebermenge `unknown` trägt.
    Bei `approve` gilt SPEC-348 Nr. 12: Ist die Identität von V oder ihre Person `DISABLED` mit `SECURITY_HOLD`, `LEFT`,
    `DELETED` oder hat sie einen fälligen Austritt, ist das `ACCESS_DENIED`, und die Vorlage bleibt offen.
 6. **Freigabe:** `approve` prüft in dieser Reihenfolge: Berechtigung nach Nr. 4, ob die Vorlage offen ist
-   (`CAUSES_CONFIRMATION_INVALID`), Nr. 5. Dann nimmt es die Sperren in der Reihenfolge nach SPEC-386 Nr. 6: die des
-   Objekts; bei einer Identität das Compare-and-Set auf ihre `assignmentRevision` (SPEC-309 Nr. 3 a), SPEC-341 Nr. 9);
-   zuletzt jeden Träger des Gegenstands mit `StandCauseStore.lockForConfirm` (SPEC-441 Nr. 4 g) (6)). Jeder Schreiber
-   eines Stands vereinigt in seiner Transaktion in denselben Träger und wartet an der Sperre; sie serialisiert so jeden
-   Schreiber gegen `approve`. Ein gleichzeitiges Anlegen oder ein Verklemmungsabbruch ist `CONFLICT`, und `approve` wird
-   wiederholt. Erst danach bildet es `previewDigest` neu, mit den Mengen aus `lockForConfirm`; weicht er von dem der
-   Vorlage ab, ist das `CAUSES_CONFIRMATION_CHANGED`, und die Vorlage endet. Gelingt die Prüfung, ersetzt
-   `StandCauseStore.confirm` mit der gesperrten Menge als `expected` in jedem Träger `unknown` durch die Einträge von V
-   und F, ohne `onlyBy`, `checked` und `exemptAt`, und setzt `confirmedFrom` (Nr. 7) und `confirmedBy`; jeden anderen
-   Eintrag lässt es stehen. Der Ursprung ist `CAUSES_CONFIRMATION` (SPEC-402 Nr. 2) mit den `actors` V und F. `confirm`
-   ruft allein dieser Anwendungsfall.
+   (`CAUSES_CONFIRMATION_INVALID`), Nr. 5. Dann nimmt es die Sperren in der Reihenfolge nach SPEC-386 Nr. 6: zuerst den
+   Rechtezähler ausschließlich, ohne ihn zu erhöhen, sodass kein Prozessschritt und kein Schreiber des Mandanten daneben
+   läuft; danach bestimmt es die Stände des Gegenstands neu; dann die des Objekts; bei einer Identität das
+   Compare-and-Set auf ihre `assignmentRevision` (SPEC-309 Nr. 3 a), SPEC-341 Nr. 9); zuletzt jeden Träger des
+   Gegenstands mit `StandCauseStore.lockForConfirm` (SPEC-441 Nr. 4 g) (6)). Den Rechtezähler hält es dabei als erste
+   Anweisung der Transaktion schon vor den genannten Prüfungen (SPEC-386 Nr. 6). Jeder Schreiber eines Stands vereinigt
+   in seiner Transaktion in denselben Träger und wartet an der Sperre; sie serialisiert so jeden Schreiber gegen
+   `approve`. Ein gleichzeitiges Anlegen oder ein Verklemmungsabbruch ist `CONFLICT`, und `approve` wird wiederholt.
+   Erst danach bildet es `previewDigest` neu, mit den Mengen aus `lockForConfirm`; weicht er von dem der Vorlage ab, ist
+   das `CAUSES_CONFIRMATION_CHANGED`, und die Vorlage endet. Gelingt die Prüfung, ersetzt `StandCauseStore.confirm` mit
+   der gesperrten Menge als `expected` in jedem Träger `unknown` durch die Einträge von V und F, ohne `onlyBy`,
+   `checked` und `exemptAt`, und setzt `confirmedFrom` (Nr. 7) und `confirmedBy`; jeden anderen Eintrag lässt es stehen.
+   Der Ursprung ist `CAUSES_CONFIRMATION` (SPEC-402 Nr. 2) mit den `actors` V und F. `confirm` ruft allein dieser
+   Anwendungsfall.
 7. **Bestätigt ab Version:** Der Träger einer bestätigten Position führt `confirmedFrom`, die Objektversion, die die
    Vorschau zeigte. Verwendet eine Lesung einen Wert einer älteren Version, etwa Kandidat O nach SPEC-401 Nr. 4 a) mit
    der Version eines früheren Ereignisses, vereinigt sie `unknown` in ihre Menge (SPEC-402 Nr. 7 d)). Kantenmengen,
@@ -8758,11 +8814,12 @@ SPEC-402 Nr. 7 a), deren Urhebermenge `unknown` trägt.
 | `CNF-01` | Objekt mit `unknown` an `$id`, an einer Position ohne eigenen Träger, an einer Kantenmenge mit bekanntem Eintrag W und einem vorgemerkten Zugriff, Identität mit `Link`; V legt vor, F gibt frei: jeder Stand ohne `unknown`, mit W, V und F; ein Prozess weist einer Identität ohne V und F die Rolle zu, einer Identität von V nicht | `approve` entfernt W, `propose` ändert schon, Position ohne Träger, vorgemerkter Zugriff oder `Link` behält `unknown`, V und F gehen nicht ein |
 | `CNF-02` | `Offers { R }` mit `unknown` aus der Einrichtung, Bestätigung über `{ relationTypeId }`; Person einer Identität mit Beziehung der Art R ausgeschlossen. `Protection { typeId, memberId }` mit `unknown` aus dem Löschprotokoll: V mit einer Identität, die einen Wert des Attributs trägt, `FOUR_EYES_VIOLATION`; V und F ohne solche Identität bestätigen | Gegenstand verlangt ein Objekt, ein Ausschluss fehlt |
 | `CNF-03` | P setzt `wunschrolle = R` an I vor der Einrichtung (`unknown`); Ereignis mit Version e; W setzt `R2`; V und F bestätigen. Kandidat O mit R aus Version e: Menge mit `unknown`, keine Zuweisung an P; Kandidat N mit `R2`: Zuweisung ohne `unknown` | `confirmedFrom` nicht gelesen |
-| `CNF-04` | Zwischen Vorlage und Freigabe beendet ein zeitgesteuerter Übergang ohne Angabe eine Zuweisung der Identität bei offener Transaktion, `approve` läuft gleichzeitig: `approve` wartet am Träger und endet mit `CAUSES_CONFIRMATION_CHANGED`, oder `approve` gelingt zuerst, und das neue `unknown` bleibt; zwei gleichzeitige `approve` auf eine Vorlage: eine gelingt | Träger nicht gesperrt, Digest vor der Sperre gebildet |
+| `CNF-04` | Zwischen Vorlage und Freigabe beendet ein zeitgesteuerter Übergang ohne Angabe eine Zuweisung der Identität bei offener Transaktion, `approve` läuft gleichzeitig: `approve` wartet am Rechtezähler und endet mit `CAUSES_CONFIRMATION_CHANGED`, oder `approve` gelingt zuerst, und das neue `unknown` bleibt; zwei gleichzeitige `approve` auf eine Vorlage: eine gelingt | Rechtezähler geteilt, Digest vor der Sperre gebildet |
 | `CNF-05` | F gleich V, über einen zweiten Principal oder eine verantwortete Dienstidentität dieselbe Person, V Person der Identität, F Person am Ende einer Relation oder eines vorgemerkten Zugriffs: `FOUR_EYES_VIOLATION`; F ohne Systemrolle, Vorschau ohne `access.report.read`, ohne `object.read` an einem Ziel oder ohne `audit.read`: `ACCESS_DENIED`; V gesperrt oder ausgetreten bei `approve`: `ACCESS_DENIED`, Vorlage offen; zweite Vorlage: `CAUSES_CONFIRMATION_OPEN`; `reject` und `withdraw` ohne Recht `ACCESS_DENIED`, mit Recht Vorlage beendet, danach `approve` `CAUSES_CONFIRMATION_INVALID`; je Fall auditiert | eine Prüfung fehlt |
 | `CNF-06` | Dieselbe `objectId` in A und B, beide mit `unknown`; Bestätigung in A: B unverändert | `confirm` schreibt ohne Mandant |
 | `CNF-07` | Restore mit angewandtem Löschprotokoll, Bestätigung des betroffenen Objekts, danach Zuweisung aus einem Prozess | Zuweisung bleibt aus oder geschieht vor der Bestätigung |
 | `CNF-08` | Ein Modell erlaubt `causes.*` allein an der Ressource `{ typeId: document }`; mit `unknown` stehen ein Objekt vom Typ `document` und eines anderen Typs, eine Relationsart mit Quelltyp `document` und eine mit anderem, ein Mitglied von `document` und eines anderen Typs. Eine mitschreibende Policy hält jede Anfrage fest. `list` mit `limit` 1 über alle Seiten nennt genau die drei Gegenstände von `document`; jede Anfrage ist `OBJECT` mit `typeId` und `objectId` bzw. `ALL_OF_TYPE` mit dem Quelltyp der Relationsart bzw. dem `typeId` des Mitglieds, ohne `attributeId` und `relationTypeId`; `preview` und `propose` an den drei übrigen sind `ACCESS_DENIED`. Zu einer offenen Vorlage am Objekt von `document` aktiviert ein neuer Stand die Erlaubnis allein für einen anderen Typ: `approve`, `reject` und `withdraw` fragen mit dem Objekt der Vorlage und sind `ACCESS_DENIED`, die Vorlage bleibt offen | `list` ohne Filter; Anfrage mit `attributeId` bzw. `relationTypeId` aus `memberId`; Relationsart mit dem Zieltyp; `approve`, `reject` oder `withdraw` fragen `TENANT` statt des Gegenstands der Vorlage |
+| `CNF-09` | Inhalt aus Modulen (Nr. 3): Kantenmenge mit Relation, Ruheeintrag und vorgemerktem Zugriff aus zwei Quellen, in beiden Reihenfolgen der Bindung: alles gezeigt, gleicher `previewDigest`. Dieselben Kennungen in A und B, dazu eine allein in B und eine unbekannte: unter A allein der Inhalt von A, für die beiden letzten leere Angaben. Aufrufer ohne Leserecht an einem Eintrag: `ACCESS_DENIED` ohne Teilinhalt. Quelle fällt aus: Fehler, keine Vorschau. Quelle eines komponierten Moduls fehlt: `PORT_NOT_CONFIGURED` bei der Initialisierung; `Offers` mit `unknown` ohne `open-iam-access`: `PORT_NOT_CONFIGURED` bei `preview`, `propose` und `approve` | allein die erste Quelle gefragt; Reihenfolge der Bindung im Digest; Quelle ohne Mandant; Eintrag still ausgelassen; Ausfall oder fehlende Quelle gilt als leer |
 
 ### SPEC-404 — Eigene Vorteile durch Konten und Zuordnungen in Zielen
 Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g) und h).
@@ -10464,7 +10521,8 @@ ProcessDeclarations {                               // von ActivationParticipant
      evaluate(tx, tenantId, step: StepRef, subject: CandidateSubject,
               results: Map<stepId, Boolean>, correlationId): CandidateStepInputs
    }
-   CandidateSubject { instance: ObjectInstance, inputObjectVersion, positionVersions: Map<attributeId, version> }
+   CandidateSubject { instance: ObjectInstance, inputObjectVersion, positionVersions: Map<attributeId, version>,
+                      evaluatedAttributes: Set<attributeId> }
    CandidateStepInputs {
      result: StepInputs, ruleDependencies?: CandidateDependencies, fieldDependencies: Map<name, CandidateDependencies>
    }
@@ -10472,13 +10530,21 @@ ProcessDeclarations {                               // von ActivationParticipant
    CandidateRead { typeId, objectId, version, attributeId }
    ```
 
-   - a) Die Instanz des Kandidaten liefert ausschließlich die direkten Attributlesungen am auslösenden Objekt.
-     Fehlt eine besondere Positionsversion, gilt `inputObjectVersion`. Bei einem überlagerten Entfernen steht
-     dessen Versionsnummer in `positionVersions`. Relationen und ihre Zielobjekte bleiben an der bisherigen
-     Lesesicht. Den Vergleich eines pseudonymisierten Werts der Instanz führt SPEC-238 Nr. 1 d). Beide Kandidaten
-     eines Schritts haben für sie einen gemeinsamen Lesestand: Eine Kantenmenge, ein Zielobjekt und eine Urhebermenge,
-     die eine Auswertung in der Transaktion gelesen hat, verwendet die andere unverändert, auch wenn inzwischen jemand
-     anderes sie geändert hat. Der Port prüft den Mandanten des Kandidaten gegen den Aufruf vor jedem Zugriff.
+   - a) Die Instanz des Kandidaten liefert ausschließlich die direkten Attributlesungen am auslösenden Objekt. Fehlt
+     eine besondere Positionsversion, gilt `inputObjectVersion`. Bei einem überlagerten Entfernen steht dessen
+     Versionsnummer in `positionVersions`. Relationen und ihre Zielobjekte bleiben an der bisherigen Lesesicht. Den
+     Vergleich eines pseudonymisierten Werts der Instanz führt SPEC-238 Nr. 1 d). `evaluatedAttributes` nennt die
+     Positionen, deren Wert aus einer erneuten Auswertung stammt (SPEC-401 Nr. 4 a) (2)); an einem pseudonymisierten
+     Attribut ist er Klartext, und den Vergleich führt SPEC-238 Nr. 1 c). Jeder andere Klartext an einem solchen
+     Attribut ist ein Wert ohne Form (SPEC-238 Nr. 1 e)). Das Feld nennt Kennungen, keinen Wert, und ist Pflichtangabe,
+     leer ohne solche Position; bei N ist es stets leer. Der Klartext besteht allein im Speicher des Schritts und steht
+     in keinem Eintrag, keiner Beobachtung, keinem Ereignis, Fehlertext, Trace, Log oder Audit. Beide Kandidaten eines
+     Schritts haben für sie einen gemeinsamen Lesestand: Eine Kantenmenge, ein Zielobjekt und eine Urhebermenge, die
+     eine Auswertung in der Transaktion gelesen hat, verwendet die andere unverändert, auch wenn inzwischen jemand
+     anderes sie geändert hat; die Urhebermenge einer Position gilt dabei je verwendeter Objektversion (SPEC-441
+     Nr. 4 g) (7)), und liest eine einzelne Auswertung dieselbe Position in zwei Versionen, vereinigt sie beide Mengen;
+     die Mengen von O und N bleiben getrennt. Der Port prüft den Mandanten des Kandidaten gegen den Aufruf vor jedem
+     Zugriff.
    - b) Der gebundene Regelstand, Fehler nach Nr. 2 und Auswertungsgrenzen gelten wie bei Nr. 1.
      `ruleDependencies` und `fieldDependencies` nennen je Regel bzw. Befehlsfeld die ausgewerteten direkten
      Positionen und tatsächlich ausgewerteten `result`-Bezüge (SPEC-462 Nr. 3). Die Pfade der Felder folgen Nr. 1.
@@ -10598,7 +10664,8 @@ ProcessDeclarations {                               // von ActivationParticipant
    }
    CandidateNodeReads { expressionPath, reads[] CandidateRead }
    RecordedFieldInputs {
-     subject: ObjectInstance, paths: Map<path[] relationId, List<ObjectInstance>>, results: Map<stepId, Boolean>
+     subject: ObjectInstance, paths: Map<path[] relationId, List<ObjectInstance>>, results: Map<stepId, Boolean>,
+     evaluatedAttributes: Set<attributeId>
    }
    StepReadCauses {
      subject: StandReadContribution, rule?: ExpressionReadCauses, fields: Map<name, ExpressionReadCauses>
@@ -10714,13 +10781,15 @@ ProcessDeclarations {                               // von ActivationParticipant
      trägt vom auslösenden Objekt Typ, Kennung und die direkt gelesenen Werte, `paths` je Relationspfad die erreichten
      Objekte in ihrer damaligen Version, je Weg eines, und `results` die gelesenen Regelresultate; ein dort fehlender
      Wert und ein fehlendes Regelresultat sind ein fehlender Wert, eine leere Liste ist ein Pfad ohne erreichtes Objekt.
-     Der Aufruf liest weder Relationen noch Objekte noch Urhebermengen und schreibt nichts; für den Vergleich
-     pseudonymisierter Werte gilt SPEC-238 Nr. 1. Definitions-, Digest- und Aufwandsbindung und die Fehler folgen Nr. 1
-     und 2. Gehört ein übergebenes Objekt einem anderen Mandanten, passen die Eingaben nicht zum Ausdruck oder ergibt er
-     keinen Wert, ist das `EVALUATION_ERROR`. Das Ergebnis hat die Form, in der `UPDATE_OBJECT` den Wert speichert, bei
-     einem pseudonymisierten Attribut die des Schreibers, ohne dass der Aufruf eine anlegt. Urheber liefert er nicht; es
-     zählen die des Eintrags (SPEC-401 Nr. 4 a) (3)). Welche Eingaben noch gleich lesbar sind, prüft der Kern vor dem
-     Aufruf, und was ein Fehler bewirkt, bestimmt SPEC-401 Nr. 4 a) (5).
+     `evaluatedAttributes` nennt wie Nr. 5 a) die Positionen von `subject`, deren Wert selbst aus einer erneuten
+     Auswertung stammt; die Werte in `paths` sind stets gespeicherte. Der Aufruf liest weder Relationen noch Objekte
+     noch Urhebermengen und schreibt nichts; für den Vergleich pseudonymisierter Werte gilt SPEC-238 Nr. 1.
+     Definitions-, Digest- und Aufwandsbindung und die Fehler folgen Nr. 1 und 2. Gehört ein übergebenes Objekt einem
+     anderen Mandanten, passen die Eingaben nicht zum Ausdruck oder ergibt er keinen Wert, ist das `EVALUATION_ERROR`.
+     Das Ergebnis hat die Form, in der `UPDATE_OBJECT` den Wert speichert; bei einem pseudonymisierten Attribut ist es
+     der Klartext, aus dem der Schreiber die Form bildete, allein im Speicher des Schritts, und der Aufruf legt keine
+     Form an. Urheber liefert er nicht; es zählen die des Eintrags (SPEC-401 Nr. 4 a) (3)). Welche Eingaben noch gleich
+     lesbar sind, prüft der Kern vor dem Aufruf, und was ein Fehler bewirkt, bestimmt SPEC-401 Nr. 4 a) (5).
 
 ### SPEC-463 — Paketdatei, Digest und Unterschriften
 Technische Ausführung von
@@ -37031,3 +37100,6 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-25 | Klargestellt, Prüfung der Module mit Activities: Der Einstieg des Testkits erkennt nicht, wenn eine Activity statt des Ports eine Klasse nennt, die ihn umsetzt (SPEC-299 Nr. 2 g)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
 | 2026-12-25 | Ausgewertete Regeln am Befehl eines Prozesses: Der Kontext des Befehls trägt in `evaluations` die Regelschritte, die auf seinem Weg vor ihm liefen, mit dem für ihn geltenden Resultat, ebenso jeder Befehl einer Activity; der Handler nimmt sie in jedes Ereignis auf (SPEC-123, SPEC-401 Nr. 3 a), SPEC-462 Nr. 5 g)) ([LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [LH-QA-11](lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz)) |
 | 2026-12-25 | Ausgewertete Regeln der Prüfungen auf eigene Vorteile: Vorschau, `RightsChangeGuard` und `DerivedEffectGuard` nennen in `evaluations` die ausgewerteten Stände, auch bei Abweisung und Abbruch; je Änderung und berechnetem Attribut ein Eintrag, gleich für wie viele Objekte (SPEC-123, SPEC-388 Nr. 1 a) und d), SPEC-404 Nr. 7) ([LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [LH-QA-11](lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz)) |
+| 2026-12-25 | Klargestellt, auf der Ereignisgrundlage ausgerechneter pseudonymisierter Wert: `evaluatedAttributes` an `CandidateSubject` und `RecordedFieldInputs` unterscheidet ihn von gespeichertem Klartext; verglichen wird er allein über seine Formen, und sein Klartext besteht allein im Speicher des Schritts (SPEC-401 Nr. 4 a) (2) und (5), SPEC-457 Nr. 5 a) und Nr. 6 h)) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
+| 2026-12-25 | Speicher der Urhebermengen: Er nennt Gegenstände und Stände mit `unknown` (`unknownSubjects`, `unknownStands`), und `read` verlangt die verwendete Version, damit ein Wert von vor einer Bestätigung `unknown` behält (SPEC-441 Nr. 4 g) (7), SPEC-402 Nr. 7 d), SPEC-457 Nr. 5 a), `PERS-CT-29`) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
+| 2026-12-25 | Bestätigen von Ständen mit unbekannten Urhebern: Inhalt, Leserechte und Betroffene der Stände, die IAM-Module führen, liefert der Vertrag `StandContentSource` je Modul; fehlt eine nötige Quelle, bestätigt niemand; die Freigabe hält den Rechtezähler ausschließlich, sodass kein Schritt eine Urhebermenge während der Bestätigung liest (SPEC-994 Nr. 3, Nr. 6, `CNF-04`, `CNF-09`, SPEC-386 Nr. 6) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)) |
