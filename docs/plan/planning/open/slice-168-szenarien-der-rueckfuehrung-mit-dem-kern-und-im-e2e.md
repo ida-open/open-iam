@@ -150,8 +150,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 1. [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) liegt in `done/`: Er baut den Port der Rückführung und
    seine Fälle im E2E.
-2. Der Text des Architects zu `SPEC-239` Nr. 3 b) und Nr. 4, `SEC-24` (d) und `PSEUDO-E2E-006` liegt auf `main`; Review
-   und Freigabe des Nutzers stehen aus.
+2. Der Text des Architects zu `SPEC-239` Nr. 3 b) und Nr. 4, `SEC-24` (d) und `PSEUDO-E2E-006` liegt auf `main`; der
+   Nutzer hat ihn am 2026-12-25 angenommen.
+
+Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
 [slice-795](slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) wartet auf diesen Slice.
 

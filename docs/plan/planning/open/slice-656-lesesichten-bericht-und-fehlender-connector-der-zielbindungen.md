@@ -24,7 +24,8 @@ Stilllegung),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md),
 [ADR-0194](../../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) (Lesesicht),
 [ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md) (Lesesicht und Bericht),
-[ADR-0233](../../adr/0233-rueckfrage-an-die-fachdomaene-ohne-antwort.md) (`outcomeUnknown` und `results`) ·
+[ADR-0233](../../adr/0233-rueckfrage-an-die-fachdomaene-ohne-antwort.md) (`outcomeUnknown` und `results`),
+[ADR-0236](../../adr/0236-schutzmassnahme-oeffnet-keinen-zugang.md) (`removalWithheld`) ·
 [ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md) (Lesesicht)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 3 b), Nr. 5 a) und Nr. 5 f) · `SPEC-674` Nr. 3 und Nr. 4 c) bis e) ·
@@ -160,7 +161,7 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Nicht belegt gespeichert | B, Zusatz nach `SPEC-675` Nr. 5 f) und `SPEC-677` Nr. 4 | `openOrders` nennt einen Auftrag in `RETRYABLE` mit `reasonCode` `NOT_PERSISTED` und `waitingSince`; die Dokumentation liest es als „wirkt, nicht belegt gespeichert“ | Grund fehlt in der Sicht; als gescheitertes Schreiben beschrieben |
 | Zähler nach der Wiederaufnahme | B, Zusatz nach `SPEC-675` Nr. 5 f) | Auftrag nach erschöpften lesenden Wiederholungen und, eigener Lauf, nach erschöpften Versuchen in `QUARANTINED`: Der erschöpfte Zähler steht in der Sicht. Nach `RESUME` sind beide 0, nach einem weiteren Fehlversuch zählt allein dieser | Zähler laufen über `RESUME` hinweg weiter; allein einer wird zurückgesetzt |
 | Angaben vor dem nächsten Ausgang | B, Zusatz nach `SPEC-675` Nr. 5 f) | Während der erneuten Übernahme eines Auftrags in `RETRYABLE` nach belegtem Ziel (`IN_PROGRESS`, Haltepunkt) und nach `RESUME` (`RECONCILING`) stehen `code`, `reasonCode` und `waitingSince` des letzten Ausgangs. Ein neuer Auftrag in `PENDING` ohne früheren Ausgang: alle drei leer | Die Übernahme leert die Angaben; `RESUME` leert sie; ein neuer Auftrag trägt die des überholten |
-| Zurückgehaltenes und Verwaistes sichtbar | B, `PRV-CT-70` | `removalWithheld` ist wahr; `openOnly` nennt die zurückgehaltene Entfernung und die verwaiste Ressource mit ausstehender Behandlung | `openOnly` lässt sie weg; `removalWithheld` stets falsch |
+| Zurückgehaltenes und Verwaistes sichtbar | B, `PRV-CT-70` | `removalWithheld` ist wahr; `openOnly` nennt die zurückgehaltene Entfernung und die verwaiste Ressource mit ausstehender Behandlung. Für eine öffnende Entfernung, die eine Schutzmaßnahme verlangt: slice-658 (O-3) | `openOnly` lässt sie weg; `removalWithheld` stets falsch |
 | Autorisierung | B und I, `PRV-CT-70` | Ohne `READ` und für `iam` ist jede Leseoperation `ACCESS_DENIED` | `READ` nicht gefragt, je Operation |
 | Keine Existenzaussage | B, `PRV-CT-70` | Ohne `READ` dieselbe Antwort für vorhandene und unbekannte Kennung und bei `limit` 0 | Suche der Kennung vor `READ`; Prüfung von `limit` vor `READ` |
 | Bericht für `iam` | I, `PRV-CT-71` | `bindingFindings` nennt die Überschneidung von `iam` mit jeder überschneidenden Bindung in `overlaps` und den Versionsbefund von `iam` mit leerem `overlaps` | `iam` ausgelassen; `overlaps` leer |

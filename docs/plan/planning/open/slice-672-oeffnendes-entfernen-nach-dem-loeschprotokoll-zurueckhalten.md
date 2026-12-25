@@ -11,7 +11,8 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) ·
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
 [ADR-0174](../../adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md) ·
-[ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md)
+[ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md) ·
+[ADR-0236](../../adr/0236-schutzmassnahme-oeffnet-keinen-zugang.md) (zweiter Grund zum Zurückhalten)
 
 **Berührte Spec-Stellen:** `SPEC-676` Nr. 1 a) (3), e) (5) und g) Zeilen 3 und 10 · `SPEC-675` Nr. 2 c) · `SPEC-677`
 Nr. 7 a) · `SPEC-679` Nr. 4 d) · `SPEC-253` Nr. 12 e) · `SPEC-085` (`E2E-065` (f) bis (q), (s), (w))
@@ -129,6 +130,9 @@ fortbestehenden Objekts; er stammt vom gelöschten Nachbarn und trägt eine Ziel
 | H-15 Danach das andere geändert | (w) | Nach der genehmigten Änderung des anderen wird der Eintrag entzogen | Zurückhalten endet erst mit dem Löschen beider |
 | H-16 Deaktivieren | B, Zusatz nach `SPEC-676` Nr. 1 e) (5) | Folgt aus dem Löschprotokoll ein öffnendes `DISABLE`, wird es wie das Löschen zurückgehalten und gemeldet; eine Löschfreigabe von davor hebt es nicht auf | Allein `DELETE` zurückgehalten |
 | H-17 Entfernen erweitert nicht mehr | B, Zusatz nach `SPEC-676` Nr. 1 e) (5) | Nach einer späteren Ableitung erweitert das Entfernen des Eintrags nicht mehr: Das Zurückhalten endet, der Eintrag wird entzogen | Zurückhalten endet allein mit einer genehmigten Änderung |
+
+Eine öffnende Entfernung kann zugleich wegen einer Schutzmaßnahme zurückgehalten sein
+([ADR-0236](../../adr/0236-schutzmassnahme-oeffnet-keinen-zugang.md)); jeder der beiden Gründe endet für sich.
 
 **Zustandsraum (vorläufig):**
 
