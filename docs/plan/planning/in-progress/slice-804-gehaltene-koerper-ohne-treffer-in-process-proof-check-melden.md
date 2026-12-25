@@ -106,7 +106,7 @@ Die neue Befundart hätte den Anlass also gemeldet.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `tools/repo/process-proof/JvmProofPolicy.java` | update | Einträge als aufzählbare Liste, Auswahl und Prüfung lesen dieselbe; auch die beobachteten Namen aufzählbar |
-| `tools/repo/process-proof/ExpressionProofPolicy.java` | update | ebenso; `known` wandert von `RulePackageReader` zu einem Eintrag `RulePackageKt` |
+| `tools/repo/process-proof/ExpressionProofPolicy.java` | update | ebenso; `known` steht am Eintrag `RulePackageKt` statt an `RulePackageReader` |
 | `tools/repo/process-proof/soll.tsv` | update | drei Zeilen aus dem berichtigten Eintrag: `JVM-CLASS` zu `RulePackageKt`, `JVM-MEMBER` zu `known` und `access$known` |
 | `tools/repo/process-proof/SelectionEntry.java` | neu | ein Eintrag mit seiner Regel; Auswahl und Trefferprüfung lesen sie |
 | `tools/repo/process-proof/ProofSelection.java` | neu | beide Listen und die beobachteten Aufrufe, Befund je Eintrag ohne Treffer |
@@ -133,9 +133,9 @@ Neutralbeispiele liegen im Prüfer und tragen kein `@spec`, die Matrix der Abdec
 | G4 | ganze Klasse fehlt, mit mehreren Namen in der Liste; Eintrag nach Anfang oder Teil des Klassennamens trifft keine Klasse | je genau ein Befund, bei der fehlenden Klasse für sie an Stelle ihrer Namen | Neutralbeispiel | allein Methodennamen geprüft; ein Befund je Name der fehlenden Klasse |
 | G5 | ein Name von mehreren einer Klasse trifft nicht; ein Feld trägt den Namen | genau ein Befund, für diesen Namen | Neutralbeispiel | Klasse gilt mit einem Treffer als erfüllt; ein Feld genügt |
 | G6 | Treffer allein über `-` oder `$` nach dem Namen | kein Befund | Neutralbeispiel | allein der genaue Name zählt |
-| G7 | heutiger Bestand | kein Befund, auf jedem gepinnten JDK | `make process-proof-check` | Eintrag mit altem Namen `claimOne_alt` ergänzt; Prüfung allein auf einem JDK |
+| G7 | heutiger Bestand | kein Befund, auf jedem gepinnten JDK | `make process-proof-check` | Eintrag mit altem Namen `claimOne_alt` ergänzt; Prüfung allein auf JDK 21, rot am Neutralbeispiel auf JDK 25 |
 | G8 | beobachteter Name: deklariert ohne Aufruf; Klasse umbenannt; Methode umbenannt | kein Befund; je ein Befund | Neutralbeispiel | beobachtete Namen ungeprüft; Aufruf verlangt |
-| G9 | Eintrag ohne Treffer, zugleich ein Ortsbefund und eine Abweichung von der Sollform | alle drei stehen im Bericht, Exit 1 | Neutralbeispiel | der Lauf endet nach den Ortsbefunden, wie heute in `ProcessProofFitness.check` |
+| G9 | Eintrag ohne Treffer, zugleich ein Ortsbefund und eine Abweichung von der Sollform | alle drei stehen im Bericht, Exit 1 | Neutralbeispiel | ein Ortsbefund hält den Vergleich mit der Sollform zurück |
 | G10 | Eintrag ohne Treffer je allein in `JvmProofPolicy` und allein in `ExpressionProofPolicy` | je ein Befund, der die Liste nennt | Neutralbeispiel | allein eine Liste geprüft |
 
 **Satztabelle:**
