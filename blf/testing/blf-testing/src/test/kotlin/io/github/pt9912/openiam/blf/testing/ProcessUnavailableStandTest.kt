@@ -486,7 +486,8 @@ internal class ProcessUnavailableStandTest {
 
     /**
      * M12b: Ein anderer Kern, dem die Deklaration nicht fehlt, übernimmt die Instanz, nachdem ihre Wiederholung
-     * geplant und bevor das Paket gesperrt ist. Seine Übernahme bleibt unberührt, und nichts ist als Wiederholung gemeldet.
+     * geplant und bevor das Paket gesperrt ist. Seine Übernahme bleibt unberührt, und nichts ist als Wiederholung
+     * gemeldet.
      *
      * @spec SPEC-454 Nr. 11 Instanzsperre vor der Buchung
      * @spec SPEC-124 Übernahme nicht möglich

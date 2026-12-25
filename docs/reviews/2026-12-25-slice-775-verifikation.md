@@ -149,8 +149,7 @@ ausgelassen. Das belegt M10 für den Slice, ersetzt aber den Lauf auf dem Stand 
 ## Verdikt
 
 **Closure frei: ja**, sobald die Punkte unten erledigt sind. Kein Befund sperrt. V-1 ist klein und sollte beim
-Einmischen
-mitgehen, weil Tests und Stempel dann ohnehin neu laufen.
+Einmischen mitgehen, weil Tests und Stempel dann ohnehin neu laufen.
 
 ## Ausstehend für die Closure
 
