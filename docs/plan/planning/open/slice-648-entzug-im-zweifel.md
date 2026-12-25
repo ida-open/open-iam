@@ -51,6 +51,9 @@ neben einem unbestimmten Attribut trägt [slice-790](slice-790-entzug-im-zweifel
 - Kein unbestimmtes Attribut auf N, auch nicht am `EVALUATE_RULE` —
   [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md); ob O das Attribut aus der
   Ereignisversion trägt, sagt erst die Abfrage aus [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
+- Kein Vergleich gleicher Werte an einem pseudonymisierten Attribut —
+  [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); bis dahin gilt die Position als offen,
+  auch wenn beide Wege denselben Wert ergeben, und eine Rolle kann im Zweifel enden.
 - Kein Halt vor `INVOKE_ACTIVITY` im Test — [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) führt
   den Schritt ein und ergänzt die Zelle.
 - Kein Wiederherstellen einer im Zweifel entzogenen Rolle: Das macht die Folgeinstanz, wenn die Regel sie ergibt.

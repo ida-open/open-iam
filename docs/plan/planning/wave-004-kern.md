@@ -106,7 +106,7 @@ vergessen wird.
 | [slice-303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) | Entscheidungswirkungen an der Laufzeit | SPEC-456, SPEC-461, SPEC-462 |
 | [slice-789](open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) | Stände der Vorschau und des Modells im Audit nennen | SPEC-123, SPEC-386, SPEC-388 |
 | [slice-641](open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | Offene Positionen auf der Ereignisgrundlage behandeln | SPEC-401 |
-| [slice-787](open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) | Pseudonymisierte Werte auf der Ereignisgrundlage | SPEC-401, SPEC-238, SPEC-242 |
+| [slice-787](open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) | Pseudonymisierte Werte auf der Ereignisgrundlage | SPEC-401, SPEC-238, SPEC-242, SPEC-457 |
 | [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
 | [slice-168](open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) | Kernszenarien der Rückführung und Pseudonymisierungsläufe | SPEC-239, SPEC-241, SPEC-484 |
 | [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Bestätigung von Ständen mit unbekannten Urhebern bauen | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |

@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (2) und (5) · `SPEC-238` Nr. 1 c) · `SPEC-241` Nr. 1 · `SPEC-242`
-(`PSEUDO-E2E-024` (f)) — gelesen, nicht geändert.
+(`PSEUDO-E2E-024` (f)) · `SPEC-457` Nr. 5 — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -34,8 +34,8 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ein Prozess vergleicht pseudonymisierte Werte auch auf der Ereignisgrundlage O. Lässt sich ein solcher
-Vergleich nicht mehr bilden, ist die Position offen; fällt die Schlüsselverwaltung aus, wartet der Schritt, statt zu
+**Ziel:** Rechnet ein Prozess auf der Ereignisgrundlage O einen pseudonymisierten Wert aus gespeicherten Eingaben aus,
+vergleicht er ihn wie einen geschriebenen. Fällt dabei die Schlüsselverwaltung aus, wartet der Schritt, statt zu
 wählen.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-641-plan-review.md), F-1): aus
@@ -44,6 +44,13 @@ wählen.
 
 **Ist:** Ein solcher Vergleich ist `EVALUATION_ERROR` und die Position offen, nie „ungleich“; es entsteht kein falsches
 Ergebnis.
+
+**Herkunft des Werts** (Frage an den Architect, [Planreview](../../../reviews/2026-12-25-slice-787-plan-review.md),
+F-1): Der auf O ausgerechnete Wert und der Klartext einer Version aus der Zeit vor dem Release sehen in der Engine
+gleich aus, müssen aber verschieden enden. Empfohlen ist ein Feld `evaluatedAttributes` an `CandidateSubject`, das die
+ausgerechneten Positionen nennt (`SPEC-457` Nr. 5 a)). Die Formen liefert `Pseudonymizer.equalityForms`, nicht
+`propose`: Dieses sperrt bei `TOKENIZED` die Siegelzeile und scheitert ohne nutzbaren Schlüssel, obwohl nichts
+geschrieben wird.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -64,9 +71,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Vergleich auf O:** Ein Wert auf O trägt die Form seines Schreibers und wird mit ihr verglichen; ein nicht
-      entscheidbarer Vergleich macht die Position offen (O2, O3, O6, O14).
-- [ ] **Ausfall:** `PSEUDONYMIZATION_UNAVAILABLE` führt zu keiner Wahl und zu keinem gezählten Versuch (O4).
+- [ ] **Vergleich auf O:** Ein auf O ausgerechneter Wert wird mit den Formen seines Klartexts verglichen, ohne
+      Tresoreintrag; der Klartext einer gespeicherten Version nie (O2, O6, O14, O19, O20).
+- [ ] **Ausfall:** Fallen die Formen aus, gibt es keine Wahl und keinen gezählten Versuch (O4).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -100,36 +107,44 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `ProcessStepEvaluation.kt`, `Evaluator.kt` in `blf-engine` | update | Vergleich eines nicht gespeicherten Werts mit der Form seines Schreibers |
-| `OriginalStateValues.kt` in `blf-process` | update | Position offen bei nicht entscheidbarem Vergleich |
-| `Basiskomposition.kt` | update | Bindung der Formen eines nicht gespeicherten Werts |
-| `RecordedFieldEvaluationTest.kt` in `blf-engine`, neue Klasse in `blf-process` (Tests) | update / neu | Zellen der Stufe Unit |
-| `referenzanwendung/src/durchstich/` (Durchstich zu `PSEUDO-E2E-024` (f)) | neu / update | O14 |
-| `tools/repo/process-proof/soll.tsv` | update, soweit nötig | Sollform; das Delta wird vor dem Fortschreiben gelesen |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `CandidateSubject` in `blf-api`, `tools/repo/ports/signaturstand.txt` | update | Herkunft eines ausgerechneten Werts |
+| `OriginalStateValues.kt`, `ProcessVersionHistory.kt`, `OriginalStateRecording.kt` in `blf-process` | update | Herkunft bis zum Kandidaten; Gleichheit in O20 |
+| `ProcessStepEvaluation.kt` und der gemeinsame Vergleich aus [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) in `blf-engine`; Vertrag für die Formen eines Klartexts neben `PseudonymVersionForms` | update / neu | Vergleich ohne gespeicherte Form |
+| Umsetzung in `blf-security` über `PseudonymEqualityForms`; `Basiskomposition.kt` | update | Bindung |
+| `RecordedFieldEvaluationTest.kt` (`blf-engine`); neue Klasse in `blf-testing` neben `ProcessPseudonymStepTest` | update / neu | O2; O4, O6, O14, O19, O20 |
+| `ProzessPseudonymDurchstichTest.kt`, `ProzessPseudonymFixture.kt` | update | O14 |
+| `tools/repo/process-proof/soll.tsv`, `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Sollform, das Delta wird vor dem Fortschreiben gelesen; Matrix; Beschreibung der neuen Fälle; Stempel aus den Läufen |
 
-**Matrix nach Klassen** (Nummern aus [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md); O ist die
-Ereignisgrundlage, N der gesperrte Stand):
+**Größe:** etwa 11 Kotlin-Dateien, davon 7 im Hauptcode.
+
+**Matrix nach Klassen** (Nummern O2 bis O14 aus [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md); O
+ist die Ereignisgrundlage, N der gesperrte Stand):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| O2 | Feld mit `eq` zwischen einer Position des auslösenden Objekts und derselben eines Pfadziels; ein neues Release deklariert das Attribut als pseudonymisiert, die gespeicherten Versionen tragen weiter den Klartext (`SPEC-241` Nr. 1) | offen, bis zur Wahl im echten Prozesskern | Unit | Form wird mit dem Klartext verglichen |
-| O3 | wie O2, beide Werte pseudonymisiert, ihr gemeinsamer Schlüssel vernichtet | offen, bis zur Wahl im echten Prozesskern | Unit | `EVALUATION_ERROR` beendet den Schritt |
-| O4 | erneute Auswertung scheitert mit `PSEUDONYMIZATION_UNAVAILABLE`; danach behoben | keine Wahl, Wiederholung ohne Versuch; danach der Wert von O | Unit | Position gilt als offen |
-| O6 | pseudonymisiertes Attribut, auf O und N verschiedene Werte, alles lesbar | O trägt die Form des Schreibers, nicht offen | Unit | Klartext auf O |
-| O14 | `PSEUDO-E2E-024` (f): Der Prozess setzt X (`TOKENIZED`) aus einer gewöhnlichen Position S und beendet danach eine Rolle von U, wenn `ne` zwischen X des Objekts und X eines Objekts M gilt; S trägt beim Ereignis einen Klartext ohne Tresoreintrag, U ändert S vor dem ersten Schritt auf den Klartext von M | nicht offen: auf O ungleich, die Rolle endet genau einmal; der Tresor führt keinen Eintrag zum Klartext der Ereignisversion | Unit, E2E | Wert ohne Eintrag gilt als nicht entscheidbar; das Auswerten legt einen Eintrag an |
+| O2 | Feld mit `eq` zwischen einer Position des auslösenden Objekts und derselben eines Pfadziels; ein neues Release deklariert das Attribut als pseudonymisiert, die gespeicherten Versionen tragen weiter gleichen Klartext | `EVALUATION_ERROR`, die Position ist offen | Unit | jeder Klartext erhält Formen und gilt als gleich |
+| O4 | `keys` fällt aus, während O einen ausgerechneten `DETERMINISTIC`-Wert vergleicht; dasselbe mit `TOKENIZED` beim Suchen des Eintrags; danach behoben | keine Wahl, kein gezählter Versuch; danach wirkt der Schritt genau einmal | Unit | Position gilt als offen; Vergleich gilt als ungleich |
+| O6 | Schritt 1 schreibt X aus S; O und N ergeben verschiedene Klartexte. Eine spätere Regel vergleicht X mit X eines Objekts M; auf O (a) `DETERMINISTIC`, M gleich, allein unter dem abgelösten Schlüssel, (b) verschieden, (c) `TOKENIZED`, M gleich, Eintrag vorhanden | (a) und (c) gleich, (b) ungleich; O folgt je dem Weg; weder Klartext noch Form in Eintrag, Audit und Log | Unit | Klartext gegen Form verglichen; allein die Form unter dem aktiven Schlüssel; O mit dem Wert von N |
+| O14 | `PSEUDO-E2E-024` (f): Ein Prozess desselben Pakets weist U vorher die Rolle zu. Der Prozess setzt X (`TOKENIZED`) aus einer gewöhnlichen Position S und beendet danach eine Rolle von U, wenn `ne` zwischen X des Objekts und X eines Objekts M gilt; S trägt beim Ereignis einen Klartext ohne Tresoreintrag, U ändert S vor dem ersten Schritt auf den Klartext von M | nicht offen: auf O ungleich, die Rolle endet genau einmal; der Tresor führt keinen Eintrag zum Klartext der Ereignisversion. Die Folgeinstanz beendet keine zweite Rolle; `refCount` und Zahl der Einträge folgen allein der Schreibung von N | Unit, E2E | Wert ohne Eintrag gilt als nicht entscheidbar; das Auswerten legt einen Eintrag an |
+| O19 | ausgerechneter `TOKENIZED`-Wert ohne Eintrag: `eq(X, X)`, `ne(X, X)`, `exists`, `isNull` | wahr, falsch, wahr, falsch | Unit | fehlende Form gilt als fehlender Wert; dieselbe Position ist nicht entscheidbar |
+| O20 | wie O16 c) aus [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) an einem pseudonymisierten Attribut: O erreicht den Schreibschritt nur bei einem der möglichen Werte und schriebe den Klartext, den X auf O schon trägt, einmal aus einer gespeicherten Form unter abgelöstem Schlüssel, einmal ausgerechnet; Gegenprobe: anderer Klartext | nicht offen, kein Entzug im Zweifel, Urheber beider Wege; Gegenprobe offen | Unit | Klartext gegen Form gilt stets als verschieden |
+
+Den vernichteten Schlüssel (früher O3) belegt
+[slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) mit P9 (c), den Ausfall an gespeicherten
+Eingaben mit P9 (d).
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-401` Nr. 4 a) (5) „Offen“: pseudonymisiert, Schlüssel vernichtet | O2, O3; übrige Ursachen: Ausnahme, [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) |
-| `SPEC-401` Nr. 4 a) (5) „Offen“: `PSEUDONYMIZATION_UNAVAILABLE` | O4 |
-| `SPEC-401` Nr. 4 a) (2) letzter Satz: Form des Schreibers; das Auswerten legt keine an; `SPEC-238` Nr. 1 c) Satz 3 | O6, O14 |
+| `SPEC-401` Nr. 4 a) (5) „Offen“: Schlüssel vernichtet; Ausfall an gespeicherten Eingaben | Ausnahme: [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) (P9) |
+| (5) „Offen“: inzwischen pseudonymisiert | O2 |
+| (5): gleicher Wert auf beiden Wegen ist nicht offen | O20; übrige Attribute: Ausnahme, [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) (O16) |
+| (2) letzter Satz; `SPEC-238` Nr. 1 c) Satz 3 | O6, O14, O19 |
+| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Teil „pseudonymisiert“ | O2; vernichteter Schlüssel [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | `SPEC-241` Nr. 1: gespeicherte Versionen behalten nach dem Release den Klartext | O2 |
 | `PSEUDO-E2E-024` (f) | O14; die übrigen Fälle: Ausnahme, [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) und [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
-| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Eingabe gelöscht, getilgt, pseudonymisiert …“, Teil „pseudonymisiert“ | O2, O3 |
-| DoD Vergleich auf O / Ausfall | O2, O3, O6, O14 / O4 |
+| DoD Vergleich auf O / Ausfall | O2, O6, O14, O19, O20 / O4 |
 
 ## 4. Trigger
 
@@ -138,17 +153,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) liegen in `done/`. Kein Slice in
-`in-progress/` nennt in §3 `ProcessStepEvaluation.kt`, `Evaluator.kt` oder `OriginalStateValues.kt` (Ort: die Pläne in
-`in-progress/`). Ein Planreview dieses Slice liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den
-Bau eigens frei.
+`in-progress/` nennt in §3 `ProcessStepEvaluation.kt`, `OriginalStateValues.kt` oder `OriginalStateRecording.kt` (Ort:
+die Pläne in `in-progress/`). Der Architect hat die Frage zu `CandidateSubject`
+beantwortet, und die Sätze zu offenen Positionen und zu `SPEC-457` stehen auf `main`. Das
+[Planreview](../../../reviews/2026-12-25-slice-787-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
+frei.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt, damit vor dem ersten Release.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): O14 geht als eigener Slice direkt danach.
-- `in-progress` → `open` (blockiert): Ein Wert auf O trägt die Form seines Schreibers nicht bis zum Vergleich; der
-  Architect entscheidet.
 
 ## 5. Closure-Trigger
 
@@ -199,8 +214,8 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-engine`, `blf-process`
-und die Referenzanwendung.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-api`, `blf-engine`,
+`blf-process`, `blf-security` und die Referenzanwendung.
 
 **Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-25, beim Start gegen das
 [Register](../observations/README.md) zu wiederholen: `BEO-ALL/tragende-stelle-ohne-fall` und
