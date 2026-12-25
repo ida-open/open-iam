@@ -19,6 +19,8 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-004-kern](../wave-004-kern.md)
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
+Nichts in Arbeit.
+
 
 
 
