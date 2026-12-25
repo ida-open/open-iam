@@ -129,7 +129,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün. — Exit 0 auf `9fe7764c2`; auf `main` nach dem Merge, siehe §7.
+- [x] `make gates` grün. — Exit 0 auf `9fe7764c2`; auf `main` Exit 0 (`724ce65de`), siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -351,7 +351,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 **Closure am 2026-12-25.** Eine Instanz, deren Stand nicht lädt, wartet und hält keine andere mehr auf. Scheitert ein
 Mandant in einem Lauf des Prozesskerns, laufen die übrigen weiter, und der Betreiber sieht Mandant und Code.
 
-- **Nach dem Merge:** `make gates` auf `main`; das Häkchen in §2 und die letzte Zeile der Tabelle „Läufe“ folgen dort.
+- **Auf `main` nach dem Merge (`724ce65de`):** `make test`, `make spec-abdeckung` und `make gates` Exit 0, 2026-12-25.
 - **E2E und Matrix:** Beide E2E-Targets liefen gemeinsam für slice-280 und slice-775. Nach `9fe7764c2` ändern sich
   allein Markdown-Dateien außerhalb von `referenzanwendung/`, auch durch den letzten Merge von `main`; sie lösen nach
   `SPEC-542` Anm. 10 Nr. 6 keinen Lauf aus. Die Matrix ist nach diesem Merge neu erzeugt und unverändert.
@@ -401,7 +401,7 @@ Mandant in einem Lauf des Prozesskerns, laufen die übrigen weiter, und der Betr
 | `make e2e-embedded` | `9fe7764c2` | 0 |
 | `make keycloak-e2e-embedded` | `9fe7764c2` | 0 |
 | `make test`, `make spec-abdeckung`, nach dem letzten Merge von `main` | `5eaede9e7` | 0 |
-| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
+| `make gates` auf `main` | `724ce65de` | 0 |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
