@@ -113,7 +113,7 @@ vergessen wird.
 | [slice-777](open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) | Gestörten Mandanten in den übrigen Läufen überspringen | SPEC-486, SPEC-531 |
 | [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) | Eingaben einer Activity auf der Ereignisgrundlage | SPEC-401, SPEC-441 |
 | [slice-785](open/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) | Provisionierungsaufträge in der festgelegten Sperrfolge bearbeiten | SPEC-386, SPEC-441, SPEC-119, SPEC-365, SPEC-301 |
-| [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) | Import von Driving Ports in Activity-Modulen abweisen | SPEC-082, SPEC-401 |
+| [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) | Module mit Activities ohne Driving Ports prüfen | SPEC-082, SPEC-401, SPEC-299 |
 | [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) | Letzten Ausgang am Neuberechnungsauftrag speichern | SPEC-004, SPEC-441 |
 | [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) | Neuberechnung vor der Standwahl abwarten | SPEC-401, SPEC-124 |
 | [slice-771](open/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) | Herkunft der Modultabellen im Installationsstand nachweisen | SPEC-256, SPEC-428 |

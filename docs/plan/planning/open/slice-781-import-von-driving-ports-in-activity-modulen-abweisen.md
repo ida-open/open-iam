@@ -1,4 +1,4 @@
-# Slice slice-781: Import von Driving Ports in Activity-Modulen abweisen
+# Slice slice-781: Module mit Activities ohne Driving Ports prüfen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -16,8 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md) ·
 [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md) (Ende des Kontexts)
 
-**Berührte Spec-Stellen:** `SPEC-401` Nr. 3 d) · `SPEC-082` (`ARCH-NEG-19`) · `SPEC-057` (`SEC-57`) — `SPEC-082` ändert
-sich mit der Festlegung (§4).
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 3 d) · `SPEC-299` Nr. 2 g) · `SPEC-082` (`ARCH-NEG-19`) · `SPEC-057`
+(`SEC-57`) — im Slice nicht geändert; den Text legt der Architect vorher fest (§4).
 
 **Verantwortlich:** —
 
@@ -34,8 +34,8 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Importiert ein Modul, das eine Activity enthält, einen Driving Port, weist die Architekturprüfung es ab, in
-diesem Repository und mit dem Testkit auch in Anwendungen.
+**Ziel:** Eine Anwendung weist mit einem Unit-Test nach, dass kein Modul ihrer Activities einen Driving Port nennt, und
+`make architecture-check` hält die Hauptquellen dieses Repos frei von Activities.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-776-plan-review.md), F-2): aus
 [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md). Erst mit
@@ -46,9 +46,17 @@ Activity.
 sperrt [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md) jede ändernde Operation, unabhängig von
 dieser Regel.
 
+**Festgelegt** (Architect, 2026-12-25): Das Modul einer Activity ist der Ort, aus dem die Klasse der registrierten
+Activity geladen ist, ein Klassenverzeichnis oder ein JAR. Das Testkit bietet einen Prüfaufruf für den Unit-Test der
+Anwendung; er liest jede Klasse an diesem Ort und meldet jede, die einen Driving Port nennt, auch einen lesenden. In
+diesem Repository enthält kein Hauptquellsatz eine Activity.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Sperre zur Laufzeit — [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
+- Keine Ausführung einer Activity — [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md).
+- Keine Erkennung eines Hilfsmoduls, das die Activity ruft und selbst einen Port nennt, und keines erst zur Laufzeit
+  gebildeten Namens — hingenommene Grenze; die Sperre zur Laufzeit wirkt auch dort.
 - Keine Erkennung eines Aufrufs über REST oder aus einem anderen Prozess — `SPEC-401` Nr. 3 d) nimmt diese Grenze hin.
 
 ## 2. Definition of Done
@@ -60,9 +68,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Regel:** `make architecture-check` weist den Import ab; das Beispiel `ARCH-NEG-19` ist in `make
-      architecture-fixtures` rot (G5).
-- [ ] **Testkit:** Eine Anwendung kann dieselbe Regel an ihren Modulen prüfen (T1).
+- [ ] **Testkit:** Einstieg in `blf-testing` und Ergänzung in `open-iam-testing`. T1 bis T6 sind belegt, ihre Mutationen
+      rot.
+- [ ] **Repo:** Regel und Beispiel zu `ARCH-NEG-19`. T7 ist belegt.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -94,50 +102,60 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `.a-check.yml`, `tools/repo/architecture/` mit Beispiel | update / neu | Regel und rotes Beispiel zu `ARCH-NEG-19` |
-| Testkit für Anwendungen (Ort: Festlegung folgt, §4) | neu | dieselbe Regel für Module einer Anwendung |
-| `spec/specification.md`, `SPEC-082` | update, vor dem Bau durch den Architect | Satz, dass `architecture-check` `-19` nicht abweist, entfällt |
-| `harness/README.md` §Sensors, `harness/sensors/architecture-check.md` | update | Beschreibung der Regel |
-| `docs/user/eigenen-adapter-schreiben.md` | update | Prüfung in der eigenen Anwendung |
-| `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix, Stempel aus den Läufen |
+| neue Klasse in `blf-testing`, Ergänzung in `open-iam-testing` | neu | Einstieg, Liste der Ports als Klassenreferenzen, Lesen der Klassendateien ohne neue Abhängigkeit |
+| `.a-check.yml`, Beispiele unter `tools/repo/architecture/`, `harness/sensors/architecture-check.md` | update | `ARCH-NEG-19` |
+| Vollständigkeitsfall in `referenzanwendung/src/test/` | update | Beide Listen zusammen gleichen den Driving Ports, die G6 aus [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md) einordnet |
+| `docs/user/komposition.md`, `docs/user/autorisierung-einrichten.md` | update | eigenes Modul für Activities, Aufruf der Prüfung, Grenzen |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `stempel/` | update | Matrix, Beschreibung der Regel, Stempel aus den Läufen |
 
 **Matrix nach Klassen:**
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| G5 | Modul einer Activity importiert einen Driving Port; Gegenprobe: dasselbe Modul ohne den Import; ein Modul ohne Activity mit dem Import | Befund `ARCH-NEG-19`; keiner; keiner. Woran das Modul erkannt wird: Festlegung folgt (§4) | `make architecture-fixtures` | Regel entfällt; Regel trifft jedes Modul |
-| T1 | Anwendung mit Activity, die einen Driving Port importiert; Gegenprobe ohne Import | Prüfung aus dem Testkit scheitert und nennt die Stelle; Gegenprobe gelingt. Form: Festlegung folgt (§4) | Unit | Festlegung folgt (§4) |
+| T1 | Modul mit Activity ohne Driving Port, als Verzeichnis und als JAR | kein Befund | Unit | jede Klasse gilt als Befund |
+| T2 | Port genannt in der Activity, in einer anderen Klasse desselben Orts, allein als Parametertyp, allein als Feldtyp, je Verzeichnis und JAR | je ein Befund mit Ort, Klasse und Port | Unit | allein die Klasse der Activity gelesen; allein Aufrufe gelesen |
+| T3 | Port aus `open-iam-api` | Befund über `open-iam-testing`; `blf-testing` allein meldet keinen | Unit | Ergänzung fehlt |
+| T4 | leere Liste; Activity ohne lesbaren Ort; Ort ohne Klasse | Fehler des Aufrufs | Unit | leere Menge besteht |
+| T5 | zwei Activities aus zwei Orten, eine verletzt; Verletzung allein am zusätzlich genannten Ort | je genau ein Befund | Unit | allein der erste Ort gelesen; zusätzlicher Ort übergangen |
+| T6 | ein Driving Port kommt hinzu, ohne in einer Liste zu stehen | Fall wird rot | Unit, `referenzanwendung` | Port aus der Liste entfernt |
+| T7 | Klasse in `open-iam-access` setzt `ProcessActivity` um, Kotlin mit Alias und Java; Gegenprobe im Kommentar | Befund; ohne Befund | `make architecture-fixtures` | Regel entfällt; Modul in die erlaubten Orte aufgenommen |
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-401` Nr. 3 d): kein Import eines Driving Ports; Regel aus dem Testkit für Anwendungen | G5; T1 |
+| `SPEC-401` Nr. 3 d): Kein Modul einer Activity nennt einen Driving Port; Modul ist der Ort der Klasse | T1, T2 |
 | `SPEC-401` Nr. 3 d), übrige Sätze | Ausnahme: [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md) |
-| `SEC-57`, Teil Import | G5 |
-| [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md), Fitness Function, Zeile zu `ARCH-NEG-19` | G5 |
-| DoD Regel / Testkit | G5 / T1 |
+| `SPEC-299` Nr. 2 g): jede Klasse am Ort jeder Activity, weitere Orte; Meldung mit Ort, Klasse und Port | T2, T5 |
+| `SPEC-299` Nr. 2 g): Ports je Testkit | T3, T6 |
+| `SPEC-299` Nr. 2 g): Fehler des Aufrufs | T4 |
+| `SPEC-299` Nr. 2 g): Grenze | Ausnahme: hingenommen (§1); Anwenderdokumentation |
+| `SPEC-082`, `ARCH-NEG-19` | T1 bis T5 für Anwendungen; T7 für dieses Repository |
+| `SEC-57`, Teil zum Modul einer Activity | T2, T7 |
+| [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md), Fitness Function, Zeile zu `ARCH-NEG-19` | T7 (a-check); T1 bis T6 (Testkit) |
+| DoD Testkit / Repo | T1 bis T6 / T7 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Der Architect hat festgelegt, woran ein Modul einer Activity zu erkennen ist und in
-welcher Form das Testkit die Regel für Anwendungen liefert; `SPEC-082` ist auf `main` angepasst, und §3 führt G5 und T1
-ohne „Festlegung folgt“.
+**Einplanung** (`open` → `next`): `SPEC-401` Nr. 3 d), `SPEC-299` Nr. 2 g), `SPEC-082` und `SEC-57` nennen auf `main`
+das Modul einer Activity, den Einstieg des Testkits und `ARCH-NEG-19` in dieser Form.
 
-**Start** (`next` → `in-progress`): [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) liegt in
-`done/`. Ein Planreview dieses Slice liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau
-eigens frei.
+**Start** (`next` → `in-progress`): [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) und
+[slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md) liegen in `done/`. Kein Slice in
+`in-progress/` ändert `.a-check.yml` (Ort: die Pläne in `in-progress/`). Ein Planreview dieses Slice liegt unter
+`docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt; `SEC-57` ist erst damit ganz
 belegt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Die Regel im Testkit (T1) geht als eigener Slice danach.
-- `in-progress` → `open` (blockiert): a-check kann das Merkmal nicht ausdrücken; der Architect entscheidet.
+- `in-progress` → `next` (zu groß): Das Testkit (T1 bis T6) geht als eigener Slice danach.
+- `in-progress` → `open` (blockiert): a-check drückt T7 mit dem Mittel zu `ARCH-NEG-20` nicht aus. Geprüft ist das nur
+  durch Lesen der Konfiguration.
 
 ## 5. Closure-Trigger
 

@@ -92,7 +92,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       nach `in-progress/` geht.
 - [ ] **Security-Fall:** `SEC-57` (`SPEC-057`) läuft vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts
       hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der
-      Slice nach `in-progress/` geht. Den Teil zum Import (`ARCH-NEG-19`) belegt
+      Slice nach `in-progress/` geht. Der Import eines Driving Ports im Modul einer
+      Activity (`ARCH-NEG-19`) ist Sache des eigenen Slice danach:
       [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
