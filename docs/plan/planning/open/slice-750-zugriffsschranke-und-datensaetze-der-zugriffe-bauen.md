@@ -18,8 +18,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) Nr. 1, Nr. 2 und Nr. 3 (Lesung)
 
 **Berührte Spec-Stellen:** `SPEC-424` Nr. 1 b) bis g), Nr. 2, Nr. 3, Nr. 4 a) und Nr. 7 · `SPEC-402` Nr. 7 a), b) und f)
-· `SPEC-366` Nr. 1 a) · `SPEC-461` Nr. 3 d) · `SPEC-443` · `SPEC-057` (`SEC-53` (h)) · `SPEC-314` Nr. 4 a) und b) ·
-`SPEC-123` c) und e) · `SPEC-401` Nr. 3 e) · `ARC-004` — gelesen, nicht geändert.
+· `SPEC-366` Nr. 1 a) · `SPEC-461` Nr. 3 d) · `SPEC-443` · `SPEC-057` (`SEC-53` (h) und (l)) · `SPEC-314` Nr. 4 a) und
+b) · `SPEC-123` c) und e) · `SPEC-401` Nr. 3 e) · `ARC-004` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -82,7 +82,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Datensätze:** Der Einzelschreiber führt `DIRECT` und `REVOKED`; `AccessGrantPort.revoke` hat eine Umsetzung.
       Jeder Weg vereinigt sein `CauseSet` in die Kantenmenge der Quelle. Vorgemerkte Zugriffe zählen für `max`.
 - [ ] **Nachweis:** `GRT-SC-01` bis `GRT-SC-05` laufen gegen die Umsetzung; `SEC-53` (h) läuft in beiden Richtungen mit
-      `revoke` in `make e2e-embedded`.
+      `revoke` und `SEC-53` (l) in `make e2e-embedded`.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -124,7 +124,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/testing/open-iam-testing/src/main/` (`AccessGrantContract.kt`) | update | Teil-Vermerke nach dem Lauf an der Umsetzung |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` | update | Fall der Gleichzeitigkeit |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` | update | Wächter und Port binden |
-| `referenzanwendung/src/durchstich/` | neu | `SEC-53` (h) in beiden Richtungen |
+| `referenzanwendung/src/durchstich/` | neu | `SEC-53` (h) in beiden Richtungen, `SEC-53` (l) |
 | `blf/ports/blf-api` (`Mutation.kt`), `tools/repo/ports/signaturstand.txt` | update | `MutationVerdict.Reject` mit optionalem `event`: Aktion, `objectRef`, `governance` |
 | `blf/core/blf-engine` (`ObjectMutationHooks.kt`, `ObjectTransactions.kt`, `ObjectComponent.kt`, `ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt`) | update | `event` in zulässiger Form an Stelle der Angaben des Commands, sonst das Ereignis des Commands; Handelnder, Korrelation, Paket und `reasonCode` wie sonst |
 | `docs/user/zugriffe-verwalten.md` | update | Abgleich mit dem gebauten Verhalten |
@@ -158,6 +158,7 @@ bestehend mit und ohne Datensatz) × Quelle der Beziehung (Identität, Zielobjek
 | R3 | `revoke` unter einer danach verletzten Validierung | Beziehung entfernt, kein `VALIDATION_RULE_REJECTED` | Unit | `APPLY` statt `NONE` |
 | E1 | `SEC-53` (h), Identität als Quelle: U entzieht den eigenen vorgemerkten Zugriff, ein Prozess aus Vs Ereignis legt die Beziehung für U an | `OWN_ADVANTAGE_REJECTED` | E2E (`make e2e-embedded`) | `revoke` vereinigt nicht |
 | E2 | `SEC-53` (h), Zielobjekt als Quelle: U entzieht den vorgemerkten Zugriff einer anderen Identität | `OWN_ADVANTAGE_REJECTED` | E2E (`make e2e-embedded`) | vereinigt in die Kantenmenge der Identität statt der Quelle |
+| E3 | `SEC-53` (l): Restore, dessen Löschprotokoll ein Angebot zu R löscht; danach legt ein Prozess aus Vs Ereignis R für U an | `FAILED` mit `CAUSES_MISSING` | E2E (`make e2e-embedded`) | Anwenden vereinigt nicht in die Angebotslage; `stands` nennt sie nicht |
 
 **Satztabelle:**
 
@@ -178,6 +179,7 @@ bestehend mit und ohne Datensatz) × Quelle der Beziehung (Identität, Zielobjek
 | `SPEC-402` Nr. 7 f), Zugriffsschranke | S2, S7 |
 | `SPEC-461` Nr. 3 d) | R3 |
 | `SEC-53` (h) | E1, E2; Verlängerung: Ausnahme, slice-508; `TARGET_DELETED`: Bestand |
+| `SEC-53` (l) | E3; Stand der Angebotslage: [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) A1 |
 
 ## 4. Trigger
 
@@ -187,9 +189,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Einplanung** (`open` → `next`): Die Sätze zum Ereignis einer Abweisung in `SPEC-424` Nr. 2 und `SPEC-366` Nr. 1 a)
 stehen auf `main`.
 
-**Start** (`next` → `in-progress`): [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) und
-[slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) (Entzug ohne Validierung, R3) liegen in `done/`.
-Das Planreview liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
+**Start** (`next` → `in-progress`): [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md),
+[slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) und
+[slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) (Entzug ohne Validierung, R3) liegen in `done/`. Das
+Planreview liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
 
 **Bindung nach außen:** [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) beginnt
 danach.

@@ -13,17 +13,16 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und m) ·
 [LH-FA-52](../../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) ·
-[ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 b) und
-Nr. 2, in Teilen abgelöst durch [ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md)
-Nr. 2 und Nr. 3.
+[ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 b) und Nr. 2
+b), c).
 
-**Berührte Spec-Stellen:** `SPEC-402` Nr. 2, Nr. 5, Nr. 6 (`CAU-E2E-21` e)) und Nr. 7 a), b), f), g), h) und k) ·
-`SPEC-441` Nr. 4 g) und Nr. 9 (`PERS-CT-29`) · `SPEC-423` Nr. 4 b) · `SPEC-365` Nr. 4 b), c), e) und g) · `SPEC-382` Nr.
-5 f) · `SPEC-125` g) · `SPEC-057` (`SEC-53` (l), Kern für den IAM-Nachweis (m)) · `ARC-004`.
+**Berührte Spec-Stellen:** `SPEC-402` Nr. 7 a), f), h), i) und Nr. 8 · `SPEC-441` Nr. 4 g) und Nr. 9 (`PERS-CT-29`) ·
+`SPEC-423` Nr. 4 b) · `SPEC-365` Nr. 4 g) · `SPEC-366` Nr. 1 a) · `SPEC-440` Nr. 5 d) · `SPEC-125` g) · `ARC-004` —
+gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
-**Autor:** Claude (Planner). **Datum:** 2026-12-19.
+**Autor:** Claude (Planner). **Datum:** 2026-12-19; fortgeschrieben 2026-12-25.
 
 ---
 
@@ -41,6 +40,10 @@ Herkunft: Bau-Träger der Folgepflicht von
 Nr. 2 (Konsequenzen, Bau), festgelegt in
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3, Zeile F01c.
 
+**Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-563-plan-review.md), F-1): Die Wege,
+die `Protection` schreiben, trägt [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) in
+`wave-005-iam`. Hier bleibt, was in dieser Welle einen Leser oder Schreiber hat.
+
 **Bedrohung, im Wortlaut**
 ([ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Kontext, Nr. 1 und
 2): Nach einem Restore löscht das Löschprotokoll ein Angebot, ohne in die Angebotslage zu vereinigen; ein Prozess legt
@@ -50,23 +53,12 @@ danach das Merkmal an ihrer eigenen Identität.
 
 **Ziel:**
 
-- Neuer Stand `Protection { typeId, memberId }` mit Ersatzmenge `OPERATION`; jeder Weg nach
-  [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 a), nach
-  dem ein Mitglied den Beitrag eines Moduls verlässt, vereinigt seine `causes`. `open-iam-provisioning` vergleicht den
-  Beitrag zu `SPEC-365` Nr. 4 b), `open-iam-identity` den zu Nr. 4 e), je vorher und nachher und
-  je einmal für den ganzen Beitrag und für seinen Konfigurationsteil
-  ([ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 3).
-- Eine Transaktion mit `OPERATION` ohne bekannten Principal führt `unknown`, wenn sie in einen Stand, die Outbox, einen
-  Provisionierungs- oder einen Neuberechnungsauftrag schreibt, sonst eine leere Liste
-  ([ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 2).
+- Neuer Stand `Protection { typeId, memberId }` mit Ersatzmenge `OPERATION` in Port und beiden Persistenzadaptern.
 - Ein Prozessbefehl, der ein Attribut oder eine Beziehung schreibt, liest `Protection` jedes Mitglieds, das er
-  schreibt. Bei einem Attribut einer Identität steht die Lesung von `Link { I }` aus
-  [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md), ebenso der Weg über `MutationGuard.stands` und
-  die optionalen Spalten des Trägers ohne Objekt. Dieser Slice ergänzt `Link { I }` bei einem Relationsbefehl, dessen
-  Quelle die Identität I ist; der Befehl hält dabei den Quellstand geteilt gesperrt, wie `UPDATE_OBJECT` an einer
-  Identität.
-- `replayDeletion` von `open-iam-access` vereinigt die `causes` des Eintrags (mit `unknown`) in die Angebotslage jeder
-  Art, die ein gelöschtes Angebot nennt.
+  verlangt, auch bei `NO_EFFECT`, vor der ersten Prüfung eines Wächters.
+- Ein Relationsbefehl mit einer Identität als Quelle liest deren `Link` und hält den Quellstand geteilt.
+- `replayDeletion` von `open-iam-access` vereinigt die `causes` des Eintrags in die Angebotslage jeder Art, die das
+  gelöschte Angebot als `relationTypeId` oder `responsibleRelationTypeId` nennt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -84,11 +76,16 @@ danach das Merkmal an ihrer eigenen Identität.
   [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md), Fall `CNF-02`.
 - Die Pflicht, beim Entfernen eines Ziels den Handelnden zu nennen —
   [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md).
+- Kein Schreibweg der Schutzlage und kein `CAU-E2E-21` e) —
+  [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md): Abbildungen lassen sich vorher nicht ändern,
+  und kein Modul schützt ein Merkmal. Bis dahin schreibt kein Weg `Protection`.
+- Kein `SEC-53` (l) im E2E — [slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) baut die
+  Zugriffsschranke, die die Angebotslage liest.
 - Der Weg „Entfernen eines Ziels“ mit `CAU-E2E-21` a) bis d) —
-  [slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md): Die Komposition bindet dafür noch keinen
-  `TargetRemovalParticipant` ([CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-45).
-- `CAU-E2E-21` e) nach der Bestätigung —
-  [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+  [slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md), nach
+  [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md).
+- Die Quellenwege und `SEC-53` (m) —
+  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
 - Ein Einschränkungsprotokoll, das den letzten schützenden Auftrag überholt —
   [slice-565](slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md):
   Das Protokoll gibt es vorher nicht.
@@ -103,45 +100,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Schutzlage schreiben: `Protection` in `StandCauseStore`; `PERS-CT-29` mit Vereinigen, Lesen, Ersatzmenge
-      `OPERATION`, wenn nie etwas geschrieben wurde, und zwei Mandanten mit derselben Kennung. Der tatsächliche
-      gemeinsame Port-Vertragsbericht nach SPEC-081 ergänzt die Protection-Fälle beider Adapter, hält die
-      Basis-/Link-/Offers-Fälle aus 061/315/561 und nennt die noch ausstehenden Bestätigungsanteile im Teil-Vermerk. Je
-      Weg aus [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2
-      a) außer dem Entfernen eines Ziels ein Einheitsfall beim zugeordneten Aufrufer, dass der Träger die `causes`
-      enthält, wenn das Mitglied den Beitrag verlässt, und unverändert bleibt, wenn nicht, je rot unter „Weg vereinigt
-      nicht“; darunter die Aktivierung eines Regelpakets, die eine Eingabe eines berechneten Abgleichsmerkmals streicht
-      (`causes` mit `onlyBy`), rot unter „Aktivierung vergleicht nicht“. Je Beitrag ein Fall, in dem das Mitglied den
-      Konfigurationsteil verlässt und ein Auftrag bzw. Lauf es noch schützt: Der Träger enthält die `causes` sofort, rot
-      unter „Vergleich allein des ganzen Beitrags“
-      ([ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 3). Abschluss, Verwerfen und
-      Überholen eines Auftrags vereinigen die `causes` ihrer Transaktion nach `SPEC-365` Nr. 4 g), auch mit `unknown`,
-      je ein Fall, rot, wenn die Entscheidenden bzw. die überholende Änderung fehlen. Den produktiven Quellenbeitrag bei
-      Freigabe, Laufende und Entfernen der Quelle und dessen Einheitsfälle übernimmt
-      [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit der Quellenverwaltung.
-- [ ] Lesen und unbekannte Urheber: Beim Schreiben durch den Prozessbefehl wird `Protection` für jedes geschriebene
-      Mitglied auch nach Ende seines Schutzes gelesen. Der Kernfall prüft den Stand der eigenen und einer anderen
-      Person. Ein Relationsbefehl mit einer Identität als Quelle liest deren `Link`: Steht U allein dort, zählt U; rot
-      unter „`Link` allein bei Attributen“. Ein gleichzeitiges Entknüpfen wartet auf den Befehl oder zählt mit; rot
-      unter „ohne Sperre des Quellstands“. `CAU-E2E-21` e) läuft bis `CAUSES_MISSING` an U und X: Die Initialisierung
-      mit geändertem Schema führt `OPERATION` mit `unknown`, es entsteht genau ein `CAUSES_UNKNOWN`, und
-      `blf.causes.unknown` steigt um eins; rot unter „leere Liste ohne `unknown`“. Eine Transaktion mit `OPERATION`, die
-      in keinen Stand, kein Ereignis und keinen Auftrag schreibt, behält die leere Liste; das Verwerfen eines Auftrags
-      zählt nicht. Den durchgängigen Nachweis SEC-53 (m) mit dem produktiven Aufruf `SourcePort.remove` und beiden
-      Ausgängen führt [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
-- [ ] Angebotslage beim Löschprotokoll: `SEC-53` (l) im Durchstich: Restore mit Löschprotokoll, das ein Angebot
-      löscht; danach legt ein Prozess aus Vs Ereignis R für U an und endet `FAILED` mit `CAUSES_MISSING`; rot unter
-      „Anwenden vereinigt nicht in die Angebotslage“.
+- [ ] **Stand** (S1 bis S4): `Protection` in `StandCauseStore` und beiden Adaptern. Der Teil-Vermerk von `PERS-CT-29`
+      nennt danach allein die Bestätigung
+      ([slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)).
+- [ ] **Lesung** (P1 bis P7): Ein Prozessbefehl kennt vor der ersten Prüfung eines Wächters die Urheber aus `Protection`
+      jedes Mitglieds, das er verlangt, und aus `Link` der Identität an der Quelle einer Beziehung.
+- [ ] **Löschprotokoll** (A1 bis A3): Ein gelöschtes Angebot vereinigt in die Angebotslage jeder Art, die es nennt.
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle in
+      §3 stimmt mit dem gebauten Stand überein.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form.
-- [ ] Doku-Update: Die Anwenderdokumentation nennt das Negativ aus
-      [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) (wer den
-      Schutz eines Mitglieds beendet hat, bekommt es an der eigenen Identität durch keinen Prozess mehr geschrieben).
-      `docs/user/regelpakete.md`, verlinkt aus `docs/user/ziele-und-quellen.md`, nennt die Reihenfolge vor einem
-      Release, das ein berechnetes Abgleichsmerkmal streicht: erst ein Regelpaket ohne die Regel aktivieren,
-      dann das Release, und den Ausweg über zwei Berechtigte ohne das Merkmal
-      ([ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) §Konsequenzen).
+- [ ] Doku-Update: Die Anwenderdokumentation nennt, dass ein Prozess ein Merkmal nicht an der Identität der Person
+      schreibt, die dessen Schutz beendet hat. Die Reihenfolge vor einem Release trägt
+      [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md).
+- [ ] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
+      dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
 - [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); ändert der Diff einen Auslöser nach
       `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die E2E-Targets nach Nr. 1 dort.
@@ -162,32 +136,83 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (Stellen im Kopf) | read | Constraint; die Sätze nach [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 und 2 stehen |
-| `blf/ports/blf-api` | update | Art `Protection` am `StandCauseStore` |
-| `blf/adapters/driven/blf-persistence-postgresql`, In-Memory-Persistenz in `blf/testing/blf-testing` | update | Träger `Protection`; Fälle in `PERS-CT-29` |
-| `iam/application/open-iam-provisioning` | update | Beitrag zu `SPEC-365` Nr. 4 b) vorher und nachher an den Wegen nach Nr. 2 a) |
-| `iam/application/open-iam-identity` | update | Beitrag zu `SPEC-365` Nr. 4 e) vorher und nachher; Wächter nennt `Link` auch beim Relationsbefehl, `lock` hält dabei den Quellstand geteilt; die produktiven Aufrufstellen der Quellenverwaltung übernimmt slice-510. |
-| `iam/application/open-iam-access` | update | `replayDeletion` vereinigt in `Offers` |
-| `blf/core/blf-process`, `blf/core/blf-engine` | update | Lesung von `Protection` je geschriebenem Mitglied; `MutationTargets` nennt beim Relationsbefehl den Objekttyp der Quelle; Aktivierung eines Regelpakets |
-| Testquellen der genannten Module, Durchstich-Tests | neu | Fälle aus §2 |
+| `blf/ports/blf-api` (`StandCauseStore.kt`), `tools/repo/ports/signaturstand.txt` | update | Art `Protection` am `StandCauseStore`; Signaturstand mit `make port-signaturen-schreiben` |
+| `JdbcStandCauses.kt`, `MemoryStandCauseStore.kt` | update | Schlüssel und Ersatzmenge von `Protection` |
+| `postgresql-base.yaml`, DDL-Stände der Persistenz | update, soweit sich `blf_stand_cause` ändert | `make integration-ddl-schreiben-blf-persistence-postgresql` |
+| `StandCauseStoreContract.kt` | update | S1 bis S3, Teil-Vermerk |
+| `blf/core/blf-engine` (`ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt`) | update | Lesung von `Protection` je verlangtem Mitglied, `Link` und Sperre am Relationsbefehl |
+| `iam/application/open-iam-identity` (`IdentityMutationGuard.kt`) | update | nennt `Link` auch beim Relationsbefehl, `lock` hält dabei den Quellstand geteilt |
+| `iam/application/open-iam-access` (`AccessMutationParticipant.kt`) | update | `replayDeletion` liest das Angebot und vereinigt in `Offers` |
+| `Basiskomposition.kt` | update | Objektspeicher für das Lesen des Angebots (F-6) |
+| Testquellen der genannten Module, `referenzanwendung/src/durchstich/` | neu | Zellen aus der Matrix |
+| `docs/user/regelpakete.md` | update | Satz aus §2 |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+**Matrix nach Klassen** (U ist die Person der Identität I, V löst den Prozess aus, X ist unbeteiligt):
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| S1 | `unite` zu zwei Mitgliedern eines Typs und zum gleichnamigen Mitglied eines anderen Typs | je Mitglied genau seine Menge | Vertrag, beide Adapter | Schlüssel ohne `typeId`; ohne `memberId` |
+| S2 | Lesen ohne Träger, mit und ohne Einrichtung | `OPERATION` ohne Handelnde | Vertrag, beide Adapter | Ersatzmenge `unknown` |
+| S3 | dasselbe Mitglied in zwei Mandanten; `eraseTenant` in einem; Löschen eines Objekts des Typs | Mengen getrennt; der andere bleibt; das Löschen des Objekts lässt sie stehen | Vertrag, beide Adapter | Abfrage ohne Mandant; `removeObject` trifft den Stand |
+| S4 | zwei Transaktionen vereinigen gleichzeitig in dasselbe Mitglied ohne Träger | beide Urheber stehen | Integration | Sperre des Schlüssels entfernt |
+| P1 | U steht in `Protection` eines Attributs; der Prozess setzt es a) an I, b) an der Identität von X; je bei Anlage und Änderung, geschützt oder nicht | a) `OWN_ADVANTAGE_REJECTED`; b) geschrieben, die Position enthält U | Unit; a) und b) auch E2E | Stand nicht gelesen; allein am geschützten Mitglied gelesen |
+| P2 | wie P1 mit einer Relationsart, je `CREATE_RELATION`, `REPLACE_RELATION` und `DELETE_RELATION` | wie P1; ein Entzug ohne Vorteil gelingt | Unit | allein Attribute gelesen |
+| P3 | zwei Attribute, U steht allein beim zweiten; Wert gleicht dem gespeicherten (`NO_EFFECT`) | U zählt; beide Positionen enthalten U | Unit | allein das erste Mitglied; Lesung nur bei Änderung |
+| P4 | `unknown` in `Protection`: Schreiben; Entfernen einer Beziehung | `CAUSES_MISSING`; entfernt, die Kantenmenge trägt `unknown` | Unit | `unknown` nicht weitergegeben; auch der Entzug abgewiesen |
+| P5 | Relationsbefehl mit I als Quelle, U allein in `Link` von I; Gegenprobe: I ist allein das Ziel | U zählt; Gegenprobe: `Link` nicht gelesen | Unit | `Link` allein bei Attributen |
+| P6 | gleichzeitiges Entknüpfen: a) hält den Quellstand zuerst, b) kommt nach der Sperre des Befehls | a) der Befehl wartet, U zählt; b) das Entknüpfen wartet | E2E | ohne Sperre des Quellstands; `Link` vor der Sperre gelesen |
+| P7 | zwischen erster Lesung und letztem Wächter kommt U in `Protection` | `CONFLICT` ohne Wirkung, in der Wiederholung zählt U | Unit | zweite Lesung lässt `Protection` aus |
+| A1 | Löschprotokoll löscht ein Angebot mit zwei verschiedenen Arten; ein anderes Angebot nennt eine davon weiter | beide Lagen tragen `DELETION` und `unknown` | Unit; E2E gegen PostgreSQL, am Stand gelesen | allein `relationTypeId`; Anwenden vereinigt nicht |
+| A2 | Eintrag eines Objekts anderen Typs; Angebot ohne verantwortliche Art | keine bzw. genau eine Lage | Unit | jeder Eintrag schreibt |
+| A3 | Eintrag erneut angewandt; Schreiben der Lage scheitert | keine zweite Wirkung; das Objekt bleibt, der Start endet mit Fehler | Unit | Lage in eigener Transaktion |
+
+A1 im E2E registriert `access_offer` über ein eigenes Typverzeichnis und legt das Angebot am Objektspeicher an.
+
+**Sperre am Relationsbefehl:** `MutationTargets` nennt als Objekttyp den Quelltyp aus der Deklaration der
+Relationsart, nicht den gelesenen Typ des Objekts; `mutations.lock` bleibt so vor jeder Lesung eines Objekts. Weicht
+der gelesene Typ ab, bleibt es bei `RELATION_INVALID`. `Protection` und `Link` liest der Befehl nach der Sperre der
+Objekte, zusammen mit den Ständen der Wächter aus [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md).
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-441` Nr. 4 g), `PERS-CT-29`, Anteil `Protection`; `SPEC-402` Nr. 7 h) (5) | S1 bis S4 |
+| `SPEC-402` Nr. 7 f): Schutzlage jedes geschriebenen Mitglieds, geschützt oder nicht | P1 bis P3 |
+| `SPEC-402` Nr. 7 f): an einer Identität ihre Verknüpfungslage | P5, P6; bei Attributen [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) |
+| `SPEC-402` Nr. 7 i) und Nr. 8: `unknown` | P4 |
+| `SPEC-366` Nr. 1 a): Mengen vor der Prüfung, zweite Lesung | P7 |
+| `SPEC-423` Nr. 4 b), [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 b) | A1 bis A3; Wirkung am Prozess: Ausnahme, [slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) |
+| `SPEC-365` Nr. 4 g); [ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 2 und 3: Schreibwege | Ausnahme: [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md); Entfernen eines Ziels [slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md); Quellen [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
+| [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md), Fitness Function, Zeile `PERS-CT-29` | S1 bis S3 |
+| [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md), Fitness Function, Zeile `SEC-53` (l) | A1 am Stand; Wirkung am Prozess: Ausnahme, [slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) |
+| [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md), Fitness Function, Einheitsfälle der Schutzlage und der Aktivierung | Ausnahme: [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) |
+| [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md), Fitness Function, Zeile `SEC-53` (m) | P1 am Kern; Ausnahme: [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
+| DoD Stand / Lesung / Löschprotokoll | S1 bis S4 / P1 bis P7 / A1 bis A3 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md)
-und [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegen in `done/` ; damit
-stehen `Offers` ,
-`Link` und `replayDeletion` auf `main`.
+**Start** (`next` → `in-progress`): [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) liegt in
+`done/`, damit auch
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md). Kein Slice in
+`in-progress/` nennt in §3 `ObjectProcessObjectCommands.kt` oder `ObjectProcessRelationCommands.kt` (Ort: Pläne in
+`in-progress/`). Der Nutzer gibt den Bau frei. Das [Planreview](../../../reviews/2026-12-25-slice-563-plan-review.md)
+ist eingearbeitet.
+
+**Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
+[slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) und
+[slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) beginnen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Vergleich vorher und nachher verlangt in
-  `open-iam-provisioning` einen neuen Port; dann gehen Schreiben (erster Liefer-Punkt) und Lesen in zwei Slices.
-- `in-progress` → `open` (blockiert): Ein Weg ändert einen Beitrag, ohne in Nr. 2 a) zu stehen (Re-Evaluierungs- Trigger
-  von [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md)); dann folgt
-  eine Festlegung vor dem Bau.
+- `in-progress` → `next` (zu groß): Das Löschprotokoll (A1 bis A3) geht als eigener Slice danach.
+- `in-progress` → `open` (blockiert): Die Sperre des Quellstands am Relationsbefehl lässt sich nicht vor die Sperre der
+  Objekte legen; der Architect entscheidet.
 
 ## 5. Closure-Trigger
 
@@ -195,9 +220,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-`SEC-53` (l) und `CAU-E2E-21` e) bis `CAUSES_MISSING` sind im Durchstich grün und unter ihren Mutationen rot. Die
-Kernlesung und die hier gebauten Schreibwege nach Nr. 2 a) haben ihre Einheitsfälle. §7 enthält den Lerneintrag. 510
-belegt die Quellenaufrufe und (m).
+Die Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, Review und Verifikation liegen vor, und die
+Closure-Notiz nennt den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
@@ -206,10 +230,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Wege nach Nr. 2 a) liegen in drei Modulen und im Kern (Aktivierung, Initialisierung). Fehlt einer, bleibt der
-  Schutz an ihm fail-open; die Satztabelle von slice-558 nennt die Wege, und das Review hält sie gegen die Fälle; den
-  Weg „Entfernen eines Ziels“ trägt [slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md), bis
-  dahin endet dieses Entfernen in der Komposition ohne Wirkung. **Ausgang:** bei Closure.
+- Bis [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) schreibt kein Weg `Protection`. Noch schützt
+  kein Modul ein Merkmal, also endet auch kein Schutz. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
@@ -237,7 +259,6 @@ Schritte** und die **vier Pflichtkriterien**.
 **Vorgelagert — Sub-Area-Wahl prüfen:** `*` (`ALL` in `harness/conventions.md`), die einzige deklarierte Sub-Area.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-19 durchgegangen. Treffer:
-`BEO-ALL/urheberregeln-oeffnen-ketten` (verkörpert) — jeder Weg nach Nr. 2 a) bekommt einen Fall, der ohne
-Vereinigung rot wird; `BEO-ALL/abschliessende-liste-unvollstaendig` (verkörpert) — die Wegeliste ist abschließend.
+`BEO-ALL/urheberregeln-oeffnen-ketten` (verkörpert) — jede Lesung bekommt einen Fall, der ohne sie rot wird.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
