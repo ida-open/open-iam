@@ -97,7 +97,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `Basiskomposition.kt`, `BlfModelComposition.kt` ebenda | update | Hülle um jede schreibende Transaktion, an einer Stelle |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresUnitOfWork.kt` | update | `rightsSnapshot` weist schreibende Operationen ab |
 | Upgrade-Targets und Schemabereitstellung (`StandCauseUpgrade.kt`, `PostgresValueFormUpgrade.kt` und die übrigen) | update | Ausschluss ohne Warten |
-| `ModuleRegistryTest.kt`, `InstallationModulesIntegrationTest.kt`, `ModuleRegistryPostgresTest.kt`, Start- und Abschaltfälle beider Kompositionen | update / neu | K1 bis K9 |
+| `ModuleRegistryTest.kt`, `InstallationModulesIntegrationTest.kt`, `ModuleRegistryPostgresTest.kt`, Start- und Abschaltfälle beider Kompositionen; `ManifestStructureTest.kt`, `ManifestWiringTest.kt` | update / neu | K1 bis K9; `ManifestStructureTest.kt`, `ManifestWiringTest.kt`: erlaubte Form mit Ausschluss vor dem Lesen; ein Gegenbeispiel ohne Ausschluss wird abgewiesen |
 | `docs/user/betrieb-restore.md`, `harness/README.md` §Sensors, `harness/sensors/`, `tools/repo/process-proof/soll.tsv`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Anleitung, Beschreibung der Läufe und der Messung, Sollform, Matrix, Stempel |
 
 **Schreibwege:**
@@ -120,7 +120,7 @@ Schreibt heute ein Weg über `rightsSnapshot`, stellt der Implementer ihn auf `u
 | K3 | je Schreibweg der Tabelle eine Transaktion nach dem Verlust | `UNAVAILABLE` ohne Fachwirkung | Unit, dazu E2E für Objektbefehl und Worker | ein Weg ohne Hülle |
 | K4 | Upgrade-Target bei laufender Komposition | endet ohne Änderung | Integration | Ausschluss nicht verlangt |
 | K5 | zwei Instanzen, eine beendet; Werkzeug; danach die zweite beendet | `IN_USE`, dann bei Leere `DEREGISTERED` | E2E | eine Bindung genügt nicht zum Halten |
-| K6 | Werkzeug prüft, während eine Instanz startet | Start wartet oder scheitert, schreibt aber nicht vor dem Ende des Werkzeugs und trägt danach neu ein | E2E | Ausschluss nur auf der Verzeichniszeile |
+| K6 | Werkzeug prüft, während eine Instanz startet | Der Start scheitert mit `PORT_UNAVAILABLE` und schreibt nichts; nach dem Ende des Werkzeugs gelingt ein neuer Start und trägt das Modul neu ein | E2E | Ausschluss nur auf der Verzeichniszeile |
 | K7 | Modul mit Daten, alle Instanzen beendet | `IN_USE`, Eintrag und Merkmal unverändert | E2E | Leerheit nicht geprüft |
 | K8 | Austragen, danach Mandanten löschen bzw. Löschprotokoll anwenden ohne das Modul | gelingt ohne das Modul; mit Daten wäre das Austragen abgewiesen (K7) | E2E, Löschprotokoll; Löschlauf Ausnahme: [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) | Eintrag bleibt nach `DEREGISTERED` |
 | K9 | schreibende Operation in einer Transaktion aus `rightsSnapshot` | Programmfehler vor der Anweisung; Lesen samt Sperre des Mandantensatzes gelingt | Integration | Prüfung der Betriebsart entfernt |
@@ -149,8 +149,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-772](slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) und
 [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) liegen in `done/`, und kein Slice in `in-progress/`
-ändert `Basiskomposition.kt`. Das [Planreview](../../../reviews/2026-12-25-slice-572-plan-review.md) ist eingearbeitet;
-eine kurze Nachschau auf §1 bis §4 steht aus. Der Nutzer gibt den Bau eigens frei.
+ändert `Basiskomposition.kt`. Das [Planreview](../../../reviews/2026-12-25-slice-572-plan-review.md) ist eingearbeitet,
+die Nachschau bestanden; es fehlt die Baufreigabe des Nutzers.
 
 **Berührungen:** [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
 [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),

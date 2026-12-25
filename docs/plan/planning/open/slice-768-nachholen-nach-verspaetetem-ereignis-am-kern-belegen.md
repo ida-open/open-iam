@@ -65,8 +65,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Fall:** Ein Fall in `make e2e-embedded` führt mit gebundenem Broker, aktivem Modell und einem Prozess auf
       `ObjectChanged.v2` beide Ausgangszustände aus: Outbox-Zeile vorhanden und vorher entfernt. Er belegt je Ursache
-      genau eine Aufgabe, den neuen Wert, den Wegfall des Rechts, `CAUSES_MISSING` für das späte Ereignis und keine
-      Prozessinstanz.
+      genau eine Aufgabe, den neuen Wert, den Wegfall des Rechts, `CAUSES_MISSING` für die späten Ereignisse ohne
+      Prozessinstanz aus ihnen.
 - [ ] **Fixture:** `tests/e2e/` führt Schema und Fixture E2E-042 nach `SPEC-083`. Ein Fall in `make test` prüft das
       Fixture gegen das Schema, und der Fall oben liest Schritte und Orakel aus dem Fixture. Typen stammen aus der
       Beispieldomäne; das Recht hängt an `call.permissions` und einer Bedingung über das berechnete Attribut, nicht an
@@ -78,14 +78,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       in §3 stimmt mit dem gebauten Stand überein.
 - [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+      Der Fall trägt `@spec SPEC-085 E2E-042, Teil am Kern mit Broker-Double; Lauf distributed: slice-512`.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
 - [ ] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
       alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Der Slice ändert Start oder Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal
-      zusätzlich vor dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -104,9 +103,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `tests/e2e/` | neu | Schema und Fixture `E2E-042` |
+| `tests/e2e/` | neu | `scenario.schema.json` und Fixture `E2E-042` |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | Fall, der Schritte und Orakel aus dem Fixture liest; `RecalculationCatchupDurchstichTest.kt` als Vorbild |
-| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | Prüfung des Fixtures gegen das Schema |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | Prüfung des Fixtures auf `JsonReader`, ohne neue Abhängigkeit; Abgleich mit dem Schema |
 | Build-Konfiguration der Referenzanwendung | update | `tests/e2e/` als Eingang beider Läufe, damit eine Änderung daran den Stempel ungültig macht |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -114,25 +113,39 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| N-1 | Eingabewert eines berechneten Attributs geändert, an dem eine Bedingung des Modells hängt; Uhr über `sentAt` plus Frist; Outbox-Zeile vorhanden | je Ursache genau eine Aufgabe, neuer Wert, das Recht entfällt | E2E (`make e2e-embedded`, Broker-Double) | Aufgabe allein aus der Nachricht; Aufgabe doppelt |
+| N-0 | vor jeder Änderung, Uhr am Anfang | dieselbe Anfrage, die danach verweigert wird, gelingt über den Driving Port | E2E | Modell erlaubt nie |
+| N-1 | Eingabewert eines berechneten Attributs geändert, an dem eine Bedingung des Modells hängt; Uhr über `sentAt` plus Frist; Outbox-Zeile vorhanden | je Ursache genau eine Aufgabe, neuer Wert, das Recht entfällt; die Anfrage aus N-0 ist nach der Neuberechnung `ACCESS_DENIED`, vorher noch nicht | E2E (`make e2e-embedded`, Broker-Double) | Aufgabe allein aus der Nachricht; Aufgabe doppelt; Recht unabhängig vom berechneten Wert |
 | N-2 | wie N-1, die Zeile ist vorher entfernt | wie N-1 | E2E | Nachholen liest die Outbox statt der offenen Einträge |
 | N-3 | wie N-1 und N-2, statt des Werts entfällt eine Relation, die eine Regel liest | wie N-1 | E2E | offener Eintrag der Relation fehlt |
-| N-4 | danach startet der Consumer | `CAUSES_MISSING`, quittiert, keine Prozessinstanz; keine zweite Aufgabe | E2E | Frist nicht geprüft; Prozess beginnt |
+| N-4 | danach startet der Consumer; er erhält die späten Ereignisse und das Ereignis des Zurückschreibens | jedes späte: `CAUSES_MISSING`, quittiert, keine Instanz mit seiner `eventId` als `triggerEventId`, keine zweite Aufgabe; das des Zurückschreibens beginnt genau eine Instanz | E2E | Frist nicht geprüft; jedes Ereignis abgewiesen |
 | N-5 | Gegenprobe: dasselbe Ereignis innerhalb der Frist | der Prozess beginnt genau einmal | E2E | jedes Ereignis abgewiesen |
-| N-6 | Fixture mit fehlendem Pflichtfeld, mit `notApplicable` ohne Begründung; das gültige | abgewiesen, abgewiesen, angenommen | Unit | Schema prüft das Feld nicht |
-| N-7 | Orakel des Fixtures geändert (erwarteter Wert, Zahl der Aufgaben) | der Fall wird rot | E2E, als Mutation | Fall führt eigene Erwartungen statt der des Fixtures |
+| N-6 | Fixture mit fehlendem Pflichtfeld, mit `notApplicable` ohne Begründung, mit unbekanntem Feld, mit unbekannter Aktion; das gültige | je abgewiesen; angenommen | Unit | Schema prüft das Feld nicht |
+| N-7 | je Feld aus `expected` ein geänderter Erwartungswert: `objectState`, `decisionTrace`, `processState`, `audit`, `outbox`, `snapshotVersion` | der Fall wird je Feld rot; `externalEffects` ist `notApplicable` mit Begründung | E2E, als Mutation | Fall liest das Feld nicht |
+
+Der Prozess beobachtet den Objekttyp des geänderten Werts. Für das entfernte Relationsereignis (N-3) gilt aus N-4 allein
+`CAUSES_MISSING` ohne zweite Aufgabe, weil kein Prozess darauf wartet.
+
+**Format des Fixtures:** Ein Schritt trägt entweder `command` mit Port, Operation und Eingabe oder `fault` mit genau
+einer Aktion aus: `ADVANCE_CLOCK { duration }`, `PAUSE_CONSUMER { role }`, `RESUME_CONSUMER { role }`,
+`PURGE_OUTBOX { sentUntil }`, `RUN_WORK { work }`. Eine andere Aktion weist die Prüfung ab. `RUN_WORK` führt fällige
+Arbeit einmal aus
+und ersetzt keine Wartezeit; wer asynchron wartet, pollt nach `SPEC-087`.
+
+Das Schema heißt `scenario.schema.json`. Die Prüfung in `make test` ist eigener Code auf `JsonReader`, ohne neue
+Abhängigkeit: Pflichtfelder, bekannte Felder, Aktionen, Grund bei `notApplicable`. Ein Fall hält Schema und Prüfung
+gleich: Er liest Pflichtfelder und Aktionen aus dem Schema und vergleicht sie mit denen der Prüfung.
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
 | `E2E-042`, Auslöser: Wert, Relation, mit und ohne Zeile | N-1 bis N-3 |
-| `E2E-042`, Erwartung: genau einmal, neuer Wert, Recht entfällt | N-1 bis N-3 |
+| `E2E-042`, Erwartung: genau einmal, neuer Wert, Recht entfällt | N-0 bis N-3 |
 | `E2E-042`, Erwartung: verspätetes Ereignis | N-4, N-5 |
 | `E2E-042`, Lauf `distributed` | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
-| `SPEC-083`: Felder, `notApplicable`, Ablage, keine IAM-Fachobjekte | N-6; Review des Fixtures |
+| `SPEC-083`: Felder, `notApplicable`, Ablage, keine IAM-Fachobjekte; jedes Feld aus `expected` | N-6, N-7; Review des Fixtures |
 | `SPEC-084`: ein Runner für jede Komposition | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
-| DoD Fall / Fixture | N-1 bis N-5 / N-6, N-7 |
+| DoD Fall / Fixture | N-0 bis N-5 / N-6, N-7 |
 
 ## 4. Trigger
 
@@ -140,8 +153,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) liegt in
-`done/`; er führt das Berechtigungsmodell ein und stellt die Fixtures um. Ein Planreview dieses Slice liegt unter
-`docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
+`done/`; er führt das Berechtigungsmodell ein und stellt die Fixtures um. Das
+[Planreview](../../../reviews/2026-12-25-slice-768-plan-review.md) ist bestanden und eingearbeitet; es fehlt die
+Baufreigabe des Nutzers.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt und bevor
 [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) das Fixture übernimmt.
@@ -149,8 +163,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): Schema und Fixture gehen dem Fall als eigener Slice voraus.
-- `in-progress` → `open` (blockiert): `SPEC-083` lässt offen, wie ein Schritt die Uhr stellt oder den Consumer anhält;
-  der Architect entscheidet.
 
 ## 5. Closure-Trigger
 
