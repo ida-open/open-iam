@@ -36,7 +36,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 entsteht daraus keine Neuberechnung, und kein eigener Auftrag bleibt seinetwegen liegen.
 
 **Herkunft:** Befund F-3 des [Planreviews zu slice-434](../../../reviews/2026-12-25-slice-434-plan-review.md).
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) verwirft solche
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) verwirft solche
 Zeilen auf den Objektpfaden; hier folgt die Neuberechnung.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-762-plan-review.md), F-1): aus
@@ -51,7 +51,7 @@ Gruppe groß ist, laufen die eigenen dahinter nie.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Objektpfade und keine Änderung an `MutationReadView` —
-  [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
+  [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
 - Keine Anzahl, die der Adapter bildet (`countPending`, `countQuarantined`) — nicht erkennbar,
   Grenze in `SPEC-300` Nr. 5; die Isolationsfälle halten sie.
 - Keine Lesesicht der Policy — [slice-762](slice-762-fremde-zeilen-in-der-policy-verwerfen.md).
@@ -159,7 +159,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt in
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt in
 `done/`; er legt mit `CheckedStores.kt` die Form fest. Kein Slice in `in-progress/` ändert den Hauptquelltext von
 `blf-engine` (Ort: die Pläne in `in-progress/`), auch nicht
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),

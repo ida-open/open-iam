@@ -37,7 +37,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 daraus kein Recht.
 
 **Herkunft:** Befund F-3 des [Planreviews zu slice-434](../../../reviews/2026-12-25-slice-434-plan-review.md).
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) verwirft solche
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) verwirft solche
 Zeilen auf den Objektpfaden; hier folgt die Policy.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-762-plan-review.md), F-1): Die
@@ -46,17 +46,17 @@ Neuberechnung trägt [slice-783](slice-783-fremde-zeilen-in-der-neuberechnung-ve
 **Ist, gelesen am 2026-12-25:** `ModelPath` und `ModelEvaluation` in `blf-policy` lesen Objekte und Beziehungen der
 Lesesicht, ohne ihren Mandanten zu prüfen; ebenso die Anwesenheitsprüfung in `ModelRightsChangeGuard`. `ModelPath` liest
 keine Zwischenobjekte. Den Vergleich danach schützt
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) in
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) in
 `MutationReadView`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Objektpfade und keine Änderung an `MutationReadView` —
-  [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
+  [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
 - Keine Anzahl, die der Adapter bildet (`count` der Lesesicht) und keine Gleichheitsformen (`equalityForms`) — sie
   tragen keinen Mandanten, Grenze in `SPEC-300` Nr. 5; die Isolationsfälle halten sie.
 - Keine Leser von `RecalculationStore` — [slice-783](slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md); er
-  wartet auf [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
+  wartet auf [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
 - Kein `restrictedToReadable` und keine Prüfwerte — die Slices, die diese Ports bauen.
 
 ## 2. Definition of Done
@@ -170,7 +170,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-policy` (Ort: die
 Pläne in `in-progress/`). `SPEC-441` Nr. 1 b) steht auf `main`. Der Nutzer hat den Bau nach Angabe des Koordinators am
 2026-12-25 freigegeben, sobald ein Platz für den Lauf frei ist.
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) ist kein
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) ist kein
 Vorgänger: Er ändert `blf-policy` nicht, und die Hülle steht vor `MutationReadView`; die Regeln des Verwerfens sind in
 beiden dieselben. Das [Planreview](../../../reviews/2026-12-25-slice-762-plan-review.md) ist eingearbeitet.
 

@@ -248,7 +248,7 @@ des Koordinators am 2026-12-25 freigegeben, nach slice-296.
 
 **Berührung:** [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert ebenfalls
 `soll.tsv`; beide dürfen zugleich laufen, wer später auf `main` geht, erzeugt die Sollform neu.
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) berührt keine
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) berührt keine
 Datei dieses Slice.
 
 **Bindung nach außen:** Dieser Slice geht den übrigen Slices an `ProcessKernel.kt` voraus:

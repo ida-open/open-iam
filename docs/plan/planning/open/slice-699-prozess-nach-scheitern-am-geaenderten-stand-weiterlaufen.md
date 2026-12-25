@@ -224,7 +224,7 @@ der Vorlage unter `docs/reviews/`. Der Text der Spezifikation ist gegengelesen
 [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md),
 [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) und
 [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegen in `done/`.
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
 `main`; er ändert `ObjectProcessRelationCommands.kt` ebenso. Der berichtigte vierte Gegenfall in `SPEC-401` Nr. 4 h)
 liegt auf `main`; der Nutzer hat ihn am 2026-12-25 angenommen und den Bau nach Angabe des Koordinators am selben Tag
 freigegeben. slice-651 geht voraus, weil er dieselben Dateien ändert und V4 dort den Fall zu Z6 festlegt. Der Planner

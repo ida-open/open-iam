@@ -198,7 +198,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) liegt in
 `done/`, damit auch
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md). Kein Slice in
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md). Kein Slice in
 `in-progress/` nennt in §3 `ObjectProcessObjectCommands.kt` oder `ObjectProcessRelationCommands.kt` (Ort: Pläne in
 `in-progress/`). Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben. Das
 [Planreview](../../../reviews/2026-12-25-slice-563-plan-review.md) ist eingearbeitet.

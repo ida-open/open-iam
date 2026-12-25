@@ -148,7 +148,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
 `main`. Kein Slice in `in-progress/` nennt in §3 `RuleGraphCalculationPreview.kt`, `ModelRightsChangeGuard.kt`,
 `ObjectMutationRights.kt`, `RecalculationRunner.kt` oder `AssignmentGate.kt` (Ort: die Pläne in `in-progress/`). Das
 [Planreview](../../../reviews/2026-12-25-slice-789-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach

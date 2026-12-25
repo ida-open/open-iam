@@ -176,7 +176,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): alle:
 
-1. [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
+1. [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
    `main`: Er ändert die Objektpfade, die diese Auswahl liest.
 2. Der Text zu `SPEC-025` und `SPEC-456` Nr. 3, nach dem `AttributeQuery.value` und `ProposedChange` dieselbe
    Wertform tragen wie das Objekt (`ObjectValue`), liegt auf `main`; der Nutzer hat ihn am 2026-12-25 angenommen.

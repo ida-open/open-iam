@@ -151,7 +151,7 @@ und
 in `done/` (erfüllt). Dazu liegen dort
 [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md),
 [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md). Kein Slice in
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md). Kein Slice in
 `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt` oder
 `RecalculationRunner.kt` oder ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`); das
 betrifft [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md),

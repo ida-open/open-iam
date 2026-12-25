@@ -227,7 +227,7 @@ Pflichtangabe `causes`
 und die Lesungen eines Schritts stehen damit auf `main`. Die Sätze zu `stands` in `SPEC-366` Nr. 1 a) und zu den Mengen
 vor der Prüfung der Wächter in `SPEC-402` Nr. 7 f) stehen auf `main`. slice-280 liegt in `done/`, weil beide dieselben
 DDL-Stände erzeugen.
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt in
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt in
 `done/`, weil beide die Prozessbefehle und die Validierungen der Engine ändern. Das
 [Planreview](../../../reviews/2026-12-25-slice-561-plan-review.md) dieses Schnitts ist bestanden, seine Befunde sind
 eingearbeitet. Der Nutzer hat den Bau nach bestandenem Planreview und nach slice-280 freigegeben (nach Angabe des

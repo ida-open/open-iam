@@ -24,7 +24,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Schnitt aus
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md)). **Datum:**
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md)). **Datum:**
 2026-12-19.
 
 ---
@@ -39,7 +39,7 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 Herkunft: die Stellen **Nr. 1, 2, 10 und 12 bis 16** der Tabelle in §1 von
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md), geschnitten bei
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md), geschnitten bei
 der
 Einsortierung
 nach [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) (Eingang: der
@@ -50,7 +50,7 @@ und Erwartung für den Bau stehen dort unter derselben Nummer; dieser Plan wiede
 der Code; ein Fall belegt jede ihrer Reaktionen, wo noch keiner es tut.
 
 **Ist, gelesen am 2026-12-25** — die Nummern sind die der Tabelle in
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md):
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md):
 
 - Nr. 1: Der Schritt je gelesenem Zielobjekt steht in `Evaluator`; `RuleGraphCalculationPreviewTest` prüft die Grenze,
   aber keine Zahl über einen Pfad.
@@ -74,7 +74,7 @@ der Code; ein Fall belegt jede ihrer Reaktionen, wo noch keiner es tut.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die übrigen Stellen der Tabelle —
-  [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) (Nr. 3, 4, 5,
+  [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) (Nr. 3, 4, 5,
   7, 17)
   und
   [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (Nr. 6, 8, 9, 11, 18).
@@ -156,7 +156,7 @@ das Ziel nicht führt, heute keinen Wert. Der Fall bekommt den Zieltyp und legt 
 |---|---|
 | `SPEC-172`, `SPEC-388` Nr. 1 d): Aufwand | VA-1; Grenze: Bestand |
 | `SPEC-235` Nr. 3: Form | TV-1 |
-| `SPEC-461` Nr. 6, `SPEC-004` i) und j): Fehler wirkt beim Lesen, eigener Code, fehlender Pfad | PF-1; Bestand; vertragswidrige Seite und Relation ohne Ende: Ausnahme, [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) A4 und R6 |
+| `SPEC-461` Nr. 6, `SPEC-004` i) und j): Fehler wirkt beim Lesen, eigener Code, fehlender Pfad | PF-1; Bestand; vertragswidrige Seite und Relation ohne Ende: Ausnahme, [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) A4 und R6 |
 | `SPEC-461` Nr. 6: unbekanntes Attribut; `SPEC-401` Nr. 4 a) (2) | UA-1 bis UA-3; UA-4 |
 | `SPEC-240` Nr. 1: Folge der Freigaben | FR-1 |
 | `SPEC-236` Nr. 5, 5 c) und Nr. 8, `SPEC-441` Nr. 2 e) | TA-1; Freigabe: Bestand; ungebundener Tresor: Ausnahme, [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) Nr. 5 |
