@@ -198,12 +198,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
    `main`; er ändert `Evaluator.kt`, `RelationExpressionReads.kt`, `RuleGraphCalculationPreview.kt` und
    `RecalculationPreparation.kt`.
 2. Der Text zu `SPEC-043` e) bis g), `SPEC-006`, `SPEC-128`, `SPEC-386` Nr. 4 f) und Nr. 5, `SPEC-388` Nr. 1 d),
-   `SPEC-460` Nr. 11, `SPEC-648` Nr. 7 e) und `SEC-05` (a), (b) und (f) liegt auf `main`; Review und Freigabe des
-   Nutzers stehen aus.
+   `SPEC-460` Nr. 11, `SPEC-648` Nr. 7 e) und `SEC-05` (a), (b) und (f) liegt auf `main`; der Nutzer hat ihn am
+   2026-12-25 angenommen.
 3. Kein Zweig eines Slice in `in-progress/` ändert gegenüber `main` eine Hauptdatei aus §3
    (`git diff --name-only main...<zweig>`), und kein Plan dort nennt sie in §3.
 
-Der Nutzer hat den Bau noch nicht freigegeben.
+Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Berührung:** [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
 [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md),
