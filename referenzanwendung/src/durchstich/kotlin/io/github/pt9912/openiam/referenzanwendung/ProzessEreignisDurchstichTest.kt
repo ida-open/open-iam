@@ -269,15 +269,15 @@ class ProzessEreignisDurchstichTest {
         assertEquals(setOf(0), instances(tenant).values.map { it.awaited }.toSet())
 
         processEvents(app, WorkScope.AllTenants)
-        drain(app, tenant)
         drain(app, other)
+        assertEquals(untouched, instances(other))
+        drain(app, tenant)
 
         val woken = instances(tenant).filterKeys { it != "sender" }
         assertEquals(List(2) { Waiting("danach", 0, 1, setOf("admin-1", "admin-2")) }, woken.values.toList())
         assertEquals(0, processEvents(app, WorkScope.Tenant(tenant)).processed)
         drain(app, tenant)
         assertEquals(woken, instances(tenant).filterKeys { it != "sender" })
-        assertEquals(untouched, instances(other))
         assertEquals(1 to 0, expected(tenant) to expected(other))
     }
 
