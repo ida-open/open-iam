@@ -126,6 +126,7 @@ vergessen wird.
 | [slice-312](open/slice-312-produktive-prozessausdruecke-anbinden.md) | Produktive Prozessausdrücke | SPEC-457, SPEC-460, SPEC-462 |
 | [slice-646](open/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md) | Regel-Szenarien zu fehlenden Werten und Validierungen | SPEC-466 |
 | [slice-648](open/slice-648-entzug-im-zweifel.md) | Entzug im Zweifel ausführen | SPEC-401, SPEC-123 |
+| [slice-790](open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md) | Entzug im Zweifel neben einem unbestimmten Attribut ausführen | SPEC-401, SPEC-124, SPEC-462 |
 | [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) | Prozess nach einem Scheitern am geänderten Stand weiterlaufen lassen | SPEC-401, SPEC-123, SPEC-124 |
 | [slice-448](open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen der Port-Module angleichen (Nr. 2, 4, 13–15, 18) | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470, SPEC-222, SPEC-314, SPEC-123, SPEC-532, SPEC-402, SPEC-204, SPEC-004, SPEC-239, SPEC-501, SPEC-366, SPEC-483, SPEC-514, SPEC-515, SPEC-530 |
 | [slice-366](in-progress/slice-366-principal-quellen-im-modellausdruck-belegen.md) | Principal-Quellen im Modellausdruck belegen | SPEC-460, SPEC-384 |
@@ -689,9 +690,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dieser auch nach slice-280, →
     [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md); slice-617, slice-296 und slice-775 →
     [slice-641](open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →
-    [slice-648](open/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651. slice-641 und slice-635 →
-    [slice-787](open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); slice-648, slice-699 und slice-780
-    warten nicht darauf. Die letzten Teile liegen in
+    [slice-648](open/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651. slice-648 und slice-642 →
+    [slice-790](open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md), dieser vor slice-643. slice-641
+    und slice-635 → [slice-787](open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); slice-648,
+    slice-699 und slice-780 warten nicht darauf. Die letzten Teile liegen in
     `wave-014-nachtraege-am-kern`: [slice-643](open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) braucht
     die Quellmengen aus slice-581, [slice-653](open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md)
     folgt auf slice-641 und slice-780, [slice-652](open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md)

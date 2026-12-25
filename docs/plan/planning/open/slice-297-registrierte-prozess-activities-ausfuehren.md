@@ -221,6 +221,7 @@ Der Test hält die Activity über ein Double an, ohne Wartezeit (`SOLID-ZEIT-01`
 | S1 | `SEC-57`: Eine laufende Activity ruft einen ändernden Driving Port mit eigenem Principal, aus ihrem Thread und aus einem gestarteten | `ACCESS_DENIED`, nichts geschrieben | E2E | Ausführung setzt den Kontext nicht; Kontext nicht vererbt |
 | V4 | Folgelauf aus [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md), oben beschrieben | der Versuch scheitert; weder `INVOKE_ACTIVITY` noch der Entzug wirkt | Unit | Suche geht über die Activity hinweg |
 | V5 | Validierung aus [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md): `UPDATE_OBJECT`, danach ein Befehl, der eine aktive Validierung verletzt; Gegenlauf ohne Verletzung | nichts wirkt, `VALIDATION_RULE_REJECTED` erfasst; im Gegenlauf wirken beide | Unit | allein `prepare` der Standwahl wertet aus |
+| V6 | aus [slice-648](slice-648-entzug-im-zweifel.md): Eine Position auf O ist offen, und der einzige mögliche Entzug liegt hinter `INVOKE_ACTIVITY`; das Ziel besteht | `FAILED` mit `PROVENANCE_MISSING`; kein Entzug, die Activity läuft nicht. Liegt slice-648 noch nicht in `done/`, ergänzt er die Zelle | Unit | die Suche läuft über die Activity hinweg |
 
 Der Abschluss sperrt den Rechtezähler erhöhend, wenn ein Befehl das verlangt, sonst bei mehreren Befehlen ausschließlich
 ohne Erhöhung, bei höchstens einem geteilt. Hält er ihn erhöhend, genügt das jedem Befehl. Was aus `execute` der
@@ -243,6 +244,7 @@ Activity kommt, trägt nie eine Bedeutung für den Kern: Jede Ausnahme ist ein g
 | `SPEC-401` Nr. 3 d) | Ausnahme: [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md), Import [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md); `SEC-57` mit laufender Activity S1 |
 | `SPEC-401` Nr. 4 a) (4) | D5 |
 | `SPEC-401` Nr. 4 a) (7) | V4 |
+| `SPEC-401` Nr. 4 a) (5), Entzug im Zweifel, Teil `INVOKE_ACTIVITY` | V6 |
 | `SPEC-005` Nr. 4 b), `E2E-024` | A1, A2 |
 | `SPEC-441` Nr. 4 f) (3) | B7 |
 | `SPEC-454` Nr. 3 c), `SPEC-301` Nr. 1 f) | A4, W1; übrige Schritte: [slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) F2 |
@@ -261,7 +263,7 @@ Activity kommt, trägt nie eine Bedeutung für den Kern: Jede Ausnahme ist ein g
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Eine Sperre des Mandanten zählt als Versuch“ | A4; [slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) F2 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Weitere Instanzen in der Gruppe einer Activity übernommen“ | W2 |
 | `REG-E2E-010` · `E2E-013` · `E2E-023` | D1 bis D4, R1, A3, A4 · D2 · ein Audit je Abbruch A1 |
-| DoD Registrierung / Ausführung / Abbruch und Sperren | D1 bis D4 / D5, R1 bis R8, B1 bis B9, U1 bis U3, W1 bis W5, V4, V5 / A1 bis A5, S1 |
+| DoD Registrierung / Ausführung / Abbruch und Sperren | D1 bis D4 / D5, R1 bis R8, B1 bis B9, U1 bis U3, W1 bis W5, V4 bis V6 / A1 bis A5, S1 |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
