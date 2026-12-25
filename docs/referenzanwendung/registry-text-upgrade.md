@@ -372,3 +372,24 @@ Beim Aufruf desselben gebundenen abgeschlossenen Upgrades entsteht keine weitere
 passenden Abschlussbeleg und abweichende Kataloge erfordern die Klärung des
 Bereitstellungsstands vor dem Start der neuen Schreiber.
 Bei fehlender Commitbestätigung führen Sie denselben gebundenen Plan erneut unter Wartungsbedingungen aus.
+
+## Bestandskatalog der installierten Tabellen
+
+Was der Katalog belegt und wann Sie ihn übernehmen, steht im Leitfaden zum Restore:
+[Tabellen übernehmen](../user/betrieb-restore.md#installierte-objekt--und-relationstabellen-übernehmen).
+
+**Neue Installation:** Bei einer frischen Ableitung des Referenzschemas entstehen `replay-layouts.manifest` für die
+Sicherungsunterlagen und `replay-layouts.sql` für die gemeinsame Installation mit dem erzeugten DDL. Archivieren Sie die
+Manifestdatei mit der eindeutigen Versions- und Sicherungszuordnung in den Installationsunterlagen.
+
+**Ältere Sicherung ohne Katalog:** Beenden Sie alle Schreiber und verhindern Sie Neustarts bis zum Abschluss der
+Bereitstellung. Übergeben Sie dem Migrationsprozess:
+
+| Variable | Inhalt |
+|---|---|
+| `OPENIAM_REPLAY_CATALOG_JDBC_URL` | die PostgreSQL-Verbindung |
+| `OPENIAM_BACKUP_LAYOUT_MANIFEST` | das Sicherungsinventar |
+| `OPENIAM_MIGRATION_LAYOUT_MANIFEST` | die zur Übernahme vorgesehenen Layouts, in einer eigenen Datei |
+
+`make replay-catalog-upgrade` vergleicht beide Dateien, sperrt die benannten Tabellen und installiert und befüllt den
+Katalog in einer Transaktion. Bei einer Abweichung bleibt der alte Bestand erhalten.
