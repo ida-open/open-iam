@@ -7,7 +7,6 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.Modulnachweis.austrag
 import io.github.pt9912.openiam.blf.persistence.postgresql.Modulnachweis.ressourcen
 import io.github.pt9912.openiam.blf.persistence.postgresql.Modulnachweis.typen
 import io.github.pt9912.openiam.blf.persistence.postgresql.Modulnachweis.zuordnung
-import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.FORMTABELLEN_VORHER
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.MODULHERKUNFT_VORHER
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.REFERENZSCHEMA
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.ddl
@@ -15,8 +14,6 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebun
 import io.github.pt9912.openiam.blf.testing.ContractTenants
 import java.sql.Connection
 import java.sql.DriverManager
-import java.time.Duration
-import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -233,51 +230,6 @@ class ModultabellenNachweisIntegrationTest {
         assertEquals(vorher, stand(ohne))
     }
 
-    /**
-     * Der Abbruch nennt die beendete Transaktion auch dann, wenn das Skript danach scheitert. Ein Fehler ohne eigene
-     * Transaktionsanweisung bleibt der Fehler der Datenbank.
-     *
-     * @spec SPEC-256 Nr. 1 · ein Skript, das die gemeinsame Transaktion beendet, je Weg der Bereitstellung
-     */
-    @Test
-    fun `H7 Ein Skript mit eigener Transaktionsanweisung bricht den Lauf mit einer Anweisung an den Betreiber ab`() {
-        val anlage = "CREATE TABLE ext_neu (id uuid)"
-        val skripte = listOf(
-            "BEGIN; $anlage; COMMIT", "$anlage; COMMIT AND CHAIN", "ROLLBACK; $anlage",
-            "$anlage; COMMIT; SELECT 1 / 0", "ROLLBACK; BEGIN; $anlage; COMMIT; SELECT 1 / 0",
-            "$anlage; COMMIT; BEGIN; SELECT 1 / 0",
-        )
-        for (skript in skripte) for ((weg, lauf) in migrationen(alle, alle, skript)) {
-            val url = ersteinrichtung(alle)
-            val vorher = nachweis(url)
-            assertTransaktionBeendet("$weg: $skript") { verbunden(url, lauf) }
-            assertTrue("ext_neu" in tabellen(url), "$weg: $skript")
-            assertEquals(vorher, nachweis(url), "$weg: $skript")
-        }
-        for (ende in listOf("COMMIT", "COMMIT; SELECT 1 / 0")) {
-            val url = umgebung.datenbank(MODULHERKUNFT_VORHER)
-            val skript = "${ddl("modulherkunft")}; $ende"
-            assertTransaktionBeendet("adoptModules: $ende") { uebernehmen(url, alle, ddl = skript) }
-            assertEquals(emptyList<String>(), nachweis(url), ende)
-            assertFalse(austragen(url, typen()), ende)
-        }
-        for ((weg, lauf) in migrationen(alle, alle, "$anlage; SELECT 1 / 0")) {
-            val fehler = assertThrows<java.sql.SQLException>(weg) { verbunden(ersteinrichtung(alle), lauf) }
-            assertEquals("22012", fehler.sqlState, weg)
-        }
-    }
-
-    /** @spec SPEC-256 Nr. 1 · dasselbe für das DDL einer Formtabelle der Werte */
-    @Test
-    fun `H10 Ein DDL der Formtabellen mit eigener Transaktionsanweisung bricht die Übernahme ab`() {
-        for (ende in listOf("COMMIT", "COMMIT; SELECT 1 / 0")) {
-            val url = vorFormtabellen()
-            val vorher = nachweis(url)
-            assertTransaktionBeendet(ende) { formtabellen(url, "; $ende") }
-            assertEquals(vorher, nachweis(url), ende)
-        }
-    }
-
     /** @spec SPEC-256 Nr. 1 · ein Nachweis, der nach dem DDL nicht entsteht, nimmt auch das DDL zurück */
     @Test
     fun `H7 Ein scheiternder Nachweis nimmt die Schemaänderung zurück`() {
@@ -446,13 +398,13 @@ class ModultabellenNachweisIntegrationTest {
     @Test
     fun `H10 Die Übernahme in Formtabellen schreibt den Nachweis fort`() {
         for (tabelle in DdlFixtureQuellen.FORMTABELLEN.values) {
-            val url = vorFormtabellen()
-            assertEquals(3, formtabellen(url).installed.size)
-            assertEquals(zuordnung(formLayouts).manifest, zuordnungIn(url))
-            for (typen in formTypen) assertTrue(austragen(url, typen), typen.artifactName)
+            val url = Formtabellennachweis.vorher(umgebung)
+            assertEquals(3, Formtabellennachweis.uebernehmen(url).installed.size)
+            assertEquals(Formtabellennachweis.zuordnung.manifest, zuordnungIn(url))
+            for (typen in Formtabellennachweis.typen) assertTrue(austragen(url, typen), typen.artifactName)
             umgebung.sql(url, "SET session_replication_role = replica; INSERT INTO $tabelle " +
                 "(form, id, key_id, tenant_id, value_form) VALUES ('f', '${UUID.randomUUID()}', 'k', '$B', 'v')")
-            for (typen in formTypen) assertFalse(austragen(url, typen), "$tabelle ${typen.artifactName}")
+            for (typen in Formtabellennachweis.typen) assertFalse(austragen(url, typen), "$tabelle ${typen.artifactName}")
         }
     }
 
@@ -502,7 +454,7 @@ class ModultabellenNachweisIntegrationTest {
     fun `H10 Ein Werkzeuglauf legt keinen Nachweis an und weist einen widersprüchlichen ab`() {
         val laeufe: Map<String, Pair<() -> String, (String) -> Any>> = mapOf(
             "Prozessaktivierung" to (::vorProzessaktivierung to { url: String -> prozessaktivierung(url) }),
-            "Formtabellen" to (::vorFormtabellen to { url: String -> formtabellen(url) }),
+            "Formtabellen" to ({ Formtabellennachweis.vorher(umgebung) } to { url: String -> Formtabellennachweis.uebernehmen(url) }),
         )
         for ((name, lauf) in laeufe) {
             val (aufbau, werkzeug) = lauf
@@ -656,33 +608,6 @@ class ModultabellenNachweisIntegrationTest {
 
     private fun prozessaktivierung(url: String) = verbunden(url) {
         ProcessActivationUpgradeFixture.install(it, ddl("prozessaktivierung"))
-    }
-
-    /** Zwei Artefakte tragen die Typen mit Formtabellen der Werte. */
-    private val formTypen = listOf("form-typen", "weitere-form-typen")
-        .map { CurrentModuleLayout(it, null, DdlFixtureQuellen.valueFormTypes) }
-    private val formLayouts = formTypen + ressource("blf-process") + ressource("blf-engine")
-
-    /** `formtabellen-vorher` mit dem Modulverzeichnis und dem Nachweis seiner Tabellen. */
-    private fun vorFormtabellen(): String = umgebung.datenbank(FORMTABELLEN_VORHER).also { url ->
-        umgebung.sql(url, ddl(REFERENZSCHEMA).split(';')
-            .filter { it.trimStart().startsWith("CREATE TABLE \"blf_installation_module") && "module_origin" !in it }
-            .joinToString(";"))
-        uebernehmen(url, Modulnachweis.ohne(zuordnung(formLayouts), *DdlFixtureQuellen.FORMTABELLEN.values.toTypedArray()))
-    }
-
-    private fun formtabellen(url: String, zusatz: String = ""): ValueFormUpgradeResult = verbunden(url) { connection ->
-        PostgresValueFormUpgrade.install(connection, DdlFixtureQuellen.FORMTABELLEN.map { (paar, name) ->
-            val typ = if (paar == "formtabelle-code") "contract_other_object" else "contract_object"
-            ValueFormTable(name, "obj_$typ", hinweg(paar).trimEnd().removeSuffix(";") + zusatz)
-        }, Duration.ofDays(14), Instant.now())
-    }
-
-    private fun assertTransaktionBeendet(fall: String, lauf: () -> Unit) {
-        val fehler = assertThrows<IllegalStateException>(fall) { lauf() }
-        for (teil in listOf("beendet die Transaktion", "ohne Nachweis", "Sicherung von vor dem Lauf")) {
-            assertTrue(teil in fehler.message.orEmpty(), "$fall: ${fehler.message}")
-        }
     }
 
     private fun assertNamesTable(tabelle: String, lauf: () -> Unit) {

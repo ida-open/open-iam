@@ -207,7 +207,7 @@ tut allein die Übernahme.
 | H5 | Artefakt ohne Tabellen fehlt in der Zuordnung | H5 |
 | H6 | gemeinsame Tabelle allein beim ersten Artefakt | H6 |
 | H7 | je Weg (`migrate`, `migrateModules`, `adoptModules`) DDL vorab festgeschrieben; Ausgangszuordnung nicht verglichen; nicht fortgeschrieben; fehlender Nachweis angelegt | je Fall von H7 |
-| H7, Ende der Transaktion | je einzeln ohne `ProvisioningScript`: `adopt`, `adoptModules`, `migrate`, `migrateModules`, Formtabellen; Prüfung nach gelungenem bzw. nach gescheitertem Skript entfernt; verlorener Sicherungspunkt nicht erkannt | je Weg der Fall von H7, für Formtabellen von H10, für `adopt` in `ReplayCatalogIntegrationTest` |
+| H7, Ende der Transaktion | je einzeln ohne `ProvisioningScript`: `adopt`, `adoptModules`, `migrate`, `migrateModules`, Formtabellen; Prüfung nach gelungenem bzw. nach gescheitertem Skript entfernt; verlorener Sicherungspunkt nicht erkannt | `BereitstellungsskriptIntegrationTest`, Fall je Weg; für `adopt` `ReplayCatalogIntegrationTest` |
 | H8 | Übernahme ohne Vergleich; ungültiger Nachweis sperrt die Übernahme | je Fall von H8 |
 | H9 | je Präfix ausgelassen; geteilte Tabelle übersehen; fehlende genannte Tabelle nicht gesperrt | je Fall von H9 |
 | H10 | Prozessaktivierung, Formtabellen und `migrateModules` je ohne Fortschreibung; Bestandskatalog auch ohne Nachweis verlangt; DDL vorab festgeschrieben; Formtabelle allein bei einem Artefakt; fehlende Tabelle des Nachweises bricht ab | je Fall von H10 |

@@ -277,7 +277,8 @@ unvollst채ndige, widerspr체chliche und standfremde Nachweise. Ersteinrichtung, �
 Prozessaktivierung, die Formtabellen der Werte und die Nachr체stung der Lauftabelle und der Freigabeliste
 der Installation schreiben den Nachweis mit ihrem DDL
 oder lassen Schema und Nachweis unver채ndert; je Pr채fix des Frameworks verhindert eine Tabelle ohne Zuordnung ihn.
-Ein Skript, das die gemeinsame Transaktion beendet, bricht jeden Weg mit einer Anweisung an den Betreiber ab.
+`BereitstellungsskriptIntegrationTest` belegt: Ein Skript, das die gemeinsame Transaktion beendet, bricht jeden Weg mit
+einer Anweisung an den Betreiber ab.
 Ausgangspunkt eines Bestands ohne die Tabelle des Nachweises ist das Paar `modulherkunft-vorher`. Den Aufruf
 `ModuleRegistry.deregister` selbst f채hrt `ModuleRegistryPostgresTest` in `make e2e-embedded`.
 

@@ -1,0 +1,36 @@
+package io.github.pt9912.openiam.blf.persistence.postgresql
+
+import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
+import java.sql.DriverManager
+import java.time.Duration
+import java.time.Instant
+
+/** Übernahme in die Formtabellen der Werte auf dem DDL-Fixture `formtabellen-vorher` mit Nachweis. */
+internal object Formtabellennachweis {
+    /** Zwei Artefakte tragen die Typen mit Formtabellen der Werte. */
+    val typen = listOf("form-typen", "weitere-form-typen")
+        .map { CurrentModuleLayout(it, null, DdlFixtureQuellen.valueFormTypes) }
+    val zuordnung = Modulnachweis.zuordnung(
+        typen + listOf("blf-process", "blf-engine").map { CurrentModuleLayout(it, it, emptyList()) })
+
+    /** Eine Kopie des Fixtures mit dem Modulverzeichnis und dem Nachweis seiner Tabellen. */
+    fun vorher(umgebung: PersistenzTestumgebung): String =
+        umgebung.datenbank(PersistenzTestumgebung.FORMTABELLEN_VORHER).also { url ->
+            umgebung.sql(url, PersistenzTestumgebung.ddl(PersistenzTestumgebung.REFERENZSCHEMA).split(';')
+                .filter { it.trimStart().startsWith("CREATE TABLE \"blf_installation_module") && "module_origin" !in it }
+                .joinToString(";"))
+            val unterlage = Modulnachweis.ohne(zuordnung, *DdlFixtureQuellen.FORMTABELLEN.values.toTypedArray()).manifest
+            DriverManager.getConnection(url).use {
+                PostgresReplayCatalogSetup.adoptModules(it, unterlage, unterlage, PersistenzTestumgebung.ddl("modulherkunft"))
+            }
+        }
+
+    /** Der Werkzeuglauf; [zusatz] folgt dem DDL jeder Formtabelle. */
+    fun uebernehmen(url: String, zusatz: String = ""): ValueFormUpgradeResult = DriverManager.getConnection(url).use {
+        PostgresValueFormUpgrade.install(it, DdlFixtureQuellen.FORMTABELLEN.map { (paar, name) ->
+            val typ = if (paar == "formtabelle-code") "contract_other_object" else "contract_object"
+            val ddl = PersistenzTestumgebung.hinweg(paar).trimEnd().removeSuffix(";")
+            ValueFormTable(name, "obj_$typ", ddl + zusatz)
+        }, Duration.ofDays(14), Instant.now())
+    }
+}
