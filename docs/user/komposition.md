@@ -12,6 +12,50 @@ Bausteine und diese Anleitung, aber keine fertige Komposition.
 [Komposition der Referenzanwendung](../../referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt):
 eine Vorlage für Ihre eigene, kein Baustein des Frameworks.
 
+**So hängen die Teile zusammen:** Die Pfeile zeigen, wer wen aufruft. Der Kern kennt allein die Ports; welcher
+Adapter dahinter steht, bestimmen Sie.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart LR
+  subgraph BGBOX["Ihre Komposition verdrahtet alle Teile"]
+    direction LR
+    subgraph EIN["Driving Adapter: rufen auf"]
+      API["Ihre Oberfläche,<br/>API oder Verbraucher"]
+      OIDC["Annahme von<br/>Access Tokens"]
+      ITG["Integration für ein<br/>Anwendungsframework"]
+    end
+    DRV["Driving<br/>Ports"]
+    KERN["Kern und Module<br/>blf-* und<br/>open-iam-*"]
+    DVN["Driven<br/>Ports"]
+    subgraph AUS["Driven Adapter: setzen um"]
+      DH["Datenhaltung"]
+      ABL["Ablage"]
+      KEY["Schlüssel und Zugangsdaten"]
+      MSG["Messaging"]
+      PRO["Prozessausführung"]
+      TEL["Telemetrie"]
+      QUE["Führende Quellen"]
+      ZIE["Zielsysteme"]
+    end
+
+    API --> DRV
+    OIDC --> DRV
+    ITG --> DRV
+    DRV --> KERN
+    KERN --> DVN
+    DVN --> DH
+    DVN --> ABL
+    DVN --> KEY
+    DVN --> MSG
+    DVN --> PRO
+    DVN --> TEL
+    DVN --> QUE
+    DVN --> ZIE
+  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+```
+
 ## Eine erste IAM-Anwendung vom leeren Projekt aufbauen
 
 **Anlass:** Sie beginnen neu und wollen Identitäten, Rollen und Zugriffe verwalten. Die Anwendung läuft in einem
@@ -134,9 +178,9 @@ Audits plant das Framework nicht.
 keine Integration ist Pflicht, und keiner ist bevorzugt. Für ein anderes Produkt oder einen eigenen Transport
 [schreiben Sie den Adapter selbst](eigenen-adapter-schreiben.md).
 
-**Ohne Provisionierung:** Übergeben Sie der Vorlage `Basiskomposition` `provisioningEnabled = false` und keine Ziele.
-Braucht ein Eintrag der Löschablage ein installiertes Modul, das jetzt fehlt, scheitert der Start mit
-`PORT_NOT_CONFIGURED` und dem Artefaktnamen.
+**Ohne Provisionierung:** Lassen Sie `open-iam-provisioning` und die Ziele in Ihrer Komposition weg; in der Vorlage
+`Basiskomposition` ist das `provisioningEnabled = false` ohne Ziele. Braucht ein Eintrag der Löschablage ein
+installiertes Modul, das jetzt fehlt, scheitert der Start mit `PORT_NOT_CONFIGURED` und dem Artefaktnamen.
 
 ## Ports verdrahten
 
@@ -280,6 +324,31 @@ weder Konstruktion noch Verdrahtung initialisieren. Mit einer
    [Betreiberbindungen](ziele-und-quellen.md#betreiberbindungen-übergeben).
 3. Bedienen Sie Anfragen.
 
+**Beispiel:** Die Funktion hält diese Reihenfolge ein und gibt Fehler und Befunde an Ihre Überwachung, aus
+[`Initialisierung.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Initialisierung.kt):
+
+```kotlin
+fun initialisieren(
+    framework: FrameworkLifecycle,
+    angaben: InitializationRequest,
+    melden: (String) -> Unit,
+    uebergaben: () -> Unit,
+    anfragenAnnehmen: () -> Unit,
+) {
+    val bericht = try {
+        framework.initialize(angaben)
+    } catch (fehler: InitializationFailed) {
+        val gegenstand = listOfNotNull(fehler.port, fehler.parameter, fehler.target, fehler.tenantId?.value)
+        melden("Initialisierung gescheitert: ${fehler.code} $gegenstand")
+        throw fehler
+    }
+    bericht.unreachable.forEach { melden("Nicht erreichbar: $it") }
+    bericht.tlsDeviations.forEach { melden("Abweichung der Transportabsicherung: ${it.parameter}, ${it.scope}") }
+    uebergaben()
+    anfragenAnnehmen()
+}
+```
+
 **Erfolg:** Der Zustand ist `READY`. Der Bericht nennt den Zustand der Ablage, ausstehende Einträge, die Dauerhaftigkeit
 im Broker und:
 
@@ -371,6 +440,32 @@ Java 25 oder neuer.
 ([Fehlerkennungen](#nachschlagen-fehlerkennungen-der-initialisierung)). Ein nicht erreichbarer
 Broker oder eine nicht erreichbare Workflow-Engine ist kein Fehler.
 
+**Ohne Integration:** Schreiben Sie eine Klasse, die der Container als Bean führt. Sie erhält das `FrameworkLifecycle`,
+das Ihre Komposition aus den Ports bildet, aus
+[`Behaelter.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Behaelter.kt):
+
+```kotlin
+class FrameworkBean(
+    private val framework: FrameworkLifecycle,
+    private val angaben: InitializationRequest,
+) : AutoCloseable {
+    /** Für die Bereitschaftsprüfung des Containers. */
+    val bereit: Boolean get() = framework.state() == LifecycleState.READY
+
+    /** Ein Fehler bricht den Start des Containers ab. */
+    fun starten() {
+        framework.initialize(angaben)
+    }
+
+    override fun close() {
+        framework.shutdown()
+    }
+}
+```
+
+Mit `blf-spring-boot-starter` oder `blf-micronaut` entfällt diese Klasse, weil die Integration beide Aufrufe selbst
+macht.
+
 **Grenzen:** Spring Boot verdrahtet per Auto-Konfiguration, Micronaut zur Übersetzungszeit ohne Reflexion und ohne
 Durchsuchen des Classpath zur Laufzeit. Verlassen Sie sich bei `blf-micronaut` nicht darauf, dass der HTTP-Server erst
 nach der Initialisierung startet; prüfen Sie es. Vor `READY` weist jeder Driving Port mit `NOT_INITIALIZED` ab.
@@ -381,6 +476,34 @@ nach der Initialisierung startet; prüfen Sie es. Vor `READY` weist jeder Drivin
 Message Broker und keinen Workflow-Server. Diese Form ist produktiv nutzbar und kein reiner Testmodus. Ohne Netzwerk
 nutzbar ist allein der Kern: Dauerhaft gespeichert wird über eine Umsetzung der Persistenz-Ports, und der mitgelieferte
 Persistenzadapter braucht eine Datenbank.
+
+So unterscheidet sich der eine Prozess vom [Betrieb mit mehreren Services](#auf-mehrere-services-verteilen):
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart TB
+  subgraph BGBOX[" "]
+    direction TB
+    subgraph MEHRERE["Mehrere Services"]
+      direction TB
+      BR["Messaging-Broker"]
+      S1["Service<br/>mit Framework"]
+      S2["Service<br/>mit Framework"]
+      D2[("Eine Datenhaltung")]
+      BR <-->|"Ereignisse"| S1
+      BR <-->|"Ereignisse"| S2
+      S1 --> D2
+      S2 --> D2
+    end
+    subgraph EINER["Ein JVM-Prozess"]
+      direction TB
+      A["Ihre Anwendung mit<br/>Framework und Workern"]
+      D1[("Eine Datenhaltung")]
+      A --> D1
+    end
+  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+```
 
 1. Binden Sie keinen Messaging-Adapter und keinen Prozess-Adapter.
 2. Wollen Sie auf Ereignisse reagieren, melden Sie je Verbraucher vor `initialize` einen `LocalEventConsumer` an, mit
@@ -539,9 +662,8 @@ beim Broker, bis Sie es entfernen.
 
 **Wann:** für jeden Driving Adapter. Jeder Aufruf eines Ports trägt einen **Mandantenkontext**; er steht in den
 Eingaben und im Sicherheitskontext, und die Driven Ports bekommen ihn mit. Er ist Pflicht. Welche Felder
-ein Sicherheitskontext hat, zeigt `sicherheitskontext` in
-[`Personen.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Personen.kt).
-Principal, Aussteller und Berechtigungen stehen dort fest; in Ihrer Anwendung stammen sie aus der geprüften Anmeldung.
+ein Sicherheitskontext hat, zeigt die [Tabelle](#nachschlagen-sicherheitskontext-aus-dem-token). Principal, Aussteller
+und Berechtigungen stammen aus der geprüften Anmeldung.
 
 **Voraussetzungen:** Sie kennen jeden Aussteller, dessen Principals der Adapter annimmt, und die Mandanten, für die
 er gelten soll.
@@ -568,6 +690,35 @@ er gelten soll.
 4. Rufen Sie den Port nicht auf, wenn der Kontext fehlt oder zwei Quellen verschiedene Mandanten nennen.
 5. Tragen Sie den Kontext auch beim Sperren des eigenen Mandanten mit ([Mandanten
    verwalten](mandanten-verwalten.md#den-eigenen-mandanten-sperren)).
+
+**Beispiel:** Beide Bindungen in einem eigenen Driving Adapter, aus
+[`Mandantenbindung.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Mandantenbindung.kt):
+
+```kotlin
+class Mandantenbindung(
+    private val aussteller: Map<String, Geltung>,
+    private val abweisungen: IssuerRejectionPort,
+) {
+    fun pruefen(wer: Angemeldet, mandant: String, correlationId: String) {
+        if (mandant !in wer.mandanten) throw BlfException(ErrorCode.ACCESS_DENIED)
+        if (!gilt(wer.issuer, mandant)) {
+            val kennung = mandant.takeIf(TenantId::isValid)?.let(::TenantId)
+            abweisungen.record(wer.issuer, wer.principalId, kennung, correlationId)
+            throw BlfException(ErrorCode.ACCESS_DENIED)
+        }
+    }
+
+    private fun gilt(issuer: String, mandant: String): Boolean = when (val geltung = aussteller[issuer]) {
+        null -> false
+        is Geltung.AlleMandanten -> true
+        is Geltung.Mandanten -> geltung.kennungen.any { it.value == mandant }
+    }
+}
+```
+
+Rufen Sie `pruefen` vor jedem Aufruf eines Ports auf. `wer` enthält allein geprüfte Angaben der Anmeldung: Aussteller,
+Principal und die Mandanten, für die sie ihn ausweist. `Geltung` in derselben Datei ist die Angabe je Aussteller und
+weist eine leere Liste und eine leere Begründung ab.
 
 **Erfolg:** Ein Aufruf für einen Mandanten, für den Aussteller und Principal gelten, wird nach den Berechtigungen
 entschieden; derselbe Aufruf für einen anderen wird mit `ACCESS_DENIED` abgewiesen.
@@ -635,6 +786,31 @@ und Single Sign-on liefert der Provider, nicht das Framework.
    auf; sie kommt nie aus dem Token. Sie hat die
    [Form Ihrer Installation](#die-form-der-korrelationskennung-festlegen), ohne Festlegung eine UUID in
    Klein- oder Großschreibung; eine andere wird mit `SCHEMA_VALIDATION_FAILED` abgewiesen, wie an jedem Driving Port.
+
+**Beispiel für einen eigenen Adapter:** Der OIDC-Adapter prüft das Token und bildet den Sicherheitskontext selbst.
+Ohne ihn **muss Ihre Anwendung das Token vorher prüfen**: Signatur, Aussteller, Audience, Typ und Laufzeit. Das Beispiel
+prüft nichts davon und ersetzt die Prüfung nicht. Es beginnt danach und nimmt ein `GeprueftesToken`, aus
+[`Anmeldung.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Anmeldung.kt):
+
+```kotlin
+fun kontext(token: GeprueftesToken, correlationId: String): SecurityContext {
+    val mandant = mandant(token.claims[mandantClaim])
+    bindung.pruefen(Angemeldet(token.issuer, token.principalId, setOf(mandant)), mandant, correlationId)
+    return SecurityContext(
+        principalId = token.principalId,
+        principalType = "unknown",
+        issuer = token.issuer,
+        tenantId = mandant,
+        identityId = null,
+        permissions = berechtigungen(berechtigungClaim?.let(token.claims::get)),
+        authenticatedAt = token.angemeldetUm ?: token.ausgestelltUm,
+        correlationId = correlationId,
+    )
+}
+```
+
+`bindung` ist das Beispiel zum [Mandanten eines Aufrufs](#den-mandanten-eines-aufrufs-bestimmen). Nennt der
+Mandantenclaim keinen oder mehrere Mandanten, weist `mandant` den Aufruf ab.
 
 **Erfolg:** Ein gültiges Access Token ergibt einen
 [Sicherheitskontext](#nachschlagen-sicherheitskontext-aus-dem-token); ein Token mit falscher Audience wird abgewiesen,
@@ -789,7 +965,7 @@ auf).
 |---|---|
 | Welche Form? | `<Name>.v<Zahl>`: ASCII-Buchstaben und Ziffern, danach `.v` und eine Zahl ohne führende Null |
 | Welche Namen sind vergeben? | Alle unter [Ereignistypen](betrieb-messaging.md#nachschlagen-ereignistypen), auch die nicht eingebundener Module. Prüfen Sie das vor jedem Versionswechsel: Vergibt das Framework einen Ihrer Namen neu, startet die Anwendung mit `EVENT_CONFIGURATION_INVALID` nicht |
-| Wo angeben? | In der Vorlage `Basiskomposition` als `declaredEventTypes`; sie prüft Form, Doppel und vergebene Namen. Ihre eigene Komposition prüft das selbst, bevor sie die Typen an den Prozesskern gibt |
+| Wo angeben? | In Ihrer Komposition: Sie prüft Form, Doppel und vergebene Namen und gibt die Typen dann an den Prozesskern. Die Vorlage `Basiskomposition` nimmt sie als `declaredEventTypes` und prüft dasselbe |
 | Was braucht der Prozesskern dafür? | `EventWriter` und die Objektlesung; fehlt eines, scheitert sein Bau mit `PORT_NOT_CONFIGURED` |
 | Wann entfernen? | Erst, wenn kein aktiver Stand den Typ nennt und keine laufende Instanz ihn braucht |
 | Zu früh entfernt? | Im selben Mandanten scheitern Änderungen an Objekten, auch solche, die mit dem Prozess nichts zu tun haben. Eine Instanz, deren Stand sie nennt, wartet, bis die Deklaration wieder besteht; andere hält sie nicht auf, siehe [Prozessinstanzen](auftraege-und-warteschlangen.md#prozessinstanzen) |
@@ -886,6 +1062,32 @@ weist solche Vermerke ab.
 
 **Schritte:** Binden Sie `blf-observability-otel` (Export per OTLP zu Ihrem Collector) oder eine eigene Umsetzung von
 `ObservabilityPort`.
+
+**Beispiel:** Der Puffer einer eigenen Umsetzung; kein Aufrufer wartet auf den Empfänger, aus
+[`Telemetrie.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Telemetrie.kt):
+
+```kotlin
+class Signalpuffer(plaetze: Int, private val empfaenger: (Signal) -> Unit) {
+    private val wartend = ArrayBlockingQueue<Signal>(plaetze)
+
+    /** Kehrt sofort zurück. Ist der Puffer voll, entfällt das Signal. */
+    fun annehmen(signal: Signal) {
+        wartend.offer(signal)
+    }
+
+    /** Sendet, was wartet; scheitert der Empfänger, bleibt der Rest für den nächsten Aufruf. */
+    @Synchronized
+    fun senden() {
+        repeat(wartend.size) {
+            if (runCatching { empfaenger(wartend.peek()) }.isFailure) return
+            wartend.poll()
+        }
+    }
+}
+```
+
+`GepufferteTelemetrie` in derselben Datei setzt damit den ganzen Port um. Prüfen Sie Ihre Umsetzung mit
+`ObservabilityContract` aus `blf-testing`.
 
 **Erfolg:** Metriken wie `blf.audit.checkpoint.age` erscheinen am Empfänger.
 

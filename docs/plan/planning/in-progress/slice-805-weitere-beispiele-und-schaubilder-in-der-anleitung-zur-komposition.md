@@ -120,7 +120,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/` (`Initialisierung.kt`, `Behaelter.kt`, `Mandantenbindung.kt`, `Anmeldung.kt`, `Telemetrie.kt`) | neu | je Abschnitt eine Datei |
-| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/` (Testklasse zu C1 bis C5) | neu | eigene Klasse neben `BeispieleTest`, weil die Fälle keinen Tabellenbestand brauchen |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/` (`KompositionsbeispieleTest.kt`, C1 bis C5) | neu | eigene Klasse neben `BeispieleTest`, weil die Fälle keinen Tabellenbestand brauchen |
 | `docs/user/komposition.md` | update | Ausschnitte, Links, Schaubilder, zwei Stellen, gekürzter Text |
 | `docs/developer/spec-abdeckung.md`, `harness/sensors/test.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -131,17 +131,19 @@ Aussagen-Berührung steht hier gar nicht.
 - **Initialisieren:** Eine Funktion ruft `initialize` am übergebenen `FrameworkLifecycle`, gibt `unreachable` und
   `tlsDeviations` des Berichts an die Überwachung der Anwendung, führt die Übergaben des Betreibers aus und nimmt erst
   dann Anfragen an. Bei `InitializationFailed` nennt sie Code und Gegenstand und nimmt keine an.
-- **Anwendungsframework:** Eine Klasse mit `starten` und `close`, die ein Container als Bean führt: Er bekommt die Ports
-  übergeben, `starten` ruft `initialize` vor der Bereitschaft, `close` ruft `shutdown`. Der Text sagt: Mit
-  `blf-spring-boot-starter` oder `blf-micronaut` entfällt diese Klasse, weil die Integration beide Aufrufe selbst macht.
-  Er behandelt beide gleich.
+- **Anwendungsframework:** Eine Klasse mit `starten` und `close`, die ein Container als Bean führt: Sie bekommt das
+  `FrameworkLifecycle` übergeben, das die Komposition aus den Ports bildet; `starten` ruft `initialize` vor der
+  Bereitschaft, `close` ruft `shutdown`. Der Text sagt: Mit `blf-spring-boot-starter` oder `blf-micronaut` entfällt
+  diese Klasse, weil die Integration beide Aufrufe selbst macht. Er behandelt beide gleich.
 - **Mandant:** Das Beispiel hält je Aussteller eine nicht leere Liste oder alle Mandanten mit Begründung. Es weist einen
   Mandanten ab, den die Authentisierung nicht ausweist, und einen, für den der Aussteller nicht gilt; allein den zweiten
   Fall gibt es an `IssuerRejectionPort.record`.
 - **Access Tokens:** Eingang sind die Angaben eines Tokens, dessen Signatur, Aussteller, Audience, Typ und Laufzeit
   bereits geprüft sind; Typname, KDoc und Text sagen das. Das Beispiel bildet daraus den Sicherheitskontext nach der
   Tabelle „Sicherheitskontext aus dem Token“ und nutzt die Bindung aus dem Beispiel zum Mandanten. `permissions` ist
-  ohne benannten Claim leer.
+  ohne benannten Claim leer. `sub` und `iat` sind Pflichtangaben des geprüften Tokens, ihr Fehlen ist Sache der Prüfung.
+  Ein Berechtigungsclaim anderen Typs weist den Aufruf mit `ACCESS_DENIED` ab: `ErrorCode` führt `TOKEN_REJECTED` nicht,
+  der Code gehört zu slice-511.
 - **Telemetrie:** Eine eigene Umsetzung von `ObservabilityPort` mit begrenztem Puffer, die `OBS-CT` ganz besteht. Der
   Ausschnitt zeigt die Annahme ohne Warten und das Verwerfen bei Überlauf; der Empfänger ist eine Funktion.
 - **Keine stillen Voreinstellungen:** Aussteller, ihre Mandanten, der Claim der Berechtigungen und die Größe des Puffers
@@ -166,6 +168,15 @@ Aussagen-Berührung steht hier gar nicht.
 | C3 | Aussteller (Liste, alle, nicht konfiguriert) × Mandant (von der Authentisierung ausgewiesen, nicht ausgewiesen) × Mandant in der Liste (ja, nein); Konfiguration mit leerer Liste oder leerer Begründung | Mandant nur, wenn beide Bindungen gelten, sonst `ACCESS_DENIED`; erfasst allein die Abweisung am Aussteller, mit der `correlationId` des Aufrufs; scheitert das Erfassen, ist es dessen Fehler; ungültige Konfiguration abgewiesen | Unit, Erfassung als Double im Fall | je Bindung einmal ausgelassen; Erfassung fehlt; Erfassung auch bei nicht ausgewiesenem Mandanten |
 | C4 | Mandantenclaim (einer, keiner, mehrere) × Zeit (`auth_time`, allein `iat`) × Berechtigungen (Claim nicht benannt, Array, Text mit Leerzeichen) | Felder nach der Tabelle; `TENANT_CONTEXT_MISSING` bzw. `TENANT_CONTEXT_AMBIGUOUS`; ohne benannten Claim leere Berechtigungen, auch wenn `scope` vorliegt; `correlationId` vom Aufrufer | Unit | erster von mehreren Mandanten genommen; `scope` still übernommen; `iat` vor `auth_time` |
 | C5 | `OBS-CT-01` bis `OBS-CT-04` | bestanden | Unit mit `ObservabilityContract` | bei vollem Puffer warten; Fehler des Empfängers durchreichen |
+
+**Mutationen:** gelaufen am 2026-12-25 in einer Wegwerfkopie, JDK 21; ohne Mutation alle Fälle grün, 18 von 18 rot.
+
+- C1: Annahme vor `initialize`; `unreachable` verworfen; `tlsDeviations` verworfen; Fehler verschluckt.
+- C2: bereit vor `initialize`; `shutdown` fehlt.
+- C3: Bindung an die Anmeldung fehlt; Aussteller ohne Angabe gilt; Liste nicht geprüft; Erfassung fehlt; Erfassung auch
+  bei nicht ausgewiesenem Mandanten; leere Liste angenommen; Begründung aus Leerraum angenommen.
+- C4: erster von mehreren Mandanten; `scope` still übernommen; `iat` vor `auth_time`.
+- C5: Warten bei vollem Puffer; Fehler des Empfängers durchgereicht.
 
 **Satztabelle:**
 
