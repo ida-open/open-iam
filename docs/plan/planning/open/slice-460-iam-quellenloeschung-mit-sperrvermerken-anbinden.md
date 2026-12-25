@@ -175,6 +175,18 @@ Alle Zellen laufen in `make test`.
 | RL-3 | Eintrag einer Stellung (`ROLE_OWNER`) zu I | Eintrag bleibt | jede Art endet mit der Identität |
 | RL-4 | Löschen abgewiesen; Löschen zurückgenommen | Eintrag und Kantenmenge unverändert | Ende außerhalb der Löschtransaktion |
 
+### Angriffe auf Sperre und Sperrvermerk
+
+Die zwei Teilfälle von `SEC-43`, die Entknüpfen und Vermerke brauchen; die übrigen trägt
+[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), den Lauf des ganzen Katalogs in
+beiden Kompositionen [slice-518](slice-518-security-negativtests-mit-runner-fixtures-und-bericht-bauen.md). Die Zellen
+laufen in `make e2e-embedded`; ihr `@spec`-Tag nennt `SEC-43`.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| F-7 | Principal ohne Erlaubnis hebt eine Sperre `UNLINKED` und einen Sperrvermerk auf; danach ein Lauf mit dem Merkmal | je `ACCESS_DENIED`, auditiert; Sperre und Vermerk bleiben, der Datensatz ist `BLOCKED` | Berechtigung nicht geprüft; Vermerk trotz Abweisung entfernt |
+| F-8 | Nach der Sicherung eine verknüpfte Identität löschen und eine entknüpfen, dann Restore und ein Lauf mit beiden Merkmalen | beide Datensätze `BLOCKED`; keine Identität und keine Verknüpfung entsteht | Vermerke aus der Ablage nicht vor dem Lauf angewendet; allein `DELETED` oder allein `UNLINKED` angewendet |
+
 ### Fall- und Satztabelle
 
 | Festlegung | Zustände, Beleg und Gegenprobe |

@@ -80,7 +80,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die Vertragsfälle des Testkits laufen gegen sie.
       Die freigegebene automatische Erstübernahme wirkt im Schreibpfad auf der Bibliothek; die Zellen aus §3,
       darunter `PRV-CT-59` und der Teil aus Z-21, sind belegt.
-- [ ] Vorlegen, Freigeben, Zurückweisen und Zurückziehen halten Vier-Augen, Sperre der vorlegenden Person und Audit.
+- [ ] Vorlegen, Freigeben, Zurückweisen und Zurückziehen halten Vier-Augen, Sperre der vorlegenden Person und Audit;
+      `SEC-61` ist mit F-1 bis F-5 aus §3 belegt.
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
       Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
@@ -130,6 +131,20 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|---|
 | Freigegebene Automatik | I, `PRV-CT-59` | Vorab freigegebene IAM-Automatik bei neuem zulässigem Fall: reguläre Felddifferenz und Verifikation ohne zusätzliche individuelle Vorschau oder Freigabe; vorhandene IAM-Ausschlüsse und Abweisungen bleiben | Individuelle Vorschau oder Freigabe verlangt; Übernahme ohne Verifikation abgeschlossen; Ausschluss übergangen |
 | Z-21, Teil der Automatik | I, `PRV-CT-59`, `SPEC-677` Nr. 2 e) (2) und (3) | Der als fremd eingestufte Treffer wird allein unter den Voraussetzungen von `SPEC-365` übernommen; ohne sie bleibt es bei `SCOPE_VIOLATION` ohne Wiederaufnahme (`PRV-CT-60` in slice-660) | Einstufung als fremd weist auch die zulässige Übernahme ab; Übernahme ohne freigegebene Einstellung |
+
+**Zielkonfiguration allein setzen** (`SEC-61`). Die Zellen laufen in `make e2e-embedded`; ihr `@spec`-Tag nennt
+`SEC-61`. Jede gilt für Abbildung und Einschalten der Erstübernahme. Nach jedem Versuch ist der wirksame Stand
+unverändert, und die Abweisung ist auditiert; den Objektbezug belegen B-1 und B-2. Den Lauf des ganzen Katalogs in
+beiden Kompositionen, auch über die Schnittstelle, trägt
+[slice-518](slice-518-security-negativtests-mit-runner-fixtures-und-bericht-bauen.md).
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| F-1 | Freigabe durch den Vorlegenden und durch einen zweiten Principal derselben Person | je `FOUR_EYES_VIOLATION`, Änderung bleibt `PENDING` | Vergleich allein des Principals |
+| F-2 | Freigabe ohne Berechtigung; ohne zugeordnete Identität | `ACCESS_DENIED`; `IDENTITY_CONTEXT_MISSING` | je Prüfung entfällt |
+| F-3 | V legt vor, zieht zurück und legt anderen Inhalt vor; F gibt die erste Änderung frei, mit alter und mit aktueller `expectedVersion` | `OBJECT_VERSION_CONFLICT`; `TARGET_CHANGE_STATE_INVALID`; die zweite Änderung bleibt `PENDING` | Freigabe wirkt auf die jeweils offene Änderung des Ziels; Version oder Zustand nicht geprüft |
+| F-4 | zweite Vorlage derselben und der anderen Art am selben Ziel während einer offenen | `TARGET_CHANGE_PENDING`, die offene unverändert | Prüfung allein je Art |
+| F-5 | Abbildung und Einstellung setzen über Objekt- und Relationsport, Regelpaket, Konfiguration der Anwendung und Startdaten | kein Weg ändert den wirksamen Stand; ohne Freigabe entsteht kein Auftrag | Startkonfiguration übernimmt Abbildung oder `autoAdopt` |
 
 **Bezugsobjekt abgewiesener Änderungen** (`SPEC-408` Nr. 9 d), `SPEC-366` Nr. 3 c)). Beide Zellen laufen in
 `make test`.
