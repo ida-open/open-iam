@@ -36,7 +36,7 @@ internal class ExemptionWorld(private val window: Duration? = null) : Provisioni
     private var exempted = 0L
 
     private fun processor(provider: LookupKeyProvider?) = OrderProcessor(uow, records, objects, relations,
-        listOf(deleting), clock, audit, activeTenants(tenant), random = NO_JITTER,
+        listOf(deleting), clock, audit, activeTenants(tenant), counters, random = NO_JITTER,
         standCauses = objects.standCauses, lookupKeys = provider)
 
     fun use(provider: LookupKeyProvider?) {

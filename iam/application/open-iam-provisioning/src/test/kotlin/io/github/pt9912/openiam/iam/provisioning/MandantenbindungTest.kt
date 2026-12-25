@@ -61,7 +61,7 @@ class MandantenbindungTest : ProvisioningFixture() {
         DesiredStateRecorder(objects, relations, records, directory, bindings.toList(), clock, audit)
 
     private fun workerOf(vararg bindings: ProvisioningTargetBinding) =
-        ProvisioningWorker(OrderProcessor(uow, records, objects, relations, bindings.toList(), clock, audit, activeTenants(tenant, other), random = NO_JITTER, standCauses = objects.standCauses))
+        ProvisioningWorker(OrderProcessor(uow, records, objects, relations, bindings.toList(), clock, audit, activeTenants(tenant, other), counters, random = NO_JITTER, standCauses = objects.standCauses))
 
     /**
      * @spec LH-FA-05 i)
@@ -118,7 +118,7 @@ class MandantenbindungTest : ProvisioningFixture() {
         report(recorderOf(ownBinding), tenant, identity)
         storePoison(unbound)
         val registry = activeTenants(tenant, unbound)
-        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(ownBinding), clock, audit, registry, random = NO_JITTER, standCauses = objects.standCauses))
+        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(ownBinding), clock, audit, registry, counters, random = NO_JITTER, standCauses = objects.standCauses))
 
         worker.runOnce()
 

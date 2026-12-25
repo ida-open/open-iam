@@ -39,36 +39,48 @@ internal class OrderWriter(
 ) {
     /**
      * Schreibt [next] für [current]; `false`, wenn der Compare-and-Set scheitert. [alongside] läuft nach dem Schreiben,
-     * vor dem Ereignis. [correlationId] ist die der Ursache des Übergangs, ohne Angabe die des Auftrags.
+     * vor dem Ereignis.
      */
     fun write(
         tx: Transaction,
         tenantId: TenantId,
         current: ProvisioningOrder,
         next: ProvisioningOrder,
-        correlationId: String = next.correlationId,
-        actor: Actor = WORKER,
         alongside: () -> Unit = {},
     ): Boolean {
-        val stored = records.update(
-            tx,
-            tenantId,
-            ProvisioningRecords.ORDER_TABLE,
-            ProvisioningRecords.orderKey(current.orderId),
-            Record(
-                mapOf(
-                    "lease_version" to TypedValue.Integer(current.leaseVersion),
-                    "version" to TypedValue.Integer(current.version),
-                ),
-            ),
-            Record(ProvisioningRecords.mutable(next)),
-        )
-        if (!stored) return false
+        if (!replace(tx, tenantId, current, next)) return false
         alongside()
-        if (current.state != next.state) event(tenantId, next, correlationId, actor)
+        if (current.state != next.state) event(tenantId, next, next.correlationId, WORKER)
             ?.let { audit.append(tx, TransactionScope.Tenant(tenantId), listOf(it)) }
         return true
     }
+
+    /**
+     * Verwirft den überholten [current], den der Aufrufer gesperrt hat, und liefert das Ereignis mit der
+     * [correlationId] der Ursache und [actor]. Der Aufrufer hängt es nach seiner letzten Sperre an: Der Kettenkopf des
+     * Audits steht zuletzt (SPEC-386 Nr. 6).
+     */
+    fun supersede(tx: Transaction, current: ProvisioningOrder, correlationId: String, actor: Actor): AuditEventDraft {
+        val next = OrderStateMachine.discard(current)
+        check(replace(tx, current.tenantId, current, next)) { "Auftrag änderte sich trotz Sperre des Paars" }
+        return checkNotNull(event(current.tenantId, next, correlationId, actor))
+    }
+
+    private fun replace(
+        tx: Transaction, tenantId: TenantId, current: ProvisioningOrder, next: ProvisioningOrder,
+    ): Boolean = records.update(
+        tx,
+        tenantId,
+        ProvisioningRecords.ORDER_TABLE,
+        ProvisioningRecords.orderKey(current.orderId),
+        Record(
+            mapOf(
+                "lease_version" to TypedValue.Integer(current.leaseVersion),
+                "version" to TypedValue.Integer(current.version),
+            ),
+        ),
+        Record(ProvisioningRecords.mutable(next)),
+    )
 
     /**
      * Bereinigt [current], dessen Quellobjekt gelöscht wird (SPEC-125 e)): Zielvorgabe, externe Kennungen und gelesene

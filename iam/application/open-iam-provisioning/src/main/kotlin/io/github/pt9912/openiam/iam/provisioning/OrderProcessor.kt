@@ -6,6 +6,8 @@ import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Bound
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
@@ -23,7 +25,6 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
-import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
@@ -41,6 +42,8 @@ import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.api.TargetState
 import io.github.pt9912.openiam.iam.api.WriteDecision
+import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 import kotlin.random.Random
 
@@ -49,7 +52,9 @@ import kotlin.random.Random
  * (SPEC-453 Nr. 1): übernehmen, Istzustand lesen, bei Abweichung
  * `apply` mit derselben Command-ID, danach erneut lesen; `VERIFIED` erst nach dem Lesen ohne Differenz. Jeder Übergang
  * wird per Compare-and-Set auf `leaseVersion` und `version` geschrieben; scheitert er, verwirft der Lauf sein Ergebnis.
- * Aufrufe des Ziels liegen außerhalb jeder Transaktion. Aufträge eines Paars laufen in der Reihenfolge ihrer
+ * Aufrufe des Ziels liegen außerhalb jeder Transaktion. Jede ändernde Transaktion läuft über [OrderTransactions] und
+ * sperrt nach dem Rechtezähler das `account`, das Paar, den Auftrag und den Nachweis der Anlage in dieser Folge, die
+ * Übernahme davor den Mandantensatz (SPEC-386 Nr. 6). Aufträge eines Paars laufen in der Reihenfolge ihrer
  * `desiredVersion`; ein überholter Auftrag geht ohne weiteren schreibenden Aufruf nach `DISCARDED`. Ein Aufruf von
  * `runDue` bearbeitet höchstens [groupSize] Aufträge (SPEC-531 Nr. 1); vor jedem schreibenden Aufruf gilt die Lease
  * noch mindestens das Schreibbudget aus den Zeitgrenzen der Bindung und wird verlängert (SPEC-119 Nr. 3). Mit
@@ -78,11 +83,12 @@ class OrderProcessor(
     private val clock: Clock,
     audit: AuditWriter,
     private val tenants: TenantRegistry,
+    counters: CounterStore,
     private val groupSize: Int = EVENT_CAUSES_CLEANUP_BATCH_SIZE,
     private val random: Random = Random.Default,
     private val log: System.Logger = System.getLogger("open-iam.provisioning"),
     ids: () -> UUID = UUID::randomUUID,
-    private val transactionAttempts: Int,
+    transactionAttempts: Int,
     standCauses: StandCauseStore? = null,
     lookupKeys: LookupKeyProvider? = null,
 ) : IamBackgroundWorkPort {
@@ -90,20 +96,20 @@ class OrderProcessor(
     constructor(
         unitOfWork: UnitOfWork, records: RecordStore, objects: ObjectStore, relations: RelationStore,
         bindings: List<ProvisioningTargetBinding>, clock: Clock, audit: AuditWriter, tenants: TenantRegistry,
-        groupSize: Int = EVENT_CAUSES_CLEANUP_BATCH_SIZE, random: Random = Random.Default,
+        counters: CounterStore, groupSize: Int = EVENT_CAUSES_CLEANUP_BATCH_SIZE, random: Random = Random.Default,
         log: System.Logger = System.getLogger("open-iam.provisioning"), ids: () -> UUID = UUID::randomUUID,
         standCauses: StandCauseStore? = null, lookupKeys: LookupKeyProvider? = null,
-    ) : this(unitOfWork, records, objects, relations, bindings, clock, audit, tenants, groupSize, random, log, ids,
-        TRANSACTION_MAX_ATTEMPTS, standCauses, lookupKeys)
+    ) : this(unitOfWork, records, objects, relations, bindings, clock, audit, tenants, counters, groupSize, random, log,
+        ids, TRANSACTION_MAX_ATTEMPTS, standCauses, lookupKeys)
 
     private val bindings = bindings.associateBy { it.tenantId to it.targetId }
+    private val transactions = OrderTransactions(unitOfWork, counters, clock, transactionAttempts)
     private val orders = OrderWriter(records, audit, clock, ids)
     private val accounts = Accounts(objects, relations, records, clock, standCauses)
     private val exemptions = ExemptionGuard(unitOfWork, records, lookupKeys)
     private val references = AccountReferences(lookupKeys)
 
     init {
-        checkTransactionAttempts(transactionAttempts)
         require(groupSize >= 1) { "Gruppengröße mindestens 1" }
     }
 
@@ -203,10 +209,10 @@ class OrderProcessor(
             System.Logger.Level.WARNING,
             "Auftrag ${order.orderId} im Mandanten ${order.tenantId.value}: Ziel ${order.targetId} ist nicht gebunden",
         )
-        val next = OrderStateMachine.readFailed(order, ConnectorFailure(ErrorClass.RETRYABLE), clock.now(), random)
         try {
-            unitOfWork.execute(TransactionScope.Tenant(order.tenantId)) { tx ->
-                orders.write(tx, order.tenantId, order, next)
+            transactions.changing(order.tenantId) { tx, now ->
+                val failure = ConnectorFailure(ErrorClass.RETRYABLE)
+                orders.write(tx, order.tenantId, order, OrderStateMachine.readFailed(order, failure, now, random))
             }
         } catch (failure: TransactionFailed) {
             return
@@ -214,12 +220,22 @@ class OrderProcessor(
     }
 
     /**
-     * Übernahme in eigener Transaktion; `null`, wenn der Auftrag nicht mehr fällig ist, wartet oder verworfen wurde.
+     * Übernahme in eigener Transaktion; `null`, wenn der Auftrag nicht mehr fällig ist, wartet oder verworfen wurde
+     * oder der Mandant nicht mehr `ACTIVE` ist (SPEC-301 Nr. 6 a)). Der geteilt gesperrte Mandantensatz hält eine
+     * Sperre des Mandanten auf, bis die Übernahme festgeschrieben ist.
      */
     private fun claim(candidate: ProvisioningOrder): Claimed? =
-        unitOfWork.execute(TransactionScope.Tenant(candidate.tenantId)) { tx ->
+        transactions.changing(candidate.tenantId) { tx, now ->
             val tenantId = candidate.tenantId
-            val now = clock.now()
+            if (tenants.find(tx, tenantId, LockMode.SHARED)?.state != TenantState.ACTIVE) return@changing null
+            val locked = records.get(
+                tx,
+                tenantId,
+                ProvisioningRecords.PAIR_TABLE,
+                ProvisioningRecords.pairKey(candidate.targetId, candidate.subjectId),
+                LockMode.SHARED,
+            )
+                ?.let(ProvisioningRecords::pair)
             val order = records.get(
                 tx,
                 tenantId,
@@ -229,27 +245,19 @@ class OrderProcessor(
             )
                 ?.let { ProvisioningRecords.order(tenantId, it) }
                 ?.takeIf { OrderStateMachine.isDue(it, now) }
-                ?: return@execute null
-            val pair = records.get(
-                tx,
-                tenantId,
-                ProvisioningRecords.PAIR_TABLE,
-                ProvisioningRecords.pairKey(order.targetId, order.subjectId),
-                LockMode.SHARED,
-            )
-                ?.let(ProvisioningRecords::pair)
-                ?: error("Auftrag ohne Paar")
+                ?: return@changing null
+            val pair = locked ?: error("Auftrag ohne Paar")
             if (
                 pair.desiredVersion > order.desiredVersion &&
                 !order.outcomeUnknown &&
                 order.state != OrderState.RECONCILING
             ) {
                 orders.write(tx, tenantId, order, OrderStateMachine.discard(order))
-                return@execute null
+                return@changing null
             }
-            if (earlierOpen(tx, order)) return@execute null
+            if (earlierOpen(tx, order)) return@changing null
             val next = OrderStateMachine.claim(order, now)
-            if (!orders.write(tx, tenantId, order, next)) return@execute null
+            if (!orders.write(tx, tenantId, order, next)) return@changing null
             if (next.state == OrderState.QUARANTINED) {
                 null
             } else {
@@ -291,6 +299,18 @@ class OrderProcessor(
     /** Der Grund, aus dem ein Auftrag allein seine Entzüge ausführt; [byExemption] nach SPEC-365 Nr. 2 h). */
     private class Blocked(val failure: ConnectorFailure, val byExemption: Boolean)
 
+    /**
+     * Ein Übergang aus dem geltenden Stand und dem Zeitpunkt nach der Sperre des Rechtezählers; `null` von [next]
+     * schreibt nichts und lässt die Lease bestehen. [verifies] kennzeichnet den Übergang nach `VERIFIED`.
+     */
+    private class Transition(
+        val verifies: Boolean = false,
+        val next: (ProvisioningOrder, Instant) -> ProvisioningOrder?,
+    )
+
+    /** Der vorbereitete Suchwert eines ersetzten Kontos; [value] fehlt ohne lesbaren Suchschlüssel. */
+    private class AccountReference(val value: String?)
+
     /** Das Objekt des laufenden `apply`, bei einer Anlage `null`, und ob seine Vorgabe allein Entzüge nennt. */
     private class Writing(val match: ObservedObject?, val revocationsOnly: Boolean)
 
@@ -324,21 +344,21 @@ class OrderProcessor(
             val state = read(desired)
             if (lost) return
             val failure = state.failure
-            if (failure != null) return finish { OrderStateMachine.readFailed(it, failure, clock.now(), random) }
+            if (failure != null) return finish(readFailed(failure))
             val match = state.matches.singleOrNull()
             if (match != null && !holdActivation(match)) return
-            if (superseded()) return finish { settleSuperseded(it, match) }
+            if (superseded()) return finish(settleSuperseded(match))
             if (state.matches.size > 1)
-                return finish { OrderStateMachine.quarantine(it, OrderStateMachine.MATCH_AMBIGUOUS, null) }
+                return finish(quarantine(OrderStateMachine.MATCH_AMBIGUOUS, null))
             val other = match != null && !managed(match)
             if ((match == null || other) && vanished()) return endVanished(match)
-            if (other) return finish { if (waitsForVisibility()) visibilityWait(it) else scopeViolation(it) }
+            if (other) return finish(if (waitsForVisibility()) visibilityWait() else scopeViolation())
             plan(match)
         }
 
         /** Die Antwort einer Anlage trifft auch nach der Übernahme ein (SPEC-365 Nr. 3 a)). */
         private fun refreshEvidence() {
-            evidence = unitOfWork.execute(TransactionScope.Tenant(current.tenantId)) { tx ->
+            evidence = transactions.reading(current.tenantId) { tx ->
                 accounts.evidence(tx, current.tenantId, current.targetId, current.subjectId)
             }
         }
@@ -362,7 +382,7 @@ class OrderProcessor(
                 val refs = references.of(current.tenantId, current.targetId, ids)
                 missing = MissingAccount(other != null, refs?.first(), if (other == null) null else refs?.last())
             }
-            finish { verified(it, null) }
+            finish(verified(null))
         }
 
         /** Entscheidet nach dem Lesen, ob der Auftrag verifiziert, wartet, abgewiesen wird oder `apply` ruft. */
@@ -377,11 +397,11 @@ class OrderProcessor(
         /** Ohne Objekt im Ziel: verifiziert, wenn der Sollzustand keines verlangt, sonst die Anlage. */
         private fun planCreation(blocked: Blocked?) {
             if (blocked == null && !DesiredStateRecorder.needsAccount(ref.mapping, desired))
-                return finish { verified(it, null) }
-            if (waitsForVisibility()) return finish(::visibilityWait)
-            if (blocked != null) return finish { settle(it, blocked.failure) }
+                return finish(verified(null))
+            if (waitsForVisibility()) return finish(visibilityWait())
+            if (blocked != null) return finish(settle(blocked.failure))
             val failure = verdict(null).failure
-            if (failure != null) return finish { settle(it, failure) }
+            if (failure != null) return finish(settle(failure))
             execute(desired, match = null, blocked = null)
         }
 
@@ -392,15 +412,15 @@ class OrderProcessor(
          */
         private fun planManaged(match: ObservedObject, static: Blocked?) {
             val reached = match.differences.isEmpty()
-            if (reached && static == null && current.outcomeUnknown) return finish { verified(it, match) }
-            if (!reached && waitsForVisibility()) return finish(::visibilityWait)
+            if (reached && static == null && current.outcomeUnknown) return finish(verified(match))
+            if (!reached && waitsForVisibility()) return finish(visibilityWait())
             val verdict = verdict(match)
-            verdict.managedFailure?.let { failure -> return finish { settle(it, failure) } }
+            verdict.managedFailure?.let { failure -> return finish(settle(failure)) }
             val blocked = static ?: verdict.failure?.let { Blocked(it, byExemption = true) }
-            if (static == null && reached) return finish { verified(it, match) }
+            if (static == null && reached) return finish(verified(match))
             val goal = if (blocked == null) desired
                 else Revocations.goal(permitted(), match, ref.mapping, binding.target::sameGrant)
-            if (blocked != null && !Revocations.pending(goal, match)) return finish { settle(it, blocked.failure) }
+            if (blocked != null && !Revocations.pending(goal, match)) return finish(settle(blocked.failure))
             execute(goal, match, blocked)
         }
 
@@ -459,7 +479,7 @@ class OrderProcessor(
             if (lost) return
             if (writeSent) openVisibilityWindow()
             when (result.outcome) {
-                ProvisioningResult.Outcome.STOPPED -> finish { stopped(it, match) }
+                ProvisioningResult.Outcome.STOPPED -> finish(stopped(match))
                 ProvisioningResult.Outcome.ALREADY_PRESENT -> alreadyPresent(goal)
                 ProvisioningResult.Outcome.FAILED -> settleFailed(goal, match, result, revoking)
                 ProvisioningResult.Outcome.ACCEPTED ->
@@ -478,10 +498,11 @@ class OrderProcessor(
          * auch Entzüge nicht zu, endet der Auftrag mit ihrem Grund; sonst liest der nächste Versuch zuerst und
          * entscheidet neu (SPEC-365 Nr. 2 h)).
          */
-        private fun stopped(order: ProvisioningOrder, match: ObservedObject?): ProvisioningOrder {
+        private fun stopped(match: ObservedObject?): Transition {
             val failure = stoppedBy?.takeUnless { writeSent }
                 ?.let { if (match == null) it.failure else it.managedFailure }
-            return if (failure == null) OrderStateMachine.stopped(order, clock.now()) else settle(order, failure)
+            return if (failure != null) settle(failure)
+                else Transition { order, now -> OrderStateMachine.stopped(order, now) }
         }
 
         /** `apply` endete mit `FAILED` ([result]); [revoking] sagt, ob der Auftrag einen Entzug verlangt. */
@@ -499,7 +520,7 @@ class OrderProcessor(
                     result.rejectedRevocations,
                 )
             } else {
-                finish { OrderStateMachine.applyFailed(it, failure, writeSent, clock.now(), random) }
+                finish(settle(failure))
             }
         }
 
@@ -518,21 +539,22 @@ class OrderProcessor(
             val state = read(goal)
             val failure = state.failure
             val match = state.matches.singleOrNull()
-            finish { order ->
+            finish(
                 when {
                     failure != null && failure.errorClass == ErrorClass.OUTCOME_UNKNOWN ->
-                        unsettled(order, failure.copy(errorClass = ErrorClass.RETRYABLE))
-                    failure != null -> unsettled(order, failure)
-                    state.matches.isEmpty() -> unsettled(order, ConnectorFailure(ErrorClass.RETRYABLE))
-                    match == null -> unsettled(order, ConnectorFailure(ErrorClass.AMBIGUOUS))
-                    else -> afterRead(order, match, rejection, rejected)
-                }
-            }
+                        unsettled(failure.copy(errorClass = ErrorClass.RETRYABLE))
+                    failure != null -> unsettled(failure)
+                    state.matches.isEmpty() -> unsettled(ConnectorFailure(ErrorClass.RETRYABLE))
+                    match == null -> unsettled(ConnectorFailure(ErrorClass.AMBIGUOUS))
+                    else -> afterRead(match, rejection, rejected)
+                },
+            )
         }
 
         /** Übergang nach `apply` mit gesendetem schreibendem Aufruf und dem Fehler [failure]. */
-        private fun unsettled(order: ProvisioningOrder, failure: ConnectorFailure): ProvisioningOrder =
-            OrderStateMachine.applyFailed(order, failure, writeSent = true, clock.now(), random)
+        private fun unsettled(failure: ConnectorFailure) = Transition { order, now ->
+            OrderStateMachine.applyFailed(order, failure, writeSent = true, now, random)
+        }
 
         /**
          * Das Lesen zeigt genau ein Objekt (SPEC-137 Nr. 11 c) (3)). Ohne Angabe des Ziels ([rejected] ist `null`)
@@ -542,20 +564,16 @@ class OrderProcessor(
          * Liste mit dem von [rejection].
          */
         private fun afterRead(
-            order: ProvisioningOrder,
             match: ObservedObject,
             rejection: ConnectorFailure,
             rejected: List<RejectedRevocation>?,
-        ): ProvisioningOrder =
+        ): Transition =
             when {
-                rejected == null -> unsettled(order, rejection)
+                rejected == null -> unsettled(rejection)
                 Revocations.outstanding(match, rejected, binding.target::sameGrant).isEmpty() ->
-                    unsettled(
-                        order,
-                        rejection.copy(reasonCode = rejected.firstOrNull()?.reasonCode ?: rejection.reasonCode),
-                    )
-                waitsForVisibility() -> visibilityWait(order)
-                else -> unsettled(order, ConnectorFailure(ErrorClass.RETRYABLE))
+                    unsettled(rejection.copy(reasonCode = rejected.firstOrNull()?.reasonCode ?: rejection.reasonCode))
+                waitsForVisibility() -> visibilityWait()
+                else -> unsettled(ConnectorFailure(ErrorClass.RETRYABLE))
             }
 
         /**
@@ -566,9 +584,9 @@ class OrderProcessor(
             val match = read(goal.copy(creation = creations)).matches.singleOrNull()
             if (match != null && !holdActivation(match)) return
             if (match != null && managed(match)) {
-                finish { OrderStateMachine.mismatch(it, readable = true, clock.now(), random) }
+                finish(mismatch(readable = true))
             } else {
-                finish(::scopeViolation)
+                finish(scopeViolation())
             }
         }
 
@@ -584,18 +602,16 @@ class OrderProcessor(
             val failure = state.failure
             when {
                 failure != null && failure.errorClass == ErrorClass.PERMANENT ->
-                    finish { OrderStateMachine.readFailed(it, failure, clock.now(), random) }
-                failure != null ->
-                    finish { OrderStateMachine.mismatch(it, readable = false, clock.now(), random, failure.retryAfter) }
-                match != null && markerMissing(match) -> finish {
-                    OrderStateMachine.quarantine(
-                        it,
+                    finish(readFailed(failure))
+                failure != null -> finish(mismatch(readable = false, failure.retryAfter))
+                match != null && markerMissing(match) -> finish(
+                    quarantine(
                         OrderStateMachine.TARGET_DEFINITION_MISSING,
                         OrderStateMachine.CONNECTOR_PERMANENT_FAILURE,
-                    )
-                }
-                match != null && match.foundBy == FoundBy.EXTERNAL_ID -> finish { found(it, goal, match, blocked) }
-                else -> finish { OrderStateMachine.mismatch(it, readable = true, clock.now(), random) }
+                    ),
+                )
+                match != null && match.foundBy == FoundBy.EXTERNAL_ID -> finish(found(goal, match, blocked))
+                else -> finish(mismatch(readable = true))
             }
         }
 
@@ -603,16 +619,14 @@ class OrderProcessor(
          * Ohne Differenz `VERIFIED`, neben einem Grund des Auftrags selbst dieser. Neben einer Ausnehmung endet der
          * Auftrag mit ihrem Grund, sobald kein Entzug mehr aussteht (SPEC-365 Nr. 2 h)).
          */
-        private fun found(
-            order: ProvisioningOrder, goal: TargetObject, match: ObservedObject, blocked: Blocked?,
-        ): ProvisioningOrder {
+        private fun found(goal: TargetObject, match: ObservedObject, blocked: Blocked?): Transition {
             val byExemption = blocked?.byExemption == true
             val complete = match.differences.isEmpty()
             return when {
-                complete && (blocked == null || byExemption) -> verified(order, match)
+                complete && (blocked == null || byExemption) -> verified(match)
                 blocked != null && (complete || byExemption && !Revocations.pending(goal, match)) ->
-                    settle(order, blocked.failure)
-                else -> OrderStateMachine.mismatch(order, readable = true, clock.now(), random)
+                    settle(blocked.failure)
+                else -> mismatch(readable = true)
             }
         }
 
@@ -648,17 +662,19 @@ class OrderProcessor(
                 match.externalId != claimed.pairExternalId
             if (!byMarker || evidence.activationPending ||
                 binding.target.targetType != Accounts.ACTIVE_DIRECTORY) return true
-            if (!whileLeased { tx -> accounts.foundByMarker(tx, current) }) return false
+            if (!whileLeased { tx, pair -> accounts.foundByMarker(tx, current, pair) }) return false
             refreshEvidence()
             return true
         }
 
-        /** Schreibt in einer Transaktion, die die `leaseVersion` prüft; falsch und ohne Wirkung, wenn sie fehlt. */
-        private fun whileLeased(write: (Transaction) -> Unit): Boolean {
-            val held = !lost && retrying {
-                unitOfWork.execute(TransactionScope.Tenant(current.tenantId)) { tx ->
-                    (orders.leased(tx, current) != null).also { if (it) write(tx) }
-                }
+        /**
+         * Schreibt in einer Transaktion, die nach dem Paar den Auftrag sperrt und seine `leaseVersion` prüft; falsch
+         * und ohne Wirkung, wenn sie fehlt. [write] erhält das gesperrte Paar.
+         */
+        private fun whileLeased(write: (Transaction, TargetPair?) -> Unit): Boolean {
+            val held = !lost && transactions.changing(current.tenantId) { tx, _ ->
+                val pair = accounts.lockPair(tx, current)
+                (orders.leased(tx, current) != null).also { if (it) write(tx, pair) }
             }
             if (!held) lost = true
             return held
@@ -668,27 +684,40 @@ class OrderProcessor(
             claimed.pairStableId != null && match.externalId == claimed.pairExternalId &&
                 match.stableId != claimed.pairStableId
 
-        private fun scopeViolation(order: ProvisioningOrder) = settle(order, ExemptionVerdict.EXEMPTED)
+        private fun scopeViolation() = settle(ExemptionVerdict.EXEMPTED)
+
+        private fun readFailed(failure: ConnectorFailure) = Transition { order, now ->
+            OrderStateMachine.readFailed(order, failure, now, random)
+        }
+
+        private fun mismatch(readable: Boolean, retryAfter: Duration? = null) = Transition { order, now ->
+            OrderStateMachine.mismatch(order, readable, now, random, retryAfter)
+        }
+
+        private fun quarantine(reasonCode: String, errorCode: String?) = Transition { order, _ ->
+            OrderStateMachine.quarantine(order, reasonCode, errorCode)
+        }
 
         /**
          * Der Auftrag endet mit dem dauerhaften Grund des Teils, der unterbleibt (Rechtegrenze SPEC-137 Nr. 8,
          * Abgleichsmerkmal ohne Wert SPEC-340 Nr. 7 d), Ausnehmung SPEC-365 Nr. 2); ein vorübergehender zählt ohne
          * schreibenden Aufruf als Lesen, sonst als Versuch (SPEC-239 Nr. 2 c)).
          */
-        private fun settle(order: ProvisioningOrder, failure: ConnectorFailure): ProvisioningOrder =
-            OrderStateMachine.applyFailed(order, failure, writeSent, clock.now(), random)
+        private fun settle(failure: ConnectorFailure) = Transition { order, now ->
+            OrderStateMachine.applyFailed(order, failure, writeSent, now, random)
+        }
 
-        private fun verified(order: ProvisioningOrder, match: ObservedObject?) =
-            OrderStateMachine.verified(
-                order,
-                Verification(
-                    clock.now(),
-                    match?.externalId,
-                    match?.assignments.orEmpty().filter(::inPositiveList),
-                    match?.state,
-                    match?.stableId,
-                ),
+        /** Der Zeitpunkt der Verifikation ist der der Auswertung des Lesens, vor der Transaktion. */
+        private fun verified(match: ObservedObject?): Transition {
+            val verification = Verification(
+                clock.now(),
+                match?.externalId,
+                match?.assignments.orEmpty().filter(::inPositiveList),
+                match?.state,
+                match?.stableId,
             )
+            return Transition(verifies = true) { order, _ -> OrderStateMachine.verified(order, verification) }
+        }
 
         /**
          * Die Zuordnung gehört zur Positivliste der Abbildung nach den Vergleichsregeln des Ziels (SPEC-452 Nr. 2 e)).
@@ -729,22 +758,23 @@ class OrderProcessor(
          * Ein Auftrag mit gesendetem schreibendem Aufruf, dessen Ausgang das Lesen noch nicht klärt, solange das
          * Sichtbarkeitsfenster läuft (SPEC-138 Nr. 5, SPEC-451 Nr. 3).
          */
-        private fun waitsForVisibility(): Boolean = current.outcomeUnknown &&
-            current.visibleUntil?.isAfter(clock.now()) == true
+        private fun waitsForVisibility(now: Instant = clock.now()): Boolean = current.outcomeUnknown &&
+            current.visibleUntil?.isAfter(now) == true
 
         /**
          * Ein überholter Auftrag geht nach `DISCARDED`, sobald das Lesen den Ausgang seines gesendeten Aufrufs geklärt
          * hat (SPEC-225 Nr. 3 b) (3)): ohne offenes Fenster mit dem Lesen, sonst, wenn das Ziel seine Wirkung zeigt.
          */
-        private fun settleSuperseded(order: ProvisioningOrder, match: ObservedObject?): ProvisioningOrder =
+        private fun settleSuperseded(match: ObservedObject?): Transition =
             if (waitsForVisibility() && !(match != null && match.differences.isEmpty())) {
-                visibilityWait(order)
+                visibilityWait()
             } else {
-                OrderStateMachine.discard(order)
+                Transition { order, _ -> OrderStateMachine.discard(order) }
             }
 
-        private fun visibilityWait(order: ProvisioningOrder) =
-            OrderStateMachine.visibilityWait(order, clock.now(), random)
+        private fun visibilityWait() = Transition { order, now ->
+            OrderStateMachine.visibilityWait(order, now, random)
+        }
 
         private fun openVisibilityWindow() {
             binding.visibilityWindow?.let { current = current.copy(visibleUntil = clock.now().plus(it)) }
@@ -755,17 +785,20 @@ class OrderProcessor(
          * Versuch. Mit der Zusage verlängert der Versuch die Lease per Compare-and-Set; vor einer Anlage besteht mit
          * ihr der Satz `AccountCreation`. Eine Ausnehmung, die das
          * laufende Schreiben nicht zulässt, ist `STOP`; ihr Grund bleibt in [stoppedBy] (SPEC-450 Nr. 6 b)). Rest und
-         * Verlängerung der Lease misst er nach der Ausnehmungsprüfung, die auf die Schlüsselverwahrung wartet.
+         * Verlängerung der Lease misst er nach der Ausnehmungsprüfung, die auf die Schlüsselverwahrung wartet, und nach
+         * der Sperre des Rechtezählers.
          */
         override fun beforeWrite(): WriteDecision {
             if (lost) return WriteDecision.STOP
             val leaseUntil = current.leaseUntil ?: return WriteDecision.STOP
             if (exempted() || superseded()) return WriteDecision.STOP
-            val now = clock.now()
-            if (leaseUntil.isBefore(now.plus(binding.timeouts.writeBudget))) return WriteDecision.STOP
-            val started = if (writeSent) current else OrderStateMachine.writeStarted(current)
             val creates = !writeSent && writing?.match == null
-            val held = store(OrderStateMachine.renewed(started, now)) { tx ->
+            val renewal = Transition { order, now ->
+                val started = if (writeSent) order else OrderStateMachine.writeStarted(order)
+                OrderStateMachine.renewed(started, now)
+                    .takeUnless { leaseUntil.isBefore(now.plus(binding.timeouts.writeBudget)) }
+            }
+            val held = store(renewal) { tx ->
                 if (creates) deliveredBefore = accounts.prepareCreation(tx, current)
             }
             if (!held) return WriteDecision.STOP
@@ -787,14 +820,13 @@ class OrderProcessor(
          * gilt hier bis zur Übernahme, auch nach ihrem Ablauf.
          */
         override fun recordDelivered(externalId: String) {
-            retrying {
-                unitOfWork.execute(TransactionScope.Tenant(current.tenantId)) { tx ->
-                    val leased = orders.leased(tx, current) != null
-                    accounts.delivered(tx, current, externalId, deliveredBefore, leased)
-                }
+            transactions.changing(current.tenantId) { tx, _ ->
+                val pair = accounts.lockPair(tx, current)
+                val leased = orders.leased(tx, current) != null
+                accounts.delivered(tx, current, pair, externalId, deliveredBefore, leased)
             }
             refreshEvidence()
-            store(current.copy(externalId = externalId, version = current.version + 1))
+            store(Transition { order, _ -> order.copy(externalId = externalId, version = order.version + 1) })
         }
 
         /**
@@ -802,13 +834,13 @@ class OrderProcessor(
          * speichert die Methode nichts und endet mit einer Ausnahme, sodass kein anlegender Aufruf folgt.
          */
         override fun recordCreation(proof: CreationProof) {
-            check(whileLeased { tx ->
+            check(whileLeased { tx, _ ->
                 accounts.recordCreation(tx, current.tenantId, current.targetId, current.subjectId, proof)
             }) { "Lease verloren" }
             evidence = evidence.copy(proofs = listOf(proof))
         }
 
-        private fun superseded(): Boolean = unitOfWork.execute(TransactionScope.Tenant(current.tenantId)) { tx ->
+        private fun superseded(): Boolean = transactions.reading(current.tenantId) { tx ->
             val pair = records.get(
                 tx,
                 current.tenantId,
@@ -819,65 +851,86 @@ class OrderProcessor(
             pair == null || pair.desiredVersion > current.desiredVersion
         }
 
-        private fun finish(transition: (ProvisioningOrder) -> ProvisioningOrder) {
-            store(transition(current))
+        private fun finish(transition: Transition) {
+            store(transition)
         }
 
         /**
-         * `VERIFIED` und Konto stehen in einer Transaktion. Nach dem Rollback setzt eine Folgetransaktion
-         * den Wiederholzustand mit derselben Lease und Version. Ein gescheiterter Compare-and-Set beendet den Versuch.
+         * Schreibt [transition] mit [alongside] in einer Transaktion; falsch ohne Schreiben. `VERIFIED` und Konto
+         * stehen in einer Transaktion. Nach dem Rollback setzt eine Folgetransaktion den Wiederholzustand mit derselben Lease
+         * und Version. Ein gescheiterter Compare-and-Set beendet den Versuch.
          */
-        private fun store(next: ProvisioningOrder, alongside: (Transaction) -> Unit = {}): Boolean {
+        private fun store(transition: Transition, alongside: (Transaction) -> Unit = {}): Boolean {
             if (lost) return false
             return try {
-                if (next.state == OrderState.VERIFIED) writeWithRetry(next) else writeTransition(next, alongside)
+                if (transition.verifies) writeVerified(transition) else writeTransition(transition, alongside)
             } catch (failure: TransactionFailed) {
-                if (next.state != OrderState.VERIFIED) {
+                if (!transition.verifies) {
                     lost = true
                     return false
                 }
                 if (failure.kind != TransactionFailed.Kind.OUTCOME_UNKNOWN) verifiedNotWritten(failure)
                 throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
             } catch (failure: RuntimeException) {
-                if (next.state != OrderState.VERIFIED) throw failure
+                if (!transition.verifies) throw failure
                 verifiedNotWritten(failure)
                 false
             }
         }
 
-        private fun writeWithRetry(next: ProvisioningOrder): Boolean = retrying { writeTransition(next) }
-
-        private fun <T> retrying(write: () -> T): T {
-            var attempt = 1
-            while (true) {
-                try {
-                    return write()
-                } catch (failure: TransactionFailed) {
-                    if (failure.kind != TransactionFailed.Kind.CONFLICT || attempt >= transactionAttempts) throw failure
-                    attempt++
+        private fun writeTransition(transition: Transition, alongside: (Transaction) -> Unit = {}): Boolean {
+            var held = true
+            val written = transactions.changing(current.tenantId) { tx, now ->
+                transition.next(current, now)?.takeIf { next ->
+                    held = orders.write(tx, next.tenantId, current, next) { alongside(tx) }
+                    held
                 }
             }
+            if (written != null) current = written else if (!held) lost = true
+            return written != null
         }
 
-        private fun writeTransition(next: ProvisioningOrder, alongside: (Transaction) -> Unit = {}): Boolean {
-            val written = unitOfWork.execute(TransactionScope.Tenant(next.tenantId)) { tx ->
-                orders.write(tx, next.tenantId, current, next) {
-                    alongside(tx)
-                    if (next.state == OrderState.VERIFIED) reportAccount(tx, next, accounts.verified(tx, next))
+        /**
+         * Schreibt `VERIFIED` samt Konto. Vorab liest es Konto und Paar ohne Sperre; danach sperrt es den Rechtezähler
+         * erhöhend, wenn sich `account` oder `account_of` ändert, sonst geteilt (SPEC-386 Nr. 6). Zeigt erst der
+         * gesperrte Stand eine Änderung oder ein Ersetzen, beginnt es neu, erhöhend und mit dem Suchwert des Kontos.
+         */
+        private fun writeVerified(transition: Transition): Boolean {
+            val next = checkNotNull(transition.next(current, clock.now()))
+            var complete = false
+            val written = transactions.retrying {
+                val seen = if (complete) null
+                    else transactions.reading(next.tenantId) { tx -> accounts.change(tx, next, forUpdate = false) }
+                val reference = if (complete || seen?.replaced == true) replacedAccount(next) else null
+                verifiedUnder(next, complete || seen?.changesAccount == true, reference) ?: run {
+                    complete = true
+                    checkNotNull(verifiedUnder(next, advance = true, replacedAccount(next)))
                 }
             }
             if (written) current = next else lost = true
             return written
         }
 
-        /** Meldet ein ersetztes `account` ([replaced]) und das verschwundene Konto. */
-        private fun reportAccount(tx: Transaction, order: ProvisioningOrder, replaced: Boolean) {
-            if (replaced) {
-                val id = listOfNotNull(order.verification?.externalId ?: claimed.pairExternalId)
-                val refs = references.of(order.tenantId, order.targetId, id)
-                orders.accountReplaced(tx, order, refs?.firstOrNull())
+        /**
+         * Sperrt Rechtezähler, `account`, Paar, Auftrag und Nachweis in dieser Folge und schreibt; `null` ohne
+         * Schreiben, wenn der gesperrte Stand ohne [advance] das Konto ändert oder es ohne [reference] ersetzt.
+         */
+        private fun verifiedUnder(next: ProvisioningOrder, advance: Boolean, reference: AccountReference?): Boolean? =
+            transactions.once(next.tenantId, if (advance) CounterMode.ADVANCE else CounterMode.SHARED) { tx, _ ->
+                val change = accounts.change(tx, next, forUpdate = true)
+                val unprepared = change != null &&
+                    (change.changesAccount && !advance || change.replaced && reference == null)
+                if (unprepared) null else orders.write(tx, next.tenantId, current, next) {
+                    change?.let { accounts.write(tx, it) }
+                    if (change?.replaced == true) orders.accountReplaced(tx, next, reference?.value)
+                    missing?.let { orders.accountMissing(tx, next, it) }
+                }
             }
-            missing?.let { orders.accountMissing(tx, order, it) }
+
+        /** Der Suchwert des ersetzten Kontos; er entsteht vor der Transaktion, die ihn meldet. */
+        private fun replacedAccount(order: ProvisioningOrder): AccountReference {
+            val id = listOfNotNull(order.verification?.externalId ?: claimed.pairExternalId)
+            return AccountReference(references.of(order.tenantId, order.targetId, id)?.firstOrNull())
         }
 
         private fun verifiedNotWritten(failure: RuntimeException) {
@@ -887,8 +940,11 @@ class OrderProcessor(
                     "VERIFIED nicht geschrieben (${failure::class.java.name})",
                 failure,
             )
-            val retry = OrderStateMachine.verifiedNotWritten(current, writeSent, clock.now(), random)
-            persistence { writeWithRetry(retry) }
+            persistence {
+                writeTransition(Transition { order, now ->
+                    OrderStateMachine.verifiedNotWritten(order, writeSent, now, random)
+                })
+            }
         }
     }
 

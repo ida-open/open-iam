@@ -424,6 +424,16 @@ Entsteht eine wartende Instanz, während ein Ereignis ihrer Korrelation verarbei
 hält die erste Seite vor ihrem Commit. Den Worker der neutralen Komposition prüft `ModelRecalculationPostgresTest`. Mit
 gebundenem Messaging-Adapter bleibt die Arbeit ohne Wirkung (`ProzessBrokerDurchstichTest`). · seit slice-735
 
+## Sperrfolge der Provisionierungsaufträge
+
+`AuftragssperrfolgeDurchstichTest` fährt den Worker, Objektbefehle und Gegenseiten als getrennte Kompositionen gegen
+dieselbe Datenbank mit einem Ziel im Speicher. Eine Barriere an der Verbindung hält die erste Seite nach ihrer ersten
+Zeilensperre, bis PostgreSQL die zweite als wartend meldet; gezählt werden die SQL-Zustände `40P01` und `40001`. Geprüft
+sind Übernahme und `VERIFIED` gegen das Überholen in beiden Folgen, `VERIFIED` gegen eine Transaktion am Rechtezähler
+und, bei unverändertem Konto, gegen eine Folge aus Konto und Paar. Während eines angehaltenen Zielaufrufs schreiben
+Zuweisung, Aktivierung und Überholen fest. Ein nach der Auswahl gesperrter Mandant behält seinen Auftrag unverändert;
+der Mandant dahinter läuft. · seit slice-785
+
 ## Start mit Restore-Angabe
 
 `RestoreAngabePostgresTest` stellt die Datenhaltung als Kopie der Datenbank wieder her, während die Ablage ihren Stand

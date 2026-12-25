@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# auftragsmessung.sh <protokoll> — Laufskript von make auftragsmessung: startet PostgreSQL und das Archiv aus den
+# Compose-Dateien der E2E und misst den Durchsatz der Provisionierungsauftraege (AuftragsdurchsatzMessung).
+# Zusage: <protokoll> fuehrt je Lauf eine Zeile mit Tabulatoren; das Skript nennt danach je Reihe den Median. Die
+# Umgebung wird beim Ende entfernt, auch nach einem Fehler, samt Volume. Kein Gate, kein Stempel, kein Laufnachweis.
+# Exit: der von gradle.sh; 2, wenn <protokoll> fehlt oder PostgreSQL keinen Port nennt.
+set -euo pipefail
+
+root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
+[ -n "${1:-}" ] || {
+	echo "Aufruf: auftragsmessung.sh <protokoll>" >&2
+	exit 2
+}
+mkdir -p -- "$(dirname -- "$1")"
+protokoll="$(cd "$(dirname -- "$1")" && pwd)/$(basename -- "$1")"
+project="openiam-auftragsmessung-$$-$RANDOM"
+base="$root/referenzanwendung/compose.yaml"
+archive="$root/referenzanwendung/compose-archive.yaml"
+compose=(docker compose -p "$project" -f "$base" -f "$archive")
+work="$(mktemp -d)"
+export OPENIAM_ARCHIVE_DIR="$work/archive"
+mkdir "$OPENIAM_ARCHIVE_DIR"
+
+cleanup() {
+	"${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
+	rm -rf "$work"
+}
+trap cleanup EXIT
+
+generator="$(bash "$root/tools/repo/durchstich-schema.sh" "$work")"
+"${compose[@]}" up -d --wait postgres
+"${compose[@]}" exec -T postgres psql -v ON_ERROR_STOP=1 -1 -U postgres -d durchstich -f - \
+	<"$work/durchstich.sql" >/dev/null
+address="$("${compose[@]}" port postgres 5432)"
+[ -n "$address" ] || {
+	echo "auftragsmessung: kein Port fuer postgres" >&2
+	exit 2
+}
+OPENIAM_DURCHSTICH_JDBC_URL="jdbc:postgresql://$address/durchstich?user=postgres" \
+	OPENIAM_DURCHSTICH_SCHEMA_GENERATOR="$generator" \
+	OPENIAM_ARCHIVE_COMPOSE_PROJECT="$project" \
+	OPENIAM_ARCHIVE_COMPOSE_FILES="$base:$archive" \
+	OPENIAM_AUFTRAGSMESSUNG_PROTOKOLL="$protokoll" \
+	bash "$root/tools/repo/gradle.sh" auftragsmessung
+
+# Median je Konten und Replikaten; Lauf 0 waermt die JVM.
+export LC_ALL=C
+head -n1 "$protokoll" | cut -f2- | sed 's/^/median\t/'
+for reihe in "neu	1" "neu	2" "unverändert	1" "unverändert	2"; do
+	printf 'median\t%s' "$reihe"
+	for spalte in 4 5 6 7 8; do
+		awk -F '\t' -v r="$reihe" -v s="$spalte" '$1 > 0 && $2 "\t" $3 == r { print $s }' "$protokoll" | tr ',' '.' | sort -n |
+			awk '{ w[NR] = $1 } END { printf "\t%s", w[int((NR + 1) / 2)] }'
+	done
+	echo
+done

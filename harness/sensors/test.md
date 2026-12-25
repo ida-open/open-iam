@@ -60,6 +60,13 @@ Nachweis der Anlage und einen Worker, der nach der Antwort des Ziels angehalten 
 prüfen, was ein Worker ohne gültige Lease noch festhält; `ProvisioningModuleStartTest` der Referenzanwendung hält die
 Abweisung des regulären Löschbefehls für eine Identität (`SPEC-125`, `SPEC-119`, `SPEC-365`).
 
+`SperrfolgeTest` zeichnet je Transaktion der Provisionierung die Sperren auf und vergleicht ihre Folge: Rechtezähler,
+Mandantensatz der Übernahme, Konto, Paar, Auftrag, Nachweis der Anlage, Kettenkopf. `AuftragstransaktionenTest` prüft
+die Art der Sperre am Rechtezähler, den Neubeginn nach einer Änderung des Kontos, die Wiederholung bei `CONFLICT`, den
+nach der Auswahl gesperrten Mandanten, die Lease nach einer Wartezeit und das Überholen während eines Zielaufrufs.
+`SperrfolgeAmPortTest` der Referenzanwendung vergleicht dieselbe Folge beim Ändern einer Identität mit zwei Zielen über
+den Objektport und beim Anwenden des Löschprotokolls (`SPEC-386`, `SPEC-441`, `SPEC-301`). · seit slice-785
+
 ## Testbindung des Transaktionsbudgets
 
 Die Fälle in `blf-engine`, `blf-catalog` und `blf-process` prüfen das Installationsbudget

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gradle.sh — ruft den Gradle-Wrapper mit den gepinnten JDKs auf.
-# Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|schema|audit-chain-verify
+# Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|auftragsmessung|schema|audit-chain-verify
 #         gradle.sh solid <liste> <konfig> <bericht> <zeitliste>
 #         gradle.sh integration <projekt> <compose-projekt> <bericht>
 #         gradle.sh ddl-ableitung <projekt> <ausgabe>
@@ -26,6 +26,8 @@
 # Aufrufer ist tools/repo/durchstich-abdeckung.sh.
 # `messung` legt den Klassenpfad der Skalierungsmessung unter referenzanwendung/build/messung/lib ab und faehrt nichts;
 # Aufrufer ist tools/repo/skalierungsmessung.sh.
+# `auftragsmessung` faehrt den Task aus tools/repo/auftragsmessung.init.gradle.kts gegen die Datenbank, deren
+# JDBC-Adresse OPENIAM_DURCHSTICH_JDBC_URL nennt; Aufrufer ist tools/repo/auftragsmessung.sh.
 # `ddl-ableitung` faehrt den Task ddlAbleitung des Projekts: je DDL-Fixture das abgeleitete neutrale Schema als
 # <ausgabe>/<verzeichnis>/schema.yaml (SPEC-542 Anm. 10 Nr. 8); Aufrufer ist das Schreibtarget in repo.mk.
 # `audit-chain-verify` bezieht den Klassenpfad und reicht den Status der Operator-JVM unveraendert weiter.
@@ -89,10 +91,10 @@ case "$command" in
 integration) [ $# -eq 4 ] || die "Aufruf: gradle.sh integration <projekt> <compose-projekt> <bericht>" ;;
 ddl-ableitung) [ $# -eq 3 ] || die "Aufruf: gradle.sh ddl-ableitung <projekt> <ausgabe>" ;;
 gestellt) [ $# -eq 2 ] && [ -d "$2" ] || die "Aufruf: gradle.sh gestellt <verzeichnis>" ;;
-test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung | audit-chain-verify | process-proof-inputs) ;;
+test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung | auftragsmessung | audit-chain-verify | process-proof-inputs) ;;
 schema) [ $# -ge 2 ] && [ $# -le 3 ] || die "Aufruf: gradle.sh schema <pfad> [legacy|modell|replay-catalog|replay-catalog-upgrade|registry-upgrade-plan|registry-upgrade|recalculation-stand|recalculation-stand-upgrade|recalculation-block|recalculation-block-upgrade|process-activation|process-activation-upgrade|provenance-upgrade-projection|provenance-upgrade-plan|provenance-upgrade|value-form-upgrade-plan|value-form-upgrade]" ;;
 solid) [ $# -eq 5 ] || die "Aufruf: gradle.sh solid <liste> <konfig> <bericht> <zeitliste>" ;;
-*) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|schema|solid" ;;
+*) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|auftragsmessung|schema|solid" ;;
 esac
 
 # Ueber diese Variablen nimmt die JVM Optionen an, auch -Dorg.gradle.dependency.verification=off.
@@ -195,6 +197,10 @@ integration)
 		"-Popeniam.integration.composeProjekt=$3" "-Popeniam.integration.bericht=$4")
 	;;
 messung) args+=(--offline --dependency-verification strict :referenzanwendung:messungKlassenpfad) ;;
+auftragsmessung)
+	args+=(--offline --dependency-verification strict --init-script "$root/tools/repo/auftragsmessung.init.gradle.kts"
+		:referenzanwendung:auftragsmessung)
+	;;
 ddl-ableitung) args+=(--offline --dependency-verification strict ":$2:ddlAbleitung" "-Popeniam.ddl.ausgabe=$3") ;;
 gestellt) args=(-p "$2" --no-daemon --console=plain --offline --dependency-verification strict
 	"-Dorg.gradle.java.installations.paths=$paths" -Pkotlin.compiler.execution.strategy=in-process help) ;;

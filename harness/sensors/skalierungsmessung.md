@@ -63,3 +63,19 @@ Die fachliche Auswertung liest den direkten Sensorstatus oder den Schlussdatensa
 Ein Abbruch vor dem Schlussdatensatz wird anhand des Protokolls als technischer Abbruch erkannt. Bei einem
 Fehler in der Aufzeichnung bleibt das bereits ermittelte fachliche Ergebnis im Protokoll und im Lauf-TSV
 überprüfbar. · seit wave-003-persistenz — Durchsetzung: Review.
+
+## Durchsatz der Provisionierungsaufträge
+
+```bash
+make auftragsmessung AUFTRAGSPROTOKOLL=/tmp/auftragsmessung.tsv
+```
+
+Der Lauf misst die Bearbeitung der Aufträge ([Skript](../../tools/repo/auftragsmessung.sh)) gegen PostgreSQL
+mit einem Ziel im Speicher
+ohne Wartezeit: mit einem und zwei Replikaten, je mit neuen und mit unveränderten Konten. Daneben ändert ein Faden
+fortlaufend Identitäten. Jeder Lauf führt einen eigenen Mandanten. Das Protokoll nennt je Lauf Aufträge und Änderungen
+je Sekunde, die mittlere Warte- und Haltezeit am Rechtezähler in Mikrosekunden und die Zahl seiner Sperren. Das Skript
+nennt danach den Median je Reihe. Der Lauf prüft den Endstand: jeder Auftrag `VERIFIED`, je Identität ein Konto im Ziel.
+
+Grenze: Beide Replikate laufen in einer JVM mit je eigenem Vorrat an Verbindungen; Kerne teilt der Lauf nicht zu. Die
+Werte taugen zum Vergleich zweier Stände auf demselben Rechner. Einen Zielwert gibt es nicht.
