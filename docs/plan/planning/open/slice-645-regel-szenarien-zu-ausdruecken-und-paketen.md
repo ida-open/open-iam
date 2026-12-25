@@ -46,7 +46,7 @@ abgewiesen, Rechenergebnisse stimmen bis zur letzten Stelle, und zwei Pakete kom
 
 - Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
 - Kein `REG-E2E-005` und `-006` — [slice-646](slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md),
-  der auf [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) wartet.
+  der eigene Aufbauten braucht.
 - Kein `REG-E2E-014` — es prüft Entzüge über Quellen, Anfragen und Kampagnen, die erst die IAM-Wellen bauen; Träger ist
   [slice-706](slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md).
 - Kein Lauf in der verteilten Komposition — sie baut
@@ -118,7 +118,7 @@ Aussagen-Berührung steht hier gar nicht.
 A9 trägt je Paket eine Validierung: Die Änderung selbst wertet allein Validierungen und das Berechtigungsmodell aus;
 die berechneten Attribute folgen im Auftrag. Bestimmt das Framework sie schon vor dem Schreiben
 (`SPEC-123`, „Ausgewertete Regeln“ a)), nennt `evaluations` ihre Stände heute nicht; das trägt
-[slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+[slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md).
 
 **Satztabelle:**
 
