@@ -124,3 +124,25 @@ aufgezählt · Gemeinsame Dateien nicht benannt · Vertragsfall nicht nachgezoge
 
 **Baubar:** ja, sobald die Wortlaute eingearbeitet sind und slice-296 auf `main` liegt; vorher nein wegen F-1. Die
 DDL-Stände entstehen erst nach slice-280. Eine Nachschau auf §3 und §4 genügt.
+
+## Nachtrag: Nachschau
+
+**Review-Art:** Plan, Nachschau auf §3 und §4 · **Gegenstand:** slice-771 auf `plan-start` `544a606a4` ·
+**Skill:** `.harness/skills/reviewer.md` @ Version 18 · **Modell:** claude-opus-5-6
+
+Nur gelesen: kein Gate, kein Testlauf. Grundlage ist der Bericht `2026-12-25-slice-771-plan-review.md`.
+
+| Gegenstand | Ausgang |
+|---|---|
+| F-1 (Vergleich mit dem Systemkatalog) | behoben: „Vollständigkeit in beide Richtungen“, H9 |
+| F-2 bis F-6 (Schreibwege, Quelle der Zuordnung, Prüfung beim Austragen, Vertragsfall, Berührungen) | behoben: H4, H10, H11, Festlegungen in §3, Dateitabelle, §4 |
+| Reihenfolge zu slice-280 und slice-316 | stimmt: Stände erst nach dem Merge von slice-280, slice-316 danach |
+
+Neue Befunde: keine. Zwei Angleichungen ohne Wirkung auf den Bau:
+
+- §3, Satztabelle, Zeile zu [ADR-0137](../plan/adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md) Nr. 4:
+  „H4, H7, H8, H9“.
+- §4, Start: „Das Planreview ist eingearbeitet, die Nachschau bestanden; der Nutzer gibt den Bau eigens frei.“
+
+**Verdikt:** baubar, sobald slice-296 auf `main` liegt und der Nutzer den Bau freigibt. Die DDL-Stände und der Fall von
+H10 zur Lauftabelle entstehen erst nach dem Merge von slice-280.

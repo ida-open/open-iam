@@ -107,6 +107,7 @@ vergessen wird.
 | [slice-168](open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) | Kernszenarien der Rückführung und Pseudonymisierungsläufe | SPEC-239, SPEC-241, SPEC-484 |
 | [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Bestätigung von Ständen mit unbekannten Urhebern bauen | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
 | [slice-642](open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) | Urheber über berechnete Attribute zählen | SPEC-401, SPEC-004 |
+| [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) | Letzten Ausgang am Neuberechnungsauftrag speichern | SPEC-004, SPEC-441 |
 | [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) | Neuberechnung vor der Standwahl abwarten | SPEC-401, SPEC-124 |
 | [slice-771](open/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) | Herkunft der Modultabellen im Installationsstand nachweisen | SPEC-256, SPEC-428 |
 | [slice-772](open/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) | `ModuleUseStore` mit Vertragsfall und PostgreSQL-Adapter bauen | SPEC-441 und PERS-CT-30 |
@@ -649,16 +650,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-651](done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md)
     ([ADR-0167](../adr/0167-ende-des-wartens-bei-fremder-aenderung.md)), dann nebeneinander:
     slice-651, slice-633 und slice-582 → [slice-642](open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
-    dieser auch nach slice-296 und slice-434, → [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
-    dieser auch nach slice-280;
-    slice-617, slice-317 und slice-635 → [slice-641](open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →
-    [slice-648](open/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651. Die
-    letzten Teile liegen in `wave-014-nachtraege-am-kern`:
-    [slice-643](open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) braucht die Quellmengen aus
-    slice-581, [slice-653](open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) folgt auf slice-641,
-    [slice-652](open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) braucht ihn und die Aufgaben der
-    Vermerke aus slice-627, und [slice-773](open/slice-773-warten-ueber-zwischenwerte-mit-frist.md) (Zwischenwerte)
-    folgt ihm.
+    dieser auch nach slice-296 und slice-434, →
+    [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dieser auch nach slice-280, →
+    [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md); slice-617, slice-317 und slice-635 →
+    [slice-641](open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →
+    [slice-648](open/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651. Die letzten Teile liegen in
+    `wave-014-nachtraege-am-kern`: [slice-643](open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) braucht
+    die Quellmengen aus slice-581, [slice-653](open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md)
+    folgt auf slice-641, [slice-652](open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) braucht ihn und
+    die Aufgaben der Vermerke aus slice-627, und [slice-773](open/slice-773-warten-ueber-zwischenwerte-mit-frist.md)
+    (Zwischenwerte) folgt ihm.
   - Tresorlesung mit Sperre: slice-582 →
     [slice-638](done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) → slice-317 und slice-740.
     slice-317 → [slice-650](done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und
@@ -681,7 +682,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Weiterlaufen nach einem Scheitern
     ([ADR-0208](../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md)): slice-650, slice-651, slice-696
     und slice-641 → [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md).
-    Er läuft nicht neben slice-642, slice-767 oder slice-648. Den Teil zu `REQUEST_ASSIGNMENT` trägt
+    Er läuft nicht neben slice-642, slice-774, slice-767 oder slice-648. Den Teil zu `REQUEST_ASSIGNMENT` trägt
     slice-616 in `wave-005-iam`.
   - Szenarien ohne eigenen Bau:
     [slice-644](open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) ohne offenen Vorgänger;

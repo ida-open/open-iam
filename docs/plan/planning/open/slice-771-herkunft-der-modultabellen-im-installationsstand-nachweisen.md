@@ -159,7 +159,7 @@ tut allein die Übernahme.
 | `SPEC-441` Nr. 9, `PERS-CT-33`: ohne Nachweis keine Leere | H4, Vertragsfall in beiden Adaptern |
 | `SPEC-428` Nr. 8 b): Leerheit über alle Mandanten, `IN_USE` | H2, H3, H4 |
 | `SPEC-428` Nr. 8 b): Ausschluss laufender Schreiber | Ausnahme: [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) |
-| [ADR-0137](../../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md) Nr. 4: unvollständiger Nachweis verhindert das Austragen | H4, H7, H8 |
+| [ADR-0137](../../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md) Nr. 4: unvollständiger Nachweis verhindert das Austragen | H4, H7, H8, H9 |
 | DoD Nachweis / Bestand / Austragen | H1, H5, H7, H11 / H7 bis H10 / H1 bis H6 |
 
 ## 4. Trigger
@@ -169,8 +169,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
 liegt auf `main`. Das
-[Planreview](../../../reviews/2026-12-25-slice-771-plan-review.md) ist eingearbeitet; eine Nachschau auf §3 und §4
-steht aus, und der Nutzer gibt den Bau eigens frei.
+[Planreview](../../../reviews/2026-12-25-slice-771-plan-review.md) ist eingearbeitet, die Nachschau bestanden; der
+Nutzer gibt den Bau eigens frei.
 
 **Berührungen:** [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert
 `DdlFixtureQuellen.kt` und die DDL-Stände und geht voraus. Dieser Slice darf vorher beginnen, erzeugt die Stände aber
