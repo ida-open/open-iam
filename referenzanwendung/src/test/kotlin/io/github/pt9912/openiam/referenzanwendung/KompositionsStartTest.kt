@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.Registration
 import io.github.pt9912.openiam.blf.api.Sample
@@ -17,16 +18,20 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
+import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import io.github.pt9912.openiam.iam.api.Endpoint
 import java.sql.Connection
 import java.time.Duration
+import java.util.UUID
+import java.util.concurrent.CountDownLatch
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertThrows
 
 class KompositionsStartTest {
@@ -236,6 +241,64 @@ class KompositionsStartTest {
             assertEquals(0, database.closes)
         }
         assertEquals(1, database.closes)
+    }
+
+    /**
+     * Jeder Faden des Prozess-Workers hält beim Griff nach seiner Verbindung an. Das Abschalten der Komposition ohne
+     * Wartezeit nennt so viele laufende Aufrufe wie Fäden, ohne Angabe zwei. Danach weisen `runDue` und `advance` ohne
+     * Verbindung ab. Einen Faden weist der Bau vor der ersten Verbindung ab.
+     *
+     * @spec SPEC-1010
+     * @spec SPEC-428 Nr. 7 Ende mit der Frist
+     */
+    @Test
+    @Timeout(20)
+    fun `Die Komposition gibt die Zahl der Prozessfäden weiter und schaltet trotz angehaltener Fäden ab`() {
+        fun build(database: Verbindungsprobe, threads: Int?, take: () -> Unit) = Basiskomposition(
+            connections = database::open,
+            registry = ModulstartDatenbank.registry,
+            identityLookupKeys = ModulstartDatenbank.lookupKeys,
+            identityDeletionArchive = ModulstartDatenbank.archive(),
+            identityMarkArchive = ModulstartDatenbank.archive(),
+            persistence = PersistenceSettings(connections = 1),
+            lease = { pool ->
+                val counted = database.decorate(pool);
+                {
+                    take()
+                    counted()
+                }
+            },
+            processWorkerThreads = threads ?: ProcessWorker.PROCESS_WORKER_THREADS,
+        )
+        for (threads in listOf(null, 3)) {
+            val held = CountDownLatch(threads ?: 2)
+            val release = CountDownLatch(1)
+            val database = Verbindungsprobe()
+            val app = build(database, threads) {
+                if (Thread.currentThread().name.startsWith("process-step-")) {
+                    held.countDown()
+                    release.await()
+                }
+            }
+            val worker = app.processWorker(Duration.ofMillis(1)).start()
+            held.await()
+            assertEquals(threads ?: 2, app.close(Duration.ZERO))
+            assertEquals(1, database.closes)
+
+            val leases = database.startLeases
+            val ref = ProcessExecutionRef(TenantId("t"), UUID(0, 1), "c")
+            for (call in listOf<() -> Unit>(
+                { app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.AllTenants) },
+                { app.processSteps.advance(ref) },
+            )) assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> { call() }.code)
+            assertEquals(leases, database.startLeases)
+            release.countDown()
+            assertEquals(0, worker.close(Duration.ofSeconds(10)))
+        }
+        val unopened = Verbindungsprobe()
+        val failure = assertThrows<InitializationFailed> { build(unopened, 1) {} }
+        assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, failure.code)
+        assertEquals(0, unopened.opens)
     }
 
     @Test

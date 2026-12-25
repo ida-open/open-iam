@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -118,6 +119,7 @@ internal class SpaetereSchemaversionProzessTest {
                     { tx, tenant, type, id -> world.objects.find(tx, tenant, type, id, forUpdate = true) },
                     world.objects, evaluation,
                 ),
+                state = { LifecycleState.READY },
             )
         }
 

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.process
 
+import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -485,6 +486,7 @@ abstract class StandwahlFixture {
                 tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
             ) = latest()
         },
+        state = { LifecycleState.READY },
     )
 
     protected fun actor(principal: String, identity: UUID) = ActorRecord("test", principal, identityId = identity)

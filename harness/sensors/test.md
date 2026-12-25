@@ -465,6 +465,14 @@ Ursache und Schrittart, neben einem Entzug, über eine Gruppe hinaus und bis zur
 scheiternden Mandanten je Arbeit. `WorkRoundsTest` in `blf-process` hält den Takt des Workers mit gestellter Zeit,
 `ProcessWorkerTest` seine Bindung daran. · seit slice-775
 
+`ProcessWorkerThreadsTest` in `blf-process` fährt zwei Fäden des Workers auf gestellter Zeit: Zahl der Fäden,
+gemeinsamer Takt, gemeinsames Backoff und Abschalten mit Frist, bei angehaltenem und wartendem Faden.
+`ProcessLifecycleTest` in `blf-testing` fährt Kern und Worker über den Zuständen des Frameworks: ein angehaltener
+Schritt neben einem zweiten Mandanten, keine Übernahme ab Beginn des Abschaltens, kein Commit nach seinem Ende,
+`NOT_INITIALIZED` außer in `READY`. `ProcessTenantLockTest` ebenda hält die Zählung der Versuche nach einer Sperre des
+Mandanten während, vor und nach der Lease, über `runDue` und `advance`. `KompositionsStartTest` hält die Zahl der Fäden
+und das Abschalten der `Basiskomposition` bei angehaltenen Fäden. · seit slice-784
+
 `ProcessUndeterminedAttributeTest` in `blf-process` hält die Wahl bei einem unbestimmten Attribut: Entzug, Wegwechsel
 und Regelresultat aus dem Stand des Ereignisses, den gescheiterten Versuch ohne Entzug, mit einem anderen Befehl davor,
 ohne leere Liste und bei anderen Fehlern, Folgeinstanz und Auditgrund. `ProcessUndeterminedReadStandTest` in

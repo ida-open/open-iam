@@ -51,9 +51,8 @@ internal class ProcessClaimBooking(
             }
             return null
         }
-        val timeout = continuation.definition.stepTimeoutSeconds?.let(Duration::ofSeconds) ?: ProcessKernel.STEP_TIMEOUT
-        val leaseUntil = now.plus(timeout)
-        val claim = InstanceTransition.Claim(continuation, leaseUntil)
+        val leaseUntil = now.plus(continuation.definition.stepTimeout())
+        val claim = InstanceTransition.Claim(continuation, leaseUntil, plan.attemptsBefore)
         if (!instances.write(claim)) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         return claim.taken
     }

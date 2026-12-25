@@ -102,14 +102,17 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `ProcessWorker.kt` in `blf-process` | update | Fäden, gemeinsames Backoff und gemeinsamer Takt je Arbeit, Abschalten mit Frist; keine Unterbrechung eines laufenden Schritts |
 | `ProcessClaimPlanner.kt`, `ProcessTransitions.kt` | update | Übernahme nach einer Sperre des Mandanten geht vom früheren Wert von `stepAttempts` aus, vor jeder Prüfung der Höchstzahl |
+| `WorkThreads.kt`, `LifecycleUnitOfWork.kt` in `blf-process` | neu | Fäden eines Workerlaufs mit Zeitquelle und Ende mit der Frist; Transaktionen des Kerns prüfen den Zustand vor dem Beginn und vor dem Festschreiben |
 | `ProcessKernel.kt`, `ProcessClaimBooking.kt` | update | `locks` des Mandanten an die Planung der Übernahme, in `claimDue` und `advance`; Zustand der Komposition |
 | `WorkRounds.kt` | update | Takt und Backoff für alle Fäden gemeinsam; `PROCESS_STEP` läuft in mehreren Fäden zugleich, `PROCESS_CLEANUP` in einem |
 | `tools/repo/process-proof/`, `soll.tsv` | update, soweit nötig | Sollform des geänderten Übergangs; das Delta wird vor dem Fortschreiben gelesen |
 | `Basiskomposition.kt` | update | `PROCESS_WORKER_THREADS` prüfen und übergeben; Frist beim Abschalten |
-| neue Klassen in `blf-process` (Tests), `ProcessWorkerTest.kt` | neu / update | Zellen der Stufe Unit |
-| neue Klasse unter `referenzanwendung/src/durchstich/` | neu | F2 |
-| `docs/user/komposition.md` | update | Zahl der Fäden, Frist beim Abschalten |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `ProcessWorkerThreadsTest.kt`, `ManualWorkerTime.kt` (`blf-process`), `ProcessLifecycleTest.kt`, `ProcessTenantLockTest.kt` (`blf-testing`) | neu | F1, F3 bis F5 und F2, Stufe Unit |
+| `WorkRoundsTest.kt`, `ProcessWorkerTest.kt`, `KompositionsStartTest.kt` | update | Takt über mehrere Fäden (F3); Zahl der Fäden und Abschalten über die Komposition (F1, F4, F5) |
+| Fixtures und Tests, die `ProcessKernel` bauen | update | Zustand als Parameter; `ProcessWorld` mit Haltepunkt vor der Auswertung |
+| `ProzessMandantensperreDurchstichTest.kt` unter `referenzanwendung/src/durchstich/` | neu | F2 |
+| `docs/user/komposition.md`, `Hintergrundarbeit.kt` | update | Zahl der Fäden, Frist beim Abschalten |
+| `docs/developer/spec-abdeckung.md`, `harness/sensors/test.md`, `harness/sensors/durchstich.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Matrix nach Klassen** (der Test hält Schritte über ein Double an, ohne Wartezeit):
 
@@ -125,6 +128,24 @@ Der `ProcessKernel` erhält den Zustand wie `RecalculationCatchup` und `EventPro
 Komposition. Er prüft ihn zuerst in `runDue` und `advance` und noch einmal in jeder Transaktion eines Schritts vor dem
 Festschreiben. Bis zur Frist dürfen übernommene Schritte festschreiben; eine neue Übernahme beginnt schon vorher nicht
 mehr.
+
+Der Konstruktor von `ProcessKernel` ohne Zustand bleibt als verborgene Form erhalten und gilt als `READY`. Die
+`Basiskomposition` beendet zuerst die Prozess-Worker bis zur Frist und erreicht `CLOSED`, bevor Archivtransport und
+Brokerrollen enden; deren Ende begrenzt die Frist nicht, das bleibt bei
+[slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
+
+**Delta in `soll.tsv`:**
+
+| Körper | Grund |
+|---|---|
+| `InstanceTransition.Claim`: Konstruktor, `attemptsBefore`, `taken` | Die Übernahme zählt ab dem Wert vor einer nicht gezählten; geschrieben werden dieselben Felder |
+| `ProcessClaimPlanner.plan`, `ProcessKernel.claimPlan`, `claimGroup`, `advance`, `ProcessClaimBooking.claim` | Sperren des Mandanten bis zur Planung, `attemptsBefore` bis zur Buchung; `advance` prüft zuerst den Zustand |
+| `ProcessKernel.<init>` | Zustand als Parameter, Transaktionen über `LifecycleUnitOfWork`, verborgene Form ohne Zustand |
+| `retrying` | dieselbe Transaktion über `LifecycleUnitOfWork` |
+| `applyWithRights`, `fail`, `finishExpiredLease`, `readLeasedDefinition` | Lesung des aktiven Mandanten als Funktion der Datei, damit die Klasse unter `SPEC-180` bleibt; Bedingung und Sperre gleich |
+| `Basiskomposition.<init>` | Zahl der Fäden, Zustand statt Wahrheitswert |
+
+Keine Zeile gibt einem Körper eine neue Schreibung einer Prozesstabelle.
 
 **Satztabelle:**
 

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
@@ -212,6 +213,7 @@ private class HerkunftsKomposition {
                 { tx, tenantId, typeId, objectId -> objects.find(tx, tenantId, typeId, objectId, forUpdate = true) },
                 beobachteteHistorie(), beobachteteAuswertung(),
             ),
+            state = { LifecycleState.READY },
         )
     }
     private val objectPort = ObjectComponent(

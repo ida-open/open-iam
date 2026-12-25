@@ -59,12 +59,18 @@ internal sealed interface InstanceTransition {
         final override val current get() = context.current
     }
 
-    /** Trägt [current] noch eine Lease, endete ihr Versuch ohne Buchung und zählt: `stepDeferrals` beginnt neu. */
-    class Claim(context: ContinueProcess, private val leaseUntil: Instant) : Progress(context) {
+    /**
+     * Übernahme nach [attemptsBefore] gezählten Versuchen. Trägt [current] noch eine Lease und zählt ihr Versuch,
+     * beginnt `stepDeferrals` neu; zählt er nach einer Sperre des Mandanten nicht, bleibt es.
+     */
+    class Claim(
+        context: ContinueProcess, private val leaseUntil: Instant, private val attemptsBefore: Long,
+    ) : Progress(context) {
         val taken get() = current.copy(
-            stepAttempts = current.stepAttempts + 1, leaseVersion = current.leaseVersion + 1,
+            stepAttempts = attemptsBefore + 1, leaseVersion = current.leaseVersion + 1,
             nextRunAt = leaseUntil, leaseUntil = leaseUntil,
-            stepDeferrals = if (current.leaseUntil == null) current.stepDeferrals else 0,
+            stepDeferrals =
+                if (current.leaseUntil == null || attemptsBefore < current.stepAttempts) current.stepDeferrals else 0,
         )
         override fun fields() = mapOf(
             "step_attempts" to TypedValue.Integer(taken.stepAttempts),

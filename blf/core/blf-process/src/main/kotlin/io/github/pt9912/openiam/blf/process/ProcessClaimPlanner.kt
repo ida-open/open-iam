@@ -4,10 +4,13 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.StepCauseEvaluation
+import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.model.LoadRejections
+import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.Step
+import java.time.Duration
 import java.time.Instant
 
 internal class ProcessClaimPlanner(
@@ -17,9 +20,12 @@ internal class ProcessClaimPlanner(
     /**
      * Lädt der gebundene Stand oder die Definition nicht, ist die Übernahme nicht möglich ([ClaimDeferral], SPEC-124).
      * Die Planung läuft in einem Vorgang von [LoadRejections]; allein eine vermerkte `RejectedRulePackageLoad` ist eine
-     * Ladeabweisung mit Stand (SPEC-041 i)). Jeder andere Fehler verlässt die Planung.
+     * Ladeabweisung mit Stand (SPEC-041 i)). Jeder andere Fehler verlässt die Planung. [locks] sind die Sperren des
+     * Mandanten; Übernahme und Höchstzahl gehen von [attemptsBefore] aus.
      */
-    fun plan(tx: Transaction, current: ProcessInstance, now: Instant): ProcessClaim = LoadRejections.within {
+    fun plan(
+        tx: Transaction, current: ProcessInstance, now: Instant, locks: List<TenantLock>,
+    ): ProcessClaim = LoadRejections.within {
         val bound = try {
             definition(tx, current)
         } catch (failure: BlfException) {
@@ -27,17 +33,28 @@ internal class ProcessClaimPlanner(
             val rejection = (failure as? RejectedRulePackageLoad)?.takeIf(LoadRejections::noted)
             return@within ClaimDeferral(current, failure.code, rejection?.rejectedStand)
         }
+        val attempts = attemptsBefore(current, bound.definition, locks)
         if (current.results.any { it.causes == ResultCauses.Invalid }) {
-            return@within ProcessClaimPlan(current, bound, null, exhausted = false, invalidCauses = true)
+            return@within ProcessClaimPlan(current, bound, null, exhausted = false, attempts, invalidCauses = true)
         }
         val step = bound.definition.step(current.currentStep)
         val waiting = step is Step.WaitForEvent || step is Step.WaitForTimer
         val changes = if (waiting) ProcessWaitingSteps.advance(current, bound.definition, step, now) else null
-        val exhausted = !waiting && current.stepAttempts >= (bound.definition.maxAttempts ?: ProcessKernel.MAX_ATTEMPTS)
+        val exhausted = !waiting && attempts >= (bound.definition.maxAttempts ?: ProcessKernel.MAX_ATTEMPTS)
         if (exhausted && step !is Step.EmitEvent && current.leaseUntil?.let { now >= it } == true) {
             verifyExpiredLease(tx, current, step)
         }
-        ProcessClaimPlan(current, bound, changes, exhausted)
+        ProcessClaimPlan(current, bound, changes, exhausted, attempts)
+    }
+
+    /**
+     * Gezählte Versuche vor der nächsten Übernahme (SPEC-454 Nr. 3 c)): Eine abgelaufene Übernahme zählt nicht, wenn ab
+     * ihrem Beginn und vor `leaseUntil` eine Sperre des Mandanten begann.
+     */
+    private fun attemptsBefore(current: ProcessInstance, definition: ProcessDefinition, locks: List<TenantLock>): Long {
+        val until = current.leaseUntil ?: return current.stepAttempts
+        val taken = until.minus(definition.stepTimeout())
+        return if (locks.any { it.from >= taken && it.from < until }) current.stepAttempts - 1 else current.stepAttempts
     }
 
     /**
@@ -74,6 +91,10 @@ internal class ProcessClaimPlanner(
     }
 }
 
+/** Dauer der Lease eines Schritts (SPEC-454 Nr. 3 c)). */
+internal fun ProcessDefinition.stepTimeout(): Duration =
+    stepTimeoutSeconds?.let(Duration::ofSeconds) ?: ProcessKernel.STEP_TIMEOUT
+
 /** Was die Übernahme mit einer fälligen Instanz tut; [terminal] beendet sie. */
 internal sealed interface ProcessClaim {
     val current: ProcessInstance
@@ -92,6 +113,7 @@ internal data class ProcessClaimPlan(
     val loaded: LoadedProcessDefinition,
     val waitChanges: WaitChange?,
     val exhausted: Boolean,
+    val attemptsBefore: Long,
     val invalidCauses: Boolean = false,
 ) : ProcessClaim {
     val definition get() = loaded.definition
