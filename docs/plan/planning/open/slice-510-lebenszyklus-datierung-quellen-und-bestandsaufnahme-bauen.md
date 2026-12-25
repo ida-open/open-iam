@@ -236,6 +236,9 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `iam/application/open-iam-identity/src/` (Mandantenverwaltung) | update | Use Cases nach `ARC-073` hinter `TenantAdministrationPort`; der Löschlauf hängt am Worker `ARC-060` desselben Moduls und bindet den Modulentscheid aus 564 samt Signal und Zustandsnachweis |
 | `iam/application/open-iam-identity/src/` (Quellenverwaltung) | update | Produktiver `SourcePort.remove`, Bindung der Quellenwege an die Schreiber von `Link` und `Protection`, Einheitsfälle mit roter Gegenprobe je Quellenweg und SEC-53 (m) am produktiven Port. |
+| `blf/ports/blf-api/src/main/`, `tools/repo/ports/signaturstand.txt` | update | Vertrag `TenantRejectionRecorder` mit `record(event: AuditEventDraft)`; Signaturstand mit `make port-signaturen-schreiben` |
+| `blf/core/blf-security/src/main/` (Erfassung aus slice-745) | update | Umsetzung von `TenantRejectionRecorder` über dieselbe Erfassung |
+| `referenzanwendung/src/main/` (Mandantenverwaltung) | update | Bindung von `TenantRejectionRecorder` |
 | `iam/adapters/driven/sources/open-iam-source-csv/src/` | neu | Quell-Adapter CSV |
 | `iam/application/open-iam-provisioning/src/` | update | Bestandsaufnahme der Ziele mit der gemeinsamen Ausnehmung aus 315; die reguläre Anlage setzt den ursprünglichen Handelnden, Liste und Ende halten vorhandene bzw. unbekannte Angabe nach SPEC-364 Nr. 7 und SPEC-366 Nr. 11 d). |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/` | update | `listAccounts` für die Bestandsaufnahme; eine Abbildung mit Realm `master` in jeder Schreibweise endet dauerhaft mit `MAPPING_VIOLATION`, ohne Verbindung und ohne Token (`SPEC-220` Nr. 1 a)); die Standard-Rolle des Realms liefert er unter keinem ihrer Namen (ohne Sprache, Türkisch, Litauisch), eine Realm-Rolle in anderer Schreibweise schon (`SPEC-220` Nr. 6 a)), je mit Fall |
@@ -270,6 +273,23 @@ der produktive Weg. Beide Zellen laufen in `make test`, T-1 zusätzlich in `make
 |---|---|---|---|
 | T-1 | `SEC-17` (w), Mandant D (`SPEC-267` Nr. 11 f)): Installation mit globaler TLS-Abweichung, danach Anlage von D über `TenantAdministrationPort` | In der Kette von D steht je geltender Abweichung genau ein `SECURITY_POLICY_RELAXED` mit Begründung; die Ketten der übrigen Mandanten bleiben unverändert | Anlage ruft die Operation nicht; Ereignis steht in der Kette der Installation |
 | T-2 | wie T-1, das Schreiben des Ereignisses scheitert | Weder D noch ein Ereignis besteht; ein neuer Versuch legt beides an | Ereignis in eigener Transaktion nach der Anlage |
+
+### Abgewiesene Aktionen ohne vorhandenen Mandanten
+
+Weg nach `SPEC-440` Nr. 6 n), mit dem Zähler aus
+[slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md). Alle Zellen laufen in `make test`.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| Z-1 | Zahl 3; zwei Abweisungen über `IssuerRejectionPort`, dann zwei Aktionen desselben Ausstellers gegen einen nicht vorhandenen Mandanten | Die dritte steht als `TENANT_CHANGE` `REJECTED` ohne `tenantChange`, die vierte nicht; `total` 4; Metrik 2 mit `ISSUER`, 2 mit `TENANT_ADMINISTRATION` | eigener Zähler je Weg; `path` immer `ISSUER`; Aufruf von `AuditWriter` am Zähler vorbei |
+| Z-2 | abgewiesene Aktion gegen einen vorhandenen Mandanten | Ereignis in dessen Kette; Zähler und Metrik unverändert | jede Abweisung über den Recorder |
+| Z-3 | ungültige `tenantId` | `objectRef.id` ist `invalid`, der Wert steht nirgends; zählt | Rohwert im Ereignis |
+| Z-4 | ungültiger Principal gegen einen nicht vorhandenen Mandanten | `actor` `{ system, invalid-principal }`; zählt unter Aussteller `system` | zählt unter dem übergebenen Aussteller |
+| Z-5 | `record` scheitert, unter und über der Zahl | `PERSISTENCE_UNAVAILABLE`; Kette, Zeile und Metrik unverändert | Code der Abweisung trotz Fehler |
+| Z-6 | `record` mit anderer Aktion, mit `EXECUTED`, mit `tenantId`, mit `tenantChange` | je `IllegalArgumentException`, kein Datenzugriff | Prüfung entfällt |
+| Z-7 | Transaktionen der abgewiesenen Aktion gezählt | `record` beginnt erst nach dem Ende der ersten Transaktion | Aufruf in der offenen Transaktion |
+| Z-8 | Initialisierung mit `open-iam-identity` ohne Recorder; ohne `open-iam-identity` | `PORT_NOT_CONFIGURED`; startet | fehlende Umsetzung bleibt unbemerkt |
+| Z-9 | Initialisierung mit eingebundener Mandantenverwaltung, `INSTALLATION_ID` fehlt | `INSTALLATION_CONFIGURATION_INVALID`, Zustand nicht `READY` | Pflicht der Kennung bei eingebundener Mandantenverwaltung entfällt |
 
 ### Löschlauf neben Test und Archivversand
 
@@ -419,8 +439,8 @@ Installation ist jede Aktion der Mandantenverwaltung verweigert (`SPEC-384` Nr. 
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Negative (Mandantenverwaltung).
 Er zählt abgewiesene Aktionen ohne vorhandenen Mandanten im Zähler aus
 [slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) (`SPEC-301` Nr. 4, `SPEC-352`
-Nr. 7, `path` `TENANT_ADMINISTRATION`). slice-745 liegt dafür in `done/`, und der Architect hat den Weg vom Modul
-`open-iam-identity` zum Zähler festgelegt.
+Nr. 7, `path` `TENANT_ADMINISTRATION`). slice-745 liegt dafür in `done/`; der Weg ist
+`TenantRejectionRecorder` (`SPEC-440` Nr. 6 n)), Zellen Z-1 bis Z-9 aus §3.
 Der Teil mit der Bestandsaufnahme belegt am Port, was
 [slice-748](slice-748-ungueltige-principals-am-driving-port-abweisen.md) am Audit-Entwurf belegt: Nimmt ein ungültiger
 Principal (`SPEC-382` Nr. 4) ein Konto aus, folgt `ACCESS_DENIED` mit genau einem Ereignis `REJECTED` und `actor`
