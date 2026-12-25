@@ -459,7 +459,7 @@ Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder
 [slice-679](slice-679-fruehere-bereiche-und-sperre-ueber-mandanten-fuer-iam.md) und bevor ein Slice beginnt, der
 `open-iam-provisioning` ändert ([Roadmap](../in-progress/roadmap.md#nächste-wellen): W005, `slice-554` aus W006,
 `slice-519` aus W014). Ausgenommen sind
-[slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
+[slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
 [slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md): Sie laufen davor, und dieser
 Slice übernimmt Sperrfolge und Mandantensperre mit den Zellen P1 bis P14. Beginnt dieser Slice zuerst, gehen die Zellen
 in seine Matrix.
@@ -531,7 +531,7 @@ die Closure-Notiz nennt Review, Verifikation und Lerneintrag.
   minimale Umsetzung nach §1 (`state` gleich `NONE`, `split` nach `SPEC-674` Nr. 3 d)), die Lesart prüft der Architect
   in §3 *Teil A*; verneint er sie, gilt die Rückführung `in-progress` → `open` nach §4.
 - Zwei Replikate wählen dieselben Aufträge, je Auftrag bleibt eine Übernahme ohne Ergebnis (gemessen in
-  [slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md)).
+  [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md)).
   Der Umzug prüft eine Auswahl, die gesperrte Aufträge überspringt, und wiederholt die Messung P9. — **Ausgang:** bei
   der Closure.
 - `BEO-ALL/pflichtlauf-entfaellt-vor-dem-umzug-seiner-faelle` (zwei Belege) und

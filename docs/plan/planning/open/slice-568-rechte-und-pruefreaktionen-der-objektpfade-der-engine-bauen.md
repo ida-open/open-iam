@@ -114,7 +114,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       roten Mutation, die in einem eigenen Arbeitsbaum läuft (`AGENTS.md` §6). Ein vorhandener Fall, der eine Zelle ganz
       trägt, bekommt allein den Tag. Der Hauptcode bleibt dort; ein roter Fall ist eine
       Planänderung. Ausgenommen ist RE-1, aufgenommen am 2026-12-25 aus
-      [slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md): Dort
+      [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md): Dort
       ändert sich der Hauptcode der drei Relationswege.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);

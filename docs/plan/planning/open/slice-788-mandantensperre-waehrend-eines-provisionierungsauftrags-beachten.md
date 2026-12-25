@@ -37,7 +37,7 @@ am Zielsystem. Der Auftrag bleibt unverändert und läuft nach dem Aufheben weit
 System danach als eigenes.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-785-plan-review.md), F-1): aus
-[slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md), der den
+[slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md), der den
 gemeinsamen Eingang für ändernde Transaktionen baut. Dieser Slice ergänzt ihn um die Prüfung des Mandanten.
 
 **Ist, gelesen am 2026-12-25:**
@@ -57,7 +57,7 @@ gemeinsamen Eingang für ändernde Transaktionen baut. Dieser Slice ergänzt ihn
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Sperrfolge und keine Prüfung bei der Übernahme —
-  [slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md).
+  [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md).
 - Kein Bestandslauf und keine Drift-Prüfung (`SPEC-301` Nr. 6 a) (1), letzte zwei Sätze) —
   [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) für die Bibliothek,
   [slice-517](slice-517-drift-pruefung-und-seitenweises-lesen-des-zielbestands-bauen.md) für die Drift-Prüfung und
@@ -121,7 +121,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Matrix nach Klassen** (Nummern aus
-[slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md)):
+[slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md)):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
@@ -143,7 +143,7 @@ P11 prüft deshalb Aufrufe, die nach dem Commit der Sperre freigegeben würden, 
 | `SPEC-301` Nr. 6 a) (1): laufender Versuch; `SPEC-301` Nr. 1 f), `SPEC-210`: Zählung | P11, P13 |
 | `SPEC-301` Nr. 6 a) (2): Beleg einer Anlage | P12 |
 | `SPEC-301` Nr. 6 a) (3): Grenze | Ausnahme: hingenommen, unter der Matrix |
-| `SEC-31` (c): Auftrag in Bearbeitung und Zielaufruf | P11; vor der Übernahme: [slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) P10 |
+| `SEC-31` (c): Auftrag in Bearbeitung und Zielaufruf | P11; vor der Übernahme: [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) P10 |
 | [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung), Kriterium „Sperre während eines Auftrags“ | P11 (c) und P12, beide auch in E2E |
 | DoD Laufender Versuch / Beleg einer Anlage | P11, P13 / P12 |
 
@@ -156,7 +156,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `SPEC-210` und `SEC-31` stehen auf `main`. Erfüllt am 2026-12-25.
 
 **Start** (`next` → `in-progress`):
-[slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) liegt in
+[slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) liegt in
 `done/`. Kein Slice in `in-progress/` nennt in §3 `open-iam-provisioning` (Ort: die Pläne in `in-progress/`), auch nicht
 [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md). Das
 [Planreview](../../../reviews/2026-12-25-slice-785-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
@@ -193,7 +193,7 @@ dasteht.
   **Ausgang:** bei der Closure.
 - Die geteilte Sperre des Mandantensatzes in jeder schreibenden Transaktion kann Durchsatz kosten. Der Slice wiederholt
   die Messung P9 aus
-  [slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md)
+  [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md)
   und erfasst dabei die Warteereignisse von PostgreSQL. `tools/repo/auftragsmessung.sh` führt JDKs und Schalter von
   `gradle.sh` selbst; vor der Messung sind beide abzugleichen. — **Ausgang:** bei der Closure.
 
