@@ -223,7 +223,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (Stellen der Tabelle in §1) | read | Constraint; der Slice ändert sie nicht |
-| `blf/core/blf-engine/src/main/` | update | Nr. 17: Eine Stelle verwirft fremde Zeilen für alle Leser der Objektpfade, vor `ObjectStoreReads` und `RelationStore`. Eine Seite füllt sie bis `limit` nach oder endet, wenn der Speicher endet. Sie steht vor `ObjectComponent.get`, `EngineObjectWriter.open`, `ObjectRelationWriter`, `ObjectListings`, den beiden Prozessbefehlen, `ValidationReads`, `RelationExpressionReads`, `ReverseRelationReads`, `ObjectDeletionCleanup` und `ArchivedObjectDeletion`. `MutationReadView` verwirft ebenso, was die Lesesicht liefert. Ob eine Seite die letzte ist, entscheidet die Zahl der **gelieferten** Zeilen vor dem Verwerfen. `after` der nächsten Lesung ist die letzte gelieferte Zeile, auch eine fremde; `nextCursor` nennt allein Treffer. `max` und `limit` zählen nach dem Verwerfen. `readTarget` meldet ein fehlendes oder verworfenes Ziel als `TransactionFailed` mit `CONFLICT`. `ResolvedRelationPath.failure` trägt auch diesen Fehler, damit er erst beim Lesen des Pfads wirkt (`SPEC-461` Nr. 6). Unverändert bleiben die Prüfungen auf einen fremden Mandanten im Delta (`ObjectMutationRights`, Konstruktor von `MutationReadView`): Dorthin gelangt keine Zeile mehr, ein Verstoß ist ein Programmfehler. Nr. 3: Seiten über `limit`, außer der Ordnung oder mit doppelter Kennung sowie andere Art, Quelle, Kennung oder anderer Typ als verlangt enden an derselben Stelle mit `PERSISTENCE_UNAVAILABLE`, in der Lesesicht der Prüfung auf Vorteile mit `POLICY_UNAVAILABLE`. Nr. 5: `EngineObjectWriter`, `ObjectComponent.deleteObjectRow`, `ObjectRelationWriter` und `ObjectWriteBack`. Nr. 4 und Nr. 7: keine Änderung, allein Fälle. |
+| `blf/core/blf-engine/src/main/` | update | Nr. 17: Eine Stelle verwirft fremde Zeilen für alle Leser der Objektpfade, vor `ObjectStoreReads` und `RelationStore`. Eine Seite füllt sie bis `limit` nach oder endet, wenn der Speicher endet. Sie steht vor `ObjectComponent.get`, `EngineObjectWriter.open`, `ObjectRelationWriter`, `ObjectListings`, den beiden Prozessbefehlen, `ValidationReads`, `RelationExpressionReads`, `ReverseRelationReads`, `ObjectDeletionCleanup` und `ArchivedObjectDeletion`. `MutationReadView` verwirft ebenso, was die Lesesicht liefert. Ob eine Seite die letzte ist, entscheidet die Zahl der **gelieferten** Zeilen vor dem Verwerfen. `after` der nächsten Lesung ist die letzte gelieferte Zeile, auch eine fremde; `nextCursor` nennt allein Treffer. `max` und `limit` zählen nach dem Verwerfen. `readTarget` meldet ein fehlendes oder verworfenes Ziel als `TransactionFailed` mit `CONFLICT`. `ResolvedRelationPath.failure` trägt auch diesen Fehler, damit er erst beim Lesen des Pfads wirkt (`SPEC-461` Nr. 6). Festgehalten werden dort allein `BlfException` und `TransactionFailed`; jede andere Ausnahme, auch das Signal der Vorschau für ein fehlendes Objekt, geht sofort weiter. `RecalculationPreparation` und `ObjectWriteBack` tragen den Fehler eines Pfads als Ausnahme statt als `ErrorCode`, damit `CONFLICT` wiederholt wird. Unverändert bleiben die Prüfungen auf einen fremden Mandanten im Delta (`ObjectMutationRights`, Konstruktor von `MutationReadView`): Dorthin gelangt keine Zeile mehr, ein Verstoß ist ein Programmfehler. Nr. 3: Seiten über `limit`, außer der Ordnung oder mit doppelter Kennung sowie andere Art, Quelle, Kennung oder anderer Typ als verlangt enden an derselben Stelle mit `PERSISTENCE_UNAVAILABLE`, in der Lesesicht der Prüfung auf Vorteile mit `POLICY_UNAVAILABLE`. Nr. 5: `EngineObjectWriter`, `ObjectComponent.deleteObjectRow`, `ObjectRelationWriter` und `ObjectWriteBack`. Nr. 4 und Nr. 7: keine Änderung, allein Fälle. |
 | `blf/core/blf-engine/src/test/` | update | Fälle zur Matrix, darunter `RelationRowsOfForeignTenantTest`, `ObjectMutationRightsTest`, `ObjectDeletionCleanupTest` |
 | `blf/testing/blf-testing/src/main/` (`RecalculationStoreContract.kt`, `RecalculationStoreBlockCases.kt`) | update | Eigener Fall zu `PERS-CT-25` (Nr. 4) |
 | `blf/testing/blf-testing/src/test/` (`ContractViolationTest.kt`) | update | `BLOCK_REMOVE_STALE_ACCEPTED` unter `PERS-CT-12` und `PERS-CT-25` |
@@ -248,7 +248,7 @@ Aussagen-Berührung steht hier gar nicht.
 | R3 | Nr. 17: `listRelations` mit `limit` 2 und den Zeilen eigen, fremd, eigen, eigen; dieselbe Liste ohne die fremde | Einträge und `nextCursor` gleich | gekürzte Seite gilt als Ende; Cursor nennt die fremde Zeile |
 | R4 | Nr. 17: volle erste Seite allein aus fremden Relationen, danach eine eigene; je Pfad vorwärts, rückwärts, Validierung, Löschen und Lesesicht; dazu eine volle Seite, deren letzte Zeile fremd ist | die eigene wird gelesen, jede Zeile genau einmal | Ende nach der Zahl der verbliebenen Zeilen bestimmt; `after` ist die letzte eigene Zeile |
 | R5 | Nr. 17: `max` 1, eine eigene und eine fremde Relation derselben Quelle; je beim Pfad und beim Anlegen; beim Pfad stehen vor der eigenen mehr fremde Zeilen, als eine Seite fasst | der Pfad liest die eigene; ohne eigene gelingt das Anlegen | fremde zählt gegen `max` |
-| R6 | Nr. 17: eigene Relation auf ein a) fremdes, b) fehlendes Ziel, daneben eine gültige; je beim Pfad einer Regel und einer Validierung | a) und b) gleich: kein Ergebnis aus dem gültigen Ziel allein; nach `TRANSACTION_MAX_ATTEMPTS` `PERSISTENCE_UNAVAILABLE`, nichts geschrieben; bei a) ein Logeintrag nach R8 | Relation ausgelassen; `EVALUATION_ERROR`; ohne Wiederholung |
+| R6 | Nr. 17: eigene Relation auf ein a) fremdes, b) fehlendes Ziel, daneben eine gültige; je beim Pfad einer Regel und einer Validierung und einer Neuberechnung | a) und b) gleich: kein Ergebnis aus dem gültigen Ziel allein; nach `TRANSACTION_MAX_ATTEMPTS` `PERSISTENCE_UNAVAILABLE`, nichts geschrieben; bei der Neuberechnung nach den Versuchen ein gescheiterter Versuch des Auftrags, der Wert bleibt unverändert; bei a) ein Logeintrag nach R8 | Relation ausgelassen; `EVALUATION_ERROR`; ohne Wiederholung |
 | R7 | Nr. 17: fremde Version beim Löschen eines Objekts mit Tresorverweis | ihr Token wird nicht freigegeben, das Löschen gelingt | Token freigegeben; `ScopeViolation` |
 | R8 | Nr. 17: Log zu R1 und R4 | ein Eintrag je Verstoß, ohne Kennung, Wert und Mandant; die Antwort nennt ihn nicht | Eintrag fehlt; Kennung im Text |
 | R9 | wie R6, beim ersten Versuch fehlt das Ziel, beim zweiten auch die Relation | der Befehl gelingt ohne die Relation | erster Versuch endet mit `PERSISTENCE_UNAVAILABLE` |
@@ -275,6 +275,7 @@ ein Fall, der die Zelle schon trägt, bekommt nur den Tag.
 | `SPEC-440` Nr. 5 d) | L1 |
 | `SPEC-300` Nr. 5 und Nr. 6 | R1 bis R8 |
 | `SPEC-441` Nr. 1 b), `SPEC-461` Nr. 6 | R6, R9, R10, A4 |
+| `SPEC-441` Nr. 1 b), `getRelation` und `listRelations` mit fehlendem Ende | Ausnahme: `SPEC-440` Nr. 4 c) gilt unverändert, die Lesbarkeit entscheidet der Autorisierungsschritt |
 | `SPEC-441` Nr. 4 a) (2) | R3, R4 für Relationen; `page` und `pageByValue`: Ausnahme, ohne Mandant in der Antwort |
 | `SPEC-387` Nr. 7 | Ausnahme: Port ohne Umsetzung |
 
@@ -297,7 +298,7 @@ alle drei ändern die
 Schreibwege der Engine (`ObjectComponent`, `EngineObjectWriter`), auf denen die Stellen hier liegen. Dazu:
 
 - `SPEC-441` Nr. 1 b) steht auf `main` (erfüllt am 2026-12-25).
-- Das Planreview ist bestanden; offen ist allein die kurze Nachschau (Ort: `docs/reviews/`).
+- Das Planreview samt Nachschau ist bestanden (Ort: `docs/reviews/`).
 - Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/` und ihre
   Zweige). **Ausnahme:** [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) darf daneben
   laufen. Er ändert dort eine Zeile in `ProcessStepEvaluation.kt`, die dieser Slice nicht berührt; wer als Zweiter nach
@@ -309,7 +310,7 @@ Schreibwege der Engine (`ObjectComponent`, `EngineObjectWriter`), auf denen die 
 
 Der Nutzer hat den Bau am 2026-12-25 freigegeben, ausdrücklich auch neben slice-296 (nach Angabe des Koordinators); die
 Freigabe gilt ab bestandenem Planreview. Das [Planreview](../../../reviews/2026-12-25-slice-434-plan-review.md) ist
-eingearbeitet, auch F-1 mit der Festlegung in `SPEC-441` Nr. 1 b); die Nachschau steht aus.
+eingearbeitet, auch F-1 mit der Festlegung in `SPEC-441` Nr. 1 b), ebenso N-1 bis N-3 der Nachschau vom selben Tag.
 
 Die Bedingung für
 `open` → `next`
