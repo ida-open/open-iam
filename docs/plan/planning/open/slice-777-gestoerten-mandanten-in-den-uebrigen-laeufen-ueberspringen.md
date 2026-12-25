@@ -37,7 +37,8 @@ Verarbeitung von Ereignissen, der Pseudonymisierung oder der Provisionierung, la
 und der Betreiber erfährt es.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-775-plan-review.md)): Teil aus
-[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md), das den Prozesskern trägt.
+[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md), das den Prozesskern
+trägt.
 
 **Ist, gelesen am 2026-12-25** auf `main` und auf dem Zweig von
 [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md): Jeder Lauf fängt je Mandant
@@ -51,7 +52,8 @@ allein `PERSISTENCE_UNAVAILABLE`; jeder andere Fehler verlässt die Schleife.
 | `PSEUDONYMIZATION_RUN` ([slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)) | betroffen allein bei einem Code außer `PERSISTENCE_UNAVAILABLE`: dieselbe Schleife. Ein Ausfall des Schlüsselanbieters ist abgefangen. |
 
 Die Umsetzungen in `blf-engine`, `blf-security` und `open-iam-provisioning` rufen `TenantRun` aus `blf-model`
-([slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)); ihre eigenen Schleifen entfallen. Kein
+([slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)); ihre eigenen Schleifen
+entfallen. Kein
 Modul bildet Drossel, Ursache oder Abbruch selbst.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -160,7 +162,8 @@ M8 gilt je Lauf: `RECALCULATION`, `RECALCULATION_CATCHUP`, `RULE_ACTIVATION`, `E
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md),
+**Start** (`next` → `in-progress`):
+[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md),
 [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
 [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`; kein Slice in
 `in-progress/` nennt in §3 `RecalculationRunner.kt` (Ort: die Pläne in `in-progress/`). Eine kurze Nachschau dieses

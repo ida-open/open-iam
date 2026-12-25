@@ -66,7 +66,8 @@ laufen die übrigen Mandanten weiter. Der Betreiber erfährt beides.
 | Versand der Outbox | kein eigener Lauf im Hauptquelltext |
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-775-plan-review.md)): Dieser Slice
-trägt den Prozesskern, [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) die übrigen
+trägt den Prozesskern, [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) die
+übrigen
 Läufe. Sie ändern Dateien, an denen slice-434 und slice-280 arbeiten.
 
 **Festgelegt** (Antwort des Architect, 2026-12-25; keine ADR nötig):
@@ -89,7 +90,8 @@ Läufe. Sie ändern Dateien, an denen slice-434 und slice-280 arbeiten.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Kein Wiederanlauf nach `java.lang.Error` — [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+- Kein Wiederanlauf nach `java.lang.Error` —
+  [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 - Kein anderer Lauf über alle Mandanten als die des Prozesskerns und kein Vertragsfall —
   [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) trägt `blf-engine`,
   `blf-security`, `open-iam-provisioning` und `background-work`; sie ändern Dateien aus slice-434 und slice-280. Bis
@@ -250,7 +252,8 @@ des Koordinators am 2026-12-25 freigegeben, nach slice-296.
 Datei dieses Slice.
 
 **Bindung nach außen:** Dieser Slice geht den übrigen Slices an `ProcessKernel.kt` voraus:
-[slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), [slice-648](../open/slice-648-entzug-im-zweifel.md),
+[slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-648](../open/slice-648-entzug-im-zweifel.md),
 [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
 [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
 [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md).
@@ -280,12 +283,14 @@ dasteht.
 
 - **Verzögerung nach der Behebung:** Lädt der Stand wieder, läuft die Instanz spätestens nach 300 s weiter, ein
   geschuldeter Entzug also ebenso spät. — **Ausgang:** bei der Closure.
-- **Benachbarter Text:** [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) ändert `SPEC-454` Nr. 3 c)
+- **Benachbarter Text:** [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) ändert `SPEC-454`
+  Nr. 3 c)
   und den Prozesskern; wer zweiter ist, gleicht an. — **Ausgang:** bei der Closure.
 - **Nicht lesbare Zeile:** Lässt sich die Zeile einer Instanz nicht lesen, scheitert weiter der ganze Mandant; die
   Meldung nennt ihn. — **Ausgang:** bei der Closure.
 - **Gemeinsame Klasse mit einem Nutzer:** `TenantRun` hat bis
-  [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) allein den Prozesskern als
+  [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) allein den Prozesskern
+  als
   Nutzer. Passt ihre Form dort nicht, ändert
   [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) sie samt Prozesskern. —
   **Ausgang:** bei der Closure.
