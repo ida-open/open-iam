@@ -80,18 +80,18 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Beispiele:** Unter `beispiele/` der Referenzanwendung liegt je ein übersetztes und in einem Fall ausgeführtes
+- [x] **Beispiele:** Unter `beispiele/` der Referenzanwendung liegt je ein übersetztes und in einem Fall ausgeführtes
       Beispiel zu den fünf Abschnitten aus §1, ohne neue Abhängigkeit. C1 bis C5 sind belegt, ihre Mutationen rot.
-- [ ] **Schaubilder:** Zwei Mermaid-Bilder mit heller Hintergrundbox: wie Bausteine und Ports zusammenhängen, und ein
+- [x] **Schaubilder:** Zwei Mermaid-Bilder mit heller Hintergrundbox: wie Bausteine und Ports zusammenhängen, und ein
       JVM-Prozess gegenüber mehreren Services. Beide sind gerendert angesehen, in heller und dunkler Umgebung; §7 nennt
       das Werkzeug.
-- [ ] **Anleitung:** Die fünf Abschnitte zeigen ihren Ausschnitt mit dem Link auf die Datei direkt davor. „Ohne
+- [x] **Anleitung:** Die fünf Abschnitte zeigen ihren Ausschnitt mit dem Link auf die Datei direkt davor. „Ohne
       Provisionierung“ und die Zelle zu `declaredEventTypes` sprechen zuerst von der Komposition des Lesers. Prosa, die
       ein Beispiel oder Schaubild ersetzt, entfällt; keine Aussage und kein Anker geht verloren.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Satztabelle: §3 stimmt mit dem gebauten Stand überein; jede Zelle hat ihren Fall in der genannten Teststufe und
+- [x] Satztabelle: §3 stimmt mit dem gebauten Stand überein; jede Zelle hat ihren Fall in der genannten Teststufe und
       wird unter ihrer Mutation rot.
 - [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
@@ -102,12 +102,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die nächste Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register), auch für wellenlose Arbeit.
 
 ## 3. Plan (vor Code)
@@ -169,7 +169,8 @@ Aussagen-Berührung steht hier gar nicht.
 | C4 | Mandantenclaim (einer, keiner, mehrere) × Zeit (`auth_time`, allein `iat`) × Berechtigungen (Claim nicht benannt, Array, Text mit Leerzeichen) | Felder nach der Tabelle; `TENANT_CONTEXT_MISSING` bzw. `TENANT_CONTEXT_AMBIGUOUS`; ohne benannten Claim leere Berechtigungen, auch wenn `scope` vorliegt; Claim anderen Typs `ACCESS_DENIED` ohne Erfassung; `correlationId` vom Aufrufer | Unit | erster von mehreren Mandanten genommen; `scope` still übernommen; `iat` vor `auth_time`; Bindung vor den Berechtigungen geprüft |
 | C5 | `OBS-CT-01` bis `OBS-CT-04` | bestanden | Unit mit `ObservabilityContract` | bei vollem Puffer warten; Fehler des Empfängers durchreichen |
 
-**Mutationen:** gelaufen am 2026-12-25 in einer Wegwerfkopie, JDK 21; ohne Mutation alle Fälle grün, 20 von 20 rot.
+**Mutationen:** gelaufen am 2026-12-25 in Wegwerfkopien, JDK 21; die 18 ersten vor der Nacharbeit zum Review, die
+davon berührten in der Verifikation erneut. Ohne Mutation alle Fälle grün, 20 von 20 rot.
 
 - C1: Annahme vor `initialize`; `unreachable` verworfen; `tlsDeviations` verworfen; Fehler verschluckt.
 - C2: bereit vor `initialize`; `shutdown` fehlt; `shutdown` nur bei `READY`.
@@ -241,11 +242,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - **Grenze:** Kein Lauf meldet, wenn Ausschnitt und Datei auseinanderlaufen; das Review hält beide gegeneinander. —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** weiter offen. Die Verifikation hat alle 13 Ausschnitte der Seite einmal per Skript verglichen, alle
+  wörtlich; für die nächste Änderung gilt das nicht. Das Register führt es in
+  [Ausschnitt ohne Abgleich](../observations/BEO-ALL/ausschnitt-der-anleitung-ohne-abgleich/evidence/slice-805.md). Ob
+  ein Lauf den Abgleich übernimmt, entscheidet der Nutzer; ein Slice dafür ist nicht angelegt.
 - C1 und C2 laufen am Double. Weicht die Umsetzung aus slice-522 davon ab, stimmt das Beispiel nicht mehr. —
-  **Ausgang:** bei der Closure.
-- Ein Leser hält das Beispiel zu Access Tokens für die ganze Prüfung und nimmt ungeprüfte Tokens an. — **Ausgang:** bei
-  der Closure.
+  **Ausgang:** weiter offen, übernommen von
+  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) §3.
+- Ein Leser hält das Beispiel zu Access Tokens für die ganze Prüfung und nimmt ungeprüfte Tokens an. —
+  **Ausgang:** weiter offen, übernommen von [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md) §3.
+  Bis dahin steht vor dem Ausschnitt hervorgehoben, dass die Anwendung das Token vorher prüfen muss und was dazu gehört;
+  der Typ heißt `GeprueftesToken`. Ob ein Leser den Hinweis beachtet, belegt kein Lauf.
 
 ## 7. Closure-Notiz
 
@@ -261,7 +268,59 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure vorbereitet am 2026-12-25; der Slice ist noch nicht geschlossen.** `docs/user/komposition.md` zeigt auch zu
+Initialisierung, Anwendungsframework, Mandant, Access Tokens und Telemetrie einen Ausschnitt aus Code, der übersetzt und
+in Fällen ausgeführt wird, je mit Link auf die Datei. Zwei Schaubilder zeigen den Aufbau und die Betriebsformen.
+
+- **OFFEN, Einmischen von `main`:** nach dem Merge von slice-804; Matrix und Stempel neu erzeugen, `make stempel-check`
+  ansehen, danach die zwei Häkchen dazu in §2.
+- **OFFEN, Gates auf dem Endstand:** `make gates`; danach das Häkchen in §2.
+- **OFFEN, E2E:** `make e2e-embedded` und `make keycloak-e2e-embedded` nacheinander auf dem Stand für `main`, je mit
+  Exit und Commit in der Tabelle „Läufe“; danach das Häkchen in §2.
+- **Werkzeug der Schaubilder:** Mermaid 11.16.0 im Browser Chromium, gesteuert mit puppeteer-core 25.3.0. Beide Bilder
+  sind aus dem Text der Seite gerendert, je auf hellem und auf dunklem Grund, und angesehen. Die Bilder liegen nicht im
+  Repository. Das Werkzeug ist weder gepinnt noch Teil eines Gates; es diente allein der Ansicht.
+- **Was hat funktioniert:** Jedes Beispiel läuft in einem Fall. Deshalb ließ sich F-2 im Code beheben und mit einem Fall
+  belegen, der ohne die Änderung rot wird.
+- **Was ging anders als geplant:** Der erste Stand prüfte im Beispiel zu Access Tokens die Bindung an den Mandanten vor
+  den Berechtigungen und erfasste so eine Abweisung zu früh (F-2). Zwei Beispiele ließen einen Schritt aus, ohne es zu
+  sagen (F-4, F-6). Alles ist mit `55be8c0b6` behoben.
+- **Review und Verifikation:** Das [Review](../../../reviews/2026-12-25-slice-805-review.md) ist frei: F-1 bis F-7 LOW,
+  F-8 und F-9 INFO, alle umgesetzt. Die [Verifikation](../../../reviews/2026-12-25-slice-805-verifikation.md) ist frei,
+  ohne E2E; ihre 16 eigenen Mutationen sind alle rot. V-1 (INFO) steht in §3.
+- **Lerneintrag, benannte Lücke:** Ein grüner Fall belegt, dass das Beispiel tut, was es tut, nicht dass es vollständig
+  ist. `FrameworkBean` meldete sich bereit, ohne dass der Leser vom Auswerten des Berichts und von den Übergaben erfuhr;
+  `GepufferteTelemetrie` sendet nur, wenn jemand `exportieren` aufruft, und das stand allein im KDoc. Wer eines davon
+  abschreibt, hat laufenden Code, dem ein Schritt fehlt. Gefunden hat das erst das Review, als es das Beispiel neben die
+  Schritte des Abschnitts hielt.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Die Satztabelle eines Beispiels führt jeden Schritt des
+  Abschnitts mit seinem Ausgang: im Ausschnitt, im Text daneben als Aufgabe des Lesers benannt oder ohne Bezug.
+- **Verkörpert:** nichts; dazu genügt das Register.
+- **Beobachtungs-Register:** ein neuer Beleg in
+  [Ausschnitt ohne Abgleich](../observations/BEO-ALL/ausschnitt-der-anleitung-ohne-abgleich/evidence/slice-805.md), ein
+  neuer Eintrag
+  [Beispiel ohne
+  Hinweis](../observations/BEO-ALL/beispiel-laesst-schritt-ohne-hinweis-aus/evidence/slice-805.md)
+  (F-4, F-6). Die drei übrigen Beobachtungen aus §8 erhalten keinen Beleg. Die übrigen Befunde sind im Slice behoben und
+  stehen ohne Eintrag.
+- **Folge-Slices:** keiner neu. slice-522 und slice-511 prüfen das Beispiel an ihrer Umsetzung.
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Der Slice hat keine Welle; die nächste
+  Wellen-Closure prüft auch ihn (Baseline-Regelwerk `modul-06-roadmap.md` §Wann Arbeit eine Welle braucht) und setzt das
+  Häkchen.
+- **Risiken aus §6:** alle drei weiter offen; Ausgänge dort.
+
+### Läufe
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make process-proof-check`, `make test`, `make contract-test`, `make spec-abdeckung` | `1ec8346e6` | 0 |
+| `make gates` | `9a6b17c44` | 0 |
+| `make spec-abdeckung` nach dem Einmischen von `main` | OFFEN | OFFEN |
+| `make stempel-check` nach dem Einmischen von `main` | OFFEN | OFFEN |
+| `make gates` auf dem Endstand | OFFEN | OFFEN |
+| `make e2e-embedded` | OFFEN | OFFEN |
+| `make keycloak-e2e-embedded` | OFFEN | OFFEN |
+| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
