@@ -596,7 +596,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md); slice-073 und slice-615 dürfen
     tauschen. slice-296 liegt vor allen auf `main`.
   - `ProcessKernel.kt`: slice-296 → [slice-775](open/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)
-    → slice-642, slice-648, slice-699 und slice-767. slice-775 wartet auf zwei Antworten des Architects.
+    → slice-642, slice-648, slice-699, slice-774 und slice-767.
   - Module austragen: slice-296 →
     [slice-771](open/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) →
     [slice-772](open/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) →
