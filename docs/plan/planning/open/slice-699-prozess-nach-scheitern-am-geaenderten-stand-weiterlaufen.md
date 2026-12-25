@@ -80,8 +80,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Weiterlaufen und Auslassen:** Die Wahl nach `SPEC-401` Nr. 4 k) (1) bis (4) und (6); R1 bis R10, R12, R13, Z1
-      bis Z6 und Z8 sind grün, ihre Mutationen rot.
+- [ ] **Weiterlaufen und Auslassen:** Die Wahl nach `SPEC-401` Nr. 4 k) (1) bis (4) und (6); R1 bis R10, R12, R13, R16,
+      Z1 bis Z6 und Z8 sind grün, ihre Mutationen rot.
 - [ ] **Spätere Schritte:** `omitted` und `afterRejection` stehen dauerhaft an der Instanz und gelten nach
       `SPEC-401` Nr. 4 k) (5) und (7); R11 und R15 sind grün, auch nach einem Neustart, ihre Mutationen rot.
 - [ ] **Nachweis:** Das Audit nennt das Weiterlaufen ohne Wert und Attribut, bestehende Prüfsummen bleiben gleich (R14,
@@ -139,7 +139,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa zwölf Kotlin-Dateien, 27 Zellen, drei Liefer-Punkte. Keine neue Tabelle oder Spalte.
+**Größe:** etwa zwölf Kotlin-Dateien, 28 Zellen, drei Liefer-Punkte. Keine neue Tabelle oder Spalte.
 
 **Zustandsraum:** Befehlsart (acht) × Kandidat (N gewählt, O gewählt, beide gleich) × Ausgang von N (wirkt, abgewiesen,
 nicht auswertbar, eigener Vorteil, Ausfall, nicht eingerichtet, Versionskonflikt) × Ausgang von O (wirkt, abgewiesen,
@@ -170,6 +170,7 @@ heißt: Der Schritt ist erledigt, kein Versuch gezählt, die Rolle endet genau e
 | R13 | Die spätere Änderung hat ein eigenes passendes Ereignis; einmal kam U hinzu, einmal ein Dritter | eigene Instanz; Folgeinstanz allein, wenn eine betroffene Identität hinzukam | Unit | Auslassen legt immer bzw. nie eine Folgeinstanz an |
 | R14 | Audit-Kette mit Ereignissen vor und nach der Erweiterung | alte Prüfsummen gleich; kein Wert und kein Attribut in den neuen | Unit, gelesen in `make contract-test` | die neuen Felder stehen immer in den Bytes |
 | R15 | R1 durch einen Dritten; danach liest eine Regel das ausgelassene Feld: (a) der Entzug tritt allein beim Wert von O ein; (b) davor steht eine Zuweisung an eine weitere Person nach dem Feld; (c) wie (a), jemand hat das Feld nach dem Auslassen von Hand geändert; (d) wie (b), ein für das Feld über eine Beziehung gelesenes Objekt ist gelöscht | (a) Rolle endet; (b) keine Zuweisung nach dem alten Wert, Rolle endet; (c) die Wahl nach c) gilt; (d) keine Zuweisung nach dem alten Wert, `FAILED` mit `PROVENANCE_MISSING` wie in slice-641 | Unit; (a) und (b) mit Neustart auch Integration | das Kennzeichen fehlt; es überlebt den Neustart nicht; es gilt trotz späterer Änderung; bei (d) wirkt N |
+| R16 | V setzte lange vor dem Ereignis eine Angabe, die der Schritt liest; er wird ausgelassen: (a) O und N gleich, eigener Vorteil von V, niemand ändert danach etwas; (b) W ändert nach dem Ereignis die gelesene Angabe, N wird abgewiesen; (c) das Ereignis löste X aus, sonst wie (b), aber die Auswertung von N scheitert | (a) der Eintrag trägt `omitted` ohne `adoptedCauses`; (b) und (c) `adoptedCauses` nennt allein W | Unit | alle Urheber von N stehen darin, auch V; das Feld entsteht nur, wenn N wirkt; in (c) stehen die des Ereignisses darin |
 | Z1 | Entzug auf dem Weg von O: hinter einem `BRANCH` nach noch nicht ausgeführtem `EVALUATE_RULE` in je einem Ziel; hinter Warteschritt und `EMIT_EVENT`; allein ein einschränkendes `UPDATE_OBJECT` | die ersten drei weiter; der letzte nicht | Unit | ein Ziel des `BRANCH` fehlt; die Suche endet an `EMIT_EVENT`; jeder einschränkende Befehl zählt |
 | Z1a | Entzug hinter `INVOKE_ACTIVITY`; Entzug allein in einer Activity | der erste weiter, der zweite nicht | Unit | die Suche endet an der Activity; der Befehl einer Activity zählt als Entzug |
 | Z2 | `END_ASSIGNMENT` und `DELETE_RELATION` auf O abgewiesen; auf O fällt die Policy aus | ein Versuch mit dem Fehler von N; kein gezählter Versuch | Unit | der Fehler von O zählt; der Ausfall zählt als Versuch; der Entzug wird ausgelassen |
@@ -198,16 +199,17 @@ nicht dort, trägt [slice-297](slice-297-registrierte-prozess-activities-ausfueh
 | (3): Urheber von O und N | R9b, Z3 |
 | (4): Regelschritt | R4 |
 | (5): Ausgelassene Position, auch ohne ausstehenden Entzug, auch offen | R15; Z4; R15 (d) |
-| (5): Befehl einer Activity nennt die ausgelassene Position | Ausnahme: [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) (A11), wenn er nach diesem Slice baut; liegt er vorher in `done/`, trägt dieser Slice die Zelle A11 mit ihrer Mutation |
+| (5): Befehl einer Activity nennt die ausgelassene Position | Ausnahme: [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) (A11), wenn er nach diesem Slice baut; liegt er vorher in `done/`, trägt dieser Slice die Zelle A11 mit ihrer Mutation, ebenso A15 und A17; A15 trägt [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md), solange er nicht in `done/` liegt |
 | (6): Zählung; eigener Vorteil von O; Fehler erst beim Schreiben | R1, Z2; R9a, R9b; R12 |
 | (7): Wegwechsel, spätere Schritte unter der Sperre; Folgeinstanz | R11; R13 |
 | Nr. 3 e) (3), `SPEC-386` Nr. 9 b): kein `FAILED`, wenn k) gilt, sonst sofort | R9, R9a; R6 |
 | Nr. 4 a) (7): sonst gilt k), wenn dessen Voraussetzungen vorliegen; andernfalls scheitert der Versuch | Scheitern: Z6 und V4 aus [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md); die beiden Fälle in k) (1) zum unbestimmten Attribut und zu verschiedenen Sichten: Ausnahme, [slice-703](slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) |
 | Nr. 4 h): erster bis fünfzehnter Gegenfall zu k), im neunten auch die vorher gesetzte Angabe; sechzehnter bis neunzehnter | R1 bis R15, R9a, R9b; Ausnahme: [slice-703](slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) |
 | `SPEC-123`, `SPEC-124`: neue Angaben | Z7, R14; R11, R15 |
+| `SPEC-124`: `adoptedCauses` bei `omitted`; k) (2) letzter Satz | R16 |
 | `SPEC-462` Nr. 3 und Nr. 4 | R4, R15 |
 | Fitness Function [ADR-0208](../../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md), R1 bis R15 | gleichnamige Zellen in der dort genannten Stufe; R14 liest `make contract-test` aus `make test` |
-| DoD Weiterlaufen / Spätere Schritte / Nachweis | R1 bis R10, R12, R13, Z1, Z1a, Z2 bis Z6, Z8 / R11, R15 / R14, Z7, D1 |
+| DoD Weiterlaufen / Spätere Schritte / Nachweis | R1 bis R10, R12, R13, R16, Z1, Z1a, Z2 bis Z6, Z8 / R11, R15 / R14, Z7, D1 |
 
 ## 4. Trigger
 

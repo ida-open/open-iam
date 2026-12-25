@@ -36,11 +36,12 @@ Stilllegung), [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-au
 [ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) (erneute Übernahme) ·
 [ADR-0219](../../adr/0219-nicht-deklarierten-inhalt-einer-ressource-melden.md) (Ablösung) ·
 [ADR-0222](../../adr/0222-pruefobjekte-fuer-eigene-lesungen-der-fachdomaene.md) (Ablösung und Stilllegung) ·
-[ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md) (Ablösung)
+[ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md) (Ablösung) ·
+[ADR-0238](../../adr/0238-connector-nennt-was-leer-unbeschraenkt-wirkt.md) (Ablösung)
 
-**Berührte Spec-Stellen:** `SPEC-675` Nr. 1, Nr. 3, Nr. 5 und Nr. 7 · `SPEC-676` Nr. 1 d) und g) · `SPEC-677` Nr. 2, Nr.
-6 und Nr. 7 f) · `SPEC-678` Nr. 1 (Zeitgrenzen, TLS und SSH je Ziel) · `SPEC-451` Nr. 4 · `SPEC-357` Nr. 4 · `ARC-222`,
-`ARC-223` · `SPEC-681`, `SPEC-682` (darin aus `PRV-CT-225` die Ablösung)
+**Berührte Spec-Stellen:** `SPEC-675` Nr. 1, Nr. 3, Nr. 5 und Nr. 7 · `SPEC-676` Nr. 1 d) und g) · `SPEC-677` Nr. 2,
+Nr. 6 und Nr. 7 f) · `SPEC-678` Nr. 1 (Zeitgrenzen, TLS und SSH je Ziel) · `SPEC-451` Nr. 4 · `SPEC-357` Nr. 4 ·
+`ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682` (darin aus `PRV-CT-225` und `PRV-CT-227` die Ablösung)
 
 **Verantwortlich:** —
 
@@ -84,7 +85,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       [ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md); die Zellen zu `PRV-CT-74` bis
       `PRV-CT-77`, `PRV-CT-80` bis `PRV-CT-82`, zu `PTC-CT-08` und die Teilfälle der Ablösung aus `PRV-CT-84`,
       `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-105`, `PRV-CT-117`, `PRV-CT-153`, `PRV-CT-155`, `PRV-CT-159`, `PRV-CT-164`,
-      `PRV-CT-171`, `PRV-CT-178`, `PRV-CT-179`, `PRV-CT-211`, `PRV-CT-213`, `PRV-CT-225`,
+      `PRV-CT-171`, `PRV-CT-178`, `PRV-CT-179`, `PRV-CT-211`, `PRV-CT-213`, `PRV-CT-225`, `PRV-CT-227`,
       `PRV-CT-05` („Rückkehr nach der Ablösung“)
       und zu `unguardedClasses`, `unprovenOperations` und den Zeitgrenzen sind grün, ihre Mutationen rot.
 - [ ] **Stilllegung:** `retireBinding` und `RETIRED`; die Zellen zu `PRV-CT-78` und die der Stilllegung aus
@@ -176,8 +177,11 @@ Nr. 2, `SPEC-451` Nr. 4; [ADR-0169](../../adr/0169-abloesung-und-stilllegung-ein
 | Umbenanntes Feld einer Schutzmaßnahme | B, `PRV-CT-155` | `absentEntries` nennt zwei Einträge: Die Ablösung gelingt, beide folgen dem neuen Namen; danach von Hand eingefügt, entfernt die Bibliothek sie dort ohne Vorlage | Die Umbenennung lässt `absentEntries` aus; nur einer der beiden folgt |
 | Ein Wert statt mehrerer | B, `PRV-CT-225`, Ablösung | `sources` wird `EXCLUSIVE`, ein Bedarf verlangt zwei Einträge, nichts ist offen: `BINDING_IN_USE`, beide Bindungen und der Bedarf unverändert | Ablösung gelingt |
 | Befund vor der Ablösung | B, `PRV-CT-153` | Befund `OWN`, danach Ablösung, die Nachfolgerin findet das Objekt nicht: nicht `VERIFIED` | Der Befund zählt nach einer Ablösung bei `ABSENT` nicht: Das Fehlen bestätigt das Löschen |
-| Geänderte Angaben der Klasse | B, `PRV-CT-76` | Bei offener Ressource weist jede geänderte Angabe außer `fullyManaged` ab, darunter `onLastDemand`, `grants` und eine nicht mehr freigegebene Operation; ein hinzugekommenes Feld gelingt | je Angabe: nicht verglichen; jede Änderung der Klasse weist ab |
+| Geänderte Angaben der Klasse | B, `PRV-CT-76` | Bei offener Ressource weist jede geänderte Angabe außer `fullyManaged` und einem strengeren `removalGrants` oder `memberRemovalGrants` ab, darunter `onLastDemand`, `grants` und eine nicht mehr freigegebene Operation; ein hinzugekommenes Feld gelingt | je Angabe: nicht verglichen; jede Änderung der Klasse weist ab |
 | Anderes `fullyManaged` | B, `PRV-CT-211`, Ablösung | An der Klasse ändert sich allein `fullyManaged`, eine Ressource ist offen: Die Freigabe gelingt | Anderes `fullyManaged` gilt als geänderte Klasse |
+| Strengere Angabe | B, `PRV-CT-227`, „Neuer Connector“, Ablösung | `NEVER` auf `LAST` bei offenem Entzug des letzten Eintrags bzw. Mitglieds: gelingt, danach kein Schreibaufruf dafür, zurückgehalten und gemeldet | `BINDING_IN_USE`; Auftrag läuft mit der alten Einstufung |
+| Lockerere Angabe | B, `PRV-CT-227`, „Neuer Connector“, Ablösung | Eigener Lauf, der Connector nennt `NOT_UNRESTRICTED`, belegt: `LAST` auf `NEVER` mit offener Ressource: `BINDING_IN_USE` | gelingt |
+| Widerspruch bei der Ablösung | B, `PRV-CT-227`, „Abgewiesen“ | `SCHEMA_VALIDATION_FAILED`, Vorgängerin unverändert | Prüfung fehlt bei `replaces` |
 | Vier Augen | B, `PRV-CT-77` | Freigabe durch die vorlegende Person ist `FOUR_EYES_VIOLATION` | Personenvergleich fehlt für eine Ablösung |
 | Abgrenzung | B, `PRV-CT-77` | Eine dritte Bindung im selben Bereich ist `BINDING_OVERLAP`; andere Teile, andere Fachdomäne und anderer Mandant sind abgewiesen | Ausnahme von der Überschneidung gilt für jede Bindung der Fachdomäne; je Angabe: nicht verglichen |
 | Regeln der Vorlage einer Ablösung | B, `PRV-CT-77` | Je Regel aus `SPEC-675` Nr. 7 a) der dort genannte Code: anderer `endpoint`, andere `coordinationRef`, zwei Klassen auf dieselbe neue und geänderter Typ eines übernommenen Felds `SCHEMA_VALIDATION_FAILED`; ausführbarer Code in `key` `PROVISIONING_MAPPING_REJECTED`; veraltete `replaces.version`, je bei Vorlage und Freigabe, `OBJECT_VERSION_CONFLICT`; die Vorgängerin bleibt unverändert | je Regel: Prüfung fehlt |
@@ -324,9 +328,11 @@ slice-676:
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat „Ein Wert statt mehrerer“, „Prüfobjekte nach der Stilllegung“,
-„Prüfobjekte der Nachfolgerin“, „Rückkehr nach der Stilllegung“ und „Rückkehr nach der Ablösung“ gegen die Spezifikation
-gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`. Alle fünf sind noch ungeprüft
+**Einplanung** (`open` → `next`): Ein Reviewer hat „Ein Wert statt mehrerer“, „Strengere Angabe“, „Lockerere Angabe“,
+„Widerspruch bei der Ablösung“, „Prüfobjekte nach der Stilllegung“, „Prüfobjekte der Nachfolgerin“, „Rückkehr nach der
+Stilllegung“ und „Rückkehr nach der Ablösung“ gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage
+unter `docs/reviews/`. Die drei Zellen zu `PRV-CT-227` sind gelesen
+([Review](../../../reviews/2026-12-25-adr-0238-review.md)), die übrigen fünf noch ungeprüft
 ([Review](../../../reviews/2026-12-24-offener-aufruf-ohne-lease-review.md)).
 
 **Start** (`next` → `in-progress`): [slice-693](slice-693-entzug-bei-verlorener-kennung-bestaetigen.md)
