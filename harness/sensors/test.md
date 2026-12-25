@@ -757,7 +757,7 @@ und Seiten außerhalb ihres Vertrags. Die Wirkung beim Leser halten `Recalculati
 `RecalculationSchedulerTest`, `RecalculationCatchupTest`, `InitialCalculationProofTest`,
 `RecalculationRightCheckTenantTest` und `RuleGraphCalculationPreviewTest`, die Aktivierung `RuleActivationWorkTest` in
 `blf-testing`. Grenze: Zählungen und Berechnungsstände tragen keinen Mandanten; Ordnung und doppelte Kennungen einer
-Seite prüft hier kein Fall.
+Seite sowie eine eigene Zeile mit anderer Kennung als verlangt prüft hier kein Fall.
 · seit slice-783
 
 ## Testbindung der Beispiele zur Komposition

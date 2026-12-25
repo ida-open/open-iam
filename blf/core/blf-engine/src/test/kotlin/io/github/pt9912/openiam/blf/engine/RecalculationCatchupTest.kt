@@ -339,4 +339,26 @@ internal class RecalculationCatchupTest : RecalculationFixture() {
         assertEquals(before.filter { it.tenantId == b }, rows.filter { it.tenantId == b })
         assertEquals(setOf(StoreAnswers.FOREIGN_ROW), log.toSet())
     }
+
+    /**
+     * Q7: Zwei eigene, noch nicht abgelaufene Eingaben kehren im Kreis wieder. Der Lauf endet mit
+     * `PERSISTENCE_UNAVAILABLE` und ohne Auftrag, sobald ein Cursor zum zweiten Mal entsteht.
+     *
+     * @spec SPEC-441 Nr. 1 a) Seite, die zu einem Cursor zurückkehrt
+     */
+    @Test
+    fun `ein Kreis eigener Zeilen beendet das Nachholen`() {
+        val circle = listOf(10L, 11L).map { seedChange(it, 2, null, inOutbox = true) }
+        var reads = 0
+        val store = object : RecalculationStore by scopedJobs {
+            override fun unattachedCauses(tx: Transaction, tenantId: TenantId, after: OpenInputCause?, limit: Int) =
+                listOf(circle[reads++ % 2]).also { check(reads < 10) { "Kreis" } }
+        }
+        val failure = assertThrows(BlfException::class.java) {
+            storeLog { worker(store = store).runDue(BackgroundWork.RECALCULATION_CATCHUP, WorkScope.Tenant(a)) }
+        }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals(3, reads)
+        assertEquals(emptyList<Any>(), jobsOf(a))
+    }
 }

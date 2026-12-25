@@ -161,7 +161,7 @@ internal object StoreAnswers {
      * Bis zu [limit] eigene Zeilen hinter [after]. Kürzer als [limit] ist die Seite allein am Ende des Speichers: Es
      * folgt aus der Zahl der gelieferten Zeilen, und die nächste Lesung beginnt hinter der letzten gelieferten, auch
      * einer fremden. Sie verlangt nur die noch fehlenden, sodass eine volle Seite mit einer eigenen Zeile endet und
-     * keine Zeile zweimal gelesen wird. Mehr Zeilen als verlangt und eine Lesung, die an ihrem Cursor stehen bleibt,
+     * keine Zeile zweimal gelesen wird. Mehr Zeilen als verlangt und eine Lesung, die zu einem Cursor zurückkehrt,
      * sind vertragswidrig.
      */
     fun <T, C : Any> ownPage(
@@ -170,11 +170,12 @@ internal object StoreAnswers {
     ): List<T> {
         val own = ArrayList<T>()
         var cursor = after
+        val cursors = hashSetOf(after)
         do {
             val missing = limit - own.size
             val rows = fetch(cursor, missing)
             val last = rows.lastOrNull()?.let(positionOf)
-            require(rows.size <= missing && (last == null || last != cursor))
+            require(rows.size <= missing && (last == null || cursors.add(last)))
             own += own(tenantId, rows, tenantOf)
             cursor = last
         } while (rows.size == missing && own.size < limit)

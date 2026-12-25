@@ -70,6 +70,7 @@ internal class CheckedRecalculationStoreTest {
     private fun <T> page(after: UUID?, limit: Int, row: (Int) -> T): List<T> {
         val position = after?.leastSignificantBits?.toInt() ?: 0
         fetched += position to limit
+        check(fetched.size < 100) { "endlose Lesung" }
         return delivered((position + 1..tenants.size).take(limit)).map(row)
     }
 
@@ -212,8 +213,9 @@ internal class CheckedRecalculationStoreTest {
     }
 
     /**
-     * Q1: Vor den eigenen stehen mehr fremde Aufträge als die Grenze; die Lesung erhöht sie um deren Zahl, bis die
-     * eigenen sie füllen oder der Speicher erschöpft ist. Sie schreibt einen Logeintrag.
+     * Q1: Vor den eigenen stehen mehr fremde Aufträge als die Grenze; die Lesung verdoppelt sie, bis die
+     * eigenen sie füllen oder der Speicher erschöpft ist, und liefert höchstens so viele wie verlangt. Sie schreibt
+     * einen Logeintrag.
      *
      * @spec SPEC-300 Nr. 5 fremde Aufträge vor den eigenen
      */
@@ -223,10 +225,10 @@ internal class CheckedRecalculationStoreTest {
             fetched.clear()
             tenants = List(3) { stranger } + own + stranger + List(2) { own }
             assertEquals(listOf(StoreAnswers.FOREIGN_ROW), storeLog { assertEquals(listOf(4, 6), dueOf(store, 2)) })
-            assertEquals(listOf(2, 4, 5, 6), fetched.map { it.second })
+            assertEquals(listOf(2, 4, 8), fetched.map { it.second })
             fetched.clear()
             storeLog { assertEquals(listOf(4, 6, 7), dueOf(store, 4)) }
-            assertEquals(listOf(4, 7, 8), fetched.map { it.second })
+            assertEquals(listOf(4, 8), fetched.map { it.second })
             tenants = List(3) { own }
             fetched.clear()
             assertEquals(listOf(1, 2), dueOf(store, 2))
@@ -256,8 +258,8 @@ internal class CheckedRecalculationStoreTest {
     }
 
     /**
-     * Q7: Mehr Zeilen als verlangt und eine Seite, die an ihrem Cursor stehen bleibt, enden mit
-     * `PERSISTENCE_UNAVAILABLE`, statt Zeilen zu übergehen oder endlos zu lesen.
+     * Q7: Mehr Zeilen als verlangt und eine Seite, die an ihrem Cursor stehen bleibt oder im Kreis zu ihm zurückkehrt,
+     * enden mit `PERSISTENCE_UNAVAILABLE`, statt Zeilen zu übergehen oder endlos zu lesen.
      *
      * @spec SPEC-441 Nr. 1 a)
      */
@@ -269,6 +271,8 @@ internal class CheckedRecalculationStoreTest {
             broken(name) { read(0, 2) }
             tenants = listOf(stranger, stranger)
             delivered = { listOf(1) }
+            broken(name) { read(0, 1) }
+            delivered = { it.ifEmpty { listOf(1) } }
             broken(name) { read(0, 1) }
             delivered = { it }
         }

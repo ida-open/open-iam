@@ -60,19 +60,19 @@ private class CheckedJobs(private val store: RecalculationStoreJobs) : Recalcula
     )
 
     /**
-     * `due` kennt keinen Cursor: Stehen fremde Aufträge in einer vollen Antwort, verlangt die nächste Lesung um ihre
-     * Zahl mehr. Kürzer als [limit] ist die Antwort damit allein, wenn der Speicher keine weiteren fälligen führt.
+     * `due` kennt keinen Cursor: Stehen in einer vollen Antwort zu wenige eigene Aufträge, verlangt die nächste Lesung
+     * doppelt so viele. Kürzer als [limit] ist die Antwort damit allein, wenn der Speicher keine weiteren fälligen
+     * führt.
      */
     override fun due(tx: Transaction, tenantId: TenantId, now: Instant, limit: Int): List<RecalculationJob> {
         var asked = limit
         while (true) {
             val rows = store.due(tx, tenantId, now, asked)
             StoreAnswers.require(rows.size <= asked)
-            val needed = limit + rows.count { it.tenantId != tenantId }
-            if (rows.size < asked || asked >= needed) {
-                return StoreAnswers.own(tenantId, rows, RecalculationJob::tenantId)
+            if (rows.size < asked || rows.count { it.tenantId == tenantId } >= limit) {
+                return StoreAnswers.own(tenantId, rows, RecalculationJob::tenantId).take(limit)
             }
-            asked = needed
+            asked *= 2
         }
     }
 
