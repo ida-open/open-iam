@@ -56,20 +56,20 @@ Sie lässt den Auftrag bis zum nächsten Lauf liegen, auch einen Entzug.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-785-plan-review.md), F-1): Die Sperre
 des Mandanten während eines laufenden Versuchs (P11 bis P13) trägt
-[slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md). Sie braucht zusätzlich eine
+[slice-788](../open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md). Sie braucht zusätzlich eine
 Änderung des Lastenhefts.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `account` über `ObjectWriter` schreiben und den Bedarf der Erhöhung genau bestimmen —
-  [slice-190](slice-190-anwendungsfaelle-des-fuehrenden-moduls-ueber-objectwriter-mit-version-des-snapshots.md).
-- Umzug auf die Bibliothek — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) übernimmt die
+  [slice-190](../open/slice-190-anwendungsfaelle-des-fuehrenden-moduls-ueber-objectwriter-mit-version-des-snapshots.md).
+- Umzug auf die Bibliothek — [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) übernimmt die
   Reihenfolge und die Zellen.
 - Keine Prüfung des Mandanten während eines laufenden Versuchs —
-  [slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md). Hier beginnt allein keine
+  [slice-788](../open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md). Hier beginnt allein keine
   Übernahme im gesperrten Mandanten; das verlangt `SPEC-301` Nr. 6 a) schon.
 - Keine Reihenfolge der Ereignisse und Paare in den Relationswegen von `blf-engine` —
-  [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (RE-1).
+  [slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (RE-1).
 
 ## 2. Definition of Done
 
@@ -142,7 +142,7 @@ Attribute, genügt aber aus drei Gründen nicht:
 - `ObjectComponent` bildet den Schreiber privat; die Komposition kann ihn `OrderProcessor` heute nicht reichen.
 
 Die genaue Bestimmung braucht also eine Erweiterung des Vertrags. Sie gehört zu
-[slice-190](slice-190-anwendungsfaelle-des-fuehrenden-moduls-ueber-objectwriter-mit-version-des-snapshots.md), der
+[slice-190](../open/slice-190-anwendungsfaelle-des-fuehrenden-moduls-ueber-objectwriter-mit-version-des-snapshots.md), der
 `account` ohnehin über `ObjectWriter` schreibt; bis dahin erhöht der Worker bei jeder Änderung am Konto. Das ist sicher
 und kostet Durchsatz allein bei neuen und geänderten Konten.
 
@@ -158,7 +158,7 @@ Rechtezähler nicht.
 | P3 | das Konto ändert sich zwischen der Lesung vorab und den Sperren, sodass erst danach etwas zu schreiben ist | Neubeginn mit erhöhender Sperre, kein Schreiben unter geteilter | Unit | Vergleich nach der Sperre entfällt |
 | P4 | Aufzeichnung der Sperren je Transaktion aus P1, beim Überholen, beim Löschen des Quellobjekts über den Port und aus dem Löschprotokoll; je mit wartender Prozessinstanz; Überholen einer Identität mit zwei Zielen in umgekehrter Folge der Konfiguration | Folge Rechtezähler, bei der Übernahme Mandantensatz, Objektzeile, Korrelationskennung, Prozessinstanz, dann je Paar Paar, Auftrag, Nachweis, zuletzt Kettenkopf. Ausnahme: Beim Anwenden des Löschprotokolls folgen die Zeilen der `account` auf die Paare, unter erhöhtem Rechtezähler | Unit | Auftrag vor Paar; Paar vor Objektzeile; Ziele in der Folge der Konfiguration |
 | P5 | **nachgestellter Deadlock,** einzelner Befehl: Übernahme eines Auftrags, während `UPDATE_OBJECT` ihn überholt; eine hält nach ihrer ersten Zeilensperre an, in beiden Folgen | beide schreiben fest, kein `CONFLICT`; der überholte Auftrag ist `DISCARDED` oder seine Lease verloren, genau ein offener Auftrag bleibt | E2E, `make e2e-embedded` | Auftrag vor Paar im Worker, Rechtezähler bleibt geteilt |
-| P6 | wie P5 mit `VERIFIED` samt Konto gegen das Überholen; mit dem Abschluss einer Activity mit zwei Befehlen, sobald [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) in `done/` liegt, sonst mit einer Transaktion, die den Rechtezähler ausschließlich hält | kein Deadlock; der Worker wartet, bis der andere festschreibt | E2E, `make e2e-embedded` | Objektzeile nach Paar; Rechtezähler fehlt |
+| P6 | wie P5 mit `VERIFIED` samt Konto gegen das Überholen; mit dem Abschluss einer Activity mit zwei Befehlen, sobald [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) in `done/` liegt, sonst mit einer Transaktion, die den Rechtezähler ausschließlich hält | kein Deadlock; der Worker wartet, bis der andere festschreibt | E2E, `make e2e-embedded` | Objektzeile nach Paar; Rechtezähler fehlt |
 | P7 | **langer Zielaufruf,** je in `find`, `apply` und vor der Antwort angehalten: Rolle zuweisen, Regelpaket aktivieren, denselben Auftrag überholen | alles schreibt fest, bevor der Zielaufruf endet; keine offene Transaktion des Workers; danach verwirft der Lauf sein überholtes Ergebnis | Unit, E2E | Zielaufruf in der Transaktion; Sperre über den Aufruf gehalten |
 | P8 | `CONFLICT` in Übernahme und ungebundenem Ziel: einmal, bis zur Höchstzahl | wiederholt, der Auftrag ist im selben Lauf übernommen; bei der Höchstzahl unverändert und im nächsten Lauf wieder fällig, der nächste Auftrag läuft | Unit | `claim` gibt nach dem ersten `CONFLICT` auf |
 | P10 | **gesperrter Mandant:** Sperre nach der Auswahl, vor der Übernahme, je `SUSPENDED` und `DELETION_PENDING`; danach Aufheben; daneben ein Mandant dahinter | keine Übernahme, kein Zielaufruf, Auftrag samt `leaseVersion` und Zählern unverändert, `processed` 0; nach dem Aufheben läuft er; der Mandant dahinter wird bearbeitet | Unit, E2E, `make e2e-embedded` | Mandant allein bei der Auswahl geprüft; Mandantensatz ohne Sperre gelesen |
@@ -183,9 +183,9 @@ unveränderten Konten in P9 um mehr als ein Zehntel, geht der Befund vor der Clo
 | `SPEC-386` Nr. 6: Erhöhung | P2, P3 |
 | `SPEC-386` Nr. 6: Reihenfolge der Zeilen | P4 bis P6 |
 | `SPEC-301` Nr. 6 a): keine Übernahme im gesperrten Mandanten | P10 |
-| `SPEC-301` Nr. 6 a), `SEC-31` (c): laufender Versuch | Ausnahme: [slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) |
+| `SPEC-301` Nr. 6 a), `SEC-31` (c): laufender Versuch | Ausnahme: [slice-788](../open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) |
 | `SPEC-119` Nr. 3: Rest der Lease reicht nicht | P14 |
-| `SPEC-440` Nr. 5 l): Ereignisse vor dem Teilnehmer | P4 am Port; Relationswege: Ausnahme, [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (RE-1) |
+| `SPEC-440` Nr. 5 l): Ereignisse vor dem Teilnehmer | P4 am Port; Relationswege: Ausnahme, [slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (RE-1) |
 | `SPEC-441` Nr. 2 e): Wiederholung bei `CONFLICT` | P8 |
 | `SPEC-441` Nr. 2 f): kein Aufruf nach außen in der Transaktion | P7 |
 | DoD Rechtezähler / Folge der Zeilen / Zielaufruf und Übernahme | P1 bis P3, P8, P14 / P4 bis P6 / P7, P10 |
@@ -201,18 +201,18 @@ in der Reihenfolge der Sperren und die Erhöhung, wenn der Bedarf nicht
 bestimmbar ist. Erfüllt am 2026-12-25.
 
 **Start** (`next` → `in-progress`): Kein Slice in `in-progress/` nennt in §3 `open-iam-provisioning` (Ort: die Pläne in
-`in-progress/`). [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) ändert dieselbe
+`in-progress/`). [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) ändert dieselbe
 Klasse und läuft nicht daneben, nach Möglichkeit danach. Das
 [Planreview](../../../reviews/2026-12-25-slice-785-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) beginnt.
+[slice-788](../open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) beginnt.
 
-**Reihenfolge zu [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md):** davor; dessen Bindung an
+**Reihenfolge zu [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md):** davor; dessen Bindung an
 die übrigen Slices von `open-iam-provisioning` gilt für diesen nicht. Beginnt
-[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) vorher, entfällt dieser Slice, und P1 bis P10
-und P14 gehen in dessen Matrix. [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) wartet nicht auf
+[slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) vorher, entfällt dieser Slice, und P1 bis P10
+und P14 gehen in dessen Matrix. [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) wartet nicht auf
 ihn.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

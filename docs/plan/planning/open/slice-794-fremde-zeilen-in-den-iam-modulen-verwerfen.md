@@ -70,7 +70,7 @@ bleiben, wie sie sind. Das Aufheben der Sperre endet als `CONFLICT`, bis der Bes
 - Keine Lesesicht der Policy — [slice-762](../done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md).
 - Keine Antwort ohne Mandant (`typeOf`, `Record`, Zählungen) — nicht erkennbar, Grenze in `SPEC-300` Nr. 5.
 - Keine geänderte Sperrfolge und keine Mandantensperre an Aufträgen —
-  [slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
+  [slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
   [slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md).
 
 ## 2. Definition of Done
@@ -210,7 +210,7 @@ Abschalten seit dem 2026-12-25.
 **Start** (`next` → `in-progress`): [slice-791](slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md)
 liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 eine der Hauptcode-Dateien aus §3 (Ort: die Pläne in
 `in-progress/`), namentlich
-[slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
+[slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
 [slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md). Der Nutzer hat den Bau am
 2026-12-25 freigegeben.
 
