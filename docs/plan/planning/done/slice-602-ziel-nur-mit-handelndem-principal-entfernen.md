@@ -92,7 +92,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). — Exit 0 auf `405475f00`.
-- [ ] `make gates` grün. — Exit 0 auf `e023271a0` und `405475f00`; der Lauf auf `main` steht aus, siehe §7.
+- [x] `make gates` grün. — Exit 0 auf `e023271a0` und `405475f00` und auf `main` nach dem Merge (`4e966852f`).
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -277,7 +277,7 @@ den Wert.
 
 - **Gemeinsame Läufe:** `make gates` und beide E2E-Targets liefen auf `405475f00` zusammen mit
   [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md), je Exit 0.
-- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice.
+- **Nach dem Merge:** `make gates` auf `main`, `4e966852f`, Exit 0.
 - **Was hat funktioniert:** Der Planreview fand vor dem Bau, dass eine Prüfung vor jeder Wirkung den falschen Code
   meldet (F-1). Die Prüfung steht deshalb nach der Belegung und vor dem ersten Schreiben des Stands; P4 hält das.
 - **Was ging anders als geplant:**
