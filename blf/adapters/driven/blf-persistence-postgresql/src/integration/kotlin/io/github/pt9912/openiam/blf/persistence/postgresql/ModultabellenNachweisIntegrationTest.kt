@@ -449,6 +449,11 @@ class ModultabellenNachweisIntegrationTest {
             val ohne = aufbau().also { umgebung.sql(it, "DELETE FROM $NACHWEIS") }
             werkzeug(ohne)
             assertEquals(emptyList<String>(), nachweis(ohne), name)
+            val ohneKatalog = aufbau().also {
+                umgebung.sql(it, "DELETE FROM $NACHWEIS; DELETE FROM blf_installation_replay_catalog")
+            }
+            werkzeug(ohneKatalog)
+            assertEquals(emptyList<String>(), nachweis(ohneKatalog), name)
             val alt = aufbau().also { umgebung.sql(it, "DROP TABLE $NACHWEIS") }
             werkzeug(alt)
             assertFalse(NACHWEIS in tabellen(alt), name)

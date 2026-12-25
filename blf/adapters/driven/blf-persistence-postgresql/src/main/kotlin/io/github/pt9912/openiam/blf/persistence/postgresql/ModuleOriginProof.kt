@@ -16,16 +16,21 @@ internal object ModuleOriginProof {
      * nicht kanonische Zuordnung und ein anderer Stand des Bestandskatalogs sind eine Ausnahme.
      */
     fun read(database: RecordSql): PostgresModuleInventory? {
+        val (manifest, recorded, digest) = row(database) ?: return null
         val stand = ReplayCatalogReader(database).inventory().digest
-        return database.query("SELECT manifest, stand, digest FROM $TABLE", emptyList()) { rows ->
-            if (!rows.next()) return@query null
-            val manifest = checkNotNull(rows.text(1))
-            check(rows.text(2) == stand) { "Nachweis der Modultabellen gehört zu einem anderen Stand" }
-            check(rows.text(3) == digest(manifest, stand)) { "Nachweis der Modultabellen ist verändert" }
-            check(!rows.next()) { "Nachweis der Modultabellen ist mehrdeutig" }
-            PostgresModuleInventory.parse(manifest)
-        }
+        check(recorded == stand) { "Nachweis der Modultabellen gehört zu einem anderen Stand" }
+        check(digest == digest(manifest, stand)) { "Nachweis der Modultabellen ist verändert" }
+        return PostgresModuleInventory.parse(manifest)
     }
+
+    /** Zuordnung, Stand und Prüfsumme der einen Zeile; `null` ohne Zeile, auch wenn der Bestandskatalog fehlt. */
+    private fun row(database: RecordSql): Triple<String, String, String>? =
+        database.query("SELECT manifest, stand, digest FROM $TABLE", emptyList()) { rows ->
+            if (!rows.next()) return@query null
+            val row = Triple(checkNotNull(rows.text(1)), checkNotNull(rows.text(2)), checkNotNull(rows.text(3)))
+            check(!rows.next()) { "Nachweis der Modultabellen ist mehrdeutig" }
+            row
+        }
 
     fun exists(database: RecordSql): Boolean =
         database.query("SELECT 1 FROM pg_class WHERE oid = to_regclass(?)", listOf(TABLE), RecordRows::next)

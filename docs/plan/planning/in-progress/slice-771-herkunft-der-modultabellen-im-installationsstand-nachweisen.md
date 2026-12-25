@@ -202,7 +202,7 @@ tut allein die Übernahme.
 | H7 | je Weg (`migrate`, `migrateModules`, `adoptModules`) DDL vorab festgeschrieben; Ausgangszuordnung nicht verglichen; nicht fortgeschrieben; fehlender Nachweis angelegt | je Fall von H7 |
 | H8 | Übernahme ohne Vergleich; ungültiger Nachweis sperrt die Übernahme | je Fall von H8 |
 | H9 | je Präfix ausgelassen; geteilte Tabelle übersehen; fehlende genannte Tabelle nicht gesperrt | je Fall von H9 |
-| H10 | Prozessaktivierung, Formtabellen und `migrateModules` je ohne Fortschreibung; DDL vorab festgeschrieben; Formtabelle allein bei einem Artefakt; fehlende Tabelle des Nachweises bricht ab | je Fall von H10 |
+| H10 | Prozessaktivierung, Formtabellen und `migrateModules` je ohne Fortschreibung; Bestandskatalog auch ohne Nachweis verlangt; DDL vorab festgeschrieben; Formtabelle allein bei einem Artefakt; fehlende Tabelle des Nachweises bricht ab | je Fall von H10 |
 | H11 | Eintragen verändert den Nachweis; nicht genanntes Artefakt gilt als leer | H11 |
 | H12 | je Weg den Entzug nicht geprüft; entfernte Tabelle behält ihre Zuordnung | je Fall von H12 |
 | H13 | Belegung, Leere bzw. Verzeichnis nicht beachtet; erste Übernahme nicht geprüft | je Fall von H13 |
