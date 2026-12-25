@@ -56,6 +56,7 @@ class TenantAllowlistInstallationPostgresTest {
                     first.tenants.insert(tx, Tenant(tenant.tenantId, TenantState.ACTIVE, 1, Instant.EPOCH))
                 }
                 assertEquals(AllowlistState(1, true), first.allowlistPort.apply(Installation, keys))
+                assertEquals(AllowlistState(1, false), first.allowlistPort.apply(Installation, keys))
                 assertEquals(AllowlistState(1, false), second.allowlistPort.apply(Installation, keys))
                 assertEquals(AllowlistState(2, true), second.allowlistPort.apply(Installation, keys.take(1)))
                 assertEquals(AllowlistState(2, false), first.allowlistPort.apply(Installation, keys.take(1)))
