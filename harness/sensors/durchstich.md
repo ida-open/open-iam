@@ -413,7 +413,9 @@ Workern an derselben Zeile, nach einem Neustart durch den Worker und für den Al
 einer ohne Standwahl melden das Ereignis, auf das ihre eigene Instanz danach wartet. Für die Sperrfolge überschneiden
 sich ein Befehl, der eine Instanz auslöst, bzw. ein Wegwechsel mit Folgeinstanz und die Verarbeitung derselben
 Korrelation in beiden Reihenfolgen. Eine Barriere an der Verbindung hält die erste Seite nach ihrer ersten Sperre, bis
-PostgreSQL die zweite als wartend meldet oder diese ihre erste Sperre hat; gezählt wird der SQL-Zustand `40P01`. Mit
+PostgreSQL die zweite als wartend meldet oder diese ihre erste Sperre hat; gezählt wird der SQL-Zustand `40P01`.
+Entsteht eine wartende Instanz, während ein Ereignis ihrer Korrelation verarbeitet wird, ist es danach vorgemerkt; hier
+hält die erste Seite vor ihrem Commit. Den Worker der neutralen Komposition prüft `ModelRecalculationPostgresTest`. Mit
 gebundenem Messaging-Adapter bleibt die Arbeit ohne Wirkung (`ProzessBrokerDurchstichTest`). · seit slice-735
 
 ## Start mit Restore-Angabe
