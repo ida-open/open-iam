@@ -53,6 +53,9 @@ Grund.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Die einzelnen Szenarien zu Funktionstrennung, Kampagnen und Berichten — sie laufen in
+  [slice-757](slice-757-funktionstrennung-rezertifizierung-und-berichte-im-e2e-belegen.md); hier steht der Lauf der
+  Pflichtfälle als Rahmen.
 - Anfragen, Angebote und befristete Zuweisungen — sie trägt slice-508.
 - Die Governance-E2E in weiteren Kompositionen — sie trägt slice-512.
 - Positionen anderer Träger — die Zuordnung in
@@ -74,7 +77,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Prüfung liest (`SPEC-402` Nr. 7 f)). Zelle W-5 in §3 belegt es in `make e2e-embedded`.
       Prüfende einer nicht geschlossenen Kampagne erhalten Ruheeinträge (§3, Zellen P). Der automatische Entzug entfällt
       nach einem Restore allein bei Kampagnen aus der Sicherung (§3, Zellen A). Der Entzug eines Zugriffs aus
-      einer Kampagne gelingt auch bei verletzter Validierung (§3, Zelle V1).
+      einer Kampagne gelingt auch bei verletzter Validierung (§3, Zelle V1). Der Weg schreibt über den Einzelschreiber
+      von `iam_access_grant` mit `CauseSet`; ein Fall ist rot unter „Weg vereinigt nicht“.
 - [ ] Die Pflichtfälle nach [LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) laufen
       in der Basiskomposition mit steuerbarer Uhr.
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen

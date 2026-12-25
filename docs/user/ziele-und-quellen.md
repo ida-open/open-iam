@@ -22,6 +22,14 @@ Die Konfiguration eines Mandanten nennt nur ihre Kennung, nie ein Secret.
 2. Übergeben Sie sie mit `OperatorBindingPort.apply`.
 3. Eine Bindung, die entfallen soll, nennen Sie ausdrücklich als entfernt; nur weglassen macht die Übergabe ungültig.
    Bei einer Zielbindung ist das [das Entfernen des Ziels](#ein-ziel-entfernen).
+4. Nennen Sie in `changedBy`, wer handelt: Aussteller (`issuer`) und Kennung der Person (`principalId`). Pflicht ist
+   die Angabe, wenn die Übergabe ein Ziel entfernt.
+
+**Wen das Audit nennt:** die Person aus `changedBy`, auch bei einer abgewiesenen Übergabe. Fehlt die Angabe, steht dort
+das System (`system`, `operator-binding`). Dasselbe gilt für eine Angabe, die niemanden nennt: Aussteller oder Person
+ist leer, besteht nur aus Leerraum oder enthält unzulässige Zeichen, oder der Aussteller ist `system`. Eine solche
+Angabe meldet das Framework je Übergabe mit einem Logeintrag `WARN`, der `changedBy` und den Mandanten nennt,
+nicht aber den übergebenen Wert. Korrigieren Sie sie in Ihrem Auslöser.
 
 **Erfolg:** Die Übergabe wird angenommen; geänderte Stände erfasst das Audit (`OPERATOR_BINDING_CHANGE`). Eine
 Zielbindung kann außerdem die [Erklärung zur Eindeutigkeit](#eindeutige-benutzer-und-entities-erklären) tragen.
@@ -54,8 +62,9 @@ keinen Principal. Wollen Sie die Überschneidung nicht, ändern Sie die Basen mi
 dasselbe Verzeichnis unter verschiedenen Namen der Gegenstelle (Alias, Lastverteiler, Replikat); nennen zwei Bindungen
 denselben Namen für verschiedene Verzeichnisse, melden sie eine Überschneidung, die keine ist.
 
-**Wenn es scheitert:** `OPERATOR_BINDING_INVALID` (nichts wird übernommen). Ohne übernommene Bindung scheitern
-Quellenläufe (`SOURCE_UNAVAILABLE`), und Aufträge warten. Eine Verbindung zu einer Adresse außerhalb der Bindung wird
+**Wenn es scheitert:** `OPERATOR_BINDING_INVALID` oder, wenn die Übergabe ein Ziel ohne Handelnden entfernt,
+`OPERATOR_BINDING_ACTOR_MISSING` (nichts wird übernommen). Ohne übernommene Bindung scheitern Quellenläufe
+(`SOURCE_UNAVAILABLE`), und Aufträge warten. Eine Verbindung zu einer Adresse außerhalb der Bindung wird
 nicht aufgebaut (`BINDING_VIOLATION`).
 
 **Keine zweite Person prüft Bindungen und die übrige Connector-Konfiguration:** Wer sie festlegt, kann **allein**
@@ -278,7 +287,11 @@ allein der Betreiber; eine Freigabe durch den Mandanten braucht es nicht.
 1. Übergeben Sie mit `OperatorBindingPort.apply` die Bindungen des Mandanten und nennen Sie die Bindung des Ziels in
    `removedBindingIds`. Weglassen allein entfernt nichts. Nennt dieselbe Übergabe eine andere Bindung mit derselben
    `targetId`, ist das ein Ersatz und kein Entfernen.
-2. Streichen Sie das Ziel **danach** aus der
+2. Nennen Sie in derselben Übergabe mit `changedBy`, wer das Ziel entfernt. Empfohlen ist der Principal, dem im
+   Mandanten die Identität der handelnden Person zugeordnet ist; das Framework prüft die Zuordnung nicht. Ohne sie
+   schließen spätere Prüfungen auf eigene Vorteile allein diesen Principal aus, nicht die Person mit ihren anderen
+   Konten. Eine Kennung des Systems (Aussteller `system`) genügt nicht.
+3. Streichen Sie das Ziel **danach** aus der
    [Zielkonfiguration der Komposition](komposition.md#zielsysteme-in-die-komposition-aufnehmen), auf allen Instanzen
    gleich. In der umgekehrten Reihenfolge scheitert die Initialisierung (`CONNECTOR_CONFIGURATION_INVALID`).
 
@@ -301,8 +314,8 @@ wiederhergestellte Stand wieder seine Abbildung. Wiederholen Sie das Entfernen d
 1. Führen Sie das Ziel schon bei der Initialisierung wieder in der Zielkonfiguration, sonst scheitert die
    Initialisierung. Geben Sie dort die **zuletzt gültige** Kennung seiner Bindung an; mit einer anderen kann das
    Entfernen ohne Wirkung bleiben.
-2. Übergeben Sie die Bindungen des Mandanten und nennen Sie dieselbe Kennung in `removedBindingIds`. Eine Bindung für
-   das Ziel und Zugangsdaten übergeben Sie dafür nicht.
+2. Übergeben Sie die Bindungen des Mandanten, nennen Sie dieselbe Kennung in `removedBindingIds` und in `changedBy`
+   wieder, wer handelt. Eine Bindung für das Ziel und Zugangsdaten übergeben Sie dafür nicht.
 3. Streichen Sie das Ziel danach wieder aus der Zielkonfiguration.
 
 Das Entfernen wirkt, wenn das Ziel noch eine wirksame Abbildung oder einen nicht abgeschlossenen Auftrag hat und
@@ -310,7 +323,13 @@ Zielkonfiguration, Abbildung oder Auftrag diese Kennung nennen, auch wenn Sie di
 wiederhergestellte Aufträge werden verworfen, ohne das Ziel aufzurufen. Trifft das nicht zu, bleibt die Angabe ohne
 Wirkung. Halten Sie die Kennungen entfernter Bindungen deshalb in Ihrem Betrieb fest.
 
-**Wenn es scheitert:** `OPERATOR_BINDING_INVALID` (nichts wird übernommen).
+**Wenn es scheitert:** Nichts wird übernommen, auch nicht die übrigen Änderungen der Liste. Der bisherige Stand gilt
+weiter, und das Audit führt die Abweisung.
+
+| Code | Was tun |
+|---|---|
+| `OPERATOR_BINDING_ACTOR_MISSING` | Dieselbe Übergabe wiederholen und in `changedBy` nennen, wer handelt; der Aussteller `system` und leere oder unzulässige Angaben genügen nicht |
+| `OPERATOR_BINDING_INVALID` | Die Liste korrigieren: Form der Angaben, Vollständigkeit, Werte eines anderen Mandanten |
 
 **Grenzen:** Ein verworfener Auftrag mit unbekanntem Ausgang wird nicht geklärt. Richten Sie das Ziel erneut ein,
 braucht die Abbildung eine neue Freigabe; danach erhält jedes betroffene Konto einen Auftrag nach dem Sollzustand.

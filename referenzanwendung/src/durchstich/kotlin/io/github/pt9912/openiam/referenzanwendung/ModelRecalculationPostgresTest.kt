@@ -120,6 +120,27 @@ class ModelRecalculationPostgresTest {
         }
     }
 
+    /**
+     * I18: Der Worker der neutralen Komposition setzt `handledAt`, ohne dass jemand die Arbeit einzeln ruft.
+     *
+     * @spec SPEC-492 Nr. 6 Lauf ohne Prozesskern
+     * @spec SPEC-440 Nr. 6 h) Arbeit ohne Prozesskern
+     */
+    @Test
+    fun `Worker der neutralen Komposition verarbeitet die offenen Ereignisse`() {
+        setup.initialize()
+        create(1)
+        fun open() = app.unitOfWork.execute(scope) { tx -> outbox.unhandled(tx, tenant, 10) }
+        assertTrue(open().isNotEmpty())
+        app.worker().start().use { worker ->
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(TIMEOUT_SECONDS)
+            while (open().isNotEmpty()) {
+                check(System.nanoTime() < deadline) { "Ereignisse bleiben offen: ${worker.lastFailure.get()}" }
+                Thread.sleep(20)
+            }
+        }
+    }
+
     /** @spec SPEC-386 Nr. 5 Abweisung ohne auswertbare Vorschau */
     @Test
     fun `signiertes Modell mit Schreibrecht fuehrt rechtewirksame Eingabe nicht ohne Vorschau aus`() {

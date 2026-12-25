@@ -338,7 +338,9 @@ nach der Sicherung geschah, und die Berechtigungen für die genannten Aufgaben.
 - [ ] Wurde nach der Sicherung ein Ziel [entfernt](ziele-und-quellen.md#ein-ziel-entfernen), hat es wieder seine
   Abbildung: Führen Sie es **schon bei der Initialisierung** in der Zielkonfiguration, sonst scheitert sie mit
   `CONNECTOR_CONFIGURATION_INVALID`. Geben Sie dort die zuletzt gültige Kennung seiner Bindung an und
-  [entfernen Sie es erneut](ziele-und-quellen.md#ein-ziel-entfernen), ohne es vorher neu zu binden.
+  [entfernen Sie es erneut](ziele-und-quellen.md#ein-ziel-entfernen), ohne es vorher neu zu binden. Nennen Sie in
+  `changedBy`, wer handelt; sonst wird die ganze Übergabe mit `OPERATOR_BINDING_ACTOR_MISSING` abgewiesen, auch die
+  übrigen Bindungen des Mandanten.
 - [ ] **Innerhalb von 24 Stunden** verlorene Änderungen am Lebenszyklus wiederholen. Mit Restore-Angabe warten Rückkehr,
   Eintritt, Wiedereintritt und Löschen diese Frist ab; Austritte laufen sofort, ebenso fällige Beginne und Enden von
   Zuweisungen und Zugriffen.
@@ -376,7 +378,7 @@ nach der Sicherung geschah, und die Berechtigungen für die genannten Aufgaben.
 |---|---|---|
 | `INSTALLATION_ID` | vor der ersten Übergabe von Freigabeschlüsseln oder Regelpaketen; vor der Initialisierung, wo die Mandantenverwaltung eingebunden, die Ablage abgeschaltet oder ein Messaging-Adapter gebunden ist | je Installation verschieden; sie ändert sich nicht |
 | Liste der Freigabeschlüssel (`AllowlistPort`) | nach jeder Initialisierung und bei jeder Änderung | je Mandant und für die Installation ([übergeben](autorisierung-einrichten.md#die-liste-der-freigabeschlüssel-übergeben)) |
-| Betreiberbindungen (`OperatorBindingPort`) | nach jeder Initialisierung und bei jeder Änderung, auch nach einem Restore | ausdrücklich Entferntes mitgeben ([Ziele und Quellen](ziele-und-quellen.md#betreiberbindungen-übergeben)); eine [Erklärung zur Eindeutigkeit](ziele-und-quellen.md#eindeutige-benutzer-und-entities-erklären) steht in der Bindung und gilt erst wieder mit der Übergabe |
+| Betreiberbindungen (`OperatorBindingPort`) | nach jeder Initialisierung und bei jeder Änderung, auch nach einem Restore | ausdrücklich Entferntes mitgeben, beim Entfernen eines Ziels auch `changedBy` ([Ziele und Quellen](ziele-und-quellen.md#betreiberbindungen-übergeben)); eine [Erklärung zur Eindeutigkeit](ziele-und-quellen.md#eindeutige-benutzer-und-entities-erklären) steht in der Bindung und gilt erst wieder mit der Übergabe |
 | Übrige Connector-Konfiguration | mit Ihrer Konfiguration | kein Principal darf sie ändern |
 | Datenbank der Ablage oder ihre Abschaltung | vor der Initialisierung | [Ablage](#ablage-außerhalb-der-datenhaltung-einrichten) |
 | Messaging-Broker oder die Abweichung | vor der Initialisierung | [Messaging-Broker](betrieb-messaging.md) |

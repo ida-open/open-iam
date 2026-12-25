@@ -84,11 +84,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Sperre oder Vermerk mit `CLEAR` und `ClosedMark` auditiert auf. Ein fehlender Schlüssel oder
       nicht verfügbarer Port stoppt den Lauf mit `SOURCE_BLOCK_UNVERIFIABLE` ohne Wirkung. Der Quellenlauf
       (Anlage und Verknüpfung) und `SourcePort.unlink` geben ihr `CauseSet` an den einzigen Schreiber von
-      `iam_source_link` aus [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md), den
-      [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) für die weiteren Wege ergänzt.
-      Der Schreiber vereinigt in derselben Transaktion in `Link`. Je Weg prüft ein Einheitsfall die Urheber
-      und wird beim Auslassen der Vereinigung rot. SEC-53 (k) endet nach dem produktiven Entknüpfen
-      mit `OWN_ADVANTAGE_REJECTED`. Die beiden Gegenproben aus
+      `iam_source_link` aus [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md); dieser
+      Slice erweitert ihn um seine Wege. Die Lesung von `Link` im Prozessbefehl steht aus
+      [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md). Der Schreiber vereinigt in derselben
+      Transaktion in `Link`. Je Weg prüft ein Einheitsfall die Urheber und wird beim Auslassen der Vereinigung rot.
+      SEC-53 (k) endet nach dem produktiven Entknüpfen mit `OWN_ADVANTAGE_REJECTED`. Die beiden Gegenproben aus
       [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) zu Vereinigung und Lesung
       von
       `Link` werden im Durchstich rot.
@@ -101,6 +101,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Archiveintrag. Abweisung und Rollback lassen die Bestände unverändert. Ohne Quellverknüpfung oder Sperre
       entsteht kein Quellenvermerk. Ein Einheitsfall am produktiven Löschaufruf belegt die Vereinigung der
       Urheber in `Link` für die entfernte Verknüpfung und wird beim Auslassen der Vereinigung rot.
+      Beim Löschen der Identität enden auch ihre Zugriffe (`SPEC-424` Nr. 6 b)). Der Weg schreibt über den
+      Einzelschreiber von `iam_access_grant` mit `CauseSet`; ein Fall ist rot unter „Weg vereinigt nicht“.
       Dieselbe Löschung ruft den Teilnehmer der Provisionierung aus
       [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) auf: Nach dem Commit
       nennt keine Aufzeichnung über eine Zuordnung eines Kontos die Identität, offen wie vollzogen (Zeile in §3).
@@ -173,6 +175,18 @@ Alle Zellen laufen in `make test`.
 | RL-3 | Eintrag einer Stellung (`ROLE_OWNER`) zu I | Eintrag bleibt | jede Art endet mit der Identität |
 | RL-4 | Löschen abgewiesen; Löschen zurückgenommen | Eintrag und Kantenmenge unverändert | Ende außerhalb der Löschtransaktion |
 
+### Angriffe auf Sperre und Sperrvermerk
+
+Die zwei Teilfälle von `SEC-43`, die Entknüpfen und Vermerke brauchen; die übrigen trägt
+[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), den Lauf des ganzen Katalogs in
+beiden Kompositionen [slice-518](slice-518-security-negativtests-mit-runner-fixtures-und-bericht-bauen.md). Die Zellen
+laufen in `make e2e-embedded`; ihr `@spec`-Tag nennt `SEC-43`.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| F-7 | Principal ohne Erlaubnis hebt eine Sperre `UNLINKED` und einen Sperrvermerk auf; danach ein Lauf mit dem Merkmal | je `ACCESS_DENIED`, auditiert; Sperre und Vermerk bleiben, der Datensatz ist `BLOCKED` | Berechtigung nicht geprüft; Vermerk trotz Abweisung entfernt |
+| F-8 | Nach der Sicherung eine verknüpfte Identität löschen und eine entknüpfen, dann Restore und ein Lauf mit beiden Merkmalen | beide Datensätze `BLOCKED`; keine Identität und keine Verknüpfung entsteht | Vermerke aus der Ablage nicht vor dem Lauf angewendet; allein `DELETED` oder allein `UNLINKED` angewendet |
+
 ### Fall- und Satztabelle
 
 | Festlegung | Zustände, Beleg und Gegenprobe |
@@ -181,6 +195,8 @@ Alle Zellen laufen in `make test`.
 | `SPEC-125` f), h) und i), `SPEC-341` Nr. 7, `SPEC-362` Nr. 4 b) | Löschen ohne Quelle, mit Verknüpfung und mit bereits bestehender Sperre. Beobachtet werden das entfernte Objekt samt dem für die Identität zuständigen Modulbestand, der Quellenzähler in der richtigen Transaktionsphase, `DELETED` und der ausstehende Archiveintrag. Aktive Zuweisung oder ein nach i) hinderndes Ziel weist ab. Eine erzwungene Rücknahme nach begonnener Änderung lässt Objekt, Daten, Quelle und Archivauftrag im Vorzustand. Weglassen eines Pflichtteilnehmers, von Verknüpfungsabbau, von Vermerk oder ausstehendem Eintrag bricht die jeweilige Probe. |
 | [LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) e), [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Negative (Löschumfang gehaltener Bestände)“ | Erster Lauf von `BES-E2E-055` über die produktive Identitätslöschung: Identität mit vollzogener und offener Zuordnung, Einträgen im Bericht und in einem angehaltenen Lauf. Danach fehlen Zuordnungen, Einträge und Werte, die Freigabe des Laufs wird abgewiesen, eine andere Identität behält ihre Zuordnung, und das Konto lässt sich neu zuordnen. Eine Abweisung oder Rücknahme lässt die Zuordnungen stehen. Rot, wenn die produktive Löschung den Teilnehmer der Provisionierung nicht ruft oder ihn außerhalb ihrer Transaktion ruft. Die Zellen am Teilnehmer selbst und den Lauf nach Restore trägt slice-510. |
 | `SPEC-125` e) | Identität mit je einem Auftrag jedes Zustands, einer davon in `IN_PROGRESS`, dazu ein Auftrag einer anderen Identität. Nach der produktiven Löschung fehlen in jedem Auftrag der Identität `desired`, externe Kennungen und Einträge der Zuordnungen; allein nicht abgeschlossene sind `DISCARDED` mit `SOURCE_OBJECT_DELETED` und den Urhebern der Löschung; der laufende Worker schreibt nichts mehr zurück; der fremde Auftrag ist unverändert. Eine Rücknahme lässt alle Aufträge stehen. Rot, wenn die Löschung die Bereinigung nicht oder außerhalb ihrer Transaktion ruft, abgeschlossene Aufträge auslässt oder `leaseVersion` nicht erhöht (Unit; Rücknahme und laufender Worker auch Integration). |
+| `SPEC-362` Nr. 1 bis Nr. 4, `SPEC-356` Nr. 6 | `QUE-E2E-010`: Entknüpfen, Sperre und Entfernen einer Quelle über mehrere Läufe; eine Sperre hält, bis sie aufgehoben ist, und das Entfernen beendet jede Verknüpfung und jeden Lauf. Rot unter „Entknüpfen ohne Sperre“ und „Lauf überlebt das Entfernen“ (E2E, `make e2e-embedded`). |
+| `SPEC-362` Nr. 1 bis Nr. 6 | `QUE-E2E-011`: Sperrvermerk nach dem Löschen, auch in anderer Schreibweise des Merkmals, nach Restore und ohne Schlüssel; keine Identität entsteht wieder. Rot unter „Vergleich der Textform“ und „ohne Schlüssel gilt als kein Vermerk“ (E2E, `make e2e-embedded`). |
 | `SPEC-362` Nr. 6 e) und f) | `QUE-E2E-055` mit allen drei Fällen über Restore und Initialisierung, auf dem Zusammenführen aus slice-510. Rot unter den Mutationen von Q-7 bis Q-9 (E2E). |
 | `SPEC-337` Nr. 4 und Nr. 7, `SPEC-341` Nr. 7, Nr. 9 und Nr. 11 b), `SPEC-386` Nr. 6 | Die produktive Löschung und ihre wirksame Wiederanwendung erhöhen nach Organisations-, Zuordnungs- und Quellenzähler die tatsächlich betroffenen Identitätsenden einmal in vorzeichenloser UUID-Reihenfolge vor den Prüfungen. Zählererhöhungen gelten in der Löschtransaktion. Fall mit mehreren betroffenen Enden und einem unbeteiligten Ende, Abweisung, erzwungenem Rollback, serialisiertem Retry und Replay ohne neue Wirkung. Eine bloße Sperre oder eine Erhöhung erst nach den Prüfungen bricht die Probe. |
 | `SPEC-125` g), `SPEC-362` Nr. 5 bis Nr. 7, `SPEC-411` Nr. 1, Nr. 8 und Nr. 10, `SPEC-428` Nr. 3 f) | Ausstehender Eintrag bei fehlender Ablage, Nachholen nach Wiederverfügbarkeit und erneute Zustellung. Nach Sicherung verknüpfte und gelöschte Identität sowie eine entknüpfte Identität bleiben nach Restore gesperrt. Ein bereits in der Sicherung vorhandenes Objekt wird erneut samt IAM-Quellenzustand entfernt. Der zweite Restore-Lauf verliert keinen Vermerk, offene Anfragen werden erst nach Wiederanwendung angenommen. `CLEAR` verhindert Wiederauferstehen, `DELETED` bleibt vor `UNLINKED`, die Quellenentfernung lässt Vermerke bestehen. Unlesbare Ablage und die umgekehrte Reihenfolge von Löschprotokoll und Vermerken sind Gegenproben. |

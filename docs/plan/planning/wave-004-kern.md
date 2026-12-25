@@ -80,12 +80,12 @@ vergessen wird.
 
 | Slice | Titel | Bezug |
 |---|---|---|
-| [slice-735](in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) | Wartende Prozessinstanzen ohne Broker nach dem Commit fortsetzen | SPEC-492, SPEC-440, SPEC-462 |
+| [slice-735](done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) | Wartende Prozessinstanzen ohne Broker nach dem Commit fortsetzen | SPEC-492, SPEC-440, SPEC-462 |
 | [slice-296](in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) | Deklarierte Prozessereignisse erzeugen | SPEC-402, SPEC-462, SPEC-465 |
 | [slice-280](in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) | Schlüsselabgleich und Anlage der Pseudonymisierungsläufe | SPEC-236, SPEC-241, SPEC-495 |
-| [slice-602](in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) | Ziel nur mit handelndem Principal entfernen | SPEC-357, SPEC-368, SPEC-440, [ADR-0161](../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) |
+| [slice-602](done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) | Ziel nur mit handelndem Principal entfernen | SPEC-357, SPEC-368, SPEC-440, [ADR-0161](../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) |
 | [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | Ausgelieferte Policy im Referenzweg | SPEC-382, SPEC-384 |
-| [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) | Einzelschreiber, Angebotslage und Verknüpfungslage bauen | SPEC-402, SPEC-424, SPEC-082, [ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) |
+| [slice-561](open/slice-561-angebotslage-und-staende-der-waechter-bauen.md) | Angebotslage und Stände der Wächter bauen | SPEC-366, SPEC-402, SPEC-440, SPEC-441, [ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) |
 | [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) | Regel-Szenarien zu Ausdrücken und Paketen in der Basiskomposition | SPEC-466 |
 | [slice-644](open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) | Szenarien zu nicht verwendeten Ständen früherer Schritte | SPEC-057 |
 | [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) | Pseudonymisierte Attribute in Regeln über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-235, SPEC-460 |
@@ -462,8 +462,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-566](done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) (Lesungen des Schritts;
   beide
   [ADR-0125](../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md)) →
-  [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md)
-  (weitere Schreibwege, Offers- und Prozesslesungen nach
+  [slice-561](open/slice-561-angebotslage-und-staende-der-waechter-bauen.md)
+  (Angebotslage als Stand und Stände der Wächter im Prozessbefehl nach
   [ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md)) →
   [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) (nach
   [slice-315](done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)) →
@@ -582,7 +582,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     377 und 545 schließen auf ihren Lieferständen ab und gehen vor 308 nach `main`. Auf ihrer integrierten
     Fassung ergänzt 308 die Fälle gemeinsam mit den Sensorzeilen. Handlernachweis, Prüfung der betroffenen
     Aussagen und Läufe auf dem gemeinsamen Stand folgen 308 §5.
-  - Urheber: slice-545 → slice-061 → slice-315 → slice-566 → slice-561 → slice-563 → slice-562 (Kette oben).
+  - Urheber: slice-545 → slice-061 → slice-315 → slice-566 → slice-561 → slice-563 → slice-562 (Kette oben);
+    slice-561 auch nach slice-280, weil beide dieselben DDL-Stände erzeugen.
   - Objektpfade der Engine: slice-528, slice-545 und slice-061 → slice-434 → slice-568 → slice-569.
   - Unbekannte Urheber in der Neuberechnung: slice-315 und slice-571 →
     [slice-582](done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Er führt
@@ -633,7 +634,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-317 → [slice-650](done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und
     slice-651; diese beiden laufen nicht nebeneinander.
   - Ereignisse eines Prozesses:
-    [slice-735](in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) →
+    [slice-735](done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) →
     [slice-296](in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) →
     [slice-736](open/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) →
     [slice-738](open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md); slice-296 →
@@ -726,16 +727,17 @@ der Closure-Trigger unerreichbar wird.
 - Die produktiven IAM-Durchstiche für SEC-53 (j), (k) und (m) gehören zu Welle 005. Die Kernstände und
   ihre Einzelschreiber liegen bei
   [slice-315](done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) mit ihren regulären
-  W4-Archivwegen, die übrigen regulären Schreibwege und Offers-/Prozesslesungen bei
-  [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) und
+  W4-Archivwegen, Angebotslage als Stand und Stände der Wächter im Prozessbefehl bei
+  [slice-561](open/slice-561-angebotslage-und-staende-der-waechter-bauen.md) und
   [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), die CNF-Fälle bei
   [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+  Zugriffsschranke und Datensätze der Zugriffe mit (h) trägt
+  [slice-750](open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) in Welle 005.
   [slice-508](open/slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) prüft (j) an AccessOffers,
-  [slice-460](open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) (k) an
-  SourcePort.unlink und [slice-510](open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) (m) an
-  SourcePort.remove. Die Einheitsfälle zu `Link` einschließlich ihrer roten Gegenproben liegen bei den Aufrufstellen:
-  Quellenentfernung bei 510, Anlage und Verknüpfung im Lauf, Entknüpfen, Identitätslöschung und Vermerkanwendung bei
-  460.
+  [slice-460](open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) (k) an SourcePort.unlink und
+  [slice-510](open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) (m) an SourcePort.remove. Die
+  Einheitsfälle zu `Link` einschließlich ihrer roten Gegenproben liegen bei den Aufrufstellen: Quellenentfernung bei
+  510, Anlage und Verknüpfung im Lauf, Entknüpfen, Identitätslöschung und Vermerkanwendung bei 460.
 - Die vollständige E2E-Parität beider Kompositionen gehört zum gemeinsamen Meilenstein M4 über Wave 004 bis Wave 007.
 - Release-Abnahme und releasebindendes Last-Gate liegen in Wave 008.
 

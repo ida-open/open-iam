@@ -220,6 +220,35 @@ class EreignisverarbeitungDurchstichTest {
     }
 
     /**
+     * I16: `y` entsteht mit wartenden Instanzen, während ein Ereignis derselben Korrelation verarbeitet wird. Die
+     * zweite Seite wartet auf den Commit der ersten; danach ist das Ereignis an den neuen Instanzen vorgemerkt.
+     *
+     * @spec SPEC-462 Nr. 6 d) Sperre der Korrelation bei Anlage und Verarbeitung
+     * @spec SPEC-462 Nr. 6 c)
+     */
+    @Test
+    fun `Anlage und Verarbeitung derselben Korrelation verlieren kein Ereignis`() {
+        for (creationFirst in listOf(true, false)) {
+            val overlap = Festschreibungen()
+            fixture("ereignis-anlage-$creationFirst", WAITING, overlap::wrap).use { test ->
+                val event = waitingEvent(test)
+                var created: UUID? = null
+                val creation = { created = test.create(test.otherContext, "vertrieb", "y") }
+                val processing = { assertEquals(WorkResult(1, false), test.app.process(test)) }
+                val waited = if (creationFirst) overlap.run(url, "blf_process_instance", creation, processing)
+                else overlap.run(url, "blf_expected_event", processing, creation)
+
+                val awaited = instances(test, created).mapValues { it.value.awaited }
+                assertEquals(mapOf("spaeter" to listOf(event), "wartet" to listOf(event)), awaited, "$creationFirst")
+                assertTrue(waited, "Anlage zuerst: $creationFirst")
+                assertEquals(1, expected(test, event))
+                val waiting = test.ref(instances(test, created).getValue("wartet").id)
+                assertEquals(ProcessNext.DONE, test.app.processSteps.advance(waiting).next)
+            }
+        }
+    }
+
+    /**
      * I10: Die Komposition endet nach dem Commit des Ereignisses; der Worker der nächsten verarbeitet es.
      *
      * @spec SPEC-492 Nr. 6 Neustart vor der Verarbeitung
@@ -326,9 +355,10 @@ class EreignisverarbeitungDurchstichTest {
 
     private data class Waiting(val id: UUID, val status: String, val awaited: List<UUID>)
 
-    private fun instances(test: ProzessRechteFixture): Map<String, Waiting> = test.rows(
+    /** Die Instanzen je Definition; mit [subject] allein die zu diesem Objekt. */
+    private fun instances(test: ProzessRechteFixture, subject: UUID? = null): Map<String, Waiting> = test.rows(
         "SELECT definition_id, instance_id, status, awaited FROM blf_process_instance WHERE tenant_id = ? " +
-            "ORDER BY definition_id",
+            subject?.let { "AND subject_id = '$it' " }.orEmpty() + "ORDER BY definition_id",
     ) { row ->
         val awaited = (JsonReader.read(row.getString(4)) as List<*>).map {
             UUID.fromString((it as Map<*, *>)["eventId"] as String)

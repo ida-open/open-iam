@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.OperatorBindingPort
 import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.model.ActingPrincipal
 import io.github.pt9912.openiam.blf.testing.BindingChange
 import io.github.pt9912.openiam.blf.testing.OperatorBindingSourceFixture
 import java.net.URI
@@ -70,8 +71,11 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
         val old = adopted(tenantId)
         val wanted = valuesOf(bindings)
         if (defect == OB_CLAIM_HELD_BY_REJECTED) wanted.keys.forEach { claims.putIfAbsent(it, tenantId) }
-        reject(tenantId, old, bindings, removedBindingIds, wanted)
+        reject(tenantId, old, bindings, removedBindingIds, wanted, changedBy)
         val gone = targetsToRemove(tenantId, old, bindings, removedBindingIds)
+        if (gone.any { !fromSource(it, old) } && !removalAllowed(changedBy)) {
+            refuseRemoval(tenantId, old, bindings, wanted.keys, gone, changedBy)
+        }
         val unchanged = same(old, bindings)
         if (unchanged && !recordsUnchanged(gone, removedBindingIds)) return
         val effectiveIds = when (defect) {
@@ -88,6 +92,44 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
             record(tenantId, "EXECUTED", old, bindings, effectiveIds, changedBy)
         }
     }
+
+    /** Wahr für die Entfernung, die allein `OB_SOURCE_REMOVAL_PROPAGATED` bildet; sie verlangt keinen Principal. */
+    private fun fromSource(removal: TargetRemoval, old: List<OperatorBinding>) =
+        old.any { it.bindingId == removal.bindingId && it.kind == BindingKind.SOURCE }
+
+    private fun removalAllowed(changedBy: Actor?) = when (defect) {
+        OB_REMOVAL_WITHOUT_ACTOR_ACCEPTED -> true
+        OB_REMOVAL_ACTOR_NOT_READ -> false
+        else -> ActingPrincipal.of(changedBy) != null
+    }
+
+    /** Weist das Entfernen von Zielen ohne handelnden Principal ab; Stand, Belegungen und Ziele bleiben. */
+    private fun refuseRemoval(
+        tenantId: TenantId,
+        old: List<OperatorBinding>,
+        bindings: List<OperatorBinding>,
+        wanted: Set<String>,
+        gone: List<TargetRemoval>,
+        changedBy: Actor?,
+    ): Nothing {
+        when (defect) {
+            OB_ACTOR_MISSING_APPLIES_REST -> stands[key(tenantId)] = bindings
+            OB_ACTOR_MISSING_HOLDS_CLAIMS -> wanted.forEach { claims[it] = tenantId }
+            OB_ACTOR_MISSING_REMOVES_TARGET -> removeTargets(tenantId, gone)
+            else -> Unit
+        }
+        val times = when (defect) {
+            OB_ACTOR_MISSING_NOT_RECORDED -> 0
+            OB_ACTOR_MISSING_RECORDED_TWICE -> 2
+            else -> 1
+        }
+        val reason = missingActorCode(OB_ACTOR_MISSING_WRONG_REASON).name
+        repeat(times) { record(tenantId, "REJECTED", old, old, emptyList(), changedBy, reason) }
+        throw BlfException(missingActorCode(OB_ACTOR_MISSING_WRONG_CODE))
+    }
+
+    private fun missingActorCode(wrong: DrivingDefect) =
+        if (defect == wrong) ErrorCode.OPERATOR_BINDING_INVALID else ErrorCode.OPERATOR_BINDING_ACTOR_MISSING
 
     private fun recordsUnchanged(gone: List<TargetRemoval>, removedIds: List<String>) =
         (gone.isNotEmpty() && defect != OB_REMOVAL_ONLY_IGNORED) || defect == OB_EQUAL_LIST_RECORDED ||
@@ -124,6 +166,7 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
         bindings: List<OperatorBinding>,
         removed: List<String>,
         wanted: Map<String, String>,
+        changedBy: Actor?,
     ) {
         val holder = wanted.entries.firstOrNull { (value, origin) ->
             claims[value]?.let { it != tenantId } == true && claimChecked(origin)
@@ -135,7 +178,8 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
         if (defect == OB_INVALID_APPLIED) stands[key(tenantId)] = bindings
         if (defect != OB_INVALID_NOT_RECORDED) {
             val exposed = foreign?.value.takeIf { defect == OB_REJECT_EVENT_NAMES_FOREIGN_TENANT }
-            record(tenantId, "REJECTED", old, old, emptyList(), null, exposed)
+            val reason = listOfNotNull(ErrorCode.OPERATOR_BINDING_INVALID.name, exposed).joinToString(" ")
+            record(tenantId, "REJECTED", old, old, emptyList(), changedBy, reason)
         }
         val text = when {
             defect == OB_REJECT_ERROR_NAMES_FOREIGN_TENANT && foreign != null -> "fremde tenantId ${foreign.value}"
@@ -310,7 +354,7 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
         new: List<OperatorBinding>,
         removedIds: List<String>,
         changedBy: Actor?,
-        exposedTenant: String? = null,
+        reason: String? = null,
     ) {
         val before = old.associateBy { it.bindingId }
         val after = new.associateBy { it.bindingId }
@@ -321,14 +365,25 @@ class MemoryOperatorBindings(private val defect: DrivingDefect?) : OperatorBindi
             form(before.getValue(it)) != form(after.getValue(it))
         }
         val swapped = defect == OB_EVENT_SWAPS_ADDED_AND_REMOVED
-        val default = Actor("system", if (defect == OB_EVENT_DEFAULT_ACTOR_WRONG) "allowlist" else "operator-binding")
-        val actor = if (defect == OB_EVENT_ACTOR_IGNORES_CHANGED_BY) default else changedBy ?: default
-        val ids = listOfNotNull("added=$added", "removed=$removed", "changed=$changed", exposedTenant)
+        val ids = listOfNotNull("added=$added", "removed=$removed", "changed=$changed", reason)
         events.getOrPut(key(tenantId)) { ArrayList() } += BindingChange(
-            outcome, actor, if (swapped) removed.toSet() else added, if (swapped) added else removed.toSet(),
+            outcome, eventActor(outcome, changedBy), if (swapped) removed.toSet() else added,
+            if (swapped) added else removed.toSet(),
             if (defect == OB_EVENT_OMITS_CHANGED) emptySet() else changed.toSet(),
             (ids + leaks(new)).joinToString(" "),
         )
+    }
+
+    private fun eventActor(outcome: String, changedBy: Actor?): Actor {
+        val default = Actor("system", if (defect == OB_EVENT_DEFAULT_ACTOR_WRONG) "allowlist" else "operator-binding")
+        val executed = outcome == "EXECUTED"
+        val given = when (defect) {
+            OB_EVENT_ACTOR_IGNORES_CHANGED_BY -> null
+            OB_REJECT_ACTOR_IGNORES_CHANGED_BY -> changedBy.takeIf { executed }
+            else -> changedBy
+        }
+        val unchecked = defect == (if (executed) OB_CHANGE_ACTOR_UNCHECKED else OB_REJECT_ACTOR_UNCHECKED)
+        return (if (unchecked) given else ActingPrincipal.of(given)) ?: default
     }
 
     private fun leaks(bindings: List<OperatorBinding>): List<String> = bindings.flatMap { binding ->

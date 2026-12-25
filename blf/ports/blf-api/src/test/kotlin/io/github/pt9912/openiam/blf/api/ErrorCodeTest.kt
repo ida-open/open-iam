@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Test
 
 /**
  * Die Fehlercodes der Verweisfunktionen, der führenden Quelle, des Mandantenkontexts, der Gleichheitsauswahl, der
- * Zuordnung und der IAM-Ports (Mandanten, Verantwortliche, Lebenszyklus, Principals, Quellen) stehen in der
- * Menge; ihre Namen sind der Wert nach außen.
+ * Zuordnung, der Betreiberbindung und der IAM-Ports (Mandanten, Verantwortliche, Lebenszyklus, Principals, Quellen)
+ * stehen in der Menge; ihre Namen sind der Wert nach außen.
  */
 class ErrorCodeTest {
     private val referenceCodes = listOf(
@@ -44,6 +44,8 @@ class ErrorCodeTest {
 
     private val identityCodes = listOf("IDENTITY_CONTEXT_MISMATCH")
 
+    private val bindingCodes = listOf("OPERATOR_BINDING_INVALID", "OPERATOR_BINDING_ACTOR_MISSING")
+
     /**
      * Die neun Codes stehen je in der Fehlercode-Tabelle ihrer Festlegung.
      *
@@ -72,6 +74,12 @@ class ErrorCodeTest {
     @Test
     fun `die Codes von SPEC-302 SPEC-292 und SPEC-238 sind in der Menge und tragen ihren Namen`() {
         queryCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
+    }
+
+    /** @spec SPEC-368 */
+    @Test
+    fun `die Codes der Betreiberbindung sind in der Menge und tragen ihren Namen`() {
+        bindingCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
     }
 
     /** @spec SPEC-346 Nr. 3 */
@@ -103,7 +111,7 @@ class ErrorCodeTest {
 
     @Test
     fun `eine BlfException ohne Meldung traegt den Namen des Codes`() {
-        val codes = referenceCodes + sourceCodes + iamPortCodes + queryCodes + identityCodes
+        val codes = referenceCodes + sourceCodes + iamPortCodes + queryCodes + identityCodes + bindingCodes
         codes.forEach { assertEquals(it, BlfException(ErrorCode.valueOf(it)).message) }
     }
 }

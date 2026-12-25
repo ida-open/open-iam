@@ -1336,7 +1336,7 @@ drei Paarungen prüft die Wellen-Closure.
     nach dem
     Modulverzeichnis, Start nach slice-564).
   - [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md):
-    [slice-561](../open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md), samt der Grenze von
+    [slice-561](../open/slice-561-angebotslage-und-staende-der-waechter-bauen.md), samt der Grenze von
     `ARCH-NEG-41`/`-42` im Reviewer-Skill und in der Sensor-Beschreibung (INFO I-1).
   - [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md):
     [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).

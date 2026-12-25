@@ -282,6 +282,32 @@ internal class EventProcessingTest {
     }
 
     /**
+     * I17: Ein offenes Ereignis von vor dem Auslöser wird erst nach der Anlage verarbeitet und zählt nicht; eines mit
+     * dem Zeitpunkt des Auslösers zählt.
+     *
+     * @spec SPEC-462 Nr. 6 Zeitpunkt des Ereignisses gegen den Auslöser
+     */
+    @Test
+    fun `Ereignis von vor dem Ausloeser setzt die wartende Instanz nicht fort`() {
+        val tenant = world.tenant("davor", ProcessWorld.WAITING)
+        val correlation = correlation()
+        val trigger = world.clock.now()
+        commit(tenant, world.event(UUID.randomUUID(), correlation, "UPDATED", trigger.minusMillis(1)))
+        commit(tenant, world.event(UUID.randomUUID(), correlation, "CREATED", trigger))
+        val created = world.instances(tenant).single()
+        assertEquals(WorkResult(2, false), work().run(tenant))
+        assertEquals(emptyList<UUID>(), open(tenant))
+        assertEquals(listOf(created), world.instances(tenant))
+        assertEquals(0, awaited(created).size)
+
+        val same = world.event(UUID.randomUUID(), correlation, "UPDATED", trigger)
+        commit(tenant, same)
+        assertEquals(WorkResult(1, false), work().run(tenant))
+        val marked = awaited(world.instances(tenant).single()).single() as Map<*, *>
+        assertEquals(same.eventId.toString(), marked["eventId"])
+    }
+
+    /**
      * I9: Vor `READY`, nach `shutdown`, während einer Gruppe und mit gebundenem Messaging-Adapter bleibt die Zeile
      * offen.
      *

@@ -103,9 +103,9 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-security/src/main/` (`DefaultAuthorizationStep.kt`) | update | Zeichenprüfung; Aussteller nach dem Mandanten prüfen |
-| `blf/core/blf-model/src/main/` | update | Zeichenprüfung für einen Principal, gemeinsam mit der aus [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) |
+| `blf/domain/blf-model/src/main/` (`ActingPrincipal.kt`) | update | Zeichenprüfung für einen Principal, gemeinsam mit der aus [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) |
 | `blf/core/blf-catalog/src/main/` (`RulePackageCatalog.kt`) | update | Ereignis der Abweisung bei den entscheidenden Handlungen am Berechtigungsmodell |
-| `blf/core/blf-security/src/test/`, `blf/core/blf-catalog/src/test/`, `blf/core/blf-model/src/test/`, `blf/ports/blf-api/src/test/` | update | Einheitsfälle |
+| `blf/core/blf-security/src/test/`, `blf/core/blf-catalog/src/test/`, `blf/testing/blf-model-tests/src/test/`, `blf/ports/blf-api/src/test/` | update | Einheitsfälle |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Zustandsraum:** Mandant (fehlt, unbekannt, gesperrt, aktiv) × Principal (gültig, `system`, je Feld und Zeichenklasse
@@ -120,7 +120,7 @@ des Ereignisses (gelingt, scheitert). Rangfolge: Mandant vor Principal vor Zuord
 | G2 | dieselben Werte bei einer entscheidenden Handlung | `ACCESS_DENIED`, genau ein Ereignis `REJECTED` mit `{ system, invalid-principal }`, nichts geändert, Werte nicht im Ereignis | Unit | Ereignis entfällt; Ereignis nennt den übergebenen Principal |
 | G3 | wie G2, das Schreiben des Ereignisses scheitert | `PERSISTENCE_UNAVAILABLE`, nichts geändert | Unit | Code der Abweisung statt des Fehlers |
 | G4 | ungültiger Principal; Mandant fehlt, ist unbekannt, ist gesperrt | `TENANT_CONTEXT_MISSING`, `TENANT_UNKNOWN`, `TENANT_SUSPENDED`; je kein Ereignis | Unit | Principal vor dem Mandanten geprüft |
-| G5 | Entwurf `INVENTORY_ACTION`, `REJECTED`, `{ system, invalid-principal }`, ohne `inventory` | angenommen | Unit | `INVENTORY_ACTION` verlangt immer `inventory` |
+| G5 | Entwurf `INVENTORY_ACTION`, `REJECTED`, `{ system, invalid-principal }`, `objectRef` `{ ACCOUNT_EXEMPTION, "-" }` ohne `version`, ohne `inventory` | angenommen | Unit | `INVENTORY_ACTION` verlangt immer `inventory` |
 | G6 | Entwurf mit `inventory` `EXEMPTED` bzw. `LIFTED` und Aussteller `system`, je `EXECUTED` und `REJECTED` | `IllegalArgumentException` | Unit | `system` bei `REJECTED` zugelassen |
 | G7 | `principalId` mit U+0000 | nicht deshalb abgewiesen | Unit | U+0000 auch in `principalId` abgewiesen |
 
@@ -144,7 +144,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-004-kern` und
-[slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) liegen in `done/`; dessen
+[slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) liegen in `done/`; dessen
 gemeinsame Prüfung in `blf-model` wird hier erweitert. Das Planreview zu
 diesem Slice liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
 

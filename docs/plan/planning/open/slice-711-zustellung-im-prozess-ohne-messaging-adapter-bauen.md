@@ -54,7 +54,7 @@ und im Kern keinen Aufrufer; `sentAt` entsteht deshalb nie.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Wartende Instanzen fortsetzen und `handledAt` setzen (`EVENT_PROCESSING`, `SPEC-492` Nr. 3 a)) —
-  [slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (I1 bis I3,
+  [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (I1 bis I3,
   I5 bis
   I13), am 2026-12-24 vorgezogen, weil slice-296 erst danach schließen kann. Hier bleiben I4 und der Zustellteil von I5.
 - Das Merkmal der Installation anlegen und entfernen (`SPEC-492` Nr. 7 a), d), e), `deliveryReturn`) — das löst erst
@@ -159,7 +159,7 @@ Antwort (`ACKNOWLEDGE`, `RETRY`, Ausnahme, Abbruch) × Mandant (aktiv, gesperrt)
 |---|---|
 | `SPEC-492` Nr. 1 Anmeldung | Z1 |
 | Nr. 2 Hülle | Z2, X3 |
-| Nr. 3 a) wartende Instanzen | Ausnahme: [slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md); dass Verbraucher sie nicht aufhalten: I4 |
+| Nr. 3 a) wartende Instanzen | Ausnahme: [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md); dass Verbraucher sie nicht aufhalten: I4 |
 | Nr. 3 b) Umlauf | Z5, X2 |
 | Nr. 3 c), d) mindestens einmal, Backoff, kein Verwerfen | Z3, Z4, Z11 |
 | Nr. 3 e) Signal | Z8, X4 |
@@ -183,7 +183,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Der Operator gibt den Bau eigens frei.
 [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) ist eröffnet,
-[slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md)
+[slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md)
 liegt in `done/`, und
 [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) liegt in `done/` oder nicht in
 `in-progress/`: Beide ändern den Worker.

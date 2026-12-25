@@ -42,7 +42,7 @@ zuweist; geschnitten bei der Einsortierung am 2026-12-19
 
 **Ziel:** Die drei Worker im Hauptquelltext — `RecalculationWorker` (`RULE_ACTIVATION`, `RECALCULATION`,
 `RECALCULATION_CATCHUP`, nach
-[slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md)
+[slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md)
 auch `EVENT_PROCESSING`, eine Arbeit ohne Zählung), `ProcessWorker` (`PROCESS_STEP`, `PROCESS_WAKE`, `PROCESS_CLEANUP`)
 und `ProvisioningWorker` (`PROVISIONING_ORDER`) — behandeln einen `java.lang.Error` aus `runDue` nach `SPEC-486` Nr. 5
 und `SPEC-531` Nr. 5: `VirtualMachineError` beendet alle Fäden des Workers und ruft `onFatal` der Komposition, die

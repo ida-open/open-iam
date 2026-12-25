@@ -54,7 +54,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
   Fünf davon brauchen kein `EMIT_EVENT` ([Plan-Review](../../../reviews/2026-12-24-slice-296-plan-review.md), A-5).
   Hier bleibt P3, der Teilfall über `EMIT_EVENT`.
 - Das Vormerken wartender Instanzen nach dem Commit (`SPEC-492` Nr. 3 a)) baut
-  [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md).
+  [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md).
   Dieser Slice ändert weder das Vormerken noch den Vergleich der eigenen Instanz; seine Zellen W1, W3, P3 und die Reste
   von E13 und R1 warten darauf, und er schließt erst danach.
 - Die Registrierung und Ausführung von Activities folgen ihrem eigenen Plan. Die Ablaufverträge aus
@@ -112,7 +112,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `RulePackageReader` weist `EMIT_EVENT` ab; `Step` kennt die Schrittart nicht | neue Schrittart und jede erschöpfende Verzweigung über `Step` |
 | Die Komposition hat keinen Eingang für eigene Ereignistypen; `PROZESS_DEKLARATIONEN` ist eine Konstante, die Regelstände, Prozesskern, Brokereingang und Freigabewerkzeug lesen | Eingang vor `initialize`, Formprüfung, dieselbe Menge an allen vier Stellen |
 | `ProcessKernel` bindet keinen `EventWriter` und kein Lesen der Objektversion | beide Verträge bestehen in `blf-api` (`EventWriter.append`, `ObjectStoreReads.typeOf` und `find`); kein neuer Portvertrag, die Rückführung aus §4 greift nicht |
-| `EventWriter.append` ruft ohne Broker `ProcessStarter` in derselben Transaktion; der merkt dabei auch wartende Instanzen vor, auch die eigene. `applyStep` vergleicht danach mit `lockUnchanged` den ganzen Stand der eigenen Instanz | wartet die eigene Instanz später auf den erzeugten Typ, endet jeder Versuch mit `CONFLICT`; derselbe Ausgang ist für `APPLY_COMMAND` im [Plan-Review](../../../reviews/2026-12-24-slice-296-plan-review.md) rot gesehen. Der Code weicht hier von `SPEC-492` Nr. 3 a) ab: Vormerken gehört in `EVENT_PROCESSING` nach dem Commit, [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md). Dieser Slice ändert es nicht |
+| `EventWriter.append` ruft ohne Broker `ProcessStarter` in derselben Transaktion; der merkt dabei auch wartende Instanzen vor, auch die eigene. `applyStep` vergleicht danach mit `lockUnchanged` den ganzen Stand der eigenen Instanz | wartet die eigene Instanz später auf den erzeugten Typ, endet jeder Versuch mit `CONFLICT`; derselbe Ausgang ist für `APPLY_COMMAND` im [Plan-Review](../../../reviews/2026-12-24-slice-296-plan-review.md) rot gesehen. Der Code weicht hier von `SPEC-492` Nr. 3 a) ab: Vormerken gehört in `EVENT_PROCESSING` nach dem Commit, [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md). Dieser Slice ändert es nicht |
 | `ProcessStandwahl.revocation` sucht den nächsten Befehl allein über `ApplyCommand` | die Suche endet auch an einem noch nicht ausgeführten `EMIT_EVENT` (V1 bis V3) |
 | `trigger` auf einen deklarierten Typ weist der Reader ab, und `EventTrigger` nennt für ihn kein Objekt. Slice 061 und Slice 566 sind geschlossen, ohne ihn zu liefern | abgetrennt, Zellen T1 bis T10 und K1 bis K10: [slice-736](../open/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md); die übrigen Framework-Ereignisse: [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) |
 
@@ -147,9 +147,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-462` Nr. 6: Ereignisse der Instanz tragen ihre `correlationId` weiter | E1, W1 |
 | `SPEC-462` Nr. 6: zählt nicht vor `triggerOccurredAt`; das auslösende zählt nicht | Bestand; die Wartelogik hängt nicht am Typ |
 | `SPEC-462` Nr. 6 a) und b): Vormerken an jeder laufenden Instanz, jedes erfüllt höchstens einen Schritt | W1, W3; Verbrauch und Frist: Bestand |
-| `SPEC-462` Nr. 6 c): Festhalten vor der Instanz | [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (I1, I3) |
-| `SPEC-462` Nr. 6 d): Korrelation vor jeder Prozessinstanz | Schritt 4 vor Schritt 5 der Reihenfolge; Gleichlauf mit dem Vormerken: [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (I8) |
-| `SPEC-492` Nr. 3 a): wartende Instanzen nach dem Commit | [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md); W1, W3, P3 warten darauf |
+| `SPEC-462` Nr. 6 c): Festhalten vor der Instanz | [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (I1, I3) |
+| `SPEC-462` Nr. 6 d): Korrelation vor jeder Prozessinstanz | Schritt 4 vor Schritt 5 der Reihenfolge; Gleichlauf mit dem Vormerken: [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (I8) |
+| `SPEC-492` Nr. 3 a): wartende Instanzen nach dem Commit | [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md); W1, W3, P3 warten darauf |
 | `SPEC-462` Nr. 7 mit `SPEC-214`, `SPEC-166`: Versuche, Backoff, Frist je Schritt | R1, R6 |
 | `SPEC-462` Nr. 8: Verstoß ergibt `PROCESS_DEFINITION_INVALID` mit Fehlerpfad | D2, D3, D8 |
 | `SPEC-457` Nr. 1: für `EMIT_EVENT` ruft niemand `StepEvaluation` | E11, R10 |
@@ -162,7 +162,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-440` Nr. 6 h): Anhängen allein über `EventWriter`, ohne Adapter mit `ProcessStarter` | E12, W1, W8 |
 | `SPEC-124`, `SPEC-386` Nr. 8 c), `SPEC-402` Nr. 2 und Nr. 3: Ereignis trägt die `causes` der Instanz weiter | E7, P3 |
 | `SPEC-402` Nr. 7 e): Vereinigung mit den Regelresultaten jedes `BRANCH` auf dem Weg | E7 |
-| `SPEC-386` Nr. 6: Sperrfolge | Reihenfolge im Schritt; Gleichlauf: [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (I8) |
+| `SPEC-386` Nr. 6: Sperrfolge | Reihenfolge im Schritt; Gleichlauf: [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) (I8) |
 | `SPEC-454` Nr. 3 a): gesperrter Mandant wartet | R7 |
 | `SPEC-454` Nr. 3 c): Versuch vor dem Schritt, Ausgang allein mit gültiger Lease | R1, R4 |
 | `SPEC-454` Nr. 11: abgelaufene Lease des letzten Versuchs | R10 |

@@ -60,7 +60,11 @@ danach das Merkmal an ihrer eigenen Identität.
   Provisionierungs- oder einen Neuberechnungsauftrag schreibt, sonst eine leere Liste
   ([ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 2).
 - Ein Prozessbefehl, der ein Attribut oder eine Beziehung schreibt, liest `Protection` jedes Mitglieds, das er
-  schreibt, und an einer Identität `Link { I }`.
+  schreibt. Bei einem Attribut einer Identität steht die Lesung von `Link { I }` aus
+  [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md), ebenso der Weg über `MutationGuard.stands` und
+  die optionalen Spalten des Trägers ohne Objekt. Dieser Slice ergänzt `Link { I }` bei einem Relationsbefehl, dessen
+  Quelle die Identität I ist; der Befehl hält dabei den Quellstand geteilt gesperrt, wie `UPDATE_OBJECT` an einer
+  Identität.
 - `replayDeletion` von `open-iam-access` vereinigt die `causes` des Eintrags (mit `unknown`) in die Angebotslage jeder
   Art, die ein gelöschtes Angebot nennt.
 
@@ -79,7 +83,7 @@ danach das Merkmal an ihrer eigenen Identität.
 - Bestätigung von `unknown` in der Schutzlage (Nr. 2 d)) —
   [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md), Fall `CNF-02`.
 - Die Pflicht, beim Entfernen eines Ziels den Handelnden zu nennen —
-  [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md).
+  [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md).
 - Der Weg „Entfernen eines Ziels“ mit `CAU-E2E-21` a) bis d) —
   [slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md): Die Komposition bindet dafür noch keinen
   `TargetRemovalParticipant` ([CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-45).
@@ -117,12 +121,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit der Quellenverwaltung.
 - [ ] Lesen und unbekannte Urheber: Beim Schreiben durch den Prozessbefehl wird `Protection` für jedes geschriebene
       Mitglied auch nach Ende seines Schutzes gelesen. Der Kernfall prüft den Stand der eigenen und einer anderen
-      Person. `CAU-E2E-21` e) läuft bis `CAUSES_MISSING` an U und X: Die Initialisierung mit geändertem Schema führt
-      `OPERATION` mit `unknown`, es entsteht genau ein `CAUSES_UNKNOWN`, und `blf.causes.unknown` steigt um eins; rot
-      unter „leere Liste ohne `unknown`“. Eine Transaktion mit `OPERATION`, die in keinen Stand, kein Ereignis und
-      keinen Auftrag schreibt, behält die leere Liste; das Verwerfen eines Auftrags zählt nicht. Den durchgängigen
-      Nachweis SEC-53 (m) mit dem produktiven Aufruf `SourcePort.remove` und beiden Ausgängen führt
-      [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
+      Person. Ein Relationsbefehl mit einer Identität als Quelle liest deren `Link`: Steht U allein dort, zählt U; rot
+      unter „`Link` allein bei Attributen“. Ein gleichzeitiges Entknüpfen wartet auf den Befehl oder zählt mit; rot
+      unter „ohne Sperre des Quellstands“. `CAU-E2E-21` e) läuft bis `CAUSES_MISSING` an U und X: Die Initialisierung
+      mit geändertem Schema führt `OPERATION` mit `unknown`, es entsteht genau ein `CAUSES_UNKNOWN`, und
+      `blf.causes.unknown` steigt um eins; rot unter „leere Liste ohne `unknown`“. Eine Transaktion mit `OPERATION`, die
+      in keinen Stand, kein Ereignis und keinen Auftrag schreibt, behält die leere Liste; das Verwerfen eines Auftrags
+      zählt nicht. Den durchgängigen Nachweis SEC-53 (m) mit dem produktiven Aufruf `SourcePort.remove` und beiden
+      Ausgängen führt [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
 - [ ] Angebotslage beim Löschprotokoll: `SEC-53` (l) im Durchstich: Restore mit Löschprotokoll, das ein Angebot
       löscht; danach legt ein Prozess aus Vs Ereignis R für U an und endet `FAILED` mit `CAUSES_MISSING`; rot unter
       „Anwenden vereinigt nicht in die Angebotslage“.
@@ -160,9 +166,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api` | update | Art `Protection` am `StandCauseStore` |
 | `blf/adapters/driven/blf-persistence-postgresql`, In-Memory-Persistenz in `blf/testing/blf-testing` | update | Träger `Protection`; Fälle in `PERS-CT-29` |
 | `iam/application/open-iam-provisioning` | update | Beitrag zu `SPEC-365` Nr. 4 b) vorher und nachher an den Wegen nach Nr. 2 a) |
-| `iam/application/open-iam-identity` | update | Beitrag zu `SPEC-365` Nr. 4 e) vorher und nachher; die produktiven Aufrufstellen der Quellenverwaltung übernimmt slice-510. |
+| `iam/application/open-iam-identity` | update | Beitrag zu `SPEC-365` Nr. 4 e) vorher und nachher; Wächter nennt `Link` auch beim Relationsbefehl, `lock` hält dabei den Quellstand geteilt; die produktiven Aufrufstellen der Quellenverwaltung übernimmt slice-510. |
 | `iam/application/open-iam-access` | update | `replayDeletion` vereinigt in `Offers` |
-| `blf/core/blf-process`, `blf/core/blf-engine` | update | Lesung von `Protection` und `Link` je geschriebenem Mitglied; Aktivierung eines Regelpakets |
+| `blf/core/blf-process`, `blf/core/blf-engine` | update | Lesung von `Protection` je geschriebenem Mitglied; `MutationTargets` nennt beim Relationsbefehl den Objekttyp der Quelle; Aktivierung eines Regelpakets |
 | Testquellen der genannten Module, Durchstich-Tests | neu | Fälle aus §2 |
 
 ## 4. Trigger
@@ -170,7 +176,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md)
+**Start** (`next` → `in-progress`): [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md)
 und [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegen in `done/` ; damit
 stehen `Offers` ,
 `Link` und `replayDeletion` auf `main`.
