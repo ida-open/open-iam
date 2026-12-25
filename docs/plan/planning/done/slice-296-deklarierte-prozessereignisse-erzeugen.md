@@ -451,7 +451,7 @@ Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand sel
     um und damit den Aufbau von P3.
   - [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
     [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
-    [slice-771](../open/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) folgen auf `main`.
+    [slice-771](../in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) folgen auf `main`.
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Die Folge-Slices liegen vor. Die Belege im
   Register liegen vor. Die Prüfung der Wellen-Closure steht aus.
 - **Risiken aus §6:** drei entfallen, eines eingetreten, eines weiter offen; Ausgänge dort.
