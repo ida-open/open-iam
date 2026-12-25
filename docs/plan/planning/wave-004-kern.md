@@ -657,10 +657,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-704](open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) (Validierungen mit diesem
     Vergleich), dieser auch nach slice-302 und slice-696. slice-615 und slice-633 →
     [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-302 und slice-635 →
-    slice-303. [slice-632](done/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630
-    und liegt vor slice-739; [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md)
-    folgt slice-317, slice-302, slice-696, slice-704, slice-635 und slice-739. slice-304 folgt slice-704.
-    Schlüsselwechsel: slice-280 und slice-632 → slice-739 → slice-740, dieser vor slice-168 und slice-524.
+    slice-303. slice-704 und slice-635 dürfen nach slice-615 nebeneinander laufen, slice-704 nicht neben slice-561;
+    beide Planreviews sind eingearbeitet, der Bau ist nicht freigegeben.
+    [slice-632](done/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630 und liegt vor
+    slice-739; [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
+    slice-317, slice-302, slice-696, slice-704, slice-635 und slice-739. slice-304 folgt slice-704. Schlüsselwechsel:
+    slice-280 und slice-632 → slice-739 → slice-740, dieser vor slice-168 und slice-524.
     [slice-279](open/slice-279-produktive-rueckfuehrung-anbinden.md) folgt slice-280. slice-280 geht nach slice-735 und
     slice-296 auf `main`, die Bindung an die Antwort zu `total` ist erfüllt (`SPEC-241` Nr. 2 e)); bis slice-740 in
     `done/` liegt, gilt die Grenze aus slice-280 §1: kein Vernichten eines Schlüssels bis slice-739, danach keines eines

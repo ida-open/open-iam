@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Verantwortlich:** —
 
-**Autor:** Claude (Planner). **Datum:** 2026-12-23.
+**Autor:** Claude (Planner). **Datum:** 2026-12-23; fortgeschrieben 2026-12-25.
 
 ---
 
@@ -33,9 +33,10 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Ein Prozessschritt vergleicht pseudonymisierte Werte wie eine Regel. Das gilt auch für den Wert der Version,
-die den Prozess ausgelöst hat: Das Ergebnis hängt nicht davon ab, wann der Schritt läuft. Prozessfelder und
-Entscheidungsregeln dürfen den Vergleich über Relationspfade nennen.
+**Ziel:** Ein Prozessschritt vergleicht pseudonymisierte Werte wie eine Regel. Das gilt für alle vier Wege: das
+gespeicherte Objekt, beide Kandidaten, die beobachtete Auswertung und die erneute Auswertung gespeicherter Eingaben. Das
+gilt auch für den Wert der Version, die den Prozess ausgelöst hat: Das Ergebnis hängt nicht davon ab, wann der Schritt
+läuft. Prozessfelder und Entscheidungsregeln dürfen den Vergleich über Relationspfade nennen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -59,7 +60,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Auswertung:** `EVALUATE_RULE` und `APPLY_COMMAND` vergleichen über Gleichheitsformen, für das gespeicherte
-      Objekt und für beide Kandidaten, auch mit dem Wert einer früheren Version.
+      Objekt und für beide Kandidaten und für gespeicherte Eingaben, auch mit dem Wert einer früheren Version.
 - [ ] **Übergabe:** `exists`, `isNull` und `eq`/`ne` desselben Attributs sind auch über Relationspfade im `when` von
       `DECIDE` und in Feldern von `APPLY_COMMAND` zulässig; ein anderer Gebrauch endet wie bei
       [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md).
@@ -101,6 +102,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Quelle an die Auswertung des Schritts |
 | `PseudonymizedAttributeUseTest.kt` (`blf-rules`) | update | T1, T2; U5 aus [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) wechselt |
 | `ProcessStepEvaluationTest.kt`, `ProcessCandidateObservationBindingTest.kt`, `ProcessStepReadCausesTest.kt` (`blf-testing`); neue Klasse für P1 bis P8 | update / neu | Zellen |
+| `RecordedFieldEvaluationTest.kt` (`blf-engine`) | update | P9 |
+| Kompositionsklasse aus [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) (`referenzanwendung/src/test/`) | update | C1 |
 | Testaufbauten, die `ProcessStepEvaluation` erzeugen | update | neuer Parameter |
 | `tools/repo/process-proof/` | update | Sollform; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/user/regelpakete.md` | update | Vergleiche in Prozessen |
@@ -119,16 +122,22 @@ und `RuleChecker.kt` mit [slice-303](slice-303-entscheidungswirkungen-an-die-lau
 | P1 | O unter `k1` und `k2`, M nur unter `k1`; Schritt wertet die Ereignisversion aus, vor und nach einer Zwischenänderung von O | beide Male „gleich“ | Unit | Formen des geltenden statt des gelesenen Werts |
 | P2 | P1 mit vernichtetem `k1`, Formen noch gespeichert und schon entfernt | jedes Mal `EVALUATION_ERROR` | Unit | nur die Form im Zustand; unlesbarer Schlüssel zählt |
 | P3 | Auswertung des gespeicherten Objekts, des Kandidaten N und des Ausweichkandidaten, je direkte Position und Pfad | gleiches Ergebnis bei gleichem Wert; Lesungen und Urheber wie ohne Pseudonymisierung | Unit | ein Weg vergleicht noch die Form; Position des Kandidaten mit Formen des gespeicherten Objekts |
-| P4 | O bzw. das Ziel des Pfads inzwischen gelöscht | `CONFLICT` ohne Wirkung | Unit | `EVALUATION_ERROR` oder „ungleich“ |
+| P4 | O bzw. das Ziel des Pfads verschwindet zwischen dem Lesen des Werts und dem der Formen; Gegenprobe: Es fehlt schon beim Lesen | `CONFLICT` ohne Wirkung; Gegenprobe wie bisher | Unit | `EVALUATION_ERROR` oder „ungleich“ |
 | P5 | `keys` fällt aus; beschädigte Form; danach behoben, mit dem echten Prozesskern | `PSEUDONYMIZATION_UNAVAILABLE`, kein Versuch gezählt, danach genau eine Wirkung | Unit | Code geht auf dem Weg zum Kern verloren und zählt als Versuch |
 | P6 | V4 und V5 aus [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) je einmal im Schritt | fehlender Wert vor Fehler; `TOKENIZED` ohne Lesung | Unit | Weg umgeht den gemeinsamen Vergleich |
 | P7 | aufzeichnende Quelle: beide Kandidaten und mehrere Felder in einem `work` | höchstens eine Sicht, allein `valueEqualityForms`, Mandant und Transaktion des Schritts | Unit | Sicht je Kandidat; eigene Transaktion |
 | P8 | Audit, Log und Ergebnis des Schritts | weder Form noch `keyId` | Unit | Form in der Meldung |
+| P9 | `evaluateRecorded`: Feld mit `eq` zwischen O und einem Pfadziel, beide aus gespeicherten früheren Versionen: (a) gleicher Klartext unter zwei Schlüsseln mit gemeinsamem lesbarem, (b) verschiedener, (c) kein gemeinsamer lesbarer Schlüssel, (d) `keys` fällt aus; je einmal bis zur Wahl im echten Prozesskern | (a) wahr, (b) falsch; (c) `EVALUATION_ERROR`, die Position ist offen; (d) `PSEUDONYMIZATION_UNAVAILABLE`, keine Wahl, kein Versuch gezählt | Unit | Weg vergleicht die Form im Zustand; Formen des geltenden Werts; Ausfall gilt als offen |
+| C1 | gebaute Basiskomposition, ohne und mit `blf-policy`: `EVALUATE_RULE` und ein Feld von `APPLY_COMMAND` mit `eq` über einen Pfad; Schlüssel vernichtet, Formen gespeichert; Gegenprobe im selben Aufbau mit lesbarem Schlüssel | Versuch gezählt, keine Wirkung; Gegenprobe wirkt | Unit (`make test`) | Quelle ohne Dekorator; Quelle nicht übergeben |
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
+| `SPEC-238` Nr. 1 vor a): jede Auswertung der Engine, auch im Prozessschritt | P3, P9 |
+| a) Dekorator in der Komposition | C1 |
+| c) Satz 1 und 2: gesetzter und vorgegebener Wert | Ausnahme: [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
+| c) Satz 3: Wert auf der Ereignisgrundlage | Ausnahme: [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) (O6, O14); bis dahin ist ein solches Feld `EVALUATION_ERROR` und die Position offen, nie „ungleich“ |
 | `SPEC-238` Nr. 1: gilt auch im Prozessschritt; Zulässigkeit mit `PROCESS_DEFINITION_INVALID` | T1, T2, P3 |
 | d) Satz 2: frühere Version und Position eines Kandidaten | P1, P3 |
 | d) Satz 3: Zwischenänderung macht den Vergleich weder anders noch unentscheidbar | P1 |
@@ -141,7 +150,7 @@ und `RuleChecker.kt` mit [slice-303](slice-303-entscheidungswirkungen-an-die-lau
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „frühere Version“ | P1, P2 |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „Prozesskern-Tests, Ausfall“ | [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); Verbindung P5 |
 | `PSEUDO-E2E-023` | [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
-| DoD Auswertung / Übergabe | P1 bis P8 / T1, T2 |
+| DoD Auswertung / Übergabe | P1 bis P9, C1 / T1, T2 |
 
 ## 4. Trigger
 
@@ -149,10 +158,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
-[slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
-liegen in
-`done/`.
+[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) liegt in `done/`;
+[slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) ist
+erfüllt. [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt
+auf `main`. Kein Slice in `in-progress/` nennt in §3 `ProcessStepEvaluation.kt` oder `Evaluator.kt` (Ort: Pläne in
+`in-progress/`), namentlich [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
+[slice-312](slice-312-produktive-prozessausdruecke-anbinden.md) und
+[slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md). Das
+[Planreview](../../../reviews/2026-12-25-slice-635-plan-review.md) ist eingearbeitet. Der Nutzer gibt den Bau frei.
+
+**[slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) darf daneben laufen:** Beide geben in
+`RuleChecker.kt` je eine eigene Art von Ausdruck frei und reichen in `Basiskomposition.kt` dieselbe Quelle an
+verschiedene Klassen. Wer als Zweiter auf `main` geht, gleicht beide Stellen ab und erzeugt die Sollform neu.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
