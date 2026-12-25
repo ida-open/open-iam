@@ -137,17 +137,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `komposition/Basiskomposition.kt` (`referenzanwendung`) | update | Abgleich, Worker und Intervall binden; kommt zuletzt |
 | `referenzanwendung/src/durchstich/` | neu | A5, A9 und A16: `PseudonymSchluesselabgleichDurchstichTest` an `ProtectedValuesFixture` |
 | `KompositionsStartTest.kt` (`referenzanwendung`) | update | A16 ohne Schlüsselverwaltung, A7 an der Komposition |
+| `Hintergrundarbeit.kt`, `docs/user/komposition.md` | update | Beispiel und Anleitung starten auch den Worker des Abgleichs |
 | `PseudonymEqualityFormsTest.kt`, `ObjectCommandContentTest.kt` | update | A9: Marke, Länge und Zweck des aktiven Schlüssels an jeder der beiden Prüfstellen |
 | `tools/repo/process-proof/soll.tsv` | update | abgeleiteter Stand nach geänderter Komposition |
 | `docs/referenzanwendung/registry-text-upgrade.md` | update | Nachrüsten der Lauftabelle |
 | `docs/user/pseudonymisierung.md`, `docs/referenzanwendung/identity-provider-und-active-directory.md` | update | Regel zum Vernichten aus §1; Worker und Abstand der Komposition |
-| `harness/README.md`, `harness/sensors/durchstich.md`, `harness/sensors/integration-test.md` | update | neue Fälle der Targets (`AGENTS.md` §4) |
+| `harness/README.md`, `harness/sensors/durchstich.md`, `harness/sensors/integration-test.md`, `harness/sensors/test.md` | update | neue Fälle der Targets (`AGENTS.md` §4) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
 **Matrix nach Klassen.** Alle Zellen sind im
-[Planreview](../../../reviews/2026-12-24-slice-280-plan-review.md) und seiner Nachschau gelesen, gefahren
-ist noch keine. Unit läuft in `make test`, Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
+[Planreview](../../../reviews/2026-12-24-slice-280-plan-review.md) und seiner Nachschau gelesen.
+Unit läuft in `make test`, Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
