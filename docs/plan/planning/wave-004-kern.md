@@ -597,7 +597,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-316](open/slice-316-explizite-archivabschaltung-anbinden.md) →
     [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md); slice-073 und slice-615 dürfen
     tauschen. slice-296 liegt vor allen auf `main`.
-  - `ProcessKernel.kt`: slice-296 → [slice-775](in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)
+  - `ProcessKernel.kt`: slice-296 →
+    [slice-775](in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)
     → slice-642, slice-648, slice-699, slice-774 und slice-767. Daneben slice-775, slice-434 und slice-280 →
     [slice-777](open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) (die übrigen Läufe);
     darauf wartet keiner der anderen.
