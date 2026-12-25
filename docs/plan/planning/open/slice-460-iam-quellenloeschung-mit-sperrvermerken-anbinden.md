@@ -84,11 +84,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Sperre oder Vermerk mit `CLEAR` und `ClosedMark` auditiert auf. Ein fehlender Schlüssel oder
       nicht verfügbarer Port stoppt den Lauf mit `SOURCE_BLOCK_UNVERIFIABLE` ohne Wirkung. Der Quellenlauf
       (Anlage und Verknüpfung) und `SourcePort.unlink` geben ihr `CauseSet` an den einzigen Schreiber von
-      `iam_source_link` aus [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md), den
-      [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) für die weiteren Wege ergänzt.
-      Der Schreiber vereinigt in derselben Transaktion in `Link`. Je Weg prüft ein Einheitsfall die Urheber
-      und wird beim Auslassen der Vereinigung rot. SEC-53 (k) endet nach dem produktiven Entknüpfen
-      mit `OWN_ADVANTAGE_REJECTED`. Die beiden Gegenproben aus
+      `iam_source_link` aus [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md); dieser
+      Slice erweitert ihn um seine Wege. Die Lesung von `Link` im Prozessbefehl steht aus
+      [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md). Der Schreiber vereinigt in derselben
+      Transaktion in `Link`. Je Weg prüft ein Einheitsfall die Urheber und wird beim Auslassen der Vereinigung rot.
+      SEC-53 (k) endet nach dem produktiven Entknüpfen mit `OWN_ADVANTAGE_REJECTED`. Die beiden Gegenproben aus
       [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) zu Vereinigung und Lesung
       von
       `Link` werden im Durchstich rot.
@@ -101,6 +101,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Archiveintrag. Abweisung und Rollback lassen die Bestände unverändert. Ohne Quellverknüpfung oder Sperre
       entsteht kein Quellenvermerk. Ein Einheitsfall am produktiven Löschaufruf belegt die Vereinigung der
       Urheber in `Link` für die entfernte Verknüpfung und wird beim Auslassen der Vereinigung rot.
+      Beim Löschen der Identität enden auch ihre Zugriffe (`SPEC-424` Nr. 6 b)). Der Weg schreibt über den
+      Einzelschreiber von `iam_access_grant` mit `CauseSet`; ein Fall ist rot unter „Weg vereinigt nicht“.
       Dieselbe Löschung ruft den Teilnehmer der Provisionierung aus
       [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) auf: Nach dem Commit
       nennt keine Aufzeichnung über eine Zuordnung eines Kontos die Identität, offen wie vollzogen (Zeile in §3).

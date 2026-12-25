@@ -77,7 +77,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Übergänge:** `IdentityLifecyclePort` führt jeden Übergang nach `SPEC-224` aus, mit Prüfreihenfolge,
-      Vier-Augen-Regel, Audit und Sollzustand nach `SPEC-225`, gebunden in der Referenzanwendung.
+      Vier-Augen-Regel, Audit und Sollzustand nach `SPEC-225`, gebunden in der Referenzanwendung. Der Übergang mit
+      `LEFT` beendet Zugriffe aus Anfragen (`SPEC-424` Nr. 6 a)). Der Weg schreibt über den Einzelschreiber von
+      `iam_access_grant` mit `CauseSet`; ein Fall ist rot unter „Weg vereinigt nicht“.
 - [ ] **Datierung:** Eintritt, Austritt, Rückkehr, Wiedereintritt und Löschfrist wirken über die Zeitsteuerung `ARC-060`
       nach `SPEC-226` und `SPEC-339`, mit steuerbarer Uhr, auch nach einem Ausfall und nach einem Restore.
 - [ ] **Ruheeinträge:** Jeder hier gebaute Austritt legt Ruheeinträge an oder erneuert sie. `DormancyPort` hat eine

@@ -64,7 +64,7 @@ bereits drei Liefer-Punkte, und der Antrag prüft die Funktionstrennung, die ers
   die Zuweisungslagen dazu.
 - Keine Anfrage auf einen Zugriff und keine der Art `REVOKE` — `SPEC-401` Nr. 1 schließt beide für Prozesse aus. Der
   Antrag liest deshalb keine Angebotslage; die in `SEC-53` (g) trägt
-  [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md).
+  [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md).
 - Kein eigener Begriff von Genehmigungspflicht — Rechte an mehrfach genutzten Zielobjekten ergänzt
   [slice-612](slice-612-rechte-an-mehrfach-genutzten-zielobjekten-in-zuweisung-und-rollenfreigabe-pruefen.md) in der
   gemeinsamen Prüfung.

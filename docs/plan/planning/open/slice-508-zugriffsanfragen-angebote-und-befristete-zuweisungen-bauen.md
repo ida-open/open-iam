@@ -55,6 +55,8 @@ Grund.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Funktionstrennung, Rezertifizierung und Berichte — sie trägt slice-509.
+- Die Zugriffsschranke, `DIRECT`, `REVOKED` und `AccessGrantPort.revoke` mit `SEC-53` (h) —
+  [slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) baut sie vorher.
 - Der Prozessbefehl `REQUEST_ASSIGNMENT` (`SPEC-401` Nr. 3 b)) — er prüft auch die Funktionstrennung;
   [slice-616](slice-616-prozessbefehl-request-assignment-bauen.md) baut ihn auf dem Antragsweg dieses Slice.
 - Die Vertragsfälle der Ports — sie tragen slice-229 bis slice-234; dieser Slice liefert die Umsetzung, gegen die sie
@@ -81,6 +83,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       führen beim anschließenden Prozessbefehl jeweils zu `OWN_ADVANTAGE_REJECTED`. Die Gegenprobe aus der
       Fitnessfunktion „Suche nach dem Angebot ohne Menge“ wird im Durchstich rot. Benannte Genehmigende eines Angebots
       erhalten Ruheeinträge (§3, Zellen G).
+      `APPLIED` vereinigt Vorschlagende und Freigebende in `Offers` jeder Art, die das Angebot vorher oder nachher
+      nennt. Vormerken, Beginn, Verlängerung und Ablauf schreiben über den Einzelschreiber von `iam_access_grant` mit
+      `CauseSet`, je Weg ein Fall, rot unter „Weg vereinigt nicht“. Die Einrichtung vereinigt `unknown` in `Offers`
+      jeder genannten Art (`SEC-53` (g)).
 - [ ] Beginn, Ende und Ausfall befristeter Zuweisungen laufen mit steuerbarer Uhr über die Hintergrundarbeit. Austritt,
       Fristende und Widerruf entziehen einen Zugriff auch dann, wenn eine Validierung danach verletzt ist (§3, Zellen
       V).
@@ -149,7 +155,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und
 [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) (Entzug ohne Validierung), slice-234, slice-507
-(`RoleCatalogPort` für `SPEC-413`) und slice-623 (Austritt mit Ruheeinträgen) liegen in `done/`.
+(`RoleCatalogPort` für `SPEC-413`), slice-623 (Austritt mit Ruheeinträgen) und
+[slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) (Zugriffsschranke) liegen in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

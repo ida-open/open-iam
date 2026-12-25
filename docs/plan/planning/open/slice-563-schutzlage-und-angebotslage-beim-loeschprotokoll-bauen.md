@@ -60,7 +60,8 @@ danach das Merkmal an ihrer eigenen Identität.
   Provisionierungs- oder einen Neuberechnungsauftrag schreibt, sonst eine leere Liste
   ([ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 2).
 - Ein Prozessbefehl, der ein Attribut oder eine Beziehung schreibt, liest `Protection` jedes Mitglieds, das er
-  schreibt, und an einer Identität `Link { I }`.
+  schreibt. Die Lesung von `Link { I }` an einer Identität, der Weg über `MutationGuard.stands` und die optionalen
+  Spalten des Trägers ohne Objekt stehen aus [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md).
 - `replayDeletion` von `open-iam-access` vereinigt die `causes` des Eintrags (mit `unknown`) in die Angebotslage jeder
   Art, die ein gelöschtes Angebot nennt.
 
@@ -162,7 +163,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/application/open-iam-provisioning` | update | Beitrag zu `SPEC-365` Nr. 4 b) vorher und nachher an den Wegen nach Nr. 2 a) |
 | `iam/application/open-iam-identity` | update | Beitrag zu `SPEC-365` Nr. 4 e) vorher und nachher; die produktiven Aufrufstellen der Quellenverwaltung übernimmt slice-510. |
 | `iam/application/open-iam-access` | update | `replayDeletion` vereinigt in `Offers` |
-| `blf/core/blf-process`, `blf/core/blf-engine` | update | Lesung von `Protection` und `Link` je geschriebenem Mitglied; Aktivierung eines Regelpakets |
+| `blf/core/blf-process`, `blf/core/blf-engine` | update | Lesung von `Protection` je geschriebenem Mitglied; Aktivierung eines Regelpakets |
 | Testquellen der genannten Module, Durchstich-Tests | neu | Fälle aus §2 |
 
 ## 4. Trigger

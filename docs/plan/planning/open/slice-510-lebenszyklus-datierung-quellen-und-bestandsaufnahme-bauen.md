@@ -175,8 +175,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       bei fehlendem zwingendem Wert und die Fehlerfolge nicht sicher bestimmbarer Fakten. Die Vertragsfälle beobachten
       die tatsächlichen Autorisierungs-, End- und Auditfolgen. Der Quellenanteil implementiert das Entfernen der Quelle
       über `SourcePort.remove` nach SPEC-356 Nr. 6. Für jede beendete Verknüpfung ruft er den einzigen Schreiber von
-      `iam_source_link` mit dem `CauseSet` auf. Dieser vereinigt in derselben Transaktion in `Link` aus 315; die weitere
-      Einbindung der regulären Prozesslesung und übrigen Fachwege liegt bei
+      `iam_source_link` mit dem `CauseSet` auf. Dieser vereinigt in derselben Transaktion in `Link` aus 315; dieser
+      Slice erweitert ihn um den Weg. Die Lesung von `Link` im Prozessbefehl steht aus
       [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md). Der Einheitsfall an
       `SourcePort.remove` prüft die Urheber in `Link` je betroffener Identität. Unter „Weg vereinigt nicht“ wird dieser
       Fall rot ([ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md), Fitnessfunktion
