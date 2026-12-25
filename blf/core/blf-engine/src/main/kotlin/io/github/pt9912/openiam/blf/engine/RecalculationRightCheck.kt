@@ -31,11 +31,12 @@ import io.github.pt9912.openiam.blf.api.UndeterminedValue
  */
 internal class RecalculationRightCheck(
     private val guard: RightsChangeGuard,
-    private val jobs: RecalculationStore,
+    jobs: RecalculationStore,
     private val clock: Clock,
 ) {
-    private val blockAccess = RecalculationBlockAccess(jobs)
-    private val notes = RecalculationBlockNotes(jobs, blockAccess, clock)
+    private val jobs = jobs.checked()
+    private val blockAccess = RecalculationBlockAccess(this.jobs)
+    private val notes = RecalculationBlockNotes(this.jobs, blockAccess, clock)
 
     /**
      * [supplements] nennt je weiterhin gehaltenem Attribut die Urheber, um die ein neu beitragender Auftrag seine

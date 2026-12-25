@@ -40,7 +40,7 @@ import java.util.UUID
 class RuleActivationWork(
     private val unitOfWork: UnitOfWork,
     private val tenants: TenantRegistry,
-    private val jobs: RecalculationStore,
+    jobs: RecalculationStore,
     objects: ObjectStoreReads,
     private val standAt: (Transaction, TenantId, String, Long) -> RuleStand?,
     private val clock: Clock,
@@ -49,6 +49,7 @@ class RuleActivationWork(
     private val audit: AuditWriter,
     private val groupSize: Int = DEFAULT_GROUP_SIZE,
 ) : BackgroundWorkPort {
+    private val jobs = jobs.checked()
     private val objects = objects.checked()
 
     init {

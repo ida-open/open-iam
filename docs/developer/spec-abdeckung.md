@@ -621,7 +621,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-292](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-293](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
 | [SPEC-299](../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | 46 | 0 | 0 | 0 |
-| [SPEC-300](../../spec/specification.md#spec-300--mandantenkontext-und-isolation) | 65 | 0 | 6 | 3 |
+| [SPEC-300](../../spec/specification.md#spec-300--mandantenkontext-und-isolation) | 77 | 0 | 6 | 3 |
 | [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) | 13 | 0 | 0 | 1 |
 | [SPEC-302](../../spec/specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung) | 3 | 0 | 0 | 1 |
 | [SPEC-304](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 7 | 0 | 0 | 0 |
@@ -683,7 +683,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 54 | 0 | 4 | 10 |
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 24 | 0 | 0 | 6 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 100 | 0 | 0 | 7 |
-| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 333 | 0 | 103 | 25 |
+| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 339 | 0 | 103 | 25 |
 | [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 13 | 0 | 0 | 3 |
 | [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 19 | 0 | 1 | 9 |
 | [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
@@ -709,7 +709,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-482](../../spec/specification.md#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits) | 9 | 0 | 0 | 2 |
 | [SPEC-483](../../spec/specification.md#spec-483--port-der-provisionierungsaufträge) | 1 | 0 | 0 | 0 |
 | [SPEC-484](../../spec/specification.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung) | 4 | 0 | 0 | 0 |
-| [SPEC-486](../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) | 80 | 0 | 0 | 2 |
+| [SPEC-486](../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) | 81 | 0 | 0 | 2 |
 | [SPEC-491](../../spec/specification.md#spec-491--port-zum-lesen-der-prozessinstanzen) | 11 | 0 | 0 | 1 |
 | [SPEC-492](../../spec/specification.md#spec-492--zustellung-ohne-messaging-adapter) | 19 | 0 | 1 | 12 |
 | [SPEC-493](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |

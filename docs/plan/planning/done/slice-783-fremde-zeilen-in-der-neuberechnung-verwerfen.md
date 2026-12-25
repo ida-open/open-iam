@@ -65,28 +65,28 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Neuberechnung:** Fremde Aufträge, Vermerke und offene Urheber sind weder Kandidat noch Treffer, und die eigenen
-      laufen (Q1 bis Q6).
+- [x] **Neuberechnung:** Fremde Aufträge, Vermerke und offene Urheber sind weder Kandidat noch Treffer, und die eigenen
+      laufen (Q1 bis Q7).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -99,9 +99,11 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-engine/src/main/` (Leser von `RecalculationStore`: `RecalculationRunner.kt`, `RecalculationCatchup.kt`, `RecalculationBlockAccess.kt`, `RecalculationInputs.kt`, `RuleActivationWork.kt`, `RecalculationScheduler.kt`, `InitialCalculationProof.kt`, `RuleGraphCalculationPreview.kt`, `RecalculationRightCheck.kt`) | update | Eine Stelle vor dem Speicher verwirft fremde Aufträge, Vermerke und offene Urheber; sie behält den Zugang `PortableRecalculationBlocks` |
-| `CheckedStores.kt` in `blf-engine` | update | Hülle um `RecalculationStore` neben denen aus slice-434 |
-| `blf/core/blf-engine/src/test/` | update / neu | Fälle zur Matrix mit einem Double, das die fremde Zeile einstreut |
+| `CheckedRecalculationStore.kt`, `CheckedStores.kt` in `blf-engine` | neu / update | Hülle um `RecalculationStore` neben denen aus slice-434; das Weiterlesen hinter fremden Zeilen steht einmal in `StoreAnswers` |
+| `blf/core/blf-engine/src/test/`, `RuleActivationWorkTest.kt` in `blf-testing` | update / neu | Fälle zur Matrix mit einem Double, das die fremde Zeile einstreut |
+| `harness/sensors/test.md` | update | Sensor-Beschreibung der neuen Fälle |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix; Stempel aus den Läufen |
+| `docs/reviews/2026-12-25-slice-783-review.md` | neu | Bericht des Reviews |
 
 **Zustandsraum:** Lesung (je Methode) × Zeile (eigene, fremde) × Stelle in der Seite (allein, gemischt, mehr fremde als
 eine Gruppe).
@@ -110,14 +112,57 @@ eine Gruppe).
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| Q1 | `due`, `find`, `findByCause` und `unfinished` liefern einen fremden Auftrag, allein und neben eigenen; bei `due` stehen vor dem ersten eigenen mehr fremde als eine Gruppe, auch bei jedem weiteren Aufruf | der fremde bleibt unberührt und unausgeführt; die eigenen laufen im selben Aufruf bis zur Gruppengröße; `more` stimmt für die eigenen | Unit | fremder Auftrag ausgeführt; allein gefiltert, die Grenze der Abfrage nicht erhöht; `more` nach fremden Zeilen bestimmt |
+| Q1 | `due`, `find`, `findByCause` und `unfinished` liefern einen fremden Auftrag, allein und neben eigenen; bei `due` stehen vor dem ersten eigenen mehr fremde als eine Gruppe, auch bei jedem weiteren Aufruf | der fremde bleibt unberührt und unausgeführt; die eigenen laufen im selben Aufruf bis zur Gruppengröße; `more` stimmt für die eigenen | Unit | fremder Auftrag ausgeführt; allein gefiltert, die Grenze der Abfrage nicht verdoppelt; mehr eigene als die Gruppengröße geliefert; `more` nach fremden Zeilen bestimmt |
 | Q2 | `findBlock`, `blocksOf` und `blocks` liefern einen fremden Vermerk | kein Vermerk; in der Seite kein Treffer und in keinem Cursor | Unit | fremder Vermerk hält die Berechnung auf |
 | Q3 | `openCauses` und `unattachedCauses` liefern fremde offene Urheber; bei `unattachedCauses` zuerst eine volle Seite allein aus fremden, danach ein eigener, und eine volle Seite, deren letzte Zeile fremd ist | ihre Urheber gehen in keinen Auftrag ein; der eigene wird im selben Aufruf nachgeholt, jede Zeile genau einmal gelesen; kein `ScopeViolation` | Unit | fremder Urheber übernommen; Ende nach der Zahl der verbliebenen Zeilen; fremde Zeile unverändert als Cursor |
 | Q4 | Log zu Q1 bis Q3 und Q6 | je Verstoß ein Eintrag ohne Kennung, Wert und Mandant | Unit | Eintrag fehlt; Kennung im Text |
 | Q5 | Speicher mit `PortableRecalculationBlocks`: Vermerk mit einem Ausgangswert außerhalb von `TypedValue`, je beim Lesen, Schreiben und beim Nachweis der ersten Berechnung | wie ohne Prüfung vor dem Speicher | Unit | Hülle ohne diesen Zugang: `IllegalStateException` |
 | Q6 | `openActivations` liefert einen fremden Aktivierungsauftrag, der vor dem eigenen an der Reihe wäre; je in `RULE_ACTIVATION` und in der Vorschau | der fremde bleibt unberührt, der eigene läuft; `more` stimmt; in der Vorschau gilt sein Typ nicht als ausstehend | Unit | fremder ausgeführt; Typ des fremden zählt in der Vorschau |
+| Q7 | eine Seite oder `due` mit mehr Zeilen als verlangt; eine Seite, die zu einem schon gelesenen Cursor zurückkehrt, auch im Kreis über mehrere Seiten; derselbe Kreis aus eigenen Zeilen beim Nachholen (`RecalculationCatchup`) | `PERSISTENCE_UNAVAILABLE`, ein Logeintrag ohne Werte und Kennungen | Unit | je Verstoß nicht geprüft |
+
+**Bauform** (Start, 2026-12-25): `MutationReadView`, die Hülle aus slice-762, umhüllt eine Lesesicht der Policy und
+passt nicht auf `RecalculationStore`. Gemeinsam sind die Regeln in `StoreAnswers`: Verwerfen mit einem Logeintrag je
+Lesung und das Weiterlesen einer Seite. Das Weiterlesen steht dort nun einmal (`ownPage`), auch für die Relationen aus
+slice-434. Die Hülle steht in `CheckedRecalculationStore.kt`; jeder Leser umhüllt seinen Speicher im Konstruktor, wie
+die Objektpfade. Es gibt sie in zwei Formen, mit und ohne `PortableRecalculationBlocks`. PostgreSQL bietet den Zugang,
+deshalb hat jede Lesung eines Vermerks ihren Fall in beiden Formen.
+
+**Beim Start gemessen:** Die Aufrufertabelle unten stimmt mit dem Stand `9fc83bcbd` überein. Dazu kommt
+`RecalculationBlockNotes.kt`: Es schreibt mit `putPortableBlock` bzw. `putBlock` über `RecalculationBlockAccess` und
+ruft `removeBlock`, liest aber nicht; es bekommt die Hülle von `RecalculationRightCheck`. `portableBlocks` hat keinen
+Aufrufer; an der Hülle hält Q2 es. Q7 kommt hinzu: Das Weiterlesen hinter fremden Zeilen endete an einem Speicher, der
+mehr Zeilen als verlangt liefert oder zu einem schon gelesenen Cursor zurückkehrt, zu früh oder nie; er gilt deshalb
+nach `SPEC-441` Nr. 1 a) als ausgefallen. `ownPage` prüft das je Aufruf, `RecalculationCatchup` über seine Aufrufe.
+Doppelte Kennungen, die Ordnung innerhalb einer Seite und eine eigene Zeile mit anderer Kennung als verlangt prüft die
+Hülle nicht.
+`BEO-ALL/benannt-statt-gebaut-ohne-traeger`: gesichtet, keine Zelle ohne Fall. Kein anderer Plan in `in-progress/`
+ändert den Hauptquelltext von `blf-engine`.
+
+**Mutationen gemessen** am Stand `931a4879c` in einer Wegwerfkopie (2026-12-25), mit den Test-Tasks von
+`blf-engine` und, bei Q5 und Q6, `blf-testing`; ohne Mutation grün, jede Zeile rot:
+
+| Zelle | Mutationen |
+|---|---|
+| Q1 | je für sich ungefiltert: `find`, `findByCause`, `due`, `unfinished`, `list`; Grenze von `due` nicht erhöht; `more` am Speicher ohne Hülle |
+| Q2 | je für sich ungefiltert: `findBlock`, `blocksOf`, `blocks`, `findPortableBlock`, `portableBlocksOf`, `portableBlocks`; fremder Cursor bei `blocks` und `portableBlocks` |
+| Q3 | `openCauses` und `unattachedCauses` ungefiltert; Ende nach den eigenen Zeilen; fremder Cursor |
+| Q4 | Eintrag fehlt; Kennung im Text |
+| Q5 | Hülle ohne `PortableRecalculationBlocks` |
+| Q6 | `openActivations` ungefiltert, rot in `RULE_ACTIVATION` und in der Vorschau |
+| Q7 | Zahl der Zeilen ungeprüft, bei Seiten und bei `due`; stehender Cursor endet still |
+| Leser | je Klasse ohne Hülle: `RecalculationRunner`, `RecalculationCatchup`, `RecalculationScheduler`, `RuleActivationWork`, `RuleGraphCalculationPreview`, `InitialCalculationProof`, `RecalculationRightCheck` |
 
 Das Double prüft den Mandanten des Cursors wie der Adapter.
+
+**Nach dem [Review](../../../reviews/2026-12-25-slice-783-review.md)** verdoppelt `due` die Grenze der Abfrage, bis die
+eigenen Aufträge die Gruppe füllen oder der Speicher weniger als verlangt liefert, und gibt höchstens die Gruppengröße
+zurück. Mutationen gemessen am Stand `570bf7bf0` in einer Wegwerfkopie mit dem Test-Task von `blf-engine`; ohne
+Mutation grün, jede rot:
+
+| Zelle | Mutationen |
+|---|---|
+| Q1 | Grenze um eins oder um die Zahl der fremden erhöht; Grenze fest; fremde zählen für die Gruppe mit; Ergebnis ungefiltert; Ergebnis ohne Höchstzahl |
+| Q7 | allein der letzte Cursor geprüft; Cursor ungeprüft; Zahl der Zeilen ungeprüft, bei Seiten und bei `due`; Cursor beim Nachholen ungeprüft |
 
 Der Cursor für die nächste Lesung trägt den Schlüssel der letzten gelieferten Zeile, auch einer fremden, und den
 eigenen Mandanten. Der Vertrag erlaubt das: Allein der Schlüssel zählt, und die Position braucht keinen Eintrag.
@@ -140,7 +185,7 @@ eigenen Mandanten. Der Vertrag erlaubt das: Allein der Schlüssel zählt, und di
 | `RecalculationRightCheck.kt`: Vermerke über `RecalculationBlockAccess` | Q2 |
 | `RecalculationPriority.kt`: `completedSequences`, `recordCompletedSequence` | Ausnahme: Zahlen je Attribut ohne Mandant, nicht erkennbar (§1) |
 | `insert`, `update`, `completeJob`, `removeBlock`, `addOpenCause`, `attachJobs`, `removeOpenCauses`, `updateActivation` | Ausnahme: Schreiben unter dem eigenen Mandanten; der Eingang stammt aus den geprüften Lesungen darüber |
-| `blocks`, `list`, `countPending`, `countQuarantined` | kein Aufrufer in `blf-engine`; `blocks` an der Hülle: Q2; `list` ebenso: Q1 |
+| `blocks`, `portableBlocks`, `list`, `countPending`, `countQuarantined` | kein Aufrufer in `blf-engine`; `blocks` und `portableBlocks` an der Hülle: Q2; `list` ebenso: Q1 |
 
 **Satztabelle:**
 
@@ -151,7 +196,8 @@ eigenen Mandanten. Der Vertrag erlaubt das: Allein der Schlüssel zählt, und di
 | Nr. 5: Log | Q4 |
 | Nr. 5: Grenze | Ausnahme: nicht erkennbar (§1) |
 | `SPEC-441` Nr. 6 i): Vermerke mit jedem bestimmten Wert | Q5 |
-| DoD Neuberechnung | Q1 bis Q6 |
+| `SPEC-441` Nr. 1 a): vertragswidrige Antwort beim Weiterlesen | Q7 |
+| DoD Neuberechnung | Q1 bis Q7 |
 
 ## 4. Trigger
 
@@ -192,8 +238,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Aufwand:** Das Weiterlesen hinter fremden Zeilen kostet Lesungen; bei einem fehlerhaften Adapter wächst die
-  Grenze der Abfrage mit der Zahl der fremden Aufträge. — **Ausgang:** bei der Closure.
+- **Aufwand:** Bei einem fehlerhaften Adapter liest `due` hinter fremden Aufträgen mehrfach und sperrt sie bis zum
+  Ende der Transaktion; die Aufträge anderer Mandanten warten so lange. Beim Verdoppeln sperrt `due` ebenso eigene
+  Aufträge über die Gruppengröße hinaus, ohne sie zu liefern; sie bleiben unverändert fällig, und andere Worker
+  überspringen sie bis zum Ende der Transaktion. — **Ausgang:** weiter offen und akzeptiert. Es setzt einen Adapter
+  voraus, der fremde Zeilen liefert; der mitgelieferte tut das nicht. Die Übernahme ist eine kurze Transaktion ohne
+  Berechnung, kein Auftrag geht verloren, und die Zahl der Lesungen wächst nur noch mit dem Logarithmus.
 
 ## 7. Closure-Notiz
 
@@ -209,7 +259,55 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure am 2026-12-25.** Die Neuberechnung verwirft Aufträge, Vermerke, offene Urheber und Aktivierungsaufträge eines
+anderen Mandanten, bevor daraus etwas entsteht, und liest hinter ihnen weiter, sodass die eigenen laufen. Eine
+vertragswidrige Seite ergibt `PERSISTENCE_UNAVAILABLE`.
+
+- **E2E und Matrix:** Kein E2E-Lauf: Der Zweig ändert gegenüber `main` keine Datei nach `SPEC-542` Anm. 10 Nr. 7, die
+  [Verifikation](../../../reviews/2026-12-25-slice-783-verifikation.md) bestätigt es. Die Matrix ist mit
+  `make spec-abdeckung` neu erzeugt, 0 Befunde. Von `main` kamen danach allein Pläne.
+- **Was hat funktioniert:** Eine Hülle im Konstruktor jedes Lesers genügt; die Klassen dahinter blieben unverändert. Das
+  Weiterlesen steht mit `ownPage` einmal, auch für die Relationen aus
+  [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md). Die Liste der
+  Aufrufer aus der Nachschau des Plans stimmte beim Start.
+- **Was ging anders als geplant:**
+  - `MutationReadView` passte nicht auf `RecalculationStore`; gemeinsam sind allein die Regeln in `StoreAnswers`.
+  - Das Weiterlesen selbst hatte Fehler. Ein Kreis aus fremden Seiten endete nie (Review F-1), und `due` erhöhte seine
+    Grenze um die Zahl der fremden: 5000 fremde Aufträge kosteten bei Gruppengröße 1 5001 Lesungen (F-2). Jetzt endet
+    jeder Kreis mit `PERSISTENCE_UNAVAILABLE`, und `due` verdoppelt die Grenze.
+- **Review und Verifikation:** [Nachschau des Plans](../../../reviews/2026-12-25-slice-783-plan-nachschau.md)
+  eingearbeitet, [Review](../../../reviews/2026-12-25-slice-783-review.md) frei,
+  [Verifikation](../../../reviews/2026-12-25-slice-783-verifikation.md) frei. F-1 bis F-3 sind umgesetzt, V-1 steht in
+  §6.
+- **Lerneintrag, benannte Lücke:** Der Plan sagte, dass hinter verworfenen Zeilen weitergelesen wird, nicht, wann das
+  endet und was es kostet. Eine Abwehr gegen einen fehlerhaften Adapter darf sich auf dessen übrigen Vertrag nicht
+  verlassen; sie braucht ihre eigene Grenze.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Liest Code hinter vertragswidrigen Antworten weiter, nennt §3
+  die Abbruchbedingung und die Zahl der Lesungen als eigene Zellen; ein Fall lässt den Speicher im Kreis antworten.
+- **Verkörpert:** nichts.
+- **Beobachtungs-Register:** neu
+  [Weiterlesen ohne eigene Grenze](../observations/BEO-ALL/weiterlesen-ohne-eigene-grenze/evidence/slice-783.md) (F-1,
+  F-2). `BEO-ALL/benannt-statt-gebaut-ohne-traeger` ohne Beleg: keine Zelle ohne Fall. F-3 und V-1 ohne Eintrag: im
+  Slice genannt.
+- **Folge-Slices:** keiner neu. Eine neue Lesung am Port geht ungeprüft durch die Hülle, bis diese sie nennt. Die Pläne,
+  die solche Lesungen bauen, sind ergänzt:
+  [slice-625](../open/slice-625-beitraege-eines-vermerks-speichern.md) und
+  [slice-626](../open/slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md). Ebenso nennen
+  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md),
+  [slice-637](../open/slice-637-portablen-zugang-zu-vermerken-verlangen.md) und
+  [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) die Hülle.
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Der Beleg im Register liegt vor. Die Prüfung der
+  Wellen-Closure steht aus.
+- **Risiko aus §6:** weiter offen und akzeptiert; Ausgang dort.
+
+### Läufe
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make integration-test`; die Stempel gelten auf `678e64b24` weiter | `2215d411b` | 0 |
+| `make process-proof-check`, `make test`, `make contract-test`, `make spec-abdeckung` | `7f7ebb0e9` | 0 |
+| `make stempel-check`, `make gates` | `678e64b24` | 0 |
+| `make gates` auf `main` | `d153efc2e` | 0 |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
