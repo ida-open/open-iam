@@ -26,10 +26,13 @@ import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
+import io.github.pt9912.openiam.blf.api.EventDraft
+import io.github.pt9912.openiam.blf.api.EventWriter
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectVersionEvent
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
@@ -71,6 +74,7 @@ import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.Step
+import java.lang.reflect.Proxy
 import java.time.Instant
 import java.util.SortedMap
 import java.util.UUID
@@ -417,6 +421,9 @@ abstract class StandwahlFixture {
         ) = error("nicht gebraucht")
     }
 
+    /** Die Ereignisse, die `EMIT_EVENT` erzeugte. */
+    protected val emitted = mutableListOf<EventDraft>()
+
     protected val kernel = ProcessKernel(
         unitOfWork = unitOfWork,
         tenants = object : TenantRegistry {
@@ -472,6 +479,12 @@ abstract class StandwahlFixture {
             provenanceStore,
             candidates,
         ),
+        eventWriter = EventWriter { _, _, event -> emitted += event },
+        objects = object : ObjectStoreReads by unusedReads() {
+            override fun find(
+                tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
+            ) = latest()
+        },
     )
 
     protected fun actor(principal: String, identity: UUID) = ActorRecord("test", principal, identityId = identity)
@@ -557,6 +570,11 @@ abstract class StandwahlFixture {
     protected fun observed() = selections().map { Triple(it.outcome, it.objectRef, it.processSelection) }
 }
 
+/** Objektlesung, deren jede Operation scheitert. */
+private fun unusedReads(): ObjectStoreReads = Proxy.newProxyInstance(
+    ObjectStoreReads::class.java.classLoader, arrayOf(ObjectStoreReads::class.java),
+) { _, method, _ -> error("${method.name} nicht gebraucht") } as ObjectStoreReads
+
 /** Die Identität, die `o_cmd` stets nennt. */
 internal val OTHER: UUID = UUID.fromString("00000000-0000-0000-0000-0000000000a9")
 
@@ -610,7 +628,10 @@ internal val WEGE_ENDE = """[{"stepId": "check", "type": "EVALUATE_RULE", "ruleI
 
 private const val CORRELATION_INDEX = "blf_process_instance_correlation"
 
-private val EVENTS = listOf(EventTypeDeclaration("RoleAssignmentChanged.v1", declared = false))
+private val EVENTS = listOf(
+    EventTypeDeclaration("RoleAssignmentChanged.v1", declared = false),
+    EventTypeDeclaration("Gemeldet.v1", declared = true),
+)
 private const val END_ASSIGNMENT = "END_ASSIGNMENT"
 private const val DELETE_RELATION = "DELETE_RELATION"
 private const val UPDATE_OBJECT = "UPDATE_OBJECT"

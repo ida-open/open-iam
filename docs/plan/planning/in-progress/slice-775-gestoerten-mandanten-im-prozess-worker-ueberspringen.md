@@ -39,7 +39,7 @@ und alle anderen Mandanten laufen weiter. Scheitert die Hintergrundarbeit eines 
 laufen die übrigen Mandanten weiter. Der Betreiber erfährt beides.
 
 **Ist, gelesen am 2026-12-25** auf `main` und auf dem Zweig von
-[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md):
+[slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md):
 
 - **Ursache:** Der Lauf über alle Mandanten im `ProcessKernel` fängt je Mandant allein `PERSISTENCE_UNAVAILABLE`. Jeder
   andere Code verlässt die Schleife; die Mandanten dahinter kommen nicht an die Reihe, bei jedem Lauf wieder dieselben.
@@ -241,7 +241,7 @@ Transaktion wie die Übernahme der übrigen. Die Meldung folgt nach dem Commit.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
+**Start** (`next` → `in-progress`): [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md)
 liegt auf `main`. Kein Slice in `in-progress/` nennt in §3 `ProcessKernel.kt` (Ort: die Pläne in `in-progress/`). Das
 [Planreview](../../../reviews/2026-12-25-slice-775-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau nach Angabe
 des Koordinators am 2026-12-25 freigegeben, nach slice-296.

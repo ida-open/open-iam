@@ -90,7 +90,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die Stelle `SPEC-214` trägt je Schrittart, auch `EMIT_EVENT` (slice-296) und `INVOKE_ACTIVITY`,
       mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt und der ihren Wortlaut prüft; die mit `make
       spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter
-      „Ohne Nachweis“.
+      „Ohne Nachweis“. Für `EMIT_EVENT` liegen die Fälle in `ProcessEmitEventTest.kt` („ein dauerhafter Fehler endet
+      nach der Zahl der Versuche ohne Ereignis“, „ein Schritt über seiner Frist …“); ihnen fehlt dieser Tag.
 - [ ] **E2E-Szenarien:** `REG-E2E-010` läuft vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts hat einen
       Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der Slice
       nach `in-progress/` geht.
@@ -290,7 +291,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
 [slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md),
-[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
+[slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) liegen in `done/`. Kein Slice in `in-progress/` nennt
 in §3 `ProcessKernel.kt`, `ProcessStandwahl.kt`, `ProcessWorker.kt` oder `RulePackage.kt` oder ändert den Hauptquelltext
 von `blf-engine` oder `blf-rules` (Ort: die Pläne in `in-progress/`); das betrifft

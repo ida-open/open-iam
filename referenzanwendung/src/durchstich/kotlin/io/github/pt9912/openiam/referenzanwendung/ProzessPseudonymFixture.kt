@@ -44,6 +44,7 @@ import java.sql.DriverManager
 import java.sql.ResultSet
 import java.time.Duration
 import java.time.Instant
+import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.FutureTask
 
@@ -56,13 +57,14 @@ import java.util.concurrent.FutureTask
 internal class ProzessPseudonymFixture(
     private val url: String, name: String, archive: PostgresArchive, paket: String = SETZEN,
     transactionAttempts: Int = ProcessKernel.TRANSACTION_MAX_ATTEMPTS,
+    declaredEventTypes: List<String> = emptyList(),
 ) : AutoCloseable {
     private val tenant = TenantId(name)
     private val scope = TransactionScope.Tenant(tenant)
     private val start = Instant.parse("2099-01-01T00:00:00Z")
     private var now = start
     private val lookup = PgLookupKeys().apply { register(tenant) }
-    private val signing = Freigabe()
+    private val signing = Freigabe(deklarationen = Basiskomposition.prozessDeklarationen(declaredEventTypes))
     private val records = PostgresRecordStore()
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val stock = RecordPseudonymKeyStore(PostgresRecordStore(javaClass.classLoader, listOf("blf-security")))
@@ -80,6 +82,7 @@ internal class ProzessPseudonymFixture(
         clock = Clock { now }, registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive,
         identityMarkArchive = archive, tenantPolicyEnabled = true, pseudonymKeys = keys,
         processTransactionAttempts = transactionAttempts, archiveObservability = signals,
+        declaredEventTypes = declaredEventTypes,
     )
 
     init {
@@ -214,6 +217,16 @@ internal class ProzessPseudonymFixture(
         query("SELECT reason_code FROM blf_audit WHERE tenant_id = ? AND outcome = 'REJECTED' ORDER BY sequence") {
             it.getString(1)
         }
+
+    /** Rumpf (Spalte in Base64url), Header und Schlüssel jeder Zeile des Typs [type] als Text, daneben ihre Urheber. */
+    fun events(type: String): List<Pair<String, String>> =
+        query("SELECT body, headers::text || message_key || aggregate_id::text, causes::text " +
+            "FROM blf_outbox WHERE tenant_id = ? AND type = '$type'") {
+            Base64.getUrlDecoder().decode(it.getString(1)).decodeToString() + it.getString(2) to it.getString(3)
+        }
+
+    /** Kennung der handelnden Person. */
+    val person: String get() = operator.principalId
 
     /** Zahl der Verweise des Tokens von [CARD] an [id]. */
     fun references(id: UUID): Long? {
@@ -350,6 +363,12 @@ internal class ProzessPseudonymFixture(
         val ANLEGEN = paket(emptyList(), listOf("""{"stepId":"anlegen","type":"APPLY_COMMAND",
             "commandType":"CREATE_OBJECT","fields":{"typeId":${literal(TYPE)},
             "properties":{"$CARD":${own("x_value")},"$ALIAS":${own("x_value")}}}}"""))
+
+        /** Meldet die Anlage einer Identität mit einem Ereignis des Typs [type]. */
+        fun melden(type: String) = """{"formatVersion":"1","packageId":"prozess-pseudonym","version":"1",
+            "schemaRefs":["$TYPE"],"rules":[],"processes":[{"id":"melden",
+            "trigger":{"eventType":"ObjectChanged.v2","typeId":"$TYPE","change":"CREATED"},
+            "steps":[{"stepId":"melden","type":"EMIT_EVENT","eventType":"$type"}]}]}"""
 
         private fun model(): ByteArray {
             val identity = mapOf("typeId" to TYPE)

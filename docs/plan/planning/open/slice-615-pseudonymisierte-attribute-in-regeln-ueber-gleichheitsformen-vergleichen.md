@@ -139,7 +139,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Slice | Gemeinsame Dateien |
 |---|---|
-| [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) | `Basiskomposition.kt`, `RuleChecker.kt`, `tools/repo/process-proof/soll.tsv`, `docs/user/regelpakete.md`, `harness/sensors/test.md` und `durchstich.md`; er ändert außerdem `ProcessStepEvaluation.kt`, einen Aufrufer von `Evaluator` |
+| [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) | `Basiskomposition.kt`, `RuleChecker.kt`, `tools/repo/process-proof/soll.tsv`, `docs/user/regelpakete.md`, `harness/sensors/test.md` und `durchstich.md`; er ändert außerdem `ProcessStepEvaluation.kt`, einen Aufrufer von `Evaluator` |
 | [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) | `Basiskomposition.kt`, `soll.tsv`, `harness/sensors/durchstich.md` |
 | [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) | `Evaluator.kt`, `RelationExpressionReads.kt`, `RuleChecker.kt`, `Basiskomposition.kt`; beide übernehmen diesen Stand |
 
@@ -148,7 +148,8 @@ Auf `main` geht zuerst slice-735, dann slice-296, dann dieser Slice, danach slic
 Angabe mit Voreinstellung hinzu. `soll.tsv` erzeugt der Slice auf dem Stand nach dem letzten Einmischen von `main`
 neu und mischt es nicht von Hand.
 
-**Abgleich mit dem Stand vom 2026-12-24** (`b81b86a32`, Zweig slice-296 auf `d1ecbf847`):
+**Abgleich mit dem Stand vom 2026-12-24** (`b81b86a32`, Zweig slice-296 auf `d1ecbf847`; sein Endstand
+ändert `RuleChecker.kt` und `ProcessStepEvaluation.kt` allein um die Schrittart `EMIT_EVENT`):
 
 | Stelle | Heute | Folge |
 |---|---|---|
@@ -263,7 +264,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) und
-[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) liegen auf `main` (gemeinsame
+[slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) liegen auf `main` (gemeinsame
 Dateien, §3), und kein Slice in `in-progress/` nennt in §3 `Evaluator.kt` oder `RuleChecker.kt`. Der Abgleich in §3 ist
 gegen diesen Stand wiederholt. Fachliche Vorgänger, erfüllt:
 [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md),

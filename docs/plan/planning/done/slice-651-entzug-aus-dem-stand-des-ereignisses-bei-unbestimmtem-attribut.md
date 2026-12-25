@@ -198,7 +198,7 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 - **V4, `INVOKE_ACTIVITY` und `EMIT_EVENT`:** `RulePackageReader` weist beide Schrittarten ab, und `Step` ist
   versiegelt ohne sie. Der eigene Lauf ist heute nicht herstellbar; ihn tragen
   [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) und
-  [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md).
+  [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md).
   Alle übrigen Läufe von V4 bleiben hier.
 - **V6, `ObjectChanged.v1`:** Der Leser kennt als Objektauslöser allein `ObjectChanged.v2`. Den Lauf mit einer anderen
   Auslöserart deckt `RoleAssignmentChanged.v1`: Auch dort fehlt die Ereignisversion, und der Versuch
@@ -241,7 +241,7 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 | (7): O trägt es aus der Ereignisversion und führt zum Entzug; Urheber von O; kein gescheiterter Versuch | V1, V3, V9 |
 | (7): sonst gilt k), andernfalls scheitert der Versuch; `SPEC-340` Nr. 3 d) und Nr. 7 a) | Scheitern: V4, V5, V8; k) mit belegter Änderung am auslösenden Objekt: Ausnahme, [slice-703](../open/slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) |
 | (7): hinzugekommen sind auch Identitäten fremder Änderungen; f) | V10 |
-| (7): der nächste Befehl zählt auch hinter Warteschritten, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT` | Warteschritte: V3; anderer Befehl davor: V4; `INVOKE_ACTIVITY` und `EMIT_EVENT`: Ausnahme, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) und [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) |
+| (7): der nächste Befehl zählt auch hinter Warteschritten, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT` | Warteschritte: V3; anderer Befehl davor: V4; `INVOKE_ACTIVITY` und `EMIT_EVENT`: Ausnahme, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) und [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) |
 | `SPEC-123`: `UNDETERMINED_ATTRIBUTE`, Vorrang von `ADDED_IDENTITY` | V10 |
 | (7): Regelschritt mit `decisionId` und Beleg der Auswertung auf O; `SPEC-462` Nr. 3; `SPEC-124` | V2, V3 |
 | `SPEC-462` Nr. 2 c) und Nr. 3: Ohne unbestimmtes Attribut gilt am Regelschritt der Stand beim Schritt | V13 |
@@ -391,7 +391,7 @@ Regelschritt, solange der Prozess am auslösenden Objekt nichts geschrieben hat.
   |---|---|
   | F-4: Halbsatz in `SPEC-123` | Architect; [slice-648](../open/slice-648-entzug-im-zweifel.md) §6 verlangt ihn vor dem Start, weil er die Gründe erweitert |
   | KDoc des neuen E2E-Falls sagt „nein“, der Wert von `x_display_name` ist „gesperrt“ | [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) §6, sofern kein Slice davor `MutationRightsBackgroundPostgresTest.kt` ändert. Hier hätte die Änderung beide E2E-Läufe neu ausgelöst |
-  | V4 hinter `EMIT_EVENT` und `INVOKE_ACTIVITY` | [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) und [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) |
+  | V4 hinter `EMIT_EVENT` und `INVOKE_ACTIVITY` | [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) und [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) |
   | Warten auf die Neuberechnung nach einer Aktivierung | [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) W11 |
 - **Risiken aus §6:** eines, eingetreten und übergeben; Begründung dort.
 

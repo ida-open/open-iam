@@ -81,7 +81,7 @@ vergessen wird.
 | Slice | Titel | Bezug |
 |---|---|---|
 | [slice-735](done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) | Wartende Prozessinstanzen ohne Broker nach dem Commit fortsetzen | SPEC-492, SPEC-440, SPEC-462 |
-| [slice-296](in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) | Deklarierte Prozessereignisse erzeugen | SPEC-402, SPEC-462, SPEC-465 |
+| [slice-296](done/slice-296-deklarierte-prozessereignisse-erzeugen.md) | Deklarierte Prozessereignisse erzeugen | SPEC-402, SPEC-462, SPEC-465 |
 | [slice-280](in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) | Schlüsselabgleich und Anlage der Pseudonymisierungsläufe | SPEC-236, SPEC-241, SPEC-495 |
 | [slice-602](done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) | Ziel nur mit handelndem Principal entfernen | SPEC-357, SPEC-368, SPEC-440, [ADR-0161](../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) |
 | [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | Ausgelieferte Policy in jeder Komposition mit Rolle | SPEC-382, SPEC-384 |
@@ -133,7 +133,7 @@ vergessen wird.
 | [slice-790](open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md) | Entzug im Zweifel neben einem unbestimmten Attribut ausführen | SPEC-401, SPEC-124, SPEC-462 |
 | [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) | Prozess nach einem Scheitern am geänderten Stand weiterlaufen lassen | SPEC-401, SPEC-123, SPEC-124 |
 | [slice-448](open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen der Port-Module angleichen (Nr. 2, 4, 13–15, 18) | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470, SPEC-222, SPEC-314, SPEC-123, SPEC-532, SPEC-402, SPEC-204, SPEC-004, SPEC-239, SPEC-501, SPEC-366, SPEC-483, SPEC-514, SPEC-515, SPEC-530 |
-| [slice-366](in-progress/slice-366-principal-quellen-im-modellausdruck-belegen.md) | Principal-Quellen im Modellausdruck belegen | SPEC-460, SPEC-384 |
+| [slice-366](done/slice-366-principal-quellen-im-modellausdruck-belegen.md) | Principal-Quellen im Modellausdruck belegen | SPEC-460, SPEC-384 |
 | [slice-798](open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) | Mandantenkontext, Mandantengrenze und Leserechte im E2E belegen | SPEC-057, SPEC-085, SPEC-126, SPEC-300 |
 | [slice-304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Regelprüfung und Simulation an der Laufzeit anbinden | SPEC-025, SPEC-033, SPEC-456 |
 | [slice-568](open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) | Rechte und Prüfreaktionen der Objektpfade der Engine bauen | SPEC-440, SPEC-388, SPEC-386, SPEC-366 |
@@ -718,7 +718,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-651; diese beiden laufen nicht nebeneinander.
   - Ereignisse eines Prozesses:
     [slice-735](done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) →
-    [slice-296](in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) →
+    [slice-296](done/slice-296-deklarierte-prozessereignisse-erzeugen.md) →
     [slice-736](open/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) →
     [slice-738](open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md); slice-296 →
     [slice-737](open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md), unabhängig von slice-736. slice-296

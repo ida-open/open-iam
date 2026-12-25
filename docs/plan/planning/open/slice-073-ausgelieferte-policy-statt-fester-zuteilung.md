@@ -131,8 +131,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Umbau der Fixtures:** `MutationRightsFixture` und `ProzessRechteFixture` säen heute mit abgeschalteter Policy. Sie
 legen ihren Bestand künftig wie `TenantPolicyGraphFixture` über `insertFixture` samt Datensätzen des Lebenszyklus an,
-nicht über Befehle. Kein Fall ändert dabei seine Erwartung oder die Version seines Modells. `GleichheitsformenStartTest`
-und `BasiskompositionTest` wählen die Policy über die Registry statt über den Schalter.
+nicht über Befehle. Seit slice-296 nutzt auch `ProzessEreignisVorteilDurchstichTest.kt` (`POL-E2E-033`, Teilfall
+`EMIT_EVENT`) `MutationRightsFixture`; beide Fälle bleiben unter der ausgelieferten Policy grün. Kein Fall ändert dabei
+seine Erwartung oder die Version seines Modells. `GleichheitsformenStartTest` und `BasiskompositionTest` wählen die
+Policy über die Registry statt über den Schalter.
 
 **Matrix:**
 
@@ -174,7 +176,7 @@ und `BasiskompositionTest` wählen die Policy über die Registry statt über den
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
+**Start** (`next` → `in-progress`): [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md)
 liegt auf `main`, und kein Slice in `in-progress/` hat offene Änderungen an `Basiskomposition.kt` außerhalb seines
 Zweigs. Das
 [Planreview](../../../reviews/2026-12-25-slice-073-plan-review.md) ist eingearbeitet, die Nachschau bestanden. Der

@@ -180,7 +180,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
-[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) liegen in `done/`. Kein Slice in
+[slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) liegen in `done/`. Kein Slice in
 `in-progress/` nennt in §3 `CheckedStores.kt` oder eine der Hauptcode-Dateien aus §3 (Ort: die Pläne in `in-progress/`),
 namentlich [slice-783](slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),
 [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md),

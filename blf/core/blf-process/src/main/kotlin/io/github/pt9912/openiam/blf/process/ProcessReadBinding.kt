@@ -51,7 +51,7 @@ internal class ReadBinding(definition: ProcessDefinition, step: Step, private va
                 read.rule != null && read.fields.isEmpty() && read.subject is StandReadContribution.Causes
             is Step.ApplyCommand -> read.rule == null && read.fields.keys == step.fields.keys &&
                 (read.subject is StandReadContribution.Causes || step.fields.values.none(::readsSubject))
-            is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer -> false
+            is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer, is Step.EmitEvent -> false
         }
         val earlier = definition.steps.takeWhile { it.stepId != step.stepId }
             .filterIsInstance<Step.EvaluateRule>().mapTo(mutableSetOf()) { it.stepId }

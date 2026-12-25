@@ -30,14 +30,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 welchen Weg; für eine andere Person wirkt dieselbe Verarbeitung.
 
 **Herkunft:** Das Szenario stand allein im Plan von
-[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md). Das Plan-Review dort hat es abgetrennt:
+[slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md). Das Plan-Review dort hat es abgetrennt:
 Fünf der Teilfälle brauchen kein `EMIT_EVENT`, und der Teilfall zu `APPLY_COMMAND` traf den Wortlaut nicht (P7 hier in
 neuer Fassung). Die Kennungen P1 bis P7 sind die von dort.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
-- P3, der Teilfall über `EMIT_EVENT` — [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md),
+- P3, der Teilfall über `EMIT_EVENT` — [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md),
   weil er die Urheber des erzeugten Ereignisses belegt.
 - Den Lauf in der verteilten Komposition —
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) wiederholt das Szenario dort.
@@ -82,8 +82,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: Klasse zu `POL-E2E-033` aus slice-296 | update | P1, P2, P4 bis P7 neben P3 |
-| ebenda `MutationRightsFixture.kt`, `MutationRightsModel.kt`, `CalculationGraphFixture.kt` | update | Regelpaket mit berechnetem Attribut und Prozess, zwei Personen, Modell ohne Erlaubnis und nicht auswertbares Modell |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `ProzessEreignisVorteilDurchstichTest.kt` aus slice-296 | update | P1, P2, P4 bis P7 neben P3; der Name der Klasse nennt bisher allein das Ereignis |
+| ebenda `MutationRightsFixture.kt` (`prepareEmittedLink` aus slice-296 als Muster), `MutationRightsModel.kt`, `CalculationGraphFixture.kt` | update | Regelpaket mit berechnetem Attribut und Prozess, zwei Personen, Modell ohne Erlaubnis und nicht auswertbares Modell |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Target-Zeile, Matrix, Stempel aus den Läufen |
 
 **Größe:** kein Hauptcode, eine Testklasse und ihr Aufbau.
@@ -121,7 +121,7 @@ als das seines Auslösers.
 | Satz | Zelle oder Ausnahme mit Grund |
 |---|---|
 | `POL-E2E-033`: Auslösung über Ereignis, Neuberechnung, `WAIT_FOR_EVENT`, `APPLY_COMMAND` | P1, P2, P4, P7 |
-| ebenda: über `EMIT_EVENT` | Ausnahme: P3 in [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) |
+| ebenda: über `EMIT_EVENT` | Ausnahme: P3 in [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) |
 | ebenda: Command der begünstigten Person über das berechnete Attribut | P5 |
 | ebenda: für die andere ausgeführt; abgewiesen, auditiert, Instanz `FAILED` | P1 |
 | ebenda: nicht auswertbares Modell, Wiederholung ohne Versuch | P6 |
@@ -142,7 +142,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Start** (`next` → `in-progress`):
 [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) liegt in
 `done/`, weil P4 auf
-ein Ereignis nach dem Commit wartet. [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
+ein Ereignis nach dem Commit wartet. [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md)
 liegt in `done/`: Er legt die Testklasse mit P3 an, und die Closure dieses Slice belegt das Szenario als Ganzes. Kein
 Slice in `in-progress/` nennt in §3 `MutationRightsFixture.kt`.
 

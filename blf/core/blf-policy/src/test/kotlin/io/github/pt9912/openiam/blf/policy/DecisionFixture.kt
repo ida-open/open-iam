@@ -23,6 +23,7 @@ import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.Subject
+import io.github.pt9912.openiam.blf.api.SystemRole
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -137,11 +138,15 @@ internal object DecisionFixture {
 
     fun grant(vararg permissions: String = arrayOf(PERMISSION)) = RoleGrant("role", "assignment", permissions.toSet())
 
-    /** Principal mit Identität [identity] und den Rollen [roles]; ohne Identität hat er weder Rolle noch Identität. */
+    /**
+     * Principal vom Typ [type] mit Identität [identity], den Rollen [roles] und den Systemrollen [systemRoles]; ohne
+     * Identität hat er weder Rolle noch Identität.
+     */
     fun subject(
         identity: UUID? = IDENTITY, active: Boolean = true, roles: List<RoleGrant> = listOf(grant()),
+        type: String? = "USER", systemRoles: Set<SystemRole> = emptySet(),
     ) = Subject(
-        Principal(ISSUER, PRINCIPAL, "USER"), emptySet(),
+        Principal(ISSUER, PRINCIPAL, type), systemRoles,
         identity?.let { CallerIdentity(it.toString(), IdentityKind.PERSON, active) }, roles,
     )
 

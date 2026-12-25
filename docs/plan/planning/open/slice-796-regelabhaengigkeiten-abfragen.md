@@ -159,7 +159,7 @@ noch nicht freigegeben.
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
 [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
 [slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) ändern `RuleChecker.kt`; keiner läuft
-daneben. [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) ändert `RuleChecker.kt` und
+daneben. [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) ändert `RuleChecker.kt` und
 `Basiskomposition.kt`, [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
 `Basiskomposition.kt`; beide liegen beim Start auf `main`.
 

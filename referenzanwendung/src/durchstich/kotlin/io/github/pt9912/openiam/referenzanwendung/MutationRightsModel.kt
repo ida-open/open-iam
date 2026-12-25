@@ -48,6 +48,11 @@ internal object MutationRightsModel {
     /** Prozess aus [backgroundObjectRules]. */
     const val OBJECT_PROCESS = "objekt_nach_berechnung"
 
+    /** Prozesse aus [emittedLinkRules] und der Ereignistyp zwischen ihnen. */
+    const val EMIT_PROCESS = "melden"
+    const val EMITTED_LINK_PROCESS = "link_nach_meldung"
+    const val DECLARED_EVENT = "Gemeldet.v1"
+
     /** `name` des Objekts, das [OBJECT_PROCESS] anlegt. */
     const val CREATED_NAME = "angelegt"
 
@@ -115,9 +120,12 @@ internal object MutationRightsModel {
      * Berechtigung und die Regel `team`: `object.read` am Objekt des Prüftyps mit [TEAM_PERMISSION], dessen [LINK] auf
      * die Identität zeigt und dessen Attribut [teamAttribute] [TEAM_VALUE] ist. Keine Regel nennt den Prüftyp mit einer
      * schreibenden Aktion oder eine Zuweisung. Mit [ownName] erlaubt die Regel
-     * `eigen` Inhabern von [TEAM_PERMISSION] das Löschen einer Identität, deren `x_display_name` [TEAM_VALUE] ist.
+     * `eigen` Inhabern von [TEAM_PERMISSION] das Löschen einer Identität, deren `x_display_name` [TEAM_VALUE] ist. Mit
+     * [probeUpdate] erlaubt die Regel `pruefobjekt` das Ändern des Prüftyps; eine Beziehung erlaubt auch sie nicht.
      */
-    fun background(teamAttribute: String = "summary", ownName: Boolean = false): ByteArray {
+    fun background(
+        teamAttribute: String = "summary", ownName: Boolean = false, probeUpdate: Boolean = false,
+    ): ByteArray {
         val identity = mapOf("typeId" to "identity")
         val rules = listOf(
             rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"),
@@ -135,7 +143,8 @@ internal object MutationRightsModel {
                 mapOf("op" to "attr", "source" to "resource", "name" to "x_display_name"),
                 mapOf("op" to "literal", "type" to "TEXT", "value" to TEAM_VALUE),
             )),
-        )).takeIf { ownName })
+        )).takeIf { ownName }, rule("pruefobjekt", listOf("object.update", "attribute.write"), resource())
+            .takeIf { probeUpdate })
         val objectId = "00000000-0000-0000-0000-000000000323"
         val case = mapOf("caseId" to "identity", "expected" to "ALLOW",
             "state" to mapOf(
@@ -267,6 +276,25 @@ internal object MutationRightsModel {
                "typeId":{"op":"literal","type":"TEXT","value":"$TYPE"},
                "objectId":{"op":"literal","type":"UUID","value":"$probe"},
                "properties":{"name":{"op":"literal","type":"TEXT","value":"$TEAM_VALUE"}}}}]}]}
+    """.trimIndent().toByteArray()
+
+    /**
+     * Zwei Prozesse, verbunden allein über [DECLARED_EVENT]: [EMIT_PROCESS] erzeugt es bei der Änderung einer Identität,
+     * [EMITTED_LINK_PROCESS] wartet ab der Änderung eines Objekts des Prüftyps darauf und legt danach [LINK] von [probe]
+     * zu [target] an. Beide Kennungen sind Literale; kein Schritt liest einen Wert eines Objekts.
+     */
+    fun emittedLinkRules(probe: UUID, target: UUID): ByteArray = """
+        {"formatVersion":"1","packageId":"emitted-link","version":"1","schemaRefs":["$TYPE","identity"],"rules":[],
+         "processes":[{"id":"$EMIT_PROCESS",
+           "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"UPDATED"},
+           "steps":[{"stepId":"melden","type":"EMIT_EVENT","eventType":"$DECLARED_EVENT"}]},
+          {"id":"$EMITTED_LINK_PROCESS",
+           "trigger":{"eventType":"ObjectChanged.v2","typeId":"$TYPE","change":"UPDATED"},
+           "steps":[{"stepId":"warten","type":"WAIT_FOR_EVENT","eventType":"$DECLARED_EVENT","timeoutSeconds":"3600"},
+             {"stepId":"link","type":"APPLY_COMMAND","commandType":"CREATE_RELATION","fields":{
+               "relationTypeId":{"op":"literal","type":"TEXT","value":"$LINK"},
+               "sourceId":{"op":"literal","type":"UUID","value":"$probe"},
+               "targetId":{"op":"literal","type":"UUID","value":"$target"}}}]}]}
     """.trimIndent().toByteArray()
 
     /**
