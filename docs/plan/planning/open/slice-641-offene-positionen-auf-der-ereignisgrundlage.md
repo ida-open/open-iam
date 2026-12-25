@@ -161,7 +161,7 @@ nicht auf `main` liegt. Wer von beiden als Zweiter auf `main` geht, ergänzt O16
 | (1) und g): fehlender Beleg ist nicht offen | O17 |
 | (5) „Offen“: getilgter berechneter Wert | Ausnahme: [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md); Tilgung baut [slice-584](slice-584-berechnete-werte-geloeschter-objekte-tilgen.md) |
 | (5) „Activity“ | Ausnahme: [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) |
-| `SPEC-441` Nr. 4 f) (3): `processWrite` bei `execute` | Ausnahme: [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) (B7) |
+| `SPEC-441` Nr. 4 f) (3): `processWrite` bei `execute` | Ausnahme: [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) (B7, B10) |
 | (5) erster Ausgang | O8, O9, O10 |
 | (5) zweiter Ausgang | Ausnahme: [slice-648](slice-648-entzug-im-zweifel.md) |
 | (5) dritter Ausgang, auch nach Abweisung; Folgeinstanz mit dem Commit von `FAILED` | O11 |

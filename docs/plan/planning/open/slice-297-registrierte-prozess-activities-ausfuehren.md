@@ -61,7 +61,8 @@ mit Frist und die Sperre des Mandanten, die nicht als Versuch zählt, baut
   der Activity nutzt es (D5) und bildet kein zweites.
 - Keine Schreibung der eigenen Activity auf der Ereignisgrundlage —
   [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md); bis dahin endet eine solche Position mit
-  `PROVENANCE_MISSING`.
+  `PROVENANCE_MISSING`. Er ersetzt danach die Erwartung der Gegenprobe zu B10 „die eigene Activity schrieb die
+  Position“.
 - Paketaktivierung schreibt Wirkbeginn und Abbruch über
   [Slice 289](../done/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md).
   Dieser Slice ergänzt den Nachweis der Start- und Befehlsgrenze einer tatsächlich laufenden Activity.
@@ -207,7 +208,7 @@ Der Test hält die Activity über ein Double an, ohne Wartezeit (`SOLID-ZEIT-01`
 | B5 | `submit` nach dem Ende von `execute`, auch aus einem gestarteten Thread und nach einer Ausnahme; `submit` aus einem zweiten Thread während des Laufs; Felder nach `submit` geändert; ein Prüfwert in den Feldern, je bei Erfolg, Abweisung und Ausnahme | `ACCESS_DENIED`, keine Wirkung; angenommen; der Stand bei `submit` wirkt; der Prüfwert steht in keinem Logeintrag | Unit, E2E | Zugang bleibt offen; keine Kopie; Felder im Text der Meldung |
 | B6 | Verstöße nach `SPEC-401` Nr. 1 e) an `CREATE_OBJECT` und `UPDATE_OBJECT`, je Verstoß | `SCHEMA_VALIDATION_FAILED`, keine Wirkung | Unit | je Verstoß: als Wert annehmen |
 | B7 | `UPDATE_OBJECT` aus der Activity | neue Version mit `processWrite`: Instanz, Schritt, Befehl, leeres `fields` | Unit, Integration | Beleg fehlt |
-| B10 | aus dem [Planreview](../../../reviews/2026-12-25-slice-780-plan-review.md) (dort A1): Eine andere Instanz schreibt eine Position über `execute`, je unter `RelationChanged.v2` und aus einer Activity; ein Prozess unter `ObjectChanged.v2` liest sie | fremde Änderung mit ihren Urhebern, der Entzug wirkt; kein `PROVENANCE_MISSING` | Unit, E2E | leeres `fields` gilt als fehlende Herkunft |
+| B10 | aus dem [Planreview](../../../reviews/2026-12-25-slice-780-plan-review.md) (dort A1): Eine andere Instanz schreibt eine Position über `execute`, je unter `RelationChanged.v2` und aus einer Activity; ein Prozess unter `ObjectChanged.v2` liest sie; Gegenproben: der Feldbeleg der anderen Instanz ist nicht leer, nennt aber die gelesene Position nicht; die eigene Activity schrieb die Position | fremde Änderung mit ihren Urhebern, der Entzug wirkt; kein `PROVENANCE_MISSING`; in den Gegenproben weiter `PROVENANCE_MISSING` | Unit, E2E | leeres `fields` gilt als fehlende Herkunft; jeder unvollständige Feldbeleg gilt als fremde Änderung |
 | B8 | Activity ohne Befehl | Übergang geschrieben, sonst nichts | Unit | Abschluss entfällt |
 | B9 | eine Activity gibt `UPDATE_OBJECT` ohne Rechtebezug und `END_ASSIGNMENT` mit Wirkung, in beiden Folgen; dasselbe mit `END_ASSIGNMENT` ohne bestehende Zuweisung; zwei gewöhnliche `UPDATE_OBJECT`, während eine andere Änderung des Mandanten angehalten ist | beide wirken in einem Abschluss mit höchstens einem Wechsel der Sperre; die Activity lief einmal; die andere Änderung wartet, kein `CONFLICT` | Unit | je Befehl genau sein Modus verlangt; Modus allein aus dem ersten Befehl; mehrere Befehle sperren geteilt |
 | U1 | ein Parameter liest eine Angabe, die U änderte; die Activity weist U eine Rolle zu; Gegenprobe mit X | `OWN_ADVANTAGE_REJECTED`; mit X zugewiesen | Unit, E2E | Urheber der Parameter fehlen im Abschluss |
@@ -253,7 +254,7 @@ Activity kommt, trägt nie eine Bedeutung für den Kern: Jede Ausnahme ist ein g
 | `SPEC-401` Nr. 4 a) (7) | V4 |
 | `SPEC-401` Nr. 4 a) (5), Entzug im Zweifel, Teil `INVOKE_ACTIVITY` | V6 |
 | `SPEC-005` Nr. 4 b), `E2E-024` | A1, A2 |
-| `SPEC-441` Nr. 4 f) (3) | B7 |
+| `SPEC-441` Nr. 4 f) (3) | B7; Schreibung einer anderen Instanz: B10 |
 | `SPEC-401` Nr. 4 a) (5): fremd ist, was nicht diese Instanz schrieb, Teil `execute` | B10; Schreibung der eigenen Activity: Ausnahme, [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) |
 | `SPEC-454` Nr. 3 c), `SPEC-301` Nr. 1 f) | A4, W1; übrige Schritte: [slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) F2 |
 | `SPEC-454` Nr. 7, `SPEC-1010` | W2 bis W4; Zahl der Fäden: [slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) F1 |

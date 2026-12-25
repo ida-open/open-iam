@@ -16,8 +16,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) ·
 [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md)
 
-**Berührte Spec-Stellen:** `SPEC-401` Nr. 3 b), Nr. 4 a) (5) „Activity“ und Nr. 4 b) · `SPEC-441` Nr. 4 f) (3) ·
-`SPEC-124` — im Slice nicht geändert; zwei Sätze legt der Architect vorher fest (§4).
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 3 b), Nr. 4 a) (1), (4) und (5), Nr. 4 b) und k) (5) · `SPEC-441` Nr. 4 f) (3)
+· `SPEC-124` · `SPEC-456` Nr. 5 a) — im Slice nicht geändert; die Texte des Architects dazu gehen vorher auf `main`
+(§4).
 
 **Verantwortlich:** —
 
@@ -45,16 +46,24 @@ warten soll.
 **Ist:** Den Beleg an der Version schreibt `execute` mit
 [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) (B7), der auch die Schreibung einer anderen Instanz
 als fremd liest. An der eigenen verlangen beide Kandidaten einen Feldbeleg; eine solche Position endet mit
-`PROVENANCE_MISSING`.
+`PROVENANCE_MISSING`. Lässt ein Befehl der Activity eine genannte Position unverändert, hinterlässt er keine Spur, und O
+behält den Wert davor.
 
-**Offene Fragen an den Architect** ([Planreview](../../../reviews/2026-12-25-slice-780-plan-review.md), F-1 und F-2;
-Startbedingung):
+**Entscheidungen des Architects** (zum [Planreview](../../../reviews/2026-12-25-slice-780-plan-review.md), F-1 und F-2):
 
-1. Woraus bestimmt der Kern die Eingänge einer Activity, und wann ist eine Änderung nicht feststellbar? Empfehlung: aus
-   der gebundenen Definition und den Versionen, ohne neuen Speicher; eine Lesung über eine Relation ist nicht
-   feststellbar.
-2. Was gilt, wenn der Befehl einer Activity ohne Wirkung bleibt? Empfehlung: ein Eintrag in `originalState` mit `open`,
-   allein wenn O an der Position nicht den Wert der gesperrten Version trägt.
+1. **Eingänge:** Was Parameter und Weg lasen, folgt aus der gebundenen Definition, ohne neuen Speicher. Zum Weg zählen
+   alle Regeln, über deren Resultat ein `BRANCH` verzweigt, von dem ein Weg zur Activity führt, auch nach einem
+   Wegwechsel. Eine Lesung über eine Relation ist nicht feststellbar.
+2. **Zeitraum:** Es zählen fremde Änderungen nach dem Ereignis und vor dem Befehl. Ändert jemand `s` danach, bleibt `s`
+   auf O bekannt und trägt den Wert nach dem Befehl der Activity; sonst würde im Zweifel ein Recht entzogen, das bei
+   sofortiger Verarbeitung bliebe.
+3. **Befehl ohne Änderung:** Jede genannte, unveränderte Position erhält einen Eintrag in `originalState`, auch wenn
+   derselbe Befehl ein anderes Attribut ändert. Er nennt die Version; ob die Position offen ist, bestimmt der lesende
+   Schritt.
+
+**Hingenommen:** Ändert jemand einen Eingang nach dem Start und vor dem Abschluss, gilt die Position als offen, obwohl
+die Activity den früheren Wert las. Folge ist höchstens ein Entzug im Zweifel oder ein Halt, nie ein Recht. Der Halt bei
+einem Wert über eine Relation bleibt; der Ausweg steht in der Anwenderdokumentation (§3).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -80,8 +89,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Eingaben:** Ohne fremde Änderung an Position, Parametern und Weg lesen beide Kandidaten den Wert der Activity;
-      mit einer ist die Position offen, ohne Feststellung fehlt die Herkunft (A2 bis A6, A8, A9).
-- [ ] **Ohne Wirkung:** Ein Befehl ohne Wirkung nach einer fremden Änderung hinterlässt einen offenen Eintrag (A7).
+      mit einer ist die Position offen, ohne Feststellung fehlt die Herkunft (A2 bis A6, A8, A9, A11 bis A14). Die
+      Anwenderdokumentation nennt den Halt und den Ausweg.
+- [ ] **Ohne Änderung:** Eine genannte Position, die der Befehl unverändert ließ, steht mit ihrer Version in
+      `originalState` und folgt derselben Regel wie eine geänderte (A7).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -115,46 +126,69 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `ProcessVersionHistory.kt` | update | eigene Version einer Activity als belegte Tatsache mit ihren Eingängen, für O und N |
 | `ProcessStandwahl.kt` | update | Eingänge aus Parametern und Weg der gebundenen Definition |
-| Klasse des Abschlusses aus [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md), `OriginalStateRecording.kt` | update | Eintrag bei `NO_EFFECT` (A7) |
+| `ProcessDecisionBasis.kt` | update | `ownOverlays` nennt die Position mit der Version nach dem Befehl (A13) |
+| Klasse des Abschlusses aus [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md), `OriginalStateRecording.kt` | update | Eintrag je genannter, unveränderter Position (A7) |
 | neue Testklasse in `blf-process` | neu | Zellen der Stufe Unit |
 | `ProzessEreignisgrundlageDurchstichTest.kt` (aus [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md)) | update | Zellen der Stufe E2E |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform; das Delta wird vor dem Fortschreiben gelesen |
-| `docs/user/auftraege-und-warteschlangen.md` | update | Halt mit `PROVENANCE_MISSING`, wenn ein Parameter über eine Relation liest |
+| `docs/user/auftraege-und-warteschlangen.md` | update | Halt mit `PROVENANCE_MISSING` und Ausweg, Wortlaut unten |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 4 Kotlin-Dateien im Hauptquelltext (Schätzung).
+**Größe:** etwa 5 Kotlin-Dateien im Hauptquelltext (Schätzung).
+
+**Text für die Anwenderdokumentation**, den dieser Slice liefert:
+
+> Liest ein Parameter einer Activity einen Wert über eine Relation oder ein berechnetes Attribut, oder verzweigt der
+> Prozess vorher über eine Regel, die das tut, kann ein späterer Schritt eine Angabe, die diese Activity geschrieben
+> hat, unter Umständen nicht verwenden: Die Instanz endet dann mit `FAILED`, und ein Entzug in diesem Schritt bleibt
+> aus. Übernehmen Sie den Wert vorher mit `APPLY_COMMAND` in ein Attribut des auslösenden Objekts, und lesen Sie dieses
+> im Parameter und in der Regel.
 
 **Matrix nach Klassen** (`ObjectChanged.v2`; Regelschritt r1 über `p`, Activity mit Parameter `q`, sie schreibt `s`;
 danach liest ein Schritt `s`; U ist die betroffene Person, X unbeteiligt). A1 trägt
-[slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) als B10.
+[slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) als B10, A10 (ein berechnetes Attribut liest `s`)
+trägt [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) als C20. Dieser Slice ersetzt die
+Erwartung der Gegenprobe zu B10 „die eigene Activity schrieb die Position“ durch A2 bis A8: Ohne fremde Änderung ist die
+Position dort bekannt. A11 liegt hier, wenn
+[slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) vorher in `done/` liegt; sonst trägt
+er A11.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | A2 | keine fremde Änderung; eine an einem Attribut, das niemand las | O und N gleich, O trägt den Wert der Activity mit deren Version; kein `PROVENANCE_MISSING` | Unit, E2E | leeres `fields` gilt als fehlende Herkunft; jede fremde Version zählt |
-| A3 | U ändert nach dem Ereignis je einzeln: `q`; `p`, auch mit gleichem Regelresultat; `s` vor der Activity; `s` nach ihr; der nächste Befehl ist `END_ASSIGNMENT`, eigener Lauf mit `ASSIGN_ROLE` für U | `s` auf O offen, U hinzugekommen; der Entzug wirkt, keine Rolle für U | Unit; `q` auch E2E | nur die Position zählt; Weg zählt nicht; `s` nach der Activity übersehen; O liest den Wert des Ereignisses |
-| A4 | U ändert `q` nach dem Start und vor dem Abschluss; U ändert `q` nach dem Abschluss | offen; nicht offen | Unit | Grenze am Start; Grenze an der gesperrten Version |
+| A3 | U ändert nach dem Ereignis und vor dem Befehl je einzeln: `q`, auch hin und zurück; `p`, auch mit gleichem Regelresultat; `s`; nächster Befehl `END_ASSIGNMENT`, eigener Lauf mit `ASSIGN_ROLE` für U; weiterer Lauf: U ändert `p`, r1 läuft, ein eigener Schritt setzt `p` auf ein Literal, danach verzweigt `BRANCH` über r1 zur Activity | `s` auf O offen, U hinzugekommen; der Entzug wirkt, keine Rolle für U; im weiteren Lauf `s` offen | Unit; `q` auch E2E | nur die Position zählt; Weg zählt nicht; allein der Wertvergleich zählt; O liest den Wert des Ereignisses; allein die Version vor dem Befehl zählt |
+| A4 | U ändert a) `q` nach dem Start und vor dem Abschluss; b) `q` nach dem Abschluss; c) `s` nach dem Abschluss, je einmal mit einem Wert der Activity, nach dem der Entzug eintritt und nach dem er ausbleibt; d) ohne fremde Änderung setzt ein eigener `APPLY_COMMAND` `q` nach dem Abschluss auf einen anderen Wert | a) offen; b) bekannt; c) bekannt, der Entzug tritt allein im ersten Fall ein und ohne `REVOKED_IN_DOUBT`; d) `s` bekannt, O und N gleich | Unit; `s` auch E2E | Grenze am Start; Grenze an der gesperrten Version; `s` gilt als offen; O liest `s` am gesperrten Stand; O von heute statt O vor dem Befehl |
 | A5 | wie A3 mit X; der nächste Befehl betrifft U nicht als hinzugekommen | N wirkt mit `FOREIGN_CHANGE`, die Urheber der Änderung stehen an der Wirkung | Unit | N verlangt einen Feldbeleg; Urheber fehlen |
 | A6 | `q` hat ein eigener `APPLY_COMMAND` geschrieben: auf O bekannt, auf O offen; `q` hat eine frühere Activity geschrieben, mit und ohne fremde Änderung an deren Parameter | bekannt: wie A2; sonst offen, über beide Stufen | Unit | Offenheit endet an der Activity; nur eine Stufe |
-| A7 | X setzt `s` auf den Wert, den die Activity danach schreibt (`NO_EFFECT`); dasselbe ohne fremde Änderung | Eintrag mit `open`, `s` offen; ohne sie tragen O und N denselben Wert, kein Eintrag | Unit, E2E | kein Eintrag; Eintrag bei jedem `NO_EFFECT` |
+| A7 | a) X setzt `s` vorher auf den Wert, den die Activity schreibt; b) `s` unverändert, U ändert `q`, und die Activity schreibt deshalb den alten Wert; c) wie b), derselbe Befehl ändert ein anderes Attribut; d) keine fremde Änderung | je ein Eintrag mit `commandId`, Version nach dem Befehl und den Urhebern der Wirkung, ohne `adoptedCauses`; a) bis c) offen, in b) und c) wirkt der Entzug; d) O und N gleich | Unit; b) auch E2E | kein Eintrag; Eintrag allein bei `NO_EFFECT`; Eintrag allein bei abweichendem Wert; Eintrag gilt ohne Prüfung der Eingänge |
 | A8 | kein Beleg einer fremden Änderung, und a) ein Parameter liest über eine Relation, b) die Bedingung von r1, c) ein berechnetes Attribut; d) wie a), aber U hat `s` geändert | a) bis c) `FAILED` mit `PROVENANCE_MISSING`, die Rolle bleibt; d) offen | Unit | gilt als „keine Änderung“; gilt als offen; Relation geht vor festgestellter Änderung |
 | A9 | danach schreibt ein `APPLY_COMMAND` `s`; zwei Befehle derselben Activity schreiben `s`; Folgeinstanz liest `s` der Elterninstanz; Bestandsinstanz ohne `originalState` | der Eintrag gilt; der zweite Wert gilt; fremd; `PROVENANCE_MISSING` wie bisher | Unit | Activity überdeckt den Eintrag; erster Wert; Elterninstanz gilt als eigen |
-
-A2 bis A9 folgen den Empfehlungen aus §1. Weicht die Antwort des Architects ab, sind A3 bis A8 dagegen zu lesen.
+| A11 | ein früherer Schritt ließ `s` aus (`omitted`), danach schreibt eine Activity `s`, `q` unverändert | die Auslassung gilt für `s` nicht mehr; `s` ist offen, wenn O dort vorher einen anderen Wert trug | Unit | letzter Eintrag `omitted` gilt weiter |
+| A12 | die Definition verzweigt vor der Activity über r1 und r2; U ändert die Angabe von r2; r2 liegt a) auf einem Weg zur Activity, b) hinter ihr | a) offen; b) bekannt | Unit | allein die gelaufenen Regeln zählen; jede Regel der Definition zählt |
+| A13 | eine Regel liest `s` von O | `processBasis.ownOverlays` nennt `s` mit der Version nach dem Befehl | Unit | allein Einträge stehen darin |
+| A14 | `APPLY_COMMAND` übernimmt einen Wert über eine Relation nach `q`, die Activity liest `q` und schreibt `s`; keine fremde Änderung | `s` ist bekannt, der nächste Schritt wirkt | Unit, E2E | die Relation hinter `q` macht `s` nicht feststellbar |
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| (5) „Activity“: Eingänge, ohne, mit, nicht feststellbar | A2; A3, A4, A6; A8 |
-| ebenda, neu: Definition als Quelle, Zeitraum, offener Eingang, Urheber für c) | A3 bis A6, A8 |
-| ebenda: berechnetes Attribut als Eingang | A8 c); Feststellung: Ausnahme, [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
+| `SPEC-401` Nr. 4 a) (1): Eintrag aus dem Abschluss | A7 |
+| (4): Position aus einer Activity | Ausnahme: [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) (C20) |
+| (5) „Activity“: Eingänge; ohne fremde Änderung | A2, A14 |
+| ebenda, Was Parameter und Weg lasen | A3, A12 |
+| ebenda, Zeitraum | A4 |
+| ebenda, Fremd geändert | A3, A4 d), A6 |
+| ebenda, Nicht feststellbar | A8; berechnetes Attribut als Eingang, Feststellung: Ausnahme, [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) (C19) |
+| ebenda, Kandidat N; Urheber für c) | A2, A5 |
 | (5): fremd ist, was nicht diese Instanz schrieb | A3, A9; andere Instanz über `execute`: [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) (B10) |
 | b): Urheber über eigene Zwischenschreibungen | A5 |
 | (6): Bestand | A9 |
-| `SPEC-124`, neu: Eintrag ohne Wirkung | A7 |
-| `SPEC-441` Nr. 4 f) (3): Beleg bei `execute` | Ausnahme: [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) B7 |
+| k) (5): Befehl einer Activity nach dem Auslassen | A11 |
+| `SPEC-124`: Eintrag einer Activity | A7 |
+| `SPEC-456` Nr. 5 a) | A13 |
+| `SPEC-441` Nr. 4 f) (3): Beleg bei `execute`; Schreibung einer anderen Instanz | Ausnahme: [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) B7; B10 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Eingabe gelöscht …“, Teil Activity | A3, A5 |
-| DoD Eingaben / Ohne Wirkung | A2 bis A6, A8, A9 / A7 |
+| DoD Eingaben / Ohne Änderung | A2 bis A6, A8, A9, A11 bis A14 / A7 |
 
 ## 4. Trigger
 
@@ -162,9 +196,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) und
-[slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegen in `done/`. Die Sätze zu
-`SPEC-401` Nr. 4 a) (5) „Activity“ und `SPEC-124` (Fragen aus §1) stehen auf `main`. Kein Slice in `in-progress/` nennt
-in §3 `ProcessStandwahl.kt`, `ProcessVersionHistory.kt` oder `OriginalStateRecording.kt` (Ort: die Pläne in
+[slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegen in `done/`. Die Texte des Architects zu
+`SPEC-401` Nr. 4 a) (1), (4), (5) und k) (5), `SPEC-124`, `SPEC-441` Nr. 4 f) (3) und `SPEC-456` Nr. 5 a) sind vom
+Nutzer freigegeben und stehen auf `main`; geprüft sind sie am 2026-12-25, die Freigabe steht aus. Sie gehen nach denen
+zu [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) auf `main`. Kein Slice in `in-progress/`
+nennt in §3 `ProcessStandwahl.kt`, `ProcessVersionHistory.kt` oder `OriginalStateRecording.kt` (Ort: die Pläne in
 `in-progress/`). Das [Planreview](../../../reviews/2026-12-25-slice-780-plan-review.md) ist eingearbeitet, und der
 Nutzer gibt den Bau eigens frei. [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) ist kein
 Vorgänger.
@@ -174,7 +210,7 @@ Vorgänger.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Der Eintrag ohne Wirkung (A7) geht als eigener Slice direkt danach.
+- `in-progress` → `next` (zu groß): Der Eintrag ohne Änderung (A7) geht als eigener Slice direkt danach.
 
 ## 5. Closure-Trigger
 
