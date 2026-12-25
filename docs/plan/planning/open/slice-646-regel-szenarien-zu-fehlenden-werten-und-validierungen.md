@@ -40,8 +40,7 @@ sich je Wirkung wie zugesagt, und Validierungen weisen eine Änderung vollständ
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
-- Kein `REG-E2E-003`, `-004` und `-007` — [slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md), das
-  nicht auf `REJECT` und `DECIDE` warten muss.
+- Kein `REG-E2E-003`, `-004` und `-007` — [slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md).
 - Kein Lauf in der verteilten Komposition — sie baut
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), das die Fälle dort wiederholt.
 
@@ -118,10 +117,9 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`):
-[slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
-[slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) liegen in `done/`: Sie binden `REJECT` und
-`DECIDE` an.
+**Start** (`next` → `in-progress`): Keine offene Bedingung:
+[slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) liegt in `done/`, und `DECIDE` ist
+angebunden. Der Nutzer gibt den Bau frei.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

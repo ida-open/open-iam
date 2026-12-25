@@ -90,9 +90,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Leserechte der Regeleingaben und pseudonymisierte Gleichheits-/Auditpflichten sind am tatsächlichen
       PG-Aufruf belegt. `evaluate` prüft ebenfalls die Kennungsform nach E2E-039, die Berechtigung vor
       Versions- und Existenzprüfung, die Leserechte vor Auswertung, den wertfreien Decision Trace mit
-      passenden Regelkennungen und Wirkungen in Paketreihenfolge. Die echte Simulation meldet lesbare
-      betroffene Objekte, Modellgrenze und `persisted = false`. PostgreSQL belegt den korrekten
-      strukturierten Ergebniswert, die ausbleibende Fachmutation, Outbox und Aufträge. Gescheiterte
+      passenden Regelkennungen und Wirkungen in Paketreihenfolge, samt `effects` je zutreffender Regel (`SPEC-461` Nr.
+      5) und dem Kern dafür; slice-303 liefert ihn nicht, weil der Prozess allein Treffer und `decisionId` hält. Die
+      echte Simulation meldet lesbare betroffene Objekte, Modellgrenze und `persisted = false`. PostgreSQL belegt den
+      korrekten strukturierten Ergebniswert, die ausbleibende Fachmutation, Outbox und Aufträge. Gescheiterte
       Paketladeversuche beider Operationen erreichen je den vorgesehenen Auditpfad.
 - [ ] Der produktive `analyzeDependencies`-Einstieg prüft Mandant, Kennungsform und `schema.read`.
       REG-E2E-017 belegt aktive Pakete, gezielt gewählte und frühere Stände, die nie aktivierte Fassung,

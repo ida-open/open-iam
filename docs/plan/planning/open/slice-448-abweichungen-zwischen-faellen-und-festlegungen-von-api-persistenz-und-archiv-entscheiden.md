@@ -34,7 +34,7 @@ die übrigen Träger der Welle (etwa
 
 **Autor:** Claude (Planner, Closure von
 [slice-419](../done/wave-011-testabdeckung/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md)).
-**Datum:** 2026-12-13.
+**Datum:** 2026-12-13; fortgeschrieben 2026-12-25.
 
 ---
 
@@ -46,6 +46,10 @@ ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
 des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Rest dieses Slice:** Nr. 2, 4, 14, 15 und 18. Der Hauptcode erfüllt die Festlegungen bis auf die Prüfung von
+`objectId` an `Resource`; sonst ändern sich Fälle, KDocs und Tags. Nr. 13 ist erfüllt: Die vier Fälle bleiben ohne
+Tag, und ihre KDocs nennen den Grund (F62). Kein Fall entfällt.
 
 **Ziel:** Je Stelle aus der Liste unten steht danach eine Entscheidung: Die Spezifikation legt die Reaktion fest, oder
 der Fall prüft nur noch, was die Stelle sagt, oder der Fall entfällt mit Entscheidung als Ziel der Umzugsbilanz. Die
@@ -356,11 +360,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Reaktion nennt, steht sie in `spec/specification.md` (`SPEC-441`, `SPEC-382`, `SPEC-383`, `SPEC-387`, `SPEC-403`,
       `SPEC-128`, `SPEC-236`, `SPEC-446`, `SPEC-256`, `SPEC-470`, `SPEC-222`, `SPEC-314`,
       `SPEC-123`, `SPEC-349`, `SPEC-366`, `SPEC-401`, `SPEC-445`), ohne ADR und Slice im Text.
-- [ ] Angleichung: Hauptcode und Fälle stimmen für Nr. 2, 4, 13, 14, 15 und 18 mit der Festlegung je Nummer überein;
-      je Nummer trägt der Fall den Tag der festgelegten Stelle, oder er entfällt bzw. bleibt ohne Tag, wo die
-      Festlegung es nennt (Nr. 13 nach F62; ein entfallender Fall steht in „Fall → Ziel“ dieses Plans,
-      [ADR-0109](../../adr/0109-umzugsbilanz-als-gate.md)). Eine Mutation je geänderter Reaktion wird in einem eigenen
-      Arbeitsbaum rot gesehen.
+- [ ] **Angleichung:** Jede Zelle aus §3 hat ihren Fall mit dem genannten Tag und wird unter ihrer Mutation rot; kein
+      KDoc dieser Fälle nennt die Festlegung noch als offen oder als „gilt so im Code“.
 - [ ] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
       `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); ändert der Diff einen Auslöser nach
@@ -383,29 +384,48 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` | keine | die Festlegungen stehen dort (slice-558 §3, F49 bis F69) |
-| `blf/ports/blf-api/src/test/` (`ResourceTest`, `EntryTypesTest`, die Audit-Tests, `CauseSetTest`, `ErrorCodeTest`, `RecalculationJobTest`) | update | die Fälle der Nummern 2, 4 und 13 bis 15, ihre KDocs und Tags |
-| `blf/ports/blf-api/src/main/` | update | Hauptcode nach der Spalte „Erwartung für den Bau“ von F51, F53, F62, F63 und F64 in slice-558 §3 (etwa `Resource` nach F51); vor dem Code nennt §3 je Nummer die Datei |
-| `iam/ports/open-iam-api/src/test/java/` (`JavaCallersTest`) | update | Nr. 18 (F49): `keineOperationTraegtEineVoreinstellung` erfasst jede Operation jedes Ports und Vertrags in `open-iam-api`, `PORTS` führt sie alle; KDoc und Tag `SPEC-341` Nr. 10 |
-| `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| `Authorization.kt` (`blf-api`) | update | N2: Prüfung und KDoc an `Resource` |
+| `ResourceTest`, `EntryTypesTest`, `CauseSetTest`, `ErrorCodeTest`, `RecalculationJobTest`, `AuditIdentityChangesTest`, `AuditSourceAndTargetChangesTest` (`blf-api`) | update | N2 bis N15c |
+| `JavaCallersTest.java` und ein gestelltes Interface (`open-iam-api`, Testquellsatz) | update / neu | P1; Klassenkommentar und `PORTS_MIT_VOREINSTELLUNGSSATZ` entfallen für diesen Fall |
+| `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix, Stempel aus den Läufen |
 
-- Vor dem Code: Die Festlegungen F49, F51, F53, F62, F63 und F64 in slice-558 §3 sind je Nummer die Erwartung; die
-  roten Mutationen dort sieht der Lauf in einem eigenen Arbeitsbaum rot.
+**Matrix nach Klassen:**
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| N2 | `Resource` je Art: `typeId` und `objectId` je vorhanden und fehlend, 24 Formen; Tag `SPEC-382` Nr. 1 h) an beiden Fällen, `SPEC-383` entfällt | bilden lassen sich allein `OBJECT` mit beiden, `NEW` mit Typ und mit oder ohne Objekt, `ALL_OF_TYPE` und `ANY_OF_TYPE` allein mit Typ, `TENANT` und `RECORD` ohne beide; sonst `IllegalArgumentException` | Unit | Prüfung von `objectId` bei `ALL_OF_TYPE` entfernt; Pflicht bei `OBJECT` entfernt; bei `NEW` verlangt |
+| N4 | Textform von `ValidationRequest`, `EvaluationRequest` mit `change`, `AttributeQuery`, `UndeterminedPreview` mit gesetztem Wert und Digest; Tag `SPEC-128` | weder Wert noch `previewDigest` | Unit | je Typ die Textform der Datenklasse; bei `EvaluationRequest` die von `ProposedChange` |
+| N14a | `CauseSet` in anderer Reihenfolge, mit anderem `unknown`; Tag `SPEC-402` Nr. 1 | gleich; ungleich | Unit | Vergleich als Liste; `unknown` nicht verglichen |
+| N14b | jeder Name von `ErrorCode` gegen genau `[A-Z][A-Z0-9_]*`, dazu Proben `X1`, `X_` und `1X`, `x`, `X-`; Meldung einer `BlfException` ohne eigene; Tag `SPEC-204` Nr. 2 | jeder Name passt; Proben passen bzw. passen nicht; Meldung ist der Name | Unit | Muster des Falls auf `[A-Z][A-Z_]*[A-Z]` zurückgesetzt; Meldung leer |
+| N14c | Auftrag aus einer Aktivierung mit fremdem und mit gleichem Paket; Tag `SPEC-004` i) | `IllegalArgumentException`; bildet sich | Unit | Prüfung entfernt; jede Aktivierung abgewiesen |
+| N15a | `grantId` bei `TARGET_APPLY`, `MIGRATION` und bei den vier übrigen Phasen; Tag `SPEC-239` Nr. 5 | wirft; bildet sich | Unit | Bedingung entfernt; `grantId` überall abgewiesen |
+| N15b | Verweisentfernung mit Systemakteur bei `STARTED`, `COMPLETED` und `REJECTED`; Kontofreigabe bei `EXECUTED` und `REJECTED`; Tags `SPEC-501` Nr. 7 a), `SPEC-483` Nr. 9 d) | wirft bei `STARTED`, `COMPLETED` und `EXECUTED`; `REJECTED` trägt ihn | Unit | allein `STARTED` geprüft; Systemakteur auch bei `REJECTED` verboten |
+| N15c | Suchwert nach Änderung des Eingabe- und des Ausgabepuffers; Ausgang außerhalb von `EXECUTED` und `REJECTED`; Tags `SPEC-366` Nr. 3 e) und c) | unverändert; wirft | Unit | Kopie entfernt; Ausgang ungeprüft |
+| P1 | jedes Interface aus `publicInterfaces()`; Gegenprobe: ein gestelltes Interface des Testquellsatzes mit Voreinstellung; Tag `SPEC-341` Nr. 10 | kein Befund; Gegenprobe genau ein Befund | Unit | Voreinstellung an einem Parameter von `SourcePortRuns`; Prüfung liest `DefaultImpls` nicht |
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-382` Nr. 1 h): Form je Art | N2; `PolicyRequest` gebaut (`PolicyRequestTest`) |
+| `SPEC-128`: Textform der vier Typen | N4 |
+| `SPEC-402` Nr. 1 / `SPEC-204` Nr. 2 / `SPEC-004` i) | N14a / N14b / N14c |
+| `SPEC-204` Nr. 2: `make usability-check` | Ausnahme: das Target ist nicht gebaut |
+| F64 | N15a bis N15c |
+| `SPEC-341` Nr. 10 | P1 |
+| F62 | keine Zelle: keine Zusage, vier Fälle ohne Tag |
+| DoD Angleichung | N2 bis P1 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md) liegt in
-`done/` — beide ändern den Hauptquelltext von `blf-api`, und eine Änderung von `ResourceTest` oder `EntryTypesTest`
-ändert die Stempel jeder Test-Einheit (§6); kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-api`. Dazu:
-[slice-419](../done/wave-011-testabdeckung/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md)
-liegt in `done/` und ist auf `main` gemergt (die KDocs des Ist stehen dort); kein Slice in `in-progress/` ändert die
-Testdateien aus §3 und kein Slice aus `wave-004-kern`, der `SPEC-441` ändert, hält `in-progress/` (Ort: die Pläne in
-`in-progress/`, insbesondere
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
-[slice-440](../done/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md)).
+**Start** (`next` → `in-progress`): Keine offene Bedingung;
+[slice-545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md),
+[slice-419](../done/wave-011-testabdeckung/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) und [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) liegen in `done/`. Der Nutzer gibt den Bau frei. [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ergänzt `ErrorCodeTest.kt`: Wer als Zweiter auf `main` geht, gleicht die Datei ab. Jede Änderung am Hauptquelltext von `blf-api` macht die Stempel aller Einheiten ungültig, die das Modul lesen; laufende Zweige fahren sie nach ihrem Merge
+neu. Deshalb geht dieser Slice in einem Stück auf `main`. Das
+[Planreview](../../../reviews/2026-12-25-slice-448-plan-review.md) ist eingearbeitet.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

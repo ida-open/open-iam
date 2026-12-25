@@ -142,6 +142,7 @@ gesperrte Stand):
 | C14 | wie C13, als nächster Befehl kommt allein eine Zuweisung in Betracht; dasselbe, wenn keine fremde Änderung feststeht | keine Rolle, `FAILED` mit `PROVENANCE_MISSING`; Entzug aus der Ereignisversion oder gescheiterter Versuch nach dem zutreffenden Punkt aus (4) | Unit | Zuweisung aus dem Wert der Ereignisversion |
 | C15 | N liest `k` unbestimmt, die Instanz schrieb allein Positionen, die nicht in `k` eingehen | O trägt `k` aus der Ereignisversion, der Entzug wirkt wie bei leerer Liste | Unit | jeder Eintrag macht `k` offen oder lässt den Versuch scheitern |
 | C16 | wie C13, der Entzug höbe ein Verbot zu Gunsten von V auf; V ist allein belegt durch die Fremdversion eines verbundenen Objekts, durch die Aktivierung, durch den Unterschied der Quellmengen | `FAILED`, keine Wirkung, je Beleg; beim Unterschied der Quellmengen zählt die Urhebermenge des Attributs | Unit | die Urheber dieses Belegs fehlen in der Prüfung |
+| C17 | berechnetes Attribut, dessen Berechnung eine offene Position liest | auf O offen | Unit | O trägt den Wert der gesperrten Version |
 
 **Teststufen von C7 und C9:** Die Fitness Function von
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) nennt
@@ -161,6 +162,7 @@ der Kern aus den Belegen folgert, belegen C7 und C9 in `make test` und mit Postg
 | (5) „Festgestellt“, je Beleg | C7, C8 |
 | (5) „Nicht feststellbar“, je Grund; Urheber für c) | C9 |
 | (5) „Offen“: Attribut nach (4) drittem Punkt; getilgter Wert | C2; C11 |
+| `SPEC-401` Nr. 4 a) (5) „Offen“: berechnetes Attribut aus einer offenen Position | C17 |
 | (7): Attribut nach (4) auf O offen; aus der Ereignisversion trotz eigener Schreibungen | C13, C14; C15 |
 | (7): Urheber der fremd festgestellten Änderungen für d) | C16; Vermerk [slice-648](slice-648-entzug-im-zweifel.md) Z12, Beiträge und offene Einträge [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) B4 |
 | `SPEC-401` Nr. 4 h), neuntens, „hat er einen Eingang von `k` geschrieben“ und „allein eine Zuweisung“ dazu | C13, C14 |
@@ -171,7 +173,7 @@ der Kern aus den Belegen folgert, belegen C7 und C9 in `make test` und mit Postg
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Änderung allein von einem Dritten“ (`make test`) | C3 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Fremde Änderung am verbundenen Objekt …“ (`make test`, `make integration-test`) | C7, C9 in `make test` und `make e2e-embedded`; C7a in `make integration-test` (Absatz „Teststufen von C7 und C9“) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Eingabe gelöscht, getilgt …“, Teil „getilgt“ | C11 |
-| DoD Wert auf O / Feststellung | C1 bis C4, C10, C11, C13 bis C16 / C5 bis C9, C12 |
+| DoD Wert auf O / Feststellung | C1 bis C4, C10, C11, C13 bis C17 / C5 bis C9, C12 |
 
 ## 4. Trigger
 

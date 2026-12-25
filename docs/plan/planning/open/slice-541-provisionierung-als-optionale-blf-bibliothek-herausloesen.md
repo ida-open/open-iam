@@ -436,7 +436,7 @@ WE-1, die Connector-Dokumentation nennt es, und das Review jedes Connectors prü
 | ZL-3 Rückkehr nach dem Verlust | B, `PRV-CT-05` | Der erste Aufruf kehrt nach der Übernahme zurück und fragt erneut: `STOP`, kein Aufruf, sein Ergebnis steht nicht am Auftrag | `beforeWrite` prüft die Übernahme nicht; Ergebnis ohne Vergleich der `leaseVersion` geschrieben |
 | ZL-8 Ablauf ohne schreibenden Aufruf | B, `PRV-CT-05` | Der Worker endet nach der Übernahme, ohne zu schreiben: Nach Ablauf der Lease steigt `readRetries` um eins, `attempts` nicht, `CONNECTOR_RETRYABLE` steht am Auftrag | Code fehlt am Auftrag; Ablauf zählt als Versuch oder gar nicht |
 | ZL-11 Kennung der Instanz | B, Zusatz nach `SPEC-674` Nr. 3 | Zwei Instanzen und eine zweite Initialisierung der ersten: drei verschiedene UUIDs, je genau ein Eintrag `INFO` mit `lease_owner`; ein übernommener Auftrag trägt als `leaseOwner` die Kennung der Instanz, die ihn übernahm | Name des Rechners oder Worker statt der Kennung; Kennung bleibt über die Initialisierung hinweg gleich; Eintrag fehlt |
-| ZL-13 Sperre des Mandanten | B, Zusatz nach `SPEC-301` Nr. 6 a) | Der Mandant wird je eigener Lauf gesperrt: vor der Übernahme, vor `read`, vor dem ersten schreibenden Aufruf, zwischen zwei schreibenden Aufrufen, vor dem Ergebnis; je `SUSPENDED` und `DELETION_PENDING`. Danach kein Zielaufruf, `beforeWrite` liefert `STOP`, der Auftrag samt Zählern bleibt unverändert; eine vorher gesendete Anlage behält ihre Kennung am Nachweis. Nach dem Aufheben und Ablauf der Lease entsteht jede Wirkung einmal, `readRetries` ist unverändert | je Stelle: Prüfung entfällt; Mandant allein bei der Auswahl geprüft; Ablauf zählt als lesende Wiederholung; Kennung verworfen |
+| ZL-13 Sperre des Mandanten | B, Zusatz nach `SPEC-301` Nr. 6 a) | Der Mandant wird je eigener Lauf gesperrt: vor der Übernahme, vor `read`, vor dem ersten schreibenden Aufruf, zwischen zwei schreibenden Aufrufen, vor dem Ergebnis; je `SUSPENDED` und `DELETION_PENDING`. Danach kein Zielaufruf, `beforeWrite` liefert `STOP`, der Auftrag samt Zählern bleibt unverändert; eine vorher gesendete Anlage behält ihre Kennung am Nachweis. Nach dem Aufheben und Ablauf der Lease entsteht jede Wirkung einmal, `readRetries` ist unverändert, und war der unterbrochene Versuch der letzte zulässige, ist einer mehr erlaubt | je Stelle: Prüfung entfällt; Mandant allein bei der Auswahl geprüft; Ablauf zählt als lesende Wiederholung; Kennung verworfen; der weitere Versuch entfällt |
 | ZG-10 Zeitgrenzen in der Session | B, `PRV-CT-204`, Teil „Session“ | Drei Zielbindungen derselben Art: eine mit Eintrag in `bindingTimeouts`; eine ohne, erst nach dem Start angelegt; eine ohne in einem zweiten Mandanten mit der `bindingId` der ersten. Die zweite und dritte erhalten `timeouts` der Einbindung. `read` und `apply` erhalten je die geltenden Werte | Eintrag nicht beachtet; Eintrag gilt für die ganze Art; Eintrag allein nach `bindingId` ohne Mandant gesucht: Die dritte erhält die Werte der ersten |
 
 In ZL-2 endet der Auftrag nach der Übernahme nach dem Übergangsfall „Unbekannter Ausgang bis slice-674“; die Frist
@@ -452,7 +452,7 @@ nach der Übernahme trägt dort ZL-4.
 | `SPEC-119` Nr. 3, `SPEC-210`, `SPEC-013` | Ablauf ohne schreibenden Aufruf zählt als lesende Wiederholung und trägt `CONNECTOR_RETRYABLE` | ZL-8 |
 | `SPEC-119` Nr. 3 | „Verlorene Lease“: Logeinträge und Zähler | Ausnahme: slice-716 (ZL-9, ZL-10) |
 | `SPEC-674` Nr. 3, `SPEC-128` | `leaseOwner` ist die Kennung der Instanz, je Initialisierung neu, mit Logeintrag | ZL-11 |
-| `SPEC-301` Nr. 6 a) (1) bis (3), Nr. 1 f), `SPEC-210` | Nach einer Sperre des Mandanten kein Zielaufruf, Auftrag unverändert, Beleg einer Anlage, Zählung | ZL-13; für `iam` slice-785 und slice-660 |
+| `SPEC-301` Nr. 6 a) (1) bis (3), Nr. 1 f), `SPEC-210` | Nach einer Sperre des Mandanten kein Zielaufruf, Auftrag unverändert, Beleg einer Anlage, Zählung | ZL-13; für `iam` slice-785, slice-788 und slice-660 |
 | `SPEC-164` | Summe der Zeitgrenzen kleiner als die Lease | Ausnahme: slice-716 (ZG-7) |
 | `SPEC-678` Nr. 1, „Zeitgrenzen je Ziel“ | Eintrag der Zielbindung vor `timeouts` der Einbindung, auch für eine spätere Zielbindung; jede Session trägt die geltenden Werte | ZG-10; Wirkung auf Startprüfung und Rest, Abweisung ungültiger Werte: Ausnahme, slice-716 (ZG-7, ZL-5); `iam`: slice-660 (ZG-9) |
 | `SPEC-678` Nr. 1 | Die Bibliothek bricht den Connector nicht ab; jüngere Aufträge warten bis zum Ablauf der Lease, auch ein Entzug; danach übernimmt ein anderer Worker | ZL-2, „Laufender Aufruf“ |
@@ -542,8 +542,8 @@ Vorlage unter `docs/reviews/`.
   [ADR-0207](../../../reviews/2026-12-23-adr-0207-zielbindung-mit-rest-stilllegen-review.md)).
   [ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) ergänzt `ProvisioningOrder.adoption`, die
   beiden anderen ändern keinen Typ dieses Slice.
-- `SPEC-301` Nr. 6 a) (1) bis (3) und Nr. 1 f) und `SPEC-210` nennen auf `main` die Sperre des Mandanten während eines
-  laufenden Versuchs (ZL-13).
+- Das Lastenheft 0.136.0 ist freigegeben und steht auf `main`; `SPEC-301` Nr. 6 a) (1) bis (3) und Nr. 1 f), `SPEC-210`
+  und `SEC-31` nennen dort die Sperre des Mandanten während eines laufenden Versuchs (ZL-13).
 - Der Operator hat den Bau dieses Slice freigegeben; die Freigabe der Schnitte ist das nicht.
 
 **Bindung nach außen:** in `done/`, bevor

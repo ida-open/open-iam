@@ -447,10 +447,11 @@ Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder
 **Bindung nach außen:** in `done/`, bevor
 [slice-679](slice-679-fruehere-bereiche-und-sperre-ueber-mandanten-fuer-iam.md) und bevor ein Slice beginnt, der
 `open-iam-provisioning` ändert ([Roadmap](../in-progress/roadmap.md#nächste-wellen): W005, `slice-554` aus W006,
-`slice-519` aus W014). Ausgenommen ist
-[slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md): Er läuft davor, und
-dieser Slice übernimmt dessen Sperrfolge und die Zellen P1 bis P13. Beginnt dieser Slice zuerst, gehen die Zellen in
-seine Matrix.
+`slice-519` aus W014). Ausgenommen sind
+[slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
+[slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md): Sie laufen davor, und dieser
+Slice übernimmt Sperrfolge und Mandantensperre mit den Zellen P1 bis P14. Beginnt dieser Slice zuerst, gehen die Zellen
+in seine Matrix.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
