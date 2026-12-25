@@ -143,7 +143,7 @@ nachzutragen; V-2 und V-3 blockieren nicht. Dieser Report ist ein Lauf-Beleg.
 [s743]: ../plan/planning/in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md
 [s712]: ../plan/planning/open/slice-712-berechtigungsmodell-der-installation-bauen.md
 [s782]: ../plan/planning/done/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md
-[s805]: ../plan/planning/in-progress/slice-805-weitere-beispiele-und-schaubilder-in-der-anleitung-zur-komposition.md
+[s805]: ../plan/planning/done/slice-805-weitere-beispiele-und-schaubilder-in-der-anleitung-zur-komposition.md
 [sp128]: ../../spec/specification.md#spec-128--logfelder
 [sp336]: ../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel
 [sp352]: ../../spec/specification.md#spec-352--audit-der-installation
