@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -197,5 +198,35 @@ internal class InitialCalculationProofTest : RecalculationFixture() {
     fun `Eingabezeilen allein belegen keine Anlage`() {
         open = listOf(given, family)
         assertProofUnavailable { check() }
+    }
+
+    /**
+     * Q2, Q3 je Art von Speicher: Ein fremder Vermerk und ein fremder Eintrag der Anlage widerlegen den Nachweis nicht.
+     *
+     * @spec SPEC-300 Nr. 5 fremder Vermerk und fremder offener Urheber beim Nachweis
+     */
+    @Test
+    fun `fremde Vermerke und offene Urheber widerlegen die erste Bestimmung nicht`() {
+        val typed = object : RecalculationStore by jobs {
+            override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>) =
+                listOf(creation.copy(tenantId = b), given.copy(tenantId = b, causes = foreign)) + open
+
+            override fun findBlock(tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String) =
+                RecalculationBlock(b, objectId, attributeId, null, emptyList(), foreign, emptyList(), now, 1)
+        }
+        var owner = b
+        val portable = object : RecalculationStore by typed, PortableRecalculationBlocks by UnusedPortableBlocks {
+            override fun findPortableBlock(tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String) =
+                PortableRecalculationBlock(RecalculationBlockKey(owner, objectId, attributeId),
+                    ObjectValue.IntegerList(listOf(1)), emptyList(), foreign, emptyList(), now, 1)
+        }
+        fun check(store: RecalculationStore) = unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+            InitialCalculationProof(store, outbox).check(tx, job, stored, prepare(stored))
+        }
+        for (store in listOf(typed, portable)) {
+            assertEquals(setOf(StoreAnswers.FOREIGN_ROW), storeLog { check(store) }.toSet())
+        }
+        owner = a
+        storeLog { assertProofUnavailable { check(portable) } }
     }
 }

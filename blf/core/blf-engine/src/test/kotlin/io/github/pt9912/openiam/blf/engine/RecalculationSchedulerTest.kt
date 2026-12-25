@@ -1,5 +1,12 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RecalculationCause
+import io.github.pt9912.openiam.blf.api.RecalculationBlockKey
+import io.github.pt9912.openiam.blf.api.RecalculationBlock
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlocks
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlock
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -182,5 +189,70 @@ internal class RecalculationSchedulerTest : RecalculationFixture() {
             }
         }
         return RecalculationScheduler(stands, store, clock, brokerScheduling = true)
+    }
+
+    /**
+     * Q1: Ein fremder Auftrag zum Ursachentupel gilt nicht als vorhanden; die Änderung legt den eigenen an.
+     *
+     * @spec SPEC-300 Nr. 5 fremder Auftrag zum Ursachentupel
+     */
+    @Test
+    fun `ein fremder Auftrag zur Ursache verhindert den eigenen nicht`() {
+        catalog.activate(a, anzeige)
+        val foreign = RecalculationJob(b, UUID(9, 9), first.id, "identity", RuleVersion("anzeige", "1.0.0"),
+            RecalculationCause.Change(first.id), first.version, causes, RecalculationStatus.PENDING, 0, now, 0, null)
+        val store = object : RecalculationStore by jobs {
+            override fun findByCause(
+                tx: Transaction, tenantId: TenantId, objectId: UUID, ruleVersion: RuleVersion, causeId: UUID,
+                causeVersion: Long, forUpdate: Boolean,
+            ) = foreign
+        }
+        val log = storeLog {
+            unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+                RecalculationScheduler(stands, store, clock).schedule(tx, a, null, first, causes)
+            }
+        }
+        assertEquals(first.id, jobsOf(a).single().objectId)
+        assertEquals(listOf(StoreAnswers.FOREIGN_ROW), log)
+    }
+
+    /**
+     * Q2 beim Löschen des Objekts, je Art von Speicher: Der fremde Vermerk ist kein Vermerk des Objekts; entfernt wird
+     * allein der eigene in seiner Version, und die Löschung endet ohne Konflikt.
+     *
+     * @spec SPEC-300 Nr. 5 fremder Vermerk
+     */
+    @Test
+    fun `die Loeschung entfernt neben einem fremden Vermerk allein den eigenen`() {
+        val removed = mutableListOf<Pair<String, Long>>()
+        val rows = listOf(Triple(b, "display_name", 7L), Triple(a, "search_name", 2L))
+        val typed = object : RecalculationStore by jobs {
+            override fun blocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID) = rows.map { (tenant, id, version) ->
+                RecalculationBlock(tenant, objectId, id, null, emptyList(), causes, emptyList(), now, version)
+            }
+
+            override fun removeBlock(
+                tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String, expectedVersion: Long,
+            ) = removed.add(attributeId to expectedVersion)
+
+            override fun removeOpenCauses(tx: Transaction, tenantId: TenantId, objectId: UUID) = Unit
+        }
+        val portable = object : RecalculationStore by typed, PortableRecalculationBlocks by UnusedPortableBlocks {
+            override fun portableBlocksOf(tx: Transaction, tenantId: TenantId, objectId: UUID) =
+                rows.map { (tenant, id, version) ->
+                    PortableRecalculationBlock(RecalculationBlockKey(tenant, objectId, id),
+                        ObjectValue.IntegerList(listOf(1)), emptyList(), causes, emptyList(), now, version)
+                }
+        }
+        for (store in listOf(typed, portable)) {
+            removed.clear()
+            val log = storeLog {
+                unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+                    RecalculationScheduler(stands, store, clock).removeDeletedObjectData(tx, first)
+                }
+            }
+            assertEquals(listOf("search_name" to 2L), removed)
+            assertEquals(listOf(StoreAnswers.FOREIGN_ROW), log)
+        }
     }
 }

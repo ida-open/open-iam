@@ -31,7 +31,7 @@ class RecalculationCatchup(
     private val unitOfWork: UnitOfWork,
     private val tenants: TenantRegistry,
     private val counters: CounterStore,
-    private val jobs: RecalculationStore,
+    jobs: RecalculationStore,
     private val outbox: OutboxStore,
     objects: ObjectStoreReads,
     private val scheduler: RecalculationScheduler,
@@ -41,6 +41,7 @@ class RecalculationCatchup(
     private val groupSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
     private val objectType: (Transaction, TenantId, UUID) -> String? = objects::typeOf,
 ) : BackgroundWorkPort {
+    private val jobs = jobs.checked()
     private val objects = objects.checked()
 
     init {
@@ -98,10 +99,14 @@ class RecalculationCatchup(
             WorkResult(processed, due.size > groupSize)
         }
 
-    /** Ein Arbeitselement bindet alle Eingaben derselben Änderung in einem Commit. */
+    /**
+     * Ein Arbeitselement bindet alle Eingaben derselben Änderung in einem Commit. Eine Seite, die zu einem Cursor
+     * zurückkehrt, ist vertragswidrig (SPEC-441 Nr. 1 a)).
+     */
     private fun select(tx: Transaction, tenantId: TenantId, now: Instant): List<OpenInputCause> {
         val due = mutableListOf<OpenInputCause>()
         var after: OpenInputCause? = null
+        val cursors = hashSetOf(after)
         var previous: UUID? = null
         do {
             val page = jobs.unattachedCauses(tx, tenantId, after, groupSize)
@@ -114,6 +119,7 @@ class RecalculationCatchup(
                 }
             }
             after = page.lastOrNull()
+            StoreAnswers.require(after == null || cursors.add(after))
         } while (page.size == groupSize)
         return due
     }

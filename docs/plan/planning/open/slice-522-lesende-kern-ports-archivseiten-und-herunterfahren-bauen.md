@@ -142,7 +142,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-security/src/main/` (Umsetzung von `AuditQueryPort`) | neu | `SPEC-481` |
-| `blf/core/blf-engine/src/main/` (Umsetzung von `RecalculationJobPort`) | neu | `SPEC-489` |
+| `blf/core/blf-engine/src/main/` (Umsetzung von `RecalculationJobPort`) | neu | `SPEC-489`; liest über die Hülle `RecalculationStore.checked()` aus [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md) |
 | `blf/core/blf-engine/src/main/` (Umsetzung von `FrameworkLifecycle` auf `LifecycleWorkAdmission`) | neu | `SPEC-434`, `SPEC-428` Nr. 7 |
 | `blf/adapters/driven/blf-archive-postgresql/src/main/` (`ArchiveDatabaseConfiguration`, `PostgresArchive`) | update | `SPEC-435` |
 | `Basiskomposition` (`referenzanwendung`) | update | Bindung der drei Umsetzungen |
