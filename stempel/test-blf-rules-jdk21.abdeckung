@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-rules-jdk21
-hash 9572bf146473d4bce4fd850cc1eccf2f9b7c091e4e6f418e5073834b573d3897
+hash 0d87344eacaa49c54af4ea16a9477569b8c8805c6c38d77e9e115ea7083b76fd
 klasse 86c7c528f550dce9 io/github/pt9912/openiam/blf/api/AttributeDeclaration 11110001011111100000000000000000000000
 klasse f0f85280af568942 io/github/pt9912/openiam/blf/api/AttributeRead 111110000000000001000001
 klasse 55e5bbec362c6039 io/github/pt9912/openiam/blf/api/AttributeType 100111
