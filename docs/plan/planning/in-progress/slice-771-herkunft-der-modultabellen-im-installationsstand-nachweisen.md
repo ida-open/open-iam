@@ -149,6 +149,10 @@ Nachweis. Start und Austragen lesen den Systemkatalog nicht.
   Anleitung und kein Werkzeug. Dafür entstehen `make module-origin-upgrade` (Übernahme) und
   `make module-origin-migrate` (DDL eines Schemapaars mit Fortschreibung).
 - H12 und H13 belegen zwei Sätze aus `SPEC-256` Nr. 1, die der Satztabelle fehlten.
+- H13 gilt auch ohne gültigen Nachweis davor; dann zählt jede Tabelle als neu zugeordnet. Führt der Bestand noch kein
+  Modulverzeichnis, ist kein Modul ausgetragen, und die Prüfung entfällt.
+- Der Nachweis der Prozessaktivierung entsteht durch einen direkten Aufruf in `ProcessActivationInstallation.install`
+  zwischen DDL und Commit. Ein übergebener Rückruf bräche die Ortsregel von `make process-proof-check`.
 
 **Quelle der Zuordnung:** Die Zuordnung entsteht aus denselben `CurrentModuleLayout` je Artefakt, die
 `referenceModuleRegistry` aus Providern, Snapshots und Ressourcen bildet, und aus den Tabellen des Ausgangsinventars.
@@ -184,6 +188,25 @@ tut allein die Übernahme.
 | `SPEC-428` Nr. 8 b): Ausschluss laufender Schreiber | Ausnahme: [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) |
 | [ADR-0137](../../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md) Nr. 4: unvollständiger Nachweis verhindert das Austragen | H4, H7, H8, H9 |
 | DoD Nachweis / Bestand / Austragen | H1, H5, H7, H11 / H7 bis H10 / H1 bis H6 |
+
+**Gesehene rote Mutationen** (Wegwerfkopie, 2026-12-25; ohne Mutation waren alle Fälle grün):
+
+| Zelle | Mutation am Code | rot |
+|---|---|---|
+| H1 | Tabellen eines Artefakts allein beim ersten Beitrag; Nachweis im Modellprofil weggelassen | H6, H10; Fall des Modellprofils in `ReferenzschemaOfflineProfileTest` |
+| H2 | Zeilen des zweiten Mandanten nicht gelesen | H2 |
+| H3 | allein die geltende Deklaration geprüft; Historie ausgelassen; allein ein Layout je Artefakt | je Fall von H3, `PostgresModuleInventoryTest` |
+| H4 | je einzeln: ohne Nachweis, nicht genanntes Artefakt, fehlende deklarierte Tabelle, Prüfsumme, Stand | je Fall von H4; Vertragsfall in beiden Adaptern, `ManifestLayoutJdbcTest` |
+| H5 | Artefakt ohne Tabellen fehlt in der Zuordnung | H5 |
+| H6 | gemeinsame Tabelle allein beim ersten Artefakt | H6 |
+| H7 | je Weg (`migrate`, `migrateModules`, `adoptModules`) DDL vorab festgeschrieben; Ausgangszuordnung nicht verglichen; nicht fortgeschrieben; fehlender Nachweis angelegt | je Fall von H7 |
+| H8 | Übernahme ohne Vergleich; ungültiger Nachweis sperrt die Übernahme | je Fall von H8 |
+| H9 | je Präfix ausgelassen; geteilte Tabelle übersehen; fehlende genannte Tabelle nicht gesperrt | je Fall von H9 |
+| H10 | Prozessaktivierung, Formtabellen und `migrateModules` je ohne Fortschreibung; DDL vorab festgeschrieben; Formtabelle allein bei einem Artefakt; fehlende Tabelle des Nachweises bricht ab | je Fall von H10 |
+| H11 | Eintragen verändert den Nachweis; nicht genanntes Artefakt gilt als leer | H11 |
+| H12 | je Weg den Entzug nicht geprüft; entfernte Tabelle behält ihre Zuordnung | je Fall von H12 |
+| H13 | Belegung, Leere bzw. Verzeichnis nicht beachtet; erste Übernahme nicht geprüft | je Fall von H13 |
+| Speicher-Double | ohne Nachweis; ohne deklarierte Tabelle; ohne früheres Layout | `ModuleRegistryTest`, `ContractGateTest` |
 
 ## 4. Trigger
 
