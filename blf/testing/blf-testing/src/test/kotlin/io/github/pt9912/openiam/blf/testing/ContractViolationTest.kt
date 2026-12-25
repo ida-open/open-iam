@@ -227,9 +227,9 @@ class ContractViolationTest {
         v("recalculation-store", Defect.ACTIVATION_DUPLICATE_OVERWRITES, "PERS-CT-12"),
         v("recalculation-store", Defect.ACTIVATION_UPDATE_IGNORES_TYPE, "PERS-CT-12"),
         v("recalculation-store", Defect.ACTIVATIONS_INCLUDE_COMPLETED, "PERS-CT-12"),
-        v("recalculation-store", Defect.BLOCK_FIND_IGNORES_ATTRIBUTE, "PERS-CT-12"),
+        v("recalculation-store", Defect.BLOCK_FIND_IGNORES_ATTRIBUTE, "PERS-CT-12", "PERS-CT-25"),
         v("recalculation-store", Defect.BLOCKS_OF_IGNORES_OBJECT, "PERS-CT-12", "PERS-CT-25"),
-        v("recalculation-store", Defect.BLOCK_REMOVE_IGNORES_ATTRIBUTE, "PERS-CT-12"),
+        v("recalculation-store", Defect.BLOCK_REMOVE_IGNORES_ATTRIBUTE, "PERS-CT-12", "PERS-CT-25"),
         v("outbox-store", Defect.OUTBOX_MARK_HANDLED_FIRST_ROW, "PERS-CT-13", "PERS-CT-23", "ISO-03"),
         v(
             "outbox-store", Defect.OUTBOX_MARK_SENT_FIRST_ROW,
