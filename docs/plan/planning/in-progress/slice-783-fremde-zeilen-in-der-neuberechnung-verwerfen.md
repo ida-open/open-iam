@@ -66,7 +66,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Neuberechnung:** Fremde Aufträge, Vermerke und offene Urheber sind weder Kandidat noch Treffer, und die eigenen
-      laufen (Q1 bis Q6).
+      laufen (Q1 bis Q7).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -99,8 +99,9 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-engine/src/main/` (Leser von `RecalculationStore`: `RecalculationRunner.kt`, `RecalculationCatchup.kt`, `RecalculationBlockAccess.kt`, `RecalculationInputs.kt`, `RuleActivationWork.kt`, `RecalculationScheduler.kt`, `InitialCalculationProof.kt`, `RuleGraphCalculationPreview.kt`, `RecalculationRightCheck.kt`) | update | Eine Stelle vor dem Speicher verwirft fremde Aufträge, Vermerke und offene Urheber; sie behält den Zugang `PortableRecalculationBlocks` |
-| `CheckedStores.kt` in `blf-engine` | update | Hülle um `RecalculationStore` neben denen aus slice-434 |
-| `blf/core/blf-engine/src/test/` | update / neu | Fälle zur Matrix mit einem Double, das die fremde Zeile einstreut |
+| `CheckedRecalculationStore.kt`, `CheckedStores.kt` in `blf-engine` | neu / update | Hülle um `RecalculationStore` neben denen aus slice-434; das Weiterlesen hinter fremden Zeilen steht einmal in `StoreAnswers` |
+| `blf/core/blf-engine/src/test/`, `RuleActivationWorkTest.kt` in `blf-testing` | update / neu | Fälle zur Matrix mit einem Double, das die fremde Zeile einstreut |
+| `harness/sensors/test.md` | update | Sensor-Beschreibung der neuen Fälle |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix; Stempel aus den Läufen |
 
 **Zustandsraum:** Lesung (je Methode) × Zeile (eigene, fremde) × Stelle in der Seite (allein, gemischt, mehr fremde als
@@ -116,6 +117,23 @@ eine Gruppe).
 | Q4 | Log zu Q1 bis Q3 und Q6 | je Verstoß ein Eintrag ohne Kennung, Wert und Mandant | Unit | Eintrag fehlt; Kennung im Text |
 | Q5 | Speicher mit `PortableRecalculationBlocks`: Vermerk mit einem Ausgangswert außerhalb von `TypedValue`, je beim Lesen, Schreiben und beim Nachweis der ersten Berechnung | wie ohne Prüfung vor dem Speicher | Unit | Hülle ohne diesen Zugang: `IllegalStateException` |
 | Q6 | `openActivations` liefert einen fremden Aktivierungsauftrag, der vor dem eigenen an der Reihe wäre; je in `RULE_ACTIVATION` und in der Vorschau | der fremde bleibt unberührt, der eigene läuft; `more` stimmt; in der Vorschau gilt sein Typ nicht als ausstehend | Unit | fremder ausgeführt; Typ des fremden zählt in der Vorschau |
+| Q7 | eine Seite oder `due` mit mehr Zeilen als verlangt; eine Seite, die an ihrem Cursor stehen bleibt | `PERSISTENCE_UNAVAILABLE`, ein Logeintrag ohne Werte und Kennungen | Unit | je Verstoß nicht geprüft |
+
+**Bauform** (Start, 2026-12-25): `MutationReadView`, die Hülle aus slice-762, umhüllt eine Lesesicht der Policy und
+passt nicht auf `RecalculationStore`. Gemeinsam sind die Regeln in `StoreAnswers`: Verwerfen mit einem Logeintrag je
+Lesung und das Weiterlesen einer Seite. Das Weiterlesen steht dort nun einmal (`ownPage`), auch für die Relationen aus
+slice-434. Die Hülle steht in `CheckedRecalculationStore.kt`; jeder Leser umhüllt seinen Speicher im Konstruktor, wie
+die Objektpfade. Es gibt sie in zwei Formen, mit und ohne `PortableRecalculationBlocks`. PostgreSQL bietet den Zugang,
+deshalb hat jede Lesung eines Vermerks ihren Fall in beiden Formen.
+
+**Beim Start gemessen:** Die Aufrufertabelle unten stimmt mit dem Stand `9fc83bcbd` überein. Dazu kommt
+`RecalculationBlockNotes.kt`: Es schreibt mit `putPortableBlock` bzw. `putBlock` über `RecalculationBlockAccess` und
+ruft `removeBlock`, liest aber nicht; es bekommt die Hülle von `RecalculationRightCheck`. `portableBlocks` hat keinen
+Aufrufer; an der Hülle hält Q2 es. Q7 kommt hinzu: Das Weiterlesen hinter fremden Zeilen endete an einem Speicher, der
+mehr Zeilen als verlangt liefert oder an seinem Cursor stehen bleibt, zu früh oder nie; er gilt deshalb nach `SPEC-441`
+Nr. 1 a) als ausgefallen. Doppelte Kennungen und die Ordnung innerhalb einer Seite prüft die Hülle nicht.
+`BEO-ALL/benannt-statt-gebaut-ohne-traeger`: gesichtet, keine Zelle ohne Fall. Kein anderer Plan in `in-progress/`
+ändert den Hauptquelltext von `blf-engine`.
 
 Das Double prüft den Mandanten des Cursors wie der Adapter.
 
@@ -140,7 +158,7 @@ eigenen Mandanten. Der Vertrag erlaubt das: Allein der Schlüssel zählt, und di
 | `RecalculationRightCheck.kt`: Vermerke über `RecalculationBlockAccess` | Q2 |
 | `RecalculationPriority.kt`: `completedSequences`, `recordCompletedSequence` | Ausnahme: Zahlen je Attribut ohne Mandant, nicht erkennbar (§1) |
 | `insert`, `update`, `completeJob`, `removeBlock`, `addOpenCause`, `attachJobs`, `removeOpenCauses`, `updateActivation` | Ausnahme: Schreiben unter dem eigenen Mandanten; der Eingang stammt aus den geprüften Lesungen darüber |
-| `blocks`, `list`, `countPending`, `countQuarantined` | kein Aufrufer in `blf-engine`; `blocks` an der Hülle: Q2; `list` ebenso: Q1 |
+| `blocks`, `portableBlocks`, `list`, `countPending`, `countQuarantined` | kein Aufrufer in `blf-engine`; `blocks` und `portableBlocks` an der Hülle: Q2; `list` ebenso: Q1 |
 
 **Satztabelle:**
 
@@ -151,7 +169,8 @@ eigenen Mandanten. Der Vertrag erlaubt das: Allein der Schlüssel zählt, und di
 | Nr. 5: Log | Q4 |
 | Nr. 5: Grenze | Ausnahme: nicht erkennbar (§1) |
 | `SPEC-441` Nr. 6 i): Vermerke mit jedem bestimmten Wert | Q5 |
-| DoD Neuberechnung | Q1 bis Q6 |
+| `SPEC-441` Nr. 1 a): vertragswidrige Antwort beim Weiterlesen | Q7 |
+| DoD Neuberechnung | Q1 bis Q7 |
 
 ## 4. Trigger
 
