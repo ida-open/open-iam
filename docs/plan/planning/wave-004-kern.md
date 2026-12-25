@@ -648,14 +648,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     ([ADR-0167](../adr/0167-ende-des-wartens-bei-fremder-aenderung.md)), dann nebeneinander:
     slice-651, slice-633 und slice-582 → [slice-642](open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
     dieser auch nach slice-296 und slice-434, → [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
-    dieser auch nach slice-280 und nach drei Festlegungen des Architects;
+    dieser auch nach slice-280;
     slice-617, slice-317 und slice-635 → [slice-641](open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →
     [slice-648](open/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651. Die
     letzten Teile liegen in `wave-014-nachtraege-am-kern`:
     [slice-643](open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) braucht die Quellmengen aus
     slice-581, [slice-653](open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) folgt auf slice-641,
     [slice-652](open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) braucht ihn und die Aufgaben der
-    Vermerke aus slice-627.
+    Vermerke aus slice-627, und [slice-773](open/slice-773-warten-ueber-zwischenwerte-mit-frist.md) (Zwischenwerte)
+    folgt ihm.
   - Tresorlesung mit Sperre: slice-582 →
     [slice-638](done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) → slice-317 und slice-740.
     slice-317 → [slice-650](done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und

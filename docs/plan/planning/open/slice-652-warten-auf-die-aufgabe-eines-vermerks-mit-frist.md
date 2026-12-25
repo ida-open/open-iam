@@ -56,6 +56,9 @@ unbegrenzt aufschieben; die Frist braucht den Beleg einer fremden Änderung und 
 - Keine Änderung an Vermerken, ihren Beiträgen und Aufgaben —
   [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md) bis
   [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md).
+- Keine Frist für Einträge und Aufträge aus der Änderung eines Zwischenwerts (`SPEC-401` Nr. 4 a) (4)) —
+  [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md), weil erst er auf sie wartet. Die Frist entsteht hier
+  so, dass er sie mitbenutzt.
 
 ## 2. Definition of Done
 
@@ -102,7 +105,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/`: Abfrage aus [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md); ihr Port in `blf-api`, `signaturstand.txt` | update | Aufgabe des Vermerks, ihr letzter Ausgang, Beiträge und offene Einträge je Stufe |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/`: Abfrage aus [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md); ihr Port in `blf-api`, `signaturstand.txt` | update | `lastCode` für den letzten Ausgang der Aufgabe und jedes Auftrags, auf den sie wartet (W2, T5); Aufgabe des Vermerks, Beiträge und offene Einträge je Stufe |
 | Feststellung aus [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) (`blf-process`), `ProcessStandwahl.kt` | update | Beleg aus `startRevision` und `ownWrites`; Urheber der fremden Änderungen |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt`, `ProcessTransitions.kt` | update | `blockWaits` zählen und bei neuem Schritt auf 0 setzen; Logeintrag am Ende des Wartens |
 | neue Klasse für W1 bis B5 in `blf-process`; Fall zur Abfrage in `blf-engine` und im Testkit | neu / update | Zellen der Stufe Unit |
@@ -137,7 +140,7 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 | Satz | Ausgang |
 |---|---|
 | (4) „Warten“: Aufgabe des Vermerks, auch eine jüngere; Zwischenwert in `QUARANTINED` oder mit `POLICY_LIMIT_EXCEEDED`; `causes` für beide; Bestandsversion einer Activity | W1 bis W3 |
-| (4), Frist: `blockWaits`, Höchstwartezeit nach `SPEC-166`, fremde Änderung | T1, T2, T4 |
+| (4), Frist: `blockWaits`, Höchstwartezeit nach `SPEC-166`, fremde Änderung | T1, T2, T4; für Folgen eines Zwischenwerts: Ausnahme, [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md) |
 | (4), Frist gilt nicht bei gewöhnlichem Auftrag oder `POLICY_UNAVAILABLE` | T5 |
 | (5) „Festgestellt“ durch die `revision`: höher als `startRevision`, Stelle und Stand nicht in `ownWrites`, auch mit `sameValue` | B1, B2, B3, T1 |
 | (5): Beiträge am Vermerk und offene Einträge jeder Stufe; `contributions` allein; nicht berechnete Eingabe; Eintrag der Anlage; Bestand ohne `contributions` | T1, B3, B4, B5 |
@@ -169,13 +172,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md)), und kein Slice in `in-progress/` nennt
 in §3 `ProcessStandwahl.kt` oder `ProcessKernel.kt`.
 
-**Bindung nach außen:** Dieser Slice liegt vor dem ersten Release in `done/`.
+**Bindung nach außen:** Dieser Slice liegt vor dem ersten Release in `done/`, und bevor
+[slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): B1 bis B5 gehen als eigener Slice vor diesen; der Beleg wirkt auch ohne Warten.
-- `in-progress` → `open` (blockiert): Der letzte Ausgang einer Aufgabe oder eines Auftrags, auf den sie wartet, ist an
-  keinem Port lesbar; der Architect nennt den Ort.
+- `in-progress` → `open` (blockiert): Der Bau findet eine Lage, die (4) oder (5) nicht nennt; der Architect entscheidet.
 
 ## 5. Closure-Trigger
 

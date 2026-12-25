@@ -116,6 +116,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Größe:** etwa 12 Kotlin-Dateien.
 
+Ob eine Aktivierung die Regel eines Attributs einführt oder ändert (`SPEC-401` Nr. 4 a) (5)), liest der Slice aus
+`attributeIds` des Aktivierungsauftrags
+([LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung).a Nr. 4).
+
 **Matrix nach Klassen** (U ist die betroffene Person, X eine unbeteiligte; O ist die Ereignisgrundlage, N der
 gesperrte Stand):
 
@@ -177,7 +181,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet;
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md), [slice-648](slice-648-entzug-im-zweifel.md),
-[slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) und
+[slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md),
+[slice-626](slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) (`attributeIds`) und
 [slice-584](slice-584-berechnete-werte-geloeschter-objekte-tilgen.md) liegen in `done/`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
