@@ -157,9 +157,9 @@ einen Principal, nennt keinen). Rangfolge: Initialisierung vor Kennung vor Liste
 | I2 | Kennung fehlt; leer; 65 Zeichen; mit `/`; je mit gültiger und mit ungültiger Liste; Gegenprobe 64 Zeichen; Übergabe für einen Mandanten ohne Kennung | je `INSTALLATION_CONFIGURATION_INVALID`, kein Ereignis, keine Sperre; Gegenprobe und Mandant wie bisher | Unit; fehlt und ungültig auch Vertrag | Liste vor der Kennung geprüft; Form nicht geprüft; Prüfung auch beim Mandanten |
 | I3 | erste Übergabe leer; erste Übergabe gültig; dieselbe umsortiert; geändert; danach leer | `version` 0 ohne Änderung; 1; 1 ohne Änderung; 2; 3 | Unit; leer und erste auch Vertrag | leere Erstübergabe gespeichert; Reihenfolge zählt; leere Liste gilt als „keine Übergabe“ |
 | I4 | Schlüssel hinzugefügt, entfernt, geändert, allein der Principal geändert | je genau ein `ALLOWLIST_CHANGE` mit `EXECUTED`, `id` gleich der Kennung, `version` und den Kennungen der Schlüssel, in der Kette der Installation und in keiner eines Mandanten | Unit; E2E eine Änderung | Ereignis in der Kette eines Mandanten; `id` fest oder leer; `tenantId` gesetzt |
-| I5 | ungültige Liste ohne und mit geltendem Stand: doppelte `keyId`, ein Schlüssel mit zwei Principals, `keyId` mit U+FFFF | `ALLOWLIST_INVALID`; genau ein `REJECTED` mit der `version` des geltenden Stands, zuerst 0; Stand bleibt; keine Sperre | Unit; Abweisung auch Vertrag | Liste übernommen; Ereignis fehlt; `version` der Übergabe; Sperre gesetzt; Zeichenprüfung allein beim Mandanten |
+| I5 | ungültige Liste ohne und mit geltendem Stand: doppelte `keyId`, ein Schlüssel mit zwei Principals, `keyId` mit U+FFFF | `ALLOWLIST_INVALID`; genau ein `REJECTED` mit der `version` des geltenden Stands, zuerst 0; Stand bleibt; keine Sperre; die Meldung der Ausnahme ist allein der Name des Codes | Unit; Abweisung auch Vertrag | Liste übernommen; Ereignis fehlt; `version` der Übergabe; Sperre gesetzt; Zeichenprüfung allein beim Mandanten; `keyId` oder Principal in der Meldung |
 | I6 | `changedBy` und Fälle (a) bis (d) und (f) wie Zelle Nr. 11 von [slice-782](../done/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) | wie dort; `WARN` trägt `scope` gleich `installation` und kein `tenant_id` | Unit | `tenant_id` im Eintrag; `scope` fehlt; Wert im Log |
-| I7 | Speichern scheitert; Erfassen der Übernahme scheitert; Commit scheitert; danach Übergabe ohne Änderung | je `PERSISTENCE_UNAVAILABLE`, Stand und Kette unverändert, Installation gesperrt; die nächste gelungene Übergabe hebt die Sperre auf | Unit; E2E Erfassen scheitert | Sperre fehlt; bleibt nach Erfolg; Stand ohne Ereignis gespeichert |
+| I7 | Speichern scheitert; Erfassen der Übernahme scheitert; Commit scheitert; danach eine ungültige Liste, dann Übergabe ohne Änderung | je `PERSISTENCE_UNAVAILABLE` allein mit dem Namen des Codes als Meldung, Stand und Kette unverändert, Installation gesperrt; die ungültige Liste hebt die Sperre nicht auf, die nächste gelungene Übergabe hebt die Sperre auf | Unit; E2E Erfassen scheitert | Sperre fehlt; bleibt nach Erfolg; Stand ohne Ereignis gespeichert; ungültige Liste hebt die Sperre auf; Liste in der Meldung |
 | I8 | Erfassen einer Abweisung scheitert | `PERSISTENCE_UNAVAILABLE`, keine Sperre | Unit | Sperre gesetzt |
 | I9 | Sperre der Installation; Sperre eines Mandanten; Mandant `SUSPENDED` | der jeweils andere Geltungsraum bleibt frei und übernimmt weiter | Unit; getrennte Stände auch Vertrag | gemeinsame Sperre; Zustand eines Mandanten geprüft |
 | I10 | zwei Instanzen übergeben gleichzeitig: dieselbe Liste; verschiedene Listen | ein Stand und ein Ereignis; zwei Stände 1 und 2, je ein Ereignis mit den Änderungen gegen den Vorgänger | E2E (PostgreSQL) | Compare-and-Set entfällt; Konflikt nicht wiederholt; Änderungen gegen den alten Stand berechnet |
@@ -179,7 +179,7 @@ Testklasse auf einer eigenen Datenbank (`installDerivedSchema`), die jeder Fall 
 | Satz | Ausgang |
 |---|---|
 | `SPEC-336` Nr. 1: `scope` ist `INSTALLATION`; vollständige Liste; `AllowlistState` | I3 |
-| Nr. 1: Fehlercodes; Kennung vor der Liste | I1, I2, I5, I7 |
+| Nr. 1: Fehlercodes; Kennung vor der Liste | I1, I2, I5, I7; die Meldung jeder Ausnahme der Übergabe hält `handoverCode`, auch beim Mandanten |
 | Nr. 1: Prüfung der Liste samt Form der Schlüssel | I5; die Prüfung ist dieselbe wie beim Mandanten, ihre Randformen belegen die bestehenden Fälle und `ALW-SC-06` am Kern |
 | Nr. 1: `REJECTED` mit `reasonCode`, `objectRef` ohne `allowlistChange` | I5, I14 |
 | Nr. 1: Abweisung nicht erfassbar | I8 |
@@ -200,14 +200,18 @@ Testklasse auf einer eigenen Datenbank (`installDerivedSchema`), die jeder Fall 
 **Rote Proben.** Je Mutation in einer Wegwerfkopie; ohne Mutation sind die Fälle grün. Unit- und Vertragsstufe liefen
 auf `63bdb66e6`, I13 auf `f2b95a72a`, E2E auf `f2b95a72a`. Die Probe der E2E-Zelle I12 lief auf `f2b95a72a` mit der
 Prüfung, dass die erste Instanz ihren gespeicherten Stand liest, bevor die zweite ihn ändert; ohne diese Prüfung blieb
-der Fall unter der Mutation grün.
+der Fall unter der Mutation grün. Die Proben zur Meldung (I5, I7) und zur ungültigen Liste nach einem Fehlschlag (I7)
+liefen auf `b76129aff`; dieselben Proben zur Meldung beim Mandanten färben Fälle in `TenantAllowlistTest` rot.
 
 | Zelle | Mutation | Rot |
 |---|---|---|
 | I4 | `id` fest | Unit „jede Aenderung steht einmal in der Kette der Installation“; E2E „eine Aenderung steht in der Kette der Installation und gilt in jeder Instanz“ |
 | I4 | `tenantId` gesetzt; Ereignis in der Kette eines Mandanten | Unit je „jede Aenderung steht einmal in der Kette der Installation“, dazu Vertragszellen am Kern |
+| I5 | `keyId` in der Meldung; Principal in der Meldung | Unit je „eine ungueltige Liste laesst Stand und Aktivierung der Installation unberuehrt“ |
 | I7 | Sperre fehlt; Sperre bleibt nach Erfolg | Unit je „eine gescheiterte Uebernahme sperrt die Installation bis zur naechsten gelungenen“ |
 | I7 | Stand ohne Ereignis gespeichert | Unit derselbe Fall; E2E „scheitert das Erfassen, bleiben Stand und Kette der Installation“ |
+| I7 | ungültige Liste hebt die Sperre auf | Unit allein „eine gescheiterte Uebernahme sperrt die Installation bis zur naechsten gelungenen“ |
+| I7 | Liste in der Meldung nach einem Fehlschlag | Unit derselbe Fall |
 | I10 | Compare-and-Set entfällt | E2E beide Fälle „zwei Instanzen uebernehmen gleichzeitig …“ (dieselbe Liste, verschiedene Listen) |
 | I10 | Konflikt nicht wiederholt | E2E dieselben beiden Fälle und „eine Abweisung waehrend einer Uebernahme nennt deren Version“ |
 | I10 | Änderungen gegen den alten Stand berechnet | E2E allein „zwei Instanzen uebernehmen gleichzeitig verschiedene Listen nacheinander“ |
