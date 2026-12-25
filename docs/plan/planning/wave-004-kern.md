@@ -450,8 +450,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Rechtevergleich. Slice 073 führt anschließend, nach slice-296, den Rollenweg in PostgreSQL unter der ausgelieferten
   Policy; [slice-768](open/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) folgt ihm. Den Weg bis
   Keycloak unter der Policy trägt
-  [slice-769](open/slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md) in `wave-005-iam`,
-  weil er `account` braucht; der Closure-Trigger verlangt Rolle und Entzug in Keycloak, nicht die Policy auf diesem Weg.
+  [slice-769](open/slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md) in
+  `wave-017-natives-image`, weil er `account` braucht; der Closure-Trigger verlangt Rolle und Entzug in Keycloak, nicht
+  die Policy auf diesem Weg.
 - Slice 321 bindet Löschen und Relationsbefehle an den Rechtevergleich aus Slice 291 und geht Slice 073 voraus.
   Slice 322 belegt auf Slice 291 und Slice 321 die übrigen Quellen eigener Vorteile.
   [slice-370](done/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) folgt auf

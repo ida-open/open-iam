@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) (geplant).
+**Welle:** [wave-017-natives-image](../in-progress/roadmap.md#nächste-wellen) (geplant).
 
 **Bezug:**
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
@@ -141,7 +141,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet.
+**Start** (`next` → `in-progress`): [wave-017-natives-image](../in-progress/roadmap.md#nächste-wellen) ist eröffnet.
 [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
 [slice-608](slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md),
 [slice-609](slice-609-konten-in-der-basiskomposition-registrieren.md) und

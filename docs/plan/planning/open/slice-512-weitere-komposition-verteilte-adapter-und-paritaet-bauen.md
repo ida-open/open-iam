@@ -279,7 +279,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) (`PolicyQueryPort` für
 `SPEC-398`) und
 [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) (`UndeterminedValuePort`)
-liegen in `done/`, ebenso [slice-769](slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md),
+liegen in `done/`, ebenso [slice-769](slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md)
+(`wave-017-natives-image`),
 [slice-744](slice-744-nachrichten-eines-gesperrten-mandanten-ruhen-lassen.md),
 [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) bis
 [slice-713](slice-713-zielobjekte-aus-anwendungstypen-bauen.md) und
