@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
@@ -23,6 +24,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
@@ -321,6 +323,37 @@ class PseudonymKeyWorkTest {
         assertEquals(4, inserts)
         assertEquals(listOf(1L, 1L), welt.recorded(a).map { it.version })
         assertEquals(listOf("k-1" to "INTRODUCED", "k-2" to "INTRODUCED"), welt.events(a))
+    }
+
+    /**
+     * Verliert der Abgleich den Vergleich an der Siegelzeile, bleibt seine Transaktion ohne Wirkung, und die
+     * Wiederholung erfasst Aktivierung, Zeile und Läufe einmal.
+     *
+     * @spec SPEC-236 Nr. 7 d)
+     * @spec SPEC-241 Nr. 2 a)
+     */
+    @Test
+    fun `ein verlorener Vergleich an der Siegelzeile schreibt nichts, und die Wiederholung wechselt sie einmal`() {
+        val later = Instant.EPOCH.plusSeconds(1)
+        val vault = PseudonymKeyState("vault-1", KeyPurpose.VAULT, 256, Instant.EPOCH)
+        sicht.keys = listOf(vault, vault.copy(keyId = "vault-2", validFrom = later))
+        sicht.names(KeyPurpose.VAULT, "vault-1")
+        welt.reconcile(a, sicht)
+        sicht.names(KeyPurpose.VAULT, "vault-2")
+        var updates = 0
+        val losing = object : RecordStore by welt.welt.records {
+            override fun update(
+                tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, expected: Record,
+                changes: Record,
+            ): Boolean = (table != "blf_pseudonym_seal_state" || ++updates != 1) &&
+                welt.welt.records.update(tx, tenantId, table, key, expected, changes)
+        }
+        assertEquals(WorkResult(1, false), welt.work(sicht, records = losing).runTenant(a))
+        assertEquals(2, updates)
+        assertEquals("vault-2", welt.seal(a)?.keyId)
+        assertEquals(listOf(1L, 2L), welt.recorded(a).sortedBy { it.keyId }.map { it.version })
+        assertEquals(setOf<Any?>(TypedValue.Text("vault-2")), welt.runs(a).map { it["seal_key_id"] }.toSet())
+        assertEquals(2, welt.runs(a).size)
     }
 
     /**
