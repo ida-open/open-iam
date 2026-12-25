@@ -349,10 +349,10 @@ dasteht.
 
 - Eine Command-Fähigkeit bleibt gegenüber dem beendeten Schritt gültig. **Ausgang:** bei Closure.
 - Bis der Provisionierungs-Worker den Rechtezähler sperrt, kann der Abschluss an ihm mit `CONFLICT` scheitern; er wird
-  wiederholt, bei erschöpften Wiederholungen zählt ein Versuch.
-  Den Worker ändert
-  [slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md).
-  **Ausgang:** bei Closure.
+  wiederholt, bei erschöpften Wiederholungen zählt ein Versuch. Der Worker sperrt ihn seit
+  [slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) zuerst;
+  dessen Fall P6 lief gegen eine Transaktion, die den Zähler ausschließlich hält, nicht gegen den Abschluss einer
+  Activity. **Ausgang:** bei Closure.
 - Hängende Activities ohne eigene Zeitgrenze belegen alle Plätze für Activities eines Replikats. **Ausgang:** bei
   Closure.
 

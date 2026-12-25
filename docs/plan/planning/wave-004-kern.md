@@ -436,6 +436,13 @@ vergessen wird.
   Log ohne Klartext sowie erfolgreicher Wiederholung nach Wiederherstellung (`slice-225`).
 - [slice-273](done/slice-273-audit-verifier-und-kanonische-governance.md) bindet den AuditVerifier und die
   kanonische Governance-Hashform (CO-004 Teil 4b).
+- aus `slice-785` weiter offen: Hängt ein `MutationParticipant` sein Audit in `applied` an, hält er den Kettenkopf vor
+  den Sperren der Teilnehmer nach ihm (`SPEC-386` Nr. 6, `SPEC-440` Nr. 5 n)). Ein Zyklus mit einer Transaktion eines
+  weiteren Moduls bleibt möglich; PostgreSQL bricht eine Seite ab, sie wiederholt, verloren geht nichts. Vorschlag des
+  [Reviews](../../reviews/2026-12-25-slice-785-review.md) (F-1): `applied` gibt die Ereignisse zurück. Trigger: Der
+  Architect entscheidet, spätestens vor dem Start des Slice, der neben der Provisionierung einen zweiten Teilnehmer
+  bindet. Ebenso offen (F-6): Hält eine lange Transaktion den Rechtezähler eines Mandanten ausschließlich, wartet
+  `runDue` über alle Mandanten dort ohne Zeitgrenze. Trigger: Der Betrieb meldet solche Wartezeiten.
 
 ### Sichtung des Beobachtungs-Registers
 

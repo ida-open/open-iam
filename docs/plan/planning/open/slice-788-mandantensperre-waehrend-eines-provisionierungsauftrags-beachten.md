@@ -47,9 +47,10 @@ gemeinsamen Eingang für ändernde Transaktionen baut. Dieser Slice ergänzt ihn
   [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) b) lässt Aufträge ruhen, auch Entzüge.
   Das gilt also auch für einen begonnenen Versuch; ausgeführt ist es nirgends. `SPEC-450` Nr. 6 b) und `SPEC-119` Nr. 3
   zählen auf, was `beforeWrite` prüft, und nennen den Mandanten nicht.
-- **Code:** `OrderProcessor` liest den Mandanten allein bei der Auswahl fälliger Aufträge (`runTenant`), für die ganze
-  Gruppe einmal. `beforeWrite` prüft vor jedem schreibenden Aufruf Ausnehmung, Überholung und Lease, nicht den
-  Mandanten. Auch die übrigen Aufträge der Gruppe laufen nach einer Sperre weiter.
+- **Code:** `OrderProcessor` liest den Mandanten bei der Auswahl fälliger Aufträge (`runTenant`) und unter geteilter
+  Sperre bei jeder Übernahme (`claim`). Ein weiterer Auftrag der Gruppe beginnt nach einer Sperre also nicht. Ein schon
+  übernommener läuft weiter: `beforeWrite` prüft vor jedem schreibenden Aufruf Ausnehmung, Überholung und Lease, nicht
+  den Mandanten.
 - **Günstig:** `beforeWrite` öffnet unmittelbar vor jedem schreibenden Aufruf schon eine Transaktion, die die Lease
   verlängert. Dort steht die Prüfung ohne zusätzliche Transaktion.
 
@@ -113,7 +114,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `OrderProcessor.kt` · gemeinsamer Eingang für ändernde Transaktionen, `read`, `recordDelivered` | update | sperrt nach dem Rechtezähler den Mandantensatz geteilt und schreibt bei jedem Zustand außer `ACTIVE` nichts (Ausnahme: `recordDelivered`, allein Nachweis und Paar); dieselbe Prüfung in eigener kurzer Transaktion am Anfang von `read` |
+| `OrderTransactions.kt` · gemeinsamer Eingang für ändernde Transaktionen; `OrderProcessor.kt` · `read`, `recordDelivered` | update | sperrt nach dem Rechtezähler den Mandantensatz geteilt und schreibt bei jedem Zustand außer `ACTIVE` nichts (Ausnahme: `recordDelivered`, allein Nachweis und Paar); dieselbe Prüfung in eigener kurzer Transaktion am Anfang von `read` |
 | `OrderStateMachine.kt` · `claim` | update | Ablauf der Lease nach einer Sperre zählt nicht als lesende Wiederholung; war der unterbrochene Versuch der letzte zulässige, ist einer mehr erlaubt |
 | Fälle in `open-iam-provisioning/src/test/`, Fälle in `referenzanwendung/src/durchstich/` | neu | Zellen der Matrix |
 | `docs/user/` (Mandant sperren, Provisionierung) | update | was während der Sperre mit laufenden Aufträgen geschieht, samt Grenze |
@@ -193,7 +194,8 @@ dasteht.
 - Die geteilte Sperre des Mandantensatzes in jeder schreibenden Transaktion kann Durchsatz kosten. Der Slice wiederholt
   die Messung P9 aus
   [slice-785](../in-progress/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md)
-  und erfasst dabei die Warteereignisse von PostgreSQL. — **Ausgang:** bei der Closure.
+  und erfasst dabei die Warteereignisse von PostgreSQL. `tools/repo/auftragsmessung.sh` führt JDKs und Schalter von
+  `gradle.sh` selbst; vor der Messung sind beide abzugleichen. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
