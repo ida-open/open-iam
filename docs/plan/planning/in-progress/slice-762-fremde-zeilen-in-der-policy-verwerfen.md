@@ -133,9 +133,11 @@ und prüft jede Seite nach `SPEC-441` Nr. 1 a). Die Zeitgrenze einer `BudgetedPo
 **Bauform der Hülle** (Start, 2026-12-25): `MutationReadView` aus `blf-engine` mit leerem Delta. Sie verwirft, liest
 weiter, prüft jede Seite und meldet `POLICY_UNAVAILABLE` samt Logeintrag schon nach den Regeln von
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md); `blf-policy` nutzt sie
-bereits, und die Regeln stehen so an einer Stelle. Die Policy setzt sie an zwei Stellen: `TenantModelPolicy.evaluate`,
-innerhalb der Zeitgrenze, und `ModelRightsChangeGuard.open`. Eine `CaseFormView` geht unverändert durch: Sie liest
-allein Angaben des Pakets. `ModelEvaluation.kt` ändert sich nicht.
+bereits, und die Regeln stehen so an einer Stelle. Die Policy setzt sie an zwei Stellen:
+`TenantModelPolicy.decideForAuthorization` und `ModelRightsChangeGuard.open`. Die Zeitgrenze setzt weiter die gelieferte
+Sicht. Eine `CaseFormView` geht unverändert durch, und `checkCandidate` wertet den Prüffall ohne die Hülle aus: Er liest
+allein Angaben des Pakets. `TenantModelPolicy.evaluate` und `ModelEvaluation.kt` ändern sich nicht; ihre gebaute Form
+hält `make process-proof-check`.
 
 **Beim Start gemessen:** Die Aufrufertabelle unten stimmt mit dem Stand `246869a59` überein. In der Prüfung auf Vorteile
 liegen nun zwei Prüfungen hintereinander; die Mutation zu P5 hebt deshalb das Verwerfen in `StoreAnswers.own` auf. Zu P6

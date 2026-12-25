@@ -128,9 +128,10 @@ class TenantModelPolicy private constructor(
         if (view.scope != scope) throw ScopeViolation()
         checkScope(view.transaction, scope)
         return attempt {
+            val rows = view.checked(request.tenantId)
             if (view is BudgetedPolicyReadView) {
-                view.withinPolicyBudget(MAX_DURATION_MILLIS) { decideFromActive(view, request, scope) }
-            } else decideFromActive(view, request, scope)
+                view.withinPolicyBudget(MAX_DURATION_MILLIS) { decideFromActive(rows, request, scope) }
+            } else decideFromActive(rows, request, scope)
         }
     }
 
@@ -289,7 +290,7 @@ class TenantModelPolicy private constructor(
 
     private fun evaluate(
         rules: ModelRules, request: PolicyRequest, view: PolicyReadView,
-    ): PolicyDecision = attempt { PolicyDecision(rules.decide(request, view.checked(request.tenantId))) }
+    ): PolicyDecision = attempt { PolicyDecision(rules.decide(request, view)) }
 
     private fun attempt(work: () -> PolicyDecision): PolicyDecision {
         val started = nanoTime()
