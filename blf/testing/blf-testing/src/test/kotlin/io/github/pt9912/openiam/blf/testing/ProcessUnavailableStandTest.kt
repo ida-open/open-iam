@@ -86,7 +86,8 @@ internal class ProcessUnavailableStandTest {
             unit: UnitOfWork = world.satz.unit, execution: ProcessExecution? = null,
             counters: CounterStore = world.satz.counters, ledger: CommandLedger = world.commandLedger(),
         ): ProcessKernel = world.kernel(
-            unit, eventTypes = types, counters = counters, ledger = ledger, claimSize = claimSize, execution = execution, observability = observability,
+            unit, eventTypes = types, counters = counters, ledger = ledger, claimSize = claimSize,
+            execution = execution, observability = observability,
             random = object : Random() {
                 override fun nextBits(bitCount: Int) = 0
 
@@ -459,7 +460,7 @@ internal class ProcessUnavailableStandTest {
     }
 
     /**
-     * M12a: Zwischen Planung und Paketsperre entsteht eine Festlegung, deren Reihenfolge zum Stand der Instanz ungeklärt
+     * M12a: Zwischen Planung und Paketsperre entsteht eine Festlegung, deren Zuordnung zum Stand der Instanz ungeklärt
      * ist. Die geplante Übernahme entfällt, die Instanz wartet.
      *
      * @spec SPEC-005 Nr. 4 a) ungeklärte Zuordnung vor einer Übernahme
@@ -551,7 +552,8 @@ internal class ProcessUnavailableStandTest {
         )
 
         private fun process(id: String, steps: String, policy: String = "") = """{"id":"$id",
-            "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"CREATED"},"steps":[$steps]$policy}"""
+            "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"CREATED"},
+            "steps":[$steps]$policy}"""
 
         private fun file(packageId: String, version: String, processes: String, aborts: String = "") =
             """{"formatVersion":"1","packageId":"$packageId","version":"$version","schemaRefs":["identity"],
