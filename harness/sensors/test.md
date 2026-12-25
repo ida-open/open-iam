@@ -766,6 +766,12 @@ der Prozesse führt `make e2e-embedded` in `NeuberechnungTest` und `ProzessTest`
 Ausschnitt in der Anleitung mit der Datei; das hält das Review.
 · seit slice-742
 
+`KompositionsbeispieleTest` führt die Beispiele aus, die allein Ports brauchen: Initialisieren und die Bean eines
+Containers an `MemoryLifecycle`, die Bindung des Mandanten an Anmeldung und Aussteller, den Sicherheitskontext aus den
+Angaben eines bereits geprüften Tokens und die eigene Telemetrie gegen `OBS-CT`. Grenze: Initialisieren und Abschalten
+laufen am Double, und kein Fall prüft ein Token.
+· seit slice-805
+
 ## Testbindung der Freigeberschlüssel
 
 `TenantAllowlistInputTest` in `blf-catalog` prüft an der Übernahme über den Aufbau im Speicher den Urheber im Ereignis,
