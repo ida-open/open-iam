@@ -31,7 +31,7 @@ Boundary „Löschen und Vernichten“) ·
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
 
 **Ziel:** Ein Worker führt die Läufe aus, die
-[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) anlegt, und entfernt mit
+[slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) anlegt, und entfernt mit
 `PURGE_KEY_FORMS` die Suchformen eines vernichteten Schlüssels. Der Betreiber liest den Fortschritt und nimmt einen Lauf
 aus der Quarantäne wieder auf.
 
@@ -170,7 +170,7 @@ Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
 | Nr. 2: erster Abgleich erfasst die Vernichtung erneut und legt die Läufe an, ohne nach Formen zu fragen | B13a, B13b |
 | Nr. 2: kein eigener Schritt im Restore | B13d; Probe: der Diff ändert den Restore nicht |
 | Nr. 2: bis zum Ende des Laufs gilt Nr. 3 | B14; die Nutzung hängt an `keys`, nicht am Lauf |
-| Nr. 2: Schlüssel fehlt in `keys`: nichts erfasst, kein Lauf | [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), Zelle A4 |
+| Nr. 2: Schlüssel fehlt in `keys`: nichts erfasst, kein Lauf | [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), Zelle A4 |
 | Nr. 2: Vernichtung vor der Sicherung erfasst | B13c |
 | `PSEUDO-E2E-012`: vernichteter `MAC`-Schlüssel | B13a |
 | `PSEUDO-E2E-012`: vernichteter `VAULT`-Schlüssel; übriger Ablauf | Ausnahme: Träger [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), Zelle C19; [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) |
@@ -209,7 +209,7 @@ Architects zum Restore liegt vor und ändert den Schnitt nicht. Entschieden ist 
 slice-280 und slice-740.
 
 **Start** (`next` → `in-progress`):
-[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und
+[slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und
 [slice-632](../done/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) liegen in `done/`. B16a und
 B16b brauchen die Übernahme aus slice-632; ihr
 [Review](../../../reviews/2026-12-24-slice-739-nachtrag-plan-review.md) liegt vor und blockiert den Start nicht.

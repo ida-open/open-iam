@@ -170,6 +170,12 @@ Die Schlüsselbestandsprobe prüft die Wartekante konkurrierender Siegelbindunge
 wartenden Schreiber. Das neutrale d-migrate-Upgrade fügt die beiden Zustandstabellen hinzu
 und erhält vorhandene Betreiberbindungen.
 
+`PseudonymSchluesselabgleichDurchstichTest` fährt den Abgleich des Schlüsselbestands der Basiskomposition: zwei
+gleichzeitige Abgleiche, Abbruch nach jedem Schreiben und vor dem Commit, den Beginn des Löschlaufs während eines
+offenen Abgleichs, Widerruf und Kompromittierung eines Schlüssels samt Sichten, unter denen keine Mutation eine Form
+bildet, eine Instanz mit älterer Sicht im aktiven, gesperrten und vorgemerkten Mandanten und den Worker mit
+gesteuerter Uhr. Die Fälle prüfen die angelegten Läufe in `PENDING`. · seit slice-280
+
 Die Access-Probe liest Rollenberechtigungen im halboffenen Gültigkeitsintervall.
 Sie beobachtet vorgemerkte Zugriffe bis vor Ablauf ihrer Gültigkeit sowie Mandantengrenze, Rolle und Identität
 in beiden Richtungen, Ruhen nach einem Zuordnungswechsel und die Fehlerweitergabe bei nicht lesbarer Quelle.
@@ -463,6 +469,10 @@ Ohne Broker setzt das Ereignis nach dem Commit zwei wartende Instanzen des eigen
 nicht, und erfüllt den Warteschritt der Instanz, die es erzeugt hat; der gestellte Fehler hinterlässt keine Vormerkung.
 `ProzessEreignisVorteilDurchstichTest` legt über ein erzeugtes Ereignis eine nicht erlaubte Beziehung zugunsten einer
 anderen Person an und weist die zugunsten der auslösenden ab (`POL-E2E-033`, Teilfall `EMIT_EVENT`). · seit slice-296
+
+`ProzessWorkerStoerungDurchstichTest` startet die Komposition ohne eine Deklaration, die der Stand einer laufenden
+Instanz nennt: Der `ProcessWorker` beendet die Instanzen eines zweiten Pakets im selben und in einem zweiten Mandanten;
+die erste wartet und endet nach einem Start mit der Deklaration. · seit slice-775
 
 ## Pseudonymisierte Werte aus einem Prozess
 

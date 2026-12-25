@@ -449,7 +449,7 @@ Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand sel
     die Fälle zu R6 nennen bisher allein `SPEC-462` Nr. 7.
   - [slice-073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md): baut `MutationRightsFixture.kt`
     um und damit den Aufbau von P3.
-  - [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
+  - [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
     [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
     [slice-771](../open/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) folgen auf `main`.
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Die Folge-Slices liegen vor. Die Belege im

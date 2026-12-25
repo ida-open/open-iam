@@ -25,6 +25,7 @@ class ObjectCommandContentTest {
     /** Mandant jedes Aufrufs der Schlüsselverwahrung, in der Reihenfolge der Aufrufe. */
     private val keyTenants = mutableListOf<TenantId>()
     private var active = "key-1"
+    private var shown: (PseudonymKeyState) -> PseudonymKeyState = { it }
     private val keys = object : PseudonymKeyProvider {
         override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String {
             keyTenants += tenantId
@@ -32,8 +33,8 @@ class ObjectCommandContentTest {
         }
         override fun keyState(tenantId: TenantId, keyId: String): PseudonymKeyState {
             keyTenants += tenantId
-            return PseudonymKeyState(keyId, KeyPurpose.MAC, 256, Instant.EPOCH,
-                retiredAt = Instant.EPOCH.takeIf { keyId != active })
+            return shown(PseudonymKeyState(keyId, KeyPurpose.MAC, 256, Instant.EPOCH,
+                retiredAt = Instant.EPOCH.takeIf { keyId != active }))
         }
 
         override fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray {
@@ -85,6 +86,38 @@ class ObjectCommandContentTest {
         request.replay(setOf("protected"), keys, first.macKeyId)
         assertEquals(List(6) { tenant }, keyTenants)
         assertEquals(listOf("t1", "t1"), macCalls.map { it.second[1] })
+    }
+
+    /**
+     * Ein neuer Aufruf bildet den MAC weder mit einem markierten noch mit einem zu kurzen oder fremden Schlüssel; eine
+     * Wiederholung nutzt den gespeicherten auch nach Ablösung, Widerruf und Kompromittierung.
+     *
+     * @spec SPEC-236 Nr. 5
+     */
+    @Test
+    fun `ein markierter, zu kurzer oder fremder Schluessel bildet keinen Inhalt`() {
+        val request = ObjectCommandContent(tenant, "identity", mapOf("typeId" to "identity"),
+            mapOf("protected" to TypedValue.Text("x")))
+        val protected = setOf("protected")
+        val marked = listOf<(PseudonymKeyState) -> PseudonymKeyState>(
+            { it.copy(retiredAt = Instant.EPOCH) }, { it.copy(revokedAt = Instant.EPOCH) },
+            { it.copy(compromisedFrom = Instant.EPOCH) },
+        )
+        val unusable = listOf<(PseudonymKeyState) -> PseudonymKeyState>(
+            { it.copy(destroyedAt = Instant.EPOCH) }, { it.copy(bits = 127) }, { it.copy(purpose = KeyPurpose.VAULT) },
+        )
+        for (state in marked + unusable) {
+            shown = state
+            assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE,
+                assertThrows<BlfException> { request.fresh(protected, keys) }.code)
+        }
+        assertEquals(emptyList<Pair<String, List<String>>>(), macCalls)
+        shown = { it.copy(bits = 128) }
+        val first = request.fresh(protected, keys)
+        for (state in marked) {
+            shown = state
+            assertEquals(first.digest, request.replay(protected, keys, first.macKeyId))
+        }
     }
 
     @Test

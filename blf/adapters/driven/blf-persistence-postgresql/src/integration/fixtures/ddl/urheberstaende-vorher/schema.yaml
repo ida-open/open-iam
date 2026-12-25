@@ -330,6 +330,29 @@ tables:
       tenant_id: { max_length: 64, required: true, type: text }
       valid_from: { required: true, type: text }
     primary_key: [tenant_id, state_key]
+  blf_pseudonymization_run:
+    columns:
+      attempts: { required: true, type: biginteger }
+      attribute_id: { required: true, type: text }
+      causes: { required: true, type: text }
+      cursor: { type: uuid }
+      destroyed_key_id: { max_length: 64, type: text }
+      kind: { required: true, type: text }
+      lease_until: { timezone: true, type: datetime }
+      lease_version: { required: true, type: biginteger }
+      next_run_at: { required: true, timezone: true, type: datetime }
+      processed: { required: true, type: biginteger }
+      run_id: { required: true, type: uuid }
+      seal_key_id: { max_length: 64, type: text }
+      started_at: { required: true, timezone: true, type: datetime }
+      status: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      total: { type: biginteger }
+      type_id: { required: true, type: text }
+      unreadable: { type: biginteger }
+    indices:
+      - { columns: [tenant_id, status, next_run_at], name: blf_pseudonymization_run_due }
+    primary_key: [tenant_id, run_id]
   blf_recalculation_block:
     columns:
       attribute_id: { required: true, type: text }

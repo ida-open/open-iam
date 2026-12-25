@@ -134,7 +134,9 @@ import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
 import io.github.pt9912.openiam.blf.security.StoredAuditRecovery
 import io.github.pt9912.openiam.blf.security.StoredAuditVerifier
+import io.github.pt9912.openiam.blf.security.adapter.driving.PseudonymizationRunWorker
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymEqualityForms
+import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyWork
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteForms
 import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
 import io.github.pt9912.openiam.iam.access.AccessInitializationPorts
@@ -231,7 +233,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * [policyDataSource] bildet die `PolicyDataSource` zu den registrierten Typen. Die Komposition ruft sie allein, wenn
  * [EngineInitializationPorts] sie verlangt, und endet ohne Ergebnis mit `PORT_NOT_CONFIGURED` (SPEC-388 Nr. 1).
  * Führt ein registrierter Typ, gleich welcher, ein pseudonymisiertes Attribut, verlangt der Bau [pseudonymKeys]
- * (SPEC-235 Nr. 1).
+ * (SPEC-235 Nr. 1). Mit [pseudonymKeys] gleicht [pseudonymizationWorker] den Schlüsselbestand je Mandant im Abstand
+ * [pseudonymKeyCheckInterval] ab (`PSEUDONYM_KEY_CHECK_INTERVAL`, SPEC-495).
  * Mit [calculationMessaging] führt die Komposition die Rollen `recalculation` und `process` am Broker (SPEC-429
  * Nr. 5 d)): Der verifizierte Nachrichteneingang legt Neuberechnungsaufträge und Prozessinstanzen an und setzt wartende Instanzen
  * fort. Die Objektmutation hält für die Aufträge die offenen Eingaben. Grenze: Die Abbildung eines Ziels steht hier
@@ -265,6 +268,7 @@ class Basiskomposition(
     identityDeletionArchive: PostgresArchive? = null,
     identityMarkArchive: PostgresArchive? = null,
     private val pseudonymKeys: PseudonymKeyProvider? = null,
+    pseudonymKeyCheckInterval: Duration = PseudonymKeyWork.PSEUDONYM_KEY_CHECK_INTERVAL,
     private val tenantPolicyEnabled: Boolean = false,
     typeArtifacts: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact> = emptyMap(),
     moduleParticipants: Map<String, MutationParticipant?> = emptyMap(),
@@ -287,6 +291,7 @@ class Basiskomposition(
         if (pseudonymized && pseudonymKeys == null) {
             throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "PseudonymKeyProvider")
         }
+        PseudonymKeyWork.validateInterval(pseudonymKeyCheckInterval)
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
         if (eventRetentionDays <= 0) {
             throw InitializationFailed(ErrorCode.EVENT_CONFIGURATION_INVALID, parameter = "EVENT_CAUSES_RETENTION")
@@ -765,6 +770,18 @@ class Basiskomposition(
         ProcessWorker(
             processes, idleWait, withAdapter = processExecution != null, cleanupInterval = eventCausesCleanupInterval,
         )
+
+    /** Abgleich des Schlüsselbestands und Anlage der Läufe; ohne [pseudonymKeys] gibt es keinen (SPEC-236 Nr. 4). */
+    val pseudonymizationWork: BackgroundWorkPort? = pseudonymKeys?.let { keys ->
+        PseudonymKeyWork(
+            unitOfWork, tenants, counters, securityRecords, typeRegistry.snapshots, keys, audit, clock,
+            initialized::get, pseudonymKeyCheckInterval,
+        )
+    }
+
+    /** Worker von [pseudonymizationWork] für dieses Replikat; gestartet wird er vom Aufrufer. */
+    fun pseudonymizationWorker(idleWait: Duration = Duration.ofSeconds(1)): PseudonymizationRunWorker? =
+        pseudonymizationWork?.let { PseudonymizationRunWorker(it, idleWait) }
 
     private val markLedger = RecordDurableMarkLedger(identityRecords)
     val durableMarkLedger: DurableMarkLedger = markLedger

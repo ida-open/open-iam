@@ -15,7 +15,7 @@ final class JvmProofPolicy {
             "blf/persistence/postgresql/PostgresProcessActivationUpgrade", "blf/persistence/postgresql/ProcessActivationInstallation",
             "blf/persistence/postgresql/CreateOnlyProcessSchema", "blf/persistence/postgresql/RecordErasure",
             "blf/persistence/postgresql/JdbcTableErasure", "blf/persistence/postgresql/TableErasure");
-    private static final Set<String> KERNEL = Set.of("<init>", "activated", "start", "process", "receive", "eventAuthority", "claimDue", "claimOne", "advance",
+    private static final Set<String> KERNEL = Set.of("<init>", "activated", "start", "process", "receive", "eventAuthority", "claimDue", "claimGroup", "claimPlan", "advance", "advanceClaim",
             "applyWithRights", "applyStep", "decided", "retrying", "held", "readLeasedDefinition", "fail", "failurePlan", "finishExpiredLease", "lockPackage", "enqueueCancellation", "definition", "definitions");
     private static final Set<String> CATALOG = Set.of("<init>", "activate", "checkActivation", "publishRegular", "activatedSequence", "transaction", "attempts");
     private static final Set<String> COMMAND = Set.of("execute", "executeHandler", "applyPrepared", "candidate", "undetermined", "proven", "pathChange", "insertFollowUp", "prepare", "lockInstance");
@@ -28,7 +28,7 @@ final class JvmProofPolicy {
     static boolean body(JvmClassParser.Method method) {
         String owner = relative(method.owner());
         if (closed(method.owner())) return true;
-        if (owner.startsWith("blf/process/ProcessKernel$FailurePlan")) return true;
+        if (outer(owner).equals("blf/process/FailurePlan") || outer(owner).equals("blf/process/ProcessClaimBooking")) return true;
         if (owner.startsWith("blf/process/ProcessKernel$commands$") || owner.startsWith("blf/process/ProcessKernel$events$")) return true;
         if (outer(owner).equals("blf/process/ProcessKernel")) return named(method.name(), KERNEL);
         if (outer(owner).equals("blf/catalog/RulePackageCatalog")) return named(method.name(), CATALOG);

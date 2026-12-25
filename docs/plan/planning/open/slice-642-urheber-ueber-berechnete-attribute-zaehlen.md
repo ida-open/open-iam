@@ -149,7 +149,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 und
 [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegen
 in `done/` (erfüllt). Dazu liegen dort
-[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md),
+[slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md),
 [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md). Kein Slice in
 `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt` oder

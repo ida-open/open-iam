@@ -233,7 +233,7 @@ Keycloak (B7) nennt deshalb bei der Übergabe, wer handelt. Das
   Parameter mit Namen. Er ändert auch `ProzessTest.kt`, das B6 umbaut, und die Stempel der Referenzanwendung; die
   Stempel schreibt nach dem Merge der eigene Lauf. Danach setzt `RecalculationWorker` auch wartende Prozessinstanzen
   fort; der Text zur Hintergrundarbeit sagt es.
-- [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
+- [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
   [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
   [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern nach ihren Plänen
   `docs/user/pseudonymisierung.md`, nicht diese Anleitung. Ändern sie die Verdrahtung, übersetzt ihr Lauf die Beispiele

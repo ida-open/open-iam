@@ -7,7 +7,9 @@ import io.github.pt9912.openiam.blf.api.BrokerVerdict
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.Registration
 import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.SecretProvider
@@ -15,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import io.github.pt9912.openiam.iam.api.Endpoint
 import java.sql.Connection
 import java.time.Duration
@@ -159,6 +162,52 @@ class KompositionsStartTest {
         )
 
         for (durability in listOf(Durability.REQUIRED, Durability.DEVIATION)) assertBrokerBinding(durability, expected)
+    }
+
+    /**
+     * Ohne Schlüsselverwaltung gibt es weder Abgleich noch Worker, mit ihr beide; vor dem Start und nach dem Ende weist
+     * der Abgleich ab. Einen Abstand außerhalb der Grenzen weist der Bau vor der ersten Verbindung ab, auch ohne
+     * Schlüsselverwaltung.
+     *
+     * @spec SPEC-236 Nr. 4
+     * @spec SPEC-236 Nr. 6
+     * @spec SPEC-486 Nr. 3
+     */
+    @Test
+    fun `Der Abgleich der Schlüssel ist mit der Schlüsselverwaltung gebunden und sein Abstand geprüft`() {
+        fun build(database: Verbindungsprobe, keys: PseudonymKeyProvider?, interval: Duration) = Basiskomposition(
+            connections = database::open,
+            registry = ModulstartDatenbank.registry,
+            identityLookupKeys = ModulstartDatenbank.lookupKeys,
+            identityDeletionArchive = ModulstartDatenbank.archive(),
+            identityMarkArchive = ModulstartDatenbank.archive(),
+            persistence = PersistenceSettings(connections = 1),
+            lease = database::decorate,
+            pseudonymKeys = keys,
+            pseudonymKeyCheckInterval = interval,
+        )
+        val keys = MemoryPseudonymKeys(null)
+        val valid = Duration.ofSeconds(300)
+        build(Verbindungsprobe(), null, valid).use { app ->
+            assertNull(app.pseudonymizationWork)
+            assertNull(app.pseudonymizationWorker())
+        }
+        val database = Verbindungsprobe()
+        val bound = build(database, keys, valid)
+        checkNotNull(bound.pseudonymizationWorker()).close()
+        bound.close()
+        val leases = database.startLeases
+        val refused = assertThrows<BlfException> {
+            checkNotNull(bound.pseudonymizationWork).runDue(BackgroundWork.PSEUDONYMIZATION_RUN, WorkScope.AllTenants)
+        }
+        assertEquals(ErrorCode.NOT_INITIALIZED, refused.code)
+        assertEquals(leases, database.startLeases)
+        for (provider in listOf(null, keys)) {
+            val unopened = Verbindungsprobe()
+            val failure = assertThrows<InitializationFailed> { build(unopened, provider, Duration.ofSeconds(301)) }
+            assertEquals(ErrorCode.PSEUDONYMIZATION_CONFIGURATION_INVALID, failure.code)
+            assertEquals(0, unopened.opens)
+        }
     }
 
     /**

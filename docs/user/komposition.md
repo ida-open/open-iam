@@ -397,6 +397,7 @@ sie fort, ohne doppelte fachliche Wirkung.
 |---|---|---|
 | `RecalculationWorker` (`blf-engine`) | Neuberechnungen, Aktivierungen, Fortsetzen wartender Prozessinstanzen nach einem Ereignis | eigene Fäden: `start`, `close` |
 | `ProcessWorker` (`blf-process`) | Schritte der Prozesse | eigener Faden: `start`, `close` |
+| `PseudonymizationRunWorker` (`blf-security`) | Abgleich des Schlüsselbestands; nur mit Schlüsselverwaltung | eigener Faden: `start`, `close` |
 | `ProvisioningWorker` (`open-iam-provisioning`) | Aufträge an Zielsysteme | keine eigene Zeitsteuerung: Rufen Sie `runOnce` regelmäßig auf, etwa mit einem `ScheduledExecutorService`; einen Fehler nennen Protokoll und `lastFailure` |
 
 Die Vorlage `Basiskomposition` meldet ihre Worker nicht zur Initialisierung an. Starten Sie sie dort selbst, sobald die
@@ -408,17 +409,23 @@ class Hintergrundarbeit(anwendung: Basiskomposition) : AutoCloseable {
     private val neuberechnung = anwendung.worker()
     private val prozesse = anwendung.processWorker()
 
+    /** Gleicht den Schlüsselbestand ab; ohne Schlüsselverwaltung gibt es ihn nicht. */
+    private val schluessel = anwendung.pseudonymizationWorker()
+
     fun starten() {
         neuberechnung.start()
         prozesse.start()
+        schluessel?.start()
     }
 
     /** Die letzten Fehler der Worker, für Ihre Überwachung; ein Fehler hält keinen Worker an. */
-    fun letzteFehler(): List<Throwable> =
-        listOfNotNull(neuberechnung.lastFailure.get(), prozesse.lastFailure.get())
+    fun letzteFehler(): List<Throwable> = listOfNotNull(
+        neuberechnung.lastFailure.get(), prozesse.lastFailure.get(), schluessel?.lastFailure?.get(),
+    )
 
     /** Wartet, bis jeder Worker seinen laufenden Aufruf beendet hat. */
     override fun close() {
+        schluessel?.close()
         prozesse.close()
         neuberechnung.close()
     }
@@ -785,8 +792,7 @@ auf).
 | Wo angeben? | In der Vorlage `Basiskomposition` als `declaredEventTypes`; sie prüft Form, Doppel und vergebene Namen. Ihre eigene Komposition prüft das selbst, bevor sie die Typen an den Prozesskern gibt |
 | Was braucht der Prozesskern dafür? | `EventWriter` und die Objektlesung; fehlt eines, scheitert sein Bau mit `PORT_NOT_CONFIGURED` |
 | Wann entfernen? | Erst, wenn kein aktiver Stand den Typ nennt und keine laufende Instanz ihn braucht |
-| Zu früh entfernt, im selben Mandanten? | Auch Änderungen an Objekten scheitern, die mit dem Prozess nichts zu tun haben |
-| Zu früh entfernt, in anderen Mandanten? | Auch dort führt der Worker des Frameworks keine Prozessschritte mehr aus |
+| Zu früh entfernt? | Im selben Mandanten scheitern Änderungen an Objekten, auch solche, die mit dem Prozess nichts zu tun haben. Eine Instanz, deren Stand sie nennt, wartet, bis die Deklaration wieder besteht; andere hält sie nicht auf, siehe [Prozessinstanzen](auftraege-und-warteschlangen.md#prozessinstanzen) |
 
 **Erfolg:** Instanzen erreichen `COMPLETED`.
 

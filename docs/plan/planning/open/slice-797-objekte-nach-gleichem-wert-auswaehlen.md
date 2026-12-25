@@ -86,7 +86,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Der Diff ändert `referenzanwendung/`: Die Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`;
       §7 nennt je Target Exit und Commit (`SPEC-542` Anm. 10 Nr. 6 b)).
 - [ ] **Gleichheitsauswahl nach einem Schlüsselwechsel:** Liegt
-      [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) bzw.
+      [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) bzw.
       [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) schon in `done/`, fährt dieser Slice die
       Auswahl nach K aus `PSEUDO-E2E-015` bzw. aus `PSEUDO-E2E-014` und der Zelle M1 dort, je mit roter Mutation. Sonst
       fährt sie der andere Slice, sobald `findByAttribute` in `done/` liegt.

@@ -14,12 +14,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung) ·
 [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) ·
-[ADR-0149](../../adr/0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md)
+[ADR-0149](../../adr/0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md) ·
+[ADR-0237](../../adr/0237-eintrag-der-auswahlliste-ohne-treffer.md)
 
-**Berührte Spec-Stellen:** `SPEC-082` (Struktur-Fitness der Prozesswirkung, `PROCESS-STRUCTURE-01` bis
-`PROCESS-STRUCTURE-05`) · `SPEC-005` Nr. 7 — die Festlegung zur neuen Befundart schreibt vorher der Architect.
+**Berührte Spec-Stellen:** `SPEC-082` (Struktur-Fitness der Prozesswirkung: `PROCESS-STRUCTURE-06`, Auswahllisten) ·
+`SPEC-005` Nr. 7 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-804.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
@@ -27,36 +28,24 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** `make process-proof-check` meldet jeden Eintrag in `JvmProofPolicy.java`, auf den kein Körper der gebauten
-Klassen mehr passt.
+**Ziel:** `make process-proof-check` meldet jeden Eintrag beider Auswahllisten, auf den in den gebauten Klassen nichts
+passt, und jeden beobachteten Aufruf, dessen Klasse oder Methode fehlt.
 
-**Anlass:** Im Review zu [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)
+**Anlass:** Im Review zu [slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)
 (2026-12-25, F-1) fielen nach einer Umbenennung 31 gehaltene Körper aus der Prüfung, und das Gate blieb grün. Die Liste
 wählt die Körper nach Namen aus; wer danach `soll.tsv` fortschreibt, entfernt die Zeilen ohne Befund.
 
-**Tragen ADR und Spezifikation das schon?** Nein, der Architect geht voraus.
+**Entschieden** in [ADR-0237](../../adr/0237-eintrag-der-auswahlliste-ohne-treffer.md):
+`PROCESS-STRUCTURE-06` mit Exit 1, für beide Listen, je JDK einzeln. Ein beobachteter Aufruf darf fehlen, seine Klasse
+und Methode nicht. Eine Lockerung ist es nicht: Die bestehenden Befunde bleiben.
 
-- [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) verlangt, dass eine
-  abweichende Quellbrücke in die geprüfte Form aufgenommen wird, und `SPEC-082` lässt ein fehlendes Hauptartefakt mit
-  Befund enden. Beide sagen nichts über einen Eintrag der Auswahlliste, der ins Leere zeigt.
-- Die Befundarten sind in `SPEC-082` als `PROCESS-STRUCTURE-01` bis `PROCESS-STRUCTURE-05` abgeschlossen aufgezählt;
-  keine passt. Eine neue Fehlerklasse braucht nach dem Baseline-Regelwerk `modul-04-adrs.md` §Kernidee eine eigene ADR.
-- Eine Lockerung ist es nicht: Die bestehenden Befunde bleiben.
-
-**Fragen an den Architect:**
-
-1. Kennung und Wortlaut der Befundart und Exit. Vorschlag: `PROCESS-STRUCTURE-06`, Exit 1, die Meldung nennt den
-   Eintrag.
-2. Gilt sie auch für `ExpressionProofPolicy.java`? Vorschlag: ja, die Auswahl nach Namen ist dieselbe.
-3. Gilt sie für die Namen beobachteter Aufrufe in `observedCall`? Vorschlag: nein, sie wählen keinen Körper aus.
-
-**Ist, vorläufig gemessen** (2026-12-25, Abgleich der Listen mit der eingecheckten Sollform auf `37d92bba7`, ohne Lauf
-des Gates):
+**Ist, vorläufig gemessen** (2026-12-25, Abgleich der Listen mit der eingecheckten Sollform auf `37d92bba7`; auf `main`
+im [Review der ADR](../../../reviews/2026-12-25-adr-0237-review.md) an den gebauten Klassen beider JDKs wiederholt):
 
 | Liste und Stand | Einträge ohne Treffer |
 |---|---|
 | `JvmProofPolicy.java`, `main` | keiner |
-| `ExpressionProofPolicy.java`, `main` | einer: `known` an `RulePackageReader` |
+| `ExpressionProofPolicy.java`, `main` | einer: `known` an `RulePackageReader`; gehalten bis zum Umbau in slice-296, seither in `RulePackageKt`; Sollform ohne die Zeile seit `f16ab925f` |
 | `JvmProofPolicy.java`, slice-775 vor der Nacharbeit (`182e2498e`) | `claimOne` und `ProcessKernel$FailurePlan` |
 
 Die neue Befundart hätte den Anlass also gemeldet.
@@ -75,8 +64,8 @@ Die neue Befundart hätte den Anlass also gemeldet.
 
 - [ ] **Bestand gemessen und bereinigt:** §3 nennt je Liste und JDK die Einträge ohne Treffer, gemessen vor der neuen
       Prüfung am gebauten Stand; jeder ist entfernt oder auf den heutigen Namen berichtigt, mit Grund.
-- [ ] **Befund:** Der Lauf meldet jeden Eintrag ohne Treffer nach der Festlegung des Architects, auf beiden JDKs und
-      unabhängig vom Inhalt der Sollform. G1 bis G7 sind belegt, ihre Mutationen rot.
+- [ ] **Befund:** Der Lauf meldet jeden Eintrag ohne Treffer nach `SPEC-082`, auf beiden JDKs und
+      unabhängig vom Inhalt der Sollform. G1 bis G10 sind belegt, ihre Mutationen rot.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -103,42 +92,70 @@ Die neue Befundart hätte den Anlass also gemeldet.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `tools/repo/process-proof/JvmProofPolicy.java` | update | Einträge als aufzählbare Liste, Auswahl und Prüfung lesen dieselbe |
-| `tools/repo/process-proof/ExpressionProofPolicy.java` | update | ebenso, falls der Architect Frage 2 bejaht; Eintrag `known` |
+| `tools/repo/process-proof/JvmProofPolicy.java` | update | Einträge als aufzählbare Liste, Auswahl und Prüfung lesen dieselbe; auch die beobachteten Namen aufzählbar |
+| `tools/repo/process-proof/ExpressionProofPolicy.java` | update | ebenso; `known` wandert von `RulePackageReader` zu einem Eintrag `RulePackageKt` |
+| `tools/repo/process-proof/soll.tsv` | update | drei Zeilen aus dem berichtigten Eintrag: `JVM-CLASS` zu `RulePackageKt`, `JVM-MEMBER` zu `known` und `access$known` |
 | `tools/repo/process-proof/JvmShapes.java`, `tools/repo/process-proof/ProcessProofFitness.java` | update | Treffer je Eintrag, Befund und Bericht |
 | `tools/repo/process-proof/NeutralFixtures.java`, `tools/repo/process-proof/fixtures/NeutralProof.java` | update | rotes und grünes Neutralbeispiel |
 | `harness/sensors/process-proof-check.md`, `harness/README.md` §Sensors | update | Befundart, Beispiel, Grenze zu slice-651 |
+| `harness/README.md` §Sensors, Zeile zu `make replay-catalog-upgrade` | update | Link direkt auf [`registry-text-upgrade.md`](../../../referenzanwendung/registry-text-upgrade.md#bestandskatalog-der-installierten-tabellen) statt auf die Anleitung zum Restore |
 
-**Matrix** (vorläufig, bis zur Festlegung):
+**Fachliche Prüfung der neuen Zeilen in `soll.tsv`:** Ein Feld außerhalb der erlaubten Menge führt zu
+`PackageFormatException` mit seinem Pfad; der Rumpf von `known` ist derselbe wie vor dem Umzug.
+
+**Matrix:**
 
 | Zelle | Stand des Eintrags | Erwartung | Träger | Rote Mutation |
 |---|---|---|---|---|
 | G1 | Klasse und Methode vorhanden | kein Befund | Neutralbeispiel | jeder Eintrag gilt als leer |
-| G2 | Methode umbenannt, Eintrag und Sollform nicht | Befund mit dem Eintrag | Neutralbeispiel | Prüfung entfällt |
+| G2 | Methode umbenannt, Eintrag und Sollform nicht | Befund mit dem Eintrag | Neutralbeispiel | Prüfung entfällt; Exit 0 trotz Befund |
 | G3 | wie G2, Sollform an den neuen Stand angepasst | derselbe Befund | Neutralbeispiel | Prüfung vergleicht mit der Sollform statt mit den Klassen |
-| G4 | ganze Klasse fehlt; Eintrag nach Anfang des Namens trifft keine Klasse | je ein Befund | Neutralbeispiel | allein Methodennamen geprüft |
+| G4 | ganze Klasse fehlt, mit mehreren Namen in der Liste; Eintrag nach Anfang oder Teil des Klassennamens trifft keine Klasse | je genau ein Befund, bei der fehlenden Klasse für sie an Stelle ihrer Namen | Neutralbeispiel | allein Methodennamen geprüft; ein Befund je Name der fehlenden Klasse |
 | G5 | ein Name von mehreren einer Klasse trifft nicht | genau ein Befund, für diesen Namen | Neutralbeispiel | Klasse gilt mit einem Treffer als erfüllt |
 | G6 | Treffer allein über `-` oder `$` nach dem Namen | kein Befund | Neutralbeispiel | allein der genaue Name zählt |
 | G7 | heutiger Bestand | kein Befund, auf jedem gepinnten JDK | `make process-proof-check` | Eintrag mit altem Namen `claimOne_alt` ergänzt; Prüfung allein auf einem JDK |
+| G8 | beobachteter Name: deklariert ohne Aufruf; Klasse umbenannt; Methode umbenannt | kein Befund; je ein Befund | Neutralbeispiel | beobachtete Namen ungeprüft; Aufruf verlangt |
+| G9 | Eintrag ohne Treffer, zugleich ein Ortsbefund und eine Abweichung von der Sollform | alle drei stehen im Bericht, Exit 1 | Neutralbeispiel | der Lauf endet nach den Ortsbefunden, wie heute in `ProcessProofFitness.check` |
+| G10 | Eintrag ohne Treffer je allein in `JvmProofPolicy` und allein in `ExpressionProofPolicy` | je ein Befund, der die Liste nennt | Neutralbeispiel | allein eine Liste geprüft |
 
-Die Satztabelle zur Festlegung des Architects trägt der Planner vor `next` → `in-progress` hier ein.
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| DoD Bestand gemessen und bereinigt | Messung vor dem Bau, hier eingetragen; danach G7 |
+| `SPEC-082`: Ein Eintrag nennt Klasse, Anfang oder Teil eines Klassennamens, Namen oder Namensanfang | G1, G2, G4, G6 |
+| `SPEC-082`: Befund mit Kennung, Exit, Liste, Klasse und Name; je Eintrag einmal; fehlende Klasse | G2, G4, G5, G10 |
+| `SPEC-082`: Maß sind die gebauten Klassen, nicht die Sollform; neben anderen Befunden | G3, G9 |
+| `SPEC-082`: JDK | G7 |
+| `SPEC-082`: beobachtete Aufrufe | G8 |
+| `SPEC-082`: Grenze | Ausnahme: kein Befund, hält das Review; die Sensor-Beschreibung nennt sie |
+| [ADR-0237](../../adr/0237-eintrag-der-auswahlliste-ohne-treffer.md), Fitness Function: Neutralbeispiele | G1 bis G6 und G8 bis G10, `make process-proof-check` |
+| [ADR-0237](../../adr/0237-eintrag-der-auswahlliste-ohne-treffer.md), Fitness Function: gebaute Klassen je JDK | G7, `make process-proof-check` |
 
 ## 4. Trigger
 
-**Einplanung** (`open` → `next`): Die ADR und der Satz in `SPEC-082` zur Befundart sind angenommen und liegen auf
-`main`; Matrix und Satztabelle in §3 sind daran angepasst und reviewt.
+**Einplanung** (`open` → `next`): Die ADR und der Text zu `SPEC-082` liegen auf `main`, und §3 ist daran angepasst.
+Erfüllt am 2026-12-25; das [Review](../../../reviews/2026-12-25-adr-0237-review.md) nannte die Ergänzungen zum Plan.
 
 **Start** (`next` → `in-progress`):
-[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) liegt in
-`done/`, weil er dieselbe Liste ändert. Kein Slice in `in-progress/` ändert `tools/repo/process-proof/` (Ort: die Pläne
-in `in-progress/`). Der Nutzer hat den Bau freigegeben; die Freigabe steht aus.
+[slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) liegt in
+`done/`, weil er dieselbe Liste ändert; vor dem Bau wird deshalb neu gemessen. Kein Slice in `in-progress/` ändert
+`tools/repo/process-proof/` (Ort: die Pläne in `in-progress/`). Der Nutzer hat den Bau nach Angabe des Koordinators am
+2026-12-25 freigegeben.
+
+**Reihenfolge:** möglichst vor
+[slice-784](../open/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md),
+[slice-776](../open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) und
+[slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md), weil sie gehaltene Körper umbauen. Keiner
+von ihnen wartet auf diesen Slice.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): Die Messung nennt Einträge, deren Berichtigung neue Körper in die Sollform bringt
-  und eine fachliche Prüfung verlangt; sie geht als eigener Slice voraus.
-- `in-progress` → `open` (blockiert): Ein Eintrag trifft nur auf einem der JDKs; der Architect entscheidet, ob das ein
-  Befund ist.
+  und eine fachliche Prüfung verlangt; sie geht als eigener Slice voraus. Für `known` gilt
+  das nicht.
+- `in-progress` → `open` (blockiert): Ein Eintrag trifft nur auf einem der JDKs. Das ist nach der ADR ein Befund, und
+  seine Ursache liegt im Prüfer; sie wird vorher geklärt.
 
 ## 5. Closure-Trigger
 
@@ -158,7 +175,8 @@ dasteht.
 
 - Bis zu diesem Slice hält allein das Review gehaltene Körper nach einer Umbenennung in der Prüfung. — **Ausgang:** bei
   der Closure.
-- Die vorläufige Messung liest die Sollform, nicht die gebauten Klassen. — **Ausgang:** bei der Closure.
+- Die Messung liegt vor der Closure von slice-775, der die Liste ändert. Auf `main` traf allein `known` nicht; danach
+  kann es mehr sein. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
@@ -194,7 +212,8 @@ Hälften.
 `tools/repo/`.
 
 **Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-25, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/waechter-verliert-gegenstand-beim-umbau` (dieser Slice
-nimmt ihr den Teil der Umbenennung) und `BEO-ALL/waechter-vor-dem-bestand` (daher zuerst messen).
+[Register](../observations/README.md) zu wiederholen: `BEO-ALL/waechter-verliert-gegenstand-beim-umbau` (zwei
+Belege; dieser Slice nimmt ihr den Teil der Umbenennung und ist ihr Ausgang, sobald ein dritter Beleg vorliegt) und
+`BEO-ALL/waechter-vor-dem-bestand` (daher zuerst messen).
 
 Alle berührten Sub-Areas GF.

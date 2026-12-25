@@ -193,6 +193,13 @@ an.
 
 **Anlass:** Rotation, Widerruf, Kompromittierung. **Wer:** der Betreiber hinter `PseudonymKeyProvider`.
 
+**Vernichten Sie einen Schlüssel erst nach Schritt 5**, weder einen Pseudonym- noch einen Tresorschlüssel vorher. Ein
+Lauf in `PENDING` erlaubt es nicht, gleich wie lange er dort steht. Ausgenommen ist das Löschen eines Mandanten
+([Schlüssel nach dem Löschen vernichten](mandanten-verwalten.md#schlüssel-nach-dem-löschen-vernichten)). Ein Wechsel
+nach Schritt 1 und 2 ohne Vernichtung ist jederzeit möglich: Der alte Schlüssel bleibt lesbar, neue Werte entstehen
+unter dem neuen. Einträge unter einem widerrufenen oder kompromittierten Tresorschlüssel lassen sich erst wieder
+zurückführen, wenn der Lauf `REKEY_VAULT` sie umgestellt hat.
+
 **Schritte:**
 
 1. **Zuerst nur lesbar:** Führen Sie den neuen Schlüssel auf **allen** Instanzen ein, ohne ihn zu aktivieren: Jede
