@@ -8,6 +8,10 @@ Spezifikation.
 Verdrahtung von Kern, Ports und Adaptern zu einer lauffähigen Anwendung, bilden Sie. Das Framework liefert die
 Bausteine und diese Anleitung, aber keine fertige Komposition.
 
+**Die Beispiele** sind Ausschnitte ohne Importe; der Link davor führt zur ganzen Datei. `Basiskomposition` darin ist die
+[Komposition der Referenzanwendung](../../referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt):
+eine Vorlage für Ihre eigene, kein Baustein des Frameworks.
+
 ## Eine erste IAM-Anwendung vom leeren Projekt aufbauen
 
 **Anlass:** Sie beginnen neu und wollen Identitäten, Rollen und Zugriffe verwalten. Die Anwendung läuft in einem
@@ -20,8 +24,28 @@ Identity Provider mit OIDC.
 **Schritte:**
 
 1. Legen Sie ein Projekt für die Anwendung an, für eigene Typen oder Erweiterungen zusätzlich ein **Typmodul**: eine
-   eigene Bibliothek, die nur Typdeklarationen enthält, nur von den Annotationen in `blf-api` abhängt und ihre Klassen
-   über einen `TypeModuleProvider` nennt (`ServiceLoader`).
+   eigene Bibliothek, die nur Typdeklarationen enthält und nur von den Annotationen in `blf-api` abhängt.
+   Ein eigener Typ mit seinem Provider, aus
+   [`EigenerTyp.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/EigenerTyp.kt):
+
+   ```kotlin
+   /** Beispiel: ein eigener Objekttyp mit einer Relation auf die Person, die das Gerät nutzt. */
+   @ObjectType("device")
+   @Relation(id = "device_user", target = "identity", max = 1)
+   data class Geraet(
+       @Unique @Size(min = 1, max = 64) val serial_number: String,
+       @Indexed val location: String?,
+   )
+
+   /** Nennt die Typen des Typmoduls. */
+   class GeraeteTypen : TypeModuleProvider {
+       override val types: List<Class<*>> = listOf(Geraet::class.java)
+   }
+   ```
+
+   Der `ServiceLoader` findet den Provider über die Datei
+   `META-INF/services/io.github.pt9912.openiam.blf.api.TypeModuleProvider` im Typmodul; sie enthält den vollen Namen der
+   Klasse.
 2. Binden Sie die [Bausteine](#nachschlagen-bausteine) ein, auch die
    [verlangten Typartefakte](#nachschlagen-verlangte-typartefakte) der IAM-Module. Fehlt ein verlangter Typ, etwa
    `identity` oder `role`, scheitert die Initialisierung:
@@ -144,6 +168,65 @@ braucht). Die Betriebsform und die Auswahl der Adapter bestimmen Sie.
 5. Bestimmen Sie an Ihren Driving Adaptern
    [den Mandanten jedes Aufrufs](#den-mandanten-eines-aufrufs-bestimmen).
 
+**Beispiel:** Eine Funktion gibt der Vorlage `Basiskomposition` alle Ports, aus
+[`Verdrahtung.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Verdrahtung.kt):
+
+```kotlin
+fun verdrahten(
+    datenhaltung: () -> Connection,
+    ablage: PostgresArchive,
+    typen: TypeRegistry,
+    zugangsdaten: SecretProvider,
+    suchschluessel: LookupKeyProvider,
+    auditschluessel: AuditKeyProvider,
+    ziele: List<ZielKonfiguration> = emptyList(),
+    restore: RestoreNotice? = null,
+): Basiskomposition = Basiskomposition(
+    connections = datenhaltung,
+    registry = typen,
+    identityDeletionArchive = ablage,
+    identityMarkArchive = ablage,
+    secrets = zugangsdaten,
+    identityLookupKeys = suchschluessel,
+    auditKeys = auditschluessel,
+    targets = ziele,
+    correlationIdTokenMaxLength = "64",
+    restore = restore,
+)
+```
+
+**Beispiel für Zugangsdaten und Suchschlüssel:** Beide Ports fragen Ihre eigene Verwaltung, aus
+[`Schluesselverwaltung.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Schluesselverwaltung.kt):
+
+```kotlin
+class TresorSecretProvider(private val tresor: (SecretRef) -> SecretValue?) : SecretProvider {
+    override fun resolve(ref: SecretRef): SecretValue =
+        tresor(ref) ?: throw NoSuchElementException("Kein Secret zu ${ref.scope}/${ref.name}")
+}
+```
+
+```kotlin
+class BestandLookupKeyProvider(private val bestand: () -> List<Suchschluessel>) : LookupKeyProvider {
+    override fun activeKeyId(tenantId: TenantId, purpose: LookupPurpose): String =
+        readableKeyIds(tenantId, purpose).last()
+
+    override fun readableKeyIds(tenantId: TenantId, purpose: LookupPurpose): List<String> =
+        bestand().filter { it.tenantId == tenantId && it.purpose == purpose }.map { it.keyId }
+
+    override fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray {
+        val schluessel = bestand().first { it.tenantId == tenantId && it.keyId == keyId }
+        return Mac.getInstance("HmacSHA256").run {
+            init(SecretKeySpec(schluessel.wert, algorithm))
+            doFinal(input)
+        }
+    }
+}
+```
+
+`SuchschluesselImSpeicher` in derselben Datei hält zufällige Schlüssel im Speicher und dient allein dem Beispiel. Lesen
+Sie den Bestand aus Ihrer Schlüsselverwaltung. Für `AuditKeyProvider`, `CursorKeyProvider`, `PseudonymKeyProvider` und
+`SystemRoleProvider` gelten [ihre Verträge](eigenen-adapter-schreiben.md#nachschlagen-besonderheiten-je-port).
+
 **Erfolg:** [Die Initialisierung](#das-framework-initialisieren) gelingt.
 
 **Wenn es scheitert:** `TRANSACTION_ADAPTER_NOT_CONFIGURED` (kein `UnitOfWork`; die Datenhaltung bleibt unverändert)
@@ -163,8 +246,9 @@ nicht und führt auch bei der Initialisierung kein DDL aus.
 
 1. Bauen Sie die Typmodule in der neuen Version.
 2. Leiten Sie im Build die Schemadatei ab. Der Persistenzadapter erzeugt sie aus den registrierten Typen in einem
-   neutralen Format; jede mandantengebundene Tabelle trägt `tenant_id`. Erzeugen Sie daraus die Skripte Ihres
-   Datenbankprodukts.
+   neutralen Format; jede mandantengebundene Tabelle trägt `tenant_id`. Vorlage:
+   [`Referenzschema.kt`](../../referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/Referenzschema.kt).
+   Erzeugen Sie daraus die Skripte Ihres Datenbankprodukts.
 3. Wenden Sie die Skripte mit der DDL-Rolle an.
 4. Starten und initialisieren Sie die neue Version mit der Betriebsrolle.
 
@@ -236,7 +320,8 @@ Protokoll und bleibt dort auch, wenn Sie eine Identität löschen.
 
 **Schritte:**
 
-1. Setzen Sie `CORRELATION_ID_TOKEN_MAX_LENGTH` auf die Höchstlänge Ihrer Kennungen, eine ganze Zahl von 36 bis 128.
+1. Setzen Sie `CORRELATION_ID_TOKEN_MAX_LENGTH` auf die Höchstlänge Ihrer Kennungen, eine ganze Zahl von 36 bis 128;
+   im [Beispiel](#ports-verdrahten) ist es `correlationIdTokenMaxLength`.
 2. Setzen Sie in allen Instanzen der Installation denselben Wert; das Framework vergleicht ihn nicht.
 3. Initialisieren Sie.
 
@@ -305,9 +390,41 @@ Persistenzadapter braucht eine Datenbank.
 3. Verdrahten Sie alle Ports lokal und initialisieren Sie.
 
 **Erfolg und Folgen:** Persistente Mutationen laufen in **einer** lokalen Transaktion: Objekt- und Relationsänderung,
-Audit, Ausgangsnachricht (Outbox) und die Anlage der Neuberechnungsaufträge. Lokale Worker verarbeiten die Aufträge aus
-einer persistenten Warteschlange; nach einem Neustart setzen sie fort, ohne doppelte fachliche Wirkung. Prozesse führt
-ein Worker des Frameworks aus.
+Audit, Ausgangsnachricht (Outbox) und die Anlage der Neuberechnungsaufträge.
+
+**Hintergrundarbeit:** Lokale Worker holen die Arbeit aus einer persistenten Warteschlange; nach einem Neustart setzen
+sie fort, ohne doppelte fachliche Wirkung.
+
+| Worker | Arbeit | Betrieb |
+|---|---|---|
+| `RecalculationWorker` (`blf-engine`) | Neuberechnungen, Aktivierungen, Fortsetzen wartender Prozessinstanzen nach einem Ereignis | eigene Fäden: `start`, `close` |
+| `ProcessWorker` (`blf-process`) | Schritte der Prozesse | eigener Faden: `start`, `close` |
+| `ProvisioningWorker` (`open-iam-provisioning`) | Aufträge an Zielsysteme | keine eigene Zeitsteuerung: Rufen Sie `runOnce` regelmäßig auf, wie in [`GanzerWegTest.kt`](../../referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/GanzerWegTest.kt) |
+
+Die Vorlage `Basiskomposition` startet ihre Worker nicht selbst. So starten und beenden Sie die mit eigenem Faden, aus
+[`Hintergrundarbeit.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Hintergrundarbeit.kt):
+
+```kotlin
+class Hintergrundarbeit(anwendung: Basiskomposition) : AutoCloseable {
+    private val neuberechnung = anwendung.worker()
+    private val prozesse = anwendung.processWorker()
+
+    fun starten() {
+        neuberechnung.start()
+        prozesse.start()
+    }
+
+    /** Die letzten Fehler der Worker, für Ihre Überwachung; ein Fehler hält keinen Worker an. */
+    fun letzteFehler(): List<Throwable> =
+        listOfNotNull(neuberechnung.lastFailure.get(), prozesse.lastFailure.get())
+
+    /** Wartet, bis jeder Worker seinen laufenden Aufruf beendet hat. */
+    override fun close() {
+        prozesse.close()
+        neuberechnung.close()
+    }
+}
+```
 
 Nach dem Commit stellt das Framework jedes Ereignis den angemeldeten Verbrauchern seines Typs und den wartenden
 Prozessinstanzen zu, mit derselben Hülle wie über einen Broker: mindestens einmal, ohne zugesagte Reihenfolge und
@@ -431,7 +548,9 @@ beim Broker, bis Sie es entfernen.
 ## Den Mandanten eines Aufrufs bestimmen
 
 **Wann:** für jeden Driving Adapter. Jeder Aufruf eines Ports trägt einen **Mandantenkontext**; er steht in den
-Eingaben und im Sicherheitskontext, und die Driven Ports bekommen ihn mit. Er ist Pflicht.
+Eingaben und im Sicherheitskontext, und die Driven Ports bekommen ihn mit. Er ist Pflicht. Einen Sicherheitskontext mit
+Mandant bildet `sicherheitskontext` in
+[`Personen.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Personen.kt).
 
 **Voraussetzungen:** Sie kennen jeden Aussteller, dessen Principals der Adapter annimmt, und die Mandanten, für die
 er gelten soll.
@@ -607,24 +726,36 @@ Betreiberbindung des Ziels.
    (Kubernetes); weitere nennt seine Betreiberanleitung.
 4. Übergeben Sie nach der Initialisierung die [Betreiberbindungen](ziele-und-quellen.md#betreiberbindungen-übergeben).
 
-Für das Keycloak-Ziel der Referenzanwendung gibt `Basiskomposition.keycloak` der Komposition `targetId`, `bindingId`
-und Gegenstelle. Binden Sie einen `SecretProvider` an. Die Startkonfiguration braucht keine Secret-Referenz.
-Initialisieren Sie Schema und Mandanten. Rufen Sie danach `operatorBindings.apply` mit dem vollständigen
-Betreiberstand des Mandanten auf. `Basiskomposition.keycloakOperatorBinding` bildet dessen Angaben für Keycloak
-mit `SecretRef`. Für mehrere Mandanten wählen Sie je Ziel eine eigene `targetId` und eine eigene Referenz. Die
-Voreinstellung kann genau einem Mandanten zugeordnet werden und wirkt erst nach angenommener Übergabe.
+**Beispiel Keycloak** mit der Vorlage `Basiskomposition`, aus
+[`KeycloakAnbindung.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/KeycloakAnbindung.kt):
 
 ```kotlin
-val target = Basiskomposition.keycloak(tenantId, endpoint, targetId = "idm-west")
-val application = Basiskomposition(connections, secrets = provider, targets = listOf(target))
-// Schema und Mandant sind vor der Übergabe initialisiert.
-val binding = Basiskomposition.keycloakOperatorBinding(
-    tenantId, endpoint, secret = SecretRef("standort-west", "idm-client"), targetId = "idm-west",
-)
-application.operatorBindings.apply(tenantId, listOf(binding), emptyList())
+class KeycloakAnbindung(private val mandant: TenantId, private val adresse: Endpoint) {
+    /** Zielkonfiguration für den Bau der Komposition; sie nennt kein Secret. */
+    fun ziel(): ZielKonfiguration = Basiskomposition.keycloak(mandant, adresse, targetId = ZIEL)
+
+    /** Übergibt nach der Initialisierung den vollständigen Stand des Mandanten; [betreiber] ist, wer handelt. */
+    fun uebergeben(anwendung: Basiskomposition, betreiber: Actor) {
+        val bindung = Basiskomposition.keycloakOperatorBinding(
+            mandant, adresse, secret = SecretRef("standort-west", "idm-client"), targetId = ZIEL,
+        )
+        anwendung.operatorBindings.apply(mandant, listOf(bindung), emptyList(), changedBy = betreiber)
+    }
+
+    private companion object {
+        const val ZIEL = "idm-west"
+    }
+}
 ```
 
-Der `provider` kennt die zur Übergabe genannte Referenz `SecretRef("standort-west", "idm-client")`.
+- `ziel()` geben Sie der Komposition unter `targets`, dazu einen `SecretProvider`, der die Referenz
+  `SecretRef("standort-west", "idm-client")` kennt.
+- `uebergeben` rufen Sie auf, wenn Schema und Mandant initialisiert sind. Die Liste ist der **vollständige** Stand des
+  Mandanten; [wer handelt](ziele-und-quellen.md#betreiberbindungen-übergeben), nennt `changedBy`. Erst nach angenommener
+  Übergabe wirkt das Ziel.
+- Für mehrere Mandanten wählen Sie je Ziel eine eigene `targetId` und eine eigene Referenz. Ohne Angabe gilt eine
+  Voreinstellung, die Sie genau einem Mandanten zuordnen können.
+
 Nach einem Restore übergeben Sie den Stand erneut. Scheitert die Übernahme technisch, wartet die Instanz mit
 Zielaufrufen des Mandanten bis zur nächsten erfolgreichen Übergabe.
 
@@ -661,10 +792,31 @@ auf).
 
 **Erfolg:** Instanzen erreichen `COMPLETED`.
 
-**Stand verfolgen:** Über `ProcessInstanceQueryPort` lesen Sie Instanzen und filtern nach Status, Definition und
-Korrelationskennung. Sie brauchen
+**Stand verfolgen:** Sie brauchen
 [`process.read`](autorisierung-einrichten.md#nachschlagen-aktionen-für-audit-aufträge-und-pseudonymisierung);
-das betroffene Objekt nennt die Antwort nur, wenn Sie es lesen dürfen.
+das betroffene Objekt nennt die Antwort nur, wenn Sie es lesen dürfen. Filtern können Sie nach Status, Definition
+(`definitionId`) und Korrelationskennung, aus
+[`Prozessstand.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Prozessstand.kt):
+
+```kotlin
+fun prozessinstanzen(
+    instanzen: ProcessInstanceQueryPort,
+    kontext: SecurityContext,
+    status: ProcessStatus,
+    korrelationskennung: String? = null,
+    jeSeite: Int = 50,
+): List<ProcessInstanceView> {
+    val filter = ProcessInstanceFilter(status = status, correlationId = korrelationskennung)
+    val gefunden = mutableListOf<ProcessInstanceView>()
+    var cursor: String? = null
+    do {
+        val seite = instanzen.list(kontext, filter, cursor, jeSeite)
+        gefunden += seite.items
+        cursor = seite.nextCursor
+    } while (cursor != null)
+    return gefunden
+}
+```
 
 **Die Korrelationskennung ist keine Berechtigung:** Eine Instanz wartet auf Ereignisse mit ihrer Kennung. Wer im
 Mandanten ein Ereignis des erwarteten Typs auslösen darf und die Kennung kennt, erfüllt den Warteschritt; die Kennung
@@ -761,6 +913,29 @@ nicht. Die Prüfpunkte der Audit-Kette stehen dann als Logeintrag
 2. Nach `PERSISTENCE_UNAVAILABLE` oder einem Abbruch wiederholen Sie mit **derselben** `commandId`. Das klärt, ob der
    Aufruf gewirkt hat.
 
+**Beispiel:** eine Person anlegen und ändern, aus
+[`Personen.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Personen.kt):
+
+```kotlin
+class Personen(private val befehle: ObjectCommandPort) {
+    fun anlegen(kontext: SecurityContext, commandId: String, vorname: String, nachname: String): ObjectWriteResult =
+        befehle.create(kontext, ObjectCreation(commandId, "identity", mapOf(
+            "x_given_name" to TypedValue.Text(vorname),
+            "x_family_name" to TypedValue.Text(nachname),
+        )))
+
+    fun umbenennen(
+        kontext: SecurityContext, commandId: String, person: ObjectWriteResult, nachname: String,
+    ): ObjectWriteResult = befehle.update(kontext, ObjectUpdate(
+        commandId, "identity", person.objectId, expectedVersion = person.version,
+        properties = mapOf("x_family_name" to TypedValue.Text(nachname)),
+    ))
+}
+```
+
+Bricht `umbenennen` ab, rufen Sie es mit derselben `commandId`, derselben `person` und demselben Namen erneut auf. Eine
+neue `commandId` scheitert nach einer gelungenen Änderung an der erwarteten Version.
+
 **Erfolg:** Dieselbe Kennung mit denselben Eingaben desselben Principals für dieselbe Operation liefert das erste
 Ergebnis ohne zweite Wirkung. Die Berechtigung wird dabei erneut geprüft.
 
@@ -792,7 +967,8 @@ die Grundprüfung nicht.
 4. Legen Sie zwei Mandanten A und B an und greifen Sie mit dem Kontext von A auf ein Objekt von B zu. **Erfolg:** Es
    wird nichts geliefert, geändert oder verraten, und dasselbe Szenario liefert für beide Mandanten dieselben
    Ergebnisse. Die Vertragsfälle des Testkits enthalten diese Fälle für jeden Port; Ihr eigener Adapter
-   [besteht sie](eigenen-adapter-schreiben.md#den-mandanten-im-adapter-getrennt-halten).
+   [besteht sie](eigenen-adapter-schreiben.md#den-mandanten-im-adapter-getrennt-halten), wie im
+   [Beispiel für einen Secret-Speicher](eigenen-adapter-schreiben.md#beispiel-für-einen-secret-speicher).
 
 ## Nachschlagen: Java- und Kotlin-Versionen
 
