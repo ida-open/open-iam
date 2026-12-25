@@ -88,6 +88,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **E2E-Szenarien:** `REG-E2E-010` läuft vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts hat einen
       Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der Slice
       nach `in-progress/` geht.
+- [ ] **Security-Fall:** `SEC-57` (`SPEC-057`) läuft vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts
+      hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der
+      Slice nach `in-progress/` geht. Die Abweisung des Imports belegt `make architecture-check` mit `ARCH-NEG-19`.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

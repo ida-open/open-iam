@@ -53,8 +53,8 @@ Grund.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Kein Bau der Fachpfade, die ein `SEC-*` angreift — sie tragen die Fachslices; ein Fall gegen einen ungebauten Pfad
-  meldet `BLOCKED`, nicht `PASS`.
+- Kein Bau der Fachpfade, die ein `SEC-*` angreift — sie tragen die Fachslices, und die Fälle entstehen dort; hier
+  laufen sie gesammelt mit Bericht; ein Fall gegen einen ungebauten Pfad meldet `BLOCKED`, nicht `PASS`.
 - Keine weitere Komposition — sie baut slice-512; der Lauf `distributed` setzt sie voraus.
 - Keine Release-Gates (Gate des Threat Models, Release-Nachweis) — sie trägt slice-513.
 

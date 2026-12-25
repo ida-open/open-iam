@@ -26,7 +26,7 @@ bezeichnet §1 an der jeweiligen Stelle.
 
 **Berührte Spec-Stellen:** `SPEC-172` · `SPEC-235` Nr. 3 · `SPEC-236` Nr. 5 und Nr. 8 · `SPEC-240` Nr. 1 ·
 `SPEC-300` Nr. 5 · `SPEC-366` Nr. 1 a) · `SPEC-386` Nr. 5 und Nr. 9 a) (2) · `SPEC-388` Nr. 1 a) und d) ·
-`SPEC-440` Nr. 5 d) und Nr. 6 b) · `SPEC-441` Nr. 1 a), Nr. 4 c) und Nr. 6 d) · `SPEC-461` Nr. 6.
+`SPEC-440` Nr. 5 d) und Nr. 6 b) · `SPEC-441` Nr. 1 a) und b), Nr. 4 c) und Nr. 6 d) · `SPEC-461` Nr. 6.
 
 **Verantwortlich:** —
 
@@ -78,7 +78,7 @@ Stelle in der Tabelle darunter
 | 14 | `SPEC-385` Nr. 7 d), `SPEC-440` Nr. 4 a), `SPEC-236` Nr. 2 (festgelegt 2026-12-19, slice-558 F17) | Frage zum Objekt zuerst, dann je Attribut aufsteigend nach `attributeId` (UTF-8); die erste Antwort, an der die Operation endet, setzt den Code, keine weitere Frage; `HIDE` beim Lesen beendet nichts; `addRef` in derselben Ordnung; das Ist gilt |
 | 15 | `SPEC-461` Nr. 2 (festgelegt 2026-12-19, slice-558 F18) | `INTEGER` für ein berechnetes `DECIMAL` als `DECIMAL` desselben Zahlenwerts; `precision` und `scale` nach `SPEC-460` Nr. 7 c); gleicher Zahlenwert ohne neue Version; das Ist gilt |
 | 16 | `SPEC-461` Nr. 6; `SPEC-460` Nr. 3 c) (Elementtyp festgelegt 2026-12-19, slice-558 F19) | unbekanntes Attribut des Zieltyps `EVALUATION_ERROR`; Sammlung für jeden skalaren Typ nach Wert geordnet (Zahlen numerisch, sonst Bytefolge der kanonischen Textform), Typ `LIST<T>`; ein `LIST`-Attribut am Ende eines solchen Pfads weist die Typprüfung ab; `EVALUATION_ERROR` für andere Elementtypen im Ist ist eine Lücke |
-| 17 | `SPEC-300` Nr. 5 und 6, `SPEC-441` Nr. 1 a) und Nr. 4 a) (2), `SPEC-387` Nr. 7 | fremde Zeile wird beim Lesen verworfen, bevor etwas aus ihr entsteht: nicht gefolgt, nicht gelesen, kein Guard; nach Kennung `OBJECT_NOT_FOUND` bzw. `RELATION_INVALID` wie für eine unbenutzte Kennung; in einer Seite von Relationen kein Treffer, zählt nicht gegen `limit` oder `max`, nennt keinen Cursor, und die Seite liest hinter ihr weiter; Logeintrag ohne Werte und Kennungen. Erkennbar ist sie allein, wo die Antwort einen Mandanten trägt: an Objekten, Versionen, Relationen und der Lesesicht, nicht an `ObjectEntry` |
+| 17 | `SPEC-300` Nr. 5 und 6, `SPEC-441` Nr. 1 a) und Nr. 4 a) (2), `SPEC-387` Nr. 7 | fremde Zeile wird beim Lesen verworfen, bevor etwas aus ihr entsteht: nicht gefolgt, nicht gelesen, kein Guard; nach Kennung `OBJECT_NOT_FOUND` bzw. `RELATION_INVALID` wie für eine unbenutzte Kennung; in einer Seite von Relationen kein Treffer, zählt nicht gegen `limit` oder `max`, nennt keinen Cursor, und die Seite liest hinter ihr weiter; Logeintrag ohne Werte und Kennungen. Erkennbar ist sie allein, wo die Antwort einen Mandanten trägt: an Objekten, Versionen, Relationen und der Lesesicht, nicht an `ObjectEntry`. Ist die fremde Zeile das Ende einer eigenen Relation, gilt `SPEC-441` Nr. 1 b), wie bei einem fehlenden Objekt |
 | 18 | `SPEC-366` Nr. 1 a) | drei Zustände: gleich (genannt, gespeicherte Form), verschieden (genannt, neue Form), Vergleich fehlt (nicht genannt); ein geführtes Attribut ohne Pseudonymisierung `ATTRIBUTE_SOURCE_MANAGED` |
 
 1. **Aufwand der Vorschau:** `SPEC-388` Nr. 1 d) zählt jede geprüfte Beziehung, `SPEC-172` jeden
@@ -186,11 +186,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Je Stelle Nr. 3, 4, 5, 7 und 17 der Tabelle in §1 folgt der Code ihr. Nr. 4 und Nr. 7 sind im
       Hauptcode gebaut, dort fehlen allein Fälle.
 - [ ] Je dieser Stellen ein Fall mit seiner Spezifikationsstelle im KDoc und eine rote Mutation, die in einem eigenen
-      Arbeitsbaum läuft (`AGENTS.md` §6). Zu Nr. 17 legt sich `RelationRowsOfForeignTenantTest` auf das Verwerfen fest:
-      kein Fehler, kein Ziel. Der Fall zum Delta in `ObjectMutationRightsTest` bleibt ein Programmfehler ohne Aufruf des
-      Guards und verliert den Verweis auf diesen Slice. In `ObjectDeletionCleanupTest` bleibt `ScopeViolation` bei
-      fremder Transaktion und fremdem Objekt; die letzte Teilprüfung mit einer fremden Version aus dem Speicher folgt
-      Zelle R7. Zu Nr. 4 bekommt `PERS-CT-25` in `RecalculationStoreContract.keysAndPutBlock` einen eigenen Fall in
+      Arbeitsbaum läuft (`AGENTS.md` §6). Zu Nr. 17 legt sich `RelationRowsOfForeignTenantTest` fest: Eine fremde
+      Relation ergibt keinen Fehler und kein Ziel. Ein fremdes Zielobjekt ergibt einen Fehler nach `SPEC-441` Nr. 1 b)
+      und kein Ziel. Der Fall zum Delta in `ObjectMutationRightsTest` bleibt ein Programmfehler ohne Aufruf des Guards
+      und verliert den Verweis auf diesen Slice. In `ObjectDeletionCleanupTest` bleibt `ScopeViolation` bei fremder
+      Transaktion und fremdem Objekt; die letzte Teilprüfung mit einer fremden Version aus dem Speicher folgt Zelle R7.
+      Zu Nr. 4 bekommt `PERS-CT-25` in `RecalculationStoreContract.keysAndPutBlock` einen eigenen Fall in
       `RecalculationStoreBlockCases`: `removeBlock` mit veralteter und mit passender `version` und ohne Vermerk.
       `ContractViolationTest` erwartet `BLOCK_REMOVE_STALE_ACCEPTED` danach unter `PERS-CT-12` und `PERS-CT-25`.
       `blocksCompareAndSet` bleibt unter `PERS-CT-12`. Jede Zelle aus §3 hat ihren Fall.
@@ -217,7 +218,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (Stellen der Tabelle in §1) | read | Constraint; der Slice ändert sie nicht |
-| `blf/core/blf-engine/src/main/` | update | Nr. 17: Eine Stelle verwirft fremde Zeilen für alle Leser der Objektpfade, vor `ObjectStoreReads` und `RelationStore`. Eine Seite füllt sie bis `limit` nach oder endet, wenn der Speicher endet. Sie steht vor `ObjectComponent.get`, `EngineObjectWriter.open`, `ObjectRelationWriter`, `ObjectListings`, den beiden Prozessbefehlen, `ValidationReads`, `RelationExpressionReads`, `ReverseRelationReads`, `ObjectDeletionCleanup` und `ArchivedObjectDeletion`. `MutationReadView` verwirft ebenso, was die Lesesicht liefert. Unverändert bleiben die Prüfungen auf einen fremden Mandanten im Delta (`ObjectMutationRights`, Konstruktor von `MutationReadView`): Dorthin gelangt keine Zeile mehr, ein Verstoß ist ein Programmfehler. Nr. 3: Seiten über `limit`, außer der Ordnung oder mit doppelter Kennung sowie andere Art, Quelle, Kennung oder anderer Typ als verlangt enden an derselben Stelle mit `PERSISTENCE_UNAVAILABLE`, in der Lesesicht der Prüfung auf Vorteile mit `POLICY_UNAVAILABLE`. Nr. 5: `EngineObjectWriter`, `ObjectComponent.deleteObjectRow`, `ObjectRelationWriter` und `ObjectWriteBack`. Nr. 4 und Nr. 7: keine Änderung, allein Fälle. |
+| `blf/core/blf-engine/src/main/` | update | Nr. 17: Eine Stelle verwirft fremde Zeilen für alle Leser der Objektpfade, vor `ObjectStoreReads` und `RelationStore`. Eine Seite füllt sie bis `limit` nach oder endet, wenn der Speicher endet. Sie steht vor `ObjectComponent.get`, `EngineObjectWriter.open`, `ObjectRelationWriter`, `ObjectListings`, den beiden Prozessbefehlen, `ValidationReads`, `RelationExpressionReads`, `ReverseRelationReads`, `ObjectDeletionCleanup` und `ArchivedObjectDeletion`. `MutationReadView` verwirft ebenso, was die Lesesicht liefert. Ob eine Seite die letzte ist, entscheidet die Zahl der **gelieferten** Zeilen vor dem Verwerfen. `after` der nächsten Lesung ist die letzte gelieferte Zeile, auch eine fremde; `nextCursor` nennt allein Treffer. `max` und `limit` zählen nach dem Verwerfen. `readTarget` meldet ein fehlendes oder verworfenes Ziel als `TransactionFailed` mit `CONFLICT`. `ResolvedRelationPath.failure` trägt auch diesen Fehler, damit er erst beim Lesen des Pfads wirkt (`SPEC-461` Nr. 6). Unverändert bleiben die Prüfungen auf einen fremden Mandanten im Delta (`ObjectMutationRights`, Konstruktor von `MutationReadView`): Dorthin gelangt keine Zeile mehr, ein Verstoß ist ein Programmfehler. Nr. 3: Seiten über `limit`, außer der Ordnung oder mit doppelter Kennung sowie andere Art, Quelle, Kennung oder anderer Typ als verlangt enden an derselben Stelle mit `PERSISTENCE_UNAVAILABLE`, in der Lesesicht der Prüfung auf Vorteile mit `POLICY_UNAVAILABLE`. Nr. 5: `EngineObjectWriter`, `ObjectComponent.deleteObjectRow`, `ObjectRelationWriter` und `ObjectWriteBack`. Nr. 4 und Nr. 7: keine Änderung, allein Fälle. |
 | `blf/core/blf-engine/src/test/` | update | Fälle zur Matrix, darunter `RelationRowsOfForeignTenantTest`, `ObjectMutationRightsTest`, `ObjectDeletionCleanupTest` |
 | `blf/testing/blf-testing/src/main/` (`RecalculationStoreContract.kt`, `RecalculationStoreBlockCases.kt`) | update | Eigener Fall zu `PERS-CT-25` (Nr. 4) |
 | `blf/testing/blf-testing/src/test/` (`ContractViolationTest.kt`) | update | `BLOCK_REMOVE_STALE_ACCEPTED` unter `PERS-CT-12` und `PERS-CT-25` |
@@ -231,7 +232,7 @@ Aussagen-Berührung steht hier gar nicht.
 | A1 | Nr. 3: Speicher liefert eine Seite mit a) mehr als `limit` Zeilen, b) falscher Ordnung, c) einer Kennung zweimal; je beim Pfad vorwärts, rückwärts, `listRelations` und beim Löschen | `PERSISTENCE_UNAVAILABLE`, nichts geschrieben | je Prüfung entfällt; `EVALUATION_ERROR` bleibt |
 | A2 | Nr. 3: `find` liefert ein Objekt anderen Typs bzw. anderer Kennung | `PERSISTENCE_UNAVAILABLE` | Prüfung entfällt |
 | A3 | Nr. 3: Lesesicht der Prüfung auf Vorteile liefert eine Seite wie in A1 | `POLICY_UNAVAILABLE`, auditiert, nichts geschrieben | Seite wird verwendet |
-| A4 | Nr. 3: Auswertung liest einen von zwei Pfaden; der andere hätte eine vertragswidrige Seite | der Befehl gelingt; gelesen `PERSISTENCE_UNAVAILABLE` | Fehler wirkt ohne Lesen |
+| A4 | Nr. 3 und Nr. 17: Auswertung liest einen von zwei Pfaden; der andere hätte a) eine vertragswidrige Seite, b) eine Relation ohne Ende wie in R6 | der Befehl gelingt; gelesen `PERSISTENCE_UNAVAILABLE` | Fehler wirkt ohne Lesen |
 | V1 | Nr. 4: `putBlock` bzw. `removeBlock` liefert einmal `false`, danach `true`; je beim Zurückschreiben und beim Löschen des Objekts | zweiter Versuch gelingt, der erste schrieb nichts | `false` übergangen |
 | V2 | Nr. 4: immer `false` beim Löschen | `PERSISTENCE_UNAVAILABLE` nach der Höchstzahl der Versuche | `false` übergangen |
 | S1 | Nr. 5: je Operation (`insert`, `update`, `delete` am Objekt; `insert`, `delete` an der Relation) jeder der drei Codes, am Objektport | der eigene Code allein nach `SPEC-441` Nr. 4 c), sonst `PERSISTENCE_UNAVAILABLE`; nichts geschrieben | fremder Code weitergereicht; eigener Code als Ausfall |
@@ -240,11 +241,18 @@ Aussagen-Berührung steht hier gar nicht.
 | R1 | Nr. 17: Speicher liefert zur Kennung ein fremdes Objekt: `get`, `update`, `delete`, `UPDATE_OBJECT`, Quelle eines Relationsbefehls | `OBJECT_NOT_FOUND`, kein Guard, kein Wächter | Zeile nicht verworfen |
 | R2 | Nr. 17: `getRelation` und zu entfernende Relation fremd; Ziel einer neuen Relation fremd | wie eine unbenutzte Kennung | Zeile nicht verworfen |
 | R3 | Nr. 17: `listRelations` mit `limit` 2 und den Zeilen eigen, fremd, eigen, eigen; dieselbe Liste ohne die fremde | Einträge und `nextCursor` gleich | gekürzte Seite gilt als Ende; Cursor nennt die fremde Zeile |
-| R4 | Nr. 17: volle erste Seite allein aus fremden Relationen, danach eine eigene; je Pfad vorwärts, rückwärts, Validierung, Löschen und Lesesicht | die eigene wird gelesen | gekürzte Seite gilt als Ende |
-| R5 | Nr. 17: `max` 1, eine eigene und eine fremde Relation derselben Quelle; je beim Pfad und beim Anlegen | der Pfad liest die eigene; ohne eigene gelingt das Anlegen | fremde zählt gegen `max` |
-| R6 | Nr. 17: eigene Relation auf ein a) fremdes, b) fehlendes Ziel, daneben eine gültige | Festlegung folgt (§4) | Festlegung folgt (§4) |
+| R4 | Nr. 17: volle erste Seite allein aus fremden Relationen, danach eine eigene; je Pfad vorwärts, rückwärts, Validierung, Löschen und Lesesicht; dazu eine volle Seite, deren letzte Zeile fremd ist | die eigene wird gelesen, jede Zeile genau einmal | Ende nach der Zahl der verbliebenen Zeilen bestimmt; `after` ist die letzte eigene Zeile |
+| R5 | Nr. 17: `max` 1, eine eigene und eine fremde Relation derselben Quelle; je beim Pfad und beim Anlegen; beim Pfad stehen vor der eigenen mehr fremde Zeilen, als eine Seite fasst | der Pfad liest die eigene; ohne eigene gelingt das Anlegen | fremde zählt gegen `max` |
+| R6 | Nr. 17: eigene Relation auf ein a) fremdes, b) fehlendes Ziel, daneben eine gültige; je beim Pfad einer Regel und einer Validierung | a) und b) gleich: kein Ergebnis aus dem gültigen Ziel allein; nach `TRANSACTION_MAX_ATTEMPTS` `PERSISTENCE_UNAVAILABLE`, nichts geschrieben; bei a) ein Logeintrag nach R8 | Relation ausgelassen; `EVALUATION_ERROR`; ohne Wiederholung |
 | R7 | Nr. 17: fremde Version beim Löschen eines Objekts mit Tresorverweis | ihr Token wird nicht freigegeben, das Löschen gelingt | Token freigegeben; `ScopeViolation` |
 | R8 | Nr. 17: Log zu R1 und R4 | ein Eintrag je Verstoß, ohne Kennung, Wert und Mandant; die Antwort nennt ihn nicht | Eintrag fehlt; Kennung im Text |
+| R9 | wie R6, beim ersten Versuch fehlt das Ziel, beim zweiten auch die Relation | der Befehl gelingt ohne die Relation | erster Versuch endet mit `PERSISTENCE_UNAVAILABLE` |
+| R10 | Vorschau berechneter Werte (`CalculatedValuePreview`): Eine Regel liest über eine eigene Relation ein a) fremdes, b) fehlendes Objekt, je im Vorher und im Nachher | `MissingInput`, damit `POLICY_UNAVAILABLE`, auditiert, nichts geschrieben; bei a) ein Logeintrag nach R8 | Relation ausgelassen: Werte ohne das Objekt; `find` von `MutationReadView` liefert die fremde Zeile |
+
+**Grenze zu R10:** Der Fall gilt allein, wo die Engine das Objekt selbst liest. Zwischenobjekte eines Beziehungswegs
+der Policy liest niemand; `SPEC-441` Nr. 1 b) verlangt es nicht. Was `blf-policy` selbst liest, trägt
+[slice-762](slice-762-fremde-zeilen-in-policy-und-neuberechnung-verwerfen.md). `MutationReadView` verwirft fremde
+Zeilen und liest für niemanden zusätzlich.
 
 R3 läuft gegen den Objektport mit einem Speicher-Double, das die fremde Zeile einstreut. Vor dem Bau prüft der
 Implementer den Bestand zu V1 (`RecalculationRightCheckTest`, bisher allein `putBlock`) und S1
@@ -260,6 +268,7 @@ ein Fall, der die Zelle schon trägt, bekommt nur den Tag.
 | `SPEC-441` Nr. 4 c), `SPEC-401` Nr. 3 e) | S1, S2 |
 | `SPEC-440` Nr. 5 d) | L1 |
 | `SPEC-300` Nr. 5 und Nr. 6 | R1 bis R8 |
+| `SPEC-441` Nr. 1 b), `SPEC-461` Nr. 6 | R6, R9, R10, A4 |
 | `SPEC-441` Nr. 4 a) (2) | R3, R4 für Relationen; `page` und `pageByValue`: Ausnahme, ohne Mandant in der Antwort |
 | `SPEC-387` Nr. 7 | Ausnahme: Port ohne Umsetzung |
 
@@ -281,8 +290,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 alle drei ändern die
 Schreibwege der Engine (`ObjectComponent`, `EngineObjectWriter`), auf denen die Stellen hier liegen. Dazu:
 
-- Die Festlegung zu `SPEC-300` Nr. 5 (Relation auf eine fremde oder fehlende Zeile) steht auf `main`, und R6 führt sie
-  mit Erwartung und roter Mutation. Sie ist offen; der Architect klärt sie.
+- `SPEC-441` Nr. 1 b) steht auf `main` (erfüllt am 2026-12-25).
+- Das Planreview ist bestanden; offen ist allein die kurze Nachschau (Ort: `docs/reviews/`).
 - Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/` und ihre
   Zweige). **Ausnahme:** [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) darf daneben
   laufen. Er ändert dort eine Zeile in `ProcessStepEvaluation.kt`, die dieser Slice nicht berührt; wer als Zweiter nach
@@ -293,8 +302,8 @@ Schreibwege der Engine (`ObjectComponent`, `EngineObjectWriter`), auf denen die 
   Slice, slice-448 ändert die Vertragsfälle zu `PERS-CT-12`.
 
 Der Nutzer hat den Bau am 2026-12-25 freigegeben, ausdrücklich auch neben slice-296 (nach Angabe des Koordinators); die
-Freigabe gilt ab bestandenem Planreview. Das [Planreview](../../../reviews/2026-12-25-slice-434-plan-review.md) nennt
-den Plan noch nicht baubar: F-2 bis F-8 sind eingearbeitet, offen ist F-1, die Festlegung darüber.
+Freigabe gilt ab bestandenem Planreview. Das [Planreview](../../../reviews/2026-12-25-slice-434-plan-review.md) ist
+eingearbeitet, auch F-1 mit der Festlegung in `SPEC-441` Nr. 1 b); die Nachschau steht aus.
 
 Die Bedingung für
 `open` → `next`

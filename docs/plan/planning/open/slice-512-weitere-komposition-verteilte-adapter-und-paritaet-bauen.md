@@ -162,6 +162,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die Kennung. §3 führt je Teilfall eine Zelle, bevor der Slice nach `in-progress/` geht. Zu `PROV-E2E-017` gehört
       die Kontofreigabe über `releasableTargets` und `confirmAccountRelease` (`SPEC-483` Nr. 9 und Nr. 10) mit
       Berechtigung, zweiter Person und Audit; `ProvisioningOrderPort` führt beide, und kein anderer Slice baut sie.
+- [ ] **Security-Fälle:** `SEC-07`, `SEC-08`, `SEC-66`, `SEC-71`, `SEC-72` (je mit NATS und Kafka) und `SEC-110` laufen
+      vollständig in der weiteren Komposition, `SEC-76` und `SEC-96` in beiden. Jeder Teilfall hat einen Fall mit roter
+      Mutation; sein `@spec`-Tag nennt die Kennung.
 - [ ] **`SEC-18`** (`SPEC-057`) läuft in beiden Kompositionen und an jedem dann gebauten Connector, mit den Zellen SW-2
       und SW-3 aus §3; sein `@spec`-Tag nennt die Kennung.
 - [ ] `make gates` grün.
@@ -279,13 +282,15 @@ liegen in `done/`, ebenso [slice-744](slice-744-nachrichten-eines-gesperrten-man
 [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) bis
 [slice-713](slice-713-zielobjekte-aus-anwendungstypen-bauen.md) und
 [slice-751](slice-751-schema-vergleich-und-policy-grundfaelle-im-e2e-belegen.md) bis
-[slice-761](slice-761-bestandsaufnahme-im-e2e-belegen.md), und §3 nennt höchstens ein Modul ohne Hauptcode; sonst
-zerlegt der Planner vorher, die Teile übernehmen die Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3
-zieht ihren Träger nach. Jeder Teil mit einem Adapter übernimmt dessen Szenarien (`MSG-E2E`, `PRC-E2E`, `START-E2E`).
-Bei diesem Schnitt übernimmt der Teil für den gemeinsamen Runner ausdrücklich die beiden Nachweise E2E-042 und SEC-05
-mit allen Orakeln aus §2 sowie den Berichts- und LH-Matrixbelegen für M4. Der Teil mit `ProvisioningOrderPort`
-trägt die übernommenen Zellen aus §3. Die Ausfallfälle `RCV-E2E-001` bis `RCV-E2E-007` mit beiden Gegenproben
-übernimmt ein Teil, der startet, wenn alle Adapter der weiteren Komposition in `done/` liegen.
+[slice-761](slice-761-bestandsaufnahme-im-e2e-belegen.md) sowie
+[slice-763](slice-763-angriffe-auf-commands-mandantengrenze-und-ablage-belegen.md) bis
+[slice-766](slice-766-angriffe-auf-audit-kette-und-berechtigungsabfragen-belegen.md), und §3 nennt höchstens ein Modul
+ohne Hauptcode; sonst zerlegt der Planner vorher, die Teile übernehmen die Positionen aus **Bezug**, und die
+Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach. Jeder Teil mit einem Adapter übernimmt dessen Szenarien
+(`MSG-E2E`, `PRC-E2E`, `START-E2E`). Bei diesem Schnitt übernimmt der Teil für den gemeinsamen Runner ausdrücklich die
+beiden Nachweise E2E-042 und SEC-05 mit allen Orakeln aus §2 sowie den Berichts- und LH-Matrixbelegen für M4. Der Teil
+mit `ProvisioningOrderPort` trägt die übernommenen Zellen aus §3. Die Ausfallfälle `RCV-E2E-001` bis `RCV-E2E-007` mit
+beiden Gegenproben übernimmt ein Teil, der startet, wenn alle Adapter der weiteren Komposition in `done/` liegen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
