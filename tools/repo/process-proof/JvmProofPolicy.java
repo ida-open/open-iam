@@ -1,8 +1,9 @@
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** Die geschlossenen tatsächlichen Erzeuger-/Verbraucherfamilien der autoritativen Übergänge. */
 final class JvmProofPolicy {
-    private static final String BASE = "io/github/pt9912/openiam/";
     private static final Set<String> CLOSED = Set.of(
             "blf/api/PackageHold", "blf/api/PackageLockAuthority", "blf/api/EventRightsHold", "blf/api/RegularPublication",
             "blf/api/PublicationParticipation", "blf/model/ProcessStateFacts", "blf/process/ProcessAuthority", "blf/process/ContinueProcess",
@@ -21,80 +22,82 @@ final class JvmProofPolicy {
     private static final Set<String> COMMAND = Set.of("execute", "executeHandler", "applyPrepared", "candidate", "undetermined", "proven", "pathChange", "insertFollowUp", "prepare", "lockInstance");
     private static final Set<String> RECORD_WRITES = Set.of("insert", "insertIfAbsent", "update", "delete", "eraseTenant");
 
+    private static final List<SelectionEntry> SELECTED = List.of(
+            outer("blf/process/FailurePlan"), outer("blf/process/ProcessClaimBooking"),
+            SelectionEntry.part("blf/process/ProcessKernel$commands$", ""),
+            SelectionEntry.part("blf/process/ProcessKernel$events$", ""),
+            outer("blf/process/ProcessKernel", KERNEL),
+            outer("blf/catalog/RulePackageCatalog", CATALOG),
+            outer("blf/catalog/RegularPackageStands", Set.of("activeForPublication", "activeRegularPackage",
+                    "abortWitnesses", "readHistorical", "activatedSequence", "metadataKey", "loadRegular", "standReceipt",
+                    "standContent", "otherDigestActivated", "lifecycleOf")),
+            exact("blf/catalog/RulePackageCatalogKt", "activationCauses"),
+            outer("blf/model/RulePackageReader", Set.of("read", "content")),
+            outer("blf/catalog/PackageContentReader", Set.of("regular", "historical", "canonical", "loaded")),
+            outer("blf/process/ProcessCommandStep", COMMAND),
+            exact("blf/process/ProcessCommandStepKt", "reason", "based", "resultsWith"),
+            outer("blf/process/ProcessClaimPlanner", Set.of("plan")),
+            outer("blf/process/ProcessWaitingSteps"), outer("blf/process/Wegwechsel"),
+            outer("blf/engine/BrokerMessageIntake", Set.of("verify", "receiveAdmitted", "kernel")),
+            outer("blf/engine/OutboxEventWriter"),
+            outer("blf/persistence/postgresql/PostgresRecordStore", Set.of("<init>", "eraseTenant", "sqlFor", "_init_")),
+            exact("blf/persistence/postgresql/JdbcStandCauses", "<init>", "eraseTenant"),
+            exact("blf/persistence/postgresql/PostgresStandCauseStore", "eraseTenant"),
+            outer("blf/persistence/postgresql/PostgresSchema", Set.of("recordModuleTables", "moduleTables", "read")),
+            exact("referenzanwendung/Basiskomposition", "<init>", "resources", "getRecordStores"),
+            exact("referenzanwendung/ReferenceModuleRegistryKt", "referenceModuleStores"),
+            exact("referenzanwendung/Referenzschema", "<clinit>", "getModule"),
+            SelectionEntry.part("referenzanwendung/Basiskomposition$", "$catalog$"),
+            SelectionEntry.part("referenzanwendung/Basiskomposition$", "$processBrokerHandler$"));
+    private static final List<SelectionEntry> ENTRIES =
+            Stream.concat(CLOSED.stream().map(JvmProofPolicy::outer), SELECTED.stream()).toList();
+
+    /** Beobachtete Aufrufe; ein leeres Modul gilt für jedes. */
+    private record Observed(String module, SelectionEntry target) { }
+
+    private static final List<Observed> OBSERVED = List.of(
+            observed("", "blf/api/ActivationParticipant", Set.of()),
+            observed("", "blf/api/ProcessStarter", Set.of()),
+            observed("", "blf/api/WaitingProcesses", Set.of()),
+            observed("", "blf/persistence/postgresql/JdbcStandCauses", Set.of("eraseTenant")),
+            observed("blf-process", "blf/api/RecordStore", RECORD_WRITES),
+            observed("blf-process", "blf/api/ProcessCommandHandler", Set.of("execute")),
+            observed("blf-process", "blf/api/ProcessCandidateCommandHandler", Set.of("apply")));
+
     private JvmProofPolicy() { }
 
-    static boolean closed(String owner) { return CLOSED.contains(outer(relative(owner))); }
+    static boolean closed(String owner) { return CLOSED.contains(SelectionEntry.outer(SelectionEntry.relative(owner))); }
 
-    static boolean body(JvmClassParser.Method method) {
-        String owner = relative(method.owner());
-        if (closed(method.owner())) return true;
-        if (outer(owner).equals("blf/process/FailurePlan") || outer(owner).equals("blf/process/ProcessClaimBooking")) return true;
-        if (owner.startsWith("blf/process/ProcessKernel$commands$") || owner.startsWith("blf/process/ProcessKernel$events$")) return true;
-        if (outer(owner).equals("blf/process/ProcessKernel")) return named(method.name(), KERNEL);
-        if (outer(owner).equals("blf/catalog/RulePackageCatalog")) return named(method.name(), CATALOG);
-        if (outer(owner).equals("blf/catalog/RegularPackageStands")) {
-            return named(method.name(), Set.of("activeForPublication", "activeRegularPackage", "abortWitnesses", "readHistorical", "activatedSequence",
-                    "metadataKey", "loadRegular", "standReceipt", "standContent", "otherDigestActivated", "lifecycleOf"));
-        }
-        if (owner.equals("blf/catalog/RulePackageCatalogKt")) return named(method.name(), Set.of("activationCauses"));
-        if (outer(owner).equals("blf/model/RulePackageReader")) return named(method.name(), Set.of("read", "content"));
-        if (outer(owner).equals("blf/catalog/PackageContentReader")) return named(method.name(), Set.of("regular", "historical", "canonical", "loaded"));
-        if (outer(owner).equals("blf/process/ProcessCommandStep")) return named(method.name(), COMMAND);
-        if (owner.equals("blf/process/ProcessCommandStepKt")) return named(method.name(), Set.of("reason", "based", "resultsWith"));
-        if (outer(owner).equals("blf/process/ProcessClaimPlanner")) return named(method.name(), Set.of("plan"));
-        if (outer(owner).equals("blf/process/ProcessWaitingSteps") || outer(owner).equals("blf/process/Wegwechsel")) return true;
-        if (outer(owner).equals("blf/engine/BrokerMessageIntake")) return named(method.name(), Set.of("verify", "receiveAdmitted", "kernel"));
-        if (outer(owner).equals("blf/engine/OutboxEventWriter")) return true;
-        if (outer(owner).equals("blf/persistence/postgresql/PostgresRecordStore")) {
-            return named(method.name(), Set.of("<init>", "eraseTenant", "sqlFor")) || method.name().startsWith("_init_$");
-        }
-        if (owner.equals("blf/persistence/postgresql/JdbcStandCauses")) {
-            return named(method.name(), Set.of("<init>", "eraseTenant"));
-        }
-        if (owner.equals("blf/persistence/postgresql/PostgresStandCauseStore")) {
-            return named(method.name(), Set.of("eraseTenant"));
-        }
-        if (outer(owner).equals("blf/persistence/postgresql/PostgresSchema")) {
-            return named(method.name(), Set.of("recordModuleTables", "moduleTables", "read"));
-        }
-        if (owner.equals("referenzanwendung/Basiskomposition")) {
-            return named(method.name(), Set.of("<init>", "resources", "getRecordStores"));
-        }
-        if (owner.equals("referenzanwendung/ReferenceModuleRegistryKt")) {
-            return named(method.name(), Set.of("referenceModuleStores"));
-        }
-        if (owner.equals("referenzanwendung/Referenzschema")) {
-            return named(method.name(), Set.of("<clinit>", "getModule"));
-        }
-        return owner.startsWith("referenzanwendung/Basiskomposition$")
-                && (owner.contains("$catalog$") || owner.contains("$processBrokerHandler$"));
-    }
+    static List<SelectionEntry> entries() { return ENTRIES; }
+
+    static List<SelectionEntry> calls() { return OBSERVED.stream().map(Observed::target).toList(); }
+
+    static boolean body(JvmClassParser.Method method) { return ENTRIES.stream().anyMatch(entry -> entry.body(method)); }
 
     static boolean observedCall(String module, String target) {
         int separator = target.indexOf('.');
         if (separator <= 0) return false;
         String owner = target.substring(0, separator);
         String name = target.substring(separator + 1).split(":", 2)[0];
-        String relative = relative(owner);
-        if (closed(owner) || relative.equals("blf/api/ActivationParticipant") || relative.equals("blf/api/ProcessStarter") ||
-                relative.equals("blf/api/WaitingProcesses")) return true;
-        if (relative.equals("blf/persistence/postgresql/JdbcStandCauses") && named(name, Set.of("eraseTenant"))) return true;
-        if (module.equals("blf-process")) {
-            if (relative.equals("blf/api/RecordStore") && named(name, RECORD_WRITES)) return true;
-            if (relative.equals("blf/api/ProcessCommandHandler") && named(name, Set.of("execute"))) return true;
-            if (relative.equals("blf/api/ProcessCandidateCommandHandler") && named(name, Set.of("apply"))) return true;
-        }
-        return false;
+        return closed(owner) || OBSERVED.stream().anyMatch(observed ->
+                (observed.module().isEmpty() || observed.module().equals(module)) && observed.target().call(owner, name));
     }
 
-    private static boolean named(String name, Set<String> names) {
-        return names.stream().anyMatch(expected -> name.equals(expected) || name.startsWith(expected + "-") ||
-                name.startsWith(expected + "$"));
-    }
     static boolean authorityField(JvmClassParser.Method member) {
-        return !member.descriptor().startsWith("(") && CLOSED.stream().anyMatch(name -> member.descriptor().contains(BASE + name));
+        return !member.descriptor().startsWith("(") && CLOSED.stream().anyMatch(name -> member.descriptor().contains(SelectionEntry.BASE + name));
     }
 
-    private static String outer(String name) { int i = name.indexOf('$'); return i < 0 ? name : name.substring(0, i); }
-    private static String relative(String owner) { return owner.startsWith(BASE) ? owner.substring(BASE.length()) : owner; }
+    private static SelectionEntry outer(String owner) { return SelectionEntry.whole(SelectionEntry.Scope.OUTER, owner); }
+
+    private static SelectionEntry outer(String owner, Set<String> names) {
+        return SelectionEntry.named(SelectionEntry.Scope.OUTER, owner, names);
+    }
+
+    private static SelectionEntry exact(String owner, String... names) {
+        return SelectionEntry.named(SelectionEntry.Scope.EXACT, owner, Set.of(names));
+    }
+
+    private static Observed observed(String module, String owner, Set<String> names) {
+        return new Observed(module, SelectionEntry.named(SelectionEntry.Scope.CALL, owner, names));
+    }
 }

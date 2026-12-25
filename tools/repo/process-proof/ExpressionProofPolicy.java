@@ -1,9 +1,10 @@
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** Geschlossene tatsächliche Formen der Namens-, Domänen- und Datensatzwertrelation. */
 final class ExpressionProofPolicy {
-    private static final String BASE = "io/github/pt9912/openiam/";
     private static final String MODEL = "blf/model/";
     private static final String RULES = "blf/rules/";
     private static final String POLICY = "blf/policy/";
@@ -38,7 +39,8 @@ final class ExpressionProofPolicy {
                     "matches", "relationPath", "str", "strValue", "partsBelow", "arguments", "knownFields", "check",
                     "decideRule", "rejectRule", "condition", "boundedRelationExpression",
                     "process", "step", "commandStep", "properties", "obj", "arr",
-                    "settle", "literalExpression", "literal", "scalarLiteral", "listLiteral", "literalValue", "known")),
+                    "settle", "literalExpression", "literal", "scalarLiteral", "listLiteral", "literalValue")),
+            Map.entry(MODEL + "RulePackageKt", Set.of("known")),
             Map.entry(RULES + "RuleChecker", Set.of("check", "checkTyped", "assignable",
                     "propertyType", "resultType", "typeOf", "validateProtectedArguments", "reject",
                     "validationCondition", "attrType", "attributeValueType")),
@@ -67,41 +69,16 @@ final class ExpressionProofPolicy {
             Map.entry(API + "ModelTestResult", Set.of("<init>", "getActual", "getExpected", "getPassed")),
             Map.entry(API + "ModelCheckReport", Set.of("<init>", "getTestResults")));
 
+    private static final List<SelectionEntry> ENTRIES = Stream.concat(
+            VALUE_FAMILIES.stream().map(family -> SelectionEntry.whole(SelectionEntry.Scope.FAMILY, family)),
+            METHODS.entrySet().stream().map(type ->
+                    SelectionEntry.named(SelectionEntry.Scope.RELATION, type.getKey(), type.getValue()))).toList();
+
     private ExpressionProofPolicy() { }
 
-    static boolean classShape(String owner) {
-        return full(owner) || METHODS.containsKey(relative(owner)) || nestedMethod(owner);
-    }
+    static List<SelectionEntry> entries() { return ENTRIES; }
 
-    static boolean body(JvmClassParser.Method member) {
-        String owner = relative(member.owner());
-        if (full(member.owner()) || nestedMethod(member.owner())) return true;
-        Set<String> methods = METHODS.get(owner);
-        if (methods == null) return false;
-        if (!member.descriptor().startsWith("(")) return true;
-        String name = member.name().replaceFirst("^access\\$", "");
-        return named(name, methods);
-    }
+    static boolean classShape(String owner) { return ENTRIES.stream().anyMatch(entry -> entry.type(owner)); }
 
-    private static boolean full(String owner) {
-        String relative = relative(owner);
-        return VALUE_FAMILIES.stream().anyMatch(family -> relative.equals(family) || relative.startsWith(family + "$"));
-    }
-
-    private static boolean nestedMethod(String owner) {
-        String relative = relative(owner);
-        int separator = relative.indexOf('$');
-        if (separator < 0) return false;
-        Set<String> methods = METHODS.get(relative.substring(0, separator));
-        return methods != null && named(relative.substring(separator + 1), methods);
-    }
-
-    private static boolean named(String name, Set<String> methods) {
-        return methods.stream().anyMatch(expected -> name.equals(expected) || name.startsWith(expected + "-") ||
-                name.startsWith(expected + "$"));
-    }
-
-    private static String relative(String owner) {
-        return owner.startsWith(BASE) ? owner.substring(BASE.length()) : owner;
-    }
+    static boolean body(JvmClassParser.Method member) { return ENTRIES.stream().anyMatch(entry -> entry.body(member)); }
 }
