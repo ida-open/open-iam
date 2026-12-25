@@ -147,8 +147,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-771](slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) liegt in `done/`. Kein Slice in
 `in-progress/` ändert den Hauptquelltext von `blf-api` (Ort: die Pläne in `in-progress/`). Das
-[Planreview](../../../reviews/2026-12-25-slice-772-plan-review.md) ist bestanden und eingearbeitet; es fehlt die
-Baufreigabe des Nutzers.
+[Planreview](../../../reviews/2026-12-25-slice-772-plan-review.md) ist bestanden und eingearbeitet. Der Nutzer hat den
+Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-771.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) beginnt.
