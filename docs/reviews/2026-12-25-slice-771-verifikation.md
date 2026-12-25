@@ -136,6 +136,6 @@ ausstehenden Läufen. Dieser Report ist ein Lauf-Beleg.
 
 [s771]: ../plan/planning/done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md
 [s572]: ../plan/planning/open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md
-[s784]: ../plan/planning/in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md
+[s784]: ../plan/planning/done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md
 [sp256]: ../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei
 [sp428]: ../../spec/specification.md#spec-428--initialisierung-und-abschalten

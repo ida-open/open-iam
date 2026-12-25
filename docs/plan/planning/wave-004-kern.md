@@ -104,7 +104,7 @@ vergessen wird.
 | [slice-797](open/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) | Objekte nach gleichem Wert auswählen (übernimmt slice-305) | SPEC-025, SPEC-238, SPEC-288 |
 | [slice-279](open/slice-279-produktive-rueckfuehrung-anbinden.md) | Produktive Rückführung | SPEC-239, SPEC-484 |
 | [slice-776](open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) | Driving Ports im Kontext einer Activity sperren | SPEC-401, SPEC-082 |
-| [slice-784](in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) | Fäden, Abschalten und Mandantensperre im Prozess-Worker | SPEC-454, SPEC-1010, SPEC-428, SPEC-301 |
+| [slice-784](done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) | Fäden, Abschalten und Mandantensperre im Prozess-Worker | SPEC-454, SPEC-1010, SPEC-428, SPEC-301 |
 | [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md) | Registrierte Prozess-Activities ausführen | SPEC-401, SPEC-454, SPEC-462 |
 | [slice-303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) | Entscheidungswirkungen an der Laufzeit | SPEC-456, SPEC-461, SPEC-462 |
 | [slice-789](open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) | Stände der Vorschau und des Modells im Audit nennen | SPEC-123, SPEC-386, SPEC-388 |
@@ -624,7 +624,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Activities: [slice-776](open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md), nach slice-775 und
     slice-434, nicht neben slice-777, → [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md),
     dieser auch nach slice-296, slice-767 und
-    [slice-784](in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md), →
+    [slice-784](done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md), →
     [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md), dieser auch nach slice-641;
     die Texte zu `SPEC-401` Nr. 4 a) (5) „Activity“ und (8) stehen auf `main`; slice-297 →
     [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md). slice-784

@@ -279,7 +279,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 **Closure am 2026-12-25,** beide E2E-Targets auf dem gemeinsamen Stand mit
-[slice-784](../in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) mit Exit 0. Die Bereitstellung
+[slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) mit Exit 0. Die Bereitstellung
 schreibt, welche Tabellen zu welchem Modul gehören, in derselben Transaktion wie das Schema. `deregister` trägt ein
 Modul allein aus, wenn dieser Nachweis vollständig und jede genannte Tabelle über alle Mandanten leer ist; sonst
 bleibt der Eintrag mit `IN_USE`. Einen vorhandenen Bestand übernehmen `make module-origin-upgrade` und

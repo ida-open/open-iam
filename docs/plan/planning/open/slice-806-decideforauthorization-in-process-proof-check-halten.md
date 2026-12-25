@@ -153,7 +153,7 @@ Dazu ändert kein Slice in `in-progress/` die Datei `tools/repo/process-proof/so
 `in-progress/` und je Zweig `git diff --name-only main...<zweig>`). Neben
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) und
-[slice-784](../in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) läuft er nicht; ihre
+[slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) läuft er nicht; ihre
 Zweige oder Pläne ändern sie.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

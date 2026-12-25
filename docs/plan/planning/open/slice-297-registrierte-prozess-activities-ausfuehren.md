@@ -50,7 +50,7 @@ Ausführungskontext und die Sperre der Driving Ports baut
 [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md). Wie die Activity zur Transaktion steht,
 entscheidet [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md). Mehrere Fäden im Worker, das Abschalten
 mit Frist und die Sperre des Mandanten, die nicht als Versuch zählt, baut
-[slice-784](../in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) (nach dem zweiten
+[slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) (nach dem zweiten
 [Planreview](../../../reviews/2026-12-25-slice-297-plan-review-2.md), F-5).
 
 **Abgrenzung**
@@ -259,9 +259,9 @@ Activity kommt, trägt nie eine Bedeutung für den Kern: Jede Ausnahme ist ein g
 | `SPEC-005` Nr. 4 b), `E2E-024` | A1, A2 |
 | `SPEC-441` Nr. 4 f) (3) | B7; Schreibung einer anderen Instanz: B10 |
 | `SPEC-401` Nr. 4 a) (5): fremd ist, was nicht diese Instanz schrieb, Teil `execute` | B10; Schreibung der eigenen Activity: Ausnahme, [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) |
-| `SPEC-454` Nr. 3 c), `SPEC-301` Nr. 1 f) | A4, W1; übrige Schritte: [slice-784](../in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) F2 |
-| `SPEC-454` Nr. 7, `SPEC-1010` | W2 bis W4; Zahl der Fäden: [slice-784](../in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) F1 |
-| `SPEC-428` Nr. 7 | W5; Bau: [slice-784](../in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) F4 |
+| `SPEC-454` Nr. 3 c), `SPEC-301` Nr. 1 f) | A4, W1; übrige Schritte: [slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) F2 |
+| `SPEC-454` Nr. 7, `SPEC-1010` | W2 bis W4; Zahl der Fäden: [slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) F1 |
+| `SPEC-428` Nr. 7 | W5; Bau: [slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) F4 |
 | `SPEC-214` | R2 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Activity läuft in der Transaktion des Starts oder des Abschlusses“ | A3 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „`CONFLICT` im Abschluss ruft die Activity erneut“ | R5 |
@@ -272,7 +272,7 @@ Activity kommt, trägt nie eine Bedeutung für den Kern: Jede Ausnahme ist ein g
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Activities dürfen jeden Faden belegen“ | W4 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Der Start wartet nicht auf die Neuberechnung“ | D5 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Der Platz bleibt nach gescheitertem Start belegt“ | W4 |
-| [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Eine Sperre des Mandanten zählt als Versuch“ | A4; [slice-784](../in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) F2 |
+| [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Eine Sperre des Mandanten zählt als Versuch“ | A4; [slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) F2 |
 | [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Weitere Instanzen in der Gruppe einer Activity übernommen“ | W2 |
 | `REG-E2E-010` · `E2E-013` · `E2E-023` | D1 bis D4, R1, A3, A4 · D2 · ein Audit je Abbruch A1 |
 | DoD Registrierung / Ausführung / Abbruch und Sperren | D1 bis D4 / D5, R1 bis R8, B1 bis B10, U1 bis U3, W1 bis W5, V4 bis V7 / A1 bis A5, S1 |
@@ -290,7 +290,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
-[slice-784](../in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md),
+[slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md),
 [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) liegen in `done/`. Kein Slice in `in-progress/` nennt
 in §3 `ProcessKernel.kt`, `ProcessStandwahl.kt`, `ProcessWorker.kt` oder `RulePackage.kt` oder ändert den Hauptquelltext
