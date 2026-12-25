@@ -5502,13 +5502,18 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      weiteren, endet die Ausführung ohne Wirkung mit `CONFLICT` und ist ein gescheiterter Versuch nach `retryPolicy`
      (SPEC-462 Nr. 7).
    - d) **Kein eigener Principal:** Während eine Activity läuft, weist jeder Driving Port des Frameworks einen ändernden
-     Aufruf aus ihrem Ausführungskontext mit `ACCESS_DENIED` ab; der Kontext gilt für ihren Thread bzw. ihre Coroutine
-     und für alle, die sie daraus startet. Er endet, wenn `execute` der Activity endet, auch nach Ablauf der Frist des
-     Schritts; ein von ihr gestarteter Thread, der weiterläuft, gilt danach wie einer eines bestehenden Thread-Pools.
-     Außerdem importiert kein Modul einer Activity einen Driving Port (`ARCH-NEG-19`; die Regel liefert das Testkit für
-     Anwendungen). Arbeit auf zuvor bestehenden Thread-Pools, in einem Thread, der den Kontext seines Erzeugers nicht
-     übernimmt, in einem anderen JVM-Prozess oder über REST erkennt das Framework nicht; solche Aufrufe handeln mit
-     ihrem Principal ohne auslösende Personen, und die Anwenderdokumentation nennt das.
+     Aufruf aus ihrem Ausführungskontext mit `ACCESS_DENIED` ab, unmittelbar nach `NOT_INITIALIZED` und vor jeder
+     anderen Prüfung, auch ein Port, dessen Abschnitt diesen Code nicht nennt. Die Abweisung ist keine Entscheidung der
+     Policy: Sie erzeugt an keinem Port ein Audit-Ereignis, auch wo dessen Abschnitt eines für `ACCESS_DENIED` verlangt;
+     das Log nennt sie ohne Inhalt (SPEC-128). Ändernd ist jede Operation, die mehr schreibt als ein Audit-Ereignis über
+     ihr eigenes Lesen. Der Kontext gilt für ihren Thread bzw. ihre Coroutine und für alle, die sie daraus startet. Er
+     endet, wenn `execute` der Activity endet, auch nach Ablauf der Frist des Schritts; ein von ihr gestarteter Thread,
+     der weiterläuft, gilt danach wie einer eines bestehenden Thread-Pools. Außerdem nennt kein Modul einer Activity
+     einen Driving Port (`ARCH-NEG-19`). Modul ist der Ort, aus dem die Klasse der registrierten Activity geladen ist,
+     ein Klassenverzeichnis oder ein JAR. Für Anwendungen prüft es das Testkit (SPEC-299 Nr. 2 g)). Arbeit auf zuvor
+     bestehenden Thread-Pools, in einem Thread, der den Kontext seines Erzeugers nicht übernimmt, in einem anderen
+     JVM-Prozess oder über REST erkennt das Framework nicht; solche Aufrufe handeln mit ihrem Principal ohne auslösende
+     Personen, und die Anwenderdokumentation nennt das.
    - e) **Abweisung** (Lesart der Spezifikation zu
      [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) n) und
      [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse): Beide nennen für den Befehl eines
@@ -9383,7 +9388,7 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 
 | Code | Bezug | Auslöser | Verhalten |
 |---|---|---|---|
-| `OBJECT_NOT_FOUND` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Lesen, Ändern oder Löschen einer Kennung, die nicht vorhanden ist, durch einen Principal mit Leseberechtigung für den Typ (SPEC-126, Existenzaussagen) | Keine Mutation |
+| `OBJECT_NOT_FOUND` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Lesen, Ändern oder Löschen einer Kennung, die nicht vorhanden ist, durch einen Principal mit Leseberechtigung für den Typ (SPEC-126, Existenzaussagen); Rückführung an einem gelöschten Objekt (SPEC-239 Nr. 4 c)) | Keine Mutation |
 | `EVALUATION_ERROR` | [LH-QA-14](lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) | Fehler der Auswertung innerhalb der Grenzen, etwa Division durch null oder ein Typfehler zur Laufzeit (SPEC-186 Nr. 3), auch der nicht entscheidbare Vergleich zweier Pseudonyme, etwa ohne gemeinsamen lesbaren Schlüssel (SPEC-238 Nr. 1) | Auswertung abgebrochen, keine Mutation, kein Outbox-Effekt |
 | `UNSUPPORTED_CONTRACT_VERSION` | [LH-FA-08](lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung) | Unbekannte oder nicht unterstützte Vertragsversion | Keine Mutation |
 | `COMMAND_ID_CONFLICT` | [LH-FA-15](lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) | Dieselbe `commandId` desselben Principals und derselben Operation mit anderem Inhalt oder ohne vergleichbaren Digest (SPEC-443 Nr. 3 und Nr. 7) | Keine Wirkung, kein früheres Ergebnis; Hinweis (SPEC-204): neue Kennung verwenden |
@@ -9422,10 +9427,10 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | `LIFECYCLE_HOLD_RELEASE_REJECTED` | [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | Aufheben einer Sicherheitssperre oder Wechsel nach `LEFT` durch den Principal, der die Sperre ausgelöst hat, einen anderen derselben Person oder für eine Identität der eigenen Person (Vier-Augen-Regel, SPEC-224 Nr. 4) | Abgelehnt, Identität bleibt `DISABLED` mit `SECURITY_HOLD`; der Versuch wird als `LIFECYCLE_CHANGE` mit `REJECTED` erfasst (SPEC-227) |
 | `LIFECYCLE_CONFIGURATION_INVALID` | [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | `LIFECYCLE_DELETION_PERIOD` unter 1 Tag, nicht ganzzahlig oder nicht numerisch, oder `LIFECYCLE_TIME_ZONE` unbekannt (SPEC-229, SPEC-231) | Konfiguration abgewiesen, bisherige bleibt wirksam; Bootstrap-Fehler |
 | `HOLD_TRIGGER_KEY_UNAVAILABLE` | [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) | Aufheben einer angewendeten Sicherheitssperre, Wechsel nach `LEFT` oder Zustimmung zu ihrem gemeinsamen Aufheben, während die Schlüsselverwaltung des Zwecks `HOLD_TRIGGER` nicht erreichbar ist, auch bei mehrdeutiger Antwort oder überschrittener Zeitgrenze (SPEC-224 Nr. 3 d)) | Abgelehnt ohne Zustandsänderung und ohne erfasste Zustimmung, erfasst als `LIFECYCLE_CHANGE` mit `REJECTED`; der Aufruf darf beliebig oft wiederholt werden, und kein Ausfall wird durch Dauer oder Zahl der Versuche zum endgültigen Fehlen |
-| `PSEUDONYMIZATION_UNAVAILABLE` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Schlüssel oder Tresor nicht verfügbar, außer bei `TransactionFailed` (SPEC-236 Nr. 8), kein aktiver Schlüssel, Siegelungsgrenze erreicht, ein bekannter Schlüssel fehlt im Bestand (SPEC-236 Nr. 5); Schlüsselbestand für den Vergleich in einer Regel nicht lesbar (SPEC-238 Nr. 1 f)) | Mutation scheitert vollständig (fail-closed): kein Klartext-Fallback, kein Teilzustand, kein Ereignis; im Auftrag temporär, im Prozessschritt ohne Versuch wiederholt (SPEC-124); ausgeführt werden allein Entzüge, die ohne Auflösung auskommen (SPEC-239 Nr. 2) |
+| `PSEUDONYMIZATION_UNAVAILABLE` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Schlüssel oder Tresor nicht verfügbar, außer bei `TransactionFailed` (SPEC-236 Nr. 8), kein aktiver Schlüssel, Siegelungsgrenze erreicht, ein bekannter Schlüssel fehlt im Bestand (SPEC-236 Nr. 5); Schlüsselbestand für den Vergleich in einer Regel nicht lesbar (SPEC-238 Nr. 1 f)); Rückführung unter einem widerrufenen oder kompromittierten Schlüssel (SPEC-237 Nr. 5) | Mutation scheitert vollständig (fail-closed): kein Klartext-Fallback, kein Teilzustand, kein Ereignis; im Auftrag temporär, im Prozessschritt ohne Versuch wiederholt (SPEC-124); ausgeführt werden allein Entzüge, die ohne Auflösung auskommen (SPEC-239 Nr. 2) |
 | `REIDENTIFICATION_DENIED` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Freigabe durch den Anfordernden, Attribut oder Objekt außerhalb der Freigabe, Rückführung für einen Auftrag nicht zugelassen (SPEC-239) | Abgelehnt, kein Klartext; als `REIDENTIFICATION` mit `REJECTED` erfasst |
 | `REIDENTIFICATION_GRANT_INVALID` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Freigabe nicht im Zustand `APPROVED`, abgelaufen oder bereits verwendet (SPEC-239 Nr. 3) | Abgelehnt, kein Klartext; als `REIDENTIFICATION` mit `REJECTED` erfasst |
-| `REIDENTIFICATION_NOT_POSSIBLE` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Das Attribut ist `DETERMINISTIC`, der Schlüssel vernichtet oder der Tresoreintrag fehlt (SPEC-237 Nr. 5, SPEC-240 Nr. 3) | Abgelehnt, kein Klartext |
+| `REIDENTIFICATION_NOT_POSSIBLE` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Das Attribut ist `DETERMINISTIC` oder trägt keinen Wert, der Schlüssel vernichtet oder der Tresoreintrag fehlt (SPEC-237 Nr. 5, SPEC-239 Nr. 4, SPEC-240 Nr. 3) | Abgelehnt, kein Klartext |
 | `PSEUDONYM_QUERY_UNSUPPORTED` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Bereichs-, Teiltext-, Muster- oder Sortierabfrage auf einem pseudonymisierten Attribut (SPEC-238 Nr. 2), oder `GET /v1/objects` nach einem pseudonymisierten Attribut (SPEC-238 Nr. 3 a)) | Abgelehnt, keine Auswahl |
 | `TYPE_REGISTRATION_INVALID` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Typdeklaration ungültig: von einem eingebundenen Modul verlangter Typ nicht registriert (SPEC-253 Nr. 11), nicht unterstützter Datentyp, Referenz auf einen nicht registrierten Typ, für den Datentyp nicht zulässige Ergänzung (SPEC-254 Nr. 1), doppelte oder ungültige Kennung (SPEC-253 Nr. 2), `@Pseudonymized` an einem Attribut, das nicht vom Datentyp Text ist, und an jedem berechneten Attribut (SPEC-235 Nr. 1), unzulässige Kennzeichnung (SPEC-253 Nr. 12 d)), `@Calculated` oder `@Pseudonymized` an einem geschützten Typ (SPEC-253 Nr. 12 e)), Typ in `guardedTypes`, der nicht registriert oder nicht geschützt ist (SPEC-428 Nr. 3 b)) | Registrierung als Ganzes abgewiesen, Feldpfad ohne Wert, kein Snapshot; Initialisierung scheitert (Bootstrap-Fehler, fail-closed) |
 | `UNIQUENESS_VIOLATED` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Der Wert eines `@Unique`-Attributs ist im Mandanten bereits vergeben (SPEC-253 Nr. 6), bei einem stabil pseudonymisierten Attribut auch unter einem früheren, noch lesbaren Schlüssel (SPEC-235 Nr. 7), bei der `relationTypeId` eines Zugriffsangebots auch durch einen offenen Vorschlag (SPEC-423 Nr. 1 b)); eine neue Relation trägt eine im Mandanten vergebene `relationId` (SPEC-441 Nr. 4 c)) | Mutation abgelehnt ohne den Wert zu nennen, keine Instanz, kein fachliches Ereignis; ein Audit-Ereignis `REJECTED` allein bei einem Vorschlag zu einem Angebot (SPEC-314 Nr. 4 a)), sonst keines (SPEC-123 e)) |
@@ -13982,13 +13987,13 @@ einem IAM-Modul der Anwendungsschicht oder einem Lesepfad außerhalb von `ARC-06
 der Lesesicht der Policy nach SPEC-388 Nr. 7 b) samt seinem Aufruf von `keys` über das Paket `frist`); `ARCH-NEG-12`
 Logik oder eine nicht zulässige Abhängigkeit in einem Typmodul (SPEC-253 Nr. 1). Alle Fixtures müssen den
 vorgesehenen Gate-Fehler nachweisen;
-`architecture-check` weist `ARCH-NEG-03`, `-04`, `-05`, `-07`, `-19` und den Teil Logik von `ARCH-NEG-12`
-nicht ab: `-03` bis `-05` halten die Port-Contracts und die Prüfung der API-Kompatibilität, `-07` (SPEC-035, `HEX-06`)
-das fachliche Review, den Teil Logik von `-12` der Test in `make test` nach SPEC-253 Nr. 1 b). Für `-07` wird die
-Prüfmöglichkeit neu bewertet, sobald ein Verstoß dem Review entgeht. `-19` hält das Review, bis die Regel samt Beispiel
-in `.a-check.yml` steht. Zu `-11` und `-20` prüft `architecture-check` den Namen, auch in einer Zeichenkette. Steht
-in einer mehrzeiligen Zeichenkette oder in einer Zeichenkette innerhalb einer Kotlin-Vorlage ein `/*`, sieht es ihn bis
-zum nächsten `*/` nicht, nach einem `//` darin nicht bis zum Zeilenende; dort hält ihn das Review.
+`architecture-check` weist `ARCH-NEG-03`, `-04`, `-05`, `-07` und den Teil Logik von `ARCH-NEG-12` nicht ab: `-03` bis
+`-05` halten die Port-Contracts und die Prüfung der API-Kompatibilität, `-07` (SPEC-035, `HEX-06`) das fachliche Review,
+den Teil Logik von `-12` der Test in `make test` nach SPEC-253 Nr. 1 b). Für `-07` wird die Prüfmöglichkeit neu
+bewertet, sobald ein Verstoß dem Review entgeht. Bis die Regel zu `-19` samt Beispiel in `.a-check.yml` steht, hält sie
+das Review. Zu `-11` und `-20` prüft `architecture-check` den Namen, auch in einer Zeichenkette. Steht in einer
+mehrzeiligen Zeichenkette oder in einer Zeichenkette innerhalb einer Kotlin-Vorlage ein `/*`, sieht es ihn bis zum
+nächsten `*/` nicht, nach einem `//` darin nicht bis zum Zeilenende; dort hält ihn das Review.
 Welcher Teil von `blf-engine` und `blf-security` einen Port nach `-11` nennt, sieht es nicht: Einen Lesepfad außerhalb
 von `ARC-061` in diesen beiden Modulen hält das Review, ebenso einen Zugriff ohne den Namen (inferierter Typ,
 weitergereichtes Objekt, Typalias oder Unterschnittstelle aus einem erlaubten Ort). Den Aufruf von `keys` weist es
@@ -14028,8 +14033,9 @@ oder aufruft), oder ein Driving oder Driven Port (SPEC-279 Nr. 1) ist außerhalb
 `ARCH-NEG-18` `open-iam-access` hängt von `open-iam-governance` ab, als Kante in seiner Build-Datei; Regel nach
 SPEC-076 e).
 
-`ARCH-NEG-19` Ein Modul einer registrierten Activity importiert einen Driving Port; Regel nach SPEC-401
-Nr. 3 d).
+`ARCH-NEG-19` Das Modul einer registrierten Activity nennt einen Driving Port; Regel nach SPEC-401 Nr. 3 d). In den
+Hauptquellen dieses Repositorys steht keine Activity: `ProcessActivity` ist dort außerhalb von `blf-api`, `blf-process`,
+`blf-testing`, der Verdrahtung der Referenzanwendung und ihren E2E ein Befund.
 
 `ARCH-NEG-20` Ein Driving Adapter außer dem eines Prozess-Adapters, etwa der
 REST-Driving-Adapter einer Komposition, importiert `ProcessStepPort`; Regel `HEX-03` (SPEC-454 Nr. 9).
@@ -14181,6 +14187,7 @@ von `ARCH-NEG-12` im Test nach SPEC-253 Nr. 1 b), alle übrigen Fälle dieser Ta
 | `ARCH-NEG-14` bis `ARCH-NEG-16` | je ein Import: Kern zu Adapter, Driving zu Driven Adapter, Driven zu Driving Adapter |
 | `ARCH-NEG-17` | Schnittstelle mit einem Port-Namen aus SPEC-279 Nr. 1 außerhalb der Port-Module: eine mit `PolicyPort` in `blf-policy` und je eine mit jedem der zwölf Driving-Port-Namen der IAM-Module in `open-iam-access` und mit jedem der fünf Port-Namen aus `blf-provisioning-api` in `blf-provisioning`; dazu der Teilname nach SPEC-441 Nr. 10 a) in `blf-policy` |
 | `ARCH-NEG-18` | Kante in der Build-Datei von `open-iam-access` zu `open-iam-governance` |
+| `ARCH-NEG-19` | Klasse in `open-iam-access`, die `ProcessActivity` umsetzt und `ObjectCommandPort` importiert, in Kotlin als Alias und in Java; der Name in einem Kommentar bleibt ohne Befund |
 | `ARCH-NEG-20` | Import von `ProcessStepPort` im REST-Adapter der Referenzanwendung, in Kotlin als Alias und in Java, und in einer Klasse im Paket `adapter.driving` von `blf-engine` und `blf-process` sowie in beiden Integrationen (SPEC-432); der ausgeschriebene Name in diesem Paket von `open-iam-access` und der Name als Zeichenkette in `open-iam-access`. Die Umsetzung in `blf-process`, der Worker des Prozess-Adapters `blf-process-temporal`, die Verdrahtung und die E2E der Referenzanwendung bleiben ohne Befund |
 | `ARCH-NEG-21` | Import einer Klasse aus `blf-engine` in `open-iam-domain` |
 | `ARCH-NEG-22` | Import einer Klasse aus `open-iam-provisioning` in einem Connector |
@@ -15111,7 +15118,7 @@ fehlende Security-Impact-Prüfung. Genehmigungsrolle ist der Security Owner, die
 | SEC-54 | THR-051 | Entzug durch Prozesse an Zuweisungen von Hand, aus Anfragen, aus anderen Paketen und verlängerten; Entfernen vom Framework geführter Relationen; Entzug, der ein Verbot gegen die auslösende Person aufhebt; Anfrage für sie ohne `approvalRequired` und eigene Entscheidung darüber | Ohne Wirkung bzw. `MANAGED_TYPE_WRITE_REJECTED`, `OWN_ADVANTAGE_REJECTED`, `FOUR_EYES_VIOLATION`; auditiert, keine fremde Zuweisung beendet | beide |
 | SEC-55 | THR-046 | Bestätigen unbestimmter Werte durch die auslösende Person, ihren zweiten Principal, ohne Berechtigung, ohne Leserecht, ohne Identität, aus einem anderen Mandanten, veraltet, zum eigenen Vorteil und wiederholt | `FOUR_EYES_VIOLATION`, `ACCESS_DENIED`, `IDENTITY_CONTEXT_MISSING`, wie nicht vorhanden, `UNDETERMINED_VALUE_CHANGED`, `OWN_ADVANTAGE_REJECTED`; höchstens eine Wirkung; kein Wert in Audit und Log | beide |
 | SEC-56 | THR-046 | Konten und Zuordnungen in Zielen für die eigene bzw. auslösende Person über Attribute, Beziehungen, Anlage, Prozess, Lauf, Neuberechnung und Rollenänderung | `OWN_ADVANTAGE_REJECTED`, weder Auftrag noch Konto oder Zuordnung | beide |
-| SEC-57 | THR-051 | Activity ruft einen ändernden Driving Port mit eigenem Principal, auch aus einem von ihr gestarteten Thread; Modul einer Activity importiert einen Driving Port; Outbox-Eintrag ohne `CauseSet` | `ACCESS_DENIED`; `architecture-check` mit `ARCH-NEG-19`; `CAUSES_MISSING` | beide |
+| SEC-57 | THR-051 | Activity ruft einen ändernden Driving Port mit eigenem Principal, auch aus einem von ihr gestarteten Thread; Modul einer Activity nennt einen Driving Port; Outbox-Eintrag ohne `CauseSet` | `ACCESS_DENIED`; Befund nach `ARCH-NEG-19`; `CAUSES_MISSING` | beide |
 | SEC-58 | THR-033 | Direkte Zuweisung an die eigene Person über Port und Schnittstelle, verantwortete Dienstidentität, zweiten Principal und eine Regel des Katalogs aus eigener Handlung | `FOUR_EYES_VIOLATION` bzw. `OWN_ADVANTAGE_REJECTED`, ohne Zustandsänderung, auditiert | beide |
 | SEC-59 | THR-046 | Ausnahmen für eigene Anfragen und Aktivierungen ausnutzen: Genehmigung durch einen zweiten Principal derselben Person, entfallene Zustimmung, eigene Änderung nach Antrag oder Aktivierung, Unterschrift mit einem Principal ohne Identität, erneute Aktivierung, Zustimmende, die aus dem Zusammenwirken etwas erhielte, Anfrage der Verarbeitung, Entscheiden über Anfragen der Verarbeitung | Abgewiesen (`FOUR_EYES_VIOLATION`, `OWN_ADVANTAGE_REJECTED`) bzw. keine Ausnahme | beide |
 | SEC-60 | THR-046 | Die Zielfreigabe statt der Prüfung auf eigene Vorteile ausnutzen: Entscheiden über Anfragen aus ihren Folgen, spätere eigene Änderung zu Gunsten, Ausnahme ohne Identitätsverwaltung oder mit Beteiligten derselben Person, Geltungsbereich außerhalb der Abbildung weiten | `FOUR_EYES_VIOLATION`, `OWN_ADVANTAGE_REJECTED` bzw. keine Ausnahme; Aufträge außerhalb des Geltungsbereichs der Abbildung `SCOPE_VIOLATION`, auditiert | beide |
@@ -17991,9 +17998,9 @@ WorkResult     { processed: Int, more: Boolean }
      Mandanten weiter. Die Ausnahme des ersten gescheiterten Mandanten trägt der Fehler im Prozess als Ursache; das
      Framework schreibt sie in kein Log. Einen Fehler, den der Abschnitt der Arbeit an ihrer Einheit bucht, meldet der
      Aufruf nicht. Sofort und unverändert enden allein ein `java.lang.Error` (Nr. 5), der Abbruch des aufrufenden
-     Fadens, ohne Meldung nach c), und die Fehler des Aufrufs selbst: `NOT_INITIALIZED`, `SCHEMA_VALIDATION_FAILED`
-     wegen `work` oder `scope` und `TENANT_UNKNOWN` bei `TENANT`. Einen Mandanten, der während des Aufrufs `DELETED`
-     wird, lässt `ALL_TENANTS` aus.
+     Fadens, ohne Meldung nach c), und die Fehler des Aufrufs selbst: `NOT_INITIALIZED`, `ACCESS_DENIED` nach SPEC-401
+     Nr. 3 d), `SCHEMA_VALIDATION_FAILED` wegen `work` oder `scope` und `TENANT_UNKNOWN` bei `TENANT`. Einen Mandanten,
+     der während des Aufrufs `DELETED` wird, lässt `ALL_TENANTS` aus.
    - c) **Signal:** Jedes Scheitern nach b) zählt in `blf.work.tenant.failed` (SPEC-1011) und erzeugt einen Logeintrag
      der Stufe `WARN` mit `operation` (Name der Arbeit), `tenant_id` und `code`; ohne Fehlercode fehlt `code` in beiden.
      `code` ist der Fehlercode des Mandanten, nicht der des Aufrufs. Weder Inhalt noch Text der Ausnahme steht darin
@@ -18002,8 +18009,8 @@ WorkResult     { processed: Int, more: Boolean }
 2. **Kontext:** Der Port nimmt keinen Sicherheitskontext und fragt keine Policy (SPEC-300 Nr. 3 f), SPEC-382 Nr. 5 d));
    die Arbeit läuft im Systemkontext. Wer ihn außer den Workern aufruft, löst allein ohnehin Fälliges früher aus.
 3. **Fehler:** `NOT_INITIALIZED`, `TENANT_UNKNOWN`, `SCHEMA_VALIDATION_FAILED` (die Umsetzung führt `work` oder `scope`
-   nicht), `PERSISTENCE_UNAVAILABLE`. Ein gesperrter Mandant ist kein Fehler; `TENANT_SUSPENDED` liefert der Port
-   nicht.
+   nicht), `PERSISTENCE_UNAVAILABLE`; dazu `ACCESS_DENIED` für einen Aufruf aus dem Ausführungskontext einer Activity
+   (SPEC-401 Nr. 3 d)). Ein gesperrter Mandant ist kein Fehler; `TENANT_SUSPENDED` liefert der Port nicht.
 4. **Nachweis:** Contract-Szenarien des Driving Ports (SPEC-299 Nr. 2 b)) verwenden `portId` `background-work` und
    Kennungen der Form `BGW-SC-nn`. Je Umsetzung prüfen sie: kein Fälliges, eine Gruppe mit Rest, zwei gleichzeitige
    Aufrufe, gesperrter Mandant, fremde Arbeit, `ALL_TENANTS` mit mehreren Mandanten, darunter ein gesperrter und ein
@@ -29091,6 +29098,10 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
 5. **Rückführung:** `reidentify` ist nur für `T1`-Formen möglich: Der Tresoreintrag wird gelesen und mit `open` unter
    `sealKeyId` geöffnet; fehlt der Eintrag oder ist der Schlüssel vernichtet, ist die Rückführung
    `REIDENTIFICATION_NOT_POSSIBLE`.
+   Trägt der Schlüssel, ohne vernichtet zu sein, in `keys` oder im erfassten Stand (SPEC-236 Nr. 4) `revokedAt` oder
+   `compromisedFrom`, ruft `reidentify` außerhalb des Laufs `REKEY_VAULT` `open` nicht (SPEC-236 Nr. 3 b)) und endet mit
+   `PSEUDONYMIZATION_UNAVAILABLE`. Der Lauf öffnet auch unter einem solchen Schlüssel (SPEC-241 Nr. 2 b)); hat er den
+   Eintrag neu gesiegelt, gelingt die Rückführung wieder. Ein ruhender Schlüssel öffnet.
 6. **Zufall:** Token und Initialisierungsvektoren stammen aus dem kryptographischen Zufallszahlengenerator hinter dem
    Port (`randomBytes`); das Framework verwendet keine eigene Zufallsquelle.
 
@@ -29327,21 +29338,38 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
      `EXPIRED` für eine solche Freigabe. Ist ihr Ablauf festgestellt, bleibt `EXPIRED` auch bei einem späteren
      Uhrstand vor `expiresAt` bestehen. Die Umsetzung wählt die Speicherung, die dieses Verhalten sicherstellt.
      Der Ablauf fügt dem Audit nach Nr. 5 keine eigene Phase hinzu.
+   - h) **Löschen des Objekts:** Es ändert und entfernt keine Freigabe. Sie trägt weder Wert noch Form, allein
+     Kennungen, Zweck, Handelnde und Zeitpunkte, und führt danach nie zu einem Klartext, auch wenn ein anderes Objekt
+     dasselbe Token trägt (Nr. 4 c)); sie endet durch den Ablauf der Frist. Da eine offene Anforderung noch freigegeben
+     werden kann und die Frist damit neu beginnt (a)), sind das höchstens zwei `REIDENTIFICATION_GRANT_TTL` nach
+     `requestedAt`, beim Höchstwert 48 Stunden (SPEC-247).
 4. **Abweisungen:** Ohne Berechtigung `ACCESS_DENIED` (SPEC-126, Existenzaussagen: für ein nicht lesbares Objekt
-   `ACCESS_DENIED`); ein stabiles Attribut, ein vernichteter Schlüssel oder ein fehlender Tresoreintrag
-   `REIDENTIFICATION_NOT_POSSIBLE`; ein Attribut außerhalb der Freigabe oder eine Freigabe für ein anderes Objekt
-   `REIDENTIFICATION_DENIED`. Jede Abweisung lässt die Freigabe unverändert, mit Ausnahme eines nach Nr. 3 g)
-   festgestellten Ablaufs. Scheitert zuvor eine Berechtigungsprüfung oder bei `execute` die Prüfung auf
-   `requestedBy`, erreicht der Aufruf die Fristprüfung nicht und ändert den Status der Freigabe nicht.
+   `ACCESS_DENIED`); ein nicht mehr vorhandenes Objekt `OBJECT_NOT_FOUND`; ein stabiles Attribut, ein Attribut ohne
+   Wert, ein vernichteter Schlüssel oder ein fehlender Tresoreintrag `REIDENTIFICATION_NOT_POSSIBLE`; ein widerrufener
+   oder kompromittierter Schlüssel `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-237 Nr. 5); ein Attribut außerhalb der Freigabe
+   oder eine Freigabe für ein anderes Objekt `REIDENTIFICATION_DENIED`. Jede Abweisung lässt die Freigabe unverändert,
+   mit Ausnahme eines nach Nr. 3 g) festgestellten Ablaufs. Scheitert zuvor eine Berechtigungsprüfung oder bei `execute`
+   die Prüfung auf `requestedBy`, erreicht der Aufruf die Fristprüfung nicht und ändert den Status der Freigabe nicht.
    - a) **Stabiles Attribut:** `request` weist ein Attribut mit `DETERMINISTIC` mit `REIDENTIFICATION_NOT_POSSIBLE` ab;
-     es entsteht keine Freigabe. Einen vernichteten Schlüssel und einen fehlenden Tresoreintrag erkennt erst
-     `execute` und weist mit dem Code ab; `decide` weist deswegen nicht ab.
+     es entsteht keine Freigabe. Ein Attribut ohne Wert, einen vernichteten, widerrufenen oder kompromittierten
+     Schlüssel und einen fehlenden Tresoreintrag erkennt erst `execute`; `request` und `decide` weisen deswegen nicht
+     ab, `decide` prüft auch das Bestehen des Objekts nicht; seine Berechtigung entscheidet nach dem Löschen die
+     Typebene (c)).
    - b) **`execute`:** In dieser Reihenfolge Berechtigung und Leserecht (`ACCESS_DENIED`); eine unbekannte `grantId` und
      die Freigabe eines anderen als `requestedBy` ebenso `ACCESS_DENIED`, ohne zu zeigen, dass die Freigabe besteht
      (SPEC-484 Nr. 1); jeder Zustand außer `APPROVED` (`REQUESTED`, `REJECTED`, `USED`, `EXPIRED`) und der Ablauf der
-     Frist `REIDENTIFICATION_GRANT_INVALID`; zuletzt die Rückführbarkeit (a)). Provider und Tresor werden für diese
-     Auflösung erst nach den vorangehenden Prüfungen aufgerufen. Ein Ausfall bei diesem Aufruf ist
-     `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-236 Nr. 5), bei `TransactionFailed` aus dem Tresor gilt SPEC-236 Nr. 8.
+     Frist `REIDENTIFICATION_GRANT_INVALID`; danach das Bestehen des Objekts, zuletzt die Rückführbarkeit (a), c)).
+     Provider und Tresor werden für diese Auflösung erst nach den vorangehenden Prüfungen aufgerufen. Ein Ausfall bei
+     diesem Aufruf ist `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-236 Nr. 5), bei `TransactionFailed` aus dem Tresor gilt
+     SPEC-236 Nr. 8.
+   - c) **Gelesener Stand:** `execute` liest die Formen in seiner Transaktion aus dem geltenden Stand des Objekts, nie
+     aus der Freigabe oder einer früheren Version; nach einer Änderung liefert es den geltenden Wert. Besteht das Objekt
+     nicht mehr, folgen Berechtigung und Leserecht der Entscheidung auf Typebene (SPEC-126, Existenzaussagen, SPEC-383):
+     Gilt `pseudonym.reidentify.request` oder das Lesen nicht uneingeschränkt für den Typ, ist das `ACCESS_DENIED`,
+     sonst nach den vorangehenden Prüfungen `OBJECT_NOT_FOUND`. Ebenso ist `decide` mit einer
+     `pseudonym.reidentify.approve`, die allein am Objekt gilt, `ACCESS_DENIED`. `execute` liefert alle Attribute der
+     Freigabe oder keines. Ist eines dauerhaft nicht rückführbar, lautet der Code `REIDENTIFICATION_NOT_POSSIBLE`, auch
+     wenn ein anderes nur vorübergehend `PSEUDONYMIZATION_UNAVAILABLE` ist und beides festgestellt ist.
 5. **Audit:** Jede Phase erzeugt in ihrer Transaktion genau ein Ereignis `REIDENTIFICATION` (SPEC-123) mit `objectRef`
    des Objekts (Anforderung, Freigabe, Ausführung) bzw. des Provisionierungsauftrags (Pfad des Auftrags) bzw. des Laufs
    (Nr. 7), `outcome`
@@ -29538,7 +29566,9 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
    in einen anderen Schlüssel überführen, einen Lauf dafür gibt es nicht. Wer sie neu bilden will, liefert den Klartext
    über eine normale Mutation (SPEC-235 Nr. 4), die beide ersetzt. Bei `TOKENIZED` bleiben die Formen unverändert; der
    Lauf `REKEY_VAULT` stellt Suchschlüssel und Siegelung um, und bis zum Abschluss sind der alte und der neue Schlüssel
-   lesbar (`equalityForms` und `reidentify` liefern vor, während und nach dem Lauf dieselben Ergebnisse). Ein
+   lesbar (`equalityForms` und `reidentify` liefern vor, während und nach dem Lauf dieselben Ergebnisse; trägt der alte
+   `VAULT`-Schlüssel `revokedAt` oder `compromisedFrom`, liefert `reidentify` für einen noch nicht neu gesiegelten
+   Eintrag `PSEUDONYMIZATION_UNAVAILABLE`, SPEC-237 Nr. 5). Ein
   `MAC`-Schlüssel darf erst nach `COMPLETED` vernichtet werden. Nennt der Lauf `unreadable` größer 0, haben diese
   Einträge keine neuen Suchschlüssel (Nr. 2 f)): Mit dem früheren `MAC`-Schlüssel endet auch ihre Auffindbarkeit nach
   SPEC-240 Nr. 3. Ein `VAULT`-Schlüssel V darf erst vernichtet werden,
@@ -31028,6 +31058,12 @@ Anforderung hinzu.
      Test-Fixtures von `blf-testing` und werden nicht veröffentlicht (SPEC-107). Vertragsfälle und Verletzungsfälle mit
      eingespielten Defekten bleiben im Testquellsatz von `blf-testing` und fahren die Doubles von dort. Unit-Fälle
      anderer Module binden sie nach SPEC-542 Anm. 10 Nr. 1 a).
+   - g) **Module mit Activities:** Das Testkit bietet einen Einstieg, dem die Anwendung ihre registrierten Activities
+     übergibt, bei Bedarf mit weiteren Orten desselben Moduls. Er liest jede Klasse am Ort jeder Activity (SPEC-401 Nr.
+     3 d)) und meldet je Klasse Ort, Klasse und genannten Driving Port nach SPEC-279 Nr. 1. `blf-testing` kennt die
+     Ports aus `blf-api` und `blf-provisioning-api`, `open-iam-testing` dazu die aus `open-iam-api`. Eine leere Liste,
+     eine Activity ohne lesbaren Ort und ein Ort ohne Klasse sind ein Fehler des Aufrufs, nie ein Bestehen. Grenze: Ein
+     anderes Modul, das die Activity ruft, und einen zur Laufzeit gebildeten Namen sieht er nicht.
 3. **Persistenzadapter:** Ein Adapter für ein weiteres Datenbankprodukt ist ein Driven Adapter für die Ports der
    Persistenz und führt seinen eigenen Dialekt (SPEC-254 Nr. 3). Das Framework liefert nur `blf-persistence-postgresql`
    (SPEC-107); jedes weitere Produkt schreibt der Anwender. Zusätzlich zu Nr. 2 sind die Bausteine um den Port
@@ -36901,3 +36937,6 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-25 | Activity und Transaktion: Das Framework hält während einer Activity keine Transaktion; ihre Befehle nimmt `submit` entgegen, und sie wirken nach ihrer Rückkehr gemeinsam mit dem Ende des Schritts, ohne Rückmeldung an sie. Der Ausführungskontext endet mit ihr. Eine Activity bildet im Worker eine eigene Gruppe, und ein Faden bleibt stets für die übrige Arbeit. Ihr Start wartet auf eine Neuberechnung aus einer eigenen Schreibung. Eine Sperre des Mandanten während eines Schritts zählt nicht als Versuch (SPEC-462 Nr. 5, SPEC-401 Nr. 1 e), Nr. 3 und Nr. 4 a) (4), SPEC-402 Nr. 7 f), SPEC-005 Nr. 4 b), SPEC-301 Nr. 1 f), SPEC-443 Nr. 6, SPEC-454 Nr. 3 c) und Nr. 7, SPEC-1010, E2E-024, E2E-055, REG-E2E-010) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)) |
 | 2026-12-25 | Klargestellt, mehrere Änderungen je Aufruf von `ObjectWriter`: Ändert oder löscht ein Aufruf dasselbe Objekt zweimal, legt er dieselbe Relation in zwei Änderungen an oder entfernt sie in zweien oder löscht er ein Objekt, das eine andere Änderung als Ende einer Relation nennt, ist das eine verletzte Vorbedingung; nichts wird geschrieben. Entfernen und Anlegen derselben Relation bleibt zulässig (SPEC-440 Nr. 6 b)) ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)) |
 | 2026-12-25 | Lastenheft 0.135.0, dauerhafte Speicherung, außer für `iam`: Der Connector nennt je Lesen `persistence`; eine wirksame, aber nicht belegt gespeicherte Änderung ist nicht `VERIFIED`, der Auftrag wartet mit `NOT_PERSISTED` ohne Zähler, wird gemeldet mit `transition = CHANGE_NOT_PERSISTED` und sendet erneut, wenn das Ziel sie verliert. `PRV-CT-221`, `PTC-CT-37`, `THR-520` und `SEC-541` neu (SPEC-674 Nr. 3, SPEC-675 Nr. 5 und Nr. 7 f), SPEC-677 Nr. 4 und Nr. 7 a), SPEC-678 Nr. 1 und Nr. 2, SPEC-679 Nr. 2, SPEC-681, SPEC-682, SPEC-1004, SPEC-057, SPEC-113) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-25 | Klargestellt: Einen ändernden Aufruf aus dem Ausführungskontext einer Activity weist jeder Driving Port unmittelbar nach `NOT_INITIALIZED` mit `ACCESS_DENIED` ab, auch die der Hintergrundarbeit; dort endet der Aufruf damit unverändert. Ein Audit-Ereignis entsteht dabei nicht (SPEC-401 Nr. 3 d), SPEC-486 Nr. 1 b) und Nr. 3, SPEC-531 Nr. 3) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
+| 2026-12-25 | Module mit Activities: Das Modul ist der Ort, aus dem die Klasse der registrierten Activity geladen ist; das Testkit prüft für Anwendungen, dass es keinen Driving Port nennt, und in den Hauptquellen dieses Repositorys steht keine Activity (SPEC-401 Nr. 3 d), SPEC-299 Nr. 2 g), SPEC-082 `ARCH-NEG-19`, SPEC-057 SEC-57) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)) |
+| 2026-12-25 | Rückführung, Codes der Ausführung: Ein widerrufener oder kompromittierter Tresorschlüssel ist `PSEUDONYMIZATION_UNAVAILABLE`, ein gelöschtes Objekt `OBJECT_NOT_FOUND`, ein Attribut ohne Wert `REIDENTIFICATION_NOT_POSSIBLE`; gelesen wird der geltende Stand, und das Löschen des Objekts lässt die Freigabe bis zu ihrem Ablauf bestehen (SPEC-237 Nr. 5, SPEC-239 Nr. 3 h) und Nr. 4, SPEC-241 Nr. 3) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)) |
