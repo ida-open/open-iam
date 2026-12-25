@@ -31,7 +31,7 @@ geändert.
 **Ziel:** `make process-proof-check` hält den Körper von `TenantModelPolicy.decideForAuthorization`, sodass jede
 Änderung daran eine Abweichung der Sollform ist und fachlich gelesen wird.
 
-**Anlass:** [slice-804](../in-progress/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md),
+**Anlass:** [slice-804](../done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md),
 [Verifikation](../../../reviews/2026-12-25-slice-804-verifikation.md) V-2.
 [slice-762](../done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) hat die Entscheidung der Policy geändert, und
 der Lauf meldete nichts.
@@ -131,7 +131,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 unter zwei
 Bedingungen freigegeben: Das Planreview zu diesem Slice liegt bestanden unter `docs/reviews/`, und
-[slice-804](../in-progress/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) liegt auf
+[slice-804](../done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) liegt auf
 `main` in `done/`. Dazu ändert kein Slice in `in-progress/` die Datei `tools/repo/process-proof/soll.tsv` (Ort: die
 Pläne in `in-progress/`). Das betrifft [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
 [slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md), neben denen er nicht läuft, und

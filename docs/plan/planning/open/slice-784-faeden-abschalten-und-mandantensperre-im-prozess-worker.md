@@ -159,7 +159,7 @@ Angabe des Koordinators am 2026-12-25 freigegeben. Er wartet weder auf
 
 **Berührungen — sie halten den Start nicht an; wer als Zweiter auf `main` geht, zieht nach:**
 
-- [slice-804](../in-progress/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md)
+- [slice-804](../done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md)
   geht voraus: Benennt dieser Slice einen gehaltenen Körper um, meldet `make process-proof-check` den alten Eintrag.
 - [slice-806](slice-806-decideforauthorization-in-process-proof-check-halten.md) ändert
   `tools/repo/process-proof/soll.tsv`; er läuft nicht neben diesem Slice.

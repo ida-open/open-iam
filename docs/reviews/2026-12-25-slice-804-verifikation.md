@@ -4,7 +4,7 @@
 (`v7.0.0` · `regelwerk/modul-11-verification.md`).
 
 **Gegenstand:**
-[slice-804](../plan/planning/in-progress/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) am
+[slice-804](../plan/planning/done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) am
 Stand `ee4271f14`, Diff gegen `main` (`05a0aa6de`). Dazu eine Probe mit `main` `2730793ad`.
 
 **Skill:** Rolle Verifier, ohne eigene Skill-Datei · **Modell:** claude-opus-5-6 · **Datum:** 2026-12-25
@@ -16,7 +16,7 @@ Stand `ee4271f14`, Diff gegen `main` (`05a0aa6de`). Dazu eine Probe mit `main` `
 **Eingangs-Kontext:**
 
 - Plan von
-  [slice-804](../plan/planning/in-progress/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) §1
+  [slice-804](../plan/planning/done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) §1
   bis §8, [Code-Review](2026-12-25-slice-804-review.md) (Stand `fe0339a1a`); F-1 und F-2 sind in `7c8413d2a` behoben,
   nach dem Review
 - [SPEC-082](../../spec/specification.md#spec-082--negative-architecture-fixtures) (`PROCESS-STRUCTURE-06`,
