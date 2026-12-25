@@ -193,7 +193,7 @@ tut allein die Übernahme.
 
 | Zelle | Mutation am Code | rot |
 |---|---|---|
-| H1 | Tabellen eines Artefakts allein beim ersten Beitrag; Nachweis im Modellprofil weggelassen | H6, H10; Fall des Modellprofils in `ReferenzschemaOfflineProfileTest` |
+| H1 | Ersteinrichtung schreibt keinen Nachweis; Austragen entfernt ihn; Nachweis im Modellprofil weggelassen | H1; Fall des Modellprofils in `ReferenzschemaOfflineProfileTest` |
 | H2 | Zeilen des zweiten Mandanten nicht gelesen | H2 |
 | H3 | allein die geltende Deklaration geprüft; Historie ausgelassen; allein ein Layout je Artefakt | je Fall von H3, `PostgresModuleInventoryTest` |
 | H4 | je einzeln: ohne Nachweis, nicht genanntes Artefakt, fehlende deklarierte Tabelle, Prüfsumme, Stand | je Fall von H4; Vertragsfall in beiden Adaptern, `ManifestLayoutJdbcTest` |
