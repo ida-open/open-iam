@@ -99,8 +99,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresInstallationModules.kt`, `PostgresInstallationManifestStore.kt`), Adaptergrundschema und DDL-Stände | update | Nachweis je Artefakt mit allen Tabellen; Prüfung beim Austragen |
-| Ersteinrichtung (`replay-layouts.sql`), `PostgresReplayCatalogSetup.kt`, `PostgresProcessActivationUpgrade.kt`, `PostgresValueFormUpgrade.kt`, Nachrüstung der Lauftabelle aus [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) | update | Schema und Nachweis in einer Transaktion über eine gemeinsame Funktion; Übernahme gegen das Inventar des Ausgangsstands und den Systemkatalog |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresInstallationModules.kt`, `PostgresSchema.kt`, neu `ModuleOriginProof.kt` und `PostgresModuleInventory.kt`), Adaptergrundschema und DDL-Stände | update | Nachweis je Artefakt mit allen Tabellen; Prüfung beim Austragen |
+| Ersteinrichtung (`replay-layouts.sql`), `PostgresReplayCatalogSetup.kt`, `ProcessActivationInstallation.java`, `PostgresValueFormUpgrade.kt`, neu `ProvisioningScript.kt`, Nachrüstung der Lauftabelle aus [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) | update | Schema und Nachweis in einer Transaktion über eine gemeinsame Funktion; Übernahme gegen das Inventar des Ausgangsstands und den Systemkatalog |
 | `blf/testing/blf-testing/` (`MemoryInstallationManifestStore.kt`), `ModuleRegistryTest.kt`, `InstallationModulesIntegrationTest.kt`, `ModuleRegistryPostgresTest.kt` | update | Fälle H1 bis H13 |
 | `blf/testing/blf-testing/src/main/` (`InstallationManifestContract.kt`) | update | Aufbau von `PERS-CT-33` richtet den Nachweis ein; dazu ein Fall ohne Nachweis, der keine Leere belegt |
 | `DdlFixtureQuellen.kt`, `src/integration/fixtures/ddl/` | update | Tabelle des Nachweises im Grundschema und Migrationspaar davor/danach; alle Stände mit Grundschema neu erzeugt (`make integration-ddl-schreiben-blf-persistence-postgresql`) |
@@ -207,7 +207,7 @@ tut allein die Übernahme.
 | H5 | Artefakt ohne Tabellen fehlt in der Zuordnung | H5 |
 | H6 | gemeinsame Tabelle allein beim ersten Artefakt | H6 |
 | H7 | je Weg (`migrate`, `migrateModules`, `adoptModules`) DDL vorab festgeschrieben; Ausgangszuordnung nicht verglichen; nicht fortgeschrieben; fehlender Nachweis angelegt | je Fall von H7 |
-| H7, Ende der Transaktion | je einzeln ohne `ProvisioningScript`: `adopt`, `adoptModules`, `migrate`, `migrateModules`, Formtabellen; Prüfung nach gelungenem bzw. nach gescheitertem Skript entfernt; verlorener Sicherungspunkt nicht erkannt | `BereitstellungsskriptIntegrationTest`, Fall je Weg; für `adopt` `ReplayCatalogIntegrationTest` |
+| H7, Ende der Transaktion | je einzeln ohne `ProvisioningScript`: `adopt`, `adoptModules`, `migrate`, `migrateModules`, Formtabellen; Prüfung nach gelungenem bzw. nach gescheitertem Skript entfernt; verlorener Sicherungspunkt nicht erkannt; fester Name des Sicherungspunkts; Meldung ohne den Fehler des Skripts (M3 der Verifikation); Fehler nicht als Ursache | `BereitstellungsskriptIntegrationTest`, Fall je Weg; für `adopt` `ReplayCatalogIntegrationTest` |
 | H8 | Übernahme ohne Vergleich; ungültiger Nachweis sperrt die Übernahme | je Fall von H8 |
 | H9 | je Präfix ausgelassen; geteilte Tabelle übersehen; fehlende genannte Tabelle nicht gesperrt | je Fall von H9 |
 | H10 | Prozessaktivierung, Formtabellen und `migrateModules` je ohne Fortschreibung; Bestandskatalog auch ohne Nachweis verlangt; DDL vorab festgeschrieben; Formtabelle allein bei einem Artefakt; fehlende Tabelle des Nachweises bricht ab | je Fall von H10 |

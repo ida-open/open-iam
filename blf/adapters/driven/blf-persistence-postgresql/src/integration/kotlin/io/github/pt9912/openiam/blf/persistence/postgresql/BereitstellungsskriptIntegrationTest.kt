@@ -41,6 +41,8 @@ class BereitstellungsskriptIntegrationTest {
             "BEGIN; $anlage; COMMIT", "$anlage; COMMIT AND CHAIN", "ROLLBACK; $anlage",
             "$anlage; COMMIT; SELECT 1 / 0", "ROLLBACK; BEGIN; $anlage; COMMIT; SELECT 1 / 0",
             "$anlage; COMMIT; BEGIN; SELECT 1 / 0",
+            "$anlage; COMMIT; BEGIN; $NAMENSGLEICH", "$anlage; COMMIT AND CHAIN; $NAMENSGLEICH",
+            "$anlage; COMMIT; BEGIN; $NAMENSGLEICH; SELECT 1 / 0",
         )
         for (skript in skripte) for ((weg, lauf) in migrationen(skript)) {
             val url = ersteinrichtung()
@@ -73,11 +75,15 @@ class BereitstellungsskriptIntegrationTest {
         }
     }
 
+    /** Enthält [fall] eine scheiternde Anweisung, nennt der Abbruch auch ihren Fehler und trägt ihn als Ursache. */
     private fun assertTransaktionBeendet(fall: String, lauf: () -> Unit) {
         val fehler = assertThrows<IllegalStateException>(fall) { lauf() }
         for (teil in listOf("beendet die Transaktion", "ohne Nachweis", "Sicherung von vor dem Lauf")) {
             assertTrue(teil in fehler.message.orEmpty(), "$fall: ${fehler.message}")
         }
+        if ("SELECT 1 / 0" !in fall) return
+        assertTrue("division by zero" in fehler.message.orEmpty(), "$fall: ${fehler.message}")
+        assertEquals("22012", (fehler.cause as? SQLException)?.sqlState, fall)
     }
 
     /** Je Weg der Migration ein Lauf mit [ddl], dessen Ziel die Zuordnung des Ausgangs ist. */
@@ -108,4 +114,9 @@ class BereitstellungsskriptIntegrationTest {
     }
 
     private fun <T> verbunden(url: String, work: (Connection) -> T): T = DriverManager.getConnection(url).use(work)
+
+    private companion object {
+        /** Ein fester Name in der Form des Sicherungspunkts der Bereitstellung. */
+        const val NAMENSGLEICH = "SAVEPOINT open_iam_bereitstellung"
+    }
 }
