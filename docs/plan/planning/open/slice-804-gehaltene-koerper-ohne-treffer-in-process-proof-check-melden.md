@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-082` (Struktur-Fitness der Prozesswirkung: `PROCESS-STRUCTURE-06`, Auswahllisten) ·
 `SPEC-005` Nr. 7 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-804.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
