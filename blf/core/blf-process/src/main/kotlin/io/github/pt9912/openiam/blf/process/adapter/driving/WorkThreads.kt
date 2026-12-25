@@ -36,26 +36,37 @@ internal class WorkThreads(
     private val changed = lock.newCondition()
     private var stopped = false
     private var running = 0
+    private var threads = emptyList<Thread>()
 
-    fun start(threads: Int) = repeat(threads) { index ->
-        Thread(::loop, "process-step-$index").apply { isDaemon = true }.start()
+    fun start(count: Int) {
+        threads = List(count) { index -> Thread(::loop, "process-step-$index").apply { isDaemon = true } }
+        threads.forEach { it.start() }
     }
 
     /**
      * Ab dem Aufruf beginnt kein Faden mehr eine Arbeit. Wartet höchstens [timeout] auf die laufenden Aufrufe, ohne
      * ihre Fäden zu unterbrechen, und nennt die Zahl derer, die danach noch laufen. Eine Unterbrechung des aufrufenden
-     * Fadens beendet das Warten; sein Unterbrechungszeichen bleibt gesetzt.
+     * Fadens beendet das Warten; sein Unterbrechungszeichen bleibt gesetzt. Läuft kein Aufruf mehr, wartet sie im Rest
+     * der Frist auch auf das Ende der Fäden.
      */
-    fun stop(timeout: Duration): Int = lock.withLock {
-        stopped = true
-        changed.signalAll()
+    fun stop(timeout: Duration): Int {
         val begun = time.nanoTime()
         val limit = minOf(timeout, LONGEST).toNanos()
-        while (running > 0) {
-            val left = limit - (time.nanoTime() - begun)
-            if (left <= 0 || !await(left)) break
+        fun left() = limit - (time.nanoTime() - begun)
+        val unfinished = lock.withLock {
+            stopped = true
+            changed.signalAll()
+            while (running > 0 && left() > 0) if (!await(left())) break
+            running
         }
-        running
+        if (unfinished == 0) joinAll(::left)
+        return unfinished
+    }
+
+    private fun joinAll(left: () -> Long) = try {
+        threads.forEach { it.join(Duration.ofNanos(maxOf(0, left()))) }
+    } catch (interrupted: InterruptedException) {
+        Thread.currentThread().interrupt()
     }
 
     private fun loop() {

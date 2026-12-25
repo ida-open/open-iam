@@ -77,7 +77,7 @@ class ProcessWorker internal constructor(
     /**
      * Hält die Fäden an, wartet höchstens [timeout] (0 oder mehr) auf ihre laufenden Aufrufe, ohne sie zu unterbrechen,
      * und nennt die Zahl derer, die danach noch laufen (SPEC-428 Nr. 7). Ein weiterer Aufruf wartet auf diese; ohne
-     * laufenden Aufruf darf der Worker neu starten.
+     * laufenden Aufruf darf der Worker neu starten, und im Rest der Frist wartet [close] auf das Ende der Fäden.
      *
      * Grenze: Ein laufender Aufruf beginnt seine Arbeit in weiteren Mandanten, solange der Zustand der Komposition
      * `READY` ist. Wer das Framework abschaltet, setzt deshalb zuerst den Zustand.

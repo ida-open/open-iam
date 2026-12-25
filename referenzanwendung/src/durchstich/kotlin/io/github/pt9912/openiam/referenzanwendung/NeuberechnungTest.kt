@@ -160,7 +160,7 @@ class NeuberechnungTest {
         val url = installDerivedSchema("beispiel_hintergrundarbeit", Referenzschema.registry(registry), work)
         val before = Thread.getAllStackTraces().keys.toSet()
         fun started() = (Thread.getAllStackTraces().keys - before).map { it.name }
-            .filter { it.startsWith("recalculation-") || it == "process-step" }.sorted()
+            .filter { it.startsWith("recalculation-") || it.startsWith("process-step-") }.sorted()
         Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
             identityLookupKeys = LegacyIdentityFixture.keys,
             identityDeletionArchive = LegacyIdentityFixture.archive,
@@ -179,7 +179,7 @@ class NeuberechnungTest {
 
             Hintergrundarbeit(installed).use { arbeit ->
                 arbeit.starten()
-                assertEquals(listOf("process-step", "recalculation-0"), started())
+                assertEquals(listOf("process-step-0", "process-step-1", "recalculation-0"), started())
                 val deadline = System.nanoTime() + Duration.ofSeconds(60).toNanos()
                 while (displayName() == null) {
                     check(System.nanoTime() < deadline) { "Kein Anzeigename; Fehler: ${arbeit.letzteFehler()}" }

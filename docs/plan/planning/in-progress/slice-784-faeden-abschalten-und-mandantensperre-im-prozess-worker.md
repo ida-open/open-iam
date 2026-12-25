@@ -111,6 +111,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `WorkRoundsTest.kt`, `ProcessWorkerTest.kt`, `KompositionsStartTest.kt` | update | Takt über mehrere Fäden (F3); Zahl der Fäden und Abschalten über die Komposition (F1, F4, F5) |
 | Fixtures und Tests, die `ProcessKernel` bauen | update | Zustand als Parameter; `ProcessWorld` mit Haltepunkt vor der Auswertung |
 | `ProzessMandantensperreDurchstichTest.kt` unter `referenzanwendung/src/durchstich/` | neu | F2 |
+| `NeuberechnungTest.kt` | update | Beide Fäden des Beispiels laufen und enden mit dem Schließen (F4) |
+| `docs/user/auftraege-und-warteschlangen.md` | update | Sperre des Mandanten zählt nicht als Versuch |
 | `docs/user/komposition.md`, `Hintergrundarbeit.kt` | update | Zahl der Fäden, Frist beim Abschalten |
 | `docs/developer/spec-abdeckung.md`, `harness/sensors/test.md`, `harness/sensors/durchstich.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -142,7 +144,7 @@ Brokerrollen enden; deren Ende begrenzt die Frist nicht, das bleibt bei
 | F2, Unit | Sperre zählt als Versuch; jede Sperre zählt nicht; ohne Unter- oder Obergrenze; Grenzen um den Gleichstand verschoben; Höchstzahl vor der Korrektur; `runDue` oder `advance` ohne `locks`; `stepDeferrals` immer 0 oder immer erhalten |
 | F2, E2E | Sperre zählt als Versuch; jede Sperre zählt nicht; Höchstzahl vor der Korrektur |
 | F3 | eigene Zeiten je Faden; älterer Erfolg verkürzt, älteres Scheitern verlängert das Backoff; `PROCESS_CLEANUP` neben sich selbst; mehrere Fäden mit Adapter |
-| F4 | Warten ohne Grenze; Unterbrechung; neuer Aufruf oder neue Übernahme im Abschalten; später Schritt schreibt fest; Transaktion nach dem Ende; Zahl der laufenden Aufrufe fehlt; die Komposition erreicht `CLOSED` nicht oder wartet nicht auf den Worker |
+| F4 | Warten ohne Grenze; Unterbrechung; neuer Aufruf oder neue Übernahme im Abschalten; später Schritt schreibt fest; Transaktion nach dem Ende; Zahl der laufenden Aufrufe fehlt; die Komposition erreicht `CLOSED` nicht oder wartet nicht auf den Worker; ein Faden endet beim Schließen nicht (Unit, E2E) |
 | F5 | Prüfung fehlt in `runDue` oder in `advance`; die Komposition übergibt immer `READY` |
 
 **Delta in `soll.tsv`:**

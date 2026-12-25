@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
@@ -98,8 +99,8 @@ class ProcessWorkerThreadsTest {
 
     /**
      * F4: Ein Schritt hält seinen Faden an, der andere wartet. Das Abschalten endet mit der Frist von 30 Sekunden,
-     * nicht vorher, und nennt einen laufenden Aufruf. Der angehaltene Faden wird nicht unterbrochen; nach seiner Rückkehr mit
-     * Rest beginnt kein weiterer Aufruf.
+     * nicht vorher, und nennt einen laufenden Aufruf. Der angehaltene Faden wird nicht unterbrochen; nach seiner
+     * Rückkehr mit Rest beginnt kein weiterer Aufruf.
      *
      * @spec SPEC-428 Nr. 7 Ende mit der Frist
      * @spec SPEC-434
@@ -127,7 +128,7 @@ class ProcessWorkerThreadsTest {
 
     /**
      * F4, Gegenläufe: Endet der Schritt vor der Frist, endet das Abschalten mit ihm; ohne laufenden Aufruf endet es
-     * sofort. Keine der beiden Zeiten verstreicht auf der Uhr. Danach startet der Worker erneut.
+     * sofort. Keine der beiden Zeiten verstreicht auf der Uhr. Kein Faden läuft danach; der Worker startet erneut.
      *
      * @spec SPEC-428 Nr. 7
      */
@@ -140,6 +141,7 @@ class ProcessWorkerThreadsTest {
         val closing = closing(worker)
         held.release.countDown()
         assertEquals(0, closing.get())
+        assertFalse(held.threads.any { it.isAlive }, "ein Faden läuft nach dem Ende")
 
         val before = held.calls.get()
         worker.start()
@@ -163,10 +165,12 @@ class ProcessWorkerThreadsTest {
         val reached = CountDownLatch(1)
         val release = CountDownLatch(1)
         val calls = AtomicInteger()
+        val threads: MutableSet<Thread> = ConcurrentHashMap.newKeySet()
         val interrupted = CompletableFuture<Boolean>()
 
         override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
             calls.incrementAndGet()
+            threads += Thread.currentThread()
             if (work != this.work || interrupted.isDone) return WorkResult(0, false)
             reached.countDown()
             interrupted.complete(
