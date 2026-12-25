@@ -53,6 +53,13 @@ gebaut. Bis dahin entsteht kein Code.
 - `accessId`, Subjekt und Ressource (`SPEC-647`)
 - `signalId` (`SPEC-649` Nr. 4)
 - `owners` und `approvers` einer Rolle (`SPEC-308` Nr. 1)
+- Diese Festlegung steht schon (`SPEC-123` c)); hier wird sie gebaut, je rot unter „leere `id`“. `objectRef.id` ist
+  `-` statt leer bei:
+  - abgewiesener Anlage eines Objekts oder einer Relation (`E2E-033`; `ObjectRejectionTarget`),
+  - Abweisung eines Regelpakets ohne `packageId` (`RulePackageCatalog`).
+
+  Bei `ISSUER_TENANT_REJECTED` ohne `tenantId` bleibt `id` leer (`SPEC-300` Nr. 2 e), `IRP-SC-01`). Schon
+  gespeicherte Ereignisse ändert niemand.
 
 **Vorgabe:** Bestehende Festlegungen gehen vor: `SPEC-300` Nr. 2 e), `SPEC-301` Nr. 4 (`invalid`), `SPEC-357` Nr. 2,
 `SPEC-440` Nr. 4 b).

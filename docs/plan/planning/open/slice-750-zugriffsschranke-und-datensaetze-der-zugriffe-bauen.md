@@ -18,8 +18,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) Nr. 1, Nr. 2 und Nr. 3 (Lesung)
 
 **Berührte Spec-Stellen:** `SPEC-424` Nr. 1 b) bis g), Nr. 2, Nr. 3, Nr. 4 a) und Nr. 7 · `SPEC-402` Nr. 7 a), b) und f)
-· `SPEC-366` Nr. 1 a) · `SPEC-461` Nr. 3 d) · `SPEC-443` · `SPEC-057` (`SEC-53` (h)) · `ARC-004` — gelesen, nicht
-geändert.
+· `SPEC-366` Nr. 1 a) · `SPEC-461` Nr. 3 d) · `SPEC-443` · `SPEC-057` (`SEC-53` (h)) · `SPEC-314` Nr. 4 a) und b) ·
+`SPEC-123` c) und e) · `SPEC-401` Nr. 3 e) · `ARC-004` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -64,8 +64,8 @@ keinen `MutationGuard`, kein Hauptcode liest Angebote, und `AccessGrantPort` hat
 - Kein `LEFT` und kein Löschen der Identität —
   [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) und
   [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md).
-- Keine Änderung am Vertrag von `stands` und an `Offers` —
-  [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) baut beides vorher.
+- Keine Änderung an `stands` und an `Offers` — [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md)
+  baut beides vorher. `REJECT` erhält hier das Feld `event` (`SPEC-366` Nr. 1 a)).
 
 ## 2. Definition of Done
 
@@ -125,6 +125,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` | update | Fall der Gleichzeitigkeit |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` | update | Wächter und Port binden |
 | `referenzanwendung/src/durchstich/` | neu | `SEC-53` (h) in beiden Richtungen |
+| `blf/ports/blf-api` (`Mutation.kt`), `tools/repo/ports/signaturstand.txt` | update | `MutationVerdict.Reject` mit optionalem `event`: Aktion, `objectRef`, `governance` |
+| `blf/core/blf-engine` (`ObjectMutationHooks.kt`, `ObjectTransactions.kt`, `ObjectComponent.kt`, `ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt`) | update | `event` in zulässiger Form an Stelle der Angaben des Commands, sonst das Ereignis des Commands; Handelnder, Korrelation, Paket und `reasonCode` wie sonst |
 | `docs/user/zugriffe-verwalten.md` | update | Abgleich mit dem gebauten Verhalten |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -143,8 +145,10 @@ bestehend mit und ohne Datensatz) × Quelle der Beziehung (Identität, Zielobjek
 | S5 | kein Angebot; allein vorgelegtes `CREATE`; gelöschtes Angebot ohne und mit vorgemerktem Zugriff | angelegt; angelegt; angelegt; `ASSIGNMENT_ALREADY_EXISTS` | Unit | vorgelegtes Angebot gilt; Vormerkung zählt nur mit Angebot |
 | S6 | Relationsport, Anlage und Änderung eines Objekts mit Beziehungen, `CREATE_RELATION`, `REPLACE_RELATION`, Massenanlage | je Weg `ACCESS_APPROVAL_REQUIRED`, nichts geändert | Unit | Wächter je Weg nicht gerufen |
 | S7 | `CREATE_RELATION` für eine bestehende Beziehung, U in `Offers` der Art; kein Angebot besteht | `NO_EFFECT`; die Kantenmenge enthält U | Unit | `stands` nur bei Änderung oder nur bei wirksamem Angebot |
-| S8 | Ereignis jeder Abweisung | genau ein `ACCESS_GRANT_CHANGE` mit `REJECTED`; Bezug nach §6 | Unit | Ereignis fehlt |
+| S8 | Abweisung am Relationsport, bei der Anlage eines Objekts und bei `CREATE_RELATION` eines Prozesses; Identität als Quelle und als Ziel | genau ein `ACCESS_GRANT_CHANGE` mit `REJECTED`, `objectRef` `OBJECT` mit `typeId` `identity` und der Identität, ohne `version`; `governance` mit `CREATE`, `identityId`, `targetId`, `offerId`, ohne `grantId`; kein Ereignis des Commands; beim Prozess `actor` und Paket der Instanz | Unit | Ereignis des Commands statt des Wächters; `ACCESS_GRANT` mit leerer Kennung; stets die Quelle genannt |
 | S9 | `access_offer` registriert, Wächter bzw. Teilnehmer fehlt | `PORT_NOT_CONFIGURED` | Unit | Prüfung entfällt |
+| S10 | eine Änderung mit zwei abgewiesenen Beziehungen; in derselben Änderung angelegte Identität; gelöschtes Angebot mit vorgemerktem Zugriff | ein Ereignis mit der ersten; deren vergebene Kennung; `offerId` fehlt | Unit | je Beziehung ein Ereignis; letzte statt erste |
+| S11 | ein Wächter weist ab a) ohne `event`, b) mit einer anderen Aktion, c) mit einem Text als `id`, d) mit einem Text als `targetId`, e) mit `before` in `governance` | je Code des Wächters und genau ein Ereignis der Aktion des Commands; kein Text des Wächters darin | Unit | `event` als Pflicht behandelt; `event` ungeprüft übernommen |
 | D1 | direktes Anlegen unter wirksamem Angebot, Identität als Quelle und Zielobjekt als Quelle | ein Datensatz `DIRECT`, `ACTIVE`, `validFrom` gleich `now`, `version` 1; Urheber in der Kantenmenge der Quelle | Unit | Weg vereinigt nicht; vereinigt bei der Identität statt der Quelle |
 | D2 | Entfernen der letzten von zwei Instanzen, der ersten; Zugriff ohne Datensatz | `ENDED` mit `REVOKED` und `version` plus 1; unverändert; kein Datensatz | Unit | Ende schon bei der ersten Instanz; Weg vereinigt nicht |
 | D3 | `max` 1, ein vorgemerkter Zugriff derselben Quelle auf ein anderes Ziel, mit und ohne Angebot | `RELATION_INVALID` | Unit | vorgemerkte zählen nicht |
@@ -166,7 +170,8 @@ bestehend mit und ohne Datensatz) × Quelle der Beziehung (Identität, Zielobjek
 | `SPEC-424` Nr. 2 a) bis e), Reihenfolge | S1 bis S4 |
 | `SPEC-424` Nr. 2: jeder Weg; Startdaten und Lauf | S6; Quellenlauf: Ausnahme, slice-510 legt über denselben Weg an |
 | `SPEC-424` Nr. 2: Angebotslage auch ohne Angebot | S5, S7 |
-| `SPEC-424` Nr. 2: Audit der Abweisung | S8 |
+| `SPEC-424` Nr. 2: Audit der Abweisung; `SPEC-314` Nr. 4 a) | S8, S10 |
+| `SPEC-366` Nr. 1 a), `event` und seine zulässige Form; `SPEC-401` Nr. 3 e) | S8, S11 |
 | `SPEC-424` Nr. 3 | D3, D4; Freigabe eines Angebots neben dem Anlegen: Ausnahme, slice-508 |
 | `SPEC-424` Nr. 4 a), `SPEC-443` | R1, R2 |
 | `SPEC-424` Nr. 7: Ereignisse gemeinsam mit der Änderung | D1, D2, R1 |
@@ -179,8 +184,8 @@ bestehend mit und ohne Datensatz) × Quelle der Beziehung (Identität, Zielobjek
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Der Architect hat den Bezug des Ereignisses einer Abweisung festgelegt (§6), und S8
-nennt ihn.
+**Einplanung** (`open` → `next`): Die Sätze zum Ereignis einer Abweisung in `SPEC-424` Nr. 2 und `SPEC-366` Nr. 1 a)
+stehen auf `main`.
 
 **Start** (`next` → `in-progress`): [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) und
 [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) (Entzug ohne Validierung, R3) liegen in `done/`.
@@ -212,10 +217,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Bezug des Ereignisses einer Abweisung:** `SPEC-424` Nr. 2 nennt als `objectRef` die Identität, die Tabelle der
-  Aktionen in der Spezifikation zu `ACCESS_GRANT_CHANGE` dagegen `ACCESS_GRANT` mit der `grantId`, auch für das
-  abgewiesene Anlegen. Bei einer Abweisung gibt es keine `grantId`. Der Architect entscheidet. — **Ausgang:** bei der
-  Closure.
+- **Fremder Wächter mit zulässigem `event`:** Er bleibt unerkannt und ersetzt das Ereignis des Commands. Er bringt
+  allein Kennungen ein (akzeptierte Grenze). — **Ausgang:** bei der Closure.
 - **Angebote nur als Fixture:** Bis slice-508 legt kein produktiver Weg ein Angebot an; die Schranke ist allein an
   gestellten Angeboten belegt. — **Ausgang:** bei der Closure.
 
