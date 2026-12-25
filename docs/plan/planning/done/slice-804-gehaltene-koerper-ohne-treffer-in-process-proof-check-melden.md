@@ -251,7 +251,7 @@ von der Sollform.
 | `make process-proof-check`, `make test`, `make spec-abdeckung`, `make stempel-check`, `make gates` | `ee4271f14` | 0 |
 | `make process-proof-check`, `make test`, `make contract-test`, `make spec-abdeckung`, `make stempel-check`, nach dem Einmischen von `main` (`2730793ad`) | `d90b748d9` | 0 |
 | `make gates` | `d90b748d9` | 0 |
-| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
+| `make gates` auf `main` | `a46e56769` | 0 |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
