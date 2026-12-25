@@ -2,9 +2,10 @@
 # auftragsmessung.sh <protokoll> — misst Provisionierungsauftraege: startet PostgreSQL und das Archiv aus den
 # Compose-Dateien der E2E und misst den Durchsatz der Provisionierungsauftraege (AuftragsdurchsatzMessung).
 # Zusage: <protokoll> fuehrt je Lauf eine Zeile mit Tabulatoren; das Skript nennt danach je Reihe den Median. Die
-# Umgebung wird beim Ende entfernt, auch nach einem Fehler, samt Volume. Kein Gate, kein Stempel, kein Laufnachweis.
+# Testumgebung wird beim Ende entfernt, auch nach einem Fehler, samt Volume. Kein Gate, kein Stempel, kein Laufnachweis.
 # Der Task aus auftragsmessung.init.gradle.kts laeuft ohne Netz mit den gepinnten JDKs. Kopplung: JDKs, Gradle-Ablage und
 # Schalter sind die von gradle.sh; durchstich-schema.sh ruft gradle.sh vorher und prueft dort Werkzeuge und Wrapper.
+# MESS_AUFTRAEGE und MESS_RUNDEN aus der Umgebung setzen Auftraege je Lauf und Runden, ohne Angabe 230 und 2.
 # Grenze: Das Messprogramm endet nach einer Ausnahme und nach 30 Minuten mit Exit 1.
 # Exit: der von Gradle; 2, wenn <protokoll> fehlt oder PostgreSQL keinen Port nennt.
 set -euo pipefail
@@ -66,7 +67,7 @@ for reihe in "neu	1" "neu	2" "unverändert	1" "unverändert	2"; do
 	printf 'median\t%s' "$reihe"
 	for spalte in 4 5 6 7 8; do
 		awk -F '\t' -v r="$reihe" -v s="$spalte" '$1 > 0 && $2 "\t" $3 == r { print $s }' "$protokoll" | tr ',' '.' | sort -n |
-			awk '{ w[NR] = $1 } END { printf "\t%s", w[int((NR + 1) / 2)] }'
+			awk '{ w[NR] = $1 } END { printf "\t%s", (w[int((NR + 1) / 2)] + w[int(NR / 2) + 1]) / 2 }'
 	done
 	echo
 done

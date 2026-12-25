@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
  * Durchsatz der Aufträge an PostgreSQL mit [Speicherziel], je Lauf ein eigener Mandant mit [ORDERS] Aufträgen. Gemessen
  * sind ein und zwei Replikate, je mit neuen und mit unveränderten Konten, daneben ein Faden mit gewöhnlichen Änderungen.
  * Das Protokoll nennt je Lauf Aufträge und Änderungen je Sekunde sowie Warte- und Haltezeit am Rechtezähler.
+ * `MESS_AUFTRAEGE` und `MESS_RUNDEN` setzen Aufträge je Lauf und Runden, ohne Angabe 230 und 2.
  * Der Lauf 0 wärmt die JVM und zählt nicht. Exit 0 nach dem letzten Lauf, 1 nach der ersten Ausnahme und nach [TOTAL]
  * Minuten. Aufruf über tools/repo/auftragsmessung.sh.
  * Grenze: Die Replikate sind zwei Kompositionen mit eigenem Vorrat an Verbindungen in einer JVM. Ein Zielwert besteht nicht.
@@ -226,8 +227,8 @@ object AuftragsdurchsatzMessung {
         }
     }
 
-    private const val ORDERS = 300
-    private const val ROUNDS = 5
+    private val ORDERS = System.getenv("MESS_AUFTRAEGE")?.toInt() ?: 230
+    private val ROUNDS = System.getenv("MESS_RUNDEN")?.toInt() ?: 2
     private const val LIMIT = 3L
     private const val TOTAL = 30L
 }

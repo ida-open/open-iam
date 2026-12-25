@@ -298,7 +298,7 @@ class SperrfolgeTest : ProvisioningFixture() {
         assertEquals(2, superseding.writes.count { it == "audit PROVISIONING_DECISION" })
     }
 
-    /** @spec SPEC-386 Nr. 6 mehrere Identitäten, Paare aufsteigend nach subjectId in Bytefolge */
+    /** @spec SPEC-386 Nr. 6 mehrere Identitäten, Paare aufsteigend in Bytefolge, zuletzt einmal der Kettenkopf */
     @Test
     fun `eine Meldung mehrerer Identitäten sperrt die Paare aufsteigend nach der Bytefolge der Kennung`() {
         val high = UUID.fromString("f0000000-0000-0000-0000-00000000000f")
@@ -313,6 +313,13 @@ class SperrfolgeTest : ProvisioningFixture() {
 
         assertEquals(locks("pair kc@1 EXCLUSIVE", "order kc@1#1 EXCLUSIVE", "pair kc@f EXCLUSIVE",
             "order kc@f#1 EXCLUSIVE"), reported.locks)
+
+        listOf(high, identity).forEach { directory.set(it, DirectoryState.DISABLED, DirectoryReason.SECURITY_HOLD) }
+        val superseding = command { tx -> loggedRecorder.changed(tx, tenant, listOf(high, identity), causes, "corr-2") }
+
+        assertEquals(locks("pair kc@1 EXCLUSIVE", "order kc@1#1 EXCLUSIVE", "order kc@1#2 EXCLUSIVE",
+            "pair kc@f EXCLUSIVE", "order kc@f#1 EXCLUSIVE", "order kc@f#2 EXCLUSIVE", "audit"), superseding.locks)
+        assertEquals(2, superseding.writes.count { it == "audit PROVISIONING_DECISION" })
     }
 
     /** @spec SPEC-386 Nr. 6 Löschen des Quellobjekts, je Paar Paar, Auftrag, Nachweis */
