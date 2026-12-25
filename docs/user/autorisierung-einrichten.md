@@ -240,7 +240,7 @@ flowchart TB
     B --> C["Freigebender unterschreibt,<br/>eine andere Person"]
     C --> D["Stand erneut übergeben"]
     D --> E["Aktivieren"]
-    E --> F{"Unterschriften gültig,<br/>zwei Personen, neuer als<br/>jeder aktivierte Stand,<br/>Inhalt in Ordnung?"}
+    E --> F{"Unterschriften gültig,<br/>zwei Personen, Position<br/>nach den aktivierten Ständen,<br/>Inhalt in Ordnung?"}
     F -->|"ja"| G["Der Stand ist aktiv,<br/>der bisherige abgelöst"]
     F -->|"nein"| H["Abgewiesen,<br/>der bisherige bleibt aktiv"]
   end
@@ -249,6 +249,8 @@ flowchart TB
 
 Das Bild ist vereinfacht: Liegen beide Unterschriften schon vor, genügt eine Übergabe. Auch jede Übergabe wird geprüft
 und kann abgewiesen werden. Beim Berechtigungsmodell gehören seine Prüffälle zum Inhalt.
+Für die Position zählen bei einem Regelpaket die aktivierten Stände desselben Pakets, beim Berechtigungsmodell alle
+aktivierten Modelle. Die erneute Übergabe ändert sie nicht.
 
 **Schritte (`RuleCatalogPort`):**
 
@@ -321,18 +323,22 @@ flowchart TB
     S{"Was beobachten Sie?"}
     S -->|"Aufrufe scheitern mit<br/>POLICY_UNAVAILABLE"| D{"Datenhaltung und Quelle<br/>der Systemrollen in Ordnung?"}
     S -->|"Niemand darf<br/>mehr etwas"| M["Neuen Stand des<br/>Modells aktivieren"]
-    S -->|"Zum Zuordnen fehlt<br/>die zweite Person"| Z{"Darf noch jemand<br/>zuordnen?"}
+    S -->|"Zum Zuordnen fehlt<br/>die zweite Person"| Z{"Gibt es außer der<br/>betroffenen Person zwei<br/>aktive mit Zuordnung,<br/>denen nur die<br/>Berechtigung fehlt?"}
     D -->|"nein"| B["Störung beheben"]
     D -->|"ja, es liegt<br/>am Modell"| M
-    Z -->|"nein, erst<br/>erlauben"| M
-    Z -->|"ja"| O["Startzustand für kurze<br/>Zeit öffnen"]
+    Z -->|"ja"| R["Ihnen die Berechtigung<br/>geben, nichts öffnen"]
+    Z -->|"nein"| P{"Darf noch jemand<br/>zuordnen?"}
+    P -->|"nein"| N["Neuen Stand aktivieren,<br/>der es erlaubt"]
+    P -->|"ja"| O["Betreiber öffnet den<br/>Startzustand für kurze Zeit"]
+    N --> O
   end
   style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
 ```
 
 Den neuen Stand beschreiben die Schritte hier, die übrigen Wege [Wenn die Policy ausfällt](#wenn-die-policy-ausfällt)
 und [Den Startzustand wieder öffnen](#den-startzustand-wieder-öffnen). Die Quelle der Systemrollen ist Ihr
-`SystemRoleProvider`, falls Sie einen angebunden haben.
+`SystemRoleProvider`, falls Sie einen angebunden haben. Die Berechtigung geben Sie über eine Rolle, die das Modell schon
+dafür vorsieht, sonst über einen neuen Stand.
 
 1. Erstellen Sie außerhalb einen neuen Stand.
 2. Lassen Sie ihn von zwei Personen unterschreiben.
@@ -719,12 +725,12 @@ zum Lesen der Läufe dient `pseudonymization.run.read` (mandantenweit).
 | `ALLOWLIST_INVALID` | Doppelte Schlüsselkennung oder ein Schlüssel mit verschiedenen Principals | Liste korrigieren und erneut übergeben |
 | `OWN_ADVANTAGE_REJECTED` | Änderung zu Gunsten der eigenen Person | Eine andere Person ändern lassen |
 | `FOUR_EYES_VIOLATION` | Dieselbe oder die betroffene Person handelt | Andere Person wählen |
-| `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED` | Policy nicht auswertbar bzw. Grenze überschritten | Modell und Datenhaltung prüfen, Beziehungswege kürzen |
+| `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED` | Policy nicht auswertbar bzw. Grenze überschritten | Modell, Datenhaltung und, falls angebunden, `SystemRoleProvider` prüfen, Beziehungswege kürzen |
 
 ## Hintergrund
 
 Das Framework entscheidet selbst, wer was darf, und fragt dafür den `PolicyPort`. Ausgeliefert ist `blf-policy`; sie
-entscheidet aus dem **Berechtigungsmodell** des Mandanten. So kommt sie zu ihrer Entscheidung über einen Aufruf:
+entscheidet aus dem **Berechtigungsmodell** des Mandanten. So entscheidet das Framework mit ihr über einen Aufruf:
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
