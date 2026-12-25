@@ -192,7 +192,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und
-[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) liegen in `done/`, weil
+[slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) liegen in `done/`, weil
 beide `docs/user/komposition.md` ändern. Kein anderer Slice in `in-progress/` nennt in §3 diese Datei (Ort: die Pläne in
 `in-progress/`). Der Nutzer hat den Bau freigegeben (§1).
 

@@ -143,7 +143,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Ausführungskontext einer Activity. Erfüllt am 2026-12-25.
 
 **Start** (`next` → `in-progress`):
-[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) und
+[slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) und
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegen in
 `done/`. Kein Slice in `in-progress/` nennt in §3 `ProcessKernel.kt` oder ändert den Hauptquelltext von `blf-engine`
 (Ort: die Pläne in `in-progress/`); das schließt

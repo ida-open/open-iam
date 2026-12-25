@@ -127,7 +127,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Einplanung** (`open` → `next`): `lastCode` in `SPEC-004` steht in der Fassung vom 2026-12-25 auf `main`.
 
 **Start** (`next` → `in-progress`):
-[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md),
+[slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md),
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`; die ersten drei
