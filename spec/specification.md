@@ -14639,10 +14639,26 @@ fachliche Betriebswirkung aus. Die realen Katalog-/Prozess-/Speicher-/Kompositio
 | `PROCESS-STRUCTURE-03` | Abweichende unmittelbare geschlossene Sperr-/Tx-/Wirkungsbrücke, unabhängige weitere Wirkungssenke oder fachlich unzulässige Updateform |
 | `PROCESS-STRUCTURE-04` | Abweichung von der geschlossenen DDL-/Schema-/Installerform oder eine abgelöste persistente Zustandsquelle |
 | `PROCESS-STRUCTURE-05` | Unvollständige Projektion eines neutralen Herkunftstupels oder zweite unabhängig konstruierte Herkunft am Verbraucher |
+| `PROCESS-STRUCTURE-06` | Eintrag einer Auswahlliste oder Name eines beobachteten Aufrufs, auf den in den gelesenen Hauptklassen nichts passt |
 
 Die korrekte technische Beispielstruktur besteht. Jede abweichende Form erzeugt den konkret erwarteten Befund der
 betroffenen symbolischen Stelle. Die tatsächliche Hauptartefaktprüfung und die technische Fixture-Prüfung sind
 verbindlich im Gate-Aufbau gebunden; ihr Bericht stellt die tatsächlich geprüften Artefakte und Ergebnisse fest.
+
+**Auswahllisten:** Welche Körper der Hauptartefakte der Prüflauf als geschlossene Form hält, bestimmen zwei Listen von
+Namen: die der Prozessübergänge und die der Ausdrucksrelationen (SPEC-460 Nr. 12). Ein Eintrag nennt eine Klasse, einen
+Anfang oder Teil von Klassennamen oder an einer Klasse einen Namen oder Namensanfang.
+
+- **Befund:** Wählt ein Eintrag keine gelesene Klasse und keinen gelesenen Körper aus, ist das `PROCESS-STRUCTURE-06`
+  mit Exit 1. Der Befund nennt Liste, Klasse und Name, je Eintrag einmal; fehlt die Klasse ganz, steht ein Befund für
+  die Klasse an Stelle ihrer Namen.
+- **Maß:** Es gelten die gebauten Hauptklassen und dieselbe Regel, nach der der Lauf auswählt, nicht die Sollform. Ihr
+  Fortschreiben behebt den Befund nicht, und er steht neben jedem anderen Befund desselben Laufs.
+- **JDK:** Geprüft wird je gepinntem JDK einzeln. Ein Treffer auf dem einen ersetzt keinen auf dem anderen.
+- **Beobachtete Aufrufe** wählen keinen Körper aus. Ein Name ohne Aufruf ist kein Befund, etwa ein Schreibzugriff, den
+  noch niemand ausführt. Ist die genannte Klasse nicht gelesen oder steht die genannte Methode nicht an ihr, ist das
+  ebenfalls `PROCESS-STRUCTURE-06`.
+- **Grenze:** Zieht Code in eine neue Methode und trifft der bisherige Name weiter, entsteht kein Befund.
 
 ### SPEC-279 — Hexagonale Struktur und Nachweis
 
@@ -37457,3 +37473,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-25 | Klargestellt, Prüfung des Mandanten: Was „vor jedem Zugriff“ bei unbekanntem und gesperrtem Mandanten heißt; gelesen werden allein Mandantensatz und Rechtezähler. Hängt die Sperrart von Ständen des Mandanten ab, prüft der Aufruf den Mandanten zuvor ohne Sperre und nach dem Rechtezähler erneut, vor dem Vergleich der Versionen. `E2E-020` nennt die zulässigen Tabellen abschließend, verlangt je Anweisung die `tenantId` des Aufrufs und belegt die Erfassung (SPEC-300 Nr. 3, SPEC-302, SPEC-386 Nr. 6, SPEC-440 Nr. 5 a)) ([LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation)) |
 | 2026-12-25 | Mehrere Werte je Feld einer Ressource: Bedarf, Sollzustand, Istzustand, Bestand und Schreibaufruf tragen je Feld eine Menge einzelner Werte (`Map<Text, Set<TypedValue>>`). Ein Bedarf nennt je Feld mit `EXCLUSIVE` genau einen Eintrag, mit `UNION` mindestens einen; `absentEntries` nennt je Feld einen oder mehrere. Die leere Menge leert ein Feld im Schreibaufruf; Reihenfolge und Häufigkeit sagen nichts. Gilt ein leeres Feld im Ziel als unbeschränkt, sagt das die Beschreibung des Connectors. Eine Ablösung macht aus `UNION` kein `EXCLUSIVE`, solange ein Bedarf dort mehrere Einträge verlangt. `PRV-CT-225` neu, `PTC-CT-01` ergänzt (SPEC-001, SPEC-675 Nr. 1, Nr. 2, Nr. 5 und Nr. 7 b), SPEC-677 Nr. 1 f), SPEC-678 Nr. 1, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-25 | Eine Schutzmaßnahme öffnet keinen Zugang: `removalGrants` je Feld und `memberRemovalGrants` je Klasse sind anzugeben und haben keine Voreinstellung mehr. Öffnet das Entfernen eines Mitglieds oder Eintrags, den eine Schutzmaßnahme nennt, bei `LAST` auch des letzten neben einem genannten, einen Zugang, wird es nie gesendet, auch ohne Sperre; alles Übrige wird sofort entzogen, der Rest ist zurückgehalten und als `PROTECTIVE_MEASURE_BLOCKED` gemeldet, bis der Sollzustand einen anderen Eintrag verlangt, die Ressource nicht mehr besteht oder die Maßnahme endet. Löschen, Deaktivieren und der Wegfall des letzten gewöhnlichen Bedarfs bleiben; für `iam` ändert sich nichts. Neue Metrik `blf.provisioning.protective.withheld.age` mit dem Alter des frühesten Beginns je Feld und Mitgliedermenge. `PRV-CT-226` neu, `PRV-CT-93` geändert (SPEC-675 Nr. 1 und Nr. 5, SPEC-676 Nr. 3, SPEC-677 Nr. 7 b) und f), SPEC-682, SPEC-1014, SPEC-455 Nr. 2) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-25 | Struktur-Fitness der Prozesswirkung: Ein Eintrag der beiden Auswahllisten, auf den in den gebauten Hauptklassen nichts passt, ist der neue Befund `PROCESS-STRUCTURE-06`, ebenso ein beobachteter Aufruf, dessen Klasse oder Methode fehlt, je gepinntem JDK und unabhängig von der Sollform (SPEC-082) ([LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)) |
