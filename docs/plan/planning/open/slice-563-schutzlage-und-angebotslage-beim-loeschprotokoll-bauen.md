@@ -60,8 +60,11 @@ danach das Merkmal an ihrer eigenen Identität.
   Provisionierungs- oder einen Neuberechnungsauftrag schreibt, sonst eine leere Liste
   ([ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 2).
 - Ein Prozessbefehl, der ein Attribut oder eine Beziehung schreibt, liest `Protection` jedes Mitglieds, das er
-  schreibt. Die Lesung von `Link { I }` an einer Identität, der Weg über `MutationGuard.stands` und die optionalen
-  Spalten des Trägers ohne Objekt stehen aus [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md).
+  schreibt. Bei einem Attribut einer Identität steht die Lesung von `Link { I }` aus
+  [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md), ebenso der Weg über `MutationGuard.stands` und
+  die optionalen Spalten des Trägers ohne Objekt. Dieser Slice ergänzt `Link { I }` bei einem Relationsbefehl, dessen
+  Quelle die Identität I ist; der Befehl hält dabei den Quellstand geteilt gesperrt, wie `UPDATE_OBJECT` an einer
+  Identität.
 - `replayDeletion` von `open-iam-access` vereinigt die `causes` des Eintrags (mit `unknown`) in die Angebotslage jeder
   Art, die ein gelöschtes Angebot nennt.
 
@@ -118,12 +121,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit der Quellenverwaltung.
 - [ ] Lesen und unbekannte Urheber: Beim Schreiben durch den Prozessbefehl wird `Protection` für jedes geschriebene
       Mitglied auch nach Ende seines Schutzes gelesen. Der Kernfall prüft den Stand der eigenen und einer anderen
-      Person. `CAU-E2E-21` e) läuft bis `CAUSES_MISSING` an U und X: Die Initialisierung mit geändertem Schema führt
-      `OPERATION` mit `unknown`, es entsteht genau ein `CAUSES_UNKNOWN`, und `blf.causes.unknown` steigt um eins; rot
-      unter „leere Liste ohne `unknown`“. Eine Transaktion mit `OPERATION`, die in keinen Stand, kein Ereignis und
-      keinen Auftrag schreibt, behält die leere Liste; das Verwerfen eines Auftrags zählt nicht. Den durchgängigen
-      Nachweis SEC-53 (m) mit dem produktiven Aufruf `SourcePort.remove` und beiden Ausgängen führt
-      [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
+      Person. Ein Relationsbefehl mit einer Identität als Quelle liest deren `Link`: Steht U allein dort, zählt U; rot
+      unter „`Link` allein bei Attributen“. Ein gleichzeitiges Entknüpfen wartet auf den Befehl oder zählt mit; rot
+      unter „ohne Sperre des Quellstands“. `CAU-E2E-21` e) läuft bis `CAUSES_MISSING` an U und X: Die Initialisierung
+      mit geändertem Schema führt `OPERATION` mit `unknown`, es entsteht genau ein `CAUSES_UNKNOWN`, und
+      `blf.causes.unknown` steigt um eins; rot unter „leere Liste ohne `unknown`“. Eine Transaktion mit `OPERATION`, die
+      in keinen Stand, kein Ereignis und keinen Auftrag schreibt, behält die leere Liste; das Verwerfen eines Auftrags
+      zählt nicht. Den durchgängigen Nachweis SEC-53 (m) mit dem produktiven Aufruf `SourcePort.remove` und beiden
+      Ausgängen führt [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
 - [ ] Angebotslage beim Löschprotokoll: `SEC-53` (l) im Durchstich: Restore mit Löschprotokoll, das ein Angebot
       löscht; danach legt ein Prozess aus Vs Ereignis R für U an und endet `FAILED` mit `CAUSES_MISSING`; rot unter
       „Anwenden vereinigt nicht in die Angebotslage“.
@@ -161,9 +166,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api` | update | Art `Protection` am `StandCauseStore` |
 | `blf/adapters/driven/blf-persistence-postgresql`, In-Memory-Persistenz in `blf/testing/blf-testing` | update | Träger `Protection`; Fälle in `PERS-CT-29` |
 | `iam/application/open-iam-provisioning` | update | Beitrag zu `SPEC-365` Nr. 4 b) vorher und nachher an den Wegen nach Nr. 2 a) |
-| `iam/application/open-iam-identity` | update | Beitrag zu `SPEC-365` Nr. 4 e) vorher und nachher; die produktiven Aufrufstellen der Quellenverwaltung übernimmt slice-510. |
+| `iam/application/open-iam-identity` | update | Beitrag zu `SPEC-365` Nr. 4 e) vorher und nachher; Wächter nennt `Link` auch beim Relationsbefehl, `lock` hält dabei den Quellstand geteilt; die produktiven Aufrufstellen der Quellenverwaltung übernimmt slice-510. |
 | `iam/application/open-iam-access` | update | `replayDeletion` vereinigt in `Offers` |
-| `blf/core/blf-process`, `blf/core/blf-engine` | update | Lesung von `Protection` je geschriebenem Mitglied; Aktivierung eines Regelpakets |
+| `blf/core/blf-process`, `blf/core/blf-engine` | update | Lesung von `Protection` je geschriebenem Mitglied; `MutationTargets` nennt beim Relationsbefehl den Objekttyp der Quelle; Aktivierung eines Regelpakets |
 | Testquellen der genannten Module, Durchstich-Tests | neu | Fälle aus §2 |
 
 ## 4. Trigger

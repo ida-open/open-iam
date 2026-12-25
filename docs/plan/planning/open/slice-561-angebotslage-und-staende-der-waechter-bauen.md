@@ -95,6 +95,8 @@ Policy-Bedingung an `wave-005-iam`, die übrigen Wege an die Slices unten.
   in slice-460.
 - Die Frage an die Policy bei einem geschützten Merkmal mit `SEC-53` (i) und dem Anteil der Policy an `SEC-53` (q) —
   `wave-005-iam` (Roadmap): Kein Modul schützt heute ein Merkmal.
+- `Link` bei einem Relationsbefehl, dessen Quelle eine Identität ist — slice-563, mit der Schutzlage: Allein der
+  Schutz des Korrelationsmerkmals braucht diese Lesung.
 - `SEC-43`, `SEC-77` und die Fälle zu `SPEC-408` Nr. 6 — die Slices, die diese Freigaben bauen.
 
 ## 2. Definition of Done
@@ -108,7 +110,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `PERS-CT-29` nennt danach allein `Protection` (slice-563) und die Bestätigung (slice-562).
 - [ ] Stände der Wächter: Ein Prozessbefehl kennt vor dem ersten `check` die Urheber der Stände, die ein Wächter
       nennt, und derer, die seine Validierungen lesen; der Wächter der Identitäten nennt `Link` (§3, Zellen L1 bis
-      L14, `SEC-53` (q) ohne die Policy).
+      L15, `SEC-53` (q) ohne die Policy).
 - [ ] Befehlsmenge: Die in der Basiskomposition gebundenen Befehlsarten liegen in der Menge nach `SPEC-401` Nr. 1
       (§3, Zelle B1).
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
@@ -141,7 +143,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine` (`ObjectMutationHooks.kt`) | update | Stände aller Wächter vor dem ersten `check`; `RelationPlan.mutation` nimmt die verlangten Relationen auf |
 | `blf/core/blf-engine` (`ObjectProcessObjectCommands.kt`) | update | verlangte Attribute aus dem Befehl; Validierungen lesen, Stände vereinigen, Handelnde neu bestimmen, Wächter, zweite Lesung; Ergebnis der Validierungen an seiner bisherigen Stelle; auch bei `NO_EFFECT` |
 | `blf/core/blf-engine` (`ObjectProcessRelationCommands.kt`) | update | dieselbe Folge; verlangte Relationen aus dem Befehl, nicht aus dem Plan, damit auch das Entfernen einer fehlenden Relation genannt ist |
-| `blf/core/blf-engine` (`ObjectValidations.kt`) | update | `when` über `StandKey` |
+| `blf/core/blf-engine` (`ObjectValidations.kt`) | update | `when` über `StandKey`; `read` hält auch `PSEUDONYMIZATION_UNAVAILABLE`, einen anderen fachlichen Fehler beim Lesen der Sichten und `PORT_NOT_CONFIGURED` ohne Bindung fest, samt der bis dahin gelesenen Stände. Nach den Wächtern meldet der Befehl `PSEUDONYMIZATION_UNAVAILABLE` und `PORT_NOT_CONFIGURED` vor der Prüfung auf eigene Vorteile, die übrigen danach (`SPEC-401` Nr. 4 d)). `PERSISTENCE_UNAVAILABLE` und `TransactionFailed` enden weiter sofort. |
 | `postgresql-base.yaml` in `blf-persistence-postgresql` | update | siehe „Spalten“ unter der Tabelle |
 | DDL-Stände der Persistenz | erzeugt | `make integration-ddl-schreiben-blf-persistence-postgresql` |
 | `JdbcStandCauses.kt`, `MemoryStandCauseStore.kt` | update | Schlüssel und Ersatzmenge von `Offers` |
@@ -173,16 +175,19 @@ angelegt.
 | L6 | Wächter weist ab, alle Mengen ohne `unknown` | sein Code, kein Schreiben | Unit | Stände ersetzen die Abweisung |
 | L7 | Identität ohne Verknüpfung und ohne Träger, von U angelegt | `Link` genannt, Menge von `$id` der Identität, U zählt | Unit | leere Verknüpfungslage nicht genannt |
 | L8 | `READ COMMITTED`: Eine Transaktion hält den Quellstand, entfernt die Verknüpfung und vereinigt U; der Prozess wartet; dann Commit | `OWN_ADVANTAGE_REJECTED` | E2E | `Link` vor der Sperre gelesen |
-| L9 | wie L8 unter `REPEATABLE READ`, Quellstand fortgeschrieben | Konflikt ohne Wirkung; im neuen Versuch `OWN_ADVANTAGE_REJECTED` | Integration | Lesung ohne Sperre des Quellstands |
-| L10 | zwischen der ersten Lesung und dem letzten `check` kommt in eine genannte Menge a) U, b) allein `unknown` | je `CONFLICT` ohne Wirkung; in der Wiederholung a) Code des dritten Wächters, b) `CAUSES_MISSING` | Unit | ohne zweite Lesung; zweite Lesung vergleicht `unknown` nicht |
+| L9 | wie L8 unter `REPEATABLE READ`, Quellstand fortgeschrieben | Konflikt ohne Wirkung; im neuen Versuch `OWN_ADVANTAGE_REJECTED` | E2E | Lesung ohne Sperre des Quellstands |
+| L10 | am Objektbefehl und an `CREATE_RELATION`: zwischen der ersten Lesung und dem letzten `check` kommt in eine genannte Menge a) U, b) allein `unknown` | je `CONFLICT` ohne Wirkung; in der Wiederholung a) Code des dritten Wächters, b) `CAUSES_MISSING` | Unit | ohne zweite Lesung; zweite Lesung vergleicht `unknown` nicht |
 | L11 | Anlage einer Identität | Wächter nennt keine Verknüpfungslage | Unit | Verknüpfungslage auch bei der Anlage |
 | L12 | `CREATE_RELATION` für eine bestehende Beziehung; `DELETE_RELATION` für eine fehlende; ein Wächter nennt den Stand der verlangten Art, darin steht U | `NO_EFFECT`; die Kantenmenge enthält U | Unit | `stands` erhält allein die Änderungen |
 | L13 | `UPDATE_OBJECT` mit einem gleich bleibenden neben einem geänderten Attribut; ein Wächter nennt allein den Stand des gleich bleibenden, darin steht U | beide geschriebenen Positionen enthalten U; ein ungenanntes drittes Attribut nennt `change` nicht als verlangt | Unit | `stands` erhält allein die Änderungen; alle Attribute als verlangt genannt |
-| L14 | je am Objekt- und am Relationsbefehl: U steht allein in der Menge eines Stands, den eine Validierung liest; ein Wächter weist ab, wenn U handelt; die Validierung ist a) erfüllt, b) verletzt, c) endet mit einem Fehler der Auswertung | Code des Wächters in a) bis c); ohne diesen Wächter in b) `VALIDATION_RULE_REJECTED`, in c) der Fehler der Auswertung | Unit | Mengen der Validierungen erst nach den Wächtern; Validierung meldet vor den Wächtern |
+| L14 | je am Objekt- und am Relationsbefehl: U steht allein in der Menge eines Stands, den eine Validierung liest; ein Wächter weist ab, wenn U handelt; die Validierung ist a) erfüllt, b) verletzt, c) endet mit `PSEUDONYMIZATION_UNAVAILABLE` beim Lesen eines Ziels, d) endet mit einem anderen Fehler der Auswertung | Code des Wächters in a) bis d); ohne diesen Wächter in b) `VALIDATION_RULE_REJECTED`, in c) `PSEUDONYMIZATION_UNAVAILABLE`, auch wenn der Befehl zugleich zum eigenen Vorteil wäre, in d) der Fehler der Auswertung | Unit | Mengen der Validierungen erst nach den Wächtern; Validierung meldet vor den Wächtern; `PSEUDONYMIZATION_UNAVAILABLE` endet beim Lesen |
+| L15 | `DELETE_RELATION` für eine bestehende Beziehung ohne Vorteil; `unknown` steht allein in der Menge eines Stands, den a) ein Wächter, b) eine Validierung nennt; Gegenprobe `CREATE_RELATION` | a) und b) Beziehung entfernt, die Kantenmenge trägt `unknown`; Gegenprobe `CAUSES_MISSING` | Unit | `unknown` aus genannten Ständen weist jeden Befehl ab; `unknown` nicht weitergegeben |
 | B1 | alle gebundenen Befehlsarten der Basiskomposition | Teilmenge von `SPEC-401` Nr. 1 | Unit | Handler für eine Anfrage auf einen Zugriff angemeldet |
 
 L1, L2, L8 und L9 vereinigen U bzw. X über `StandCauseStore.unite`: Der Aufruf `source.unlink` entsteht in slice-460,
 das `SEC-53` (k) damit führt. L8 und L9 warten auf die Sperre in der Datenbank, nicht auf eine Zeit.
+L9 ruft den Handler der Basiskomposition in einer Transaktion von `PostgresUnitOfWork.rightsSnapshot`, weil die
+Prozesse selbst unter `READ COMMITTED` laufen.
 
 **Satztabelle.**
 
@@ -196,6 +201,7 @@ das `SEC-53` (k) damit führt. L8 und L9 warten auf die Sperre in der Datenbank,
 | `SPEC-402` Nr. 7 f), angelegtes Objekt | L11 |
 | `SPEC-402` Nr. 7 h) (2) und (4) | L7; O2 |
 | `SPEC-402` Nr. 7 i), Weitergabe von `unknown` | L3, L10, O4 |
+| `SPEC-402` Nr. 8, entziehender Befehl mit `unknown` | L15 |
 | `SPEC-441` Nr. 4 g) und `PERS-CT-29`, Anteil `Offers` | O1 bis O6 |
 | `SPEC-401` Nr. 1 | B1 |
 
@@ -217,9 +223,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Pflichtangabe `causes`
 und die Lesungen eines Schritts stehen damit auf `main`. Die Sätze zu `stands` in `SPEC-366` Nr. 1 a) und zu den Mengen
 vor der Prüfung der Wächter in `SPEC-402` Nr. 7 f) stehen auf `main`. slice-280 liegt in `done/`, weil beide dieselben
-DDL-Stände erzeugen. Das [Planreview](../../../reviews/2026-12-24-slice-561-plan-review.md) ist eingearbeitet. Der
-Nutzer hat den Bau freigegeben, sobald das Planreview dieses Stands bestanden ist und slice-280 in `done/` liegt (nach
-Angabe des Koordinators).
+DDL-Stände erzeugen. Das [Planreview](../../../reviews/2026-12-25-slice-561-plan-review.md) dieses Schnitts ist
+bestanden, seine Befunde sind eingearbeitet. Der Nutzer hat den Bau nach bestandenem Planreview und nach slice-280
+freigegeben (nach Angabe des Koordinators); offen ist allein, dass slice-280 in `done/` liegt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -236,7 +242,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die Zellen O1 bis O6, L1 bis L14 und B1 sind grün und unter ihren Mutationen rot (L2 ist die Gegenprobe), `make test`
+Die Zellen O1 bis O6, L1 bis L15 und B1 sind grün und unter ihren Mutationen rot (L2 ist die Gegenprobe), `make test`
 hält `ARCH-NEG-41` und `ARCH-NEG-42` am geänderten Stand, und §7 enthält den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
@@ -277,6 +283,6 @@ Schritte** und die **vier Pflichtkriterien**.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-19 durchgegangen, beim Start zu wiederholen.
 Treffer: `BEO-ALL/aufrufer-oder-sperre-ohne-vertrag` (offen) — `stands` ist Pflichtangabe des
-Wächters; `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` (verkörpert) — Randformen in L5, L10 bis L14.
+Wächters; `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` (verkörpert) — Randformen in L5, L10 bis L15.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
