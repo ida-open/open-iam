@@ -155,7 +155,8 @@ des Koordinators am 2026-12-25 freigegeben, nach slice-775 und slice-434.
 
 **Reihenfolge:**
 [slice-804](../in-progress/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md)
-geht möglichst voraus, weil dieser Slice gehaltene Körper umbauen kann; der Start wartet nicht darauf.
+geht voraus: Baut dieser Slice einen gehaltenen Körper unter neuem Namen, meldet `make process-proof-check` den alten
+Eintrag.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) beginnt.
