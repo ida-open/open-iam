@@ -631,8 +631,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     anderen Slice an `ProcessKernel.kt`.
   - Prüfung der Prozessübergänge: slice-775 →
     [slice-804](open/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md),
-    dieser auch nach einer ADR und einem Satz zu `SPEC-082`, möglichst vor slice-784, slice-776 und slice-297, weil sie
-    `ProcessKernel.kt` umbauen. Der Bau ist nicht freigegeben.
+    möglichst vor slice-784, slice-776 und slice-297, weil sie `ProcessKernel.kt` umbauen; keiner von ihnen wartet
+    darauf. Der Bau ist freigegeben.
   - Sperrfolge der Provisionierung:
     [slice-785](open/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) →
     [slice-788](open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md), dieser auch nach

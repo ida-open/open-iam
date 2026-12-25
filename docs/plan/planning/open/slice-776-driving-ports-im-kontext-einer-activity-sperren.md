@@ -153,6 +153,10 @@ Slice laufen; wer später auf `main` geht, prüft `PseudonymKeyWork`. Das
 [Planreview](../../../reviews/2026-12-25-slice-776-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau nach Angabe
 des Koordinators am 2026-12-25 freigegeben, nach slice-775 und slice-434.
 
+**Reihenfolge:**
+[slice-804](slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md)
+geht möglichst voraus, weil dieser Slice gehaltene Körper umbauen kann; der Start wartet nicht darauf.
+
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) beginnt.
 
