@@ -207,7 +207,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `POL-E2E-018`, `PROV-E2E-012`, `TEN-E2E-001`, `TEN-E2E-002`, `TEN-E2E-003`, `TEN-E2E-006`, `TEN-E2E-007`,
       `TEN-E2E-009`, `TEN-E2E-010`. §3 führt je Teilfall eine Zelle, bevor der Slice nach `in-progress/` geht. Den Lauf
       zu `E2E-026` und `TEN-E2E-006` kann [slice-458](slice-458-mandantenloeschlauf-im-e2e-belegen.md) tragen; dann
-      nennt §3 ihn.
+      nennt §3 ihn. Die fehlende oder nicht lesbare Tabelle aus `E2E-026` belegt
+      [slice-800](slice-800-eintraege-einer-fachdomaene-in-der-ablage.md). Schließt dieser Slice nach
+      [slice-801](slice-801-einschraenkungen-einer-fachdomaene-im-arbeitsbereich-fuehren.md), trägt er dessen
+      Zellen D-2 und D-3 zum Löschlauf.
       Die Zellen „Zuordnungen beim Löschen“, „Ausnehmungsschutz bei bestätigter Zuordnung“, „Zurückhaltung mit
       anderer Kennung und Frist der Ausnehmung“ und „Austritt aus einem Quellenlauf“ aus §3 sind belegt, jede
       unter ihrer Mutation rot.

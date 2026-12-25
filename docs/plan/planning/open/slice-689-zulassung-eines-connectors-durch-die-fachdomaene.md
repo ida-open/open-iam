@@ -174,11 +174,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):
-[slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) liegt in
-`done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
+[slice-802](slice-802-warten-wenn-die-fachdomaene-nicht-antwortet.md) liegt in `done/`, und mit ihm
+[slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md). Kein Slice in `in-progress/` nennt in
+§3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-690](slice-690-ausfall-der-quelle-fuer-zulassungen.md) beginnt; kein Release der Bibliothek vor slice-687.
+[slice-803](slice-803-verlangte-vertraege-je-fachdomaene-pruefen.md) beginnt; kein Release der Bibliothek vor slice-687.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

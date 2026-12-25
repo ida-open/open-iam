@@ -69,7 +69,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Auswahl:** Jeder Datentyp mit Index oder Eindeutigkeit ist suchbar, und Seiten zählen allein lesbare Treffer (Q1
-      bis Q6, Q17 bis Q20).
+      bis Q6, Q17 bis Q21).
 - [ ] **Pseudonymisierte Werte:** Die Auswahl verlangt `pseudonym.query`, sucht unter jedem lesbaren Schlüssel und
       schreibt ihr Audit vor der Antwort fest (Q7 bis Q11, Q13 bis Q16).
 - [ ] **Nachweis:** Die Zellen der Stufe E2E laufen in `make e2e-embedded`; `BLR-SC-11` und `BLR-SC-12` laufen gegen die
@@ -116,14 +116,14 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Klasse) | neu | Zellen der Stufe E2E |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
 
-**Größe:** etwa neun Kotlin-Dateien (Schätzung), 20 Zellen.
+**Größe:** etwa neun Kotlin-Dateien (Schätzung), 21 Zellen.
 
 **Matrix nach Klassen**:
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | Q1 | Korrelation im Kontext und in der Anfrage unzulässig oder verschieden | Fehler vor jedem Datenzugriff | Unit, E2E | Prüfung nach der Policy |
-| Q2 | je zwei Fehler zugleich: (a) fehlendes Leserecht am Typ, am Attribut oder fehlendes `pseudonym.query`, je mit `addressUse` `OTHER` und je mit falschem Typ des Werts; (b) `OTHER` mit einem Attribut ohne Index; (c) Attribut ohne Index mit falschem Typ des Werts; (d) nicht deklarierte `attributeId` mit falschem Typ des Werts; (e) abweichende `schemaVersion` mit fehlendem Recht und mit `OTHER` | (a) `ACCESS_DENIED`; (b) `SCHEMA_VALIDATION_FAILED`; (c) `QUERY_ATTRIBUTE_NOT_INDEXED`; (d) `ACCESS_DENIED`; (e) `ACCESS_DENIED` und `UNSUPPORTED_CONTRACT_VERSION` | Unit | je Paar die beiden Schritte vertauscht, darunter Typprüfung vor den Rechten |
+| Q2 | je zwei Fehler zugleich: (a) fehlendes Leserecht am Typ, am Attribut oder fehlendes `pseudonym.query`, je mit `addressUse` `OTHER` und je mit falschem Typ des Werts; (b) `OTHER` mit einem Attribut ohne Index; (c) Attribut ohne Index mit falschem Typ des Werts; (d) nicht deklarierte `attributeId` mit falschem Typ des Werts; (e) abweichende `schemaVersion` mit fehlendem Recht und, eigener Lauf, mit `addressUse` `OTHER` | (a) `ACCESS_DENIED`; (b) `SCHEMA_VALIDATION_FAILED`; (c) `QUERY_ATTRIBUTE_NOT_INDEXED`; (d) `ACCESS_DENIED`; (e) mit fehlendem Recht `ACCESS_DENIED`, mit `OTHER` `UNSUPPORTED_CONTRACT_VERSION` | Unit | je Paar die beiden Schritte vertauscht, darunter Typprüfung vor den Rechten |
 | Q3 | Suchwert je Datentyp; je falscher Typ, auch eine Liste, ein `PseudonymizedValue` und ein `UndeterminedValue`, je am Klartext- und am pseudonymisierten Attribut; Attribut vom Typ Liste | Treffer; `SCHEMA_VALIDATION_FAILED`; `QUERY_ATTRIBUTE_NOT_INDEXED` | Unit, E2E | Datum oder Dezimalwert nicht suchbar; falscher Typ ergibt eine leere Seite; Listenattribut wird durchsucht; die gespeicherte Form gilt als Suchwert |
 | Q4 | Dezimalwert `1.0` und `1.00`; Zeitpunkt mit und ohne Bruchteil einer Sekunde | derselbe Treffer für beide Dezimalwerte; je Zeitpunkt allein das Objekt mit genau diesem Wert | E2E | Vergleich der Schreibweise des Dezimalwerts; Bruchteil geht verloren |
 | Q5 | Attribut ohne Index und ohne Eindeutigkeit | `QUERY_ATTRIBUTE_NOT_INDEXED`, kein Durchsuchen | Unit | Tabelle wird durchsucht |
@@ -142,6 +142,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Q18 | `E2E-010`, Gleichheitsauswahl aus Mandant A nach einem Wert, den nur ein Objekt in B trägt, und nach dem gemeinsamen `@Unique`-Wert | leere Seite; allein das Objekt aus A; kein Audit in B | E2E | Mandant fehlt in der Auswahl |
 | Q19 | `limit` 0, 1, 1000, 1001 und ohne Angabe | 0 und 1001 `SCHEMA_VALIDATION_FAILED`; ohne Angabe höchstens 100 | Unit | Grenze um eins verschoben; Vorgabe fehlt |
 | Q20 | ohne Mandanten; Kontext und Eingabe nennen verschiedene Mandanten; unbekannter und gesperrter Mandant; je am pseudonymisierten Attribut | `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS`, `TENANT_UNKNOWN`, `TENANT_SUSPENDED`; ohne Treffer und ohne `PSEUDONYM_QUERY` | Unit | Mandant der Eingabe gilt; Abweisung wird auditiert |
+| Q21 | `REG-E2E-012`, abweichende `schemaVersion` an `findByAttribute`: ohne Leserecht; mit allen Rechten am Klartextattribut; mit `pseudonym.query` am pseudonymisierten Attribut | `ACCESS_DENIED`; `UNSUPPORTED_CONTRACT_VERSION`; ebenso, mit genau einem `PSEUDONYM_QUERY` `REJECTED` und diesem Code | Unit, E2E | Version vor dem Recht geprüft; Ereignis fehlt; Version nicht geprüft |
 
 **Satztabelle:**
 
@@ -149,7 +150,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|
 | `SPEC-025`: Wertform des Suchwerts und von `change` | Q3; `change`: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), E5 |
 | `SPEC-456` Nr. 1: Kontext, `tenantId`; schreibt nichts | Q1, Q12, Q20; Q8 |
-| `AttributeQuery.schemaVersion` abweichend (Text ausstehend, §4) | Q2 (e) |
+| `SPEC-456` Nr. 1, `SPEC-238` Nr. 3 c), `REG-E2E-012`: abweichende `schemaVersion` (Text ausstehend, §4) | Q2 (e), Q21; `validate` und `evaluate`: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), V4 |
 | `SPEC-238` Nr. 3, erster Absatz: Kennung und `version`; Zusage je Attribut | Q3, Q13; Q5 |
 | a) Formen aller lesbaren Schlüssel; kein Tresoreintrag; kein Klartext | Q8; Q8, Q13; Q10 |
 | a) `addressUse` | Q11; Adresse einer Anfrage am Adapter: Ausnahme, [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
@@ -166,7 +167,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `PSEUDO-E2E-004` / `PSEUDO-E2E-016` | Q5, Q11, Q13 / Q9, Q14 bis Q16 |
 | `PSEUDO-E2E-016`: Teiltextabfrage | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), siehe b) |
 | `SEC-73` / `SEC-29` (f), (g) / `E2E-010` | Q9, Q10, Q14 / Q17; Rest: Ausnahme, [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) und [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) / Q18 |
-| DoD Auswahl / Pseudonymisierte Werte / Nachweis | Q1 bis Q6, Q17 bis Q20 / Q7 bis Q11, Q13 bis Q16 / Q12 und die E2E-Zellen |
+| DoD Auswahl / Pseudonymisierte Werte / Nachweis | Q1 bis Q6, Q17 bis Q21 / Q7 bis Q11, Q13 bis Q16 / Q12 und die E2E-Zellen |
 
 ## 4. Trigger
 
@@ -178,9 +179,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 1. [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
    `main`: Er ändert die Objektpfade, die diese Auswahl liest.
 2. Der Text zu `SPEC-025` und `SPEC-456` Nr. 3, nach dem `AttributeQuery.value` und `ProposedChange` dieselbe
-   Wertform tragen wie das Objekt (`ObjectValue`), liegt auf `main`; Review und Freigabe des Nutzers stehen aus.
-3. Der Satz zur abweichenden `schemaVersion` in `SPEC-456` Nr. 1 und `SPEC-238` Nr. 3 c) liegt auf `main` (Text
-   ausstehend); Q2 (e) folgt der Empfehlung des Planreviews und wird danach abgeglichen.
+   Wertform tragen wie das Objekt (`ObjectValue`), liegt auf `main`. Er ist geprüft; die Freigabe des Nutzers steht aus.
+3. Der Satz zur abweichenden `schemaVersion` in `SPEC-456` Nr. 1 und `SPEC-238` Nr. 3 c) liegt auf `main`. Er ist
+   geprüft; die Freigabe des Nutzers steht aus.
 4. Kein Zweig eines Slice in `in-progress/` ändert gegenüber `main` `BlfModelComposition.kt` oder
    `Basiskomposition.kt` (`git diff --name-only main...<zweig>`), und kein Plan dort nennt sie in §3.
 
