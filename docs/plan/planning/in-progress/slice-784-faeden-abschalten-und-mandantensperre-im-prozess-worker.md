@@ -111,7 +111,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `WorkRoundsTest.kt`, `ProcessWorkerTest.kt`, `KompositionsStartTest.kt` | update | Takt über mehrere Fäden (F3); Zahl der Fäden und Abschalten über die Komposition (F1, F4, F5) |
 | Fixtures und Tests, die `ProcessKernel` bauen | update | Zustand als Parameter; `ProcessWorld` mit Haltepunkt vor der Auswertung |
 | `ProzessMandantensperreDurchstichTest.kt` unter `referenzanwendung/src/durchstich/` | neu | F2 |
-| `NeuberechnungTest.kt` | update | Beide Fäden des Beispiels laufen und enden mit dem Schließen (F4) |
+| `Abschalten.kt` (Referenzanwendung), `AbschaltenTest.kt` | neu | Gemeinsame Frist mehrerer Worker; Abweisung der Hintergrundarbeit außerhalb von `READY` (F4) |
+| `CalculationMessaging.kt`, `ArchiveTransport.kt` | update | Ab Beginn des Abschaltens keine Zustellung und keine Lieferung mehr (F4) |
+| `NeuberechnungTest.kt` | update | Beide Fäden des Beispiels laufen und enden mit der Komposition (F4) |
 | `docs/user/auftraege-und-warteschlangen.md` | update | Sperre des Mandanten zählt nicht als Versuch |
 | `docs/user/komposition.md`, `Hintergrundarbeit.kt` | update | Zahl der Fäden, Frist beim Abschalten |
 | `docs/developer/spec-abdeckung.md`, `harness/sensors/test.md`, `harness/sensors/durchstich.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -136,6 +138,22 @@ Der Konstruktor von `ProcessKernel` ohne Zustand bleibt als verborgene Form erha
 Brokerrollen enden; deren Ende begrenzt die Frist nicht, das bleibt bei
 [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
 
+**Eingänge ab Beginn des Abschaltens** (nach dem [Review](../../../reviews/2026-12-25-slice-784-review.md), F-1):
+
+| Eingang | Stand nach diesem Slice |
+|---|---|
+| Prozess-Worker, `processSteps` | keine Übernahme; laufende Aufrufe mit Frist |
+| Brokereingang beider Rollen | `RETRY` ab dem Aufruf |
+| Archivtransport | keine weitere Lieferung ab dem Aufruf |
+| Neuberechnung über `worker`, Provisionierung über `provisioningWork` | neue Aufrufe `NOT_INITIALIZED` |
+| Aktivierung, Nachholen, Ereignisse, Schlüsselabgleich, Objektbefehle | `NOT_INITIALIZED`, Bestand |
+
+Grenze zu [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md): Ein schon
+laufender Aufruf der vom Aufrufer gestarteten Worker geht noch durch seine Mandanten; `close` hält ihn nicht an und
+zählt ihn nicht. Dasselbe gilt für `RecalculationRunner`, wenn der Aufrufer ihn ohne `worker` direkt ruft. Der Aufrufer
+beendet diese Worker vor der Komposition, wie es das Beispiel `Hintergrundarbeit` zeigt. Frist und Zählung über alle
+Worker gehören zu `FrameworkLifecycle.shutdown`.
+
 **Rot gesehene Mutationen**, je in einer Wegwerfkopie des committeten Stands:
 
 | Zelle | Mutation |
@@ -144,7 +162,7 @@ Brokerrollen enden; deren Ende begrenzt die Frist nicht, das bleibt bei
 | F2, Unit | Sperre zählt als Versuch; jede Sperre zählt nicht; ohne Unter- oder Obergrenze; Grenzen um den Gleichstand verschoben; Höchstzahl vor der Korrektur; `runDue` oder `advance` ohne `locks`; `stepDeferrals` immer 0 oder immer erhalten |
 | F2, E2E | Sperre zählt als Versuch; jede Sperre zählt nicht; Höchstzahl vor der Korrektur |
 | F3 | eigene Zeiten je Faden; älterer Erfolg verkürzt, älteres Scheitern verlängert das Backoff; `PROCESS_CLEANUP` neben sich selbst; mehrere Fäden mit Adapter |
-| F4 | Warten ohne Grenze; Unterbrechung; neuer Aufruf oder neue Übernahme im Abschalten; später Schritt schreibt fest; Transaktion nach dem Ende; Zahl der laufenden Aufrufe fehlt; die Komposition erreicht `CLOSED` nicht oder wartet nicht auf den Worker; ein Faden endet beim Schließen nicht (Unit, E2E) |
+| F4 | Warten ohne Grenze; Unterbrechung; neuer Aufruf oder neue Übernahme im Abschalten; später Schritt schreibt fest; Transaktion nach dem Ende; Zahl der laufenden Aufrufe fehlt; die Komposition erreicht `CLOSED` nicht oder wartet nicht auf den Worker; ein Faden endet beim Schließen nicht (Unit, E2E); Brokereingang, Archivtransport, Neuberechnung oder Provisionierung nehmen im Abschalten weiter an; volle Frist je Worker; zweites `close` wirkt; das Beispiel schließt die Prozesse vor der Komposition (E2E) |
 | F5 | Prüfung fehlt in `runDue` oder in `advance`; die Komposition übergibt immer `READY` |
 
 **Delta in `soll.tsv`:**

@@ -471,7 +471,9 @@ gemeinsamer Takt, gemeinsames Backoff und Abschalten mit Frist, bei angehaltenem
 Schritt neben einem zweiten Mandanten, keine Übernahme ab Beginn des Abschaltens, kein Commit nach seinem Ende,
 `NOT_INITIALIZED` außer in `READY`. `ProcessTenantLockTest` ebenda hält die Zählung der Versuche nach einer Sperre des
 Mandanten während, vor und nach der Lease, über `runDue` und `advance`. `KompositionsStartTest` hält die Zahl der Fäden
-und das Abschalten der `Basiskomposition` bei angehaltenen Fäden. · seit slice-784
+und das Abschalten der `Basiskomposition` bei angehaltenen Fäden, dazu die Eingänge, die ab Beginn des Abschaltens
+nichts mehr annehmen, und den wirkungslosen zweiten Aufruf; `AbschaltenTest` hält die gemeinsame Frist mehrerer Worker.
+· seit slice-784
 
 `ProcessUndeterminedAttributeTest` in `blf-process` hält die Wahl bei einem unbestimmten Attribut: Entzug, Wegwechsel
 und Regelresultat aus dem Stand des Ereignisses, den gescheiterten Versuch ohne Entzug, mit einem anderen Befehl davor,

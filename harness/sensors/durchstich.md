@@ -509,8 +509,9 @@ beobachtet die Ersatzmenge einer späteren Position.
 ## Beispiele der Anleitung zur Komposition
 
 `NeuberechnungTest` startet die Worker über das Beispiel `Hintergrundarbeit` in einer eigenen Datenbank, bis der
-Anzeigename einer neuen Person berechnet ist, und beobachtet danach, dass keiner ihrer Fäden läuft. `ProzessTest` liest
-mit dem Beispiel `prozessinstanzen` Instanzen nach Status und Korrelationskennung über mehrere Seiten.
+Anzeigename einer neuen Person berechnet ist, und beobachtet nach dem Ende der Komposition, dass keiner ihrer Fäden
+läuft. `ProzessTest` liest mit dem Beispiel `prozessinstanzen` Instanzen nach Status und Korrelationskennung über
+mehrere Seiten.
 · seit slice-742
 
 ## Freigabeschlüssel der Installation

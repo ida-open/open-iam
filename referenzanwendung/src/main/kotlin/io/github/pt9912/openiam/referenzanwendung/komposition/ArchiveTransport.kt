@@ -131,6 +131,11 @@ internal class ArchiveTransport(
         return Duration.ofMillis(jittered.coerceAtMost(MAX_BACKOFF.toMillis()))
     }
 
+    /** Beginnt keine weitere Lieferung; eine laufende endet ohne Unterbrechung, spätestens mit [close]. */
+    fun stopAccepting() {
+        stopped = true
+    }
+
     @Synchronized
     override fun close() {
         stopped = true

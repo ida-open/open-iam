@@ -199,6 +199,8 @@ import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessRea
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
 import io.github.pt9912.openiam.referenzanwendung.komposition.RestoreStep
+import io.github.pt9912.openiam.referenzanwendung.komposition.admittedWhen
+import io.github.pt9912.openiam.referenzanwendung.komposition.closeWithin
 import java.security.KeyStore
 import java.sql.Connection
 import java.time.Duration
@@ -758,20 +760,25 @@ class Basiskomposition(
     }
 
     /**
-     * Schaltet ab (SPEC-428 Nr. 7): Ab dem Aufruf übernimmt kein Worker aus [processWorker] mehr einen Schritt; auf
-     * laufende Aufrufe wartet er zusammen höchstens [timeout] (0 oder mehr) und nennt die Zahl derer, die noch laufen.
-     * Danach schreibt der Prozesskern nichts mehr fest. Zuletzt enden Archivtransport, Brokerrollen und der Vorrat der
-     * Verbindungen.
+     * Schaltet ab (SPEC-428 Nr. 7): Ab dem Aufruf übernimmt kein Worker aus [processWorker] mehr einen Schritt, der
+     * Brokereingang nimmt keine Zustellung mehr an, der Archivtransport beginnt keine Lieferung mehr, und jede andere
+     * Hintergrundarbeit weist neue Aufrufe ab. Auf laufende Aufrufe der Prozess-Worker wartet er zusammen höchstens
+     * [timeout] (0 oder mehr) und nennt die Zahl derer, die noch laufen. Danach schreibt der Prozesskern nichts mehr
+     * fest. Zuletzt enden Archivtransport, Brokerrollen und der Vorrat der Verbindungen.
+     *
+     * Ein weiterer Aufruf hat keine Wirkung, wartet nicht und liefert 0, auch während der erste noch wartet. Seine 0 sagt
+     * nichts über laufende Aufrufe; deren Zahl und das Ende der Komposition nennt allein der erste.
      *
      * Grenze: [timeout] begrenzt allein das Warten auf die Prozess-Worker; das Ende von Archivtransport und Brokerrollen
-     * begrenzt es nicht. Die übrigen Worker beendet der Aufrufer vorher.
+     * begrenzt es nicht. Die übrigen Worker beendet der Aufrufer vorher: Einen laufenden Aufruf von ihnen hält [close]
+     * weder an noch zählt es ihn.
      */
     fun close(timeout: Duration): Int {
-        val begun = System.nanoTime()
-        lifecycle.updateAndGet { if (it == LifecycleState.CLOSED) it else LifecycleState.SHUTTING_DOWN }
-        val running = processWorkers.sumOf {
-            it.close(maxOf(Duration.ZERO, timeout.minusNanos(System.nanoTime() - begun)))
-        }
+        val before = lifecycle.getAndUpdate { if (it == LifecycleState.CLOSED) it else LifecycleState.SHUTTING_DOWN }
+        if (before == LifecycleState.SHUTTING_DOWN || before == LifecycleState.CLOSED) return 0
+        brokerReception?.stopAccepting()
+        archiveTransport.stopAccepting()
+        val running = closeWithin(timeout, System::nanoTime, processWorkers.map { it::close })
         lifecycle.set(LifecycleState.CLOSED)
         archiveTransport.close()
         brokerReception?.close()
@@ -784,7 +791,7 @@ class Basiskomposition(
         threads: Int = RecalculationWorker.RECALCULATION_WORKER_THREADS,
         idleWait: Duration = RecalculationWorker.RECALCULATION_IDLE_WAIT,
     ): RecalculationWorker = RecalculationWorker(
-        recalculation, threads, idleWait, ruleActivation, recalculationCatchup, eventCausesCleanupInterval,
+        recalculation.admittedWhen(initialized), threads, idleWait, ruleActivation, recalculationCatchup, eventCausesCleanupInterval,
         eventProcessing,
     )
 
@@ -859,7 +866,8 @@ class Basiskomposition(
         OrderProcessor(unitOfWork, records, objectStore, relations, targetBindings, clock, audit, tenants,
             standCauses = standCauses, lookupKeys = identityLookupKeys)
     }
-    val provisioningWork: IamBackgroundWorkPort get() = orderProcessor ?: missingProvisioning()
+    val provisioningWork: IamBackgroundWorkPort get() =
+        orderProcessor?.admittedWhen(initialized) ?: missingProvisioning()
 
     private fun missingProvisioning(): Nothing =
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "open-iam-provisioning")

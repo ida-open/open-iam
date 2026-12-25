@@ -529,7 +529,7 @@ sie fort, ohne doppelte fachliche Wirkung.
 | `ProvisioningWorker` (`open-iam-provisioning`) | Aufträge an Zielsysteme | keine eigene Zeitsteuerung: Rufen Sie `runOnce` regelmäßig auf, etwa mit einem `ScheduledExecutorService`; einen Fehler nennen Protokoll und `lastFailure` |
 
 Die Vorlage `Basiskomposition` meldet ihre Worker nicht zur Initialisierung an. Starten Sie sie dort selbst, sobald die
-Komposition bereit ist, und beenden Sie sie vor ihr, aus
+Komposition bereit ist. Neuberechnung und Schlüsselabgleich beenden Sie vor ihr, die Prozesse beendet sie selbst, aus
 [`Hintergrundarbeit.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Hintergrundarbeit.kt):
 
 ```kotlin
@@ -552,12 +552,11 @@ class Hintergrundarbeit(anwendung: Basiskomposition) : AutoCloseable {
     )
 
     /**
-     * Hält die Worker an und wartet auf ihre laufenden Aufrufe, bei den Prozessen höchstens 30 Sekunden. Rufen Sie
-     * danach `close` der Komposition auf: Ab dann schreibt ein Schritt, der noch läuft, nichts mehr fest.
+     * Beendet Neuberechnung und Schlüsselabgleich und wartet auf ihre laufenden Aufrufe. Die Prozesse beendet danach
+     * `close` der Komposition, mit einer Frist von 30 Sekunden.
      */
     override fun close() {
         schluessel?.close()
-        prozesse.close()
         neuberechnung.close()
     }
 }
@@ -570,9 +569,15 @@ ohne Angabe 2; ein einzelner lange laufender Schritt hält so die Prozesse der �
 
 **Prozesse anhalten:** Nach `close(timeout)` beginnt der `ProcessWorker` keinen neuen Aufruf mehr. Er wartet höchstens
 `timeout` auf die laufenden und nennt, wie viele danach noch laufen; ohne Angabe gilt `FRAMEWORK_SHUTDOWN_TIMEOUT`
-(30 Sekunden). `close(timeout)` der `Basiskomposition` hält auch die Worker an, die ihr `processWorker` erzeugt hat. Ein
-Schritt, der erst nach dem Ende der Komposition fertig wird, hat keine Wirkung; das nächste Replikat führt ihn aus,
-sobald seine Übernahme abgelaufen ist.
+(30 Sekunden). `close(timeout)` der `Basiskomposition` hält auch die Worker an, die ihr `processWorker` erzeugt hat,
+alle zusammen mit einer Frist. Sie nimmt ab dem Aufruf keine Nachricht des Brokers mehr an. Rufen Sie `close` der
+`Basiskomposition` einmal auf: Ein weiterer Aufruf wirkt nicht, wartet nicht und liefert 0, auch wenn noch Schritte
+laufen.
+
+Ein Schritt, der erst nach dem Ende der Komposition fertig wird, hat keine Wirkung. Seine Übernahme läuft ab und zählt
+als Versuch, ebenso die übernommenen Schritte, die noch nicht begonnen hatten. Sind Versuche übrig, führt ein anderes
+Replikat sie danach aus. War es der letzte erlaubte Versuch, endet die Instanz `FAILED`, und ein Entzug bleibt aus;
+erlauben Sie deshalb mehr als einen. Wählen Sie die Frist länger als Ihren längsten Schritt.
 
 **Gesperrter Mandant:** Beginnt eine Sperre des Mandanten, während ein Schritt übernommen ist, und endet der Schritt
 nicht, zählt das nicht als Versuch. Er läuft nach dem Aufheben der Sperre erneut, auch beim letzten erlaubten Versuch.

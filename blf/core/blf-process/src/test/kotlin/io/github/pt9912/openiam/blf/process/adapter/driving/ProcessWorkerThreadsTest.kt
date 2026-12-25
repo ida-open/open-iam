@@ -151,6 +151,37 @@ class ProcessWorkerThreadsTest {
         assertEquals(origin, time.nanoTime())
     }
 
+    /**
+     * F4: Ein Faden hat keinen laufenden Aufruf mehr und steht noch vor seinem Ende. Das Abschalten wartet auf ihn; danach
+     * läuft er nicht mehr.
+     *
+     * @spec SPEC-428 Nr. 7
+     */
+    @Test
+    fun `das Abschalten wartet auf das Ende der Fäden`() {
+        val ending = CompletableFuture<Thread>()
+        val release = CountDownLatch(1)
+        val worker = worker { work, _ ->
+            if (work == BackgroundWork.PROCESS_STEP) {
+                Thread.currentThread().setUncaughtExceptionHandler { thread, _ ->
+                    ending.complete(thread)
+                    release.await()
+                }
+                throw AssertionError("beendet den Faden")
+            }
+            WorkResult(0, false)
+        }.start()
+        val held = ending.get()
+        val closed = CompletableFuture<Int>()
+        val closer = Thread { closed.complete(worker.close(Duration.ofSeconds(30))) }.apply { isDaemon = true }
+        closer.start()
+        while (!closed.isDone && closer.state != Thread.State.TIMED_WAITING) Thread.onSpinWait()
+        assertFalse(closed.isDone, "das Abschalten endet vor dem Faden")
+        release.countDown()
+        assertEquals(0, closed.get())
+        assertFalse(held.isAlive)
+    }
+
     /** Beginnt das Abschalten mit 30 Sekunden Frist; danach wartet allein sein Faden auf der Uhr. */
     private fun closing(worker: ProcessWorker): CompletableFuture<Int> {
         val closed = CompletableFuture<Int>()

@@ -51,6 +51,12 @@ internal class ReferenceBrokerReception(
 
     fun verifyBroker(): BrokerVerdict = intake.verifyBroker(config.publisher, config.durability)
 
+    /** Ab dem Aufruf nimmt der Eingang keine Zustellung mehr an; angenommene laufen bis [close] weiter. */
+    fun stopAccepting() {
+        lifecycle.transitionTo(LifecycleState.SHUTTING_DOWN)
+        intake.stopWorkers()
+    }
+
     override fun close() {
         lifecycle.transitionTo(LifecycleState.SHUTTING_DOWN)
         intake.stopWorkers()

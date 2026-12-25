@@ -149,7 +149,8 @@ class NeuberechnungTest {
 
     /**
      * Beispiel der Anleitung in einer eigenen Datenbank: Die gestarteten Worker schließen die Aktivierung ab und
-     * rechnen den Anzeigenamen; nach dem Beenden läuft keiner ihrer Fäden.
+     * rechnen den Anzeigenamen. Das Beispiel beendet die Neuberechnung, die Komposition danach die Prozesse; dann läuft
+     * keiner ihrer Fäden.
      *
      * @spec SPEC-026
      * @spec SPEC-279 Nr. 2 d)
@@ -188,8 +189,9 @@ class NeuberechnungTest {
                 assertEquals(emptyList<Throwable>(), arbeit.letzteFehler())
             }
             assertEquals(TypedValue.Text("Ada Lovelace"), displayName())
-            assertEquals(emptyList<String>(), started())
+            assertEquals(listOf("process-step-0", "process-step-1"), started())
         }
+        assertEquals(emptyList<String>(), started())
     }
 
     /** Schließt die Aktivierung im leeren Mandanten für Fälle ab, die spätere Objektänderungen beobachten. */

@@ -7,7 +7,9 @@ import io.github.pt9912.openiam.blf.api.BrokerVerdict
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InboundMessage
 import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
@@ -21,11 +23,15 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPoo
 import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import io.github.pt9912.openiam.iam.api.Endpoint
+import io.github.pt9912.openiam.iam.api.IamBackgroundWork
 import java.sql.Connection
 import java.time.Duration
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -254,22 +260,6 @@ class KompositionsStartTest {
     @Test
     @Timeout(20)
     fun `Die Komposition gibt die Zahl der Prozessfäden weiter und schaltet trotz angehaltener Fäden ab`() {
-        fun build(database: Verbindungsprobe, threads: Int?, take: () -> Unit) = Basiskomposition(
-            connections = database::open,
-            registry = ModulstartDatenbank.registry,
-            identityLookupKeys = ModulstartDatenbank.lookupKeys,
-            identityDeletionArchive = ModulstartDatenbank.archive(),
-            identityMarkArchive = ModulstartDatenbank.archive(),
-            persistence = PersistenceSettings(connections = 1),
-            lease = { pool ->
-                val counted = database.decorate(pool);
-                {
-                    take()
-                    counted()
-                }
-            },
-            processWorkerThreads = threads ?: ProcessWorker.PROCESS_WORKER_THREADS,
-        )
         for (threads in listOf(null, 3)) {
             val held = CountDownLatch(threads ?: 2)
             val release = CountDownLatch(1)
@@ -300,6 +290,92 @@ class KompositionsStartTest {
         assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, failure.code)
         assertEquals(0, unopened.opens)
     }
+
+    /**
+     * F4: Zwei Prozessfäden halten das Abschalten an. Schon währenddessen weist der Brokereingang eine Nachricht ab, die
+     * er vorher quittiert hat, der Faden des Archivtransports endet, und Neuberechnung und Provisionierung übernehmen
+     * nichts. Ein zweiter Aufruf lässt den Vorrat offen; nach dem ersten ist er einmal geschlossen.
+     *
+     * @spec SPEC-428 Nr. 7 Worker und Consumer übernehmen keine Arbeit mehr; ein weiterer Aufruf hat keine Wirkung
+     * @spec SPEC-428 Nr. 2
+     */
+    @Test
+    @Timeout(60)
+    fun `Ab dem Abschalten nimmt kein Eingang Arbeit an und ein zweiter Aufruf wirkt nicht`() {
+        val held = CountDownLatch(2)
+        val release = CountDownLatch(1)
+        val archive = CompletableFuture<Thread>()
+        val recalculations = AtomicInteger()
+        val database = Verbindungsprobe()
+        val observer = object : ObservabilityPort by ReferenceBrokerReceptionTest.Observer {
+            override fun gauge(name: String, read: () -> List<Sample>) = Registration {}
+        }
+        val messaging = CalculationMessaging(ReferenceBrokerReceptionTest.PublisherProbe(BrokerVerdict.VERIFIED), observer)
+        val app = build(database, null, messaging) {
+            val thread = Thread.currentThread()
+            when (thread.name.substringBeforeLast('-')) {
+                "process-step" -> {
+                    held.countDown()
+                    release.await()
+                }
+                "archive" -> archive.complete(thread)
+                "recalculation" -> recalculations.incrementAndGet()
+            }
+        }
+        val intake = checkNotNull(app.calculationIntake)
+        fun receive() = intake.receive("blf_${Basiskomposition.INSTALLATION_ID}_recalculation",
+            InboundMessage("RoleAssignmentChanged.v1", emptyMap(), byteArrayOf()))
+        assertEquals(IntakeResult.ACKNOWLEDGE, receive())
+        app.processWorker(Duration.ofMillis(1)).start()
+        held.await()
+        val closed = CompletableFuture<Int>()
+        Thread { closed.complete(app.close(Duration.ofSeconds(50))) }.apply { isDaemon = true }.start()
+
+        val delivery = archive.get()
+        delivery.join(Duration.ofSeconds(20))
+        assertFalse(delivery.isAlive, "der Archivtransport läuft während des Abschaltens weiter")
+        assertEquals(IntakeResult.RETRY, receive())
+        val leases = database.startLeases
+        val refused = assertThrows<BlfException> {
+            app.provisioningWork.runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.AllTenants)
+        }
+        assertEquals(ErrorCode.NOT_INITIALIZED, refused.code)
+        assertEquals(leases, database.startLeases)
+        val worker = app.worker(idleWait = Duration.ofMillis(1)).start()
+        while (worker.lastFailure.get() == null) Thread.onSpinWait()
+        worker.close()
+        assertEquals(0, recalculations.get())
+
+        assertEquals(0, app.close(Duration.ZERO))
+        assertEquals(0, database.closes)
+        assertFalse(closed.isDone)
+        release.countDown()
+        assertEquals(0, closed.get())
+        assertEquals(1, database.closes)
+        assertEquals(0, app.close(Duration.ZERO))
+        assertEquals(1, database.closes)
+    }
+
+    /** Eine Komposition, die vor jeder geliehenen Verbindung [take] ruft. */
+    private fun build(
+        database: Verbindungsprobe, threads: Int?, messaging: CalculationMessaging? = null, take: () -> Unit,
+    ) = Basiskomposition(
+        connections = database::open,
+        registry = ModulstartDatenbank.registry,
+        identityLookupKeys = ModulstartDatenbank.lookupKeys,
+        identityDeletionArchive = ModulstartDatenbank.archive(),
+        identityMarkArchive = ModulstartDatenbank.archive(),
+        persistence = PersistenceSettings(connections = 1),
+        lease = { pool ->
+            val counted = database.decorate(pool);
+            {
+                take()
+                counted()
+            }
+        },
+        calculationMessaging = messaging,
+        processWorkerThreads = threads ?: ProcessWorker.PROCESS_WORKER_THREADS,
+    )
 
     @Test
     fun `Die Zugriffslesesicht meldet im unregistrierten Profil die fehlende Bindung`() {
