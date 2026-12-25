@@ -218,7 +218,7 @@ internal class ProcessEmitEventTest {
         assertEquals(setOf("zustellung", "v", "w") to false, actors(emitted("nach-ereignis", waiting, w) { tenant ->
             val event = world.event(subject, "auftrag-1", "UPDATED")
             world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
-                kernel.start(tx, tenant, OutboxEntry(event.eventId, subject, event.occurredAt, event.type, event.key,
+                kernel.process(tx, tenant, OutboxEntry(event.eventId, subject, event.occurredAt, event.type, event.key,
                     event.headers, null, event.body, event.messageDigest, v))
             }
         }))

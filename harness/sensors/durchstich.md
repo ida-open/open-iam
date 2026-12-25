@@ -264,8 +264,9 @@ einer Änderung mit abweichender Schreibung weiter und beendet sich nach der Än
 
 Die Brokerkomposition registriert Prozess- und Calculation-Abonnement an einem Eingang. Eine echte, gespeicherte
 Objektänderung startet über die Prozessrolle eine Instanz und erzeugt über die Calculation-Rolle einen Auftrag.
-Erneute Zustellung wiederholt keine Wirkung. Dass der Start mit Prozessrolle eine Brokerbindung erfordert, prüft
-`make test` in `referenzanwendung` am Konstruktor der Komposition.
+Erneute Zustellung wiederholt keine Wirkung. Löst ein Ereignis eine Instanz aus und erfüllt zugleich den Warteschritt
+einer anderen, ändert der Commit keine; der Empfang der Prozessrolle legt an und setzt fort. Dass der gebundene Adapter
+für beide Abonnements genügt, prüft `make test` in `referenzanwendung` am Start der Komposition.
 
 Die Probe des Broker-Eingangs verwendet den Kernport, den Outbox-Writer und PostgreSQL. Sie prüft
 Digestfelder, Frist, Rollenfilter und den Ausgang einer Verarbeitung vor und nach dem Commit. Die Reihenfolge der
@@ -403,6 +404,17 @@ sowie den Abbruch beim nächsten passenden Objektereignis oder fälligen Timer a
 Abbruchangabe. Der Brokereingang verwendet den Zeitpunkt der Outbox-Zeile bei verspäteter Zustellung. Direkte
 Objektbefehle und Brokereingang prüfen die Ereigniszeitgrenze mit und ohne Prozessadapter. Die neutrale
 Modellkomposition nimmt Prozessentwürfe entgegen und weist deren Aktivierung auditiert ab.
+
+## Verarbeitung der Ereignisse nach dem Commit
+
+`EreignisverarbeitungDurchstichTest` schreibt Ereignisse über Objektbefehle und setzt wartende Instanzen mit
+`EVENT_PROCESSING` fort: in derselben Datenbanktransaktion wie `handledAt`, nach einem Abbruch vor dem Commit, mit zwei
+Workern an derselben Zeile, nach einem Neustart durch den Worker und für den Altbestand in Gruppen. Ein Befehl mit und
+einer ohne Standwahl melden das Ereignis, auf das ihre eigene Instanz danach wartet. Für die Sperrfolge überschneiden
+sich ein Befehl, der eine Instanz auslöst, bzw. ein Wegwechsel mit Folgeinstanz und die Verarbeitung derselben
+Korrelation in beiden Reihenfolgen. Eine Barriere an der Verbindung hält die erste Seite nach ihrer ersten Sperre, bis
+PostgreSQL die zweite als wartend meldet oder diese ihre erste Sperre hat; gezählt wird der SQL-Zustand `40P01`. Mit
+gebundenem Messaging-Adapter bleibt die Arbeit ohne Wirkung (`ProzessBrokerDurchstichTest`). · seit slice-735
 
 ## Start mit Restore-Angabe
 

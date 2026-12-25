@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
+import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.Clock
@@ -30,6 +31,7 @@ import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.catalog.snapshot.SchemaQuery
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.engine.EventProcessing
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.ObjectValidations
 import io.github.pt9912.openiam.blf.engine.RuleStands
@@ -159,8 +161,15 @@ class BlfModelComposition(
         relations = relations,
     )
 
+    /** Ohne Prozesskern und Messaging-Adapter setzt die Arbeit allein `handledAt` (SPEC-440 Nr. 6 h)). */
+    val eventProcessing: BackgroundWorkPort = EventProcessing(
+        unitOfWork, tenants, counters, outbox, audit, clock, initialized::get, brokerBound = false, waiting = null,
+        groupSize = eventCausesCleanupBatchSize,
+    )
+
     /** Worker dieses Replikats; gestartet wird er vom Aufrufer. */
-    fun worker(): RecalculationWorker = RecalculationWorker(recalculation, activation = ruleActivation)
+    fun worker(): RecalculationWorker =
+        RecalculationWorker(recalculation, activation = ruleActivation, events = eventProcessing)
 
     override fun close() {
         initialized.set(false)

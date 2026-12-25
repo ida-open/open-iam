@@ -35,10 +35,12 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
+import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import io.github.pt9912.openiam.iam.types.access.Role
+import java.sql.Connection
 import java.sql.DriverManager
 import java.time.Duration
 import java.time.Instant
@@ -52,7 +54,8 @@ import java.util.UUID
  * Instanz nach ihrem Befehl in einem Zeitgeberschritt, sodass die Ablage des Befehls bis [repeat] besteht. Ist [paket]
  * gesetzt, ersetzt es das Paket [PACKAGE]. Identitäten führen neben den Attributen der Referenzanwendung `x_delegate`
  * vom Typ `UUID`. Bei [independentlyCreatedIdentity] legt der zweite Principal die spätere Identität des
- * Operators regulär an. Ein Fall je Mandant; die Uhr steht, bis ein Fall [advance] ruft.
+ * Operators regulär an. [wrap] umhüllt jede Verbindung der Komposition, nicht die Abfragen der Fixture. Ein Fall je
+ * Mandant; die Uhr steht, bis ein Fall [advance] ruft.
  */
 internal class ProzessRechteFixture(
     private val url: String,
@@ -63,6 +66,7 @@ internal class ProzessRechteFixture(
     private val paket: ByteArray? = null,
     private val rolePermissions: List<String> = listOf(Basiskomposition.REPORTS_READ),
     private val independentlyCreatedIdentity: Boolean = false,
+    private val wrap: (Connection) -> Connection = { it },
 ) : AutoCloseable {
     val tenant = TenantId(name)
     private val scope = TransactionScope.Tenant(tenant)
@@ -94,8 +98,13 @@ internal class ProzessRechteFixture(
     private fun context(actor: Actor) = SecurityContext(actor.principalId, "USER", actor.issuer, tenant.value, null,
         setOf("iam-admin"), now, UUID.randomUUID().toString())
 
-    private fun composition(enabled: Boolean) = Basiskomposition(
-        ::connect, Basiskomposition.GRANTS, clock = Clock { now },
+    /** Eine weitere Komposition auf demselben Bestand mit derselben Uhr und der Gruppe [groupSize]. */
+    fun replica(groupSize: Int) = composition(true, groupSize)
+
+    private fun composition(
+        enabled: Boolean, groupSize: Int = ProcessKernel.EVENT_CAUSES_CLEANUP_BATCH_SIZE,
+    ) = Basiskomposition(
+        { wrap(connect()) }, Basiskomposition.GRANTS, clock = Clock { now }, eventCausesCleanupBatchSize = groupSize,
         registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive, identityMarkArchive = archive,
         tenantPolicyEnabled = enabled,
         assignmentParticipant = DesiredStateParticipant { _, _, identityIds, _, _ ->
@@ -249,6 +258,14 @@ internal class ProzessRechteFixture(
             Record(mapOf("revision" to TypedValue.Integer(revision + 1)))))
         check(records.update(tx, tenant, "iam_principal_link", listOf(RecordValue.Uuid(operatorLink)),
             Record(emptyMap()), Record(mapOf("identity_id" to RecordValue.Uuid(identity)))))
+    }
+
+    /** Setzt die Instanzen fort, die auf ein geschriebenes Ereignis warten (`EVENT_PROCESSING`). */
+    fun processEvents() {
+        repeat(DRAIN_LIMIT) {
+            if (!app.eventProcessing.runDue(BackgroundWork.EVENT_PROCESSING, WorkScope.Tenant(tenant)).more) return
+        }
+        error("Ereignisse enden nicht")
     }
 
     /** Führt fällige Schritte aus, bis keiner mehr fällig ist. */
@@ -429,9 +446,9 @@ internal class ProzessRechteFixture(
             AND a.role_id = '$ROLE' AND audit.action = 'ROLE_ASSIGNMENT_CHANGE' AND audit.outcome = 'EXECUTED'
     """.trimIndent()) { it.getString(1) to UUID.fromString(it.getString(2)) }.single()
 
-    /** Rückt die Uhr über den Backoff eines Versuchs. */
-    fun advance() {
-        now = now.plus(Duration.ofHours(1))
+    /** Rückt die Uhr um [by], ohne Angabe über den Backoff eines Versuchs. */
+    fun advance(by: Duration = Duration.ofHours(1)) {
+        now = now.plus(by)
     }
 
     data class Assignment(val identity: UUID, val state: String, val endReason: String?, val origin: String)

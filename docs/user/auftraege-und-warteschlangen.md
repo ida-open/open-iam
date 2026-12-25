@@ -16,6 +16,41 @@ Provisionierung und Prozessinstanzen. Für die Aktivierung von Regelpaketen und 
 benennt sie keine; die Abschnitte sagen, was sie führt. Die Kennungen der Spezifikation und des Lastenhefts je
 Hintergrundarbeit stehen auf der [Seite für Entwickler](../developer/auftraege-und-warteschlangen.md).
 
+So entstehen die Aufträge auseinander:
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart TB
+  subgraph BGBOX[" "]
+    AEND["Änderung an einem<br/>Objekt oder einer Relation"]
+    PAK["Regelpaket<br/>wird aktiviert"]
+    NEU["Neuberechnung"]
+    AKT["Aktivierungsauftrag"]
+    PROZ["Prozessinstanz"]
+    AUS["Ausgangsnachricht"]
+    PROV["Provisionierung"]
+    ZIEL["Zielsystem"]
+
+    AEND -->|"Eingabe einer Regel geändert"| NEU
+    AEND -->|"löst einen Prozess aus"| PROZ
+    AEND -->|"jedes Ereignis"| AUS
+    AEND -->|"Sollzustand im Ziel geändert"| PROV
+    PAK -->|"neue oder geänderte Regeln"| AKT
+    AKT -->|"je Objekt des Typs"| NEU
+    NEU -->|"neuer Wert"| AEND
+    PROZ -->|"Befehl"| AEND
+    AUS -->|"erwartetes Ereignis"| PROZ
+    PROV --> ZIEL
+  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+```
+
+Ein neu berechneter Wert und der Befehl eines Prozesses sind selbst wieder Änderungen und können weitere Aufträge
+auslösen.
+
+Das Bild zeigt den Betrieb ohne Broker. Mit Broker entstehen die Neuberechnungsaufträge aus Änderungen und die
+Prozessinstanzen erst, wenn die Ausgangsnachricht über den Broker angekommen ist. Alles andere bleibt gleich.
+
 ## Neuberechnung
 
 Ein Neuberechnungsauftrag rechnet die berechneten Attribute eines Objekts nach, wenn sich eine Eingabe geändert hat
@@ -30,6 +65,23 @@ oder ein Regelpaket neue oder geänderte Regeln aktiviert.
 | `COMPLETED` | der Worker hat die zulässigen Ergebnisse festgeschrieben und den Auftrag aus den offenen Einträgen entfernt |
 | `QUARANTINED` | die Versuche sind erschöpft; der Auftrag wartet auf eine Entscheidung |
 | `DISCARDED` | verworfen, endgültig; der Auftrag rechnet nie |
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> PENDING : Auftrag angelegt
+    PENDING --> IN_PROGRESS : Worker übernimmt
+    IN_PROGRESS --> COMPLETED : Ergebnis festgeschrieben
+    IN_PROGRESS --> PENDING : Fehler, später erneut
+    PENDING --> QUARANTINED : Versuche erschöpft
+    IN_PROGRESS --> QUARANTINED : Versuche erschöpft
+    QUARANTINED --> PENDING : wiederaufnehmen
+    QUARANTINED --> DISCARDED : verwerfen
+    COMPLETED --> [*]
+    DISCARDED --> [*]
+  }
+```
 
 Der Auftrag verwendet den bei seiner Anlage festgelegten Paketstand. Der Worker lässt ein Attribut aus, wenn die Regel
 im aktiven Paket entfallen ist oder bereits ein höherer Stand desselben Pakets festgeschrieben wurde. Die Bestätigung
@@ -52,6 +104,20 @@ unabhängig voneinander ab, und die Aktivierung wartet auf keinen. Wie Sie ein P
 Regelpaket oder Modell freigeben und
 aktivieren](autorisierung-einrichten.md#ein-regelpaket-oder-modell-freigeben-und-aktivieren).
 
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart LR
+  subgraph BGBOX[" "]
+    A["Paket wird aktiviert"] --> B["Aktivierungsauftrag<br/>je betroffenem Typ"]
+    B --> C["Worker nimmt die<br/>nächste Gruppe von Objekten"]
+    C --> D["je Objekt ein<br/>Neuberechnungsauftrag"]
+    D --> E{"noch Objekte<br/>des Typs übrig?"}
+    E -->|"ja"| C
+    E -->|"nein"| F["Aktivierungsauftrag<br/>abgeschlossen"]
+  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+```
+
 **Zustände:** Die Spezifikation benennt keine Zustände dieses Auftrags: Er ist nicht abgeschlossen oder abgeschlossen.
 
 **Wenn es scheitert:** Für den Aktivierungsauftrag führt die Spezifikation keine Sicht, keine Metrik und keine
@@ -63,9 +129,38 @@ Neuberechnungsaufträge, die er angelegt hat, folgen dem Abschnitt [Neuberechnun
 Ein Provisionierungsauftrag bringt ein Zielsystem auf den Sollzustand für ein Quellobjekt.
 
 **Zustände:** Die Menge ist geschlossen: `PENDING`, `IN_PROGRESS`, `RETRYABLE`, `RECONCILING`, `VERIFIED`,
-`QUARANTINED`, `DISCARDED`. Welche selbsttätig weiterlaufen und was sie bedeuten, steht im Absatz „Zustände“ von
-[Provisionierungsaufträge überwachen und
+`QUARANTINED`, `DISCARDED` und, nach einem Restore zurückgehalten, `HELD`. Welche selbsttätig weiterlaufen und was sie
+bedeuten, steht im Absatz „Zustände“ von [Provisionierungsaufträge überwachen und
 entscheiden](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden).
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> PENDING : Auftrag angelegt
+    PENDING --> IN_PROGRESS : Worker übernimmt
+    IN_PROGRESS --> VERIFIED : Ziel gelesen, Stand passt
+    IN_PROGRESS --> RETRYABLE : vorübergehender Fehler
+    RETRYABLE --> IN_PROGRESS : Wartezeit vorbei
+    IN_PROGRESS --> RECONCILING : Ausgang im Ziel unklar oder Stand weicht ab
+    RECONCILING --> VERIFIED : Ziel gelesen, Stand passt
+    RECONCILING --> IN_PROGRESS : Stand weicht ab, erneut schreiben
+    RECONCILING --> RETRYABLE : Ziel nicht lesbar
+    IN_PROGRESS --> QUARANTINED : dauerhafter Fehler oder Versuche erschöpft
+    RETRYABLE --> QUARANTINED : Versuche erschöpft
+    RECONCILING --> QUARANTINED : dauerhafter Fehler oder Versuche erschöpft
+    QUARANTINED --> RECONCILING : wiederaufnehmen
+    QUARANTINED --> DISCARDED : verwerfen
+    IN_PROGRESS --> HELD : nach einem Restore zurückgehalten
+    HELD --> PENDING : Freigabe
+    VERIFIED --> [*]
+    DISCARDED --> [*]
+  }
+```
+
+Das Bild ist vereinfacht. Wird das Quellobjekt gelöscht oder das Ziel entfernt, geht ein Auftrag aus jedem Zustand
+außer `VERIFIED` nach `DISCARDED`. Dasselbe geschieht, wenn ein jüngerer Auftrag ihn überholt. Ausnahme in der
+Identitätsverwaltung: Ein überholter Auftrag in `QUARANTINED` bleibt dort, bis Sie ihn verwerfen.
 
 **Wenn es scheitert:** [Provisionierungsaufträge überwachen und
 entscheiden](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden); ein verworfener Auftrag lässt
@@ -89,7 +184,28 @@ Eine Prozessinstanz führt einen Prozess aus einem aktiven Regelpaket Schritt f�
 | `FAILED` | der Prozess ist gescheitert, etwa nach erschöpften Wiederholungen oder Fristen |
 | `ABORTED` | abgebrochen, weil ein später aktivierter Stand des Pakets es für die Definition festlegt |
 
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
+stateDiagram-v2
+  state " " as BGBOX {
+    [*] --> RUNNING : Ereignis löst den Prozess aus
+    RUNNING --> COMPLETED : Ende erreicht
+    RUNNING --> FAILED : gescheitert, etwa Frist erschöpft
+    RUNNING --> ABORTED : neuer Paketstand bricht ab
+    COMPLETED --> [*]
+    FAILED --> [*]
+    ABORTED --> [*]
+  }
+```
+
 `COMPLETED`, `FAILED` und `ABORTED` sind Endzustände; aus keinem führt ein Übergang zurück.
+
+**Warten auf ein Ereignis:** Ohne Broker legt ein Ereignis neue Instanzen im Commit der Änderung an; eine wartende
+Instanz setzt erst ein Worker danach fort, also kurz nach der Änderung. Ist der Mandant dann gesperrt oder zur Löschung
+vorgemerkt, bleibt das Ereignis offen und wirkt nach der Rückkehr auf `ACTIVE` einmal. Mit Broker geschieht beides erst,
+wenn die Nachricht angekommen ist. Für die Frist des Schritts zählt der Zeitpunkt der Verarbeitung: Läuft sie vorher ab,
+etwa in der Sperre oder bei einem Rückstand, endet die Instanz mit `FAILED`, auch wenn das Ereignis schon
+festgeschrieben war.
 
 **Ausfall der Schlüsselverwaltung oder der Policy:** Scheitert ein Schritt mit `PSEUDONYMIZATION_UNAVAILABLE`,
 `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`, zählt der Durchlauf nicht als Versuch. Die Instanz bleibt `RUNNING`
@@ -127,6 +243,29 @@ voneinander unabhängigen Teilen. Nutzt die Installation einen Broker, stellt ke
 ohne Messaging-Adapter: Die Zeilen bleiben für den Broker liegen. Ein Prozess mit Adapter versendet sie über den
 Broker; einen Verbraucher in der eigenen Anwendung ruft er nur, wenn Sie ihn [ausdrücklich
 erklären](komposition.md#verbraucher-neben-dem-broker-ausdrücklich-erklären).
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%
+flowchart TB
+  subgraph BGBOX[" "]
+    direction TB
+    E["Ereignis im Ausgang<br/>der Datenhaltung"] --> Q{"Nutzt die Installation<br/>einen Broker?"}
+    Q -->|"nein"| I["Zustellung im Prozess"]
+    I --> P["wartende<br/>Prozessinstanzen"]
+    I --> V["angemeldete<br/>Verbraucher"]
+    P -->|"alle verarbeitet"| Z["zugestellt"]
+    V -->|"alle angenommen"| Z
+    V -->|"nicht angenommen"| W["später erneut,<br/>ohne Höchstzahl"]
+    W --> V
+    Q -->|"ja"| M["Prozess mit Messaging-Adapter<br/>versendet"]
+    M --> K["Broker bestätigt<br/>die Speicherung"]
+    K --> S["versandt"]
+  end
+  style BGBOX fill:#eef2ff,stroke:#64748b,color:#0b1220
+```
+
+Ohne Broker gilt ein Ereignis erst als zugestellt, wenn es für die wartenden Prozessinstanzen verarbeitet ist und alle
+Verbraucher seines Typs es angenommen haben. Gibt es keinen solchen Verbraucher, genügt das Erste.
 
 **Zustände:** Die Spezifikation benennt keine Zustände dieser Zeilen. Im Prozess ist eine Zeile offen, bis jede
 wartende Instanz sie verarbeitet und jeder Verbraucher ihres Typs sie angenommen hat; dann gilt sie als zugestellt.

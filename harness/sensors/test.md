@@ -214,6 +214,16 @@ und die Übernahme nach dem Absturz im letzten Versuch. `ProcessUndeterminedAttr
 nicht ausgeführten Ereignis zurück; `ProcessWegwechselTest` erreicht den Schritt nach einem Wegwechsel erneut. Grenze:
 Eine Instanz, die später auf den selbst erzeugten Typ wartet, fährt keiner der Fälle (slice-735). · seit slice-296
 
+## Verarbeitung der Ereignisse nach dem Commit
+
+`EventProcessingTest` in `blf-testing` fährt `EVENT_PROCESSING` ohne Messaging-Adapter mit dem Prozesskern an den
+In-Memory-Speichern: Der Schreiber legt Instanzen an, die Verarbeitung setzt wartende in der Transaktion fort, die
+`handledAt` setzt. Die Fälle decken eine wartende und eine noch nicht wartende Instanz, ein Ereignis ohne wartende
+Instanz, die Arbeit ohne Prozesskern, den gesperrten und den zur Löschung vorgemerkten Mandanten, das eigene Ereignis
+eines Befehls mit und ohne Standwahl, das auslösende Ereignis, den festgelegten Abbruch, den Altbestand in Gruppen und
+eine scheiternde Zeile mit Backoff und Ladeaudit. `RecalculationWorkerTest` und `KompositionsStartTest` prüfen den
+Aufruf im Worker und die Bindung an den Betriebszustand. · seit slice-735
+
 ## Testbindung der Prozessausführung
 
 `blf-process` prüft für beide Adapterbindungen die regulären Aufrufe eines vollständigen Worker-Durchlaufs.
@@ -486,6 +496,9 @@ Brokerfälle halten die Abonnements und die Aufnahme einer regulären Nachricht 
 Upgradefälle prüfen die Dateibindung, die neutrale Historienprojektion und den ersten Quellverbindungsbezug
 eines passenden Herkunftsplans. Die Schema-CLI-Fälle prüfen die Dateien der Offline-Profile anhand ihrer Bytes,
 Schlüssel und Digests. · seit slice-466
+`ValueFormUpgradePlanTest` hält die Schemapaare der Formtabellen der Werte gegen die Migrationspaare der Persistenz
+und belegt je unvollständiger Schemadatei und je fehlender oder ungültiger Pflichtangabe den Fehler vor der Verbindung.
+· seit slice-632
 Die Registry-Migrationsfälle prüfen Manifestwerte sowie die Katalog- und DDL-Übergaben in der Installationssitzung.
 Der Registry-Durchstich trägt die tatsächliche Installation. · seit slice-467
 Schemafälle halten die neutralen Legacy-Tabellen und den DDL-Eingang vor dem Verbindungsbezug fest.
@@ -656,7 +669,7 @@ Endet dabei ein Ruheeintrag, trägt die Kantenmenge der fortbestehenden Quelle a
 vereinigt der Ruheeintrag einer neuen Relation zu einer ausgetretenen oder gelöschten Identität die Urheber des Aufrufs.
 
 Fälle zum Verbindungsaufbau der Upgrade-Profile und der Audit-Prüfung halten Kennwort und Treibertext aus Meldung,
-Ursache und Protokoll heraus. Vier Profile und die Audit-Prüfung starten dafür als eigener Prozess; geprüft werden ihr
+Ursache und Protokoll heraus. Fünf Profile und die Audit-Prüfung starten dafür als eigener Prozess; geprüft werden ihr
 Status und ihre Ausgabe.
 
 ## Testbindung der Archivwiederanwendung

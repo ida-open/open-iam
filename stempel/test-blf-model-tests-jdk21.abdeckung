@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-model-tests-jdk21
-hash ef766a50f7ac1f46bef1cdadbc426c7c408940bfe11b2f286fe3e6206dc3d331
+hash 1564b600e2162bee5a8672d8133baefe6d8ad050515aac1aaff4d0f9dbdbe6b5
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000010001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101100000000000000000000000000000001010101010001000000
 klasse 332fdbefb2d67693 io/github/pt9912/openiam/blf/api/AllowlistChange 111110000000000000000001
@@ -32,12 +32,12 @@ klasse 6e008a24228d85c7 io/github/pt9912/openiam/blf/api/AuditSourceRunState 100
 klasse 1cc520c873f71035 io/github/pt9912/openiam/blf/api/BlfException 110111
 klasse f5d450528e15c63f io/github/pt9912/openiam/blf/api/CalculationConfirmation 11100000000001
 klasse d9a80e9b6fc04d08 io/github/pt9912/openiam/blf/api/CauseOrigin 10001111111111111111111111
-klasse 33d9a2e9dc485466 io/github/pt9912/openiam/blf/api/CommandDeclaration 110001111100000000000000000000000000
+klasse 047808981fbeb4a7 io/github/pt9912/openiam/blf/api/CommandDeclaration 110001111100000000000000000000000000
 klasse b3e35fa95785835c io/github/pt9912/openiam/blf/api/DataType 110111
 klasse c50c7688ef8ce26c io/github/pt9912/openiam/blf/api/Drift 11110101111111111111000000000000000000000000000000000000000000001
 klasse 931a83f527f4e648 io/github/pt9912/openiam/blf/api/ErrorCode 10011111111111111111111111111111111111111111111111111111111111111111111111111111111111
-klasse f355e520f6a081a3 io/github/pt9912/openiam/blf/api/EventTypeDeclaration 1111001011010000000
-klasse 7ef16976db8a5e5c io/github/pt9912/openiam/blf/api/FieldDeclaration 111010000000000000000000
+klasse 49cb40bae41ee47d io/github/pt9912/openiam/blf/api/EventTypeDeclaration 1111001011010000000
+klasse ce984aacd2411012 io/github/pt9912/openiam/blf/api/FieldDeclaration 111010000000000000000000
 klasse 2ec0b68eadbebd29 io/github/pt9912/openiam/blf/api/Governance 11111001101010101110101010101010101110101010111010101011111111111111111111111111111111111111111111011111010010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000101
 klasse d28ca93c06386980 io/github/pt9912/openiam/blf/api/InitializationFailed 110110010110100
 klasse de27fffdbdac817a io/github/pt9912/openiam/blf/api/IssuerRejectionSummary 1100011110000000000000000001
@@ -57,8 +57,8 @@ klasse b209a4e27bdee9a1 io/github/pt9912/openiam/blf/api/PolicyChangeValue$Certi
 klasse f97010ad66178abc io/github/pt9912/openiam/blf/api/PolicyChangeValue$RevocationCheck 111011
 klasse 5470d88e3c756fef io/github/pt9912/openiam/blf/api/PolicyChangeValue$RsaMinBits 100001100000000001
 klasse 6490e3b5f684436c io/github/pt9912/openiam/blf/api/ProcessDecisionBasis$Candidate 111011
-klasse f8c3c45ddce13f67 io/github/pt9912/openiam/blf/api/ProcessDeclarations 110111001111111101111011111110010110100000001
-klasse 9e02cf4acabff44e io/github/pt9912/openiam/blf/api/ProcessDeclarations$Companion 1000000000000000000001
+klasse 28a2bb951bf68ab6 io/github/pt9912/openiam/blf/api/ProcessDeclarations 110111001111111101111011111110010110100000001
+klasse a42f2f8990fa00d8 io/github/pt9912/openiam/blf/api/ProcessDeclarations$Companion 1000000000000000000001
 klasse 215033513c4019eb io/github/pt9912/openiam/blf/api/RejectedModelLoad 110
 klasse cbbcc0f861b6e951 io/github/pt9912/openiam/blf/api/RejectedStand 110000000000000000000000
 klasse f90484eb83fbbdfe io/github/pt9912/openiam/blf/api/RuleApprovalChange 110011000101011111110000000000000000000000000000001

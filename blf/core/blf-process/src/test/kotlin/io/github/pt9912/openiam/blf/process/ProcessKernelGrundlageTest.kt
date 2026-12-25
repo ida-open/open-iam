@@ -333,7 +333,7 @@ class ProcessKernelGrundlageTest {
             UUID.randomUUID(), "identity", "UPDATED", "fest", now.plusSeconds(1), causes = other,
         )
         unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
-            kernel.start(tx, tenant, awaited)
+            kernel.process(tx, tenant, awaited)
             kernel.start(tx, tenant, trigger)
         }
         val ref = ref("awaits")
@@ -373,7 +373,7 @@ class ProcessKernelGrundlageTest {
         kernel.advance(ref)
         check("first", ProcessKernel.RUNNING)
         val awaited = Events.objectChanged(UUID.randomUUID(), "identity", "UPDATED", "beleg", now.plusSeconds(1))
-        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, awaited) }
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.process(tx, tenant, awaited) }
         kernel.advance(ref)
         check("second", ProcessKernel.RUNNING)
         kernel.advance(ref)

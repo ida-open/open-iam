@@ -32,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Übernahme gelingt als Ganzes oder endet als Ganzes. Nach einem Abbruch schreibt kein Auftrag mehr am
 fremden Objekt, und eine Meldung nennt das unvollständige Ende.
 
-**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
+**Herkunft:** einer von achtunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) angelegt. Er liegt direkt nach slice-691, der andere
 Aufträge bei der Aufnahme überholt; dort hätte er keinen Raum. Der Operator hat Schnitte als Planung
@@ -80,9 +80,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 734, 716, 671, 666, 676, 677, 682 und 691 bleiben
-      grün, auch G-1 bis G-4. Den Übergangsfall „Abbruch einer Übernahme bis slice-695“ aus slice-673 ersetzen EA-17,
-      EA-19 und EA-20; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 741, 734, 716, 671, 666, 676, 677, 682 und 691
+      bleiben grün, auch G-1 bis G-4. Den Übergangsfall „Abbruch einer Übernahme bis slice-695“ aus slice-673 ersetzen
+      EA-17, EA-19 und EA-20; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);

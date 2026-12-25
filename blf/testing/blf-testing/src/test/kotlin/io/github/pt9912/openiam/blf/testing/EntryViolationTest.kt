@@ -48,6 +48,7 @@ class EntryViolationTest {
         work(EntryDefect.WORK_SUSPENDED_STOPS_ALL, "BGW-SC-04"),
         work(EntryDefect.WORK_SUSPENDED_CATCHUP_RUNS, "BGW-SC-04"),
         work(EntryDefect.WORK_SUSPENDED_ACTIVATION_RUNS, "BGW-SC-04"),
+        work(EntryDefect.WORK_SUSPENDED_EVENTS_RUN, "BGW-SC-04"),
         work(EntryDefect.WORK_SUSPENDED_PSEUDONYMIZATION_RUNS, "BGW-SC-04"),
         work(EntryDefect.WORK_RESTING_REPORTS_MORE, "BGW-SC-04"),
         work(EntryDefect.WORK_SKIPS_KEY_RECONCILIATION, "BGW-SC-04"),

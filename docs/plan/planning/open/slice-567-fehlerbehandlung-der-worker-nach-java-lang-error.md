@@ -41,7 +41,8 @@ zuweist; geschnitten bei der Einsortierung am 2026-12-19
 ([Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md), Zeile slice-290).
 
 **Ziel:** Die drei Worker im Hauptquelltext — `RecalculationWorker` (`RULE_ACTIVATION`, `RECALCULATION`,
-`RECALCULATION_CATCHUP`, nach [slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md)
+`RECALCULATION_CATCHUP`, nach
+[slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md)
 auch `EVENT_PROCESSING`, eine Arbeit ohne Zählung), `ProcessWorker` (`PROCESS_STEP`, `PROCESS_WAKE`, `PROCESS_CLEANUP`)
 und `ProvisioningWorker` (`PROVISIONING_ORDER`) — behandeln einen `java.lang.Error` aus `runDue` nach `SPEC-486` Nr. 5
 und `SPEC-531` Nr. 5: `VirtualMachineError` beendet alle Fäden des Workers und ruft `onFatal` der Komposition, die
@@ -57,10 +58,11 @@ nennt `operation` und `error`, weder Typ noch Nachricht noch Stapel.
 - Arbeiten ohne Worker im Hauptquelltext (`EVENT_DELIVERY`, Abgleich des Schlüsselbestands, `PSEUDONYMIZATION_RUN`,
   Quellenlauf, Neuableitung): Ihre Fälle aus F03 trägt der Slice, der ihren Worker baut — für `EVENT_DELIVERY`
   [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md), für den Quellenlauf
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), für den Pseudonymisierungslauf
-  [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md). Messbefehl des Bestands:
-  `git grep -ln 'runDue(' -- '*/adapter/driving/*.kt'` nennt allein die drei Worker oben. Ohne Worker gibt es
-  keinen Ort, an dem der Fall den Fehler beobachtet; die Regel steht für sie in `SPEC-486` Nr. 5.
+  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), für den Schlüsselabgleich
+  [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), für den
+  Pseudonymisierungslauf [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md).
+  Messbefehl des Bestands: `git grep -ln 'runDue(' -- '*/adapter/driving/*.kt'` nennt allein die drei Worker oben. Ohne
+  Worker gibt es keinen Ort, an dem der Fall den Fehler beobachtet; die Regel steht für sie in `SPEC-486` Nr. 5.
 - Eine Zählung für Arbeiten ohne Zählung — in F03 verworfen (neue Felder in mehreren Speichern, der Defekt bliebe).
 
 Abweichung von der Fall-Liste in F03: Der Fall „`EVENT_DELIVERY` angehalten, `RECALCULATION` läuft weiter“ läuft hier

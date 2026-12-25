@@ -38,7 +38,7 @@ konsistente Siegelzeile, die Vergleich, Schreiben und Schlüsselabgleich gemeins
 **Abgrenzung**
 
 - Dieser Slice liefert Bestand, transaktionale Schreibgrenze für die Initialisierung der Siegelzeile und
-  die gebundene Lesesicht. [Slice 280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) trägt
+  die gebundene Lesesicht. [Slice 280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) trägt
   den periodischen Abgleich, die weiteren Aktualisierungen mit Audit und Laufanlage sowie den Worker.
 - Die Verwahrung und die Bestätigung der Vernichtung erfolgen über den vorhandenen Betreiber-Port.
 
@@ -145,7 +145,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-318.md).
 - **Folge-Slices:** [Slice 317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)
   übernimmt die Siegelbindung im produktiven Writer.
-  [Slice 280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
+  [Slice 280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
   bindet den periodischen Abgleich.
 - **Risiken aus §6:** Die Zustands- und Fehlerproben sind im Verifikationsbericht erfasst.
 

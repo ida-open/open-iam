@@ -67,6 +67,9 @@ enum class EntryDefect {
     /** `RULE_ACTIVATION` ruht im gesperrten Mandanten nicht. */
     WORK_SUSPENDED_ACTIVATION_RUNS,
 
+    /** `EVENT_PROCESSING` ruht im gesperrten Mandanten nicht. */
+    WORK_SUSPENDED_EVENTS_RUN,
+
     /** `PSEUDONYMIZATION_RUN` ruht im gesperrten Mandanten nicht. */
     WORK_SUSPENDED_PSEUDONYMIZATION_RUNS,
 

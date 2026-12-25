@@ -268,9 +268,13 @@ internal class ProcessWorld(
     )
     /** Jedes Auditereignis, das der Kern in einer Transaktion übergibt, auch einer später zurückgerollten. */
     val audited = mutableListOf<AuditEventDraft>()
-    private val audit = object : AuditWriter {
+
+    /** Die Transaktion zu jedem Eintrag in [audited], in derselben Folge. */
+    val auditTransactions = mutableListOf<Transaction>()
+    val audit = object : AuditWriter {
         override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
             audited += events
+            repeat(events.size) { auditTransactions += tx }
         }
     }
 
@@ -342,6 +346,10 @@ internal class ProcessWorld(
         satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
             kernel.start(tx, tenant, event(subject, correlation, change, occurredAt))
         }
+
+    /** Setzt in eigener Transaktion die Instanzen fort, die auf [entry] warten. */
+    fun process(kernel: ProcessKernel, tenant: TenantId, entry: OutboxEntry) =
+        satz.unit.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.process(tx, tenant, entry) }
 
     /** Startet eine wartende Instanz und nennt ihre Ausführung. */
     fun startWaiting(kernel: ProcessKernel, tenant: TenantId): ProcessExecutionRef {

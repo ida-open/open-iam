@@ -489,7 +489,7 @@ class ProcessKernelTest : ProcessKernelFixture() {
         val trigger = Events.objectChanged(UUID.randomUUID(), "awaits", "CREATED", "events", now)
         val awaited = Events.objectChanged(UUID.randomUUID(), "identity", "UPDATED", "events", now.plusSeconds(1))
         unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
-            kernel.start(tx, tenant, awaited)
+            kernel.process(tx, tenant, awaited)
             kernel.start(tx, tenant, trigger)
         }
         val ref = ref("awaits")
@@ -498,7 +498,7 @@ class ProcessKernelTest : ProcessKernelFixture() {
         assertEquals(ProcessNext.WAIT, wait.next)
         assertEquals(Duration.ofSeconds(5), wait.delay)
         now = now.plusSeconds(1)
-        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, awaited) }
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.process(tx, tenant, awaited) }
         assertEquals(Duration.ofSeconds(4), kernel.advance(ref).delay)
         now = now.plusSeconds(4)
         assertEquals(ProcessNext.DONE, kernel.advance(ref).next)

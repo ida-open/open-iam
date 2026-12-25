@@ -150,6 +150,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] Obergrenze der Abweisungen am Aussteller über beide Wege (`SPEC-352` Nr. 7): `SEC-113` und `E2E-056` laufen in
+      beiden Kompositionen, `SEC-112` und `SEC-114` zusätzlich in der weiteren.
 - [ ] **E2E-Szenarien:** `E2E-009`, `E2E-012`, `E2E-015`, `E2E-016`, `E2E-045`, `E2E-047`, `E2E-048`, `E2E-051`,
       `E2E-052`, `PROV-E2E-002`, `PROV-E2E-003`, `PROV-E2E-009`, `PROV-E2E-016`, `PROV-E2E-017`, `PSEUDO-E2E-013`
       laufen vollständig in den Kompositionen, die ihr Wortlaut nennt; dazu der REST-Teil von `PSEUDO-E2E-004`. Jeder
@@ -244,7 +246,8 @@ und `-013` ([slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md)
 **Auf der Zustellung im Prozess aufgesetzt:**
 [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) baut die Zustellung an Verbraucher nach
 `SPEC-492` und liest das Merkmal der Installation; wartende Instanzen setzt
-[slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) fort. Dieser Slice legt das
+[slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) fort. Dieser
+Slice legt das
 Merkmal an und entfernt es (Nr. 7 a), d) und e)), bindet Verbraucher neben dem Messaging-Adapter (Nr. 8) und belegt
 `SEC-86`, `SEC-89`, `SEC-99` und `SEC-101`.
 

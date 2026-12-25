@@ -4489,11 +4489,11 @@ stateDiagram-v2
   }
 ```
 
-Der Lauf verarbeitet die Objekte in Gruppen, je Gruppe in einer Transaktion, und ist idempotent; sein Fortschritt ist
-abfragbar, und er wird am Anfang und am Ende erfasst
-([SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 2 a) und c)). Fehlt kein
-als gebraucht erfasster Schlüssel und nennt eine Instanz den erfassten aktiven Schlüssel nicht, zählt der Versuch nicht
-gegen `MAX_RECALC_ATTEMPTS`; fehlt ein als gebraucht erfasster Schlüssel, zählt er
+Der Lauf arbeitet in Gruppen, je Gruppe in einer Transaktion, und ist idempotent: `REKEY_VAULT` verarbeitet Objekte,
+`PURGE_KEY_FORMS` entfernt Gleichheitsformen. Sein Fortschritt ist abfragbar, und er wird am Anfang und am Ende erfasst
+([SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 2 a), c) und d)). Bei
+`REKEY_VAULT` gilt: Fehlt kein als gebraucht erfasster Schlüssel und nennt eine Instanz den erfassten aktiven Schlüssel
+nicht, zählt der Versuch nicht gegen `MAX_RECALC_ATTEMPTS`; fehlt ein als gebraucht erfasster Schlüssel, zählt er
 ([SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 2 b)). Die Wiederaufnahme
 verlangt `pseudonymization.run.resume`, ist keine entscheidende Handlung und setzt `QUARANTINED` voraus, sonst ist der
 Aufruf `PSEUDONYMIZATION_RUN_STATE_INVALID`
@@ -4563,14 +4563,18 @@ als aktiven nennt, mit späterem `validFrom` als dem der Zeile und ohne erfasste
 ([SPEC-236](specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) Nr. 7 d)).
 
 Das Diagramm zeigt den Lauf `REKEY_VAULT`; `PURGE_KEY_FORMS` löscht die Gleichheitsformen eines vernichteten
-`MAC`-Schlüssels ([SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 2 a) und
-b)). `REKEY_VAULT` entsteht in `PENDING` und verarbeitet die Objekte aufsteigend nach Kennung in Gruppen von
-`PSEUDONYM_REKEY_BATCH_SIZE`, je Gruppe in einer Transaktion. Nach der Bindung der Siegelschlüsselzeile bindet er
+`MAC`-Schlüssels ([SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 2 a),
+b) und d)). `REKEY_VAULT` entsteht in `PENDING` und verarbeitet die Objekte aufsteigend nach Kennung in Gruppen von
+`PSEUDONYM_REKEY_BATCH_SIZE`, je Gruppe in einer Transaktion; die Objekte des Typs zählt er vor der ersten Gruppe in
+einer eigenen Lesetransaktion ohne Sperre. Nach der Bindung der Siegelschlüsselzeile bindet er
 den aktuellen Tresoreintrag
 bis zum Transaktionsende, öffnet ihn mit dem alten Schlüssel und siegelt
 ihn mit dem aktiven `VAULT`-Schlüssel neu und ergänzt seine Suchschlüssel um die aller lesbaren `MAC`-Schlüssel, ohne
-den Objektzustand zu berühren. Eine Gruppe läuft nur, wenn `activeKeyId` den erfassten aktiven `MAC`-Schlüssel nennt
-und kein als gebraucht erfasster Schlüssel fehlt. Fehlt ein als gebraucht erfasster Schlüssel, endet der Versuch mit
+den Objektzustand zu berühren. Einen Eintrag, dessen `VAULT`-Schlüssel vernichtet ist, öffnet er nicht; er zählt das
+Objekt in `unreadable` und setzt fort
+([SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 2 f)). Eine Gruppe
+läuft nur, wenn `activeKeyId` den erfassten aktiven `MAC`-Schlüssel nennt und kein als gebraucht erfasster
+Schlüssel fehlt. Fehlt ein als gebraucht erfasster Schlüssel, endet der Versuch mit
 `PSEUDONYMIZATION_UNAVAILABLE` und zählt; fehlt keiner und nennt die Instanz den erfassten aktiven Schlüssel nicht,
 geht der Lauf nach `PENDING` zurück, ohne gegen `MAX_RECALC_ATTEMPTS` zu zählen
 ([SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 2 a) und b)). Ein Lauf

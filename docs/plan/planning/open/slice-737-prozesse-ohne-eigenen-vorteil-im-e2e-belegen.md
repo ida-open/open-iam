@@ -62,7 +62,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
       `main` in den Zweig.
-
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
@@ -99,7 +98,14 @@ steht in jeder Zelle mit beiden Ständen; das nicht auswertbare Modell ist vom W
 
 Gemeinsamer Aufbau: freigegebenes Regelpaket mit einem berechneten Attribut und einem Prozess, der eine Beziehung
 anlegt; das Modell enthält keine Erlaubnis dafür. „Wie P1“ meint beide Ausgänge. „E2E“ läuft in `make e2e-embedded`.
-Alle Zellen sind ungeprüft.
+Die Zellen sind im Planreview gelesen ([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md));
+gefahren ist noch keine.
+
+In P2, P4 und P7 liest der Prozess, der die Beziehung anlegt, keinen Wert, den die jeweilige Person geschrieben oder
+bewirkt hat, weder in `EVALUATE_RULE` noch in einem Befehlsfeld; sonst bringt schon der gelesene Stand ihre Urheber
+mit (`SPEC-402` Nr. 7 e)). Ihn löst allein das Ereignis des genannten Wegs aus: In P2 liegt die Eingabe des
+berechneten Attributs an einem Objekt eines anderen Typs, in P7 ändert der erste Prozess ein Objekt eines anderen Typs
+als das seines Auslösers.
 
 | Zelle | Teilfall | Erwartung (Stelle) | Teststufe | Rote Mutation |
 |---|---|---|---|---|
@@ -130,11 +136,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Freigabe:** Der Bau ist nicht freigegeben; der Nutzer gibt ihn eigens frei.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat P1, P2 und P4 bis P7 gegen die Spezifikation gelesen; der Bericht
-liegt nach der Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Planreview bestanden
+([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)); offen ist allein die Freigabe des Baus.
 
 **Start** (`next` → `in-progress`):
-[slice-735](slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) liegt in `done/`, weil P4 auf
+[slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) liegt in
+`done/`, weil P4 auf
 ein Ereignis nach dem Commit wartet. [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
 liegt in `done/`: Er legt die Testklasse mit P3 an, und die Closure dieses Slice belegt das Szenario als Ganzes. Kein
 Slice in `in-progress/` nennt in §3 `MutationRightsFixture.kt`.

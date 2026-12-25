@@ -1,4 +1,4 @@
-# Slice slice-602: Ziel nur mit handelndem Principal entfernen
+# Slice slice-747: Texte von außen, die ein Audit-Ereignis nicht führen kann, je Vertrag festlegen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -9,19 +9,19 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-004-kern](../wave-004-kern.md).
+**Welle:** [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) (geplant).
 
-**Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
-[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) m) ·
-[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
-[ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 1
+**Bezug:**
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) f) und n) ·
+[LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)
 
-**Berührte Spec-Stellen:** `SPEC-357` Nr. 2 und Nr. 4 · `SPEC-368` (`OPERATOR_BINDING_ACTOR_MISSING`) · `SPEC-402` Nr. 5
-· `SPEC-440` Nr. 6 g) · `SPEC-101` — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-440` Nr. 6 d) (Zeichen eines Ereignisses) · `SPEC-442` Nr. 3 · `SPEC-123` e) ·
+`SPEC-300` Nr. 2 e) · `SPEC-301` Nr. 4 · `SPEC-308` Nr. 1 · `SPEC-357` Nr. 2 · `SPEC-440` Nr. 4 b) · `SPEC-554` ·
+`SPEC-647` · `SPEC-649` Nr. 4. Welche davon sich ändern, legt der Architect fest.
 
 **Verantwortlich:** —
 
-**Autor:** Claude (Planner). **Datum:** 2026-12-22.
+**Autor:** Claude (Planner). **Datum:** 2026-12-24.
 
 ---
 
@@ -34,23 +34,43 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Wer ein Ziel entfernt, nennt mit `changedBy`, wer handelt. Fehlt die Angabe, weist das Framework die Übergabe
-ab und übernimmt nichts daraus.
+**Ziel:** Für jeden Vertrag, der einen Text von außen in ein Audit-Ereignis übernimmt, nennt die Spezifikation
+Fehlercode, Stelle in der Prüfreihenfolge und Inhalt des Ereignisses, und der Code folgt ihr.
 
-**Herkunft:** [ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) §Konsequenzen,
-Folgepflicht. Es gibt noch kein Release.
+**Herkunft:** [Review](../../../reviews/2026-12-24-spec-382-aussteller-review.md). Für den Sicherheitskontext, die
+Freigeberschlüssel, die Zuordnung eines Principals und den Aussteller des OIDC-Adapters steht die Festlegung schon; für
+die übrigen Texte fehlt sie. Geprüft am 2026-12-24 in `open/`, `next/`, `in-progress/` und `done/`: Kein Plan trägt sie.
 
-**Warum ein eigener Slice:** Die Prüfung liegt allein in `blf-security` und wirkt ohne den IAM-Teil. Die Schutzlage baut
-[slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), die Anbindung in der Komposition
-[slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md).
+**Reihenfolge:** Zuerst legt der Architect fest und lässt es prüfen, dann gibt der Nutzer die Festlegung frei, dann wird
+gebaut. Bis dahin entsteht kein Code.
+
+**Eingang, nicht vollständig:**
+
+- `principalId` in `IssuerRejectionPort.record` (`SPEC-300` Nr. 2 e))
+- `targetId`
+- `createdBy` der Vertrauenskonfiguration (`SPEC-554`)
+- Kennungen in Schreibanfragen der Objektports (`SPEC-123` e))
+- `accessId`, Subjekt und Ressource (`SPEC-647`)
+- `signalId` (`SPEC-649` Nr. 4)
+- `owners` und `approvers` einer Rolle (`SPEC-308` Nr. 1)
+
+**Vorgabe:** Bestehende Festlegungen gehen vor: `SPEC-300` Nr. 2 e), `SPEC-301` Nr. 4 (`invalid`), `SPEC-357` Nr. 2,
+`SPEC-440` Nr. 4 b).
+
+**Bis dahin:** Lässt sich ein verlangtes Ereignis nicht schreiben, gilt `SPEC-442` Nr. 3: `PERSISTENCE_UNAVAILABLE`,
+nichts geändert.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Kein Schreiben der Schutzlage — [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md).
-- Kein produktives Entfernen in der Referenzkomposition und kein Lauf von `CAU-E2E-21` oder `BES-E2E-009` —
-  [slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md).
-- Keine Prüfung, ob die angegebene Person stimmt oder eine Identität hat —
-  [ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 1 verlangt sie nicht.
+- Kein ungültiger Principal im Sicherheitskontext —
+  [slice-748](slice-748-ungueltige-principals-am-driving-port-abweisen.md).
+- Keine Zeichen in Freigeberschlüsseln —
+  [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) Nr. 12.
+- Kein `LINK` eines Principals — [slice-746](slice-746-zuordnungen-der-principals-aendern-und-aenderungen-zustimmen.md).
+- Kein Aussteller in der Konfiguration des OIDC-Adapters —
+  [slice-511](slice-511-providerneutrale-authentisierung-bauen.md).
+- Kein Code eines Vertrags, den noch kein Slice gebaut hat — die Festlegung gilt, und seine Zelle geht mit Kennung an
+  den Slice, der ihn baut.
 
 ## 2. Definition of Done
 
@@ -61,15 +81,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Prüfung:** Entfernt eine Übergabe ein Ziel und fehlt `changedBy`, ist `issuer` oder `principalId` leer oder der
-      Aussteller `system`, endet sie mit `OPERATOR_BINDING_ACTOR_MISSING`. Nichts wird übernommen, auch nicht der Rest
-      der Liste, und es entsteht genau ein `OPERATOR_BINDING_CHANGE` mit `REJECTED`. Dieselbe Übergabe mit Principal
-      gelingt danach.
-- [ ] **Grenzen der Pflicht:** Ersatz einer Bindung, Hinzufügen und eine Kennung ohne Wirkung gelingen ohne `changedBy`.
-      Ist die Übergabe auch sonst ungültig, gilt die Rangfolge nach `SPEC-357`.
-- [ ] **Anleitung:** `docs/user/ziele-und-quellen.md` und `docs/user/betrieb-restore.md` nennen die Pflichtangabe, auch
-      beim Wiederholen nach einem Restore, die Folge für die übrige Liste und die Empfehlung, einen Principal mit
-      zugeordneter Identität anzugeben.
+- [ ] **Festlegung:** Eine Tabelle in §3 nennt jeden Text von außen, der in ein Ereignis eingeht, mit Code, Reihenfolge
+      und Inhalt des Ereignisses; die Spezifikation legt das je Vertrag fest, geprüft und vom Nutzer freigegeben.
+- [ ] **Bau:** Jede Zeile der Tabelle hat danach eine Zelle mit roter Mutation; die gebauten Verträge folgen der
+      Festlegung, die übrigen nennen den Slice, der sie trägt.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -101,42 +116,37 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-security/src/main/` (`AdoptOperatorBindings.kt`) | update | Prüfung vor jeder Wirkung, Abweisung mit eigenem Code; `notifyRemoval` übergibt `changedBy`, eine leere Liste kommt dort nicht mehr vor |
-| `blf/ports/blf-api/src/main/` | update | Fehlercode, KDoc des Ports; Signaturstand |
-| `blf/testing/blf-testing/` (`OperatorBindingScenarios.kt`, `OperatorBindingAdoptionTest.kt`, `OperatorBindingOperationsTest.kt`) | update | Vertragsszenario und Einheitsfälle; bestehende Fälle ohne `changedBy` beim Entfernen nachziehen |
-| `blf/ports/blf-api/src/test/` (`BuildNachweisTest.kt`) | umziehen | Nach `io.github.pt9912.openiam.blf.api` (`SPEC-279` Nr. 2 f)); eigener Commit für `git mv`, Zeilen „Fall → Ziel“ in §3 für `make umzugsbilanz` |
-| `referenzanwendung/src/durchstich/` (`OperatorBindingPostgresTest.kt`) | update | Entfernen mit Principal; löst die E2E-Targets aus |
-| `docs/user/ziele-und-quellen.md`, `docs/user/betrieb-restore.md` | update | Entfernen eines Ziels, Wiederholen nach dem Restore, Fehlertabelle |
+| `spec/specification.md` | update | Festlegung je Vertrag, durch den Architect, eigener Commit mit Review |
+| `docs/plan/planning/open/slice-747-texte-von-aussen-im-audit-ereignis-je-vertrag-festlegen.md` | update | Tabelle der Texte, Matrix und Dateien des Baus nach der Festlegung |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Prüfformen und rote Mutationen** (Mindestumfang; je Mutation wird mindestens ein Fall rot):
+Die Dateien des Baus stehen erst mit der Festlegung fest; §3 führt sie vor `next` → `in-progress` (§4).
 
-| Prüfform | Umfang hier | Rote Mutationen |
-|---|---|---|
-| Angabe (Unit) | fehlt; `issuer` leer; `principalId` leer; `issuer` `system`; vollständig | „Prüfung entfällt“; je Teilbedingung entfernt |
-| Art der Übergabe (Unit) | Entfernen, Ersatz, Hinzufügen, wirkungslose Kennung, je ohne `changedBy` | „Prüfung bei jeder Übergabe“; wirkungslose Kennung gilt als Entfernen |
-| Schutz endet nicht (Unit) | ein anderes Ziel schützt weiter, ohne `changedBy` | „Abweisung allein beim Ende eines Schutzes“ |
-| Wirkung der Abweisung (Vertragsszenario) | Liste mit Entfernen und Hinzufügen; danach mit Principal | die übrige Liste wird übernommen; das Ereignis fehlt oder entsteht zweimal |
-
-Die Matrix je Eingang und die Satztabelle trägt der Planner vor `next` → `in-progress` hier ein.
+**Matrix:** folgt aus der Tabelle der Festlegung, je Zeile eine Zelle mit Teststufe und roter Mutation.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Kein Slice in `in-progress/` nennt in §3 `AdoptOperatorBindings.kt` oder
-`OperatorBindingScenarios.kt` als Datei, die er ändert.
+**Festlegung** (in `open/`, ohne Code): kann jederzeit beginnen; der Architect erhebt die Texte am Code und an der
+Spezifikation, nicht allein aus dem Eingang in §1.
 
-**Bindung nach außen:** [slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md) startet erst, wenn
-dieser Slice in `done/` liegt.
+**Einplanung** (`open` → `next`): Die Festlegung ist geprüft, vom Nutzer freigegeben und liegt auf `main`; §3 führt
+Tabelle, Dateien und Matrix, und die Zellen noch nicht gebauter Verträge stehen in den Plänen ihrer Slices.
+
+**Start** (`next` → `in-progress`): `wave-004-kern` liegt in `done/`, das Planreview liegt unter `docs/reviews/` und ist
+eingearbeitet, und der Nutzer gibt den Bau eigens frei.
+
+**Bindung nach außen:** [slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) baut
+`IssuerRejectionPort`. Liegt die Festlegung zu `principalId` vor seinem Start auf `main`, übernimmt er die Zelle.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Fehlercode verlangt eine Änderung der Signatur des Ports;
-  Port und Doubles gehen dann voraus.
-- `in-progress` → `open` (blockiert): Die Rangfolge gegenüber einer sonst ungültigen Übergabe ist in `SPEC-357` nicht
-  eindeutig; der Architect entscheidet.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Bau ändert mehr Verträge, als ein Review trägt; je Modul
+  entsteht ein eigener Slice.
+- `in-progress` → `open` (blockiert): Ein Vertrag nimmt einen Text auf, den die Tabelle nicht nennt; der Architect
+  ergänzt ihn.
 
 ## 5. Closure-Trigger
 
@@ -154,8 +164,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bestehende Fälle entfernen Ziele ohne `changedBy`; einer kann dabei eine andere Zusage prüfen, die mit der Umstellung
-  nicht verloren gehen darf. — **Ausgang:** bei der Closure.
+- Ein Text von außen fehlt in der Tabelle; seine Abweisung endet mit `PERSISTENCE_UNAVAILABLE`, und es ändert sich
+  nichts. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
@@ -187,11 +197,10 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-api`, `blf-security`,
-`blf-testing` und zwei Seiten der Anwenderdokumentation.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); welche Module der Bau ändert, folgt aus der
+Festlegung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-22, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/abschliessende-liste-unvollstaendig` (die Formen eines
-fehlenden Principals).
+**Vorgelagert — offene Beobachtungen sichten:** beim Start gegen das [Register](../observations/README.md); vorgemerkt
+ist `BEO-ALL/tragende-stelle-ohne-fall`.
 
 Alle berührten Sub-Areas GF.

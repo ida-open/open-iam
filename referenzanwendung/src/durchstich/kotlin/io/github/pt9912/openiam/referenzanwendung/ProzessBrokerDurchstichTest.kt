@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.ProcessStatus
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import io.github.pt9912.openiam.blf.api.SubscriptionRequest
+import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.PROCESS_SUBSCRIPTION
@@ -20,6 +21,7 @@ import java.time.Duration
 import java.time.Instant
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -30,10 +32,11 @@ class ProzessBrokerDurchstichTest {
     /**
      * @spec SPEC-429 Nr. 5 d) Prozess und Calculation abonnieren die gebundenen Typen und nehmen dasselbe Ereignis rollenbezogen auf
      * @spec SPEC-124 Doppelte Aufnahme erzeugt keine zweite Prozessinstanz
+     * @spec SPEC-492 Nr. 6 `EVENT_PROCESSING` ohne Wirkung bei gebundenem Messaging-Adapter
      */
     @Test
     fun `derselbe Brokereingang bindet Prozess und Calculation je Rolle`(@TempDir work: Path) {
-        CalculationGraphFixture("prozess_broker_rollen", work, broker = true, processEventsFromBroker = true).use { graph ->
+        CalculationGraphFixture("prozess_broker_rollen", work, broker = true, withProcess = true).use { graph ->
             val coreTypes = listOf("ObjectChanged.v2", "RelationChanged.v2")
             assertEquals(
                 setOf(SubscriptionRequest(SUBSCRIPTION, coreTypes),
@@ -44,6 +47,9 @@ class ProzessBrokerDurchstichTest {
             val row = graph.deliveries(id(3)).single()
             assertTrue(graph.processes().isEmpty())
             assertTrue(graph.list().isEmpty())
+            assertEquals(WorkResult(0, false),
+                graph.app.eventProcessing.runDue(BackgroundWork.EVENT_PROCESSING, WorkScope.Tenant(TENANT)))
+            assertNull(graph.deliveries(id(3)).single().handledAt)
 
             assertEquals(IntakeResult.ACKNOWLEDGE, graph.deliver(row, subscription = PROCESS_SUBSCRIPTION))
             val instance = graph.processes().single()
@@ -71,7 +77,7 @@ class ProzessBrokerDurchstichTest {
     @Test
     fun `ein erzeugtes Ereignis weckt über den Broker einmal`(@TempDir work: Path) {
         val declared = "Gemeldet.v1"
-        CalculationGraphFixture("prozess_broker_ereignis", work, broker = true, processEventsFromBroker = true,
+        CalculationGraphFixture("prozess_broker_ereignis", work, broker = true, withProcess = true,
             declaredEventTypes = listOf(declared)).use { graph ->
             assertTrue(graph.publisher.requests.single().subscriptions.single { it.name == PROCESS_SUBSCRIPTION }
                 .types.contains(declared))
@@ -147,7 +153,7 @@ class ProzessBrokerDurchstichTest {
             var now = Instant.now().plusSeconds(5)
             CalculationGraphFixture(
                 "prozess_wirkbeginn_$name", Files.createDirectory(work.resolve(name)), broker = true,
-                processEventsFromBroker = true, clock = Clock { now }, processExecution = execution,
+                withProcess = true, clock = Clock { now }, processExecution = execution,
             ).use { graph ->
                 graph.change(3, "vor Wirkbeginn", "prozess")
                 val before = graph.deliveries(id(3)).single()
@@ -176,7 +182,7 @@ class ProzessBrokerDurchstichTest {
         val activatedAt = Instant.ofEpochSecond(Instant.now().epochSecond)
         var now = activatedAt
         CalculationGraphFixture(
-            "prozess_broker_frist", work, broker = true, processEventsFromBroker = true,
+            "prozess_broker_frist", work, broker = true, withProcess = true,
             clock = Clock { now }, retentionDays = 1,
         ).use { graph ->
             val receivedAt = activatedAt.plusSeconds(1)

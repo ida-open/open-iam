@@ -30,7 +30,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Wird unter dem Namen eines zum Löschen freigegebenen Objekts ein anderes übernommen, endet die Freigabe. Das
 übernommene Objekt löscht die Bibliothek erst nach einer neuen Freigabe.
 
-**Herkunft:** einer von siebenunddreißig Teilen des bisherigen
+**Herkunft:** einer von achtunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0200](../../adr/0200-uebernahme-beendet-die-loeschfreigabe.md) angelegt. Er setzt Übernahme,
 Löschfreigabe, Merkmal und Aufgeben des Belegs voraus (slice-673, 666, 677, 682). Der Operator hat Schnitte als Planung
@@ -70,9 +70,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 734, 716, 671, 666, 676, 677 und 682 bleiben grün,
-      auch G-1 bis G-4. Den Übergangsfall „Übernahme neben einer Löschfreigabe bis slice-691“ aus slice-666 ersetzen
-      LU-1, LU-8 und LU-11; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 733, 741, 734, 716, 671, 666, 676, 677 und 682 bleiben
+      grün, auch G-1 bis G-4. Den Übergangsfall „Übernahme neben einer Löschfreigabe bis slice-691“ aus slice-666
+      ersetzen LU-1, LU-8 und LU-11; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);

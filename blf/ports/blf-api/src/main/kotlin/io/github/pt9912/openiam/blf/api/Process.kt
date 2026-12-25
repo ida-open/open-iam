@@ -11,6 +11,16 @@ fun interface ProcessStarter {
     fun start(tx: Transaction, tenantId: TenantId, entry: OutboxEntry)
 }
 
+/**
+ * Setzt in der Transaktion von `EVENT_PROCESSING` die Instanzen fort, die auf das Ereignis warten; Umsetzung
+ * `blf-process`. Der Aufruf hält das Ereignis fest, führt einen festgelegten Abbruch aus und legt keine Instanz an.
+ * [entry] ist die Zeile, wie sie in der Outbox steht. Ein schon festgehaltenes Ereignis bleibt ohne Wirkung
+ * (SPEC-440 Nr. 6 h), SPEC-492 Nr. 3 a)).
+ */
+fun interface WaitingProcesses {
+    fun process(tx: Transaction, tenantId: TenantId, entry: OutboxEntry)
+}
+
 /** Gebundener Stand, Definition und Schritt einer Instanz (SPEC-457). */
 data class StepRef(
     val packageId: String,

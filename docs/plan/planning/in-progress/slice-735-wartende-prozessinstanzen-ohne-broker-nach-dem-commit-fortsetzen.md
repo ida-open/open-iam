@@ -15,9 +15,9 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Berührte Spec-Stellen:** `SPEC-492` Nr. 3 a), Nr. 4, 5 und 6 · `SPEC-440` Nr. 6 g) und h) · `SPEC-441` Nr. 5 ·
 `SPEC-462` Nr. 6 · `SPEC-005` Nr. 4 c) · `SPEC-301` Nr. 5 b) und Nr. 6 a) · `SPEC-386` Nr. 6 · `SPEC-454` Nr. 7 ·
-`SPEC-486` · `SPEC-420` · `SPEC-166` — gelesen, nicht geändert. Zwei Sätze davon liegen noch nicht auf `main` (§4).
+`SPEC-486` · `SPEC-420` · `SPEC-166` — gelesen, nicht geändert. Die zwei Sätze aus §4 liegen auf `main`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-735.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-24.
 
@@ -34,19 +34,21 @@ eigenen Befehls wartet, läuft damit weiter.
 **Anlass:** Heute macht `ProcessKernel.start` beides im Commit des Schreibers. Wartet die Instanz auf das Ereignis ihres
 eigenen `APPLY_COMMAND`, endet jeder Versuch mit `CONFLICT`, und sie steht am Ende auf `FAILED`; das Plan-Review zu
 slice-296 hat das rot gesehen. Der Code weicht von `SPEC-492` Nr. 3 a) ab. Der Teil war in
-[slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) geplant und ist vorgezogen, weil
+[slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) geplant und ist vorgezogen, weil
 [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) erst danach schließen kann.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Verbraucher, `EVENT_DELIVERY`, `sentAt` — [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md)
+- Verbraucher, `EVENT_DELIVERY`, `sentAt` —
+  [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md)
   (I4, I5, Z1 bis Z11): eigener Liefer-Punkt ohne Wirkung auf Instanzen.
 - Merkmal der Installation mit Broker (`SPEC-492` Nr. 7 b) und c)) —
-  [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) (Z10): Vor
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) legt es niemand an. Bis dahin
+  [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) (Z10): Vor
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) legt es niemand an. Bis
+  dahin
   schützt allein der gebundene Adapter des eigenen Prozesses (I9).
 - `E2E-041`, `E2E-044`, `SEC-87` und `SEC-88` —
-  [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) (X1 bis X4), weil sie Verbraucher
+  [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) (X1 bis X4), weil sie Verbraucher
   brauchen.
 - Der Weg mit Broker (`ProcessKernel.receive`) — Anlage und Vormerken bleiben dort zusammen, in der Transaktion des
   Empfangs.
@@ -62,7 +64,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Ereignis seines eigenen Befehls warten (I6, I7, I8, I11).
 - [ ] **Verarbeitung:** `EVENT_PROCESSING` verarbeitet jede offene Zeile genau einmal wirksam (I1, I2, I3, I5, I12,
       I13).
-- [ ] **Lauf:** Der Worker der Referenzanwendung führt die Arbeit aus, auch nach einem Neustart (I9, I10).
+- [ ] **Lauf:** Der Worker der Referenzanwendung führt die Arbeit aus, auch nach einem Neustart (I9, I10, I15).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -117,6 +119,35 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 7. **Worker:** in `blf-engine`, Paket `adapter.driving`, eingebunden in der Basiskomposition. Mit Messaging-Adapter
    ist die Arbeit ohne Wirkung.
 
+### Abgleich mit dem Code am 2026-12-24
+
+Gelesen am Stand `df4150482`. Die Festlegungen 1 bis 7 gelten; genauer:
+
+- **Eigene Klasse:** Das Festhalten, Vormerken und Abbrechen zieht aus `ProcessEvents` nach `ProcessWaitingEvents`
+  (neue Datei in `blf-process`). `ProcessKernel` setzt `WaitingProcesses` um und reicht weiter; er wächst um zwei
+  Zeilen, weil `solid-check` 600 Zeilen je Klasse zulässt und der Zweig von slice-296 dort schon nahe ist.
+- **Zu 1:** `markHandled` steht vor der Verarbeitung. Liefert es `false`, hat die Transaktion noch nichts geschrieben;
+  sie endet ohne Wirkung statt mit einem Rollback.
+- **Zu 3:** `candidate` und `undetermined` nutzen dieselbe Funktion: beide Korrelationen aufsteigend, dann die Instanz.
+- **Zu 6:** Ein Konflikt nach den Versuchen nach `SPEC-445` und jede Ausnahme der Verarbeitung gelten der Zeile. Eine
+  andere Ausnahme der Datenhaltung endet für den Mandanten mit `PERSISTENCE_UNAVAILABLE` (`SPEC-486` Nr. 1 b)).
+- **Zu 7:** Der vorhandene Worker erhält einen weiteren Port; ein eigener entsteht nicht. „Mit Messaging-Adapter“ ist in
+  der Basiskomposition `calculationMessaging != null`. `BlfModelComposition` hat keinen Prozesskern: Ihre Arbeit setzt
+  allein `handledAt`.
+- **Ladeabweisung (`SPEC-041` i)):** Bisher schrieb der Schreibweg das Audit, wenn der Stand einer wartenden Instanz
+  nicht ladbar war. Diese Lesung liegt jetzt in `EVENT_PROCESSING`; dort entsteht es in eigener Transaktion mit der
+  `correlationId` des Ereignisses, wie bei `RULE_ACTIVATION`. Dafür steht unten die Zelle I14.
+- **Prüfer der Prozessübergänge:** `JvmProofPolicy.java` und `AuthorityRules.java` in `tools/repo/process-proof/`
+  nennen die Orte namentlich. Die Kanten von `markOne` und `markWaiting` ziehen mit der Klasse um, `accept` zu `create`;
+  es fällt keine weg.
+- **Teststufe von I1, I2 und I12:** Die Integrationseinheit der Persistenz hängt nach der Build-Form in `.a-check.yml`
+  allein von `blf-testing` ab, nicht von `blf-engine` und `blf-process`; die Regel bleibt unverändert. Der
+  PostgreSQL-Teil dieser Zellen läuft deshalb in `make e2e-embedded` mit der Basiskomposition und Objektbefehlen.
+- **Prozessrolle am Broker:** Die Basiskomposition bindet den Prozesskern immer. Mit Messaging-Adapter führt sie deshalb
+  stets die Rolle `process` (`SPEC-429` Nr. 5 d), `SPEC-440` Nr. 6 h)); der Schalter `processEventsFromBroker` entfällt.
+  Vor der Trennung setzte der Commit des Schreibers wartende Instanzen auch in der Form ohne diese Rolle fort, danach
+  täte es niemand.
+
 ### Dateien
 
 | Datei / Komponente | Änderungs-Art | Begründung |
@@ -125,10 +156,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (Umsetzung von `EVENT_PROCESSING`) | neu | Verarbeitung |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/adapter/driving/RecalculationWorker.kt` | update | Lauf |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | Trennung von `accept`; `receive` ruft beide Teile |
+| ebenda `ProcessWaitingEvents.kt` | neu | Fortsetzung wartender Instanzen |
+| `tools/repo/process-proof/JvmProofPolicy.java`, `AuthorityRules.java` | update | Orte der umgezogenen Übergänge |
 | ebenda `ProcessCommandStep.kt` | update | Sperrfolge |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, dort auch `BlfModelComposition.kt` prüfen; `tools/repo/process-proof/soll.tsv` | update | Verdrahtung und ihr Nachweis |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/BackgroundWorkScenarios.kt` samt Speicherdoppel | update | Ruhen im gesperrten Mandanten prüfen statt als ungeprüft ausweisen |
 | `blf/core/blf-engine/src/test/`, `blf/core/blf-process/src/test/`, `blf/testing/blf-testing/src/test/`, `referenzanwendung/src/durchstich/` | neu / update | Fälle je Teststufe, bestehende Fälle unten |
+| `referenzanwendung/src/test/`: `KompositionsStartTest.kt`, `BasiskompositionTest.kt` | update | Prozessrolle folgt aus dem Adapter (I15 a); ein Fall entfällt |
+| `referenzanwendung/src/durchstich/`: `ProzessKorrelationDurchstichTest.kt`, `CalculationMessagingDurchstichTest.kt`, `ProzessBrokerDurchstichTest.kt`, `CalculationGraphFixture.kt` | update | I15 b; mit Adapter beide Abonnements; der Schalter der Fixture heißt `withProcess` und gilt Regelpaket und Recht |
 | `docs/user/auftraege-und-warteschlangen.md`, `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Verhalten, Target-Zeilen, Matrix, Stempel aus den Läufen |
 
 **Größe:** etwa 6 Kotlin-Dateien im Hauptcode, keine Tabelle, keine DDL.
@@ -154,22 +189,25 @@ vorgemerkt) × Adapter (keiner, gebunden) × Prozesskern (gebunden, keiner).
 
 „E2E“ läuft in `make e2e-embedded`, „Unit“ in `make test`, „Integration“ in `make integration-test`. Die Zellen sind im
 Zuschnitt gelesen ([Nachschau](../../../reviews/2026-12-24-ereignisse-eines-prozesses-review.md),
-Teil 3); gefahren ist noch keine. I4 ist hier nicht vergeben, sie bleibt in slice-711.
+Teil 3), der Plan im Planreview ([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)). Jede
+Zelle ist gefahren und wird unter ihrer Mutation rot. I4 ist hier nicht vergeben, sie bleibt in slice-711.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| I1 | wartende Instanz, passendes Ereignis; daneben eine, die den Warteschritt noch nicht erreicht hat | jede läuft einmal weiter; `handledAt` in derselben Transaktion; Urheber aus der Zeile | Unit, Integration | `handledAt` in eigener Transaktion |
-| I2 | (a) Abbruch vor dem Commit; (b) zwei Worker zugleich | genau eine Fortsetzung und ein Eintrag | Integration | (a) `handledAt` vor der Verarbeitung festgeschrieben; (b) `false` von `markHandled` übergangen und der vorhandene Eintrag nicht beachtet |
+| I1 | wartende Instanz, passendes Ereignis; daneben eine, die den Warteschritt noch nicht erreicht hat | jede läuft einmal weiter; `handledAt` in derselben Transaktion; Urheber aus der Zeile | Unit, E2E | `handledAt` in eigener Transaktion |
+| I2 | (a) Abbruch vor dem Commit; (b) zwei Worker zugleich | genau eine Fortsetzung und ein Eintrag | E2E | (a) `handledAt` vor der Verarbeitung festgeschrieben; (b) `false` von `markHandled` übergangen und der vorhandene Eintrag nicht beachtet |
 | I3 | Zeile ohne wartende Instanz; danach entsteht eine, die auf den Typ wartet und deren auslösendes Ereignis nicht später entstand; daneben ohne Prozesskern | `handledAt` gesetzt und `ExpectedEvent` festgehalten, sonst keine Wirkung; die spätere Instanz merkt es bei der Anlage vor; ohne Prozesskern allein `handledAt` | Unit | Eintrag nur bei wartender Instanz |
-| I5 | Mandant gesperrt bzw. zur Löschung vorgemerkt, daneben ein aktiver; danach `RESUME` bzw. `CANCEL_DELETION`; daneben der Löschlauf | `handledAt` leer, Instanz unverändert, kein Eintrag, Ergebnis `WorkResult(0, false)` für diesen Mandanten; der aktive läuft; danach `RESUME` bzw. `CANCEL_DELETION`: genau einmal; nach dem Löschlauf ist die Zeile unverarbeitet entfernt | Unit | Zustand des Mandanten nicht geprüft |
+| I5 | Mandant gesperrt bzw. zur Löschung vorgemerkt, daneben ein aktiver; danach `RESUME` bzw. `CANCEL_DELETION`; danach `eraseTenant` der Outbox | `handledAt` leer, Instanz unverändert, kein Eintrag, Ergebnis `WorkResult(0, false)` für diesen Mandanten; der aktive läuft; danach `RESUME` bzw. `CANCEL_DELETION`: genau einmal; nach `eraseTenant` ist die Zeile unverarbeitet entfernt | Unit | Zustand des Mandanten nicht geprüft |
 | I6 | eigene Instanz: `APPLY_COMMAND`, danach `WAIT_FOR_EVENT` auf das Ereignis des Befehls; je mit und ohne Standwahl | der Schritt gelingt beim ersten Versuch, der Befehl wirkt einmal; nach `EVENT_PROCESSING` ist der Warteschritt erfüllt (bisher W4 in slice-296) | Unit, E2E | Vormerken im Commit des Schreibers |
 | I7 | auslösendes Ereignis, dessen Instanz schon im Commit entstand und auf denselben Typ wartet | keine zweite Instanz, keine Vormerkung an ihr selbst; `handledAt` gesetzt | Unit | Verarbeitung legt auch Instanzen an; Vergleich mit `triggerEventId` entfällt |
-| I8 | Befehl mit Standwahl, dessen Ereignis eine neue Instanz anlegt, zugleich `EVENT_PROCESSING` für dieselbe Korrelation; ebenso ein Wegwechsel mit Folgeinstanz. Überschneidung über eine Barriere gesteuert: Die erste Seite hält nach ihrer ersten Sperre an, bis die Datenbank die zweite als wartend ausweist oder diese ihre erste Sperre erhalten hat; mit Zeitgrenze | beide enden ohne Verklemmung, kein Versuch verbraucht (bisher W7 in slice-296) | E2E | eigene Instanz vor der Korrelation gesperrt |
+| I8 | Befehl mit Standwahl, dessen Ereignis eine neue Instanz anlegt, zugleich `EVENT_PROCESSING` für dieselbe Korrelation; ebenso ein Wegwechsel mit Folgeinstanz. Überschneidung über eine Barriere gesteuert: Die erste Seite hält nach ihrer ersten Sperre an, bis die Datenbank die zweite als wartend ausweist oder diese ihre erste Sperre erhalten hat; mit Zeitgrenze | beide enden ohne Verklemmung, kein Versuch verbraucht (bisher W7 in slice-296); keine Transaktion endet mit `40P01`. Der Fall zählt diesen SQL-Zustand an der `UnitOfWork`, weil der Kern ihn als `CONFLICT` ohne Versuch wiederholt. | E2E | eigene Instanz vor der Korrelation gesperrt |
 | I9 | (a) vor `READY`; (b) nach `shutdown`; (c) mit Messaging-Adapter | keine Wirkung, `handledAt` bleibt leer | Unit | (a), (b) Arbeit läuft unabhängig vom Zustand; (c) Arbeit läuft mit Adapter |
 | I10 | Neustart nach dem Commit des Ereignisses, vor seiner Verarbeitung | die wartende Instanz läuft danach einmal weiter | E2E | Worker nicht eingebunden |
 | I11 | wartende Instanz mit festgelegtem Abbruch, passendes Ereignis | `ABORTED` mit einem Audit in der Transaktion der Verarbeitung; der Schreiber ändert die Instanz nicht (`SPEC-005` Nr. 4 c)) | Unit | Abbruch im Commit des Schreibers |
-| I12 | Altbestand: mehr offene Zeilen als eine Gruppe, deren Ereignis schon vorgemerkt bzw. verbraucht ist, je mit bestehendem und mit abgelaufenem Eintrag | `handledAt` gesetzt, keine zweite Vormerkung und kein zweiter Warteschritt erfüllt; erste Gruppe mit `more` wahr, letzte mit `more` falsch | Unit, Integration | Vergleich mit den schon vermerkten Kennungen entfällt; Lauf ohne Gruppe |
+| I12 | Altbestand: mehr offene Zeilen als eine Gruppe, deren Ereignis schon vorgemerkt bzw. verbraucht ist, je mit bestehendem und mit abgelaufenem Eintrag | `handledAt` gesetzt, keine zweite Vormerkung und kein zweiter Warteschritt erfüllt; erste Gruppe mit `more` wahr, letzte mit `more` falsch | Unit, E2E | Vergleich mit den schon vermerkten Kennungen entfällt; Lauf ohne Gruppe |
 | I13 | die älteste Zeile scheitert dauerhaft (Stand ihrer Instanz nicht ladbar), Gruppengröße 1 | sie bleibt offen und wird nach dem Backoff erneut versucht; spätere Zeilen werden verarbeitet; ein zweiter Mandant mit offener Zeile läuft im selben Aufruf weiter | Unit | Ausnahme beendet den Lauf; immer nur die erste Gruppe; Ausnahme einer Zeile beendet den Lauf über die Mandanten |
+| I14 | der Stand der wartenden Instanz ist beim Laden abgewiesen | die Zeile bleibt offen; je Versuch ein `RULE_PACKAGE_CHANGE` mit `LOADED`, `REJECTED` und der `correlationId` des Ereignisses | Unit | Ausnahme ohne Audit vermerkt |
+| I15 | Basiskomposition mit Messaging-Adapter, ohne weitere Angabe: (a) Abonnements beim Start; (b) Ereignis mit Startdefinition und wartender Instanz | (a) genau `recalculation` und `process` mit ihren Typen; (b) der Commit legt keine Instanz an und ändert keine; vor dem Empfang ist `awaited` der wartenden leer; nach dem Empfang der Rolle `process` ist die neue angelegt, und die wartende läuft einmal weiter; eine zweite Zustellung derselben Nachricht ändert nichts | (a) Unit, (b) E2E | (a) Rolle `process` fehlt; (b) Schreiber ruft `ProcessStarter` auch mit Adapter; Empfang der Rolle `process` legt an, ohne wartende Instanzen fortzusetzen |
 
 **Zu I12:** Vor der Trennung hat der Schreiber jedes Ereignis schon verarbeitet, aber nie `handledAt` gesetzt. Eine
 Instanz führt auch verbrauchte Ereignisse weiter; daran erkennt die Verarbeitung sie, wenn der Eintrag abgelaufen ist.
@@ -181,35 +219,53 @@ Instanz führt auch verbrauchte Ereignisse weiter; daran erkennt die Verarbeitun
 | `SPEC-492` Nr. 3, Anlage im Commit | I6, I7 |
 | `SPEC-492` Nr. 3 a), wartende Instanzen nach dem Commit | I1, I2, I3, I12 |
 | `SPEC-492` Nr. 4, Urheber aus der Zeile | I1 |
-| `SPEC-492` Nr. 5, Verarbeitung ruht im gesperrten Mandanten (Satz aus §4) | I5; Zustellung an Verbraucher: [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) |
+| `SPEC-492` Nr. 5, Verarbeitung ruht im gesperrten Mandanten (Satz aus §4) | I5; Zustellung an Verbraucher: [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) |
 | `SPEC-492` Nr. 6, Lauf | I9, I10, I13 |
+| `SPEC-041` i), Audit einer Ladeabweisung | I14 |
 | `SPEC-440` Nr. 6 h), `WaitingProcesses` legt keine Instanz an und ruft allein `EVENT_PROCESSING` (Satz aus §4) | I3, I7, I11 |
+| `SPEC-440` Nr. 6 h), `SPEC-429` Nr. 5 d), mit Adapter legt allein die Rolle `process` an | I15 |
 | `SPEC-462` Nr. 6 a) und c), Vormerken und Festhalten | I1, I3, I7 |
 | `SPEC-462` Nr. 6 d), `SPEC-386` Nr. 6, Sperrfolge | I8 |
 | `SPEC-005` Nr. 4 c), Abbruch durch das nächste Ereignis | I11 |
+| `SPEC-301` Nr. 5 b), eine entfernte offene Zeile bleibt ohne Wirkung | I5; den Löschlauf selbst belegt slice-458 |
+| `SPEC-166`, Backoff einer gescheiterten Zeile | I13 |
+| `SPEC-420`, Größe einer Gruppe | I12 |
+| `SPEC-441` Nr. 5, `unhandled` und `markHandled` | I2, I12 |
+| `SPEC-454` Nr. 7, Anlage im Commit der Mutation | I6, I7 |
 | `SPEC-486` Nr. 1 und Nr. 1 a), Gruppe und Mandanten | I5, I12, I13 |
-| `SPEC-486` Nr. 5 (`Error` im Worker) | Ausnahme: [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md); `EVENT_PROCESSING` zählt dort zu c), Arbeit ohne Zählung |
-| `SPEC-492` Nr. 3 b) bis g), Nr. 7, Nr. 8 | Ausnahme: [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) bzw. [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| `SPEC-486` Nr. 5 (`Error` im Worker) | Ausnahme: [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md); `EVENT_PROCESSING` zählt dort zu c), Arbeit ohne Zählung |
+| `SPEC-492` Nr. 3 b) bis g), Nr. 7, Nr. 8 | Ausnahme: [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) bzw. [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) (Warten auf ein Ereignis) | I1, I6 |
 | [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) b), Aufträge ruhen im gesperrten Mandanten | I5 |
 | [ADR-0055](../../adr/0055-messaging-port-ohne-produktvorgabe.md), Fitness Function, Zeile „Smoke der Basiskomposition“ (Betrieb und Wiederanlauf ohne Broker) | I10 in E2E für die Instanzen; für Verbraucher X1 in slice-711 |
-| ebenda, Zeile „E2E ohne Messaging-Adapter“ | Ausnahme: [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) und [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), die Szenarien brauchen Verbraucher |
+| ebenda, Zeile „E2E ohne Messaging-Adapter“ | Ausnahme: [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) und [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), die Szenarien brauchen Verbraucher |
 | ebenda, Zeilen „Vertragsfälle“, „E2E je Adapter“, „E2E“ (`E2E-027`), „Security-Negativtests“, „Architekturtest“ | Ausnahme: gelten dem Adapter; dieser Slice ändert ihn nicht |
 | [ADR-0006](../../adr/0006-transaktionale-outbox.md), Fitness Function, Zeile „Smoke der Basiskomposition“ (Crash nach Commit verliert kein Event) | I2 (a), I10 |
-| ebenda, Zeilen zu `E2E-005`, `E2E-011` und `REG-E2E-011` | Ausnahme: [slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md); Inhalt und Anhängen der Zeile bleiben gleich |
+| ebenda, Zeilen zu `E2E-005`, `E2E-011` und `REG-E2E-011` | Ausnahme: [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md); Inhalt und Anhängen der Zeile bleiben gleich |
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `BasiskompositionTest` „Broker-Prozessbetrieb verlangt einen Intake vor dem Start“ | `KompositionsStartTest` „Die Basiskomposition fordert die Abonnements ihrer gebundenen Brokerrollen an“ | Ziel hält alles |
+
+Die Form „Rolle ohne Adapter“ lässt sich nicht mehr angeben.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Freigabe:** Der Bau ist nach Angabe des Koordinators vom Nutzer freigegeben (2026-12-24).
+**Freigabe:** Der Bau ist vom Nutzer freigegeben (2026-12-24).
+
+**Einplanung** (`open` → `next`): Planreview bestanden
+([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)).
 
 **Start** (`next` → `in-progress`):
 
-- Die beiden Sätze der Spezifikation sind geprüft und liegen auf `main`. Heute gelten sie nicht: In `SPEC-492` Nr. 5
+- Erfüllt am 2026-12-24: Die beiden Sätze der Spezifikation sind geprüft und liegen auf `main`. Nach `SPEC-492` Nr. 5
   ruht die Verarbeitung der Instanzen im gesperrten Mandanten, bis er wieder `ACTIVE` ist; `SPEC-440` Nr. 6 g) und h)
   nennen den Vertrag `WaitingProcesses` neben `ProcessStarter`.
-- [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) liegt in `done/` oder nicht in
+- [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) liegt in `done/` oder nicht in
   `in-progress/`: Beide ändern den Worker.
 - Außer slice-296 und slice-634 nennt kein Slice in `in-progress/` in §3 `ProcessKernel.kt`, `ProcessCommandStep.kt`
   oder `Basiskomposition.kt`.
@@ -226,7 +282,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) schließt und bevor
-[slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) startet.
+[slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) startet.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -267,7 +323,10 @@ Entsteht bei der Closure.
 [harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)); der Slice ändert
 `blf-api`, `blf-engine`, `blf-process` und die Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** beim Übergang nach `next/` gegen das
-[Register](../observations/README.md).
+**Vorgelagert — offene Beobachtungen sichten:** beim Bau am 2026-12-24 gegen das
+[Register](../observations/README.md) gesichtet. Es berühren den Slice: `BEO-ALL/fitness-mutation-wirkungslos` (jede
+Mutation wird vor dem Lauf auf Wirkung am Text geprüft), `BEO-ALL/rot-bedingung-eines-falls-nicht-benannt` (Spalte „Rote
+Mutation“ in §3), `BEO-ALL/hintergrundlauf-aendert-den-testaufbau` (Fälle, die offene Zeilen lesen, laufen ohne Worker)
+und `BEO-ALL/waechter-verliert-gegenstand-beim-umbau` (Kanten in `AuthorityRules.java` ziehen um).
 
 Alle berührten Sub-Areas GF.

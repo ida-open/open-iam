@@ -183,8 +183,7 @@ internal class ProcessCommandStep(
         val wahl = proven(current, step) {
             chooser.choose(tx, current, definition, step, continuation.loaded.conditions)
         }
-        wahl.folge?.locked?.provenance?.objectEvent?.let { awaiting.lock(tx, current.tenantId, it.correlationId) }
-        instances.lockUnchanged(tx, current)
+        lockInstance(tx, current, wahl)
         var chosen = wahl.gewaehlt
         var reason = wahl.reason()
         if (chosen.path != wahl.gelaufen.path) {
@@ -246,13 +245,24 @@ internal class ProcessCommandStep(
             is ProcessStandwahl.Regelwahl.Ergebnis -> return Gewaehlt(current.resultsWith(listOf(decided.result)))
             is ProcessStandwahl.Regelwahl.Entzug -> decided.wahl
         }
-        instances.lockUnchanged(tx, current)
+        lockInstance(tx, current, wahl)
         val o = wahl.gewaehlt
         val run = wahl.gelaufen.path
         val reason = wahl.reason()
         if (o.path.take(run.size) != run) return pathChange(continuation, wahl, o, reason, held)
         select(tx, current, step, wahl, o, checkNotNull(reason))
         return Gewaehlt(current.resultsWith(wahl.based(o).filter { it.stepId in run }))
+    }
+
+    /**
+     * Sperrt die Korrelation der Instanz [current] und die der Folgeinstanz aus [wahl] aufsteigend, danach die Instanz
+     * (SPEC-462 Nr. 6 d), SPEC-386 Nr. 6). Der Befehl des Schritts und die Folgeanlage legen Instanzen unter diesen
+     * Sperren an.
+     */
+    private fun lockInstance(tx: Transaction, current: ProcessInstance, wahl: ProcessStandwahl.Wahl) {
+        listOfNotNull(current.correlationId, wahl.folge?.locked?.provenance?.objectEvent?.correlationId)
+            .distinct().sorted().forEach { awaiting.lock(tx, current.tenantId, it) }
+        instances.lockUnchanged(tx, current)
     }
 
     private fun <T> proven(current: ProcessInstance, step: Step, choose: () -> T): T = try {
@@ -360,7 +370,7 @@ internal class ProcessCommandStep(
 
     /**
      * Folgeinstanz nach SPEC-401 Nr. 4 f) und SPEC-124 mit dem Schlüssel `followUp` aus der Elterninstanz und der
-     * Ereigniskennung der gesperrten Version; die Sperre der Korrelation nimmt [candidate] vor der Instanzsperre.
+     * Ereigniskennung der gesperrten Version; die Sperre der Korrelation nimmt [lockInstance] vor der Instanz.
      * Ob sie besteht, liest `find` am eindeutigen Index über `start_key` ohne Sperre (SPEC-454 Nr. 11); die Kennung
      * einer neuen Instanz leitet sich aus Mandant und Schlüssel ab. Liefert die Kennung der hier angelegten Instanz;
      * besteht eine mit diesem Schlüssel, `null`.

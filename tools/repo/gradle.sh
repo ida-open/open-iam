@@ -90,7 +90,7 @@ integration) [ $# -eq 4 ] || die "Aufruf: gradle.sh integration <projekt> <compo
 ddl-ableitung) [ $# -eq 3 ] || die "Aufruf: gradle.sh ddl-ableitung <projekt> <ausgabe>" ;;
 gestellt) [ $# -eq 2 ] && [ -d "$2" ] || die "Aufruf: gradle.sh gestellt <verzeichnis>" ;;
 test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung | audit-chain-verify | process-proof-inputs) ;;
-schema) [ $# -ge 2 ] && [ $# -le 3 ] || die "Aufruf: gradle.sh schema <pfad> [legacy|modell|replay-catalog|replay-catalog-upgrade|registry-upgrade-plan|registry-upgrade|recalculation-stand|recalculation-stand-upgrade|recalculation-block|recalculation-block-upgrade|process-activation|process-activation-upgrade|provenance-upgrade-projection|provenance-upgrade-plan|provenance-upgrade]" ;;
+schema) [ $# -ge 2 ] && [ $# -le 3 ] || die "Aufruf: gradle.sh schema <pfad> [legacy|modell|replay-catalog|replay-catalog-upgrade|registry-upgrade-plan|registry-upgrade|recalculation-stand|recalculation-stand-upgrade|recalculation-block|recalculation-block-upgrade|process-activation|process-activation-upgrade|provenance-upgrade-projection|provenance-upgrade-plan|provenance-upgrade|value-form-upgrade-plan|value-form-upgrade]" ;;
 solid) [ $# -eq 5 ] || die "Aufruf: gradle.sh solid <liste> <konfig> <bericht> <zeitliste>" ;;
 *) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|schema|solid" ;;
 esac

@@ -111,7 +111,7 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
 
     /** Das Ereignis, auf das der Warteschritt von [id] wartet, trifft ein und ist verarbeitet. */
     private fun arrive(id: UUID) {
-        kernel.start(object : Transaction { override val scope = TransactionScope.Tenant(tenant) }, tenant,
+        kernel.process(object : Transaction { override val scope = TransactionScope.Tenant(tenant) }, tenant,
             Events.entry("RoleAssignmentChanged.v1", subject, mapOf("identityId" to "$subject"), "c-1", now))
         release(id)
     }

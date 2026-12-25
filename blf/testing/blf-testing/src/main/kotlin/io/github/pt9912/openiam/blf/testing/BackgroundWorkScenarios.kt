@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWork.AUDIT_CHECKPOINT
+import io.github.pt9912.openiam.blf.api.BackgroundWork.EVENT_PROCESSING
 import io.github.pt9912.openiam.blf.api.BackgroundWork.CLEANUP
 import io.github.pt9912.openiam.blf.api.BackgroundWork.EVENT_DELIVERY
 import io.github.pt9912.openiam.blf.api.BackgroundWork.ISSUER_REJECTION_SUMMARY
@@ -114,7 +115,7 @@ object BackgroundWorkScenarios {
     const val PORT_ID = "background-work"
     private const val SEEN = "Einheiten und Gruppengröße stellt die Fixture; die Wirkung der Arbeit bleibt ungeprüft"
     private const val SEEN_SUSPENDED = SEEN +
-        "; ungeprüft bleibt das Ruhen von EVENT_PROCESSING und AUDIT_CHECKPOINT (SPEC-301 Nr. 6 a)) und die " +
+        "; ungeprüft bleibt das Ruhen von AUDIT_CHECKPOINT (SPEC-301 Nr. 6 a)) und die " +
         "Zustellung bei gesetztem erasureStartedAt (SPEC-301 Nr. 7 b))"
 
     /** [factory] liefert je Szenario einen frischen Aufbau der Installation ohne vorbereitete Mandanten. */
@@ -140,10 +141,13 @@ object BackgroundWorkScenarios {
     private val unknown = TenantId("contract-unknown")
     private val nothing = WorkResult(0, false)
 
-    /** Arbeit, die im gesperrten Mandanten ruht (SPEC-301 Nr. 6 a)): Neuberechnung, Prozesse, Pseudonymisierung. */
+    /**
+     * Arbeit, die im gesperrten Mandanten ruht (SPEC-301 Nr. 6 a)): Neuberechnung, Prozesse, Verarbeitung wartender
+     * Instanzen (SPEC-492 Nr. 5), Pseudonymisierung.
+     */
     private val resting = setOf(
-        RECALCULATION, RECALCULATION_CATCHUP, RULE_ACTIVATION, PROCESS_STEP, PROCESS_WAKE, PROCESS_ABORT,
-        PSEUDONYMIZATION_RUN,
+        RECALCULATION, RECALCULATION_CATCHUP, RULE_ACTIVATION, EVENT_PROCESSING, PROCESS_STEP, PROCESS_WAKE,
+        PROCESS_ABORT, PSEUDONYMIZATION_RUN,
     )
 
     /** Arbeit, die im gesperrten Mandanten weiterläuft (SPEC-301 Nr. 6 a)): Zustellung, Entfernen. */

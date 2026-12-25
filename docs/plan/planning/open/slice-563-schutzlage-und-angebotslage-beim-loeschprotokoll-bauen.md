@@ -79,7 +79,7 @@ danach das Merkmal an ihrer eigenen Identität.
 - Bestätigung von `unknown` in der Schutzlage (Nr. 2 d)) —
   [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md), Fall `CNF-02`.
 - Die Pflicht, beim Entfernen eines Ziels den Handelnden zu nennen —
-  [slice-602](slice-602-ziel-nur-mit-handelndem-principal-entfernen.md).
+  [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md).
 - Der Weg „Entfernen eines Ziels“ mit `CAU-E2E-21` a) bis d) —
   [slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md): Die Komposition bindet dafür noch keinen
   `TargetRemovalParticipant` ([CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-45).
