@@ -301,6 +301,19 @@ Mutationen zu A5 an `ee28c3aa5` in einer Wegwerfkopie, unverändert grün:
 Teil des Falls zu V1, V-2 die Zelle R11, V-3 die Zelle R12. Zu V-4 führt der Vertragsfall zu `PERS-CT-25` einen zweiten
 Vermerk desselben Objekts. Der Hauptcode bleibt unverändert.
 
+Mutationen an `2a980190d` in einer Wegwerfkopie, unverändert grün:
+
+| Mutation | rot |
+|---|---|
+| V1: `false` beim Ersetzen übergangen | der Fall zu V1: ein Versuch statt zweier |
+| R11: Prüfung in `ProcessStepEvaluation` entfällt, je für Objekte und für Relationen | der Fall zum Prozessschritt |
+| R11: Prüfung der Relationen in `RecalculationRunner` entfällt | der Fall zur Neuberechnung |
+| R12: Prüfung entfällt in `EngineObjectWriter`, `RecalculationScheduler`, `RecalculationCatchup`, `CalculationBrokerRole` und `RuleActivationWork`, je einzeln | je allein der Fall des Dienstes |
+| R12: fehlendes Objekt und fehlendes Nebenobjekt in `ArchivedObjectDeletion` als Programmfehler, je einzeln | der Fall zur Wiederanwendung |
+
+Zu V-4 färbt die bestehende Verletzung `BLOCK_REMOVE_IGNORES_ATTRIBUTE` in `ContractViolationTest` jetzt auch
+`PERS-CT-25` rot.
+
 **Grenze zu R10:** Der Fall gilt allein, wo die Engine das Objekt selbst liest. Zwischenobjekte eines Beziehungswegs
 der Policy liest niemand; `SPEC-441` Nr. 1 b) verlangt es nicht. Was `blf-policy` selbst liest, trägt
 [slice-762](../open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md). `MutationReadView` verwirft
