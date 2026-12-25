@@ -472,6 +472,7 @@ Verträge sind keine Driving Ports. Welche Pflicht sind, steht in
 | `TargetRemovalParticipant` | `blf-api` | `open-iam-provisioning` | `blf-security` bei der Übernahme der Bindungen |
 | `TargetBindingParticipant` | `blf-api` | `open-iam-provisioning` | `blf-security` bei jeder Übergabe der Bindungen |
 | `TenantErasureParticipant` | `blf-api` | `blf-security`, `blf-provisioning` | `open-iam-identity` im Löschlauf eines Mandanten |
+| `TenantRejectionRecorder` | `blf-api` | `blf-security` | `open-iam-identity` bei einer abgewiesenen Aktion der Mandantenverwaltung ohne vorhandenen Mandanten |
 | `OperatorDeclarations` | `blf-api` | `blf-security` | `open-iam-provisioning` |
 | `DecisionInvalidation` | `blf-api` | `blf-decision` | Regelkatalog bei der Aktivierung eines Modellstands, `open-iam-identity`, `open-iam-access`, `blf-security`, Module, die Objekte oder Relationen ohne die Object-Komponente schreiben |
 | `ActorSubjects` | `blf-api` | `blf-decision`, `open-iam-identity` | `blf-decision` |
