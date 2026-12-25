@@ -10,8 +10,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Welle:** [wave-004-kern](../wave-004-kern.md) —
-[slice-743](../in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut darauf auf und liegt vor der
-Closure der
+[slice-743](../in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut darauf auf und liegt vor
+der Closure der
 Welle in `done/`.
 
 **Bezug:**
@@ -57,7 +57,8 @@ Nummern 11 und
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Übergabe der Freigeberschlüssel der Installation — `TenantAllowlist` nimmt sie heute nicht an
-  (`PORT_NOT_CONFIGURED`); [slice-743](../in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut sie.
+  (`PORT_NOT_CONFIGURED`); [slice-743](../in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut
+  sie.
 - Keine der Nummern 1 bis 10 zu den Fällen von `blf-testing` —
   [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md).
 - Keine Änderung der Spezifikation — beide Festlegungen stehen in `SPEC-336` Nr. 1.
@@ -247,8 +248,8 @@ Audit-Ereignis nicht führen kann, wird abgewiesen und sperrt keine Aktivierung 
   (V-1) und zu
   [Tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-782.md) (V-2).
   `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus` aus §8 trat nicht neu ein.
-- **Folge-Slice:** [slice-743](../in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut die Übergabe
-  der Installation auf diesen Stellen auf.
+- **Folge-Slice:** [slice-743](../in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut die
+  Übergabe der Installation auf diesen Stellen auf.
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slice und Belege im Register liegen vor. Die
   Prüfung der Wellen-Closure steht aus.
 - **Risiko aus §6:** eingetreten; Ausgang dort.

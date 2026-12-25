@@ -55,15 +55,16 @@ deshalb.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Übergabe und keine Aktivierung von Paketen der Installation —
-  [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) baut sie und prüft dort die Unterschriften gegen
-  den Stand aus diesem Slice.
+  [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) baut sie und prüft dort die
+  Unterschriften gegen den Stand aus diesem Slice.
 - Keine Freigabe der Konfiguration der Installation (`SPEC-554`) —
   [slice-538](../open/slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md) liest denselben Stand.
 - Kein `actor` und kein `WARN` für den Mandanten und keine gemeinsame Prüfung der Angabe —
   [slice-782](../done/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) Nr. 11; dieser
   Slice wendet beides auf die Installation an.
-- Kein `FrameworkLifecycle` — [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md). Hier
-  zählt allein, dass die Übergabe vor der Initialisierung mit `NOT_INITIALIZED` endet.
+- Kein `FrameworkLifecycle` —
+  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md). Hier zählt allein, dass
+  die Übergabe vor der Initialisierung mit `NOT_INITIALIZED` endet.
 - Keine eigene Prüfung der Zeichen in `keyId` und `principal` — sie baut
   [slice-782](../done/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) Nr. 12 in der
   gemeinsamen Prüfung der Liste; hier belegt I5, dass sie auch für die Installation gilt.
@@ -205,13 +206,13 @@ eingearbeitet. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) und der Teil von
-[slice-538](../open/slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md) zur Freigabe der Konfiguration beginnen;
-beide liegen in anderen Wellen.
+[slice-538](../open/slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md) zur Freigabe der Konfiguration
+beginnen; beide liegen in anderen Wellen.
 
 **Berührungen — sie halten den Start nicht an; wer als Zweiter auf `main` geht, zieht nach:**
 
-- [slice-715](../open/slice-715-hoechstzahl-der-transaktionsversuche-je-installation-einstellen.md) ändert den Konstruktor von
-  `TenantAllowlist`, nach dieser Welle.
+- [slice-715](../open/slice-715-hoechstzahl-der-transaktionsversuche-je-installation-einstellen.md) ändert den
+  Konstruktor von `TenantAllowlist`, nach dieser Welle.
 - Jeder Slice, der eine Tabelle hinzufügt, schreibt dieselben Schema-Fixtures neu; sie werden neu erzeugt, nicht von
   Hand gemischt.
 
@@ -238,8 +239,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Stand ohne Nutzer:** Bis [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) liest kein produktiver
-  Weg den Stand der Installation; Lesen und Sperre sind allein in `blf-catalog` belegt. — **Ausgang:** bei der Closure.
+- **Stand ohne Nutzer:** Bis [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) liest kein
+  produktiver Weg den Stand der Installation; Lesen und Sperre sind allein in `blf-catalog` belegt. — **Ausgang:** bei
+  der Closure.
 - Der Vertragslauf am Kern kann beim Mandanten Abweichungen zeigen, die bisher kein Fall sah. — **Ausgang:** bei der
   Closure.
 

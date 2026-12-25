@@ -207,8 +207,8 @@ Zweiter auf `main` geht, bindet den neuen Worker an die Behandlung.
 
 **Berührungen — sie halten den Start nicht an; wer als Zweiter auf `main` geht, zieht nach:**
 
-- [slice-743](../in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) und jeder andere Slice, der eine Tabelle
-  hinzufügt, schreibt dieselben Schema-Fixtures neu; sie werden neu erzeugt, nicht von Hand gemischt.
+- [slice-743](../in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) und jeder andere Slice, der
+  eine Tabelle hinzufügt, schreibt dieselben Schema-Fixtures neu; sie werden neu erzeugt, nicht von Hand gemischt.
 - [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
   [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern `blf-security.yaml` und den Worker aus
   slice-280; [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) bringt mit
