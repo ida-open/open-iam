@@ -20,13 +20,14 @@ i), j) · [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md),
 [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) und
 [ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) (erweiternde Entfernung),
 [ADR-0218](../../adr/0218-angehaltene-erweiternde-entfernung-hindert-stilllegung-nicht.md) (Lesen vor `HELD`),
-[ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md) (Leeren mit leerer Menge) und
-[ADR-0236](../../adr/0236-schutzmassnahme-oeffnet-keinen-zugang.md)
+[ADR-0235](../../adr/0235-mehrere-werte-je-feld-einer-ressource.md) (Leeren mit leerer Menge),
+[ADR-0236](../../adr/0236-schutzmassnahme-oeffnet-keinen-zugang.md) und
+[ADR-0238](../../adr/0238-connector-nennt-was-leer-unbeschraenkt-wirkt.md)
 
-**Berührte Spec-Stellen:** `SPEC-675` Nr. 1 und Nr. 5 · `SPEC-676` Nr. 1 e) und Nr. 3 · `SPEC-677` Nr. 1, Nr. 2 e), Nr.
-6 und Nr. 7 b), f) · `SPEC-1014` · `SPEC-455` Nr. 2 · `SPEC-674` Nr. 3 e) · `SPEC-428` Nr. 1 · `SPEC-679` Nr. 2 ·
-`ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682` (darin `PRV-CT-226` und aus `PRV-CT-225` das Löschen mit `absenceGrants`
-und `ports` {9, 10})
+**Berührte Spec-Stellen:** `SPEC-675` Nr. 1 und Nr. 5, darin a) und b) · `SPEC-678` Nr. 2 · `SPEC-676` Nr. 1 e) und
+Nr. 3 · `SPEC-677` Nr. 1, Nr. 2 e), Nr. 6 und Nr. 7 b), f) · `SPEC-1014` · `SPEC-455` Nr. 2 · `SPEC-674` Nr. 3 e) ·
+`SPEC-428` Nr. 1 · `SPEC-679` Nr. 2 · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682` (darin `PRV-CT-226`, `PRV-CT-227`
+ohne den Deskriptor, die Ablösung und `iam`, und aus `PRV-CT-225` das Löschen mit `absenceGrants` und `ports` {9, 10})
 
 **Verantwortlich:** —
 
@@ -72,6 +73,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       die zu [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sind grün, ihre Mutationen rot,
       und `PTC-CT-11` läuft. Die drei Angaben haben keine Voreinstellung; eine öffnende Entfernung für eine
       Schutzmaßnahme ist zurückgehalten (O-1 bis O-11, `PRV-CT-226`), und die zwei Zellen zu `PRV-CT-225` sind grün.
+      Eine Bindung, die `NEVER` angibt, wo der Connector das Öffnen nicht ausschließt, ist abgewiesen (L-1 bis L-7);
+      L-1 ersetzt E-10 aus slice-541, „Fall → Ziel“ nennt es (`make umzugsbilanz`).
 - [ ] **Zurückhalten je Bindung:** `holdExtensions`, `releaseExtensions`, `confirmEnvironment` und Höchstalter nach
       [ADR-0172](../../adr/0172-erweiterungen-je-zielbindung-zurueckhalten.md); die Zellen zu `PRV-CT-94` bis
       `PRV-CT-97` und zu `PRV-CT-109` sind grün, ihre Mutationen rot.
@@ -126,9 +129,9 @@ gegen den Bestand gelesen.
 | `blf/ports/blf-provisioning-api/` | update | Angaben zur Wirkung des Entfernens an Klasse, Mitgliedern und Feld, `confirmationMaxAge`, `ExtensionHold`, `HoldReason`; `holdExtensions`, `releaseExtensions`, `confirmEnvironment` und ihre Werte in `AuthorityOperation` (`SPEC-675`, `SPEC-677` Nr. 6) |
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Einstufung am Istzustand, Leeren vor Löschen, `blf_prov_extension_hold`; `blf_prov_resource` hält den Beginn des Zurückhaltens je Feld und für die Mitglieder |
 | `blf/ports/blf-provisioning-api/`, `blf/core/blf-provisioning/` | update | Vertrag `InitializationHoldCheck`; Abfrage je Bindung in `checkBindings`, Ursache, Logeintrag und Audit (`SPEC-674` Nr. 3 e), `SPEC-677` Nr. 6 f)) |
-| `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Ersatz einer Ressource, deren Löschen öffnet, Zurückhalten und Höchstalter mit der Voraussetzung gleich gehender Uhren, `InitializationHoldCheck` und das Angleichen des Stands vor `releaseExtensions` |
+| `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Ersatz einer Ressource, deren Löschen öffnet, Zurückhalten und Höchstalter mit der Voraussetzung gleich gehender Uhren, `InitializationHoldCheck` und das Angleichen des Stands vor `releaseExtensions`; welche Angabe zur Wirkung des Entfernens zu welcher Angabe des Connectors passt |
 | Connector-Vertrag des Testkits und sein Lauf | update | `PTC-CT-11` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-89`, `PRV-CT-90` und `PRV-CT-92` bis `PRV-CT-97` (`PRV-CT-88` und `PRV-CT-91` sind nicht vergeben), `PRV-CT-118`, `PRV-CT-119` und `PRV-CT-226`, Teilfälle aus `PRV-CT-225`, `PRV-CT-10`, `PRV-CT-117`, `PRV-CT-152`, `PRV-CT-156`, `PRV-CT-143`, `PRV-CT-99`, `PRV-CT-100` und `PRV-CT-102` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-89`, `PRV-CT-90` und `PRV-CT-92` bis `PRV-CT-97` (`PRV-CT-88` und `PRV-CT-91` sind nicht vergeben), `PRV-CT-118`, `PRV-CT-119`, `PRV-CT-226` und `PRV-CT-227`, Teilfälle aus `PRV-CT-225`, `PRV-CT-10`, `PRV-CT-117`, `PRV-CT-152`, `PRV-CT-156`, `PRV-CT-143`, `PRV-CT-99`, `PRV-CT-100` und `PRV-CT-102` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector; Klassen der bestehenden Fälle geben `false` bzw. `NEVER` an, wo der Fall nichts sagt |
 | Metrikliste des Telemetrie-Adapters | update | `blf.provisioning.protective.withheld.age` (`SPEC-1014`, `SPEC-455` Nr. 2) |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-93`, `PRV-CT-95` und `PRV-CT-118` |
@@ -192,6 +195,19 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | O-9 Löschen | B, `PRV-CT-226`, Ausweg (3) und „`absenceGrants`“ | Mit Freigabe `{m}` ein `DELETE`; mit `absenceGrants` als Erweiterung, x bis dahin im Ziel | `DELETE` wartet auf x; x beim Leeren entfernt |
 | O-10 Ohne Schutzmaßnahme | B, `PRV-CT-225`, `ports` {9, 10} | Nach der Freigabe der Sperre leer | Auch der gewöhnliche Wegfall wird zurückgehalten |
 | O-11 Metrik | B, `PRV-CT-226`, „Letzter Eintrag“ und Auswege | Alter des frühesten Beginns über zwei Mandanten und zwei Felder, nach dessen Ende des nächsten; steigt mit der Uhr, auch über eine neue `desiredVersion`, nach jedem Ausweg außer (2) 0; keine Kennung am Messwert | Spätester Beginn; Beginn je Sollversion neu gesetzt; bleibt nach dem Ende stehen |
+
+**Bau-Zellen zum Abgleich mit dem Connector** (`SPEC-675` Nr. 5 a) und b), `SPEC-678` Nr. 2;
+[ADR-0238](../../adr/0238-connector-nennt-was-leer-unbeschraenkt-wirkt.md)). „Ebenda“ meint den Fall der Zeile davor:
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| L-1 Widerspruch | B, `PRV-CT-227`, „Abgewiesen“, als neue Bindung | Feld bzw. Mitglieder mit `NEVER` bei `UNRESTRICTED`: `SCHEMA_VALIDATION_FAILED` mit Klasse und Feld, nichts gespeichert | Prüfung fehlt für Felder; für Mitglieder; Fehler nennt die Stelle nicht |
+| L-2 „Weiß nicht“ | ebenda | `UNKNOWN` ebenso abgewiesen | `UNKNOWN` wie `NOT_UNRESTRICTED` |
+| L-3 Ohne `grants` | ebenda | ebenso abgewiesen | Prüfung allein bei `grants` |
+| L-4 Angenommen | B, `PRV-CT-227`, „Angenommen“ | `LAST`, `ALWAYS`, Klasse ohne `UPDATE` bzw. `REMOVE_MEMBER`, beobachtetes `partField` | je Fall abgewiesen |
+| L-5 Beleg | B, `PRV-CT-227`, „Nachweis“ | `NEVER` ohne Beleg für `NOT_UNRESTRICTED`: Freigabe `CAPABILITY_MISSING`, je Feld und Mitglieder und je `configurationDigest`; ohne Beleg gelingt sie mit `LAST`, ohne `UPDATE` bzw. `REMOVE_MEMBER` und bei einem Feld, das der Nachweis als nicht änderbar nennt | Mitglieder ohne Prüfung; Beleg eines anderen Werts zählt; Beleg auch bei `LAST`, ohne `UPDATE` oder bei nicht änderbarem Feld verlangt |
+| L-6 Neue Version | B, `PRV-CT-227`, „Neuer Connector“, ohne die Ablösung | `BLOCKED`, erneute Vorlage abgewiesen, kein Schreibaufruf | Prüfung allein bei der ersten Vorlage |
+| L-7 `absenceGrants` | B, `PRV-CT-227`, „`absenceGrants` und `presenceGrants`“ | Einziger erlaubender Inhalt leer unbeschränkt: mit `NEVER` und mit `LAST` abgewiesen; mit einem weiteren, leer geschlossenen Feld angenommen | `LAST` angenommen; auch mit dem weiteren Feld abgewiesen |
 
 **Bau-Zellen zum Zurückhalten von Erweiterungen je Bindung** (`SPEC-677` Nr. 1 und Nr. 6, `SPEC-675` Nr. 5 f),
 `SPEC-679` Nr. 2; [ADR-0172](../../adr/0172-erweiterungen-je-zielbindung-zurueckhalten.md)):
@@ -275,6 +291,7 @@ Lesen in `HELD`“. Aus der Fitness Function der Entscheidung liegt hier allein 
 | Achse | Stände |
 |---|---|
 | Wirkung des Entfernens | einschränkend · erweiternd als Ganzes (`absenceGrants`) · erweiternd beim letzten Eintrag (`LAST`) · bei jedem (`ALWAYS`) |
+| Angabe des Connectors zu leerem Feld bzw. leeren Mitgliedern | `UNRESTRICTED` · `UNKNOWN` · `NOT_UNRESTRICTED` mit · ohne Beleg; dazu Angabe der Bindung `NEVER` · `LAST` · `ALWAYS`; Feld bzw. Mitglieder änderbar · nicht |
 | Klasse | mit Nachweis für `partsGuarded` · in `unguardedClasses` |
 | Anlage bei `presenceGrants = false` | mit Wert eines Felds mit `grants` · mit Mitglied bei `membersGrant` · ohne beides; Ziel legt aktiv · deaktiviert an |
 | Inhalt einer Schutzmaßnahme bei `LAST` | nicht der letzte · der letzte, ein anderer verlangt · keiner verlangt · erst beim Lesen der letzte · beim Lesen nicht mehr; daneben ein letzter ungenannter Eintrag |
@@ -291,9 +308,9 @@ Lesen in `HELD`“. Aus der Fitness Function der Entscheidung liegt hier allein 
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat „Zurückgekehrter weiterer Wert“, O-1 bis O-11 und die zwei Zellen zu
-`PRV-CT-225` gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`. Alle sind noch
-ungeprüft
+**Einplanung** (`open` → `next`): Ein Reviewer hat „Zurückgekehrter weiterer Wert“, O-1 bis O-11, L-1 bis L-7 und die
+zwei Zellen zu `PRV-CT-225` gegen die Spezifikation gelesen; der Bericht liegt nach der Vorlage unter `docs/reviews/`.
+L-1 bis L-7 sind gelesen ([Review](../../../reviews/2026-12-25-adr-0238-review.md)), die übrigen noch ungeprüft
 ([Review](../../../reviews/2026-12-24-offener-aufruf-ohne-lease-review.md)).
 
 **Start** (`next` → `in-progress`): [slice-686](slice-686-abwesenheit-einer-ressource-bestaetigen.md) liegt in `done/`.
