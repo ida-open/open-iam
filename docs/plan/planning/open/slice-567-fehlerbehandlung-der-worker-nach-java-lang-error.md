@@ -201,7 +201,7 @@ sofort“ nach dem heutigen Satz prüft (M8).
 und
 [slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) liegen in `done/`, und mit ihnen
 [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) und
-[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md). Kein Slice in `in-progress/`
+[slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md). Kein Slice in `in-progress/`
 nennt in §3 `ProcessKernel.kt`, `ProcessClaimPlanner.kt`, `ProcessWorker.kt`, `RecalculationRunner.kt`,
 `OrderProcessor.kt` oder die Basiskomposition (Ort: die Pläne in `in-progress/`), namentlich
 [slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und

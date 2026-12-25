@@ -60,7 +60,7 @@ laufen die übrigen Mandanten weiter. Der Betreiber erfährt beides.
 | `PROCESS_WAKE`, `PROCESS_ABORT`, `PROCESS_CLEANUP` | laden keinen Stand; dieselbe Schleife |
 | `RULE_ACTIVATION` | nicht betroffen: Ladefehler werden `PERSISTENCE_UNAVAILABLE` |
 | `EVENT_PROCESSING` | nicht betroffen: Jede Zeile hat ihre Transaktion, jede Ausnahme verschiebt allein sie |
-| `PSEUDONYMIZATION_RUN` ([slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)) | betroffen allein bei einem Code außer `PERSISTENCE_UNAVAILABLE`: dieselbe Schleife. Ein Ausfall des Schlüsselanbieters ist abgefangen. |
+| `PSEUDONYMIZATION_RUN` ([slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)) | betroffen allein bei einem Code außer `PERSISTENCE_UNAVAILABLE`: dieselbe Schleife. Ein Ausfall des Schlüsselanbieters ist abgefangen. |
 | `PROVISIONING_ORDER` | nicht betroffen: Fehler werden je Auftrag gebucht |
 | Zustellung an die Ablage | nicht betroffen: Fehler und Wartezeit je Mandant und Art |
 | Versand der Outbox | kein eigener Lauf im Hauptquelltext |
@@ -282,7 +282,7 @@ liegt auf `main`. Kein Slice in `in-progress/` nennt in §3 `ProcessKernel.kt` (
 [Planreview](../../../reviews/2026-12-25-slice-775-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau nach Angabe
 des Koordinators am 2026-12-25 freigegeben, nach slice-296.
 
-**Berührung:** [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert ebenfalls
+**Berührung:** [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert ebenfalls
 `soll.tsv`; beide dürfen zugleich laufen, wer später auf `main` geht, erzeugt die Sollform neu.
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) berührt keine
 Datei dieses Slice.

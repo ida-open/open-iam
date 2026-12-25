@@ -238,7 +238,7 @@ Rückstand; Anwenden bleibt nach dem Wiedereinschalten aus.
 
 | Slice | Gemeinsam | Folge |
 |---|---|---|
-| [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md), [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) | `Basiskomposition.kt` | gehen voraus; [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) dürfen tauschen |
+| [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md), [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) | `Basiskomposition.kt` | gehen voraus; [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) dürfen tauschen |
 | [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) | `Basiskomposition.kt`, `IdentityArchiveStartup.kt` | folgt; seine Bindung umhüllt den hier geordneten Startweg |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
@@ -255,7 +255,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md)
 liegt auf `main`, und kein anderer Slice ändert zugleich `Basiskomposition.kt`. Reihenfolge an dieser Datei:
-[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) (sein letzter Schritt),
+[slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) (sein letzter Schritt),
 [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
 [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), dieser Slice, danach
 der Teil von [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), der die Kompositionen bindet.

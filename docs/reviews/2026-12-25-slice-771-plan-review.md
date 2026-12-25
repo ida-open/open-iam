@@ -92,7 +92,7 @@ Den Haken zum zusätzlichen E2E-Lauf vor dem Review streichen. Der Haken zu den 
 
 ### §4, Berührungen (F-4)
 
-> **Berührungen:** [slice-280](../plan/planning/in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
+> **Berührungen:** [slice-280](../plan/planning/done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
 > ändert
 > `DdlFixtureQuellen.kt` und die DDL-Stände und geht voraus. Dieser Slice darf vorher beginnen, erzeugt die Stände aber
 > erst nach dem Merge von slice-280 und nimmt dessen Lauftabelle auf. slice-316 ergänzt danach eine Tabelle in

@@ -423,7 +423,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Keine offene Bedingung;
 [slice-545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md),
-[slice-419](../done/wave-011-testabdeckung/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) und [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) liegen in `done/`. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben. [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ergänzt `ErrorCodeTest.kt`: Wer als Zweiter auf `main` geht, gleicht die Datei ab. Jede Änderung am Hauptquelltext von `blf-api` macht die Stempel aller Einheiten ungültig, die das Modul lesen; laufende Zweige fahren sie nach ihrem Merge
+[slice-419](../done/wave-011-testabdeckung/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) und [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) liegen in `done/`. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben. [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ergänzt `ErrorCodeTest.kt`: Wer als Zweiter auf `main` geht, gleicht die Datei ab. Jede Änderung am Hauptquelltext von `blf-api` macht die Stempel aller Einheiten ungültig, die das Modul lesen; laufende Zweige fahren sie nach ihrem Merge
 neu. Deshalb geht dieser Slice in einem Stück auf `main`. Das
 [Planreview](../../../reviews/2026-12-25-slice-448-plan-review.md) ist eingearbeitet.
 

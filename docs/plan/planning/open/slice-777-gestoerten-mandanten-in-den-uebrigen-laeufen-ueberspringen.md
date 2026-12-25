@@ -41,7 +41,7 @@ und der Betreiber erfährt es.
 trägt.
 
 **Ist, gelesen am 2026-12-25** auf `main` und auf dem Zweig von
-[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md): Jeder Lauf fängt je Mandant
+[slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md): Jeder Lauf fängt je Mandant
 allein `PERSISTENCE_UNAVAILABLE`; jeder andere Fehler verlässt die Schleife.
 
 | Lauf | Befund |
@@ -49,7 +49,7 @@ allein `PERSISTENCE_UNAVAILABLE`; jeder andere Fehler verlässt die Schleife.
 | `RECALCULATION_CATCHUP` | betroffen: lädt die aktiven Stände des Mandanten, dieselbe Schleife; auch `RULE_PACKAGE_INTEGRITY_FAILED` |
 | `RECALCULATION` | Auftrag selbst nicht, sein Fehler wird gebucht; betroffen allein die Prüfung nach dem letzten Versuch bei einem Code, den sie nicht kennt |
 | `RULE_ACTIVATION`, `EVENT_PROCESSING`, `PROVISIONING_ORDER` | ein nicht ladbarer Stand hält sie nicht an; dieselbe Schleife |
-| `PSEUDONYMIZATION_RUN` ([slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)) | betroffen allein bei einem Code außer `PERSISTENCE_UNAVAILABLE`: dieselbe Schleife. Ein Ausfall des Schlüsselanbieters ist abgefangen. |
+| `PSEUDONYMIZATION_RUN` ([slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)) | betroffen allein bei einem Code außer `PERSISTENCE_UNAVAILABLE`: dieselbe Schleife. Ein Ausfall des Schlüsselanbieters ist abgefangen. |
 
 Die Umsetzungen in `blf-engine`, `blf-security` und `open-iam-provisioning` rufen `TenantRun` aus `blf-model`
 ([slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)); ihre eigenen Schleifen
@@ -189,7 +189,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md),
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
-[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`; kein Slice in
+[slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`; kein Slice in
 `in-progress/` nennt in §3 `RecalculationRunner.kt` (Ort: die Pläne in `in-progress/`). Die
 [Nachschau](../../../reviews/2026-12-25-slice-777-plan-nachschau.md) dieses Plans ist eingearbeitet. Der Nutzer hat den
 Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach dieser Nachschau.

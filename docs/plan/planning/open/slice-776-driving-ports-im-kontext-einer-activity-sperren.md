@@ -148,7 +148,7 @@ Ausführungskontext einer Activity. Erfüllt am 2026-12-25.
 `done/`. Kein Slice in `in-progress/` nennt in §3 `ProcessKernel.kt` oder ändert den Hauptquelltext von `blf-engine`
 (Ort: die Pläne in `in-progress/`); das schließt
 [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) ein, der dieselben Operationen
-`runDue` umbaut. Neben [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) darf der
+`runDue` umbaut. Neben [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) darf der
 Slice laufen; wer später auf `main` geht, prüft `PseudonymKeyWork`. Das
 [Planreview](../../../reviews/2026-12-25-slice-776-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau nach Angabe
 des Koordinators am 2026-12-25 freigegeben, nach slice-775 und slice-434.

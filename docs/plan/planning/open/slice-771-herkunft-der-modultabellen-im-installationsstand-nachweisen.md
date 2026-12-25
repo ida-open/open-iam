@@ -100,7 +100,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresInstallationModules.kt`, `PostgresInstallationManifestStore.kt`), Adaptergrundschema und DDL-Stände | update | Nachweis je Artefakt mit allen Tabellen; Prüfung beim Austragen |
-| Ersteinrichtung (`replay-layouts.sql`), `PostgresReplayCatalogSetup.kt`, `PostgresProcessActivationUpgrade.kt`, `PostgresValueFormUpgrade.kt`, Nachrüstung der Lauftabelle aus [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) | update | Schema und Nachweis in einer Transaktion über eine gemeinsame Funktion; Übernahme gegen das Inventar des Ausgangsstands und den Systemkatalog |
+| Ersteinrichtung (`replay-layouts.sql`), `PostgresReplayCatalogSetup.kt`, `PostgresProcessActivationUpgrade.kt`, `PostgresValueFormUpgrade.kt`, Nachrüstung der Lauftabelle aus [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) | update | Schema und Nachweis in einer Transaktion über eine gemeinsame Funktion; Übernahme gegen das Inventar des Ausgangsstands und den Systemkatalog |
 | `blf/testing/blf-testing/` (`MemoryInstallationManifestStore.kt`), `ModuleRegistryTest.kt`, `InstallationModulesIntegrationTest.kt`, `ModuleRegistryPostgresTest.kt` | update | Fälle H1 bis H11 |
 | `blf/testing/blf-testing/src/main/` (`InstallationManifestContract.kt`) | update | Aufbau von `PERS-CT-33` richtet den Nachweis ein; dazu ein Fall ohne Nachweis, der keine Leere belegt |
 | `DdlFixtureQuellen.kt`, `src/integration/fixtures/ddl/` | update | Tabelle des Nachweises im Grundschema und Migrationspaar davor/danach; alle Stände mit Grundschema neu erzeugt (`make integration-ddl-schreiben-blf-persistence-postgresql`) |
@@ -143,7 +143,7 @@ unverändert.
 **Schreibwege des Nachweises,** alle über eine gemeinsame Funktion der Bereitstellung in der Transaktion ihres DDL:
 Ersteinrichtung (`replay-layouts.sql` bzw. sein Gegenstück), `PostgresReplayCatalogSetup.adopt` und `migrate`,
 `make process-activation-upgrade`, `make value-form-upgrade` und die Nachrüstung der Lauftabelle aus
-[slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md). Ein Target, das nur Spalten oder
+[slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md). Ein Target, das nur Spalten oder
 Tabellen des Grundschemas ändert, lässt den Nachweis stehen. Fehlt der Nachweis vor dem Lauf, legt keines ihn an; das
 tut allein die Übernahme.
 
@@ -172,9 +172,9 @@ liegt auf `main`. Das
 [Planreview](../../../reviews/2026-12-25-slice-771-plan-review.md) ist eingearbeitet, die Nachschau bestanden. Der
 Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-296.
 
-**Berührungen:** [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert
+**Berührungen:** [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert
 `DdlFixtureQuellen.kt` und die DDL-Stände und geht voraus. Dieser Slice darf vorher beginnen, erzeugt die Stände aber
-erst nach dem Merge von [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und nimmt
+erst nach dem Merge von [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und nimmt
 dessen Lauftabelle auf. [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) ergänzt danach eine Tabelle in
 `blf-engine.yaml` und erzeugt die Stände neu.
 
