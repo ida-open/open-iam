@@ -148,9 +148,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
 und
 [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegen
-in `done/` (erfüllt). Dazu liegen dort [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
-und [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md). Kein Slice
-in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt` oder
+in `done/` (erfüllt). Dazu liegen dort
+[slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md),
+[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md). Kein Slice in
+`in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt` oder
 `RecalculationRunner.kt` oder ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`); das
 betrifft [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md),
 [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),

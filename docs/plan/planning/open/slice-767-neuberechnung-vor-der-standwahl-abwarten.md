@@ -231,8 +231,8 @@ Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`); das betriff
 [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md),
 [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md), [slice-648](slice-648-entzug-im-zweifel.md) und
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md). Das
-[Planreview](../../../reviews/2026-12-25-slice-767-plan-review.md) ist bestanden und eingearbeitet; es fehlt die
-Baufreigabe des Nutzers.
+[Planreview](../../../reviews/2026-12-25-slice-767-plan-review.md) ist bestanden und eingearbeitet. Der Nutzer hat den
+Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-774.
 
 **Berührungen:** [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
 [slice-316](slice-316-explizite-archivabschaltung-anbinden.md),
@@ -242,6 +242,7 @@ Baufreigabe des Nutzers.
 Koordinator die Reihenfolge vor dem Start ab.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md),
 [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) und
 [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) beginnen.
 
