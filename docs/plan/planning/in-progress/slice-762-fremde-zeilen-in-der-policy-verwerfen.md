@@ -68,30 +68,30 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Mandant:** Die Entscheidung und die Prüfung auf Vorteile folgen keiner fremden Beziehung und verwenden kein
+- [x] **Mandant:** Die Entscheidung und die Prüfung auf Vorteile folgen keiner fremden Beziehung und verwenden kein
       fremdes Objekt (P1 bis P7, Q4).
-- [ ] **Vertrag der Sicht:** Eine vertragswidrige Seite ergibt `POLICY_UNAVAILABLE`; Zeitgrenze und Prüffall wirken wie
+- [x] **Vertrag der Sicht:** Eine vertragswidrige Seite ergibt `POLICY_UNAVAILABLE`; Zeitgrenze und Prüffall wirken wie
       zuvor (P8, P9).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
-      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). — Kein Auslöser, siehe §7.
+- [ ] `make gates` grün. — Exit 0 auf `21107021c`; auf `main` nach dem Merge, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -241,7 +241,9 @@ dasteht.
   ihre Zeitgrenze stoßen und verweigert dann. Folgt auf eine fremde Zeile eine volle Seite, liest `MutationReadView`
   bis zu doppelt so viele Zeilen und schreibt je Antwort mit fremder Zeile einen Logeintrag; ohne fremde Zeile bleibt
   die Zahl der Aufrufe gleich (Probe im [Review](../../../reviews/2026-12-25-slice-762-review.md), F-2). —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** weiter offen, akzeptiert, ohne Folge-Slice. Der Mehraufwand entsteht allein, wenn der Adapter seinen
+  Vertrag verletzt; ohne fremde Zeile ist er null. Das Weiterlesen endet immer, und bei der Entscheidung über eine Sicht
+  mit Zeitgrenze verweigert die Policy nach deren Ablauf (P8 a)), statt Zugriff zu geben.
 
 ## 7. Closure-Notiz
 
@@ -257,7 +259,52 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure am 2026-12-25.** Die Policy prüft jede Zeile und jede Seite ihrer Lesesicht. Eine Beziehung oder ein Objekt
+eines anderen Mandanten gibt kein Recht und lässt kein Verbot leerlaufen; eine vertragswidrige Seite ergibt
+`POLICY_UNAVAILABLE`.
+
+- **Nach dem Merge:** `make gates` auf `main`; das Häkchen in §2 und die letzte Zeile der Tabelle „Läufe“ folgen dort.
+- **E2E und Matrix:** Kein E2E-Lauf: Gegenüber `main` ändert der Zweig keine Datei nach `SPEC-542` Anm. 10 Nr. 7, die
+  [Verifikation](../../../reviews/2026-12-25-slice-762-verifikation.md) bestätigt es. Die Matrix ist auf
+  `a6a01abac` neu erzeugt und unverändert; danach kamen von `main` allein Umbrüche in Plänen.
+- **Was hat funktioniert:** `MutationReadView` aus slice-434 trägt mit leerem Delta auch die Entscheidung. Die Regeln
+  des Verwerfens stehen dadurch an einer Stelle, und `ModelEvaluation.kt` blieb unverändert.
+- **Was ging anders als geplant:**
+  - Der geplante eigene Bau der Hülle entfiel; die Policy setzt die vorhandene an zwei Stellen ein.
+  - `decideForAuthorization` hat für eine Sicht mit Zeitgrenze einen eigenen Zweig. Die Sicht des PostgreSQL-Adapters
+    läuft immer durch ihn, die Fälle zu fremden Zeilen liefen durch den anderen. Fehlte die Hülle allein dort, blieb
+    alles grün (Verifikation V-1). P10 kam dazu; der Code war richtig.
+- **Review und Verifikation:** [Planreview](../../../reviews/2026-12-25-slice-762-plan-review.md) eingearbeitet,
+  [Review](../../../reviews/2026-12-25-slice-762-review.md) frei,
+  [Verifikation](../../../reviews/2026-12-25-slice-762-verifikation.md) frei nach V-1. F-1, F-3, V-1 und V-2 sind
+  behoben, F-2 steht in §6. Beide Fälle zu P10 werden rot, wenn die Hülle allein im Zweig mit Zeitgrenze fehlt.
+- **Lerneintrag, benannte Lücke:** Die Matrix nannte die Zeitgrenze (P8) und die fremde Zeile (P1) je für sich, nicht
+  ihr Paar. Verzweigt der Code nach der Art der Sicht, belegt ein Double der einfachen Art allein den Zweig, den der
+  Betrieb nicht nimmt.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Verzweigt eine tragende Stelle nach dem Typ eines Ports,
+  nennt §3 je Zweig einen Fall und welchen Zweig der Adapter des Betriebs
+  nimmt; die Mutation bricht jeden Zweig einzeln.
+- **Verkörpert:** nichts. Die Regel zur tragenden Stelle ohne Fall besteht schon.
+- **Beobachtungs-Register:** Beleg zu
+  [Tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-762.md) (V-1).
+  `BEO-ALL/benannt-statt-gebaut-ohne-traeger` ohne Beleg: keine Zelle ohne Fall. F-1, F-3 und V-2 ohne Eintrag: im
+  Slice behoben.
+- **Folge-Slices:** keiner neu. Fremde Zeilen an den übrigen Lesern tragen
+  [slice-783](../open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),
+  [slice-791](../open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) und
+  [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md).
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slices und Beleg im Register liegen vor. Die
+  Prüfung der Wellen-Closure steht aus.
+- **Risiken aus §6:** eines weiter offen und akzeptiert; Ausgang dort.
+
+### Läufe
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make process-proof-check`, `make test`, `make contract-test`, `make spec-abdeckung`, `make stempel-check` | `fbfc0a18d` | 0 |
+| `make gates` | `21107021c` | 0 |
+| `make test`, `make spec-abdeckung`, nach dem Einmischen von `main` | `a6a01abac` | 0 |
+| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
