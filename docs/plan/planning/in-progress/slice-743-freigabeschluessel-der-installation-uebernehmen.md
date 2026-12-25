@@ -197,6 +197,28 @@ Testklasse auf einer eigenen Datenbank (`installDerivedSchema`), die jeder Fall 
 | [ADR-0050](../../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md) Fitness Function, `SEC-36` | I4 bis I7 |
 | DoD Übernahme / Stand und Sperre / Nachweis am Kern | I1 bis I8, I10, I11, I14 / I7, I9, I12, I13 / Vertragszellen, I4, I7, I10 |
 
+**Rote Proben.** Je Mutation in einer Wegwerfkopie; ohne Mutation sind die Fälle grün. Unit- und Vertragsstufe liefen
+auf `63bdb66e6`, I13 auf `f2b95a72a`, E2E auf `f2b95a72a`. Die Probe der E2E-Zelle I12 lief auf `f2b95a72a` mit der
+Prüfung, dass die erste Instanz ihren gespeicherten Stand liest, bevor die zweite ihn ändert; ohne diese Prüfung blieb
+der Fall unter der Mutation grün.
+
+| Zelle | Mutation | Rot |
+|---|---|---|
+| I4 | `id` fest | Unit „jede Aenderung steht einmal in der Kette der Installation“; E2E „eine Aenderung steht in der Kette der Installation und gilt in jeder Instanz“ |
+| I4 | `tenantId` gesetzt; Ereignis in der Kette eines Mandanten | Unit je „jede Aenderung steht einmal in der Kette der Installation“, dazu Vertragszellen am Kern |
+| I7 | Sperre fehlt; Sperre bleibt nach Erfolg | Unit je „eine gescheiterte Uebernahme sperrt die Installation bis zur naechsten gelungenen“ |
+| I7 | Stand ohne Ereignis gespeichert | Unit derselbe Fall; E2E „scheitert das Erfassen, bleiben Stand und Kette der Installation“ |
+| I10 | Compare-and-Set entfällt | E2E beide Fälle „zwei Instanzen uebernehmen gleichzeitig …“ (dieselbe Liste, verschiedene Listen) |
+| I10 | Konflikt nicht wiederholt | E2E dieselben beiden Fälle und „eine Abweisung waehrend einer Uebernahme nennt deren Version“ |
+| I10 | Änderungen gegen den alten Stand berechnet | E2E allein „zwei Instanzen uebernehmen gleichzeitig verschiedene Listen nacheinander“ |
+| I12 | Stand zwischengespeichert | Unit „der geltende und jeder fruehere Stand der Installation sind lesbar“; E2E „eine Aenderung steht in der Kette der Installation und gilt in jeder Instanz“ |
+| I12 | früherer Stand überschrieben | Unit „der geltende und jeder fruehere Stand der Installation sind lesbar“ |
+| I13 | Sperre `ordered` entfernt; je Aufruf neu angelegt | Unit je alle drei Fälle in `TenantAllowlistOrderTest` |
+| I14 | Abweisung liest die `version` ohne Sperre | Unit „eine inzwischen gespeicherte Version laesst Uebernahme und Abweisung neu beginnen“; E2E „eine Abweisung waehrend einer Uebernahme nennt deren Version“ |
+
+Die E2E-Proben zu I4, I7 und I14 liefen in einem gemeinsamen Lauf, je Mutation mit eigenem rotem Fall der Installation.
+Die Mutationen der übrigen Zellen sind auf Unit- und Vertragsstufe ebenfalls rot.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
