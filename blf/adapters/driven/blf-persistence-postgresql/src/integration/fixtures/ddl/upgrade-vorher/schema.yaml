@@ -138,6 +138,15 @@ tables:
     indices:
       - { columns: [holder], name: blf_installation_binding_claim_holder }
     primary_key: [claim_key]
+  blf_installation_module_origin:
+    columns:
+      digest: { required: true, type: text }
+      manifest: { required: true, type: text }
+      singleton: { required: true, type: boolean }
+      stand: { required: true, type: text }
+    constraints:
+      - { expression: "singleton = TRUE", name: ck_blf_installation_module_origin_singleton, type: check }
+    primary_key: [singleton]
   blf_installation_replay_catalog:
     columns:
       digest: { required: true, type: text }

@@ -584,7 +584,8 @@ Belege im weiteren Gate-Lauf. Format, Herkunft und Artefaktpfade stehen unter
 ## Modulverzeichnis und verlangte Ports
 
 Der Kern prüft im Speicherdouble die Bindung der installierten Module und ihrer Mutationsteilnehmer beim Anwenden
-des Löschprotokolls sowie das Austragen unter Prüfung der Modul- und Typtabellen aller Mandanten.
+des Löschprotokolls sowie das Austragen unter Prüfung der Modul- und Typtabellen aller Mandanten,
+auch eines früheren Layouts; ohne vollständigen Nachweis seiner Tabellen bleibt ein leeres Modul eingetragen.
 Die Referenzanwendung prüft die Portpflichten der IAM-Teilnehmer bei den registrierten Typen und Ablagezuständen
 nach SPEC-341 Nr. 1 i). Die Startprobe erfasst die festgeschriebenen Artefaktnamen der Basiskomposition.
 Auch bei kleinerer Typregistrierung prüft die Basiskomposition die mitgebundene Identity-Ressource und beide Archive.
@@ -662,7 +663,10 @@ Die Empfängermenge der Referenzprüfung stammt aus dem aufgelösten produktiven
 Hauptquellsatzes. Die Prüfung umfasst auch die autoritative Verzeichnislesung, den Mengenkern und die
 getrennten Ergebnisformen des tatsächlichen Modulbindungsentscheids.
 Die neutrale JDBC-Unit-Probe bindet den tatsächlichen PostgreSQL-Manifestzugang an eine deklarierte Objekt- und
-Historientabelle und beobachtet den regulären lesenden Verzeichniszugang sowie leere und belegte Layoutbefunde.
+Historientabelle und beobachtet den regulären lesenden Verzeichniszugang sowie leere und belegte Layoutbefunde;
+ohne Nachweis endet die Beobachtung mit einer Ausnahme.
+`PostgresModuleInventoryTest` prüft die Unterlage der Modultabellen: Tabellen je Artefakt aus mehreren Layouts, die
+kanonische Form mit ihren Ablehnungen und die Übereinstimmung mit dem Bestandskatalog.
 
 Die regulären Reader-, Regel-, Policy- und Handler-Unit-Fälle prüfen typisierte interne Listen, UTC-Datumsausdrücke,
 Enum-Domänenbindung, dieselbe Wertsemantik beider Auswerter und die tatsächlichen Lesepositionen. Die Paketliterale

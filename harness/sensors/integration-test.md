@@ -271,6 +271,16 @@ zurückgreift, ist nicht belegt.
 
 Die Persistenzeinheit prüft an einer PostgreSQL-Datenbank die installationsweite Leerheit der aus
 einer Modulressource und aus registrierten Typen abgeleiteten Tabellen nach SPEC-428 Nr. 8 b).
+`ModultabellenNachweisIntegrationTest` prüft das Austragen gegen den Nachweis der Modultabellen (`SPEC-256` Nr. 1):
+leere und in Objekt-, Historien- und Ressourcentabelle belegte Module, auch aus einem früheren Layout, und fehlende,
+unvollständige, widersprüchliche und standfremde Nachweise. Ersteinrichtung, Übernahme, beide Wege der Migration, die
+Prozessaktivierung, die Formtabellen der Werte und die Nachrüstung der Lauftabelle und der Freigabeliste
+der Installation schreiben den Nachweis mit ihrem DDL
+oder lassen Schema und Nachweis unverändert; je Präfix des Frameworks verhindert eine Tabelle ohne Zuordnung ihn.
+`BereitstellungsskriptIntegrationTest` belegt: Ein Skript, das die gemeinsame Transaktion beendet, bricht jeden Weg mit
+einer Anweisung an den Betreiber ab.
+Ausgangspunkt eines Bestands ohne die Tabelle des Nachweises ist das Paar `modulherkunft-vorher`. Den Aufruf
+`ModuleRegistry.deregister` selbst fährt `ModuleRegistryPostgresTest` in `make e2e-embedded`.
 
 Die Persistenz stellt eine isolierte Falldatenbank samt Bestandskatalog mit pg_dump und pg_restore aus dem
 gepinnten PostgreSQL-Dienst wieder her. Zwei eingeschränkt registrierte Leser, eine konkurrierende Schreibtransaktion

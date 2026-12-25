@@ -101,9 +101,11 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresInstallationModules.kt`, `PostgresInstallationManifestStore.kt`), Adaptergrundschema und DDL-Stände | update | Nachweis je Artefakt mit allen Tabellen; Prüfung beim Austragen |
 | Ersteinrichtung (`replay-layouts.sql`), `PostgresReplayCatalogSetup.kt`, `PostgresProcessActivationUpgrade.kt`, `PostgresValueFormUpgrade.kt`, Nachrüstung der Lauftabelle aus [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) | update | Schema und Nachweis in einer Transaktion über eine gemeinsame Funktion; Übernahme gegen das Inventar des Ausgangsstands und den Systemkatalog |
-| `blf/testing/blf-testing/` (`MemoryInstallationManifestStore.kt`), `ModuleRegistryTest.kt`, `InstallationModulesIntegrationTest.kt`, `ModuleRegistryPostgresTest.kt` | update | Fälle H1 bis H11 |
+| `blf/testing/blf-testing/` (`MemoryInstallationManifestStore.kt`), `ModuleRegistryTest.kt`, `InstallationModulesIntegrationTest.kt`, `ModuleRegistryPostgresTest.kt` | update | Fälle H1 bis H13 |
 | `blf/testing/blf-testing/src/main/` (`InstallationManifestContract.kt`) | update | Aufbau von `PERS-CT-33` richtet den Nachweis ein; dazu ein Fall ohne Nachweis, der keine Leere belegt |
 | `DdlFixtureQuellen.kt`, `src/integration/fixtures/ddl/` | update | Tabelle des Nachweises im Grundschema und Migrationspaar davor/danach; alle Stände mit Grundschema neu erzeugt (`make integration-ddl-schreiben-blf-persistence-postgresql`) |
+| `referenzanwendung/src/main/` (`ReferenceModuleRegistry.kt`, `Referenzschema.kt`, `BlfModelComposition.kt`), `repo.mk`, `tools/repo/` | update | Zuordnung aus denselben Layouts; Werkzeugwege der Übernahme und der Fortschreibung |
+| `tools/repo/process-proof/` | update | Sollform des Prozessaktivierungs-Upgrades mit dem Schritt vor dem Commit |
 | `docs/referenzanwendung/registry-text-upgrade.md` | update | Nachweis für einen vorhandenen Bestand einrichten |
 | `docs/user/betrieb-restore.md` | update | Austragen, Nachweis und Übernahme nach einem Restore |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -118,16 +120,44 @@ Aussagen-Berührung steht hier gar nicht.
 | H4 | Nachweis fehlt, auch weil seine Tabelle fehlt, nennt das Artefakt nicht, ist widersprüchlich oder von einem anderen Stand; Tabellen leer | je `IN_USE` | Integration | fehlende Zuordnung zählt als leer |
 | H5 | Artefakt nachweislich ohne Tabellen | `DEREGISTERED` | Integration | wie unbekannt behandelt |
 | H6 | Tabelle von zwei Artefakten getragen, belegt | beide `IN_USE` | Integration | allein dem ersten zugeordnet |
-| H7 | Migration mit unvollständigem Ausgangsinventar; Schemaänderung scheitert | kein neuer Nachweis; Schema und Nachweis unverändert | Integration | Nachweis in eigener Transaktion |
+| H7 | Migration mit unvollständigem Ausgangsinventar; Schemaänderung scheitert; übergebenes Skript beendet die Transaktion, auch mit einem Fehler danach | kein neuer Nachweis; Schema und Nachweis unverändert; bei beendeter Transaktion Abbruch mit Anweisung an den Betreiber, Nachweis unverändert | Integration | Nachweis in eigener Transaktion; Ende der Transaktion nicht geprüft |
 | H8 | Sicherung ohne Nachweis zurückgespielt | `IN_USE`, bis die Übernahme mit dem Inventar des Sicherungsstands gelingt | Integration | Katalog der aktuellen Anwendung genügt |
 | H9 | Übernahme oder Migration, während in der Datenbank eine Tabelle mit einem der Präfixe des Frameworks steht, die weder das Grundschema noch die Zuordnung nennt | kein Nachweis; der Fehler nennt die Tabelle; Schema und Nachweis unverändert | Integration | allein geprüft, ob genannte Tabellen vorhanden sind |
 | H10 | je Upgrade-Target aus den Festlegungen unten, vorher mit Nachweis; danach eine Zeile allein in der neuen Tabelle | Nachweis führt die neue Tabelle; `deregister` ist `IN_USE` | Integration | Target schreibt den Nachweis nicht fort |
 | H11 | Komposition mit weiterem Modul startet und trägt es ein | Nachweis unverändert; Austragen des nicht nachgewiesenen Moduls ist `IN_USE` | Integration | Eintragen ergänzt den Nachweis |
+| H12 | Übernahme oder Migration, deren Zuordnung eine noch bestehende Tabelle ihrem bisherigen Artefakt entzieht | Fehler nennt Tabelle und Artefakt; Schema und Nachweis unverändert | Integration | Entzug nicht geprüft |
+| H13 | Übernahme oder Migration, die eine belegte Tabelle einem Artefakt zuordnet, das nicht im Modulverzeichnis steht, auch ohne gültigen Nachweis davor; Gegenprobe: leere Tabelle bzw. eingetragenes Artefakt | Fehler nennt Tabelle und Artefakt, Stand unverändert; Gegenprobe gelingt | Integration | Belegung bzw. Verzeichnis nicht geprüft |
 
 **Vollständigkeit in beide Richtungen:** Die Bereitstellung liest unter ihren Sperren die vorhandenen Tabellen aus dem
 Systemkatalog (`PostgresCatalogDigest.tables`). Jede mit einem Präfix nach `SPEC-256` Nr. 5 (`obj_`, `rel_`, `pfm_`,
 `pfv_`, `blf_`, `iam_`, `ext_`) steht entweder im Adaptergrundschema oder in der Zuordnung; sonst entsteht kein
 Nachweis. Start und Austragen lesen den Systemkatalog nicht.
+
+**Bauform (Ergänzung des Implementers, 2026-12-25):**
+
+- Der Nachweis ist eine Zeile der Grundschema-Tabelle `blf_installation_module_origin`: die kanonische Zuordnung, die
+  Prüfsumme des Bestandskatalogs (`blf_installation_replay_catalog`), mit dem sie bereitgestellt wurde, und eine
+  Prüfsumme über beides. So ist „anderer Stand“ in H4 ohne Systemkatalog erkennbar.
+- `PostgresModuleInventory` bildet die Zuordnung aus den `CurrentModuleLayout`. Mehrere Layouts eines Artefakts, das
+  geltende und frühere, ergeben zusammen seine Tabellen. Ein Artefakt ohne Tabellen steht darin mit eigener Zeile (H5).
+- `PostgresReplayCatalogSetup.adoptModules` ist die Übernahme; `adopt` verlangt eine Datenbank ohne Bestandskatalog und
+  reicht dafür nicht. Sie verlangt wie `adopt` das Inventar des Sicherungsstands und die Migrationsunterlage getrennt.
+- `migrate` nimmt Ausgangs- und Zielzuordnung entgegen. Besteht ein Nachweis und fehlen sie oder weicht die
+  Ausgangszuordnung ab, bricht die Migration ab. `migrateModules` tut dasselbe für DDL, das allein Tabellen von
+  Ressourcen ändert.
+- Die Lauftabelle aus [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) hat bisher nur eine
+  Anleitung und kein Werkzeug. Dafür entstehen `make module-origin-upgrade` (Übernahme) und
+  `make module-origin-migrate` (DDL eines Schemapaars mit Fortschreibung).
+- H12 und H13 belegen zwei Sätze aus `SPEC-256` Nr. 1, die der Satztabelle fehlten.
+- H13 gilt auch ohne gültigen Nachweis davor; dann zählt jede Tabelle als neu zugeordnet. Führt der Bestand noch kein
+  Modulverzeichnis, ist kein Modul ausgetragen, und die Prüfung entfällt.
+- Jedes übergebene DDL (`adopt`, `adoptModules`, `migrate`, `migrateModules`, Formtabellen der Werte) läuft über
+  `ProvisioningScript`: Ein Sicherungspunkt davor belegt danach, dass die Transaktion noch dieselbe ist, auch nach einem
+  Fehler im Skript. Das DDL der Prozessaktivierung weist `CreateOnlyProcessSchema` schon vorher ab, wenn es anderes als
+  die Anlage der zwei Tabellen enthält. Festgeschriebenes nimmt der Abbruch nicht zurück; Meldung und Anleitung nennen
+  dem Betreiber den Weg über die Sicherung.
+- Der Nachweis der Prozessaktivierung entsteht durch einen direkten Aufruf in `ProcessActivationInstallation.install`
+  zwischen DDL und Commit. Ein übergebener Rückruf bräche die Ortsregel von `make process-proof-check`.
 
 **Quelle der Zuordnung:** Die Zuordnung entsteht aus denselben `CurrentModuleLayout` je Artefakt, die
 `referenceModuleRegistry` aus Providern, Snapshots und Ressourcen bildet, und aus den Tabellen des Ausgangsinventars.
@@ -155,12 +185,36 @@ tut allein die Übernahme.
 | `SPEC-256` Nr. 1: Schema und Nachweis in einer Transaktion | H7 |
 | `SPEC-256` Nr. 1: Vergleich mit dem physischen Schema | H9 |
 | `SPEC-256` Nr. 1: Registrierung in der Laufzeit verändert den Nachweis nicht | H11 |
+| `SPEC-256` Nr. 1: bestehende Tabellen behalten ihre Zuordnung | H12 |
+| `SPEC-256` Nr. 1: keine Zuordnung von Daten an ein ausgetragenes Artefakt | H13 |
 | `SPEC-256` Nr. 1: Ausschluss laufender Bindungen und Werkzeugläufe bei einer Änderung | Ausnahme: [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md); bis dahin gilt die Anleitung, alle Instanzen anzuhalten |
 | `SPEC-441` Nr. 9, `PERS-CT-33`: ohne Nachweis keine Leere | H4, Vertragsfall in beiden Adaptern |
 | `SPEC-428` Nr. 8 b): Leerheit über alle Mandanten, `IN_USE` | H2, H3, H4 |
 | `SPEC-428` Nr. 8 b): Ausschluss laufender Schreiber | Ausnahme: [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) |
 | [ADR-0137](../../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md) Nr. 4: unvollständiger Nachweis verhindert das Austragen | H4, H7, H8, H9 |
 | DoD Nachweis / Bestand / Austragen | H1, H5, H7, H11 / H7 bis H10 / H1 bis H6 |
+
+**Gesehene rote Mutationen** (Wegwerfkopie, 2026-12-25; ohne Mutation waren alle Fälle grün):
+
+| Zelle | Mutation am Code | rot |
+|---|---|---|
+| H1 | Ersteinrichtung schreibt keinen Nachweis; Austragen entfernt ihn; Nachweis im Modellprofil weggelassen | H1; Fall des Modellprofils in `ReferenzschemaOfflineProfileTest` |
+| H2 | Zeilen des zweiten Mandanten nicht gelesen | H2 |
+| E2E: ohne Nachweis bleibt das leere Modul eingetragen | fehlender Nachweis fällt auf die Deklaration des Moduls zurück | `ModuleRegistryPostgresTest`, Fall zum Austragen mit dem echten `deregister` |
+| H3 | allein die geltende Deklaration geprüft; Historie ausgelassen; allein ein Layout je Artefakt | je Fall von H3, `PostgresModuleInventoryTest` |
+| H3, Tabelle ohne Schemaressource | allein die geltende Deklaration geprüft | Fall mit der von Hand übernommenen Tabelle |
+| H4 | je einzeln: ohne Nachweis, nicht genanntes Artefakt, fehlende deklarierte Tabelle, Prüfsumme, Stand | je Fall von H4; Vertragsfall in beiden Adaptern, `ManifestLayoutJdbcTest` |
+| H5 | Artefakt ohne Tabellen fehlt in der Zuordnung | H5 |
+| H6 | gemeinsame Tabelle allein beim ersten Artefakt | H6 |
+| H7 | je Weg (`migrate`, `migrateModules`, `adoptModules`) DDL vorab festgeschrieben; Ausgangszuordnung nicht verglichen; nicht fortgeschrieben; fehlender Nachweis angelegt | je Fall von H7 |
+| H7, Ende der Transaktion | je einzeln ohne `ProvisioningScript`: `adopt`, `adoptModules`, `migrate`, `migrateModules`, Formtabellen; Prüfung nach gelungenem bzw. nach gescheitertem Skript entfernt; verlorener Sicherungspunkt nicht erkannt | `BereitstellungsskriptIntegrationTest`, Fall je Weg; für `adopt` `ReplayCatalogIntegrationTest` |
+| H8 | Übernahme ohne Vergleich; ungültiger Nachweis sperrt die Übernahme | je Fall von H8 |
+| H9 | je Präfix ausgelassen; geteilte Tabelle übersehen; fehlende genannte Tabelle nicht gesperrt | je Fall von H9 |
+| H10 | Prozessaktivierung, Formtabellen und `migrateModules` je ohne Fortschreibung; Bestandskatalog auch ohne Nachweis verlangt; DDL vorab festgeschrieben; Formtabelle allein bei einem Artefakt; fehlende Tabelle des Nachweises bricht ab | je Fall von H10 |
+| H11 | Eintragen verändert den Nachweis; nicht genanntes Artefakt gilt als leer | H11 |
+| H12 | je Weg den Entzug nicht geprüft; entfernte Tabelle behält ihre Zuordnung | je Fall von H12 |
+| H13 | Belegung, Leere bzw. Verzeichnis nicht beachtet; erste Übernahme nicht geprüft | je Fall von H13 |
+| Speicher-Double | ohne Nachweis; ohne deklarierte Tabelle; ohne früheres Layout | `ModuleRegistryTest`, `ContractGateTest` |
 
 ## 4. Trigger
 

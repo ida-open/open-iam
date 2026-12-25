@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.engine.RegisteredComposition
 import io.github.pt9912.openiam.blf.engine.InstallationModule
 import io.github.pt9912.openiam.blf.engine.ModuleRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresInstallationManifestStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresModuleInventory
 import io.github.pt9912.openiam.blf.engine.ModuleParticipant
 import io.github.pt9912.openiam.iam.types.identity.IdentityTypeModule
 import io.github.pt9912.openiam.iam.identity.IdentityMutationParticipant
@@ -36,6 +37,44 @@ internal fun <S : RecordStore> referenceModuleStores(
 ): Map<String, S> =
     Referenzschema.module.filter { provisioningEnabled || it != "open-iam-provisioning" }.associateWith(open)
 
+/** Die Artefakte mit gebundenen Typen und ihre Deklaration, dazu je Artefakt die Typkennungen. */
+private class TypeArtifacts(registry: TypeRegistry, additional: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact>) {
+    val typeIds = mutableMapOf<String, MutableSet<String>>()
+    val declarations = mutableMapOf<String, ReferenceTypeArtifact>()
+
+    init {
+        for ((provider, ids) in registry.typeIdsByProvider) {
+            if (ids.isEmpty()) continue
+            val artifact = additional[provider] ?: referenceArtifact(provider, registry.defaultArtifact)
+            val previous = declarations.putIfAbsent(artifact.name, artifact)
+            if (previous != null && previous != artifact) {
+                throw InitializationFailed(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, parameter = artifact.name)
+            }
+            typeIds.getOrPut(artifact.name) { mutableSetOf() }.addAll(ids)
+        }
+    }
+
+    fun layouts(registry: TypeRegistry, resourceArtifacts: Collection<String>): List<CurrentModuleLayout> =
+        (resourceArtifacts.toSet() + typeIds.keys).map { artifact ->
+            val snapshots = registry.snapshots.filter { it.typeId in typeIds[artifact].orEmpty() }
+            CurrentModuleLayout(artifact, artifact.takeIf(resourceArtifacts::contains), snapshots)
+        }
+}
+
+/**
+ * Zuordnung der Modultabellen für die Bereitstellung, aus denselben Layouts wie in [referenceModuleRegistry].
+ * [previous] sind frühere Layouts, deren Tabellen im Bestand fortbestehen.
+ */
+internal fun referenceModuleInventory(
+    registry: TypeRegistry,
+    resourceArtifacts: Collection<String>,
+    additionalArtifacts: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact> = emptyMap(),
+    previous: Collection<CurrentModuleLayout> = emptyList(),
+): PostgresModuleInventory = PostgresModuleInventory.fromLayouts(
+    Basiskomposition::class.java.classLoader,
+    TypeArtifacts(registry, additionalArtifacts).layouts(registry, resourceArtifacts) + previous,
+)
+
 /** Artefakte der Referenzkomposition mit ihren Ressourcen, Typen und Erweiterungen. */
 internal fun referenceModuleRegistry(
     work: UnitOfWork,
@@ -46,21 +85,10 @@ internal fun referenceModuleRegistry(
     initializationParticipants: Map<String, TypedInitializationParticipant> = emptyMap(),
     openManifest: (Collection<CurrentModuleLayout>) -> InstallationManifestStore = ::postgresManifest,
 ): ModuleRegistry {
-    val typeIds = mutableMapOf<String, MutableSet<String>>()
-    val declarations = mutableMapOf<String, ReferenceTypeArtifact>()
-    for ((provider, ids) in registry.typeIdsByProvider) {
-        if (ids.isEmpty()) continue
-        val artifact = additionalArtifacts[provider] ?: referenceArtifact(provider, registry.defaultArtifact)
-        val previous = declarations.putIfAbsent(artifact.name, artifact)
-        if (previous != null && previous != artifact) {
-            throw InitializationFailed(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, parameter = artifact.name)
-        }
-        typeIds.getOrPut(artifact.name) { mutableSetOf() }.addAll(ids)
-    }
-    val modules = (resourceArtifacts.toSet() + typeIds.keys).map { artifact ->
-        val layouts = registry.snapshots.filter { it.typeId in typeIds[artifact].orEmpty() }
-        val layout = CurrentModuleLayout(artifact, artifact.takeIf(resourceArtifacts::contains), layouts)
-        val declaration = declarations[artifact] ?: ReferenceTypeArtifact(artifact, when (artifact) {
+    val types = TypeArtifacts(registry, additionalArtifacts)
+    val modules = types.layouts(registry, resourceArtifacts).map { layout ->
+        val artifact = layout.artifactName
+        val declaration = types.declarations[artifact] ?: ReferenceTypeArtifact(artifact, when (artifact) {
             "open-iam-identity" -> IdentityMutationParticipant::class.java
             "open-iam-access" -> AccessMutationParticipant::class.java
             "open-iam-provisioning" -> ProvisioningMutationParticipant::class.java

@@ -41,4 +41,4 @@ timeout|Anwesenheit|optional|manifest:anwesend|Proben unter docs/plan/adr/belege
 systemd-run|Anwesenheit|optional|manifest:anwesend|Proben unter docs/plan/adr/belege/ (messen.sh; kein Gate)|Kein Gate und kein Skript unter tools/ ruft es; fehlt es, warnt die Pruefung nur. Genutzt werden --user --scope -q -p MemoryMax, jede Version mit Benutzer-Instanz genuegt
 rmdir|Anwesenheit|pflicht|manifest:anwesend|tools/repo/messbelege.sh|Gibt das leere Mutexverzeichnis frei
 stat|Anwesenheit|pflicht|manifest:anwesend|tools/repo/messbelege.sh, tools/repo/lokaler-stempel.sh|GNU stat -c und --printf lesen Rechte und Art
-realpath|Anwesenheit|pflicht|manifest:anwesend|tools/repo/messbelege.sh, tools/repo/value-form-upgrade.sh|GNU realpath -mz normalisiert auch fehlende Restpfade, -e verlangt die Datei
+realpath|Anwesenheit|pflicht|manifest:anwesend|tools/repo/messbelege.sh, tools/repo/value-form-upgrade.sh, tools/repo/module-origin.sh|GNU realpath -mz normalisiert auch fehlende Restpfade, -e verlangt die Datei

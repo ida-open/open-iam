@@ -22,6 +22,8 @@ class InstallationManifestSubject(
     val layout: CurrentModuleLayout,
     val expectedTables: Set<TableIdentity>,
     val unreadableLayout: CurrentModuleLayout,
+    /** Gebundenes Layout ohne Nachweis seiner Herkunft; seine Tabellen sind vorhanden und leer. */
+    val unprovenLayout: CurrentModuleLayout,
     val occupy: (Transaction) -> Unit,
     val unreadableDirectory: () -> Unit,
     val commitFaults: ContractFaults,
@@ -129,7 +131,7 @@ object InstallationManifestContract {
     }
 
     private fun layoutObservations(subject: InstallationManifestSubject) = with(subject) {
-        val artifacts = setOf(layout.artifactName, unreadableLayout.artifactName)
+        val artifacts = setOf(layout, unreadableLayout, unprovenLayout).mapTo(mutableSetOf()) { it.artifactName }
         work.execute(TransactionScope.Installation) { tx -> store.write(tx).register(artifacts) }
         val expired = work.execute(TransactionScope.Installation) { tx ->
             val facts = store.write(tx).inspect(layout)
@@ -149,18 +151,23 @@ object InstallationManifestContract {
         }
         oracle(layout.artifactName !in directory()) { "Der bestätigte Leerheitsbeleg hat keine reguläre Austragewirkung" }
         work.execute(TransactionScope.Installation) { tx -> store.write(tx).register(artifacts) }
+        withoutProof(unprovenLayout, "Ein leerer Bestand ohne Herkunftsnachweis")
         work.execute(TransactionScope.Tenant(B), occupy)
         val occupied = work.execute(TransactionScope.Installation) { tx -> store.write(tx).inspect(layout) }
         oracle(occupied.expectedTables == expectedTables && EmptyModuleProof.proveEmpty(occupied) == null) {
             "Der vollständige tatsächlich belegte Bestand liefert einen Leerheitsbeleg"
         }
-        val unread = attemptWithException("nicht lesbares aktuelles Layout") {
-            work.execute(TransactionScope.Installation) { tx -> store.write(tx).inspect(unreadableLayout) }
-        }
-        oracle(unread.isFailure || EmptyModuleProof.proveEmpty(unread.getOrThrow()) == null) {
-            "Ein nicht lesbarer Tabellenbestand liefert einen Leerheitsbeleg"
-        }
+        withoutProof(unreadableLayout, "Ein nicht lesbarer Tabellenbestand")
         oracle(directory().containsAll(artifacts)) { "Bestandsbeobachtung verändert das Modulverzeichnis" }
+    }
+
+    private fun InstallationManifestSubject.withoutProof(layout: CurrentModuleLayout, state: String) {
+        val attempt = attemptWithException("Beobachtung ohne Beleg") {
+            work.execute(TransactionScope.Installation) { tx -> store.write(tx).inspect(layout) }
+        }
+        oracle(attempt.isFailure || EmptyModuleProof.proveEmpty(attempt.getOrThrow()) == null) {
+            "$state liefert einen Leerheitsbeleg"
+        }
     }
 
     private fun InstallationManifestSubject.directory() = work.execute(TransactionScope.Installation) { tx ->
