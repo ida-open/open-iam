@@ -461,7 +461,7 @@ diesen führt die Messung nach `SPEC-203`.
 | `make stempel-check`, `make gates` | `f15ec33d1` | 0 |
 | `make e2e-embedded`, 332 Fälle | `f15ec33d1` | 0 |
 | `make keycloak-e2e-embedded`, 15 Fälle | `f15ec33d1` | 0 |
-| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
+| `make gates` auf `main` | `92a37e901` | 0 |
 
 Die Integrationseinheiten liefen auf `bd966256d` nicht neu; `make stempel-check` meldet ihre Stempel dort als gültig.
 
