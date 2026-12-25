@@ -70,28 +70,29 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Paketübergabe und Aktivierung lassen `EMIT_EVENT` für einen von der Komposition deklarierten Typ zu.
+- [x] Paketübergabe und Aktivierung lassen `EMIT_EVENT` für einen von der Komposition deklarierten Typ zu.
       Ein Framework- oder unbekannter Ereignistyp ergibt `PROCESS_DEFINITION_INVALID` am Schrittpfad.
       Doppelte Deklaration ergibt `EVENT_CONFIGURATION_INVALID` vor der Initialisierung (E2E-013).
-- [ ] Der fällige Schritt schreibt genau ein fachliches Ereignis und seinen Ausgang in derselben Transaktion.
+- [x] Der fällige Schritt schreibt genau ein fachliches Ereignis und seinen Ausgang in derselben Transaktion.
       PostgreSQL belegt den Umschlag und Schlüssel aus SPEC-465, Objektversion bzw. 1 nach dem Löschen des Objekts,
       `definitionId`, `instanceId`, `typeId?`, Korrelation und Urheber in der persistenten Outbox-Zeile.
       Der Nutzinhalt enthält keine Attribute und keine auslösenden Personen.
-- [ ] Ausfall vor Commit, verlorene Bestätigung und doppelte Fortsetzung belegen Rollback bzw. genau eine
+- [x] Ausfall vor Commit, verlorene Bestätigung und doppelte Fortsetzung belegen Rollback bzw. genau eine
       festgeschriebene Ereigniswirkung. Lokaler Worker und `advance` benutzen dieselbe Schrittausführung.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+      — Beleg zu den drei Liefer-Punkten: Zellen in §3 und Verifikation mit Nachtrag, siehe §7.
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] **E2E-Szenario:** P3, der Teilfall „über `EMIT_EVENT`“ von `POL-E2E-033`, läuft in `make e2e-embedded` und wird
+- [x] **E2E-Szenario:** P3, der Teilfall „über `EMIT_EVENT`“ von `POL-E2E-033`, läuft in `make e2e-embedded` und wird
       unter seiner Mutation rot; sein `@spec`-Tag nennt die Kennung. Die übrigen Teilfälle trägt slice-737 (§1).
-- [ ] `make gates` grün. — Exit 0 auf `a58d6f805`; der Lauf auf `main` steht aus, siehe §7.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün. — Exit 0 auf `2ea2ea2e3` und auf `main` nach dem Merge (`5331c5129`).
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [x] Betroffene öffentliche Verträge und Bedienung dokumentiert.
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
       Neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Der Ausgang steht in §7.
@@ -397,18 +398,16 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Closure, vorbereitet am 2026-12-25.** Ein Prozess erzeugt mit `EMIT_EVENT` ein Ereignis, dessen Typ die Anwendung
+**Closure am 2026-12-25.** Ein Prozess erzeugt mit `EMIT_EVENT` ein Ereignis, dessen Typ die Anwendung
 deklariert. Ereignis und Schrittausgang stehen in einem Commit, ein Ausfall hinterlässt keines oder genau eines. Die
 Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand selbst ein Recht (P3).
 
-- **Ausstehend vor `done/`:**
-  - Nachtrag des Reviews zum Teil nach `ecd7efc26` (W1, W3, P3, Reste von E13 und R1). Das
-    [Code-Review](../../../reviews/2026-12-24-slice-296-review.md) deckt allein den Teil davor.
-  - Verifikation. Bis beide vorliegen, bleiben die drei Liefer-Punkte, „E2E-Szenario“, „Review“ und die Zeile zur
-    Dokumentation in §2 offen.
-  - Matrix: Sie entstand auf `7987d9216`. Der letzte Merge von `main` brachte `SPEC-1009`, das ihr fehlt.
-    `make spec-abdeckung` läuft auf dem Stand für `main` neu, dann das Häkchen „Tags“.
-  - `make gates` auf `main` nach dem Merge.
+- **Nach dem Merge:** `make gates` auf `main` Exit 0 (`5331c5129`).
+- **Review und Verifikation:** kein Fehler im Code
+  ([Review mit Nachtrag](../../../reviews/2026-12-24-slice-296-review.md),
+  [Verifikation mit Nachtrag](../../../reviews/2026-12-25-slice-296-verifikation.md)). V-1 schließt E14, V-2 schließt
+  E15, V-3 schließt V5. V-4 schließt die neu erzeugte Matrix, V-5 die Tabelle „Dateien“ in §3. Der Nachtrag der
+  Verifikation gibt die Closure frei.
 - **Was hat funktioniert:** Das Plan-Review hielt den Slice vor dem Bau klein: Der Auslöser, die übrigen Teilfälle von
   `POL-E2E-033` und das Vormerken nach dem Commit wurden eigene Slices. Es fand auch die Übernahme nach dem letzten
   Versuch (A-1, jetzt R10).
@@ -418,9 +417,11 @@ Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand sel
     W1, W3, P3 und die Reste von E13 und R1 kamen danach.
   - `make e2e-embedded` war auf `24e32c67d` einmal rot: `ProzessTest` blieb stehen. Ursache war kein Testfehler, sondern
     der Lauf über alle Mandanten im Prozesskern (§6).
-- **Läufe:** unten. Die Laufnachweise der E2E-Targets nennen sauberen Arbeitsbaum. Seit `a58d6f805` ändern sich allein
-  Dateien unter `docs/` und `spec/`; nach `SPEC-542` Anm. 10 Nr. 6 b) gilt der Lauf von `make e2e-embedded` weiter.
-  `stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
+- **Läufe:** unten, auf dem Stand mit slice-366. `2ea2ea2e3` unterscheidet sich von `625794d91` allein in Stempeln und
+  Matrix. Danach ändern sich allein Dateien unter `docs/` und `spec/`, auch durch den letzten Merge von `main`
+  (`ca40907ce`). Sie lösen nach `SPEC-542` Anm. 10 Nr. 6 keinen Lauf aus; beide E2E-Läufe gelten weiter. Auf
+  `ca40907ce` lief `make spec-abdeckung` erneut, die Matrix blieb gleich. `stempel.sh check` nennt keine Einheit ohne
+  gültigen Stempel.
 - **Lerneintrag, benannte Lücke:** Kein Fall prüfte, dass ein Mandant mit nicht ladbarem Stand die Prozessschritte der
   übrigen nicht anhält. Die Fälle je Klasse hatten einen eigenen Bestand; erst der volle Lauf stellte einen gestörten
   Mandanten neben andere. Die eigene Datenbank für die neue Klasse nimmt den Befund aus dem Lauf, deshalb steht er in §6
@@ -435,7 +436,9 @@ Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand sel
   (F-3) und
   [Erzeugte Matrix veraltet](../observations/BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet/evidence/slice-296.md).
   F-2 ohne Eintrag: im Slice behoben. `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus` aus §8 trat nicht ein.
-  Befunde des Nachtrags und der Verifikation kommen hinzu.
+  Aus der Verifikation:
+  [Tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-296.md) (V-1 bis V-3) und
+  [Tabelle neben dem Code](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-296.md) (V-5).
 - **Folge-Slices:**
   - `slice-775`: gestörter Mandant im Prozess-Worker.
   - [slice-736](../open/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md): Auslöser auf deklarierte Typen,
@@ -449,23 +452,24 @@ Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand sel
   - [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
     [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
     [slice-771](../open/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) folgen auf `main`.
-- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Die Folge-Slices liegen vor; `slice-775` liegt noch
-  auf dem Zweig `plan-start`. Die Belege im Register liegen vor. Die Prüfung der Wellen-Closure steht aus.
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Die Folge-Slices liegen vor. Die Belege im
+  Register liegen vor. Die Prüfung der Wellen-Closure steht aus.
 - **Risiken aus §6:** drei entfallen, eines eingetreten, eines weiter offen; Ausgänge dort.
 
 ### Läufe
 
 | Target | Commit | Exit |
 |---|---|---|
-| `make process-proof-check` | `7987d9216` | 0 |
-| `make test` | `7987d9216` | 0 |
-| `make contract-test` | `7987d9216` | 0 |
-| `make integration-test` | `7987d9216` | 0 |
-| `make spec-abdeckung` | `7987d9216` | 0 |
-| `make gates` | `a58d6f805` | 0 |
-| `make e2e-embedded` | `a58d6f805` | 0 |
-| `make keycloak-e2e-embedded` | `b0ff40c30` | 0 |
-| `make gates` auf `main` | steht aus | steht aus |
+| `make process-proof-check` | `625794d91` | 0 |
+| `make test` | `625794d91` | 0 |
+| `make contract-test` | `625794d91` | 0 |
+| `make integration-test` | `625794d91` | 0 |
+| `make spec-abdeckung` | `625794d91` | 0 |
+| `make spec-abdeckung`, nach dem letzten Merge von `main` | `ca40907ce` | 0 |
+| `make gates` | `2ea2ea2e3` | 0 |
+| `make e2e-embedded` | `2ea2ea2e3` | 0 |
+| `make keycloak-e2e-embedded` | `2ea2ea2e3` | 0 |
+| `make gates` auf `main` | `5331c5129` | 0 |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

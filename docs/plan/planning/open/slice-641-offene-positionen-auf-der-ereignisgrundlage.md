@@ -42,7 +42,7 @@ niemand Hinzugekommenes betroffen ist. Sonst endet die Instanz ohne Wirkung, und
 jede Instanz
 mit nicht mehr lesbarer Eingabe mit `PROVENANCE_MISSING`, auch wenn N nur entziehen würde.
 
-**Schnitt** (2026-12-25): O7 und O15, die Eingaben und Schreibungen einer Activity, gehen an
+**Schnitt** (2026-12-25): Die Eingaben und Schreibungen einer Activity (früher O7 und O15) gehen an
 [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md). Sie brauchen eine ausführbare Activity; der
 Rest wartet darauf nicht.
 
@@ -56,7 +56,9 @@ Die pseudonymisierten Werte (O2 bis O4, O6, O14) gehen nach dem
   [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); sie brauchen den Vergleich aus
   [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Bis dahin ist ein solcher Vergleich
   `EVALUATION_ERROR` und die Position offen.
-- Keine Activity als Eingabe und kein Beleg einer Schreibung über `execute` —
+- Kein Beleg einer Schreibung über `execute` —
+  [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) (B7).
+- Keine Activity als Eingabe —
   [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md). Bis dahin endet eine Position mit einer
   solchen Herkunft wie heute mit `PROVENANCE_MISSING`.
 - Kein Entzug aus einem möglichen Weg von O — [slice-648](slice-648-entzug-im-zweifel.md); bis dahin endet dieser
@@ -134,8 +136,12 @@ gesperrte Stand):
 | O11 | offen, eine hinzugekommene Identität ist betroffen: a) Auslöser belegt, b) nicht belegt, c) Vorbereitung weist N mit `OWN_ADVANTAGE_REJECTED` ab, d) zu diesem Ereignis besteht schon eine Folgeinstanz | `FAILED` mit `PROVENANCE_MISSING`, keine Wirkung; a) und c) genau eine Folgeinstanz im selben Commit, vom Audit genannt, Korrelationen vor der Instanz gesperrt; b) keine; d) keine zweite | Unit; a) auch E2E | N wirkt; Rückgriff auf O; Folgeinstanz fehlt, entsteht doppelt oder in eigenem Commit |
 | O12 | U ändert `s`, der Prozess kopiert `s` nach `c`; dasselbe, wenn ein Dritter `c` vorher setzt und die Schreibung ohne Wirkung bleibt; ein Schritt liest `c` | U zählt beide Male als hinzugekommen, die Rolle endet; `adoptedCauses` geht nicht in die Prüfung auf eigene Vorteile ein | Unit, E2E | Feld wird nicht gelesen; es zählt auch für O |
 | O13 | keine fremde Änderung nach dem Ereignis | keine Position offen, O und N gleich | Unit | jede Eingabe über einen Pfad gilt als offen |
-| O16 | N führt einen `UPDATE_OBJECT` aus, den O nur bei einem der möglichen Werte erreicht; ein späterer Schritt liest die Position | Eintrag nennt `open`; die Position ist offen | Unit | Eintrag ohne Wert; O liest den Wert des Ereignisses |
+| O16 | N führt einen `UPDATE_OBJECT` aus, und offen ist, was O schrieb: a) O erreicht ihn nur bei einem der möglichen Werte; b) das Feld mit dem Objekt liest eine offene Position; c) wie a), aber O trägt den Wert dort schon; d) O erreicht den Schritt auf beiden Wegen, sein Feld liest mit `coalesce` ein `result`, das nur einer ausführt. Ein späterer Schritt liest die Position | a), b) und d) Eintrag `open`, Position offen; c) Eintrag mit Wert, nicht offen, kein Entzug im Zweifel; a) und c) mit den Urhebern beider Wege. An einem pseudonymisierten Attribut gilt c) erst mit [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); bis dahin ist die Position offen | Unit | Eintrag ohne Wert; O liest den Wert des Ereignisses; c) gilt als offen; Urheber eines Wegs fehlen; Wert des zuerst besuchten Wegs |
 | O17 | eigene Version ohne Eintrag; Eintrag außerhalb der belegten Versionen; N wäre `END_ASSIGNMENT` | `FAILED` mit `PROVENANCE_MISSING`, die Rolle bleibt, keine Folgeinstanz | Unit | fehlender Beleg gilt als offen |
+| O18 | a) viele aufeinanderfolgende `BRANCH`, die von der offenen Position abhängen und jeweils wieder zusammenlaufen; b) ein Befehl, dessen Identität je Weg verschieden ist, eine davon hinzugekommen; c) ein Feld liest ein `result`, das kein möglicher Weg ausführt | a) jeder Schritt höchstens einmal besucht, jeder mögliche nächste Befehl gefunden; b) gilt als betroffen, N wirkt nicht; c) das Resultat fehlt und ist nicht offen | Unit | Suche je Weg; allein der erste Weg zählt; ein nie ausgeführtes Resultat gilt als offen |
+
+O16 d) und O18 c): Die Auswertung ist gestellt, solange [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md)
+nicht auf `main` liegt. Wer von beiden als Zweiter auf `main` geht, ergänzt O16 d) mit der echten Engine.
 
 **Satztabelle:**
 
@@ -146,11 +152,16 @@ gesperrte Stand):
 | (5): Neuberechnung, Aktivierung, Feststellung an berechneten Attributen | Ausnahme: [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
 | (5): über eine eigene Schreibung übernommene Änderungen samt Weg, auch bei `NO_EFFECT` | O12 |
 | (5) „Offen“: gelöscht, Eingabe selbst offen, Auswertung scheitert | O1, O5, O16 |
+| (5) „Offen“: offener Weg, offenes Objekt, gleicher Wert | O16 |
+| (5) „Mögliche Wege“: einmaliger Besuch, Regelresultat nur auf einem Weg | O16 d), O18; Befehl hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`: Ausnahme, [slice-648](slice-648-entzug-im-zweifel.md) |
+| `SPEC-124`: `value` bei offenem Weg | O16 |
 | (5) „Offen“: pseudonymisiert, Schlüssel vernichtet; `PSEUDONYMIZATION_UNAVAILABLE` | Ausnahme: [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O2 bis O4) |
+| (5) „Offen“: berechnetes Attribut aus einer offenen Position | Ausnahme: [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) (C17) |
+| (5): Suche nach möglichen Wegen | O9, O18 |
 | (1) und g): fehlender Beleg ist nicht offen | O17 |
 | (5) „Offen“: getilgter berechneter Wert | Ausnahme: [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md); Tilgung baut [slice-584](slice-584-berechnete-werte-geloeschter-objekte-tilgen.md) |
 | (5) „Activity“ | Ausnahme: [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) |
-| `SPEC-441` Nr. 4 f) (3): `processWrite` bei `execute` | Ausnahme: [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) |
+| `SPEC-441` Nr. 4 f) (3): `processWrite` bei `execute` | Ausnahme: [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) (B7, B10) |
 | (5) erster Ausgang | O8, O9, O10 |
 | (5) zweiter Ausgang | Ausnahme: [slice-648](slice-648-entzug-im-zweifel.md) |
 | (5) dritter Ausgang, auch nach Abweisung; Folgeinstanz mit dem Commit von `FAILED` | O11 |
@@ -159,7 +170,7 @@ gesperrte Stand):
 | `SPEC-124`: `adoptedCauses` zählt allein für c) | O12 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Eingabe gelöscht, getilgt, pseudonymisiert …“ (`make test`, `make e2e-embedded`) | O1, O5, O8, O9, O11; „pseudonymisiert“ [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); Activity [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md); Ausgang „möglicher Entzug von O“ [slice-648](slice-648-entzug-im-zweifel.md); „getilgt“ [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „U ändert `s` nach dem Auslöser …“ | O12 bei direkter Lesung; über ein berechnetes Attribut [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
-| DoD Erkennen / Ausgang / Übernommene Angaben | O1, O5, O13, O16, O17 / O8 bis O11 / O12 |
+| DoD Erkennen / Ausgang / Übernommene Angaben | O1, O5, O13, O16 bis O18 / O8 bis O11, O18 / O12 |
 
 ## 4. Trigger
 
@@ -168,16 +179,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) liegt in `done/`.
-[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
+[slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
 [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) liegen auf `main`. Der
-Architect hat die Frage zu O16 beantwortet, und der Satz steht in der Spezifikation. Kein Slice in `in-progress/` nennt
-in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort: die Pläne in `in-progress/`),
-namentlich [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+Text des Architects zu O16 und O18 (`SPEC-401` Nr. 4 a) (5), `SPEC-124`) steht seit dem 2026-12-25 auf `main`. Kein
+Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort: die
+Pläne in `in-progress/`), namentlich [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-648](slice-648-entzug-im-zweifel.md),
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) und
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md). Das
-[Planreview](../../../reviews/2026-12-25-slice-641-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
-frei.
+[Planreview](../../../reviews/2026-12-25-slice-641-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
+Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

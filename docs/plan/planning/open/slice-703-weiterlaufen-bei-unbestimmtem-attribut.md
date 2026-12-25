@@ -128,7 +128,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | `EVALUATE_RULE` hält bei unbestimmtem Attribut und bei verschiedenen Sichten das Resultat von O |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt` | update | verschiedene Sichten als eigener Ausgang, getrennt vom unbestimmten Attribut |
 | neue Klasse für U1 bis U10 und Y1 bis Y3 (`blf-process`) | neu | Zellen der Stufe Unit |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | U1 in der Stufe E2E |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessEreignisgrundlageDurchstichTest.kt` | update | U1 in der Stufe E2E |
 | `docs/user/regelpakete.md`, `docs/user/auftraege-und-warteschlangen.md` | update | Folgen nach §2 |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |

@@ -167,7 +167,7 @@ tut allein die Übernahme.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
+**Start** (`next` → `in-progress`): [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md)
 liegt auf `main`. Das
 [Planreview](../../../reviews/2026-12-25-slice-771-plan-review.md) ist eingearbeitet, die Nachschau bestanden. Der
 Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-296.

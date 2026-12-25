@@ -126,20 +126,20 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`, `ProcessCommandStep.kt` | update | Voraussetzungen, Wahl von O nach einem Scheitern, Auslassen, Zählung, Urheber von O und N |
-| Suche nach einem erreichbaren Entzug auf dem Weg von O; vorhanden aus slice-641 oder slice-651 | update | beide Ziele eines `BRANCH`, hinter Warteschritt, `EMIT_EVENT` und `INVOKE_ACTIVITY`; der Planner nennt die Datei beim Start |
+| Suche nach einem erreichbaren Entzug auf dem Weg von O; vorhanden aus slice-641 oder slice-651 | update | beide Ziele eines `BRANCH`, hinter Warteschritt, `EMIT_EVENT` und `INVOKE_ACTIVITY`. Die Suche aus [slice-648](slice-648-entzug-im-zweifel.md) endet dagegen an `EMIT_EVENT` und `INVOKE_ACTIVITY` (`SPEC-401` Nr. 4 k) (1)); beide Regeln bleiben getrennt; der Planner nennt die Datei beim Start |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | `EVALUATE_RULE` hält das Resultat von O; `OWN_ADVANTAGE_REJECTED` beendet nicht mehr in jedem Fall |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessWegwechsel.kt`, `OriginalState.kt`, `ProcessInstances.kt`, `ProcessTransitions.kt` | update | `afterRejection`, `omitted`, ihr Lesen und Schreiben |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessRelationCommands.kt` | update | `REPLACE_RELATION` meldet, ob die bisherige Beziehung besteht |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditProcessSelection.kt`, `tools/repo/ports/signaturstand.txt` | update | `REJECTED_FALLBACK`, `rejectedCode`, `omitted`; bestehende Aufrufformen bleiben |
 | `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/AuditProcessSupplement.kt`, `AuditStoredDraft.kt` | update | kanonische Bytes nur bei Werten |
 | `ProcessStandwahlTest.kt`, `ProcessCommandStepTest.kt`, `ProcessWegwechselTest.kt`, `StandwahlFixture.kt`; neue Klasse für R1 bis R15 und Z1 bis Z8 (`blf-process`) | update / neu | Zellen der Stufe Unit |
-| `AuditProcessSelectionTest.kt`, `ChainedAuditWriterTest.kt`; `AuditSupplementVectors.kt` und ein Fall zu R11, R12, R15 (`blf-persistence-postgresql`, `src/integration/`) | update / neu | R14; Zellen der Stufe Integration |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | Zellen der Stufe E2E |
+| `AuditProcessSelectionTest.kt`, `AuditProcessSelectionSupplementTest.kt` (`blf-model-tests`), `ChainedAuditWriterTest.kt`; `AuditSupplementVectors.kt` und ein Fall zu R11, R12, R15 (`blf-persistence-postgresql`, `src/integration/`) | update / neu | R14; Zellen der Stufe Integration |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessEreignisgrundlageDurchstichTest.kt` | update | Zellen der Stufe E2E |
 | `docs/user/regelpakete.md`, `docs/user/auftraege-und-warteschlangen.md` | update | Folgen nach §2 |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa zwölf Kotlin-Dateien, 26 Zellen, drei Liefer-Punkte. Keine neue Tabelle oder Spalte.
+**Größe:** etwa zwölf Kotlin-Dateien, 27 Zellen, drei Liefer-Punkte. Keine neue Tabelle oder Spalte.
 
 **Zustandsraum:** Befehlsart (acht) × Kandidat (N gewählt, O gewählt, beide gleich) × Ausgang von N (wirkt, abgewiesen,
 nicht auswertbar, eigener Vorteil, Ausfall, nicht eingerichtet, Versionskonflikt) × Ausgang von O (wirkt, abgewiesen,
@@ -156,7 +156,7 @@ heißt: Der Schritt ist erledigt, kein Versuch gezählt, die Rolle endet genau e
 | R1 | `UPDATE_OBJECT` übernimmt eine Angabe; U ändert sie auf einen vergebenen Wert; je gewöhnliches, stabiles und rückführbares Attribut | weiter mit `omitted`, Feld unverändert, nichts im Tresor | Unit, E2E | kein Weiterlaufen; der Wert von O wird geschrieben |
 | R2 | wie R1, je ungültig nach Schema, vom Wächter abgewiesen, Validierung verletzt | weiter | Unit | allein Eindeutigkeit löst aus |
 | R3 | `REPLACE_RELATION`; U nennt als Ziel ein fehlendes Objekt und eines falschen Typs; bisherige Beziehung besteht bzw. nicht | weiter mit der Beziehung zum ursprünglichen Ziel; ausgelassen | Unit | die Beziehung entsteht auch ohne bisherige |
-| R4 | U entfernt die Angabe; einmal liest sie der Befehl, einmal ein `EVALUATE_RULE` davor; ebenso `EVALUATION_BUDGET_EXCEEDED` auf N. Eigener Lauf: Auch die Auswertung von O scheitert | weiter; der Regelschritt hält das Resultat von O mit `decisionId` und den Urhebern von O und N; scheitert auch O, ein gescheiterter Versuch | Unit, E2E | nur Abweisungen der Vorbereitung lösen aus; der Regelschritt ist ausgenommen; allein `EVALUATION_ERROR` löst aus; O wird trotz gescheiterter Auswertung verwendet |
+| R4 | U entfernt die Angabe, die der Befehl liest; eigener Lauf: U gibt einer Angabe, die ein `EVALUATE_RULE` davor liest, einen Wert, an dem die Auswertung scheitert (die Zahl 0 als Divisor); ebenso `EVALUATION_BUDGET_EXCEEDED` auf N. Eigener Lauf: Auch die Auswertung von O scheitert | weiter; der Regelschritt hält das Resultat von O mit `decisionId` und den Urhebern von O und N; scheitert auch O, ein gescheiterter Versuch | Unit, E2E | nur Abweisungen der Vorbereitung lösen aus; der Regelschritt ist ausgenommen; allein `EVALUATION_ERROR` löst aus; O wird trotz gescheiterter Auswertung verwendet |
 | R5 | (a) Angabe unverändert, ein anderes Objekt nahm den Wert; (b) O und N verschieden, beide unzulässig | (a) gescheiterter Versuch, danach `FAILED`; (b) weiter | Unit | (a) jedes Scheitern löst aus; (b) O wird vor dem Auslassen geprüft |
 | R6 | R1 ohne Entzug auf dem Weg von O; Versetzung ohne zweiten Schritt | gescheiterter Versuch; sofort `FAILED` | Unit | die Bedingung „Entzug steht aus“ fehlt |
 | R7 | wie R1, ein Dritter hat das Zielfeld nach dem Auslöser von Hand geändert, am auslösenden und an einem anderen Objekt | der Wert von Hand bleibt | Unit | O wird geschrieben |
@@ -170,7 +170,8 @@ heißt: Der Schritt ist erledigt, kein Versuch gezählt, die Rolle endet genau e
 | R13 | Die spätere Änderung hat ein eigenes passendes Ereignis; einmal kam U hinzu, einmal ein Dritter | eigene Instanz; Folgeinstanz allein, wenn eine betroffene Identität hinzukam | Unit | Auslassen legt immer bzw. nie eine Folgeinstanz an |
 | R14 | Audit-Kette mit Ereignissen vor und nach der Erweiterung | alte Prüfsummen gleich; kein Wert und kein Attribut in den neuen | Unit, gelesen in `make contract-test` | die neuen Felder stehen immer in den Bytes |
 | R15 | R1 durch einen Dritten; danach liest eine Regel das ausgelassene Feld: (a) der Entzug tritt allein beim Wert von O ein; (b) davor steht eine Zuweisung an eine weitere Person nach dem Feld; (c) wie (a), jemand hat das Feld nach dem Auslassen von Hand geändert; (d) wie (b), ein für das Feld über eine Beziehung gelesenes Objekt ist gelöscht | (a) Rolle endet; (b) keine Zuweisung nach dem alten Wert, Rolle endet; (c) die Wahl nach c) gilt; (d) keine Zuweisung nach dem alten Wert, `FAILED` mit `PROVENANCE_MISSING` wie in slice-641 | Unit; (a) und (b) mit Neustart auch Integration | das Kennzeichen fehlt; es überlebt den Neustart nicht; es gilt trotz späterer Änderung; bei (d) wirkt N |
-| Z1 | Entzug auf dem Weg von O: hinter einem `BRANCH` nach noch nicht ausgeführtem `EVALUATE_RULE` in je einem Ziel; hinter Warteschritt, `EMIT_EVENT`, `INVOKE_ACTIVITY`; allein in einer Activity; allein ein einschränkendes `UPDATE_OBJECT` | die ersten vier weiter; die letzten beiden nicht | Unit | ein Ziel des `BRANCH` fehlt; die Suche endet an der Activity; jeder einschränkende Befehl zählt |
+| Z1 | Entzug auf dem Weg von O: hinter einem `BRANCH` nach noch nicht ausgeführtem `EVALUATE_RULE` in je einem Ziel; hinter Warteschritt und `EMIT_EVENT`; allein ein einschränkendes `UPDATE_OBJECT` | die ersten drei weiter; der letzte nicht | Unit | ein Ziel des `BRANCH` fehlt; die Suche endet an `EMIT_EVENT`; jeder einschränkende Befehl zählt |
+| Z1a | Entzug hinter `INVOKE_ACTIVITY`; Entzug allein in einer Activity | der erste weiter, der zweite nicht | Unit | die Suche endet an der Activity; der Befehl einer Activity zählt als Entzug |
 | Z2 | `END_ASSIGNMENT` und `DELETE_RELATION` auf O abgewiesen; auf O fällt die Policy aus | ein Versuch mit dem Fehler von N; kein gezählter Versuch | Unit | der Fehler von O zählt; der Ausfall zählt als Versuch; der Entzug wird ausgelassen |
 | Z3 | Ein Dritter ändert die Angabe, sodass N über einen anderen Weg zum selben Schritt führt und dort scheitert; auf diesem Weg liest allein N eine Position, die U geschrieben hat. Der Entzug nach O höbe ein Verbot zu Gunsten einer Person auf, die allein Urheber von N ist, auch bei nicht auswertbarem N; ebenso mit `REPLACE_RELATION` als letztem Entzug | keine Wirkung, Abweisung auditiert | Unit | die Urheber von N fehlen, je Weg |
 | Z4 | R15 (b) ohne einen Entzug danach; dieselbe Zuweisung wird auf N und auf O zulässig | ausgelassen, `COMPLETED` | Unit | (5) gilt nur bei ausstehendem Entzug |
@@ -180,11 +181,14 @@ heißt: Der Schritt ist erledigt, kein Versuch gezählt, die Rolle endet genau e
 | Z8 | N nützt U, der Eintrag von U steht allein in einem Stand, den nur N liest; O verletzt eine Validierung (W5 aus slice-696); danach folgt ein Entzug. Eigener Lauf: kein Entzug danach | ausgelassen, weiter, `rejectedCode = VALIDATION_RULE_REJECTED`; ohne Entzug gescheiterter Versuch mit dem Fehler von O | Unit | k) gilt allein für ein nach c) gewähltes O; `rejectedCode` nennt den Fehler von N |
 | D1 | `POL-E2E-064` mit seinen drei genannten Mutationen | wie dort | E2E | wie dort |
 
+Z1a gilt, wenn [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) in `done/` liegt. Liegt er noch
+nicht dort, trägt [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) die Zelle.
+
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-401` Nr. 4 k) (1): Entzug, Weg, `BRANCH`, Warteschritt, `EMIT_EVENT`, Activity | R6, Z1 |
+| `SPEC-401` Nr. 4 k) (1): Entzug, Weg, `BRANCH`, Warteschritt, `EMIT_EVENT`, Activity | R6, Z1; Activity: Z1a, Ausnahme [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md), wenn er nach diesem Slice baut |
 | (1): O liest keine offene Position | Ausnahme: [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und [slice-648](slice-648-entzug-im-zweifel.md); ausgelassenes Feld R15 (d) |
 | (1): N abgewiesen oder nicht auswertbar; eigener Vorteil zuerst nach d) | R1 bis R4; R9 |
 | (1): O gewählt und abgewiesen; gleiche Kandidaten mit eigenem Vorteil | nach c) R9, nach d) Z8; R9, R9a |
@@ -194,6 +198,7 @@ heißt: Der Schritt ist erledigt, kein Versuch gezählt, die Rolle endet genau e
 | (3): Urheber von O und N | R9b, Z3 |
 | (4): Regelschritt | R4 |
 | (5): Ausgelassene Position, auch ohne ausstehenden Entzug, auch offen | R15; Z4; R15 (d) |
+| (5): Befehl einer Activity nennt die ausgelassene Position | Ausnahme: [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) (A11), wenn er nach diesem Slice baut; liegt er vorher in `done/`, trägt dieser Slice die Zelle A11 mit ihrer Mutation |
 | (6): Zählung; eigener Vorteil von O; Fehler erst beim Schreiben | R1, Z2; R9a, R9b; R12 |
 | (7): Wegwechsel, spätere Schritte unter der Sperre; Folgeinstanz | R11; R13 |
 | Nr. 3 e) (3), `SPEC-386` Nr. 9 b): kein `FAILED`, wenn k) gilt, sonst sofort | R9, R9a; R6 |
@@ -202,7 +207,7 @@ heißt: Der Schritt ist erledigt, kein Versuch gezählt, die Rolle endet genau e
 | `SPEC-123`, `SPEC-124`: neue Angaben | Z7, R14; R11, R15 |
 | `SPEC-462` Nr. 3 und Nr. 4 | R4, R15 |
 | Fitness Function [ADR-0208](../../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md), R1 bis R15 | gleichnamige Zellen in der dort genannten Stufe; R14 liest `make contract-test` aus `make test` |
-| DoD Weiterlaufen / Spätere Schritte / Nachweis | R1 bis R10, R12, R13, Z1 bis Z6, Z8 / R11, R15 / R14, Z7, D1 |
+| DoD Weiterlaufen / Spätere Schritte / Nachweis | R1 bis R10, R12, R13, Z1, Z1a, Z2 bis Z6, Z8 / R11, R15 / R14, Z7, D1 |
 
 ## 4. Trigger
 
@@ -218,12 +223,17 @@ der Vorlage unter `docs/reviews/`. Der Text der Spezifikation ist gegengelesen
 [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md),
 [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md),
 [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) und
-[slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegen in `done/`, und der Operator hat den Bau
-freigegeben. slice-651 geht voraus, weil er dieselben Dateien ändert und V4 dort den Fall zu Z6 festlegt. Der Planner
-liest §3 dann gegen den Stand auf `main`. [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
-[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) und [slice-648](slice-648-entzug-im-zweifel.md)
-ändern dieselben Dateien. Kein Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`,
-`ProcessKernel.kt`, `ProcessWegwechsel.kt` oder `OriginalState.kt`.
+[slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegen in `done/`.
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
+`main`; er ändert `ObjectProcessRelationCommands.kt` ebenso. Der berichtigte vierte Gegenfall in `SPEC-401` Nr. 4 h)
+liegt auf `main`; Review und Freigabe des Nutzers stehen aus. Der Nutzer hat den Bau noch nicht freigegeben. slice-651
+geht voraus, weil er dieselben Dateien ändert und V4 dort den Fall zu Z6 festlegt. Der Planner liest §3 dann gegen den
+Stand auf `main`. [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md), [slice-648](slice-648-entzug-im-zweifel.md),
+[slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
+[slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) ändern dieselben Dateien. Kein Slice in
+`in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessWegwechsel.kt`,
+`OriginalState.kt` oder `ObjectProcessRelationCommands.kt`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt, damit vor
 [slice-616](slice-616-prozessbefehl-request-assignment-bauen.md) (`wave-005-iam`) und vor dem ersten Release

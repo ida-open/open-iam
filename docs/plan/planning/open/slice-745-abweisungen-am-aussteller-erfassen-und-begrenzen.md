@@ -66,7 +66,8 @@ Sammelereignis.
   [slice-747](slice-747-texte-von-aussen-im-audit-ereignis-je-vertrag-festlegen.md); bis dahin endet `record` mit
   `PERSISTENCE_UNAVAILABLE`.
 - Keine Behandlung von `java.lang.Error` im Worker —
-  [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+  [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md). Wer als Zweiter auf `main` geht, bindet
+  den Worker an die Behandlung.
 - Kein Einlesen der Werte aus Text (`E2E-056` (e): 1,5 und eine Dauer ohne Einheit) und kein `FrameworkLifecycle`: Der
   Kern nimmt Zahl und Dauer typisiert und prüft ihren Bereich; den Zustand trägt
   [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
@@ -201,8 +202,8 @@ bestätigt, dass vorhandene Datenbanken die Tabelle nachgerüstet bekommen (F-4)
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) und der Teil von
 [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit der Mandantenverwaltung
-beginnen. [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) folgt ihm und nimmt den neuen
-Worker mit auf.
+beginnen. [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) wartet nicht auf ihn: Wer als
+Zweiter auf `main` geht, bindet den neuen Worker an die Behandlung.
 
 **Berührungen — sie halten den Start nicht an; wer als Zweiter auf `main` geht, zieht nach:**
 

@@ -44,7 +44,7 @@ Prozessdefinitionen in ihrer Transaktion.
   eigene Träger.
   [Slice 278](../done/slice-278-produktive-prozessports-anbinden.md) liefert den
   persistenten Dispatcher für `CANCEL`.
-  [Slice 296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) verwendet die Ereignisdeklaration.
+  [Slice 296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) verwendet die Ereignisdeklaration.
   [Slice 297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) belegt E2E-024
   für eine laufende Activity.
   Der Wirkbeginn und der Abbruch der Instanz samt Audit werden hier produktiv belegt.
@@ -441,7 +441,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `BEO-ALL/zwei-stellen-derselben-festlegung-ohne-abgleich`.
   Der gemeinsame Spec-Review präzisiert die tatsächliche Dauer der Sperre und die Herkunft
   des späteren Auditzeitwerts; die Nachschau bestätigt beide Stellen.
-- **Folge-Slices:** [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) verwendet die
+- **Folge-Slices:** [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) verwendet die
   Ereignisdeklaration. [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) trägt
   die laufende externe Activity einschließlich E2E-024. Die vollständige reguläre Release-Abnahme
   behält ihre vorhandenen Träger.

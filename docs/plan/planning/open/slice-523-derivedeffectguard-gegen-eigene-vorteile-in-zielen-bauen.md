@@ -16,9 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
 
-**Berührte Spec-Stellen:** `SPEC-386` Nr. 3 · `SPEC-388` · `SPEC-402` Nr. 9 · `SPEC-425` Nr. 3 — gelesen, nicht
-geändert; eine
-Änderung ist ein eigener Schritt des Architects.
+**Berührte Spec-Stellen:** `SPEC-123` („Ausgewertete Regeln“) · `SPEC-386` Nr. 3 · `SPEC-388` · `SPEC-402` Nr. 9 ·
+`SPEC-425` Nr. 3 — gelesen, nicht geändert; eine Änderung ist ein eigener Schritt des Architects.
 
 **Verantwortlich:** —
 
@@ -120,6 +119,19 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Zustandsraum und Satztabelle.** Vor dem Start trägt §3 je Position aus **Bezug** die Matrix des Zustandsraums, den
 der Wortlaut aufspannt, und die Satztabelle mit dem Ausgang jedes Satzes.
+
+Zwei Zellen stehen schon fest, V4 aus [slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md)
+und V5 aus [slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md):
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| V4 | `account` registriert: dieselbe Regel in der Prüfung der Rechte und der Konten; ohne aktives Modell allein in der zweiten | je ein Eintrag in `evaluations`; ohne Modell keines genannt | Unit | je Prüfung ein Eintrag; Stände von `DerivedEffectGuard` fehlen |
+| V5 | Vorschau berechneter Werte endet mit `TimedOut` | `POLICY_UNAVAILABLE`, die Änderung entsteht nicht | Unit | das Zeitende gilt als „kein Vorteil“ |
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-123` a): einmal, in wie vielen Prüfungen auch immer; `SPEC-404` Nr. 7: `evaluations` an beiden Antworten | V4 |
+| `SPEC-388` Nr. 1 d) zu `EVALUATION_TIMEOUT` an der Prüfung nach `SPEC-404` | V5 |
 
 ## 4. Trigger
 
