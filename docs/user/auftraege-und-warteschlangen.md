@@ -283,15 +283,20 @@ stateDiagram-v2
   }
 ```
 
-Das Bild ist vereinfacht: Einen offenen Lauf können auch das Entfernen der Quelle und ein Restore beenden, einen
-angehaltenen auch das Löschen einer Identität, die er nennt.
+Das Bild ist vereinfacht: Ein Restore beendet jeden offenen Lauf. Das Entfernen der Quelle beendet einen angehaltenen
+Lauf und einen offenen Probelauf; während ein anderer Lauf arbeitet, wird es abgewiesen. Einen angehaltenen Lauf
+beendet auch das Löschen einer Identität, die er nennt.
 
 Solange ein Lauf in `HELD` steht, ruht der Zeitplan der Quelle, und auch Austritte aus der Quelle wirken nicht.
 
+Bricht der ausführende Prozess einen Probelauf ab, bleibt dieser in `RUNNING` stehen. Er hält nichts auf; starten Sie
+einen neuen.
+
 **Wenn es scheitert:** [Einen Lauf der Quelle ausführen und
 freigeben](ziele-und-quellen.md#einen-lauf-der-quelle-ausführen-und-freigeben). Der Abschnitt sagt, was Sie vor einer
-Freigabe prüfen. Einen Lauf in `FAILED` oder `EXPIRED` nehmen Sie nicht wieder auf: Ist die Ursache behoben, gleicht der
-nächste Lauf den Rest ab.
+Freigabe prüfen. Einen Lauf in `FAILED` oder `EXPIRED` nehmen Sie nicht wieder auf. Nach `FAILED` gleicht der
+nächste Lauf den Rest ab, sobald die Ursache behoben ist. Nach `EXPIRED` hält der nächste Lauf erneut an, solange der
+Grund des Anhaltens besteht; geben Sie ihn dann rechtzeitig frei.
 
 ## Prozessinstanzen
 
@@ -358,9 +363,9 @@ der Datei](regelpakete.md#nachschlagen-felder-der-datei).
 
 ## Läufe der Pseudonymisierung
 
-Wechseln Sie einen Schlüssel der Pseudonymisierung oder vernichten Sie einen, arbeitet je betroffenem Attribut ein Lauf
-den Bestand nach: `REKEY_VAULT` stellt die Einträge des Tresors um, `PURGE_KEY_FORMS` entfernt die Suchformen eines
-vernichteten Schlüssels.
+Wechseln oder vernichten Sie einen Schlüssel der Pseudonymisierung oder melden Sie einen Tresorschlüssel als widerrufen
+oder kompromittiert, arbeitet je betroffenem Attribut ein Lauf den Bestand nach: `REKEY_VAULT` stellt die Einträge des
+Tresors um, `PURGE_KEY_FORMS` entfernt die Suchformen eines vernichteten Schlüssels.
 
 **Zustände:**
 
@@ -375,7 +380,7 @@ vernichteten Schlüssels.
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b","compositeBackground":"#eef2ff","compositeTitleBackground":"#eef2ff","compositeBorder":"#64748b"}}}%%
 stateDiagram-v2
   state " " as BGBOX {
-    [*] --> PENDING : Schlüssel gewechselt oder vernichtet
+    [*] --> PENDING : Schlüssel gewechselt, gemeldet oder vernichtet
     PENDING --> RUNNING : Worker übernimmt
     RUNNING --> COMPLETED : Bestand bearbeitet
     RUNNING --> PENDING : Fehler, später erneut
