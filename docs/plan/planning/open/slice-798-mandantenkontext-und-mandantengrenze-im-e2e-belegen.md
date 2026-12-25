@@ -118,7 +118,7 @@ Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die C
 | M4 | Verwaltungskontext an einem Datenport | `TENANT_CONTEXT_MISSING` | E2E | Verwaltungskontext gilt für jeden Mandanten |
 | M5 | A über `TenantRegistry` auf `SUSPENDED`, danach auf `ACTIVE`; Aufrufe in B vor, während und nach der Sperre | in A `TENANT_SUSPENDED`, danach gelingt derselbe Aufruf; in B nie abgewiesen | E2E | Sperre wirkt nicht; Sperre gilt für die Installation; Sperre bleibt nach der Aufhebung |
 | M6 | Ereignis ohne `tenantId` am Nachrichteneingang; Basiskomposition mit gebundenem Nachrichteneingang wie in `BrokerIntakePostgresTest` | Antwort `ACKNOWLEDGE`; `blf.events.rejected` zählt einmal mit `code` `TENANT_CONTEXT_MISSING`; der Handler läuft nicht | E2E | Eingang nimmt den Mandanten des Consumers |
-| M7 | Wirkung bei M1 und M3 bis M6 | keine Mutation, kein Ereignis, kein Auftrag; bei M1, M4 und M6 keine Anweisung an die Datenbank, bei M3 und M5 allein Anweisungen an den Mandantensatz, den Rechtezähler und, soweit die Sperrart davon abhängt, die aktiven Stände (`SPEC-386` Nr. 6) | E2E | Objekt vor dem Mandantensatz gelesen; Mandantensatz bei fehlendem Mandanten gelesen |
+| M7 | Wirkung bei M1 und M3 bis M6; in A ist ein Modell aktiv, M3 und M5 je lesend und ändernd, die Änderung in A erhöht nach dem Modell den Rechtezähler; danach derselbe Aufruf nach der Aufhebung | keine Mutation, kein Ereignis, kein Auftrag, keine Daten eines Mandanten in der Antwort; bei M1, M4 und M6 keine Anweisung an die Datenbank; bei M3 und M5 lesend allein Mandantensatz und Rechtezähler, ändernd allein der Mandantensatz, je Anweisung mit der `tenantId` des Aufrufs. Gegenprobe: Der gelingende Aufruf nennt im Mitschnitt das Modell und die Objekttabelle | E2E | Modell vor dem Mandantensatz gelesen; Mandantensatz bei fehlendem Mandanten gelesen; Anweisung ohne `tenantId`; der Mitschnitt bleibt leer |
 | T1 | `E2E-010`: aus A Lesen, Ändern und Löschen mit der Kennung eines Objekts aus B, je neben einer nicht vorhandenen Kennung | beide Antworten gleich | E2E | Mandant fehlt in der Abfrage des Objektspeichers; eigener Code für die fremde Kennung |
 | T2 | aus A eine Relation auf ein Objekt in B; Ändern und Löschen der Relation in B | `RELATION_INVALID`; wie nicht vorhanden | E2E | Ziel ohne Mandanten gelesen |
 | T3 | Bestand in B nach T1 und T2: Objekt, Relation, Regelpaket, Outbox-Ereignis | Versionen und Historie unverändert, kein Ereignis und kein Audit in B | E2E | Abweisung wird in der Kette von B erfasst |
@@ -157,11 +157,12 @@ Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die C
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Kein Slice geht voraus. Beide Texte liegen auf `main`:
+**Start** (`next` → `in-progress`): [slice-799](slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md)
+liegt in `done/`; er ändert den Hauptcode, den M7 belegt. Beide Texte liegen auf `main`:
 
-1. `SPEC-126` und `SEC-29` (e) zu `OBJECT_REFERENCED`; Review und Freigabe des Nutzers stehen aus.
-2. `SPEC-085` (`E2E-020`) zum Anweisungsprotokoll (Text ausstehend). M7 folgt der Empfehlung des Planreviews und wird
-   danach abgeglichen; T1 bis T5 und S1 bis S7 hängen nicht daran.
+1. `SPEC-126` und `SEC-29` (e) zu `OBJECT_REFERENCED`; der Text ist geprüft, die Freigabe des Nutzers steht aus.
+2. `SPEC-085` (`E2E-020`) und `SPEC-300` Nr. 3 zum Anweisungsprotokoll; der Text ist geprüft, die Freigabe des Nutzers
+   steht aus.
 
 Der Nutzer hat den Bau noch nicht freigegeben. Den Aufbau der fünf Principals nutzt auch
 [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md); wer zuerst baut, legt ihn an.

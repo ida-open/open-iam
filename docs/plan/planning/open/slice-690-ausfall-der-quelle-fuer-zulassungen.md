@@ -152,8 +152,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):
-[slice-689](slice-689-zulassung-eines-connectors-durch-die-fachdomaene.md) liegt in
-`done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
+[slice-803](slice-803-verlangte-vertraege-je-fachdomaene-pruefen.md) liegt in `done/`, und mit ihm
+[slice-689](slice-689-zulassung-eines-connectors-durch-die-fachdomaene.md). Kein Slice in `in-progress/` nennt in §3
+`blf-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-692](slice-692-verlorene-kennung-anzeigen.md) beginnt; kein Release der Bibliothek vor slice-687.
