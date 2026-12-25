@@ -105,6 +105,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-policy/src/main/` (neu `CheckedPolicyView.kt`; `TenantModelPolicy.kt`, `ModelRightsChangeGuard.kt`, `MutationModelComparison.kt`) | neu / update | Eine Hülle vor der Lesesicht verwirft fremde Objekte und Beziehungen, liest die Seite weiter und prüft jede Seite; `MutationModelComparison` meldet ein erreichtes Objekt, dessen Attribut es braucht und das in beiden Bildern fehlt |
 | `blf/core/blf-policy/src/test/` | update / neu | Fälle zur Matrix mit einem Double, das die fremde Zeile einstreut |
+| `harness/sensors/test.md` | update | Sensor-Beschreibung der neuen Fälle |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix; Stempel aus den Läufen |
 
 **Zustandsraum:** Weg (Kennung, Seite) × Zeile (eigene, fremde, vertragswidrige) × Stelle in der Seite (allein,
@@ -123,7 +124,8 @@ gemischt, volle Seite fremder Zeilen).
 | P7 | Prüfung auf Vorteile: Die Sicht liefert zu einem Objekt mit Vorherbild bzw. zu einem Ende einer geplanten Beziehung ein fremdes Objekt; Gegenprobe: unbenutzte Kennung; im Delta angelegtes Ende | `POLICY_UNAVAILABLE`, bei der unbenutzten Kennung ebenso; angelegtes Ende: Ausgang des Vergleichs | Unit | fremdes Objekt zählt als vorhanden |
 | P8 | a) `BudgetedPolicyReadView`, deren Lesung die Zeitgrenze überschreitet, bei der Entscheidung; b) Prüffall, der zwei Pseudonyme gleicher und verschiedener Textform vergleicht | a) `POLICY_UNAVAILABLE` nach der Zeitgrenze; b) wahr und falsch wie zuvor | Unit | Hülle ohne Zeitgrenze; Hülle verbirgt den Prüffall: Ergebnis unbestimmt |
 | P9 | Entscheidung über einen Weg: Seite mit doppelter Kennung; mehr als `limit` Zeilen; falsche Ordnung; Beziehung anderer Art oder an anderem Knoten; Objekt mit anderer Kennung | je `POLICY_UNAVAILABLE`; ein Logeintrag ohne Werte und Kennungen | Unit | Seite wird verwendet; je Verstoß nicht geprüft |
-| Q4 | Log zu P1, P3, P6 a), P7 und P9 | je Verstoß ein Eintrag ohne Kennung, Wert und Mandant | Unit | Eintrag fehlt; Kennung im Text |
+| P10 | Entscheidung über eine `BudgetedPolicyReadView` innerhalb der Frist: a) die einzige Beziehung des Wegs ist fremd; b) die Seite nennt eine Kennung doppelt | a) kein Recht, ein Logeintrag; b) `POLICY_UNAVAILABLE`, ein Logeintrag | Unit | Hülle fehlt allein im Zweig mit Zeitgrenze |
+| Q4 | Log zu P1, P3, P6 a), P7, P9 und P10 | je Verstoß ein Eintrag ohne Kennung, Wert und Mandant | Unit | Eintrag fehlt; Kennung im Text |
 
 **Eine Stelle:** Eine Hülle in `blf-policy` steht vor jeder Sicht, die `TenantModelPolicy` und
 `ModelRightsChangeGuard` erhalten. Sie verwirft fremde Objekte und Beziehungen, liest die Seite hinter ihnen weiter
@@ -141,14 +143,19 @@ hält `make process-proof-check`.
 
 **Beim Start gemessen:** Die Aufrufertabelle unten stimmt mit dem Stand `246869a59` überein. In der Prüfung auf Vorteile
 liegen nun zwei Prüfungen hintereinander; die Mutation zu P5 hebt deshalb das Verwerfen in `StoreAnswers.own` auf. Zu P6
-hält `blf-policy` das Ergebnis `POLICY_UNAVAILABLE`; dass die Engine daraufhin nichts schreibt und auditiert, hält
-`ObjectMutationCommandRightsTest` in `blf-engine`. Ein berechnetes Attribut eines fehlenden Objekts weist schon die
-Vorschau ab (`MissingInput`); P6 schließt die gespeicherten Attribute. `BEO-ALL/benannt-statt-gebaut-ohne-traeger`:
-gesichtet, keine Zelle ohne Fall.
+hält `blf-policy` das Ergebnis `POLICY_UNAVAILABLE`; dass die Engine ein solches Ergebnis der Prüfung abweist,
+auditiert und nichts schreibt, hält `ObjectMutationRightsOrderTest` in `blf-engine`. Ein berechnetes Attribut eines
+fehlenden Objekts weist schon die Vorschau ab (`MissingInput`); P6 schließt die gespeicherten Attribute.
+`BEO-ALL/benannt-statt-gebaut-ohne-traeger`: gesichtet, keine Zelle ohne Fall.
+
+**Nach der Verifikation** ([Bericht](../../../reviews/2026-12-25-slice-762-verifikation.md), V-1): P10 hält den Zweig
+mit Zeitgrenze in `decideForAuthorization`. `ModelRightsChangeGuard` hat keinen zweiten Zweig: `open` umhüllt jede Sicht
+unbedingt, und jede Lesung der Prüfung geht von dort aus; P7 hält das.
 
 **Ergebnis der Mutationen** (Wegwerfkopie; Hülle fehlt in der Entscheidung, P3, P4 und P8 auf `2b3da9efa`, die übrigen
-auf `6bc4e44f7`; dazwischen ändert sich im Quelltext allein `TenantModelPolicy.kt`): Jede hat mindestens einen Fall rot
-gemacht. Fälle in `ForeignRowsDecisionTest` (P1 bis P4, P8, P9) und `ForeignRowsGuardTest` (P5 bis P7).
+auf `6bc4e44f7`; dazwischen ändert sich im Quelltext allein `TenantModelPolicy.kt`; P10 auf `0090f1090`,
+a und b einzeln): Jede hat mindestens einen Fall rot gemacht. Fälle in `ForeignRowsDecisionTest` (P1 bis P4, P8 bis P10)
+und `ForeignRowsGuardTest` (P5 bis P7).
 
 | Zelle | Rote Mutationen |
 |---|---|
@@ -160,6 +167,7 @@ gemacht. Fälle in `ForeignRowsDecisionTest` (P1 bis P4, P8, P9) und `ForeignRow
 | P7 | Hülle fehlt im Guard; Anwesenheit nicht verlangt |
 | P8 | Hülle verbirgt die Zeitgrenze; Prüffall läuft durch die Hülle; Hülle verbirgt eine `CaseFormView` (Bestandsfall in `ModelExpressionValuesTest`) |
 | P9 | je nicht geprüft: mehr als `limit`, doppelte Kennung, Ordnung, Art, Knoten, Kennung und Typ des Objekts |
+| P10 | Hülle fehlt allein im Zweig mit Zeitgrenze |
 | Q4 | Eintrag zur fremden Zeile bzw. zur vertragswidrigen Antwort fehlt; Mandant im Eintrag |
 
 **Aufrufer von `PolicyReadView` in `blf-policy`** (Suche am 2026-12-25; beim Start zu wiederholen):
@@ -170,12 +178,13 @@ gemacht. Fälle in `ForeignRowsDecisionTest` (P1 bis P4, P8, P9) und `ForeignRow
 | `ModelEvaluation.kt`, `PseudonymEquality.kt`: `equalityForms` | Ausnahme: Formen tragen keinen Mandanten (§1); Gleichheit im Prüffall: P8 b) |
 | `ModelPath.kt`: `relations` | P1, P2, P4, P9 |
 | `ModelPath.kt` und `ModelRightsChangeGuard.kt` (`reachesIdentity`): `count` | Ausnahme: Anzahl (§1) |
-| `TenantModelPolicy.kt`: `decide`, `decideBatch`, `decideForAuthorization` mit Zeitgrenze | P1 bis P4, P8 a), P9 |
+| `TenantModelPolicy.kt`: `decide`, `decideBatch`, `decideForAuthorization` mit Zeitgrenze | P1 bis P4, P8 a), P9, P10 |
 | `ModelRightsChangeGuard.kt`: `requirePresent` | P7 |
 | `ModelRightsChangeGuard.kt`: `subjectMatches` (`find`) und die zwei `MutationReadView` | P5, P6; das Verwerfen dahinter: Bestand aus slice-434 |
 | `MutationModelComparison.kt`: `attribute` (`find`), `existing` (`relations`), `withAccess` | P6; P5 |
 | `UnknownCauseSearch.kt`: `page`, Wege über `ModelPath` | P5: Seite und Wege laufen über `MutationReadView`; Bestand aus slice-434 |
 | `ModelCaseReader.kt`, `ModelCaseState.kt` | Ausnahme: Der Prüffall liest allein Angaben des Pakets; P8 b) hält seine Erkennung |
+| `EffectiveRoleSource`, `PlannedRelationSource`, `PrincipalIdentity`, `CatalogView` (keine `PolicyReadView`, ebenso von außen gelesen) | Ausnahme: Die Antworten tragen keinen Mandanten (`SPEC-300` Nr. 5, Grenze); die Isolationsfälle halten sie |
 | `GrantPolicy.kt` | Ausnahme: liest die Sicht nicht |
 | `TenantModelPolicy.kt`: `decideInstallation` | Ausnahme: liest die Sicht nicht |
 
@@ -183,7 +192,7 @@ gemacht. Fälle in `ForeignRowsDecisionTest` (P1 bis P4, P8, P9) und `ForeignRow
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-300` Nr. 5: verwerfen, bevor etwas entsteht | P1 bis P7 |
+| `SPEC-300` Nr. 5: verwerfen, bevor etwas entsteht | P1 bis P7, P10 |
 | Nr. 5: Bestand, Seite und Cursor | P4 |
 | Nr. 5: Log | Q4 |
 | Nr. 5: Grenze | Ausnahme: nicht erkennbar (§1) |
@@ -192,7 +201,7 @@ gemacht. Fälle in `ForeignRowsDecisionTest` (P1 bis P4, P8, P9) und `ForeignRow
 | `SPEC-441` Nr. 1 a): vertragswidrige Antwort bei einer Entscheidung | P9; Prüfung auf Vorteile: slice-434 |
 | `SPEC-388` Nr. 1 a): Vorherbild und Enden liegen in der Mandantensicht | P7 |
 | `SPEC-385` Nr. 4 a) und Nr. 6: Prüffall, Zeitgrenze | P8 |
-| DoD Mandant / Vertrag der Sicht | P1 bis P7, Q4 / P8, P9 |
+| DoD Mandant / Vertrag der Sicht | P1 bis P7, P10 a), Q4 / P8, P9, P10 b) |
 
 ## 4. Trigger
 
@@ -229,7 +238,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - **Aufwand:** Das Weiterlesen hinter fremden Zeilen kostet Lesungen; bei einem fehlerhaften Adapter kann die Policy an
-  ihre Zeitgrenze stoßen und verweigert dann. — **Ausgang:** bei der Closure.
+  ihre Zeitgrenze stoßen und verweigert dann. Folgt auf eine fremde Zeile eine volle Seite, liest `MutationReadView`
+  bis zu doppelt so viele Zeilen und schreibt je Antwort mit fremder Zeile einen Logeintrag; ohne fremde Zeile bleibt
+  die Zahl der Aufrufe gleich (Probe im [Review](../../../reviews/2026-12-25-slice-762-review.md), F-2). —
+  **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
