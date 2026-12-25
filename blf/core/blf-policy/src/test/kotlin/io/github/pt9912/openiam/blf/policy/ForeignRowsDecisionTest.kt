@@ -262,6 +262,38 @@ class ForeignRowsDecisionTest {
     }
 
     /**
+     * P10 a): Eine Sicht mit Zeitgrenze liefert innerhalb der Frist eine fremde Beziehung; sie gibt kein Recht.
+     *
+     * @spec SPEC-300 Nr. 5 fremde Beziehung einer Sicht mit Zeitgrenze
+     */
+    @Test
+    fun `eine Sicht mit Zeitgrenze gibt ueber eine fremde Beziehung kein Recht`() {
+        val state = state().link("document_editor", DOCUMENT, IDENTITY)
+        val foreign = setOf(state.lastEdge())
+        assertEquals(PolicyDecision(Outcome.ALLOW), decide(Slow(MixedView(state.view()), 0), editors))
+        val dropped = viewLog {
+            val view = Slow(MixedView(state.view(), foreign), 0)
+            assertEquals(PolicyDecision(Outcome.DENY), decide(view, editors))
+        }
+        assertEquals(listOf(FOREIGN_ROW), dropped)
+    }
+
+    /**
+     * P10 b): Eine Sicht mit Zeitgrenze liefert innerhalb der Frist eine Seite mit doppelter Kennung; die Entscheidung
+     * fällt aus.
+     *
+     * @spec SPEC-441 Nr. 1 a) vertragswidrige Seite einer Sicht mit Zeitgrenze
+     */
+    @Test
+    fun `eine vertragswidrige Seite einer Sicht mit Zeitgrenze laesst die Entscheidung ausfallen`() {
+        val state = state().link("document_editor", DOCUMENT, IDENTITY)
+        val broken = viewLog {
+            assertEquals(failed, decide(Slow(MixedView(state.view(), rows = { it + it }), 0), editors))
+        }
+        assertEquals(listOf(BROKEN), broken)
+    }
+
+    /**
      * P8 b): Im Prüffall sind zwei Pseudonyme genau bei gleicher Textform gleich.
      *
      * @spec SPEC-385 Nr. 4 a) Gleichheit im Prüffall
