@@ -61,7 +61,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Policy:** Die Entscheidung folgt keiner fremden Beziehung und liest kein fremdes Objekt (P1 bis P6).
+- [ ] **Policy:** Die Entscheidung folgt keiner fremden Beziehung und verwendet keinen Wert eines fremden Objekts (P1
+      bis P6).
 - [ ] **Neuberechnung:** Fremde Aufträge, Vermerke und offene Urheber sind weder Kandidat noch Treffer (Q1 bis Q4).
 
 ### Abnahme- und Closure-Pflichten
@@ -96,7 +97,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-policy/src/main/` (`ModelPath.kt`, `ModelEvaluation.kt`, `ModelRightsChangeGuard.kt`) | update | Eine Stelle vor der Lesesicht verwirft fremde Objekte und Beziehungen und liest die Seite weiter |
+| `blf/core/blf-policy/src/main/` (`ModelPath.kt`, `ModelEvaluation.kt`, `ModelRightsChangeGuard.kt`, `MutationModelComparison.kt`) | update | Eine Stelle vor der Lesesicht verwirft fremde Objekte und Beziehungen und liest die Seite weiter; `ModelPath` liest keine Zwischenobjekte; `MutationModelComparison` meldet ein erreichtes Objekt, dessen Attribut es braucht und das in beiden Bildern fehlt |
 | `blf/core/blf-engine/src/main/` (Leser von `RecalculationStore`: `RecalculationRunner.kt`, `RecalculationCatchup.kt`, `RecalculationBlockAccess.kt`, `RecalculationInputs.kt`, `RuleActivationWork.kt`) | update | Eine Stelle vor dem Speicher verwirft fremde Aufträge, Vermerke und offene Urheber |
 | `blf/core/blf-policy/src/test/`, `blf/core/blf-engine/src/test/` | update / neu | Fälle zur Matrix mit einem Double, das die fremde Zeile einstreut |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix; Stempel aus den Läufen |
@@ -109,15 +110,15 @@ fremder Zeilen).
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | P1 | die einzige Beziehung eines Wegs ist fremd; daneben ein Weg mit eigener | der erste Weg gibt kein Recht, der zweite schon | Unit | fremde Beziehung verfolgt |
-| P2 | Entscheidung über einen Weg mit einer eigenen Beziehung auf ein a) fremdes, b) fehlendes Objekt, vorwärts und rückwärts; daneben ein gültiger Weg; je mit einer Erlaubnis und einem Verbot über die Beziehung | a) und b) gleich: `POLICY_UNAVAILABLE` ohne Wiederholung, nie `ALLOW`; bei a) ein Logeintrag nach Q4 | Unit | Beziehung ausgelassen: das Verbot läuft leer; Weg endet dort ohne Fehler |
+| P2 | Entscheidung über einen Weg aus zwei eigenen Beziehungen; das Zwischenobjekt ist a) fremd, b) nicht vorhanden; je mit einer Erlaubnis und einem Verbot über den Weg | wie mit vorhandenem Zwischenobjekt: Das Verbot trifft zu, die Erlaubnis auch; das Zwischenobjekt wird nicht gelesen | Unit | Weg endet am fehlenden Zwischenobjekt: Das Verbot läuft leer |
 | P3 | Lesesicht liefert zur Kennung von Subjekt, Ressource bzw. Ziel ein fremdes Objekt | Entscheidung wie bei einer unbenutzten Kennung, nie `ALLOW` | Unit | je Lesung: Objekt verwendet |
 | P4 | volle erste Seite allein aus fremden Beziehungen, danach eine eigene, die ein Verbot trägt | das Verbot trifft zu | Unit | gekürzte Seite gilt als Ende |
 | P5 | Prüfung auf Vorteile mit fremder Beziehung | gleicher Ausgang wie ohne sie | Unit | fremde Beziehung zählt als Vorteil |
-| P6 | wie R10 in slice-434, über `ModelPath`: Prüfung auf Vorteile mit einer eigenen Beziehung auf ein a) fremdes, b) fehlendes Objekt, über die der eigene Vorteil entstünde | `POLICY_UNAVAILABLE`, auditiert, nichts geschrieben | Unit | Beziehung ausgelassen: der Befehl gelingt |
+| P6 | Prüfung auf Vorteile: Eine geänderte Beziehung erreicht über einen Weg ein Objekt, dessen Attribut die Bedingung der Regel als `resource.*` oder `target.*` liest; es ist a) fremd, b) weder vorher noch nachher vorhanden; Gegenprobe: in derselben Änderung angelegt bzw. gelöscht | a) und b) `POLICY_UNAVAILABLE`, auditiert, nichts geschrieben, bei a) ein Logeintrag nach Q4; Gegenprobe: Ausgang nach `SPEC-386` Nr. 4, kein Ausfall | Unit | Attribut gilt als fehlender Wert: Der Befehl gelingt; angelegtes Objekt gilt als Verstoß |
 | Q1 | `due`, `find`, `findByCause` und `unfinished` liefern einen fremden Auftrag, allein und neben eigenen | der fremde bleibt unberührt und unausgeführt, die eigenen laufen; die Gruppe endet nicht vor der letzten eigenen | Unit | fremder Auftrag ausgeführt; gekürzte Gruppe gilt als Ende |
 | Q2 | `findBlock`, `blocksOf` und `blocks` liefern einen fremden Vermerk | kein Vermerk; in der Seite kein Treffer und in keinem Cursor | Unit | fremder Vermerk hält die Berechnung auf |
 | Q3 | `openCauses`, `unattachedCauses` und `openActivations` liefern fremde Zeilen | ihre Urheber gehen in keinen Auftrag ein | Unit | fremder Urheber übernommen |
-| Q4 | Log zu P1 und Q1 | je Verstoß ein Eintrag ohne Kennung, Wert und Mandant | Unit | Eintrag fehlt; Kennung im Text |
+| Q4 | Log zu P1, P6 a) und Q1 | je Verstoß ein Eintrag ohne Kennung, Wert und Mandant | Unit | Eintrag fehlt; Kennung im Text |
 
 **Satztabelle:**
 
@@ -164,9 +165,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Lesen des anderen Endes:** `ModelPath` folgt heute den Kennungen einer Beziehung, ohne das Objekt am anderen Ende zu
-  lesen; P2 b) und P6 b) brauchen diese Lesung je erreichtem Knoten. Sie kostet Zeit im Budget der Entscheidung. Der
-  Architect bestätigt vor `next`, dass das gewollt ist. — **Ausgang:** bei der Closure.
 - **Aufwand:** Das Weiterlesen hinter fremden Zeilen kostet Lesungen; bei einem fehlerhaften Adapter kann die Policy an
   ihre Zeitgrenze stoßen und verweigert dann. — **Ausgang:** bei der Closure.
 

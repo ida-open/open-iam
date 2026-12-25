@@ -247,10 +247,12 @@ Aussagen-Berührung steht hier gar nicht.
 | R7 | Nr. 17: fremde Version beim Löschen eines Objekts mit Tresorverweis | ihr Token wird nicht freigegeben, das Löschen gelingt | Token freigegeben; `ScopeViolation` |
 | R8 | Nr. 17: Log zu R1 und R4 | ein Eintrag je Verstoß, ohne Kennung, Wert und Mandant; die Antwort nennt ihn nicht | Eintrag fehlt; Kennung im Text |
 | R9 | wie R6, beim ersten Versuch fehlt das Ziel, beim zweiten auch die Relation | der Befehl gelingt ohne die Relation | erster Versuch endet mit `PERSISTENCE_UNAVAILABLE` |
-| R10 | Lesesicht der Prüfung auf Vorteile: eigene Relation auf ein a) fremdes, b) fehlendes Objekt, über die der eigene Vorteil entstünde | `POLICY_UNAVAILABLE`, auditiert, nichts geschrieben | Relation ausgelassen: Befehl gelingt |
+| R10 | Vorschau berechneter Werte (`CalculatedValuePreview`): Eine Regel liest über eine eigene Relation ein a) fremdes, b) fehlendes Objekt, je im Vorher und im Nachher | `MissingInput`, damit `POLICY_UNAVAILABLE`, auditiert, nichts geschrieben; bei a) ein Logeintrag nach R8 | Relation ausgelassen: Werte ohne das Objekt; `find` von `MutationReadView` liefert die fremde Zeile |
 
-**Grenze zu R10:** Dort zählt allein, was die Engine über `MutationReadView` liefert. Den Weg der Policy-Entscheidung in
-`blf-policy` trägt [slice-762](slice-762-fremde-zeilen-in-policy-und-neuberechnung-verwerfen.md).
+**Grenze zu R10:** Der Fall gilt allein, wo die Engine das Objekt selbst liest. Zwischenobjekte eines Beziehungswegs
+der Policy liest niemand; `SPEC-441` Nr. 1 b) verlangt es nicht. Was `blf-policy` selbst liest, trägt
+[slice-762](slice-762-fremde-zeilen-in-policy-und-neuberechnung-verwerfen.md). `MutationReadView` verwirft fremde
+Zeilen und liest für niemanden zusätzlich.
 
 R3 läuft gegen den Objektport mit einem Speicher-Double, das die fremde Zeile einstreut. Vor dem Bau prüft der
 Implementer den Bestand zu V1 (`RecalculationRightCheckTest`, bisher allein `putBlock`) und S1
@@ -288,8 +290,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 alle drei ändern die
 Schreibwege der Engine (`ObjectComponent`, `EngineObjectWriter`), auf denen die Stellen hier liegen. Dazu:
 
-- `SPEC-441` Nr. 1 b) steht auf `main`.
-- Das Planreview ist bestanden (Nachschau unter `docs/reviews/`).
+- `SPEC-441` Nr. 1 b) steht auf `main` (erfüllt am 2026-12-25).
+- Das Planreview ist bestanden; offen ist allein die kurze Nachschau (Ort: `docs/reviews/`).
 - Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/` und ihre
   Zweige). **Ausnahme:** [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) darf daneben
   laufen. Er ändert dort eine Zeile in `ProcessStepEvaluation.kt`, die dieser Slice nicht berührt; wer als Zweiter nach
@@ -334,9 +336,6 @@ dasteht.
 
 - Eine Festlegung ändert das Ist einer Stelle (etwa den Aufwand der Vorschau); dann ändern sich Fälle, die ihn
   ausgeben, und ein Lauf mit Testumgebung kann betroffen sein.
-- R10 b) und die Lesungen der Lesesicht: `ModelPath` folgt den Kennungen einer Relation, ohne das Objekt am anderen Ende
-  zu lesen; ein fehlendes fällt ihm nicht auf. Ob `MutationReadView` oder `ModelPath` es dafür liest, legt die Nachschau
-  mit dem Architect vor dem Start fest.
 - Eine Stelle bleibt ohne Reaktion, weil die Festlegung dem Lastenheft widerspräche; sie wird eine benannte Grenze.
 
 ## 7. Closure-Notiz
