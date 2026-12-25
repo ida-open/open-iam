@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-101` · `SPEC-428` · `SPEC-513` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-742.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-24.
 
@@ -161,16 +161,17 @@ kommt mit dem bauenden Slice:
 
 - „Das Framework initialisieren“, „Das Framework abschalten“ (`FrameworkLifecycle`) und „Gescheiterte
   Neuberechnungen …“ (`RecalculationJobPort`):
-  [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
+  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
 - „Mit Spring Boot oder Micronaut verdrahten“, Kafka, NATS, Temporal und Telemetrie:
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - „Access Tokens …“ samt „Die Mindestlänge …“ und den Nachschlage-Abschnitten dazu:
-  [slice-511](slice-511-providerneutrale-authentisierung-bauen.md).
+  [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md).
 - „Verbraucher neben dem Broker …“ und `LocalEventConsumer`:
-  [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md).
-- `ProcessActivity` in „Prozesse ausführen“: [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md).
+  [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md).
+- `ProcessActivity` in „Prozesse ausführen“:
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
 - `IssuerRejectionPort` in „Den Mandanten eines Aufrufs bestimmen“:
-  [slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md).
+  [slice-745](../open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md).
 
 **Matrix:**
 
@@ -222,8 +223,8 @@ Keycloak (B7) nennt deshalb bei der Übergabe, wer handelt. Das
   Stempel schreibt nach dem Merge der eigene Lauf. Danach setzt `RecalculationWorker` auch wartende Prozessinstanzen
   fort; der Text zur Hintergrundarbeit sagt es.
 - [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
-  [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
-  [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern nach ihren Plänen
+  [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
+  [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern nach ihren Plänen
   `docs/user/pseudonymisierung.md`, nicht diese Anleitung. Ändern sie die Verdrahtung, übersetzt ihr Lauf die Beispiele
   mit.
 

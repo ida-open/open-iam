@@ -220,7 +220,7 @@ Mit `unknown` bleibt es bei der Abweisung; das hält P18 aus slice-582.
 |---|---|---|---|---|
 | G8 | Ein nach dem Auslöser aktivierter Stand gibt U eine Rolle; U hat ihn unterschrieben und ist nach zwei Unterschriften ausgenommen; der Prozess hat die Neuberechnung abgewartet | U erhält die Rolle | Ausnahme gilt am Auftrag, aber nicht am Prozessbefehl | `make test`, `make e2e-embedded` |
 
-Das Warten selbst baut [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md); liegt es beim Start nicht
+Das Warten selbst baut [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md); liegt es beim Start nicht
 in `done/`, geht G8 dorthin.
 
 ## 4. Trigger

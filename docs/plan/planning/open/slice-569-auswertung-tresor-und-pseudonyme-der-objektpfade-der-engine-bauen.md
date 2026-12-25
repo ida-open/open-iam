@@ -24,7 +24,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Schnitt aus
-[slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)). **Datum:** 2026-12-19.
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md)). **Datum:**
+2026-12-19.
 
 ---
 
@@ -38,22 +39,43 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 Herkunft: die Stellen **Nr. 1, 2, 10 und 12 bis 16** der Tabelle in §1 von
-[slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md), geschnitten bei der
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md), geschnitten bei
+der
 Einsortierung
 nach [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) (Eingang: der
 [Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md), Teil 434c). Frage, Ist bei Aufnahme
 und Erwartung für den Bau stehen dort unter derselben Nummer; dieser Plan wiederholt sie nicht.
 
-**Ziel:** Ein Fall belegt jede Reaktion der Stellen Nr. 1 (Aufwand der Vorschau), Nr. 2 (ungültige Form im
-Tresorverweis), Nr. 10 und 16 (Fehler eines Pfads, unbekanntes Attribut, Sammlung je skalarem Elementtyp), Nr. 12
-(Reihenfolge der Freigaben), Nr. 13 (Ausfall des Tresors), Nr. 14 (Reihenfolge der Fragen und Zählungen) und Nr. 15
-(Ganzzahl für ein berechnetes `DECIMAL`); wo die Festlegung vom Ist abweicht, folgt der Code ihr. Nr. 1, 14 und 15
-bestätigen das Ist; Nr. 10 und 16 ändern es.
+**Ziel:** Ein Pfad, der ein unbekanntes Attribut nennt, ist immer ein Auswertungsfehler. Für die übrigen Stellen steht
+der Code; ein Fall belegt jede ihrer Reaktionen, wo noch keiner es tut.
+
+**Ist, gelesen am 2026-12-25** — die Nummern sind die der Tabelle in
+[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md):
+
+- Nr. 1: Der Schritt je gelesenem Zielobjekt steht in `Evaluator`; `RuleGraphCalculationPreviewTest` prüft die Grenze,
+  aber keine Zahl über einen Pfad.
+- Nr. 2: `objectToken` in `ObjectDeletionCleanup.kt` weist jede andere Form mit `PSEUDONYMIZATION_UNAVAILABLE` ab, beim
+  Löschen und beim Zählen in `EngineObjectWriter`. Kein Fall stellt eine solche Form.
+- Nr. 10: `Evaluator.readAttribute` wirft den Fehler eines Pfads erst beim Lesen und meldet einen fehlenden Pfad als
+  `EVALUATION_ERROR`. Belegt in `ValidationRulesTest`, `ValidationReadsTest` und `RecordedFieldEvaluationTest`.
+- Nr. 12: `ObjectDeletionCleanup` ordnet nach Attribut und Token. `ObjectDeletionCleanupTest` zählt die Freigaben und
+  prüft ihre Folge nicht.
+- Nr. 13: `release` und `addRef` trennen `TransactionFailed` von jeder anderen Ausnahme. Für `release` belegt es
+  `ObjectDeletionCleanupTest`; für `addRef` prüft `EngineObjectWriterTest` allein, dass eine Ausnahme kommt.
+- Nr. 14: `ObjectComponent` fragt zuerst zum Objekt und dann nach Kennung geordnet, `addTokenReferences` zählt ebenso.
+  Die Fälle vergleichen Mengen; ein KDoc in `EngineObjectWriterTest` sagt noch, die Spezifikation lege die Folge nicht
+  fest.
+- Nr. 15: `calculatedChange` bildet `INTEGER` auf `DECIMAL` ab; die vorhandenen Fälle prüfen die Wahl der Zweige, nicht
+  diesen Weg.
+- Nr. 16: `CollectionExpressions` ordnet jeden skalaren Elementtyp. Belegt sind `TEXT`, `INTEGER` und `DECIMAL`
+  (`EvaluatorTest`) und die Abweisung eines `LIST`-Attributs (`RuleCheckerRelationspfadTest`). Offen ist das unbekannte
+  Attribut bei einem Pfad mit höchstens einem Ziel.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die übrigen Stellen der Tabelle —
-  [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (Nr. 3, 4, 5, 7, 17)
+  [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) (Nr. 3, 4, 5,
+  7, 17)
   und
   [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (Nr. 6, 8, 9, 11, 18).
 - Die Fälle von [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md),
@@ -68,13 +90,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Je Stelle Nr. 1, 2, 10 und 12 bis 16 folgt der Code der Spalte „Erwartung für den Bau“ in
-      [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1; eine Zeile,
-      die das Ist bestätigt, ändert ihn nicht.
-- [ ] Je dieser Stellen ein Fall mit seiner Spezifikationsstelle im KDoc und eine rote Mutation, die in einem eigenen
-      Arbeitsbaum läuft (`AGENTS.md` §6). Zu Nr. 16 je skalarem Elementtyp ein Fall der Ordnung und ein Fall, in dem
-      die Typprüfung ein `LIST`-Attribut am Ende eines solchen Pfads abweist; zum unbekannten Attribut die Zellen UA-1
-      bis UA-3 aus §3.
+- [ ] Unbekanntes Attribut (Nr. 16): Ein Pfad mit höchstens einem Ziel endet wie eine Sammlung mit `EVALUATION_ERROR`,
+      auch ohne Ziel und an einem festgehaltenen Feldwert (UA-1 bis UA-4).
+- [ ] Belege: Jede übrige Zelle aus §3 hat ihren Fall mit seiner Spezifikationsstelle im KDoc und einer roten Mutation,
+      die in einem eigenen Arbeitsbaum läuft (`AGENTS.md` §6). Ein vorhandener Fall, der eine Zelle ganz trägt, bekommt
+      allein den Tag. Der Hauptcode bleibt dort; ein roter Fall ist eine Planänderung.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form.
@@ -102,9 +122,9 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (Stellen im Kopf) | read | Constraint; der Slice ändert sie nicht |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt` | update | Fehler eines Pfads beim Lesen, fehlender vorbereiteter Pfad, unbekanntes Attribut, Sammlung je skalarem Elementtyp (Nr. 10, 16) |
-| `blf/core/blf-engine/src/main/` (Löschen, Tresor, `ObjectComponent`) | update | Tresorverweis, Freigaben, Ausfall des Tresors (Nr. 2, 12, 13); Nr. 1, 14, 15 ohne Änderung |
-| `blf/core/blf-engine/src/test/` | update | Fälle zu den neun Stellen |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt`, `RelationExpressionReads.kt` (`ResolvedRelationPath`), `RecordedFieldForms.kt` | update | Unbekanntes Attribut des Zieltyps (Nr. 16); ein Pfadbild ohne Fehler trägt den Zieltyp immer, ohne Vorgabewert, damit keine Stelle ihn vergisst |
+| `blf/core/blf-engine/src/test/` (`EvaluatorTest`, `RuleGraphCalculationPreviewTest`, `ObjectDeletionCleanupTest`, `EngineObjectWriterTest`, `ObjectWriteBackTest`, `ObjectAttributeChecksTest`, `RecalculationTest`) | update | Fälle zur Matrix; KDoc zur Folge der Zählungen |
+| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 **Unbekanntes Attribut des Zieltyps (Nr. 16),** F-5 aus dem
@@ -117,10 +137,33 @@ beim Laden weist ein solches Paket vorher ab; die Fälle stellen deshalb das Pfa
 | UA-1 | Pfad mit höchstens einem Ziel, ein Attribut, das der Zieltyp im gelesenen Stand nicht führt; je einmal mit einem und ohne Ziel | `EVALUATION_ERROR`; ebenso, wenn der Ausdruck einen fehlenden Wert auffinge (`coalesce`) | fehlender Wert statt Fehler (so der heutige Code); Prüfung allein, wenn ein Ziel besteht | Unit |
 | UA-2 | derselbe Pfad, ein geführtes Attribut ohne Wert und `id`; dazu ein geführtes Attribut ohne Ziel | fehlender Wert bzw. Kennung, kein Fehler | jeder fehlende Wert ist ein Fehler; `id` gilt als unbekannt | Unit |
 | UA-3 | Sammlung mit unbekanntem Attribut, auch ohne Ziel | `EVALUATION_ERROR` wie im Ist | Prüfung der Sammlung entfernt | Unit |
+| UA-4 | festgehaltene Eingaben eines Befehlsfelds über einen Pfad mit höchstens einem Ziel, unbekanntes Attribut, mit und ohne Ziel | `EVALUATION_ERROR` | Pfadbild ohne Zieltyp gilt als fehlender Wert | Unit |
+| VA-1 | Nr. 1: Vorschau über einen Pfad mit zwei Beziehungen; Anlage mit einer Beziehung | Aufwand genau 14 bzw. 3 | Schritt je Zielobjekt entfällt | Unit |
+| TV-1 | Nr. 2: gespeicherte Form ohne `D1.` und `T1.`; `T1.` mit ungültigem Token; je beim Löschen und beim Zählen einer neuen Version | `PSEUDONYMIZATION_UNAVAILABLE`; keine Freigabe, keine Version, offene Urheber bleiben; die Form steht weder in Meldung noch Log | Form übergangen; Form im Text der Ausnahme | Unit |
+| PF-1 | Nr. 10: zwei Regeln eines Objekts, je mit eigenem Pfad; der erste nennt mehr Ziele, als seine Relation zulässt; a) Vorschau; b) Neuberechnung, beide in einem Paket; c) Neuberechnung, je in einem eigenen Paket | a) das erste Attribut behält seinen bisherigen Wert, das zweite trägt den neu berechneten; b) der Auftrag schreibt keines und zählt einen Versuch; c) der Auftrag des zweiten Pakets schreibt seinen Wert | a) der Fehler beendet die Vorschau oder gilt für beide; b) das zweite wird allein geschrieben | Unit |
+| FR-1 | Nr. 12: zwei Versionen, zwei Attribute, mehrere Token, in anderer Folge gespeichert | Freigaben genau nach `attributeId`, dann Token nach UTF-8-Bytefolge | Ordnung entfällt; Token vor Attribut | Unit |
+| TA-1 | Nr. 13: `addRef` scheitert mit einer beliebigen Ausnahme und mit `TransactionFailed` je Art; je beim Objektbefehl und beim Zurückschreiben | `PSEUDONYMIZATION_UNAVAILABLE` bzw. nach `SPEC-441` Nr. 2 e): am Port `PERSISTENCE_UNAVAILABLE` bei `UNAVAILABLE` und `OUTCOME_UNKNOWN`, Wiederholung bei `CONFLICT`; beim Zurückschreiben schreibt er nichts; `PSEUDONYMIZATION_UNAVAILABLE` und `UNAVAILABLE` zählen einen Versuch, `CONFLICT` wiederholt die Transaktion, nach `OUTCOME_UNKNOWN` bleibt der Auftrag bis zum Ablauf seiner Lease stehen | `TransactionFailed` als Ausfall der Pseudonymisierung; jede Ausnahme als Ausfall der Datenhaltung | Unit |
+| FO-1 | Nr. 14: `get` und `update` mit drei Attributen; eine Antwort in der Mitte beendet die Operation; dasselbe mit `HIDE` beim Lesen; `addRef` für drei Attribute | Objekt zuerst, dann aufsteigend nach `attributeId`; nach der beendenden Antwort keine Frage mehr; `HIDE` beendet nichts; `addRef` in derselben Folge | Folge der gespeicherten Werte; nach der Abweisung weitergefragt | Unit |
+| DZ-1 | Nr. 15: Regel ergibt `INTEGER` für ein berechnetes `DECIMAL`-Attribut; gleicher Zahlenwert schon gespeichert; `precision` überschritten | `DECIMAL` desselben Zahlenwerts; keine neue Version; `EVALUATION_ERROR` | `INTEGER` gespeichert; gleicher Wert als Änderung | Unit |
+| SE-1 | Nr. 16: Sammlung je übrigem skalaren Typ (`BOOLEAN`, `DATE`, `DATETIME`, `UUID`, `ENUM`) | `LIST<T>` in der Bytefolge der kanonischen Textform | Folge der Beziehungen | Unit |
 
-Vor `next → in-progress` nennt §3 je Stelle die Zustandsmatrix aus ihrem Wortlaut (etwa Nr. 13: Tresoroperation —
-Zählen, Freigeben, Lesen — × Ausgang — Ausnahme, `UNAVAILABLE`, `OUTCOME_UNKNOWN`) mit Erwartung und Mutation je
-Zelle und die Satztabelle der zitierten Stellen.
+`EvaluatorTest` „ein Pfad ohne Sammlung liefert den Wert seines Ziels, ohne Ziel keinen“ erwartet zu einem Attribut, das
+das Ziel nicht führt, heute keinen Wert. Der Fall bekommt den Zieltyp und legt sich auf UA-1 und UA-2 fest.
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-172`, `SPEC-388` Nr. 1 d): Aufwand | VA-1; Grenze: Bestand |
+| `SPEC-235` Nr. 3: Form | TV-1 |
+| `SPEC-461` Nr. 6, `SPEC-004` i) und j): Fehler wirkt beim Lesen, eigener Code, fehlender Pfad | PF-1; Bestand; vertragswidrige Seite und Relation ohne Ende: Ausnahme, [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) A4 und R6 |
+| `SPEC-461` Nr. 6: unbekanntes Attribut; `SPEC-401` Nr. 4 a) (2) | UA-1 bis UA-3; UA-4 |
+| `SPEC-240` Nr. 1: Folge der Freigaben | FR-1 |
+| `SPEC-236` Nr. 5, 5 c) und Nr. 8, `SPEC-441` Nr. 2 e) | TA-1; Freigabe: Bestand; ungebundener Tresor: Ausnahme, [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) Nr. 5 |
+| `SPEC-385` Nr. 7 d), `SPEC-440` Nr. 4 a), `SPEC-236` Nr. 2 | FO-1 |
+| `SPEC-461` Nr. 2, `SPEC-460` Nr. 7 c) | DZ-1 |
+| `SPEC-460` Nr. 3 c) | SE-1; `TEXT`, `INTEGER`, `DECIMAL` und `LIST`-Attribut: Bestand |
+| DoD Unbekanntes Attribut / Belege | UA-1 bis UA-4 / VA-1 bis SE-1 |
 
 ## 4. Trigger
 
@@ -130,11 +173,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) liegt in `done/`; beide ändern
 den Hauptquelltext von `blf-engine`. Kein Slice in `in-progress/` ändert ihn (Ort: die Pläne in `in-progress/`).
+Das [Planreview](../../../reviews/2026-12-25-slice-568-569-plan-review.md) ist bestanden und eingearbeitet. Der Nutzer
+hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-568.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Die Sammlung je Elementtyp (Nr. 16) verlangt eine Änderung der Typprüfung im
-  Regelpaket außerhalb von `blf-engine`; sie geht in einen eigenen Slice davor.
+- `in-progress` → `next` (zu groß): Ein Beleg wird rot und verlangt Hauptcode außerhalb von `Evaluator.kt`,
+  `RelationExpressionReads.kt` und `RecordedFieldForms.kt`; er geht in einen eigenen Slice.
 - `in-progress` → `open` (blockiert): Der Bau findet eine Lücke an einer der Stellen; sie geht als Frage an die
   Spezifikation.
 
@@ -153,10 +198,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Nr. 10 ändert den Code eines fehlenden vorbereiteten Pfads von `PORT_NOT_CONFIGURED` auf `EVALUATION_ERROR`; Fälle
-  anderer Module, die den alten Code erwarten, ändern sich mit, und ein Lauf mit Testumgebung kann betroffen sein (aus
-  [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §6). — **Ausgang:** bei
-  Closure.
+- UA-1 ändert das Ergebnis eines Pfadbilds, das ohne Zieltyp gestellt ist; Fälle anderer Module, die solche Bilder
+  stellen, ändern sich mit. — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

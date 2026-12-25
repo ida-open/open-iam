@@ -86,7 +86,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [x] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
       jedes E2E-Target nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). — Exit 0 auf `405475f00`.
-- [ ] `make gates` grün. — Exit 0 auf `405475f00`; der Lauf auf `main` steht aus, siehe §7.
+- [x] `make gates` grün. — Exit 0 auf `405475f00` und auf `main` nach dem Merge (`4e966852f`).
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -338,7 +338,7 @@ immer aus dem gebundenen Adapter; der Schalter `processEventsFromBroker` ist ent
 - **Gemeinsame Läufe:** `make gates`, `make e2e-embedded` und `make keycloak-e2e-embedded` liefen auf `405475f00`
   zusammen mit [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md), je Exit 0; danach
   kommen allein Dateien unter `docs/` dazu.
-- **Ausstehend:** `make gates` auf `main` nach dem Merge dieses Slice.
+- **Nach dem Merge:** `make gates` auf `main`, `4e966852f`, Exit 0.
 - **Was hat funktioniert:** Der Planreview fand vor dem Bau, dass die Mutation zu I8 an der ersten Erwartung grün
   bliebe, weil der Kern eine Verklemmung still wiederholt. Der Fall zählt deshalb `40P01`.
 - **Was ging anders als geplant:**
@@ -372,7 +372,7 @@ immer aus dem gebundenen Adapter; der Schalter `processEventsFromBroker` ist ent
     [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) folgen
     auf `main` nach slice-296, [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) nimmt
     `EVENT_PROCESSING` mit auf; ihre Pläne nennen es schon.
-  - [slice-742](../open/slice-742-code-beispiele-in-der-anleitung-zur-komposition.md) sagt beim Beispiel zur
+  - [slice-742](../in-progress/slice-742-code-beispiele-in-der-anleitung-zur-komposition.md) sagt beim Beispiel zur
     Hintergrundarbeit, dass `RecalculationWorker` auch wartende Instanzen fortsetzt.
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Die Folge-Slices liegen vor. Zu den zwei offenen
   Fragen aus §6 gibt es noch keinen Slice; der Architect entscheidet zuerst. Die Belege im Register liegen vor. Die

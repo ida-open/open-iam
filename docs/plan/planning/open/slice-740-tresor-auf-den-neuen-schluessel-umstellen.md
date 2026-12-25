@@ -18,7 +18,7 @@ fehlt einer Instanz“) · [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--d
 **Berührte Spec-Stellen:** `SPEC-236` Nr. 5, 7 und 8 j) · `SPEC-239` Nr. 7 ·
 `SPEC-240` Nr. 3 ·
 `SPEC-241` Nr. 2 b), c), e), f) und Nr. 3 · `SPEC-242` (`PSEUDO-E2E-012`, `-014`, `-020`) · `SPEC-123` · `SPEC-484` ·
-`SPEC-004` · `SPEC-057` (`SEC-116`) · `ARC-061` — gelesen, nicht geändert.
+`SPEC-004` · `SPEC-057` (`SEC-25`, `SEC-116`) · `ARC-061` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -72,8 +72,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       `MIGRATION` nennen Ausgang und Zahl ohne Werte; die Sicht nennt `processed`, `total` und `unreadable` (C6, C7, C12
       bis C15, C20, M1, M2).
 - [ ] **Betrieb:** `PSEUDO-E2E-014` ohne Regel und Auswahl und `PSEUDO-E2E-020` laufen in der Basiskomposition; `make
-      e2e-embedded` belegt `SEC-116` und aus `PSEUDO-E2E-012` den Teil „vernichteter `VAULT`-Schlüssel“ (C8 bis C11,
-      C19).
+      e2e-embedded` belegt `SEC-25`, `SEC-116` und aus `PSEUDO-E2E-012` den Teil „vernichteter `VAULT`-Schlüssel“ (C8
+      bis C11, C19, C21).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -163,6 +163,7 @@ M1 und M2 stammen aus dem ungeteilten slice-280; M1 trägt die Vorbedingung aus 
 | C18 | nach C4 eine Mutation mit demselben Klartext, der frühere `MAC`-Schlüssel ist lesbar | dasselbe Token, neu gesiegelt, `reidentify` gelingt | Unit | neues Token |
 | C19 | `PSEUDO-E2E-012`, Teil `VAULT`-Schlüssel: Restore, V0 seit der Sicherung vernichtet, die Zeile nennt V0, der Provider einen späteren Schlüssel als aktiven | der erste Abgleich wechselt die Zeile; die Läufe enden `COMPLETED` mit `unreadable` gleich der Zahl der Objekte mit einem Eintrag unter V0; `reidentify` ist für diese `REIDENTIFICATION_NOT_POSSIBLE`, für die übrigen gelingt es | E2E | Lauf in Quarantäne; `unreadable` 0 |
 | C20 | Quarantäne nach Gruppe 1 mit einem Objekt unter V0, `resume` | `unreadable` zählt es einmal | Unit | Zähler außerhalb der Transaktion |
+| C21 | `SEC-25`: (a) Schlüsselverwaltung bzw. Tresor nicht verfügbar; (b) `VAULT`-Schlüssel mit `compromisedFrom`, danach `REKEY_VAULT`; (c) Schlüssel vernichtet; (d) Siegelungsgrenze erreicht | (a), (d) keine Mutation, kein Klartext, `PSEUDONYMIZATION_UNAVAILABLE`, beim Tresor in der Datenhaltung `PERSISTENCE_UNAVAILABLE`; (b) `PSEUDONYM_KEY_CHANGE` erfasst, danach öffnet der kompromittierte Schlüssel nichts mehr; (c) Formen nicht mehr bestätigbar bzw. rückführbar, die Auditkette ohne Befund | E2E | Ausfall speichert Klartext; ein Eintrag bleibt unter dem kompromittierten Schlüssel; Grenze nicht geprüft |
 
 **Satztabelle:**
 
@@ -203,7 +204,7 @@ M1 und M2 stammen aus dem ungeteilten slice-280; M1 trägt die Vorbedingung aus 
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): `ARCH-NEG-11`, Zugriff auf Provider und Tresor allein aus `ARC-061`; Abgleich der Verfahren | Review; der Slice führt kein neues Verfahren ein |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): `PERS-CT`, Driving-Port-Szenarien | `make contract-test`; kein Driven Port ändert sich. Die Sicht des Laufports bekommt `unreadable`; die Szenarien bindet slice-739 |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): E2E-031 bis -034 | Ausnahme: anderer Gegenstand |
-| DoD Umstellung / Versuche, Fortschritt und Audit / Betrieb | C1 bis C5, C16 bis C18 / C6, C7, C12 bis C15, C20, M1, M2 / C8 bis C11, C19 |
+| DoD Umstellung / Versuche, Fortschritt und Audit / Betrieb | C1 bis C5, C16 bis C18 / C6, C7, C12 bis C15, C20, M1, M2 / C8 bis C11, C19, C21 |
 
 ## 4. Trigger
 

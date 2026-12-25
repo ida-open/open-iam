@@ -77,12 +77,12 @@ N als Kandidaten aus, beide nach der Objektsperre (V12).
   eingeht,
   bestimmt erst er.
 - Kein Entzug im Zweifel — [slice-648](../open/slice-648-entzug-im-zweifel.md).
-- Kein Warten — [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) und
+- Kein Warten — [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
   [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md). Bis dahin entzieht der Schritt
   auch,
   während
   eine Neuberechnung nach einer Aktivierung aussteht;
-  [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md)
+  [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md)
   W11 stellt das Warten davor.
 - Keine Auswertung eines Kandidaten nach einer Schreibung derselben Transaktion: Der gemeinsame Lesestand aus
   [slice-639](../done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) gilt für die ganze
@@ -236,7 +236,7 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 | Satz | Ausgang |
 |---|---|
 | (7) Satz 1: N ergibt keinen Befehl | V1, V2, V7 |
-| (7) „und ist nach (4) nicht zu warten“ | Ausnahme: [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) W11, [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
+| (7) „und ist nach (4) nicht zu warten“ | Ausnahme: [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) W11, [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
 | (7): Attribut auf O offen; Urheber der fremd festgestellten Änderungen | Ausnahme: [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), [slice-648](../open/slice-648-entzug-im-zweifel.md), [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
 | (7): O trägt es aus der Ereignisversion und führt zum Entzug; Urheber von O; kein gescheiterter Versuch | V1, V3, V9 |
 | (7): sonst gilt k), andernfalls scheitert der Versuch; `SPEC-340` Nr. 3 d) und Nr. 7 a) | Scheitern: V4, V5, V8; k) mit belegter Änderung am auslösenden Objekt: Ausnahme, [slice-703](../open/slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) |
@@ -285,14 +285,14 @@ Beide laufen deshalb nacheinander.
 ändert `ProcessKernel.kt` und `soll.tsv` und läuft ebenfalls nicht daneben.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md)
+[slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md)
 und [slice-648](../open/slice-648-entzug-im-zweifel.md) beginnen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): Der Liefer-Punkt „Regelschritt“ geht als eigener Slice, mit V2, V13 und den Teilen
   von V3, V4, V6, V8 und V10 bis V12 am `EVALUATE_RULE`, vor
-  [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md).
+  [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
 - `in-progress` → `open` (blockiert): Der Regelschritt kann das auslösende Objekt nicht sperren, ohne die Folge aus
   `SPEC-386` Nr. 6 zu verletzen; der Architect entscheidet. Ebenso, wenn ein Kandidat erst nach einer Schreibung
   derselben Transaktion auszuwerten ist: Dazu sagt `SPEC-457` Nr. 5 a) nichts.
@@ -313,7 +313,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bis [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) entzieht der Schritt, statt eine
+- Bis [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) entzieht der Schritt, statt eine
   Neuberechnung nach einer Aktivierung abzuwarten. Er nimmt damit höchstens eine Rolle, die der neue Wert erhielte —
   **Ausgang:** eingetreten als Grenze des gebauten Stands, übergeben an slice-642: Zelle W11 verlangt das Warten vor dem
   Entzug, am Befehl und am Regelschritt.
@@ -392,7 +392,7 @@ Regelschritt, solange der Prozess am auslösenden Objekt nichts geschrieben hat.
   | F-4: Halbsatz in `SPEC-123` | Architect; [slice-648](../open/slice-648-entzug-im-zweifel.md) §6 verlangt ihn vor dem Start, weil er die Gründe erweitert |
   | KDoc des neuen E2E-Falls sagt „nein“, der Wert von `x_display_name` ist „gesperrt“ | [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) §6, sofern kein Slice davor `MutationRightsBackgroundPostgresTest.kt` ändert. Hier hätte die Änderung beide E2E-Läufe neu ausgelöst |
   | V4 hinter `EMIT_EVENT` und `INVOKE_ACTIVITY` | [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) und [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) |
-  | Warten auf die Neuberechnung nach einer Aktivierung | [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) W11 |
+  | Warten auf die Neuberechnung nach einer Aktivierung | [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) W11 |
 - **Risiken aus §6:** eines, eingetreten und übergeben; Begründung dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

@@ -1,8 +1,8 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.133.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.134.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
-**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-24
+**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-25
 
 ---
 
@@ -713,7 +713,11 @@ nach dem Versand ohne Inhalt die Kennung, den Zeitpunkt des Entstehens, die ausl
 Prüfwert der versandten Nachricht eine konfigurierbare Frist auf (Default 30 Tage ab dem Versand). Ein später
 zugestelltes Ereignis wird, auch wenn es noch nicht verarbeitet war, ohne Wirkung abgewiesen und gezählt. Der Ablauf
 der Frist betrifft allein Prozesse und Verbraucher der Ereignisse: Die Neuberechnung berechneter Attribute (LH-FA-03)
-unterbleibt seinetwegen nicht.
+unterbleibt seinetwegen nicht. Wird ein Ereignis innerhalb der Frist zugestellt, während sein Mandant gesperrt oder
+zur Löschung vorgemerkt ist (LH-FA-37), hält das Framework es für die Prozesse fest: Typ, Art der Änderung, Kennungen,
+Version, Zeitpunkt des Entstehens und auslösende Personen, ohne weiteren Inhalt. Es verarbeitet es nach dem Aufheben
+der Sperre, auch nach Ablauf der Frist, und bewahrt es, bis es verarbeitet ist; mit dem Löschen des Mandanten entfällt
+es.
 
 Echtheit der Nachricht: Mit dem Ereignis hält das Framework die Nachricht so fest, wie sie versandt wird, und mit ihr
 einen Prüfwert (SHA-256) über Ereignistyp, Mandant, Ereigniskennung und Nachrichteninhalt. Über einen Messaging-Adapter
@@ -772,6 +776,11 @@ Betreiberanleitung muss das nennen und für den Zustellstand mehrere Kopien verl
 - **Boundary (Aufbewahrungsfrist):** Gegeben: ein versandtes, noch nicht verarbeitetes Ereignis und eine steuerbare Uhr.
   Wenn: es einmal vor und einmal nach Ablauf der Frist zugestellt wird. Dann: wirkt es vor Ablauf, und nach Ablauf wird
   es ohne Wirkung abgewiesen und gezählt.
+- **Boundary (Ereignis im gesperrten Mandanten):** Gegeben: Mandant A ist gesperrt, B ist aktiv, und beide haben
+  versandte, noch nicht verarbeitete Ereignisse, auf die ein Prozess reagiert. Wenn: sie innerhalb der Frist zugestellt
+  werden und die Sperre von A erst nach Ablauf der Frist aufgehoben wird. Dann: wirkt das Ereignis von B während der
+  Sperre von A, in A ändert sich bis zum Aufheben keine Prozessinstanz, und danach wirkt das Ereignis von A genau
+  einmal.
 - **Negative (Dauerhaftigkeit im Broker):** Gegeben: Ein Broker, der ein Ereignis in nur einer Kopie führt, einmal ohne
   und einmal mit ausdrücklicher, begründeter Abweichung. Wenn: initialisiert wird. Dann: scheitert die erste
   Initialisierung mit Nennung der Einstellung; die zweite gelingt, meldet die Abweichung und erfasst sie im Audit der
@@ -4267,12 +4276,12 @@ Ein Mandant ist selbst ein Objekt der Installation und gehört zu keinem Mandant
   ist installationsweit eindeutig und wird nie wiederverwendet, auch nicht nach der Löschung. Das Anlegen nimmt die
   Kennung des Mandanten; es teilt keinen Principal und keine Berechtigung im neuen Mandanten zu, dessen Policy ist
   zunächst leer (Deny-by-default, LH-FA-06).
-- b) Sperren: Ein gesperrter Mandant weist jeden Aufruf in seinem Kontext mit einer eindeutigen Fehlerkennung ab, bevor
-  ein Zugriff auf Daten erfolgt; seine Daten bleiben unverändert, außer durch das Anwenden der Ablage bei der
-  Initialisierung (LH-FA-09, LH-FA-55 d)), und die daraus entstehenden Aufträge ruhen. Aufträge und zeitgesteuerte
-  Übergänge des Mandanten ruhen, solange er gesperrt ist, und werden nach dem Aufheben der Sperre verarbeitet; eine
-  Rezertifizierungskampagne, deren Frist in der Sperre ablief, entzieht dann nicht automatisch (LH-FA-42 i)). Das Ruhen
-  gilt auch für Entzüge.
+- b) Sperren: Ein gesperrter Mandant weist jeden Aufruf in seinem Kontext mit einer eindeutigen Fehlerkennung ab,
+  bevor ein Zugriff auf Daten erfolgt; seine Daten bleiben unverändert, außer durch das Anwenden der Ablage bei der
+  Initialisierung (LH-FA-09, LH-FA-55 d)) und das Festhalten zugestellter Ereignisse (LH-FA-04); die daraus
+  entstehenden Aufträge ruhen. Aufträge und zeitgesteuerte Übergänge des Mandanten ruhen, solange er gesperrt ist, und
+  werden nach dem Aufheben der Sperre verarbeitet; eine Rezertifizierungskampagne, deren Frist in der Sperre ablief,
+  entzieht dann nicht automatisch (LH-FA-42 i)). Das Ruhen gilt auch für Entzüge.
 - c) Löschen mit Frist: Die Anforderung der Löschung setzt den Mandanten in den Zustand „zur Löschung vorgemerkt“, in
   dem er sich wie ein gesperrter verhält. Die Löschfrist ist je Installation konfigurierbar (ganze Tage, mindestens ein
   Tag; ein kürzerer Wert wird abgewiesen), und ihr Default ist dokumentiert. Bis zum Ablauf der Frist stellt eine
@@ -8566,3 +8575,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.131.0 | 2026-12-24 | Gescheiterte Transportabsicherung: Außerhalb der IAM-Provisionierung wartet der Auftrag, wird sofort gemeldet und läuft nach der Reparatur ohne Entscheidung einer Person weiter; für die IAM-Provisionierung bleibt es beim dauerhaften Fehlerstatus (LH-FA-05 d) und „Negative (Transport)“, LH-FA-62 f) und „Boundary (Transportabsicherung)“, neu, LH-FA-15 „Negative (SSH)“) | — |
 | 0.132.0 | 2026-12-24 | Kein Kreis deklarierter Ereignisse: Prozesse eines Mandanten, die einander oder sich selbst am selben Objekt über deklarierte Ereignisse ohne Ende beginnen lassen könnten, werden bei der Veröffentlichung abgewiesen; Kreise über Änderungen von Daten, Activities und Verbraucher sind nicht erfasst (LH-FA-04 „Ereignisse eines Prozesses“, ergänzt, und „Negative (Kreis deklarierter Ereignisse)“, neu) | — |
 | 0.133.0 | 2026-12-24 | Warten auf eine Sperre am Ziel: Außerhalb der IAM-Provisionierung wartet der Auftrag, wenn das Ziel das rechtzeitige Ende einer zum Schreiben nötigen Sperre nicht sicherstellt oder nicht zeigt oder das Verwerfen eines liegen gebliebenen eigenen Entwurfs abweist; dauert es an, wird es gemeldet, und nach der Behebung läuft er ohne Entscheidung einer Person weiter (LH-FA-62 f), ergänzt, und „Boundary (Sperre am Ziel)“, neu) | — |
+| 0.134.0 | 2026-12-25 | Ereignis im gesperrten Mandanten: Ein innerhalb der Aufbewahrungsfrist zugestelltes Ereignis eines gesperrten Mandanten wirkt für die Prozesse nach dem Aufheben der Sperre, auch nach Ablauf der Frist, und hält andere Mandanten nicht auf; festgehalten werden Typ, Art der Änderung, Kennungen, Version, Zeitpunkt und auslösende Personen, bis es verarbeitet ist (LH-FA-04, LH-FA-37 b), ergänzt, und „Boundary (Ereignis im gesperrten Mandanten)“, neu) | — |

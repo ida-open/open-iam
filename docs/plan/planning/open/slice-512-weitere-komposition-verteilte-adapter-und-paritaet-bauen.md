@@ -74,8 +74,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Eine weitere Komposition der Referenzanwendung mit Messaging-Adapter, Prozess-Adapter, Driving Adapter und
 Telemetrie läuft; die Konformitäts- und E2E-Suiten laufen gegen sie und die Basiskomposition mit Ergebnis-Diff.
-Die weitere Komposition übernimmt E2E-042 aus [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und
-die zweite Ausführung von SEC-05 aus [slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
+Die weitere Komposition übernimmt E2E-042 aus
+[slice-768](slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) und die zweite Ausführung von SEC-05 aus
+[slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
 
 **Herkunft:**
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
@@ -115,19 +116,21 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [slice-590](slice-590-werkzeug-des-betreibers-fuer-fehlerhafte-vermerke-bauen.md) führt kein Weg (`SEC-531` (b)).
 - [ ] Konformitäts-, Vertrags- und E2E-Suiten laufen gegen beide Kompositionen; eine Abweichung macht den Lauf
       rot, und `make architecture-check` hält die Grenzen der Adapter der weiteren Komposition.
-      Der `distributed`-Runner fährt E2E-042 mit dem Fixture aus 073, gebundenem Messaging-Adapter, aktivem Modell
+      Der `distributed`-Runner fährt E2E-042 mit dem Fixture aus 768, gebundenem Messaging-Adapter, aktivem Modell
       und angehaltenem Consumer. Bei geändertem Eingabewert und entfernter gelesener Relation, mit vorhandener und
       zuvor entfernter abgelaufener Outbox-Zeile, entstehen die Aufträge aus den offenen Einträgen genau einmal.
       Die Werte sind neu berechnet und das Recht entfällt. Nach Consumerstart enden die späten Ereignisse mit
-      `CAUSES_MISSING` ohne Prozessstart. Der Laufbericht enthält beide Ausgänge.
-      Für SEC-05 bindet die weitere Komposition dieselben fünf Engine-Grenzen wie 290. Sie führt die dortigen
-      Fixtures (a)–(f) nach SPEC-057 Anm. 1/2 aus und vergleicht (a)–(c), (e) und (f) mit der Basiskomposition,
-      einschließlich Fehlercode, benannter Grenze und unverändertem Zustand gemäß Orakel. (d) belegt hier
-      gesondert `EVALUATION_TIMEOUT` ohne Teilmutation oder Outbox-Effekt. Im Paritätslauf liegt `maxDuration`
-      oberhalb der Testfrist; ein Timeout dort ist `ERROR` (Exit 2, SPEC-043 d)). Die bestandenen Fälle des
-      Vergleichs und die gesonderten Timeout-Belege je Komposition tragen die LH-Tags ihrer geprüften Aussagen.
-      Der Runner fährt die Ausfallfälle `RCV-E2E-001` bis `RCV-E2E-007` nach `SPEC-488` ohne Eingriff, mit dem
-      gemeinsamen Orakel und den beiden Gegenproben aus §3; ihre Tags nennen
+      `CAUSES_MISSING` ohne Prozessstart. Der Laufbericht enthält beide Ausgänge. Der Runner übernimmt das Format aus
+      [slice-768](slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) §3 unverändert:
+      `scenario.schema.json`, `command` oder `fault` mit den dort genannten Aktionen und dieselbe Prüfung. Braucht ein
+      weiteres Szenario mehr, ergänzt er Schema und Prüfung gemeinsam. Für SEC-05 bindet die weitere Komposition
+      dieselben fünf Engine-Grenzen wie 290. Sie führt die dortigen Fixtures (a)–(f) nach SPEC-057 Anm. 1/2 aus und
+      vergleicht (a)–(c), (e) und (f) mit der Basiskomposition, einschließlich Fehlercode, benannter Grenze und
+      unverändertem Zustand gemäß Orakel. (d) belegt hier gesondert `EVALUATION_TIMEOUT` ohne Teilmutation oder
+      Outbox-Effekt. Im Paritätslauf liegt `maxDuration` oberhalb der Testfrist; ein Timeout dort ist `ERROR` (Exit 2,
+      SPEC-043 d)). Die bestandenen Fälle des Vergleichs und die gesonderten Timeout-Belege je Komposition tragen die
+      LH-Tags ihrer geprüften Aussagen. Der Runner fährt die Ausfallfälle `RCV-E2E-001` bis `RCV-E2E-007` nach
+      `SPEC-488` ohne Eingriff, mit dem gemeinsamen Orakel und den beiden Gegenproben aus §3; ihre Tags nennen
       [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) d).
       Bericht und erzeugte Matrix belegen für M4 die Engine-Grenzen aus
       [LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)
@@ -155,13 +158,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Obergrenze der Abweisungen am Aussteller über beide Wege (`SPEC-352` Nr. 7): `SEC-113` und `E2E-056` laufen in
       beiden Kompositionen, `SEC-112` und `SEC-114` zusätzlich in der weiteren.
 - [ ] **E2E-Szenarien:** `E2E-009`, `E2E-012`, `E2E-015`, `E2E-016`, `E2E-045`, `E2E-047`, `E2E-048`, `E2E-051`,
-      `E2E-052`, `MSG-E2E-001` bis `MSG-E2E-010` (je mit NATS und Kafka), `START-E2E-001` bis `START-E2E-004` (je mit
+      `E2E-052`, `MSG-E2E-001` bis `MSG-E2E-011` (je mit NATS und Kafka), `START-E2E-001` bis `START-E2E-004` (je mit
       Spring Boot und Micronaut), `PRC-E2E-001`, `GOV-E2E-039`, `PROV-E2E-002`, `PROV-E2E-003`, `PROV-E2E-009`,
       `PROV-E2E-016`, `PROV-E2E-017`, `PSEUDO-E2E-013` laufen vollständig in den Kompositionen, die ihr Wortlaut nennt;
       dazu der REST-Teil von `PSEUDO-E2E-004`. Jeder Teilfall hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt
       die Kennung. §3 führt je Teilfall eine Zelle, bevor der Slice nach `in-progress/` geht. Zu `PROV-E2E-017` gehört
       die Kontofreigabe über `releasableTargets` und `confirmAccountRelease` (`SPEC-483` Nr. 9 und Nr. 10) mit
       Berechtigung, zweiter Person und Audit; `ProvisioningOrderPort` führt beide, und kein anderer Slice baut sie.
+- [ ] **Security-Fälle:** `SEC-07`, `SEC-08`, `SEC-66`, `SEC-71`, `SEC-72` (je mit NATS und Kafka) und `SEC-110` laufen
+      vollständig in der weiteren Komposition, `SEC-76` und `SEC-96` in beiden. Jeder Teilfall hat einen Fall mit roter
+      Mutation; sein `@spec`-Tag nennt die Kennung.
 - [ ] **`SEC-18`** (`SPEC-057`) läuft in beiden Kompositionen und an jedem dann gebauten Connector, mit den Zellen SW-2
       und SW-3 aus §3; sein `@spec`-Tag nennt die Kennung.
 - [ ] `make gates` grün.
@@ -186,6 +192,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-process-temporal/src/` | neu | Prozess-Adapter |
 | `blf/adapters/driven/blf-observability-otel/src/` | neu | Telemetrie |
 | `blf/adapters/driving/blf-spring-boot-starter/src/`, `blf-micronaut/src/` | neu | Driving Adapter |
+| `tests/e2e/` | update | Weitere Fixtures im Format aus [slice-768](slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) |
 | `referenzanwendung/src/`, `repo.mk` | update | Weitere Komposition und ihre Targets, `distributed`-Runner für E2E-042 und die SEC-05-Fälle aus 290. |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
@@ -255,6 +262,9 @@ ebenso `QUE-E2E-010` und `QUE-E2E-011` ([slice-460](slice-460-iam-quellenloeschu
 zwei parallelen Worker aus `LC-E2E-010` und der REST-Teilfall aus `GOV-E2E-031`. `GOV-E2E-039` braucht den
 `ProvisioningOrderPort`, ebenso die Handlungen an Aufträgen aus `GOV-E2E-020` und `GOV-E2E-021`.
 
+**Gesperrter Mandant am Broker:** [slice-744](slice-744-nachrichten-eines-gesperrten-mandanten-ruhen-lassen.md) baut das
+Ruhen beider Rollen und liegt vorher in `done/`. Hier laufen `MSG-E2E-011` und der verteilte Teil von `SEC-92`.
+
 **Auf der Zustellung im Prozess aufgesetzt:**
 [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) baut die Zustellung an Verbraucher nach
 `SPEC-492` und liest das Merkmal der Installation; wartende Instanzen setzt
@@ -272,17 +282,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) (`PolicyQueryPort` für
 `SPEC-398`) und
 [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) (`UndeterminedValuePort`)
-liegen in `done/`, ebenso
+liegen in `done/`, ebenso [slice-769](slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md)
+(`wave-017-natives-image`),
+[slice-744](slice-744-nachrichten-eines-gesperrten-mandanten-ruhen-lassen.md),
 [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) bis
 [slice-713](slice-713-zielobjekte-aus-anwendungstypen-bauen.md) und
 [slice-751](slice-751-schema-vergleich-und-policy-grundfaelle-im-e2e-belegen.md) bis
-[slice-761](slice-761-bestandsaufnahme-im-e2e-belegen.md), und §3 nennt höchstens ein Modul ohne Hauptcode; sonst
-zerlegt der Planner vorher, die Teile übernehmen die Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3
-zieht ihren Träger nach. Jeder Teil mit einem Adapter übernimmt dessen Szenarien (`MSG-E2E`, `PRC-E2E`, `START-E2E`).
-Bei diesem Schnitt übernimmt der Teil für den gemeinsamen Runner ausdrücklich die beiden Nachweise E2E-042 und SEC-05
-mit allen Orakeln aus §2 sowie den Berichts- und LH-Matrixbelegen für M4. Der Teil mit `ProvisioningOrderPort`
-trägt die übernommenen Zellen aus §3. Die Ausfallfälle `RCV-E2E-001` bis `RCV-E2E-007` mit beiden Gegenproben
-übernimmt ein Teil, der startet, wenn alle Adapter der weiteren Komposition in `done/` liegen.
+[slice-761](slice-761-bestandsaufnahme-im-e2e-belegen.md) sowie
+[slice-763](slice-763-angriffe-auf-commands-mandantengrenze-und-ablage-belegen.md) bis
+[slice-766](slice-766-angriffe-auf-audit-kette-und-berechtigungsabfragen-belegen.md), und §3 nennt höchstens ein Modul
+ohne Hauptcode; sonst zerlegt der Planner vorher, die Teile übernehmen die Positionen aus **Bezug**, und die
+Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach. Jeder Teil mit einem Adapter übernimmt dessen Szenarien
+(`MSG-E2E`, `PRC-E2E`, `START-E2E`). Bei diesem Schnitt übernimmt der Teil für den gemeinsamen Runner ausdrücklich die
+beiden Nachweise E2E-042 und SEC-05 mit allen Orakeln aus §2 sowie den Berichts- und LH-Matrixbelegen für M4. Der Teil
+mit `ProvisioningOrderPort` trägt die übernommenen Zellen aus §3. Die Ausfallfälle `RCV-E2E-001` bis `RCV-E2E-007` mit
+beiden Gegenproben übernimmt ein Teil, der startet, wenn alle Adapter der weiteren Komposition in `done/` liegen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
