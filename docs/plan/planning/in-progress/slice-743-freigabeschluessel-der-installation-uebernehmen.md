@@ -217,6 +217,8 @@ der Fall unter der Mutation grün.
 | I14 | Abweisung liest die `version` ohne Sperre | Unit „eine inzwischen gespeicherte Version laesst Uebernahme und Abweisung neu beginnen“; E2E „eine Abweisung waehrend einer Uebernahme nennt deren Version“ |
 
 Die E2E-Proben zu I4, I7 und I14 liefen in einem gemeinsamen Lauf, je Mutation mit eigenem rotem Fall der Installation.
+Das entfallene Compare-and-Set (I10) lief zusammen mit dem zwischengespeicherten Stand (I12); dieser allein färbt die
+beiden Fälle zu I10 nicht rot.
 Die Mutationen der übrigen Zellen sind auf Unit- und Vertragsstufe ebenfalls rot.
 
 ## 4. Trigger
