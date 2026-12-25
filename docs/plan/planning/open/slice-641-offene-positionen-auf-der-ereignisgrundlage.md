@@ -42,7 +42,7 @@ niemand Hinzugekommenes betroffen ist. Sonst endet die Instanz ohne Wirkung, und
 jede Instanz
 mit nicht mehr lesbarer Eingabe mit `PROVENANCE_MISSING`, auch wenn N nur entziehen würde.
 
-**Schnitt** (2026-12-25): O7 und O15, die Eingaben und Schreibungen einer Activity, gehen an
+**Schnitt** (2026-12-25): Die Eingaben und Schreibungen einer Activity (früher O7 und O15) gehen an
 [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md). Sie brauchen eine ausführbare Activity; der
 Rest wartet darauf nicht.
 
@@ -56,7 +56,9 @@ Die pseudonymisierten Werte (O2 bis O4, O6, O14) gehen nach dem
   [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); sie brauchen den Vergleich aus
   [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Bis dahin ist ein solcher Vergleich
   `EVALUATION_ERROR` und die Position offen.
-- Keine Activity als Eingabe und kein Beleg einer Schreibung über `execute` —
+- Kein Beleg einer Schreibung über `execute` —
+  [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) (B7).
+- Keine Activity als Eingabe —
   [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md). Bis dahin endet eine Position mit einer
   solchen Herkunft wie heute mit `PROVENANCE_MISSING`.
 - Kein Entzug aus einem möglichen Weg von O — [slice-648](slice-648-entzug-im-zweifel.md); bis dahin endet dieser
@@ -159,7 +161,7 @@ nicht auf `main` liegt. Wer von beiden als Zweiter auf `main` geht, ergänzt O16
 | (1) und g): fehlender Beleg ist nicht offen | O17 |
 | (5) „Offen“: getilgter berechneter Wert | Ausnahme: [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md); Tilgung baut [slice-584](slice-584-berechnete-werte-geloeschter-objekte-tilgen.md) |
 | (5) „Activity“ | Ausnahme: [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) |
-| `SPEC-441` Nr. 4 f) (3): `processWrite` bei `execute` | Ausnahme: [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) |
+| `SPEC-441` Nr. 4 f) (3): `processWrite` bei `execute` | Ausnahme: [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) (B7) |
 | (5) erster Ausgang | O8, O9, O10 |
 | (5) zweiter Ausgang | Ausnahme: [slice-648](slice-648-entzug-im-zweifel.md) |
 | (5) dritter Ausgang, auch nach Abweisung; Folgeinstanz mit dem Commit von `FAILED` | O11 |

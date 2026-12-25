@@ -617,10 +617,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-434, nicht neben slice-777, → [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md),
     dieser auch nach slice-296, slice-767 und
     [slice-784](open/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md), →
-    [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md), dieser auch nach slice-641;
-    slice-297 → [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md). slice-784
-    folgt auf slice-775 und wartet sonst auf keinen Slice. slice-784, slice-776 und slice-297 laufen nicht neben einem
-    anderen Slice an `ProcessKernel.kt`.
+    [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md), dieser auch nach slice-641
+    und zwei Sätzen des Architects; slice-297 →
+    [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md). slice-784 folgt auf slice-775
+    und wartet sonst auf keinen Slice. slice-784, slice-776 und slice-297 laufen nicht neben einem anderen Slice an
+    `ProcessKernel.kt`.
   - Sperrfolge der Provisionierung:
     [slice-785](open/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) →
     [slice-788](open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md), dieser auch nach
@@ -666,11 +667,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-704](open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) (Validierungen mit diesem
     Vergleich), dieser auch nach slice-302 und slice-696. slice-615 und slice-633 →
     [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-296, slice-775 und
-    slice-434 → slice-303 → [slice-789](open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md);
-    slice-615 und slice-635 sind keine Vorgänger. slice-704 und slice-635 dürfen nach slice-615 nebeneinander laufen,
-    slice-704 nicht neben slice-561; der Bau beider ist nach slice-615 und slice-434 freigegeben.
-    [slice-632](done/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630 und liegt vor
-    slice-739; [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
+    slice-434 → slice-303;
+    slice-434 → [slice-789](open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md);
+    beide warten nicht aufeinander, slice-615 und slice-635 sind keine Vorgänger. slice-704 und slice-635 dürfen nach
+    slice-615 nebeneinander laufen, slice-704 nicht neben slice-561; der Bau beider ist nach slice-615 und slice-434
+    freigegeben. [slice-632](done/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630 und
+    liegt vor slice-739; [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
     slice-317, slice-302, slice-696, slice-704, slice-635 und slice-739. slice-304 folgt slice-704. Schlüsselwechsel:
     slice-280 und slice-632 → slice-739 → slice-740, dieser vor slice-168 und slice-524.
     [slice-279](open/slice-279-produktive-rueckfuehrung-anbinden.md) folgt slice-280. slice-280 geht nach slice-735 und
@@ -740,7 +742,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     er liegt vor ihrer Closure in `done/`, weil slice-712 in `wave-005-iam` den Stand der Installation braucht.
   - Abweisungen am Aussteller: slice-280 → slice-745. slice-280 legt den ersten Worker in `blf-security` an
     und ändert dieselbe Schemaressource.
-  - Fehler der Worker: slice-280 → slice-777 → slice-567. Er wartet auf drei Sätze des Architects, nicht auf slice-745;
+  - Fehler der Worker: slice-280 → slice-777 → slice-567, dieser auch nach slice-784. Er wartet auf die Texte des
+    Architects, nicht auf slice-745;
     wer von beiden als Zweiter auf `main` geht, bindet dessen Worker an.
   - Regelwirkungen, Prozessausdrücke, Runtime und Engine-Grenzen:
     slice-317 → slice-302 → slice-303 → slice-304 → slice-290 (vollständige

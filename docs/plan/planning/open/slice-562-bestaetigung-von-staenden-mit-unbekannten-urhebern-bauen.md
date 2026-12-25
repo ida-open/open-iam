@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0158](../../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6.
 
 **Berührte Spec-Stellen:** `SPEC-994` Nr. 1, 7 und 11 (`CNF-03`) · `SPEC-402` Nr. 2 (`CAUSES_CONFIRMATION`) und Nr. 7
-b), d) und h) · `SPEC-441` Nr. 4 g) und Nr. 9 (`PERS-CT-29`) — gelesen, nicht geändert.
+b), d) und h) · `SPEC-441` Nr. 4 g) und Nr. 9 (`PERS-CT-29`) · `SPEC-457` Nr. 5 a) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -45,10 +45,12 @@ sie; beide liegen in `wave-005-iam`, vom Nutzer nach Angabe des Koordinators am
 2026-12-25 bestätigt. Bis dahin bleibt `unknown`
 wie heute ohne Ausgang; ein Recht entsteht daraus nicht.
 
-**Entscheidung des Architects** (F-1, F-2; `SPEC-441` Nr. 4 g) (7), der Text ist im Review): `StandCauseStore` erhält
+**Entscheidung des Architects** (F-1, F-2; `SPEC-441` Nr. 4 g) (7), der Text ist geprüft, aber noch
+nicht freigegeben): `StandCauseStore` erhält
 `unknownSubjects` und `unknownStands`, dieses mit `members`, den Attributen und Relationsarten des Typs. `read` verlangt
-`usedVersion` als Pflichtangabe; `null` heißt „aktueller Stand“. Fehlt der Träger einer Position, gilt `confirmedFrom`
-von `$id`. Zuweisungs- und Verknüpfungslagen ohne Träger nennt der Speicher nicht; sie ergänzt
+`usedVersion` als Pflichtangabe; `null` heißt „aktueller Stand“. Fehlt der Träger einer Position und ist ihre
+Ersatzmenge die von `$id`, gilt dessen `confirmedFrom`. Eine gemerkte Menge gilt je Version. Zuweisungs- und
+Verknüpfungslagen ohne Träger nennt der Speicher nicht; sie ergänzt
 [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -110,7 +112,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `JdbcStandCauses.kt`, `PostgresStandCauseStore.kt`, `postgresql-base.yaml` | update | Sperre, Vergleich, Spalten für `confirmedFrom`, `confirmedBy` und das Finden von `unknown` |
 | In-Memory-Persistenz und Vertragsfall zu `PERS-CT-29` in `blf-testing` | update | dieselben Fälle an beiden |
 | DDL-Fixtures der Persistenz, `docs/referenzanwendung/registry-text-upgrade.md` und ein Upgrade-Target in `repo.mk` | update / neu | bestehende Datenbanken erhalten die Spalten |
-| `ProcessStepEvaluation.kt`, `CandidateReads.kt` (`blf-engine`) | update | die verwendete Version an `read` |
+| `ProcessStepEvaluation.kt`, `CandidateReads.kt` (`blf-engine`) | update | die verwendete Version an `read`; Schlüssel der gemerkten Menge mit Version |
 | alle übrigen Aufrufer von `StandCauseStore.read` | update | `usedVersion` hat keinen Standardwert; wer den aktuellen Stand liest, übergibt `null` |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung, Stempel |
 
@@ -128,8 +130,8 @@ Aussagen-Berührung steht hier gar nicht.
 | B5 | `confirmers` ohne Bestätigung, nach einer, nach zweien, über mehrere Träger | leer; genau die Bestätigenden, je einmal | Vertrag | nennt alle Einträge des Trägers |
 | B6 | Gegenstände mit `unknown`: Objekt mit Träger, Objekt allein über die Ersatzmenge, Relationsart, Mitglied; daneben solche ohne `unknown`; `limit` 1 über alle Seiten; Identität der Einrichtung, bei der allein eine Zuweisungslage ohne Träger besteht | jeder genau einmal, in der festgelegten Reihenfolge; die übrigen fehlen; ihr Objekt steht in der Liste | Vertrag | allein eigene Träger; Reihenfolge nach Schlüsseltext |
 | B7 | Stände eines Objekts: `$id`, Position mit und ohne Träger, mit und ohne Wert, Kantenmenge mit und ohne Träger; Zuweisungslage und `Link` je mit und ohne Träger; ein Mitglied außerhalb des Einrichtungsstands; nach B1 an allen; danach ein neuer `unite` mit `unknown` | genau die mit `unknown`; Zuweisungslage und `Link` allein mit Träger; das Mitglied außerhalb fehlt; danach keiner; danach dieser eine | Vertrag | Position ohne Träger fehlt; bestätigter Stand bleibt bestätigt; `members` nicht gelesen |
-| B8 | `read` mit älterer, gleicher und neuerer Version als `confirmedFrom`, ohne Version, ohne Bestätigung; Position ohne eigenen Träger nach der Bestätigung von `$id`; Version zu einer Kantenmenge | allein die ältere bringt `unknown`; ohne eigenen Träger bringt die ältere als die von `$id` `unknown`; an der Kantenmenge Programmfehler | Vertrag | Version nicht verglichen; gleiche Version gilt als älter; `confirmedFrom` allein am eigenen Träger |
-| B9 | `CNF-03`: Bestätigung über den Speicher; die Instanz zum Ereignis wählt O mit dem Wert aus Version e, eine andere N | O: `CAUSES_MISSING`, keine Rolle für P; N: Zuweisung ohne `unknown` | Unit | die Engine übergibt die Version nicht; sie übergibt die gesperrte |
+| B8 | `read` mit älterer, gleicher und neuerer Version als `confirmedFrom`, ohne Version, ohne Bestätigung; Position ohne eigenen Träger nach der Bestätigung von `$id`; Version zu einer Kantenmenge; Attribut außerhalb des Einrichtungsstands ohne Träger, nach der Bestätigung von `$id` mit älterer Version | allein die ältere bringt `unknown`; ohne eigenen Träger bringt die ältere als die von `$id` `unknown`; an der Kantenmenge Programmfehler; am Attribut außerhalb `OPERATION` ohne `unknown` | Vertrag | Version nicht verglichen; gleiche Version gilt als älter; `confirmedFrom` allein am eigenen Träger; `confirmedFrom` von `$id` gilt für jeden fehlenden Träger |
+| B9 | `CNF-03`: Bestätigung über den Speicher; die Instanz zum Ereignis wählt O mit dem Wert aus Version e, eine andere N; je mit O zuerst und mit N zuerst ausgewertet; dazu ein Pfad, der auf das auslösende Objekt zurückführt; dazu O mit einem ausgerechneten Wert | O: `CAUSES_MISSING`, keine Rolle für P, in beiden Reihenfolgen, auch mit dem Pfad; der ausgerechnete Wert liest mit der Version seines Eintrags und bringt die Urheber des Eintrags mit; N: Zuweisung ohne `unknown` | Unit | die Engine übergibt die Version nicht; sie übergibt die gesperrte; Menge je Stand ohne Version gemerkt |
 | B10 | zwei Mandanten mit denselben Kennungen; Rollback; Löschen des Objekts; `eraseTenant`; fremder Geltungsraum | getrennt; nichts bestätigt; Angaben entfallen mit dem Träger; `ScopeViolation` | Vertrag | Schreiben ohne Mandant |
 | B11 | Upgrade einer Datenbank mit Trägern mit und ohne `unknown`, zweimal | Mengen unverändert, B6 findet dieselben Gegenstände; der zweite Lauf ändert nichts | Integration | bestehende Träger mit `unknown` fehlen in der Liste |
 
@@ -139,10 +141,11 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|
 | `SPEC-441` Nr. 4 g) (6) und (7) | B1 bis B8, B10 |
 | ebenda (7): Zuweisungs- und Verknüpfungslage ohne Träger ergänzt der Aufrufer | Ausnahme: [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) |
-| ebenda: `null` allein beim aktuellen Stand | B9; übrige Aufrufer: Review |
+| ebenda: `null` allein beim aktuellen Stand; ausgerechneter Wert | B9; übrige Aufrufer: Review |
+| `SPEC-457` Nr. 5 a): gemerkte Menge je Version | B9 |
 | `SPEC-994` Nr. 1 Satz 1 und 2 | B1, B6, B7 |
 | `SPEC-994` Nr. 7, `SPEC-402` Nr. 7 d) | B8, B9 |
-| `SPEC-994` Nr. 2 bis 6, 8 bis 10 | Ausnahme: [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) |
+| `SPEC-994` Nr. 2 bis 6, 8 bis 10; Nr. 6: Rechtezähler ausschließlich | Ausnahme: [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md); Rechtezähler C3 (`CNF-04`) |
 | `PERS-CT-29`, Teil der Bestätigung | B1 bis B5, B10 |
 | `CNF-03` | B9 |
 | übrige `CNF`-Fälle, `CAU-E2E-22` | Ausnahme: `CNF-07` und `CAU-E2E-22` [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md), die anderen [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) |
@@ -157,9 +160,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) und
 [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) liegen in `done/`: Sie ändern
 `StandCauseStore.kt`, `JdbcStandCauses.kt` und die Arten von Stand. Der Text des Architects zu `SPEC-441` Nr. 4 g) (7)
-ist geprüft und
-steht auf `main`; am 2026-12-25 ist er noch im Review. Kein Slice in `in-progress/` nennt in §3 `StandCauseStore.kt`,
-`postgresql-base.yaml` oder `ProcessStepEvaluation.kt` (Ort: die Pläne in `in-progress/`). Das
+ist vom Nutzer
+freigegeben und steht auf `main`, nach dem Text zu
+[slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); am 2026-12-25 ist er geprüft, aber noch
+nicht freigegeben. Kein Slice in `in-progress/` nennt in §3 `StandCauseStore.kt`, `postgresql-base.yaml` oder
+`ProcessStepEvaluation.kt` (Ort: die Pläne in `in-progress/`). Das
 [Planreview](../../../reviews/2026-12-25-slice-562-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
 frei.
 
