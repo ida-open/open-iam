@@ -67,38 +67,38 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Prüfung:** Entfernt eine Übergabe ein Ziel und fehlt `changedBy`, nennt `issuer` oder `principalId` nichts
+- [x] **Prüfung:** Entfernt eine Übergabe ein Ziel und fehlt `changedBy`, nennt `issuer` oder `principalId` nichts
       (`SPEC-357` Nr. 2) oder ist der Aussteller `system`, endet sie mit `OPERATOR_BINDING_ACTOR_MISSING`. Nichts
       wird übernommen, auch nicht der Rest der Liste, und es entsteht genau ein `OPERATOR_BINDING_CHANGE` mit
       `REJECTED`. Dieselbe Übergabe mit Principal gelingt danach. Bei jeder Übergabe ist `actor` im Ereignis
       `changedBy`, wenn es einen handelnden Principal nennt, sonst der Systemakteur; nennt eine mitgegebene Angabe
       keinen, meldet das Log sie genau einmal mit `WARN`, ohne den Wert.
-- [ ] **Grenzen der Pflicht:** Ersatz einer Bindung, Hinzufügen und eine Kennung ohne Wirkung gelingen ohne `changedBy`.
+- [x] **Grenzen der Pflicht:** Ersatz einer Bindung, Hinzufügen und eine Kennung ohne Wirkung gelingen ohne `changedBy`.
       Ist die Übergabe auch sonst ungültig, endet sie mit `OPERATOR_BINDING_INVALID`, auch bei der Belegung durch einen
       anderen Mandanten; ein nicht aktiver Mandant geht beidem vor.
-- [ ] **Anleitung:** `docs/user/ziele-und-quellen.md` und `docs/user/betrieb-restore.md` nennen die Pflichtangabe, auch
+- [x] **Anleitung:** `docs/user/ziele-und-quellen.md` und `docs/user/betrieb-restore.md` nennen die Pflichtangabe, auch
       beim Wiederholen nach einem Restore, die Folge für die übrige Liste und die Empfehlung, einen Principal mit
       zugeordneter Identität anzugeben.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
+- [x] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
       Teststufe und roter Mutation oder als Ausnahme mit Grund; jede Zelle wird unter ihrer Mutation rot.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
-      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). — steht aus, siehe §7.
+- [ ] `make gates` grün. — Exit 0 auf `e023271a0`; der Lauf auf `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -252,7 +252,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Bestehende Fälle entfernen Ziele ohne `changedBy`; einer kann dabei eine andere Zusage prüfen, die mit der Umstellung
-  nicht verloren gehen darf. — **Ausgang:** bei der Closure.
+  nicht verloren gehen darf. — **Ausgang:** entfallen. Die Verifikation hat den Diff gelesen: In bestehenden Fällen kam
+  der Principal allein zu Übergaben, die ein Ziel entfernen; ihre übrigen Prüfungen sind unverändert. Die Gegenproben
+  ohne Principal hält P3.
 
 ## 7. Closure-Notiz
 
@@ -268,7 +270,64 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure, vorbereitet am 2026-12-25.** Wer ein Ziel entfernt, nennt mit `changedBy`, wer handelt. Fehlt die Angabe oder
+nennt sie niemanden, weist das Framework die ganze Übergabe mit `OPERATOR_BINDING_ACTOR_MISSING` ab und übernimmt
+nichts. Im Audit steht nur, wer wirklich genannt ist, sonst das System; eine unbrauchbare Angabe meldet das Log ohne
+den Wert.
+
+- **Ausstehend vor `done/`:**
+  - `make e2e-embedded` und `make keycloak-e2e-embedded`: `OperatorBindingPostgresTest.kt` ist ein Auslöser nach
+    `SPEC-542` Anm. 10 Nr. 7. Beide laufen gemeinsam mit
+    [slice-735](../in-progress/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) auf dem
+    gemischten Stand. Commit und Exit fehlen noch in der Tabelle unten.
+  - `make gates` auf `main` nach dem Merge.
+- **Was hat funktioniert:** Der Planreview fand vor dem Bau, dass eine Prüfung vor jeder Wirkung den falschen Code
+  meldet (F-1). Die Prüfung steht deshalb nach der Belegung und vor dem ersten Schreiben des Stands; P4 hält das.
+- **Was ging anders als geplant:**
+  - Der Plan nannte die Vertragsszenarien auch an PostgreSQL. Dort laufen sie seit `slice-402` nicht mehr;
+    `OperatorBindingPostgresTest` prüft den Teil, der die Datenbank braucht.
+  - „Principal vor dem Mandanten geprüft“ färbt P5 nicht allein, weil die Abweisung den Mandanten erneut prüft (§3).
+- **Review und Verifikation:** beide nicht blockierend
+  ([Review](../../../reviews/2026-12-24-slice-602-review.md),
+  [Verifikation](../../../reviews/2026-12-25-slice-602-verifikation.md)). F-1, F-2 und V-1 sind eingearbeitet. Von 55
+  eigenen Mutationen der Verifikation sind 54 rot, die eine Ausnahme ist die genannte zu P5.
+- **Übergaben:**
+  - [slice-603](../open/slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md): bindet den Teilnehmer und löst
+    Identität und Person auf. Bis dahin endet das Entfernen in der Komposition mit `PERSISTENCE_UNAVAILABLE`, bevor der
+    Principal geprüft wird.
+  - [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) und
+    [slice-748](../open/slice-748-ungueltige-principals-am-driving-port-abweisen.md) nutzen `ActingPrincipal`. Die
+    Zeichenprüfung allein ist nur in `blf-model` sichtbar; slice-446 braucht sie für Nr. 12 und macht sie aufrufbar.
+  - [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert ebenfalls `Errors.kt`,
+    `ErrorCodeTest.kt` und den Signaturstand (§4).
+- **Lerneintrag, benannte Lücke:** Die Satztabelle fasste mehrere Sätze der Festlegung zur Anleitung in einer Zeile
+  zusammen. Ein Satz fehlte darin, und erst die Verifikation fand ihn (V-1). Die Regel „jeder Satz“ besteht schon; es
+  fehlte nicht die Regel, sondern ihre Anwendung auf Sätze, die allein das Review hält.
+- **Verkörpert:** nichts; dazu genügt das Register.
+- **Beobachtungs-Register:** neu
+  [Satz ohne Zeile](../observations/BEO-ALL/satz-der-festlegung-fehlt-in-der-satztabelle/evidence/slice-602.md)
+  (V-1, Nachschau F-2); Beleg zu
+  [Datei-Tabelle neben dem Code](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-602.md) (F-2,
+  Nachschau F-1). `BEO-ALL/abschliessende-liste-unvollstaendig` und
+  `BEO-ALL/double-und-adapter-weichen-an-randform-ab` aus §8 traten nicht ein. F-1 ohne Eintrag: im Slice behoben.
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Die Folge-Slices liegen vor und nennen, was sie von
+  hier brauchen. Die Belege im Register liegen vor. Die Prüfung der Wellen-Closure steht aus.
+- **Risiko aus §6:** entfallen, Begründung dort.
+
+### Läufe
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make test` | `c643bbf71` | 0 |
+| `make contract-test` | `c643bbf71` | 0 |
+| `make integration-test` | `c643bbf71` | 0 |
+| `make spec-abdeckung` | `c643bbf71` | 0 |
+| `make gates` | `e023271a0` | 0 |
+| `make e2e-embedded` | steht aus | steht aus |
+| `make keycloak-e2e-embedded` | steht aus | steht aus |
+
+Nach `e023271a0` ändern sich auf diesem Zweig allein Markdown-Dateien unter `docs/`, `spec/` und `harness/`.
+`stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

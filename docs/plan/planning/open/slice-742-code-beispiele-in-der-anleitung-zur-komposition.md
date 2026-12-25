@@ -208,7 +208,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-602](../in-progress/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md)
 liegt in `done/`, und kein Slice in `in-progress/` ändert `docs/user/komposition.md`, ohne dass die Änderung auf seinem
-Zweig committet ist. Das [Planreview](../../../reviews/2026-12-24-slice-742-plan-review.md) ist eingearbeitet.
+Zweig committet ist. Aus slice-602 kommt die Regel zu `changedBy` in `docs/user/ziele-und-quellen.md`; das Beispiel zu
+Keycloak (B7) nennt deshalb bei der Übergabe, wer handelt. Das
+[Planreview](../../../reviews/2026-12-24-slice-742-plan-review.md) ist eingearbeitet.
 
 **Berührungen — sie halten den Start nicht an; wer als Zweiter auf `main` geht, zieht nach:**
 
