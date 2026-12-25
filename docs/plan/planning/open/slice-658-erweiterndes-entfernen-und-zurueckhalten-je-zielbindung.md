@@ -275,7 +275,7 @@ Spezifikation ([Gegenlesen der Übernahme](../../../reviews/2026-12-23-uebernahm
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-672](slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md) oder
-[slice-689](slice-689-zulassung-eines-connectors-durch-die-fachdomaene.md) beginnt; kein
+[slice-801](slice-801-einschraenkungen-einer-fachdomaene-im-arbeitsbereich-fuehren.md) beginnt; kein
 Release der Bibliothek vor [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

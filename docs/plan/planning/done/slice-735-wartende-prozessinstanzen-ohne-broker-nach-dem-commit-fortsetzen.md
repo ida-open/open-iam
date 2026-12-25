@@ -35,7 +35,7 @@ eigenen Befehls wartet, läuft damit weiter.
 eigenen `APPLY_COMMAND`, endet jeder Versuch mit `CONFLICT`, und sie steht am Ende auf `FAILED`; das Plan-Review zu
 slice-296 hat das rot gesehen. Der Code weicht von `SPEC-492` Nr. 3 a) ab. Der Teil war in
 [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) geplant und ist vorgezogen, weil
-[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) erst danach schließen kann.
+[slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) erst danach schließen kann.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -52,7 +52,7 @@ slice-296 hat das rot gesehen. Der Code weicht von `SPEC-492` Nr. 3 a) ab. Der T
   brauchen.
 - Der Weg mit Broker (`ProcessKernel.receive`) — Anlage und Vormerken bleiben dort zusammen, in der Transaktion des
   Empfangs.
-- `EMIT_EVENT` und deklarierte Typen — [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md).
+- `EMIT_EVENT` und deklarierte Typen — [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md).
 
 ## 2. Definition of Done
 
@@ -279,14 +279,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 1. [slice-634](../done/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) geht zuerst; er ist gebaut
    und berührt allein die Startprüfung in `Basiskomposition.kt`.
-2. Dieser Slice folgt vor [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md). Dessen Zellen
+2. Dieser Slice folgt vor [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md). Dessen Zellen
    W1, W3, P3 und die Reste von E13 und R1 werden erst mit der Trennung grün; umgekehrt braucht hier keine Zelle
    `EMIT_EVENT`. slice-296 zieht `ProcessKernel.kt` und `Basiskomposition.kt` nach und baut bis dahin seine übrigen
    Zellen.
 3. slice-567 kommt danach. Er wartet ohnehin auf slice-290 und nimmt `EVENT_PROCESSING` mit auf.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) schließt und bevor
+[slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) schließt und bevor
 [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) startet.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -366,7 +366,7 @@ immer aus dem gebundenen Adapter; der Schalter `processEventsFromBroker` ist ent
   sind die beiden Einträge aus §6. Von den vier Einträgen aus §8 trat keiner ein. Übrige Befunde ohne Eintrag: im Slice
   behoben.
 - **Übergaben:**
-  - [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) hat diesen Zweig schon eingemischt
+  - [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) hat diesen Zweig schon eingemischt
     und seine wartenden Zellen gebaut. Er zieht I16 bis I18 mit dem nächsten Merge nach und bildet `soll.tsv` neu.
   - [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und
     [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) folgen

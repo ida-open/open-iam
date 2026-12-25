@@ -180,7 +180,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
-[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) liegen in `done/`. Kein Slice in
+[slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) liegen in `done/`. Kein Slice in
 `in-progress/` nennt in §3 `CheckedStores.kt` oder eine der Hauptcode-Dateien aus §3 (Ort: die Pläne in `in-progress/`),
 namentlich [slice-783](slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),
 [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md),
@@ -220,6 +220,9 @@ dasteht.
 
 - Der Umzug der Hülle ändert die Sichtbarkeit nach außen: Sie wird Teil der öffentlichen Typen von `blf-model` —
   **Ausgang:** bei der Closure.
+- **Aufwand beim Nachlesen:** Fehlt einer Seite eine Zeile, liest die Hülle auch nur eine nach; jede weitere fremde
+  Zeile kostet dann eine Abfrage und einen Logeintrag. Das trifft allein bei einem Verstoß des Adapters zu und endet
+  immer. Abhilfe: stets `limit` Zeilen lesen und das Ergebnis begrenzen — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

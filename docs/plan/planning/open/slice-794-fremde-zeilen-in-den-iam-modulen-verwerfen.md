@@ -18,8 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität)
 
 **Berührte Spec-Stellen:** `SPEC-300` Nr. 5 und 6 · `SPEC-441` Nr. 1 b), Nr. 4 a) und c) · `SPEC-225` Nr. 2 · `SPEC-450`
-Nr. 2 c) · `SPEC-220` Nr. 5 — im Slice nicht geändert; der Text des Architects zu `SPEC-225` Nr. 2 und `SPEC-441` Nr. 1
-b) geht vorher auf `main` (§4).
+Nr. 2 c) · `SPEC-220` Nr. 5 — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -205,15 +204,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Einplanung** (`open` → `next`): Die [Nachschau](../../../reviews/2026-12-25-slice-794-plan-nachschau.md) zum
 [Planreview](../../../reviews/2026-12-25-slice-791-plan-review.md) ist eingearbeitet, die Frage zum Abschalten
-beantwortet (§1). Der Text des Architects zu `SPEC-225` Nr. 2 und `SPEC-441` Nr. 1 b) steht auf `main`; geprüft ist er
-am 2026-12-25, die Freigabe des Nutzers steht aus.
+beantwortet (§1). `SPEC-225` Nr. 2 und `SPEC-441` Nr. 1 b) führen den Text zum
+Abschalten seit dem 2026-12-25.
 
 **Start** (`next` → `in-progress`): [slice-791](slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md)
 liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 eine der Hauptcode-Dateien aus §3 (Ort: die Pläne in
 `in-progress/`), namentlich
 [slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
-[slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md). Der Nutzer gibt den Bau
-eigens frei.
+[slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md). Der Nutzer hat den Bau am
+2026-12-25 freigegeben.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt, damit vor dem ersten Release.
 
