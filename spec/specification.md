@@ -3925,14 +3925,17 @@ Ereignis `PROVISIONING_RESULT`:
 die erfasste Änderung ausgewertet wurden, gleich mit welchem Ergebnis, je Auswertung ein Eintrag, aufsteigend nach
 `packageId` und `rulePackageVersion`; es fehlt, wo keine Regel ausgewertet wurde.
 
-- a) Dazu zählen die Validierungen (SPEC-461 Nr. 3); die Regeln berechneter Attribute beim Zurückschreiben und bei
-  ihrer Bestimmung vor dem Schreiben (SPEC-386 Nr. 4 f), SPEC-404 Nr. 3); die Funktionstrennungsregeln (SPEC-311); jedes
+- a) Dazu zählen die Validierungen (SPEC-461 Nr. 3); die Regeln berechneter Attribute beim Zurückschreiben und bei ihrer
+  Bestimmung vor dem Schreiben (SPEC-386 Nr. 4 f), SPEC-404 Nr. 3); die Funktionstrennungsregeln (SPEC-311); jedes
   Berechtigungsmodell, nach dem eine Frage zur Änderung entschieden wurde, auch bei der Prüfung auf eigene Vorteile
   (`PolicyDecision.model`; eine eigene Umsetzung ohne diese Angabe ergibt keinen Eintrag); und bei einem Befehl eines
-  Prozesses jedes `EVALUATE_RULE` der Instanz, das vor ihm ausgeführt wurde (SPEC-462 Nr. 3).
-  Bei Validierungen ist eine Auswertung die einer Regel; ihre beiden Durchläufe mit und ohne ruhende Beziehungen
-  (SPEC-340 Nr. 3 d)) sind eine. Ein Stand des Berechtigungsmodells steht je Änderung einmal, gleich wie viele Fragen
-  er entschieden hat.
+  Prozesses jedes `EVALUATE_RULE` der Instanz, das vor ihm auf seinem Weg ausgeführt wurde, mit dem Resultat, das für
+  ihn gilt (SPEC-462 Nr. 3, SPEC-401 Nr. 3 a)). Bei Validierungen ist eine Auswertung die einer Regel; ihre beiden
+  Durchläufe mit und ohne ruhende Beziehungen (SPEC-340 Nr. 3 d)) sind eine. Bei der Bestimmung berechneter Attribute
+  vor dem Schreiben ist eine Auswertung die der Regel eines Attributs: Sie steht je Änderung einmal, gleich für wie
+  viele Objekte, in wie vielen Sichten und in wie vielen Prüfungen sie lief; scheitert sie für jedes Objekt, steht sie
+  je Prüfung einmal mit leeren `matchedRuleIds`. Ein Stand des Berechtigungsmodells steht je Änderung einmal, gleich wie
+  viele Fragen er entschieden hat.
 - b) `decisionId` steht, wo die Auswertung eine hat. `matchedRuleIds` nennt die Regeln, die das Ergebnis bestimmt
   haben: abweisende Validierungen, die rechnende Regel eines berechneten Attributs, die Regel eines zutreffenden
   `EVALUATE_RULE` und die verletzte oder durch eine Ausnahme gedeckte Funktionstrennungsregel; beim Berechtigungsmodell
@@ -5460,7 +5463,7 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
    ```text
    ProcessCommandContext {
      tenantId, process { packageId, definitionId, definitionVersion }, instanceId, stepId, commandId, decisionId?,
-     causes, correlationId
+     causes, correlationId, evaluations[]                          // Einträge nach SPEC-123, leer ohne Auswertung
    }
    ProcessCommands { submit(command: ProcessCommand) }              // nimmt entgegen, wirkt im Abschluss (b))
    ProcessCommand { commandType, fields: Map<name, ObjectValue> }   // Werttypen nach Nr. 1 e) (5)
@@ -5476,10 +5479,16 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
    - a) Der Kontext ist ein `SystemContext` (SPEC-382 Nr. 4), den allein das Framework erzeugt; `causes` setzt es aus
      der Instanz, vereinigt mit den Mengen der Werte nach SPEC-402 Nr. 7 e), `decisionId` aus ihren `results` nach
      SPEC-462 Nr. 4. Der Handler vereinigt die Mengen der Stände, die er prüft, und schreibt mit dieser Vereinigung
-     (SPEC-402 Nr. 7 c) (3) und f)). Bei der Standwahl nach Nr. 4 gelten
-     die Urheber und das Regelresultat des gewählten Kandidaten. Ohne ausgeführten `EVALUATE_RULE` und bei einem
-     Resultat ohne `decisionId` (Nr. 4 a) (7)) fehlt sie, und `origin.decisionId` einer Zuweisung ist die `commandId`
-     (SPEC-309 Nr. 4). Kein öffentlicher Driving Port nimmt ihn an.
+     (SPEC-402 Nr. 7 c) (3) und f)). Bei der Standwahl nach Nr. 4 gelten die Urheber und das Regelresultat des gewählten
+     Kandidaten. Ohne ausgeführten `EVALUATE_RULE` und bei einem Resultat ohne `decisionId` (Nr. 4 a) (7)) fehlt sie,
+     und `origin.decisionId` einer Zuweisung ist die `commandId` (SPEC-309 Nr. 4). Kein öffentlicher Driving Port nimmt
+     ihn an. `evaluations` nennt je vor dem Befehl ausgeführtem `EVALUATE_RULE` der Instanz einen Eintrag nach SPEC-123,
+     bei der Standwahl den Resultaten des gewählten Kandidaten entnommen; der Handler nimmt sie in jedes Ereignis des
+     Befehls auf, auch in eine Abweisung. Jeder Eintrag nennt Paket und Version der Instanz und die `decisionId` seines
+     Resultats, `matchedRuleIds` die Regel, wenn sie zutraf, sonst nichts; die Einträge stehen in der Reihenfolge der
+     Schritte. Ein im Zweifel festgehaltenes Resultat (Nr. 4 a) (7)) ergibt einen Eintrag ohne `decisionId` und mit
+     leeren `matchedRuleIds`. Resultate eines verlassenen Wegs und des verworfenen Kandidaten stehen nicht darin; dass
+     gewählt wurde, nennt `PROCESS_STEP_SELECTION` (SPEC-123).
    - b) `ProcessCommands` (`blf-api`) reicht das Framework einer Activity allein, bis ihr `execute` endet, auch mit
      einer Ausnahme; danach ist jeder Aufruf `ACCESS_DENIED`. `submit` hält eine Kopie des Befehls und seine
      Ordnungszahl in der Reihenfolge der Annahme fest, gleich aus welchem Thread, prüft und wirkt nicht und liefert kein
@@ -8141,8 +8150,16 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
        open(tx, tenantId): RightsChangeHandle
        check(tx, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>): RightsCheck
      }
-     RightsCheck = Allow(evaluatedActorIndexes: Set<Int>) | Reject(code: ErrorCode)
+     RightsCheck = Allow(evaluatedActorIndexes: Set<Int>, evaluations: List<AuditEvaluation>)
+                   | Reject(code: ErrorCode, evaluations: List<AuditEvaluation>)   // AuditEvaluation: SPEC-123
      ```
+
+     `evaluations` nennt in beiden Formen die Stände, die `check` ausgewertet hat, bei `Reject` die bis dahin
+     ausgewerteten: das aktive Berechtigungsmodell, sobald `check` es auf einen Eintrag aus `actors` oder auf `unknown`
+     angewandt hat, und die Einträge der Vorschau nach d), je Attribut einen über alle Aufrufe der Vorschau. Der
+     Anwendungsfall nimmt sie nach SPEC-123 in sein Ereignis auf, auch in das einer Abweisung. Weist der Aufrufer eine
+     unbekannte Antwort ab, gelten auch deren `evaluations`. Eine eigene Umsetzung, die keine nennt, liefert die leere
+     Liste.
 
      Der Aufrufer öffnet nach Erwerb des Rechtezählers und vor dem ersten Lesen von Objekten und Relationen
      (SPEC-440 Nr. 5 d), SPEC-386 Nr. 6). `open` bindet die Mandantensicht für den späteren Vergleich.
@@ -8322,7 +8339,8 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      }
      CalculatedAttributeRef { typeId: String, attributeId: String }
      CalculatedObjectAttributeRef { typeId: String, objectId: UUID, attributeId: String }
-     PreviewResult = Values(entries: List<PreviewedValue>, effort: Long) | MissingInput | LimitExceeded
+     PreviewResult = Values(entries: List<PreviewedValue>, effort: Long, evaluations: List<AuditEvaluation>)
+                     | MissingInput(evaluations) | LimitExceeded(evaluations)          // je List<AuditEvaluation>
      PreviewedValue {
        ref: CalculatedObjectAttributeRef, all: PreviewValues, withoutDormant: PreviewValues, pending: Boolean
      }
@@ -8345,6 +8363,14 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      Löschung. Ein unbestimmter Wert bleibt `UndeterminedValue`. Ein blockierter Wert verwendet als Vorherwert
      die `baseline` nach SPEC-386 Nr. 9, bei `baselineErased` `UndeterminedValue`. Scheitert eine Regel im Speicher,
      gilt der bisherige Wert nach SPEC-386 Nr. 4 f).
+
+     `evaluations` nennt je Attribut, dessen Regel die Vorschau ausgewertet hat, genau einen Eintrag nach SPEC-123, auch
+     für ein nicht ausgewähltes, das als Zwischenwert in ein ausgewähltes eingeht, gleich für wie viele Objekte und wie
+     oft sie es vorher, nachher und ohne ruhende Beziehungen rechnet: Paket und Version des aktiven Stands, ohne
+     `decisionId`, `matchedRuleIds` mit der rechnenden Regel, wenn ihre Auswertung für mindestens ein Objekt nicht
+     scheiterte, auch mit fehlendem Wert, sonst leer. Die Zahl der Einträge ist damit durch die Zahl der Regeln
+     begrenzt, nicht durch die der Objekte. `MissingInput` und `LimitExceeded` nennen die bis dahin ausgewerteten. Die
+     Einträge nennen weder Objekt noch Wert.
 
      `remainingEffort` ist der unverbrauchte, nichtnegative Teil der Grenze der aufrufenden Prüfung nach
      SPEC-386 Nr. 5 bzw. SPEC-404 Nr. 4. Für den Vorschauanteil zählt jede geprüfte Beziehung und jeder
@@ -8792,7 +8818,9 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
    Objektkomponente, die Rollenänderung, der Lebenszyklus und das Bestätigen, auch ruhender Beziehungen, rufen ihn; ist
    `account` registriert, ist er Pflicht (`PORT_NOT_CONFIGURED`, SPEC-366 Nr. 1). `unknown` ist Pflichtangabe ohne
    Standardwert mit der Bedeutung und den Vorbedingungen nach SPEC-388 Nr. 1 b); `change` nennt den Weg der Prüfung
-   (SPEC-402 Nr. 9 l)), Nr. 4 die zu prüfenden Identitäten.
+   (SPEC-402 Nr. 9 l)), Nr. 4 die zu prüfenden Identitäten. Beide Antworten führen `evaluations[]` mit den Einträgen der
+   Vorschau dieser Prüfung wie SPEC-388 Nr. 1 a); der Aufrufer führt sie mit denen aus `RightsChangeGuard` nach SPEC-123
+   zusammen.
 8. **Grenzen:** Rechte, die ein Zielsystem selbst aus geschriebenen Attributen ableitet, erkennt das Framework nicht;
    ein Principal ohne Identität hat keine eigene Person; zeitgesteuerte Übergänge selbst und Änderungen der
    Zielkonfiguration (Nr. 10) prüft diese Prüfung nicht. Wer das Zielobjekt einer Mehrnutzerklasse mitnutzt, für das
@@ -10309,12 +10337,13 @@ timeoutPolicy     { stepTimeoutSeconds }
      SPEC-386 Nr. 6, was hier unschädlich ist, weil keine andere ändernde Transaktion des Mandanten daneben läuft; ein
      Deadlock mit einer Transaktion, die den Rechtezähler nicht sperrt, ist `CONFLICT` und wiederholt allein den
      Abschluss. Sie prüft Lease samt Frist, Mandant und Abbruch erneut. Jeder Befehl wird am Stand dieser Transaktion
-     geprüft, auch auf eigene Vorteile, mit den Urhebern der Instanz und der Parameter. Hat die Activity keinen Befehl
-     gegeben, schreibt sie allein den Übergang. Bei `CONFLICT` und beim Wechsel der Sperre (SPEC-401 Nr. 3 c))
-     wiederholt das Framework allein den Abschluss mit denselben Befehlen, höchstens so oft wie dort und nach SPEC-441
-     Nr. 2 e), ohne die Activity zu rufen. Ist der Mandant gesperrt, wirkt nichts, und die Instanz bleibt unverändert.
-     Nach dem Aufheben und dem Ablauf der Lease ruft der nächste Durchlauf die Activity erneut (h)); der unterbrochene
-     zählt nicht als Versuch (SPEC-454 Nr. 3 c)).
+     geprüft, auch auf eigene Vorteile, mit den Urhebern der Instanz und der Parameter. Jeder trägt dieselben
+     `evaluations`: die `EVALUATE_RULE`, die vor dem Schritt der Activity ausgeführt wurden (SPEC-401 Nr. 3 a)); die
+     Activity selbst erhält sie nicht. Hat die Activity keinen Befehl gegeben, schreibt sie allein den Übergang. Bei
+     `CONFLICT` und beim Wechsel der Sperre (SPEC-401 Nr. 3 c)) wiederholt das Framework allein den Abschluss mit
+     denselben Befehlen, höchstens so oft wie dort und nach SPEC-441 Nr. 2 e), ohne die Activity zu rufen. Ist der
+     Mandant gesperrt, wirkt nichts, und die Instanz bleibt unverändert. Nach dem Aufheben und dem Ablauf der Lease ruft
+     der nächste Durchlauf die Activity erneut (h)); der unterbrochene zählt nicht als Versuch (SPEC-454 Nr. 3 c)).
    - h) **Erneuter Aufruf:** Nach Ausnahme, Fristablauf, Absturz oder einem Abschluss ohne Wirkung ruft der nächste
      Durchlauf die Activity mit derselben `commandId` erneut, auch wenn der letzte nicht als Versuch zählt (SPEC-401 Nr.
      3 e) (3)). Nach Fristablauf kann der frühere Aufruf dabei noch laufen, auch in einem anderen Replikat. Die Activity
@@ -37000,3 +37029,5 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-25 | Lastenheft 0.136.0, Sperre des Mandanten während eines laufenden Provisionierungsauftrags: kein weiterer Zielaufruf, der Auftrag bleibt unverändert, und die Unterbrechung zählt nicht als gescheiterter Versuch; der Beleg einer schon gesendeten Anlage bleibt erhalten; Grenze für einen Aufruf, der vor der Sperre freigegeben ist (SPEC-301 Nr. 1 f) und Nr. 6 a), SPEC-210, SEC-31) ([LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)) |
 | 2026-12-25 | Ereignisgrundlage eines Prozesses, offener Weg: Erreicht O einen eigenen Schreibschritt nur bei einem der möglichen Werte einer offenen Position, ist auch dessen Position offen, mit den Urhebern beider Wege, außer beide Wege ergeben denselben Wert; ein berechnetes Attribut daraus ist auf O offen; die Suche nach möglichen Wegen besucht jeden Schritt höchstens einmal (SPEC-401 Nr. 4 a) (5), SPEC-124) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | 2026-12-25 | Klargestellt, Prüfung der Module mit Activities: Der Einstieg des Testkits erkennt nicht, wenn eine Activity statt des Ports eine Klasse nennt, die ihn umsetzt (SPEC-299 Nr. 2 g)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
+| 2026-12-25 | Ausgewertete Regeln am Befehl eines Prozesses: Der Kontext des Befehls trägt in `evaluations` die Regelschritte, die auf seinem Weg vor ihm liefen, mit dem für ihn geltenden Resultat, ebenso jeder Befehl einer Activity; der Handler nimmt sie in jedes Ereignis auf (SPEC-123, SPEC-401 Nr. 3 a), SPEC-462 Nr. 5 g)) ([LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [LH-QA-11](lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz)) |
+| 2026-12-25 | Ausgewertete Regeln der Prüfungen auf eigene Vorteile: Vorschau, `RightsChangeGuard` und `DerivedEffectGuard` nennen in `evaluations` die ausgewerteten Stände, auch bei Abweisung und Abbruch; je Änderung und berechnetem Attribut ein Eintrag, gleich für wie viele Objekte (SPEC-123, SPEC-388 Nr. 1 a) und d), SPEC-404 Nr. 7) ([LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [LH-QA-11](lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz)) |
