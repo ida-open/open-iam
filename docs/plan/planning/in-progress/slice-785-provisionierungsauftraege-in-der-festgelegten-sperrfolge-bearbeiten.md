@@ -168,7 +168,7 @@ Rechtezähler nicht.
 | P8 | `CONFLICT` in Übernahme und ungebundenem Ziel: einmal, bis zur Höchstzahl | wiederholt, der Auftrag ist im selben Lauf übernommen; bei der Höchstzahl unverändert und im nächsten Lauf wieder fällig, der nächste Auftrag läuft | Unit | `claim` gibt nach dem ersten `CONFLICT` auf |
 | P10 | **gesperrter Mandant:** Sperre nach der Auswahl, vor der Übernahme, je `SUSPENDED` und `DELETION_PENDING`; danach Aufheben; daneben ein Mandant dahinter | keine Übernahme, kein Zielaufruf, Auftrag samt `leaseVersion` und Zählern unverändert, `processed` 0; nach dem Aufheben läuft er; der Mandant dahinter wird bearbeitet | Unit, E2E, `make e2e-embedded` | Mandant allein bei der Auswahl geprüft; Mandantensatz ohne Sperre gelesen |
 | P14 | eine andere Transaktion hält den Rechtezähler ausschließlich, während der Worker (a) übernimmt, (b) einen schreibenden Aufruf freigibt; die Uhr läuft dabei weiter, bei (b) einmal bis der Rest der Lease gerade reicht, einmal darüber hinaus | (a) und (b) Lease ab dem Zeitpunkt nach der Sperre; (b) darüber hinaus `STOP`, kein Aufruf | Unit | Uhr vor der Sperre gelesen |
-| P9 | **Durchsatz:** gleicher Bestand an Aufträgen mit einem Zielfake ohne Wartezeit, ein und zwei Replikate, daneben gewöhnliche Änderungen; vor und nach der Änderung; je mit neuen Konten und mit unveränderten | Bericht mit Aufträgen je Sekunde, Haltezeit und Wartezeit am Rechtezähler; gleiche Endstände. Kein Zielwert: Die Spezifikation nennt für Aufträge keinen | Messlauf außerhalb der Gates, je Konfiguration fünf Läufe, Median | — |
+| P9 | **Durchsatz:** gleicher Bestand an Aufträgen mit einem Zielfake ohne Wartezeit, ein und zwei Replikate, daneben gewöhnliche Änderungen; vor und nach der Änderung; je mit neuen Konten und mit unveränderten | Bericht mit Aufträgen je Sekunde, Haltezeit und Wartezeit am Rechtezähler; gleiche Endstände. Kein Zielwert: Die Spezifikation nennt für Aufträge keinen | Messlauf außerhalb der Gates, je Konfiguration mindestens fünf Läufe, Median und Spannweite | — |
 
 P5 und P6 halten allein die erste Seite an, nach ihrer ersten Zeilensperre. Die zweite startet danach. Sobald sie ihre
 zweite Zeilensperre anfordert oder die Datenbank sie als wartend meldet (`pg_blocking_pids`), läuft die erste weiter;
@@ -182,9 +182,19 @@ Architect. Der Plan nennt daneben den Abfall mit neuen Konten.
 
 **Stand am Code zu P4 und P6:**
 
-- **Aufruf der Messung:** `bash tools/repo/auftragsmessung.sh <protokoll>`, einmal je Stand, auf demselben Rechner und
-  ohne Nebenlast; der Stand vor der Änderung bekommt dasselbe Messprogramm. Jeder Lauf führt einen eigenen Mandanten mit
-  eigener `SecretRef`: Dieselbe in zwei Mandanten weist `SPEC-357` Nr. 2 a) ab. Beide Replikate laufen in einer JVM.
+- **Kettenkopf bei mehreren Identitäten:** Der Fall mit zwei Identitäten in `SperrfolgeTest` überholt auch deren
+  Aufträge und verlangt das Audit einmal am Ende. Unter der Mutation „Audit je Identität“ wird genau er rot.
+- **Aufruf der Messung:** `bash tools/repo/auftragsmessung.sh <protokoll>`, beide Stände abwechselnd auf demselben
+  Rechner, ohne weiteren Lauf daneben; der Stand vor der Änderung bekommt dasselbe Messprogramm. Jeder Lauf führt einen
+  eigenen Mandanten mit eigener `SecretRef`: Dieselbe in zwei Mandanten weist `SPEC-357` Nr. 2 a) ab. Beide Replikate
+  laufen in einer JVM.
+- **Umfang der Messung:** Verglichen sind `09e5533b9` (alt) und `5a8a8b1d6` (neu) in der Folge alt, neu, neu, alt,
+  alt, neu. Jeder Programmlauf misst nach einem Aufwärmlauf zweimal alle vier Reihen, je mit 230 Aufträgen; das ergibt
+  sechs Werte je Reihe und Stand. Die Zahl ist nach einem Probelauf mit 300 festgelegt, vor der ersten Messung.
+- **Stand der Messkopien:** neu ist `5a8a8b1d6`; alt ist `09e5533b9` mit den vier Dateien der Messung
+  (`AuftragsdurchsatzMessung.kt`, `Speicherziel.kt`, `auftragsmessung.sh`, `auftragsmessung.init.gradle.kts`). In beiden
+  las das Messprogramm Aufträge und Runden aus `MESS_AUFTRAEGE` und `MESS_RUNDEN`; das Messprogramm im Repo tut es
+  seither auch, mit den gemessenen Zahlen als Vorgabe.
 - **Kopplung der Messung:** `tools/repo/auftragsmessung.sh` startet den Gradle-Wrapper selbst. JDKs, Gradle-Ablage und
   Schalter (ohne Netz, strenge Prüfsummen, kein Daemon) sind die von `tools/repo/gradle.sh`; ändert sich dort einer,
   zieht die Änderung das Messskript nach. `gradle.sh` und `repo.mk` bleiben unverändert, weil sie in den Eingang jedes
@@ -302,7 +312,42 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+Die Closure steht aus. Bis dahin stehen hier die Belege, die schon vorliegen.
+
+**Messwerte zu P9**, gemessen am 2026-12-25; Umfang und Kopien in §3. Median und Spannweite aus sechs Werten, der
+Unterschied aus den Medianen.
+
+| Konten | Replikate | Größe | alt | neu | Unterschied |
+|---|---|---|---|---|---|
+| unverändert | 1 | Aufträge je s | 47,0 [39,1–49,2] | 45,8 [44,4–47,6] | −2,7 % |
+| unverändert | 2 | Aufträge je s | 67,9 [63,9–69,9] | 61,2 [58,9–61,9] | −9,8 % |
+| neu | 1 | Aufträge je s | 17,0 [16,3–18,3] | 16,5 [16,2–16,9] | −2,9 % |
+| neu | 2 | Aufträge je s | 28,6 [27,9–29,1] | 21,8 [21,1–22,2] | −23,6 % |
+| unverändert | 1 | gewöhnliche Änderungen je s | 107,4 [89,5–115,6] | 108,8 [102,5–116,2] | +1,3 % |
+| unverändert | 2 | gewöhnliche Änderungen je s | 95,8 [91,2–102,0] | 80,0 [78,1–83,4] | −16,6 % |
+| neu | 1 | gewöhnliche Änderungen je s | 104,9 [99,2–108,4] | 92,1 [89,1–99,9] | −12,2 % |
+| neu | 2 | gewöhnliche Änderungen je s | 97,1 [84,3–98,8] | 76,4 [72,2–79,4] | −21,3 % |
+
+Rechtezähler der Worker im neuen Stand, Median je Messung:
+
+| Konten | Replikate | Warten je Sperre | Halten je Sperre | Sperren |
+|---|---|---|---|---|
+| unverändert | 1 | 0,11 ms | 6,9 ms | 461 |
+| unverändert | 2 | 0,12 ms | 7,6 ms | 692 |
+| neu | 1 | 0,62 ms | 5,9 ms | 1381 |
+| neu | 2 | 2,47 ms | 7,3 ms | 1612 |
+
+Der alte Stand sperrte den Zähler im Worker ein- bis zweimal je Messung; seine Zeiten sind kein Vergleichswert. Die
+Endstände sind in allen Messungen gleich: jeder Auftrag `VERIFIED`, ein Konto je Identität.
+
+Grenzen der Messung:
+
+- Beide Replikate laufen in einer JVM, und das Ziel antwortet ohne Wartezeit.
+- Wie lange die gewöhnlichen Änderungen am Rechtezähler warten, misst das Programm nicht.
+- Der Rechner war nicht leer: Last über eine Minute vor den sechs Läufen 3,4 bis 4,6 bei 20 Kernen, ohne Gradle-Lauf
+  daneben.
+
+**Lauf vor dem Review:** `make e2e-embedded` mit Exit 0 auf `7b5052b0b`, sauberer Baum laut Laufnachweis.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
