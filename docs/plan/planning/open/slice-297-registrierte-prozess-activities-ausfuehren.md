@@ -316,8 +316,9 @@ des Koordinators am 2026-12-25 freigegeben, nach den genannten Vorgängern.
 Zweiter baut, nutzt die des Ersten.
 
 **Reihenfolge:**
-[slice-804](../in-progress/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md)
-geht möglichst voraus, weil dieser Slice gehaltene Körper umbauen kann; der Start wartet nicht darauf.
+[slice-804](../done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md)
+geht voraus: Baut dieser Slice einen gehaltenen Körper unter neuem Namen, meldet `make process-proof-check` den alten
+Eintrag.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) beginnt; er braucht

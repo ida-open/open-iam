@@ -61,7 +61,7 @@ class ModelRightsChangeGuard(
         if (tx.scope != scope) throw ScopeViolation()
         unavailable { lockAssignments(tx, tenantId) }
         val active = policy.checkedActive(tx, scope)
-        val view = unavailable { data.view(tx, scope, restricted) }
+        val view = unavailable { data.view(tx, scope, restricted).checked(tenantId) }
         return Handle(this, tx, tenantId, active?.second, view)
     }
 

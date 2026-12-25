@@ -128,9 +128,10 @@ class TenantModelPolicy private constructor(
         if (view.scope != scope) throw ScopeViolation()
         checkScope(view.transaction, scope)
         return attempt {
+            val rows = view.checked(request.tenantId)
             if (view is BudgetedPolicyReadView) {
-                view.withinPolicyBudget(MAX_DURATION_MILLIS) { decideFromActive(view, request, scope) }
-            } else decideFromActive(view, request, scope)
+                view.withinPolicyBudget(MAX_DURATION_MILLIS) { decideFromActive(rows, request, scope) }
+            } else decideFromActive(rows, request, scope)
         }
     }
 

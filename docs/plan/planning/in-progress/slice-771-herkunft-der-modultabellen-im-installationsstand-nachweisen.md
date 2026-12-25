@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-256` Nr. 1 · `SPEC-428` Nr. 8 b) bis g) · `SPEC-441` Nr. 9 (`PERS-CT-33`) · `SPEC-446`
 · `SPEC-514` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-771.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Austragen entfernt einen Eintrag nur, wenn dieser Nachweis vollständig ist und jede zugeordnete Tabelle leer.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-572-plan-review.md)): Teil A aus
-[slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
+[slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
 
 **Ist, gelesen am 2026-12-25:** `ModuleRegistry.deregister` prüft die Tabellen, die das Modul in der eingesetzten
 Version anlegt (`PostgresInstallationModules`). Daten in einer früheren oder nur historischen Tabelle sieht der Lauf
@@ -48,10 +48,10 @@ gibt es nicht.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Schutz gegen gleichzeitig schreibende Prozesse —
-  [slice-772](slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) baut den Port,
-  [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) bindet ihn.
+  [slice-772](../open/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) baut den Port,
+  [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) bindet ihn.
 - Keine Änderung an `Basiskomposition.kt` — sie bindet erst
-  [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
+  [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
 - Kein Löschen früherer Tabellen — DDL führt der Betreiber nach `SPEC-256` aus.
 
 ## 2. Definition of Done
@@ -132,8 +132,8 @@ Nachweis. Start und Austragen lesen den Systemkatalog nicht.
 **Quelle der Zuordnung:** Die Zuordnung entsteht aus denselben `CurrentModuleLayout` je Artefakt, die
 `referenceModuleRegistry` aus Providern, Snapshots und Ressourcen bildet, und aus den Tabellen des Ausgangsinventars.
 Der Aufbau ohne Typregister führt Rollen und Konten ohne Artefakt; für ihn entsteht kein Nachweis, und das Austragen
-ist dort `IN_USE`, bis [slice-610](slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md) ihn
-ablöst.
+ist dort `IN_USE`, bis [slice-610](../open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md)
+ihn ablöst.
 
 **Prüfung beim Austragen:** `inspect` nimmt als Solldomäne die Vereinigung aus dem Nachweis des Artefakts und der
 aktuellen Deklaration. Fehlt der Nachweis oder nennt er eine Tabelle der Deklaration nicht, endet `inspect` mit
@@ -155,10 +155,10 @@ tut allein die Übernahme.
 | `SPEC-256` Nr. 1: Schema und Nachweis in einer Transaktion | H7 |
 | `SPEC-256` Nr. 1: Vergleich mit dem physischen Schema | H9 |
 | `SPEC-256` Nr. 1: Registrierung in der Laufzeit verändert den Nachweis nicht | H11 |
-| `SPEC-256` Nr. 1: Ausschluss laufender Bindungen und Werkzeugläufe bei einer Änderung | Ausnahme: [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md); bis dahin gilt die Anleitung, alle Instanzen anzuhalten |
+| `SPEC-256` Nr. 1: Ausschluss laufender Bindungen und Werkzeugläufe bei einer Änderung | Ausnahme: [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md); bis dahin gilt die Anleitung, alle Instanzen anzuhalten |
 | `SPEC-441` Nr. 9, `PERS-CT-33`: ohne Nachweis keine Leere | H4, Vertragsfall in beiden Adaptern |
 | `SPEC-428` Nr. 8 b): Leerheit über alle Mandanten, `IN_USE` | H2, H3, H4 |
-| `SPEC-428` Nr. 8 b): Ausschluss laufender Schreiber | Ausnahme: [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) |
+| `SPEC-428` Nr. 8 b): Ausschluss laufender Schreiber | Ausnahme: [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) |
 | [ADR-0137](../../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md) Nr. 4: unvollständiger Nachweis verhindert das Austragen | H4, H7, H8, H9 |
 | DoD Nachweis / Bestand / Austragen | H1, H5, H7, H11 / H7 bis H10 / H1 bis H6 |
 
@@ -175,12 +175,12 @@ Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach 
 **Berührungen:** [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert
 `DdlFixtureQuellen.kt` und die DDL-Stände und geht voraus. Dieser Slice darf vorher beginnen, erzeugt die Stände aber
 erst nach dem Merge von [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und nimmt
-dessen Lauftabelle auf. [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) ergänzt danach eine Tabelle in
-`blf-engine.yaml` und erzeugt die Stände neu.
+dessen Lauftabelle auf. [slice-316](../open/slice-316-explizite-archivabschaltung-anbinden.md) ergänzt danach eine
+Tabelle in `blf-engine.yaml` und erzeugt die Stände neu.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-772](slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) beginnt; `provenEmpty` liest den
-Nachweis.
+[slice-772](../open/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) beginnt; `provenEmpty`
+liest den Nachweis.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
