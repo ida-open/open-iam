@@ -257,13 +257,15 @@ class ModultabellenNachweisIntegrationTest {
         assertFalse(austragen(url, typen()))
         // Die Anwendung ordnet dieselben Tabellen heute einem anderen Artefakt zu.
         val heute = zuordnung(ressourcen() + typen("andere-typen"))
-        val vorher = stand(url)
-        assertThrows<IllegalStateException> { uebernehmen(url, alle, heute) }
-        assertThrows<IllegalStateException> { uebernehmen(url, heute, alle) }
-        assertEquals(vorher, stand(url))
-        assertFalse(austragen(url, typen()))
         // Die Tabelle des Verzeichnisses gehört zu `blf-engine` und führt seit dem ersten Eintrag Zeilen.
         eintragen(url, "blf-engine")
+        val vorher = stand(url)
+        for ((sicherung, migration) in listOf(alle to heute, heute to alle)) {
+            val fehler = assertThrows<IllegalStateException> { uebernehmen(url, sicherung, migration) }
+            assertTrue("weicht vom Inventar" in fehler.message.orEmpty(), fehler.message)
+        }
+        assertEquals(vorher, stand(url))
+        assertFalse(austragen(url, typen()))
         uebernehmen(url, alle)
         assertEquals(alle.manifest, zuordnungIn(url))
         assertTrue(austragen(url, typen()))
@@ -336,14 +338,29 @@ class ModultabellenNachweisIntegrationTest {
         assertEquals(vorher, stand(prozess))
     }
 
-    /** @spec SPEC-256 Nr. 1 · eine Zuordnung, die eine Tabelle nennt, die es nicht gibt */
+    /** @spec SPEC-256 Nr. 1 · eine Zuordnung, die eine Tabelle nennt, die es nicht gibt, je Weg der Bereitstellung */
     @Test
     fun `H9 Eine genannte Tabelle ohne Bestand verhindert den Nachweis`() {
+        val fehlend = "blf_pseudonymization_run"
         val url = ersteinrichtung(null)
-        umgebung.sql(url, "DROP TABLE blf_pseudonymization_run")
+        umgebung.sql(url, "DROP TABLE $fehlend")
+        eintragen(url, Modulnachweis.TYPEN, *DdlFixtureQuellen.REFERENZ_MODULE.toTypedArray())
         val vorher = stand(url)
-        assertNamesTable("blf_pseudonymization_run") { uebernehmen(url, alle) }
+        assertNamesTable(fehlend) { uebernehmen(url, alle) }
         assertEquals(vorher, stand(url))
+
+        for ((weg, lauf) in migrationen(alle, alle, "DROP TABLE $fehlend")) {
+            val bestehend = ersteinrichtung(alle)
+            val davor = stand(bestehend)
+            assertNamesTable(fehlend) { verbunden(bestehend, lauf) }
+            assertEquals(davor, stand(bestehend), weg)
+        }
+        val leer = umgebung.leereDatenbank()
+        val skript = ddl(REFERENZSCHEMA) + "\nDROP TABLE $fehlend;\n"
+        assertNamesTable(fehlend) {
+            umgebung.sql(leer, skript + PostgresReplayCatalogSetup.newInstallation(bestand, alle))
+        }
+        assertEquals(emptyList<String>(), tabellen(leer))
     }
 
     /** @spec SPEC-256 Nr. 1 · `process-activation-upgrade` schreibt den Nachweis je neuer Tabelle fort */
