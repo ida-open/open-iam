@@ -103,7 +103,7 @@ internal class KatalogWelt(val clock: Clock = Clock { NOW }) {
         snapshots: List<SchemaSnapshot> = listOf(IDENTITY),
     ) {
         var initialized = true
-        val allowlist = TenantAllowlist(unit, records, welt.tenants, audit, clock) { initialized }
+        val allowlist = TenantAllowlist(unit, records, welt.tenants, audit, clock, INSTALLATION) { initialized }
         private val participant = declarations?.let { declared ->
             object : ActivationParticipant {
                 override fun declarations() = declared

@@ -120,19 +120,19 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-catalog/src/main/` (`TenantAllowlist.kt`) | update | Geltungsraum Mandant oder Installation für Übernahme, Lesen, Sperre und Reihenfolge; Kennung der Installation als Parameter; der Name der Klasse bleibt |
+| `blf/core/blf-catalog/src/main/` (`TenantAllowlist.kt`, `PackageApprovals.kt`) | update | Geltungsraum Mandant oder Installation für Übernahme, Lesen, Sperre und Reihenfolge; Kennung der Installation als Parameter; der Name der Klasse bleibt |
 | `blf/core/blf-catalog/src/main/resources/META-INF/open-iam/schema/blf-catalog.yaml` | update | Tabelle `blf_installation_allowlist`: `version` als Schlüssel, `entries` |
-| `blf/core/blf-catalog/src/test/` (`TenantAllowlistTest.kt`, `CatalogFixture.kt`) | update | Einheitsfälle |
+| `blf/core/blf-catalog/src/test/` (`TenantAllowlistTest.kt`, `TenantAllowlistInputTest.kt`, `CatalogFixture.kt`; neu `TenantAllowlistInstallationTest.kt`, `TenantAllowlistOrderTest.kt`) | neu, update | Einheitsfälle: Installation I1 bis I9, I11, I12; Reihenfolge beim Mandanten I13 |
 | `blf/testing/blf-testing/src/main/` (`AllowlistScenarios.kt`) | update | Teil-Vermerk: Der Träger „wave-004-kern beim Anschluss der produktiven Übernahme“ entfällt; genannt sind die Fälle dieses Slice und für die Aktivierung in der Installation [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) |
-| `blf/testing/blf-testing/src/test/` (Vertragslauf am Kern) | neu | `ALW-SC-01` bis `ALW-SC-10` gegen `TenantAllowlist` |
+| `blf/testing/blf-testing/src/test/` (`AllowlistKernelContractTest.kt`) | neu | `ALW-SC-01` bis `ALW-SC-10` gegen `TenantAllowlist` |
 | `blf/testing/blf-testing/src/test/` (`KatalogWelt.kt`, `ModellWelt.kt`) | update | Kennung in den Aufbauten |
 | `blf/testing/blf-testing/src/testFixtures/` (`MemoryPersistence.kt`) | update | Neue Tabelle im Tabellenbestand, soweit dort aufgezählt |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (Fixtures unter `ddl/`, Fälle, die Tabellen aufzählen) | update | Neutrales Schema und DDL mit `make integration-ddl-schreiben-blf-persistence-postgresql` |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (`Basiskomposition.kt`, `BlfModelComposition.kt`) | update | Kennung an `TenantAllowlist` übergeben |
 | `referenzanwendung/src/test/` (`ReferenzschemaTest.kt`, `ProzessHerkunftSpeicherTest.kt`) | update | Tabelle im Sollbestand; Aufruf des Konstruktors |
-| `referenzanwendung/src/durchstich/` (`TenantAllowlistPostgresTest.kt`, `TenantPolicyGraphFixture.kt`; neue Testklasse für die Installation) | neu, update | Fälle für die Installation; Aufruf des Konstruktors |
+| `referenzanwendung/src/durchstich/` (`TenantPolicyGraphFixture.kt`; neu `TenantAllowlistInstallationPostgresTest.kt`) | neu, update | Fälle für die Installation; Aufruf des Konstruktors |
 | `docs/user/autorisierung-einrichten.md` | update | „Die Liste der Freigabeschlüssel übergeben“: Stand, Sperre und Referenzkomposition gelten auch für die Installation |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `docs/developer/bauen-und-testen.md`, `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Sperre der Installation:** Die Installation hat keinen Mandantensatz, den die Übergabe sperren könnte. Zwei
 Übernahmen trennt der Primärschlüssel `version`; die unterlegene endet mit Konflikt und beginnt neu. Eine Abweisung

@@ -294,15 +294,17 @@ Framework prüft nicht, wer übergibt.
 2. Geben Sie allen Instanzen dieselbe Liste.
 
 **Erfolg:** Die Antwort nennt die Version des übernommenen Stands und, ob sich etwas geändert hat. Eine geänderte Liste
-steht als `ALLOWLIST_CHANGE` im Audit; eine unveränderte bewirkt nichts. Aktivierungen verwenden den zuletzt
-übernommenen Stand des Mandanten. Beim Laden bereits aktivierter Pakete wird jede Unterschrift gegen ihren
+steht als `ALLOWLIST_CHANGE` im Audit des Mandanten oder der Installation; eine unveränderte bewirkt nichts. Jeder
+Mandant und die Installation führen ihren eigenen Stand mit eigener Version. Aktivierungen verwenden den zuletzt
+übernommenen Stand ihres Geltungsbereichs. Beim Laden bereits aktivierter Pakete wird jede Unterschrift gegen ihren
 historischen Schlüssel geprüft, auch nach Entfernung, Ablauf oder Widerruf.
 
 **Wen das Audit nennt:** die Person aus `changedBy`, auch bei einer abgewiesenen Liste. Fehlt die Angabe, steht dort das
 System (`system`, `allowlist`). Dasselbe gilt für eine Angabe, die niemanden nennt: Aussteller oder Person ist leer,
 besteht nur aus Leerraum oder enthält unzulässige Zeichen, oder der Aussteller ist `system`. Eine solche Angabe macht
 die Liste nicht ungültig. Das Framework meldet sie je Übergabe mit einem Logeintrag `WARN`, der `changedBy` und den
-Mandanten nennt, nicht aber den übergebenen Wert. Korrigieren Sie sie in Ihrem Auslöser.
+Mandanten (`tenant_id`) oder die Installation (`scope=installation`) nennt,
+nicht aber den übergebenen Wert. Korrigieren Sie sie in Ihrem Auslöser.
 
 **Referenzanwendung:** `Basiskomposition.allowlistPort` übernimmt Mandantenlisten. Beim Wechsel von einer
 Referenzkomposition mit unversionierten Belegen geben Sie die von ihr verwendeten öffentlichen Altschlüssel
@@ -312,8 +314,10 @@ Die aktuelle Liste übergeben Sie über den Port.
 **Wenn es scheitert:** `ALLOWLIST_INVALID` (doppelte Schlüsselkennung, ein Schlüssel mit verschiedenen Principals, eine
 andere Schlüsselform oder ein unzulässiges Zeichen in `keyId` oder `principal`;
 die Liste wird nicht übernommen, der bisherige Stand gilt weiter), `NOT_INITIALIZED`, `TENANT_UNKNOWN`,
-`TENANT_SUSPENDED`, `INSTALLATION_CONFIGURATION_INVALID`, `PERSISTENCE_UNAVAILABLE`. Scheitert das Speichern, aktiviert
-diese Instanz dort nichts, bis eine Übergabe gelingt. Ausgenommen ist eine ungültige Liste, deren Abweisung sich nicht
+`TENANT_SUSPENDED`, `INSTALLATION_CONFIGURATION_INVALID` (Übergabe für die Installation ohne gültige
+`INSTALLATION_ID`), `PERSISTENCE_UNAVAILABLE`. Scheitert das Speichern, aktiviert diese Instanz in diesem Mandanten oder
+in der Installation nichts, bis dort eine Übergabe gelingt; alle anderen bleiben unberührt.
+Ausgenommen ist eine ungültige Liste, deren Abweisung sich nicht
 erfassen lässt: Sie meldet `PERSISTENCE_UNAVAILABLE` und sperrt nichts, der bisherige Stand gilt weiter.
 
 **Grenze:** Wie Sie die Liste ändern und den Zugriff darauf prüfen, bauen Sie selbst; im Mandanten verantwortet sie der

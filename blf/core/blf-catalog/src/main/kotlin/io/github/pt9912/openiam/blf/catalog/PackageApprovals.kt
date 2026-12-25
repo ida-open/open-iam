@@ -90,6 +90,9 @@ internal data class ReceivedApproval(
     }
 }
 
+/** Form der Kennung der Installation (SPEC-354). */
+internal val INSTALLATION_ID = Regex("[A-Za-z0-9_-]{1,64}")
+
 /**
  * Prüfung des Freigabenachweises (SPEC-041 c) bis e), SPEC-463 Nr. 6 und 7) gegen die eigene `INSTALLATION_ID` und die
  * übernommene Allowlist des Mandanten. Beim Laden wird jede Unterschrift über die Schlüsselhistorie geprüft.
@@ -180,10 +183,10 @@ internal class PackageApprovals(
      * verschiedene Principals, verglichen mit jeder festgehaltenen und der heutigen Zuordnung.
      */
     fun <T> ordered(tenantId: TenantId, work: () -> T): T =
-        if (allowlist == null) work() else allowlist.ordered(tenantId, work)
+        if (allowlist == null) work() else allowlist.ordered(TransactionScope.Tenant(tenantId), work)
 
     fun requireActivationReady(tenantId: TenantId) {
-        if (allowlist?.canActivate(tenantId) == false) {
+        if (allowlist?.canActivate(TransactionScope.Tenant(tenantId)) == false) {
             throw BlfException(ErrorCode.RULE_PACKAGE_NOT_APPROVED, "Übernahme der Freigeberliste ausstehend")
         }
     }
@@ -249,7 +252,7 @@ internal class PackageApprovals(
             val version = signature.allowlistVersion
             val entries = keys {
                 if (version == null) legacyKeys(tenantId) else histories.getOrPut(version) {
-                    allowlist?.historical(tx, tenantId, version)?.entries.orEmpty()
+                    allowlist?.historical(tx, TransactionScope.Tenant(tenantId), version)?.entries.orEmpty()
                 }
             }
             checkHistoricalSignature(signature, bytes, entries)
@@ -272,7 +275,7 @@ internal class PackageApprovals(
     }
 
     private fun current(tx: Transaction, tenantId: TenantId): AdoptedAllowlist =
-        keys { allowlist?.current(tx, tenantId) ?: AdoptedAllowlist(0, legacyKeys(tenantId)) }
+        keys { allowlist?.current(tx, TransactionScope.Tenant(tenantId)) ?: AdoptedAllowlist(0, legacyKeys(tenantId)) }
 
     /**
      * Lesen der Schlüssel aus Allowlist oder Anwendung. Eine Abweisung beim Laden, die es wirft, nennt einen Stand, den
@@ -349,7 +352,6 @@ internal class PackageApprovals(
         runCatching { Instant.parse(text) }.isSuccess
 
     private companion object {
-        val INSTALLATION_ID = Regex("[A-Za-z0-9_-]{1,64}")
         val VERSION = Regex("[A-Za-z0-9._-]{1,64}")
         val SIGNED_AT = Regex("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z")
     }

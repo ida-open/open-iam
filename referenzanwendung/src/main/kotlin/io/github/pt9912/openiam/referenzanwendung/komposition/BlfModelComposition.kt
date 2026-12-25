@@ -107,7 +107,7 @@ class BlfModelComposition(
     private val relations = PostgresRelationStore(REGISTRY.snapshots)
     private val outbox = PostgresOutboxStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
-    val allowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, initialized::get)
+    val allowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, installationId, initialized::get)
     val policyData = ReadableEqualityForms(PostgresPolicyDataSource(REGISTRY.snapshots), null)
     val policy = TenantModelPolicy({ catalog }, REGISTRY::snapshot, ::modelCandidate, REGISTRY.snapshots) { tenant ->
         catalog.removeTenantModel(tenant, tenants)

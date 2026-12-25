@@ -34,34 +34,36 @@ class TenantAllowlistInputTest {
     @Test
     fun `das Ereignis nennt allein einen handelnden Principal und das Log meldet jede andere Angabe einmal`() {
         val angaben = KEINER + mapOf("fehlt" to null, "Principal" to U, "Principal mit U+0000" to MIT_NUL)
-        assertAll(angaben.flatMap { (name, angabe) ->
+        assertAll(RAEUME.flatMap { (raum, felder) -> angaben.flatMap { (name, angabe) ->
             val akteur = if (name in KEINER || angabe == null) SYSTEM else angabe
-            Uebergabe.entries.map { art ->
+            Uebergabe.entries.filter { it != Uebergabe.GESPERRT || raum is TransactionScope.Tenant }.map { art ->
                 {
-                    val aufbau = Aufbau()
+                    val aufbau = Aufbau(raum)
                     val meldungen = aufbau.uebergeben(art, angabe)
                     val neu = aufbau.fixture.audit.drop(1)
                     assertEquals(listOfNotNull(art.outcome).map { it to akteur }, neu.map { it.outcome to it.actor }, "$name, $art")
                     assertTrue(name !in KEINER || neu.none { WERT in text(it) }, "$name, $art: Wert im Ereignis")
-                    assertEquals(listOf(MELDUNG).takeIf { name in KEINER }.orEmpty(), meldungen, "$name, $art")
-                    assertEquals(art != Uebergabe.NICHT_ERFASST, aufbau.port.canActivate(aufbau.fixture.tenant), "$name, $art")
+                    val meldung = "$MELDUNG_TEXT operation=applyAllowlist $felder"
+                    assertEquals(listOf(meldung).takeIf { name in KEINER }.orEmpty(), meldungen, "$raum, $name, $art")
+                    assertEquals(art != Uebergabe.NICHT_ERFASST, aufbau.port.canActivate(raum), "$raum, $name, $art")
                 }
             }
-        })
+        } })
     }
 
     /**
-     * Der Logeintrag zu einer Übergabe für die Installation trägt `scope` statt `tenant_id`. Die Übernahme für die
-     * Installation bietet [TenantAllowlist] nicht an; sie bleibt `PORT_NOT_CONFIGURED`.
+     * Der Logeintrag zu einer Übergabe für die Installation trägt `scope` statt `tenant_id`, auch wenn sie ohne
+     * gültige Kennung der Installation abgewiesen wird.
      *
      * @spec SPEC-128
      */
     @Test
     fun `der Logeintrag zur Installation nennt scope statt des Mandanten`() {
-        val aufbau = Aufbau()
+        val fixture = CatalogFixture()
         val meldungen = mitlesen {
-            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, aufbau.fixture.code {
-                aufbau.port.apply(TransactionScope.Installation, aufbau.geaendert, KEINER.getValue("issuer system"))
+            assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, fixture.code {
+                fixture.allowlistPort(installationId = null)
+                    .apply(TransactionScope.Installation, fixture.allowlist, KEINER.getValue("issuer system"))
             })
         }
         assertEquals(listOf("$MELDUNG_TEXT operation=applyAllowlist scope=installation"), meldungen)
@@ -130,7 +132,7 @@ class TenantAllowlistInputTest {
                 val liste = aufbau.fixture.allowlist + form(NEU.entry("neu", U))
                 assertEquals(AllowlistState(2, true), aufbau.uebergeben(liste), name)
                 assertEquals(2L to liste.toSet(), aufbau.stand(), name)
-                assertTrue(aufbau.port.canActivate(aufbau.fixture.tenant), name)
+                assertTrue(aufbau.port.canActivate(aufbau.raum), name)
             }
         })
     }
@@ -142,8 +144,8 @@ class TenantAllowlistInputTest {
         VOR_INITIALISIERUNG(null, ErrorCode.NOT_INITIALIZED),
     }
 
-    /** Ein Mandant mit zwei übernommenen Schlüsseln; ihre Übernahme ist das erste Ereignis. */
-    private class Aufbau {
+    /** Ein Geltungsraum mit zwei übernommenen Schlüsseln; ihre Übernahme ist das erste Ereignis. */
+    private class Aufbau(val raum: TransactionScope = MANDANT) {
         val fixture = CatalogFixture()
         private var initialized = true
         val port = fixture.allowlistPort { initialized }
@@ -154,9 +156,9 @@ class TenantAllowlistInputTest {
         }
 
         fun uebergeben(liste: List<AllowlistEntry>, angabe: Actor? = null) =
-            port.apply(TransactionScope.Tenant(fixture.tenant), liste, angabe)
+            port.apply(raum, liste, angabe)
 
-        fun stand() = fixture.read { tx -> port.current(tx, fixture.tenant) }.let { it.version to it.entries.toSet() }
+        fun stand() = fixture.read(raum) { tx -> port.current(tx, raum) }.let { it.version to it.entries.toSet() }
 
         /** Übergibt nach [art] und liefert die Meldungen; Fehlercode und Stand danach folgen aus [art]. */
         fun uebergeben(art: Uebergabe, angabe: Actor?): List<String> {
@@ -186,7 +188,10 @@ class TenantAllowlistInputTest {
     private companion object {
         const val WERT = "uebergebener-wert"
         const val MELDUNG_TEXT = "WARNING changedBy nennt keinen handelnden Principal"
-        const val MELDUNG = "$MELDUNG_TEXT operation=applyAllowlist tenant_id=a"
+        val MANDANT = TransactionScope.Tenant(CatalogFixture().tenant)
+
+        /** Je Geltungsraum das Feld, das ihn im Logeintrag nennt. */
+        val RAEUME = mapOf(MANDANT to "tenant_id=a", TransactionScope.Installation to "scope=installation")
         val SYSTEM = Actor("system", "allowlist")
         val U = Actor(ISSUER, "person")
         val MIT_NUL = Actor(ISSUER, "person\u0000")
@@ -206,7 +211,7 @@ class TenantAllowlistInputTest {
             put("issuer system", Actor("system", "$WERT-provisioning-worker"))
         }
 
-        fun text(event: AuditEventDraft) = CanonicalJson.write(AuditJson.eventContent(event, ""))
+        fun text(event: AuditEventDraft) = CanonicalJson.write(AuditJson.eventContent(event, CatalogFixture.INSTALLATION))
 
         /** Führt [action] aus und liefert jede Meldung der Übernahme ab `WARNING` mit ihrer Stufe. */
         fun mitlesen(action: () -> Unit): List<String> {

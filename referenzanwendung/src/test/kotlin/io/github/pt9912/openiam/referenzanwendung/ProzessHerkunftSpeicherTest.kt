@@ -176,7 +176,9 @@ private class HerkunftsKomposition {
     private val audit = ChainedAuditWriter(MemoryAuditLog(database), Basiskomposition.INSTALLATION_ID, clock)
     private val stepAudit = ProcessStepAudit(beobachtetesAudit())
     private val ledger = DefaultCommandLedger(beobachteteBefehle(), clock)
-    private val allowlist = TenantAllowlist(unit, records, tenants, audit, clock) { true }
+    private val allowlist = TenantAllowlist(
+        unit, records, tenants, audit, clock, Basiskomposition.INSTALLATION_ID,
+    ) { true }
     private val roleSchema = checkNotNull(Basiskomposition.registry(listOf(AccessTypeModule())).snapshot("role"))
     private val policy = GrantPolicy(Basiskomposition.GRANTS)
     private val authorization = DefaultAuthorizationStep(

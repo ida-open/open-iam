@@ -92,7 +92,8 @@ class MemoryPersistence(
         val layout = CurrentModuleLayout("manifest-probe", "blf-catalog", listOf(snapshot))
         val unreadable = CurrentModuleLayout("manifest-unavailable", "missing-probe", emptyList())
         val identities = setOf(
-            listOf("record", "blf_allowlist"), listOf("record", "blf_rule_package_lifecycle"),
+            listOf("record", "blf_allowlist"), listOf("record", "blf_installation_allowlist"),
+            listOf("record", "blf_rule_package_lifecycle"),
             listOf("record", "blf_rule_package_receipt"), listOf("record", "blf_rule_package_sequence"),
             listOf("record", "blf_rule_package_state"),
             listOf("object", STORE_OBJECT_TYPE), listOf("object-version", STORE_OBJECT_TYPE),

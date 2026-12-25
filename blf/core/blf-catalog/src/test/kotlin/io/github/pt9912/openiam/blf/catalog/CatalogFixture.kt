@@ -64,32 +64,37 @@ internal class MemoryRecords(private val keys: Map<String, List<String>>) : Reco
     var staleReads = 0
     var statePageSize: Int? = null
 
-    var rows = mapOf<Pair<TenantId, String>, Map<List<RecordValue>, Record>>()
+    var rows = mapOf<Pair<TenantId?, String>, Map<List<RecordValue>, Record>>()
 
-    /** Ausnahme, die `get` bzw. `find` auf einer Tabelle wirft, als `"get"` bzw. `"find"` mit dem Tabellennamen. */
+    /** Ausnahme, die `get`, `find`, `count` oder `insertIfAbsent` auf einer Tabelle wirft, mit dem Namen der Operation. */
     var failure: (operation: String, table: String) -> RuntimeException? = { _, _ -> null }
+
+    /** Tabellen der Installation führen keinen Mandanten, jede andere genau einen (SPEC-446 Nr. 3 a)). */
+    private fun owner(tenantId: TenantId?, table: String): TenantId? =
+        tenantId.also { check((it == null) == table.startsWith("blf_installation_")) { "Geltungsraum von $table" } }
 
     private fun keyOf(table: String, record: Record) = keys.getValue(table).map { record.fields.getValue(it)!! }
 
     override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode) =
-        failure("get", table)?.let { throw it } ?: rows[requireNotNull(tenantId) to table]?.get(key)
+        failure("get", table)?.let { throw it } ?: rows[owner(tenantId, table) to table]?.get(key)
 
     override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
-        val current = rows[requireNotNull(tenantId) to table].orEmpty()
+        val current = rows[owner(tenantId, table) to table].orEmpty()
         check(keyOf(table, record) !in current) { "primary_key" }
-        rows = rows + ((requireNotNull(tenantId) to table) to current + (keyOf(table, record) to record))
+        rows = rows + ((owner(tenantId, table) to table) to current + (keyOf(table, record) to record))
     }
 
     override fun update(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, expected: Record, changes: Record): Boolean {
-        val current = rows[requireNotNull(tenantId) to table].orEmpty()
+        val current = rows[owner(tenantId, table) to table].orEmpty()
         val stored = current[key] ?: return false
         if (expected.fields.any { (column, value) -> stored.fields[column] != value }) return false
-        rows = rows + ((requireNotNull(tenantId) to table) to current + (key to Record(stored.fields + changes.fields)))
+        rows = rows + ((owner(tenantId, table) to table) to current + (key to Record(stored.fields + changes.fields)))
         return true
     }
 
     override fun insertIfAbsent(tx: Transaction, tenantId: TenantId?, table: String, record: Record): Boolean {
-        if (keyOf(table, record) in rows[requireNotNull(tenantId) to table].orEmpty()) return false
+        failure("insertIfAbsent", table)?.let { throw it }
+        if (keyOf(table, record) in rows[owner(tenantId, table) to table].orEmpty()) return false
         insert(tx, tenantId, table, record)
         return true
     }
@@ -105,7 +110,7 @@ internal class MemoryRecords(private val keys: Map<String, List<String>>) : Reco
     override fun count(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): Long {
         failure("count", table)?.let { throw it }
         check(query.index == null && query.from == null && query.to == null)
-        return rows[requireNotNull(tenantId) to table].orEmpty()
+        return rows[owner(tenantId, table) to table].orEmpty()
             .keys.count { it.take(query.equals.size) == query.equals }.toLong()
     }
 
@@ -120,7 +125,7 @@ internal class MemoryRecords(private val keys: Map<String, List<String>>) : Reco
     override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
         failure("find", table)?.let { throw it }
         check(query.index == null) { "Abfrage über einen Index nutzt der Katalog nicht" }
-        val matching = rows[requireNotNull(tenantId) to table].orEmpty()
+        val matching = rows[owner(tenantId, table) to table].orEmpty()
             .filterKeys { it.take(query.equals.size) == query.equals }
         val ordered = if (query.descending) {
             val newestFirst = matching.entries
@@ -212,14 +217,21 @@ internal class CatalogFixture {
             RulePackageCatalog.STATE to listOf("state_key"),
             RulePackageCatalog.SEQUENCE to listOf("counter_id"),
             ALLOWLIST_TABLE to listOf("version"),
+            INSTALLATION_ALLOWLIST_TABLE to listOf("version"),
         ),
     )
     var audit = listOf<AuditEventDraft>()
+
+    /** Geltungsraum, in dessen Kette das Ereignis steht, je `auditId`. */
+    val auditScopes = mutableMapOf<UUID, TransactionScope>()
     var now: Instant = Instant.parse("2026-12-01T10:00:00Z")
 
     /** Zahl der nächsten Transaktionen, die mit `CONFLICT` scheitern, ohne `work` auszuführen. */
     var conflicts = 0
     var executions = 0
+
+    /** Fehler, mit dem der nächste Commit scheitert, nachdem `work` gelungen ist; danach wieder ohne Fehler. */
+    var commitFailure: TransactionFailed? = null
 
     /** Fehler, mit dem das nächste Anhängen an das Audit scheitert; danach wieder ohne Fehler. */
     var auditFailure: RuntimeException? = null
@@ -245,9 +257,14 @@ internal class CatalogFixture {
             }
             val (savedRows, savedAudit) = records.rows to audit
             try {
-                return work(object : Transaction {
+                val result = work(object : Transaction {
                     override val scope = scope
                 })
+                commitFailure?.let {
+                    commitFailure = null
+                    throw it
+                }
+                return result
             } catch (failure: Throwable) {
                 records.rows = savedRows
                 audit = savedAudit
@@ -275,6 +292,7 @@ internal class CatalogFixture {
                 throw it
             }
             events.forEach(AuditJson::requireAppendable)
+            events.forEach { auditScopes[it.auditId] = scope }
             audit = audit + events
         }
     }
@@ -291,8 +309,8 @@ internal class CatalogFixture {
     }
 
     /** Übernahme der Freigeberschlüssel über Transaktion, Datensätze, Mandantensatz und Audit dieses Aufbaus. */
-    fun allowlistPort(initialized: () -> Boolean = { true }) =
-        TenantAllowlist(unitOfWork, records, tenants, writer, { now }, initialized)
+    fun allowlistPort(installationId: String? = INSTALLATION, initialized: () -> Boolean = { true }) =
+        TenantAllowlist(unitOfWork, records, tenants, writer, { now }, installationId, initialized)
 
     /** Katalog, der Empfang, Aktivierung und Laden gegen den übernommenen Stand von [adopted] prüft. */
     fun catalog(adopted: TenantAllowlist) = RulePackageCatalog(
@@ -375,12 +393,14 @@ internal class CatalogFixture {
 
     fun stored() = records.rows.values.sumOf { it.size }
 
-    fun <T> read(work: (Transaction) -> T): T = unitOfWork.execute(TransactionScope.Tenant(tenant), work)
+    fun <T> read(scope: TransactionScope = TransactionScope.Tenant(tenant), work: (Transaction) -> T): T =
+        unitOfWork.execute(scope, work)
 
     companion object {
         const val INSTALLATION = "iam-test"
         const val ISSUER = "https://idp.example"
         const val ALLOWLIST_TABLE = "blf_allowlist"
+        const val INSTALLATION_ALLOWLIST_TABLE = "blf_installation_allowlist"
 
         val IDENTITY = SchemaSnapshot(
             "identity",
