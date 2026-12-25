@@ -617,11 +617,15 @@ SPEC-465; der Inhalt steht im Ereignis selbst, einen Verweis auf eine gesondert 
 ```text
 RecalculationJob {
   tenantId, jobId, objectId, typeId, ruleVersion, causeId, causeVersion, causes, resumedBy?, status, attempts,
-  nextRunAt, leaseVersion, leaseUntil
+  nextRunAt, leaseVersion, leaseUntil, lastCode?
 }
 ```
 
 `resumedBy` nennt die Wiederaufnehmenden nach f), ohne Wiederaufnahme fehlt es. `typeId` ist der Typ des Objekts.
+`lastCode` nennt `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`, wenn der zuletzt beendete Durchlauf nach h) damit
+endete, sonst fehlt es. Es entsteht in dem Commit, der den Auftrag dafür nach `PENDING` zurücksetzt. Die Übernahme und
+eine Lease, die ohne Ausgang abläuft, lassen es stehen; jeder andere Ausgang und die Wiederaufnahme entfernen es. Fehlt
+es im Bestand, gilt kein solcher Ausgang. Es bestimmt allein, ob ein Prozessschritt wartet (SPEC-401 Nr. 4 a) (4)).
 `causeId` und `causeVersion` bezeichnen die Ursache ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 1). `tenantId` ist der
 Mandant der Ursache; ein Worker verarbeitet den Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
 
@@ -2247,7 +2251,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-21` | `ObjectStore`: `insert` mit zwei Formen unter `k1` und `k2` für ein Attribut und einer Form für ein zweites; `pageByValue` mit `FORM_TABLE` je Form; `update` mit `equalityForms`, das nur das zweite Attribut nennt; `update` mit leerer Liste für das erste; `removeForms` für `k2` mit `limit` 1; `pageByValue` mit `COLUMN` für ein Attribut mit `TOKENIZED` mit seiner Form, mit einem Klartext und mit einem unbestimmten Wert, und mit `COLUMN` und einer Form für ein Attribut ohne `TOKENIZED` | Jede der drei Formen findet das Objekt; das erste Attribut behält seine Formen, wo die Map es nicht nennt; die leere Liste entfernt sie, und keine Form des ersten Attributs findet es mehr, die des zweiten bleibt; `removeForms` nennt 1 und entfernt genau eine Form des Schlüssels; `COLUMN` mit der Form findet das Objekt, die drei übrigen `pageByValue` sind eine Ausnahme ohne Fehlercode |
    | `PERS-CT-22` | `ObjectStore`, Löschprotokoll: `recordDeletion` dreier Einträge mit gleichem `deletedAt` (Kennungen mit unterschiedlichem ersten Byte, eingefügt in anderer Reihenfolge) und eines des Mandanten ohne `objectId`; `pendingDeletions` mit `limit` 2 und ohne und `countPendingDeletions` im leeren und gefüllten Bestand sowie nach den nachfolgenden Löschprotokolloperationen; bei je einer regulär abgebrochenen Transaktion mit einer weiteren `recordDeletion` bzw. `confirmArchived` Zählung vor Abbruch und nach Rücknahme; getrennte Zählung der Löschprotokolle in A und B; dasselbe `recordDeletion` mit anderem `deletedAt`; `confirmArchived` des ersten, dann nochmals und für einen nie aufgenommenen Eintrag, danach `recordDeletion` des bestätigten; in A drei Objekte, davon eines mit drei Versionen und zwei Formen, ein ausstehender Eintrag, in B ein Objekt: `eraseTenant` von A mit `limit` 2, nochmals mit 2, nochmals; zusätzlich `lockReplaySubject` bei eingeschränkter Registrierung, mit anwesendem bzw. fehlendem Objekt und vorhandenen eingehenden und ausgehenden Relationen | Gleichstand nach `objectId` aufsteigend, der Eintrag des Mandanten zuerst; die ersten zwei bzw. alle vier. Die Anzahl ist im leeren Bestand 0 und nach den vier Einträgen 4, unabhängig vom Seitenlimit. Sie zählt genau die tatsächlich ausstehenden Einträge einschließlich des Mandanteneintrags. Die Anzahl bleibt bei wirkungslosen Aufrufen erhalten, sinkt nur bei der wirksamen Bestätigung des ausstehenden Eintrags, folgt den eigenen Schreibungen der Transaktion und bleibt nach ihrer Rücknahme im vorherigen Stand. A und B liefern je ihren vollständigen Bestand und `eraseTenant` erhält die ausstehenden Einträge samt Anzahl; das zweite `recordDeletion` ändert nichts, der erste `deletedAt` bleibt; das zweite und das unbekannte `confirmArchived` ohne Wirkung, der bestätigte Eintrag wird nicht erneut ausstehend; `eraseTenant` nennt 2, dann 1, dann 0, entfernt Objekte samt Historie und Formen, lässt den ausstehenden Eintrag und das Löschprotokoll stehen (der bestätigte bleibt bestätigt) und ändert B nicht. Der Bestandsaufruf nennt gespeicherten Typ und tatsächlich beteiligte Arten unabhängig von der Registrierung, liefert nur bei fehlendem Objekt `null` und übernimmt keine Relation eines anderen Mandanten. |
    | `PERS-CT-23` | `OutboxStore`: in A vier Zeilen, drei davon mit `markSent` zu einem `sentAt` vor, gleich und nach `sentUntil`, die vierte ohne `sentAt`; in B eine mit `sentAt` vor `sentUntil`; `purgeSent` von A mit `limit` 1, nochmals mit 10, nochmals; `markHandled` und `markSent` in A mit einer unbekannten `eventId` und mit der der Zeile von B | 1, dann 1, dann 0; entfernt sind die Zeilen mit `sentAt` vor und gleich `sentUntil` (`trace` liefert `null`), die mit `sentAt` danach und die ohne bleiben unverändert, B ändert sich nicht; beide Aufrufe `false` ohne Wirkung und ohne Ausnahme, die Zeile von B bleibt unmarkiert |
-   | `PERS-CT-24` | `RecalculationStore`, Aufträge: in A sechs Aufträge eines Objekts, je einer in `IN_PROGRESS`, `QUARANTINED`, `COMPLETED` und `DISCARDED` und zwei in `PENDING` mit verschiedener `ruleVersion`, in B einer in `PENDING`; `countPending`, `countQuarantined`, `unfinished` mit dem Objekt, `list` ohne `status` und mit `DISCARDED`; drei offene Einträge mit `jobs` `[j1, j2]`, `[j1]` und ohne `jobs`, `completeJob` von j1, nochmals, von j2 und von einer unbekannten Kennung | `countPending` 1 und 1, `countQuarantined` 1, jeweils ohne B; `unfinished` führt die zwei in `PENDING`, `IN_PROGRESS` und `QUARANTINED`, nicht `COMPLETED` und `DISCARDED`; `list` alle sechs aufsteigend nach `jobId`, mit `DISCARDED` genau einen; nach j1 führt der erste Eintrag `[j2]`, der zweite entfällt, der dritte ist unverändert, die Wiederholung ändert nichts; nach j2 entfällt auch der erste; kein Auftrag ändert seinen Zustand, die unbekannte Kennung ohne Wirkung |
+   | `PERS-CT-24` | `RecalculationStore`, Aufträge: in A sechs Aufträge eines Objekts, je einer in `IN_PROGRESS`, `QUARANTINED`, `COMPLETED` und `DISCARDED` und zwei in `PENDING` mit verschiedener `ruleVersion`, in B einer in `PENDING`; `countPending`, `countQuarantined`, `unfinished` mit dem Objekt, `list` ohne `status` und mit `DISCARDED`; der Auftrag in `IN_PROGRESS` mit `lastCode` `POLICY_LIMIT_EXCEEDED`, einer in `PENDING` mit `POLICY_UNAVAILABLE`, die übrigen ohne, danach `update` des ersten ohne `lastCode`; drei offene Einträge mit `jobs` `[j1, j2]`, `[j1]` und ohne `jobs`, `completeJob` von j1, nochmals, von j2 und von einer unbekannten Kennung | `countPending` 1 und 1, `countQuarantined` 1, jeweils ohne B; `unfinished` führt die zwei in `PENDING`, `IN_PROGRESS` und `QUARANTINED`, nicht `COMPLETED` und `DISCARDED`; `list` alle sechs aufsteigend nach `jobId`, mit `DISCARDED` genau einen; jeder Auftrag trägt sein `lastCode` bzw. keines, nach dem `update` fehlt es auch am ersten; nach j1 führt der erste Eintrag `[j2]`, der zweite entfällt, der dritte ist unverändert, die Wiederholung ändert nichts; nach j2 entfällt auch der erste; kein Auftrag ändert seinen Zustand, die unbekannte Kennung ohne Wirkung |
    | `PERS-CT-25` | `RecalculationStore`, Eingänge und Vermerke: `addOpenCause` desselben Eintrags zweimal; fünf Einträge ohne `jobs`, vier mit einer `changeId`, die im ersten Byte `0x00`, `0x7f`, `0x80` bzw. `0xff` trägt, und einer mit der `changeId` des ersten, aber ohne `attributeId` (der erste mit `attributeId`), und fünf Vermerke, vier mit einer `objectId` dieser Art und einer mit der des ersten, aber anderer `attributeId`, je in anderer Reihenfolge eingefügt; `unattachedCauses` mit `limit` 2, dann mit `after` des zweiten Eintrags, nachdem `attachJobs` ihn aus der Liste nahm; `blocks` ebenso; `putBlock` ohne `expectedVersion` zweimal mit verschiedenem Inhalt, mit veralteter und mit passender `expectedVersion`, mit `expectedVersion` für `(objectId, attributeId)` ohne Vermerk; `removeBlock` mit veralteter und mit passender `version` und für `(objectId, attributeId)` ohne Vermerk, neben einem zweiten Vermerk desselben Objekts; ein Vermerk mit zwei Beiträgen derselben Stelle mit verschiedener `revision`, einer `rejected`, einer mit `sameValue`, und einem an einer Regel; ein offener Eintrag mit `contributions`, einer mit `sameValue`; `blockKeysBySites` mit zwei Stellen, die beide derselbe Vermerk führt und eine davon ein zweiter an einem anderen Objekt, mit einer Relation zu anderem `targetId`, mit derselben Position mit und ohne `packageId`, mit einer Stelle allein mit `objectId`, mit dieser Kennung in `objectIds`, mit einer, die allein ein anderer Mandant führt, und mit leeren Listen; über den portablen Zugang je ein Vermerk mit abwesendem Ausgangswert, `Text`, `Integer`, `Bool`, `Decimal`, `Date`, `DateTime`, `IntegerList`, leerer `IntegerList`, `TextList` und `DecimalList`, `putPortableBlock` mit passender `expectedVersion` über den Vermerk mit `IntegerList`. Berechnungsstand desselben Attributs in zwei Paketen und Mandanten; höhere Folge und Wiederholung; Aufruf für mehrere Attribute mit einer älteren Folge | Ein Eintrag; `unattachedCauses` und `blocks` aufsteigend nach dem Schlüssel (`0x80` hinter `0x7f`, fehlendes Feld zuerst), jede Position genau einmal, die Seite nach `after` beginnt hinter dessen Position, auch wenn er nichts mehr trägt; das zweite `putBlock` ohne `expectedVersion` ist `false` und lässt den ersten Vermerk stehen, `putBlock` mit veralteter Version und ohne Vermerk `false` ohne Wirkung, mit passender ersetzt es jedes Feld unverändert; `removeBlock` mit veralteter Version und ohne Vermerk ist `false` ohne Wirkung, mit passender `true`, und danach fehlt allein der genannte Vermerk; jeder Beitrag kommt mit Stelle, `revision`, `sameValue`, `causes` und `rejected` unverändert zurück, beide derselben Stelle nebeneinander; `blockKeysBySites` liefert jeden der beiden Schlüssel einmal, aufsteigend, mit `packageId` allein den Vermerk mit dem Beitrag der Regel, mit der Kennung in `objectIds` jeden Vermerk mit einer Stelle an diesem Objekt, für die übrigen Aufrufe nichts, und jeder offene Eintrag kommt mit `revision`, `sameValue` und `contributions` unverändert zurück; `blockKeysBySites` liefert auch den Schlüssel eines Vermerks mit einem Ausgangswert außerhalb von `TypedValue`; der portable Zugang liefert jeden dieser Vermerke mit seinem Ausgangswert in dessen Form, `findBlock` und `blocksOf` den Vermerk mit abwesendem Ausgangswert, `Text`, `Integer` oder `Bool` wie er, `findBlock`, `blocksOf` und `blocks` enden bei einem Vermerk mit einem anderen Ausgangswert mit `IllegalStateException`. Berechnungsstände sind je Mandant, Objekt, Attribut und Paket getrennt; die höhere Folge bleibt und der Konflikt hinterlässt keine teilweise Fortschreibung |
    | `PERS-CT-26` | `RecalculationStore`, `eraseTenant`: in A zwei Aufträge, ein Aktivierungsauftrag, zwei offene Einträge (einer mit zwei Kennungen in `jobs`) und ein Vermerk mit zwei Beiträgen, in B je ein Auftrag, ein offener Eintrag und ein Vermerk; `eraseTenant` von A mit `limit` 4, nochmals mit 4, nochmals | 4, dann 2, dann 0; nach dem dritten Aufruf fehlt jede Zeile von A, keine Zeile blieb halb (kein Eintrag ohne Kennungen, kein Vermerk ohne Beiträge, solange er besteht), B ändert sich nicht |
    | `PERS-CT-27` | `UnitOfWork`: `execute` aus einem eigenen Thread des Falls, je einmal mit `TENANT(A)` und mit `INSTALLATION`; `work` hält den Thread fest, in dem es läuft | In beiden Geltungsräumen ist es der Thread, der `execute` gerufen hat |
@@ -4607,7 +4611,7 @@ Fehlers endet, zählt in `blf.process.step.deferred` (SPEC-684) und erzeugt eine
 in `stepDeferrals`. Jeder solche Durchlauf, dessen Backoff vor dem Jitter die Höchstwartezeit erreicht (SPEC-166), zählt
 ebenso in `blf.process.step.deferred` und erzeugt den Logeintrag, beides mit `code` gleich `RECALCULATION_PENDING`. So
 wird ein dauerhaftes Warten sichtbar, gleich woran die Neuberechnung hängt; Metrik und Logeintrag ändern am Schritt
-nichts, das Ende des Wartens auf die Aufgabe eines Vermerks bestimmt SPEC-401 Nr. 4 a) (4).
+nichts, das Ende des Wartens mit Frist bestimmt SPEC-401 Nr. 4 a) (4).
 `RECALCULATION_PENDING` steht allein in Metrik und Logeintrag, kein Aufruf liefert ihn.
 Dauerhaft fehlende erforderliche Herkunft beendet den Schritt nach SPEC-401 Nr. 4 g).
 
@@ -4616,11 +4620,11 @@ Dauerhaft fehlende erforderliche Herkunft beendet den Schritt nach SPEC-401 Nr. 
 mit `sameValue` und auch eine Relation, die das Löschen eines Objekts entfernt, die Stelle mit dem Stand seiner
 Transaktion, im selben Commit; ein neu angelegtes Objekt nennt sein Bestehen und jedes nicht berechnete Attribut seines
 Typs. Eine neue Instanz beginnt mit leerer Liste. Fehlt eines der Felder im Bestand, gilt der Beleg aus der `revision`
-nach SPEC-401 Nr. 4 a) (5) nicht; niemand ergänzt sie. `blockWaits` zählt die Durchläufe des laufenden Schritts, die
-auf die Aufgabe eines Vermerks warteten. Allein ein neuer Schritt setzt es auf 0, ein gezählter Versuch und ein anderer
-Grund für eine Wiederholung nicht; fehlt es, gilt 0. Der Durchlauf, der dieses Warten nach SPEC-401 Nr. 4 a) (4)
-beendet, erzeugt den Logeintrag mit `code` gleich `RECALCULATION_PENDING`, zählt aber nicht in
-`blf.process.step.deferred`.
+nach SPEC-401 Nr. 4 a) (5) nicht; niemand ergänzt sie. `blockWaits` zählt die Durchläufe des laufenden Schritts, die auf
+die Aufgabe eines Vermerks oder allein auf Folgen eines Zwischenwerts warteten (SPEC-401 Nr. 4 a) (4)). Allein ein neuer
+Schritt setzt es auf 0, ein gezählter Versuch und ein anderer Grund für eine Wiederholung nicht; fehlt es, gilt 0. Der
+Durchlauf, der dieses Warten nach SPEC-401 Nr. 4 a) (4) beendet, erzeugt den Logeintrag mit `code` gleich
+`RECALCULATION_PENDING`, zählt aber nicht in `blf.process.step.deferred`.
 
 `status` ist eine geschlossene Menge (SPEC-121 Nr. 1): `RUNNING`, `COMPLETED`, `FAILED`, `ABORTED`; zulässig sind nur
 `RUNNING → COMPLETED`, `RUNNING → FAILED` und `RUNNING → ABORTED` (SPEC-005 Nr. 4), alle Endzustände sind terminal.
@@ -5567,25 +5571,49 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        nicht als eigene, und der Schritt wartet ihretwegen nicht. Liest N das Attribut dann unbestimmt, gilt (7).
        Scheitert der Versuch danach, endet die Instanz mit erschöpften Versuchen sichtbar mit `FAILED`, ohne dass ein
        Recht entsteht, und ein Entzug bleibt aus.
-       Steht für ein solches Attribut, das O oder N für diesen Schritt liest, noch die Neuberechnung aus
-       einer eigenen Schreibung oder aus einer Aktivierung aus, die seine Regel einführt oder ändert, fällt keine
-       Wahl: Der Schritt endet ohne Wirkung und wird ohne Versuch und ohne Höchstzahl wiederholt, beim Warten auf die
-       Aufgabe eines Vermerks mit der Frist am Ende dieses Punkts. Die Neuberechnung steht aus,
-       solange der offene Eintrag (SPEC-386 Nr. 8 e)) noch keine Aufträge nennt, der Aktivierungsauftrag für den Typ
-       nicht abgeschlossen ist oder ein Auftrag daraus für das Objekt in `PENDING` oder `IN_PROGRESS` steht. Trägt das
-       Attribut einen Vermerk mit einem Beitrag an einer Position, die diese Instanz geschrieben hat, oder an der Regel
-       einer solchen Aktivierung, steht sie auch aus, solange dessen Aufgabe (SPEC-386 Nr. 9 a) (1)) in `PENDING` oder
-       `IN_PROGRESS` steht, auch eine jüngere, die an ihre Stelle trat. Wartet diese Aufgabe ihrerseits auf einen
-       Zwischenwert, dessen Auftrag in `QUARANTINED` steht oder zuletzt mit `POLICY_LIMIT_EXCEEDED` endete, wartet der
-       Schritt nicht; auch dann zählen die `causes` nach dem folgenden Satz. Auf einen
-       Auftrag in `QUARANTINED` und auf einen, dessen letzter Durchlauf mit `POLICY_LIMIT_EXCEEDED` endete (SPEC-386
-       Nr. 9 a) (3)), wartet der Schritt nicht, auch nicht während dessen Wiederholung; seine `causes` zählen dann für
-       beide Kandidaten mit.
-       Auf die Aufgabe eines Vermerks wartet der Schritt nicht länger, wenn `blockWaits` (SPEC-124) die Zahl der
-       Wiederholungen erreicht hat, nach der das Backoff vor dem Jitter die Höchstwartezeit erreicht (SPEC-166: 8), und
-       nach (5) eine fremde Änderung an einer Quelle des Attributs festgestellt ist. Das gilt nicht, solange für das
-       Attribut ein gewöhnlicher Auftrag aus der eigenen Schreibung oder der Aktivierung aussteht oder der letzte
-       Durchlauf der Aufgabe oder eines Auftrags, auf den sie wartet, mit `POLICY_UNAVAILABLE` endete.
+       Steht für ein solches Attribut, das O oder N für diesen Schritt liest, noch die Neuberechnung aus einer eigenen
+       Schreibung oder aus einer Aktivierung aus, die seine Regel einführt oder ändert, fällt keine Wahl: Der Schritt
+       endet ohne Wirkung und wird ohne Versuch und ohne Höchstzahl wiederholt, beim Warten auf die Aufgabe eines
+       Vermerks und auf die Folgen eines Zwischenwerts mit der Frist am Ende dieses Punkts. Das gilt unter
+       `ObjectChanged.v2` auch für einen `EVALUATE_RULE`, der ein solches Attribut liest, gleich ob dessen Wert bestimmt
+       ist: Er hält solange kein Regelresultat fest. Ob eine Neuberechnung aussteht, liest der Schritt vor dem Wert des
+       Attributs, und zwar von der geschriebenen Position zum Attribut hin, Stufe für Stufe, in jeder Stufe den offenen
+       Eintrag bzw. den Aktivierungsauftrag vor den Aufträgen daraus, oder alles in einem Lesestand: Der Commit, der
+       einen Auftrag abschließt, legt den Eintrag der nächsten Stufe an, und der Commit, der Aufträge anlegt, ändert den
+       Eintrag bzw. den Aktivierungsauftrag. Welche Regeln eine Aktivierung einführt oder ändert, nennt `attributeIds`
+       ihres Aktivierungsauftrags ([LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 4); fehlt es im Bestand, ist es jedes
+       berechnete Attribut des Typs. Die Neuberechnung steht aus, solange der offene Eintrag (SPEC-386 Nr. 8 e)) noch
+       keine Aufträge nennt, der Aktivierungsauftrag für den Typ nicht abgeschlossen ist oder ein Auftrag daraus für das
+       Objekt in `PENDING` oder `IN_PROGRESS` steht.
+       **Zwischenwerte:** Geht die geschriebene Position über andere berechnete Attribute ein, auch anderer Objekte,
+       gilt das für jede Stufe. Dann steht die Neuberechnung auch aus, solange ein Auftrag aus der eigenen Schreibung,
+       der einen solchen Zwischenwert rechnet, in `PENDING` oder `IN_PROGRESS` steht, und solange der offene Eintrag
+       eines Zwischenwerts, der einen Beitrag der eigenen Schreibung nennt, noch keine Aufträge nennt oder ein Auftrag
+       daraus, der das Attribut oder einen weiteren Zwischenwert auf dem Weg rechnet, in `PENDING` oder `IN_PROGRESS`
+       steht. Ein Beitrag in `contributions` ist der der eigenen Schreibung, wenn seine Stelle und seine `revision`
+       gemeinsam in einem Eintrag von `ownWrites` stehen (SPEC-124). Ein Eintrag ohne solchen Beitrag hält den Schritt
+       nicht auf: Eine laufende fremde Änderung an einer anderen Quelle des Zwischenwerts hält ihn so in der Regel nicht
+       auf. Nennt ihr Eintrag dennoch einen solchen Beitrag, weil der Eintrag der eigenen Schreibung noch offen ist oder
+       die fremde Stelle und Stand mit ihr teilt, endet das Warten mit der Frist. Fehlt `contributions` oder `ownWrites`
+       im Bestand, belegt der Eintrag keine eigene Schreibung. Ändert die Berechnung den Zwischenwert nicht, entsteht
+       kein Eintrag, und es ist nichts weiter abzuwarten.
+       Trägt das Attribut einen Vermerk mit einem Beitrag an einer Position, die diese Instanz geschrieben hat, oder an
+       der Regel einer solchen Aktivierung, steht sie auch aus, solange dessen Aufgabe (SPEC-386 Nr. 9 a) (1)) in
+       `PENDING` oder `IN_PROGRESS` steht, auch eine jüngere, die an ihre Stelle trat. Wartet diese Aufgabe ihrerseits
+       auf einen Zwischenwert, dessen Auftrag in `QUARANTINED` steht oder zuletzt mit `POLICY_LIMIT_EXCEEDED` endete,
+       wartet der Schritt nicht; auch dann zählen die `causes` nach dem folgenden Satz. Auf einen Auftrag in
+       `QUARANTINED` und auf einen, dessen letzter Durchlauf mit `POLICY_LIMIT_EXCEEDED` endete (`lastCode`, SPEC-004;
+       SPEC-386 Nr. 9 a) (3)), wartet der Schritt nicht, auch nicht während dessen Wiederholung; seine `causes` zählen
+       dann für beide Kandidaten mit. Ebenso wenig wartet er auf einen Auftrag, dessen `attempts` `MAX_RECALC_ATTEMPTS`
+       erreicht hat und dessen Lease abgelaufen ist: Er gilt wie einer in `QUARANTINED` (SPEC-004 e) und j)).
+       Auf die Aufgabe eines Vermerks und auf Einträge und Aufträge aus der Änderung eines Zwischenwerts wartet der
+       Schritt nicht länger, wenn `blockWaits` (SPEC-124) die Zahl der Wiederholungen erreicht hat, nach der das Backoff
+       vor dem Jitter die Höchstwartezeit erreicht (SPEC-166: 8), und nach (5) eine fremde Änderung an einer Quelle des
+       Attributs festgestellt ist. Das gilt nicht, solange für das Attribut oder einen Zwischenwert ein Auftrag
+       unmittelbar aus der eigenen Schreibung oder der Aktivierung aussteht oder der letzte Durchlauf der Aufgabe oder
+       eines Auftrags, auf den sie oder der Schritt wartet, mit `POLICY_UNAVAILABLE` endete. Trägt das Attribut nach
+       dieser Frist noch einen bestimmten Wert, während Folgen eines Zwischenwerts ausstehen, liest N es in diesem
+       Schritt wie eines mit `UndeterminedValue`, und es gilt (7); gespeichert wird dadurch nichts.
      - (5) **Fremde Änderung und offene Position:** Ohne fremde Änderung nach dem Ereignis ist keine Position offen,
        denn dann sind O und N gleich. Fremd ist eine Änderung, die nicht diese Instanz schrieb, und eine Aktivierung,
        die die Regel eines gelesenen berechneten Attributs einführt oder ändert. Die Neuberechnung eines Attributs ist
@@ -5776,7 +5804,7 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Wirkungs-Audit der alleinigen Ausführung von O. Mit `ASSIGN_ROLE` trägt die Identität aus N die Rolle schon,
      und N wäre ohne die Eigengunstprüfung `NO_EFFECT`. Mit einem Objektbefehl ändert N einen Wert, denn ohne
      geänderten Wert stellt die Prüfung keinen Vorteil fest (SPEC-386 Nr. 4).
-     Zwölf weitere Fälle betreffen a), je mit U als Person des auslösenden Objekts. Erstens gelangt allein O über
+     Dreizehn weitere Fälle betreffen a), je mit U als Person des auslösenden Objekts. Erstens gelangt allein O über
      eine Regel zum Schreibschritt, die eine Angabe von U liest, und N schreibt denselben Wert: U zählt, wenn O ihn
      später liest, unmittelbar oder über ein berechnetes Attribut, und erhält daraus keine Rolle. Zweitens schreiben O
      und N auf verschiedenen Wegen denselben Wert, oder ein anderer hat ihn vorher gesetzt und N ändert nichts: O
@@ -5838,6 +5866,14 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      ist beim Ereignis „nein“, ein Dritter bringt `k` danach auf „ja“, und eine Änderung von V macht `k` unbestimmt. O
      ergibt den Entzug, er beendete das Verbot gegen V, und V steht in der Urhebermenge von `k` im neuesten Stand:
      `FAILED`, keine Wirkung.
+     Dreizehntens schreibt der Prozess `s`, der Zwischenwert `m` wird aus `s` und `q` berechnet und `k` aus `m`, in
+     einem anderen Paket; bei „nein“ endet eine Rolle von U, bei „ja“ erhält U eine andere. Der erste Auftrag ist
+     fertig, der für `k` steht noch aus: Der Schritt wartet, auch an einem `EVALUATE_RULE`, nach dem der alte Wert von
+     `k` ans Ende führte, und wirkt danach allein nach dem neuen Wert. Ändert U dabei vor jedem Durchlauf `q`, endet das
+     Warten dennoch mit dem Auftrag, der die eigene Schreibung in `k` rechnet. Bleibt `m` gleich, wartet er allein auf
+     den ersten Auftrag. Bleibt der Eintrag von `s` offen, weil ein unbeteiligter Auftrag daraus in `QUARANTINED` steht,
+     und ändert U vor jedem Durchlauf `q`, oder schreibt U vor jedem Durchlauf `s` beim selben Stand des Rechtezählers,
+     wartet der Schritt höchstens acht Durchläufe; danach endet die Rolle im Zweifel, und niemand erhält eine andere.
 
      Neunzehn weitere Fälle betreffen k); U ist die Person, deren Rolle der Prozess am Ende beendet, und „weiter“ heißt:
      Der Schritt ist erledigt, kein Versuch ist gezählt, und die Rolle endet genau einmal.
@@ -11440,7 +11476,7 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
 |---|---|---|
 | `stepAttempts` | `step_attempts` | Versuche des laufenden Schritts; ein neuer Schritt beginnt mit 0 |
 | `stepDeferrals` | `step_deferrals` | aufeinanderfolgende Durchläufe ohne Versuch, aus denen das Backoff wächst (SPEC-124); ein neuer Schritt beginnt mit 0 |
-| `blockWaits` | `block_waits` | Durchläufe des laufenden Schritts, die auf die Aufgabe eines Vermerks warteten (SPEC-124); ohne Wert gilt 0 |
+| `blockWaits` | `block_waits` | Durchläufe des laufenden Schritts, die auf die Aufgabe eines Vermerks oder allein auf Folgen eines Zwischenwerts warteten (SPEC-124); ohne Wert gilt 0 |
 | `startRevision` | `start_revision` | Stand des Rechtezählers bei der Anlage (SPEC-124); ohne Wert allein bei Instanzen aus der Zeit vor der Spalte |
 | `ownWrites` | `own_writes` (`json`, ohne Vorgabewert) | je geänderter Stelle der Stand der eigenen Schreibung (SPEC-124); ohne Wert allein bei Instanzen aus der Zeit vor der Spalte |
 | `nextRunAt` | `next_run_at` | frühester nächster Schritt, in `RUNNING` stets gesetzt: sofort, Ende des Backoffs, `leaseUntil` bzw. `waitUntil` |
@@ -36721,3 +36757,4 @@ Ziel nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, i
 | 2026-12-25 | Nachrichten eines gesperrten Mandanten über einen Messaging-Adapter: Der Empfang quittiert sie, sodass sie andere Mandanten nicht aufhalten; Aufträge der Neuberechnung entstehen und ruhen, Ereignisse für Prozesse ruhen als eigener Datensatz ohne Inhalt und werden nach dem Aufheben verarbeitet, auch nach Ablauf der Aufbewahrungsfrist; neue Arbeit `PROCESS_RESTING_EVENT`, neue Tabelle `blf_process_resting_event`, ein gescheiterter Versuch zählt in `blf.events.processing.failed`; neuer Fall `MSG-E2E-011`, `SEC-92` ergänzt (SPEC-057, SPEC-301 Nr. 5 b) und Nr. 6, SPEC-307, SPEC-402 Nr. 3 c), SPEC-428 Nr. 3 h), SPEC-429 Nr. 6, SPEC-446 Nr. 1 und Nr. 5, SPEC-462 Nr. 6 g), SPEC-486, SPEC-1009, THR-069) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung)) |
 | 2026-12-25 | Objektbezug abgewiesener Aktionen: Hat das Bezugsobjekt keine Kennung und legt die Stelle der Aktion nichts anderes fest, trägt `objectRef` als `id` einen Strich und keine `version`; die Abweisung der Zugriffsschranke nennt die Identität als `OBJECT`, und ein Wächter mit eigener Aktion bestimmt deren Ereignis mit `event` in der zulässigen Form (SPEC-123 c), SPEC-314 Nr. 4, SPEC-366 Nr. 1 a), SPEC-401 Nr. 3 e), SPEC-424 Nr. 2, `E2E-033`, `GOV-E2E-031`) ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-52](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte)) |
 | 2026-12-25 | Klargestellt, Relation ohne Ende: Liefert der Speicher zum Objekt am anderen Ende einer Relation, der der Anwendungsfall folgt und das er liest, keine oder nur die Zeile eines anderen Mandanten, wird die Relation nicht ausgelassen; der Versuch endet wie bei `CONFLICT`, danach mit `PERSISTENCE_UNAVAILABLE`, bei einer Entscheidung oder Prüfung auf Vorteile mit `POLICY_UNAVAILABLE` (SPEC-441 Nr. 1 b), SPEC-300 Nr. 5, SPEC-461 Nr. 6) ([LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
+| 2026-12-25 | Warten eines Prozessschritts auf eine Neuberechnung: über Zwischenwerte in jeder Stufe, soweit deren offene Einträge einen Beitrag der eigenen Schreibung nennen, bei fremder Änderung mit der Frist wie bei der Aufgabe eines Vermerks, danach gilt das Attribut für den Schritt als unbestimmt; Reihenfolge der Abfragen; ein Auftrag mit erschöpften Versuchen und abgelaufener Lease hält nicht auf; auch am `EVALUATE_RULE` mit bestimmtem Wert; `lastCode` am Auftrag nennt, ob der letzte Durchlauf mit `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED` endete; geänderte Regeln einer Aktivierung nennt `attributeIds`; dreizehnter Fall und `PERS-CT-24` ergänzt (SPEC-401 Nr. 4 a) (4) und h), SPEC-124, SPEC-004, SPEC-454) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
