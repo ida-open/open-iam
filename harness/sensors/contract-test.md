@@ -50,7 +50,8 @@ Werte setzen und entfernen, Wiederholung, Eindeutigkeit und Ausfälle der Schlü
 `OBP-SC-07` und `OBP-SC-08` entfernen Ziele ohne `changedBy` und beobachten Code, Ereignis, Stand, Belegungen und
 Entfernungen, danach dieselbe Übergabe mit Principal. Sie laufen gegen das Speicher-Double und gegen
 `AdoptOperatorBindings`. · seit slice-602
-`PERS-CT-25` entfernt einen Vermerk der Neuberechnung mit veralteter und mit passender `version` und ohne Vermerk.
+`PERS-CT-25` entfernt einen Vermerk der Neuberechnung mit veralteter und mit passender `version` und ohne Vermerk,
+neben einem zweiten Vermerk desselben Objekts.
 · seit slice-434
 `ALW-SC-05` und `ALW-SC-06` prüfen für Mandant und Installation, wen das Ereignis bei Übernahme und Abweisung nennt,
 wenn `changedBy` den Aussteller `system` trägt, `ALW-SC-06` außerdem ein Nichtzeichen in `keyId` und in `principal`.
