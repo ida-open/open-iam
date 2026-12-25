@@ -127,7 +127,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `OrderTransactions.kt` | neu | der gemeinsame Eingang: `reading` ohne Sperre, `changing` mit geteiltem Rechtezähler und Wiederholung, `once` mit wählbarer Sperre; die Uhr liest er nach der Sperre |
 | `DesiredStateRecorder.kt` · mehrere Identitäten, Kettenkopf | update | Identitäten aufsteigend nach der Bytefolge der Kennung; die Ereignisse aller Paare hängt er am Ende einmal an, sonst läge der Kettenkopf zwischen zwei Paaren |
 | `Basiskomposition.kt` | update | `CounterStore` an `OrderProcessor`; `CounterStore` ist Pflicht, ohne Vorgabewert; die Testaufrufe ziehen nach |
-| `AuftragsdurchsatzMessung.kt` in `referenzanwendung/src/durchstich/`, `tools/repo/auftragsmessung.sh`, `tools/repo/auftragsmessung.init.gradle.kts`, `harness/sensors/skalierungsmessung.md` | neu / update | Messlauf zu P9, Aufruf über das Skript ohne Target; kein Gate, kein Stempel. Er liegt im Quellsatz `durchstich`, weil er dessen Archiv und das Speicherziel nutzt; die Build-Datei bleibt unverändert |
+| `AuftragsdurchsatzMessung.kt` in `referenzanwendung/src/durchstich/`, `tools/repo/auftragsmessung.sh`, `tools/repo/auftragsmessung.init.gradle.kts` | neu | einmaliger Vergleich zu P9, kein dauerhafter Lauf und kein Target; kein Gate, kein Stempel. Er liegt im Quellsatz `durchstich`, weil er dessen Archiv und das Speicherziel nutzt; die Build-Datei bleibt unverändert |
 | `SperrfolgeTest.kt`, `AuftragstransaktionenTest.kt`, `Sperrprotokoll.kt` in `open-iam-provisioning/src/test/` | neu | P1 bis P4, P7, P8, P10 und P14; die übrigen Tests des Moduls reichen `counters` |
 | `SperrfolgeAmPortTest.kt` in `referenzanwendung/src/test/` | neu | P4 am Objektport und am Löschprotokoll |
 | `AuftragssperrfolgeDurchstichTest.kt`, `Sperrhalt.kt`, `Speicherziel.kt` in `referenzanwendung/src/durchstich/` | neu | P5, P6, P7 und P10 gegen PostgreSQL |
@@ -177,11 +177,14 @@ der Fall wartet auf dieses Signal, nicht auf eine Zeit. Jede Folge ist ein eigen
 Jede Transaktion liest die Uhr, nachdem sie den Rechtezähler hält. `beforeWrite` prüft den Rest der Lease dort, nicht
 davor.
 
-Fällt der Durchsatz mit
-unveränderten Konten in P9 um mehr als ein Zehntel, geht der Befund vor der Closure an den Architect.
+Fällt der Durchsatz mit unveränderten Konten in P9 um mehr als ein Zehntel, geht der Befund vor der Closure an den
+Architect. Der Plan nennt daneben den Abfall mit neuen Konten.
 
 **Stand am Code zu P4 und P6:**
 
+- **Aufruf der Messung:** `bash tools/repo/auftragsmessung.sh <protokoll>`, einmal je Stand, auf demselben Rechner und
+  ohne Nebenlast; der Stand vor der Änderung bekommt dasselbe Messprogramm. Jeder Lauf führt einen eigenen Mandanten mit
+  eigener `SecretRef`: Dieselbe in zwei Mandanten weist `SPEC-357` Nr. 2 a) ab. Beide Replikate laufen in einer JVM.
 - **Kopplung der Messung:** `tools/repo/auftragsmessung.sh` startet den Gradle-Wrapper selbst. JDKs, Gradle-Ablage und
   Schalter (ohne Netz, strenge Prüfsummen, kein Daemon) sind die von `tools/repo/gradle.sh`; ändert sich dort einer,
   zieht die Änderung das Messskript nach. `gradle.sh` und `repo.mk` bleiben unverändert, weil sie in den Eingang jedes
@@ -192,6 +195,26 @@ unveränderten Konten in P9 um mehr als ein Zehntel, geht der Befund vor der Clo
   Instanzen an, die wartenden setzt die Ereignisverarbeitung nach dem Commit fort.
 - Mit neuem Konto hält `VERIFIED` den Rechtezähler erhöhend; das Überholen wartet dort, nicht an einer Zeile. Die Folge
   Objektzeile vor Paar belegt P6 deshalb am unveränderten Konto gegen eine Transaktion, die Konto und Paar sperrt.
+
+**Mutationen an PostgreSQL** (`AuftragssperrfolgeDurchstichTest`, Stand `7b5052b0b`, je Mutation ein Lauf aller 13
+Fälle; der Lauf ohne Mutation ist grün):
+
+| Mutation | Rot | Woran |
+|---|---|---|
+| P5 Übernahme: Auftrag vor Paar | 2 | Deadlock `40P01` in beiden Folgen |
+| P6 `VERIFIED`: Paar vor Objektzeile | 2 | Deadlock `40P01`, einmal beim Gegenüber als `CONFLICT` |
+| P6 `VERIFIED`: Rechtezähler fehlt | 3 | `VERIFIED` wartet nicht auf den ausschließlichen Halter |
+| P7 `readState` in der Transaktion | 13 | die Komposition weist den Zielaufruf ab |
+| P7 `apply` unter gehaltener Sperre | 13 | die Komposition weist den Zielaufruf ab |
+| P10 Mandant allein bei der Auswahl geprüft | 3 | Übernahme im gesperrten Mandanten |
+| P10 Mandantensatz ohne Sperre gelesen | 1 | das Sperren wartet nicht auf die laufende Übernahme |
+
+Zu P7: In der Komposition endet jeder Zielaufruf in einer Transaktion des Workers als Fehler. `BetreibergebundenesZiel`
+liest vor dem Aufruf die Bindung in eigener Transaktion, und `PostgresUnitOfWork` weist eine zweite Transaktion im
+selben Faden ab. Deshalb wird unter beiden Mutationen die ganze Klasse rot, bevor ein Fall seinen Haltepunkt erreicht.
+Das Speicherdouble des Modultests kennt diese Abweisung nicht; dort wird unter jeder der beiden Mutationen genau der
+Fall rot, der das Überholen während des Aufrufs festschreibt. Der Vergleich der offenen Transaktionen im E2E-Fall ist
+unter keiner Mutation für sich rot gesehen.
 
 **Satztabelle:**
 
@@ -255,6 +278,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Rechtezähler kann den Durchsatz senken; P9 misst es. — **Ausgang:** bei der Closure.
+- Ein Zyklus bleibt möglich, sobald neben der Provisionierung ein Teilnehmer eines weiteren Moduls gebunden ist.
+  `changed` hängt das Ereignis `DISCARDED` noch im Teilnehmer an und hält damit den Kettenkopf. Danach laufen die
+  übrigen Teilnehmer. Szenario: Eine Änderung überholt einen Auftrag und hält den Kettenkopf; der Teilnehmer des Moduls
+  will danach eine Zeile des Moduls. Eine eigene Transaktion des Moduls hält diese Zeile und will ihr Audit anhängen.
+  PostgreSQL bricht eine Seite ab, sie wiederholt nach `CONFLICT`. Verloren geht nichts. Der Zustand bestand schon vor
+  dem Slice. (Review, F-1) — **Ausgang:** weiter offen; Folge-Slice nach der Entscheidung des Architects.
+- Hält eine lange Transaktion den Rechtezähler eines Mandanten ausschließlich, warten in einem Lauf über alle Mandanten
+  auch die dahinter, ohne Zeitgrenze der Sperre. (Review, F-6) — **Ausgang:** weiter offen; zeigt der Betrieb solche
+  Wartezeiten, gehört eine Zeitgrenze in die Spezifikation.
 
 ## 7. Closure-Notiz
 
