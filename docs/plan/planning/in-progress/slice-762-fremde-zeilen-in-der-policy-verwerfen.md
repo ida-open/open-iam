@@ -144,6 +144,21 @@ hält `blf-policy` das Ergebnis `POLICY_UNAVAILABLE`; dass die Engine daraufhin 
 Vorschau ab (`MissingInput`); P6 schließt die gespeicherten Attribute. `BEO-ALL/benannt-statt-gebaut-ohne-traeger`:
 gesichtet, keine Zelle ohne Fall.
 
+**Ergebnis der Mutationen** (Wegwerfkopie von `6bc4e44f7`): Jede hat mindestens einen Fall rot gemacht. Fälle in
+`ForeignRowsDecisionTest` (P1 bis P4, P8, P9) und `ForeignRowsGuardTest` (P5 bis P7).
+
+| Zelle | Rote Mutationen |
+|---|---|
+| P1, P5 | fremde Zeile verwendet; Hülle fehlt in der Entscheidung |
+| P2 | Weg endet am fehlenden Zwischenobjekt |
+| P3 | je ungeprüft: Subjekt, Ressource, Ziel |
+| P4 | gekürzte Seite gilt als Ende; fremde Zeile zählt zum Aufwand |
+| P6 | fehlendes Objekt bzw. fehlendes Ziel gilt als fehlender Wert; angelegte Ressource bzw. angelegtes Ziel ist Verstoß; Identität ohne Objekt ist Verstoß (Bestandsfall in `MutationModelComparisonTest`) |
+| P7 | Hülle fehlt im Guard; Anwesenheit nicht verlangt |
+| P8 | Hülle verbirgt die Zeitgrenze; Hülle verbirgt den Prüffall |
+| P9 | je nicht geprüft: mehr als `limit`, doppelte Kennung, Ordnung, Art, Knoten, Kennung und Typ des Objekts |
+| Q4 | Eintrag zur fremden Zeile bzw. zur vertragswidrigen Antwort fehlt; Mandant im Eintrag |
+
 **Aufrufer von `PolicyReadView` in `blf-policy`** (Suche am 2026-12-25; beim Start zu wiederholen):
 
 | Aufrufer | Ausgang |
