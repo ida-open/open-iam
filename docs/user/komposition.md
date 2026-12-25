@@ -77,11 +77,7 @@ Identity Provider mit OIDC.
 
    Wollen Sie Zielsysteme versorgen, kommen `open-iam-provisioning`, `open-iam-provisioning-types` und je Ziel ein
    Connector dazu.
-3. [Verdrahten Sie die Ports](#ports-verdrahten): Persistenz, `blf-policy` mit `CursorKeyProvider`, die Ablage,
-   `SecretProvider` (er liefert die Zugangsdaten, auf die die Ablage verweist), `AuditKeyProvider`, `LookupKeyProvider`,
-   für den Security Officer `SystemRoleProvider`. Für `SecretProvider`, `CursorKeyProvider`, `AuditKeyProvider`,
-   `LookupKeyProvider` und `SystemRoleProvider` liefert das Framework keinen Adapter;
-   [ihre Verträge](eigenen-adapter-schreiben.md#nachschlagen-besonderheiten-je-port) setzen Sie selbst um.
+3. [Verdrahten Sie die Ports](#ports-verdrahten). `SecretProvider` liefert auch die Zugangsdaten der Ablage.
 4. Binden Sie [OIDC an](#access-tokens-eines-identity-providers-annehmen) und
    [bestimmen Sie den Mandanten](#den-mandanten-eines-aufrufs-bestimmen). Der Eintrag des Ausstellers nennt die
    Mandanten, für die er gilt, also auch den, den Sie in Schritt 8 anlegen.
@@ -118,46 +114,40 @@ Audits plant das Framework nicht.
 **Schritte:**
 
 1. Wählen Sie die [Bausteine](#nachschlagen-bausteine).
-2. Binden Sie sie über die BOMs ein, `blf-bom` für die Bausteine des Frameworks-Kerns und seiner Adapter (`blf-*`) und
-   `open-iam-bom` für die IAM-Bausteine (`open-iam-*`). Beide Familien werden getrennt versioniert; `open-iam-bom` nennt
-   die passende Spanne der `blf`-Versionen. Die Group-ID ist `io.github.pt9912.openiam`; das Maven-Repository nennt die
-   Release-Dokumentation. Beispiel:
-   [Erste IAM-Anwendung](#eine-erste-iam-anwendung-vom-leeren-projekt-aufbauen).
+2. Binden Sie sie über die BOMs ein, wie in der
+   [ersten IAM-Anwendung](#eine-erste-iam-anwendung-vom-leeren-projekt-aufbauen): `blf-bom` für `blf-*`, `open-iam-bom`
+   für `open-iam-*`. Beide Familien werden getrennt versioniert; `open-iam-bom` nennt die passende Spanne der
+   `blf`-Versionen. Das Maven-Repository nennt die Release-Dokumentation.
+3. Packen Sie Bausteine um, etwa in ein gemeinsames JAR, übernehmen Sie die Dateien unter `META-INF/open-iam/modules/`.
+   Ein Baustein ohne diese Versionsangabe wird nicht geprüft.
 
 **Erfolg:** Alle Artefakte je Familie stammen aus demselben Release, und die Initialisierung gelingt.
 
-**Wenn es scheitert:** Unverträgliche Modulversionen weist die Initialisierung ab (`PORT_NOT_CONFIGURED`), bevor sie
-auf die Datenhaltung zugreift, und nennt im Parameter das Artefakt. Unverträglich sind verschiedene Versionen innerhalb
-der `blf`-Bausteine oder innerhalb der IAM-Bausteine, dasselbe Artefakt in zwei Versionen und eine `blf`-Version
-außerhalb der Spanne. Dafür trägt jedes JAR eine Versionsangabe unter `META-INF/open-iam/modules/`. Packen Sie
-Bausteine um (etwa in ein gemeinsames JAR), übernehmen Sie diese Dateien: Ein Baustein ohne Angabe wird nicht geprüft,
-und fehlt sie beim Baustein `blf-engine`, scheitert die Initialisierung. Scheitert schon die Verdrahtung an
-unverträglichen Klassen, meldet das die Java-Laufzeit.
+**Wenn es scheitert:**
 
-**Grenzen:** Jedes Release enthält alle Bausteine seiner Familie. Optional ist allein Ihre Nutzung: Kein Adapter und
-keine Integration ist Pflichtbestandteil Ihrer Anwendung, und keiner ist bevorzugt. Für ein anderes Produkt oder einen
-eigenen Transport [schreiben Sie den Adapter selbst](eigenen-adapter-schreiben.md).
+| Fehlerbild | Ursache |
+|---|---|
+| `PORT_NOT_CONFIGURED` mit dem Artefakt, vor jedem Zugriff auf die Datenhaltung | verschiedene Versionen innerhalb einer Familie, dasselbe Artefakt in zwei Versionen, eine `blf`-Version außerhalb der Spanne oder `blf-engine` ohne Versionsangabe |
+| Fehler der Java-Laufzeit beim Verdrahten | unverträgliche Klassen |
 
-Die Referenzanwendung bindet die Provisionierung standardmäßig. Für eine Basiskomposition ohne dieses Modul
-übergeben Sie `provisioningEnabled = false` und keine Ziele. Ihr vorhandenes Installationsverzeichnis entscheidet,
-ob ein anzuwendender Eintrag der Löschablage diese Zusammensetzung zulässt. Ein fehlendes installiertes Modul
-meldet der Start mit `PORT_NOT_CONFIGURED` und dem Artefaktnamen. Die Bindung der Identity-Archive und der
-verlangten Ports der anderen Module gilt weiterhin.
+**Grenzen:** Jedes Release enthält alle Bausteine seiner Familie; welche Sie nutzen, entscheiden Sie. Kein Adapter und
+keine Integration ist Pflicht, und keiner ist bevorzugt. Für ein anderes Produkt oder einen eigenen Transport
+[schreiben Sie den Adapter selbst](eigenen-adapter-schreiben.md).
+
+**Ohne Provisionierung:** Übergeben Sie der Vorlage `Basiskomposition` `provisioningEnabled = false` und keine Ziele.
+Braucht ein Eintrag der Löschablage ein installiertes Modul, das jetzt fehlt, scheitert der Start mit
+`PORT_NOT_CONFIGURED` und dem Artefaktnamen.
 
 ## Ports verdrahten
 
-**Wann:** beim Aufbau Ihrer Komposition. Sie verbinden Driving Ports (Ihre Aufrufe) und Driven Ports (was das Framework
-braucht). Die Betriebsform und die Auswahl der Adapter bestimmen Sie.
+**Wann:** beim Aufbau Ihrer Komposition. Betriebsform und Adapter bestimmen Sie.
 
 **Schritte:**
 
-1. Binden Sie, was immer nötig ist: den Persistenzadapter mit Transaktionsklammer (`UnitOfWork`) und
-   Mandantensatz (`TenantRegistry`), eine Umsetzung von `PolicyPort`, `AuditKeyProvider` (Signaturschlüssel des
-   [Audits](betrieb-audit.md)) und `DeletionLogArchive`, außer die Ablage ist
-   [abgeschaltet](betrieb-restore.md#ohne-ablage-betreiben). Nennt eine Konfiguration Verweise auf Zugangsdaten, auch
-   die der mitgelieferten Ablage, braucht es zusätzlich `SecretProvider`.
-2. Ergänzen Sie die [Ports je Modul](#nachschlagen-ports-je-modul), die
-   [Zielkonfiguration](#zielsysteme-in-die-komposition-aufnehmen) und, bei Prozessen, deren
+1. Binden Sie die [Ports je Modul](#nachschlagen-ports-je-modul). Für `SecretProvider`, `AuditKeyProvider`,
+   `LookupKeyProvider`, `CursorKeyProvider` und `SystemRoleProvider` liefert das Framework keinen Adapter; setzen Sie
+   [ihre Verträge](eigenen-adapter-schreiben.md#nachschlagen-besonderheiten-je-port) selbst um.
+2. Ergänzen Sie die [Zielkonfiguration](#zielsysteme-in-die-komposition-aufnehmen) und, bei Prozessen, deren
    [Ereignistypen und Activities](#prozesse-ausführen).
 3. [Richten Sie die Ablage ein](betrieb-restore.md#ablage-außerhalb-der-datenhaltung-einrichten) und, wenn Sie einen
    Messaging-Adapter binden, [den Broker](betrieb-messaging.md#dauerhaftigkeit-im-messaging-broker).
@@ -168,22 +158,26 @@ braucht). Die Betriebsform und die Auswahl der Adapter bestimmen Sie.
 5. Bestimmen Sie an Ihren Driving Adaptern
    [den Mandanten jedes Aufrufs](#den-mandanten-eines-aufrufs-bestimmen).
 
-**Beispiel:** Eine Funktion gibt der Vorlage `Basiskomposition` alle Ports, aus
+**Beispiel:** Eine Funktion gibt der Vorlage `Basiskomposition` ihre Ports, aus
 [`Verdrahtung.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Verdrahtung.kt):
 
 ```kotlin
 fun verdrahten(
+    installationId: String,
     datenhaltung: () -> Connection,
     ablage: PostgresArchive,
     typen: TypeRegistry,
+    rechte: Collection<Grant>,
     zugangsdaten: SecretProvider,
     suchschluessel: LookupKeyProvider,
     auditschluessel: AuditKeyProvider,
     ziele: List<ZielKonfiguration> = emptyList(),
     restore: RestoreNotice? = null,
 ): Basiskomposition = Basiskomposition(
+    installationId = installationId,
     connections = datenhaltung,
     registry = typen,
+    grants = rechte,
     identityDeletionArchive = ablage,
     identityMarkArchive = ablage,
     secrets = zugangsdaten,
@@ -194,6 +188,15 @@ fun verdrahten(
     restore = restore,
 )
 ```
+
+Der Aufruf baut die Vorlage und initialisiert sie zugleich; `restore` ist die Restore-Angabe. In Ihrer Komposition
+[rufen Sie `initialize` selbst](#das-framework-initialisieren). Was das Beispiel nicht nennt, füllt die Vorlage still
+mit Werten der Referenzanwendung; nennen Sie deshalb immer:
+
+| Angabe | Im Beispiel | In Ihrer Anwendung |
+|---|---|---|
+| Policy | `grants`, eine feste Zuteilung: Wer eine Berechtigung im Sicherheitskontext trägt, darf die zugeteilte Aktion | die Policy mit [Berechtigungsmodell](autorisierung-einrichten.md#das-erste-berechtigungsmodell-erstellen) (`tenantPolicyEnabled = true`) oder Ihre eigene |
+| Kennung der Installation | `installationId` | Ihre [`INSTALLATION_ID`](betrieb-restore.md#die-eingaben-des-betreibers-festlegen), je Installation eine andere |
 
 **Beispiel für Zugangsdaten und Suchschlüssel:** Beide Ports fragen Ihre eigene Verwaltung, aus
 [`Schluesselverwaltung.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Schluesselverwaltung.kt):
@@ -224,8 +227,8 @@ class BestandLookupKeyProvider(private val bestand: () -> List<Suchschluessel>) 
 ```
 
 `SuchschluesselImSpeicher` in derselben Datei hält zufällige Schlüssel im Speicher und dient allein dem Beispiel. Lesen
-Sie den Bestand aus Ihrer Schlüsselverwaltung. Für `AuditKeyProvider`, `CursorKeyProvider`, `PseudonymKeyProvider` und
-`SystemRoleProvider` gelten [ihre Verträge](eigenen-adapter-schreiben.md#nachschlagen-besonderheiten-je-port).
+Sie den Bestand aus Ihrer Schlüsselverwaltung; rechnet sie HMAC-SHA-256 selbst, rufen Sie das in `mac` auf, und der
+Schlüssel verlässt sie nicht.
 
 **Erfolg:** [Die Initialisierung](#das-framework-initialisieren) gelingt.
 
@@ -277,37 +280,32 @@ weder Konstruktion noch Verdrahtung initialisieren. Mit einer
    [Betreiberbindungen](ziele-und-quellen.md#betreiberbindungen-übergeben).
 3. Bedienen Sie Anfragen.
 
-**Erfolg:** Der Zustand ist `READY`. Der Bericht nennt unter anderem den Zustand der Ablage, ausstehende Einträge, die
-Dauerhaftigkeit im Broker, nicht erreichbare Ports (`unreachable`), die wirksamen Abweichungen der
-Transportabsicherung (`tlsDeviations`) und Mandanten, deren Löschung nach einem Restore noch aussteht
-(`pendingTenantDeletions`). Nach einem Restore mit Restore-Angabe trägt er
-zusätzlich `auditVerification`, das Ergebnis der Prüfung der Audit-Ketten
-([auswerten](betrieb-restore.md#die-befunde-der-audit-prüfung-nach-einem-restore-auswerten)); ohne Angabe fehlt das
-Feld. `initialize` kehrt nach dem Start der Worker zurück, nicht erst nach dem Abschluss der offenen Arbeit.
+**Erfolg:** Der Zustand ist `READY`. Der Bericht nennt den Zustand der Ablage, ausstehende Einträge, die Dauerhaftigkeit
+im Broker und:
 
-**Wenn es scheitert:** Die Prüfungen laufen in fester Reihenfolge; der erste Fehler beendet sie und nennt Code und
-Gegenstand. Der Zustand ist wieder `CREATED`, nichts wird bedient, kein Worker läuft. Suchen Sie den Code in den
-[Fehlerkennungen der Initialisierung](#nachschlagen-fehlerkennungen-der-initialisierung).
+| Feld | Inhalt |
+|---|---|
+| `unreachable` | nicht erreichbare Ports |
+| `tlsDeviations` | wirksame Abweichungen der Transportabsicherung |
+| `pendingTenantDeletions` | Mandanten, deren Löschung nach einem Restore noch aussteht |
+| `auditVerification` | allein nach einem Restore mit Restore-Angabe: das Ergebnis der Prüfung der Audit-Ketten ([auswerten](betrieb-restore.md#die-befunde-der-audit-prüfung-nach-einem-restore-auswerten)) |
 
-**Nicht initialisieren lässt nichts zu:** Solange der Zustand nicht `READY` ist, weist jede Operation jedes Driving
-Ports mit `NOT_INITIALIZED` ab, auch Auswertung, Validierung und die Übergaben des Betreibers; es ändert sich nichts.
+`initialize` startet die Worker, die Ihre Komposition angemeldet hat, und kehrt danach zurück, ohne auf die offene
+Arbeit zu warten.
 
-**Daran scheitert die Initialisierung nicht:**
+**Wie es sich verhält:**
 
-- Broker oder Workflow-Engine sind nicht erreichbar: Der Bericht nennt es, Verbindung und Prüfung werden wiederholt,
-  die Outbox puffert, Prozessinstanzen warten. Bis die Prüfung des Brokers gelingt, wird nichts versandt oder
-  empfangen.
-- Zielsysteme, führende Quellen, Aussteller und Telemetrie prüft sie nicht; ihr Ausfall ist ein Fehler des jeweiligen
-  Auftrags oder Aufrufs.
-- Das Datenbankschema prüft sie nicht gegen die Typen.
-- Ein Befund der Audit-Prüfung nach einem Restore lässt sie nicht scheitern; werten Sie ihn selbst aus.
-
-**Wiederholen:** Nach einem Fehler darf dieselbe Komposition `initialize` erneut aufrufen; alle Schritte laufen erneut.
-Das Framework wiederholt nicht selbst und beendet den Prozess nicht. Nach `READY` liefert derselbe Aufruf den ersten
-Bericht ohne Wirkung. Mehrere Instanzen dürfen gleichzeitig initialisieren.
-
-**Folge:** Jede Initialisierung wendet die Ablage an, weil sie einen Restore nicht selbst erkennt, und nimmt offene
-Aufträge wieder auf. Während eines Ausfalls der Ablage bedient eine neu gestartete Instanz deshalb nichts.
+| Lage | Verhalten |
+|---|---|
+| Ein Schritt scheitert | Der erste Fehler beendet die Initialisierung und nennt [Code](#nachschlagen-fehlerkennungen-der-initialisierung) und Gegenstand. Der Zustand ist wieder `CREATED`, nichts wird bedient, kein Worker läuft. Das Framework wiederholt nicht selbst und beendet den Prozess nicht; dieselbe Komposition darf `initialize` erneut aufrufen, und alle Schritte laufen erneut |
+| Aufruf vor `READY` | Jede Operation jedes Driving Ports ist `NOT_INITIALIZED`, auch Auswertung, Validierung und die Übergaben des Betreibers; nichts ändert sich |
+| Broker oder Workflow-Engine nicht erreichbar | Kein Fehler: Der Bericht nennt es, Verbindung und Prüfung werden wiederholt, die Outbox puffert, Prozessinstanzen warten. Bis die Prüfung des Brokers gelingt, wird nichts versandt oder empfangen |
+| Zielsystem, führende Quelle, Aussteller oder Telemetrie fällt aus | Nicht geprüft; der Fehler zeigt sich am Auftrag oder Aufruf |
+| Datenbankschema passt nicht zu den Typen | Nicht geprüft |
+| Befund der Audit-Prüfung nach einem Restore | Kein Fehler; werten Sie ihn selbst aus |
+| Ablage nicht erreichbar | Eine neu gestartete Instanz bedient nichts: Jede Initialisierung wendet die Ablage an, weil sie einen Restore nicht selbst erkennt |
+| Erneuter Aufruf nach `READY` | Liefert den ersten Bericht ohne Wirkung |
+| Mehrere Instanzen | Dürfen gleichzeitig initialisieren; jede nimmt offene Aufträge wieder auf |
 
 ## Die Form der Korrelationskennung festlegen
 
@@ -389,8 +387,8 @@ Persistenzadapter braucht eine Datenbank.
    `consumerId` (höchstens 64 Zeichen aus `[a-z0-9-]`) und den Ereignistypen.
 3. Verdrahten Sie alle Ports lokal und initialisieren Sie.
 
-**Erfolg und Folgen:** Persistente Mutationen laufen in **einer** lokalen Transaktion: Objekt- und Relationsänderung,
-Audit, Ausgangsnachricht (Outbox) und die Anlage der Neuberechnungsaufträge.
+**Erfolg:** Objekt- und Relationsänderung, Audit, Ausgangsnachricht (Outbox) und die Anlage der Neuberechnungsaufträge
+liegen in **einer** lokalen Transaktion.
 
 **Hintergrundarbeit:** Lokale Worker holen die Arbeit aus einer persistenten Warteschlange; nach einem Neustart setzen
 sie fort, ohne doppelte fachliche Wirkung.
@@ -399,9 +397,10 @@ sie fort, ohne doppelte fachliche Wirkung.
 |---|---|---|
 | `RecalculationWorker` (`blf-engine`) | Neuberechnungen, Aktivierungen, Fortsetzen wartender Prozessinstanzen nach einem Ereignis | eigene Fäden: `start`, `close` |
 | `ProcessWorker` (`blf-process`) | Schritte der Prozesse | eigener Faden: `start`, `close` |
-| `ProvisioningWorker` (`open-iam-provisioning`) | Aufträge an Zielsysteme | keine eigene Zeitsteuerung: Rufen Sie `runOnce` regelmäßig auf, wie in [`GanzerWegTest.kt`](../../referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/GanzerWegTest.kt) |
+| `ProvisioningWorker` (`open-iam-provisioning`) | Aufträge an Zielsysteme | keine eigene Zeitsteuerung: Rufen Sie `runOnce` regelmäßig auf, etwa mit einem `ScheduledExecutorService`; einen Fehler nennen Protokoll und `lastFailure` |
 
-Die Vorlage `Basiskomposition` startet ihre Worker nicht selbst. So starten und beenden Sie die mit eigenem Faden, aus
+Die Vorlage `Basiskomposition` meldet ihre Worker nicht zur Initialisierung an. Starten Sie sie dort selbst, sobald die
+Komposition bereit ist, und beenden Sie sie vor ihr, aus
 [`Hintergrundarbeit.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Hintergrundarbeit.kt):
 
 ```kotlin
@@ -426,34 +425,24 @@ class Hintergrundarbeit(anwendung: Basiskomposition) : AutoCloseable {
 }
 ```
 
-Nach dem Commit stellt das Framework jedes Ereignis den angemeldeten Verbrauchern seines Typs und den wartenden
-Prozessinstanzen zu, mit derselben Hülle wie über einen Broker: mindestens einmal, ohne zugesagte Reihenfolge und
-erneut, solange Ihr Verbraucher `RETRY` liefert oder scheitert, auch nach einem Neustart. Machen Sie ihn idempotent.
-Ein später angemeldeter Verbraucher erhält bereits zugestellte Ereignisse nicht.
+**Ereignisse im Prozess:** Nach dem Commit erhält jeder angemeldete Verbraucher die Ereignisse seines Typs, mit
+derselben Hülle wie über einen Broker.
 
-- **Alle Instanzen führen dieselben Verbraucher.** Die Zustellung an einen neu angemeldeten Verbraucher ist nicht
-  zugesagt, solange nicht alle Instanzen ihn führen; rechnen Sie bei einem rollierenden Update damit. Nutzen Sie
-  Prozesse, binden alle Instanzen den Prozesskern ein.
-- Ein Verbraucher, der dauerhaft nicht annimmt, hält die Prozessinstanzen nicht auf. Überwachen Sie
-  `blf.events.delivery.failed` und die Warnungen im Protokoll: Solange er nicht annimmt, bleiben die Ereignisse offen,
-  und andere Verbraucher können sie erneut erhalten. **Das Framework setzt keine Obergrenze und verwirft nichts:** Die
-  offenen Ereignisse wachsen mit der Zeit, bis der Verbraucher annimmt. Alarmieren Sie auf den Zähler.
-- **Ihr Verbraucher erhält die Ereignisse aller Mandanten**, ohne Sicherheitskontext. Jede Nachricht trägt `tenantId`,
-  keine Attributwerte und keine Urheber. Er läuft als Code Ihrer Anwendung in derselben JVM; trennen Sie nach Mandant
-  in Ihrem Code.
-- Das Framework hält je verarbeitetem Ereignis einen Eintrag der erwarteten Ereignisse, ohne Inhalt, mit den auslösenden
-  Personen, für `EVENT_CAUSES_RETENTION` (Voreinstellung 30 Tage). Der Bestand wächst mit der Zahl der Ereignisse je
-  Frist; bemessen Sie Datenhaltung und Frist danach.
-- **Nutzt die Installation einen Broker**, stellt kein Prozess im Prozess zu, auch keiner ohne Adapter; er warnt im
-  Protokoll, und die Ereignisse bleiben für den Broker liegen. Genutzt ist er, sobald `initialize` eines Prozesses mit
-  Messaging-Adapter erfolgreich war, auch bei noch nicht erreichbarem Broker, und auch dann, wenn Ihre Anwendung erst
-  danach scheitert. Ein gescheitertes `initialize` ändert nichts. Mit Restore-Angabe legt ein Prozess mit Adapter das
-  Merkmal schon vor dem Anwenden der Ablage an und nimmt es zurück, wenn die Initialisierung danach scheitert oder
-  abbricht; gelingt die Rücknahme nicht, ist es `PERSISTENCE_UNAVAILABLE`, und der nächste Versuch beginnt wie beim
-  ersten Mal. Nur wenn der Prozess oder die Verbindung zur Datenhaltung beim Abschluss oder vor der Rücknahme abbricht,
-  kann die Installation dennoch als nutzend gelten. Das gilt, bis der Betreiber
-  ausdrücklich zurückkehrt; wie, steht in der
-  [Angabe des Betreibers](betrieb-messaging.md#zur-zustellung-im-prozess-zurückkehren).
+| Frage | Antwort |
+|---|---|
+| Wie oft? | Mindestens einmal, ohne zugesagte Reihenfolge, und erneut, solange er `RETRY` liefert oder scheitert, auch nach einem Neustart. Machen Sie ihn idempotent |
+| Welche Mandanten? | **Alle**, ohne Sicherheitskontext. Jede Nachricht trägt `tenantId`, keine Attributwerte und keine Urheber. Trennen Sie nach Mandant in Ihrem Code |
+| Ein neuer Verbraucher? | Er erhält bereits zugestellte Ereignisse nicht. **Alle Instanzen führen dieselben Verbraucher**; solange das nicht so ist, etwa bei einem rollierenden Update, ist ihm keine Zustellung zugesagt. Nutzen Sie Prozesse, binden alle Instanzen den Prozesskern ein |
+| Er nimmt dauerhaft nicht an? | Prozessinstanzen laufen weiter. Die Ereignisse bleiben **ohne Obergrenze** offen, und andere Verbraucher können sie erneut erhalten. Alarmieren Sie auf `blf.events.delivery.failed` und beachten Sie die Warnungen im Protokoll |
+| Was bleibt gespeichert? | Je verarbeitetem Ereignis ein Eintrag ohne Inhalt, mit den auslösenden Personen, für `EVENT_CAUSES_RETENTION` (Voreinstellung 30 Tage). Bemessen Sie Datenhaltung und Frist danach |
+
+**Nutzt die Installation einen Broker**, stellt kein Prozess im Prozess zu, auch keiner ohne Adapter; er warnt im
+Protokoll, und die Ereignisse bleiben für den Broker liegen. Das gilt, sobald `initialize` eines Prozesses mit
+Messaging-Adapter erfolgreich war, auch bei noch nicht erreichbarem Broker, bis der Betreiber
+[ausdrücklich zurückkehrt](betrieb-messaging.md#zur-zustellung-im-prozess-zurückkehren). Ein gescheitertes `initialize`
+ändert daran nichts, außer Prozess oder Datenhaltung brechen gerade beim Abschluss ab. Mit Restore-Angabe nimmt ein
+gescheiterter Versuch das schon angelegte Merkmal zurück; gelingt das nicht, ist es `PERSISTENCE_UNAVAILABLE`, und der
+nächste Versuch beginnt wie beim ersten Mal.
 
 ## Auf mehrere Services verteilen
 
@@ -522,21 +511,15 @@ Abonnement der Rolle `consumer` vergeben
 hat: mindestens einmal, ohne zugesagte Reihenfolge, auf **einem** Prozess, der die Erklärung abgegeben hat, nicht auf
 allen. Der Versand der Zeile hängt nicht von Ihren Verbrauchern ab.
 
-**Nicht zugesagt:**
+**Nicht zugesagt und zu beachten:**
 
-- Ein Ereignis, solange der Broker nicht erreichbar ist.
-- Ein Ereignis, das vor Ihrer Erklärung versandt wurde. Legt erst diese Initialisierung das Abonnement an, liest es ab
-  der ältesten bewahrten Nachricht; später hinzugefügte Verbraucher erhalten Früheres nicht.
-- Dass ein Verbraucher den anderen nicht aufhält: Ein Verbraucher, der dauerhaft nicht annimmt, hält spätere
-  Nachrichten der Rolle auf, auch für die übrigen. Prozesse und Neuberechnung bleiben unberührt. Überwachen Sie
-  `blf.events.delivery.failed` und die Warnungen im Protokoll.
-- Eine Zustellung an einen Prozess ohne Messaging-Adapter: Dort wirkt die Erklärung nicht. In einer Installation ohne
-  Broker stellen die Verbraucher wie im [Betrieb in einem JVM-Prozess](#alles-in-einem-jvm-prozess-betreiben) zu; nutzt
-  die Installation einen Broker, stellt ein solcher Prozess nicht im Prozess zu und ruft keinen Verbraucher.
-- **Die Ereignisse aller Mandanten:** Ihre erklärten Verbraucher erhalten sie ohne Sicherheitskontext, auch neben dem
-  Broker; die Nachricht trägt `tenantId`, keine Werte und keine Urheber. Trennen Sie nach Mandant in Ihrem Code. Auch
-  die Nachricht eines gesperrten Mandanten wird zugestellt; ruft Ihr Verbraucher dort einen Driving Port, ist das
-  `TENANT_SUSPENDED`.
+| Lage | Folge |
+|---|---|
+| Broker nicht erreichbar | Kein Ereignis, bis er es wieder ist |
+| Ereignis vor Ihrer Erklärung versandt | Legt erst diese Initialisierung das Abonnement an, liest es ab der ältesten bewahrten Nachricht; später hinzugefügte Verbraucher erhalten Früheres nicht |
+| Ein Verbraucher nimmt dauerhaft nicht an | Er hält spätere Nachrichten **auch für die übrigen Verbraucher** auf, nicht für Prozesse und Neuberechnung. Überwachen Sie `blf.events.delivery.failed` und die Warnungen im Protokoll |
+| Prozess ohne Messaging-Adapter | Die Erklärung wirkt dort nicht. Ohne Broker gilt der [Betrieb in einem JVM-Prozess](#alles-in-einem-jvm-prozess-betreiben); nutzt die Installation einen Broker, ruft er keinen Verbraucher |
+| Mehrere Mandanten | Die Verbraucher erhalten die Ereignisse **aller Mandanten**, auch gesperrter, ohne Sicherheitskontext; die Nachricht trägt `tenantId`, keine Werte und keine Urheber. Trennen Sie in Ihrem Code. Ein Aufruf eines Driving Ports für einen gesperrten Mandanten ist `TENANT_SUSPENDED` |
 
 **Wenn es scheitert:** `EVENT_CONFIGURATION_INVALID` (Verbraucher und Erklärung stimmen nicht überein),
 `INSTALLATION_CONFIGURATION_INVALID` (`INSTALLATION_ID` fehlt). Ein Ereignis mit verändertem Inhalt oder nach Ablauf
@@ -548,9 +531,10 @@ beim Broker, bis Sie es entfernen.
 ## Den Mandanten eines Aufrufs bestimmen
 
 **Wann:** für jeden Driving Adapter. Jeder Aufruf eines Ports trägt einen **Mandantenkontext**; er steht in den
-Eingaben und im Sicherheitskontext, und die Driven Ports bekommen ihn mit. Er ist Pflicht. Einen Sicherheitskontext mit
-Mandant bildet `sicherheitskontext` in
+Eingaben und im Sicherheitskontext, und die Driven Ports bekommen ihn mit. Er ist Pflicht. Welche Felder
+ein Sicherheitskontext hat, zeigt `sicherheitskontext` in
 [`Personen.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Personen.kt).
+Principal, Aussteller und Berechtigungen stehen dort fest; in Ihrer Anwendung stammen sie aus der geprüften Anmeldung.
 
 **Voraussetzungen:** Sie kennen jeden Aussteller, dessen Principals der Adapter annimmt, und die Mandanten, für die
 er gelten soll.
@@ -559,26 +543,21 @@ er gelten soll.
 
 1. Wählen Sie die Quelle: ein Claim des Tokens (der OIDC-Adapter liest einen Claim, den die Konfiguration benennt), der
    Pfad, ein Header oder eine eigene Quelle. Ein Consumer oder Worker nimmt den Mandanten aus Nachricht oder Auftrag.
-2. **Binden Sie den Mandanten an die Authentisierung.** Stammt er beim Aufruf eines Principals nicht aus einem
-   verifizierten Claim, sondern etwa aus Pfad, Header oder Parameter, **setzen Sie ihn nur für einen Principal, den
-   verifizierte Angaben der Authentisierung für diesen Mandanten ausweisen**, etwa durch einen Claim, der seine
-   Mandanten nennt. Sonst weisen Sie mit `ACCESS_DENIED` ab, bevor ein Zugriff auf Daten geschieht. Berechtigungen und
-   Policy weisen keinen Mandanten aus. Das gilt auch, wenn Ihre Anwendung den Sicherheitskontext selbst bildet. Das
-   Framework sieht nicht, woher Sie den Mandanten nehmen; belegen Sie die Bindung mit dem
+2. **Binden Sie den Mandanten an die Authentisierung.** Stammt er nicht aus einem verifizierten Claim, sondern etwa aus
+   Pfad, Header oder Parameter, **setzen Sie ihn nur für einen Principal, den verifizierte Angaben der Authentisierung
+   für diesen Mandanten ausweisen**, etwa ein Claim mit seinen Mandanten. Sonst weisen Sie mit `ACCESS_DENIED` ab, vor
+   jedem Zugriff auf Daten. Berechtigungen und Policy weisen keinen Mandanten aus.
+3. **Binden Sie jeden Aussteller an seine Mandanten:** Legen Sie je Aussteller genau eines fest, eine nicht leere Liste
+   oder alle Mandanten mit Begründung; eine Voreinstellung gibt es nicht. Für einen anderen Mandanten weisen Sie mit
+   `ACCESS_DENIED` ab, vor jedem Zugriff auf Daten, auch bei einer Aktion der
+   [Mandantenverwaltung](mandanten-verwalten.md) an ihm. War der Aufruf gültig authentisiert, erfassen Sie die Abweisung
+   mit `IssuerRejectionPort.record`. Der OIDC-Adapter führt die Angabe in seiner
+   [Konfiguration](#nachschlagen-konfiguration-des-oidc-adapters); ein
+   [eigener Driving Adapter](eigenen-adapter-schreiben.md#einen-driving-adapter-schreiben) setzt sie selbst um.
+
+   Beide Bindungen gelten auch, wenn Ihre Anwendung den Sicherheitskontext selbst bildet. Das Framework sieht nicht,
+   woher Sie den Mandanten nehmen; belegen Sie sie mit dem
    [Vertragsfall zur Mandantenbindung](eigenen-adapter-schreiben.md#einen-driving-adapter-schreiben).
-3. **Binden Sie jeden Aussteller an seine Mandanten.** Legen Sie je Aussteller ausdrücklich genau eines fest: eine
-   nicht leere Liste der Mandanten, für die er gilt, oder alle Mandanten mit Begründung. Eine Voreinstellung gibt es
-   nicht. Für einen anderen Mandanten weisen Sie mit `ACCESS_DENIED` ab, bevor ein Zugriff auf Daten geschieht, auch
-   bei einer Aktion der [Mandantenverwaltung](mandanten-verwalten.md) an ihm. Erfassen Sie die Abweisung eines gültig
-   authentisierten Aufrufs mit `IssuerRejectionPort.record`; sie steht im Audit der Installation
-   (`ISSUER_TENANT_REJECTED`), je Aussteller und Zeitfenster bis zu einer Zahl einzeln. Jede weitere im Fenster geht in
-   ein Sammelereignis (`ISSUER_REJECTION_SUMMARY`) mit Anzahl und Zeitbereich ein, das nach dem Ende des Fensters
-   entsteht. Die Zahl `ISSUER_REJECTION_LIMIT` ist eine ganze Zahl ab 1, voreingestellt 100; das Fenster
-   `ISSUER_REJECTION_WINDOW` ist eine Dauer über 0, voreingestellt 1 Stunde; ein anderer Wert ist
-   `INSTALLATION_CONFIGURATION_INVALID`. Das gilt, gleich woher Sie den Mandanten nehmen, auch für einen selbst
-   gebildeten Sicherheitskontext. Der OIDC-Adapter führt die Angabe in seiner
-   [Konfiguration](#nachschlagen-konfiguration-des-oidc-adapters); bei einem
-   [eigenen Driving Adapter](eigenen-adapter-schreiben.md#einen-driving-adapter-schreiben) setzen Sie sie selbst um.
 4. Rufen Sie den Port nicht auf, wenn der Kontext fehlt oder zwei Quellen verschiedene Mandanten nennen.
 5. Tragen Sie den Kontext auch beim Sperren des eigenen Mandanten mit ([Mandanten
    verwalten](mandanten-verwalten.md#den-eigenen-mandanten-sperren)).
@@ -589,10 +568,20 @@ entschieden; derselbe Aufruf für einen anderen wird mit `ACCESS_DENIED` abgewie
 **Wenn es scheitert:** Das Framework weist vor jedem Zugriff ab: `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS`,
 `TENANT_UNKNOWN` oder `TENANT_SUSPENDED`. Ein gesperrter Mandant weist jeden Aufruf ab und ändert nichts.
 
-**Grenzen:** Das Framework sieht weder die Aussteller Ihres Adapters noch woher er den Mandanten nimmt; belegen Sie
-beide Bindungen mit den Vertragsfällen. Ein Aufruf, der keinen Mandanten nennt, unterliegt der Bindung der Aussteller
-nicht, außer der Liste der Mandanten: Ihr Adapter übergibt ihr die Mandanten des Ausstellers (beim OIDC-Adapter
-`permittedTenants(issuer)`), und sie nennt allein diese.
+**Abweisungen im Audit der Installation:** Je Aussteller und Fenster steht jede Abweisung bis zur Höchstzahl einzeln
+(`ISSUER_TENANT_REJECTED`), die weiteren nach dem Ende des Fensters in einem Sammelereignis
+(`ISSUER_REJECTION_SUMMARY`) mit Anzahl und Zeitbereich.
+
+| Einstellung | Wert | Voreinstellung |
+|---|---|---|
+| `ISSUER_REJECTION_LIMIT` | ganze Zahl ab 1 | 100 |
+| `ISSUER_REJECTION_WINDOW` | Dauer über 0 | 1 Stunde |
+
+Ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID`.
+
+**Grenze:** Ein Aufruf ohne Mandanten unterliegt der Bindung der Aussteller nicht, außer der Liste der Mandanten: Ihr
+Adapter übergibt ihr die Mandanten des Ausstellers (beim OIDC-Adapter `permittedTenants(issuer)`), und sie nennt allein
+diese.
 
 ## Access Tokens eines Identity Providers annehmen
 
@@ -619,16 +608,16 @@ und Single Sign-on liefert der Provider, nicht das Framework.
    Schlüsseln, [senken Sie die Mindestlänge für diesen Aussteller ab](#die-mindestlänge-der-signaturschlüssel-ändern).
 5. Nennen Sie in `tenantClaim` den Mandantenclaim und nur bei Bedarf in `identityClaim` einen Identitätsclaim. Welche
    Identität ein Principal ist, bestimmt allein die
-   [Zuordnung](autorisierung-einrichten.md#principals-identitäten-zuordnen). Ohne `tenantClaim` setzt der Adapter
-   `tenantId` nicht; wer ihn danach setzt, [bindet ihn an die Authentisierung](#den-mandanten-eines-aufrufs-bestimmen)
-   und fragt zuvor `permitsTenant(issuer, tenantId)` der öffentlichen API des Adapters. Dasselbe gilt für einen
-   Mandanten, den ein Aufruf der Mandantenverwaltung als Gegenstand nennt. Liefert es `false`, auch für einen nicht
-   konfigurierten Aussteller, erfassen Sie das mit `IssuerRejectionPort.record` und weisen mit `ACCESS_DENIED` ab.
-   Fragen Sie danach `acceptsTenant(issuer, tenantId)`: Bei `false` weisen Sie mit `TOKEN_REJECTED` ab, ohne Erfassung.
-   Es ist `false`, solange die Kette des Mandanten die
-   [abweichende Mindestlänge](#die-mindestlänge-der-signaturschlüssel-ändern) des Ausstellers nicht trägt.
-   Lässt sich die Kette nicht lesen, endet der Aufruf mit `PERSISTENCE_UNAVAILABLE`, ohne `true` oder `false`:
-   Nehmen Sie das Token dann nicht an.
+   [Zuordnung](autorisierung-einrichten.md#principals-identitäten-zuordnen). Kommt der Mandant nicht aus `tenantClaim`
+   oder nennt ihn ein Aufruf der Mandantenverwaltung als Gegenstand,
+   [binden Sie ihn an die Authentisierung](#den-mandanten-eines-aufrufs-bestimmen) und fragen den Adapter in dieser
+   Reihenfolge:
+
+   | Frage | Antwort | Was tun |
+   |---|---|---|
+   | `permitsTenant(issuer, tenantId)` | `false`, auch für einen nicht konfigurierten Aussteller | mit `IssuerRejectionPort.record` erfassen, mit `ACCESS_DENIED` abweisen |
+   | `acceptsTenant(issuer, tenantId)` | `false`: Die Kette des Mandanten trägt die [abweichende Mindestlänge](#die-mindestlänge-der-signaturschlüssel-ändern) des Ausstellers nicht | mit `TOKEN_REJECTED` abweisen, ohne Erfassung |
+   | `acceptsTenant(issuer, tenantId)` | `PERSISTENCE_UNAVAILABLE`: Die Kette ist nicht lesbar | Token nicht annehmen |
 6. Braucht Ihre Policy Berechtigungen aus dem Token, nennen Sie den Claim in `permissionsClaim`. **Es gibt keine
    Voreinstellung:** Ohne den Schlüssel oder ohne den Claim ist die Menge `permissions` leer, auch wenn das Token
    `scope`, Rollen oder Gruppen trägt. Die Berechtigungen sind allein Eingabe der Policy.
@@ -688,25 +677,19 @@ in der Installation steht; legt ihn ein Prozess ohne die Abweichung an, gilt die
 **Wenn es scheitert:** `OIDC_CONFIGURATION_INVALID` (Wert außerhalb, Begründung fehlt oder steht ohne abweichenden
 Wert), `INSTALLATION_CONFIGURATION_INVALID` (`INSTALLATION_ID` fehlt).
 
-**Grenzen:** 2048 Bit unterschreitet keine Einstellung. Eine Abweichung, ob abgesenkt oder angehoben, wirkt erst, wenn
-die Initialisierung sie erfasst hat. Bis dahin, etwa wenn Sie den Adapter nicht als Teilnehmer anmelden, weist er jedes
-Token dieses Ausstellers mit `TOKEN_REJECTED` ab, auch eines mit 3000 Bit und mehr; Aussteller ohne Abweichung sind
-nicht betroffen. Entfernen Sie einen Aussteller mit abweichender Länge nicht einfach aus der
-Konfiguration: Initialisieren Sie zuerst ohne `rsaMinBits`, sonst nennt das Audit neu angelegter Mandanten die
-Abweichung weiter.
+**Wann die Abweichung wirkt:** erst, wenn die Initialisierung sie erfasst hat, und je Mandant erst, wenn dessen Kette
+`SECURITY_POLICY_RELAXED` mit dem Wert des Adapters trägt. Der Adapter legt das Ereignis nie selbst an.
 
-Die Abweichung wirkt je Mandant: Der Adapter nimmt ein Token eines abweichenden Ausstellers für einen Mandanten erst an,
-wenn dessen Kette `SECURITY_POLICY_RELAXED` mit dem Wert des Adapters trägt. Betreiben Sie Prozesse mit verschiedenen
-Werten für denselben Aussteller, etwa während einer schrittweisen Umstellung, kann ein Mandant, den ein Prozess ohne die
-Abweichung anlegt, das Ereignis nicht tragen; der abweichende Prozess weist dessen Tokens dann ab, auch solche mit 3000
-Bit und mehr, bis ein Prozess mit der Abweichung initialisiert und das Ereignis anfügt. Der Adapter legt es nie selbst
-an. Ohne genannten Mandanten gilt der größere Wert aus 3000 Bit und dem des Ausstellers: Eine Absenkung entfällt, der
-Adapter weist ein Token mit weniger als 3000 Bit ab; eine Anhebung gilt weiter, etwa 4096 Bit. Beides gilt auch,
-wenn Sie den Mandanten danach setzen.
+| Lage | Folge |
+|---|---|
+| Adapter nicht als Teilnehmer der Initialisierung angemeldet | `TOKEN_REJECTED` für jedes Token dieses Ausstellers, auch mit 3000 Bit und mehr; Aussteller ohne Abweichung sind nicht betroffen |
+| Prozesse mit verschiedenen Werten, etwa bei schrittweiser Umstellung; einer ohne die Abweichung legt einen Mandanten an | Der abweichende Prozess weist dessen Tokens ab, auch mit 3000 Bit und mehr, bis ein Prozess mit der Abweichung initialisiert |
+| Token ohne genannten Mandanten, auch wenn Sie ihn danach setzen | Es gilt der größere Wert aus 3000 Bit und dem des Ausstellers: Eine Absenkung entfällt, eine Anhebung gilt |
+| Aussteller mit Abweichung entfällt | Initialisieren Sie zuerst ohne `rsaMinBits`, sonst nennt das Audit neu angelegter Mandanten die Abweichung weiter |
 
-Eine Absenkung liegt unter der Länge der technischen Richtlinie; dafür wird keine Konformität
-behauptet. Scheitert schon der Abruf der Schlüssel am TLS-Zertifikat, brauchen Sie zusätzlich die
-[TLS-Abweichung](betrieb-transportabsicherung.md#oidc-issuer-mit-rsa-2048-endzertifikat).
+**Grenzen:** 2048 Bit unterschreitet keine Einstellung. Eine Absenkung liegt unter der Länge der technischen Richtlinie;
+dafür wird keine Konformität behauptet. Scheitert schon der Abruf der Schlüssel am TLS-Zertifikat, brauchen Sie
+zusätzlich die [TLS-Abweichung](betrieb-transportabsicherung.md#oidc-issuer-mit-rsa-2048-endzertifikat).
 
 ## Zielsysteme in die Komposition aufnehmen
 
@@ -726,7 +709,8 @@ Betreiberbindung des Ziels.
    (Kubernetes); weitere nennt seine Betreiberanleitung.
 4. Übergeben Sie nach der Initialisierung die [Betreiberbindungen](ziele-und-quellen.md#betreiberbindungen-übergeben).
 
-**Beispiel Keycloak** mit der Vorlage `Basiskomposition`, aus
+**Beispiel** mit der Vorlage `Basiskomposition` und einem Ziel Keycloak; für jedes andere Ziel gelten dieselben zwei
+Schritte mit seinem Connector. Aus
 [`KeycloakAnbindung.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/KeycloakAnbindung.kt):
 
 ```kotlin
@@ -748,6 +732,8 @@ class KeycloakAnbindung(private val mandant: TenantId, private val adresse: Endp
 }
 ```
 
+- `Basiskomposition.keycloak` trägt Realm (`openiam-ziel`), Rollen und Abbildung der Referenzanwendung. Für Ihr Ziel
+  schreiben Sie die Zielkonfiguration selbst.
 - `ziel()` geben Sie der Komposition unter `targets`, dazu einen `SecretProvider`, der die Referenz
   `SecretRef("standort-west", "idm-client")` kennt.
 - `uebergeben` rufen Sie auf, wenn Schema und Mandant initialisiert sind. Die Liste ist der **vollständige** Stand des
@@ -854,32 +840,26 @@ Leserecht fehlt der Auftrag in `list`, und `resume` und `discard` sind `ACCESS_D
 `DISCARDED`, und kein Aufruf nimmt ihn wieder auf. Beides steht im Audit als `RECALCULATION_DECISION` (`RESUMED`
 bzw. `DISCARDED`).
 
-**Grenze:** Sie wählen den Wert nicht, die Neuberechnung rechnet nach dem aktiven Stand. Folgt aus dem geschriebenen
-Wert einer der Urheber, auch Ihnen, eine Erlaubnis, setzt das Framework das Attribut auf `UndeterminedValue`.
-Die Prüfung rechnet mit den Urhebern des Auftrags und den Entscheidenden. Nützt der Wert einer anderen Person, und
-haben sich zwei Personen abgesprochen, erkennt das Framework die Absprache nicht; die Wiederaufnahme steht im Audit
-(`RECALCULATION_DECISION`).
+**Grenze:** Den Wert bestimmt die Neuberechnung nach dem aktiven Stand, nicht Sie. Folgt aus ihm für einen der Urheber
+oder der Entscheidenden, auch für Sie, eine Erlaubnis, setzt das Framework das Attribut auf `UndeterminedValue`. Eine
+Absprache zu Gunsten einer anderen Person erkennt es nicht; die Wiederaufnahme steht im Audit.
 
-**Was ein Verwerfen mit dem Wert tut:** Jedes berechnete Attribut, das der Auftrag zurückgeschrieben hätte, trägt danach
-den Wert `UndeterminedValue`, soweit er noch aus dem verworfenen Stand stammt; hat ihn ein Auftrag desselben Objekts mit
-gleicher Ursache und nicht älterer Version der Ursache schon geschrieben, bleibt er. Auf einem unbestimmten Wert beruht
-weder ein Recht noch ein Konto noch eine Zuordnung, und ein Verbot, das ihn liest, trifft zu. Das gilt, bis die nächste
-Berechnung des Attributs gelingt (etwa nach der Änderung einer Eingabe) oder eine berechtigte Person den Wert bestätigt,
-wo die Identitätsverwaltung eingebunden ist. Bestätigen kann ihn nicht, wer zu den Urhebern gehört; sind die Urheber
-unbekannt, bleibt allein die nächste Berechnung. Nicht zugesagt ist, dass nach dem Verwerfen eine Berechnung ansteht:
-Ohne Änderung einer Eingabe rechnet nichts.
+**Was ein Verwerfen mit dem Wert tut:**
+
+| Frage | Antwort |
+|---|---|
+| Welche Werte trifft es? | Jedes berechnete Attribut, das der Auftrag geschrieben hätte, soweit der Wert noch aus dem verworfenen Stand stammt: Es trägt `UndeterminedValue`. Hat ein Auftrag desselben Objekts mit gleicher Ursache und nicht älterer Version ihn schon geschrieben, bleibt er |
+| Was gilt dann? | Kein Recht, kein Konto und keine Zuordnung beruht darauf, und ein Verbot, das ihn liest, trifft zu |
+| Wie endet es? | Mit der nächsten gelungenen Berechnung, etwa nach der Änderung einer Eingabe; ohne Änderung rechnet nichts. Mit eingebundener Identitätsverwaltung auch, wenn eine berechtigte Person den Wert bestätigt, die nicht zu den Urhebern gehört; sind die Urheber unbekannt, geht das nicht |
 
 **Wenn es scheitert:** `ACCESS_DENIED` (fehlende Berechtigung oder unbekannter Auftrag; bei einem vorhandenen Auftrag
 erfasst das Audit die Ablehnung), `RECALCULATION_JOB_STATE_INVALID` (der Auftrag steht nicht in `QUARANTINED`, auch
 ein verworfener nicht), `PERSISTENCE_UNAVAILABLE` (nichts ist geändert, der Auftrag bleibt in `QUARANTINED`; wiederholen
 Sie mit derselben `commandId`). Das Framework verwirft nie von selbst, auch nach keiner Frist.
 
-**Beim Umstellen auf portable Ausgangswerte:** Stellen Sie zuerst alle Anwendungen und Worker um, die Vermerke
-lesen. Schalten Sie erst danach Schreiber frei, die dort Datum, Datum/Uhrzeit, Dezimalwerte oder Listen ablegen.
-Nutzen Sie dafür einen Persistenzadapter mit `PortableRecalculationBlocks`. Der bisherige skalare Lesezugang weist
-Vermerke mit diesen Werten ausdrücklich ab. Der PostgreSQL-Adapter liest Bestandsvermerke weiter und speichert
-portable Werte im vorhandenen Feld. Die Umstellung erfordert dort keine Schemaänderung.
-[SPEC-441 Nr. 6 i)](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler).
+**Datum, Datum/Uhrzeit, Dezimalwerte und Listen in Vermerken:** Dafür braucht der Persistenzadapter
+`PortableRecalculationBlocks`; der PostgreSQL-Adapter hat es, ohne Schemaänderung. Geben Sie Schreiber dieser Werte erst
+frei, wenn alle Anwendungen und Worker sie lesen können. Ein skalarer Lesezugang weist solche Vermerke ab.
 
 ## Telemetrie und Protokoll anbinden
 
@@ -941,13 +921,14 @@ Ergebnis ohne zweite Wirkung. Die Berechtigung wird dabei erneut geprüft.
 
 **Wenn es scheitert:**
 
-- `COMMAND_ID_CONFLICT`: dieselbe Kennung mit anderen Eingaben (auch nach dem Löschen eines Objekts, dessen Werte in
-  den Inhalt eingingen). Verwenden Sie eine neue Kennung.
-- `PERSISTENCE_UNAVAILABLE`: Datenhaltung nicht erreichbar, Konflikte nach `TRANSACTION_MAX_ATTEMPTS` Versuchen
-  erschöpft (Voreinstellung 5), Ausgang des Commits unbekannt **oder das Audit einer Abweisung ließ sich nicht
-  schreiben**. Im letzten Fall ersetzt der Code die fachliche Fehlerkennung, und nichts ist geändert.
-- `SCHEMA_VALIDATION_FAILED`: ungültige Form der Kennung.
-- Nach einer Abweisung darf der Client dieselbe Kennung erneut verwenden; der Aufruf wird neu geprüft.
+| Code | Ursache | Abhilfe |
+|---|---|---|
+| `COMMAND_ID_CONFLICT` | dieselbe Kennung mit anderen Eingaben, auch nach dem Löschen eines Objekts, dessen Werte in den Inhalt eingingen | neue Kennung |
+| `PERSISTENCE_UNAVAILABLE` | Datenhaltung nicht erreichbar, Konflikte nach `TRANSACTION_MAX_ATTEMPTS` Versuchen (Voreinstellung 5) oder Ausgang des Commits unbekannt | mit derselben Kennung wiederholen |
+| `PERSISTENCE_UNAVAILABLE` | **das Audit einer Abweisung ließ sich nicht schreiben**; der Code ersetzt die fachliche Fehlerkennung, und nichts ist geändert | mit derselben Kennung wiederholen |
+| `SCHEMA_VALIDATION_FAILED` | ungültige Form der Kennung | Form korrigieren |
+
+Nach einer Abweisung darf der Client dieselbe Kennung erneut verwenden; der Aufruf wird neu geprüft.
 
 **Grenzen:** Die Aufzeichnung gilt `COMMAND_ID_RETENTION` (Voreinstellung 7 Tage, ganze Tage, mindestens 1). Danach oder
 nach einem Restore, der sie verloren hat, wirkt eine Wiederholung erneut, soweit keine Versions- oder Zustandsprüfung
@@ -1039,13 +1020,9 @@ Jeder Eintrag der Liste `oidc.issuers` führt:
 | `permissionsClaim` | nein, ohne Voreinstellung | Claim, dessen Werte `permissions` werden |
 | `principalTypeClaim` | nein | Claim für `principalType` |
 
-Ein Claimname nennt einen Claim auf der obersten Ebene des Tokens; Pfade in verschachtelte Objekte gibt es nicht.
-`OIDC_CONFIGURATION_INVALID` sind: leere Liste, fehlende Pflichtangabe, doppelter oder nicht mit `https` beginnender
-`issuer`, auch `system`, unbekannter Schlüssel, `algorithms` außerhalb der zugelassenen Verfahren, nur einer der beiden
-Schlüssel der Typregel, `identityClaim` ohne `tenantClaim`, weder oder zugleich `tenants` und `allTenants`, eine leere
-Liste `tenants` oder eine doppelte oder ungültige Mandantenkennung darin, `allTenants` mit anderem Wert als `true`,
-`allTenants` ohne gültige `allTenantsJustification` und diese ohne `allTenants`, `rsaMinBits` außerhalb von 2048 bis
-4096, ungleich 3000 ohne gültige `rsaMinBitsJustification` oder diese ohne einen Wert ungleich 3000.
+Ein Claimname nennt einen Claim auf der obersten Ebene des Tokens; Pfade in verschachtelte Objekte gibt es nicht. Jeder
+Verstoß gegen die Spalten „Pflicht“ und „Wert“ ist `OIDC_CONFIGURATION_INVALID`, ebenso eine leere Liste `oidc.issuers`,
+ein unbekannter Schlüssel und `system` als `issuer`.
 
 ## Nachschlagen: Sicherheitskontext aus dem Token
 
@@ -1100,11 +1077,9 @@ In der Reihenfolge der Prüfungen, danach die Aufruffehler.
 
 ## Hintergrund
 
-**Mandanten.** Eine Installation bedient mehrere Mandanten in einer gemeinsamen Datenhaltung. Ein Mandant ist ein
-Datenraum: Seine Objekte, Relationen, Ereignisse, Aufträge, sein Audit und seine Regelpakete gehören nur ihm. Die
-Installation ist die Einheit aus Datenhaltung und Prozessen. Ein Mandant ist kein externer Identitätsbereich eines
-Zielsystems (Realm, Domäne, Konto, Namespace); er kann mehrere solche Bereiche verwenden. Das Anlegen, Sperren und
-Löschen steht in [Mandanten verwalten](mandanten-verwalten.md).
+**Mandanten.** Eine Installation, die Einheit aus Datenhaltung und Prozessen, bedient mehrere Mandanten. Was ein Mandant
+ist und was über ihn hinaus nicht geht, steht in [Mandanten verwalten](mandanten-verwalten.md#hintergrund). Er ist kein
+Realm, keine Domäne, kein Konto und kein Namespace eines Zielsystems, kann aber mehrere davon verwenden.
 
 | Gleich für alle Mandanten | Je Mandant verschieden |
 |---|---|
@@ -1113,13 +1088,9 @@ Löschen steht in [Mandanten verwalten](mandanten-verwalten.md).
 | Adapter und TLS-Profil | Zielsysteme der Provisionierung und führende Quellen |
 | | Audit-Kette mit Absicherung und Signaturschlüssel, Schlüssel der Pseudonymisierung und Tresor |
 
-**Über Mandantengrenzen.** Eindeutigkeit gilt je Mandant: Zwei Mandanten dürfen denselben Wert eines eindeutigen Felds
-tragen. Eine Relation verbindet nur Objekte desselben Mandanten. Objektkennungen sind über die Installation eindeutig.
-Dasselbe Klartext-Pseudonym unterscheidet sich zwischen Mandanten. Ein Objekt eines anderen Mandanten verhält sich wie
-ein nicht vorhandenes: derselbe Fehler, kein Hinweis. Es gibt keine mandantenübergreifende Abfrage, Auswertung oder
-Relation, kein Verschieben zwischen Mandanten und keinen Aufrufer mit Datenzugriff über alle; auch die Verwaltung der
-Mandanten gibt keinen Zugriff auf ihre Daten.
+**Über Mandantengrenzen.** Eindeutigkeit gilt je Mandant: Zwei dürfen denselben Wert eines eindeutigen Felds tragen.
+Objektkennungen sind über die Installation eindeutig. Dasselbe Klartext-Pseudonym unterscheidet sich zwischen Mandanten.
+Ein Objekt eines anderen Mandanten verhält sich wie ein nicht vorhandenes: derselbe Fehler, kein Hinweis.
 
-**Aufbau.** Kern und Anwendungsschicht bilden das Hexagon; sie sprechen nach außen nur über Ports. Beide
-Betriebsformen verwenden dieselbe fachliche Engine. Das Framework gibt Bootstrap, Konfiguration, Lifecycle und
-Dependency Injection nicht vor.
+**Aufbau.** Kern und Anwendungsschicht sprechen nach außen nur über Ports, und beide Betriebsformen verwenden dieselbe
+fachliche Engine. Bootstrap, Konfiguration, Lifecycle und Dependency Injection gibt das Framework nicht vor.

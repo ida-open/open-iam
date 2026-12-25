@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.archive.postgresql.startProbeArchive
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
+import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.testing.LookupKeyContract
 import io.github.pt9912.openiam.blf.testing.LookupKeyCustody
 import io.github.pt9912.openiam.blf.testing.LookupKeySubject
@@ -42,21 +43,33 @@ import org.junit.jupiter.api.assertThrows
 class BeispieleTest {
     /**
      * Die Verdrahtung mit eigenem Typ startet, nimmt eine Korrelationskennung bis zur festgelegten Länge an und bindet
-     * die Auditschlüssel, die ein Start mit Restore-Angabe verlangt.
+     * die Auditschlüssel, die ein Start mit Restore-Angabe verlangt. Sie führt die genannte Installationskennung und
+     * allein die genannten Rechte.
      *
      * @spec SPEC-101
      * @spec SPEC-494
+     * @spec SPEC-354
      * @spec SPEC-428 Nr. 6
      */
     @Test
     fun `die verdrahtete Anwendung startet auch mit Restore-Angabe und nimmt die festgelegte Korrelationskennung an`() {
         val installation = Installation()
+        installation.starten(rechte = emptyList()).use { app ->
+            val abgewiesen = assertThrows<BlfException> {
+                Personen(app.commands).anlegen(installation.kontext(), "anlage-0", "Ada", "Lovelace")
+            }
+            assertEquals(ErrorCode.ACCESS_DENIED, abgewiesen.code)
+        }
         installation.starten().use { app ->
             val kontext = installation.kontext().copy(correlationId = "auftrag:" + "1".repeat(56))
             assertEquals(1, Personen(app.commands).anlegen(kontext, "anlage-1", "Ada", "Lovelace").version)
         }
         installation.starten(restore = RestoreNotice("restore-1", JETZT, emptyMap())).use { app ->
             assertNotNull(app.auditVerification)
+            val erstes = app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+                app.auditChain.records(tx, TransactionScope.Installation, null, 1).single()
+            }
+            assertEquals(INSTALLATION, erstes.event.draft.installationId)
         }
     }
 
@@ -65,7 +78,8 @@ class BeispieleTest {
     fun `die Registratur fuehrt den eigenen Typ mit seinen Feldern und seiner Relation`() {
         val typ = checkNotNull(typenMitGeraet().snapshot("device"))
         assertEquals(setOf("serial_number", "location"), typ.propertyDefinitions.map { it.attributeId }.toSet())
-        assertEquals(listOf("device_user"), typ.relationDefinitions.map { it.relationId })
+        assertEquals(listOf("serial_number"), typ.propertyDefinitions.filter { it.unique }.map { it.attributeId })
+        assertEquals(listOf("device_user" to 1), typ.relationDefinitions.map { it.relationId to it.max })
         assertNotNull(typenMitGeraet().snapshot("identity"))
     }
 
@@ -168,8 +182,12 @@ class BeispieleTest {
             }
         }
 
-        fun starten(ziele: List<ZielKonfiguration> = emptyList(), restore: RestoreNotice? = null) = verdrahten(
-            datenbank::open, startProbeArchive(), typenMitGeraet(), TresorSecretProvider { null },
+        fun starten(
+            ziele: List<ZielKonfiguration> = emptyList(), restore: RestoreNotice? = null,
+            rechte: List<Grant> = listOf("object.create", "object.update", "object.read")
+                .map { Grant("iam-admin", it, "identity") },
+        ) = verdrahten(
+            INSTALLATION, datenbank::open, startProbeArchive(), typenMitGeraet(), rechte, TresorSecretProvider { null },
             BestandLookupKeyProvider(suchschluessel::bestand), auditschluessel, ziele, restore,
         )
 
@@ -204,6 +222,7 @@ class BeispieleTest {
     }
 
     private companion object {
+        const val INSTALLATION = "beispiel-installation"
         val MANDANT = TenantId("werkstatt")
         val JETZT: Instant = Instant.parse("2026-02-03T04:05:06Z")
     }

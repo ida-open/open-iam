@@ -10,7 +10,10 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import java.time.Instant
 import java.util.UUID
 
-/** Beispiel: Sicherheitskontext eines authentisierten Aufrufs; [mandant] ist an die Authentisierung gebunden. */
+/**
+ * Beispiel mit festen Angaben; eine Anwendung nimmt sie aus der geprüften Anmeldung. [mandant] ist an die
+ * Authentisierung gebunden.
+ */
 fun sicherheitskontext(mandant: TenantId, angemeldetUm: Instant) = SecurityContext(
     principalId = "person-4711",
     principalType = "USER",
