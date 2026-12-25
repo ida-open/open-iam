@@ -110,7 +110,7 @@ gegen den Bestand gelesen.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| R-1 | `PRV-CT-222`: `ReleaseCheck` wirft, je Entzug, Erweiterung und Schutzmaßnahme | kein Schreibaufruf; `RETRYABLE` mit `DOMAIN_CHECK_FAILED` | Unit | Ausnahme gilt als `RELEASED` |
+| R-1 | `PRV-CT-222`: `ReleaseCheck` wirft, je Entzug, Erweiterung und Schutzmaßnahme | kein Schreibaufruf; `RETRYABLE` mit `DOMAIN_CHECK_FAILED`; keine Situation und keine Sperre der Ressource | Unit | Ausnahme gilt als `RELEASED`; Warten sperrt die Ressource |
 | R-2 | mehr Übernahmen als beide Höchstzahlen zusammen | `RETRYABLE`, beide Zähler gleich, Abstand nie über 300 s | Unit | Ausnahme zählt als Versuch; als lesende Wiederholung |
 | R-3 | danach: Antwort `RELEASED`; `WITHDRAWN`; neue Sollversion während des Wartens | alle `VERIFIED` ohne Entscheidung, `waitingSince` leer; `DISCARDED`; der alte `DISCARDED` | Unit | Ausnahme gilt als `WITHDRAWN` |
 | R-4 | Antwort nach 20 s; nach mehr als 300 s | keine Meldung; je Auftrag genau eine, für die Schutzmaßnahme genau einmal `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik; `SPEC-1004` zeigt das Alter, danach 0 | Unit | keine Meldung; Meldung je Übernahme |
@@ -119,11 +119,11 @@ gegen den Bestand gelesen.
 | R-7 | Konflikt der Transaktion, auch abgefangen; abgefangener Fehler der Datenhaltung mit Antwort `RELEASED` | wiederholt mit einem Schreibaufruf; kein Schreibaufruf | Unit | Antwort `RELEASED` übernommen |
 | R-8 | `RestrictionLedger` wirft; Auftrag in `HELD` | wie `ReleaseCheck`; bleibt `HELD` | Unit | Ausnahme beendet das Zurückhalten |
 | R-9 | `PRV-CT-223`: `ProvisioningAuthority` wirft, je schreibend und lesend, für vorhandene und unbekannte Kennung | `POLICY_UNAVAILABLE`, nichts geschrieben oder geliefert, genau ein Audit-Ereignis | Unit | Ausnahme gilt als `ALLOW`; unbekannte Kennung ergibt `ACCESS_DENIED` |
-| R-10 | `PRV-CT-223`, `PRV-CT-70`: drei Operationen; die zweite endet mit `REJECTED`, `UNKNOWN`, Absturz nach `PROCEED`, zwei Zielaufrufen mit gemischtem Ausgang | `FAILED`, `UNKNOWN`, `UNKNOWN`, `UNKNOWN`; die dritte fehlt; `decide` liefert dieselbe Liste; kein Feldwert, kein Mitglied, keine Kennung des Ziels | Unit | teilweise gewirkter Aufruf als `FAILED` |
-| R-11 | synthetischer Personenname im Text jeder Ausnahme | steht in keinem Log, Audit und Fehler | Unit | Text im Logeintrag |
+| R-10 | `PRV-CT-223`, `PRV-CT-70`: drei Operationen; die zweite endet mit `REJECTED`, `UNKNOWN`, Absturz nach `PROCEED`, zwei Zielaufrufen mit gemischtem Ausgang | `FAILED`, `UNKNOWN`, `UNKNOWN`, `UNKNOWN`; die dritte fehlt; `decide` liefert dieselbe Liste; kein Feldwert, kein Mitglied, keine Kennung des Ziels; ein Lesen des Ziels ändert die Liste nicht | Unit | teilweise gewirkter Aufruf als `FAILED`; Lesen setzt `UNKNOWN` auf `APPLIED` |
+| R-11 | synthetischer Personenname im Text jeder Ausnahme | steht in keinem Log, Audit und Fehler; je Übernahme genau ein Logeintrag `WARN` mit `tenant_id`, Fachdomäne, `orderId` und Namen des Vertrags | Unit | Text im Logeintrag; kein Eintrag; Vertrag fehlt |
 | W1 | `RestoreHold.state` wirft; `split` wirft; je reiner Entzug, gemischter Auftrag, Erweiterung | reiner Entzug `VERIFIED`; vom gemischten allein der Entzug gesendet, danach `RETRYABLE` mit `DOMAIN_CHECK_FAILED`; die Erweiterung sendet nichts. Bei `split` läuft allein der reine Entzug | Unit | alle warten; Ausnahme gilt als `NONE` |
 | W2 | drei Operationen, die Rückfrage wirft im letzten zulässigen Versuch vor der zweiten; zweiter Lauf: auch im weiteren Versuch vor der dritten | `VERIFIED` ohne Entscheidung; `QUARANTINED` mit `RETRIES_EXHAUSTED` | Unit | kein weiterer Versuch; beliebig viele |
-| W3 | `PRV-CT-223`: Operation mit `FAILED` erneut gesendet; Absturz darin; Absturz direkt nach dem Ende des Aufrufs | `UNKNOWN` während des Aufrufs und nach dem Absturz; nie ein fehlender Eintrag bei `outcomeUnknown = false` | Unit | `FAILED` bleibt stehen; Ausgang in eigener Transaktion |
+| W3 | `PRV-CT-223`: Operation mit `FAILED` erneut gesendet; Absturz darin; Absturz direkt nach dem Ende des Aufrufs | `UNKNOWN` während des Aufrufs und nach dem Absturz; nie ein fehlender Eintrag bei `outcomeUnknown = false`; eigener Lauf: `UNKNOWN` ohne `PROCEED` nach verlorener Lease ergibt keinen Eintrag | Unit | `FAILED` bleibt stehen; Ausgang in eigener Transaktion; Eintrag trotz verlorener Lease |
 | W4 | `AttemptValues`; die Änderung wirkt, ist nicht `PERSISTED`; je selbst gesendet und vorgefunden; dann wirft `ReleaseCheck`, je auch bei nicht lesbarem Ziel | `reasonCode` bleibt `NOT_PERSISTED`, `waitingSince` unverändert | Unit | `DOMAIN_CHECK_FAILED`; `NOT_PERSISTED` bleibt nur nach eigenem Senden |
 | W5 | `state` wirft dauernd bei zwei Aufträgen in `HELD` desselben Mandanten | beide `HELD`; je Höchstwartezeit ein Logeintrag `WARN` | Unit | kein Eintrag; je Arbeitslauf einer |
 | W6 | Connector nennt `DOMAIN_CHECK_FAILED` in `reasonCodes` (`SPEC-678` Nr. 1) | `CONNECTOR_CONFIGURATION_INVALID` | Unit | allein `NOT_PERSISTED` ist vorbehalten |
@@ -134,7 +134,8 @@ gegen den Bestand gelesen.
 |---|---|
 | `SPEC-677` Nr. 2 h): Warten, Zähler, Meldung | R-1 bis R-5, W2 |
 | Nr. 2 h), Nr. 9 e): `waitingSince`, `reasonCode` nach einem gewirkten Aufruf; Nr. 4 | R-3, W4 |
-| Nr. 6 c) und d): `RestoreHold`, `HELD` | W1, W5, R-8 |
+| `SPEC-677` Nr. 2 h) (4): Log | R-11, W5 |
+| `SPEC-677` Nr. 6 c) und d): `RestoreHold`, `HELD` | W1, W5, R-8 |
 | `SPEC-674` Nr. 3: Ausnahme aus `ProvisioningAuthority`; Text der Ausnahme | R-9; R-11 |
 | `SPEC-675` Nr. 5 f): `outcomeUnknown`, `results` | R-5, R-6, R-10; Signatur: Ausnahme, [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) |
 | `SPEC-679` Nr. 2: Schreibregeln zu `results` | R-10, W3 |
@@ -157,8 +158,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-669](slice-669-werte-eines-auftrags-je-versuch-in-der-bibliothek.md) (`AttemptValues`),
 [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md),
 [slice-688](slice-688-warten-auf-ein-belegtes-ziel.md) und
-[slice-778](slice-778-auf-dauerhafte-speicherung-im-ziel-warten.md). Kein Slice in `in-progress/` nennt in §3
-`blf-provisioning`. Der Nutzer hat den Bau noch nicht freigegeben.
+[slice-778](slice-778-auf-dauerhafte-speicherung-im-ziel-warten.md). Kein Zweig eines Slice in `in-progress/` ändert
+gegenüber `main` `blf-provisioning`
+(`git diff --name-only main...<zweig>`), und kein Plan dort nennt sie in §3. Der Nutzer hat den Bau noch nicht
+freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor [slice-689](slice-689-zulassung-eines-connectors-durch-die-fachdomaene.md)
 beginnt; kein Release der Bibliothek vor [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).

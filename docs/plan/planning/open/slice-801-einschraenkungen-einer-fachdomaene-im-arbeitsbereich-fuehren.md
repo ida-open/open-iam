@@ -138,10 +138,10 @@ den Bestand gelesen.
 | H-3 | Fachdomäne ohne `restrictions` und ohne den Vertrag | startet | Unit | Pflicht für jede Fachdomäne |
 | H-4 | (g): abgeschaltete Ablage, offener erweiternder Auftrag | `DISABLED`; der Auftrag läuft, sobald das Modul die Ursache beendet | E2E | Bibliothek hält bei `DISABLED` weiter an |
 | H-5 | gesperrter Mandant mit offenem Entzug und offener Erweiterung | kein Auftrag läuft; nach dem Aufheben läuft der Entzug, die Erweiterung erst nach dem Auswerten | Unit | Ursache endet mit dem Aufheben |
-| B-1 | (d): Tabelle der Einträge fehlt, Modul mit `restrictions` | `ARCHIVE_CONFIGURATION_INVALID` mit `blf_archive_domain_restriction:MISSING` in `parameter` | E2E | Tabelle nicht geprüft; `parameter` leer |
+| B-1 | (d): Modul mit `restrictions`; je ein Lauf: Tabelle der Einträge fehlt; ist ohne Leserecht; sie und `blf_archive_mark` fehlen | `ARCHIVE_CONFIGURATION_INVALID`; `parameter` nennt `blf_archive_domain_restriction:MISSING`, `blf_archive_domain_restriction:NOT_READABLE`, `blf_archive_mark:MISSING` | E2E | Tabelle nicht geprüft; `parameter` leer; Gründe vertauscht; die letzte statt der ersten genannt |
 | B-2 | (d): Tabelle fehlt, kein Modul mit `restrictions` | `READY` | E2E | Tabelle immer verlangt |
 | B-4 | (d): Ablage beim Start nicht erreichbar | `ARCHIVE_UNAVAILABLE`, nichts wird bedient | E2E | Start gelingt ohne erreichbare Ablage |
-| D-1 | (e): Löschen eines Mandanten mit ausstehendem und übertragenem Eintrag | kein Eintrag des Mandanten in Ablage und Datenhaltung, die des anderen bleiben | E2E | `purge` wird nicht gerufen; ausstehender Eintrag bleibt |
+| D-1 | (e): Löschen eines Mandanten mit ausstehendem und übertragenem Eintrag; davor Löschen eines Objekts, dessen Kennung ein Eintrag in `objectId` nennt | nach dem Löschen des Objekts bestehen die Einträge; nach dem des Mandanten kein Eintrag von ihm in Ablage und Datenhaltung, die des anderen bleiben | E2E | `purge` wird nicht gerufen; ausstehender Eintrag bleibt; Löschen des Objekts entfernt Einträge |
 | D-2 | (e): Modul ausgetragen, zuerst ohne, dann mit gebundenem Port; eigener Lauf bei abgeschalteter Ablage | `DELETION_PENDING` mit Logeintrag, der `DomainRestrictionArchive` nennt; dann `DELETED`; abgeschaltet `DELETED` ohne Port und ohne `purge` | E2E | Löschlauf ohne Port endet mit `DELETED` |
 | D-3 | (e): Abbruch nach `purge` | die Einträge der Datenhaltung bestehen noch, der nächste Lauf ruft `purge` erneut | E2E | Datenhaltung zuerst geleert |
 | D-4 | ausstehender Eintrag ab `erasureStartedAt`; laufender Versand beim Beginn des Löschens | kein späterer Eintrag in der Ablage; das Löschen beginnt erst nach dem laufenden Versand | Unit | Versand prüft `erasureStartedAt` nicht |
@@ -162,7 +162,7 @@ den Bestand gelesen.
 | Nr. 7: Tabelle allein mit einem Modul mit `restrictions` | B-1, B-2 |
 | Nr. 8: Löschen; abgeschaltete Ablage | D-1 bis D-4; D-2 |
 | `SEC-542` | S-3, S-2, H-2, D-1; `DRA-CT-01` bis `DRA-CT-03`: [slice-800](slice-800-eintraege-einer-fachdomaene-in-der-ablage.md) |
-| [ADR-0231](../../adr/0231-einschraenkungen-externer-fachdomaenen.md), Fitness Function, `E2E-069` (a) / (b) / (c) / (d) / (e) / (f) / (h), je `make e2e-embedded` | S-1 / H-1 / S-3 / B-1, B-2, B-4 / D-1 bis D-3 / S-5 / S-4 |
+| [ADR-0231](../../adr/0231-einschraenkungen-externer-fachdomaenen.md), Fitness Function, `E2E-069` (a) bis (h), je `make e2e-embedded` | S-1 / H-1, H-2 / S-2, S-3 / B-1, B-2, B-4 / D-1 bis D-3 / S-5 / H-4 / S-4 |
 | DoD Arbeitsbereich / Zurückhalten und Start / Anleitungen | A-1, A-2, S-1 bis S-7, D-1 bis D-4 / H-1 bis H-5, B-1, B-2, B-4 / Review der Anleitungen gegen `SPEC-1013` |
 
 ## 4. Trigger
@@ -175,8 +175,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) liegen
 [slice-661](slice-661-eigene-datensaetze-externer-module.md),
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und
-[slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md) dort. Kein Slice in `in-progress/` nennt
-in §3 `blf-provisioning` oder `blf-archive-postgresql`. Der Nutzer hat den Bau noch nicht freigegeben.
+[slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md) dort. Kein Zweig eines Slice in
+`in-progress/` ändert gegenüber `main` `blf-provisioning` oder `blf-archive-postgresql`
+(`git diff --name-only main...<zweig>`), und kein Plan dort nennt sie in §3. Der Nutzer hat den Bau noch nicht
+freigegeben.
 
 [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md) und
 [slice-565](slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md) sind keine

@@ -761,17 +761,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Runtime-Port. slice-797 trägt den Gegenstand von 305 und startet nach slice-434 und nach dem Satz zu `SPEC-025`.
     slice-796 startet, wenn slice-280 und slice-296 auf `main` liegen, und läuft nicht neben Slices, die
     `RuleChecker.kt` ändern.
-    [slice-798](open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) ändert allein Tests und Testkit
-    und wartet auf zwei Sätze der Spezifikation. Seine Zelle zum Anweisungsprotokoll folgt auf
+    [slice-798](open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) ändert allein Tests und Testkit,
+    wartet auf zwei Sätze der Spezifikation und folgt auf
     [slice-799](open/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md); der startet nach
-    slice-434 und nicht neben Slices, die `ObjectComponent.kt` ändern. slice-312 steht außerhalb der Kette: Er
-    startet nach slice-296, slice-775 und slice-434, vor oder nach slice-303, aber nicht neben slice-303, slice-615,
-    slice-635 oder slice-704, weil sie dieselben Auswertungsdateien ändern. slice-290 steht außerhalb der Kette: Er
-    startet nach slice-434, vor oder nach slice-303, aber nicht neben Slices, die dieselben Auswertungsdateien ändern.
-    Er kommt so früh wie möglich, weil er einen Fehler im Bestand behebt: Ein Prozessschritt hat heute je Feld ein
-    eigenes Budget. Er wartet auf den Text zu den Grenzen der Auswertung. Die disjunkten Paket-/Checker-/Kern- und
-    eigenen Fallträger von 302 können parallel zum Urheberstrang entstehen. 061 → 315 hat Vorrang bei
-    `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectWriteBack.kt`,
+    slice-434 und nicht neben Slices, die `ObjectComponent.kt` oder `Basiskomposition.kt` ändern. slice-312 steht
+    außerhalb der Kette: Er startet nach slice-296, slice-775 und slice-434, vor oder nach slice-303, aber nicht neben
+    slice-303, slice-615, slice-635 oder slice-704, weil sie dieselben Auswertungsdateien ändern. slice-290 steht
+    außerhalb der Kette: Er startet nach slice-434, vor oder nach slice-303, aber nicht neben Slices, die dieselben
+    Auswertungsdateien ändern. Er kommt so früh wie möglich, weil er einen Fehler im Bestand behebt: Ein Prozessschritt
+    hat heute je Feld ein eigenes Budget. Er wartet auf den Text zu den Grenzen der Auswertung. Die disjunkten
+    Paket-/Checker-/Kern- und eigenen Fallträger von 302 können parallel zum Urheberstrang entstehen. 061 → 315 hat
+    Vorrang bei `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectWriteBack.kt`,
     `ObjectMutationHooks.kt`, `ObjectDeletionCleanup.kt` und beiden Kompositionen sowie den geteilten Tests. 302
     übernimmt die gemeinsamen Dateien erst nach bestätigter Übergabe auf integriertem Besitzstand. Die vollständige
     315/566/561-Folge bleibt verbindlich. 566 darf nach unabhängig geprüfter und freigegebener Umplanung die reservierte

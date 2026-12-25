@@ -45,6 +45,13 @@ Mandanten, und `commandAccess` prüft ihn erst nach `verify`. Beide Stellen gelt
 und ohne Änderung: die lesenden Operationen von `ObjectComponent`, `AdoptOperatorBindings`, `RecalculationRunner` und
 die Objektbefehle der Prozesse.
 
+**Weg:** `ObjectComponent` erhält den vorhandenen Port `TenantRegistry`. Vor jedem Versuch liest eine eigene
+Transaktion von `unitOfWork` den Mandantensatz mit `find` und `NONE`; erst danach beginnt die Lesetransaktion über
+`readUnitOfWork`. Diese nimmt den Rechtezähler schon beim Beginn und eignet sich deshalb nicht für die Vorprüfung.
+Die zweite Prüfung ist der vorhandene Aufruf von `beginMutation` bzw. `resolve` mit `SHARED`, vor `verify` gezogen.
+`beginMutation` liest allein den Mandanten. Ist `rightsMutation` gebunden und `TenantRegistry` nicht, scheitert der
+Aufbau mit `PORT_NOT_CONFIGURED`. Kein Port ändert sich.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Nicht der Nachweis über die Datenbank mit Anweisungsprotokoll (`E2E-020`) —
@@ -62,7 +69,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Vorprüfung:** Vor der Bestimmung der Sperrart prüft der Aufruf den Mandanten ohne Sperre und liest dabei allein
-      den Mandantensatz (V1 bis V4, V7).
+      den Mandantensatz (V1 bis V4, V7, V10, V11).
 - [ ] **Zweite Prüfung:** Nach dem Rechtezähler prüft er erneut, vor dem Vergleich der Versionen (V5, V6).
 - [ ] **Driving Ports der Identität:** `IdentityPort.create` und `OrganisationPort.createUnit` verhalten sich ebenso
       (V8, V9).
@@ -78,6 +85,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander auf
       dem
       Stand für `main`; §7 nennt je Target Exit und Commit (`SPEC-542` Anm. 10 Nr. 6 b)).
+- [ ] Der Slice ändert Start und Verdrahtung: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem
+      Review.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -97,13 +106,13 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectComponent.kt` | update | Vorprüfung in `plannedMutation`, zweite Prüfung in `commandAccess` vor `verify` |
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Authorization.kt`, `tools/repo/ports/signaturstand.txt` | update | nur, falls die Vorprüfung am Autorisierungsschritt eine eigene Operation braucht: `resolve` der Identitätskomposition liest auch die Zuordnung des Principals |
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/ReferenceIdentityReads.kt` | update | Folge der vorigen Zeile |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | bindet `TenantRegistry` an `ObjectComponent`; `BlfModelComposition` bindet `rightsMutation` nicht und bleibt unverändert |
+| Tests in `blf-engine` und `blf-testing`, die `rightsMutation` binden | update | binden `TenantRegistry` |
 | `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/`: `ObjectMutationRightsOrderTest.kt`, `ObjectMutationCommandRightsTest.kt`, `ObjectComponentSpecTest.kt` | update | V1 bis V7; geänderte Lesefolge in bestehenden Fällen |
-| `iam/application/open-iam-identity/src/test/kotlin/io/github/pt9912/openiam/iam/identity/ModuleCreationTest.kt` | update | V8, V9 |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/`, neue Testklasse | neu | V8, V9 mit `PersonCreation`, `OrganisationRootCreation` und `IdentityReadAuthorization` über `ObjectComponent` |
 | `harness/README.md` §Sensors, `harness/sensors/`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
 
-**Größe:** etwa sechs Kotlin-Dateien (Schätzung), 9 Zellen.
+**Größe:** etwa zwölf Kotlin-Dateien (Schätzung), 11 Zellen.
 
 **Matrix nach Klassen**:
 
@@ -118,6 +127,8 @@ Aussagen-Berührung steht hier gar nicht.
 | V7 | aktiver Mandant, dieselben Aufrufe | gelingen; die Vorprüfung hält keine Sperre am Mandantensatz | Unit | Vorprüfung sperrt den Mandantensatz vor dem Rechtezähler |
 | V8 | `IdentityPort.create` im gesperrten und im unbekannten Mandanten | wie V1 und V2; keine Zuordnung eines Principals gelesen | Unit | Modell zuerst gelesen; Zuordnung des Principals vor dem Mandanten gelesen |
 | V9 | `OrganisationPort.createUnit` im gesperrten und im unbekannten Mandanten | wie V1 und V2; keine Zuordnung eines Principals gelesen | Unit | Modell zuerst gelesen; Zuordnung des Principals vor dem Mandanten gelesen |
+| V10 | gesperrter und unbekannter Mandant, `unitOfWork` und `readUnitOfWork` getrennt aufgezeichnet | eine Transaktion von `unitOfWork`, keine von `readUnitOfWork`; bei aktivem Mandanten beide in dieser Folge | Unit | Vorprüfung in der Lesetransaktion der Sperrart |
+| V11 | Aufbau mit `rightsMutation` ohne `TenantRegistry` | `PORT_NOT_CONFIGURED` | Unit | Aufbau gelingt, die Vorprüfung entfällt still |
 
 **Satztabelle:**
 
@@ -125,13 +136,13 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|
 | `SPEC-300` Nr. 3 d): bei unbekanntem und gesperrtem Mandanten allein Mandantensatz und Rechtezähler (Text ausstehend, §4) | V1, V2, V4, V8, V9; im E2E: Ausnahme, [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md), M7 |
 | Nr. 3 d): Sperre nach der Vorprüfung; Erhöhung zurückgerollt (Text ausstehend) | V5 |
-| Nr. 3 e): Vorprüfung ohne Sperre vor den Ständen (Text ausstehend) | V1, V3, V7 |
+| Nr. 3 e): Vorprüfung ohne Sperre vor den Ständen (Text ausstehend) | V1, V3, V7, V10 |
 | Nr. 3 e): nach dem Rechtezähler erneut, vor dem Vergleich der Versionen (Text ausstehend) | V5 |
 | `SPEC-386` Nr. 6: Reihenfolge der Sperren; Wiederholung | V7; V6 |
 | `SPEC-440` Nr. 5 a): Prüfung vor der Bestimmung der Sperrart (Text ausstehend) | V1 |
 | `SPEC-302`: Codes | V1, V2, V4 |
 | `ISO-07`: Sperre wartet auf die laufende Mutation | Ausnahme: bestehende Fälle in Double und PostgreSQL; sie bleiben grün |
-| DoD Vorprüfung / Zweite Prüfung / Driving Ports der Identität | V1 bis V4, V7 / V5, V6 / V8, V9 |
+| DoD Vorprüfung / Zweite Prüfung / Driving Ports der Identität | V1 bis V4, V7, V10, V11 / V5, V6 / V8, V9 |
 
 ## 4. Trigger
 
@@ -144,8 +155,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
    `main`: Er ändert `ObjectComponent.kt`.
 2. Der Text zu `SPEC-300` Nr. 3, `SPEC-302`, `SPEC-386` Nr. 6 und `SPEC-440` Nr. 5 a) liegt auf `main`. Er ist geprüft;
    die Freigabe des Nutzers steht aus.
-3. Kein Zweig eines Slice in `in-progress/` ändert gegenüber `main` `ObjectComponent.kt` (`git diff --name-only
-   main...<zweig>`), und kein Plan dort nennt die Datei in §3.
+3. Kein Zweig eines Slice in `in-progress/` ändert gegenüber `main` `ObjectComponent.kt` oder
+   `Basiskomposition.kt` (`git diff --name-only main...<zweig>`), und kein Plan dort nennt eine davon in §3.
 
 Der Nutzer hat den Bau noch nicht freigegeben.
 
@@ -158,7 +169,7 @@ Der Nutzer hat den Bau noch nicht freigegeben.
 daneben.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) die Zelle M7 baut.
+[slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -217,8 +228,8 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-engine` und die Tests
-in `open-iam-identity`.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-engine`, die Tests in
+`blf-testing` und die Referenzanwendung.
 
 **Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-25, beim Start gegen das
 [Register](../observations/README.md) zu wiederholen: `BEO-ALL/aufrufer-oder-sperre-ohne-vertrag`,

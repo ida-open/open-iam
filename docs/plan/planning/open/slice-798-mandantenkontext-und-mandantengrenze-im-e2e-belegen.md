@@ -157,22 +157,19 @@ Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die C
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Für M7 liegt
-[slice-799](slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md) in `done/`; er ändert den
-Hauptcode, den M7 belegt. Die übrigen Zellen haben keinen Vorgänger. Beide Texte liegen auf `main`:
+**Start** (`next` → `in-progress`): [slice-799](slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md)
+liegt in `done/`; er ändert den Hauptcode, den M7 belegt. Beide Texte liegen auf `main`:
 
-1. `SPEC-126` und `SEC-29` (e) zu `OBJECT_REFERENCED`; Review und Freigabe des Nutzers stehen aus.
+1. `SPEC-126` und `SEC-29` (e) zu `OBJECT_REFERENCED`; der Text ist geprüft, die Freigabe des Nutzers steht aus.
 2. `SPEC-085` (`E2E-020`) und `SPEC-300` Nr. 3 zum Anweisungsprotokoll; der Text ist geprüft, die Freigabe des Nutzers
-   steht aus. T1 bis T5 und S1 bis S7 hängen nicht daran.
+   steht aus.
 
 Der Nutzer hat den Bau noch nicht freigegeben. Den Aufbau der fünf Principals nutzt auch
 [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md); wer zuerst baut, legt ihn an.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): M1 und M3 bis M7 gehen als eigener Slice direkt danach, ebenso, wenn
-  [slice-799](slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md) beim Start noch
-  nicht in `done/` liegt.
+- `in-progress` → `next` (zu groß): M1 und M3 bis M7 gehen als eigener Slice direkt danach.
 - `in-progress` → `open` (blockiert): Ein Szenario zeigt einen Fehler im Hauptcode; der Slice wartet auf dessen
   Korrektur.
 

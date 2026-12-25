@@ -57,7 +57,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Prüfung je Fachdomäne:** `InitializationParticipant.domainId()` und die Bindung je Fachdomäne; der Fehler nennt
-      beides (P-1 bis P-5, P-9).
+      beides (P-1 bis P-5, P-9, P-10).
 - [ ] **Ohne `ReleaseCheck`:** Der Auftrag wartet, statt zu schreiben oder verworfen zu werden (P-6 bis P-8).
 - [ ] **Anleitung:** Komposition: Vertrag nennen, Fachdomäne nennen, Fehler lesen.
 
@@ -105,7 +105,7 @@ gegen den Bestand gelesen.
 | `docs/user/komposition.md`, `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | dritter Liefer-Punkt |
 | `harness/README.md` §Sensors, `harness/sensors/`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
 
-**Größe:** etwa zwölf Kotlin-Dateien (Schätzung), 9 Zellen.
+**Größe:** etwa zwölf Kotlin-Dateien (Schätzung), 10 Zellen.
 
 **Matrix nach Klassen**:
 
@@ -120,6 +120,7 @@ gegen den Bestand gelesen.
 | P-7 | wie P-6 über zwei Übernahmen | je Auftrag ein Audit-Ereignis, für die Schutzmaßnahme genau einmal `PROTECTIVE_MEASURE_BLOCKED` | Unit | keine Meldung; Meldung je Übernahme |
 | P-8 | danach `ReleaseCheck` für X gebunden, neue Initialisierung | alle `VERIFIED` ohne Entscheidung | Unit | Auftrag in `QUARANTINED` |
 | P-9 | die Teilnehmer von `iam` und die übrigen ohne `domainId` | starten wie bisher; ein fehlender installationsweiter Vertrag bleibt `PORT_NOT_CONFIGURED` ohne `parameter` | Unit | `domainId` für jeden Teilnehmer verlangt |
+| P-10 | Vertrag, den eine andere Stelle verlangt, gebunden allein für Y, von keinem Teilnehmer genannt; je ein Lauf: X führt `restrictions` ohne `InitializationHoldCheck`; X hat einen `DeferredConnector` ohne `ConnectorAdmission` | `PORT_NOT_CONFIGURED`; `port` nennt den Vertrag, `parameter` X | Unit | `parameter` leer; Bindung von Y genügt |
 
 **Satztabelle:**
 
@@ -130,10 +131,10 @@ gegen den Bestand gelesen.
 | Nr. 3 a), `SPEC-120`: `port` und `parameter`; Zeitpunkt | P-1, P-2; P-3 |
 | `SPEC-674` Nr. 3 h): höchstens eine Umsetzung; allein die eigene | P-5; P-6 |
 | Nr. 3 h): zulässig fehlender Vertrag; ohne `ReleaseCheck` | P-6; P-6 bis P-8 |
-| Nr. 3 h): Vertrag, den eine andere Stelle verlangt, mit `domainId` im Fehler | P-5; `InitializationHoldCheck` bei `restrictions`: Zusatz zu [slice-801](slice-801-einschraenkungen-einer-fachdomaene-im-arbeitsbereich-fuehren.md), H-1; `ConnectorAdmission`: Zusatz zu [slice-689](slice-689-zulassung-eines-connectors-durch-die-fachdomaene.md), ZU-12 |
+| Nr. 3 h): Vertrag, den eine andere Stelle verlangt, mit `domainId` im Fehler | P-10; zweite Umsetzung: P-5 |
 | `SPEC-677` Nr. 2 a) und c), `SPEC-681` | P-6, P-7 |
 | [ADR-0234](../../adr/0234-verlangte-vertraege-je-fachdomaene-pruefen.md), Fitness Function: Bindung einer anderen; ohne `domainId`; `parameter`; zweite Umsetzung; ohne `ReleaseCheck`; Meldung, je `make contract-test` | P-1; P-2; P-1; P-5; P-6; P-7 |
-| DoD Prüfung je Fachdomäne / Ohne `ReleaseCheck` / Anleitung | P-1 bis P-5, P-9 / P-6 bis P-8 / Review der Anleitung gegen `SPEC-674` Nr. 3 h) |
+| DoD Prüfung je Fachdomäne / Ohne `ReleaseCheck` / Anleitung | P-1 bis P-5, P-9, P-10 / P-6 bis P-8 / Review der Anleitung gegen `SPEC-674` Nr. 3 h) |
 
 ## 4. Trigger
 
@@ -145,8 +146,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
 [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) (`InitializationHoldCheck`),
 [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) (`DriftHandler`) und
-[slice-802](slice-802-warten-wenn-die-fachdomaene-nicht-antwortet.md). Kein Slice in `in-progress/` nennt in §3
-`blf-provisioning`, `Lifecycle.kt` oder `ParticipantPorts.kt`. Der Nutzer hat den Bau noch nicht freigegeben.
+[slice-802](slice-802-warten-wenn-die-fachdomaene-nicht-antwortet.md). Kein Zweig eines Slice in `in-progress/` ändert
+gegenüber `main` `blf-provisioning`, `Lifecycle.kt` oder `ParticipantPorts.kt`
+(`git diff --name-only main...<zweig>`), und kein Plan dort nennt sie in §3. Der Nutzer hat den Bau noch nicht
+freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor [slice-690](slice-690-ausfall-der-quelle-fuer-zulassungen.md) beginnt.
 `domainId()` gehört in den Signaturstand vor dem ersten Release; es gibt keines vor
