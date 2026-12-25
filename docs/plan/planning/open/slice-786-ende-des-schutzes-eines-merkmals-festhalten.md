@@ -57,7 +57,8 @@ wie bei der Einrichtung (`SPEC-402` Nr. 7 h) (5)).
   [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
 - Kein Einschränkungsprotokoll, das den letzten schützenden Auftrag überholt —
   [slice-565](slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md).
-- Keine Bestätigung selbst — [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md); hier
+- Keine Bestätigung selbst — [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) und
+  [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md); hier
   läuft `CAU-E2E-21` e) bis zum Schreiben nach ihr.
 - Keine Freigabe einer Abbildung selbst —
   [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md).
@@ -162,7 +163,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Initialisierung den Beitrag vorher nimmt (F-2), und §3 führt I1 danach.
 
 **Start** (`next` → `in-progress`): [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md),
-[slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
+[slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md),
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) und
 [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md) liegen in `done/`. Ein Planreview
 dieses Slice liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.

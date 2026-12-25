@@ -109,7 +109,7 @@ vergessen wird.
 | [slice-787](open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) | Pseudonymisierte Werte auf der Ereignisgrundlage | SPEC-401, SPEC-238, SPEC-242, SPEC-457 |
 | [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
 | [slice-168](open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) | Kernszenarien der Rückführung und Pseudonymisierungsläufe | SPEC-239, SPEC-241, SPEC-484 |
-| [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Bestätigung von Ständen mit unbekannten Urhebern bauen | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
+| [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Speichervertrag für die Bestätigung von Ständen mit unbekannten Urhebern | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
 | [slice-642](open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) | Urheber über berechnete Attribute zählen | SPEC-401, SPEC-004 |
 | [slice-775](in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) | Gestörten Mandanten im Prozess-Worker überspringen | SPEC-486, SPEC-454 |
 | [slice-777](open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) | Gestörten Mandanten in den übrigen Läufen überspringen | SPEC-486, SPEC-531 |
@@ -806,8 +806,11 @@ der Closure-Trigger unerreichbar wird.
   [slice-315](done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) mit ihren regulären
   W4-Archivwegen, Angebotslage als Stand und Stände der Wächter im Prozessbefehl bei
   [slice-561](open/slice-561-angebotslage-und-staende-der-waechter-bauen.md) und
-  [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), die CNF-Fälle bei
-  [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+  [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), der Speichervertrag der
+  Bestätigung mit `CNF-03` bei
+  [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Port und
+  Durchstich der Bestätigung ([slice-792](open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md),
+  [slice-793](open/slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md)) gehören zu Welle 005.
   Zugriffsschranke und Datensätze der Zugriffe mit (h) trägt
   [slice-750](open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) in Welle 005.
   [slice-508](open/slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) prüft (j) an AccessOffers,
