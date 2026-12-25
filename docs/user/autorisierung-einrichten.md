@@ -306,10 +306,8 @@ die Liste nicht ungültig. Das Framework meldet sie je Übergabe mit einem Logei
 Mandanten (`tenant_id`) oder die Installation (`scope=installation`) nennt,
 nicht aber den übergebenen Wert. Korrigieren Sie sie in Ihrem Auslöser.
 
-**Referenzanwendung:** `Basiskomposition.allowlistPort` übernimmt Mandantenlisten. Beim Wechsel von einer
-Referenzkomposition mit unversionierten Belegen geben Sie die von ihr verwendeten öffentlichen Altschlüssel
-per `allowlist` mit. Die Komposition nutzt diese explizite historische Quelle beim Laden solcher Belege.
-Die aktuelle Liste übergeben Sie über den Port.
+**Mit der Vorlage `Basiskomposition`:** siehe
+[Freigabeschlüssel der Referenzkomposition](../referenzanwendung/identity-provider-und-active-directory.md#freigabeschlüssel-der-referenzkomposition).
 
 **Wenn es scheitert:** `ALLOWLIST_INVALID` (doppelte Schlüsselkennung, ein Schlüssel mit verschiedenen Principals, eine
 andere Schlüsselform oder ein unzulässiges Zeichen in `keyId` oder `principal`;

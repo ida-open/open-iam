@@ -151,9 +151,10 @@ Hilfen ohne Zwang:
 | Schemaableitung des PostgreSQL-Adapters | Beispiel; öffentliche Funktion, leitet für andere Produkte nichts ab |
 
 Die Schemadatei und die Modulressourcen verwenden das neutrale
-[Schemaformat](../../spec/specification.md#spec-470--schemaformat-der-schemadatei) `1.0`. `make e2e-embedded`
-erzeugt daraus mit d-migrate PostgreSQL-DDL. Die PostgreSQL-CHECK-Ausdrücke erzeugt der Adapter. Ein Adapter für ein
-anderes Datenbankprodukt verwendet dieselben Modulressourcen und erzeugt die Ausdrücke für seinen eigenen Dialekt.
+[Schemaformat](../../spec/specification.md#spec-470--schemaformat-der-schemadatei) `1.0`. Die Skripte
+Ihres Datenbankprodukts erzeugen Sie daraus selbst. Die PostgreSQL-CHECK-Ausdrücke erzeugt der Adapter. Ein Adapter für
+ein anderes Datenbankprodukt verwendet dieselben Modulressourcen und erzeugt die Ausdrücke für seinen eigenen
+Dialekt.
 
 **Die Lesesicht der Policy** (`PolicyDataSource`): `view` bildet die Sicht in der übergebenen Transaktion, sie gilt nur
 in ihr und liest allein den genannten Bereich, einen Mandanten oder die Installation; die Sicht der Installation führt

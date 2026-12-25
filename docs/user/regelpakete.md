@@ -357,6 +357,10 @@ nicht. Näheres steht unter
 Ein Prozess wirkt allein über diese Befehle, in `APPLY_COMMAND` und in einer Activity. Ein `?` kennzeichnet ein
 wahlfreies Feld.
 
+Jede Befehlsart, die ein Paket nennt, braucht einen Handler, den Ihre Komposition anbindet. `ASSIGN_ROLE` und
+`END_ASSIGNMENT` stellt `open-iam-access`, `REQUEST_ASSIGNMENT` `open-iam-governance`, die übrigen die
+Objektkomponente. Fehlt der Handler, endet die Aktivierung mit `PROCESS_DEFINITION_INVALID`.
+
 | `commandType` | `fields` | Wirkung | Ohne Wirkung, wenn |
 |---|---|---|---|
 | `CREATE_OBJECT` | `typeId`, `properties` | Objekt eines nicht verwalteten Typs anlegen | – |
@@ -366,7 +370,7 @@ wahlfreies Feld.
 | `REPLACE_RELATION` | `relationTypeId`, `sourceId`, `previousTargetId`, `targetId` | in einer Transaktion die Relation zum bisherigen Ziel entfernen und zum neuen anlegen; ohne die bisherige nur anlegen | die neue besteht und die bisherige nicht; bei bisherigem Ziel gleich neuem Ziel, wenn die Relation besteht (sie bleibt mit Kennung und Version) |
 | `ASSIGN_ROLE` | `identityId`, `roleId`, `validFrom?`, `validTo?` | Rolle direkt zuweisen | eine nicht beendete Zuweisung der Rolle besteht |
 | `END_ASSIGNMENT` | `identityId`, `roleId` | die Zuweisung beenden, die ein Prozess desselben Regelpakets unmittelbar angelegt hat | es keine solche gibt |
-| `REQUEST_ASSIGNMENT` | `identityId`, `roleId`, `justification`, `validFrom?`, `validTo?` | Zugriffsanfrage zum Zuweisen anlegen; noch nicht verfügbar in der Referenzkomposition | die Rolle ohne Ende zugewiesen oder eine solche Anfrage offen ist |
+| `REQUEST_ASSIGNMENT` | `identityId`, `roleId`, `justification`, `validFrom?`, `validTo?` | Zugriffsanfrage zum Zuweisen anlegen | die Rolle ohne Ende zugewiesen oder eine solche Anfrage offen ist |
 
 - `typeId` und `relationTypeId` sind Literale vom Typ `TEXT`. `properties` ist ein Objekt von `attributeId` zu
   Ausdruck. Jedes andere Feld ist ein Ausdruck: die Kennungen vom Typ `UUID`, `validFrom` und `validTo` `DATETIME`,
@@ -424,9 +428,6 @@ wahlfreies Feld.
 - Je Instanz und Änderung, die zur Folgeinstanz führt, entsteht höchstens eine: Ein weiterer Befehl derselben Instanz,
   der wegen derselben Änderung den Stand des Ereignisses wählt, legt keine zweite an. Ein Befehl, der das wegen einer
   neueren Änderung tut, auch ein nach einem Wegwechsel erneut erreichter, legt die Folgeinstanz zu dieser Änderung an.
-  Folgeinstanzen aus einem früheren Stand der Anwendung bindet das
-  [Upgrade](../referenzanwendung/registry-text-upgrade.md#folgeschlüssel-der-folgeinstanzen); läuft die Anwendung vor
-  ihm, kann zu einer solchen Folgeinstanz eine zweite entstehen.
 - Wechselt die Instanz an einem `BRANCH` vom aktuellen Stand zurück auf den des Ereignisses, wählt sie dort den
   aktuellen Stand erst wieder nach einer weiteren Änderung des Objekts durch andere an einem Attribut, das die Regel
   dieses `BRANCH` liest.
@@ -440,8 +441,7 @@ wahlfreies Feld.
   Ebenso endet eine Instanz ohne festgehaltene Version des Ereignisses an einem noch nicht ausgeführten Befehl.
 
 Diese Auswahl braucht für jede Befehlsart einen Kandidaten-Handler der Komposition. Lesen und Aktivierung eines Pakets
-weisen unter `ObjectChanged.v2` jedes `APPLY_COMMAND` ohne ihn mit `PROCESS_DEFINITION_INVALID` ab. In der
-Referenzkomposition haben alle Befehle der Tabelle mit Handler einen.
+weisen unter `ObjectChanged.v2` jedes `APPLY_COMMAND` ohne ihn mit `PROCESS_DEFINITION_INVALID` ab.
 
 Wirkt ein anderer Stand als der des Ereignisses, wirkt der Rückgriff, wechselt der Weg, entsteht eine Folgeinstanz
 oder wirkt der Entzug bei einem unbestimmten Attribut (Grund `UNDETERMINED_ATTRIBUTE`), schreibt das Audit
