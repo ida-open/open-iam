@@ -111,6 +111,12 @@ CREATE TABLE "blf_expected_event" (
     PRIMARY KEY ("tenant_id", "event_id")
 );
 
+CREATE TABLE "blf_installation_allowlist" (
+    "entries" TEXT NOT NULL,
+    "version" BIGINT NOT NULL,
+    PRIMARY KEY ("version")
+);
+
 CREATE TABLE "blf_installation_audit_checkpoint" (
     "anchor_hash" TEXT NOT NULL,
     "gap" JSONB,

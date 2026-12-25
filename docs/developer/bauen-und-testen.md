@@ -402,6 +402,8 @@ Aufbau her. Damit prüft `ALW-SC-09` den Vorrang des Konfigurationsfehlers und d
 `ALW-SC-05` und `ALW-SC-06` prüfen den Urheber im Ereignis für den Mandanten und die Installation, wenn `changedBy` den
 Aussteller `system` oder einen Principal nennt, `ALW-SC-06` auch die Abweisung eines Nichtzeichens in `keyId` und in
 `principal`. Den Logeintrag sieht der Vertrag nicht; ihn hält `TenantAllowlistInputTest`.
+`AllowlistKernelContractTest` in `blf-testing` fährt dieselben Szenarien gegen `TenantAllowlist` in `blf-catalog`;
+dessen Aufbau liegt über `SatzWelt`.
 
 Die Szenarien `OBP-SC` prüfen gleiche Bindungen je `bindingId` bei vertauschter Listenreihenfolge, die Form der
 CSV- und Netzquellen einschließlich der HTTPS-Form von SuccessFactors. Nennt eine Kennung mehrere wirksame Ziele,

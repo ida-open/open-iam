@@ -99,6 +99,11 @@ Bedingung in der Entscheidung, im Prüffall und im Vergleich eigener Vorteile. `
 beobachtet am Autorisierungsschritt, dass eine entzogene Systemrolle bei der nächsten Entscheidung nicht mehr gilt.
 · seit slice-366
 
+`blf-policy` prüft Entscheidung und Prüfung auf Vorteile über eine Lesesicht mit Zeilen eines anderen Mandanten:
+Beziehungen, Subjekt, Ressource, Ziel, Identitäten und Objekte der Änderung, auch hinter vollen Seiten fremder Zeilen.
+Vertragswidrige Antworten, ein gelesenes Objekt, das hinter einer Beziehung fehlt, die Zeitgrenze der Sicht, der
+Vergleich von Pseudonymen im Prüffall und die Logeinträge gehören dazu. · seit slice-762
+
 ## Testbindung der Eingabebytegrenze
 
 Der Engine-Unit-Fall prüft am vorbereiteten Pfadbild die Auswertung bei der regulären Standardgrenze
@@ -757,9 +762,20 @@ der Prozesse führt `make e2e-embedded` in `NeuberechnungTest` und `ProzessTest`
 Ausschnitt in der Anleitung mit der Datei; das hält das Review.
 · seit slice-742
 
+`KompositionsbeispieleTest` führt die Beispiele aus, die allein Ports brauchen: Initialisieren und die Bean eines
+Containers an `MemoryLifecycle`, die Bindung des Mandanten an Anmeldung und Aussteller, den Sicherheitskontext aus den
+Angaben eines bereits geprüften Tokens und die eigene Telemetrie gegen `OBS-CT`. Grenze: Initialisieren und Abschalten
+laufen am Double, und kein Fall prüft ein Token.
+· seit slice-805
+
 ## Testbindung der Freigeberschlüssel
 
 `TenantAllowlistInputTest` in `blf-catalog` prüft an der Übernahme über den Aufbau im Speicher den Urheber im Ereignis,
 den Logeintrag je Übergabe und die ausgeschlossenen Zeichen von `keyId` und `principal`, danach eine Aktivierung gegen
 den bisherigen Stand. Das Audit des Aufbaus weist ein Ereignis ab, das `AuditJson.requireAppendable` nicht zulässt.
 · seit slice-782
+`TenantAllowlistInstallationTest` prüft die Übernahme für die Installation: Kennung, Stände, Ereignis und Kette,
+Abweisung, Fehlschlag mit Sperre, Konflikte und die Trennung vom Mandanten. `TenantAllowlistOrderTest` beginnt eine
+Aktivierung, während die Übernahme desselben Mandanten vor dem Schreiben hält. Speicher ist der Aufbau im Test; das
+Verhalten zweier Instanzen an PostgreSQL führt `TenantAllowlistInstallationPostgresTest` in `make e2e-embedded`.
+· seit slice-743

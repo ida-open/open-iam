@@ -80,34 +80,34 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Beispiele:** Unter `beispiele/` der Referenzanwendung liegt je ein übersetztes und in einem Fall ausgeführtes
+- [x] **Beispiele:** Unter `beispiele/` der Referenzanwendung liegt je ein übersetztes und in einem Fall ausgeführtes
       Beispiel zu den fünf Abschnitten aus §1, ohne neue Abhängigkeit. C1 bis C5 sind belegt, ihre Mutationen rot.
-- [ ] **Schaubilder:** Zwei Mermaid-Bilder mit heller Hintergrundbox: wie Bausteine und Ports zusammenhängen, und ein
+- [x] **Schaubilder:** Zwei Mermaid-Bilder mit heller Hintergrundbox: wie Bausteine und Ports zusammenhängen, und ein
       JVM-Prozess gegenüber mehreren Services. Beide sind gerendert angesehen, in heller und dunkler Umgebung; §7 nennt
       das Werkzeug.
-- [ ] **Anleitung:** Die fünf Abschnitte zeigen ihren Ausschnitt mit dem Link auf die Datei direkt davor. „Ohne
+- [x] **Anleitung:** Die fünf Abschnitte zeigen ihren Ausschnitt mit dem Link auf die Datei direkt davor. „Ohne
       Provisionierung“ und die Zelle zu `declaredEventTypes` sprechen zuerst von der Komposition des Lesers. Prosa, die
       ein Beispiel oder Schaubild ersetzt, entfällt; keine Aussage und kein Anker geht verloren.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Satztabelle: §3 stimmt mit dem gebauten Stand überein; jede Zelle hat ihren Fall in der genannten Teststufe und
+- [x] Satztabelle: §3 stimmt mit dem gebauten Stand überein; jede Zelle hat ihren Fall in der genannten Teststufe und
       wird unter ihrer Mutation rot.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Der Diff ändert Dateien unter `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Die
+- [x] Der Diff ändert Dateien unter `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Die
       Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die nächste Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register), auch für wellenlose Arbeit.
 
 ## 3. Plan (vor Code)
@@ -120,7 +120,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/` (`Initialisierung.kt`, `Behaelter.kt`, `Mandantenbindung.kt`, `Anmeldung.kt`, `Telemetrie.kt`) | neu | je Abschnitt eine Datei |
-| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/` (Testklasse zu C1 bis C5) | neu | eigene Klasse neben `BeispieleTest`, weil die Fälle keinen Tabellenbestand brauchen |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/` (`KompositionsbeispieleTest.kt`, C1 bis C5) | neu | eigene Klasse neben `BeispieleTest`, weil die Fälle keinen Tabellenbestand brauchen |
 | `docs/user/komposition.md` | update | Ausschnitte, Links, Schaubilder, zwei Stellen, gekürzter Text |
 | `docs/developer/spec-abdeckung.md`, `harness/sensors/test.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -131,17 +131,19 @@ Aussagen-Berührung steht hier gar nicht.
 - **Initialisieren:** Eine Funktion ruft `initialize` am übergebenen `FrameworkLifecycle`, gibt `unreachable` und
   `tlsDeviations` des Berichts an die Überwachung der Anwendung, führt die Übergaben des Betreibers aus und nimmt erst
   dann Anfragen an. Bei `InitializationFailed` nennt sie Code und Gegenstand und nimmt keine an.
-- **Anwendungsframework:** Eine Klasse mit `starten` und `close`, die ein Container als Bean führt: Er bekommt die Ports
-  übergeben, `starten` ruft `initialize` vor der Bereitschaft, `close` ruft `shutdown`. Der Text sagt: Mit
-  `blf-spring-boot-starter` oder `blf-micronaut` entfällt diese Klasse, weil die Integration beide Aufrufe selbst macht.
-  Er behandelt beide gleich.
+- **Anwendungsframework:** Eine Klasse mit `starten` und `close`, die ein Container als Bean führt: Sie bekommt das
+  `FrameworkLifecycle` übergeben, das die Komposition aus den Ports bildet; `starten` ruft `initialize` vor der
+  Bereitschaft, `close` ruft `shutdown`. Der Text sagt: Mit `blf-spring-boot-starter` oder `blf-micronaut` entfällt
+  diese Klasse, weil die Integration beide Aufrufe selbst macht. Er behandelt beide gleich.
 - **Mandant:** Das Beispiel hält je Aussteller eine nicht leere Liste oder alle Mandanten mit Begründung. Es weist einen
   Mandanten ab, den die Authentisierung nicht ausweist, und einen, für den der Aussteller nicht gilt; allein den zweiten
   Fall gibt es an `IssuerRejectionPort.record`.
 - **Access Tokens:** Eingang sind die Angaben eines Tokens, dessen Signatur, Aussteller, Audience, Typ und Laufzeit
   bereits geprüft sind; Typname, KDoc und Text sagen das. Das Beispiel bildet daraus den Sicherheitskontext nach der
   Tabelle „Sicherheitskontext aus dem Token“ und nutzt die Bindung aus dem Beispiel zum Mandanten. `permissions` ist
-  ohne benannten Claim leer.
+  ohne benannten Claim leer. `sub` und `iat` sind Pflichtangaben des geprüften Tokens, ihr Fehlen ist Sache der Prüfung.
+  Ein Berechtigungsclaim anderen Typs weist den Aufruf mit `ACCESS_DENIED` ab: `ErrorCode` führt `TOKEN_REJECTED` nicht,
+  der Code gehört zu slice-511.
 - **Telemetrie:** Eine eigene Umsetzung von `ObservabilityPort` mit begrenztem Puffer, die `OBS-CT` ganz besteht. Der
   Ausschnitt zeigt die Annahme ohne Warten und das Verwerfen bei Überlauf; der Empfänger ist eine Funktion.
 - **Keine stillen Voreinstellungen:** Aussteller, ihre Mandanten, der Claim der Berechtigungen und die Größe des Puffers
@@ -162,10 +164,21 @@ Aussagen-Berührung steht hier gar nicht.
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | C1 | Initialisierung gelingt; gelingt mit nicht erreichbarem Port; scheitert | Übergaben und Annahme von Anfragen erst nach `READY`, in dieser Reihenfolge; der Port ist gemeldet; bei `InitializationFailed` weder Übergabe noch Annahme, Zustand `CREATED` | Unit an `MemoryLifecycle` | Annahme vor `initialize`; Bericht verworfen; Fehler verschluckt |
-| C2 | Behälter startet, startet nicht, hält an | bereit erst nach `initialize`; bei Fehler nicht bereit; `close` führt zu `CLOSED`, ein zweites `close` wirkt nicht | Unit an `MemoryLifecycle` | bereit vor `initialize`; `shutdown` fehlt |
+| C2 | Behälter startet, startet nicht, hält an | bereit erst nach `initialize`; bei Fehler nicht bereit; `close` führt zu `CLOSED`, auch direkt nach einem gescheiterten Start; ein zweites `close` wirkt nicht | Unit an `MemoryLifecycle` | bereit vor `initialize`; `shutdown` fehlt; `shutdown` nur bei `READY` |
 | C3 | Aussteller (Liste, alle, nicht konfiguriert) × Mandant (von der Authentisierung ausgewiesen, nicht ausgewiesen) × Mandant in der Liste (ja, nein); Konfiguration mit leerer Liste oder leerer Begründung | Mandant nur, wenn beide Bindungen gelten, sonst `ACCESS_DENIED`; erfasst allein die Abweisung am Aussteller, mit der `correlationId` des Aufrufs; scheitert das Erfassen, ist es dessen Fehler; ungültige Konfiguration abgewiesen | Unit, Erfassung als Double im Fall | je Bindung einmal ausgelassen; Erfassung fehlt; Erfassung auch bei nicht ausgewiesenem Mandanten |
-| C4 | Mandantenclaim (einer, keiner, mehrere) × Zeit (`auth_time`, allein `iat`) × Berechtigungen (Claim nicht benannt, Array, Text mit Leerzeichen) | Felder nach der Tabelle; `TENANT_CONTEXT_MISSING` bzw. `TENANT_CONTEXT_AMBIGUOUS`; ohne benannten Claim leere Berechtigungen, auch wenn `scope` vorliegt; `correlationId` vom Aufrufer | Unit | erster von mehreren Mandanten genommen; `scope` still übernommen; `iat` vor `auth_time` |
+| C4 | Mandantenclaim (einer, keiner, mehrere) × Zeit (`auth_time`, allein `iat`) × Berechtigungen (Claim nicht benannt, Array, Text mit Leerzeichen) | Felder nach der Tabelle; `TENANT_CONTEXT_MISSING` bzw. `TENANT_CONTEXT_AMBIGUOUS`; ohne benannten Claim leere Berechtigungen, auch wenn `scope` vorliegt; Claim anderen Typs `ACCESS_DENIED` ohne Erfassung; `correlationId` vom Aufrufer | Unit | erster von mehreren Mandanten genommen; `scope` still übernommen; `iat` vor `auth_time`; Bindung vor den Berechtigungen geprüft |
 | C5 | `OBS-CT-01` bis `OBS-CT-04` | bestanden | Unit mit `ObservabilityContract` | bei vollem Puffer warten; Fehler des Empfängers durchreichen |
+
+**Mutationen:** gelaufen am 2026-12-25 in Wegwerfkopien, JDK 21; die 18 ersten vor der Nacharbeit zum Review, die
+davon berührten in der Verifikation erneut. Ohne Mutation alle Fälle grün, 20 von 20 rot.
+
+- C1: Annahme vor `initialize`; `unreachable` verworfen; `tlsDeviations` verworfen; Fehler verschluckt.
+- C2: bereit vor `initialize`; `shutdown` fehlt; `shutdown` nur bei `READY`.
+- C3: Bindung an die Anmeldung fehlt; Aussteller ohne Angabe gilt; Liste nicht geprüft; Erfassung fehlt; Erfassung auch
+  bei nicht ausgewiesenem Mandanten; leere Liste angenommen; Begründung aus Leerraum angenommen.
+- C4: erster von mehreren Mandanten; `scope` still übernommen; `iat` vor `auth_time`; Bindung vor den
+  Berechtigungen geprüft.
+- C5: Warten bei vollem Puffer; Fehler des Empfängers durchgereicht.
 
 **Satztabelle:**
 
@@ -229,11 +242,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - **Grenze:** Kein Lauf meldet, wenn Ausschnitt und Datei auseinanderlaufen; das Review hält beide gegeneinander. —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** weiter offen. Die Verifikation hat alle 13 Ausschnitte der Seite einmal per Skript verglichen, alle
+  wörtlich; für die nächste Änderung gilt das nicht. Das Register führt es in
+  [Ausschnitt ohne Abgleich](../observations/BEO-ALL/ausschnitt-der-anleitung-ohne-abgleich/evidence/slice-805.md). Ob
+  ein Lauf den Abgleich übernimmt, entscheidet der Nutzer; ein Slice dafür ist nicht angelegt.
 - C1 und C2 laufen am Double. Weicht die Umsetzung aus slice-522 davon ab, stimmt das Beispiel nicht mehr. —
-  **Ausgang:** bei der Closure.
-- Ein Leser hält das Beispiel zu Access Tokens für die ganze Prüfung und nimmt ungeprüfte Tokens an. — **Ausgang:** bei
-  der Closure.
+  **Ausgang:** weiter offen, übernommen von
+  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) §3.
+- Ein Leser hält das Beispiel zu Access Tokens für die ganze Prüfung und nimmt ungeprüfte Tokens an. —
+  **Ausgang:** weiter offen, übernommen von [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md) §3.
+  Bis dahin steht vor dem Ausschnitt hervorgehoben, dass die Anwendung das Token vorher prüfen muss und was dazu gehört;
+  der Typ heißt `GeprueftesToken`. Ob ein Leser den Hinweis beachtet, belegt kein Lauf.
 
 ## 7. Closure-Notiz
 
@@ -249,7 +268,57 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure am 2026-12-25.** `docs/user/komposition.md` zeigt auch zu
+Initialisierung, Anwendungsframework, Mandant, Access Tokens und Telemetrie einen Ausschnitt aus Code, der übersetzt und
+in Fällen ausgeführt wird, je mit Link auf die Datei. Zwei Schaubilder zeigen den Aufbau und die Betriebsformen.
+
+- **E2E und Matrix:** Beide E2E-Targets liefen nacheinander auf `4a1279fd1`, je mit Exit 0: `make e2e-embedded` mit 310
+  Fällen, `make keycloak-e2e-embedded` mit 14 Fällen und dem ganzen Weg. Matrix und Stempel sind auf `9d260f961`, nach
+  dem Merge von slice-804, neu erzeugt und in `4a1279fd1` committet. Danach kam von `main` (`7903eabb8`) allein Markdown
+  unter `docs/`; es löst nach `SPEC-542` Anm. 10 Nr. 6 keinen Lauf aus.
+- **Werkzeug der Schaubilder:** Mermaid 11.16.0 im Browser Chromium, gesteuert mit puppeteer-core 25.3.0. Beide Bilder
+  sind aus dem Text der Seite gerendert, je auf hellem und auf dunklem Grund, und angesehen. Die Bilder liegen nicht im
+  Repository. Das Werkzeug ist weder gepinnt noch Teil eines Gates; es diente allein der Ansicht.
+- **Was hat funktioniert:** Jedes Beispiel läuft in einem Fall. Deshalb ließ sich F-2 im Code beheben und mit einem Fall
+  belegen, der ohne die Änderung rot wird.
+- **Was ging anders als geplant:** Der erste Stand prüfte im Beispiel zu Access Tokens die Bindung an den Mandanten vor
+  den Berechtigungen und erfasste so eine Abweisung zu früh (F-2). Zwei Beispiele ließen einen Schritt aus, ohne es zu
+  sagen (F-4, F-6). Alles ist mit `55be8c0b6` behoben.
+- **Review und Verifikation:** Das [Review](../../../reviews/2026-12-25-slice-805-review.md) ist frei: F-1 bis F-7 LOW,
+  F-8 und F-9 INFO, alle umgesetzt. Die [Verifikation](../../../reviews/2026-12-25-slice-805-verifikation.md) ist frei,
+  ohne E2E; ihre 16 eigenen Mutationen sind alle rot. V-1 (INFO) steht in §3.
+- **Lerneintrag, benannte Lücke:** Ein grüner Fall belegt, dass das Beispiel tut, was es tut, nicht dass es vollständig
+  ist. `FrameworkBean` meldete sich bereit, ohne dass der Leser vom Auswerten des Berichts und von den Übergaben erfuhr;
+  `GepufferteTelemetrie` sendet nur, wenn jemand `exportieren` aufruft, und das stand allein im KDoc. Wer eines davon
+  abschreibt, hat laufenden Code, dem ein Schritt fehlt. Gefunden hat das erst das Review, als es das Beispiel neben die
+  Schritte des Abschnitts hielt.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Die Satztabelle eines Beispiels führt jeden Schritt des
+  Abschnitts mit seinem Ausgang: im Ausschnitt, im Text daneben als Aufgabe des Lesers benannt oder ohne Bezug.
+- **Verkörpert:** nichts; dazu genügt das Register.
+- **Beobachtungs-Register:** ein neuer Beleg in
+  [Ausschnitt ohne Abgleich](../observations/BEO-ALL/ausschnitt-der-anleitung-ohne-abgleich/evidence/slice-805.md), ein
+  neuer Eintrag
+  [Beispiel ohne
+  Hinweis](../observations/BEO-ALL/beispiel-laesst-schritt-ohne-hinweis-aus/evidence/slice-805.md)
+  (F-4, F-6). Die drei übrigen Beobachtungen aus §8 erhalten keinen Beleg. Die übrigen Befunde sind im Slice behoben und
+  stehen ohne Eintrag.
+- **Folge-Slices:** keiner neu. slice-522 und slice-511 prüfen das Beispiel an ihrer Umsetzung.
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Der Slice hat keine Welle; die nächste
+  Wellen-Closure prüft auch ihn (Baseline-Regelwerk `modul-06-roadmap.md` §Wann Arbeit eine Welle braucht) und setzt das
+  Häkchen.
+- **Risiken aus §6:** alle drei weiter offen; Ausgänge dort.
+
+### Läufe
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make process-proof-check`, `make test`, `make contract-test`, `make spec-abdeckung` | `1ec8346e6` | 0 |
+| `make gates` | `9a6b17c44` | 0 |
+| `make process-proof-check`, `make test`, `make contract-test`, `make spec-abdeckung`, `make stempel-check`, nach dem Einmischen von `main` | `9d260f961` | 0 |
+| `make gates` | `4a1279fd1` | 0 |
+| `make e2e-embedded` | `4a1279fd1` | 0 |
+| `make keycloak-e2e-embedded` | `4a1279fd1` | 0 |
+| `make gates` auf `main` | `0adc8ebd9` | 0 |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

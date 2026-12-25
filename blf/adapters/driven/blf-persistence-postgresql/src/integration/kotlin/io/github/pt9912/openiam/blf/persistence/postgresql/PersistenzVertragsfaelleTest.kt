@@ -116,7 +116,7 @@ class PersistenzVertragsfaelleTest {
         val unreadable = CurrentModuleLayout("manifest-unavailable", null, DdlFixtureQuellen.registryStoreTypes - snapshots)
         val unproven = CurrentModuleLayout("manifest-unproven", "blf-catalog", snapshots)
         val expected = setOf(
-            "blf_allowlist", "blf_rule_package_lifecycle", "blf_rule_package_receipt",
+            "blf_allowlist", "blf_installation_allowlist", "blf_rule_package_lifecycle", "blf_rule_package_receipt",
             "blf_rule_package_sequence", "blf_rule_package_state", "obj_contract_object",
             "obj_contract_object_history", "rel_contract_relation", "rel_contract_relation_single",
             "pfm_5cf046f4c2662027", "pfm_8bff1d9e5ffa121c", "pfv_5cf046f4c2662027", "pfv_8bff1d9e5ffa121c",

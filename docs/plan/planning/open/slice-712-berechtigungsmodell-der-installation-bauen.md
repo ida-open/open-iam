@@ -21,8 +21,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0050](../../adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md)
 
 **Berührte Spec-Stellen:** `SPEC-384` Nr. 1, Nr. 5, Nr. 6 und Nr. 8 · `SPEC-383` Nr. 1 · `SPEC-041` a) bis i) ·
-`SPEC-301` Nr. 3 · `SPEC-352` · `SPEC-446` Nr. 5 · `SPEC-354` · `SPEC-399` (`POL-E2E-012`, `POL-E2E-013`) — gelesen,
-nicht geändert.
+`SPEC-336` Nr. 4 und Nr. 5 · `SPEC-301` Nr. 3 · `SPEC-352` · `SPEC-446` Nr. 5 · `SPEC-354` · `SPEC-399`
+(`POL-E2E-012`, `POL-E2E-013`) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -71,7 +71,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Übergabe und Aktivierung:** Der Katalog nimmt Pakete mit `scope` `INSTALLATION` an, speichert, prüft, aktiviert
-      und auditiert sie in der Kette der Installation (K1 bis K10).
+      und auditiert sie in der Kette der Installation (K1 bis K12).
 - [ ] **Entscheidung:** `decideInstallation` wertet das aktive Modell der Installation aus (H1 bis H5).
 - [ ] **Szenarien:** `POL-E2E-012` und `POL-E2E-013` laufen für Mandant und Installation in `make e2e-embedded` (X1 bis
       X6).
@@ -138,6 +138,8 @@ vorhanden) × Erlaubnis (ja, nein).
 | K8 | zwei gleichzeitige Aktivierungen | genau eine Reihenfolge; der überholte Stand ist `RULE_PACKAGE_SUPERSEDED` | Integration | Sperre des aktiven Stands entfällt |
 | K9 | Audit von Übergabe, Aktivierung und Abweisung | je ein Ereignis nach `SPEC-352` in der Kette der Installation, keines in der eines Mandanten; ein beim Laden gescheiterter Stand ergibt `LOADED` mit `REJECTED` | Unit, Integration | Ereignis im Mandanten |
 | K10 | Übergabe mit einer Unterschrift, ohne und mit aktivem Modell; mit beiden Unterschriften; Aktivierung | ohne aktives Modell und mit beiden Unterschriften ohne Erlaubnis; sonst verlangt sie `rulepackage.submit` aus dem Modell der Installation; Aktivieren fragt nie | Unit | jede Übergabe fragt die Policy; keine fragt sie |
+| K11 | die letzte Übernahme der Freigeberschlüssel der Installation ist gescheitert: Aktivierung sofort, nach einer ungültigen Liste, nach einer gelungenen Übergabe; daneben Laden des aktiven Modells und Aktivierung in einem Mandanten | sofort und nach der ungültigen Liste `RULE_PACKAGE_NOT_APPROVED`, der bisherige Stand bleibt aktiv; nach der gelungenen Übergabe aktiviert; Laden und Mandant unberührt | Unit | Aktivierung in der Installation fragt die Sperre nicht; ungültige Liste hebt sie auf; Sperre gilt auch für Mandanten |
+| K12 | eine Übernahme der Installation hält vor dem Schreiben des neuen Stands an, dann beginnt eine Aktivierung in der Installation; danach läuft die Übernahme weiter und (a) scheitert, (b) gelingt und entfernt den Schlüssel einer Unterschrift, den die Liste eines Mandanten weiter nennt, (c) gelingt und nimmt einen Schlüssel wieder auf, der bei der Entgegennahme im Stand war und seither fehlt | (a) `RULE_PACKAGE_NOT_APPROVED`; (b) `RULE_PACKAGE_INTEGRITY_FAILED`; (c) aktiviert | Unit | Reihenfolge von Übernahme und Aktivierung gilt nicht für die Installation; Liste des Mandanten statt der Installation geprüft |
 | H1 | kein aktives Modell | jede Aktion `DENY` | Unit, Vertrag | Rückfall auf `ALLOW` |
 | H2 | Erlaubnis für `tenant.manage`, `rulepackage.submit`, `policy.model.simulate`, je zutreffend und nicht | `ALLOW` bzw. `DENY` | Unit, Vertrag | Aktion nicht verglichen |
 | H3 | Verbot neben Erlaubnis; Auswertung scheitert | `DENY`; `FAILED` | Unit | erste Regel entscheidet |
@@ -163,12 +165,14 @@ vorhanden) × Erlaubnis (ja, nein).
 | Nr. 8 ohne aktives Modell verweigert | H1 |
 | `SPEC-041` d), e): Verschiedenheit, Kennung, `scope` | K7; K2 und K3 |
 | `SPEC-041` g), h), i): Ablage, Audit, Audit beim Laden | K1, K4; K9; K9 |
+| `SPEC-336` Nr. 4: Unterschrift gegen den übernommenen Stand der Installation, je Aufruf gelesen | K12 |
+| `SPEC-336` Nr. 5: nach einem Fehlschlag keine Aktivierung bis zur nächsten gelungenen Übergabe; Laden unberührt | K11, K12 (a) |
 | `SPEC-352` Kette der Installation | K9 |
 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) j) | H1 bis H4, K9 |
 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Boundary (keine Aussperrung) | X3 |
 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Negative (Mandantenverwaltung) | Ausnahme: [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), weil der Port fehlt |
 | [ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md), Fitness Function: `POL-E2E-012`, `POL-E2E-013` | X1, X2; X3 bis X6; verteilter Lauf [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
-| DoD Übergabe und Aktivierung / Entscheidung / Szenarien | K1 bis K10 / H1 bis H5 / X1 bis X6 |
+| DoD Übergabe und Aktivierung / Entscheidung / Szenarien | K1 bis K12 / H1 bis H5 / X1 bis X6 |
 
 ## 4. Trigger
 
@@ -181,6 +185,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Quellen, die
 [slice-308](../done/slice-308-sammlungs-regelausdruecke-anbinden.md) gebaut hat: Rechte der Installation entstehen
 allein aus Bedingungen über Aufrufer und Aufruf.
+[slice-743](../done/slice-743-freigabeschluessel-der-installation-uebernehmen.md) liegt in `done/`; er übernimmt
+die Freigeberschlüssel der Installation und führt die Sperre nach einem Fehlschlag, die K11 und K12 an der Aktivierung
+belegen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor der Teil von
 [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit der Mandantenverwaltung
@@ -190,7 +197,7 @@ wiederholt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): K1 bis K10 gehen voraus, H und X folgen in einem eigenen Slice.
+- `in-progress` → `next` (zu groß): K1 bis K12 gehen voraus, H und X folgen in einem eigenen Slice.
 - `in-progress` → `open` (blockiert): Ein Satz zum Verwaltungskontext fehlt in `SPEC-301` Nr. 3 oder `SPEC-352`; der
   Architect entscheidet.
 

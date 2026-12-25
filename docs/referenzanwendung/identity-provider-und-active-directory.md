@@ -206,7 +206,8 @@ nicht. Die Testinstanz muss dafür am Konto erkennen lassen, ob ein Passwort ges
 
 ## Freigabeschlüssel der Referenzkomposition
 
-`Basiskomposition.allowlistPort` übernimmt Mandantenlisten; Aufbau, Übergabe und Meldungen stehen unter
+`Basiskomposition.allowlistPort` übernimmt Listen je Mandant und für die Installation. Aufbau, Übergabe und Meldungen
+stehen unter
 [Freigabeschlüssel übergeben](../user/autorisierung-einrichten.md#die-liste-der-freigabeschlüssel-übergeben).
 
 Beim Wechsel von einer Referenzkomposition mit unversionierten Belegen geben Sie die von ihr verwendeten öffentlichen

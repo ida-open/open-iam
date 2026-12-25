@@ -29,16 +29,21 @@ import io.github.pt9912.openiam.blf.model.FrameworkLog
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-/** Übernimmt vollständige Mandantenlisten mit Schlüsselhistorie und Audit (SPEC-336). */
+/**
+ * Übernimmt vollständige Listen je Mandant und für die Installation mit Schlüsselhistorie und Audit (SPEC-336). Jeder
+ * Geltungsraum führt Stand, `version` und Sperre nach einem Fehlschlag für sich. Die Übergabe für die Installation
+ * verlangt eine gültige [installationId] (SPEC-354); die eines Mandanten braucht sie nicht.
+ */
 class TenantAllowlist(
     private val unitOfWork: UnitOfWork,
     private val records: RecordStore,
     private val tenants: TenantRegistry,
     private val audit: AuditWriter,
     private val clock: Clock,
+    private val installationId: String?,
     private val initialized: () -> Boolean,
 ) : AllowlistPort {
-    private val activationBlocked = ConcurrentHashMap.newKeySet<TenantId>()
+    private val activationBlocked = ConcurrentHashMap.newKeySet<TransactionScope>()
     private val locks = Array(LOCK_COUNT) { Any() }
     private val log = FrameworkLog(null, clock, TenantAllowlist::class.java.name)
 
@@ -46,15 +51,30 @@ class TenantAllowlist(
         val principal = ActingPrincipal.of(changedBy)
         if (changedBy != null && principal == null) warnActor(scope)
         if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
-        val tenant = scope as? TransactionScope.Tenant ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+        val objectId = objectId(scope)
         val supplied = entries.toList()
         val valid = ApprovalKeys.validAllowlist(supplied)
-        return ordered(tenant.tenantId) {
-            val state = adopt(tenant, supplied.takeIf { valid }, principal ?: SYSTEM)
+        return ordered(scope) {
+            val state = adopt(Handover(scope, objectId, supplied.takeIf { valid }, principal ?: SYSTEM))
                 ?: throw BlfException(ErrorCode.ALLOWLIST_INVALID)
-            activationBlocked.remove(tenant.tenantId)
+            activationBlocked.remove(scope)
             state
         }
+    }
+
+    /** Eine Übergabe: [objectId] ist `id` im Ereignis, [entries] fehlt bei einer ungültigen Liste. */
+    private class Handover(
+        val scope: TransactionScope,
+        val objectId: String,
+        val entries: List<AllowlistEntry>?,
+        val actor: Actor,
+    )
+
+    /** `tenantId` bzw. `installationId` als Kennung des Gegenstands (SPEC-336 Nr. 3). */
+    private fun objectId(scope: TransactionScope): String = when (scope) {
+        is TransactionScope.Tenant -> scope.tenantId.value
+        TransactionScope.Installation -> installationId?.takeIf(INSTALLATION_ID::matches)
+            ?: throw BlfException(ErrorCode.INSTALLATION_CONFIGURATION_INVALID)
     }
 
     /** Meldet eine Angabe `changedBy` ohne handelnden Principal, ohne ihren Wert (SPEC-336 Nr. 1). */
@@ -63,30 +83,35 @@ class TenantAllowlist(
         FrameworkLog.scopeFields(scope) + ("operation" to "applyAllowlist"),
     )
 
-    /** Adoption und Aktivierung desselben Mandanten beobachten den lokalen Abweisungszustand in Aufrufreihenfolge. */
-    internal fun <T> ordered(tenantId: TenantId, work: () -> T): T =
-        synchronized(locks[Math.floorMod(tenantId.hashCode(), locks.size)], work)
+    /** Adoption und Aktivierung im selben Geltungsraum beobachten den lokalen Abweisungszustand in Aufrufreihenfolge. */
+    internal fun <T> ordered(scope: TransactionScope, work: () -> T): T =
+        synchronized(locks[Math.floorMod(scope.hashCode(), locks.size)], work)
 
-    internal fun canActivate(tenantId: TenantId): Boolean = tenantId !in activationBlocked
+    /** Falsch von einer gescheiterten Übernahme bis zur nächsten gelungenen Übergabe in [scope] (SPEC-336 Nr. 5). */
+    internal fun canActivate(scope: TransactionScope): Boolean = scope !in activationBlocked
 
-    internal fun current(tx: Transaction, tenantId: TenantId): AdoptedAllowlist = records.find(
-        tx, tenantId, TABLE, RecordQuery(descending = true, limit = 1),
+    /** Der geltende Stand in [scope]; vor der ersten Übernahme `version` 0 ohne Einträge (SPEC-336 Nr. 2). */
+    internal fun current(tx: Transaction, scope: TransactionScope): AdoptedAllowlist = records.find(
+        tx, scope.tenant(), scope.table(), RecordQuery(descending = true, limit = 1),
     ).records.singleOrNull()?.let(AllowlistRecords::read) ?: AdoptedAllowlist(0, emptyList())
 
-    internal fun historical(tx: Transaction, tenantId: TenantId, version: Long): AdoptedAllowlist? =
-        records.get(tx, tenantId, TABLE, listOf(TypedValue.Integer(version)), LockMode.NONE)
-            ?.let(AllowlistRecords::read)
+    /** Der Stand [version] in [scope] aus der Schlüsselhistorie (SPEC-185 Anm. 2). */
+    internal fun historical(tx: Transaction, scope: TransactionScope, version: Long): AdoptedAllowlist? =
+        stored(tx, scope, version, LockMode.NONE)?.let(AllowlistRecords::read)
 
-    private fun adopt(scope: TransactionScope.Tenant, entries: List<AllowlistEntry>?, actor: Actor): AllowlistState? {
+    private fun stored(tx: Transaction, scope: TransactionScope, version: Long, lock: LockMode): Record? =
+        records.get(tx, scope.tenant(), scope.table(), listOf(TypedValue.Integer(version)), lock)
+
+    private fun adopt(handover: Handover): AllowlistState? {
         var attempt = 1
         while (true) {
             try {
-                return unitOfWork.execute(scope) { tx -> apply(tx, scope, entries, actor) }
+                return unitOfWork.execute(handover.scope) { tx -> apply(tx, handover) }
             } catch (failure: TransactionFailed) {
                 if (failure.kind != TransactionFailed.Kind.CONFLICT ||
                     attempt >= RulePackageCatalog.TRANSACTION_MAX_ATTEMPTS
                 ) {
-                    if (entries != null) activationBlocked.add(scope.tenantId)
+                    if (handover.entries != null) activationBlocked.add(handover.scope)
                     throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
                 }
                 attempt++
@@ -94,15 +119,11 @@ class TenantAllowlist(
         }
     }
 
-    private fun apply(
-        tx: Transaction,
-        scope: TransactionScope.Tenant,
-        entries: List<AllowlistEntry>?,
-        actor: Actor,
-    ): AllowlistState? {
-        requireActive(tx, scope.tenantId)
+    private fun apply(tx: Transaction, handover: Handover): AllowlistState? {
+        val scope = handover.scope
+        if (scope is TransactionScope.Tenant) requireActive(tx, scope.tenantId)
         return try {
-            applyToActiveTenant(tx, scope, entries, actor)
+            applyToOpenScope(tx, handover)
         } catch (failure: TransactionFailed) {
             throw failure
         } catch (failure: RuntimeException) {
@@ -110,16 +131,13 @@ class TenantAllowlist(
         }
     }
 
-    private fun applyToActiveTenant(
-        tx: Transaction,
-        scope: TransactionScope.Tenant,
-        entries: List<AllowlistEntry>?,
-        actor: Actor,
-    ): AllowlistState? {
-        val tenantId = scope.tenantId
-        val before = current(tx, tenantId)
+    private fun applyToOpenScope(tx: Transaction, handover: Handover): AllowlistState? {
+        val scope = handover.scope
+        val before = current(tx, scope)
+        val entries = handover.entries
         if (entries == null) {
-            append(tx, scope, actor, before.version, null)
+            if (scope == TransactionScope.Installation) holdNextVersion(tx, before.version + 1)
+            append(tx, handover, before.version, null)
             return null
         }
         val after = entries.sortedBy(AllowlistEntry::keyId)
@@ -127,11 +145,22 @@ class TenantAllowlist(
 
         val version = before.version + 1
         val record = AllowlistRecords.write(AdoptedAllowlist(version, after))
-        if (!records.insertIfAbsent(tx, tenantId, TABLE, record)) {
+        if (!records.insertIfAbsent(tx, scope.tenant(), scope.table(), record)) {
             throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         }
-        append(tx, scope, actor, version, changes(before.entries, after))
+        append(tx, handover, version, changes(before.entries, after))
         return AllowlistState(version, true)
+    }
+
+    /**
+     * Hält den Schlüssel der nächsten Version der Installation bis zum Ende der Transaktion, sodass das Ereignis der
+     * Abweisung den geltenden Stand nennt; ist die Version inzwischen gespeichert, beginnt die Transaktion neu. Beim
+     * Mandanten leistet das die Sperre seines Satzes in [requireActive].
+     */
+    private fun holdNextVersion(tx: Transaction, version: Long) {
+        if (stored(tx, TransactionScope.Installation, version, LockMode.EXCLUSIVE) != null) {
+            throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+        }
     }
 
     private fun requireActive(tx: Transaction, tenantId: TenantId) {
@@ -142,27 +171,22 @@ class TenantAllowlist(
         }
     }
 
-    private fun append(
-        tx: Transaction,
-        scope: TransactionScope.Tenant,
-        actor: Actor,
-        version: Long,
-        change: AllowlistChange?,
-    ) {
+    private fun append(tx: Transaction, handover: Handover, version: Long, change: AllowlistChange?) {
         val auditId = UUID.randomUUID()
         val draft = AuditEventDraft(
-            tenantId = scope.tenantId,
+            tenantId = handover.scope.tenant(),
+            installationId = handover.objectId.takeIf { handover.scope == TransactionScope.Installation },
             auditId = auditId,
-            actor = actor,
+            actor = handover.actor,
             action = "ALLOWLIST_CHANGE",
-            objectRef = ObjectRef("ALLOWLIST", null, scope.tenantId.value, version),
+            objectRef = ObjectRef("ALLOWLIST", null, handover.objectId, version),
             occurredAt = clock.now(),
             correlationId = auditId.toString(),
             outcome = if (change == null) "REJECTED" else "EXECUTED",
             reasonCode = ErrorCode.ALLOWLIST_INVALID.name.takeIf { change == null },
             allowlistChange = change,
         )
-        audit.append(tx, scope, listOf(draft))
+        audit.append(tx, handover.scope, listOf(draft))
     }
 
     private fun changes(before: List<AllowlistEntry>, after: List<AllowlistEntry>): AllowlistChange {
@@ -175,8 +199,12 @@ class TenantAllowlist(
         )
     }
 
+    private fun TransactionScope.tenant(): TenantId? = (this as? TransactionScope.Tenant)?.tenantId
+
+    private fun TransactionScope.table(): String =
+        if (this is TransactionScope.Tenant) "blf_allowlist" else "blf_installation_allowlist"
+
     private companion object {
-        const val TABLE = "blf_allowlist"
         const val LOCK_COUNT = 64
         val SYSTEM = Actor("system", "allowlist")
     }

@@ -386,7 +386,8 @@ class Basiskomposition(
     }
     private val processAudit = ProcessStepAudit(audit)
     private val initialized = AtomicBoolean()
-    private val tenantAllowlist = TenantAllowlist(unitOfWork, catalogRecords, tenants, audit, clock, initialized::get)
+    private val tenantAllowlist =
+        TenantAllowlist(unitOfWork, catalogRecords, tenants, audit, clock, installationId, initialized::get)
     val allowlistPort: AllowlistPort = tenantAllowlist
     private val processObjectSnapshots = registry?.snapshots ?: listOf(IDENTITY)
     private val catalog: RulePackageCatalog = RulePackageCatalog(

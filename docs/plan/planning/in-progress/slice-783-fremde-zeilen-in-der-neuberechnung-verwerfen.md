@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-300` Nr. 5 · `SPEC-441` Nr. 4 a) (2) und Nr. 6 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-783.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
@@ -40,7 +40,7 @@ entsteht daraus keine Neuberechnung, und kein eigener Auftrag bleibt seinetwegen
 Zeilen auf den Objektpfaden; hier folgt die Neuberechnung.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-762-plan-review.md), F-1): aus
-[slice-762](../in-progress/slice-762-fremde-zeilen-in-der-policy-verwerfen.md), der die Policy trägt.
+[slice-762](../done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md), der die Policy trägt.
 
 **Ist, gelesen am 2026-12-25:** Die Leser von `RecalculationStore` in `blf-engine` übernehmen Aufträge, Vermerke und
 offene Urheber, ohne ihren Mandanten zu prüfen. `due` hat keinen Cursor: Stehen vorn so viele fremde Aufträge, wie die
@@ -54,7 +54,7 @@ Gruppe groß ist, laufen die eigenen dahinter nie.
   [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
 - Keine Anzahl, die der Adapter bildet (`countPending`, `countQuarantined`) — nicht erkennbar,
   Grenze in `SPEC-300` Nr. 5; die Isolationsfälle halten sie.
-- Keine Lesesicht der Policy — [slice-762](../in-progress/slice-762-fremde-zeilen-in-der-policy-verwerfen.md).
+- Keine Lesesicht der Policy — [slice-762](../done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md).
 
 ## 2. Definition of Done
 
@@ -162,10 +162,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt in
 `done/`; er legt mit `CheckedStores.kt` die Form fest. Kein Slice in `in-progress/` ändert den Hauptquelltext von
 `blf-engine` (Ort: die Pläne in `in-progress/`), auch nicht
-[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
-[slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) oder
-[slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md). Der Nutzer hat den Bau nach Angabe
-des Koordinators am 2026-12-25 freigegeben, nach slice-434. Das
+[slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) oder
+[slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md). Der Nutzer hat den Bau
+nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-434. Das
 [Planreview](../../../reviews/2026-12-25-slice-762-plan-review.md) und die
 [Nachschau](../../../reviews/2026-12-25-slice-783-plan-nachschau.md) auf die Liste der Aufrufer sind eingearbeitet.
 
