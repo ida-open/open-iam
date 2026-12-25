@@ -39,12 +39,12 @@ internal object RecalculationStoreBlockCases {
 
     /**
      * `removeBlock` ist ein Compare-and-Set (`PERS-CT-25`): mit veralteter `version` `false` ohne Wirkung, mit
-     * passender `true`, danach ohne Vermerk `false`. Der Vermerk ist der einzige des Bestands und besteht danach nicht
-     * mehr.
+     * passender `true`, danach ohne Vermerk `false`. Ein zweiter Vermerk desselben Objekts bleibt dabei unverändert.
      */
     internal fun removalComparesVersion(subject: RecalculationStoreSubject) = with(subject) {
         val block = recalcBlock(A, O1, "name").copy(version = 2)
-        insertAll(blocks = listOf(block))
+        val second = recalcBlock(A, O1, "mail").copy(version = 2)
+        insertAll(blocks = listOf(block, second))
         fun remove(expected: Long) =
             unitOfWork.execute(tenantScope(A)) { tx -> store.removeBlock(tx, A, O1, "name", expected) }
         oracle(!remove(1)) { "removeBlock mit veralteter version ist true" }
@@ -52,6 +52,7 @@ internal object RecalculationStoreBlockCases {
         oracle(remove(2)) { "removeBlock mit passender version ist false" }
         oracle(blockOf(A, O1, "name") == null) { "removeBlock mit passender version ließ den Vermerk stehen" }
         oracle(!remove(2)) { "removeBlock ohne Vermerk ist true" }
+        oracle(blocksOf(A, O1) == listOf(second)) { "removeBlock änderte den zweiten Vermerk des Objekts" }
     }
 
     private fun RecalculationStoreSubject.reads(

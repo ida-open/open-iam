@@ -42,8 +42,9 @@ internal class RecalculationBlockJobsTest {
         world.state.audit.filter { it.outcome == "REJECTED" }.map { it.reasonCode }
 
     /**
-     * V1: Das Compare-and-Set eines Vermerks geht einmal verloren, beim Anlegen, beim Entfernen nach einer bestandenen
-     * Prüfung und beim Löschen des Objekts. Der erste Versuch schreibt nichts, der zweite gelingt.
+     * V1: Das Compare-and-Set eines Vermerks geht einmal verloren, beim Anlegen, beim Ersetzen durch einen weiteren
+     * Auftrag, beim Entfernen nach einer bestandenen Prüfung und beim Löschen des Objekts. Der erste Versuch schreibt
+     * nichts, der zweite gelingt; der ersetzte Vermerk führt beide Aufträge mit ihren Urhebern.
      *
      * @spec SPEC-441 Nr. 6 d) `false` ist CONFLICT mit Wiederholung
      */
@@ -54,6 +55,17 @@ internal class RecalculationBlockJobsTest {
         assertEquals(1 to 2, put.lostSoFar to put.checked.size)
         assertEquals(UndeterminedValue to 1L, put.value() to checkNotNull(put.block()).version)
         assertEquals(listOf("OWN_ADVANTAGE_REJECTED"), put.rejections())
+
+        val replaced = world(blocked = true).apply { verdict = advantage }
+        val known = RecalculationBlockJob(first, causes("erste"))
+        val seeded = replaced.seedBlock(old, causes("erste"), listOf(known))
+        replaced.lostBlockWrites = 1
+        assertEquals(JobOutcome.COMPLETED, replaced.calculate(second, causes("zweite")))
+        assertEquals(1 to 2, replaced.lostSoFar to replaced.checked.size)
+        val block = checkNotNull(replaced.block())
+        assertEquals(listOf(known, RecalculationBlockJob(second, causes("zweite"))), block.jobs)
+        assertEquals(causes("erste", "zweite") to seeded.version + 1, block.causes to block.version)
+        assertEquals(listOf("OWN_ADVANTAGE_REJECTED"), replaced.rejections())
 
         val removed = world(blocked = true)
         removed.seedBlock(old, rewritten = true)

@@ -717,10 +717,13 @@ Doubles sperren nicht; das Zurückrollen der Belegungen in PostgreSQL hält `Ope
 Seiten außer der Ordnung, mit doppelter Kennung oder fremder Art, Objekte anderer Kennung, jede Verletzung an jeder
 schreibenden Operation, Zeilen eines anderen Mandanten und Relationen ohne Ende. `CheckedStoresTest` prüft dieselben
 Regeln an den Speichern selbst, mit den Lesungen je Seite, und die Wirkung eines gescheiterten Pfads allein beim Lesen.
-`RecalculationMissingEndTest` hält die Neuberechnung, `RuleGraphCalculationPreviewTest` und `MutationReadViewTest` die
-Lesesicht. In `blf-testing` belegt `ModelRightsGuardContractTest` die Abweisung am ausgelieferten Rechtevergleich und
-`RecalculationBlockJobsTest` ein verlorenes Compare-and-Set eines Vermerks. `PendingValueRightsTest` führt denselben
-Rechtevergleich an einem Pfad, dessen Zielwert noch aussteht: Eine umgekehrte Seite und ein Objekt anderer Kennung enden
-mit `POLICY_UNAVAILABLE`, ein Fehler der Auswertung am Pfad hält die Änderung nicht an. Grenze: `typeOf`, die Einträge
-der Objektseiten und Zählungen tragen keinen Mandanten; fremde Zeilen dahinter hält der Isolationsvertrag des Adapters.
+`RecalculationMissingEndTest` hält Neuberechnung und Anlage der Aufträge, `RuleGraphCalculationPreviewTest` und
+`MutationReadViewTest` die Lesesicht. In `blf-testing` belegt `ModelRightsGuardContractTest` die Abweisung am
+ausgelieferten Rechtevergleich und `RecalculationBlockJobsTest` ein verlorenes Compare-and-Set eines Vermerks.
+`PendingValueRightsTest` führt denselben Rechtevergleich an einem Pfad, dessen Zielwert noch aussteht: Eine umgekehrte
+Seite und ein Objekt anderer Kennung enden mit `POLICY_UNAVAILABLE`, ein Fehler der Auswertung am Pfad hält die Änderung
+nicht an. `CandidateReadStandTest` führt den Prozessschritt über solche Antworten, `EngineObjectWriterTest`,
+`RecalculationCatchupTest`, `CalculationBrokerRoleTest`, `RuleActivationWorkTest` und `ArchiveDeletionReplayTest` je
+ihren Dienst. Grenze: `typeOf`, die Einträge der Objektseiten und Zählungen tragen keinen Mandanten; fremde Zeilen
+dahinter hält der Isolationsvertrag des Adapters.
 · seit slice-434

@@ -56,12 +56,13 @@ internal class RecalculationMissingEndTest : RecalculationFixture() {
         val (source, peer) = listOf(create(commandId = "quelle"), create(commandId = "ziel"))
         edges += RelationInstance(a, UUID(0, 1), "peers", source.objectId, peer.objectId, 1)
         edges += RelationInstance(a, UUID(0, 2), "peers", source.objectId, lost, 1)
-        val row = state.objects.getValue(Triple(a, "identity", source.objectId))
-        unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
-            RecalculationScheduler(RuleStands(paths, ProcessDeclarations(emptyList())), jobs, clock, relations = links)
-                .schedule(tx, a, null, row, SETUP_CAUSES)
-        }
+        schedule(source.objectId)
         return source.objectId
+    }
+
+    private fun schedule(objectId: UUID) = unitOfWork.execute(TransactionScope.Tenant(a)) { tx ->
+        RecalculationScheduler(RuleStands(paths, ProcessDeclarations(emptyList())), jobs, clock, relations = links)
+            .schedule(tx, a, null, state.objects.getValue(Triple(a, "identity", objectId)), SETUP_CAUSES)
     }
 
     private fun calculate(source: UUID) =
@@ -104,5 +105,45 @@ internal class RecalculationMissingEndTest : RecalculationFixture() {
         val written = state.objects.getValue(Triple(a, "identity", source))
         assertEquals(TypedValue.Text("mit"), written.properties["display_name"])
         assertEquals(1, reads.count { it == lost })
+    }
+
+    /**
+     * R11: Die einzige Relation der Quelle auf ein eigenes Ziel gehört einem anderen Mandanten; der Wert entsteht wie
+     * ohne sie, und die Neuberechnung liest das Ziel nicht.
+     *
+     * @spec SPEC-300 Nr. 5 fremde Relation bei der Neuberechnung
+     */
+    @Test
+    fun `die Neuberechnung folgt keiner Relation eines anderen Mandanten`() {
+        val peer = create(commandId = "ziel").objectId
+        for ((owner, expected) in listOf(b to "ohne", a to "mit")) {
+            val source = create(commandId = "quelle-$expected").objectId
+            edges.clear()
+            edges += RelationInstance(owner, UUID(0, 1), "peers", source, peer, 1)
+            schedule(source)
+            reads.clear()
+            assertEquals(JobOutcome.COMPLETED, calculate(source))
+            val written = state.objects.getValue(Triple(a, "identity", source))
+            assertEquals(TypedValue.Text(expected), written.properties["display_name"])
+            assertEquals(owner == a, peer in reads)
+        }
+    }
+
+    /**
+     * R12: Über eine Relation eines anderen Mandanten entsteht kein Auftrag für deren Quelle.
+     *
+     * @spec SPEC-300 Nr. 5 fremde Relation beim Anlegen der Aufträge
+     */
+    @Test
+    fun `eine Relation eines anderen Mandanten legt keinen Auftrag an`() {
+        val source = create(commandId = "quelle").objectId
+        for ((owner, expected) in listOf(b to emptySet(), a to setOf(source))) {
+            val peer = create(commandId = "ziel-$owner").objectId
+            edges.clear()
+            edges += RelationInstance(owner, UUID(0, 1), "peers", source, peer, 1)
+            schedule(peer)
+            val caused = jobsOf(a).filter { it.causeId == peer }.map { it.objectId }.toSet()
+            assertEquals(expected + peer, caused)
+        }
     }
 }
