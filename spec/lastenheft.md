@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.134.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.135.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-25
 
@@ -1272,7 +1272,11 @@ abgleicht.
   Ende nicht sicherstellt oder die Einstellung dafür nicht zeigt, oder wenn es das Verwerfen eines liegen gebliebenen
   eigenen Entwurfs abweist. Der Auftrag sendet dann nichts und wartet ohne Höchstzahl der Wiederholungen; dauert das an,
   wird es gemeldet. Ist die Ursache behoben, läuft er nach erneuter Prüfung nach e) ohne Entscheidung einer Person
-  weiter.
+  weiter. Kann ein Zielsystem außerhalb der IAM-Provisionierung eine wirksame Änderung durch einen Neustart verlieren,
+  gilt sie erst als verifiziert, wenn belegt ist, dass sie dauerhaft gespeichert ist. Bis dahin ist der Auftrag als
+  wirksam, aber nicht dauerhaft erkennbar; dauert das an, wird es gemeldet. Er wartet ohne Höchstzahl der Wiederholungen
+  und läuft ohne Entscheidung einer Person weiter; geht die Änderung vorher verloren, wird sie nach erneuter Prüfung
+  nach e) erneut ausgeführt.
 - g) Fachliche Änderungen und die dauerhafte Erfassung der daraus entstehenden Provisionierungsabsicht werden atomar
   gespeichert. Externe Zieloperationen erfolgen außerhalb dieser Transaktion. Bei verzögerter Ableitung muss die
   dauerhaft gespeicherte Absicht nach Neustart vollständig und ohne doppelte fachliche Wirkung verarbeitet werden. Eine
@@ -1439,6 +1443,12 @@ abgleicht.
   gemeldet, die Schutzmaßnahme als Sicherheitsproblem, und alle drei sind danach ohne Entscheidung einer Person
   ausgeführt und verifiziert. Aus dem liegen gebliebenen Entwurf ist nichts wirksam. Ein inzwischen überholter Auftrag
   schreibt nichts.
+- **Boundary (dauerhafte Speicherung):** Gegeben: Ein Zielsystem, das wirksame Änderungen nicht von selbst dauerhaft
+  speichert, und an je einer eigenen Ressource ein fälliger Entzug und eine fällige Erweiterung. Wenn: Beide ausgeführt
+  sind, das Zielsystem neu startet und die Änderungen erst danach dauerhaft gespeichert werden. Dann: Wirkt der Entzug
+  sofort, keiner der Aufträge gilt vor dem dauerhaften Speichern als verifiziert, das andauernde Warten ist gemeldet,
+  der nach dem Neustart zurückgekehrte Zugang ist ohne Entscheidung einer Person erneut entzogen, und nach dem Speichern
+  sind beide verifiziert.
 - **Negative (Fehler und Quarantäne):** Gegeben: Ein dauerhafter Fehler beziehungsweise ausgeschöpfte Wiederholungen.
   Wenn: Die Verarbeitung endet. Dann: Wird der Fehler nachvollziehbar erfasst beziehungsweise der Auftrag
   quarantänisiert; kein weiterer automatischer Schreibversuch erfolgt ohne zulässige Wiederaufnahme.
@@ -8576,3 +8586,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.132.0 | 2026-12-24 | Kein Kreis deklarierter Ereignisse: Prozesse eines Mandanten, die einander oder sich selbst am selben Objekt über deklarierte Ereignisse ohne Ende beginnen lassen könnten, werden bei der Veröffentlichung abgewiesen; Kreise über Änderungen von Daten, Activities und Verbraucher sind nicht erfasst (LH-FA-04 „Ereignisse eines Prozesses“, ergänzt, und „Negative (Kreis deklarierter Ereignisse)“, neu) | — |
 | 0.133.0 | 2026-12-24 | Warten auf eine Sperre am Ziel: Außerhalb der IAM-Provisionierung wartet der Auftrag, wenn das Ziel das rechtzeitige Ende einer zum Schreiben nötigen Sperre nicht sicherstellt oder nicht zeigt oder das Verwerfen eines liegen gebliebenen eigenen Entwurfs abweist; dauert es an, wird es gemeldet, und nach der Behebung läuft er ohne Entscheidung einer Person weiter (LH-FA-62 f), ergänzt, und „Boundary (Sperre am Ziel)“, neu) | — |
 | 0.134.0 | 2026-12-25 | Ereignis im gesperrten Mandanten: Ein innerhalb der Aufbewahrungsfrist zugestelltes Ereignis eines gesperrten Mandanten wirkt für die Prozesse nach dem Aufheben der Sperre, auch nach Ablauf der Frist, und hält andere Mandanten nicht auf; festgehalten werden Typ, Art der Änderung, Kennungen, Version, Zeitpunkt und auslösende Personen, bis es verarbeitet ist (LH-FA-04, LH-FA-37 b), ergänzt, und „Boundary (Ereignis im gesperrten Mandanten)“, neu) | — |
+| 0.135.0 | 2026-12-25 | Dauerhafte Speicherung im Zielsystem: Außerhalb der IAM-Provisionierung gilt eine Änderung, die ein Neustart des Zielsystems zurücknehmen kann, erst als verifiziert, wenn ihre dauerhafte Speicherung belegt ist; bis dahin wartet der Auftrag, wird gemeldet und führt eine verlorene Änderung erneut aus (LH-FA-62 f), ergänzt, und „Boundary (dauerhafte Speicherung)“, neu) | — |
