@@ -321,7 +321,7 @@ Lease 300 s.
 | ZG-11 TLS je Ziel | I, `TGT-CT-07`, `SPEC-267` Nr. 11 c) (2) | Zwei Keycloak-Ziele derselben Gegenstelle, deren Zertifikat von einer CA stammt, nicht selbst Anker ist und keinen prüfbaren Rückrufstand hat; `OFF` allein am ersten: Das erste gelingt, das zweite endet danach mit `TRANSPORT_NOT_SECURED`. Eigener Lauf mit einem Anker allein am ersten | Gemeinsamer `HttpClient`: Das zweite nutzt die offene Verbindung des ersten; Einstellung des ersten gilt für beide |
 | ZG-12 Ziel ohne Einstellungen | I, `TGT-CT-07`, `SPEC-453` Nr. 1 | `readState` und `apply` mit einer `targetId` ohne Einstellungen: dauerhaft `BINDING_VIOLATION`, keine Verbindung, kein Aufruf von `SecretProvider` | Vorgaben gelten still |
 | ZG-16 Senden am Keycloak-Connector | I, `PTC-CT-28` (f) bis (h), Aufbau wie ZG-8 | (f) und (h) wie ZG-13 und ZG-15 (slice-716), je schreibendem Aufruf: nach Ablauf der Summe keiner am Testserver, `RETRYABLE`; nach dem Trennen genau einer, `UNKNOWN`. (g) TLS-Testserver, der den Handshake erst nach dem Ende von `apply` beantwortet: kein schreibender Aufruf, Ergebnis nach `SPEC-135` `UNKNOWN` | Prüfung vor dem Senden entfällt; Zeit zählt ab der Antwort von `beforeWrite`; HTTP-Client sendet nach dem Ende von `apply` oder wiederholt nach dem Abbruch selbst |
-| ZL-6 Lease für `iam` | I, `PRV-CT-05` | wie ZL-1 bis ZL-5 und ZL-7 bis ZL-12, dazu OA-1 und OA-7 aus slice-734 sowie E-28 und E-29 aus slice-666, je mit einem Fake-Connector mit Entwurf. Ein vor der Rückkehr schon bestätigter Entzug bleibt `VERIFIED`, kein neuer Auftrag entsteht; `CONNECTOR_RETRYABLE` steht als `lastErrorCode`, nach Erschöpfung mit `lastReasonCode` `RETRIES_EXHAUSTED` | wie dort, je am Weg von `iam`; bisheriges Verhalten „sofort fällig, ohne Zähler“ bleibt; Rückkehr legt für `iam` einen neuen Entzug an |
+| ZL-6 Lease für `iam` | I, `PRV-CT-05` | wie ZL-1 bis ZL-5 und ZL-7 bis ZL-13, dazu OA-1 und OA-7 aus slice-734 sowie E-28 und E-29 aus slice-666, je mit einem Fake-Connector mit Entwurf. Ein vor der Rückkehr schon bestätigter Entzug bleibt `VERIFIED`, kein neuer Auftrag entsteht; `CONNECTOR_RETRYABLE` steht als `lastErrorCode`, nach Erschöpfung mit `lastReasonCode` `RETRIES_EXHAUSTED` | wie dort, je am Weg von `iam`; bisheriges Verhalten „sofort fällig, ohne Zähler“ bleibt; Rückkehr legt für `iam` einen neuen Entzug an |
 
 **Bestand, der sich ändert:** Heute verlängert allein `beforeWrite`, und bei zu kurzem Rest geht der Auftrag ohne
 Zähler nach `RETRYABLE` (`OrderStateMachine.stopped`; `ProvisioningTest`, „ohne Rest der Lease für ein Schreiben
@@ -449,7 +449,7 @@ Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder
 `open-iam-provisioning` ändert ([Roadmap](../in-progress/roadmap.md#nächste-wellen): W005, `slice-554` aus W006,
 `slice-519` aus W014). Ausgenommen ist
 [slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md): Er läuft davor, und
-dieser Slice übernimmt dessen Sperrfolge und die Zellen P1 bis P10. Beginnt dieser Slice zuerst, gehen die Zellen in
+dieser Slice übernimmt dessen Sperrfolge und die Zellen P1 bis P13. Beginnt dieser Slice zuerst, gehen die Zellen in
 seine Matrix.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
