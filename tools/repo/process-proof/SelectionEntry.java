@@ -1,7 +1,10 @@
 import java.util.List;
 import java.util.Set;
 
-/** Ein Eintrag einer Auswahlliste; Auswahl und Trefferprüfung lesen ihn über dieselbe Regel. */
+/**
+ * Ein Eintrag einer Auswahlliste; Auswahl und Trefferprüfung vergleichen Klasse und Name gleich. Ein Treffer verlangt
+ * eine Methode, die Auswahl nimmt auch ein gleichnamiges Feld.
+ */
 record SelectionEntry(Scope scope, String owner, String part, Set<String> names) {
     static final String BASE = "io/github/pt9912/openiam/";
 

@@ -41,7 +41,7 @@ final class SelectionNeutralFixtures {
             var after = compile(fixtures.resolve("NeutralSelectionRenamed.java"), work.resolve("after"));
             List<String> observed = new ArrayList<>();
             entries(before, after, observed);
-            lists(before, observed);
+            lists(before, work, observed);
             reports(before, after, work, observed);
             Files.write(output.resolve("selection-neutral-findings.txt"), observed);
         } finally {
@@ -68,13 +68,15 @@ final class SelectionNeutralFixtures {
     }
 
     /** Einträge allein in einer Liste; das Feld carry trägt den Namen, eine Methode carry fehlt. */
-    private static void lists(List<JvmClassParser.ClassShape> types, List<String> observed) {
+    private static void lists(
+            List<JvmClassParser.ClassShape> types, Path output, List<String> observed) throws IOException {
         SelectionEntry missing = outer("NeutralCaller", "carry");
         expect("allein Prozessliste", List.of(PROCESS + "NeutralCaller.carry"),
                 new ProofSelection(List.of(missing), List.of(), List.of(RELATION)).unmatched(types), observed);
         expect("allein Ausdrucksliste", List.of(EXPRESSION + "NeutralCaller.carry"),
                 new ProofSelection(List.of(STORE), List.of(), List.of(missing)).unmatched(types), observed);
-        List<String> foreign = ProofSelection.built().unmatched(types);
+        ProcessProofFitness.report(output, types, List.of(), Map.of(), Map.of(), new PrintStream(new ByteArrayOutputStream()));
+        List<String> foreign = Files.readAllLines(output.resolve("selection-findings.txt"));
         for (String sample : List.of(PROCESS + "blf/process/ProcessActivation", PROCESS + "blf/process/ProcessKernel",
                 CALL + "blf/api/RecordStore", EXPRESSION + "blf/rules/RuleChecker", EXPRESSION + "blf/policy/ModelRule")) {
             if (!foreign.contains(sample)) throw new IllegalStateException("Neutrale Auswahl, gebaute Listen: " + sample);

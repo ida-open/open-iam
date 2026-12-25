@@ -108,7 +108,7 @@ Die neue Befundart hätte den Anlass also gemeldet.
 | `tools/repo/process-proof/JvmProofPolicy.java` | update | Einträge als aufzählbare Liste, Auswahl und Prüfung lesen dieselbe; auch die beobachteten Namen aufzählbar |
 | `tools/repo/process-proof/ExpressionProofPolicy.java` | update | ebenso; `known` steht am Eintrag `RulePackageKt` statt an `RulePackageReader` |
 | `tools/repo/process-proof/soll.tsv` | update | drei Zeilen aus dem berichtigten Eintrag: `JVM-CLASS` zu `RulePackageKt`, `JVM-MEMBER` zu `known` und `access$known` |
-| `tools/repo/process-proof/SelectionEntry.java` | neu | ein Eintrag mit seiner Regel; Auswahl und Trefferprüfung lesen sie |
+| `tools/repo/process-proof/SelectionEntry.java` | neu | ein Eintrag mit seinem Vergleich von Klasse und Name für Auswahl und Trefferprüfung |
 | `tools/repo/process-proof/ProofSelection.java` | neu | beide Listen und die beobachteten Aufrufe, Befund je Eintrag ohne Treffer |
 | `tools/repo/process-proof/JvmShapes.java`, `tools/repo/process-proof/JvmClassParser.java`, `tools/repo/process-proof/ProcessProofFitness.java` | update | gelesene Klassen ohne Formen, Bericht aller Befundarten nebeneinander |
 | `tools/repo/process-proof.sh` | update | räumt die beiden neuen Berichtsdateien weg |
@@ -128,7 +128,7 @@ Neutralbeispiele liegen im Prüfer und tragen kein `@spec`, die Matrix der Abdec
 | Zelle | Stand des Eintrags | Erwartung | Träger | Rote Mutation |
 |---|---|---|---|---|
 | G1 | Klasse und Methode vorhanden | kein Befund | Neutralbeispiel | jeder Eintrag gilt als leer |
-| G2 | Methode umbenannt, Eintrag und Sollform nicht | Befund mit dem Eintrag | Neutralbeispiel | Prüfung entfällt; Exit 0 trotz Befund |
+| G2 | Methode umbenannt, Eintrag und Sollform nicht | Befund mit dem Eintrag | Neutralbeispiel | Prüfung entfällt; der Hauptlauf übergibt leere Listen; Exit 0 trotz Befund |
 | G3 | wie G2, Sollform an den neuen Stand angepasst | derselbe Befund | Neutralbeispiel | Prüfung vergleicht mit der Sollform statt mit den Klassen |
 | G4 | ganze Klasse fehlt, mit mehreren Namen in der Liste; Eintrag nach Anfang oder Teil des Klassennamens trifft keine Klasse | je genau ein Befund, bei der fehlenden Klasse für sie an Stelle ihrer Namen | Neutralbeispiel | allein Methodennamen geprüft; ein Befund je Name der fehlenden Klasse |
 | G5 | ein Name von mehreren einer Klasse trifft nicht; ein Feld trägt den Namen | genau ein Befund, für diesen Namen | Neutralbeispiel | Klasse gilt mit einem Treffer als erfüllt; ein Feld genügt |

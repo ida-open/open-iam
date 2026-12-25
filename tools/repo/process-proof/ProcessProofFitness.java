@@ -52,13 +52,19 @@ public final class ProcessProofFitness {
         NeutralFixtures.run(fixtures, output);
         ExpressionNeutralFixtures.run(fixtures, output);
         SelectionNeutralFixtures.run(fixtures, output);
-        int findings = report(output, ProofSelection.built(), types, rules.finish(), readExpected(expectedFile),
+        int findings = report(output, types, rules.finish(), readExpected(expectedFile),
                 actual, System.err);
         System.out.println("process-proof: " + actual.size() + " geprüfte Quell- und JVM-Formen; Befunde " + findings);
         return exit(findings);
     }
 
     static int exit(int findings) { return findings == 0 ? 0 : 1; }
+
+    /** Der Bericht des Laufs mit den gebauten Listen. */
+    static int report(Path output, List<JvmClassParser.ClassShape> types, List<String> boundary,
+            Map<String, String> expected, Map<String, String> actual, PrintStream messages) throws IOException {
+        return report(output, ProofSelection.built(), types, boundary, expected, actual, messages);
+    }
 
     /** Schreibt und nennt die Befunde jeder Art nebeneinander und liefert ihre Zahl. */
     static int report(Path output, ProofSelection lists, List<JvmClassParser.ClassShape> types, List<String> boundary,
