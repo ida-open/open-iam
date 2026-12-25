@@ -293,7 +293,7 @@ der übersetzt und in Fällen ausgeführt wird, je mit Link auf die ganze Datei.
 vorher: 515 statt 593 Zeilen, samt dem Text aus slice-296.
 
 - **Ausstehend vor `done/`:**
-  - [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) liegt vorher auf `main`; sein
+  - [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) liegt vorher auf `main`; sein
     Anteil ist in diesem Zweig schon enthalten.
   - `make e2e-embedded` und `make keycloak-e2e-embedded` auf dem Stand nach diesem Merge: Der Diff ändert Dateien unter
     `referenzanwendung/`. Sie belegen auch B5 und B6.
