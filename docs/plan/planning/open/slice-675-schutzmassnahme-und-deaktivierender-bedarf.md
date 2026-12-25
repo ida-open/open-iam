@@ -201,8 +201,8 @@ anderes steht; e ist ein Bedarf ohne, m einer mit `protective`:
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat die Zellen gegen die Spezifikation gelesen; der Bericht liegt nach
-der Vorlage unter `docs/reviews/`.
+**Einplanung** (`open` → `next`): Ein Reviewer hat die Zellen gegen die Spezifikation gelesen, auch M-14 bis M-17; der
+Bericht liegt nach der Vorlage unter `docs/reviews/`. M-14 bis M-17 sind noch ungeprüft.
 
 **Start** (`next` → `in-progress`): [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md)
 liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.

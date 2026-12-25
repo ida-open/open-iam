@@ -35,10 +35,14 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Kennt die Laufzeit ein Signaturverfahren nicht, endet die Prüfung mit einem Fehler. Heute gilt die
-Unterschrift dann als ungültig.
+Unterschrift dann als ungültig. Dazu prüft die Audit-Kette die Zeichen ihrer Prüfpunkte mit der gemeinsamen Regel
+statt mit einer eigenen, gleichlautenden.
 
 **Herkunft:** [ADR-0133](../../adr/0133-selbstbeschreibende-typmodule-und-mitgelieferte-angaben-zum-nativen-image.md)
-§Folge-Slices; einen Träger gab es bis 2026-12-22 nicht. Es gibt noch kein Release.
+§Folge-Slices; einen Träger gab es bis 2026-12-22 nicht. Es gibt noch kein Release. Die
+Zeichenregel stammt aus dem Review zu
+[slice-782](../in-progress/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) (2026-12-25, F-1,
+`INFO`); sie steht in derselben Datei.
 
 **Warum ein eigener Slice:** Die Zusage gilt schon auf der JVM und hängt an keinem anderen Slice dieser Welle.
 
@@ -60,6 +64,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `NoSuchAlgorithmException` geht weiter, jede andere Abweichung bleibt `false`.
 - [ ] **Freigabenachweis der Regelpakete:** dasselbe in `PackageApprovals`; der Fehler ist kein
       `RULE_PACKAGE_INTEGRITY_FAILED`.
+- [ ] **Eine Zeichenregel:** `AuditCheckpointSignatures` prüft Zeichenketten mit `AuditJson.isIJsonText`; die eigene
+      Regel `invalidCodePoint` entfällt. Ergebnis und Bytes der Signaturprojektion bleiben gleich.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -91,7 +97,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-security/src/main/` (`AuditCheckpointSignatures.kt`) | update | Konstante je Zweig, Ausnahme |
+| `blf/core/blf-security/src/main/` (`AuditCheckpointSignatures.kt`) | update | Konstante je Zweig, Ausnahme; `AuditJson.isIJsonText` statt `invalidCodePoint` |
 | `blf/core/blf-catalog/src/main/` (`PackageApprovals.kt`) | update | ebenso |
 | Tests beider Module | update | Verfahren nicht verfügbar, über eine Probe ohne den Provider |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -102,6 +108,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | Verfahren fehlt (Unit) | je Stelle Ed25519 und ECDSA | `NoSuchAlgorithmException` gilt als `false`; ein Zweig holt das andere Verfahren |
 | Bestand | ungültige Unterschrift, falscher und unlesbarer Schlüssel | die Ausnahme geht für jeden Fehler weiter |
+| Zeichen der Prüfpunkte (Unit) | `keyId` und Mandant je mit einzelnem Surrogat, U+FDD0 und U+1FFFF: abgewiesen; Zeichen außerhalb der BMP: angenommen | die Prüfung entfällt an `keyId`; sie entfällt am Mandanten |
 
 Die Matrix je Eingang und die Satztabelle trägt der Planner vor `next` → `in-progress` hier ein.
 
@@ -110,8 +117,8 @@ Die Matrix je Eingang und die Satztabelle trägt der Planner vor `next` → `in-
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert `AuditCheckpointSignatures.kt` oder
-`PackageApprovals.kt`.
+**Start** (`next` → `in-progress`): slice-782 liegt in `done/`; er macht `AuditJson.isIJsonText` öffentlich. Kein Slice
+in `in-progress/` ändert `AuditCheckpointSignatures.kt` oder `PackageApprovals.kt`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
