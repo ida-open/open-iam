@@ -179,7 +179,7 @@ unterscheidet es allein Principals.
 steht als `REIDENTIFICATION` im Audit. Der Klartext wird nie aufgezeichnet: Ging die Antwort verloren, fordern Sie neu
 an.
 
-**Wenn es scheitert:** `REIDENTIFICATION_DENIED` (Freigabe durch den Anfordernden, anderes Objekt oder Attribut),
+**Wenn es scheitert:** `REIDENTIFICATION_DENIED` (Freigabe durch den Anfordernden oder dieselbe Person),
 `REIDENTIFICATION_GRANT_INVALID` (nicht freigegeben, abgelaufen, schon verwendet),
 `REIDENTIFICATION_NOT_POSSIBLE` (stabiles Pseudonym, Schlüssel vernichtet, Tresoreintrag fehlt),
 `PSEUDONYMIZATION_UNAVAILABLE`, `ACCESS_DENIED` (auch bei unbekannter `grantId`), `IDENTITY_CONTEXT_MISSING`,
