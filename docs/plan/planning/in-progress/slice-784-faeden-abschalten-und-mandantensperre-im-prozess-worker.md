@@ -143,7 +143,7 @@ Brokerrollen enden; deren Ende begrenzt die Frist nicht, das bleibt bei
 | `ProcessKernel.<init>` | Zustand als Parameter, Transaktionen über `LifecycleUnitOfWork`, verborgene Form ohne Zustand |
 | `retrying` | dieselbe Transaktion über `LifecycleUnitOfWork` |
 | `applyWithRights`, `fail`, `finishExpiredLease`, `readLeasedDefinition` | Lesung des aktiven Mandanten als Funktion der Datei, damit die Klasse unter `SPEC-180` bleibt; Bedingung und Sperre gleich |
-| `Basiskomposition.<init>` | Zahl der Fäden, Zustand statt Wahrheitswert |
+| `Basiskomposition.<init>` | Zahl der Fäden, Zustand statt Wahrheitswert; auf dem Stand von slice-743 mit der Kennung der Installation neu gebildet |
 
 Keine Zeile gibt einem Körper eine neue Schreibung einer Prozesstabelle.
 
