@@ -194,6 +194,7 @@ heißt: Der Schritt ist erledigt, kein Versuch gezählt, die Rolle endet genau e
 | (3): Urheber von O und N | R9b, Z3 |
 | (4): Regelschritt | R4 |
 | (5): Ausgelassene Position, auch ohne ausstehenden Entzug, auch offen | R15; Z4; R15 (d) |
+| (5): Befehl einer Activity nennt die ausgelassene Position | Ausnahme: [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) (A11), wenn er nach diesem Slice baut; liegt er vorher in `done/`, trägt dieser Slice die Zelle A11 mit ihrer Mutation |
 | (6): Zählung; eigener Vorteil von O; Fehler erst beim Schreiben | R1, Z2; R9a, R9b; R12 |
 | (7): Wegwechsel, spätere Schritte unter der Sperre; Folgeinstanz | R11; R13 |
 | Nr. 3 e) (3), `SPEC-386` Nr. 9 b): kein `FAILED`, wenn k) gilt, sonst sofort | R9, R9a; R6 |

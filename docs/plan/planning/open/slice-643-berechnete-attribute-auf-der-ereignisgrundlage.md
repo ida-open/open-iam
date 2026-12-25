@@ -144,6 +144,7 @@ gesperrte Stand):
 | C17 | berechnetes Attribut, dessen Berechnung eine offene Position liest | auf O offen; es gelten die Ausgänge nach (5) | Unit | O trägt den Wert der gesperrten Version |
 | C18 | `k` liest eine offene Position, die eigene Schreibung blieb ohne Wirkung; V machte die Position offen, und der Entzug beendete ein Verbot zu Gunsten von V | `FAILED`, keine Wirkung | Unit | Urheber der offenen Position fehlen |
 | C19 | aus [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) (A8 c)): Ein Parameter einer Activity oder eine Bedingung auf ihrem Weg liest ein berechnetes Attribut; danach liest ein Schritt den Wert, den sie schrieb; je mit und ohne festgestellte fremde Änderung daran, und nicht feststellbar | offen; Wert der Objektversion nach dem Befehl; `PROVENANCE_MISSING`, nach der Feststellung aus (5) | Unit | jedes berechnete Attribut als Eingang gilt als nicht feststellbar; Eingänge des Attributs ungeprüft |
+| C20 | aus [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) (dort A10): Ein berechnetes Attribut liest eine Position, die eine Activity der Instanz änderte, ohne fremde Änderung | O trägt nicht den Wert der Ereignisversion | Unit | allein Positionen mit Eintrag zählen |
 
 **Teststufen von C7 und C9:** Die Fitness Function von
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) nennt
@@ -156,7 +157,7 @@ der Kern aus den Belegen folgert, belegen C7 und C9 in `make test` und mit Postg
 
 | Satz | Ausgang |
 |---|---|
-| (4): geht eine Position mit Eintrag ein, unmittelbar oder über andere Attribute | C10 |
+| (4): geht eine Position mit Eintrag ein, unmittelbar oder über andere Attribute; Position aus einer Activity | C10; C20 |
 | (4) Punkt 1 bis 4 | C1; C4, C5; C2; C9 |
 | (5): fremd ist auch eine Aktivierung; Neuberechnung ist nie fremd; Eingänge in jeder Stufe | C7, C12, C10 |
 | (5): hinzugekommen über ein Attribut sind allein Urheber solcher Änderungen und Aktivierungen | C5, C6 |
@@ -175,7 +176,7 @@ der Kern aus den Belegen folgert, belegen C7 und C9 in `make test` und mit Postg
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Änderung allein von einem Dritten“ (`make test`) | C3 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Fremde Änderung am verbundenen Objekt …“ (`make test`, `make integration-test`) | C7, C9 in `make test` und `make e2e-embedded`; C7a in `make integration-test` (Absatz „Teststufen von C7 und C9“) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Eingabe gelöscht, getilgt …“, Teil „getilgt“ | C11 |
-| DoD Wert auf O / Feststellung | C1 bis C4, C10, C11, C13, C14, C16 bis C18 / C5 bis C9, C12, C19 |
+| DoD Wert auf O / Feststellung | C1 bis C4, C10, C11, C13, C14, C16 bis C18, C20 / C5 bis C9, C12, C19 |
 
 ## 4. Trigger
 

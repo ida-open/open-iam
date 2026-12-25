@@ -61,7 +61,8 @@ mit Frist und die Sperre des Mandanten, die nicht als Versuch zählt, baut
   der Activity nutzt es (D5) und bildet kein zweites.
 - Keine Schreibung der eigenen Activity auf der Ereignisgrundlage —
   [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md); bis dahin endet eine solche Position mit
-  `PROVENANCE_MISSING`.
+  `PROVENANCE_MISSING`. Er ersetzt danach die Erwartung der Gegenprobe zu B10 „die eigene Activity schrieb die
+  Position“.
 - Paketaktivierung schreibt Wirkbeginn und Abbruch über
   [Slice 289](../done/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md).
   Dieser Slice ergänzt den Nachweis der Start- und Befehlsgrenze einer tatsächlich laufenden Activity.
