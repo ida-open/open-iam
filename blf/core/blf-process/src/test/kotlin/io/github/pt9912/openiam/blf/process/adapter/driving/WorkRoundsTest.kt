@@ -27,8 +27,8 @@ class WorkRoundsTest {
     }
 
     /**
-     * M15: Mandant A scheitert in jedem Aufruf der ersten vier, B hat dabei vier Gruppen; danach ist A gesund. B ist
-     * nach 14 s fertig, der Abstand beträgt eine Stunde. Die beiden anderen Arbeiten laufen in ihrem Takt.
+     * M15: Die ersten vier Aufrufe der Arbeit scheitern, die späteren gelingen; der Abstand beträgt eine Stunde. Die
+     * gescheiterte Arbeit wartet 2, 4, 8 und 16 Sekunden, die beiden anderen laufen in ihrem Takt.
      *
      * @spec SPEC-486 Nr. 1 b) Backoff statt Abstand nach einem gescheiterten Aufruf
      * @spec SPEC-166
@@ -37,17 +37,11 @@ class WorkRoundsTest {
     fun `eine gescheiterte Arbeit wartet das Backoff und danach wieder ihren Abstand`() {
         for (failing in listOf(BackgroundWork.PROCESS_CLEANUP, BackgroundWork.PROCESS_STEP)) {
             calls.clear()
-            var groups = 4
             val (_, next) = rounds(ALL.associateWith { Duration.ofHours(1) }) { work, call ->
-                when {
-                    work != failing -> false
-                    call <= 4 -> null.also { groups-- }
-                    else -> false
-                }
+                if (work == failing && call <= 4) null else false
             }
             while (next() < 3 * HOUR) continue
 
-            assertEquals(0, groups)
             assertEquals(listOf(0L, 2, 6, 14, 30, 30 + HOUR, 30 + 2 * HOUR), calls.getValue(failing), "$failing")
             for (other in ALL - failing) assertEquals(listOf(0L, HOUR, 2 * HOUR), calls.getValue(other), "$other")
         }

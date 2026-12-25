@@ -447,7 +447,9 @@ class ProcessKernel(
         }
     }
 
-    private fun advanceClaim(hold: ProcessAuthority.Package, plan: ProcessClaim, now: Instant): AdvanceRead = when (plan) {
+    private fun advanceClaim(
+        hold: ProcessAuthority.Package, plan: ProcessClaim, now: Instant,
+    ): AdvanceRead = when (plan) {
         is ProcessClaimPlan -> AdvanceRead(booking.claim(hold, plan, now), null)
         is ClaimDeferral -> {
             val delay = booking.defer(hold, plan, now)
@@ -555,7 +557,8 @@ class ProcessKernel(
             return StepOutcome.DISCARDED
         }
         val source = StepFailure(failure)
-        val event = source.rejectedLoad?.let { (stand, code) -> stand.loadRejection(claimed, code, clock.now()) } ?: source.event
+        val event = source.rejectedLoad
+            ?.let { (stand, code) -> stand.loadRejection(claimed, code, clock.now()) } ?: source.event
         val knownLimit = maxAttempts ?: MAX_ATTEMPTS.takeIf { source.ruleLoad }
         return try {
             val outcome = fail(claimed, event, knownLimit, countAttempt = source.deferral == null, final = source.final)
@@ -718,7 +721,8 @@ class ProcessKernel(
     private fun recordClaimRejection(rejection: ClaimLoadRejected): Boolean {
         val tenantId = rejection.instance.tenantId
         val scope = TransactionScope.Tenant(tenantId)
-        val draft = rejection.failure.rejectedStand.loadRejection(rejection.instance, rejection.failure.code, clock.now())
+        val stand = rejection.failure.rejectedStand
+        val draft = stand.loadRejection(rejection.instance, rejection.failure.code, clock.now())
         return try {
             retrying(scope) { tx ->
                 counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)

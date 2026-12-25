@@ -85,7 +85,7 @@ class TenantRun(private val log: FrameworkLog, private val clock: Clock, private
 
     private fun code(failure: Exception): ErrorCode? = (failure as? BlfException)?.code
 
-    /** Wahr, wenn für [key] ein Eintrag fällig ist; er gilt damit als geschrieben, und abgelaufene Fristen entfallen. */
+    /** Wahr, wenn für [key] ein Eintrag fällig ist; er gilt als geschrieben, und abgelaufene Fristen entfallen. */
     private fun due(key: Reported): Boolean {
         val now = clock.now()
         var due = false

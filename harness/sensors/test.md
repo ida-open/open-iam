@@ -448,7 +448,8 @@ und die Signale samt fehlendem und werfendem Adapter. · seit slice-633
 `TenantRunTest` in `blf-model-tests` fährt den Lauf über die Mandanten an gestelltem Adapter und gestellter Uhr:
 Scheitern mit und ohne Code, Ursache, Fehler des Aufrufs, `Error`, Abbruch des Fadens, Zähler, Frist der Logeinträge und
 werfender Adapter. `ProcessUnavailableStandTest` in `blf-testing` fährt den Prozesskern mit nicht ladbaren Instanzen je
-Ursache und Schrittart, neben einem Entzug, über eine Gruppe hinaus und bis zur Behebung, dazu Abbruch, abgelaufene
+Ursache und Schrittart, neben einem Entzug, über eine Gruppe hinaus und bis zur Behebung, dazu Abbruch, auch zwischen
+Planung und Paketsperre, abgelaufene
 Lease, fehlendes Audit, `advance`, Signale und einen scheiternden Mandanten je Arbeit. `WorkRoundsTest` in `blf-process`
 hält den Takt des Workers mit gestellter Zeit, `ProcessWorkerTest` seine Bindung daran. · seit slice-775
 

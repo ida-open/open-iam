@@ -5,7 +5,12 @@ import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CommandCaller
+import io.github.pt9912.openiam.blf.api.CommandLedger
 import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
@@ -79,14 +84,43 @@ internal class ProcessUnavailableStandTest {
         fun kernel(
             types: List<EventTypeDeclaration> = TYPES.filterNot { it.declared }, claimSize: Int = 500,
             unit: UnitOfWork = world.satz.unit, execution: ProcessExecution? = null,
+            counters: CounterStore = world.satz.counters, ledger: CommandLedger = world.commandLedger(),
         ): ProcessKernel = world.kernel(
-            unit, eventTypes = types, claimSize = claimSize, execution = execution, observability = observability,
+            unit, eventTypes = types, counters = counters, ledger = ledger, claimSize = claimSize, execution = execution, observability = observability,
             random = object : Random() {
                 override fun nextBits(bitCount: Int) = 0
 
                 override fun nextDouble(from: Double, until: Double) = 0.0
             },
         )
+
+        /** Transaktion und Instanz zu jedem Entfernen von Befehlsschlüsseln durch den Kern aus [racing]. */
+        val cleared = mutableListOf<Pair<Transaction, CommandCaller>>()
+
+        /** Ein vollständiger Kern, der vor seiner ersten geteilten Paketsperre einmal [change] ausführt. */
+        fun racing(change: () -> Unit): ProcessKernel {
+            var pending: (() -> Unit)? = change
+            val stored = world.satz.counters
+            val locking = object : CounterStore by stored {
+                override fun lock(
+                    tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?,
+                ): Long {
+                    if (counter is CounterKey.Package && mode == CounterMode.SHARED) pending?.let {
+                        pending = null
+                        it()
+                    }
+                    return stored.lock(tx, tenantId, counter, mode, expected)
+                }
+            }
+            val commands = world.commandLedger()
+            val clearing = object : CommandLedger by commands {
+                override fun removeByCaller(tx: Transaction, tenantId: TenantId, caller: CommandCaller) {
+                    cleared += tx to caller
+                    commands.removeByCaller(tx, tenantId, caller)
+                }
+            }
+            return kernel(TYPES, counters = locking, ledger = clearing)
+        }
 
         /** Aktiviert [file] und legt mit dem vollständigen Kern eine Instanz an; genannt wird ihre Zeile. */
         fun instance(tenant: TenantId, file: String, correlation: String = "auftrag"): Record {
@@ -105,9 +139,17 @@ internal class ProcessUnavailableStandTest {
         fun set(tenant: TenantId, row: Record, vararg fields: Pair<String, RecordValue?>): Record {
             world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
                 check(world.satz.records.update(tx, tenant, ProcessKernel.TABLE,
-                    listOf(row.fields.getValue("instance_id") as RecordValue), Record(emptyMap()), Record(mapOf(*fields))))
+                    listOf(row.fields.getValue("instance_id") as RecordValue), Record(emptyMap()),
+                    Record(mapOf(*fields))))
             }
             return now(tenant, row)
+        }
+
+        /** Übernimmt die Instanz [row] und lässt die Lease ihres letzten Versuchs ablaufen. */
+        fun exhaust(tenant: TenantId, row: Record): Record {
+            full.claim(tenant).single()
+            world.offset = ProcessKernel.STEP_TIMEOUT
+            return set(tenant, row, "step_attempts" to TypedValue.Integer(ProcessKernel.MAX_ATTEMPTS.toLong()))
         }
 
         /** Die Instanz [before] wartet: Allein `step_deferrals` und `next_run_at` weichen ab, um [seconds]. */
@@ -210,7 +252,8 @@ internal class ProcessUnavailableStandTest {
 
         val results = List(4) { steps(kernel, WorkScope.Tenant(tenant)) }
 
-        assertEquals(listOf(WorkResult(2, true), WorkResult(2, true), WorkResult(2, false), WorkResult(0, false)), results)
+        val expected = listOf(WorkResult(2, true), WorkResult(2, true), WorkResult(2, false), WorkResult(0, false))
+        assertEquals(expected, results)
         assertEquals(listOf(tenant), case.revoked)
         stuck.forEach { case.assertWaits(tenant, it) }
     }
@@ -237,7 +280,10 @@ internal class ProcessUnavailableStandTest {
                     steps(case.full, WorkScope.Tenant(tenant))
                     case.world.process(case.full, tenant, case.world.event(UUID.randomUUID(), "auftrag", "UPDATED"))
                 }
-                "Frist" -> steps(case.full, WorkScope.Tenant(tenant)).also { case.world.offset = Duration.ofSeconds(60) }
+                "Frist" -> {
+                    steps(case.full, WorkScope.Tenant(tenant))
+                    case.world.offset = Duration.ofSeconds(60)
+                }
                 else -> case.full.claim(tenant).also { case.world.offset = ProcessKernel.STEP_TIMEOUT }
             }
             val before = case.now(tenant, created)
@@ -265,7 +311,8 @@ internal class ProcessUnavailableStandTest {
     fun `die Instanz scheitert nie und wirkt nach der Behebung einmal`() {
         val case = Case()
         val tenant = case.tenant("dauer")
-        val created = case.instance(tenant, reporting("1", listOf(EMIT), policy = ""","retryPolicy":{"maxAttempts":"2"}"""))
+        val policy = ""","retryPolicy":{"maxAttempts":"2"}"""
+        val created = case.instance(tenant, reporting("1", listOf(EMIT), policy))
         for (seconds in listOf<Long>(2, 4, 8, 16, 32, 64, 128, 256, 300, 300, 300, 300)) {
             val before = case.now(tenant, created)
             assertEquals(WorkResult(1, false), steps(case.without, WorkScope.Tenant(tenant)))
@@ -318,7 +365,8 @@ internal class ProcessUnavailableStandTest {
             val counter = ReceivedSignal.Counter(FAILED, 1, mapOf("work" to work.name) + code)
             assertEquals(List(2) { counter }, signals.filterIsInstance<ReceivedSignal.Counter>())
             val log = signals.filterIsInstance<ReceivedSignal.Log>().single()
-            assertEquals(LogLevel.WARN to mapOf("operation" to work.name, "tenant_id" to "b") + code, log.level to log.fields)
+            val fields = mapOf("operation" to work.name, "tenant_id" to "b") + code
+            assertEquals(LogLevel.WARN to fields, log.level to log.fields)
         }
     }
 
@@ -333,7 +381,8 @@ internal class ProcessUnavailableStandTest {
      */
     @Test
     fun `jeder Durchlauf meldet die Instanz und nie den Mandanten`() {
-        for ((rejected, code) in listOf(false to "RULE_SNAPSHOT_UNAVAILABLE", true to "RULE_PACKAGE_INTEGRITY_FAILED")) {
+        val codes = listOf(false to "RULE_SNAPSHOT_UNAVAILABLE", true to "RULE_PACKAGE_INTEGRITY_FAILED")
+        for ((rejected, code) in codes) {
             val case = Case()
             val tenant = case.tenant("meldung")
             val created = case.instance(tenant, REPORTING)
@@ -380,6 +429,61 @@ internal class ProcessUnavailableStandTest {
     }
 
     /**
+     * M12a: Der Abbruch wird festgeschrieben, nachdem die Übernahme geplant und bevor das Paket gesperrt ist, einmal an
+     * einer Instanz mit erschöpftem Budget, einmal an einer mit offenem. Er gilt im selben Aufruf; die Befehlsschlüssel
+     * entfernt dieselbe Transaktion, die ihn verbucht.
+     *
+     * @spec SPEC-005 Nr. 4 b) und c) Abbruch vor der Paketsperre eines nächsten Schritts
+     */
+    @Test
+    fun `ein Abbruch zwischen Planung und Paketsperre beendet die Instanz statt der geplanten Übernahme`() {
+        for (advance in listOf(false, true)) for (exhausted in listOf(true, false)) {
+            val case = Case()
+            val tenant = case.tenant("wettlauf")
+            val created = case.instance(tenant, REPORTING)
+            if (exhausted) case.exhaust(tenant, created)
+            val kernel = case.racing {
+                case.world.activate(tenant, reporting("2", emptyList(), aborts = true), Actor("test", "abbruch"))
+            }
+            val at = "advance=$advance exhausted=$exhausted"
+
+            if (advance) assertEquals(ProcessNext.DONE, kernel.advance(case.ref(tenant, created)).next, at)
+            else assertEquals(WorkResult(1, false), steps(kernel, WorkScope.Tenant(tenant)), at)
+
+            assertEquals("ABORTED", case.status(tenant, created), at)
+            assertEquals(listOf("PROCESS_INSTANCE_ABORT"), case.world.audited.map { it.action }, at)
+            val caller = CommandCaller.Process(case.ref(tenant, created).instanceId)
+            assertEquals(caller, case.cleared.single { it.first === case.world.auditTransactions.single() }.second, at)
+            assertEquals(emptyList<ReceivedSignal>(), case.signals(), at)
+        }
+    }
+
+    /**
+     * M12a: Zwischen Planung und Paketsperre entsteht eine Festlegung, deren Reihenfolge zum Stand der Instanz ungeklärt
+     * ist. Die geplante Übernahme entfällt, die Instanz wartet.
+     *
+     * @spec SPEC-005 Nr. 4 a) ungeklärte Zuordnung vor einer Übernahme
+     * @spec SPEC-124 Übernahme nicht möglich
+     */
+    @Test
+    fun `eine vor der Paketsperre ungeklärte Zuordnung verhindert die geplante Übernahme`() {
+        for (advance in listOf(false, true)) {
+            val case = Case()
+            val tenant = case.tenant("wettlauf")
+            val created = case.instance(tenant, REPORTING)
+            val kernel = case.racing {
+                case.world.activate(tenant, reporting("2", emptyList(), aborts = true), Actor("test", "abbruch"))
+                case.world.unavailableSequences += "1"
+            }
+
+            if (advance) assertEquals(ProcessNext.WAIT, kernel.advance(case.ref(tenant, created)).next)
+            else assertEquals(WorkResult(1, false), steps(kernel, WorkScope.Tenant(tenant)))
+
+            case.assertWaits(tenant, created)
+        }
+    }
+
+    /**
      * M12: Ohne ladbare Definition ist das Budget nicht feststellbar; auch der letzte Versuch mit abgelaufener Lease
      * endet nicht.
      *
@@ -392,10 +496,7 @@ internal class ProcessUnavailableStandTest {
             val case = Case()
             val tenant = case.tenant("budget")
             val created = case.instance(tenant, REPORTING)
-            case.full.claim(tenant).single()
-            val before = case.set(tenant, created,
-                "step_attempts" to TypedValue.Integer(ProcessKernel.MAX_ATTEMPTS.toLong()))
-            case.world.offset = ProcessKernel.STEP_TIMEOUT
+            val before = case.exhaust(tenant, created)
 
             if (advance) assertEquals(ProcessNext.WAIT, case.without.advance(case.ref(tenant, created)).next)
             else assertEquals(WorkResult(1, false), steps(case.without, WorkScope.Tenant(tenant)))
@@ -405,8 +506,8 @@ internal class ProcessUnavailableStandTest {
     }
 
     /**
-     * M12: Lässt sich das Ereignis der Ladeabweisung nicht schreiben, ist nichts gebucht, und der Mandant scheitert; der
-     * nächste läuft.
+     * M12: Lässt sich das Ereignis der Ladeabweisung nicht schreiben, ist nichts gebucht, und der Mandant scheitert;
+     * der nächste läuft.
      *
      * @spec SPEC-442 Nr. 1 c) Ereignis und Buchung in einer Transaktion
      * @spec SPEC-486 Nr. 1 b)

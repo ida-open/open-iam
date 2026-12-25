@@ -21,7 +21,10 @@ internal class WorkRounds(
         fun left(now: Long): Long = nanos - (now - since)
     }
 
-    /** Führt zum Zeitpunkt [now] (`System.nanoTime`) die fälligen Arbeiten aus und nennt die Nanosekunden bis zur nächsten. */
+    /**
+     * Führt zum Zeitpunkt [now] (`System.nanoTime`) die fälligen Arbeiten aus und nennt die Nanosekunden bis zur
+     * nächsten.
+     */
     fun round(now: Long): Long {
         for ((work, interval) in intervals) {
             val waiting = waits[work]

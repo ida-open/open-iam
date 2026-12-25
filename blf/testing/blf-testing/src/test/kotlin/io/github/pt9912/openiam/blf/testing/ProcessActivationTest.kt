@@ -257,7 +257,8 @@ internal class ProcessActivationTest {
         val worker = world.kernel()
         val before = world.instances(tenant)
         assertTrue(worker.claim(tenant).isEmpty())
-        assertEquals(before.map { if (id(it) == leased.instanceId) it else world.deferred(tenant, it) }, world.instances(tenant))
+        val waiting = before.map { if (id(it) == leased.instanceId) it else world.deferred(tenant, it) }
+        assertEquals(waiting, world.instances(tenant))
         assertEquals(StepOutcome.RETRY, worker.step(leased))
         val row = world.instances(tenant).single { id(it) == leased.instanceId }
         assertEquals("RUNNING", world.field(row, "status"))
@@ -286,7 +287,8 @@ internal class ProcessActivationTest {
         val worker = world.kernel()
         val before = world.instances(tenant)
         assertTrue(worker.claim(tenant).isEmpty())
-        assertEquals(before.map { if (id(it) == leased.instanceId) it else world.deferred(tenant, it) }, world.instances(tenant))
+        val waiting = before.map { if (id(it) == leased.instanceId) it else world.deferred(tenant, it) }
+        assertEquals(waiting, world.instances(tenant))
         assertEquals(StepOutcome.RETRY, worker.step(leased))
         val row = world.instances(tenant).single { id(it) == leased.instanceId }
         assertEquals("RUNNING", world.field(row, "status"))
