@@ -153,7 +153,7 @@ Dazu ändert kein Slice in `in-progress/` die Datei `tools/repo/process-proof/so
 `in-progress/` und je Zweig `git diff --name-only main...<zweig>`). Offen ist deshalb noch, dass
 [slice-743](../in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) auf `main` liegt; sein Zweig
 ändert sie. Neben [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
-[slice-784](slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) läuft er nicht.
+[slice-784](../in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) läuft er nicht.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
