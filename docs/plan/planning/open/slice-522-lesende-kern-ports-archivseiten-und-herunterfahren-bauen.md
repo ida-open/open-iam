@@ -155,6 +155,15 @@ der Wortlaut aufspannt, und die Satztabelle mit dem Ausgang jedes Satzes.
   zweiter Aufruf nach `READY` mit anderer Angabe ist `INITIALIZATION_STATE_INVALID` ohne Wirkung. Rot, wenn `initialize`
   die Angabe nicht weiterreicht oder den Bericht ohne Prüfung liefert (Unit).
 
+**Übergabe aus** [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) (`SPEC-428` Nr. 4, 5, 7 und 8
+a)):
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| L-1 | Initialisierung scheitert nach der Bindung; danach ein neuer Versuch derselben Komposition | `CREATED`, keine Sperre bleibt; der neue Versuch erwirbt eine neue Bindung und gelingt | alte Bindung wiederverwendet | Unit |
+| L-2 | Bindung geht in `READY` verloren | `UNAVAILABLE`, keine neue Übernahme, nach dem Abschaltweg `CLOSED` | Instanz bleibt in `READY` | Unit, E2E |
+| L-3 | Abschalten mit offener Schreibarbeit, innerhalb der Frist und darüber | die Bindung endet erst nach der Arbeit bzw. nach Ablauf der Frist | Freigabe vor dem Ende der Arbeit | Unit |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -162,8 +171,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in
-`done/`, ebenso [slice-316](slice-316-explizite-archivabschaltung-anbinden.md). Kein Slice in `in-progress/` ändert eine
-der Dateien aus §3, und §3 trägt Matrix und Satztabelle je Position.
+`done/`, ebenso [slice-316](slice-316-explizite-archivabschaltung-anbinden.md).
+[slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) liegt in `done/`. Kein Slice in `in-progress/`
+ändert eine der Dateien aus §3, und §3 trägt Matrix und Satztabelle je Position.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

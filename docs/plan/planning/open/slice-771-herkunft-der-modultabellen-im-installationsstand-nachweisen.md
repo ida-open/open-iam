@@ -1,0 +1,210 @@
+# Slice slice-771: Herkunft der Modultabellen im Installationsstand nachweisen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:**
+[LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) c) ·
+[LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) ·
+[ADR-0137](../../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md) Nr. 4 und Nr. 6
+
+**Berührte Spec-Stellen:** `SPEC-256` Nr. 1 · `SPEC-428` Nr. 8 b) bis g) · `SPEC-446` · `SPEC-514` — gelesen, nicht
+geändert.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-25.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Der Installationsstand nennt je Artefakt alle physischen Tabellen, auch Historie und frühere Layouts. Das
+Austragen entfernt einen Eintrag nur, wenn dieser Nachweis vollständig ist und jede zugeordnete Tabelle leer.
+
+**Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-572-plan-review.md)): Teil A aus
+[slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
+
+**Ist, gelesen am 2026-12-25:** `ModuleRegistry.deregister` prüft die Tabellen, die das Modul in der eingesetzten
+Version anlegt (`PostgresInstallationModules`). Daten in einer früheren oder nur historischen Tabelle sieht der Lauf
+nicht; nach dem Austragen erreicht sie auch das Löschen eines Mandanten nicht mehr. Einen Aufrufer außerhalb der Tests
+gibt es nicht.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Kein Schutz gegen gleichzeitig schreibende Prozesse —
+  [slice-772](slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) baut den Port,
+  [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) bindet ihn.
+- Keine Änderung an `Basiskomposition.kt` — sie bindet erst
+  [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
+- Kein Löschen früherer Tabellen — DDL führt der Betreiber nach `SPEC-256` aus.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Nachweis:** Die Bereitstellung schreibt Schema und Nachweis in einer Transaktion; der Start ändert ihn nicht.
+- [ ] **Bestand:** Migration und Restore übernehmen fortgeführte Tabellen gegen das Inventar des Ausgangsstands. Ohne
+      vollständige Zuordnung gibt es keinen Nachweis.
+- [ ] **Austragen:** `deregister` liefert `DEREGISTERED` nur bei ganzem Nachweis und Leere, sonst `IN_USE` mit
+      unverändertem Verzeichnis.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+      in §3 stimmt mit dem gebauten Stand überein.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
+      alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] Der Slice ändert Start oder Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal
+      zusätzlich vor dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresInstallationModules.kt`, `PostgresInstallationManifestStore.kt`), Adaptergrundschema und DDL-Stände | update | Nachweis je Artefakt mit allen Tabellen; Prüfung beim Austragen |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ModuleRegistry.kt` | update | `DEREGISTERED` allein bei ganzem Nachweis und Leere |
+| Schemabereitstellung, Migrations- und Restore-Werkzeuge der Referenzanwendung | update | Schema und Nachweis in einer Transaktion; Übernahme gegen das Inventar des Ausgangsstands |
+| `blf/testing/blf-testing/` (`MemoryInstallationManifestStore.kt`), `ModuleRegistryTest.kt`, `InstallationModulesIntegrationTest.kt`, `ModuleRegistryPostgresTest.kt` | update | Fälle H1 bis H8 |
+| `docs/user/betrieb-restore.md` | update | Austragen, Nachweis und Übernahme nach einem Restore |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+**Matrix:**
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| H1 | Ersteinrichtung, Modul leer | `DEREGISTERED`, Nachweis bleibt | Integration | Nachweis beim Austragen entfernt |
+| H2 | Zeile in der aktuellen Tabelle, allein im zweiten Mandanten | `IN_USE` | Integration | allein ein Mandant gelesen |
+| H3 | Zeile allein in einem früheren Layout bzw. allein in der Historie | `IN_USE` | Integration | allein aktuelle Deklaration gelesen |
+| H4 | Nachweis fehlt, nennt das Artefakt nicht, ist widersprüchlich oder von einem anderen Stand; Tabellen leer | je `IN_USE` | Integration | fehlende Zuordnung zählt als leer |
+| H5 | Artefakt nachweislich ohne Tabellen | `DEREGISTERED` | Integration | wie unbekannt behandelt |
+| H6 | Tabelle von zwei Artefakten getragen, belegt | beide `IN_USE` | Integration | allein dem ersten zugeordnet |
+| H7 | Migration mit unvollständigem Ausgangsinventar; Schemaänderung scheitert | kein neuer Nachweis; Schema und Nachweis unverändert | Integration | Nachweis in eigener Transaktion |
+| H8 | Sicherung ohne Nachweis zurückgespielt | `IN_USE`, bis die Übernahme mit dem Inventar des Sicherungsstands gelingt | Integration | Katalog der aktuellen Anwendung genügt |
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-256` Nr. 1: Nachweis je Artefakt mit Historie und früheren Layouts | H1, H3, H5, H6 |
+| `SPEC-256` Nr. 1: Schema und Nachweis in einer Transaktion | H7 |
+| `SPEC-428` Nr. 8 b): Leerheit über alle Mandanten, `IN_USE` | H2, H3, H4 |
+| `SPEC-428` Nr. 8 b): Ausschluss laufender Schreiber | Ausnahme: [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) |
+| [ADR-0137](../../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md) Nr. 4: unvollständiger Nachweis verhindert das Austragen | H4, H7, H8 |
+| DoD Nachweis / Bestand / Austragen | H1, H5, H7 / H7, H8 / H1 bis H6 |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): [slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md)
+liegt auf `main`. Ein Planreview dieses Slice liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den
+Bau eigens frei.
+
+**Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-772](slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) beginnt; `provenEmpty` liest den
+Nachweis.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): Migration und Restore (H7, H8) gehen in einen eigenen Slice; bis dahin gibt es für
+  einen fortgeführten Bestand keinen Nachweis, und das Austragen endet mit `IN_USE`.
+- `in-progress` → `open` (blockiert): Das Inventar eines Ausgangsstands lässt sich aus den Artefakten nicht bilden; der
+  Architect entscheidet.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, Review und Verifikation liegen vor, und die
+Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Unvollständige Zuordnungen nach einem Restore können auch ein leeres Modul blockieren; die Anleitung zeigt den Weg zum
+  vollständigen Nachweis. — **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert die Persistenz,
+`blf-engine` und die Werkzeuge der Referenzanwendung.
+
+**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-25, beim Start gegen das
+[Register](../observations/README.md) zu wiederholen: `BEO-ALL/benannt-statt-gebaut-ohne-traeger`.
+
+Alle berührten Sub-Areas GF.
