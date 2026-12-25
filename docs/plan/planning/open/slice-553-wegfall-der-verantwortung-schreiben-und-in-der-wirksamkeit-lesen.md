@@ -58,8 +58,8 @@ für den Berechtigungsbericht.
   Transaktion.
 - Benennen einer Verantwortlichen und Rücknahme von `lost` (`SPEC-338` Nr. 4) — Gegenstand von
   [slice-462](slice-462-identitaetsanlage-und-verantwortung-anbinden.md).
-- Szenario `IDN-E2E-014` im E2E — die Stelle `SPEC-344` trägt nach slice-492
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md); dieser Slice liefert die
+- Szenario `IDN-E2E-014` im E2E — es braucht Neubenennung und Zuweisung und läuft in
+  [slice-754](slice-754-datierung-und-dienstidentitaeten-im-e2e-belegen.md); dieser Slice liefert die
   Bausteine und ihre Fälle in `make test`.
 - REST-Abbildung von `GET /v1/service-identities` und `GET /v1/service-identities/responsibility-losses` (`SPEC-342`)
   — ein Transportweg, kein Verhalten des Ports; er gehört zu dem Slice, der die Endpunkte der Identität abbildet.

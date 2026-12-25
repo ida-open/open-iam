@@ -80,7 +80,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die Integrations-E2E nach
       [LH-QA-29](../../../../spec/lastenheft.md#lh-qa-29--reproduzierbare-cloud--und-infrastruktur-integrations-e2e)
       laufen reproduzierbar gegen die Testumgebung oder Emulation je Ziel; ein eigenes Target steht in
-      `harness/README.md` §Sensors mit Sensor-Beschreibung.
+      `harness/README.md` §Sensors mit Sensor-Beschreibung. `CLOUD-E2E-001` bis `CLOUD-E2E-020` laufen vollständig, je
+      mit ihrer Kennung im `@spec`-Tag. Dazu laufen die Szenarien des Lebenszyklus, die der Katalog
+      je Ziel verlangt (`LC-E2E-001` bis `LC-E2E-004`, `-006`, `-008`, `-009`, `-013`, `-014`, `IDN-E2E-006`), mit
+      diesem Ziel. Sie setzen slice-623 in `done/` voraus; vorher schließt der Slice nicht.
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
       Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren

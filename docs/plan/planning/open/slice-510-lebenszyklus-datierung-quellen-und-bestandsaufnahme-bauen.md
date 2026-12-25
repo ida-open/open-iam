@@ -81,6 +81,10 @@ Grund.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Die Szenarien `QUE-E2E` und `BES-E2E`, die dieser Plan nicht nennt — sie laufen in
+  [slice-759](slice-759-quellenlauf-im-e2e-belegen.md),
+  [slice-760](slice-760-freigabe-und-schutz-der-quellen-im-e2e-belegen.md) und
+  [slice-761](slice-761-bestandsaufnahme-im-e2e-belegen.md), jedes nach seinem Teil dieses Slice.
 - Übergänge des Lebenszyklus, datierte Übergänge und Ruheeinträge — sie trägt
   [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md). Der Quellenlauf ruft dessen
   Austritt auf und schreibt selbst keinen Ruheeintrag.

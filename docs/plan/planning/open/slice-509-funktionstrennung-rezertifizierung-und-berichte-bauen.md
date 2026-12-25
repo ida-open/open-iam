@@ -53,6 +53,9 @@ Grund.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Die einzelnen Szenarien zu Funktionstrennung, Kampagnen und Berichten — sie laufen in
+  [slice-757](slice-757-funktionstrennung-rezertifizierung-und-berichte-im-e2e-belegen.md); hier steht der Lauf der
+  Pflichtfälle als Rahmen.
 - Anfragen, Angebote und befristete Zuweisungen — sie trägt slice-508.
 - Die Governance-E2E in weiteren Kompositionen — sie trägt slice-512.
 - Positionen anderer Träger — die Zuordnung in

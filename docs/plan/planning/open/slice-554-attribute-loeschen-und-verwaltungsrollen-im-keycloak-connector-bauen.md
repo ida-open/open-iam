@@ -115,7 +115,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Doku und Grenze: `docs/user/betrieb-rechte-im-ziel.md`, `docs/user/ziele-und-quellen.md` und das KDoc von
       `KeycloakTarget` nennen Attribute, Löschen und Nr. 8 g) als geführt; jede verbleibende Grenze ist gegen den Code
       gelesen, mit Ergebnis je Aussage in §3.
-- [ ] **E2E-Szenarien:** `PROV-E2E-010`, `KC-E2E-011`, `KC-E2E-013`, `KC-E2E-014` laufen vollständig in `make
+- [ ] **E2E-Szenarien:** `PROV-E2E-010`, `KC-E2E-011`, `KC-E2E-013`, `KC-E2E-014` sowie `LC-E2E-001` und
+      `LC-E2E-003` (Löschen und Rückkehr am Ziel Keycloak) laufen vollständig in `make
       keycloak-e2e-embedded`. Jeder Teilfall des Wortlauts hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt
       die Kennung. §3 führt je Teilfall eine Zelle, bevor der Slice nach `in-progress/` geht.
 - [ ] `make gates` grün; `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
@@ -176,7 +177,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `wave-006-adapter` ist eröffnet;
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) und slice-551 liegen in `done/`
-(dieser Slice ändert `open-iam-provisioning` und `KeycloakTarget.kt`). slice-315 liegt in `done/`. Teil B startet
+(dieser Slice ändert `open-iam-provisioning` und `KeycloakTarget.kt`). slice-315 liegt in `done/`. `LC-E2E-001` und
+`LC-E2E-003` brauchen zusätzlich slice-623 in `done/`. Teil B startet
 erst, wenn die Antworten aus Teil A und, falls die Spezifikation geändert ist, das Spec-Review dazu auf `main` liegen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

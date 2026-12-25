@@ -102,7 +102,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] Veröffentlichung in ein isoliertes Test-Repository mit BOM, POM-Metadaten, SBOM je JAR und aggregierter SBOM;
-      Maven- und Gradle-Consumer-Läufe für Kern und IAM-Module.
+      Maven- und Gradle-Consumer-Läufe für Kern und IAM-Module. `make library-first-e2e` fährt `LIB-E2E-001` bis
+      `LIB-E2E-011` vollständig, je mit ihrer Kennung im `@spec`-Tag.
 - [ ] Release-Gate mit API-/ABI-Diff (`make api-compatibility-check` nach `SPEC-081`), Security-Review (`SPEC-049`),
       Supply-Chain-Prüfung, Lastmessung, Fehlercode-Register mit Gegenprobe (`make usability-check` nach `SPEC-204`
       Nr. 2), Protokollen der Quickstart-Läufe nach `SPEC-204` Nr. 1 und Laufnachweisen.
