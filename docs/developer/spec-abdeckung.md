@@ -616,7 +616,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-292](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-293](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
 | [SPEC-299](../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | 45 | 0 | 0 | 0 |
-| [SPEC-300](../../spec/specification.md#spec-300--mandantenkontext-und-isolation) | 47 | 0 | 6 | 3 |
+| [SPEC-300](../../spec/specification.md#spec-300--mandantenkontext-und-isolation) | 48 | 0 | 6 | 3 |
 | [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) | 13 | 0 | 0 | 1 |
 | [SPEC-302](../../spec/specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung) | 3 | 0 | 0 | 1 |
 | [SPEC-304](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 7 | 0 | 0 | 0 |
@@ -1058,6 +1058,9 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-1007](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-1008](../../spec/specification.md#5-metriken-und-tracing-felder) |
 | [SPEC-1009](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-1010](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-1011](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-1012](../../spec/specification.md#5-metriken-und-tracing-felder) |
 | [SPEC-102](../../spec/specification.md#spec-102--weitere-komposition-und-remote-api) |
 | [SPEC-103](../../spec/specification.md#spec-103--iam-bom-und-publikation) |
 | [SPEC-105](../../spec/specification.md#spec-105--library-first-e2e-oracle) |
