@@ -1254,23 +1254,33 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      setzt der Aufrufer allein für eine Änderungsmenge, die ausschließlich Beziehungen auf einem Weg nach SPEC-461 Nr. 3
      d) entfernt bzw. berechnete Werte nach Nr. 3 e) schreibt, und `ObjectWriter` wertet dann keine Validierung aus.
      Verletzt ein Aufruf eine Vorbedingung von `ObjectWriter` (`NONE` außerhalb dieser Wege, leere Änderungsmenge,
-     leeres `actors`, fremdes oder schon verwendetes Handle), endet er vor jedem Datenzugriff mit
+     leeres `actors`, fremdes oder schon verwendetes Handle, doppelte Nennung), endet er vor jedem Datenzugriff mit
      `IllegalArgumentException`, ohne Kennungen, Code und Audit. Mehrere Änderungen und mehrere Handelnde sind keine
-     Verletzung; der Vertrag führt beides als Liste. Der erste Eintrag von `actors` stellt den `actor` jedes
-     Audit-Ereignisses aus `apply` (SPEC-123); für die Ereignisse aus der Wirkung von `removing` gilt i) (5). Er ist der
-     aufrufende Principal; bei einer Verarbeitung der Eintrag nach SPEC-348 Nr. 11; bei einem Lauf einer führenden
-     Quelle der Anfordernde, beim zeitgesteuerten Lauf `source-scheduler` (SPEC-359 Nr. 2, SPEC-366 Nr. 3 a)); auf jedem
-     anderen Weg im Systemkontext (SPEC-300 Nr. 2 d)) der Systemakteur `{ issuer = "system", principalId }`, den die
-     Stelle des Wegs als `actor` nennt, etwa `lifecycle-scheduler` für fällige Übergänge des Lebenszyklus,
-     `restriction-log` für das Einschränkungsprotokoll und `restore` beim Restore. Nennt die Stelle keinen, ist
-     `principalId` der Name der Arbeit nach SPEC-486 bzw. SPEC-531 in Kleinbuchstaben, mit Bindestrich statt
-     Unterstrich. Ein Systemakteur trägt keine Identität und ist kein Handelnder nach SPEC-386 Nr. 2. Weitere Einträge
-     stehen allein, wo SPEC-386 Nr. 2 früher Handelnde nennt (Rollenänderung, Zugriffsangebot, Zugriffsanfrage, Start
-     einer Kampagne), und bei einem Lauf für die übrigen Beteiligten nach SPEC-361 Nr. 1; sie gehen in die Prüfungen und
-     Wächter ein, nicht in `actor`. Die Urheber einer Verarbeitung stehen allein in den `causes` ihres Eintrags und in
-     `causes` des `WriteContext`, nicht als weitere Einträge. Ob ein Weg die Prüfung im Befehl verlangt, sagen SPEC-386
-     Nr. 4 f) und Nr. 5, nicht `actors`. `evaluations` nennt, was der Aufrufer vor der Änderung ausgewertet hat
-     (SPEC-123, „Ausgewertete Regeln“); `ObjectWriter` übernimmt es mit dem, was er selbst auswertet, in seine
+     Verletzung; der Vertrag führt beides als Liste. Eine **doppelte Nennung** liegt vor, wenn zwei Änderungen eines
+     Aufrufs dasselbe Objekt ändern oder löschen, wenn zwei dieselbe Relation anlegen oder zwei dieselbe entfernen, auch
+     wenn eine davon ein `update` ist, oder wenn eine Änderung ein Objekt löscht, das eine andere als Ende einer
+     Relation nennt. Keine doppelte Nennung ist es, wenn ein Aufruf dieselbe Relation entfernt und anlegt, in einem
+     `update` oder in zwei Änderungen: Es gilt Nr. 2 e), für den Befehl eines Prozesses SPEC-401 Nr. 1 d). Nennt eine
+     einzelne Änderung dieselbe Relation mehrfach in `relations`, `addRelations` oder `removeRelations`, zählt sie
+     einmal. Der Aufrufer fasst zusammen, was zu einem Objekt gehört; eine Reihenfolge innerhalb des Aufrufs hat keine
+     Bedeutung, und die Prüfung sieht jedes Objekt und jede Relation einmal (SPEC-388 Nr. 1 b)). Ob eine `relationId`
+     eine schon genannte Relation oder eine mit einem gelöschten Ende trifft, zeigt erst das Lesen; dann endet der
+     Aufruf ebenso, vor dem ersten Schreiben. Mehrere Relationen derselben Quelle sind keine doppelte Nennung, auch
+     neben einem `update` von ihr. Der erste Eintrag von `actors` stellt den `actor` jedes Audit-Ereignisses aus `apply`
+     (SPEC-123); für die Ereignisse aus der Wirkung von `removing` gilt i) (5). Er ist der aufrufende Principal; bei
+     einer Verarbeitung der Eintrag nach SPEC-348 Nr. 11; bei einem Lauf einer führenden Quelle der Anfordernde, beim
+     zeitgesteuerten Lauf `source-scheduler` (SPEC-359 Nr. 2, SPEC-366 Nr. 3 a)); auf jedem anderen Weg im Systemkontext
+     (SPEC-300 Nr. 2 d)) der Systemakteur `{ issuer = "system", principalId }`, den die Stelle des Wegs als `actor`
+     nennt, etwa `lifecycle-scheduler` für fällige Übergänge des Lebenszyklus, `restriction-log` für das
+     Einschränkungsprotokoll und `restore` beim Restore. Nennt die Stelle keinen, ist `principalId` der Name der Arbeit
+     nach SPEC-486 bzw. SPEC-531 in Kleinbuchstaben, mit Bindestrich statt Unterstrich. Ein Systemakteur trägt keine
+     Identität und ist kein Handelnder nach SPEC-386 Nr. 2. Weitere Einträge stehen allein, wo SPEC-386 Nr. 2 früher
+     Handelnde nennt (Rollenänderung, Zugriffsangebot, Zugriffsanfrage, Start einer Kampagne), und bei einem Lauf für
+     die übrigen Beteiligten nach SPEC-361 Nr. 1; sie gehen in die Prüfungen und Wächter ein, nicht in `actor`. Die
+     Urheber einer Verarbeitung stehen allein in den `causes` ihres Eintrags und in `causes` des `WriteContext`, nicht
+     als weitere Einträge. Ob ein Weg die Prüfung im Befehl verlangt, sagen SPEC-386 Nr. 4 f) und Nr. 5, nicht `actors`.
+     `evaluations` nennt, was der Aufrufer vor der Änderung ausgewertet hat (SPEC-123, „Ausgewertete Regeln“);
+     `ObjectWriter` übernimmt es mit dem, was er selbst auswertet, in seine
      Ereignisse.
    - c) `apply` hängt kein Audit-Ereignis an; der Aufrufer übergibt die Ereignisse nach Nr. 2 h) als letzten Schritt an
      `AuditWriter`.
@@ -36842,3 +36852,4 @@ Ziel nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, i
 | 2026-12-25 | Warten eines Prozessschritts auf eine Neuberechnung: über Zwischenwerte in jeder Stufe, soweit deren offene Einträge einen Beitrag der eigenen Schreibung nennen, bei fremder Änderung mit der Frist wie bei der Aufgabe eines Vermerks, danach gilt das Attribut für den Schritt als unbestimmt; Reihenfolge der Abfragen; ein Auftrag mit erschöpften Versuchen und abgelaufener Lease hält nicht auf; auch am `EVALUATE_RULE` mit bestimmtem Wert; `lastCode` am Auftrag nennt, ob der letzte Durchlauf mit `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED` endete; geänderte Regeln einer Aktivierung nennt `attributeIds`; dreizehnter Fall und `PERS-CT-24` ergänzt (SPEC-401 Nr. 4 a) (4) und h), SPEC-124, SPEC-004, SPEC-454) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | 2026-12-25 | Gestörter Mandant und gestörte Prozessinstanz: Jedes Scheitern der Hintergrundarbeit in einem Mandanten lässt die übrigen laufen und endet mit `PERSISTENCE_UNAVAILABLE`, mit Zähler und gedrosseltem Logeintrag; eine Prozessinstanz, deren Stand oder Definition nicht lädt oder deren Zuordnung ungeklärt ist, wird ohne Versuch mit Backoff wiederholt und hält keine andere Instanz ihres Mandanten auf (SPEC-486 Nr. 1 b) und c) und Nr. 4, SPEC-531 Nr. 1, SPEC-005 Nr. 3 und Nr. 4 a), SPEC-124, SPEC-128, SPEC-454 Nr. 3 b), SPEC-455 Nr. 2 b), SPEC-684, SPEC-1011, SPEC-1012) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)) |
 | 2026-12-25 | Activity und Transaktion: Das Framework hält während einer Activity keine Transaktion; ihre Befehle nimmt `submit` entgegen, und sie wirken nach ihrer Rückkehr gemeinsam mit dem Ende des Schritts, ohne Rückmeldung an sie. Der Ausführungskontext endet mit ihr. Eine Activity bildet im Worker eine eigene Gruppe, und ein Faden bleibt stets für die übrige Arbeit. Ihr Start wartet auf eine Neuberechnung aus einer eigenen Schreibung. Eine Sperre des Mandanten während eines Schritts zählt nicht als Versuch (SPEC-462 Nr. 5, SPEC-401 Nr. 1 e), Nr. 3 und Nr. 4 a) (4), SPEC-402 Nr. 7 f), SPEC-005 Nr. 4 b), SPEC-301 Nr. 1 f), SPEC-443 Nr. 6, SPEC-454 Nr. 3 c) und Nr. 7, SPEC-1010, E2E-024, E2E-055, REG-E2E-010) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)) |
+| 2026-12-25 | Klargestellt, mehrere Änderungen je Aufruf von `ObjectWriter`: Ändert oder löscht ein Aufruf dasselbe Objekt zweimal, legt er dieselbe Relation in zwei Änderungen an oder entfernt sie in zweien oder löscht er ein Objekt, das eine andere Änderung als Ende einer Relation nennt, ist das eine verletzte Vorbedingung; nichts wird geschrieben. Entfernen und Anlegen derselben Relation bleibt zulässig (SPEC-440 Nr. 6 b)) ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)) |
