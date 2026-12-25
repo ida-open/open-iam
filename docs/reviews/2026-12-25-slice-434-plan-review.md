@@ -192,3 +192,40 @@ Titel passt nicht zum Inhalt (1)
 **So nicht baubar.** Baubar, sobald F-1 festgelegt ist, F-2 bis F-5 eingearbeitet sind und slice-296 in `done/` liegt.
 
 **Übergabe:** Der Architect entscheidet F-1. Der Planner arbeitet den Wortlaut ein und legt den Folge-Slice zu F-3 an.
+
+## Nachschau — 2026-12-25
+
+**Gegenstand:** Plan zu slice-434, Commit `675f42526`, gegen `SPEC-441` Nr. 1 b), `SPEC-300` Nr. 5, `SPEC-461` Nr. 6 und
+den Code. Kein Test und keine Mutation gefahren.
+
+**Befunde des Planreviews:** F-1 ist durch `SPEC-441` Nr. 1 b) entschieden, F-2 bis F-8 sind eingearbeitet.
+
+**Zellen und Tabellen:** A4 und R4 bis R10 passen zum Text der Spezifikation. R10 trifft den Bestand: Die Vorschau
+endet bei einem fehlenden Objekt schon mit `MissingInput`. Die Dateitabelle reicht; alle betroffenen Dateien liegen in
+den genannten Verzeichnissen.
+
+**Neue Befunde, alle LOW, sie blockieren nicht:**
+
+| ID | Befund | Pfad |
+|---|---|---|
+| N-1 | Die Neuberechnung hält Pfadfehler als `ErrorCode` fest. `TransactionFailed` hat keinen; ohne Anpassung ginge der Konflikt eines nicht gelesenen Pfads verloren oder würde zu einem Code. Außerdem sieht dort kein Aufrufer `PERSISTENCE_UNAVAILABLE`; R6 nennt für diesen Weg kein Ergebnis. | `RecalculationPreparation.kt` · `calculate`; `ObjectWriteBack.kt` |
+| N-2 | Fängt der Bau in `RelationExpressionReads` jede Ausnahme, hält er auch das Signal der Vorschau für ein fehlendes Objekt fest. Die Prüfung auf ausstehende Werte übergeht einen festgehaltenen Fehler, und R10 verfehlt `MissingInput`. | `RelationExpressionReads.kt` · `resolveOne`; `RuleGraphCalculationPreview.kt` · `pendingInputs` |
+| N-3 | Der Satz zu `getRelation` und `listRelations` mit fehlendem Ende hat keine Zeile in der Satztabelle. | Plan §3 |
+
+**Wortlaut N-1 und N-2**, in der Zeile `blf/core/blf-engine/src/main/` nach „… (`SPEC-461` Nr. 6).“:
+
+> Festgehalten werden dort allein `BlfException` und `TransactionFailed`; jede andere Ausnahme, auch das Signal der
+> Vorschau für ein fehlendes Objekt, geht sofort weiter. `RecalculationPreparation` und `ObjectWriteBack` tragen den
+> Fehler eines Pfads als Ausnahme statt als `ErrorCode`, damit `CONFLICT` wiederholt wird.
+
+**Wortlaut N-1**, Zelle R6: Lage um „und einer Neuberechnung“ ergänzen, Erwartung um:
+
+> bei der Neuberechnung nach den Versuchen ein gescheiterter Versuch des Auftrags, der Wert bleibt unverändert
+
+**Wortlaut N-3**, Satztabelle:
+
+| Satz | Zellen |
+|---|---|
+| `SPEC-441` Nr. 1 b), `getRelation` und `listRelations` mit fehlendem Ende | Ausnahme: `SPEC-440` Nr. 4 c) gilt unverändert, die Lesbarkeit entscheidet der Autorisierungsschritt |
+
+**Verdikt:** Baubar, auch neben slice-296.

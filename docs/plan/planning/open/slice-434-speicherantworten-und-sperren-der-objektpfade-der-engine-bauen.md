@@ -28,7 +28,7 @@ bezeichnet §1 an der jeweiligen Stelle.
 `SPEC-300` Nr. 5 · `SPEC-366` Nr. 1 a) · `SPEC-386` Nr. 5 und Nr. 9 a) (2) · `SPEC-388` Nr. 1 a) und d) ·
 `SPEC-440` Nr. 5 d) und Nr. 6 b) · `SPEC-441` Nr. 1 a) und b), Nr. 4 c) und Nr. 6 d) · `SPEC-461` Nr. 6.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-434.
 
 **Autor:** Claude (Implementer, aus slice-334 §3 „Zeilen und Zweige ohne Fall“). **Datum:** 2026-12-13.
 
