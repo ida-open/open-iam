@@ -121,6 +121,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] **Security-Fall:** `SEC-10` (`SPEC-057`): Eine nicht zugelassene Abhängigkeit im gemeinsamen JVM-Prozess lässt die
+      Supply-Chain-Prüfung des Release-Gates fehlschlagen; die Dokumentation behauptet keine Sandbox der JVM.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

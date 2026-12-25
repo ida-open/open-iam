@@ -106,6 +106,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **E2E-Szenarien:** `KC-E2E-001`, `KC-E2E-002` laufen vollständig in `make keycloak-e2e-embedded`. Jeder Teilfall
       des Wortlauts hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine
       Zelle, bevor der Slice nach `in-progress/` geht.
+- [ ] **Security-Fälle:** `SEC-19`, `SEC-27`, `SEC-30`, `SEC-74`, `SEC-80`, `SEC-82`, `SEC-111` (`SPEC-057`) laufen
+      vollständig in `make keycloak-e2e-embedded` oder, mit gestelltem Aussteller, in `make e2e-embedded`. Jeder
+      Teilfall des Wortlauts hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall
+      eine Zelle, bevor der Slice nach `in-progress/` geht. `SEC-74` läuft im Testaufbau der Harness (`ISO-08`).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

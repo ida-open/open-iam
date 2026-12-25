@@ -90,7 +90,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Gate der dynamischen Policy:** Nachweise nach
       [LH-QA-43](../../../../spec/lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy) nach `SPEC-660` a) bis d) mit
       simulierten Quellen und Enforcement Points je Komposition und die Messung von Entscheidungslatenz und
-      Invalidierung, mit den Gegenproben nach `SPEC-660` c).
+      Invalidierung, mit den Gegenproben nach `SPEC-660` c). Dieselben Szenarien und die Vertragsfälle `DEC-CT`,
+      `SIG-CT` und `PEP-CT` belegen `SEC-221` bis `SEC-226` und `SEC-228` (`SPEC-057`).
 
 ### Abnahme- und Closure-Pflichten
 

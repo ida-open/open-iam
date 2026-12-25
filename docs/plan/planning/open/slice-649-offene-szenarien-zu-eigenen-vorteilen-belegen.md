@@ -50,8 +50,9 @@ Plan trägt diese Szenarien, und kein Fall nennt ihre Kennung.
 - Kein `REG-E2E-003` bis `REG-E2E-007` — sie tragen
   [slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) und
   [slice-646](slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md).
-- Kein `SEC-46`, `SEC-55` und `SEC-56` — den ganzen Katalog aus `SPEC-057` führt
-  [slice-518](slice-518-security-negativtests-mit-runner-fixtures-und-bericht-bauen.md) aus.
+- Kein `SEC-55` und kein `SEC-56` — [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) und
+  [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md). Den ganzen Katalog aus `SPEC-057`
+  führt [slice-518](slice-518-security-negativtests-mit-runner-fixtures-und-bericht-bauen.md) aus.
 - Kein eigenes Target für diese Szenarien: Das in der ADR genannte gibt es nicht; die Fälle laufen in `make
   e2e-embedded`.
 
@@ -79,6 +80,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] **Security-Fälle:** `SEC-46`, `SEC-60` (`SPEC-057`) laufen vollständig in `make e2e-embedded`. Jeder Teilfall des
+      Wortlauts hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle,
+      bevor der Slice nach `in-progress/` geht.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -121,7 +125,7 @@ deshalb zu Recht. Der Schnitt gibt jeder Zeile ihre Zellen und roten Mutationen.
 | Satz | Ausgang |
 |---|---|
 | [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md), Fitness Function, Zeile „Autorisierungs-E2E“ | Szenarien der Tabelle darüber; `POL-E2E-046`: [slice-647](slice-647-gleichzeitige-aenderungen-zum-eigenen-vorteil-in-zielen.md) |
-| dieselbe, Zeile „Security-Negativtests“ | Ausnahme: slice-518 |
+| dieselbe, Zeile „Security-Negativtests“ | `SEC-46`, `SEC-60`: DoD Security-Fälle; `SEC-55`: slice-583; `SEC-56`: slice-523; ganzer Katalog: slice-518 |
 
 ## 4. Trigger
 
