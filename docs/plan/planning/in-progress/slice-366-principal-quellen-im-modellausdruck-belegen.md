@@ -95,9 +95,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-policy/src/test/` (`ModelDecisionTest`, `ModelCaseReadTest`, `ChangeKindGuardTest`, `DecisionFixture`) | update | Zellen P1 bis P8; `DecisionFixture.subject` nimmt Systemrollen und den Typ des Principals entgegen |
-| `blf/testing/blf-testing/src/test/` | neu | Zelle P9: Autorisierungsschritt mit ausgelieferter Policy und `SystemRoleProvider` |
+| `blf/core/blf-policy/src/test/` (`ModelDecisionTest`, `ModelCaseReadTest`, `ChangeKindGuardTest`, `DecisionFixture`) | update | Zellen P1 bis P8 und P10; `DecisionFixture.subject` nimmt Systemrollen und den Typ des Principals entgegen |
+| `blf/testing/blf-testing/src/test/` (`ModellSystemrolleTest`) | neu | Zelle P9: Autorisierungsschritt mit ausgelieferter Policy und `SystemRoleProvider` |
 | `docs/user/autorisierung-einrichten.md` | update | Quellen, Funktionen und Literale, wie das Modell sie annimmt; Wortlaut zu F-4 im [Planreview](../../../reviews/2026-12-25-slice-366-plan-review.md), ohne Baustand und Planung |
+| `harness/sensors/test.md` | update | Testbindung der Policy-Fragen |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix und Stempel aus den Läufen |
 
 **Matrix:**
@@ -118,6 +119,15 @@ Aussagen-Berührung steht hier gar nicht.
 Die Menge der Systemrollen ist geschlossen und führt allein `security-officer` (`SPEC-382` Nr. 3). Einen Principal mit
 mehreren gibt es nicht; unbekannte und doppelte Einträge im Prüffall weisen `ModelCaseReadTest` und
 `ModelCaseSetsTest` schon ab.
+
+**Mutationen:** Lauf am 2026-12-25 auf `9b9b99cc5` in einer Wegwerfkopie, der Grundlauf war grün. Jede Mutation der
+Matrix wurde an einem Fall ihrer Zelle rot. Dazu rot: `systemRoles` liest die Berechtigungsnamen der Katalogrollen (P6),
+der fehlende Principal gilt allein bei `principalType` als leerer Wert (P7), und ein nicht geführter Principal erhält die
+Systemrolle eines anderen Eintrags (P10).
+
+**Dritter Kommentar:** Auch der Fall „Bedingung liest fields der Anfrage und scheitert an fremder Textform“ in
+`ModelDecisionTest` sagte, der Leser nehme `resource.offerId` und `resource.relationTypeId` nicht an. Er tut es; der
+Kommentar nennt jetzt allein, was der Fall liest.
 
 **Satztabelle:**
 
