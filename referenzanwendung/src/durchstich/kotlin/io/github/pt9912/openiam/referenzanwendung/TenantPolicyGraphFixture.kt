@@ -72,7 +72,7 @@ internal class TenantPolicyGraphFixture(private val url: String, val tenant: Ten
     private val tenants = PostgresTenantRegistry()
     private val data = PostgresPolicyDataSource(registry.snapshots)
     private val audit = ChainedAuditWriter(PostgresAuditLog(INSTALLATION), INSTALLATION) { now }
-    private val allowlist = TenantAllowlist(transactions, records, tenants, audit, { now }, { true })
+    private val allowlist = TenantAllowlist(transactions, records, tenants, audit, { now }, INSTALLATION, { true })
     val policy = TenantModelPolicy({ catalog }, registry::snapshot, ::candidate, registry.snapshots)
     val catalog: RulePackageCatalog = RulePackageCatalog(transactions, records, DefaultAuthorizationStep(tenants, policy, data) { now },
         audit, registry.snapshots, null, { now }, INSTALLATION, allowlist, PostgresCounterStore(),

@@ -508,3 +508,11 @@ beobachtet die Ersatzmenge einer späteren Position.
 Anzeigename einer neuen Person berechnet ist, und beobachtet danach, dass keiner ihrer Fäden läuft. `ProzessTest` liest
 mit dem Beispiel `prozessinstanzen` Instanzen nach Status und Korrelationskennung über mehrere Seiten.
 · seit slice-742
+
+## Freigabeschlüssel der Installation
+
+`TenantAllowlistInstallationPostgresTest` übernimmt Listen für die Installation über zwei Instanzen der
+Basiskomposition, je Fall in einer leeren Datenbank mit dem abgeleiteten Schema: Änderung und Kette der Installation,
+gescheitertes Erfassen, zwei gleichzeitige Übergaben derselben und verschiedener Listen und eine Abweisung während einer
+Übernahme. In den gleichzeitigen Fällen hält die erste Instanz vor dem Commit, bis die zweite an einer Sperre der
+Datenbank wartet. · seit slice-743

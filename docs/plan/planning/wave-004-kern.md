@@ -142,7 +142,7 @@ vergessen wird.
 | [slice-568](open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) | Rechte und Prüfreaktionen der Objektpfade der Engine bauen | SPEC-440, SPEC-388, SPEC-386, SPEC-366 |
 | [slice-446](open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen von blf-testing | SPEC-443, SPEC-357, SPEC-336, SPEC-087, SPEC-236, SPEC-120, SPEC-235, SPEC-440, SPEC-455, SPEC-429, SPEC-299 |
 | [slice-782](done/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) | Handelnden und Zeichen der Freigeberschlüssel prüfen | SPEC-336, SPEC-128 |
-| [slice-743](in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) | Freigabeschlüssel der Installation übernehmen | SPEC-336, SPEC-446, SPEC-352, SPEC-354 |
+| [slice-743](done/slice-743-freigabeschluessel-der-installation-uebernehmen.md) | Freigabeschlüssel der Installation übernehmen | SPEC-336, SPEC-446, SPEC-352, SPEC-354 |
 | [slice-745](open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) | Abweisungen am Aussteller erfassen und begrenzen | SPEC-300, SPEC-352, SPEC-446, SPEC-486, [ADR-0093](../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md) |
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen | SPEC-236, SPEC-461, SPEC-460, SPEC-441 |
 | [slice-762](done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) | Fremde Zeilen in der Policy verwerfen | SPEC-300, SPEC-388, SPEC-441, SPEC-385 |
@@ -317,7 +317,7 @@ vergessen wird.
 - Fall `revokedAt` gleich dem Zeitpunkt der Aktivierung (`SPEC-041` e)); Freigabenachweis der Regelpakete:
   Base64-Form, Vergleich, `signedAt` (`slice-110`); Installations-Allowlist der Freigabeschlüssel, mit `actor` und
   `WARN` samt `scope` nach `SPEC-336` Nr. 1, und Abweisung vor der Initialisierung (Träger:
-  [slice-743](in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md)); die Mandanten-Übernahme mit
+  [slice-743](done/slice-743-freigabeschluessel-der-installation-uebernehmen.md)); die Mandanten-Übernahme mit
   kanonischer Schlüsselprüfung ist in
   [slice-269](done/wave-003-persistenz/slice-269-uebernommene-freigabeschluessel-fuer-modellaktivierung.md) belegt.
 - Pflichtfälle zu `SPEC-454` Nr. 7, benannt statt gebaut: Vormerken ohne wartende Instanz setzt nichts, eine Instanz
@@ -429,7 +429,7 @@ vergessen wird.
   einer gelungenen gegen deren Stand geprüft. Mutationen: Sperre entfernt und je Aufruf neu angelegt; eine gröbere
   Sperre über mehrere Mandanten ist für die Reihenfolge äquivalent. Der Versionsschutz der konkurrierenden Übernahme
   (Zeile darüber) trägt diese Reihenfolge nicht. Träger ist
-  [slice-743](in-progress/slice-743-freigabeschluessel-der-installation-uebernehmen.md) mit Zelle I13; er ändert
+  [slice-743](done/slice-743-freigabeschluessel-der-installation-uebernehmen.md) mit Zelle I13; er ändert
   `ordered`.
 - `PSEUDO-E2E-011` (`SPEC-242`) beim Bau der produktiven Kern-Pseudonymisierung: Provider-/Tresorausfall, fehlender
   aktiver Schlüssel und Siegelungsgrenze prüfen, mit unverändertem Objekt, Tresor und Outbox, neutraler Antwort und

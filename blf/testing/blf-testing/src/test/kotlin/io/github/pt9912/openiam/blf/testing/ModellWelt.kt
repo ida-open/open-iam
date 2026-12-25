@@ -76,7 +76,7 @@ internal class ModellWelt {
         }
     }
 
-    val allowlist = TenantAllowlist(unit, welt.records, welt.tenants, audit, clock) { true }
+    val allowlist = TenantAllowlist(unit, welt.records, welt.tenants, audit, clock, KatalogWelt.INSTALLATION) { true }
     val policyData = MemoryPolicyData(null, MemoryDeterminations())
     val policy = TenantModelPolicy({ catalog }, REGISTRY::snapshot, ::candidate, REGISTRY.snapshots) { tenant ->
         catalog.removeTenantModel(tenant, welt.tenants)

@@ -41,9 +41,9 @@ class TenantAllowlistTest {
     private fun apply(entries: List<AllowlistEntry>, changedBy: Actor? = officer, to: TransactionScope = scope) =
         port.apply(to, entries, changedBy)
 
-    private fun current(of: TenantId = tenant) = fixture.read { tx -> port.current(tx, of) }
+    private fun current(of: TenantId = tenant) = fixture.read { tx -> port.current(tx, TransactionScope.Tenant(of)) }
 
-    private fun code(block: () -> Unit) = fixture.code(block)
+    private fun code(block: () -> Unit) = fixture.handoverCode(block)
 
     /**
      * Die erste gespeicherte Version ist 1; das Ereignis `ALLOWLIST_CHANGE` trägt `EXECUTED`,
@@ -114,8 +114,8 @@ class TenantAllowlistTest {
         assertEquals(ObjectRef("ALLOWLIST", null, tenant.value, 2), event.objectRef)
         assertEquals(AllowlistChange(listOf("k-c"), listOf("k-a"), listOf("k-b")), event.allowlistChange)
         assertEquals(setOf(c, bernd2), current().entries.toSet())
-        assertEquals(setOf(a, b), fixture.read { tx -> port.historical(tx, tenant, 1) }!!.entries.toSet())
-        assertNull(fixture.read { tx -> port.historical(tx, tenant, 3) })
+        assertEquals(setOf(a, b), fixture.read { tx -> port.historical(tx, scope, 1) }!!.entries.toSet())
+        assertNull(fixture.read { tx -> port.historical(tx, scope, 3) })
 
         val revoked = c.copy(revokedAt = Instant.parse("2026-12-01T00:00:00Z"))
         assertEquals(AllowlistState(3, true), apply(listOf(revoked, bernd2)))
@@ -146,7 +146,7 @@ class TenantAllowlistTest {
         assertEquals(changedBy ?: Actor("system", "allowlist"), event.actor)
         assertEquals(ObjectRef("ALLOWLIST", null, tenant.value, before.version), event.objectRef)
         assertNull(event.allowlistChange)
-        assertTrue(port.canActivate(tenant))
+        assertTrue(port.canActivate(scope))
     }
 
     /**
@@ -502,8 +502,8 @@ class TenantAllowlistTest {
         assertEquals(AllowlistState(1, true), apply(listOf(c), to = TransactionScope.Tenant(foreign)))
         assertEquals(listOf(c), current(foreign).entries)
         assertEquals(setOf(a, b), current().entries.toSet())
-        assertEquals(listOf(c), fixture.read { tx -> port.historical(tx, foreign, 1) }!!.entries)
-        assertEquals(setOf(a, b), fixture.read { tx -> port.historical(tx, tenant, 1) }!!.entries.toSet())
+        assertEquals(listOf(c), fixture.read { tx -> port.historical(tx, TransactionScope.Tenant(foreign), 1) }!!.entries)
+        assertEquals(setOf(a, b), fixture.read { tx -> port.historical(tx, scope, 1) }!!.entries.toSet())
         val event = fixture.audit.last()
         assertEquals(foreign, event.tenantId)
         assertEquals(ObjectRef("ALLOWLIST", null, foreign.value, 1), event.objectRef)
@@ -540,20 +540,20 @@ class TenantAllowlistTest {
 
         fixture.conflicts = 5
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { apply(listOf(c), to = there) })
-        assertFalse(port.canActivate(foreign))
-        assertTrue(port.canActivate(tenant))
+        assertFalse(port.canActivate(there))
+        assertTrue(port.canActivate(scope))
 
         fixture.conflicts = 5
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { apply(listOf(a)) })
-        assertFalse(port.canActivate(tenant))
+        assertFalse(port.canActivate(scope))
 
         assertEquals(AllowlistState(1, true), apply(listOf(a)))
-        assertTrue(port.canActivate(tenant))
-        assertFalse(port.canActivate(foreign))
+        assertTrue(port.canActivate(scope))
+        assertFalse(port.canActivate(there))
 
         assertEquals(AllowlistState(1, true), apply(listOf(c), to = there))
-        assertTrue(port.canActivate(foreign))
-        assertTrue(port.canActivate(tenant))
+        assertTrue(port.canActivate(there))
+        assertTrue(port.canActivate(scope))
     }
 
     /**
@@ -575,10 +575,10 @@ class TenantAllowlistTest {
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { apply(listOf(a, b)) })
         assertEquals(5, fixture.executions)
         assertEquals(listOf(a), current().entries)
-        assertFalse(port.canActivate(tenant))
+        assertFalse(port.canActivate(scope))
 
         assertEquals(AllowlistState(1, false), apply(listOf(a)))
-        assertTrue(port.canActivate(tenant))
+        assertTrue(port.canActivate(scope))
     }
 
     /**
@@ -599,7 +599,7 @@ class TenantAllowlistTest {
         assertEquals(AllowlistState(3, true), apply(listOf(a, c)))
 
         assertEquals(2, fixture.executions)
-        assertEquals(listOf(a, b), fixture.read { tx -> port.historical(tx, tenant, 2) }!!.entries)
+        assertEquals(listOf(a, b), fixture.read { tx -> port.historical(tx, scope, 2) }!!.entries)
         assertEquals(listOf(a, c), current().entries)
         assertEquals(AllowlistChange(listOf("k-c"), listOf("k-b"), emptyList()), fixture.audit.last().allowlistChange)
         assertEquals(3, fixture.audit.size)
@@ -621,7 +621,7 @@ class TenantAllowlistTest {
         assertEquals(1, fixture.executions)
         assertEquals(0, fixture.stored())
         assertEquals(emptyList<Any>(), fixture.audit)
-        assertFalse(port.canActivate(tenant))
+        assertFalse(port.canActivate(scope))
     }
 
     /**
@@ -638,7 +638,7 @@ class TenantAllowlistTest {
 
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { apply(listOf(a, a.copy(keyId = "k-a2", principal = null))) })
 
-        assertTrue(port.canActivate(tenant))
+        assertTrue(port.canActivate(scope))
         assertEquals(AdoptedAllowlist(1, listOf(a)), current())
         assertEquals(listOf("EXECUTED"), fixture.audit.map { it.outcome })
     }
@@ -654,16 +654,16 @@ class TenantAllowlistTest {
         apply(listOf(a, b))
         fixture.auditFailure = IllegalStateException("Audit nicht erreichbar")
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { apply(listOf(b)) })
-        assertFalse(port.canActivate(tenant))
+        assertFalse(port.canActivate(scope))
 
         for (invalid in listOf(listOf(b, a.copy(keyId = "k-b")), listOf(b, c.copy(keyId = "k-\uFFFF")))) {
             assertEquals(ErrorCode.ALLOWLIST_INVALID, code { apply(invalid) })
             assertEquals("REJECTED", fixture.audit.last().outcome)
-            assertFalse(port.canActivate(tenant))
+            assertFalse(port.canActivate(scope))
         }
 
         assertEquals(AllowlistState(2, true), apply(listOf(b)))
-        assertTrue(port.canActivate(tenant))
+        assertTrue(port.canActivate(scope))
     }
 
     /** P-256-Schlüssel in DER `SubjectPublicKeyInfo` mit dem unkomprimierten Punkt aus [x] und [y] (je 64 Hexziffern). */

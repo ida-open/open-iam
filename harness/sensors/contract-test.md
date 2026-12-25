@@ -56,6 +56,8 @@ neben einem zweiten Vermerk desselben Objekts.
 `ALW-SC-05` und `ALW-SC-06` prüfen für Mandant und Installation, wen das Ereignis bei Übernahme und Abweisung nennt,
 wenn `changedBy` den Aussteller `system` trägt, `ALW-SC-06` außerdem ein Nichtzeichen in `keyId` und in `principal`.
 Sie laufen gegen das Speicher-Double. · seit slice-782
+`AllowlistKernelContractTest` fährt alle Szenarien `ALW-SC` gegen `TenantAllowlist` über den Fakes von `SatzWelt` und
+liest Stand und Ereignisse aus Satzspeicher und Kette. · seit slice-743
 `TGT-CT-16` vergleicht `matchKey` mit der Vergleichsregel, die der Aufbau des Ziels unabhängig nennt, ohne Zugriff auf
 Ziel und Zugangsdaten, und liest den bekannten, den fehlenden und den nicht bestimmbaren Abgleichswert.
 Die [Build- und Testanleitung](../../docs/developer/bauen-und-testen.md#tests) beschreibt den Testaufbau.
