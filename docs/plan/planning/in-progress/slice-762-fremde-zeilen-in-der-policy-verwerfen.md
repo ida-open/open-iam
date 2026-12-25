@@ -103,7 +103,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-policy/src/main/` (neue Hülle; `TenantModelPolicy.kt`, `ModelRightsChangeGuard.kt`, `MutationModelComparison.kt`, `ModelEvaluation.kt`) | neu / update | Eine Hülle vor der Lesesicht verwirft fremde Objekte und Beziehungen, liest die Seite weiter und prüft jede Seite; `MutationModelComparison` meldet ein erreichtes Objekt, dessen Attribut es braucht und das in beiden Bildern fehlt |
+| `blf/core/blf-policy/src/main/` (neu `CheckedPolicyView.kt`; `TenantModelPolicy.kt`, `ModelRightsChangeGuard.kt`, `MutationModelComparison.kt`) | neu / update | Eine Hülle vor der Lesesicht verwirft fremde Objekte und Beziehungen, liest die Seite weiter und prüft jede Seite; `MutationModelComparison` meldet ein erreichtes Objekt, dessen Attribut es braucht und das in beiden Bildern fehlt |
 | `blf/core/blf-policy/src/test/` | update / neu | Fälle zur Matrix mit einem Double, das die fremde Zeile einstreut |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix; Stempel aus den Läufen |
 
@@ -129,6 +129,20 @@ gemischt, volle Seite fremder Zeilen).
 `ModelRightsChangeGuard` erhalten. Sie verwirft fremde Objekte und Beziehungen, liest die Seite hinter ihnen weiter
 und prüft jede Seite nach `SPEC-441` Nr. 1 a). Die Zeitgrenze einer `BudgetedPolicyReadView` umschließt sie; eine
 `CaseFormView` bleibt als solche erkennbar. Verworfene Zeilen zählen nicht gegen den Aufwand.
+
+**Bauform der Hülle** (Start, 2026-12-25): `MutationReadView` aus `blf-engine` mit leerem Delta. Sie verwirft, liest
+weiter, prüft jede Seite und meldet `POLICY_UNAVAILABLE` samt Logeintrag schon nach den Regeln von
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md); `blf-policy` nutzt sie
+bereits, und die Regeln stehen so an einer Stelle. Die Policy setzt sie an zwei Stellen: `TenantModelPolicy.evaluate`,
+innerhalb der Zeitgrenze, und `ModelRightsChangeGuard.open`. Eine `CaseFormView` geht unverändert durch: Sie liest
+allein Angaben des Pakets. `ModelEvaluation.kt` ändert sich nicht.
+
+**Beim Start gemessen:** Die Aufrufertabelle unten stimmt mit dem Stand `246869a59` überein. In der Prüfung auf Vorteile
+liegen nun zwei Prüfungen hintereinander; die Mutation zu P5 hebt deshalb das Verwerfen in `StoreAnswers.own` auf. Zu P6
+hält `blf-policy` das Ergebnis `POLICY_UNAVAILABLE`; dass die Engine daraufhin nichts schreibt und auditiert, hält
+`ObjectMutationCommandRightsTest` in `blf-engine`. Ein berechnetes Attribut eines fehlenden Objekts weist schon die
+Vorschau ab (`MissingInput`); P6 schließt die gespeicherten Attribute. `BEO-ALL/benannt-statt-gebaut-ohne-traeger`:
+gesichtet, keine Zelle ohne Fall.
 
 **Aufrufer von `PolicyReadView` in `blf-policy`** (Suche am 2026-12-25; beim Start zu wiederholen):
 
