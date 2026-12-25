@@ -103,7 +103,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/OriginalStateValues.kt` (`RecordedCauses`), `ProcessStandwahl.kt` | update | Urheber der Einträge über berechnete Attribute, je Stufe |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/OriginalStateValues.kt` (`RecordedCauses`), `ProcessStandwahl.kt`, `ProcessKernel.kt` (`StandwahlPorts`) | update | Urheber der Einträge über berechnete Attribute, je Stufe |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Abfrage) und ihr Port in `blf-api`, `signaturstand.txt` | neu / update | Abhängigkeit im `dependencyGraph` der aktiven Stände |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationRunner.kt` | update | Zähler und Logeintrag nach dem Commit, auch nach `writeCompared` |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `BlfModelComposition.kt` | update | Abfrage an den Prozesskern; `ObservabilityPort` an `RecalculationRunner` |
@@ -120,8 +120,8 @@ gesperrte Stand):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| W7 | Neuberechnung endet wiederholt mit `POLICY_UNAVAILABLE`; ebenso mit `POLICY_LIMIT_EXCEEDED`; Gegenprobe: ein gezählter Versuch | `blf.recalculation.deferred` je Durchlauf 1 mit `code`, Logeintrag mit `job_id` und `code`, ohne Kennung am Zähler; die Gegenprobe zählt dort nicht | Unit | Signal fehlt; jeder Fehler zählt; Signal vor dem Commit |
-| W8 | allein O las die Angabe von U; der Leser liest ein daraus berechnetes Attribut, ein- und zweistufig, Neuberechnung offen bzw. fertig | U erhält keine Rolle | Unit, E2E | nur die Urheber des berechneten Attributs zählen; nur eine Stufe |
+| W7 | Neuberechnung endet wiederholt mit `POLICY_UNAVAILABLE`; ebenso mit `POLICY_LIMIT_EXCEEDED`; Gegenprobe: ein gezählter Versuch; Lease vor der Buchung verloren; Mandant inzwischen gesperrt: beides zählt nicht | `blf.recalculation.deferred` je Durchlauf 1 mit `code`, Logeintrag mit `job_id` und `code`, ohne Kennung am Zähler; die Gegenprobe zählt dort nicht | Unit | Signal fehlt; jeder Fehler zählt; Signal vor dem Commit; zählt ohne Buchung |
+| W8 | allein O las die Angabe von U; ein daraus berechnetes Attribut liest a) ein Befehlsfeld, b) die Regel eines `BRANCH`, c) ein Feld, dessen Ergebnis als weiterer Eintrag in die Zuweisung eingeht; je ein- und zweistufig, die zweite Stufe auch über ein Attribut eines anderen Objekts; Neuberechnung offen bzw. fertig | U erhält keine Rolle | Unit; E2E für a) zweistufig | nur die Urheber des berechneten Attributs zählen; nur eine Stufe; allein Befehlsfelder zählen; allein Regeln zählen; Zwischenattribute eines anderen Typs übergangen |
 | W9 | wie W8, N liest dasselbe Attribut | Urheber von N unverändert | Unit | Urheber des Eintrags zählen auch für N |
 
 **Satztabelle:**
@@ -156,8 +156,9 @@ betrifft [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md),
 [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md),
 [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md), [slice-648](slice-648-entzug-im-zweifel.md) und
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md). Das
-[Planreview](../../../reviews/2026-12-25-slice-642-plan-review.md) ist eingearbeitet, und der Nutzer gibt den Bau eigens
-frei.
+[Planreview](../../../reviews/2026-12-25-slice-642-plan-review.md) ist mit der
+[Nachschau](../../../reviews/2026-12-25-slice-642-plan-nachschau.md) bestanden; ihre Befunde sind eingearbeitet. Der
+Nutzer gibt den Bau eigens frei; die Freigabe steht aus.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) beginnt.
