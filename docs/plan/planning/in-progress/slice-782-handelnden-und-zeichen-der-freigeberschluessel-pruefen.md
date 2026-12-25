@@ -19,7 +19,7 @@ Welle in `done/`.
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
 
-**Berührte Spec-Stellen:** `SPEC-336` Nr. 1 und Nr. 3 · `SEC-36` · `SPEC-128` — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-336` Nr. 1, Nr. 3 und Nr. 5 · `SEC-36` · `SPEC-128` — gelesen, nicht geändert.
 
 **Verantwortlich:** Claude (Implementer), Zweig slice-782.
 
@@ -85,6 +85,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Der Slice ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
+      `make e2e-embedded` und `make keycloak-e2e-embedded` je einmal und nacheinander auf dem Stand für `main`; §7 nennt
+      je Target Exit und Commit ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -108,6 +111,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-catalog/src/test/` (`TenantAllowlistInputTest.kt`) | neu | Nr. 11 und Nr. 12: Einheitsfälle; `TenantAllowlistTest.kt` hat schon über 700 Zeilen |
 | `blf/core/blf-catalog/src/test/` (`CatalogFixture.kt`) | update | Nr. 12: Das Audit des Aufbaus weist wie `ChainedAuditWriter` ein Ereignis ab, das `AuditJson.requireAppendable` nicht zulässt |
 | `blf/testing/blf-testing/` (`MemoryAllowlist.kt`, `DrivingDefect.kt`, `DrivingViolationTest.kt`, `AllowlistScenarios.kt`) | update | Nr. 11: Regel im Double, je Mutation der Vertragszellen eine Verletzung; `ALW-SC-05` und `ALW-SC-06` je für Mandant und Installation; Nr. 12: Zeichenprüfung im Double mit je einer Verletzung für `keyId` und `principal` |
+| `blf/core/blf-catalog/src/test/` (`TenantAllowlistTest.kt`) | update | Eine ungültige Liste hebt die Sperre nach einer gescheiterten Übernahme nicht auf (V-2 der Verifikation) |
+| `referenzanwendung/src/durchstich/` (`TenantAllowlistPostgresTest.kt`) | update | Nr. 11: neuer Fall zur Übernahme mit dem Systemakteur und Aktivierung an PostgreSQL; der Fall zum ungültigen Auditwert behält Namen und Zusage und löst ihn mit einer Version über 2^53 − 1 aus (V-1) |
 | `blf/testing/blf-testing/src/test/` (`TenantAllowlistCatalogTest.kt`) | update | Nr. 11: Der Fall zur nicht erfassbaren Abweisung löst den Ausfall am Ausgang `REJECTED` aus; ein Surrogat in `changedBy` steht nicht mehr im Ereignis |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Allowlist.kt` | update | Nr. 11: KDoc; der Signaturstand ändert sich nicht |
 | `docs/user/autorisierung-einrichten.md` | update | Nr. 11: wann statt der Person „System“ im Audit steht und dass das Log es meldet; Nr. 12: Ursachen von `ALLOWLIST_INVALID` |
@@ -152,6 +157,7 @@ einem zulässigen, einmal davor und einmal dahinter.
 | `SPEC-336` Nr. 1: genau ein Logeintrag `WARN` je Übergabe, auch abgewiesen und ohne Änderung, ohne den Wert | Nr. 11 |
 | `SPEC-336` Nr. 1, `SEC-36`: Zeichen in `keyId` und `principal`; das Ereignis nennt keines von beiden | Nr. 12 |
 | `SPEC-336` Nr. 1, `SPEC-128`: für die Installation mit `scope` statt `tenant_id` | der Logeintrag: Nr. 11, Ergänzung; das Ereignis: Ausnahme, [slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) |
+| `SPEC-336` Nr. 5: Die Sperre gilt, „bis eine Übergabe gelingt“; eine ungültige Liste ist keine gelungene Übergabe | `TenantAllowlistTest`, Unit, zwei ungültige Listen; rote Mutation: `REJECTED` hebt die Sperre auf |
 | DoD Handelnder / Zeichen | Nr. 11 / Nr. 12 |
 
 ## 4. Trigger
