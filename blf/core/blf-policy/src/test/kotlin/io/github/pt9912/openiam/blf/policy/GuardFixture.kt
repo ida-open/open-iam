@@ -104,6 +104,9 @@ internal class GuardWorld(
     /** Ist er gesetzt, wirft `EffectiveRoleSource.unended`, was er liefert. */
     var roleFailure: (() -> Throwable)? = null
 
+    /** Verändert die Sicht, die `PolicyDataSource.view` liefert. */
+    var mixed: (PolicyReadView) -> PolicyReadView = { it }
+
     /** Lesestand je anderem Mandanten; ohne Eintrag liest ein Mandant [state]. */
     val others = mutableMapOf<TenantId, DecisionFixture.State>()
     val selections = mutableListOf<PreviewSelection>()
@@ -126,7 +129,7 @@ internal class GuardWorld(
         viewFailure?.let { throw it() }
         val tenant = (scope as TransactionScope.Tenant).tenantId
         val view = (others[tenant] ?: state).view(tenant).also { check(it.scope == tx.scope) }
-        object : PolicyReadView by view {
+        mixed(object : PolicyReadView by view {
             override fun find(typeId: String, objectId: UUID): ObjectInstance? =
                 failure?.let { throw it() } ?: view.find(typeId, objectId)
 
@@ -137,7 +140,7 @@ internal class GuardWorld(
 
             override fun equalityForms(typeId: String, objectId: UUID, attributeId: String): List<EqualityForm> =
                 formsFailure?.let { throw it() } ?: forms[Triple(typeId, objectId, attributeId)].orEmpty()
-        }
+        })
     }
 
     private val principals = object : PrincipalIdentity {
