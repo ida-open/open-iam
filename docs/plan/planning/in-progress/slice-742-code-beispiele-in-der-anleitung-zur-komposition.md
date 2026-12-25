@@ -191,6 +191,12 @@ Quellsatz `test`. Den fehlenden `LookupKeyProvider` und die fehlende Ablage halt
 fehlende Löschablage gemeldet“; B1 wiederholt sie nicht. B5 läuft in einer eigenen Datenbank: Die Worker bearbeiten alle
 Mandanten, und Bestand anderer Fälle darf ihren letzten Fehler nicht setzen.
 
+**Rot gesehen am 2026-12-25** in einer Wegwerfkopie von `7f14c1a6b`, je Mutation am Beispiel einzeln: B1 (9), B2 (2),
+B3 (4), B4 (3) und B7 (4) mit `BeispieleTest`; B5 (4: Neuberechnung bzw. Prozesse nicht gestartet, nicht geschlossen)
+und B6 (3) mit `NeuberechnungTest` und `ProzessTest`, je Mutation gegen ein eigenes PostgreSQL. Jede färbte den Fall
+ihrer Zelle rot. Die beiden Testklassen liefen davor unverändert grün, 14 und 17 Fälle. Das ersetzt die E2E-Targets der
+Closure nicht.
+
 **Satztabelle:**
 
 | Satz | Ausgang |
