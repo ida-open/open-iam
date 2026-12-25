@@ -134,6 +134,17 @@ Der Konstruktor von `ProcessKernel` ohne Zustand bleibt als verborgene Form erha
 Brokerrollen enden; deren Ende begrenzt die Frist nicht, das bleibt bei
 [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
 
+**Rot gesehene Mutationen**, je in einer Wegwerfkopie des committeten Stands:
+
+| Zelle | Mutation |
+|---|---|
+| F1 | ein Faden; Wert ungeprüft; die Komposition prüft oder übergibt die Zahl nicht |
+| F2, Unit | Sperre zählt als Versuch; jede Sperre zählt nicht; ohne Unter- oder Obergrenze; Grenzen um den Gleichstand verschoben; Höchstzahl vor der Korrektur; `runDue` oder `advance` ohne `locks`; `stepDeferrals` immer 0 oder immer erhalten |
+| F2, E2E | Sperre zählt als Versuch; jede Sperre zählt nicht; Höchstzahl vor der Korrektur |
+| F3 | eigene Zeiten je Faden; älterer Erfolg verkürzt, älteres Scheitern verlängert das Backoff; `PROCESS_CLEANUP` neben sich selbst; mehrere Fäden mit Adapter |
+| F4 | Warten ohne Grenze; Unterbrechung; neuer Aufruf oder neue Übernahme im Abschalten; später Schritt schreibt fest; Transaktion nach dem Ende; Zahl der laufenden Aufrufe fehlt; die Komposition erreicht `CLOSED` nicht oder wartet nicht auf den Worker |
+| F5 | Prüfung fehlt in `runDue` oder in `advance`; die Komposition übergibt immer `READY` |
+
 **Delta in `soll.tsv`:**
 
 | Körper | Grund |

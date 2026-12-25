@@ -564,11 +564,11 @@ class Hintergrundarbeit(anwendung: Basiskomposition) : AutoCloseable {
 ```
 
 **Fäden der Prozesse:** Ohne Prozess-Adapter führt der `ProcessWorker` `PROCESS_WORKER_THREADS` Fäden je Replikat,
-ohne Angabe 2; ein lange laufender Schritt hält so die Prozesse der übrigen Mandanten nicht auf. Bei der
+ohne Angabe 2; ein einzelner lange laufender Schritt hält so die Prozesse der übrigen Mandanten nicht auf. Bei der
 `Basiskomposition` setzen Sie die Zahl mit `processWorkerThreads`. Ein Wert unter 2 ist
 `INSTALLATION_CONFIGURATION_INVALID`. Mit Prozess-Adapter bleibt es bei einem Faden.
 
-**Prozesse anhalten:** `close(timeout)` des `ProcessWorker` beginnt sofort keinen neuen Aufruf mehr, wartet höchstens
+**Prozesse anhalten:** Nach `close(timeout)` beginnt der `ProcessWorker` keinen neuen Aufruf mehr. Er wartet höchstens
 `timeout` auf die laufenden und nennt, wie viele danach noch laufen; ohne Angabe gilt `FRAMEWORK_SHUTDOWN_TIMEOUT`
 (30 Sekunden). `close(timeout)` der `Basiskomposition` hält auch die Worker an, die ihr `processWorker` erzeugt hat. Ein
 Schritt, der erst nach dem Ende der Komposition fertig wird, hat keine Wirkung; das nächste Replikat führt ihn aus,
