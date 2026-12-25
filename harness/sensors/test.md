@@ -737,3 +737,10 @@ der Betreiberbindung zu Keycloak. Speicher ist der Tabellenbestand. Die Beispiel
 der Prozesse führt `make e2e-embedded` in `NeuberechnungTest` und `ProzessTest` aus. Grenze: Kein Lauf vergleicht den
 Ausschnitt in der Anleitung mit der Datei; das hält das Review.
 · seit slice-742
+
+## Testbindung der Freigeberschlüssel
+
+`TenantAllowlistInputTest` in `blf-catalog` prüft an der Übernahme über den Aufbau im Speicher den Urheber im Ereignis,
+den Logeintrag je Übergabe und die ausgeschlossenen Zeichen von `keyId` und `principal`, danach eine Aktivierung gegen
+den bisherigen Stand. Das Audit des Aufbaus weist ein Ereignis ab, das `AuditJson.requireAppendable` nicht zulässt.
+· seit slice-782

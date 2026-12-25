@@ -45,6 +45,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.model.ApprovalRole
 import io.github.pt9912.openiam.blf.model.ApprovalTuple
+import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import java.security.KeyPairGenerator
 import java.security.Signature
@@ -273,6 +274,7 @@ internal class CatalogFixture {
                 auditFailure = null
                 throw it
             }
+            events.forEach(AuditJson::requireAppendable)
             audit = audit + events
         }
     }

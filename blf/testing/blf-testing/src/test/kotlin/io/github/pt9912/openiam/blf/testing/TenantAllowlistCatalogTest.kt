@@ -160,12 +160,11 @@ class TenantAllowlistCatalogTest {
         port.apply(tenant, freigabe.eintraege)
         val stand = submit(instanz, tenant, "1.0.0")
 
-        val actorWithInvalidAuditValue = Actor("https://idp.example", 0xD800.toChar().toString())
         welt.scheitertAuditBei = { draft ->
-            if (draft.actor == actorWithInvalidAuditValue) TransactionFailed(TransactionFailed.Kind.UNAVAILABLE) else null
+            if (draft.outcome == "REJECTED") TransactionFailed(TransactionFailed.Kind.UNAVAILABLE) else null
         }
         assertCode(ErrorCode.PERSISTENCE_UNAVAILABLE) {
-            port.apply(tenant, freigabe.eintraege + freigabe.eintraege.first(), actorWithInvalidAuditValue)
+            port.apply(tenant, freigabe.eintraege + freigabe.eintraege.first(), Actor("https://idp.example", "security-officer"))
         }
         assertEquals(listOf("EXECUTED"), welt.allowlistEvents(tenant).map { it.outcome })
         assertEquals(stand, instanz.activate(tenant, stand))

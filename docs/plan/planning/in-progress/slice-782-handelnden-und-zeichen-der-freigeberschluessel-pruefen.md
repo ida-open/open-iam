@@ -19,7 +19,7 @@ Welle in `done/`.
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
 
-**Berührte Spec-Stellen:** `SPEC-336` Nr. 1 und Nr. 3 · `SEC-36` · `SPEC-128` — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-336` Nr. 1, Nr. 3 und Nr. 5 · `SEC-36` · `SPEC-128` — gelesen, nicht geändert.
 
 **Verantwortlich:** Claude (Implementer), Zweig slice-782.
 
@@ -45,12 +45,12 @@ Aktivierungen zu sperren.
 Nummern 11 und
 12 behalten hier ihre Zahl.
 
-- Nr. 11, **Handelnder der Freigeberschlüssel:** `TenantAllowlist` setzt `changedBy ?: SYSTEM` und übernimmt damit auch
-  eine Angabe, die keinen Principal nennt.
+- Nr. 11, **Handelnder der Freigeberschlüssel:** `TenantAllowlist` liest `changedBy` mit `ActingPrincipal.of`; eine
+  Angabe, die keinen Principal nennt, gilt als nicht mitgegeben.
   **Festgelegt** in `SPEC-336` Nr. 1 (2026-12-24): Dann ist `actor` der Systemakteur, und das Log meldet die Angabe
   mit `WARN`. Die Zelle Nr. 11 steht in §3.
-- Nr. 12, **Zeichen in Freigeberschlüsseln:** `TenantAllowlist` nimmt `keyId` und `principal` mit Zeichen an, die ein
-  Audit-Ereignis nicht führen kann; das Erfassen scheitert dann, und die Instanz sperrt Aktivierungen.
+- Nr. 12, **Zeichen in Freigeberschlüsseln:** `ApprovalKeys.validAllowlist` weist `keyId` und `principal` mit Zeichen
+  ab, die ein Audit-Ereignis bzw. ein Principal nicht führen kann, bevor die Übernahme etwas erfasst.
   **Festgelegt** in `SPEC-336` Nr. 1 und `SEC-36` (2026-12-24): Eine solche Liste ist `ALLOWLIST_INVALID`. Die Zelle
   Nr. 12 steht in §3.
 
@@ -85,6 +85,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Der Slice ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
+      `make e2e-embedded` und `make keycloak-e2e-embedded` je einmal und nacheinander auf dem Stand für `main`; §7 nennt
+      je Target Exit und Commit ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -105,11 +108,17 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `ApprovalKeys.kt` in `blf-catalog` | update | Nr. 12: `validAllowlist` prüft die Zeichen von `keyId` und `principal` |
 | `TenantAllowlist.kt` in `blf-catalog` | update | Nr. 11: Meldung mit `FrameworkLog` wie in `AdoptOperatorBindings`, einmal je Übergabe vor dem ersten Versuch; keine neue Verdrahtung |
-| `blf/core/blf-catalog/src/test/` (`TenantAllowlistTest.kt`) | update | Nr. 11 und Nr. 12: Einheitsfälle |
-| `blf/testing/blf-testing/` (`MemoryAllowlist.kt`, `DrivingDefect.kt`, `DrivingViolationTest.kt`, `AllowlistScenarios.kt`) | update | Nr. 11: Regel im Double, je Mutation der Vertragszellen eine Verletzung; `ALW-SC-05`, `ALW-SC-06`, `ALW-SC-09`; Nr. 12: Zeichenprüfung im Double mit einer Verletzung |
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Allowlist.kt` | update | Nr. 11: KDoc („auch `changedBy` nicht“); Signaturstand, falls er sich ändert |
-| `docs/user/autorisierung-einrichten.md` | update | Nr. 11: wann statt der Person „System“ im Audit steht und dass das Log es meldet |
-| `blf/domain/blf-model/src/main/` (`AuditJson.kt`) | update | Nr. 12: `isIJsonText` aus slice-602 ist `internal`; `blf-catalog` und das Double brauchen dieselbe Prüfung für `keyId` und `principal` |
+| `blf/core/blf-catalog/src/test/` (`TenantAllowlistInputTest.kt`) | neu | Nr. 11 und Nr. 12: Einheitsfälle; `TenantAllowlistTest.kt` hat schon über 700 Zeilen |
+| `blf/core/blf-catalog/src/test/` (`CatalogFixture.kt`) | update | Nr. 12: Das Audit des Aufbaus weist wie `ChainedAuditWriter` ein Ereignis ab, das `AuditJson.requireAppendable` nicht zulässt |
+| `blf/testing/blf-testing/` (`MemoryAllowlist.kt`, `DrivingDefect.kt`, `DrivingViolationTest.kt`, `AllowlistScenarios.kt`) | update | Nr. 11: Regel im Double, je Mutation der Vertragszellen eine Verletzung; `ALW-SC-05` und `ALW-SC-06` je für Mandant und Installation; Nr. 12: Zeichenprüfung im Double mit je einer Verletzung für `keyId` und `principal` |
+| `blf/core/blf-catalog/src/test/` (`TenantAllowlistTest.kt`) | update | Eine ungültige Liste hebt die Sperre nach einer gescheiterten Übernahme nicht auf (V-2 der Verifikation) |
+| `referenzanwendung/src/durchstich/` (`TenantAllowlistPostgresTest.kt`) | update | Nr. 11: neuer Fall zur Übernahme mit dem Systemakteur und Aktivierung an PostgreSQL; der Fall zum ungültigen Auditwert behält Namen und Zusage und löst ihn mit einer Version über 2^53 − 1 aus (V-1) |
+| `blf/testing/blf-testing/src/test/` (`TenantAllowlistCatalogTest.kt`) | update | Nr. 11: Der Fall zur nicht erfassbaren Abweisung löst den Ausfall am Ausgang `REJECTED` aus; ein Surrogat in `changedBy` steht nicht mehr im Ereignis |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Allowlist.kt` | update | Nr. 11: KDoc; der Signaturstand ändert sich nicht |
+| `docs/user/autorisierung-einrichten.md` | update | Nr. 11: wann statt der Person „System“ im Audit steht und dass das Log es meldet; Nr. 12: Ursachen von `ALLOWLIST_INVALID` |
+| `blf/domain/blf-model/src/main/` (`ActingPrincipal.kt`), `blf/testing/blf-model-tests/` (`ActingPrincipalTest.kt`) | update | Nr. 12: Die Zeichenregel eines Principals (`SPEC-382` Nr. 4) steht einmal in `ActingPrincipal`; `of` und die Listenprüfung lesen sie |
+| `harness/sensors/test.md`, `harness/sensors/contract-test.md`, `docs/developer/bauen-und-testen.md` | update | Was die neuen Fälle prüfen |
+| `blf/domain/blf-model/src/main/` (`AuditJson.kt`) | update | Nr. 12: `isIJsonText` ist öffentlich; `blf-catalog` und das Double prüfen damit `keyId` |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix, Stempel aus den Läufen |
 
 **Matrix zu Nr. 11:**
@@ -122,11 +131,23 @@ Den Eintrag schreibt derselbe Weg wie in
 [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md);
 `operation` ist `applyAllowlist`.
 
+Ergänzt beim Bau: (g) wie (a), vor der Initialisierung: `NOT_INITIALIZED`, kein Ereignis, `WARN` wie in (a) —
+„jede solche Übergabe, auch eine abgewiesene“ schließt sie ein; rote Mutation: Meldung erst nach der Prüfung
+der Initialisierung.
+Eine Übergabe für die Installation meldet dieselbe Stelle mit `scope` statt `tenant_id` und endet weiter mit
+`PORT_NOT_CONFIGURED`; ihr Ereignis baut
+[slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md).
+
 **Matrix zu Nr. 12:**
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | Nr. 12 | `keyId` je mit Surrogat, U+FFFF, U+FDD0; `principal.issuer` ebenso und mit U+0000; `principal.principalId` je mit Surrogat, U+FFFF, U+FDD0; Gegenproben `keyId` und `principalId` mit U+0000 | `ALLOWLIST_INVALID`, genau ein Ereignis `REJECTED` ohne `allowlistChange`, bisheriger Stand gilt, Aktivierung gegen ihn gelingt; Gegenproben übernommen | Unit; U+FFFF in `keyId` auch Vertrag | Prüfung entfällt (`PERSISTENCE_UNAVAILABLE` und Aktivierungssperre); je Feld entfällt; U+0000 in `keyId` oder `principalId` abgewiesen |
+
+Ergänzt beim Bau: `principal` mit U+FFFF auch im Vertrag, mit eigener Verletzung im Double, damit beide Felder dort
+stehen. Gegenprobe: `principal` mit dem Aussteller `system` wird übernommen, denn `SPEC-336` Nr. 1 schließt dort allein
+Zeichen aus; rote Mutation: `ActingPrincipal.of` statt der Zeichenregel. Jede Liste führt den unzulässigen Eintrag neben
+einem zulässigen, einmal davor und einmal dahinter.
 
 **Satztabelle zu Nr. 11 und Nr. 12:**
 
@@ -135,7 +156,8 @@ Den Eintrag schreibt derselbe Weg wie in
 | `SPEC-336` Nr. 1 und Nr. 3, `SEC-36`: `actor` in `ALLOWLIST_CHANGE` bei `EXECUTED` und `REJECTED`; eine Angabe, die keinen nennt, steht nicht im Ereignis und macht die Liste nicht ungültig | Nr. 11 |
 | `SPEC-336` Nr. 1: genau ein Logeintrag `WARN` je Übergabe, auch abgewiesen und ohne Änderung, ohne den Wert | Nr. 11 |
 | `SPEC-336` Nr. 1, `SEC-36`: Zeichen in `keyId` und `principal`; das Ereignis nennt keines von beiden | Nr. 12 |
-| `SPEC-336` Nr. 1, `SPEC-128`: für die Installation mit `scope` statt `tenant_id` | Ausnahme: [slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) |
+| `SPEC-336` Nr. 1, `SPEC-128`: für die Installation mit `scope` statt `tenant_id` | der Logeintrag: Nr. 11, Ergänzung; das Ereignis: Ausnahme, [slice-743](../open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) |
+| `SPEC-336` Nr. 5: Die Sperre gilt, „bis eine Übergabe gelingt“; eine ungültige Liste ist keine gelungene Übergabe | `TenantAllowlistTest`, Unit, zwei ungültige Listen; rote Mutation: `REJECTED` hebt die Sperre auf |
 | DoD Handelnder / Zeichen | Nr. 11 / Nr. 12 |
 
 ## 4. Trigger
