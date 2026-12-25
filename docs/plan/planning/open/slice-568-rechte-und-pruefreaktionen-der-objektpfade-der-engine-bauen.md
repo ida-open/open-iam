@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md).
 
 **Berührte Spec-Stellen:** `SPEC-388` Nr. 1 a) · `SPEC-386` Nr. 4 f), Nr. 5 und Nr. 9 a) (2) · `SPEC-361` Nr. 2 ·
-`SPEC-440` Nr. 6 b) · `SPEC-366` Nr. 1 a) · `SPEC-356` Nr. 7.
+`SPEC-440` Nr. 5 l) und Nr. 6 b) · `SPEC-366` Nr. 1 a) · `SPEC-356` Nr. 7.
 
 **Verantwortlich:** —
 
@@ -112,7 +112,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Audit, und eine verletzte Vorbedingung ist `IllegalArgumentException` vor jedem Datenzugriff (SV-1, SV-3, SV-4).
 - [ ] Belege (Nr. 8, 9, 18): Jede übrige Zelle aus §3 hat ihren Fall mit seiner Spezifikationsstelle im KDoc und einer
       roten Mutation, die in einem eigenen Arbeitsbaum läuft (`AGENTS.md` §6). Ein vorhandener Fall, der eine Zelle ganz
-      trägt, bekommt allein den Tag. Der Hauptcode bleibt dort; ein roter Fall ist eine Planänderung.
+      trägt, bekommt allein den Tag. Der Hauptcode bleibt dort; ein roter Fall ist eine
+      Planänderung. Ausgenommen ist RE-1, aufgenommen am 2026-12-25 aus
+      [slice-785](slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md): Dort ändert sich
+      der Hauptcode der drei Relationswege.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form.
@@ -143,6 +146,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectMutationRights.kt`, `RecalculationRightCheck.kt` | update | Anderer Code als die drei der Spezifikation wird `POLICY_UNAVAILABLE` (Nr. 6) |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineObjectWriter.kt`, Aufrufer in `ObjectComponent.kt` und `ObjectProcessObjectCommands.kt`, soweit ihr Handle sich ändert | update | Mehrere Handelnde, Vorbedingungen, `actor` (Nr. 11) |
 | `blf/core/blf-engine/src/test/` (`ObjectMutationCommandRightsTest`, `ObjectMutationRightsOrderTest`, `ObjectProcessObjectCommandsTest`, `ObjectProcessRelationCommandsTest`, `RecalculationRightCheckTest`, `RecalculationTest`, `EngineObjectWriterTest`) | update | Fälle zur Matrix |
+| `ObjectComponent.kt` (Anlegen und Löschen einer Relation), `ObjectProcessRelationCommands.kt` · `write`, beide in `blf-engine` | update | die Ereignisse anhängen, bevor `applied` die Paare sperrt (`SPEC-440` Nr. 5 l); RE-1) |
 | `iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/AssignmentGate.kt`, `AssignmentGateTest` | update | derselbe Umgang mit einem anderen Code bei `END_ASSIGNMENT` (Nr. 6) |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ObjectWriter.kt` | update | KDoc nennt die Grenze: eine Änderung je Aufruf |
 | `iam/application/open-iam-identity/src/test/` (`MutationGuardTest`) | update | Tag und fehlender Teil zu MG-1 |
@@ -162,6 +166,7 @@ Aussagen-Berührung steht hier gar nicht.
 | SV-3 | Nr. 11: zwei Handelnde | `actor` jedes Audit-Ereignisses ist der erste; beide gehen in Wächter und Prüfung ein | Unit | letzter im Audit; allein der erste geprüft |
 | SV-4 | Nr. 11: `actor` je Weg, den der Hauptquelltext führt: Principal, Prozess, Neuberechnung, Anwenden des Löschprotokolls | der Eintrag, den `SPEC-440` Nr. 6 b) je Weg nennt; die Urheber allein in `causes` | Unit | Urheber als `actor` |
 | MG-1 | Nr. 18: genanntes pseudonymisiertes Attribut: Vergleich gleich, verschieden, fehlt; geführtes Attribut ohne Pseudonymisierung | gespeicherte Form und genannt; genannt mit neuer Form, `ATTRIBUTE_SOURCE_MANAGED`; nicht genannt, `PSEUDONYMIZATION_UNAVAILABLE`; `ATTRIBUTE_SOURCE_MANAGED` | Unit | nicht verglichenes Attribut genannt |
+| RE-1 | Anlegen und Löschen einer Relation über den Objektport, Relationsbefehl eines Prozesses, je mit einem Teilnehmer, der sperrt | die Ereignisse sind angehängt, bevor der Teilnehmer läuft (`SPEC-440` Nr. 5 l)) | Unit | Teilnehmer zuerst, je Weg |
 
 **Satztabelle:**
 
@@ -172,7 +177,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-386` Nr. 4 f) und Nr. 5: Eingabe ohne Prüfung | BE-1, BE-2; Lauf einer führenden Quelle und `SPEC-361` Nr. 2: Ausnahme, [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
 | `SPEC-440` Nr. 6 b): Vorbedingungen, Mengen, `actor` | SV-1, SV-3, SV-4; mehrere Änderungen: Ausnahme, [slice-770](slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md); Rollenänderung, Angebot, Anfrage und Kampagne: Ausnahme, die Slices in `wave-005-iam`; fälliger Austritt: [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md); Einschränkungsprotokoll: [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md); erlaubtes `NONE`: [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) |
 | `SPEC-366` Nr. 1 a), `SPEC-356` Nr. 7: Vergleichsinformation | MG-1 |
-| DoD Unbekannte Antwort / Vertrag von `ObjectWriter` / Belege | RC-1, RC-2 / SV-1, SV-3, SV-4 / VU-1, BE-1, BE-2, MG-1 |
+| `SPEC-440` Nr. 5 l): Ereignisse vor dem Teilnehmer | RE-1 an den Relationswegen |
+| DoD Unbekannte Antwort / Vertrag von `ObjectWriter` / Belege | RC-1, RC-2 / SV-1, SV-3, SV-4 / VU-1, BE-1, BE-2, MG-1, RE-1 |
 
 ## 4. Trigger
 
