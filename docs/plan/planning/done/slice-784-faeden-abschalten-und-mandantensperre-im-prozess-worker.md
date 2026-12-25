@@ -288,8 +288,8 @@ Versuch.
 
 - **E2E und Matrix:** Der Slice ändert die Komposition; beide E2E-Targets sind geschuldet (`SPEC-542` Anm. 10 Nr. 7).
   Sie liefen auf dem gemeinsamen Stand mit
-  [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md), `09e5533b9`, mit Exit 0:
-  `make e2e-embedded` 318 Fälle, `make keycloak-e2e-embedded` 15. Vorher liefen `NeuberechnungTest`
+  [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md), `09e5533b9`, mit Exit
+  0: `make e2e-embedded` 318 Fälle, `make keycloak-e2e-embedded` 15. Vorher liefen `NeuberechnungTest`
   und `ProzessMandantensperreDurchstichTest` gezielt auf `e5174200c`, 16 von 16 Fällen grün.
   Die Matrix ist nach dem Einmischen neu erzeugt, 0 Befunde.
 - **Was hat funktioniert:** Der Kern prüft den Zustand in jeder Transaktion vor dem Festschreiben
