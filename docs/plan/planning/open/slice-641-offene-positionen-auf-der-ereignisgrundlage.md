@@ -169,7 +169,9 @@ von slice-633.
 [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
 ist Vorgänger
 von [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Kein Slice in `in-progress/`
-nennt in §3 `ProcessStandwahl.kt`.
+nennt in §3 `ProcessStandwahl.kt`. [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) liegt in
+`done/`: O7 und O15 brauchen eine ausführbare Activity und ihren Herkunftsbeleg. Sonst gehen beide als eigener Slice
+hinter slice-297.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

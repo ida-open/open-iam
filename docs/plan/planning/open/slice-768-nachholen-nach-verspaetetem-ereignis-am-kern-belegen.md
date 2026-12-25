@@ -154,8 +154,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) liegt in
 `done/`; er führt das Berechtigungsmodell ein und stellt die Fixtures um. Das
-[Planreview](../../../reviews/2026-12-25-slice-768-plan-review.md) ist bestanden und eingearbeitet; es fehlt die
-Baufreigabe des Nutzers.
+[Planreview](../../../reviews/2026-12-25-slice-768-plan-review.md) ist bestanden und eingearbeitet. Der Nutzer hat den
+Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-073.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt und bevor
 [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) das Fixture übernimmt.
