@@ -91,17 +91,17 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] Die Messwerte zu P9 stehen in der Closure-Notiz.
 - [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [x] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
       dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
-- [ ] `make gates` grün.
+- [x] `make gates` grün.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
@@ -330,15 +330,16 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Vorbereitet am 2026-12-25;** die Läufe nach `bf2c9ce26` und die beiden vollen E2E-Läufe stehen aus.
+**Closure am 2026-12-25.**
 Worker, Überholen und Löschen sperren in derselben Folge; in den nachgestellten Fällen an PostgreSQL tritt
 kein Deadlock auf. Das kostet Durchsatz, die Werte stehen unten.
 
 - **E2E und Matrix:** Der Slice ändert die Komposition; beide E2E-Targets sind geschuldet (`SPEC-542` Anm. 10 Nr. 7).
   Vor dem Review lief `make e2e-embedded` mit 328 Fällen und Exit 0 auf `7b5052b0b`.
-  Der erste volle Lauf an der Closure, auf `d575d60ee`, war rot (nächster Punkt). Die Wiederholung beider Targets auf
-  dem Stand nach `bf2c9ce26` folgt; danach kommen allein Dateien unter `docs/` hinzu.
-  Die Matrix nach `bf2c9ce26` folgt (Nachschau, N-1).
+  Der erste volle Lauf an der Closure, auf `d575d60ee`, war rot (nächster Punkt). Auf `f15ec33d1`,
+  dem Stand nach der Behebung, endeten beide Targets mit Exit 0: `make e2e-embedded` mit 332 Fällen,
+  `make keycloak-e2e-embedded` mit 15. Bis zum Stand für `main` kommen allein Dateien unter `docs/` hinzu.
+  `make spec-abdeckung` auf `bf2c9ce26` meldet 0 Befunde, die Matrix steht in `f15ec33d1` (Nachschau, N-1).
 - **Der rote Lauf:** `make e2e-embedded` auf `d575d60ee`, 330 von 331 Fällen grün. Rot war in
   `AuftragssperrfolgeDurchstichTest` der angehaltene Zielaufruf am Haltepunkt `LESEN`: „keine offene Transaktion des
   Workers“, erwartet 0, gezählt 1. Der Fall zählte alle Sitzungen unter dem Anwendungsnamen der Komposition. Unter
@@ -456,10 +457,10 @@ diesen führt die Messung nach `SPEC-203`.
 | `make solid-check`, `make process-proof-check`, `make architecture-check`, `make test`, `make contract-test`, `make spec-abdeckung` | `bd966256d` | 0 |
 | `make stempel-check`, `make gates` | `d575d60ee` | 0 |
 | `make e2e-embedded`, 330 von 331 Fällen grün | `d575d60ee` | rot |
-| `make solid-check`, `make process-proof-check`, `make architecture-check`, `make test`, `make contract-test`, `make spec-abdeckung` | `bf2c9ce26` | folgt |
-| `make stempel-check`, `make gates` | folgt | folgt |
-| `make e2e-embedded` | folgt | folgt |
-| `make keycloak-e2e-embedded` | folgt | folgt |
+| `make solid-check`, `make process-proof-check`, `make architecture-check`, `make test`, `make contract-test`, `make spec-abdeckung` | `bf2c9ce26` | 0 |
+| `make stempel-check`, `make gates` | `f15ec33d1` | 0 |
+| `make e2e-embedded`, 332 Fälle | `f15ec33d1` | 0 |
+| `make keycloak-e2e-embedded`, 15 Fälle | `f15ec33d1` | 0 |
 | `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
 
 Die Integrationseinheiten liefen auf `bd966256d` nicht neu; `make stempel-check` meldet ihre Stempel dort als gültig.
