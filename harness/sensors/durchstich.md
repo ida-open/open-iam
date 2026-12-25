@@ -491,3 +491,10 @@ in der fortgeschriebenen Position und die benachbarte Position sowie den Anker. 
 beobachtet die Zählung je Mandant mit Bestand, einschließlich der Wiederkehr ohne erneute Zählung oder Urheberänderung.
 Der Legacy-Fall hält Identität, Rolle und Konto mit ihren historischen Attributen und Relationsarten fest und
 beobachtet die Ersatzmenge einer späteren Position.
+
+## Beispiele der Anleitung zur Komposition
+
+`NeuberechnungTest` startet die Worker über das Beispiel `Hintergrundarbeit` in einer eigenen Datenbank, bis der
+Anzeigename einer neuen Person berechnet ist, und beobachtet danach, dass keiner ihrer Fäden läuft. `ProzessTest` liest
+mit dem Beispiel `prozessinstanzen` Instanzen nach Status und Korrelationskennung über mehrere Seiten.
+· seit slice-742

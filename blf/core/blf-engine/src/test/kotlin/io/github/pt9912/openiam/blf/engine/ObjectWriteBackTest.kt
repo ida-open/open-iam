@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.MutationParticipant
@@ -12,6 +13,9 @@ import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectRef
@@ -22,8 +26,11 @@ import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.VaultEntry
@@ -85,12 +92,27 @@ class ObjectWriteBackTest {
     @Test
     fun standInputFailureBelongsOnlyToItsOwnWrittenOutput() {
         val inputs = mapOf("summary" to emptySet<StandKey>())
-        val errors = mapOf("other" to ErrorCode.EVALUATION_ERROR)
+        val errors = mapOf("other" to PathFailure(BlfException(ErrorCode.EVALUATION_ERROR)))
         assertEquals(mapOf("summary" to job.causes), writeBack.causes(tx, job, setOf("summary"), inputs, errors))
         val failure = assertThrows<BlfException> { writeBack.causes(tx, job, setOf("other"), inputs, errors) }
         assertEquals(ErrorCode.EVALUATION_ERROR, failure.code)
+        val conflict = mapOf("other" to PathFailure(TransactionFailed(TransactionFailed.Kind.CONFLICT)))
+        val retried = assertThrows<TransactionFailed> { writeBack.causes(tx, job, setOf("other"), inputs, conflict) }
+        assertEquals(TransactionFailed.Kind.CONFLICT, retried.kind)
         assertEquals(emptyList<Any>(), state.history)
         assertEquals(emptyList<Any>(), state.outbox)
+    }
+
+    /** Zwei Vorbereitungen gleichen sich, wenn ihr Pfadfehler nach Art und Code derselbe ist. */
+    @Test
+    fun `Pfadfehler vergleichen Art und Code`() {
+        fun conflict() = PathFailure(TransactionFailed(TransactionFailed.Kind.CONFLICT))
+        fun code(code: ErrorCode) = PathFailure(BlfException(code))
+        assertEquals(conflict(), conflict())
+        assertEquals(code(ErrorCode.EVALUATION_ERROR), code(ErrorCode.EVALUATION_ERROR))
+        val others = listOf(code(ErrorCode.EVALUATION_ERROR), code(ErrorCode.PERSISTENCE_UNAVAILABLE), conflict(),
+            PathFailure(TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)))
+        assertEquals(others.size, others.toSet().size)
     }
 
     /** @spec SPEC-441 Nr. 4 f) (3) Der fehlende Herkunftsport beendet die Rückschreibung vor der ersten Wirkung. */
@@ -268,6 +290,35 @@ class ObjectWriteBackTest {
         assertEquals(before.outbox, state.outbox)
         assertEquals(before.participated, state.participated)
         assertEquals(before.audit, state.audit)
+    }
+
+    /**
+     * S1 beim Rückschreiben: `UNIQUENESS_VIOLATED` behält seinen Code, jeder andere ist ein Ausfall des Speichers. Nach
+     * keinem stehen Ereignis oder Audit.
+     *
+     * @spec SPEC-441 Nr. 4 c) Code der meldenden Operation beim Rückschreiben
+     */
+    @Test
+    fun `eine Verletzung beim Rueckschreiben gilt mit ihrem Code allein an ihrer Operation`() {
+        seed()
+        for (code in StoreViolationCode.entries) {
+            val failing = object : ObjectStore by InMemoryObjects(state) {
+                override fun update(
+                    tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long,
+                    equalityForms: Map<String, List<EqualityForm>>, writtenProperties: Map<String, ObjectValue?>,
+                    causes: StandCauses,
+                ): Boolean = throw StoreViolation(code)
+            }.checked()
+            val path = ObjectWriteBack(failing, writer, ObjectMutationHooks(emptyList(), emptyList()), audit, { now },
+                ids, effectIds)
+            val failure = assertThrows<BlfException> {
+                path.write(tx, job, stored, changed, changed.properties.keys.associateWith { job.causes })
+            }
+            val expected = if (code == StoreViolationCode.UNIQUENESS_VIOLATED) ErrorCode.UNIQUENESS_VIOLATED
+                else ErrorCode.PERSISTENCE_UNAVAILABLE
+            assertEquals(expected, failure.code, "$code")
+        }
+        assertEquals(emptyList<Any>(), state.outbox.toList() + state.audit)
     }
 
     /**

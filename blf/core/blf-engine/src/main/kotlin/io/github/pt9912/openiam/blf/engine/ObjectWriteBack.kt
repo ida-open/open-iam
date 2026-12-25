@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RejectedStand
+import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.model.loadRejection
@@ -37,9 +38,9 @@ internal class ObjectWriteBack(
 ) {
     /** Je Ergebnis die Auftragsursachen und die aktuell gelesenen, zu seinem Ausdruck gehörenden Standmengen. */
     fun causes(tx: Transaction, job: RecalculationJob, positions: Set<String>,
-        standInputs: Map<String, Set<StandKey>>, standInputErrors: Map<String, ErrorCode>,
+        standInputs: Map<String, Set<StandKey>>, pathFailures: Map<String, PathFailure>,
     ): StandCauses = positions.associateWith { attribute ->
-        standInputErrors[attribute]?.let { throw BlfException(it) }
+        pathFailures[attribute]?.let { throw it.cause }
         val store = writer.requiredStandCauses()
         val read = standInputs.getValue(attribute).map { store.read(tx, job.tenantId, it) }
         CauseSet.of(job.causes.origins + read.flatMap { it.origins },
@@ -64,9 +65,12 @@ internal class ObjectWriteBack(
         val provenance = writer.requiredProvenance()
         writer.requirePseudonymForms(changed)
         val named = causes.keys.associateWith { changed.properties[it] }
-        check(objects.update(tx, job.tenantId, changed, stored.version, emptyMap(), named, causes)) {
-            "Objekt ohne Sperre geändert"
+        val updated = try {
+            objects.update(tx, job.tenantId, changed, stored.version, emptyMap(), named, causes)
+        } catch (_: StoreViolation) {
+            throw BlfException(ErrorCode.UNIQUENESS_VIOLATED)
         }
+        check(updated) { "Objekt ohne Sperre geändert" }
         writer.addTokenReferences(tx, changed)
         val event = writer.effects.write(
             tx, stored, changed, ObjectComponent.RECALCULATION_ACTOR, job.jobId.toString(), job.causes,

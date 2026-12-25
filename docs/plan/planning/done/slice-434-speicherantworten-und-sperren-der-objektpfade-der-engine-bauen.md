@@ -188,9 +188,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Je Stelle Nr. 3, 4, 5, 7 und 17 der Tabelle in §1 folgt der Code ihr. Nr. 4 und Nr. 7 sind im
+- [x] Je Stelle Nr. 3, 4, 5, 7 und 17 der Tabelle in §1 folgt der Code ihr. Nr. 4 und Nr. 7 sind im
       Hauptcode gebaut, dort fehlen allein Fälle.
-- [ ] Je dieser Stellen ein Fall mit seiner Spezifikationsstelle im KDoc und eine rote Mutation, die in einem eigenen
+- [x] Je dieser Stellen ein Fall mit seiner Spezifikationsstelle im KDoc und eine rote Mutation, die in einem eigenen
       Arbeitsbaum läuft (`AGENTS.md` §6). Zu Nr. 17 legt sich `RelationRowsOfForeignTenantTest` fest: Eine fremde
       Relation ergibt keinen Fehler und kein Ziel. Ein fremdes Zielobjekt ergibt einen Fehler nach `SPEC-441` Nr. 1 b)
       und kein Ziel. Der Fall zum Delta in `ObjectMutationRightsTest` bleibt ein Programmfehler ohne Aufruf des Guards
@@ -200,18 +200,20 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `RecalculationStoreBlockCases`: `removeBlock` mit veralteter und mit passender `version` und ohne Vermerk.
       `ContractViolationTest` erwartet `BLOCK_REMOVE_STALE_ACCEPTED` danach unter `PERS-CT-12` und `PERS-CT-25`.
       `blocksCompareAndSet` bleibt unter `PERS-CT-12`. Jede Zelle aus §3 hat ihren Fall.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form.
 - [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); der Vertragslauf gegen PostgreSQL ändert
       sich, die Closure fährt `make integration-test`. Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7,
-      fährt die Closure die E2E-Targets nach Nr. 1 dort.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      fährt die Closure die E2E-Targets nach Nr. 1 dort. — `make gates` Exit 0 auf `50482f7a6`, Stempel gültig; beide
+      E2E-Targets Exit 0. Auf `main` nach dem Merge, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
 
@@ -223,7 +225,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (Stellen der Tabelle in §1) | read | Constraint; der Slice ändert sie nicht |
-| `blf/core/blf-engine/src/main/` | update | Nr. 17: Eine Stelle verwirft fremde Zeilen für alle Leser der Objektpfade, vor `ObjectStoreReads` und `RelationStore`. Eine Seite füllt sie bis `limit` nach oder endet, wenn der Speicher endet. Sie steht vor `ObjectComponent.get`, `EngineObjectWriter.open`, `ObjectRelationWriter`, `ObjectListings`, den beiden Prozessbefehlen, `ValidationReads`, `RelationExpressionReads`, `ReverseRelationReads`, `ObjectDeletionCleanup` und `ArchivedObjectDeletion`. `MutationReadView` verwirft ebenso, was die Lesesicht liefert. Ob eine Seite die letzte ist, entscheidet die Zahl der **gelieferten** Zeilen vor dem Verwerfen. `after` der nächsten Lesung ist die letzte gelieferte Zeile, auch eine fremde; `nextCursor` nennt allein Treffer. `max` und `limit` zählen nach dem Verwerfen. `readTarget` meldet ein fehlendes oder verworfenes Ziel als `TransactionFailed` mit `CONFLICT`. `ResolvedRelationPath.failure` trägt auch diesen Fehler, damit er erst beim Lesen des Pfads wirkt (`SPEC-461` Nr. 6). Unverändert bleiben die Prüfungen auf einen fremden Mandanten im Delta (`ObjectMutationRights`, Konstruktor von `MutationReadView`): Dorthin gelangt keine Zeile mehr, ein Verstoß ist ein Programmfehler. Nr. 3: Seiten über `limit`, außer der Ordnung oder mit doppelter Kennung sowie andere Art, Quelle, Kennung oder anderer Typ als verlangt enden an derselben Stelle mit `PERSISTENCE_UNAVAILABLE`, in der Lesesicht der Prüfung auf Vorteile mit `POLICY_UNAVAILABLE`. Nr. 5: `EngineObjectWriter`, `ObjectComponent.deleteObjectRow`, `ObjectRelationWriter` und `ObjectWriteBack`. Nr. 4 und Nr. 7: keine Änderung, allein Fälle. |
+| `blf/core/blf-engine/src/main/` | update | Nr. 17: Eine Stelle verwirft fremde Zeilen für alle Leser der Objektpfade, vor `ObjectStoreReads` und `RelationStore`. Eine Seite füllt sie bis `limit` nach oder endet, wenn der Speicher endet. Sie steht vor `ObjectComponent.get`, `EngineObjectWriter.open`, `ObjectRelationWriter`, `ObjectListings`, den beiden Prozessbefehlen, `ValidationReads`, `RelationExpressionReads`, `ReverseRelationReads`, `ObjectDeletionCleanup` und `ArchivedObjectDeletion`. `MutationReadView` verwirft ebenso, was die Lesesicht liefert. Ob eine Seite die letzte ist, entscheidet die Zahl der **gelieferten** Zeilen vor dem Verwerfen. `after` der nächsten Lesung ist die letzte gelieferte Zeile, auch eine fremde; `nextCursor` nennt allein Treffer. `max` und `limit` zählen nach dem Verwerfen. `readTarget` meldet ein fehlendes oder verworfenes Ziel als `TransactionFailed` mit `CONFLICT`. `ResolvedRelationPath.failure` trägt auch diesen Fehler, damit er erst beim Lesen des Pfads wirkt (`SPEC-461` Nr. 6). Festgehalten werden dort allein `BlfException` und `TransactionFailed`; jede andere Ausnahme, auch das Signal der Vorschau für ein fehlendes Objekt, geht sofort weiter. `RecalculationPreparation` und `ObjectWriteBack` tragen den Fehler eines Pfads als Ausnahme statt als `ErrorCode`, damit `CONFLICT` wiederholt wird. Unverändert bleiben die Prüfungen auf einen fremden Mandanten im Delta (`ObjectMutationRights`, Konstruktor von `MutationReadView`): Dorthin gelangt keine Zeile mehr, ein Verstoß ist ein Programmfehler. Nr. 3: Seiten über `limit`, außer der Ordnung oder mit doppelter Kennung sowie andere Art, Quelle, Kennung oder anderer Typ als verlangt enden an derselben Stelle mit `PERSISTENCE_UNAVAILABLE`, in der Lesesicht der Prüfung auf Vorteile mit `POLICY_UNAVAILABLE`. Nr. 5: `EngineObjectWriter`, `ObjectComponent.deleteObjectRow`, `ObjectRelationWriter` und `ObjectWriteBack`. Nr. 4 und Nr. 7: keine Änderung, allein Fälle. |
 | `blf/core/blf-engine/src/test/` | update | Fälle zur Matrix, darunter `RelationRowsOfForeignTenantTest`, `ObjectMutationRightsTest`, `ObjectDeletionCleanupTest` |
 | `blf/testing/blf-testing/src/main/` (`RecalculationStoreContract.kt`, `RecalculationStoreBlockCases.kt`) | update | Eigener Fall zu `PERS-CT-25` (Nr. 4) |
 | `blf/testing/blf-testing/src/test/` (`ContractViolationTest.kt`) | update | `BLOCK_REMOVE_STALE_ACCEPTED` unter `PERS-CT-12` und `PERS-CT-25` |
@@ -237,8 +239,9 @@ Aussagen-Berührung steht hier gar nicht.
 | A1 | Nr. 3: Speicher liefert eine Seite mit a) mehr als `limit` Zeilen, b) falscher Ordnung, c) einer Kennung zweimal; je beim Pfad vorwärts, rückwärts, `listRelations` und beim Löschen | `PERSISTENCE_UNAVAILABLE`, nichts geschrieben | je Prüfung entfällt; `EVALUATION_ERROR` bleibt |
 | A2 | Nr. 3: `find` liefert ein Objekt anderen Typs bzw. anderer Kennung | `PERSISTENCE_UNAVAILABLE` | Prüfung entfällt |
 | A3 | Nr. 3: Lesesicht der Prüfung auf Vorteile liefert eine Seite wie in A1 | `POLICY_UNAVAILABLE`, auditiert, nichts geschrieben | Seite wird verwendet |
-| A4 | Nr. 3 und Nr. 17: Auswertung liest einen von zwei Pfaden; der andere hätte a) eine vertragswidrige Seite, b) eine Relation ohne Ende wie in R6 | der Befehl gelingt; gelesen `PERSISTENCE_UNAVAILABLE` | Fehler wirkt ohne Lesen |
-| V1 | Nr. 4: `putBlock` bzw. `removeBlock` liefert einmal `false`, danach `true`; je beim Zurückschreiben und beim Löschen des Objekts | zweiter Versuch gelingt, der erste schrieb nichts | `false` übergangen |
+| A4 | Nr. 3 und Nr. 17: Auswertung liest einen von zwei Pfaden; der andere hätte a) eine vertragswidrige Seite, b) eine Relation ohne Ende wie in R6, c) ein Ziel über der Grenze der Eingabe. Zwei Regeln lesen je einen der Pfade, in beiden Reihenfolgen des Vorablesens | der Befehl gelingt; gelesen `PERSISTENCE_UNAVAILABLE`, bei c) `EVALUATION_BUDGET_EXCEEDED`; die zweite Regel rechnet richtig, auch wenn ihr Pfad nach dem gescheiterten steht | Fehler wirkt ohne Lesen; Vorablesen endet nach dem ersten gescheiterten Pfad |
+| A5 | Nr. 3: Vorschau berechneter Werte, der Wert ist allein wegen einer offenen Eingabe ausstehend; die Lesesicht liefert an seinem Pfad a) die Seite umgekehrt, b) ein Objekt mit anderer Kennung; je an der Vorschau (`blf-engine`) und am ausgelieferten Rechtevergleich (`blf-testing`); dazu c) am Rechtevergleich ein Fehler der Auswertung, zwei Beziehungen bei `max` 1 | `POLICY_UNAVAILABLE`, der Vergleich lässt die Änderung nicht zu; mit heiler Sicht ist der Wert ausstehend und der eigene Vorteil abgewiesen; bei c) behält der Wert seinen Stand, die Änderung gelingt | Fehler des Pfads übergangen; jeder Fehler des Pfads beendet die Vorschau |
+| V1 | Nr. 4: `putBlock` bzw. `removeBlock` liefert einmal `false`, danach `true`; je beim Zurückschreiben (Anlegen, Ersetzen durch einen weiteren Auftrag, Entfernen) und beim Löschen des Objekts | zweiter Versuch gelingt, der erste schrieb nichts; der ersetzte Vermerk führt beide Aufträge | `false` übergangen |
 | V2 | Nr. 4: immer `false` beim Löschen | `PERSISTENCE_UNAVAILABLE` nach der Höchstzahl der Versuche | `false` übergangen |
 | S1 | Nr. 5: je Operation (`insert`, `update`, `delete` am Objekt; `insert`, `delete` an der Relation) jeder der drei Codes, am Objektport | der eigene Code allein nach `SPEC-441` Nr. 4 c), sonst `PERSISTENCE_UNAVAILABLE`; nichts geschrieben | fremder Code weitergereicht; eigener Code als Ausfall |
 | S2 | Nr. 5: dieselben Paare an einem Objekt- und einem Relationsbefehl eines Prozesses | eigener Code als `CommandRejected`, sonst `PERSISTENCE_UNAVAILABLE`, keine Abweisung | wie S1 |
@@ -248,11 +251,70 @@ Aussagen-Berührung steht hier gar nicht.
 | R3 | Nr. 17: `listRelations` mit `limit` 2 und den Zeilen eigen, fremd, eigen, eigen; dieselbe Liste ohne die fremde | Einträge und `nextCursor` gleich | gekürzte Seite gilt als Ende; Cursor nennt die fremde Zeile |
 | R4 | Nr. 17: volle erste Seite allein aus fremden Relationen, danach eine eigene; je Pfad vorwärts, rückwärts, Validierung, Löschen und Lesesicht; dazu eine volle Seite, deren letzte Zeile fremd ist | die eigene wird gelesen, jede Zeile genau einmal | Ende nach der Zahl der verbliebenen Zeilen bestimmt; `after` ist die letzte eigene Zeile |
 | R5 | Nr. 17: `max` 1, eine eigene und eine fremde Relation derselben Quelle; je beim Pfad und beim Anlegen; beim Pfad stehen vor der eigenen mehr fremde Zeilen, als eine Seite fasst | der Pfad liest die eigene; ohne eigene gelingt das Anlegen | fremde zählt gegen `max` |
-| R6 | Nr. 17: eigene Relation auf ein a) fremdes, b) fehlendes Ziel, daneben eine gültige; je beim Pfad einer Regel und einer Validierung | a) und b) gleich: kein Ergebnis aus dem gültigen Ziel allein; nach `TRANSACTION_MAX_ATTEMPTS` `PERSISTENCE_UNAVAILABLE`, nichts geschrieben; bei a) ein Logeintrag nach R8 | Relation ausgelassen; `EVALUATION_ERROR`; ohne Wiederholung |
+| R6 | Nr. 17: eigene Relation auf ein a) fremdes, b) fehlendes Ziel, daneben eine gültige; je beim Pfad einer Regel und einer Validierung und einer Neuberechnung | a) und b) gleich: kein Ergebnis aus dem gültigen Ziel allein; nach `TRANSACTION_MAX_ATTEMPTS` `PERSISTENCE_UNAVAILABLE`, nichts geschrieben; bei der Neuberechnung nach den Versuchen ein gescheiterter Versuch des Auftrags, der Wert bleibt unverändert; bei a) ein Logeintrag nach R8 | Relation ausgelassen; `EVALUATION_ERROR`; ohne Wiederholung |
 | R7 | Nr. 17: fremde Version beim Löschen eines Objekts mit Tresorverweis | ihr Token wird nicht freigegeben, das Löschen gelingt | Token freigegeben; `ScopeViolation` |
 | R8 | Nr. 17: Log zu R1 und R4 | ein Eintrag je Verstoß, ohne Kennung, Wert und Mandant; die Antwort nennt ihn nicht | Eintrag fehlt; Kennung im Text |
 | R9 | wie R6, beim ersten Versuch fehlt das Ziel, beim zweiten auch die Relation | der Befehl gelingt ohne die Relation | erster Versuch endet mit `PERSISTENCE_UNAVAILABLE` |
 | R10 | Vorschau berechneter Werte (`CalculatedValuePreview`): Eine Regel liest über eine eigene Relation ein a) fremdes, b) fehlendes Objekt, je im Vorher und im Nachher | `MissingInput`, damit `POLICY_UNAVAILABLE`, auditiert, nichts geschrieben; bei a) ein Logeintrag nach R8 | Relation ausgelassen: Werte ohne das Objekt; `find` von `MutationReadView` liefert die fremde Zeile |
+| R11 | Nr. 3 und Nr. 17 im Prozessschritt, je am Kandidaten und am gespeicherten Objekt: a) fremde Kante, b) fremdes und fehlendes Ende, c) doppelte Kante und Objekt anderer Kennung, d) fremdes auslösendes Objekt (allein gespeichert); dazu e) fremde Kante auf ein eigenes Ziel bei der Neuberechnung | a) wie ohne Kante; b) `CONFLICT`; c) `PERSISTENCE_UNAVAILABLE`; d) `EVALUATION_ERROR` wie beim fehlenden Objekt; e) Wert wie ohne die Kante | Prüfung im Konstruktor entfällt, je für Objekte und für Relationen |
+| R12 | Nr. 3 und Nr. 17 an den übrigen Diensten mit eigener Prüfung: fremde Zeile an `EngineObjectWriter`, `RecalculationScheduler`, `RecalculationCatchup` und `CalculationBrokerRole`; anderes Objekt an `EngineObjectWriter`; vertragswidrige Seite an `RuleActivationWork`; einmal fehlendes Objekt bzw. Nebenobjekt an `ArchivedObjectDeletion` | fremd wie nicht vorhanden: `OBJECT_NOT_FOUND` bzw. kein Auftrag; vertragswidrig `PERSISTENCE_UNAVAILABLE` ohne Wirkung; fehlend: der Eintrag wird wiederholt und wirkt einmal | Prüfung im Konstruktor entfällt, je Dienst; fehlendes Objekt als Programmfehler |
+
+**Abgleich mit dem Bau** (2026-12-25):
+
+- Die gemeinsame Stelle ist `CheckedStores.kt` in `blf-engine`. Sie prüft auch die Codes nach Nr. 5; die Aufrufer
+  übersetzen allein ihren eigenen. Eine volle Seite endet dort stets mit einer eigenen Zeile, deshalb bleiben die
+  Schleifen der Leser unverändert.
+- V1 und V2 laufen in `blf-testing` mit Läufer, Objektport und Rechtevergleich, ebenso A3 am ausgelieferten Guard; die
+  Lesesicht allein prüft `blf-engine`. Das Audit einer Abweisung `POLICY_UNAVAILABLE` halten die Bestandsfälle.
+- A4 ist an der Auflösung belegt: Ein Befehl oder Auftrag bereitet allein Pfade vor, die sein Ausdruck auch liest.
+- Die Vorbereitung einer Neuberechnung wird unter der Sperre verglichen. Zwei Pfadfehler gelten dort als gleich, wenn
+  Art und Code gleich sind.
+- Ein Logeintrag entsteht je Antwort des Speichers mit fremden Zeilen, nicht je Zeile.
+- `deleteRelation` mit eigener Relation und fehlender oder fremder Quelle ist `OBJECT_NOT_FOUND`; vorher war es ein
+  Programmfehler.
+
+**Nach dem Review** ([Report](../../../reviews/2026-12-25-slice-434-review.md), F-1): `pendingInputs` der Vorschau
+beendet die Vorschau mit dem Fehler eines Pfads. Ein Fehler der Auswertung selbst (`EVALUATION_ERROR`,
+`EVALUATION_BUDGET_EXCEEDED`) beendet sie nicht: Der Wert behält dann seinen gespeicherten Stand, auch im Auftrag.
+
+Alle Leser eines aufgelösten Pfads in `blf-engine`, danach durchgesehen:
+
+| Leser | Fehler des Pfads |
+|---|---|
+| `Evaluator.readAttribute` | wirft ihn beim Lesen; jedes Argument eines Ausdrucks wird gelesen |
+| `RuleGraphCalculationPreview.pendingInputs` | war übergangen, jetzt A5 |
+| `RuleGraphCalculationPreview.evaluate` | bleibt am Pfad, der Evaluator wirft ihn |
+| `RecalculationPreparation` | hält ihn je Attribut fest, `ObjectWriteBack.causes` wirft ihn |
+| `ValidationReads.stands` | liest ihn nicht; dieselben Sichten wertet `ValidationRules` danach aus und endet mit ihm |
+| `AttributeNode.reads` in `ProcessStepEvaluation` | läuft erst nach der gelungenen Auswertung desselben Ausdrucks |
+
+Die Suche lief nach dem Merge von slice-296 erneut, ohne weiteren Leser. `recordedPaths` bildet Pfade aus gespeicherten
+Objekten und wirft selbst.
+
+Mutationen zu A5 an `ee28c3aa5` in einer Wegwerfkopie, unverändert grün:
+
+| Mutation | rot |
+|---|---|
+| `pendingInputs` übergeht den Fehler des Pfads | Vorschau mit beiden Lagen (`entries` leer) und Rechtevergleich mit beiden Lagen (`Allow` statt Abweisung) |
+| `POLICY_UNAVAILABLE` gilt als Fehler der Auswertung | dieselben vier Lagen |
+| jeder Fehler des Pfads beendet die Vorschau | Rechtevergleich bei c): `POLICY_UNAVAILABLE` statt `Allow` |
+
+**Nach der Verifikation** ([Report](../../../reviews/2026-12-25-slice-434-verifikation.md)): V-1 schließt der vierte
+Teil des Falls zu V1, V-2 die Zelle R11, V-3 die Zelle R12. Zu V-4 führt der Vertragsfall zu `PERS-CT-25` einen zweiten
+Vermerk desselben Objekts. Der Hauptcode bleibt unverändert.
+
+Mutationen an `2a980190d` in einer Wegwerfkopie, unverändert grün:
+
+| Mutation | rot |
+|---|---|
+| V1: `false` beim Ersetzen übergangen | der Fall zu V1: ein Versuch statt zweier |
+| R11: Prüfung in `ProcessStepEvaluation` entfällt, je für Objekte und für Relationen | der Fall zum Prozessschritt |
+| R11: Prüfung der Relationen in `RecalculationRunner` entfällt | der Fall zur Neuberechnung |
+| R12: Prüfung entfällt in `EngineObjectWriter`, `RecalculationScheduler`, `RecalculationCatchup`, `CalculationBrokerRole` und `RuleActivationWork`, je einzeln | je allein der Fall des Dienstes |
+| R12: fehlendes Objekt und fehlendes Nebenobjekt in `ArchivedObjectDeletion` als Programmfehler, je einzeln | der Fall zur Wiederanwendung |
+
+Zu V-4 färbt die bestehende Verletzung `BLOCK_REMOVE_IGNORES_ATTRIBUTE` in `ContractViolationTest` jetzt auch
+`PERS-CT-25` rot.
 
 **Grenze zu R10:** Der Fall gilt allein, wo die Engine das Objekt selbst liest. Zwischenobjekte eines Beziehungswegs
 der Policy liest niemand; `SPEC-441` Nr. 1 b) verlangt es nicht. Was `blf-policy` selbst liest, trägt
@@ -269,12 +331,13 @@ ein Fall, der die Zelle schon trägt, bekommt nur den Tag.
 
 | Satz | Zellen |
 |---|---|
-| `SPEC-441` Nr. 1 a) | A1 bis A4 |
+| `SPEC-441` Nr. 1 a) | A1 bis A5, R11, R12 |
 | `SPEC-441` Nr. 6 d), `PERS-CT-25` | V1, V2 und der Vertragsfall |
 | `SPEC-441` Nr. 4 c), `SPEC-401` Nr. 3 e) | S1, S2 |
 | `SPEC-440` Nr. 5 d) | L1 |
-| `SPEC-300` Nr. 5 und Nr. 6 | R1 bis R8 |
-| `SPEC-441` Nr. 1 b), `SPEC-461` Nr. 6 | R6, R9, R10, A4 |
+| `SPEC-300` Nr. 5 und Nr. 6 | R1 bis R8, R11, R12 |
+| `SPEC-441` Nr. 1 b), `SPEC-461` Nr. 6 | R6, R9 bis R12, A4, A5 |
+| `SPEC-441` Nr. 1 b), `getRelation` und `listRelations` mit fehlendem Ende | Ausnahme: `SPEC-440` Nr. 4 c) gilt unverändert, die Lesbarkeit entscheidet der Autorisierungsschritt |
 | `SPEC-441` Nr. 4 a) (2) | R3, R4 für Relationen; `page` und `pageByValue`: Ausnahme, ohne Mandant in der Antwort |
 | `SPEC-387` Nr. 7 | Ausnahme: Port ohne Umsetzung |
 
@@ -297,7 +360,7 @@ alle drei ändern die
 Schreibwege der Engine (`ObjectComponent`, `EngineObjectWriter`), auf denen die Stellen hier liegen. Dazu:
 
 - `SPEC-441` Nr. 1 b) steht auf `main` (erfüllt am 2026-12-25).
-- Das Planreview ist bestanden; offen ist allein die kurze Nachschau (Ort: `docs/reviews/`).
+- Das Planreview samt Nachschau ist bestanden (Ort: `docs/reviews/`).
 - Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/` und ihre
   Zweige). **Ausnahme:** [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) darf daneben
   laufen. Er ändert dort eine Zeile in `ProcessStepEvaluation.kt`, die dieser Slice nicht berührt; wer als Zweiter nach
@@ -309,7 +372,7 @@ Schreibwege der Engine (`ObjectComponent`, `EngineObjectWriter`), auf denen die 
 
 Der Nutzer hat den Bau am 2026-12-25 freigegeben, ausdrücklich auch neben slice-296 (nach Angabe des Koordinators); die
 Freigabe gilt ab bestandenem Planreview. Das [Planreview](../../../reviews/2026-12-25-slice-434-plan-review.md) ist
-eingearbeitet, auch F-1 mit der Festlegung in `SPEC-441` Nr. 1 b); die Nachschau steht aus.
+eingearbeitet, auch F-1 mit der Festlegung in `SPEC-441` Nr. 1 b), ebenso N-1 bis N-3 der Nachschau vom selben Tag.
 
 Die Bedingung für
 `open` → `next`
@@ -341,8 +404,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Festlegung ändert das Ist einer Stelle (etwa den Aufwand der Vorschau); dann ändern sich Fälle, die ihn
-  ausgeben, und ein Lauf mit Testumgebung kann betroffen sein.
+  ausgeben, und ein Lauf mit Testumgebung kann betroffen sein. — **Ausgang:** eingetreten und im Slice behandelt.
+  `deleteRelation` mit fehlender oder fremder Quelle endet mit `OBJECT_NOT_FOUND` statt mit einem Programmfehler, und
+  Testdoubles, die gegen den Vertrag ordneten, ordnen jetzt nach den Bytes der Kennung. Der geänderte Vertragsfall zu
+  `PERS-CT-25` lief in `make integration-test`. Den ganzen Weg belegen die E2E-Läufe in §7.
 - Eine Stelle bleibt ohne Reaktion, weil die Festlegung dem Lastenheft widerspräche; sie wird eine benannte Grenze.
+  — **Ausgang:** entfallen. Alle fünf Stellen sind gebaut; die Verifikation fand keine Abweichung.
 
 ## 7. Closure-Notiz
 
@@ -358,7 +425,67 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Offen bis zur Closure.
+**Closure am 2026-12-25.** Die Objektpfade von `blf-engine` vertrauen dem Speicher nicht mehr blind. Eine
+Zeile eines anderen Mandanten wird verworfen, bevor etwas aus ihr entsteht. Eine vertragswidrige Antwort endet mit
+Rollback und einem festgelegten Code. Verlorene Vermerke, fremde Fehlercodes und die Sperre des Objekts folgen der
+Spezifikation.
+
+- **Nach dem Merge:** `make gates` auf `main`; das Häkchen in §2 und die letzte Zeile der Tabelle „Läufe“ folgen dort.
+- **E2E und Matrix:** Beide E2E-Targets liefen gemeinsam für slice-434, slice-742 und slice-782. Nach `50482f7a6` ändern
+  sich allein Dateien unter `docs/`, auch durch den letzten Merge von `main`; sie lösen nach `SPEC-542` Anm. 10 Nr. 6
+  keinen Lauf aus. Die Matrix ist nach diesem Merge neu erzeugt.
+- **Was hat funktioniert:** Eine gemeinsame Hülle (`CheckedStores.kt`) trägt die Prüfung für alle Leser. Die Schleifen
+  der Leser blieben unverändert, weil eine volle Seite stets mit einer eigenen Zeile endet.
+- **Was ging anders als geplant:**
+  - Das Review fand einen Leser, der den Fehler eines Pfads überging: Die Prüfung auf Vorteile sah einen ausstehenden
+    Wert nicht (F-1). Vor dem Slice brach dieselbe Lage als Programmfehler ab.
+  - Die Verifikation schaltete die Prüfung je Klasse einzeln ab und fand Klassen ohne Fall (V-2, V-3), dazu eine Lücke
+    beim Ersetzen eines Vermerks (V-1). R11, R12 und der Fall zu V1 kamen danach; der Hauptcode blieb unverändert.
+- **Review und Verifikation:** [Review](../../../reviews/2026-12-25-slice-434-review.md) mit
+  [Nachschau](../../../reviews/2026-12-25-slice-434-nachschau.md) frei,
+  [Verifikation](../../../reviews/2026-12-25-slice-434-verifikation.md) mit
+  [Nachverifikation](../../../reviews/2026-12-25-slice-434-nachverifikation.md) frei; der Vorbehalt zu E2E ist mit den
+  Läufen erfüllt. F-1 und V-1 bis V-4 sind behoben.
+- **Lerneintrag, benannte Lücke:** Die Zellen folgten den Lagen des Speichers und den Pfaden am Objektport. Die Prüfung
+  sitzt aber je Klasse, die einen Speicher annimmt. Fiel sie im Prozessschritt weg, folgte er einer fremden Beziehung,
+  und alles blieb grün. Eine gemeinsame Hülle belegt sich nicht selbst: Jede Stelle, die sie anlegt, braucht einen Fall.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Baut ein Slice eine Prüfung als Hülle, nennt §3 jede Stelle,
+  die sie anlegt, und die Mutation entfernt sie je Stelle einzeln. Hält ein Datensatz einen Fehler fest, statt ihn zu
+  werfen, nennt §3 jeden Leser und was er mit dem Fehler tut.
+- **Verkörpert:** nichts. Die Regel zur tragenden Stelle ohne Fall besteht schon.
+- **Beobachtungs-Register:** Beleg zu
+  [Tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-434.md) (V-1 bis V-3);
+  neu
+  [Festgehaltener Fehler übergangen](../observations/BEO-ALL/festgehaltener-fehler-uebergangen/evidence/slice-434.md)
+  (F-1); Beleg zu
+  [Erzeugte Matrix veraltet](../observations/BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet/evidence/slice-434.md).
+  V-4 ohne Eintrag: im Slice behoben.
+- **Folge-Slices:**
+  - F-2, Leser außerhalb von `blf-engine`:
+    [slice-791](../open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) für `blf-process` und
+    `blf-security`, [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) für die IAM-Module.
+  - F-3, Aufwand beim Nachlesen: slice-791 §6. Er trifft allein bei einem Verstoß des Adapters zu und endet immer.
+  - V-3 lässt für slice-791 nichts übrig.
+  - Policy und Neuberechnung: [slice-762](../open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) und
+    [slice-783](../open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md). Übrige Stellen aus §1:
+    [slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) und
+    [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slices und Belege im Register liegen vor. Die
+  Prüfung der Wellen-Closure steht aus.
+- **Risiken aus §6:** eines eingetreten, eines entfallen; Ausgänge dort.
+
+### Läufe
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make gates`, slice-434 mit slice-296 | `54c6de901` | 0 |
+| `make integration-test` | `45ed2e7b8` | 0 |
+| `make gates`, gemeinsam mit slice-742 und slice-782 | `50482f7a6` | 0 |
+| `make e2e-embedded` | `50482f7a6` | 0 |
+| `make keycloak-e2e-embedded` | `059e172df` | 0 |
+| `make test`, nach dem letzten Merge von `main` | `e6ca2b744` | 0 |
+| `make spec-abdeckung`, nach dem letzten Merge von `main` | `e6ca2b744` | 0 |
+| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

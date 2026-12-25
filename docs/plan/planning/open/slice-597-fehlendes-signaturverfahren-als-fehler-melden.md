@@ -41,7 +41,7 @@ statt mit einer eigenen, gleichlautenden.
 **Herkunft:** [ADR-0133](../../adr/0133-selbstbeschreibende-typmodule-und-mitgelieferte-angaben-zum-nativen-image.md)
 §Folge-Slices; einen Träger gab es bis 2026-12-22 nicht. Es gibt noch kein Release. Die
 Zeichenregel stammt aus dem Review zu
-[slice-782](../in-progress/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) (2026-12-25, F-1,
+[slice-782](../done/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) (2026-12-25, F-1,
 `INFO`); sie steht in derselben Datei.
 
 **Warum ein eigener Slice:** Die Zusage gilt schon auf der JVM und hängt an keinem anderen Slice dieser Welle.

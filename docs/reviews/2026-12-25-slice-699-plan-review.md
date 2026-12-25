@@ -96,7 +96,7 @@ Zeile zu `AuditProcessSelectionTest.kt`: dazu `AuditProcessSelectionSupplementTe
 
 **§4 Start,** nach dem Verweis auf slice-641:
 
-> [slice-434](../plan/planning/in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md)
+> [slice-434](../plan/planning/done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md)
 > liegt auf
 > `main`; er ändert `ObjectProcessRelationCommands.kt` ebenso.
 

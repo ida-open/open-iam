@@ -11,6 +11,8 @@ import io.github.pt9912.openiam.blf.api.KeyAlgorithm
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.model.ActingPrincipal
+import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.testing.AllowlistChange
 import io.github.pt9912.openiam.blf.testing.AllowlistInstallationFixture
 import io.github.pt9912.openiam.blf.testing.ContractTenants
@@ -109,13 +111,16 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
     }
 
     private fun requireValidList(scope: TransactionScope, stand: Stand, entries: List<AllowlistEntry>, by: Actor?) {
-        if (!invalid(entries)) return
+        if (!invalid(entries) && !refusedActor(by)) return
         val before = if (defect == AL_REJECTION_NAMES_KEYS) emptyList() else stand.entries
         if (defect == AL_INVALID_APPLIED) stand.entries = entries
         val actor = if (defect == AL_REJECTION_ACTOR_SYSTEM) null else by
         if (defect != AL_INVALID_NOT_RECORDED) record(scope, "REJECTED", stand, actor, before)
         throw BlfException(ErrorCode.ALLOWLIST_INVALID)
     }
+
+    private fun refusedActor(by: Actor?) =
+        defect == AL_ACTOR_INVALIDATES_LIST && by != null && ActingPrincipal.of(by) == null
 
     private fun fail(scope: TransactionScope, stand: Stand, entries: List<AllowlistEntry>): Nothing {
         failNext = false
@@ -157,8 +162,16 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
         if (defect != AL_DUPLICATE_KEY_ACCEPTED && entries.map { it.keyId }.toSet().size < entries.size) {
             return true
         }
+        if (entries.any(::excludedCharacters)) return true
         val shared = entries.groupBy { it.publicKey }.values.filter { it.size > 1 }
         return shared.any(::conflicting) || entries.any { !canonical(it) }
+    }
+
+    private fun excludedCharacters(entry: AllowlistEntry): Boolean {
+        val principal = entry.principal
+        return (defect != AL_KEY_ID_CHARACTERS_UNCHECKED && !AuditJson.isIJsonText(entry.keyId)) ||
+            (defect != AL_PRINCIPAL_CHARACTERS_UNCHECKED && principal != null &&
+                !ActingPrincipal.hasPermittedCharacters(principal))
     }
 
     private fun conflicting(group: List<AllowlistEntry>): Boolean {
@@ -243,6 +256,14 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
         else -> version
     }
 
+    private fun actor(outcome: String, changedBy: Actor?): Actor {
+        if (defect == AL_EVENT_ACTOR_IGNORES_CHANGED_BY) return SYSTEM
+        val unchecked = defect == AL_CHANGE_ACTOR_UNCHECKED && outcome == "EXECUTED" ||
+            defect == AL_REJECTION_ACTOR_UNCHECKED && outcome == "REJECTED"
+        val named = if (unchecked) changedBy else ActingPrincipal.of(changedBy)
+        return named ?: if (defect == AL_EVENT_DEFAULT_ACTOR_WRONG) Actor("system", "operator-binding") else SYSTEM
+    }
+
     private fun record(
         scope: TransactionScope,
         outcome: String,
@@ -259,8 +280,6 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
                 old.getValue(it).copy(principal = null) == new.getValue(it).copy(principal = null)
         }.toSet()
         val swapped = defect == AL_EVENT_SWAPS_ADDED_AND_REMOVED
-        val defaultActor = if (defect == AL_EVENT_DEFAULT_ACTOR_WRONG) Actor("system", "operator-binding") else SYSTEM
-        val actor = if (defect == AL_EVENT_ACTOR_IGNORES_CHANGED_BY) SYSTEM else changedBy ?: defaultActor
         val id = when (scope) {
             is TransactionScope.Tenant -> scope.tenantId.value.takeUnless { defect == AL_EVENT_OBJECT_WRONG }
                 ?: "allowlist"
@@ -270,7 +289,7 @@ class MemoryAllowlist(private val defect: DrivingDefect?) : AllowlistPort, Allow
             } ?: "installation"
         }
         events.getOrPut(key(scope)) { ArrayList() } += AllowlistChange(
-            outcome, actor, id, eventVersion(outcome, stand.version),
+            outcome, actor(outcome, changedBy), id, eventVersion(outcome, stand.version),
             if (swapped) removed else added, if (swapped) added else removed,
             if (defect == AL_EVENT_OMITS_CHANGED) emptySet() else changed,
         )

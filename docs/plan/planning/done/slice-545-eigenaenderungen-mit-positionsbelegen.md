@@ -758,7 +758,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   und [offener Leistungsumfang](../observations/BEO-ALL/aufwand-der-positionsherkunft-unter-weiterer-last-ungemessen/evidence/slice-545.md).
 - **Folge-Slices:** [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) übernimmt
   die Standwahl am auslösenden Objekt als Eingang für weitere Urheber- und Relationspfade.
-  [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md)
+  [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md)
   und [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   übernehmen die geschlossenen Vorgänger gemäß Wellenplan. Die kompositionsübergreifende Release-Katalogmatrix
   bleibt bei den dafür vorgesehenen Kompositions- und Release-Wellen in der

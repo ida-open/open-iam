@@ -643,6 +643,29 @@ class TenantAllowlistTest {
         assertEquals(listOf("EXECUTED"), fixture.audit.map { it.outcome })
     }
 
+    /**
+     * Die Sperre nach einer gescheiterten Übernahme endet erst mit einer gelungenen Übergabe. Eine ungültige Liste, auch
+     * eine mit einem ausgeschlossenen Zeichen, ist keine: Sie wird als `REJECTED` erfasst und hebt die Sperre nicht auf.
+     *
+     * @spec SPEC-336 Nr. 5
+     */
+    @Test
+    fun `eine ungueltige Liste hebt die Sperre nach gescheiterter Uebernahme nicht auf`() {
+        apply(listOf(a, b))
+        fixture.auditFailure = IllegalStateException("Audit nicht erreichbar")
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { apply(listOf(b)) })
+        assertFalse(port.canActivate(tenant))
+
+        for (invalid in listOf(listOf(b, a.copy(keyId = "k-b")), listOf(b, c.copy(keyId = "k-\uFFFF")))) {
+            assertEquals(ErrorCode.ALLOWLIST_INVALID, code { apply(invalid) })
+            assertEquals("REJECTED", fixture.audit.last().outcome)
+            assertFalse(port.canActivate(tenant))
+        }
+
+        assertEquals(AllowlistState(2, true), apply(listOf(b)))
+        assertTrue(port.canActivate(tenant))
+    }
+
     /** P-256-Schlüssel in DER `SubjectPublicKeyInfo` mit dem unkomprimierten Punkt aus [x] und [y] (je 64 Hexziffern). */
     private fun p256(x: String, y: String): String {
         val header = "3059301306072a8648ce3d020106082a8648ce3d03010703420004"

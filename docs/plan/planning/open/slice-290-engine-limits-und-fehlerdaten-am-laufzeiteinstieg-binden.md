@@ -194,7 +194,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): alle:
 
-1. [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
+1. [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
    `main`; er ändert `Evaluator.kt`, `RelationExpressionReads.kt`, `RuleGraphCalculationPreview.kt` und
    `RecalculationPreparation.kt`.
 2. Der Text zu `SPEC-043` e) bis g), `SPEC-006`, `SPEC-128`, `SPEC-386` Nr. 4 f) und Nr. 5, `SPEC-388` Nr. 1 d),

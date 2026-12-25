@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-api-jdk21
-hash 921600ac2a06e87aa8dd41ae30282288df0531b9f1f846f2fc139d45d6b8a5a7
+hash fb0db4f3e755210cb6ca51f9a80c92d32ef7b48cfa7282087958d487f451a325
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000010111
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000101010101101111101111111110000000001
 klasse d01468feec6423b4 io/github/pt9912/openiam/blf/api/AddressUse 100011

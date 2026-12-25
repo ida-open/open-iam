@@ -181,7 +181,7 @@ die Angleichung löst sie auf (Regel 7 des Eintrags „seit slice-424“ in
 - Keine Fälle über die hinaus, die die Festlegung je Nummer nennt — bei Nr. 3
   prüfen die Fälle das Ergebnis, nicht die Zahl der Lesungen.
 - Kein Handelnder und keine Zeichenprüfung der Freigeberschlüssel —
-  [slice-782](../in-progress/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md), geschnitten am
+  [slice-782](../done/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md), geschnitten am
   2026-12-25 nach dem
   [Planreview](../../../reviews/2026-12-25-slice-446-plan-review.md) (F-1).
 - Keine Änderung der Spezifikation — die Festlegungen stehen je Nummer bei der Nummer (slice-558).
@@ -284,7 +284,7 @@ Entscheidungen zu `SPEC-357` Nr. 2 fallen zusammen; kein Slice in `in-progress/`
 insbesondere [slice-414](../done/wave-011-testabdeckung/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md)
 `EngineContractsTest` (Ort: die Pläne in `in-progress/`).
 
-[slice-782](../in-progress/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) ist unabhängig und kann
+[slice-782](../done/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) ist unabhängig und kann
 daneben laufen:
 keine gemeinsame Quelldatei. Das [Planreview](../../../reviews/2026-12-25-slice-446-plan-review.md) ist eingearbeitet;
 der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, sobald ein Platz für den Lauf frei ist.

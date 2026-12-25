@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
@@ -230,6 +231,30 @@ internal class RuleActivationWorkTest {
         assertEquals(listOf(activation), open())
         assertTrue(fixture.jobs(tenant).isEmpty())
         assertTrue(world.state.audit.isEmpty())
+    }
+
+    /**
+     * R12: Liefert der Speicher eine Objektseite außer der Ordnung oder mit doppelter Kennung, ist sie ein Ausfall; der
+     * Aktivierungsauftrag behält seinen Cursor, und es entsteht kein Objektauftrag.
+     *
+     * @spec SPEC-441 Nr. 1 a) vertragswidrige Seite bei der Aktivierung
+     */
+    @Test
+    fun `eine vertragswidrige Objektseite hält die Aktivierungsarbeit an`() {
+        fixture.storeObject(tenant, 1)
+        fixture.storeObject(tenant, 2)
+        val (_, activation) = activate()
+        val broken = listOf<(List<ObjectEntry>) -> List<ObjectEntry>>({ it.reversed() }, { listOf(it[0], it[0]) })
+        for (answer in broken) {
+            val reads = object : ObjectStoreReads by world.objects {
+                override fun page(tx: Transaction, tenantId: TenantId, typeId: String, after: UUID?, limit: Int) =
+                    world.objects.page(tx, tenantId, typeId, after, limit).let { if (after == null) answer(it) else it }
+            }
+            assertFailure(ErrorCode.PERSISTENCE_UNAVAILABLE, worker(objects = reads),
+                BackgroundWork.RULE_ACTIVATION, scope)
+            assertEquals(listOf(activation), open())
+            assertTrue(fixture.jobs(tenant).isEmpty())
+        }
     }
 
     /**

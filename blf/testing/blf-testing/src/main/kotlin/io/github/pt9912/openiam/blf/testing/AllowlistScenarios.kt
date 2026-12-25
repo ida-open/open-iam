@@ -17,7 +17,8 @@ import java.util.Base64
 
 /**
  * Ein erfasstes Ereignis `ALLOWLIST_CHANGE` (SPEC-336 Nr. 1 und Nr. 3): [outcome] ist `EXECUTED` oder `REJECTED`. Für
- * beide Ausgänge sind [actor] `changedBy`, ohne es `system/allowlist`, und [objectId] `tenantId` bzw. `installationId`.
+ * beide Ausgänge ist [actor] `changedBy`, wenn es einen handelnden Principal nennt, sonst `system/allowlist`, und
+ * [objectId] `tenantId` bzw. `installationId`.
  * Bei `EXECUTED` ist [version] die des übernommenen Stands, und die drei Mengen nennen die Kennungen der hinzugefügten,
  * entfernten und geänderten Schlüssel; bei `REJECTED` ist [version] die des weiter geltenden Stands, vor der ersten
  * Übernahme 0, und die drei Mengen sind leer.
@@ -84,6 +85,8 @@ object AllowlistScenarios {
     private val until = Instant.parse("2031-01-01T00:00:00Z")
     private val issuerOne = Actor("contract-issuer", "signer-1")
     private val issuerTwo = Actor("contract-issuer", "signer-2")
+    private val systemActor = Actor("system", "allowlist")
+    private val systemContext = Actor("system", "provisioning-worker")
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> AllowlistSubject): ContractReport =
@@ -257,13 +260,21 @@ object AllowlistScenarios {
         oracle(executed(installation).single().actor == unchecked) {
             "das Ereignis der Installation nennt changedBy nicht"
         }
+        for ((scope, seed) in mapOf(tenant to 2, installation to 9)) {
+            val stand = fixture.adopted(scope)
+            val adopted = port.apply(scope, stand + entry("k5", seed), systemContext)
+            oracle(adopted.changed && "k5" in keyIds(scope)) { "changedBy $systemContext verhindert die Übernahme" }
+            oracle(executed(scope).last().actor == systemActor) {
+                "die Übernahme für $scope mit changedBy $systemContext nennt ${executed(scope).last().actor}"
+            }
+        }
     }
 
     /**
      * Eine ungültige Liste wird nicht übernommen: `ALLOWLIST_INVALID`, `REJECTED` erfasst, der Stand gilt weiter. Das
-     * Ereignis nennt `changedBy`, ohne es `system/allowlist`, den Gegenstand — die `tenantId`, in der Installation
-     * denselben wie die Übernahme —, die `version` des weiter geltenden Stands (vor der ersten Übernahme 0) und keine
-     * Schlüssel.
+     * Ereignis nennt `changedBy`, wenn es einen handelnden Principal nennt, sonst `system/allowlist`, den Gegenstand —
+     * die `tenantId`, in der Installation denselben wie die Übernahme —, die `version` des weiter geltenden Stands (vor
+     * der ersten Übernahme 0) und keine Schlüssel.
      */
     private fun refusesAnInvalidList(subject: AllowlistSubject) = with(subject) {
         val kept = entry("keep", 1)
@@ -275,6 +286,7 @@ object AllowlistScenarios {
             val version = apply(scope, kept).version
             for ((what, list) in invalidLists(kept)) rejects(scope, what, list, null, version)
             rejects(scope, "doppelter keyId und changedBy", duplicate, unchecked, version)
+            rejects(scope, "doppelter keyId und changedBy system", duplicate, systemContext, version, systemActor)
             val unchanged = apply(scope, kept)
             oracle(!unchanged.changed && unchanged.version == version) {
                 "der Stand gilt nach der Abweisung nicht weiter"
@@ -292,6 +304,7 @@ object AllowlistScenarios {
         list: List<AllowlistEntry>,
         by: Actor?,
         version: Long,
+        actor: Actor = by ?: systemActor,
     ) {
         val adopted = fixture.adopted(scope)
         val executed = executed(scope).size
@@ -302,7 +315,6 @@ object AllowlistScenarios {
         }
         oracle(rejected(scope) == rejected + 1) { "apply für $scope mit $what erfasst kein REJECTED" }
         val seen = fixture.changes(scope).last()
-        val actor = by ?: Actor("system", "allowlist")
         oracle(seen.actor == actor) {
             "die Abweisung für $scope mit $what nennt den Urheber ${seen.actor} statt $actor"
         }
@@ -321,6 +333,8 @@ object AllowlistScenarios {
 
     private fun invalidLists(kept: AllowlistEntry) = mapOf(
         "doppelte keyId" to listOf(kept, entry("dup", 2), entry("dup", 3)),
+        "Nichtzeichen in keyId" to listOf(kept, entry("key-\uFFFF", 2)),
+        "Nichtzeichen in principal" to listOf(kept, entry("person", 2, Actor("contract-issuer", "signer-\uFFFF"))),
         "ein Schlüssel unter zwei Principals" to listOf(entry("a", 2, issuerOne), entry("b", 2, issuerTwo)),
         "ein Schlüssel mit und ohne Principal" to listOf(entry("a", 2, issuerOne), entry("b", 2, null)),
         "Schlüssel ohne Auffüllzeichen" to listOf(kept, withKey("pad", publicKey(2).trimEnd('='))),

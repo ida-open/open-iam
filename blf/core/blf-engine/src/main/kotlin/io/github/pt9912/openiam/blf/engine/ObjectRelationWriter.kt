@@ -85,7 +85,9 @@ internal class ObjectRelationWriter(
         authorization: AuthorizationStep,
     ): Question {
         val targetType = declaration.definition.targetTypeId
-        if (objects.typeOf(tx, caller.tenantId, targetId) != targetType) throw BlfException(ErrorCode.RELATION_INVALID)
+        if (objects.find(tx, caller.tenantId, targetType, targetId, forUpdate = false) == null) {
+            throw BlfException(ErrorCode.RELATION_INVALID)
+        }
         val question = Question(ObjectComponent.OBJECT_READ, Resource(ResourceKind.OBJECT, targetType, targetId))
         try {
             authorization.authorize(tx, caller, listOf(question))

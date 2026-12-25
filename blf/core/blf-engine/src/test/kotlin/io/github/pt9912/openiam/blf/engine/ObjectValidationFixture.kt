@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.DeletionDeclarations
 import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ModelStand
 import io.github.pt9912.openiam.blf.api.ModuleObjectCreation
@@ -37,7 +38,10 @@ import io.github.pt9912.openiam.blf.api.RuleRejection
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.StandCauseStore
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -106,9 +110,53 @@ internal abstract class ObjectValidationFixture {
         override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey) =
             InMemoryStandCauses(state).read(tx, tenantId, stand).also { afterCauses(stand) }
     }
+
+    /** Läuft vor jeder Lesung eines Objekts nach Kennung; [finds] hält die Lesungen in ihrer Folge. */
+    protected var beforeFind: (Find) -> Unit = {}
+    protected val finds = mutableListOf<Find>()
+
+    /** Lesung eines Objekts nach Kennung. */
+    protected data class Find(val typeId: String, val id: UUID, val forUpdate: Boolean)
+
+    /** Die Antwort einer Relationsseite, wie der Speicher sie liefert. */
+    protected var delivered: (List<RelationInstance>) -> List<RelationInstance> = { it }
+
+    /** Der Code, den die schreibende Operation dieses Namens statt ihrer Wirkung meldet. */
+    protected val violations = mutableMapOf<Write, StoreViolationCode>()
+
+    /** Schreibende Operationen von Objekt- und Relationsspeicher. */
+    protected enum class Write { OBJECT_INSERT, OBJECT_UPDATE, OBJECT_DELETE, RELATION_INSERT, RELATION_DELETE }
+
+    private fun writing(operation: Write) {
+        violations[operation]?.let { throw StoreViolation(it) }
+    }
+
     private val objects = object : ObjectStore by memory {
-        override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
-            memory.find(tx, tenantId, typeId, objectId, forUpdate)?.also { if (!forUpdate) afterFind(it) }
+        override fun find(
+            tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
+        ): ObjectInstance? {
+            val read = Find(typeId, objectId, forUpdate)
+            finds += read
+            beforeFind(read)
+            return memory.find(tx, tenantId, typeId, objectId, forUpdate)?.also { if (!forUpdate) afterFind(it) }
+        }
+
+        override fun insert(
+            tx: Transaction, tenantId: TenantId, instance: ObjectInstance,
+            equalityForms: Map<String, List<EqualityForm>>, causes: StandCauses,
+        ) {
+            writing(Write.OBJECT_INSERT)
+            memory.insert(tx, tenantId, instance, equalityForms, causes)
+        }
+
+        override fun update(
+            tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long,
+            equalityForms: Map<String, List<EqualityForm>>, writtenProperties: Map<String, ObjectValue?>,
+            causes: StandCauses,
+        ): Boolean {
+            writing(Write.OBJECT_UPDATE)
+            return memory.update(tx, tenantId, instance, expectedVersion, equalityForms, writtenProperties, causes)
+        }
 
         override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID) =
             state.objects.keys.singleOrNull { it.first == tenantId && it.third == objectId }?.second
@@ -121,7 +169,10 @@ internal abstract class ObjectValidationFixture {
 
         override fun delete(
             tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long,
-        ) = state.objects.remove(Triple(tenantId, typeId, objectId)) != null
+        ): Boolean {
+            writing(Write.OBJECT_DELETE)
+            return state.objects.remove(Triple(tenantId, typeId, objectId)) != null
+        }
 
         override fun versions(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID) =
             emptyList<ObjectInstance>()
@@ -133,6 +184,7 @@ internal abstract class ObjectValidationFixture {
             rows[relationId]?.takeIf { it.relationTypeId == relationTypeId }
 
         override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance, causes: CauseSet) {
+            writing(Write.RELATION_INSERT)
             rows[relation.relationId] = relation
             unite(tx, relation, causes)
         }
@@ -141,6 +193,7 @@ internal abstract class ObjectValidationFixture {
             tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long,
             causes: CauseSet,
         ): Boolean {
+            writing(Write.RELATION_DELETE)
             unite(tx, rows.remove(relationId) ?: return false, causes)
             return true
         }
@@ -160,8 +213,9 @@ internal abstract class ObjectValidationFixture {
             tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, after: UUID?, limit: Int,
         ) = page(after, limit) { it.relationTypeId == relationTypeId && it.targetId == targetId }
 
-        private fun page(after: UUID?, limit: Int, matches: (RelationInstance) -> Boolean) = rows.values
-            .filter(matches).sortedBy { it.relationId }.filter { after == null || it.relationId > after }.take(limit)
+        private fun page(after: UUID?, limit: Int, matches: (RelationInstance) -> Boolean) = delivered(rows.values
+            .filter(matches).sortedBy { it.relationId.toString() }
+            .filter { after == null || it.relationId.follows(after) }.take(limit))
     }
 
     private val ledger = object : CommandLedger by InMemoryLedger(state) {

@@ -86,7 +86,7 @@ vergessen wird.
 | [slice-602](done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) | Ziel nur mit handelndem Principal entfernen | SPEC-357, SPEC-368, SPEC-440, [ADR-0161](../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) |
 | [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | Ausgelieferte Policy in jeder Komposition mit Rolle | SPEC-382, SPEC-384 |
 | [slice-768](open/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) | Nachholen nach verspätetem Ereignis am Kern belegen | SPEC-083, SPEC-085 |
-| [slice-434](in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) | Speicherantworten und Sperren der Objektpfade der Engine bauen (Nr. 3, 4, 5, 7, 17) | SPEC-172, SPEC-235, SPEC-236, SPEC-386, SPEC-388, SPEC-440, SPEC-441 |
+| [slice-434](done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) | Speicherantworten und Sperren der Objektpfade der Engine bauen (Nr. 3, 4, 5, 7, 17) | SPEC-172, SPEC-235, SPEC-236, SPEC-386, SPEC-388, SPEC-440, SPEC-441 |
 | [slice-561](open/slice-561-angebotslage-und-staende-der-waechter-bauen.md) | Angebotslage und Stände der Wächter bauen | SPEC-366, SPEC-402, SPEC-440, SPEC-441, [ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) |
 | [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) | Regel-Szenarien zu Ausdrücken und Paketen in der Basiskomposition | SPEC-466 |
 | [slice-644](open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) | Szenarien zu nicht verwendeten Ständen früherer Schritte | SPEC-057 |
@@ -140,7 +140,7 @@ vergessen wird.
 | [slice-304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Regelprüfung und Simulation an der Laufzeit anbinden | SPEC-025, SPEC-033, SPEC-456 |
 | [slice-568](open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) | Rechte und Prüfreaktionen der Objektpfade der Engine bauen | SPEC-440, SPEC-388, SPEC-386, SPEC-366 |
 | [slice-446](open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen von blf-testing | SPEC-443, SPEC-357, SPEC-336, SPEC-087, SPEC-236, SPEC-120, SPEC-235, SPEC-440, SPEC-455, SPEC-429, SPEC-299 |
-| [slice-782](in-progress/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) | Handelnden und Zeichen der Freigeberschlüssel prüfen | SPEC-336, SPEC-128 |
+| [slice-782](done/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) | Handelnden und Zeichen der Freigeberschlüssel prüfen | SPEC-336, SPEC-128 |
 | [slice-743](open/slice-743-freigabeschluessel-der-installation-uebernehmen.md) | Freigabeschlüssel der Installation übernehmen | SPEC-336, SPEC-446, SPEC-352, SPEC-354 |
 | [slice-745](open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) | Abweisungen am Aussteller erfassen und begrenzen | SPEC-300, SPEC-352, SPEC-446, SPEC-486, [ADR-0093](../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md) |
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen | SPEC-236, SPEC-461, SPEC-460, SPEC-441 |
@@ -749,7 +749,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Vorgänger.
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-571 und
     slice-602 → slice-446; slice-602 →
-    [slice-782](in-progress/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) → slice-743. slice-446
+    [slice-782](done/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) → slice-743. slice-446
     und
     slice-782 können nebeneinander laufen. slice-743 steht nach slice-782, weil beide `TenantAllowlist.kt`, das Double
     und die Szenarien ändern und slice-782 `actor` und `WARN` einführt. In dieser Welle wartet kein Slice auf slice-743;

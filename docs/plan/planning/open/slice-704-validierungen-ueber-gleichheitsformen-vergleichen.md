@@ -197,7 +197,7 @@ slice-615 und slice-434. Es liegen in `done/`:
   Beide Wege
   bekommen den Vergleich in einem Zug, und beide Slices ändern `ObjectValidations.kt`.
 
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
 `main`; er ändert `ObjectComponent.kt` und die Fixtures der Validierungen. Kein Slice in `in-progress/` nennt in §3
 `ObjectValidations.kt` oder `ObjectComponent.kt` (Ort: die Pläne in `in-progress/`).
 **[slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md)** ändert `read` in `ObjectValidations.kt`; die

@@ -175,7 +175,10 @@ class ObjectProcessRelationCommands internal constructor(
         checkManaged(declaration, rejection)
         if (declaration == null) throw rejection.of(ErrorCode.SCHEMA_VALIDATION_FAILED)
         val stored = source?.let(locked::get) ?: throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
-        checkEnds(tx, tenantId, declaration, stored.typeId, additions)
+        if (stored.typeId != declaration.sourceTypeId) throw BlfException(ErrorCode.RELATION_INVALID)
+        if (additions.any { locked[RelationEnd(declaration.definition.targetTypeId, it.targetId)] == null }) {
+            throw BlfException(ErrorCode.RELATION_INVALID)
+        }
         val plan = relationWriter.plan(tx, tenantId, stored.id, listOf(declaration.definition), additions,
             listOfNotNull(current))
         val stand = StandKey.Edges(stored.typeId, stored.id, relationTypeId)
@@ -239,18 +242,6 @@ class ObjectProcessRelationCommands internal constructor(
         if (isManagedType(declaration.sourceTypeId)) throw rejection.of(ErrorCode.MANAGED_TYPE_WRITE_REJECTED)
         if (relationWriter.managed(declaration)) {
             throw rejection.of(ErrorCode.MANAGED_TYPE_WRITE_REJECTED, declaration.definition.relationId)
-        }
-    }
-
-    /** Typ der Quelle und jedes neuen Ziels (`RELATION_INVALID`). */
-    private fun checkEnds(
-        tx: Transaction, tenantId: TenantId, declaration: RegisteredRelation, sourceTypeId: String,
-        additions: List<RelationAddition>,
-    ) {
-        if (sourceTypeId != declaration.sourceTypeId) throw BlfException(ErrorCode.RELATION_INVALID)
-        val targetType = declaration.definition.targetTypeId
-        if (additions.any { objects.typeOf(tx, tenantId, it.targetId) != targetType }) {
-            throw BlfException(ErrorCode.RELATION_INVALID)
         }
     }
 

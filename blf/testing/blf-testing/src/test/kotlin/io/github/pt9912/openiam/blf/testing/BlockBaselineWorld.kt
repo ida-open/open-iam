@@ -1,10 +1,14 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.DeletionDeclarations
+import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.OpenInputCause
+import io.github.pt9912.openiam.blf.api.PortableRecalculationBlocks
 import io.github.pt9912.openiam.blf.api.RecalculationBlockJob
 import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
@@ -72,10 +76,35 @@ internal class BlockBaselineWorld(
         ), emptyList()),
     )
     private val packages = PackageCatalog(snapshots).apply { activate(TENANT, calculation()) }
-    private val catalog: CatalogView = packages
+    private val catalog: CatalogView = object : CatalogView by packages {
+        override fun deletionDeclarations(typeId: String) = DeletionDeclarations(false, emptyList())
+    }
     private val stands = RuleStands(catalog, ProcessDeclarations(emptyList()))
     private val rights = RecalculationRightsSource { _, _ ->
         RecalculationRights(ModelRecalculationRights(MODEL, mapOf(TYPE to setOf("calc"))), emptyMap())
+    }
+
+    /** Zahl der folgenden Schreibungen eines Vermerks, die ihr Compare-and-Set verlieren und nichts schreiben. */
+    var lostBlockWrites = 0
+
+    /** Zahl der verlorenen Schreibungen. */
+    var lostSoFar = 0
+        private set
+    private val jobs = object : RecalculationStore by world.jobs, PortableRecalculationBlocks by world.jobs {
+        override fun putPortableBlock(
+            tx: Transaction, tenantId: TenantId, block: PortableRecalculationBlock, expectedVersion: Long?,
+        ) = !lost() && world.jobs.putPortableBlock(tx, tenantId, block, expectedVersion)
+
+        override fun removeBlock(
+            tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String, expectedVersion: Long,
+        ) = !lost() && world.jobs.removeBlock(tx, tenantId, objectId, attributeId, expectedVersion)
+
+        private fun lost(): Boolean {
+            if (lostBlockWrites == 0) return false
+            lostBlockWrites--
+            lostSoFar++
+            return true
+        }
     }
     private val memoryGuard = MemoryPolicySystem(null).rightsGuard().guard
 
@@ -96,12 +125,12 @@ internal class BlockBaselineWorld(
     private val component = ObjectComponent(
         world.memoryUnitOfWork, world.objects, OutboxEventWriter(world.outbox), world.authorization, world.audit,
         catalog, emptyList(), { now },
-        recalculation = RecalculationScheduler(stands, world.jobs, { now }, trackOpenInputs = true),
+        recalculation = RecalculationScheduler(stands, jobs, { now }, trackOpenInputs = true),
         ledger = world.ledger { now }, counters = world.counters,
         standCauses = MemoryStandCauseStore(),
     )
     private val runner = RecalculationRunner(
-        world.memoryUnitOfWork, world.tenants, world.jobs, world.objects, stands, component, { now }, world.counters,
+        world.memoryUnitOfWork, world.tenants, jobs, world.objects, stands, component, { now }, world.counters,
         rights, guard = guard,
     )
     val preview = RuleGraphCalculationPreview(
@@ -111,7 +140,7 @@ internal class BlockBaselineWorld(
     val objectId: UUID = UUID(0, 7)
     private val context = SecurityContext(
         principalId = "operator", principalType = "USER", issuer = ISSUER, tenantId = TENANT.value, identityId = null,
-        permissions = setOf("object.create", "object.read", "object.update", "attribute.write"),
+        permissions = setOf("object.create", "object.read", "object.update", "object.delete", "attribute.write"),
         authenticatedAt = now, correlationId = UUID(0, 9).toString(),
     )
     private var commands = 0
@@ -195,6 +224,12 @@ internal class BlockBaselineWorld(
         commands += 1
         val stored = checkNotNull(read { world.objects.find(it, TENANT, TYPE, objectId, false) })
         component.update(context, ObjectUpdate("update-$commands", TYPE, objectId, stored.version, mapOf("src" to value)))
+    }
+
+    /** Löscht das Objekt über den Objektport. */
+    fun delete() {
+        commands += 1
+        component.delete(context, ObjectDeletion("delete-$commands", TYPE, objectId, version()))
     }
 
     /** Berechnet fällige Aufträge samt ihren Folgeaufträgen, bis keiner mehr fällig ist, und nennt ihre Zahl. */

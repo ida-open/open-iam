@@ -179,6 +179,7 @@ class RuleGraphCalculationPreview(
             val groups = rule.dependency.readPaths.groupBy { it.path }
             val resolver = RelationExpressionReads(tx, stands, reads, edges)
             val related = resolver.resolve(root, groups.keys.filter { it.isNotEmpty() })
+            related.values.requireReadable()
             val inputs = groups.flatMap { (path, reads) ->
                 val targets = if (path.isEmpty()) listOf(root) else related[path]?.targets.orEmpty()
                 targets.flatMap { target ->
@@ -227,8 +228,7 @@ class RuleGraphCalculationPreview(
                 Evaluator.evaluate(rule.expr, local, related, stands.uuidAttributes(stored.typeId),
                     ExpressionBudget(onStep = budget::step), rule.decimalChoices)
             } catch (failure: BlfException) {
-                val evaluation = setOf(ErrorCode.EVALUATION_ERROR, ErrorCode.EVALUATION_BUDGET_EXCEEDED)
-                if (failure.code !in evaluation) throw failure
+                if (!failure.isEvaluationFailure()) throw failure
                 stored.properties[ref.attributeId]
             }
             return result
@@ -270,6 +270,15 @@ internal class PreviewEffort(private val max: Long) {
         if (consumed >= max) throw PreviewLimit()
         consumed++
     }
+}
+
+/** Fehler der Auswertung selbst: Der Wert behält seinen gespeicherten Stand. Jeder andere beendet die Vorschau. */
+private fun RuntimeException.isEvaluationFailure() = this is BlfException &&
+    code in setOf(ErrorCode.EVALUATION_ERROR, ErrorCode.EVALUATION_BUDGET_EXCEEDED)
+
+/** Wirft den ersten am Pfad festgehaltenen Fehler, der die Vorschau beendet. */
+private fun Collection<ResolvedRelationPath>.requireReadable() {
+    mapNotNull { it.failure }.firstOrNull { !it.isEvaluationFailure() }?.let { throw it }
 }
 
 private class PreviewLimit : RuntimeException()

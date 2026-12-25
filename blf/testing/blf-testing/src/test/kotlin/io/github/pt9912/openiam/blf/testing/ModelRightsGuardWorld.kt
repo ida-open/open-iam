@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PlannedRelationSource
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
+import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PreviewResult
 import io.github.pt9912.openiam.blf.api.PreviewSelection
 import io.github.pt9912.openiam.blf.api.PrincipalIdentity
@@ -44,9 +45,12 @@ import java.util.UUID
 /**
  * Zwei Instanzen von `ModelRightsChangeGuard` über demselben Modell, denselben Objekten und Rollen je Mandant. Jede
  * Identität hält [BASE], die Berechtigung der Erlaubnisse mit Weg. Gezählt wird jeder Zugriff auf Sicht, Modell,
- * Zuordnung, Rollen, vorgemerkte Beziehungen, Vorschau und Sperre.
+ * Zuordnung, Rollen, vorgemerkte Beziehungen, Vorschau und Sperre. [delivered] ändert die Lesesicht, die der Speicher
+ * liefert.
  */
-internal class ModelRightsGuardWorld : RightsModels, CatalogView {
+internal class ModelRightsGuardWorld(
+    private val delivered: (PolicyReadView) -> PolicyReadView = { it },
+) : RightsModels, CatalogView {
     private val unit = MemoryUnitOfWork(MemoryDatabase())
     private val objects = MemoryObjectStore(null)
     private val relations = MemoryRelationStore(null)
@@ -118,7 +122,7 @@ internal class ModelRightsGuardWorld : RightsModels, CatalogView {
         val policy = TenantModelPolicy({ this }, ::snapshot, { _, _, _ -> null }, TYPES)
         val data = PolicyDataSource { tx, scope, restricted ->
             accesses++
-            memory.view(tx, scope, restricted)
+            delivered(memory.view(tx, scope, restricted))
         }
         val preview = object : CalculatedValuePreview {
             override fun preview(

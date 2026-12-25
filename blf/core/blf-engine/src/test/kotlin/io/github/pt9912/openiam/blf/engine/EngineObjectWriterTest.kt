@@ -226,6 +226,31 @@ class EngineObjectWriterTest {
     }
 
     /**
+     * R12: Zur Kennung liefert der Speicher die Zeile eines anderen Mandanten bzw. ein Objekt anderer Kennung. Die
+     * erste gilt als nicht vorhanden, die zweite ist ein Ausfall; keine wird geschrieben.
+     *
+     * @spec SPEC-300 Nr. 5
+     * @spec SPEC-441 Nr. 1 a) Objekt anderer Kennung am Schreibpfad
+     */
+    @Test
+    fun `der Schreibpfad verwirft die Zeile eines anderen Mandanten und ein Objekt anderer Kennung`() {
+        seed()
+        for ((answer, expected) in listOf(
+            stored.copy(tenantId = TenantId("b")) to ErrorCode.OBJECT_NOT_FOUND,
+            stored.copy(id = UUID(0, 6)) to ErrorCode.PERSISTENCE_UNAVAILABLE,
+        )) {
+            objects = object : ObjectStore by InMemoryObjects(state) {
+                override fun find(
+                    tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
+                ) = answer
+            }
+            val failure = assertThrows<BlfException> { apply(update(mapOf("name" to TypedValue.Text("Bo")))) }
+            assertEquals(expected, failure.code)
+        }
+        assertEquals(emptyList<String>(), state.writes)
+    }
+
+    /**
      * Unveränderte Werte liefern `changed` falsch, ohne Schreibaufruf und ohne Audit-Ereignis im Ergebnis. Die
      * Wiederprüfung des vorbereiteten Schreibvorgangs meldet bei inzwischen anderer Version `OBJECT_VERSION_CONFLICT`.
      *

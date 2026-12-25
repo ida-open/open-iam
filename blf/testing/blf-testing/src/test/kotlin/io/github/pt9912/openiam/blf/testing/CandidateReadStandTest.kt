@@ -30,6 +30,7 @@ import io.github.pt9912.openiam.blf.api.StepReadCauses
 import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
@@ -274,6 +275,57 @@ internal class CandidateReadStandTest {
     }
 
     /**
+     * R11: Der Speicher antwortet dem Prozessschritt vertragswidrig, je am Kandidaten und am gespeicherten Objekt. Eine
+     * fremde Kante wirkt wie keine; ein fremdes und ein fehlendes Ende beenden den Versuch mit `CONFLICT`; eine doppelte
+     * Kante und ein Objekt anderer Kennung sind ein Ausfall. Ein fremdes auslösendes Objekt gilt als fehlend.
+     *
+     * @spec SPEC-300 Nr. 5
+     * @spec SPEC-441 Nr. 1 a) vertragswidrige Antwort im Prozessschritt
+     * @spec SPEC-441 Nr. 1 b) Relation ohne Ende im Prozessschritt
+     */
+    @Test
+    fun `ein Prozessschritt verwirft fremde Zeilen und beendet vertragswidrige Antworten`() {
+        assertEquals(listOf(true, true), assigned(engine()).map { it.getOrThrow() })
+        val foreignEdge = answering(edges = { page -> page.map { it.copy(tenantId = FOREIGN) } })
+        assertEquals(listOf(false, false), assigned(foreignEdge).map { it.getOrThrow() })
+        for (end in listOf<(ObjectInstance) -> ObjectInstance?>({ it.copy(tenantId = FOREIGN) }, { null })) {
+            assertEquals(List(2) { TransactionFailed.Kind.CONFLICT }, assigned(answering(DEPARTMENT, end)).map {
+                (it.exceptionOrNull() as? TransactionFailed)?.kind
+            })
+        }
+        val broken = listOf(answering(edges = { it + it }), answering(DEPARTMENT, { it.copy(id = parent) }))
+        for (engine in broken) assertEquals(List(2) { ErrorCode.PERSISTENCE_UNAVAILABLE }, assigned(engine).map(::code))
+        val foreignSubject = answering(PERSON, { it.copy(tenantId = FOREIGN) })
+        assertEquals(ErrorCode.EVALUATION_ERROR, code(assigned(foreignSubject).last()))
+    }
+
+    /** Ergebnis von `zugeordnet` am Kandidaten und danach am gespeicherten Objekt, je in eigener Transaktion. */
+    private fun assigned(engine: ProcessStepEvaluation): List<Result<Boolean?>> = listOf(
+        runCatching { in_ { tx -> engine.candidate(tx, "zugeordnet", 1).result.matched } },
+        runCatching { in_ { tx -> engine.stored(tx, "zugeordnet").result.matched } },
+    )
+
+    private fun code(result: Result<Boolean?>) = (result.exceptionOrNull() as? BlfException)?.code
+
+    /** Auswertung über Speicher, die ein Objekt von [answered] als [found] und jede Kantenseite als [edges] liefern. */
+    private fun answering(
+        answered: String = DEPARTMENT, found: (ObjectInstance) -> ObjectInstance? = { it },
+        edges: (List<RelationInstance>) -> List<RelationInstance> = { it },
+    ) = engine(
+        object : ObjectStore by world.objects {
+            override fun find(
+                tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
+            ) = world.objects.find(tx, tenantId, typeId, objectId, forUpdate)
+                ?.let { if (typeId == answered) found(it) else it }
+        },
+        object : RelationStore by world.relations {
+            override fun bySource(
+                tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int,
+            ) = edges(world.relations.bySource(tx, tenantId, relationTypeId, sourceId, after, limit))
+        },
+    )
+
+    /**
      * Ein Schritt ändert nach den Auswertungen in derselben Transaktion das Zielobjekt bzw. entfernt die Kante; der
      * Läufer berechnet `area` danach in dieser Transaktion.
      */
@@ -405,6 +457,7 @@ internal class CandidateReadStandTest {
         const val PARENT = "part_of"
         const val MAX_INPUT_BYTES = 1_048_576
         val TENANT = TenantId("lesestand")
+        val FOREIGN = TenantId("fremd")
         val SNAPSHOTS = listOf(
             SchemaSnapshot(
                 PERSON, "",

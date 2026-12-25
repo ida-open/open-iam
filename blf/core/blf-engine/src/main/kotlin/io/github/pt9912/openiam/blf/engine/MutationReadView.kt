@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.EqualityForm
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PolicyReadView
@@ -16,10 +17,13 @@ import java.util.UUID
 /**
  * Vorher- oder Nachherbild eines vorgesehenen Deltas über dem unveränderten Mandantenlesestand. `valueEqualityForms`
  * liest in beiden Bildern [source]: Das Delta trägt keine unter einer Form abgelegten Gleichheitsformen.
+ *
+ * Eine Zeile eines anderen Mandanten aus [source] ist verworfen (SPEC-300 Nr. 5), eine vertragswidrige Antwort
+ * `POLICY_UNAVAILABLE` (SPEC-441 Nr. 1 a)). Grenze: `count` und die Gleichheitsformen tragen keinen Mandanten.
  */
 class MutationReadView(
     private val source: PolicyReadView,
-    tenantId: TenantId,
+    private val tenantId: TenantId,
     planned: PlannedChange,
     private val after: Boolean,
 ) : PolicyReadView by source {
@@ -60,14 +64,17 @@ class MutationReadView(
 
     override fun find(typeId: String, objectId: UUID): ObjectInstance? {
         val key = typeId to objectId
-        return if (key in objects) objects[key] else source.find(typeId, objectId)
+        if (key in objects) return objects[key]
+        val found = StoreAnswers.own(tenantId, listOfNotNull(source.find(typeId, objectId)), ObjectInstance::tenantId)
+        kept(found.all { it.typeId == typeId && it.id == objectId })
+        return found.singleOrNull()
     }
 
     override fun page(typeId: String, after: UUID?, limit: Int): List<ObjectInstance> {
         val additions = objects.values.filterNotNull().asSequence().filter { it.typeId == typeId }
             .filter { greater(it.id, after) }
         val untouched = untouched(after, limit, { id -> source.page(typeId, id, limit) },
-            { it.id }, { (typeId to it.id) !in objects })
+            { it.typeId == typeId }, ObjectInstance::tenantId, ObjectInstance::id) { (typeId to it.id) !in objects }
         return (additions + untouched).sortedBy { it.id.toString() }.take(limit).toList()
     }
 
@@ -97,28 +104,38 @@ class MutationReadView(
                 greater(value.relation.relationId, after)
         }.map { checkNotNull(it.value) }
         val untouched = untouched(after, limit, { id -> source.relations(relationTypeId, nodeId, end, id, limit) },
-            { it.relation.relationId }, { it.relation.mutationRef() !in replaced })
+            { it.relation.relationTypeId == relationTypeId && it.relation.mutationRef().at(end) == nodeId },
+            { it.relation.tenantId }, { it.relation.relationId }) { it.relation.mutationRef() !in replaced }
         return (additions + untouched).sortedBy { it.relation.relationId.toString() }.take(limit).toList()
     }
 
     private fun RelationRef.at(end: RelationEnd): UUID =
         if (end == RelationEnd.SOURCE) sourceId else targetId
 
-    private fun greater(id: UUID, other: UUID?): Boolean = other == null || id.toString() > other.toString()
+    private fun greater(id: UUID, other: UUID?): Boolean = other == null || id.follows(other)
 
+    /**
+     * Bis zu [limit] Zeilen des Mandanten hinter [after], die [keep] erfüllen. Ende und nächster Beginn folgen aus den
+     * gelieferten Zeilen, auch aus verworfenen.
+     */
     private fun <T> untouched(
-        after: UUID?, limit: Int, page: (UUID?) -> List<T>, id: (T) -> UUID, keep: (T) -> Boolean,
+        after: UUID?, limit: Int, page: (UUID?) -> List<T>, selected: (T) -> Boolean, tenantOf: (T) -> TenantId,
+        id: (T) -> UUID, keep: (T) -> Boolean,
     ): List<T> {
         require(limit > 0)
         val candidates = ArrayList<T>()
         var cursor = after
         do {
             val rows = page(cursor)
-            check(rows.size <= limit && rows.all { greater(id(it), cursor) })
-            rows.filterTo(candidates, keep)
+            kept(StoreAnswers.isPage(rows.map(id), cursor, limit))
+            val own = StoreAnswers.own(tenantId, rows, tenantOf)
+            kept(own.all(selected))
+            own.filterTo(candidates, keep)
             if (rows.size < limit) break
             cursor = id(rows.last())
         } while (candidates.size < limit)
         return candidates.take(limit)
     }
+
+    private fun kept(contract: Boolean) = StoreAnswers.require(contract, ErrorCode.POLICY_UNAVAILABLE)
 }

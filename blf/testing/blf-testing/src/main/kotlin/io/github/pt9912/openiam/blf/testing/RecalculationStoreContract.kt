@@ -52,6 +52,7 @@ object RecalculationStoreContract {
 
     /** `PERS-CT-25`: Schlüssel, Ordnung, Vermerke und Berechnungsstände. */
     private fun keysAndPutBlock(subject: RecalculationStoreSubject) {
+        RecalculationStoreBlockCases.removalComparesVersion(subject)
         RecalculationStoreKeyCases.openEntryKeys(subject)
         RecalculationStoreKeyCases.blockKeys(subject)
         RecalculationStorePortableCases.portableBaselines(subject)

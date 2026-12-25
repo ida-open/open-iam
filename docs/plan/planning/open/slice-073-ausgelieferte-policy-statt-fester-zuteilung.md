@@ -189,7 +189,7 @@ Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach 
 [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) in
 `Basiskomposition.kt` und, soweit dort genannt, `tools/repo/process-proof/soll.tsv`;
 [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) außerdem bei
-`PolicyQuellen.kt`. [slice-742](../in-progress/slice-742-code-beispiele-in-der-anleitung-zur-komposition.md) berührt
+`PolicyQuellen.kt`. [slice-742](../done/slice-742-code-beispiele-in-der-anleitung-zur-komposition.md) berührt
 dieser Slice nur in `harness/` und der Matrix, solange er `docs/user/komposition.md` nicht ändert.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor

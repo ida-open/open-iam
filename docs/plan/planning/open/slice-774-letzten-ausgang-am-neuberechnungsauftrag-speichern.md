@@ -129,7 +129,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-775](../in-progress/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md),
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
 [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`; die ersten drei
 ändern `blf-engine`, slice-280 erzeugt DDL-Stände. Kein Slice in `in-progress/` nennt in §3 `RecalculationRunner.kt`
 (Ort: die Pläne in `in-progress/`). Das [Planreview](../../../reviews/2026-12-25-slice-767-plan-review.md) umfasst W18

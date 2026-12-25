@@ -221,7 +221,7 @@ private class ReferencingRelations(vararg initial: RelationInstance) : RelationS
         requireOwnTenant(tx, tenantId)
         return rows.values
             .filter { it.tenantId == tenantId && it.relationTypeId == relationTypeId && matchesEnd(it) }
-            .sortedBy { it.relationId }
+            .sortedBy { it.relationId.toString() }
             .dropWhile { after != null && it.relationId <= after }
             .take(limit)
     }

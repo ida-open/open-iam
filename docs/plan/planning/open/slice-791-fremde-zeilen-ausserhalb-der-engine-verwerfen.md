@@ -37,7 +37,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 sie, bevor etwas daraus entsteht. Sie lesen über dieselbe Prüfung wie die Objektpfade.
 
 **Herkunft:** Befund F-2 des Reviews zu
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) vom 2026-12-25:
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) vom 2026-12-25:
 Dort ist die Prüfung allein in `blf-engine` sichtbar.
 
 **Ist, gelesen am 2026-12-25** auf `main` und den Zweigen von slice-280, slice-296, slice-434 und slice-775: Von den
@@ -59,7 +59,7 @@ oder über `open-iam-api`; es entsteht keine neue Projektkante.
 - Keine IAM-Module — [slice-794](slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md), direkt danach; er
   braucht die Hülle aus diesem Slice.
 - Keine Objektpfade und keine Relationspfade in `blf-engine` —
-  [slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
+  [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
 - Keine Lesesicht der Policy — [slice-762](slice-762-fremde-zeilen-in-der-policy-verwerfen.md), auch für
   `BlfObjectPolicyData` der Referenzanwendung und `ReadableEqualityForms` in `blf-security`: Sie liefern die Sicht, die
   die Policy prüft.
@@ -179,7 +179,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-434](../in-progress/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
 [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) liegen in `done/`. Kein Slice in
 `in-progress/` nennt in §3 `CheckedStores.kt` oder eine der Hauptcode-Dateien aus §3 (Ort: die Pläne in `in-progress/`),
 namentlich [slice-783](slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),

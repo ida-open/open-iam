@@ -4,7 +4,10 @@ import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 
-/** Die Vermerke von `RecalculationStore` (SPEC-441 Nr. 6, SPEC-386 Nr. 9 a)), geprüft unter `PERS-CT-12`. */
+/**
+ * Die Vermerke von `RecalculationStore` (SPEC-441 Nr. 6, SPEC-386 Nr. 9 a)), geprüft unter `PERS-CT-12` und
+ * `PERS-CT-25`.
+ */
 internal object RecalculationStoreBlockCases {
     private val O1 = recalcObject(1)
     private val O2 = recalcObject(2)
@@ -32,6 +35,26 @@ internal object RecalculationStoreBlockCases {
         }
         oracle(blockOf(A, O1, "name") == replaced) { "putBlock mit passender version ersetzte den Vermerk nicht" }
         removal(replaced, mail, other, inB)
+    }
+
+    /**
+     * `removeBlock` ist ein Compare-and-Set (`PERS-CT-25`): mit veralteter `version` `false` ohne Wirkung, mit
+     * passender `true`, danach ohne Vermerk `false`. Ein zweiter Vermerk desselben Objekts bleibt dabei unverändert;
+     * am Ende führt der Bestand keinen der beiden.
+     */
+    internal fun removalComparesVersion(subject: RecalculationStoreSubject) = with(subject) {
+        val block = recalcBlock(A, O1, "name").copy(version = 2)
+        val second = recalcBlock(A, O1, "mail").copy(version = 2)
+        insertAll(blocks = listOf(block, second))
+        fun remove(expected: Long, attributeId: String = "name") =
+            unitOfWork.execute(tenantScope(A)) { tx -> store.removeBlock(tx, A, O1, attributeId, expected) }
+        oracle(!remove(1)) { "removeBlock mit veralteter version ist true" }
+        oracle(blockOf(A, O1, "name") == block) { "removeBlock mit veralteter version änderte den Vermerk" }
+        oracle(remove(2)) { "removeBlock mit passender version ist false" }
+        oracle(blockOf(A, O1, "name") == null) { "removeBlock mit passender version ließ den Vermerk stehen" }
+        oracle(!remove(2)) { "removeBlock ohne Vermerk ist true" }
+        oracle(blocksOf(A, O1) == listOf(second)) { "removeBlock änderte den zweiten Vermerk des Objekts" }
+        oracle(remove(2, "mail")) { "removeBlock des zweiten Vermerks ist false" }
     }
 
     private fun RecalculationStoreSubject.reads(
