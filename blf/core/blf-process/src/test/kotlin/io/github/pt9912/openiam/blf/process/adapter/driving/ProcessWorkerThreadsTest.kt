@@ -175,7 +175,10 @@ class ProcessWorkerThreadsTest {
         val closed = CompletableFuture<Int>()
         val closer = Thread { closed.complete(worker.close(Duration.ofSeconds(30))) }.apply { isDaemon = true }
         closer.start()
-        while (!closed.isDone && closer.state != Thread.State.TIMED_WAITING) Thread.onSpinWait()
+        while (!closed.isDone && closer.state != Thread.State.TIMED_WAITING) {
+            check(!Thread.currentThread().isInterrupted) { "das Abschalten wartet nicht auf den Faden" }
+            Thread.onSpinWait()
+        }
         assertFalse(closed.isDone, "das Abschalten endet vor dem Faden")
         release.countDown()
         assertEquals(0, closed.get())

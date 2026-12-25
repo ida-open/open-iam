@@ -111,8 +111,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `WorkRoundsTest.kt`, `ProcessWorkerTest.kt`, `KompositionsStartTest.kt` | update | Takt über mehrere Fäden (F3); Zahl der Fäden und Abschalten über die Komposition (F1, F4, F5) |
 | Fixtures und Tests, die `ProcessKernel` bauen | update | Zustand als Parameter; `ProcessWorld` mit Haltepunkt vor der Auswertung |
 | `ProzessMandantensperreDurchstichTest.kt` unter `referenzanwendung/src/durchstich/` | neu | F2 |
-| `Abschalten.kt` (Referenzanwendung), `AbschaltenTest.kt` | neu | Gemeinsame Frist mehrerer Worker; Abweisung der Hintergrundarbeit außerhalb von `READY`; jeder Teil endet, auch wenn ein anderer scheitert (F4) |
+| `Abschalten.kt` (Referenzanwendung), `AbschaltenTest.kt`; `ArchiveTransportTest.kt` | neu; update | Gemeinsame Frist mehrerer Worker; Abweisung der Hintergrundarbeit außerhalb von `READY`; jeder Teil endet, auch wenn ein anderer scheitert (F4) |
 | `CalculationMessaging.kt`, `ArchiveTransport.kt` | update | Ab Beginn des Abschaltens keine Zustellung und keine Lieferung mehr (F4) |
+| Plan [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) | update | übernimmt Frist und Zählung aller Worker und den sichtbaren Startfehler |
 | `NeuberechnungTest.kt` | update | Beide Fäden des Beispiels laufen und enden mit der Komposition (F4) |
 | `docs/user/auftraege-und-warteschlangen.md` | update | Sperre des Mandanten zählt nicht als Versuch |
 | `docs/user/komposition.md`, `Hintergrundarbeit.kt` | update | Zahl der Fäden, Frist beim Abschalten |
@@ -255,6 +256,11 @@ dasteht.
 
 - Zwei Fäden rufen `BackgroundWorkPort` zugleich auf; eine Umsetzung, die das nicht verträgt, fällt erst hier auf. —
   **Ausgang:** bei der Closure.
+- Ein geordnetes Abschalten kostet auch übernommene, noch nicht begonnene Schritte einen Versuch; beim letzten endet die
+  Instanz `FAILED`, und ein Entzug bleibt aus. Das Abschalten gibt sie nicht zurück; dass ein wartender Schritt nie
+  seinen letzten Versuch verliert, baut
+  [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
+  (`SPEC-486` Nr. 5 e)). — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

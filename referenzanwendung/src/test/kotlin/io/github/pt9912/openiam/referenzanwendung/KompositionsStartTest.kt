@@ -31,6 +31,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -343,7 +344,10 @@ class KompositionsStartTest {
         assertEquals(ErrorCode.NOT_INITIALIZED, refused.code)
         assertEquals(leases, database.startLeases)
         val worker = app.worker(idleWait = Duration.ofMillis(1)).start()
-        while (worker.lastFailure.get() == null) Thread.onSpinWait()
+        while (worker.lastFailure.get() == null) {
+            check(!Thread.currentThread().isInterrupted) { "kein Aufruf abgewiesen" }
+            Thread.onSpinWait()
+        }
         worker.close()
         assertEquals(0, recalculations.get())
 
@@ -388,7 +392,8 @@ class KompositionsStartTest {
 
     /**
      * F4: Das Abmelden der Momentmetrik scheitert beim Ende des Archivtransports. Das Schließen wirft diesen Fehler;
-     * der Vorrat der Verbindungen ist trotzdem geschlossen, und der Prozesskern weist ab.
+     * der Vorrat der Verbindungen ist trotzdem geschlossen. Der Prozesskern weist schon beim Abmelden ab, also bevor der
+     * Archivtransport endet.
      *
      * @spec SPEC-428 Nr. 7
      */
@@ -396,14 +401,21 @@ class KompositionsStartTest {
     @Timeout(60)
     fun `Ein gescheitertes Ende eines Teils lässt die übrigen Teile enden`() {
         val failure = IllegalStateException("Abmelden")
+        val closing = AtomicReference<Basiskomposition>()
+        val late = AtomicReference<Throwable?>()
         val observer = object : ObservabilityPort by ReferenceBrokerReceptionTest.Observer {
-            override fun gauge(name: String, read: () -> List<Sample>) = Registration { throw failure }
+            override fun gauge(name: String, read: () -> List<Sample>) = Registration {
+                late.set(runCatching { closing.get().processes.claim(TenantId("t")) }.exceptionOrNull())
+                throw failure
+            }
         }
         val database = Verbindungsprobe()
         val messaging = CalculationMessaging(ReferenceBrokerReceptionTest.PublisherProbe(BrokerVerdict.VERIFIED), observer)
         val app = build(database, null, messaging) {}
 
+        closing.set(app)
         assertSame(failure, assertThrows<IllegalStateException> { app.close() })
+        assertEquals(ErrorCode.NOT_INITIALIZED, (late.get() as? BlfException)?.code)
         assertEquals(1, database.closes)
         val refused = assertThrows<BlfException> { app.processes.claim(TenantId("t")) }
         assertEquals(ErrorCode.NOT_INITIALIZED, refused.code)

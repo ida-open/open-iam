@@ -69,6 +69,17 @@ internal class ProcessLifecycleTest {
 
     private fun statuses(tenant: TenantId) = world.instances(tenant).map { world.field(it, "status") }
 
+    /**
+     * Beginnt das Abschalten und wartet, bis allein der angehaltene Aufruf läuft; der andere Faden darf einen leeren
+     * noch beenden. Die Zeitgrenze des Falls beendet das Warten.
+     */
+    private fun awaitHeldOnly(worker: ProcessWorker) {
+        while (worker.close(Duration.ZERO) > 1) {
+            check(!Thread.currentThread().isInterrupted) { "mehr als der angehaltene Aufruf läuft" }
+            Thread.onSpinWait()
+        }
+    }
+
     /** Transaktionen der Doubles, die [acted] nach dem Abschluss einer Instanz von [tenant] auslösen. */
     private fun observing(tenant: TenantId) = object : UnitOfWork {
         override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
@@ -114,6 +125,7 @@ internal class ProcessLifecycleTest {
         held.await()
         state.set(LifecycleState.SHUTTING_DOWN)
         start(b)
+        awaitHeldOnly(worker)
         assertEquals(1, worker.close(Duration.ZERO))
         release.countDown()
         assertEquals(0, worker.close(LIMIT))
@@ -141,6 +153,7 @@ internal class ProcessLifecycleTest {
         val claimed = world.instances(a)
         assertEquals(listOf(1L, 1L), attempts(a))
         state.set(LifecycleState.SHUTTING_DOWN)
+        awaitHeldOnly(worker)
         assertEquals(1, worker.close(Duration.ZERO))
         state.set(LifecycleState.CLOSED)
         val evaluatedBefore = world.evaluated.size

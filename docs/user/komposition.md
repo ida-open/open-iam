@@ -529,7 +529,8 @@ sie fort, ohne doppelte fachliche Wirkung.
 | `ProvisioningWorker` (`open-iam-provisioning`) | Aufträge an Zielsysteme | keine eigene Zeitsteuerung: Rufen Sie `runOnce` regelmäßig auf, etwa mit einem `ScheduledExecutorService`; einen Fehler nennen Protokoll und `lastFailure` |
 
 Die Vorlage `Basiskomposition` meldet ihre Worker nicht zur Initialisierung an. Starten Sie sie dort selbst, sobald die
-Komposition bereit ist. Neuberechnung und Schlüsselabgleich beenden Sie vor ihr, die Prozesse beendet sie selbst, aus
+Komposition bereit ist. Neuberechnung, Schlüsselabgleich und Ihren Zeitplan der Provisionierung beenden Sie vor ihr, die
+Prozesse beendet sie selbst, aus
 [`Hintergrundarbeit.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Hintergrundarbeit.kt):
 
 ```kotlin
