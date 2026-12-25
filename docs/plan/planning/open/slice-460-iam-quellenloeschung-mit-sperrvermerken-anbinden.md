@@ -187,6 +187,15 @@ laufen in `make e2e-embedded`; ihr `@spec`-Tag nennt `SEC-43`.
 | F-7 | Principal ohne Erlaubnis hebt eine Sperre `UNLINKED` und einen Sperrvermerk auf; danach ein Lauf mit dem Merkmal | je `ACCESS_DENIED`, auditiert; Sperre und Vermerk bleiben, der Datensatz ist `BLOCKED` | Berechtigung nicht geprüft; Vermerk trotz Abweisung entfernt |
 | F-8 | Nach der Sicherung eine verknüpfte Identität löschen und eine entknüpfen, dann Restore und ein Lauf mit beiden Merkmalen | beide Datensätze `BLOCKED`; keine Identität und keine Verknüpfung entsteht | Vermerke aus der Ablage nicht vor dem Lauf angewendet; allein `DELETED` oder allein `UNLINKED` angewendet |
 
+### Löschen unter einer Validierung
+
+Aus [slice-646](slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md): Bis zu diesem Slice weist der
+Objektport das Löschen einer Identität ab.
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| RV-1 `REG-E2E-006`, Löschen | Identität mit Vorgesetzter; danach wird eine Validierung aktiv, die eine Vorgesetzte verlangt; die Vorgesetzte wird gelöscht; Gegenprobe: eine Änderung der Identität danach | Löschen gelingt, Relation entfernt, `evaluations` ohne Validierung; Gegenprobe `VALIDATION_RULE_REJECTED` | E2E | Validierung hält das Löschen auf |
+
 ### Fall- und Satztabelle
 
 | Festlegung | Zustände, Beleg und Gegenprobe |
@@ -198,6 +207,7 @@ laufen in `make e2e-embedded`; ihr `@spec`-Tag nennt `SEC-43`.
 | `SPEC-362` Nr. 1 bis Nr. 4, `SPEC-356` Nr. 6 | `QUE-E2E-010`: Entknüpfen, Sperre und Entfernen einer Quelle über mehrere Läufe; eine Sperre hält, bis sie aufgehoben ist, und das Entfernen beendet jede Verknüpfung und jeden Lauf. Rot unter „Entknüpfen ohne Sperre“ und „Lauf überlebt das Entfernen“ (E2E, `make e2e-embedded`). |
 | `SPEC-362` Nr. 1 bis Nr. 6 | `QUE-E2E-011`: Sperrvermerk nach dem Löschen, auch in anderer Schreibweise des Merkmals, nach Restore und ohne Schlüssel; keine Identität entsteht wieder. Rot unter „Vergleich der Textform“ und „ohne Schlüssel gilt als kein Vermerk“ (E2E, `make e2e-embedded`). |
 | `SPEC-362` Nr. 6 e) und f) | `QUE-E2E-055` mit allen drei Fällen über Restore und Initialisierung, auf dem Zusammenführen aus slice-510. Rot unter den Mutationen von Q-7 bis Q-9 (E2E). |
+| `SPEC-466` (`REG-E2E-006`), Löschen des Ziels | RV-1 (E2E). Die übrigen Teile belegt [slice-646](slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md). |
 | `SPEC-337` Nr. 4 und Nr. 7, `SPEC-341` Nr. 7, Nr. 9 und Nr. 11 b), `SPEC-386` Nr. 6 | Die produktive Löschung und ihre wirksame Wiederanwendung erhöhen nach Organisations-, Zuordnungs- und Quellenzähler die tatsächlich betroffenen Identitätsenden einmal in vorzeichenloser UUID-Reihenfolge vor den Prüfungen. Zählererhöhungen gelten in der Löschtransaktion. Fall mit mehreren betroffenen Enden und einem unbeteiligten Ende, Abweisung, erzwungenem Rollback, serialisiertem Retry und Replay ohne neue Wirkung. Eine bloße Sperre oder eine Erhöhung erst nach den Prüfungen bricht die Probe. |
 | `SPEC-125` g), `SPEC-362` Nr. 5 bis Nr. 7, `SPEC-411` Nr. 1, Nr. 8 und Nr. 10, `SPEC-428` Nr. 3 f) | Ausstehender Eintrag bei fehlender Ablage, Nachholen nach Wiederverfügbarkeit und erneute Zustellung. Nach Sicherung verknüpfte und gelöschte Identität sowie eine entknüpfte Identität bleiben nach Restore gesperrt. Ein bereits in der Sicherung vorhandenes Objekt wird erneut samt IAM-Quellenzustand entfernt. Der zweite Restore-Lauf verliert keinen Vermerk, offene Anfragen werden erst nach Wiederanwendung angenommen. `CLEAR` verhindert Wiederauferstehen, `DELETED` bleibt vor `UNLINKED`, die Quellenentfernung lässt Vermerke bestehen. Unlesbare Ablage und die umgekehrte Reihenfolge von Löschprotokoll und Vermerken sind Gegenproben. |
 

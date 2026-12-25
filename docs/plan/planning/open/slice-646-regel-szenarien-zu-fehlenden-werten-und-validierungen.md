@@ -21,7 +21,7 @@ geändert.
 
 **Verantwortlich:** —
 
-**Autor:** Claude (Planner). **Datum:** 2026-12-23.
+**Autor:** Claude (Planner). **Datum:** 2026-12-23; fortgeschrieben 2026-12-25.
 
 ---
 
@@ -35,12 +35,19 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Zwei Regel-Szenarien der Spezifikation laufen mit PostgreSQL: Regeln mit fehlenden Eingabewerten verhalten
-sich je Wirkung wie zugesagt, und Validierungen weisen eine Änderung vollständig ab, ohne ein Löschen aufzuhalten.
+sich je Wirkung wie zugesagt, und Validierungen weisen eine Änderung vollständig ab.
+
+**Ist:** F4 und F5 laufen in `ValidierungDurchstichTest`; sie erhalten die Kennung des Szenarios. F1 bis F3 und F7 sind
+neu.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
-- Kein `REG-E2E-003`, `-004` und `-007` — [slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md).
+- Kein `REG-E2E-003`, `-004` und `-007` — [slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md),
+  eigene Szenarien, eigener Aufbau.
+- Kein Löschen der Vorgesetzten (F6) — [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) in
+  `wave-005-iam`; bis dahin weist der Objektport das Löschen einer Identität ab. `REG-E2E-006` ist erst mit ihm
+  vollständig belegt.
 - Kein Lauf in der verteilten Komposition — sie baut
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), das die Fälle dort wiederholt.
 
@@ -54,7 +61,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Fehlende Werte:** `REG-E2E-005` läuft grün, je Wirkung mit und ohne `coalesce`.
-- [ ] **Validierungen:** `REG-E2E-006` läuft grün.
+- [ ] **Validierungen:** `REG-E2E-006` läuft grün, ausgenommen das Löschen
+      ([slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md)).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -86,44 +94,45 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (zwei neue Testklassen; `MutationRightsFixture.kt` als Vorbild) | neu | Zellen F1 bis F7 |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (eine neue Testklasse auf `MutationRightsFixture`) | neu | F1 bis F3, F7 |
+| ebenda `ValidierungDurchstichTest.kt` | update | F4, F5: Tag am ersten Fall |
 | `docs/developer/spec-abdeckung.md`, `harness/sensors/durchstich.md`, `harness/README.md` §Sensors | update | Matrix und Beschreibung der neuen Fälle |
 
-**Größe:** 2 bis 3 Kotlin-Dateien.
+**Größe:** 2 Kotlin-Dateien.
 
 **Matrix nach Klassen** (alle in `make e2e-embedded`):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| F1 | 005: `REJECT` mit fehlendem Eingabewert; mit `coalesce` | Abweisung; nach dem Ersatzwert | E2E | fehlender Wert gilt als `false` |
-| F2 | 005: `DECIDE` ebenso | nicht zutreffend; nach dem Ersatzwert | E2E | fehlender Wert gilt als Fehler |
-| F3 | 005: `SET_CALCULATED_ATTRIBUTE` ebenso; `if` mit fehlendem Wert im nicht gewählten Zweig | nicht gesetzt; nach dem Ersatzwert; das `if` fehlt | E2E | alter Wert bleibt; nur der gewählte Zweig zählt |
-| F4 | 006: zwei zutreffende Validierungen | `VALIDATION_RULE_REJECTED` mit beiden in fester Reihenfolge; Zustand, Version und Outbox unverändert | E2E | erste beendet die Prüfung; Reihenfolge nach Ladezeit |
-| F5 | 006: Relation, die eine Validierung der Quelle verletzt | abgewiesen, keine Relation | E2E | Relationsweg prüft nicht |
-| F6 | 006: Ziel einer `identity_manager`-Relation löschen, Validierung verlangt eine Vorgesetzte | Löschen gelingt | E2E | Validierung hält das Löschen auf |
-| F7 | 006: `REJECT` auf einen verwalteten Typ | `RULE_PACKAGE_REJECTED` | E2E | Paketprüfung lässt es zu |
+| F1 | 005: `REJECT` am Typ `identity`, `when` vergleicht ein nicht gesetztes Attribut mit `a`; dasselbe mit `coalesce` auf `a` und auf `b` | abgewiesen; abgewiesen; angenommen | E2E | fehlender Wert gilt als falsch; `coalesce` liefert den fehlenden |
+| F2 | 005: `DECIDE` mit denselben drei Bedingungen, danach `BRANCH` mit je einem Befehl | `otherwise`; `then`; `otherwise`; die Instanz endet ohne gescheiterten Versuch | E2E | fehlender Wert gilt als Fehler oder als wahr |
+| F3 | 005: `SET_CALCULATED_ATTRIBUTE` aus einem Attribut am Ende eines Pfads: Beziehung besteht, dann entfernt; dasselbe mit `coalesce`; `if` mit wahrer Bedingung und fehlendem Wert im anderen Zweig | Wert, danach nicht gesetzt; Ersatzwert; nicht gesetzt | E2E | alter Wert bleibt; nur der gewählte Zweig zählt |
+| F4, F5 | 006: zwei zutreffende Validierungen; Relation gegen eine Validierung der Quelle | wie gebaut; Tag `REG-E2E-006` | E2E, Bestand | erste beendet die Prüfung; Folge der Pakete; Relationsweg prüft nicht |
+| F7 | 006: Übergabe mit `REJECT` auf den verwalteten Typ `role` | `RULE_PACKAGE_REJECTED` mit Regelkennung, kein Stand gespeichert | E2E | Paketprüfung lässt es zu |
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
 | `REG-E2E-005` | F1 bis F3 |
-| `REG-E2E-006` | F4 bis F7 |
-| [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function, Zeile „Regel-E2E“ | F1 bis F7; Übriges [slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md); verteilter Lauf [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
-| DoD Fehlende Werte / Validierungen | F1 bis F3 / F4 bis F7 |
+| `REG-E2E-006` | F4, F5, F7; Löschen des Ziels: Ausnahme, [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) |
+| [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function, Zeile „Regel-E2E“ | F1 bis F5, F7; Löschen des Ziels [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md); Übriges [slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md); verteilter Lauf [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| DoD Fehlende Werte / Validierungen | F1 bis F3 / F4, F5, F7 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Keine offene Bedingung:
-[slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) liegt in `done/`, und `DECIDE` ist
-angebunden. Der Nutzer gibt den Bau frei.
+**Start** (`next` → `in-progress`): Keine offene Bedingung;
+[slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) liegt in `done/`, `DECIDE` ist angebunden.
+Der Nutzer gibt den Bau frei. Der Slice ändert `MutationRightsFixture.kt` nicht; braucht er es doch, stimmt er sich mit
+[slice-737](slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) ab. Das
+[Planreview](../../../reviews/2026-12-25-slice-646-plan-review.md) ist eingearbeitet.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): `REG-E2E-006` geht mit F4 bis F7 in einen eigenen Slice.
+- `in-progress` → `next` (zu groß): `REG-E2E-006` geht mit F4, F5 und F7 in einen eigenen Slice.
 - `in-progress` → `open` (blockiert): Ein Fall wird am heutigen Code rot; der Befund bekommt einen eigenen Slice.
 
 ## 5. Closure-Trigger
@@ -142,8 +151,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- F6 braucht eine Relation zwischen Identitäten in der Basiskomposition; fehlt sie beim Start, nennt der Planner den
-  Slice, der sie bringt — **Ausgang:** bei der Closure.
+- `REG-E2E-006` bleibt bis slice-460 unvollständig — **Ausgang:** weiter offen,
+  [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md).
 
 ## 7. Closure-Notiz
 
