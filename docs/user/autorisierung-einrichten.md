@@ -109,10 +109,8 @@ der Rechte zuteilt, gibt es nicht.
      eine Regel in `fields` einer Anfrage einen Wert außerhalb der Textform seines Typs, scheitert die Entscheidung mit
      `POLICY_UNAVAILABLE`, auch wenn schon eine Erlaubnis zutraf. Ein fehlendes Feld hat keinen Wert, wie ein
      fehlendes Attribut.
-     **Grenzen:** `offerId` und `relationTypeId` liest eine Bedingung nicht, weil das Modell einen Namen mit
-     Großbuchstaben am Knoten abweist; `kind` und `state` vergleichen sich allein mit sich selbst, ein Literal für eine
-     ihrer Konstanten gibt es nicht (siehe Bedingung). Einen Weg (`path`) an einer Regel über Datensätze weist das
-     Modell an seinem ersten Schritt ab; `links` eines Datensatzes entscheiden daher nichts.
+     **Grenzen:** Einen Weg (`path`) an einer Regel über Datensätze weist das Modell an seinem ersten Schritt ab;
+     `links` eines Datensatzes entscheiden daher nichts.
    - **Ziel einer Beziehung:** Eine Erlaubnis für `relation.*` nennt das Ziel, notfalls ausdrücklich „jedes“ (`ANY`);
      sonst wird der Stand nicht aktiviert. Als Typ des Ziels (`typeId`) kommt nur das Ziel einer der genannten
      Beziehungsarten (`relationTypes`) in Frage, ohne `relationTypes` das Ziel einer Beziehungsart des Typs der
@@ -120,15 +118,21 @@ der Rechte zuteilt, gibt es nicht.
      Ziels (`target.*`) geht nur, wenn es genau einen gibt.
    - **Bedingung:** `eq` und `ne` vergleichen Werte desselben Typs oder zwei Zahlen, `lt` bis `ge` ordnen Text, Zahlen,
      `DATE` und `DATETIME`. Dazu kommen `and`, `or`, `not`, `exists`, `isNull`, `coalesce` mit Argumenten desselben
-     Typs, `if` mit zwei Zweigen desselben Typs, `containsItem` sowie die Rechen- und Textfunktionen. `INTEGER` und
+     Typs, `if` mit zwei Zweigen desselben Typs sowie die Rechen- und Textfunktionen. Für Listen gibt es `in`,
+     `containsItem`, `size`, `isEmpty` und `distinct`, für `DATE` und `DATETIME` `dateAdd` und `dateDiff`. `INTEGER` und
      `DECIMAL` mischen sich in `if` und `coalesce`; das Ergebnis ist dann `DECIMAL`, auch wenn ein `INTEGER` gewählt
-     wird. Ein `ENUM` vergleicht sich nur mit demselben Attribut. Literale gibt es für `TEXT`, `BOOLEAN`, `INTEGER`,
-     `DECIMAL`, `DATETIME` und `UUID`. Das Modell weist `in`, `size`, `isEmpty`, `distinct`, `dateAdd` und `dateDiff`
-     ab, ebenso Literale für `DATE`, `ENUM` und Listen. Ein pseudonymisiertes Attribut steht nur unter `exists` und
+     wird. Ein `ENUM` vergleicht sich mit demselben Attribut oder mit einer Konstante seiner Werteliste. Literale gibt
+     es für jeden Typ, auch für `DATE`, `ENUM` und Listen. Ein pseudonymisiertes Attribut steht nur unter `exists` und
      `isNull` und in `eq` bzw. `ne` mit demselben Attribut. Gleich sind zwei gespeicherte Werte mit demselben Klartext,
      auch nach einem Wechsel des Schlüssels; unbekannt ist der Vergleich bei einem vorgeschlagenen Wert, nach der
      Vernichtung des gemeinsamen Schlüssels und bei Werten verschiedener Art. Bei einem unbekannten Vergleich trifft
      ein Verbot zu, eine Erlaubnis nicht.
+   - **Handelnder und Aufruf in einer Bedingung:** Über den Handelnden liest sie `principal.issuer`,
+     `principal.principalId`, `principal.principalType` und `principal.systemRoles`, über den Aufruf `call.time` und
+     `call.permissions`. Eine `principalId` ist nur zusammen mit ihrem `issuer` eindeutig: Vergleichen Sie beide.
+     `principal.systemRoles` nennt allein, was Ihr `SystemRoleProvider` zuteilt; ein gleicher Name in
+     `call.permissions` oder in einer Rolle zählt nicht. Fragt ein Prozess, gibt es keinen Handelnden: Ein Verbot, das
+     `principal.*` liest, trifft dann zu.
    - **Geschützte Attribute:** je Attribut einmal und mit Pflichtangabe `onDenied`, ob es beim Lesen ausgeblendet
      (`HIDE`) oder der Abruf verweigert wird (`DENY`). Ein Attribut, das das Framework schützt und das Modell nicht
      führt, wird beim Lesen ausgeblendet, wenn keine zutreffende Erlaubnis es nennt oder ein Verbot zutrifft.
