@@ -101,6 +101,7 @@ vergessen wird.
 | [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) | Schutzlage und Angebotslage beim Löschprotokoll bauen | SPEC-402, SPEC-365, [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 und 2 |
 | [slice-279](open/slice-279-produktive-rueckfuehrung-anbinden.md) | Produktive Rückführung | SPEC-239, SPEC-484 |
 | [slice-776](open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) | Driving Ports im Kontext einer Activity sperren | SPEC-401, SPEC-082 |
+| [slice-784](open/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) | Fäden, Abschalten und Mandantensperre im Prozess-Worker | SPEC-454, SPEC-1010, SPEC-428, SPEC-301 |
 | [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md) | Registrierte Prozess-Activities ausführen | SPEC-401, SPEC-454, SPEC-462 |
 | [slice-303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) | Entscheidungswirkungen an der Laufzeit | SPEC-456, SPEC-461, SPEC-462 |
 | [slice-641](open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | Offene Positionen auf der Ereignisgrundlage behandeln | SPEC-401 |
@@ -608,10 +609,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     darauf wartet keiner der anderen.
   - Activities: [slice-776](open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md), nach slice-775 und
     slice-434, nicht neben slice-777, → [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md),
-    dieser auch nach slice-296 und slice-767, →
+    dieser auch nach slice-296, slice-767 und
+    [slice-784](open/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md), →
     [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md), dieser auch nach slice-641;
-    slice-297 → [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md). Die ersten zwei
-    laufen nicht neben einem anderen Slice an `ProcessKernel.kt`.
+    slice-297 → [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md). slice-784
+    folgt auf slice-775 und wartet sonst auf keinen Slice. slice-776 und slice-297 laufen nicht neben einem anderen
+    Slice an `ProcessKernel.kt`.
   - Module austragen: slice-296 →
     [slice-771](open/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) →
     [slice-772](open/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) →
