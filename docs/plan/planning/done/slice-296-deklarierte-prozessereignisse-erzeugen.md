@@ -88,7 +88,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [x] **E2E-Szenario:** P3, der Teilfall „über `EMIT_EVENT`“ von `POL-E2E-033`, läuft in `make e2e-embedded` und wird
       unter seiner Mutation rot; sein `@spec`-Tag nennt die Kennung. Die übrigen Teilfälle trägt slice-737 (§1).
-- [ ] `make gates` grün. — Exit 0 auf `2ea2ea2e3`; auf `main` nach dem Merge, siehe §7.
+- [x] `make gates` grün. — Exit 0 auf `2ea2ea2e3` und auf `main` nach dem Merge (`5331c5129`).
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -402,7 +402,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 deklariert. Ereignis und Schrittausgang stehen in einem Commit, ein Ausfall hinterlässt keines oder genau eines. Die
 Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand selbst ein Recht (P3).
 
-- **Nach dem Merge:** `make gates` auf `main`; das Häkchen in §2 und die letzte Zeile der Tabelle „Läufe“ folgen dort.
+- **Nach dem Merge:** `make gates` auf `main` Exit 0 (`5331c5129`).
 - **Review und Verifikation:** kein Fehler im Code
   ([Review mit Nachtrag](../../../reviews/2026-12-24-slice-296-review.md),
   [Verifikation mit Nachtrag](../../../reviews/2026-12-25-slice-296-verifikation.md)). V-1 schließt E14, V-2 schließt
@@ -469,7 +469,7 @@ Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand sel
 | `make gates` | `2ea2ea2e3` | 0 |
 | `make e2e-embedded` | `2ea2ea2e3` | 0 |
 | `make keycloak-e2e-embedded` | `2ea2ea2e3` | 0 |
-| `make gates` auf `main` | folgt nach dem Merge | folgt nach dem Merge |
+| `make gates` auf `main` | `5331c5129` | 0 |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
