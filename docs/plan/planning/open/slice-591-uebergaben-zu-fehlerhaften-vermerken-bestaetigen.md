@@ -54,8 +54,9 @@ Person.
   [slice-592](slice-592-quellenlaeufe-bis-zur-bestaetigung-anhalten.md) und
   [slice-593](slice-593-uebernahme-von-konten-bis-zur-bestaetigung-anhalten.md). Hier endet der Nachweis bei
   `confirmationPending`.
-- Keine Bestätigung von Ständen mit unbekannten Urhebern — ein anderer Gegenstand, ihn trägt
-  [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+- Keine Bestätigung von Ständen mit unbekannten Urhebern — ein anderer Gegenstand, ihn tragen
+  [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) und
+  [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md).
 
 ## 2. Definition of Done
 
@@ -97,7 +98,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **E2E-Szenarien:** `POL-E2E-003` läuft vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts hat einen
       Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der Slice
       nach `in-progress/` geht. Das gilt allein, wenn dieser Slice den `SystemRoleProvider` als erster von
-      [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
+      [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md),
       [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md) und
       [slice-591](slice-591-uebergaben-zu-fehlerhaften-vermerken-bestaetigen.md) in die Basiskomposition einbindet;
       sonst entfällt die Zeile mit Verweis auf den ersten.
@@ -123,7 +124,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/application/open-iam-identity/src/main/`, `iam/application/open-iam-provisioning/src/main/` | neu, update | Umsetzung; Vergleich der Ausnehmung mit den Konten der Person |
 | Aktionskatalog in `blf-api` und `open-iam-api`, Policy der Referenzanwendung | update | Zwei Aktionen und ihre Zuteilung |
 | `blf/core/blf-security/src/main/` (`DefaultAuthorizationStep.kt`) | update | `archive.mark.confirm` in `RESERVED`; dort stehen heute vier andere Aktionen |
-| `referenzanwendung/src/main/` (`Basiskomposition.kt`) | update | `SystemRoleProvider` an `DefaultAuthorizationStep`; heute übergibt die Komposition keinen. Er entsteht im ersten der Slices 562, 535 und 591, die folgenden nutzen ihn |
+| `referenzanwendung/src/main/` (`Basiskomposition.kt`) | update | `SystemRoleProvider` an `DefaultAuthorizationStep`; heute übergibt die Komposition keinen. Er entsteht im ersten der Slices 793, 535 und 591, die folgenden nutzen ihn |
 | `iam/testing/open-iam-testing/`, `tools/repo/ports/driving.tsv` | neu, update | `AMC-SC-01` bis `AMC-SC-04`, Double, Katalog |
 | `referenzanwendung/` (`komposition/`, `src/durchstich/`) | update, neu | Bindung des Ports, E2E-Fälle |
 | `docs/user/betrieb-restore.md` | update | Bestätigen, zwei Personen, Vertretung, Folgen bei nur einem Security Officer |

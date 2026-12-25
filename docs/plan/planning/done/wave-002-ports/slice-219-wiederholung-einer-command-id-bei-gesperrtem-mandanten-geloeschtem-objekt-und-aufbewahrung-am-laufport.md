@@ -6,5 +6,5 @@
 **Welle:** [wave-002-ports](wave-002-ports.md)
 **Archiviert mit:** wave-002-ports · **Geschlossen:** 2026-12-08
 **Hervorgegangen:**
-[slice-168](../../open/slice-168-szenarien-der-rueckfuehrung-und-der-laeufe-mit-dem-kern.md) ·
+[slice-168](../../open/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) ·
 [`BEO-ALL/pruefumfang-kleiner-als-die-zusage`](../../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/observation.md)

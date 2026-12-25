@@ -125,6 +125,14 @@ Aussagen-Berührung steht hier gar nicht.
 Form des Suchwerts. Der Scanner stammt aus
 [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
 
+**Sperre des Mandanten während der Drift-Prüfung** (`SPEC-301` Nr. 6 a) (1)), soweit
+[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) die Prüfung nicht vorher auf die Bibliothek
+hebt; dann trägt sie [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) (V-36):
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| D-3 | `make test`: Sperre je (a) zwischen zwei Seiten, (b) nach der letzten Seite, vor Bericht, Ereignissen und Aufträgen; je `SUSPENDED` und `DELETION_PENDING`; danach Aufheben | kein weiteres Lesen; kein Bericht, kein Ereignis, kein Auftrag; nach dem Aufheben beginnt der Lauf von vorn und endet mit genau einem Bericht | Prüfung allein vor dem Lesen; Lauf setzt an der alten Seite fort |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

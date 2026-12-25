@@ -15,8 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 c)) · [LH-QA-33](../../../../spec/lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e) ·
 [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) (Fitness Function, Zeile E2E)
 
-**Berührte Spec-Stellen:** `SPEC-242` (`PSEUDO-E2E-005`, `-011`, `-014`, `-023`, `-024`) · `SPEC-238` Nr. 1 — gelesen,
-nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-242` (`PSEUDO-E2E-005`, `-011`, `-014`, `-015`, `-023`, `-024`) · `SPEC-238` Nr. 1 ·
+`SPEC-401` Nr. 1 b), Nr. 4 c) und f) · `SPEC-461` Nr. 3 b) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -70,8 +70,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
-      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+- [ ] Der Diff ändert `referenzanwendung/` und ist damit Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt alle
+      E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit.
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -91,11 +91,23 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (zwei neue Testklassen, eine Fixture) | neu | Zellen E1 bis E10; Beispieldomäne ohne IAM außer bei `END_ASSIGNMENT` |
-| Test-Provider mit steuerbarem Ausfall, falls `SourcePseudonymEqualityDurchstichTest.kt` ihn nicht hergibt | neu / Wiederverwendung | Ausfall und Vernichtung zur Laufzeit |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `PseudonymRegelDurchstichTest.kt` | neu | E1, E2, E3, E11, auf `ProtectedValuesFixture` |
+| ebenda, `PseudonymProzessvergleichDurchstichTest.kt` | neu | E4 bis E8 mit Rolle und `END_ASSIGNMENT` |
+| ebenda, `ProzessPseudonymDurchstichTest.kt` | update | E9, E10 neben (a) bis (c), (g), (h) |
+| ebenda, `ProtectedValuesFixture.kt`, `ProzessPseudonymFixture.kt` | update | Regelpaket, Ausfall über `FailingKeys`, beschädigte Form |
 | `harness/sensors/durchstich.md`, `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md` | update | Neue Fälle, Matrix |
 
-**Größe:** etwa 4 Kotlin-Dateien.
+**Größe:** etwa 5 Kotlin-Dateien.
+
+**Aufbau zu E4 bis E8:** Ein Prozess desselben Regelpakets vergibt P zuvor die Rolle mit `ASSIGN_ROLE`. X löst das
+Ereignis aus, indem X O von L auf K ändert. X und P sind verschiedene Personen. In (b) und (c) ändert P danach O auf
+L; P ist damit hinzugekommen, und der Schritt folgt nach `SPEC-401` Nr. 4 c) der Ereignisversion.
+
+**Regel in E2 und E11:** Die Regel ist eine Validierung (`REJECT`) mit `eq` über einen Pfad von O3 zu O1. Ausgewertet
+wird sie, indem der Fall ein anderes, nicht pseudonymisiertes Attribut von O3 ändert. „Wahr“ heißt
+`VALIDATION_RULE_REJECTED`; nach der Vernichtung endet dieselbe Änderung mit `EVALUATION_ERROR`, `version` von O3
+bleibt. Gegenprobe vor der Vernichtung: Mit verschiedenem Klartext in O1 wird die Änderung geschrieben. In E11 bleibt es
+bei „wahr“, je nach Widerruf und nach Kompromittierung; der Teil „nach der Vernichtung“ gilt dort nicht.
 
 **Matrix nach Klassen:**
 
@@ -104,7 +116,7 @@ Aussagen-Berührung steht hier gar nicht.
 | E1 | `PSEUDO-E2E-005`: Paket mit `exists` und `eq` über einen Pfad; je ein Paket mit `concat`, `lower`, Literal, berechnetem Attribut | das erste veröffentlicht und ausgewertet, die übrigen `RULE_PACKAGE_REJECTED`, aktiver Stand unverändert | E2E | Prüfung oder Sperre in `RuleChecker` entfernt bzw. zurückgesetzt |
 | E2 | `PSEUDO-E2E-014`: O1 mit K unter S1, S2 eingeführt, O3 mit K; Regel `eq` zwischen O1 und O3; danach S1 vernichtet | wahr; danach `EVALUATION_ERROR` ohne Mutation, vor und nach dem Lauf `PURGE_KEY_FORMS` | E2E | nur die Form im Objektzustand; Quelle ohne Dekorator |
 | E3 | `PSEUDO-E2E-011`: `keys` nicht lesbar bzw. über der Frist; Relation anlegen unter `REJECT` mit `eq`; danach behoben | `PSEUDONYMIZATION_UNAVAILABLE`, keine Relation, kein Ereignis, kein Klartext; danach gelingt sie | E2E | Ausfall als leere Liste |
-| E4 | `PSEUDO-E2E-023` (a) und (b) | derselbe Wert: wahr; die Rolle ist entzogen | E2E | Formen des geltenden Werts |
+| E4 | `PSEUDO-E2E-023` (a) und (b); Gegenprobe zu (b): X statt P ändert O auf L | (a) und (b) wahr für die Ereignisversion, die Rolle endet genau einmal; in (b) nennt das Audit die Wahl der Ereignisgrundlage. Gegenprobe: Der heutige Stand wirkt, die Rolle bleibt | E2E | Formen des geltenden Werts für die Ereignisversion |
 | E5 | (c): S1 vor dem Schritt vernichtet, je vor und nach dem Lauf `PURGE_KEY_FORMS` | `EVALUATION_ERROR`; nach dem Lauf keine Form unter S1 mehr, auch nicht je Wert | E2E | unlesbarer Schlüssel zählt |
 | E6 | (d) mit `END_ASSIGNMENT`, (e) mit `DELETE_RELATION`: Ausfall über mehr als `MAX_RECALC_ATTEMPTS` Durchläufe | `RUNNING`, kein Versuch, wachsende Wartezeit, Zähler mit Code; danach Entzug genau einmal | E2E | Durchlauf zählt als Versuch |
 | E7 | (f): gespeicherte Form von M beschädigt, danach berichtigt | wie E6; Log nennt Objekt und Attribut, nicht die Form | E2E | `EVALUATION_ERROR` bei beschädigter Form; Form im Log |
@@ -113,19 +125,24 @@ Aussagen-Berührung steht hier gar nicht.
 | E10 | `PSEUDO-E2E-024` (e): kein nutzbarer `VAULT`-Schlüssel über mehr als `MAX_RECALC_ATTEMPTS` Durchläufe, danach wieder | `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückgriff auf O und ohne gezählten Versuch, `RUNNING`; danach wirkt N genau einmal | E2E | Ausfall löst den Rückgriff auf O aus; Durchlauf zählt als Versuch |
 | E11 | `PSEUDO-E2E-015`: O1 mit K unter S1, S2 eingeführt, S1 widerrufen bzw. als kompromittiert gemeldet; ein Objekt mit K im Attribut ohne `@Unique`; Regel `eq` zwischen beiden | wahr, je Widerruf und Kompromittierung (`SPEC-236` Nr. 3 a)) | E2E | widerrufener bzw. kompromittierter Schlüssel zählt als unlesbar |
 
+**Scanner:** Jeder Fall E1 bis E11 endet mit ihm. Er sucht den Canary in allen Tabellen des Mandanten, Archiven,
+Audit, Log, Spans, Metriken, Decision Traces und Fehlerantworten und die gebildeten Formen in den letzten sechs.
+Mutation: Die Meldung des gescheiterten Vergleichs nennt die Form.
+
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
 | `PSEUDO-E2E-005`: Pakete, Auswertung, Abweisung, aktiver Snapshot | E1; `D1`-Werte ohne gemeinsamen Schlüssel: E2 |
-| `PSEUDO-E2E-005`: Typdeklarationen; Anfrage an die Policy | Ausnahme: anderer Gegenstand (§1) |
+| `PSEUDO-E2E-005`: Typdeklarationen; Anfrage an die Policy | Ausnahme: Träger [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), Y1, Y2, P1 bis P7 |
 | `PSEUDO-E2E-011`: Relation bei Ausfall von `keys` und nach Wiederherstellung | E3; die übrigen Teile [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
 | `PSEUDO-E2E-014`: Regel `eq` vor und nach der Vernichtung | E2 |
 | `PSEUDO-E2E-014`: Eindeutigkeit, Auswahl, gleichzeitige Anlagen, `TOKENIZED`, `REKEY_VAULT` | Ausnahme: anderer Gegenstand (§1); Träger [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), die Auswahl nach dessen §1 |
 | `PSEUDO-E2E-015`: Regel `eq` nach Widerruf und nach Kompromittierung | E11; die übrigen Teile [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
 | `PSEUDO-E2E-023` (a) bis (f), Löschen | E4 bis E8 |
-| `PSEUDO-E2E-024` (d), (e) | E9, E10; (a) bis (c) und (g) [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), (f) [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) |
-| `SPEC-242`: Test-Provider, gesteuerte Zeit ohne reales Warten, Scanner | E6, E8 und die Fixture |
+| `PSEUDO-E2E-024` (d), (e) | E9, E10; (a) bis (c), (g) und (h) [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), erledigt; (f) [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md), O14 |
+| `SPEC-242`: Test-Provider, gesteuerte Zeit ohne reales Warten | E3, E6 und die Fixture |
+| `SPEC-242`: Scanner | jeder Fall; E8 nach dem Löschen |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile E2E | E2 bis E7 |
 | DoD Regeln / Prozess | E1 bis E3, E11 / E4 bis E10 |
 
@@ -148,7 +165,7 @@ E2 und E5 den Lauf `PURGE_KEY_FORMS`. Kein anderer Slice wartet auf diesen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): E1 bis E3 und E4 bis E10 trennen sich.
+- `in-progress` → `next` (zu groß): E1 bis E3 mit E11 und E4 bis E10 trennen sich.
 - `in-progress` → `open` (blockiert): Ein Szenario zeigt einen Fehler im Hauptcode; der Slice wartet auf dessen
   Korrektur.
 
