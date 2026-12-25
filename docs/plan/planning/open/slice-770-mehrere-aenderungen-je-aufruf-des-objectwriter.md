@@ -115,7 +115,7 @@ Aussagen-Berührung steht hier gar nicht.
 | M2 | die zweite scheitert an Version, Form oder Eindeutigkeit, auch gegen die erste | keine von beiden geschrieben | Unit | die erste bleibt |
 | M3 | zwei Änderungen, jede für sich ohne Vorteil, zusammen zu Gunsten des Handelnden | `OWN_ADVANTAGE_REJECTED`, nichts geschrieben | Unit | je Änderung einzeln geprüft |
 | M4 | allein die zweite ändert eine rechterelevante Eingabe | Rechtezähler erhöhend gesperrt | Unit | Sperrart nach der ersten bestimmt |
-| M5 | a) Objekte in absteigender Folge genannt; b) dasselbe Objekt zweimal | a) aufsteigend gesperrt; b) Festlegung folgt (§4) | Unit; a) auch Integration | a) Folge der Nennung; b) Festlegung folgt (§4) |
+| M5 | a) Objekte in absteigender Folge genannt; b) doppelte Nennung nach `SPEC-440` Nr. 6 b): zwei Änderungen am selben Objekt, mit gleichen und mit verschiedenen Werten; Gegenprobe: zwei verschiedene Objekte desselben Typs | a) aufsteigend gesperrt; b) `IllegalArgumentException` in `prepare` und `open`, ohne Kennung, Code und Audit, kein Zugriff auf den Speicher; Gegenprobe gelingt | Unit; a) auch Integration | a) Folge der Nennung; b) die letzte Nennung gewinnt; erst nach dem Lesen abgewiesen; Vergleich allein nach `typeId` |
 
 **Satztabelle:**
 
@@ -126,6 +126,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-386` Nr. 4: Vergleich über die ganze Änderung | M3 |
 | `SPEC-386` Nr. 6: Rechtezähler und Sperrreihenfolge | M4, M5 |
 | `SPEC-440` Nr. 6 a): Ergebnis je Änderung | M1 |
+| `SPEC-440` Nr. 6 b), doppelte Nennung eines Objekts | M5 b) |
+| ebenda, Relation in zwei Änderungen entfernt; entfernt und angelegt | Ausnahme: [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) V3, V4 |
+| ebenda, Löschen eines Objekts und Anlegen einer Relation als eigene Änderung | Ausnahme: der Slice, der diese Änderungsarten am `ObjectWriter` baut; heute kennt `ObjectWriteChange` allein `Create` und `Update` ohne Relationen |
 | Verletzte Vorbedingungen | Ausnahme: [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) SV-1 |
 | DoD Schreiben / Prüfung / Sperren | M1, M2 / M3, M4 / M5 |
 
@@ -134,8 +137,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Die Spezifikation legt fest, was gilt, wenn ein Aufruf dasselbe Objekt zweimal nennt;
-der Architect klärt es. M5 b) führt Erwartung und rote Mutation.
+**Einplanung** (`open` → `next`): `SPEC-440` Nr. 6 b) mit der doppelten Nennung steht auf `main`.
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und
 [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) liegt in `done/`. Kein Slice in
