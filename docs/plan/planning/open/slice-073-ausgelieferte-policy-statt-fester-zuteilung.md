@@ -131,8 +131,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Umbau der Fixtures:** `MutationRightsFixture` und `ProzessRechteFixture` säen heute mit abgeschalteter Policy. Sie
 legen ihren Bestand künftig wie `TenantPolicyGraphFixture` über `insertFixture` samt Datensätzen des Lebenszyklus an,
-nicht über Befehle. Kein Fall ändert dabei seine Erwartung oder die Version seines Modells. `GleichheitsformenStartTest`
-und `BasiskompositionTest` wählen die Policy über die Registry statt über den Schalter.
+nicht über Befehle. Seit slice-296 nutzt auch `ProzessEreignisVorteilDurchstichTest.kt` (`POL-E2E-033`, Teilfall
+`EMIT_EVENT`) `MutationRightsFixture`; beide Fälle bleiben unter der ausgelieferten Policy grün. Kein Fall ändert dabei
+seine Erwartung oder die Version seines Modells. `GleichheitsformenStartTest` und `BasiskompositionTest` wählen die
+Policy über die Registry statt über den Schalter.
 
 **Matrix:**
 

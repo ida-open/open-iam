@@ -82,8 +82,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: Klasse zu `POL-E2E-033` aus slice-296 | update | P1, P2, P4 bis P7 neben P3 |
-| ebenda `MutationRightsFixture.kt`, `MutationRightsModel.kt`, `CalculationGraphFixture.kt` | update | Regelpaket mit berechnetem Attribut und Prozess, zwei Personen, Modell ohne Erlaubnis und nicht auswertbares Modell |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `ProzessEreignisVorteilDurchstichTest.kt` aus slice-296 | update | P1, P2, P4 bis P7 neben P3; der Name der Klasse nennt bisher allein das Ereignis |
+| ebenda `MutationRightsFixture.kt` (`prepareEmittedLink` aus slice-296 als Muster), `MutationRightsModel.kt`, `CalculationGraphFixture.kt` | update | Regelpaket mit berechnetem Attribut und Prozess, zwei Personen, Modell ohne Erlaubnis und nicht auswertbares Modell |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Target-Zeile, Matrix, Stempel aus den Läufen |
 
 **Größe:** kein Hauptcode, eine Testklasse und ihr Aufbau.

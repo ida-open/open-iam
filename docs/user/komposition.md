@@ -766,7 +766,14 @@ auf).
 **Schritte:**
 
 1. **Vor `initialize`:** Deklarieren Sie eigene Ereignistypen (`<Name>.v<Zahl>`) und registrieren Sie jede Activity
-   (`ProcessActivity` mit `activityId` und Parametern).
+   (`ProcessActivity` mit `activityId` und Parametern). Die Referenzkomposition nimmt die Typen als
+   `declaredEventTypes`. Der Prozesskern braucht dafür den `EventWriter` und die Objektlesung; fehlt eines, scheitert
+   sein Bau mit `PORT_NOT_CONFIGURED`. Zulässig sind ASCII-Buchstaben und Ziffern, danach `.v` und eine Zahl ohne
+   führende Null. Alle Namen unter [Ereignistypen](betrieb-messaging.md#nachschlagen-ereignistypen) sind vergeben, auch
+   die nicht eingebundener Module. Prüfen Sie vor einem Versionswechsel, ob das Framework einen Ihrer Namen neu
+   vergibt: Dann startet die Anwendung mit `EVENT_CONFIGURATION_INVALID` nicht.
+   Diese Prüfung der Namen steht in der Referenzkomposition. Eine eigene Komposition prüft Form, Doppel und vergebene
+   Namen selbst, bevor sie die Typen an den Prozesskern gibt.
 2. Ohne Prozess-Adapter führt ein Worker des Frameworks die Instanzen aus. Mit Adapter (`blf-process-temporal` oder
    eigener) bindet ein Prozess dessen `ProcessExecution` **und den Worker aus demselben Artefakt**, der
    `ProcessStepPort` aufruft. Alle Prozesse, die Instanzen anlegen oder ausführen, binden denselben Adapter oder
@@ -808,6 +815,10 @@ fun prozessinstanzen(
 Mandanten ein Ereignis des erwarteten Typs auslösen darf und die Kennung kennt, erfüllt den Warteschritt; die Kennung
 steht in der Sicht auf die Instanz, im Audit und im Protokoll. Ein Ereignis eines anderen Mandanten zählt nie. Die
 auslösende Person geht in die Urheber der Instanz ein.
+
+**Deklaration entfernen:** Entfernen Sie eine Deklaration erst, wenn kein aktiver Stand sie nennt und keine laufende
+Instanz sie braucht. Sonst scheitern im Mandanten auch Änderungen an Objekten, die mit dem Prozess nichts zu tun haben,
+und der Worker des Frameworks führt auch in anderen Mandanten Prozessschritte nicht mehr aus.
 
 **Wenn es scheitert:** `ACTIVITY_CONFIGURATION_INVALID`, `EVENT_CONFIGURATION_INVALID`, bei der Aktivierung eines Pakets
 `PROCESS_DEFINITION_INVALID`; eine Instanz endet in `FAILED`. Bleibt sie bei einem Ausfall der

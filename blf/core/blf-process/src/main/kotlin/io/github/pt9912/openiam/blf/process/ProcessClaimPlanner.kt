@@ -32,7 +32,7 @@ internal class ProcessClaimPlanner(
         val waiting = step is Step.WaitForEvent || step is Step.WaitForTimer
         val changes = if (waiting) ProcessWaitingSteps.advance(current, bound.definition, step, now) else null
         val exhausted = !waiting && current.stepAttempts >= (bound.definition.maxAttempts ?: ProcessKernel.MAX_ATTEMPTS)
-        if (exhausted && current.leaseUntil?.let { now >= it } == true) {
+        if (exhausted && step !is Step.EmitEvent && current.leaseUntil?.let { now >= it } == true) {
             verifyExpiredLease(tx, current, step)
         }
         ProcessClaimPlan(current, bound, changes, exhausted)
@@ -40,7 +40,8 @@ internal class ProcessClaimPlanner(
 
     /**
      * Die Leseprobe am Ende des Versuchsbudgets benutzt denselben Stand wie der Schritt.
-     * `StepEvaluation` schreibt nach SPEC-457 nichts. Ein Prozessbefehl wird hier nicht ausgeführt. Eine
+     * `StepEvaluation` schreibt nach SPEC-457 nichts. Ein `EMIT_EVENT` hat keine Auswertung (SPEC-457 Nr. 1) und keine
+     * Leseprobe. Ein Prozessbefehl wird hier nicht ausgeführt. Eine
      * `RejectedRulePackageLoad`, die kein Ladevertrag vermerkt hat, wertet sie wie jede `BlfException` nach dem Code.
      */
     private fun verifyExpiredLease(tx: Transaction, current: ProcessInstance, step: Step) {

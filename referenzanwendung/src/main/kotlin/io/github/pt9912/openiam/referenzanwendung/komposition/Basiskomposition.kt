@@ -226,6 +226,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * [registry] bindet die Speicher auf dem aus ihren Snapshots abgeleiteten Schema. Ohne sie gilt der Bestandsaufbau.
  * [processTransactionAttempts] ist `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) des Prozesskerns; die übrigen Bausteine
  * behalten ihren Standardwert.
+ * [declaredEventTypes] nennt die Ereignistypen, die ein Prozess mit `EMIT_EVENT` erzeugen darf
+ * ([DeklarierteEreignistypen]).
  * [policyDataSource] bildet die `PolicyDataSource` zu den registrierten Typen. Die Komposition ruft sie allein, wenn
  * [EngineInitializationPorts] sie verlangt, und endet ohne Ergebnis mit `PORT_NOT_CONFIGURED` (SPEC-388 Nr. 1).
  * Führt ein registrierter Typ, gleich welcher, ein pseudonymisiertes Attribut, verlangt der Bau [pseudonymKeys]
@@ -271,8 +273,10 @@ class Basiskomposition(
     processTransactionAttempts: Int = ProcessKernel.TRANSACTION_MAX_ATTEMPTS,
     restore: RestoreNotice? = null,
     auditKeys: AuditKeyProvider? = null,
+    declaredEventTypes: List<String> = emptyList(),
     policyDataSource: (Collection<SchemaSnapshot>) -> PolicyDataSource? = { PostgresPolicyDataSource(it) },
 ) : AutoCloseable {
+    private val prozessDeklarationen = prozessDeklarationen(declaredEventTypes)
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
     private val typeRegistry = registry ?: LEGACY_REGISTRY
 
@@ -400,7 +404,7 @@ class Basiskomposition(
         unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock, counters, initialized::get, audit,
         groupSize = eventCausesCleanupBatchSize,
     )
-    private val stands = RuleStands(workerCatalog(catalog), PROZESS_DEKLARATIONEN)
+    private val stands = RuleStands(workerCatalog(catalog), prozessDeklarationen)
 
     /** Identitätsverzeichnis des Profils, ohne Identity-Profil über den Lebenszyklus der Objektports. */
     private val directory: IdentityDirectory =
@@ -466,7 +470,7 @@ class Basiskomposition(
             listOf(access.assign, access.end) + objectCommands(),
             processAudit, clock, claimSize = eventCausesCleanupBatchSize,
             transactionAttempts = processTransactionAttempts, ledger = ledger, counters = counters,
-            eventTypes = PROZESS_DEKLARATIONEN.eventTypes,
+            eventTypes = prozessDeklarationen.eventTypes, eventWriter = events, objects = objectStore,
             eventRetention = Duration.ofDays(eventRetentionDays.toLong()), execution = processExecution,
             commandModes = ProcessCommandModes { tx, tenantId, commandType, fields ->
                 objects.processCommands.relations.mode(tx, tenantId, commandType, fields)
@@ -540,7 +544,7 @@ class Basiskomposition(
             put(BrokerKernelRole.RECALCULATION, CalculationBrokerRole(counters, tenants, objectStore, scheduler))
             processBrokerHandler?.let { put(BrokerKernelRole.PROCESS, it) }
         }
-        ReferenceBrokerReception(messaging, installationId, PROZESS_DEKLARATIONEN, roles, unitOfWork, outbox, clock)
+        ReferenceBrokerReception(messaging, installationId, prozessDeklarationen, roles, unitOfWork, outbox, clock)
     }
 
     /** Der Adapter liefert seine unveränderte Nachricht mit dem registrierten Abonnement an diesen Eingang. */
@@ -877,6 +881,14 @@ class Basiskomposition(
         val PROZESS_DEKLARATIONEN: ProcessDeclarations = AssignmentGate.DECLARATIONS.copy(
             commands = AssignmentGate.DECLARATIONS.commands + ObjectProcessRelationCommands.DECLARATIONS +
                 ObjectProcessObjectCommands.DECLARATIONS,
+        )
+
+        /**
+         * [PROZESS_DEKLARATIONEN] mit den Ereignistypen [types]; einen unzulässigen Namen weist
+         * [DeklarierteEreignistypen] ab.
+         */
+        fun prozessDeklarationen(types: List<String>): ProcessDeclarations = PROZESS_DEKLARATIONEN.copy(
+            eventTypes = PROZESS_DEKLARATIONEN.eventTypes + DeklarierteEreignistypen.of(types),
         )
 
         /** Registriert dieselben Referenztypen für den produktiven Speicher und seine Schemaableitung. */

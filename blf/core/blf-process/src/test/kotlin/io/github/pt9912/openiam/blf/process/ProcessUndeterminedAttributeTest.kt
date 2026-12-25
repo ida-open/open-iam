@@ -636,6 +636,50 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
         assertEquals(listOf("pruefen@2"), trace)
     }
 
+    /**
+     * Auf dem Weg von O liegt vor dem Entzug ein nicht ausgeführtes `EMIT_EVENT`. Weder der fällige Regelschritt noch
+     * der fällige Befehl geht darüber hinweg: Der Versuch scheitert, nichts wirkt.
+     *
+     * @spec SPEC-401 Nr. 4 a) (7) nächste Wirkung ist ein Entzug
+     */
+    @Test
+    fun `ein nicht ausgeführtes Ereignis vor dem Entzug hält den Versuch fest`() = each(listOf(true, false)) { atRule ->
+        steps = """[${rule("pruefen")}, ${branch("pruefen", "zuerst", "meldung")},
+            ${assign("zuerst", attr("${'$'}id"), lit("$otherRole"), next = "END")}, $MELDUNG, ${revoke()}]"""
+        reads("pruefen" to "k")
+        val id = event("k" to "nein")
+        if (!atRule) {
+            state(2, "k" to "ja", by = p3)
+            steps(id)
+            assertEquals("zuerst", instance(id).currentStep)
+        }
+        state(if (atRule) 2 else 3, "k" to "?", by = p3)
+        assertFailedAttempt(id, "$atRule")
+        assertEquals(emptyList<Any>(), emitted, "$atRule")
+    }
+
+    /**
+     * Ein ausgeführtes `EMIT_EVENT` hält die Suche nicht auf: Der Entzug dahinter wirkt, unmittelbar und hinter einem
+     * Warteschritt.
+     *
+     * @spec SPEC-401 Nr. 4 a) (7) nächste Wirkung ist ein Entzug
+     */
+    @Test
+    fun `hinter einem ausgeführten Ereignis wirkt der Entzug`() = each(listOf(false, true)) { waiting ->
+        steps = """[${rule("pruefen")}, ${branch("pruefen", "END", "meldung")}, $MELDUNG,
+            ${if (waiting) timer("warten") + "," else ""} ${revoke()}]"""
+        reads("pruefen" to "k")
+        val id = event("k" to "nein")
+        steps(id, 2)
+        assertEquals(1, emitted.size, "$waiting")
+        if (waiting) elapse(id)
+        assertEquals("entzug", instance(id).currentStep, "$waiting")
+        state(2, "k" to "?", by = p3)
+        steps(id)
+        assertRevoked()
+        assertEquals(1, emitted.size, "$waiting")
+    }
+
     /** Das Resultat stammt aus der Auswertung [version] in [decisions]. */
     private fun assertHeldWithoutChoice(id: UUID, version: Long) {
         val held = result(id, "pruefen")
@@ -651,6 +695,7 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
     private companion object {
         const val END = "END_ASSIGNMENT"
         const val DELETE = "DELETE_RELATION"
+        const val MELDUNG = """{"stepId": "meldung", "type": "EMIT_EVENT", "eventType": "Gemeldet.v1"}"""
 
         fun timer(id: String) = """{"stepId": "$id", "type": "WAIT_FOR_TIMER", "durationSeconds": "60"}"""
 
