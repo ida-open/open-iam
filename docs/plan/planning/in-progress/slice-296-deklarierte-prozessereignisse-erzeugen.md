@@ -87,15 +87,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] **E2E-Szenario:** P3, der Teilfall „über `EMIT_EVENT`“ von `POL-E2E-033`, läuft in `make e2e-embedded` und wird
       unter seiner Mutation rot; sein `@spec`-Tag nennt die Kennung. Die übrigen Teilfälle trägt slice-737 (§1).
-- [ ] `make gates` grün.
+- [ ] `make gates` grün. — Exit 0 auf `a58d6f805`; der Lauf auf `main` steht aus, siehe §7.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
       Neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Der Ausgang steht in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -353,19 +353,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Lokales Vormerken beim Outbox-Append kreuzt die Sperrfolge zum Fortschalten der aktuellen Instanz.
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Seit slice-735 merkt der Commit des Schreibers nichts mehr vor. Der Schritt hängt das Ereignis
+  an, bevor er die eigene Instanz sperrt (§3); den Gleichlauf mit der Verarbeitung belegen I8 und I16 dort.
 - Bis zum Vormerken nach dem Commit scheitert ein `EMIT_EVENT`, auf dessen Typ die eigene Instanz später wartet (W3).
-  **Ausgang:** bei Closure.
-- Ein wiederholter Aufruf nach verlorenem Commit legt ein zweites Ereignis an. **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. slice-735 ist eingemischt, W3 ist als Unit und im E2E grün und unter seiner Mutation rot.
+- Ein wiederholter Aufruf nach verlorenem Commit legt ein zweites Ereignis an. **Ausgang:** entfallen.
+  R3, R4 und R9 belegen je genau eine Zeile, auch nach verlorener Bestätigung, neuer Übernahme und Neustart.
 - Der Lauf des Prozesskerns über alle Mandanten endet am ersten Mandanten, dessen aktiver Stand nicht lädt; die übrigen
   führt er nicht aus. Das ist Bestand (`acrossTenants` fängt allein `PERSISTENCE_UNAVAILABLE`), aber eine entfernte
   Deklaration macht es neu erreichbar. Gesehen im E2E-Lauf vom 2026-12-25: `ProzessTest` blieb neben Mandanten mit
   `EMIT_EVENT` in derselben Datenbank stehen. `ProzessEreignisDurchstichTest` hat deshalb eine eigene; am Kern ändert
-  dieser Slice nichts. Vorschlag: eigener Slice. **Ausgang:** bei Closure.
+  dieser Slice nichts. **Ausgang:** eingetreten; Träger ist `slice-775` (gestörten Mandanten im Prozess-Worker
+  überspringen). Er entfernt auch den Satz dazu in `docs/user/komposition.md`.
 - Die vergebenen Namen in `DeklarierteEreignistypen` sind eine Abschrift von `SPEC-465` Nr. 4, und kein Lauf vergleicht
   beide (F-3 des Code-Reviews vom 2026-12-24). Vorgeschlagener Träger:
   [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md), dessen Reader alle Typen
-  derselben Tabelle führt. Hier entsteht dafür nichts. **Ausgang:** bei Closure.
+  derselben Tabelle führt. Hier entsteht dafür nichts. **Ausgang:** weiter offen, übernommen von slice-738: Dessen DoD
+  und Zelle F9 halten die Menge in beide Richtungen gegen die Spezifikation.
 
 ## 7. Closure-Notiz
 
@@ -381,12 +385,75 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Closure, vorbereitet am 2026-12-25.** Ein Prozess erzeugt mit `EMIT_EVENT` ein Ereignis, dessen Typ die Anwendung
+deklariert. Ereignis und Schrittausgang stehen in einem Commit, ein Ausfall hinterlässt keines oder genau eines. Die
+Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand selbst ein Recht (P3).
+
+- **Ausstehend vor `done/`:**
+  - Nachtrag des Reviews zum Teil nach `ecd7efc26` (W1, W3, P3, Reste von E13 und R1). Das
+    [Code-Review](../../../reviews/2026-12-24-slice-296-review.md) deckt allein den Teil davor.
+  - Verifikation. Bis beide vorliegen, bleiben die drei Liefer-Punkte, „E2E-Szenario“, „Review“ und die Zeile zur
+    Dokumentation in §2 offen.
+  - Matrix: Sie entstand auf `7987d9216`. Der letzte Merge von `main` brachte `SPEC-1009`, das ihr fehlt.
+    `make spec-abdeckung` läuft auf dem Stand für `main` neu, dann das Häkchen „Tags“.
+  - `make gates` auf `main` nach dem Merge.
+- **Was hat funktioniert:** Das Plan-Review hielt den Slice vor dem Bau klein: Der Auslöser, die übrigen Teilfälle von
+  `POL-E2E-033` und das Vormerken nach dem Commit wurden eigene Slices. Es fand auch die Übernahme nach dem letzten
+  Versuch (A-1, jetzt R10).
+- **Was ging anders als geplant:**
+  - Das Vormerken im Commit des Schreibers ließ jeden Prozess scheitern, der auf sein eigenes Ereignis wartet.
+    [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) ging deshalb vor;
+    W1, W3, P3 und die Reste von E13 und R1 kamen danach.
+  - `make e2e-embedded` war auf `24e32c67d` einmal rot: `ProzessTest` blieb stehen. Ursache war kein Testfehler, sondern
+    der Lauf über alle Mandanten im Prozesskern (§6).
+- **Läufe:** unten. Die Laufnachweise der E2E-Targets nennen sauberen Arbeitsbaum. Seit `a58d6f805` ändern sich allein
+  Dateien unter `docs/` und `spec/`; nach `SPEC-542` Anm. 10 Nr. 6 b) gilt der Lauf von `make e2e-embedded` weiter.
+  `stempel.sh check` nennt keine Einheit ohne gültigen Stempel.
+- **Lerneintrag, benannte Lücke:** Kein Fall prüfte, dass ein Mandant mit nicht ladbarem Stand die Prozessschritte der
+  übrigen nicht anhält. Die Fälle je Klasse hatten einen eigenen Bestand; erst der volle Lauf stellte einen gestörten
+  Mandanten neben andere. Die eigene Datenbank für die neue Klasse nimmt den Befund aus dem Lauf, deshalb steht er in §6
+  und in `slice-775` und nicht allein im Aufbau des Tests.
+- **Vorschlag für die Wellen-Closure, nicht eingetragen:** Behebt ein Slice einen roten fremden Fall durch Trennung des
+  Testaufbaus, nennt er die Ursache im Hauptcode mit Träger oder belegt, dass es keine gibt.
+- **Verkörpert:** nichts; dazu genügt das Register.
+- **Beobachtungs-Register:** Belege zu
+  [Verhalten erst im ganzen Weg](../observations/BEO-ALL/verhalten-erst-im-ganzen-weg/evidence/slice-296.md) (gestörter
+  Mandant), [Neuer Fall ohne Tag](../observations/BEO-ALL/neuer-fall-ohne-tag/evidence/slice-296.md) (F-1),
+  [Liste ohne Prüfung](../observations/BEO-ALL/merkmalsliste-ohne-vollstaendigkeitspruefung/evidence/slice-296.md)
+  (F-3) und
+  [Erzeugte Matrix veraltet](../observations/BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet/evidence/slice-296.md).
+  F-2 ohne Eintrag: im Slice behoben. `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus` aus §8 trat nicht ein.
+  Befunde des Nachtrags und der Verifikation kommen hinzu.
+- **Folge-Slices:**
+  - `slice-775`: gestörter Mandant im Prozess-Worker.
+  - [slice-736](../open/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md): Auslöser auf deklarierte Typen,
+    Regel gegen Kreise. [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md):
+    übrige Framework-Ereignisse und F-3.
+  - [slice-737](../open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md): übrige Teilfälle von `POL-E2E-033`.
+  - [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md): nimmt `SPEC-214` für `EMIT_EVENT` mit;
+    die Fälle zu R6 nennen bisher allein `SPEC-462` Nr. 7.
+  - [slice-073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md): baut `MutationRightsFixture.kt`
+    um und damit den Aufbau von P3.
+  - [slice-280](../in-progress/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
+    [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
+    [slice-771](../open/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) folgen auf `main`.
+- **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Die Folge-Slices liegen vor; `slice-775` liegt noch
+  auf dem Zweig `plan-start`. Die Belege im Register liegen vor. Die Prüfung der Wellen-Closure steht aus.
+- **Risiken aus §6:** drei entfallen, eines eingetreten, eines weiter offen; Ausgänge dort.
+
+### Läufe
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make process-proof-check` | `7987d9216` | 0 |
+| `make test` | `7987d9216` | 0 |
+| `make contract-test` | `7987d9216` | 0 |
+| `make integration-test` | `7987d9216` | 0 |
+| `make spec-abdeckung` | `7987d9216` | 0 |
+| `make gates` | `a58d6f805` | 0 |
+| `make e2e-embedded` | `a58d6f805` | 0 |
+| `make keycloak-e2e-embedded` | `b0ff40c30` | 0 |
+| `make gates` auf `main` | steht aus | steht aus |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
