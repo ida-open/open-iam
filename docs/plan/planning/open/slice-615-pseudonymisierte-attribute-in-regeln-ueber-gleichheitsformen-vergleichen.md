@@ -256,10 +256,10 @@ weil das Szenario dort steht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Freigabe:** Der Bau ist nicht freigegeben; der Nutzer gibt ihn eigens frei.
+**Freigabe:** Der Nutzer hat den Bau am 2026-12-24 freigegeben, sobald slice-735 und slice-296 auf `main` liegen.
 
 **Einplanung** (`open` → `next`): Planreview bestanden
-([Bericht](../../../reviews/2026-12-24-slice-615-plan-review.md)); offen ist allein die Freigabe des Baus.
+([Bericht](../../../reviews/2026-12-24-slice-615-plan-review.md)).
 
 **Start** (`next` → `in-progress`):
 [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) und
