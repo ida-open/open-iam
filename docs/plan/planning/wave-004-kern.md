@@ -140,6 +140,7 @@ vergessen wird.
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen | SPEC-236, SPEC-461, SPEC-460, SPEC-441 |
 | [slice-762](open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) | Fremde Zeilen in der Policy verwerfen | SPEC-300, SPEC-388, SPEC-441, SPEC-385 |
 | [slice-783](open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md) | Fremde Zeilen in der Neuberechnung verwerfen | SPEC-300, SPEC-441 |
+| [slice-791](open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) | Fremde Zeilen außerhalb der Engine verwerfen | SPEC-300, SPEC-441 |
 | [slice-567](open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) | Fehlerbehandlung der Worker nach `java.lang.Error` | SPEC-486, SPEC-531, SPEC-382 |
 | [slice-057](done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) | Instanzgrundlage für die Entscheidung auf dem Stand des Ereignisses | SPEC-124, SPEC-454 |
 | [slice-061](done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) | Urheber über Relationspfade und andere Auslöser: Träger und Einrichtung | SPEC-402, SPEC-459 |
@@ -644,7 +645,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-434 darf neben slice-296 laufen.
     [slice-762](open/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) ändert allein `blf-policy` und wartet auf
     keinen Slice. Nach slice-434 folgt [slice-783](open/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md), an
-    `blf-engine` nicht neben slice-642, slice-774 oder slice-777.
+    `blf-engine` nicht neben slice-642, slice-774 oder slice-777. Nach slice-434 und slice-296 folgt
+    [slice-791](open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md), nicht neben slice-783, slice-297 oder
+    slice-641.
   - Unbekannte Urheber in der Neuberechnung: slice-315 und slice-571 →
     [slice-582](done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Er führt
     `unknown` in `RightsChange` ein;
