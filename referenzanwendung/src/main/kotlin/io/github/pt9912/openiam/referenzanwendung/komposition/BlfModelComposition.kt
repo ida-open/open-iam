@@ -207,6 +207,9 @@ class BlfModelComposition(
         private val REGISTRY = TypeRegistry.register("referenzanwendung", listOf(NeutralTypes))
         val snapshot = checkNotNull(REGISTRY.snapshot(TYPE))
 
+        /** Zuordnung der Modultabellen dieses Einstiegs für den Nachweis der Bereitstellung. */
+        internal fun moduleInventory() = referenceModuleInventory(REGISTRY, MODULES)
+
         fun schema() = PostgresSchema.derive(REGISTRY.snapshots, BlfModelComposition::class.java.classLoader, MODULES)
     }
 }

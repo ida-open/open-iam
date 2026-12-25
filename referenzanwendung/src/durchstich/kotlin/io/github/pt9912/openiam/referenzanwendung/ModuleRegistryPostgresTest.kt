@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.engine.Deregistration
 import io.github.pt9912.openiam.blf.engine.ModuleBinding
 import io.github.pt9912.openiam.blf.engine.ModuleRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
@@ -101,6 +102,52 @@ class ModuleRegistryPostgresTest {
         }
     }
 
+    /**
+     * Die Bindung der Referenzkomposition trägt gegen den Nachweis ihrer Ersteinrichtung aus. Ohne ihn bleibt auch das
+     * leere Modul eingetragen; mit dem wieder eingesetzten Nachweis wird dasselbe Modul ausgetragen.
+     *
+     * @spec SPEC-428 Nr. 8 b) · Austragen allein bei nachgewiesener Leere über alle Mandanten
+     * @spec SPEC-256 Nr. 1 · Nachweis der Ersteinrichtung aus denselben Artefakten wie die Komposition
+     */
+    @Test
+    fun `Das Austragen verlangt den Nachweis der Ersteinrichtung und leere Tabellen`(@TempDir work: Path) {
+        val registry = Basiskomposition.registry(listOf(AccessTypeModule(), MessageTypes, TagTypes))
+        val declarations: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact> = mapOf(
+            MessageTypes::class.java to ReferenceTypeArtifact("referenzanwendung", null),
+            TagTypes::class.java to ReferenceTypeArtifact("werkstatt-typen", TagParticipant::class.java),
+        )
+        val url = installDerivedSchema("module_deregistration", Referenzschema.registry(registry), work,
+            Referenzschema.moduleInventory(registry, declarations))
+        val tenant = TenantId("werk-b")
+        ArchivePostgresFixture(work.resolve("archiv")).use { archive ->
+            val ports = archive.archive()
+            Basiskomposition(
+                { DriverManager.getConnection(url) }, registry = registry, identityLookupKeys = PgLookupKeys(),
+                identityDeletionArchive = ports, identityMarkArchive = ports,
+                typeArtifacts = declarations, moduleParticipants = mapOf("werkstatt-typen" to TagParticipant()),
+            ).use { app ->
+                val modules = app.moduleRegistry
+                app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+                    app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
+                }
+                app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+                    val snapshot = checkNotNull(registry.snapshot("meldung"))
+                    PostgresRegisteredObjectStore(registry.snapshots).insertFixture(tx, tenant,
+                        ObjectInstance(tenant, UUID.randomUUID(), snapshot.typeId, snapshot.version, 1, emptyMap()))
+                }
+                assertEquals(Deregistration.IN_USE, modules.deregister("referenzanwendung"))
+                execute(url, "CREATE TABLE nachweis_kopie AS TABLE blf_installation_module_origin")
+                execute(url, "DELETE FROM blf_installation_module_origin")
+                assertEquals(Deregistration.IN_USE, modules.deregister("werkstatt-typen"))
+                assertTrue(registered(url, "werkstatt-typen"))
+                execute(url, "INSERT INTO blf_installation_module_origin SELECT * FROM nachweis_kopie")
+                assertEquals(Deregistration.DEREGISTERED, modules.deregister("werkstatt-typen"))
+                assertFalse(registered(url, "werkstatt-typen"))
+                assertEquals(ModuleBinding.Complete, modules.deletionBinding())
+            }
+        }
+    }
+
     /** @spec SPEC-341 Nr. 1 h) und i) Das Bestandsprofil bindet Principals und dauerhafte Vermerke bei Identity. */
     @Test
     fun `Der Bestandsaufbau verwendet die Betreiberverwahrung und beide Archivbindungen`(@TempDir work: Path) {
@@ -125,6 +172,17 @@ class ModuleRegistryPostgresTest {
                     assertTrue(app.durableMarkLedger.closed(tx, tenant, entry.category, entry.markId))
                 }
             }
+        }
+    }
+
+    private fun execute(url: String, sql: String) {
+        DriverManager.getConnection(url).use { connection -> connection.createStatement().use { it.execute(sql) } }
+    }
+
+    private fun registered(url: String, artifact: String) = DriverManager.getConnection(url).use { connection ->
+        connection.prepareStatement("SELECT 1 FROM blf_installation_module WHERE module_name = ?").use { statement ->
+            statement.setString(1, artifact)
+            statement.executeQuery().use { it.next() }
         }
     }
 

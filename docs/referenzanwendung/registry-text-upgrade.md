@@ -324,6 +324,10 @@ Fehlen auch die Tabellen `blf_pseudonym_key` und `blf_pseudonym_seal_state`, fü
 zum Schema ohne Lauftabelle. Erzeugen Sie die Vorwärtsskripte wie bei den
 [Prozesswartezeiten](#prozesswartezeiten-und-aufträge-nachrüsten) und spielen Sie sie in einer Transaktion ein.
 
+Führt Ihr Bestand einen [Nachweis der Modultabellen](#nachweis-der-modultabellen), spielen Sie die Vorwärtsskripte statt
+von Hand mit `make module-origin-migrate` ein. Sonst fehlt die Lauftabelle im Nachweis, und das Austragen des
+Sicherheitsmoduls endet mit `IN_USE`.
+
 Erfasster Schlüsselstand und Siegelzeile behalten ihre Werte, die Lauftabelle ist anfangs leer.
 `make integration-test-blf-persistence-postgresql` belegt das und den Katalog der Neuinstallation.
 
@@ -411,3 +415,39 @@ Bereitstellung. Übergeben Sie dem Migrationsprozess:
 
 `make replay-catalog-upgrade` vergleicht beide Dateien, sperrt die benannten Tabellen und installiert und befüllt den
 Katalog in einer Transaktion. Bei einer Abweichung bleibt der alte Bestand erhalten.
+
+## Nachweis der Modultabellen
+
+Was der Nachweis belegt, steht im Leitfaden zum Restore:
+[Nachweis der Modultabellen](../user/betrieb-restore.md#nachweis-der-modultabellen-einrichten-und-fortschreiben).
+Die Zuordnung einer Komposition mit Typregistratur liefert `Referenzschema.moduleInventory` mit denselben
+`typeArtifacts` wie in der Komposition.
+
+**Neue Installation:** Die Ableitung des Modellprofils schreibt `module-tables.manifest` für die Installationsunterlagen
+und nimmt den Nachweis in `replay-layouts.sql` auf. Der Aufbau ohne Typregistratur führt Rollen und Konten ohne Modul;
+für ihn entsteht kein Nachweis, und das Austragen endet dort mit `IN_USE`.
+
+**Vorhandener Bestand:** Beenden Sie alle Schreiber und sichern Sie die Datenbank. Der Bestandskatalog ist eingerichtet.
+Übergeben Sie dem Migrationsprozess:
+
+| Variable | Inhalt |
+|---|---|
+| `OPENIAM_MODULE_ORIGIN_JDBC_URL` | die PostgreSQL-Verbindung |
+| `OPENIAM_BACKUP_MODULE_MANIFEST` | die Zuordnung aus den Unterlagen des Ausgangsstands |
+| `OPENIAM_MIGRATION_MODULE_MANIFEST` | die zu übernehmende Zuordnung, in einer eigenen Datei |
+
+`make module-origin-upgrade` vergleicht beide Dateien, prüft sie gegen die vorhandenen Tabellen und richtet den Nachweis
+in einer Transaktion ein. Bei einer Abweichung bleibt der Bestand unverändert.
+
+**Schemapaar mit Nachweis:** Ein Paar dieser Anleitung, das eine Modultabelle anlegt oder entfernt, spielen Sie bei
+bestehendem Nachweis mit `make module-origin-migrate` ein. Es braucht dieselben Variablen, `BACKUP` mit der Zuordnung
+vor und `MIGRATION` mit der nach dem Paar, dazu in `OPENIAM_MODULE_MIGRATION_DDL` das Vorwärtsskript ohne eigene
+Transaktionsanweisungen. Schema und Nachweis entstehen in einer Transaktion. Ohne Nachweis läuft allein das Skript, und
+der Lauf meldet das. Ändert ein Paar nur Spalten, bleibt der Nachweis gültig.
+
+Meldet ein Lauf, dass das Skript die Transaktion beendet, können Tabellen ohne Nachweis bestehen. Folgen Sie der
+[Anleitung zum Nachweis](../user/betrieb-restore.md#nachweis-der-modultabellen-einrichten-und-fortschreiben): Sicherung
+wiederherstellen, Transaktionsanweisungen entfernen, Lauf wiederholen.
+
+`make process-activation-upgrade` und `make value-form-upgrade` schreiben einen bestehenden Nachweis selbst fort. Einen
+fehlenden legen sie nicht an; ein widersprüchlicher bricht den Lauf ohne Wirkung ab.

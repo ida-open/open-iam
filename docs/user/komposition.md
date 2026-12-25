@@ -524,12 +524,13 @@ sie fort, ohne doppelte fachliche Wirkung.
 | Worker | Arbeit | Betrieb |
 |---|---|---|
 | `RecalculationWorker` (`blf-engine`) | Neuberechnungen, Aktivierungen, Fortsetzen wartender Prozessinstanzen nach einem Ereignis | eigene Fäden: `start`, `close` |
-| `ProcessWorker` (`blf-process`) | Schritte der Prozesse | eigener Faden: `start`, `close` |
+| `ProcessWorker` (`blf-process`) | Schritte der Prozesse | eigene Fäden: `start`, `close` |
 | `PseudonymizationRunWorker` (`blf-security`) | Abgleich des Schlüsselbestands; nur mit Schlüsselverwaltung | eigener Faden: `start`, `close` |
 | `ProvisioningWorker` (`open-iam-provisioning`) | Aufträge an Zielsysteme | keine eigene Zeitsteuerung: Rufen Sie `runOnce` regelmäßig auf, etwa mit einem `ScheduledExecutorService`; einen Fehler nennen Protokoll und `lastFailure` |
 
 Die Vorlage `Basiskomposition` meldet ihre Worker nicht zur Initialisierung an. Starten Sie sie dort selbst, sobald die
-Komposition bereit ist, und beenden Sie sie vor ihr, aus
+Komposition bereit ist. Neuberechnung, Schlüsselabgleich und Ihren Zeitplan der Provisionierung beenden Sie vor ihr, die
+Prozesse beendet sie selbst, aus
 [`Hintergrundarbeit.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Hintergrundarbeit.kt):
 
 ```kotlin
@@ -551,14 +552,36 @@ class Hintergrundarbeit(anwendung: Basiskomposition) : AutoCloseable {
         neuberechnung.lastFailure.get(), prozesse.lastFailure.get(), schluessel?.lastFailure?.get(),
     )
 
-    /** Wartet, bis jeder Worker seinen laufenden Aufruf beendet hat. */
+    /**
+     * Beendet Neuberechnung und Schlüsselabgleich und wartet auf ihre laufenden Aufrufe. Die Prozesse beendet danach
+     * `close` der Komposition, mit einer Frist von 30 Sekunden.
+     */
     override fun close() {
         schluessel?.close()
-        prozesse.close()
         neuberechnung.close()
     }
 }
 ```
+
+**Fäden der Prozesse:** Ohne Prozess-Adapter führt der `ProcessWorker` `PROCESS_WORKER_THREADS` Fäden je Replikat,
+ohne Angabe 2; ein einzelner lange laufender Schritt hält so die Prozesse der übrigen Mandanten nicht auf. Bei der
+`Basiskomposition` setzen Sie die Zahl mit `processWorkerThreads`. Ein Wert unter 2 ist
+`INSTALLATION_CONFIGURATION_INVALID`. Mit Prozess-Adapter bleibt es bei einem Faden.
+
+**Prozesse anhalten:** Nach `close(timeout)` beginnt der `ProcessWorker` keinen neuen Aufruf mehr. Er wartet höchstens
+`timeout` auf die laufenden und nennt, wie viele danach noch laufen; ohne Angabe gilt `FRAMEWORK_SHUTDOWN_TIMEOUT`
+(30 Sekunden). `close(timeout)` der `Basiskomposition` hält auch die Worker an, die ihr `processWorker` erzeugt hat,
+alle zusammen mit einer Frist. Sie nimmt ab dem Aufruf keine Nachricht des Brokers mehr an. Rufen Sie `close` der
+`Basiskomposition` einmal auf: Ein weiterer Aufruf wirkt nicht, wartet nicht und liefert 0, auch wenn noch Schritte
+laufen.
+
+Ein Schritt, der erst nach dem Ende der Komposition fertig wird, hat keine Wirkung. Seine Übernahme läuft ab und zählt
+als Versuch, ebenso die übernommenen Schritte, die noch nicht begonnen hatten. Sind Versuche übrig, führt ein anderes
+Replikat sie danach aus. War es der letzte erlaubte Versuch, endet die Instanz `FAILED`, und ein Entzug bleibt aus;
+erlauben Sie deshalb mehr als einen. Wählen Sie die Frist länger als Ihren längsten Schritt.
+
+**Gesperrter Mandant:** Beginnt eine Sperre des Mandanten, während ein Schritt übernommen ist, und endet der Schritt
+nicht, zählt das nicht als Versuch. Er läuft nach dem Aufheben der Sperre erneut, auch beim letzten erlaubten Versuch.
 
 **Ereignisse im Prozess:** Nach dem Commit erhält jeder angemeldete Verbraucher die Ereignisse seines Typs, mit
 derselben Hülle wie über einen Broker.

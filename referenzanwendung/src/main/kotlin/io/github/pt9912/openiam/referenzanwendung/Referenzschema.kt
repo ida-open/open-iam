@@ -2,7 +2,11 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresModuleInventory
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresModuleMigration
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationBlockUpgrade
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
@@ -30,11 +34,22 @@ object Referenzschema {
     fun registry(registry: TypeRegistry): PostgresSchemaFile =
         PostgresSchema.derive(registry.snapshots, javaClass.classLoader, module)
 
+    /**
+     * Zuordnung der Tabellen aus [registry] zu ihren Artefakten für den Nachweis der Bereitstellung (SPEC-256 Nr. 1).
+     * [typeArtifacts] ist dieselbe Angabe wie in der Komposition; [previous] nennt frühere Layouts, deren Tabellen im
+     * Bestand fortbestehen.
+     */
+    fun moduleInventory(
+        registry: TypeRegistry,
+        typeArtifacts: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact> = emptyMap(),
+        previous: Collection<CurrentModuleLayout> = emptyList(),
+    ): PostgresModuleInventory = referenceModuleInventory(registry, module, typeArtifacts, previous)
+
     /** Neutrale Modulergänzung zur installierten Legacy-Basis. */
     fun legacy(): PostgresSchemaFile = PostgresSchema.deriveExtension(
         javaClass.classLoader, module,
         setOf("blf_command", "blf_policy_revision", "blf_recalculation_job", "blf_recalculation_stand",
-            "blf_installation_replay_catalog", "blf_package_counter", "blf_stand_cause", "blf_stand_cause_setup",
+            "blf_installation_replay_catalog", ORIGIN_TABLE, "blf_package_counter", "blf_stand_cause", "blf_stand_cause_setup",
             "blf_installation_stand_cause_upgrade"),
     )
 
@@ -129,7 +144,7 @@ object Referenzschema {
         val profile = args.getOrElse(1) { "legacy" }
         val path = Path.of(args.first())
         when (profile) {
-            "replay-catalog-upgrade" -> adoptReplayCatalog(path)
+            "replay-catalog-upgrade", "module-origin-upgrade", "module-origin-migrate" -> installationProof(profile, path)
             "registry-upgrade-plan" -> RegistryTextUpgrade.prepare(path, requiredEnv("OPENIAM_REGISTRY_PLAN_REVISION"),
                 connection("OPENIAM_REGISTRY_PLAN_SOURCE_JDBC_URL"), connection("OPENIAM_REGISTRY_PLAN_TARGET_JDBC_URL"))
             "registry-upgrade" -> RegistryTextUpgrade.install(path, connection("OPENIAM_REGISTRY_UPGRADE_JDBC_URL"))
@@ -169,6 +184,13 @@ object Referenzschema {
 
     private fun connection(variable: String): () -> Connection = { ToolConnection.open(variable, requiredEnv(variable)) }
 
+    /** Einrichtung und Fortschreibung von Bestandskatalog und Nachweis der Modultabellen. */
+    private fun installationProof(profile: String, ddl: Path) = when (profile) {
+        "replay-catalog-upgrade" -> adoptReplayCatalog(ddl)
+        "module-origin-upgrade" -> adoptModuleOrigin(ddl)
+        else -> migrateModules(ddl)
+    }
+
     private fun adoptReplayCatalog(ddl: Path) {
         connection("OPENIAM_REPLAY_CATALOG_JDBC_URL")().use { connection ->
             PostgresReplayCatalogSetup.adopt(connection,
@@ -176,6 +198,28 @@ object Referenzschema {
                 Files.readString(Path.of(requiredEnv("OPENIAM_MIGRATION_LAYOUT_MANIFEST"))), Files.readString(ddl))
         }
     }
+
+    private fun adoptModuleOrigin(ddl: Path) {
+        connection("OPENIAM_MODULE_ORIGIN_JDBC_URL")().use { connection ->
+            PostgresReplayCatalogSetup.adoptModules(connection, manifest("OPENIAM_BACKUP_MODULE_MANIFEST"),
+                manifest("OPENIAM_MIGRATION_MODULE_MANIFEST"), Files.readString(ddl))
+        }
+        println("Nachweis der Modultabellen eingerichtet")
+    }
+
+    private fun migrateModules(ddl: Path) {
+        val modules = PostgresModuleMigration(
+            PostgresModuleInventory.parse(manifest("OPENIAM_BACKUP_MODULE_MANIFEST")),
+            PostgresModuleInventory.parse(manifest("OPENIAM_MIGRATION_MODULE_MANIFEST")),
+        )
+        val proven = connection("OPENIAM_MODULE_ORIGIN_JDBC_URL")().use {
+            PostgresReplayCatalogSetup.migrateModules(it, modules, Files.readString(ddl))
+        }
+        println(if (proven) "Schema und Nachweis der Modultabellen fortgeschrieben"
+            else "Schema fortgeschrieben; ein Nachweis der Modultabellen fehlt")
+    }
+
+    private fun manifest(variable: String): String = Files.readString(Path.of(requiredEnv(variable)))
 
     private fun writeSchema(profile: String, path: Path) {
         val schema = when (profile) {
@@ -187,15 +231,21 @@ object Referenzschema {
             "stand-causes" -> standCauses()
             "replay-catalog" -> PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(),
                 setOf("blf_installation_replay_catalog"))
+            "module-origin" -> PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(), setOf(ORIGIN_TABLE))
             else -> error("Unbekanntes Schemaprofil")
         }
         Files.write(path, schema.toByteArray())
         val inventory = if (profile == "legacy") legacyInventory() else schema.replayInventory
         if (inventory != null) {
             Files.writeString(path.resolveSibling("replay-layouts.manifest"), inventory.manifest)
-            Files.writeString(path.resolveSibling("replay-layouts.sql"), PostgresReplayCatalogSetup.newInstallation(inventory))
+            val modules = if (profile == "modell") BlfModelComposition.moduleInventory() else null
+            if (modules != null) Files.writeString(path.resolveSibling("module-tables.manifest"), modules.manifest)
+            Files.writeString(path.resolveSibling("replay-layouts.sql"),
+                PostgresReplayCatalogSetup.newInstallation(inventory, modules))
         }
     }
+
+    private const val ORIGIN_TABLE = "blf_installation_module_origin"
 
     private fun causeProfile() = System.getenv("OPENIAM_STAND_CAUSE_UPGRADE_PROFILE") ?: "legacy"
 

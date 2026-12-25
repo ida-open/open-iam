@@ -14,6 +14,7 @@ import java.util.Set;
 final class ProcessActivationInstallation {
     private ProcessActivationInstallation() { }
 
+    /** Der Nachweis der Modultabellen wächst nach dem DDL in derselben Transaktion um die eingerichteten Tabellen. */
     static void install(Connection connection, CreateOnlyProcessSchema schema) throws SQLException {
         if (!connection.getAutoCommit()) {
             throw new IllegalArgumentException("Einrichtung verlangt eine Verbindung ohne offene Transaktion");
@@ -25,6 +26,7 @@ final class ProcessActivationInstallation {
                 statement.execute(LOCK);
                 CheckedInstallation checked = preflight(statement, schema);
                 checked.execute();
+                ModuleOriginProof.INSTANCE.extendResources(connection, "blf-process", TARGETS);
             }
             connection.commit();
         } catch (SQLException | RuntimeException failure) {
@@ -128,6 +130,8 @@ final class ProcessActivationInstallation {
         return new IllegalStateException("Prozessaktivierungs-Upgrade angehalten: unklarer Stand in Mandant "
                 + tenant + ", Paket " + packageId + "/" + version + ".");
     }
+
+    private static final Set<String> TARGETS = Set.of("blf_process_abort", "blf_process_effective");
 
     private static final String LOCK =
             "LOCK TABLE blf_rule_package_state, blf_rule_package_lifecycle, blf_rule_package_receipt, "

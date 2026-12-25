@@ -75,6 +75,9 @@ object PostgresSchema {
         return modules
     }
 
+    /** Die Tabellen des Adaptergrundschemas; keine gehört einem Modul. */
+    internal fun baseTableNames(): Set<String> = baseTables().keys
+
     private fun baseTables(): Map<String, SchemaTable> {
         val base = checkNotNull(PostgresSchema::class.java.getResource("/META-INF/open-iam/postgresql-base.yaml")) {
             "Grundschema des PostgreSQL-Adapters fehlt"
@@ -88,6 +91,9 @@ object PostgresSchema {
     }
 
     private val baseChecks = mapOf(
+        ModuleOriginProof.TABLE to listOf(
+            SchemaConstraint.IsTrue("ck_blf_installation_module_origin_singleton", "singleton"),
+        ),
         "blf_installation_replay_catalog" to listOf(
             SchemaConstraint.IsTrue("ck_blf_installation_replay_singleton", "singleton"),
         ),

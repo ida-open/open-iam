@@ -37,7 +37,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 nachweislich leeres Modul austragen, sobald seine letzte Bindung und sein letzter aufgenommener Schreibvorgang enden.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-572-plan-review.md)): Den Nachweis der
-Tabellen baut [slice-771](../in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md), Port
+Tabellen baut [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md), Port
 und Vertragsfall [slice-772](slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md); hier werden
 beide gebunden. Den Vertrag entscheidet
 [slice-560](../done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md), Verzeichnis und Werkzeug
@@ -62,7 +62,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       und Driving Ports melden `NOT_INITIALIZED`. Den Übergang nach `CLOSED` und den neuen Versuch derselben
       Komposition baut [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
 - [ ] **Austragen:** Der Werkzeuglauf erwirbt zuerst den Ausschluss und prüft darunter den Nachweis aus
-      [slice-771](../in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md). Die
+      [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md). Die
       Anleitung nennt Verbindungsbudget, Stilllegung alter Schreiber vor dem ersten Einsatz, `IN_USE` und technische
       Fehler.
 - [ ] **Aufwand:** `make skalierungsmessung` nennt im selben Profil Durchsatz und Sitzungen vor und nach dem Schutz.
@@ -97,7 +97,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ModuleRegistry.kt`, `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/ReferenceModuleRegistry.kt` | update | Bindung vor dem Eintragen, Werkzeuglauf unter Ausschluss |
 | `Basiskomposition.kt`, `BlfModelComposition.kt` ebenda | update | Hülle um jede schreibende Transaktion, an einer Stelle |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresUnitOfWork.kt` | update | `rightsSnapshot` weist schreibende Operationen ab |
-| Upgrade-Targets und Schemabereitstellung (`StandCauseUpgrade.kt`, `PostgresValueFormUpgrade.kt` und die übrigen) | update | Ausschluss ohne Warten |
+| Upgrade-Targets und Schemabereitstellung (`StandCauseUpgrade.kt`, `PostgresValueFormUpgrade.kt`, `PostgresReplayCatalogSetup.kt` mit `adopt`, `adoptModules`, `migrate` und `migrateModules`, `ProcessActivationInstallation.java` und die übrigen) | update | Ausschluss ohne Warten |
 | `ModuleRegistryTest.kt`, `InstallationModulesIntegrationTest.kt`, `ModuleRegistryPostgresTest.kt`, Start- und Abschaltfälle beider Kompositionen; `ManifestStructureTest.kt`, `ManifestWiringTest.kt` | update / neu | K1 bis K9; `ManifestStructureTest.kt`, `ManifestWiringTest.kt`: erlaubte Form mit Ausschluss vor dem Lesen; ein Gegenbeispiel ohne Ausschluss wird abgewiesen |
 | `docs/user/betrieb-restore.md`, `harness/README.md` §Sensors, `harness/sensors/`, `tools/repo/process-proof/soll.tsv`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Anleitung, Beschreibung der Läufe und der Messung, Sollform, Matrix, Stempel |
 
@@ -108,7 +108,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `unitOfWork` beider Kompositionen, auch Worker, Hintergrundarbeit, Broker-Eingang und Start | geschützt, an einer Stelle umhüllt |
 | `PostgresUnitOfWork.rightsSnapshot` | bleibt ohne Modulschutz, wird dafür nachweislich nicht schreibfähig: Der Adapter weist in dieser Betriebsart jede schreibende Operation vor der Anweisung als Programmfehler ab. `READ ONLY` scheidet aus, weil der Leseweg den Mandantensatz mit `FOR SHARE` sperrt |
 | `PostgresUnitOfWork.readOnlySnapshot` | nur lesend, unverändert |
-| Upgrade-Targets und Schemabereitstellung | erwerben den Ausschluss der betroffenen Artefakte, ohne zu warten, und enden bei Belegung ohne Änderung |
+| Upgrade-Targets und Schemabereitstellung | erwerben den Ausschluss der betroffenen Artefakte, ohne zu warten, und enden bei Belegung ohne Änderung; der Erwerb liegt vor dem DDL und vor `LOCK TABLE` in `ModuleOriginProof.publication`, das auf laufende Schreiber wartet. Betroffen sind die Artefakte der Zuordnung davor und danach |
+
+**Aufbau der E2E-Fälle:** Ohne Nachweis der Modultabellen endet jedes Austragen mit `IN_USE`. K5, K7 und K8 richten
+ihn deshalb ein (`installDerivedSchema` mit `modules` aus `Referenzschema.moduleInventory`); sonst wäre K7 aus dem
+falschen Grund grün.
 
 Schreibt heute ein Weg über `rightsSnapshot`, stellt der Implementer ihn auf `unitOfWork` um und nennt ihn hier.
 
@@ -134,7 +138,7 @@ Schreibt heute ein Weg über `rightsSnapshot`, stellt der Implementer ihn auf `u
 | `SPEC-428` Nr. 8 a): Bindung vor dem Eintragen, Schutz jeder Transaktion | K2, K3 |
 | `SPEC-428` Nr. 8 a): Verlust vor bzw. in `READY`, `CLOSED`, neuer Versuch | K3 für das Schreiben; Ausnahme: übrige Teile [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
 | `SPEC-428` Nr. 8 b): Ausschluss, Leerheit, `IN_USE`, Meldung nach Commit | K5, K6, K7; unbekannter Ausgang des Commits: Unit am Werkzeug |
-| `SPEC-256` Nr. 1: Ausschluss während einer Schemaänderung | K4; Nachweis Ausnahme: [slice-771](../in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) |
+| `SPEC-256` Nr. 1: Ausschluss während einer Schemaänderung | K4; Nachweis Ausnahme: [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) |
 | `SPEC-441` Nr. 2 i): Port und Sitzung | Ausnahme: [slice-772](slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) |
 | `SPEC-386` Nr. 6: Schutz vor dem Rechtezähler | K3; `rightsSnapshot` schreibt nicht, K9 |
 | DoD Bindung / Austragen / Aufwand | K1 bis K3, K9 / K4 bis K8 / Messlauf |

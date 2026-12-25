@@ -404,17 +404,23 @@ Ablage gelten alle Zusagen nicht, dass etwas nach einem Restore erneut angewende
 
 Beenden Sie vor dem Austragen jeden anderen Prozess, der das Modul bindet.
 
-Prüfen Sie danach, und vor dem Austragen, auch frühere Tabellen des Moduls: Hat sich sein Tabellenaufbau seit der
-Einrichtung geändert, sehen Sie in jeder älteren Tabelle und in ihrer Historie selbst nach, ob sie für alle Mandanten
-leer ist. Tragen Sie das Modul nicht aus, solange dort Zeilen stehen: Das spätere Löschen eines Mandanten erreicht die
-Tabellen eines ausgetragenen Moduls nicht, und seine personenbezogenen Daten blieben stehen.
+Welche Tabellen zu einem Modul gehören, sagt der Nachweis in `blf_installation_module_origin`: je Modul alle Tabellen
+mit ihrer Historie, auch die einer früheren Fassung. Die Bereitstellung schreibt ihn; ein Start ändert ihn nicht. Wie
+Sie ihn einrichten, steht unter [Nachweis der Modultabellen](#nachweis-der-modultabellen-einrichten-und-fortschreiben).
 
 Rufen Sie dann in einer Werkzeugkomposition mit dem Modul `ModuleRegistry.deregister(artifactName)` auf. Der Lauf prüft
-die Tabellen der Schemaressource und der registrierten Typen über alle Mandanten unter ausschließlicher Sperre des
-Verzeichniseintrags.
-Bei belegter oder unlesbarer Tabelle bleibt der Eintrag erhalten (`IN_USE`). Bei nachgewiesener Leerheit entfernt
-der Lauf den Eintrag und meldet `DEREGISTERED`. Die leeren Tabellen kann der Betreiber danach entfernen.
-Ein erneuter Start mit dem Modul trägt es wieder ein.
+jede nachgewiesene Tabelle des Moduls über alle Mandanten unter ausschließlicher Sperre des Verzeichniseintrags:
+
+| Ergebnis | Bedeutung |
+|---|---|
+| `DEREGISTERED` | Der Nachweis ist vollständig und jede Tabelle leer. Der Eintrag ist entfernt, der Nachweis bleibt. |
+| `IN_USE` | Eine Tabelle führt Zeilen oder ist nicht lesbar, oder der Nachweis fehlt, nennt das Modul oder eine seiner Tabellen nicht, ist verändert oder gehört zu einem anderen Stand. Der Eintrag bleibt. |
+
+Bei `IN_USE` ohne Zeilen in den Tabellen richten Sie den Nachweis ein und wiederholen den Aufruf. Das Löschen eines
+Mandanten erreicht die Tabellen eines ausgetragenen Moduls nicht; tragen Sie den Eintrag deshalb nie von Hand aus.
+
+Wollen Sie die leeren Tabellen danach entfernen, übergeben Sie das DDL zusammen mit der neuen Zuordnung an die
+Fortschreibung des Nachweises. Ein erneuter Start mit dem Modul trägt es wieder ein.
 
 ## Installierte Objekt- und Relationstabellen übernehmen
 
@@ -452,6 +458,53 @@ Eigene Persistenzadapter implementieren `ObjectStoreDeletions.lockReplaySubject`
 lesen auch bei eingeschränkter Registrierung alle beteiligten Relationsarten des Mandanten. `ObjectStore.typeOf`
 ermittelt ausschließlich den tatsächlich gespeicherten Typ. Im Testkit übernimmt `ObjectStoreSubject.openReader`
 zwei Mengen registrierter Typen und Arten und öffnet einen getrennten Leser auf denselben festgeschriebenen Daten.
+
+## Nachweis der Modultabellen einrichten und fortschreiben
+
+Die Zuordnung bilden Sie mit `PostgresModuleInventory.fromLayouts` aus den `CurrentModuleLayout` Ihrer Komposition: je
+Modul seine Schemaressource und seine registrierten Typen. Bestehen Tabellen einer früheren Fassung fort, übergeben Sie
+deren Layout zusätzlich unter demselben Modulnamen. Ein Modul ohne Tabellen gehört ebenfalls hinein. Archivieren Sie
+`manifest` dieser Zuordnung bei den Installationsunterlagen des Stands.
+
+Das gilt für Tabellen von Typen und Relationen. Eine Tabelle, die in der heutigen Schemaressource eines Moduls fehlt,
+übernehmen Sie aus dem archivierten `manifest` des früheren Stands oder tragen sie von Hand ein. Ihre Zeile lautet
+`table <modul> resource <tabelle> <tabelle>` und steht unter der Zeile `artifact <modul>`. Die Tabellenzeilen eines
+Moduls stehen in der Reihenfolge `object`, `relation`, `resource`, darin nach Kennung und Tabelle. Lesen Sie das
+Ergebnis mit `PostgresModuleInventory.parse`; der Aufruf weist jede andere Form ab.
+
+| Vorgang | Aufruf |
+|---|---|
+| Neue Installation | `PostgresReplayCatalogSetup.newInstallation(inventory, modules)`, nach dem DDL in derselben Transaktion |
+| Bestand ohne gültigen Nachweis, auch nach einem Restore | `PostgresReplayCatalogSetup.adoptModules` |
+| Migration mit Wechsel der Typen oder Relationen | `PostgresReplayCatalogSetup.migrate` mit `PostgresModuleMigration` |
+| Migration allein an anderen Tabellen von Modulen | `PostgresReplayCatalogSetup.migrateModules` |
+
+Beenden Sie davor alle Schreiber, verhindern Sie Neustarts bis zum Abschluss und sichern Sie die Datenbank.
+
+`adoptModules` verlangt einen eingerichteten Bestandskatalog, das Inventar des gesicherten Stands und getrennt davon die
+zu übernehmende Zuordnung. Beide müssen gleich sein; die Zuordnung der heutigen Anwendung allein genügt nicht. Übergeben
+Sie dazu das DDL der Tabelle `blf_installation_module_origin`; es läuft allein, wenn sie fehlt.
+
+Die Bereitstellung bricht ohne Wirkung ab, wenn eine dieser Bedingungen fehlt. Die Meldung nennt die Tabelle:
+
+- Jede Tabelle mit einem Präfix des Frameworks (`obj_`, `rel_`, `pfm_`, `pfv_`, `blf_`, `iam_`, `ext_`) gehört zum
+  Grundschema oder steht in der Zuordnung, und jede genannte Tabelle besteht.
+- Eine bestehende Tabelle behält gegenüber einem gültigen Nachweis ihre Module. Entfernen Sie erst die Tabelle.
+- Eine belegte Tabelle kommt nur zu einem Modul hinzu, das im Modulverzeichnis steht; ohne gültigen Nachweis gilt das
+  für jede. Steht das Modul nicht dort, starten Sie die Anwendung einmal mit ihm und wiederholen Sie die Übernahme.
+
+Besteht ein Nachweis, verlangt jede Migration seine Zuordnung als Ausgangsstand. Fehlt er, läuft sie ohne ihn und legt
+keinen an. Spielen Sie DDL an Modultabellen nicht von Hand ein: Eine so entstandene Tabelle fehlt im Nachweis, und das
+Austragen prüft sie nur, solange die eingesetzte Fassung des Moduls sie noch anlegt.
+
+Ein übergebenes DDL enthält kein `BEGIN`, `COMMIT` oder `ROLLBACK`; ein `SAVEPOINT` darf es enthalten. Beendet es die
+Transaktion trotzdem, bricht der Lauf mit einer Meldung darüber ab. Was das Skript bis dahin festgeschrieben hat, bleibt
+aber bestehen, und der Nachweis nennt die neuen Tabellen nicht. Halten Sie die Anwendung dann angehalten und tragen Sie
+kein Modul aus. Stellen Sie die Sicherung von vor dem Lauf wieder her, entfernen Sie die Transaktionsanweisungen und
+wiederholen Sie den Lauf. Das gilt ebenso für das DDL des Bestandskatalogs.
+
+Ein Dump enthält den Nachweis gemeinsam mit den Tabellen desselben Stands. Ein Beispiel gibt die Referenzanwendung:
+[Nachweis der Modultabellen](../referenzanwendung/registry-text-upgrade.md#nachweis-der-modultabellen).
 
 ## Urhebermengen bei automatisierten Wirkungen
 

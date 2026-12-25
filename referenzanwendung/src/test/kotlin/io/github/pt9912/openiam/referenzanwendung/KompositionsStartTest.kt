@@ -7,8 +7,11 @@ import io.github.pt9912.openiam.blf.api.BrokerVerdict
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InboundMessage
 import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.Registration
 import io.github.pt9912.openiam.blf.api.Sample
@@ -17,16 +20,26 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
+import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import io.github.pt9912.openiam.iam.api.Endpoint
+import io.github.pt9912.openiam.iam.api.IamBackgroundWork
 import java.sql.Connection
 import java.time.Duration
+import java.util.UUID
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertThrows
 
 class KompositionsStartTest {
@@ -237,6 +250,197 @@ class KompositionsStartTest {
         }
         assertEquals(1, database.closes)
     }
+
+    /**
+     * Jeder Faden des Prozess-Workers hält beim Griff nach seiner Verbindung an. Das Abschalten der Komposition ohne
+     * Wartezeit nennt so viele laufende Aufrufe wie Fäden, ohne Angabe zwei. Danach weisen `runDue`, `advance` und
+     * eine Transaktion des Prozesskerns ohne Verbindung ab. Einen Faden weist der Bau vor der ersten Verbindung ab.
+     *
+     * @spec SPEC-1010
+     * @spec SPEC-428 Nr. 7 Ende mit der Frist
+     */
+    @Test
+    @Timeout(20)
+    fun `Die Komposition gibt die Zahl der Prozessfäden weiter und schaltet trotz angehaltener Fäden ab`() {
+        for (threads in listOf(null, 3)) {
+            val held = CountDownLatch(threads ?: 2)
+            val release = CountDownLatch(1)
+            val database = Verbindungsprobe()
+            val app = build(database, threads) {
+                if (Thread.currentThread().name.startsWith("process-step-")) {
+                    held.countDown()
+                    release.await()
+                }
+            }
+            val worker = app.processWorker(Duration.ofMillis(1)).start()
+            held.await()
+            assertEquals(threads ?: 2, app.close(Duration.ZERO))
+            assertEquals(1, database.closes)
+
+            val leases = database.startLeases
+            val ref = ProcessExecutionRef(TenantId("t"), UUID(0, 1), "c")
+            for (call in listOf<() -> Unit>(
+                { app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.AllTenants) },
+                { app.processSteps.advance(ref) }, { app.processes.claim(ref.tenantId) },
+            )) assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> { call() }.code)
+            assertEquals(leases, database.startLeases)
+            release.countDown()
+            assertEquals(0, worker.close(Duration.ofSeconds(10)))
+        }
+        val unopened = Verbindungsprobe()
+        val failure = assertThrows<InitializationFailed> { build(unopened, 1) {} }
+        assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, failure.code)
+        assertEquals(0, unopened.opens)
+    }
+
+    /**
+     * F4: Zwei Prozessfäden halten das Abschalten an. Schon währenddessen weist der Brokereingang eine Nachricht ab, die
+     * er vorher quittiert hat, der Faden des Archivtransports endet, und Neuberechnung und Provisionierung übernehmen
+     * nichts. Ein zweiter Aufruf lässt den Vorrat offen; nach dem ersten ist er einmal geschlossen.
+     *
+     * @spec SPEC-428 Nr. 7 Worker und Consumer übernehmen keine Arbeit mehr; ein weiterer Aufruf hat keine Wirkung
+     * @spec SPEC-428 Nr. 2
+     */
+    @Test
+    @Timeout(60)
+    fun `Ab dem Abschalten nimmt kein Eingang Arbeit an und ein zweiter Aufruf wirkt nicht`() {
+        val held = CountDownLatch(2)
+        val release = CountDownLatch(1)
+        val archive = CompletableFuture<Thread>()
+        val recalculations = AtomicInteger()
+        val database = Verbindungsprobe()
+        val observer = object : ObservabilityPort by ReferenceBrokerReceptionTest.Observer {
+            override fun gauge(name: String, read: () -> List<Sample>) = Registration {}
+        }
+        val messaging = CalculationMessaging(ReferenceBrokerReceptionTest.PublisherProbe(BrokerVerdict.VERIFIED), observer)
+        val app = build(database, null, messaging) {
+            val thread = Thread.currentThread()
+            when (thread.name.substringBeforeLast('-')) {
+                "process-step" -> {
+                    held.countDown()
+                    release.await()
+                }
+                "archive" -> archive.complete(thread)
+                "recalculation" -> recalculations.incrementAndGet()
+            }
+        }
+        val intake = checkNotNull(app.calculationIntake)
+        fun receive() = intake.receive("blf_${Basiskomposition.INSTALLATION_ID}_recalculation",
+            InboundMessage("RoleAssignmentChanged.v1", emptyMap(), byteArrayOf()))
+        assertEquals(IntakeResult.ACKNOWLEDGE, receive())
+        app.processWorker(Duration.ofMillis(1)).start()
+        held.await()
+        val closed = CompletableFuture<Int>()
+        Thread { closed.complete(app.close(Duration.ofSeconds(50))) }.apply { isDaemon = true }.start()
+
+        val delivery = archive.get()
+        delivery.join(Duration.ofSeconds(20))
+        assertFalse(delivery.isAlive, "der Archivtransport läuft während des Abschaltens weiter")
+        assertEquals(IntakeResult.RETRY, receive())
+        val leases = database.startLeases
+        val refused = assertThrows<BlfException> {
+            app.provisioningWork.runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.AllTenants)
+        }
+        assertEquals(ErrorCode.NOT_INITIALIZED, refused.code)
+        assertEquals(leases, database.startLeases)
+        val worker = app.worker(idleWait = Duration.ofMillis(1)).start()
+        while (worker.lastFailure.get() == null) {
+            check(!Thread.currentThread().isInterrupted) { "kein Aufruf abgewiesen" }
+            Thread.onSpinWait()
+        }
+        worker.close()
+        assertEquals(0, recalculations.get())
+
+        assertEquals(0, app.close(Duration.ZERO))
+        assertEquals(0, database.closes)
+        assertFalse(closed.isDone)
+        release.countDown()
+        assertEquals(0, closed.get())
+        assertEquals(1, database.closes)
+        assertEquals(0, app.close(Duration.ZERO))
+        assertEquals(1, database.closes)
+    }
+
+    /**
+     * F4: Der schließende Faden ist unterbrochen, während zwei Schritte und der Archivtransport anhalten. Das Schließen
+     * wartet nicht, nennt zwei laufende Aufrufe und schließt den Vorrat; das Unterbrechungszeichen steht noch.
+     *
+     * @spec SPEC-428 Nr. 7
+     */
+    @Test
+    @Timeout(20)
+    fun `Ein unterbrochenes Abschalten schließt alle Teile`() {
+        val held = CountDownLatch(3)
+        val released = AtomicBoolean()
+        val database = Verbindungsprobe()
+        val app = build(database, null) {
+            val thread = Thread.currentThread()
+            if (thread.name.startsWith("process-step-") || thread.name == "archive-delivery") {
+                held.countDown()
+                while (!released.get()) Thread.onSpinWait()
+            }
+        }
+        app.processWorker(Duration.ofMillis(1)).start()
+        held.await()
+        Thread.currentThread().interrupt()
+        val running = app.close(Duration.ofSeconds(50))
+        assertTrue(Thread.interrupted(), "das Unterbrechungszeichen fehlt")
+        released.set(true)
+        assertEquals(2, running)
+        assertEquals(1, database.closes)
+    }
+
+    /**
+     * F4: Das Abmelden der Momentmetrik scheitert beim Ende des Archivtransports. Das Schließen wirft diesen Fehler;
+     * der Vorrat der Verbindungen ist trotzdem geschlossen. Der Prozesskern weist schon beim Abmelden ab, also bevor der
+     * Archivtransport endet.
+     *
+     * @spec SPEC-428 Nr. 7
+     */
+    @Test
+    @Timeout(60)
+    fun `Ein gescheitertes Ende eines Teils lässt die übrigen Teile enden`() {
+        val failure = IllegalStateException("Abmelden")
+        val closing = AtomicReference<Basiskomposition>()
+        val late = AtomicReference<Throwable?>()
+        val observer = object : ObservabilityPort by ReferenceBrokerReceptionTest.Observer {
+            override fun gauge(name: String, read: () -> List<Sample>) = Registration {
+                late.set(runCatching { closing.get().processes.claim(TenantId("t")) }.exceptionOrNull())
+                throw failure
+            }
+        }
+        val database = Verbindungsprobe()
+        val messaging = CalculationMessaging(ReferenceBrokerReceptionTest.PublisherProbe(BrokerVerdict.VERIFIED), observer)
+        val app = build(database, null, messaging) {}
+
+        closing.set(app)
+        assertSame(failure, assertThrows<IllegalStateException> { app.close() })
+        assertEquals(ErrorCode.NOT_INITIALIZED, (late.get() as? BlfException)?.code)
+        assertEquals(1, database.closes)
+        val refused = assertThrows<BlfException> { app.processes.claim(TenantId("t")) }
+        assertEquals(ErrorCode.NOT_INITIALIZED, refused.code)
+    }
+
+    /** Eine Komposition, die vor jeder geliehenen Verbindung [take] ruft. */
+    private fun build(
+        database: Verbindungsprobe, threads: Int?, messaging: CalculationMessaging? = null, take: () -> Unit,
+    ) = Basiskomposition(
+        connections = database::open,
+        registry = ModulstartDatenbank.registry,
+        identityLookupKeys = ModulstartDatenbank.lookupKeys,
+        identityDeletionArchive = ModulstartDatenbank.archive(),
+        identityMarkArchive = ModulstartDatenbank.archive(),
+        persistence = PersistenceSettings(connections = 1),
+        lease = { pool ->
+            val counted = database.decorate(pool);
+            {
+                take()
+                counted()
+            }
+        },
+        calculationMessaging = messaging,
+        processWorkerThreads = threads ?: ProcessWorker.PROCESS_WORKER_THREADS,
+    )
 
     @Test
     fun `Die Zugriffslesesicht meldet im unregistrierten Profil die fehlende Bindung`() {

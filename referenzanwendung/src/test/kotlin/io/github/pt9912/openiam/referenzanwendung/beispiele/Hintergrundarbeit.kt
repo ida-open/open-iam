@@ -2,7 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung.beispiele
 
 import io.github.pt9912.openiam.referenzanwendung.Basiskomposition
 
-/** Beispiel: startet die Worker nach der Initialisierung und beendet sie vor der Komposition. */
+/** Beispiel: startet die Worker nach der Initialisierung; geschlossen wird es vor der Komposition. */
 class Hintergrundarbeit(anwendung: Basiskomposition) : AutoCloseable {
     private val neuberechnung = anwendung.worker()
     private val prozesse = anwendung.processWorker()
@@ -21,10 +21,12 @@ class Hintergrundarbeit(anwendung: Basiskomposition) : AutoCloseable {
         neuberechnung.lastFailure.get(), prozesse.lastFailure.get(), schluessel?.lastFailure?.get(),
     )
 
-    /** Wartet, bis jeder Worker seinen laufenden Aufruf beendet hat. */
+    /**
+     * Beendet Neuberechnung und Schlüsselabgleich und wartet auf ihre laufenden Aufrufe. Die Prozesse beendet danach
+     * `close` der Komposition, mit einer Frist von 30 Sekunden.
+     */
     override fun close() {
         schluessel?.close()
-        prozesse.close()
         neuberechnung.close()
     }
 }

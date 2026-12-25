@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresModuleInventory
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresReplayCatalogSetup
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchemaFile
 import java.nio.file.Files
@@ -8,10 +9,15 @@ import java.sql.DriverManager
 import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertEquals
 
-/** Installiert das aus dem Ableitungsergebnis erzeugte DDL in einer eigenen leeren PostgreSQL-Datenbank. */
-internal fun installDerivedSchema(database: String, schema: PostgresSchemaFile, work: Path): String {
+/**
+ * Installiert das aus dem Ableitungsergebnis erzeugte DDL in einer eigenen leeren PostgreSQL-Datenbank, mit [modules]
+ * samt Nachweis der Modultabellen.
+ */
+internal fun installDerivedSchema(
+    database: String, schema: PostgresSchemaFile, work: Path, modules: PostgresModuleInventory? = null,
+): String {
     val ddl = generatePostgresDdl(work, schema.toByteArray())
-    val setup = schema.replayInventory?.let(PostgresReplayCatalogSetup::newInstallation).orEmpty()
+    val setup = schema.replayInventory?.let { PostgresReplayCatalogSetup.newInstallation(it, modules) }.orEmpty()
     return installProbeDdl(database, ddl + "\n" + setup)
 }
 

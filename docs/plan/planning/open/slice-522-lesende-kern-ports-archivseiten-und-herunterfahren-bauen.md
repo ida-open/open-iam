@@ -92,6 +92,18 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
+- [ ] **Abschalten aller Worker**, übernommen aus
+      [slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md): `shutdown` hält
+      alle Worker der Komposition an (Prozesse, Neuberechnung, Provisionierung, Schlüsselabgleich), auch laufende
+      Aufrufe zwischen zwei Mandanten, mit einer gemeinsamen Frist, und nennt die Zahl der noch laufenden Aufrufe.
+      `RecalculationRunner` weist direkt gerufene Arbeit außerhalb von `READY` ab. Die Frist begrenzt auch das Ende von
+      Archivtransport und Brokerrollen; heute wartet `Basiskomposition.close` darauf ohne Grenze. §3 führt je Worker und
+      für beide Teile eine Zelle mit roter Mutation, bevor der Slice nach `in-progress/` geht.
+- [ ] **Startfehler bleibt sichtbar**, übernommen aus
+      [slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md): Scheitert die
+      Initialisierung und danach auch das Schließen der Komposition, wirft sie den Fehler der Initialisierung mit seinem
+      Code; der Fehler des Schließens hängt an ihm als `suppressed`. Fall: Der Start scheitert nach der Anmeldung der
+      Momentmetrik, und ihr Abmelden wirft. Rote Mutation: Der Fehler des Schließens verlässt den Start.
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` je Position aus **Bezug** den Zustandsraum aus dem
       Wortlaut und jeden Satz mit Fall, Probe mit Träger oder Ausnahme mit Grund.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,

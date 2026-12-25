@@ -34,10 +34,15 @@ internal object ManifestTables {
     val lockKey = listOf(TypedValue.Text("manifest"))
 }
 
-/** Der gebundene Memory-Manifestzugang verwendet die tatsächlichen Ressourcen- und Snapshotdeklarationen. */
+/**
+ * Der gebundene Memory-Manifestzugang verwendet die tatsächlichen Ressourcen- und Snapshotdeklarationen.
+ * [provisioned] ist der Nachweis der Bereitstellung: je Artefakt das geltende und jedes frühere Layout. Ohne Eintrag
+ * dort gibt es für ein Artefakt keine Beobachtung und keinen Leerheitsbeleg (SPEC-256 Nr. 1).
+ */
 class MemoryInstallationManifestStore(
     private val declarations: RecordDeclarations,
     layouts: Collection<CurrentModuleLayout>,
+    private val provisioned: Collection<CurrentModuleLayout> = emptyList(),
 ) : InstallationManifestStore {
     private val layouts = layouts.associateBy { it.artifactName }
     private val records = MemoryRecordStore.manifest(declarations)
@@ -54,7 +59,7 @@ class MemoryInstallationManifestStore(
     override fun write(tx: Transaction): InstallationManifestWrite {
         if (tx.scope != TransactionScope.Installation) throw ScopeViolation()
         records.get(tx, null, ManifestTables.LOCK, ManifestTables.lockKey, LockMode.EXCLUSIVE)
-        return MemoryManifestWrite(tx, records, declarations, layouts)
+        return MemoryManifestWrite(tx, records, declarations, layouts, provisioned)
     }
 }
 
@@ -101,6 +106,7 @@ private class MemoryManifestWrite(
     records: RecordStore,
     private val declarations: RecordDeclarations,
     private val layouts: Map<String, CurrentModuleLayout>,
+    private val provisioned: Collection<CurrentModuleLayout>,
 ) : MemoryManifestRead(tx, records), InstallationManifestWrite {
     private data class Inspection(val facts: TableFacts, val row: Record?)
 
@@ -129,7 +135,7 @@ private class MemoryManifestWrite(
         require(declared != null && declared.layoutIdentity == layout.layoutIdentity)
         val row = records.get(tx, null, ManifestTables.DIRECTORY, key(layout.artifactName), LockMode.EXCLUSIVE)
         return try {
-            val facts = MemoryLayoutObservations(declarations, declared).read(tx.memory())
+            val facts = MemoryLayoutObservations(declarations, declared, provisioned).read(tx.memory())
             inspection = Inspection(facts, row)
             facts
         } catch (failure: Exception) {
@@ -151,12 +157,21 @@ private class MemoryManifestWrite(
     private fun key(artifactName: String) = listOf(TypedValue.Text(artifactName))
 }
 
-/** Die logischen Tabellen entstehen vollständig aus derselben Moduldeklaration wie der Satzbestand. */
-private class MemoryLayoutObservations(declarations: RecordDeclarations, private val layout: CurrentModuleLayout) {
-    private val tables = layout.resourceArtifact?.let(declarations::resourceTables).orEmpty()
+/** Die logischen Tabellen des Nachweises; er führt jede Tabelle der geltenden Moduldeklaration [layout]. */
+private class MemoryLayoutObservations(
+    private val declarations: RecordDeclarations,
+    private val layout: CurrentModuleLayout,
+    provisioned: Collection<CurrentModuleLayout>,
+) {
+    private val proven = provisioned.filter { it.artifactName == layout.artifactName }
 
     fun read(memory: MemoryTransaction): TableFacts {
-        val tableReaders = readers()
+        val declared = readers(layout)
+        check(proven.isNotEmpty()) { "Kein Nachweis der Modultabellen für ${layout.artifactName}" }
+        val tableReaders = proven.map(::readers).fold(emptyMap<TableIdentity, (MemoryTransaction) -> Boolean>()) { all, own ->
+            all + own
+        }
+        check(tableReaders.keys.containsAll(declared.keys)) { "Der Nachweis nennt nicht alle deklarierten Tabellen" }
         val observed = tableReaders.map { (table, empty) ->
             val state = if (empty(memory)) TableState.EMPTY else TableState.OCCUPIED
             TableFact(table, state)
@@ -164,8 +179,8 @@ private class MemoryLayoutObservations(declarations: RecordDeclarations, private
         return TableFacts(layout.artifactName, layout.layoutIdentity, tableReaders.keys, observed)
     }
 
-    private fun readers(): Map<TableIdentity, (MemoryTransaction) -> Boolean> = buildMap {
-        for (table in tables) {
+    private fun readers(layout: CurrentModuleLayout): Map<TableIdentity, (MemoryTransaction) -> Boolean> = buildMap {
+        for (table in layout.resourceArtifact?.let(declarations::resourceTables).orEmpty()) {
             put(identity("record", table)) { memory ->
                 memory.entries(MemoryRecordStore.KIND).keys.none { (it.id as Pair<*, *>).first == table }
             }

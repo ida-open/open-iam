@@ -339,7 +339,8 @@ festgeschrieben war.
 und wiederholt den Schritt ohne Höchstzahl; die Wartezeit wächst von 2 Sekunden auf höchstens 5 Minuten. Ein Entzug, der
 daran wartet, wirkt nach der Behebung genau einmal, vorher nicht. Abstürze zählen auch während eines Ausfalls als
 Versuch: Bricht der ausführende Prozess an einem Schritt so oft ab, wie Versuche erlaubt sind, endet die Instanz
-`FAILED`, und ein Entzug bleibt aus.
+`FAILED`, und ein Entzug bleibt aus. Beginnt nach der Übernahme des Schritts und vor ihrem Ablauf eine Sperre des
+Mandanten, zählt dieser Absturz nicht; der Schritt läuft nach dem Aufheben erneut.
 
 - **Erkennen:** Der Zähler `blf.process.step.deferred` steigt je Durchlauf um 1; `code` nennt die Ursache. Je Durchlauf
   gibt es einen Logeintrag mit `tenant_id`, `correlation_id`, `instance_id`, `step_id` und `code`. Alarmieren Sie, wenn

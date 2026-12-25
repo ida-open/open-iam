@@ -21,8 +21,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 @Timeout(10)
 class ProcessWorkerTest {
     /**
-     * Der Faden endet durch seine Unterbrechung an der Leerlaufkante. Die Liste enthält alle regulären Aufrufe
-     * des Durchlaufs bis zum Fadenende.
+     * Der Faden der Prozessarbeit endet durch seine Unterbrechung an der Leerlaufkante. Im ersten Durchlauf ruft der
+     * Worker jede Arbeit einmal, alle über alle Mandanten; der nächste begänne nach einer Stunde.
      *
      * @spec SPEC-454 Nr. 4
      * @spec SPEC-454 Nr. 7
@@ -32,20 +32,25 @@ class ProcessWorkerTest {
     fun `Worker waehlt Arbeit fuer beide Adapterbindungen`() {
         for ((bound, expected) in listOf(false to BackgroundWork.PROCESS_STEP, true to BackgroundWork.PROCESS_WAKE)) {
             val running = CompletableFuture<Thread>()
-            val calls = mutableListOf<Pair<BackgroundWork, WorkScope>>()
+            val calls = ConcurrentLinkedQueue<Pair<BackgroundWork, WorkScope>>()
+            val begun = CountDownLatch(2)
             val port = BackgroundWorkPort { work, scope ->
                 if (work != BackgroundWork.PROCESS_CLEANUP) {
                     calls += work to scope
+                    begun.countDown()
                     val workerThread = Thread.currentThread()
                     if (work == expected && running.complete(workerThread)) workerThread.interrupt()
                 }
                 WorkResult(0, false)
             }
-            ProcessWorker(port, withAdapter = bound).start().use {
+            ProcessWorker(port, Duration.ofHours(1), withAdapter = bound).start().use {
+                begun.await()
                 val workerThread = running.get()
                 workerThread.join()
                 assertFalse(workerThread.isAlive)
-                assertEquals(listOf(BackgroundWork.PROCESS_ABORT to WorkScope.AllTenants, expected to WorkScope.AllTenants), calls)
+                assertEquals(2, calls.size)
+                assertEquals(setOf(BackgroundWork.PROCESS_ABORT, expected), calls.map { it.first }.toSet())
+                assertEquals(setOf(WorkScope.AllTenants), calls.map { it.second }.toSet())
             }
         }
     }
@@ -108,7 +113,10 @@ class ProcessWorkerTest {
             WorkResult(1, before == 2L)
         }
         val hour = Duration.ofHours(1)
-        ProcessWorker(port, hour, withAdapter = false, hour) { Duration.ofMillis(it) }.start().use {
+        val worker = ProcessWorker(port, hour, withAdapter = false, hour, threads = 2, SystemWorkerTime) {
+            Duration.ofMillis(it)
+        }
+        worker.start().use {
             calls.values.forEach { it.await() }
         }
     }
@@ -132,15 +140,17 @@ class ProcessWorkerTest {
         var cleanupsInWindow = -1
         val port = BackgroundWorkPort { work, scope ->
             calls += work to scope
-            if (work == BackgroundWork.PROCESS_CLEANUP) {
-                cleanupCalls++
-                cleanups.countDown()
-            } else if (work == activity) {
-                if (++activityCalls == WINDOW) cleanupsInWindow = cleanupCalls
-                activities.countDown()
+            synchronized(cleanups) {
+                if (work == BackgroundWork.PROCESS_CLEANUP) {
+                    cleanupCalls++
+                    cleanups.countDown()
+                } else if (work == activity) {
+                    if (++activityCalls == WINDOW) cleanupsInWindow = cleanupCalls
+                    activities.countDown()
+                }
+                if (work == failing) throw failure
+                WorkResult(1, work == activity && activityCalls < WINDOW)
             }
-            if (work == failing) throw failure
-            WorkResult(1, work == activity && activityCalls < WINDOW)
         }
         ProcessWorker(port, Duration.ofMillis(10), withAdapter, Duration.ofSeconds(1)).start().use { worker ->
             cleanups.await()

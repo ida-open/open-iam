@@ -159,7 +159,7 @@ class ProvisioningModuleStartTest {
             }
         }
         val modules = referenceModuleRegistry(work, types, stores.keys, emptyMap(), participants) { layouts ->
-            val directory = MemoryInstallationManifestStore(RecordDeclarations.load(), layouts)
+            val directory = MemoryInstallationManifestStore(RecordDeclarations.load(), layouts, provisioned = layouts)
             val broken = MemoryInstallationManifestStore(RecordDeclarations.of(emptyMap()), layouts)
             if (!unreadableDirectory) directory
             else object : InstallationManifestStore by directory {

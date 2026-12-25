@@ -45,7 +45,7 @@ Keine Komposition bindet ihn schon.
 - Keine Bindung einer Komposition und kein Werkzeuglauf —
   [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
 - Kein Nachweis der Tabellen —
-  [slice-771](../in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md); `provenEmpty`
+  [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md); `provenEmpty`
   liest ihn.
 
 ## 2. Definition of Done
@@ -61,7 +61,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Vertrag:** `PERS-CT-30` läuft über das veröffentlichte Testkit am Speicherdouble und am PostgreSQL-Adapter (U1 a
       bis U1 h, U8) und steht im Katalog der Vertragsfälle.
 - [ ] **PostgreSQL:** Schutz und Ausschluss halten auch bei Verlust der Bindung, und die Bindung nimmt dem Arbeitsvorrat
-      keinen Platz (U2 bis U7, U9, U10).
+      keinen Platz (U2 bis U7, U9 bis U11).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -92,7 +92,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/ports/blf-api/src/main/`, `tools/repo/ports/signaturstand.txt` | neu / update | Port und Signaturstand |
 | `blf/testing/blf-testing/src/main/` | neu / update | `PERS-CT-30`, Speicherdouble, getrennte Bindungen und Transaktionen am Aufbau |
-| `blf/adapters/driven/blf-persistence-postgresql/src/main/`, `src/integration/` | neu / update | Adapter mit eigener Sitzung; U2 bis U7, U9, U10 |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/`, `src/integration/` | neu / update | Adapter mit eigener Sitzung; U2 bis U7, U9 bis U11 |
 | `tools/repo/ports/driven.tsv` | update | `blf-testing`, `module-use-store`, `ModuleUseStore`; dazu ein Lauf ohne den Adapter, der `make contract-test` rot macht |
 | `docs/user/eigenen-adapter-schreiben.md` | update | Vertrag und zusätzliche Sitzung für eigene Persistenzadapter |
 | `harness/README.md` §Sensors, `harness/sensors/` | update | Vertragsfall und Sitzungsbedarf |
@@ -119,6 +119,7 @@ Aussagen-Berührung steht hier gar nicht.
 | U8 | `bind` mit mehreren Namen, einer ist ausgeschlossen | `bind` scheitert sofort mit `TransactionFailed(UNAVAILABLE)`; kein Name bleibt gesperrt, keine Sitzung offen | Vertrag, beide Adapter | Teilsperren bleiben; `bind` wartet |
 | U9 | Bindungssitzung nimmt an, antwortet aber nicht | `protect` endet nach der Prüffrist mit `UNAVAILABLE`; die Bindung bleibt ungültig, auch wenn die Sitzung wieder antwortet | Integration | Bestätigung ohne Frist |
 | U10 | `close` gleichzeitig mit einer Bestätigung | entweder gelingt `protect`, und der Ausschluss ist bis zum Ende der Transaktion `false`, oder `protect` ist `UNAVAILABLE` | Integration | Bestätigung und Freigabe ohne gegenseitigen Ausschluss |
+| U11 | `provenEmpty` unter eigenem Ausschluss bei leeren Tabellen: Nachweis verändert, Nachweis eines anderen Stands, Tabelle des Nachweises fehlt | je `false`; die Transaktion bleibt verwendbar | Integration | Ausnahme aus dem Lesen des Nachweises bricht ab |
 
 U9 stellt die Frist über den Aufbau des Adapters klein; der Fall wartet nicht auf der Wanduhr.
 
@@ -128,17 +129,22 @@ hält. Die Komposition macht daraus in [slice-572](slice-572-schreibbindung-und-
 Schutz und Ausschluss denselben Schlüssel verwenden.
 
 `provenEmpty` teilt mit `inspect` das Lesen von Nachweis und Tabellen, nicht das Fehlerverhalten: Ein fehlender oder
-unvollständiger Nachweis ist `false` ohne Abbruch; allein ein Lesefehler der Datenbank bricht ab.
+unvollständiger Nachweis ist `false` ohne Abbruch; allein ein Lesefehler der Datenbank bricht ab. Den Nachweis liest
+`ModuleOriginProof.read`; es liefert ohne Zeile `null` und wirft bei verändertem oder standfremdem Nachweis, was
+`provenEmpty` als `false` meldet. Fehlt die Tabelle `blf_installation_module_origin`, ist das ebenso `false`; die
+Abfrage darf die Transaktion nicht abbrechen (`ModuleOriginProof.exists`). `provenEmpty` kennt allein den Namen des
+Artefakts: Ob der Nachweis jede deklarierte Tabelle nennt, prüft weiter `inspect`. Den Nachweis im Aufbau von U1 f
+richtet dieselbe Fixture ein wie bei `PERS-CT-33`.
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-441` Nr. 2 i): Bindung, Schutz, Ausschluss, Leerheit, Prüffrist, Ausschluss von Bestätigung und Freigabe | U1 a bis U10 |
+| `SPEC-441` Nr. 2 i): Bindung, Schutz, Ausschluss, Leerheit, Prüffrist, Ausschluss von Bestätigung und Freigabe | U1 a bis U11 |
 | `SPEC-441` Nr. 9, `PERS-CT-30` | U1 a bis U1 h |
 | `SPEC-428` Nr. 8 a): Schutz bis Commit, Bestätigung auf der ursprünglichen Sitzung | U2 bis U6, U9, U10 |
 | `SPEC-386` Nr. 6: Stellung zum Rechtezähler | Ausnahme: [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) K3 und K9 |
-| DoD Port / Vertrag / PostgreSQL | U1 a bis U1 h / U1 a bis U1 h, U8 / U2 bis U7, U9, U10 |
+| DoD Port / Vertrag / PostgreSQL | U1 a bis U1 h / U1 a bis U1 h, U8 / U2 bis U7, U9 bis U11 |
 
 ## 4. Trigger
 
@@ -146,7 +152,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-771](../in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) liegt in `done/`.
+[slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) liegt in `done/`.
 Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-api` (Ort: die Pläne in `in-progress/`). Das
 [Planreview](../../../reviews/2026-12-25-slice-772-plan-review.md) ist bestanden und eingearbeitet. Der Nutzer hat den
 Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-771.
@@ -156,7 +162,7 @@ Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-771.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Der PostgreSQL-Adapter (U2 bis U7, U9, U10) geht als eigener Slice nach Port und
+- `in-progress` → `next` (zu groß): Der PostgreSQL-Adapter (U2 bis U7, U9 bis U11) geht als eigener Slice nach Port und
   Vertrag.
 - `in-progress` → `open` (blockiert): Eine Zusage aus `SPEC-441` Nr. 2 i) lässt sich mit einer eigenen Sitzung nicht
   halten; der Architect entscheidet.

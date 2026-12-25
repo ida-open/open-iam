@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.process
 
+import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -362,6 +363,7 @@ abstract class ProcessKernelFixture {
         ),
         evaluation: StepEvaluation =
             withCauses({ _, _, ref, _, _, correlationId -> inputs(ref.stepId, correlationId) }) { storedReads(it) },
+        state: () -> LifecycleState = { LifecycleState.READY },
     ) = ProcessKernel(
         unitOfWork = unitOfWork,
         tenants = object : TenantRegistry {
@@ -402,6 +404,7 @@ abstract class ProcessKernelFixture {
         commandModes = modes,
         standwahl = ports,
         eventTypes = events,
+        state = state,
     )
 
 

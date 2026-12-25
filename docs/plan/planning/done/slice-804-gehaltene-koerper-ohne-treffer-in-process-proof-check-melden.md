@@ -164,7 +164,7 @@ Erfüllt am 2026-12-25; das [Review](../../../reviews/2026-12-25-adr-0237-review
 2026-12-25 freigegeben.
 
 **Reihenfolge:** möglichst vor
-[slice-784](../in-progress/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md),
+[slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md),
 [slice-776](../open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) und
 [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md), weil sie gehaltene Körper umbauen. Keiner
 von ihnen wartet auf diesen Slice.

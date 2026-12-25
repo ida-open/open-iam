@@ -116,7 +116,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Basiskomposition | anbinden | Objekt-, Schlüssel-, Tresor- und Auditpfad |
 | PostgreSQL-Durchstich | erweitern | Gezielte Fälle aus `PSEUDO-E2E-006` und `SEC-24` |
 | `DdlFixtureQuellen.kt`, Migrationspaar unter `src/integration/fixtures/ddl/`, `NeutralesUpgradeIntegrationTest.kt`, `ReferenzschemaTest.kt` | update | `blf_reidentification_grant` im Bestand (G13) |
-| `docs/referenzanwendung/registry-text-upgrade.md` | update | Tabelle der Freigaben nachrüsten |
+| `docs/referenzanwendung/registry-text-upgrade.md` | update | Tabelle der Freigaben nachrüsten. Ist im Bestand ein Nachweis der Modultabellen eingerichtet, spielt der Betreiber das Paar mit `make module-origin-migrate` ein |
+| `ModultabellenNachweisIntegrationTest.kt` | update | Der Nachweis der Modultabellen führt die Tabelle nach dem Paar (G13) |
 | `docs/user/pseudonymisierung.md` | update | Abschnitt „Einen Klartext zurückführen“ gegen den Bau prüfen; Codes bei gesperrtem Schlüssel und gelöschtem Objekt |
 | `ReidentificationScenarios.kt`, `ReidentificationFixture` (`blf-testing`) | update | Kommentar an `deleteObject` („legt die Fixture nicht fest“) nennt `SPEC-239` Nr. 4 c) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
@@ -145,7 +146,7 @@ Aussagen-Berührung steht hier gar nicht.
 | G10 | nach der Freigabe a) Objekt gelöscht, sein Token trägt auch ein zweites Objekt, b) Attribut geleert, c) Attribut mit neuem Wert | a) `OBJECT_NOT_FOUND`; gilt `pseudonym.reidentify.request` oder das Lesen allein am Objekt, `ACCESS_DENIED`; b) `REIDENTIFICATION_NOT_POSSIBLE`; a) und b) Freigabe `APPROVED`; c) der heutige Wert | Unit | Form aus der Freigabe oder allein über das Token gelesen; a) mit `REIDENTIFICATION_NOT_POSSIBLE`; Löschen ändert die Freigabe; früherer Wert geliefert |
 | G11 | `REIDENTIFICATION_GRANT_TTL` 59 s, 1 min, 24 h, 24 h und 1 s; ohne Angabe | Ränder außerhalb `PSEUDONYMIZATION_CONFIGURATION_INVALID` am Start; sonst übernommen; 1 h | Unit | Grenze nicht geprüft |
 | G12 | je eine erfolgreiche und eine abgewiesene Ausführung mit Beobachtungs-Adapter | `blf.reidentification.count` mit `purpose`, ohne Kennungen; kein Log und kein Trace mit Klartext | Unit | Kennung am Zähler; Wert im Log |
-| G13 | Bestand ohne `blf_reidentification_grant`: Migrationspaar, danach ein ganzer Ablauf; Löschen des Mandanten | Ablauf gelingt; die Zeilen des Mandanten sind danach entfernt, die eines anderen nicht | Integration | Paar fehlt; Tabelle im Löschlauf ausgelassen |
+| G13 | Bestand ohne `blf_reidentification_grant`: Migrationspaar, danach ein ganzer Ablauf; Löschen des Mandanten | Ablauf gelingt; die Zeilen des Mandanten sind danach entfernt, die eines anderen nicht; ein vorher eingerichteter Nachweis der Modultabellen führt die Tabelle bei `blf-security` | Integration | Paar fehlt; Tabelle im Löschlauf ausgelassen; Nachweis nicht fortgeschrieben |
 | G14 | Objekt gelöscht, solange die Freigabe `REQUESTED` ist: `APPROVE` mit Berechtigung für den Typ und mit einer allein am Objekt; danach Uhr bis zur neuen Frist | mit Berechtigung für den Typ `APPROVED`, `expiresAt` neu ab `approvedAt`, danach `EXPIRED`; allein am Objekt `ACCESS_DENIED`, Zustand unverändert | Unit | `decide` weist wegen des gelöschten Objekts ab; Frist läuft ab `requestedAt` weiter |
 
 **Satztabelle:**
@@ -205,7 +206,7 @@ eingearbeitet.
 [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern ebenfalls `blf-security`; mit
 [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) gemeinsam ist allein das Öffnen eines
 Tresoreintrags, wer zuerst baut, legt es an.
-[slice-771](../in-progress/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md),
+[slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md),
 [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
 [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) erzeugen DDL-Stände; wer später auf `main` geht, erzeugt
 sie neu.

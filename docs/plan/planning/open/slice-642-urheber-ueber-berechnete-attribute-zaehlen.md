@@ -165,6 +165,9 @@ Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach 
 
 **Berührung:** [slice-806](slice-806-decideforauthorization-in-process-proof-check-halten.md) ändert ebenfalls
 `tools/repo/process-proof/soll.tsv`; er läuft nicht neben diesem Slice.
+`ProcessKernel` steht knapp unter der Grenze der Klassengröße (`SPEC-180`;
+[Review zu slice-784](../../../reviews/2026-12-25-slice-784-review.md), F-5). Der erste Slice, der die Klasse erweitert,
+zieht einen Teil mit eigener Aufgabe heraus, etwa das Ende einer abgelaufenen Übernahme.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
