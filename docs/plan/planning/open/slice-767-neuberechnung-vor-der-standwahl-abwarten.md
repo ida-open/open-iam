@@ -242,6 +242,7 @@ Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-774.
 Koordinator die Reihenfolge vor dem Start ab.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md),
 [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) und
 [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) beginnen.
 

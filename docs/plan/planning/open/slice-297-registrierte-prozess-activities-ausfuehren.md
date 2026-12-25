@@ -54,6 +54,8 @@ entscheidet [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md).
 
 - Der Prozess-Adapter bleibt Aufrufgeber nach `ProcessExecution` und `ProcessStepPort`. Activities werden
   von der Anwendung vor `initialize` registriert. Die Anwendungslogik verbleibt in der registrierenden Anwendung.
+- Das Warten auf eine Neuberechnung baut [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md); der Start
+  der Activity nutzt es (D5) und bildet kein zweites.
 - Paketaktivierung schreibt Wirkbeginn und Abbruch über
   [Slice 289](../done/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md).
   Dieser Slice ergänzt den Nachweis der Start- und Befehlsgrenze einer tatsächlich laufenden Activity.
@@ -258,10 +260,11 @@ Der Test hält die Activity über ein Double an, ohne Wartezeit (`SOLID-ZEIT-01`
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md) und
-[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) liegen in `done/`. Kein Slice in
-`in-progress/` nennt in §3 `ProcessKernel.kt`, `ProcessStandwahl.kt`, `ProcessWorker.kt` oder `RulePackage.kt` (Ort: die
-Pläne in `in-progress/`). Das [Planreview](../../../reviews/2026-12-25-slice-297-plan-review.md) und die [Nachschau zur
+**Start** (`next` → `in-progress`): [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
+[slice-296](../in-progress/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
+[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) liegen in `done/`. Kein Slice in `in-progress/` nennt
+in §3 `ProcessKernel.kt`, `ProcessStandwahl.kt`, `ProcessWorker.kt` oder `RulePackage.kt` (Ort: die Pläne in
+`in-progress/`). Das [Planreview](../../../reviews/2026-12-25-slice-297-plan-review.md) und die [Nachschau zur
 Entscheidung](../../../reviews/2026-12-25-adr-0229-review.md) sind eingearbeitet; ein Planreview dieser Fassung liegt
 unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
 [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md) ist angenommen, ihr Text steht in der Spezifikation.
