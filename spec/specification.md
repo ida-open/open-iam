@@ -18176,10 +18176,15 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
 7. **Abschalten:** `shutdown(timeout)` setzt `SHUTTING_DOWN`; neue Aufrufe sind `NOT_INITIALIZED`, Worker und Consumer
    übernehmen keine Arbeit mehr, laufende Aufrufe und Transaktionen enden bis zur Frist (Default
    `FRAMEWORK_SHUTDOWN_TIMEOUT`, SPEC-434). Was dann offen ist, wird nicht bestätigt und nach Ablauf der Lease bzw.
-   durch erneute Zustellung wieder aufgenommen; `unfinished` zählt es. Danach ist `state` `CLOSED`; ein weiterer Aufruf
-   hat keine Wirkung. Während `INITIALIZING` bricht `shutdown` die Initialisierung nach dem laufenden Schritt ab, außer
-   das Merkmal des Brokers ist mit Nr. 3 h) festgeschrieben: Dann schließt sie ab, und `shutdown` wirkt wie nach
-   `READY`. Das nach Nr. 3 d) entstandene hält sie nicht an; der Abbruch nimmt es zurück (Nr. 3 d)).
+   durch erneute Zustellung wieder aufgenommen; `unfinished` zählt es. Eine Einheit mit Lease, die so offen bleibt,
+   zählt nach ihrem Abschnitt wie nach einem Absturz. War es ihr letzter Versuch, gilt statt der Wiederaufnahme, was ihr
+   Abschnitt für diesen Fall festlegt; eine Prozessinstanz endet dann in `FAILED`, und ein Entzug, den sie bewirken
+   sollte, bleibt aus. Wartete die Einheit bei `RECALCULATION` oder `PROCESS_STEP` hinter einer anderen derselben
+   Übernahme auf ihren Lauf, verliert sie nach SPEC-486 Nr. 5 e) allein diesen Versuch, und er ist nie ihr letzter.
+   Danach ist `state` `CLOSED`; ein weiterer Aufruf hat keine Wirkung. Während `INITIALIZING` bricht `shutdown` die
+   Initialisierung nach dem laufenden Schritt ab, außer das Merkmal des Brokers ist mit Nr. 3 h) festgeschrieben: Dann
+   schließt sie ab, und `shutdown` wirkt wie nach `READY`. Das nach Nr. 3 d) entstandene hält sie nicht an; der Abbruch
+   nimmt es zurück (Nr. 3 d)).
    Die Laufzeitbindung nach Nr. 8 a) schließt nach Ende oder Frist der laufenden Arbeit. Beim Fehler nach Nr. 4
    schließt sie nach den Rücknahmen. Bereits geschützte Transaktionen halten ihren Schutz bis zum Ende.
    Erneut initialisiert wird allein eine neue Komposition.
@@ -18461,10 +18466,10 @@ WorkResult     { processed: Int, more: Boolean }
      `VirtualMachineError`, wird der Platz nicht wieder frei; der Worker nimmt dann nach a) ohnehin keine Einheit mehr
      an. Ist er belegt, bleibt jede weitere solche unverändert fällig, ohne Übernahme und ohne Versuch, und `more` zählt
      sie nicht. So kostet eine Einheit, an der Aufrufe enden, jede andere ihrer Gruppe höchstens einen Versuch und nie
-     den letzten, auch bei mehreren Fäden. Das gilt nach a), nach b) und nach einem Absturz. Endet der Prozess, verliert
-     auch eine Einheit einer anderen Gruppe, die gerade in einem anderen Faden läuft, diesen Versuch; er kann ihr
-     letzter sein. Dieser Buchstabe gilt für `runDue` mit `RECALCULATION` und `PROCESS_STEP`; jede andere Arbeit nach b)
-     folgt ihrem Abschnitt.
+     den letzten, auch bei mehreren Fäden. Das gilt nach a), nach b), nach einem Absturz und beim Abschalten nach Ablauf
+     der Frist (SPEC-428 Nr. 7). Endet der Prozess, verliert auch eine Einheit einer anderen Gruppe, die gerade in einem
+     anderen Faden läuft, diesen Versuch; er kann ihr letzter sein. Dieser Buchstabe gilt für `runDue` mit
+     `RECALCULATION` und `PROCESS_STEP`; jede andere Arbeit nach b) folgt ihrem Abschnitt.
    - f) **Prüfung nach dem letzten Versuch:** Trifft ein `Error` die erneute Prüfung einer Einheit, deren Versuche
      verbraucht sind und deren letzte Lease abgelaufen ist (`RECALCULATION`, `PROCESS_STEP`, ebenso bei `advance`),
      endet diese Transaktion ohne Wirkung. Eine weitere beendet die Einheit wie nach einem gescheiterten letzten
@@ -37595,3 +37600,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-25 | Der Deskriptor nennt je Feld (`whenEmpty`) und für die Mitglieder (`membersWhenEmpty`), ob sie leer im Ziel unbeschränkt wirken: `UNRESTRICTED`, `NOT_UNRESTRICTED` oder `UNKNOWN`, ohne Voreinstellung; `fields` ist eine Liste aus `ConnectorField`. Eine Vorlage, deren Klasse dort `NEVER` angibt, wo der Connector das Öffnen nicht ausschließt, ist `SCHEMA_VALIDATION_FAILED`, auch bei Feldern ohne `grants`; stützt sich `NEVER` auf ein nicht belegtes `NOT_UNRESTRICTED`, ist die Freigabe `CAPABILITY_MISSING`. Eine Ablösung darf `removalGrants` und `memberRemovalGrants` auch bei offener Ressource verschärfen. Für `iam` ändert sich nichts. `PRV-CT-227` neu, `PRV-CT-76` und `PTC-CT-01` ergänzt (SPEC-675 Nr. 5 und Nr. 7 b), SPEC-678 Nr. 1 und Nr. 2, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-26 | Klargestellt, Zugehörigkeit eines Ereignisses zu seiner Kette: In der Kette der Installation trägt es die Kennung der eigenen Installation, in der eines Mandanten keine; ein Ereignis einer anderen Installation ist `ScopeViolation`, deren Meldung keine Installation nennt (SPEC-441 Nr. 2 g) (2) und Nr. 7, SPEC-440 Nr. 6 d), `PERS-CT-18`) ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
 | 2026-12-26 | Klargestellt, Prüfung der Audit-Kette: Der Leseweg der Prüfung liefert jedes Ereignis der Kette, gleich welche Position es trägt, in der Kette der Installation auch eines mit fremder Kennung; der Restore zählt ein solches nicht zur Kette (SPEC-441 Nr. 7, SPEC-222 Nr. 5 (a)) ([LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
+| 2026-12-26 | Klargestellt, Abschalten: Eine Einheit mit Lease, die bis zur Frist nicht endet, zählt wie nach einem Absturz; war es ihr letzter Versuch, gilt ihr Abschnitt, eine Prozessinstanz endet in `FAILED`. Eine Neuberechnung oder ein Prozessschritt, der hinter anderen derselben Übernahme wartete, verliert höchstens diesen Versuch, nie den letzten (SPEC-428 Nr. 7, SPEC-486 Nr. 5 e)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)) |
