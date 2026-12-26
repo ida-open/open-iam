@@ -1,0 +1,257 @@
+# Slice slice-808: Fremde und verdeckte Zeilen in der Audit-Prüfung melden
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:**
+[LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) ·
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
+[ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md)
+
+**Berührte Spec-Stellen:** `SPEC-441` Nr. 7 · `SPEC-222` Nr. 4 a), b) (2) und e), Nr. 5 (a) bis (d) · `SPEC-352` Nr. 1 ·
+`SPEC-482` Nr. 2 — gelesen, nicht geändert.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-26.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+**Ziel:** Fügt jemand in den Bestand der Audit-Kette der Installation eine Zeile mit fremder Kennung ein, oder in eine
+Kette eine Zeile mit `sequence` 0 oder kleiner, meldet die Prüfung sie. Der Restore zählt eine fremde Zeile nicht zur
+Kette.
+
+**Anlass:** Beide Zeilen bleiben heute unbemerkt, die Prüfung antwortet `OK`
+([Review](../../../reviews/2026-12-25-audit-kette-der-installation-spec-review.md), Ergebnisse der Proben). Der Text
+der Spezifikation ist seit dem 2026-12-26 klargestellt; er gehört nicht zum Diff dieses Slice.
+
+**Ist, gelesen auf `af2233627`:**
+
+- `eventRows` in `PostgresAuditChainStore.kt` liest für `records` und `verificationRecords` dieselbe Seite: allein
+  Zeilen mit der eigenen Kennung und ohne `after` allein solche mit `sequence` über 0.
+- Die Prüfoperation meldet eine fremde Zeile als `CHAIN_BROKEN`, sobald der Leseweg sie liefert; sie bleibt
+  unverändert.
+- `RestoredChain` liest mit `verificationRecords` und kennt keine fremde Zeile. Liefert der Leseweg sie, zählte ohne
+  Änderung ein fremdes `AUDIT_RESTORE` mit derselben `restoreId` als erfasst, und das eigene bliebe aus.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Meldung für Ereignisse eines Mandanten, zu dem kein Mandantensatz besteht — die Prüfung fährt je geführtem
+  Mandanten, und der Leseweg hier ändert das nicht. Ein eigener Slice trägt sie.
+- Keine Abweisung beim Schreiben —
+  [slice-807](slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md).
+- Kein Entfernen fremder Zeilen — die Prüfung meldet, der Betreiber bereinigt.
+- Keine Bedingung in der Datenbank und keine Änderung am DDL — sie verhinderte, statt zu melden, und wer in den
+  Speicher schreibt, umgeht sie oft.
+- Keine Änderung an der Signatur von `AuditChainStore` und kein Vertragsfall — über den Port lässt sich keine fremde
+  Zeile anlegen; Integration und E2E belegen den Leseweg.
+
+## 2. Definition of Done
+
+### Liefer-Punkte
+
+- [ ] **Leseweg der Prüfung:** I1 bis I7.
+- [ ] **Restore:** U1 bis U3.
+- [ ] **Meldung an den Betreiber:** E1; `docs/user/betrieb-audit.md` nennt, dass open-iam eine eingefügte Zeile nicht
+      entfernt.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 wird unter ihrer Mutation rot; die Satztabelle stimmt mit dem gebauten Stand überein.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). Der Adapter ist Eingang der Einheit
+      der Persistenz; I1 bis I7 laufen dort.
+- [ ] Der Diff ändert einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (E1 unter `referenzanwendung/`): Die Closure fährt
+      alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+**Erster Schritt, vor jeder Änderung am Hauptcode:** I1 und I4 bauen und am unveränderten Adapter fahren. Beide müssen
+rot sein. Bleibt einer grün, stimmt die Ableitung nicht; der Slice geht nach `open/` und an den Architect (§4). Den
+Ausgang beider Läufe nennt §7.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `PostgresAuditChainStore.kt` | update | `eventRows` unterscheidet die zwei Lesewege; ohne `after` keine untere Grenze |
+| `PostgresAuditChainStoreTest.kt` | update | Die Probe folgt der geänderten internen Schnittstelle |
+| `RestoredChain.kt`, `AuditChainId.kt` | update | lesbare Ereignisse mit fremder Kennung überspringen; ob ein Ereignis zur Kette gehört, sagt `AuditChainId` |
+| `Audit.kt` (`blf-api`) | update | allein KDoc von `records` und `verificationRecords`; der Signaturstand der Ports bleibt gleich |
+| `AuditPruefLesebildIntegrationTest.kt` | update | I1 bis I7 |
+| `RestoreErfassungTest.kt`, `RestoreNachholenTest.kt`, `RestoreWelt.kt`, `AuditPruefBestand.kt` (`blf-testing`) | update | U1 bis U3; der Aufbau legt die fremde Zeile unmittelbar in den Bestand, weil `append` sie abweist |
+| `AuditVerifierDurchstichTest.kt`, soweit nötig `AuditVerifierPostgresFixture.kt` | update | E1 |
+| `docs/user/betrieb-audit.md` | update | nach der Tabelle der Befunde, im Commit mit dem Code: „Eine eingefügte Zeile entfernt open-iam nicht. Jede Prüfung meldet sie, bis der Betreiber sie bereinigt hat.“ |
+| `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md` | update | Lesebild der Prüfung und Audit-Verifier nennen fremde Zeilen und Zeilen mit `sequence` 0 oder kleiner |
+| `docs/developer/spec-abdeckung.md`, `stempel/` | update | schreibt der Lauf |
+
+**Lösung:**
+
+- `verificationRecords` liefert in `INSTALLATION` auch Zeilen mit anderer `installation_id`, `records` nicht. Geordnet
+  ist nach (`sequence`, `installation_id`); der Primärschlüssel macht das Paar eindeutig.
+- Cursor bleibt die `audit_id`. `ux_blf_installation_audit_id` hält sie über alle Kennungen eindeutig, sie bestimmt
+  also genau ein Paar. Die nächste Seite beginnt hinter diesem Paar.
+- Die Seite vereinigt drei Bereiche des Primärschlüssels, jeder mit `limit`: eigene Kennung, kleinere, größere. Ein
+  Vergleich mit `<>` nutzte den Schlüssel nicht. Für die eigene Kennung steht `sequence >=` der des Cursors eigens da.
+- Kopf und Bindung an die eigene Kennung bleiben, ebenso `archive` und `remove`. In `TENANT(t)` entfällt allein die
+  untere Grenze.
+- `RestoredChain` bildet Cursor und Ende aus der ungefilterten Seite und filtert danach. Eine beschädigte Zeile trägt
+  keine Kennung und zählt wie bisher.
+
+**Aufwand:** Im Review gemessen, bei rund 200.000 eigenen Zeilen und keiner fremden: unter 1 ms je Seite zu 100, alle
+Bereiche über Indizes. Fremde Zeilen liegen im Primärschlüssel nach Kennung, nicht nach Position: Jede Seite liest und
+sortiert bis zu alle fremden zusätzlich.
+
+**Matrix:**
+
+| Zelle | Fall | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| I1 | zusätzliche Zeile mit fremder Kennung hinter dem letzten Glied | `verificationRecords` liefert sie mit ihrer Kennung | Integration | allein die eigene Kennung lesen (Ist) |
+| I2 | fremde Zeilen mit kleinerer und größerer Kennung bei gleicher `sequence` wie eine eigene, `limit` 1 | jede Zeile genau einmal, in fester Reihenfolge | Integration | Cursor vergleicht allein `sequence` |
+| I3 | Kennung einer mittleren eigenen Zeile geändert | sie erscheint an ihrer Position | Integration | allein die eigene Kennung lesen |
+| I4 | eigene Zeile mit `sequence` 0 und mit −1, je für Mandant und Installation | `records` und `verificationRecords` liefern sie zuerst | Integration | ohne `after` allein `sequence` über 0 (Ist) |
+| I5 | Bestand aus I1: `records` ohne `after`, dann mit der fremden `auditId` als `after` | ohne die fremde Zeile; `AuditCursorNotFound` | Integration | fremde Bereiche auch in `records` |
+| I6 | fremde Zeile mit unlesbarem Inhalt, `limit` 1 | `Damaged` mit ihrer `auditId`, danach die nächste Seite | Integration | unlesbare Zeile wird verworfen |
+| I7 | Zeilen von B im Bestand, Lesen für A | keine Zeile von B, in beiden Lesewegen | Integration | `tenant_id` nicht eingeschränkt |
+| U1 | Restore der Installation; ihre Kette führt ein fremdes `AUDIT_RESTORE` mit derselben `restoreId` | das eigene `AUDIT_RESTORE` und sein Prüfpunkt entstehen | Unit | Filter in `RestoredChain` fehlt |
+| U2 | die erste Seite besteht allein aus 100 fremden Zeilen, dahinter ein eigenes `AUDIT_RESTORE` mit dieser `restoreId` | es zählt als erfasst, kein weiteres entsteht, der Lauf endet | Unit | Filter vor der Bildung von Cursor und Seitengröße |
+| U3 | der Kettenkopf nennt eine Zeile mit fremder Kennung (Kennung des letzten eigenen Glieds geändert) | `from` der Lücke ist `1970-01-01T00:00:00Z` | Unit | Filter allein für `AUDIT_RESTORE`; `from` stammt aus der fremden Zeile |
+| E1 | fremde Zeile in der Kette der Installation, der Betreiber prüft | Exit 1, `CHAIN_BROKEN` mit ihrer `auditId`; die Ausgabe nennt die fremde Kennung nicht | E2E | allein die eigene Kennung lesen |
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| DoD Leseweg der Prüfung / Restore / Meldung an den Betreiber | I1 bis I7 / U1 bis U3 / E1, Text der Anleitung: Review |
+| `SPEC-441` Nr. 7: Beide Lesewege liefern jedes Ereignis der Kette, gleich welche Position es trägt | I4 |
+| ebenda: `verificationRecords` in `INSTALLATION` auch mit anderer `installationId`, mit dieser Kennung und an seiner Position | I1, I3 |
+| ebenda: als `after` zulässig, und `records` liefert es nicht | I2, I5 |
+| ebenda: gleiche Position, über alle Seiten gleich geordnet, genau einmal | I2 |
+| ebenda: In `TENANT(t)` allein Ereignisse von t | I7 |
+| ebenda: beschädigte Struktur allein mit `auditId` an ihrer Stelle | I6; für eigene Zeilen bestehender Fall |
+| `SPEC-222` Nr. 5 (a): Ein lesbares Ereignis mit anderer `installationId` zählt für (a) bis (g) nicht; sein `AUDIT_RESTORE` erfasst keine `restoreId` | U1, U2 für `restoreId`; U3 für (b); übrige: (a) Anfang der Kette betrifft allein Mandanten, (c) bis (g) folgen aus denselben Werten |
+| `SPEC-222` Nr. 4 b) (2) und e): eingefügtes oder entferntes Ereignis ist `CHAIN_BROKEN`; fremde Kennung ebenso, mit seiner `auditId` | E1; an der Prüfoperation K2 aus [slice-807](slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) |
+| `SPEC-222` Nr. 4 a): Ein Befund `MANIPULATION` ergibt Exit 1 für den Lauf | E1 |
+| [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md), Fitness Function, Security-Negativtest: eingefügter Eintrag gemeldet | E1, `make e2e-embedded` |
+| [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md), Fitness Function, Lastmessung mit aktiver Kette | Ausnahme: Das Anfügen ändert sich nicht |
+| [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md), Fitness Function, übrige Zeilen | Ausnahme: ihr Gegenstand ändert sich nicht; ihre Fälle bestehen |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Stand der Freigabe:** Der Nutzer hat nach Angabe des Koordinators am 2026-12-26 den Text der Spezifikation
+angenommen. Den Bau hat er noch nicht freigegeben.
+
+**Start** (`next` → `in-progress`): Der Nutzer hat den Bau freigegeben, und das Planreview ist bestanden und
+eingearbeitet. [slice-807](slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) liegt in `done/`.
+Kein Slice in `in-progress/` ändert `Audit.kt`, `RestoredChain.kt` oder `PostgresAuditChainStore.kt` (Ort: §3 der
+Pläne dort).
+
+**Berührungen:**
+
+- [slice-589](slice-589-uebergaben-zu-fehlerhaften-vermerken-anwenden.md) ändert ebenfalls `Audit.kt`; nicht
+  nebeneinander.
+- [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
+  [slice-648](slice-648-entzug-im-zweifel.md) und
+  [slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) ändern `docs/user/betrieb-audit.md`
+  an anderer Stelle; [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) ergänzt in
+  `AuditVerifierDurchstichTest.kt` allein Tags. Gleichzeitig möglich.
+- [slice-606](slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md) teilt die
+  Kompositionen der Referenzanwendung und kann E1 samt Fixture verschieben. Wer später kommt, zieht nach.
+- [slice-791](slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) nimmt die Prüfung der Kette aus seiner Hülle
+  aus, damit eine fremde Zeile gemeldet wird; das bleibt so.
+- [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md),
+  [slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) und
+  [slice-806](slice-806-decideforauthorization-in-process-proof-check-halten.md) teilen keine Datei des Hauptcodes;
+  `soll.tsv` nennt keine Klasse der Audit-Kette.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `open` (blockiert): I1 oder I4 ist am unveränderten Adapter grün. Der Architect klärt, warum die
+  Zeile heute schon gelesen wird, und fasst Lösung und Zellen neu.
+- `in-progress` → `next` (zu groß): Die untere Grenze (I4) geht zuerst; sie braucht weder die fremden Bereiche noch
+  die Änderung am Restore. Die fremden Zeilen gehen nie ohne U1 bis U3 auf `main`.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, Review und Verifikation liegen vor, und die
+Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Sehr viele fremde Zeilen verlängern jede Seite und damit die Prüfung und den Start nach einem Restore; gemessen ist
+  allein der Fall ohne fremde. — **Ausgang:** bei der Closure.
+- `MemoryAuditChainStore` kennt keine eigene Kennung: Läge im Bestand des Doubles eine fremde Zeile, lieferte es sie
+  auch in `records`. Kein Aufrufer in U1 bis U3 liest so. — **Ausgang:** bei der Closure.
+- Eine eingefügte Zeile ergibt meist einen zweiten Befund am nächsten Glied oder am Kopf; der Betreiber sieht zwei
+  Meldungen für eine Ursache. — **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert den PostgreSQL-Adapter,
+`blf-security`, Tests und Anleitung.
+
+**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-26, beim Start gegen das
+[Register](../observations/README.md) zu wiederholen: `BEO-ALL/weiterlesen-ohne-eigene-grenze` (U2: Seiten allein aus
+übersprungenen Zeilen) und `BEO-ALL/double-und-adapter-weichen-an-randform-ab` (§6).
+
+Alle berührten Sub-Areas GF.

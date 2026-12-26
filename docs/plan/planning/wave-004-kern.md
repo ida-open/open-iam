@@ -123,6 +123,8 @@ vergessen wird.
 | [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) | Module mit Activities ohne Driving Ports prüfen | SPEC-082, SPEC-401, SPEC-299 |
 | [slice-804](done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) | Gehaltene Körper ohne Treffer in process-proof-check melden | SPEC-082, SPEC-005 |
 | [slice-806](open/slice-806-decideforauthorization-in-process-proof-check-halten.md) | `decideForAuthorization` und `checkScope` in process-proof-check halten | SPEC-082, SPEC-300, SPEC-382, SPEC-385, SPEC-388 |
+| [slice-807](open/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) | Fremde Installation in der Audit-Kette abweisen und belegen | SPEC-441, SPEC-440, SPEC-352 |
+| [slice-808](open/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) | Fremde und verdeckte Zeilen in der Audit-Prüfung melden | SPEC-441, SPEC-222 |
 | [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) | Letzten Ausgang am Neuberechnungsauftrag speichern | SPEC-004, SPEC-441 |
 | [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) | Neuberechnung vor der Standwahl abwarten | SPEC-401, SPEC-124 |
 | [slice-771](done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) | Herkunft der Modultabellen im Installationsstand nachweisen | SPEC-256, SPEC-428 |
@@ -641,6 +643,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-804](done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) →
     [slice-806](open/slice-806-decideforauthorization-in-process-proof-check-halten.md), dieser nicht neben
     slice-642, slice-743 oder slice-784, weil alle `soll.tsv` ändern.
+  - Kette der Installation im Audit:
+    [slice-807](open/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) →
+    [slice-808](open/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md).
+    Die Texte der Spezifikation sind übernommen, der Bau ist nicht freigegeben. slice-807 läuft nicht neben slice-745,
+    slice-637, slice-699 oder slice-608, weil sie dieselben Tests oder Doubles ändern; eine Reihenfolge verlangt das
+    nicht. Kein anderer Slice wartet auf die beiden.
   - Sperrfolge der Provisionierung:
     [slice-785](done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) →
     [slice-788](open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md), dieser auch nach
