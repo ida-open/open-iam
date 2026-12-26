@@ -16,14 +16,14 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) (Scope).
 
 **Berührte Spec-Stellen:** `SPEC-486` Nr. 1 b) und Nr. 5 · `SPEC-004` j) · `SPEC-454` Nr. 7 · `SPEC-531` Nr. 5 ·
-`SPEC-382` Nr. 1 b) · `SPEC-128` · `SPEC-455` Nr. 2 c) und Nr. 5 · `SPEC-992` · `SPEC-993` · `ARC-008` — gelesen,
-nicht geändert.
+`SPEC-428` Nr. 7 · `SPEC-382` Nr. 1 b) · `SPEC-128` · `SPEC-455` Nr. 2 c) und Nr. 5 · `SPEC-992` · `SPEC-993` ·
+`ARC-008` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Schnitt aus
 [slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md)). **Datum:** 2026-12-19;
-fortgeschrieben 2026-12-25.
+fortgeschrieben 2026-12-26.
 
 ---
 
@@ -69,8 +69,10 @@ eingearbeitet):
 **Hingenommen:** Die übrigen Einheiten der Gruppe warten einmal bis zum Ablauf ihrer Lease, auch ein Entzug. Endet der
 Prozess, verliert auch eine Einheit einer anderen Gruppe, die gerade in einem anderen Faden läuft, diesen Versuch; er
 kann ihr letzter sein. Scheitern sehr viele Einheiten eines Mandanten mit `VirtualMachineError`, kostet jede einzeln
-Neustarts. Ein `VirtualMachineError` an einer Einheit ohne Zählung startet die JVM bei jedem Neustart erneut (F03). Bei
-einer Höchstzahl von 1 läuft jede Einheit allein.
+Neustarts. Ein `VirtualMachineError` an einer Einheit ohne Zählung startet die JVM bei jedem Neustart erneut (F03).
+Bei einer Höchstzahl von 1 läuft jede Einheit allein. Beim Abschalten verliert ein Schritt seinen letzten Versuch,
+wenn er bis zur Frist nicht fertig ist oder wenn die Frist zwischen seiner Übernahme und seinem Beginn endet; ebenso,
+wenn die Plattform den Prozess vorher beendet. Die Instanz endet `FAILED`, und ein Entzug bleibt aus.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -141,11 +143,20 @@ Aussagen-Berührung steht hier gar nicht.
 | `ProvisioningWorker.kt`, `OrderProcessor.kt` | update | Behandlung in `runOnce`; Kennzeichnung |
 | `Basiskomposition.kt` | update | Rückruf hinter einer austauschbaren Stelle, Beobachtungs-Adapter an die Worker |
 | Tests: `RecalculationWorkerTest.kt`, `ProcessWorkerTest.kt`, `BasiskompositionTest.kt`, neue Klassen in `blf-model`, `blf-security` und `open-iam-provisioning` | neu / update | Zellen |
-| `docs/user/auftraege-und-warteschlangen.md`, `docs/user/komposition.md` | update | Metriken, Neustart, Rückruf |
+| `docs/user/auftraege-und-warteschlangen.md`, `docs/user/komposition.md` | update | Metriken, Neustart, Rückruf; Versuche beim Abschalten, Text unten |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `tools/repo/process-proof/soll.tsv`, `stempel/` | update, soweit nötig | Matrix, Beschreibung der neuen Fälle, Sollform, Stempel aus den Läufen |
 
 Die Behandlung steht einmal in `blf-model`, nicht je Worker: Jeder dieser Worker darf das Modul schon verwenden, auch
 `open-iam-provisioning`. `OrderProcessor` übernimmt je Auftrag einzeln und braucht allein die Kennzeichnung.
+
+**Text für `docs/user/komposition.md`,** im Commit mit dem Code; er ersetzt den Absatz „Ein Schritt, der erst nach dem
+Ende der Komposition fertig wird, …“ unter „Prozesse anhalten“:
+
+> Ein Schritt, der erst nach dem Ende der Komposition fertig wird, hat keine Wirkung. Seine Übernahme läuft ab und
+> zählt als Versuch. Sind Versuche übrig, führt ein anderes Replikat ihn danach aus. Schritte, die hinter einem
+> anderen warteten, verlieren dabei höchstens diesen Versuch, nie den letzten. War es für den laufenden Schritt der
+> letzte erlaubte Versuch, endet die Instanz `FAILED`, und ein Entzug bleibt aus. Erlauben Sie deshalb mehr als einen
+> Versuch und wählen Sie die Frist länger als den längsten Schritt; so lange muss auch Ihre Plattform warten.
 
 **Größe:** etwa 12 Kotlin-Dateien im Hauptquelltext.
 
@@ -168,7 +179,7 @@ Je Worker heißt: `RecalculationWorker`, `ProcessWorker`, `PseudonymizationRunWo
 | W12 | Momentwert vor und nach dem Anhalten, zwei angehaltene Arbeiten, nach `close`, ohne Adapter | vorher kein Wert, danach je Arbeit 1 mit `work`; `iam.work.halted` für `PROVISIONING_ORDER`; nach `close` abgemeldet; ohne Adapter ohne Wirkung | Unit | Zähler statt Momentwert; Name des Kerns für die IAM-Arbeit; nicht abgemeldet |
 | W13 | drei Mandanten, `LinkageError` in A; dazu in B eine Ausnahme; dazu in C ein zweiter `Error`; Gegenlauf `OutOfMemoryError` in A; je Arbeit mit `TenantRun` einmal | C läuft, der Aufruf endet mit dem `Error` aus A; B zählt in `blf.work.tenant.failed`, A nicht; im Gegenlauf beginnen B und C nicht | Unit | Abbruch bei A; `PERSISTENCE_UNAVAILABLE` statt `Error`; `VirtualMachineError` läuft weiter |
 | W14 | Grenze der Gruppe: gewöhnliche Einheiten vor, zwischen und hinter einer mit abgelaufener Lease und einer mit letztem Versuch; `maxAttempts` 1; daneben eine unverändert gelassene | die Gruppe endet davor, `more` ist wahr, die einzelne läuft allein, in der Folge der Fälligkeit; die unverändert gelassene hält nichts auf | Unit | Einheit übersprungen statt Grenze; `more` falsch; Reihenfolge nach Kennung |
-| W15 | geordnetes Abschalten, während der erste Schritt einer Gruppe läuft; dahinter fällig ein gewöhnlicher Schritt und einer mit letztem Versuch, dieser trägt einen Entzug; danach ein anderes Replikat nach Ablauf der Lease | der gewöhnliche verliert höchstens einen Versuch; der letzte Versuch war nicht übernommen, der Entzug wirkt | Unit | Grenze der Gruppe fehlt: Instanz `FAILED` |
+| W15 | geordnetes Abschalten, `PROCESS_STEP`, zwei Fäden: A, B und C sind in dieser Folge fällig, C trägt einen Entzug und steht vor dem letzten Versuch; ebenso mit C bei `maxAttempts` 1. A läuft über die Frist, B wartet hinter A; den zweiten Faden hält eine Instanz eines anderen Mandanten an. Danach arbeitet ein neuer Kern nach Ablauf der Leases weiter | beim Abschalten ist C nicht übernommen, `stepAttempts` von C ist vor seinem Lauf unverändert, sein Entzug wirkt; A und B haben je einen Versuch verloren und laufen je allein | Unit | Grenze vor dem letzten Versuch entfällt: C endet beim Abschalten `FAILED` |
 
 **Satztabelle:**
 
@@ -180,6 +191,7 @@ Je Worker heißt: `RecalculationWorker`, `ProcessWorker`, `PseudonymizationRunWo
 | Nr. 5 a): Fäden, keine Einheit mehr, Zeile, Rückruf, `halt(1)`, ohne Rückruf | W1, W6, W7, W10 |
 | Nr. 5 b): Zeile, Wartezeit, neuer Faden, Ende über die Zählung; Worker ohne eigenen Faden | W2, W9, W11; W8 |
 | Nr. 5 e), `SPEC-004` j), `SPEC-454` Nr. 7: eigene Gruppe, ein Platz je Replikat und Arbeit | W4, W5, W14, W15 |
+| `SPEC-428` Nr. 7: Einheit mit Lease nach der Frist; `SPEC-486` Nr. 5 e): beim Abschalten | W15 allein für `PROCESS_STEP`, weil `RecalculationWorker.close` ohne Frist wartet; die Gruppengrenze für `RECALCULATION` belegen W4 und W14; letzter Versuch des laufenden Schritts: `ProcessLifecycleTest` (die Lease läuft ab) und W2 (Ende nach der Höchstzahl); Frist der Neuberechnung: Ausnahme, [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
 | Nr. 5 f): Prüfung nach dem letzten Versuch, zweite Transaktion nur bei unverändertem Stand | W5 |
 | ebenda: Pseudonymisierungslauf, `DOMAIN_PROVISIONING_ORDER`, Neuableitung, Quellenlauf | Ausnahme: [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md), [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md), [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md); die Neuableitung trägt der Slice ihres Workers |
 | Nr. 5 c): Arbeit hält an, übrige laufen; Neustart nimmt sie wieder auf | W3, W6, W8; Neustart: der Zustand liegt allein im Worker, Review |

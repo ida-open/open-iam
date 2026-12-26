@@ -16,8 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
 [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md)
 
-**Berührte Spec-Stellen:** `SPEC-441` Nr. 7 · `SPEC-222` Nr. 4 a), b) (2) und e), Nr. 5 (a) bis (d) · `SPEC-352` Nr. 1 ·
-`SPEC-482` Nr. 2 — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-441` Nr. 7 · `SPEC-222` Nr. 4 a), b) (2) und e), Nr. 5 (a) bis (d) · `SPEC-352` Nr. 1 —
+gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
