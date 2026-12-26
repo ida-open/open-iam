@@ -219,7 +219,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 Vorlage unter `docs/reviews/`. Alle vier sind noch ungeprüft.
 
 **Start** (`next` → `in-progress`):
-[slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) und
+[slice-810](slice-810-zeiten-eines-auftrags-in-der-lesesicht.md) und
 [slice-669](slice-669-werte-eines-auftrags-je-versuch-in-der-bibliothek.md) liegen in `done/`, und kein Slice
 in `in-progress/` ändert `SPEC-357` oder nennt in §3 `blf-security`. Kein Slice in `in-progress/` nennt in §3
 `blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau freigegeben.

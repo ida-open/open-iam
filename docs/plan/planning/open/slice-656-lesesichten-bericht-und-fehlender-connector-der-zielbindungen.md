@@ -65,6 +65,8 @@ außerhalb von `iam` allein die betroffene Bindung an.
 - `absenceUnconfirmed` und `absenceStatedBy` —
   [slice-686](slice-686-abwesenheit-einer-ressource-bestaetigen.md).
 - `RETIRED` in den Sichten — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+- Zeiten eines Auftrags und `orders` für abgeschlossene Aufträge (`PRV-CT-228`) —
+  [slice-810](slice-810-zeiten-eines-auftrags-in-der-lesesicht.md), direkt danach.
 - Schreibzugriff einer Fachdomäne außer `iam`: Die Grenze aus
   [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) §3 gilt weiter (G-1 bis G-3),
   ebenso U-1 aus [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
@@ -293,8 +295,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau
 freigegeben.
 
-**Bindung nach außen:** in `done/`, bevor [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md) beginnt; kein
-Release der Bibliothek vor [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
+**Bindung nach außen:** in `done/`, bevor [slice-810](slice-810-zeiten-eines-auftrags-in-der-lesesicht.md) beginnt;
+kein Release der Bibliothek vor [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

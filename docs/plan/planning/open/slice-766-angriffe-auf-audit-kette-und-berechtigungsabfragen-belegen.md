@@ -62,7 +62,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Kette und Aufbewahrung:** `SEC-13` läuft vollständig.
+- [ ] **Kette und Aufbewahrung:** `SEC-13` läuft vollständig; (l) belegt
+      [slice-809](slice-809-audit-daten-ohne-mandantensatz-melden.md), das vorher liegt.
 - [ ] **Prüfpunktschlüssel:** `SEC-98` läuft vollständig.
 - [ ] **Abfragen:** `SEC-48` läuft vollständig.
 
@@ -109,7 +110,7 @@ Vor `next` zerlegt der Planner jede Zeile in ihre Teilfälle (§4).
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| S1 | `SEC-13`: jeder Buchstabe aus Anm. 3 zu `SPEC-057` | je Buchstabe das Ergebnis aus Anm. 4 | E2E, `make e2e-embedded` | je Buchstabe die zugehörige Prüfung entfällt |
+| S1 | `SEC-13`: jeder Buchstabe aus Anm. 3 zu `SPEC-057` außer (l), siehe [slice-809](slice-809-audit-daten-ohne-mandantensatz-melden.md) | je Buchstabe das Ergebnis aus Anm. 4 | E2E, `make e2e-embedded` | je Buchstabe die zugehörige Prüfung entfällt |
 | S2 | `SEC-98`: Prüfpunkt mit Schlüssel des anderen Mandanten, Ausfall und leerer Bestand des Ports, Signieren für fremden Bereich | `MANIPULATION` in der Kette von A; kein Prüfpunkt ohne Signatur, die Anfügungen laufen weiter; das Aufbewahrungsverfahren entfernt nichts | E2E, `make e2e-embedded` | `keyId` ohne Mandant gesucht; leerer Bestand gilt als signiert |
 | S3 | `SEC-48`: Erklärung, Stapel, Liste und Simulation ohne Leserecht, fremde Ziele, nicht aktive Identität, fremder Cursor, Entscheidung `FAILED` | nichts offengelegt, wie nicht vorhanden; bei `FAILED` der Code ohne Wert, Regelkennung und fremde Kennung | E2E, `make e2e-embedded` | `FAILED` nennt die Kennung des Objekts; Cursor ohne Aufrufer geprüft |
 

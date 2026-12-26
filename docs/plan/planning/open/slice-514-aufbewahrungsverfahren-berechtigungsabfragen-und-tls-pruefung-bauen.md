@@ -140,6 +140,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/main/` | update | Bindung von Aufbewahrungsverfahren und Abfragen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
+`AuditChainStore` ist mit [slice-809](slice-809-audit-daten-ohne-mandantensatz-melden.md) bei elf Operationen und
+damit voll (`SPEC-181`). Braucht das Aufbewahrungsverfahren eine weitere, teilt der Slice den Port nach
+`SPEC-441` Nr. 10 und nennt ihn vor dem Start in der Tabelle.
+
 **Pflichtport der Abfragen** (`SPEC-388` Nr. 1, `SPEC-387` Nr. 7 c)), übernommen aus dem
 [Planreview](../../../reviews/2026-12-25-slice-073-plan-review.md) zu slice-073:
 

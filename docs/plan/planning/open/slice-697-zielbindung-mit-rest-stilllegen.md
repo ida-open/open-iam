@@ -17,7 +17,8 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Berührte Spec-Stellen:** `SPEC-119` Nr. 3 · `SPEC-674` Nr. 3 und Nr. 4 c) · `SPEC-675` Nr. 3 d), Nr. 5 und Nr. 7 f)
 (1) bis (3) · `SPEC-679` Nr. 2, Nr. 3 und Nr. 4 e) · `SPEC-681` · `SPEC-682` (`PRV-CT-202`, `PRV-CT-206` Teil
-„Stilllegung“, `PRV-CT-220` Teil „Stilllegung mit Rest“, `PRV-CT-221` Teil „Stilllegung“) · `SPEC-057` (`SEC-538`)
+„Stilllegung“, `PRV-CT-220` Teil „Stilllegung mit Rest“, `PRV-CT-221` Teil „Stilllegung“,
+`PRV-CT-228` Teil „Fremdes Ende“) · `SPEC-057` (`SEC-538`)
 
 **Verantwortlich:** —
 
@@ -61,7 +62,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Rest und Voraussetzungen:** `bindingRemainder` und jede Abweisung; SR-1, SR-3 bis SR-13, SR-25 und SR-26
       sind grün, ihre Mutationen rot.
-- [ ] **Stilllegung:** Wirkung, Meldung und gleichzeitige Vorgänge; SR-2, SR-14 bis SR-24, SR-27 und SR-28 sind grün,
+- [ ] **Stilllegung:** Wirkung, Meldung und gleichzeitige Vorgänge; SR-2, SR-14 bis SR-24 und SR-27 bis SR-29 sind grün,
       ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt den Ablauf vom Beenden der Bedarfe über die Sperre bis
       zur zweiten Bestätigung, dass sie endgültig ist, dass ein Mensch verbliebene Rechte im Ziel entfernt und dass ein
@@ -153,6 +154,7 @@ ungeklärt, und die Bindung ist manuell gesperrt. P1 und P2 sind verschiedene Pe
 | SR-26 Anderer Entzug hindert | B, `PRV-CT-202`, angehaltene Erweiterung; `DISABLE` als Zusatz nach `SPEC-675` Nr. 7 f) (2) | Unter `holdExtensions`, je eigener Lauf: daneben ein Mitglied mit `NEVER`, Auftrag in `RETRYABLE`; Fachdomäne mit `RestoreHold`, ein gemischter Auftrag entfernt das Feld und ein Mitglied mit `NEVER`; ein letztes Mitglied mit `LAST`, Auftrag in `HELD`, auch wenn der Test danach im Ziel ein weiteres hinzufügt; `absenceGrants` mit `REMOVE` und mit `DISABLE` ohne Löschfreigabe: `BINDING_IN_USE`. Nach `KEEP` ist die Stilllegung zulässig | Ausnahme gilt der ganzen Ressource; sie gilt dem ganzen Auftrag; `LAST` zählt wie `ALWAYS`; Löschen bzw. Deaktivieren bei `absenceGrants` ist ausgenommen |
 | SR-27 Nicht lesbares Ziel | B, `PRV-CT-220`, Stilllegung mit Rest | Das Ziel verschweigt den Inhalt, der Auftrag des Entzugs steht in `QUARANTINED`: `bindingRemainder` nennt den Entzug; unter der manuellen Sperre legen zwei Personen die Bindung still. Eigener Lauf ohne Nachweis `PTC-CT-36`: ebenso | Entzug fehlt im Rest; ein Entzug in `QUARANTINED` hindert die Stilllegung; ohne Nachweis `BINDING_IN_USE` |
 | SR-28 Nicht belegt gespeichert | B, `PRV-CT-221`, Stilllegung; Rest als Zusatz nach `SPEC-675` Nr. 7 f) (2) | Der Entzug wartet mit `NOT_PERSISTED`, das Quellobjekt ist gelöscht, die Bindung wird manuell gesperrt, eine weitere Übernahme folgt; zwei Personen legen mit Rest still: Bindung `RETIRED`, Auftrag `DISCARDED`, der aufgegebene Entzug gemeldet, danach keine Angabe der Ressource mehr. `retireBinding` vorher: `BINDING_IN_USE` | Der wartende Entzug gilt als noch ausführbar |
+| SR-29 Zeiten beim fremden Ende | B, `PRV-CT-228`, Fremdes Ende | Die Stilllegung verwirft den Auftrag während eines `read` in `RECONCILING`; der Worker kehrt danach zurück: `closedAt` ist der Zeitpunkt der Stilllegung, `timesComplete` falsch, und keine Angabe ändert sich mehr. Die Angaben baut [slice-810](slice-810-zeiten-eines-auftrags-in-der-lesesicht.md) | `timesComplete` wird allein bei der Übernahme falsch; die späte Rückkehr schreibt Zeiten |
 | SR-20 Löschumfang | B, `PRV-CT-203` | Das Quellobjekt wird nach der Stilllegung gelöscht: Ressource, `externalKey` und Eigentumsnachweis entfallen sofort, auch ohne Vollständigkeitsbeleg | Der aufgegebene Entzug gilt als ausstehend; Angaben bleiben an der stillgelegten Bindung |
 
 **Satztabelle:**
@@ -180,6 +182,7 @@ ungeklärt, und die Bindung ist manuell gesperrt. P1 und P2 sind verschiedene Pe
 | `SEC-538`: Voraussetzungen und Nachweis; Bereich | SR-2 bis SR-13; [slice-698](slice-698-belegter-bereich-nach-einer-stilllegung.md) |
 | Fitness Function [ADR-0207](../../adr/0207-zielbindung-mit-unausfuehrbarem-rest-stilllegen.md): `PRV-CT-202` in `make contract-test`; `make port-signaturen-check` | SR-1 bis SR-16 und SR-21, der Lauf liest den Bericht aus `make test`; zwei Teilfälle BB-1; Signaturstand nach §2 |
 | Fitness Function [ADR-0218](../../adr/0218-angehaltene-erweiternde-entfernung-hindert-stilllegung-nicht.md), `make contract-test` | `PRV-CT-202`: SR-23 bis SR-26; `PRV-CT-94`: [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) |
+| `SPEC-674` Nr. 3, Zeiten eines Auftrags: Ende einer Bearbeitung ohne das Ergebnis ihres Workers | SR-29; übrige Sätze [slice-810](slice-810-zeiten-eines-auftrags-in-der-lesesicht.md) |
 | `PRV-CT-221`, „Stilllegung“ ([ADR-0230](../../adr/0230-aenderung-uebersteht-neustart-des-ziels.md)) | SR-28; Fitness Function: [slice-778](slice-778-auf-dauerhafte-speicherung-im-ziel-warten.md) |
 | `SPEC-678` Nr. 1, „Belegtes Leserecht“ ([ADR-0225](../../adr/0225-leserecht-des-connectors-belegen.md)) | SR-27 für die Stilllegung; Fitness Function: [slice-681](slice-681-stabile-kennung-und-aenderung-ohne-fremde-wirkung.md) und die dort genannten Slices |
 
@@ -198,8 +201,8 @@ ungeklärt, und die Bindung ist manuell gesperrt. P1 und P2 sind verschiedene Pe
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat SR-1 bis SR-28 gegen die Spezifikation gelesen; der Bericht liegt
-nach der Vorlage unter `docs/reviews/`. SR-27 und SR-28 sind noch ungeprüft.
+**Einplanung** (`open` → `next`): Ein Reviewer hat SR-1 bis SR-29 gegen die Spezifikation gelesen; der Bericht liegt
+nach der Vorlage unter `docs/reviews/`. SR-27 bis SR-29 sind noch ungeprüft.
 
 **Start** (`next` → `in-progress`): [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md) liegt in `done/`.
 Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau
