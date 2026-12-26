@@ -2164,6 +2164,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      checkpoints(tx, scope): List<AuditCheckpoint>
      verificationRecords(tx, scope, after?, limit): List<AuditVerificationRecord>
      verificationCheckpoints(tx, scope): List<AuditVerificationCheckpoint>
+     chainTenantIds(tx): List<Text>
      saveCheckpoint(tx, scope, checkpoint)
      removeCheckpoints(tx, scope)
      archive(tx, scope, throughAuditId)
@@ -2197,6 +2198,11 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    Inhalt. Eine beschädigte Ereignisstruktur liefert allein die `auditId`, die auch als Cursor nutzbar bleibt.
    Eine beschädigte Prüfpunktstruktur liefert allein die `sequence`. Ein Fehler des Datenzugriffs schlägt als
    Datenhaltungsfehler fehl. Die normalen Speicherlesemethoden behalten ihren bestehenden Fehlervertrag.
+   `chainTenantIds` liefert jede Kennung eines Mandanten, unter der ein Ereignis (Online-Speicher oder Archiv), ein
+   Prüfpunkt oder ein Kettenkopf mit `auditId` liegt, genau einmal, gleich ob ein Mandantensatz besteht, aufsteigend
+   nach der UTF-8-Bytefolge. Sie liefert den gespeicherten Text, auch wenn er nicht die Form einer `tenantId` hat, und
+   läuft allein im Geltungsraum `INSTALLATION`; jeder andere Aufruf ist der Fehler nach Nr. 2 g). Die Prüfoperation ruft
+   sie im selben Lesebild wie die Kette der Installation (SPEC-222 Nr. 4 i)).
    `archive` und `remove` wirken allein auf einen zusammenhängenden Anfang. `removeCheckpoints` ruft allein der Lauf,
    der die ganze Kette eines Mandanten in `DELETED` entfernt (SPEC-123, „Append-only und Aufbewahrung“ e)).
 
@@ -2288,9 +2294,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-13` | `OutboxStore`: `markHandled` zweimal; Zeilen ohne `handledAt`, mit `handledAt` und mit `sentAt` in zwei Mandanten, auch mit gleichem `occurredAt`; `unsent` mit `after` über mehrere Seiten; `occurredAt`, `handledAt` und `sentAt` mit Nanosekundenanteil 1 und 999 999 999, `trace` | `true`, dann `false`; `unhandled` führt allein Zeilen ohne beide; `unsent` liefert jede unversandte Zeile des Mandanten genau einmal in fester Ordnung mit `handledAt`; `unsent`, `unhandled` und `trace` liefern jeden Zeitpunkt auf die Nanosekunde gleich |
    | `PERS-CT-14` | `RecordStore`: in einer Tabelle mit `TEXT`-Schlüssel und eindeutigem Index zwei Datensätze, deren Werte sich allein in der Groß- und Kleinschreibung unterscheiden (`correlation_id` in zwei Schreibweisen derselben UUID), `get`, `find` mit `equals` und Sperre auf die eine; derselbe Wert in gleicher Schreibweise zweimal mit `insertIfAbsent`; in einer Spalte vom Typ `uuid` dieselbe UUID in zwei Schreibweisen | Zwei Datensätze ohne `RecordViolation`; `get` und `equals` treffen allein die genannte Schreibweise, die Sperre auf die eine hält die andere nicht auf; `true`, dann `false`; im Typ `uuid` ein Datensatz, die zweite Schreibweise `false` bzw. `RecordViolation` |
    | `PERS-CT-15` | `CounterStore`: `RIGHTS` von A, nie erhöht, `ADVANCE` ohne `expected` und `READ` in derselben Transaktion; in einer zweiten `ADVANCE` mit `expected` 1 und `READ`; in einer dritten `ADVANCE` mit `expected` 1; danach `READ` auf `RIGHTS` von A, `PACKAGE(p)` von A und `RIGHTS` von B | `ADVANCE` liefert 1 und `READ` 1; `ADVANCE` liefert 2 und `READ` 2; `CONFLICT` ohne Wirkung; der Stand von A bleibt 2, `PACKAGE(p)` und `RIGHTS` von B stehen auf 0 |
-   | `PERS-CT-16` | `AuditChainStore`: Kette von A mit den Ereignissen e1 bis e5, `archive` bis e2; `records` ohne `after` mit `limit` 3, mit `after` e2 und `limit` 2, mit `after` e4 und `limit` 10, mit `after` e5; Prüfpunkte mit `sequence` 10, 2 und 3 in dieser Reihenfolge für A und einer ohne `tenantId` in `INSTALLATION`, dann `checkpoints` für beide; `saveCheckpoint` mit `scope` A und `tenantId` B und mit `scope` `INSTALLATION` und `tenantId` A; `archive` bis e5 zweimal; `remove` bis e3, dann nochmals bis e3 und bis zu einem Ereignis von B; `records` mit `after` e3, einer unbekannten Kennung und der Kennung des Ereignisses von B; `remove` bis e5, `lockHead` und `append` | `[e1, e2, e3]`; `[e3, e4]`; `[e5]`; `[]`; für A `[2, 3, 10]` ohne den der Installation, für die Installation der eine ohne `tenantId`; die beiden `saveCheckpoint` sind `ScopeViolation` ohne Wirkung; `records` führt weiter e1 bis e5; nach `remove` bis e3 `[e4, e5]`, die beiden weiteren `remove` sind eine Ausnahme ohne Fehlercode, die Kette bleibt `[e4, e5]`; die drei nicht in A geführten `after` ergeben `AuditCursorNotFound` ohne Fehlercode und mit derselben Meldung ohne Hinweis auf die Ursache oder eine andere Kette; nach `remove` bis e5 ist `records` leer, `lockHead` liefert `auditId` und `eventHash` von e5, und `seal` des `append` erhält genau diesen Kopf |
+   | `PERS-CT-16` | `AuditChainStore`: Kette von A mit den Ereignissen e1 bis e5, `archive` bis e2; `records` ohne `after` mit `limit` 3, mit `after` e2 und `limit` 2, mit `after` e4 und `limit` 10, mit `after` e5; Prüfpunkte mit `sequence` 10, 2 und 3 in dieser Reihenfolge für A und einer ohne `tenantId` in `INSTALLATION`, dann `checkpoints` für beide; `saveCheckpoint` mit `scope` A und `tenantId` B und mit `scope` `INSTALLATION` und `tenantId` A; `archive` bis e5 zweimal; `remove` bis e3, dann nochmals bis e3 und bis zu einem Ereignis von B; `records` mit `after` e3, einer unbekannten Kennung und der Kennung des Ereignisses von B; `remove` bis e5, `lockHead` und `append`; `chainTenantIds` in `INSTALLATION` nach dem ersten `archive` und zwischen `remove` bis e5 samt `removeCheckpoints` für A und dem `append`, dabei ein Mandant C, für den allein `lockHead` lief, und zwei Mandanten `contract-d` und `contract-E`, für die allein `saveCheckpoint` lief | `[e1, e2, e3]`; `[e3, e4]`; `[e5]`; `[]`; für A `[2, 3, 10]` ohne den der Installation, für die Installation der eine ohne `tenantId`; die beiden `saveCheckpoint` sind `ScopeViolation` ohne Wirkung; `records` führt weiter e1 bis e5; nach `remove` bis e3 `[e4, e5]`, die beiden weiteren `remove` sind eine Ausnahme ohne Fehlercode, die Kette bleibt `[e4, e5]`; die drei nicht in A geführten `after` ergeben `AuditCursorNotFound` ohne Fehlercode und mit derselben Meldung ohne Hinweis auf die Ursache oder eine andere Kette; nach `remove` bis e5 ist `records` leer, `lockHead` liefert `auditId` und `eventHash` von e5, und `seal` des `append` erhält genau diesen Kopf; `chainTenantIds` führt beide Male A, `contract-d` und `contract-E` je genau einmal und C nicht, `contract-E` vor `contract-d` |
    | `PERS-CT-17` | `CommandStore`: in A Aufzeichnungen von `PRINCIPAL` mit `createdAt` 09:59:59.999999 (r0), 10:00:00.000000 (r1) und 10:00:00.000001 (r2), je eine von `PROCESS` und `SOURCE_RUN` um 08:00 und in B eine von `PRINCIPAL` um 08:00; `purge` mit `createdUntil` 10:00:00.000000 und `limit` 10; dann mit `createdUntil` 10:00:00.000001; zwei weitere von `PRINCIPAL` um 09:00 und `purge` mit `createdUntil` 10:00:00.000000 und `limit` 1, dreimal; drei Aufzeichnungen mit `digest`, `macKeyId` und `subjects` [o1, o2], [o2] und [o3], `dropDigests` für o1, nochmals für o1, für o2 und in B für o1 | 1 (r0; r1 und r2 bleiben); 1 (r1; r2 bleibt); 1, 1, 0; die Aufzeichnungen von `PROCESS`, `SOURCE_RUN` und B bleiben; nach `dropDigests` für o1 fehlen `digest` und `macKeyId` der ersten, ihre `questions`, `result` und `subjects` sind unverändert, die beiden anderen unverändert; die Wiederholung wirkt nicht; nach o2 fehlen sie auch an der zweiten, die dritte ist unverändert; in B ändert sich nichts |
-   | `PERS-CT-18` | Geltungsraum: in `execute(TENANT(A))` je eine Operation jedes Speichers aus Nr. 3 bis Nr. 8 und des `RecordStore` mit `tenantId` B, bei `AuditChainStore` und `AuditLog` mit `scope` `TENANT(B)`, bei `TenantRegistry` `find`, `insert` und `update` für den Satz von B und `list`; dasselbe in `execute(INSTALLATION)`; danach dieselben Aufrufe mit A in `execute(TENANT(A))`; in `execute(TENANT(A))` `AuditLog.append` mit `scope` `TENANT(A)`, dessen `seal` ein Ereignis von B bzw. eines der Installation liefert, und in `execute(INSTALLATION)` `AuditLog.append` mit `scope` `INSTALLATION`, dessen `seal` ein Ereignis von A bzw. eines mit der `installationId` einer anderen Installation liefert | In `TENANT(A)` jeweils `ScopeViolation`, eine Ausnahme ohne Fehlercode; ihre Meldung nennt weder B noch einen Wert aus B; nichts aus B gelesen, geändert oder gesperrt, B unverändert; in `INSTALLATION` gelingt jeder Aufruf; die Aufrufe mit A gelingen; die vier `append` mit fremdem Ereignis rufen `seal` je einmal und sind danach `ScopeViolation`, deren Meldung weder A noch B noch eine Installation nennt; kein Ereignis ist gespeichert, und der Kopf beider Ketten ist unverändert |
+   | `PERS-CT-18` | Geltungsraum: in `execute(TENANT(A))` je eine Operation jedes Speichers aus Nr. 3 bis Nr. 8 und des `RecordStore` mit `tenantId` B, bei `AuditChainStore` und `AuditLog` mit `scope` `TENANT(B)`, bei `AuditChainStore` auch `chainTenantIds`, bei `TenantRegistry` `find`, `insert` und `update` für den Satz von B und `list`; dasselbe in `execute(INSTALLATION)`; danach dieselben Aufrufe mit A in `execute(TENANT(A))`; in `execute(TENANT(A))` `AuditLog.append` mit `scope` `TENANT(A)`, dessen `seal` ein Ereignis von B bzw. eines der Installation liefert, und in `execute(INSTALLATION)` `AuditLog.append` mit `scope` `INSTALLATION`, dessen `seal` ein Ereignis von A bzw. eines mit der `installationId` einer anderen Installation liefert | In `TENANT(A)` jeweils `ScopeViolation`, eine Ausnahme ohne Fehlercode; ihre Meldung nennt weder B noch einen Wert aus B; nichts aus B gelesen, geändert oder gesperrt, B unverändert; in `INSTALLATION` gelingt jeder Aufruf; die Aufrufe mit A gelingen; die vier `append` mit fremdem Ereignis rufen `seal` je einmal und sind danach `ScopeViolation`, deren Meldung weder A noch B noch eine Installation nennt; kein Ereignis ist gespeichert, und der Kopf beider Ketten ist unverändert |
    | `PERS-CT-19` | Mandant im Argument: in `CommandStore` `lock` mit `tenantId` A und dem Schlüssel von B, `put` mit `tenantId` A und der Aufzeichnung von B, je in `execute(TENANT(A))` und in `execute(INSTALLATION)`; danach in `execute(INSTALLATION)` `lock` und `put` mit `tenantId` B und Schlüssel bzw. Aufzeichnung von B | In beiden Geltungsräumen jeweils `ScopeViolation`, eine Ausnahme ohne Fehlercode, ihre Meldung nennt weder B noch einen Wert aus B; nichts gelesen, geändert oder gesperrt, die Transaktion zurückgerollt; die Aufrufe mit B in `INSTALLATION` gelingen und tragen die Aufzeichnung von B |
    | `PERS-CT-20` | `ObjectStore`: in A vier Objekte eines Typs, deren Kennungen sich im ersten Byte als `0x00`, `0x7f`, `0x80` und `0xff` unterscheiden, eingefügt in anderer Reihenfolge; `page` ohne `after` mit `limit` 3, mit `after` der dritten Kennung; `page` mit `after` einer Kennung zwischen der zweiten und dritten und mit `after` einer gelöschten Kennung; `pageByValue` mit `COLUMN`, wenn drei dieser Objekte denselben Wert tragen und das vierte einen anderen; ein Objekt mit zwei Versionen, `versions` vor und nach dem Löschen und mit dem Typ eines anderen Objekts | Aufsteigend als vorzeichenlose Folge der Bytes (`0x80` hinter `0x7f`); die Seiten führen jedes Objekt genau einmal und keine `after`-Kennung; `after` ohne Objekt beginnt mit der ersten größeren passenden Kennung; `pageByValue` führt allein die Träger des Werts; `versions` liefert beide Versionen aufsteigend nach `version`, danach die leere Liste, ebenso bei fremdem Typ |
    | `PERS-CT-21` | `ObjectStore`: `insert` mit zwei Formen unter `k1` und `k2` für ein Attribut und einer Form für ein zweites; `pageByValue` mit `FORM_TABLE` je Form; `update` mit `equalityForms`, das nur das zweite Attribut nennt; `update` mit leerer Liste für das erste; `removeForms` für `k2` mit `limit` 1; `pageByValue` mit `COLUMN` für ein Attribut mit `TOKENIZED` mit seiner Form, mit einem Klartext und mit einem unbestimmten Wert, und mit `COLUMN` und einer Form für ein Attribut ohne `TOKENIZED` | Jede der drei Formen findet das Objekt; das erste Attribut behält seine Formen, wo die Map es nicht nennt; die leere Liste entfernt sie, und keine Form des ersten Attributs findet es mehr, die des zweiten bleibt; `removeForms` nennt 1 und entfernt genau eine Form des Schlüssels; `COLUMN` mit der Form findet das Objekt, die drei übrigen `pageByValue` sind eine Ausnahme ohne Fehlercode |
@@ -3424,7 +3430,8 @@ Fehlercodes in SPEC-302, der Nachweis in SPEC-304.
      zwischen Mandanten verschiebt, und keine Berechtigung mit Datenzugriff über Mandanten; einen Super-Admin mit
      Datenzugriff über Mandanten gibt es nicht.
    - b) Die Betreiberwerkzeuge (Prüfoperation, Restore, Aufbewahrung) laufen je Mandant und liefern ihr Ergebnis je
-     Mandant.
+     Mandant. Die Prüfung der Installation nennt dem Betreiber daneben Kennungen ohne Mandantensatz (SPEC-222 Nr. 4
+     i)); Daten eines Mandanten nennt sie nicht.
 7. **Eindeutigkeit:** `@Unique` (SPEC-253 Nr. 6), `packageId`, `definitionId` und jede weitere Eindeutigkeit eines
    Datensatzes gelten je Mandant; derselbe Wert in zwei Mandanten ist zulässig und löst kein `UNIQUENESS_VIOLATED`
    aus. Je Installation gelten dagegen `typeId`, `attributeId` und `relationId` (der gemeinsame Typbestand,
@@ -4183,7 +4190,7 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
    }
 
    Finding {
-     code, severity: MANIPULATION | NOTICE, sequence?, auditId?, windowFrom?, windowTo?
+     code, severity: MANIPULATION | NOTICE, sequence?, auditId?, windowFrom?, windowTo?, tenantId?
    }
    ```
 
@@ -4213,7 +4220,8 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      Prüfpunkt beginnt das Fenster beim ersten vorhandenen Ereignis. Enthält das Fenster kein Ereignis, fehlt das Feld.
    - d) Die Befundcodes sind eine geschlossene Menge (SPEC-121 Nr. 1).
    - e) `MANIPULATION`: `HASH_MISMATCH` (der `eventHash` passt nicht zum Inhalt), `CHAIN_BROKEN` (`previousHash`
-     entspricht nicht dem `eventHash` des Vorgängers: Entfernung oder Einfügung), `CHECKPOINT_HEAD_MISMATCH`,
+     entspricht nicht dem `eventHash` des Vorgängers: Entfernung oder Einfügung), `TENANT_RECORD_MISSING` (Kennung ohne
+     Mandantensatz, allein in der Prüfung der Installation; i)), `CHECKPOINT_HEAD_MISMATCH`,
      `CHECKPOINT_SIGNATURE_INVALID`, `CHECKPOINT_KEY_UNKNOWN`, `CHECKPOINT_SEQUENCE_GAP` (Lücke ohne Ausweis nach Nr. 5)
      und `CHECKPOINT_NEWEST_MISSING` (`lastKnownSequence` ist größer als die jüngste vorhandene `sequence`, und kein
      Ausweis nach Nr. 5 erklärt es; ohne `lastKnownSequence` bleibt das Löschen des jüngsten Prüfpunkts und der
@@ -4223,7 +4231,8 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      Einfügung: `CHAIN_BROKEN` mit seiner `auditId`. Ein strukturell beschädigter Prüfpunkt ergibt
      `CHECKPOINT_SIGNATURE_INVALID` mit seiner `sequence` und zählt mit ihr als vorhanden, auch als jüngster für
      `CHECKPOINT_NEWEST_MISSING`. Die Diagnose enthält die Stelle, keine Audit-Nutzinhalte: bei einem Befund an einem
-     Prüfpunkt dessen `sequence`, bei einem an einem Ereignis dessen `auditId`.
+     Prüfpunkt dessen `sequence`, bei einem an einem Ereignis dessen `auditId`, bei `TENANT_RECORD_MISSING` allein die
+     `tenantId` nach i). Jeder andere Befund trägt keine `tenantId`; seinen Mandanten nennt das Ergebnis.
    - f) `NOTICE`: `RESTORE_GAP` (eine nach Nr. 5 ausgewiesene Lücke), `CHECKPOINT_OVERDUE` (Abstand zweier Prüfpunkte
      über dem Intervall; Fenster) und `KEY_COMPROMISED_WINDOW` (Nr. 6). Bei einem Mandanten in `DELETED` endet der
      Abstand spätestens mit dem Übergang nach `DELETED` (`since` des Mandantensatzes, SPEC-301 Nr. 5 c)), nach dem
@@ -4232,15 +4241,38 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
    - g) Eine ausgeführte Prüfung ohne Befund liefert `OK`. Jeder Befund ergibt `FINDINGS`, auch bei ausschließlich
      `NOTICE`. Exit-Code des Gates nach SPEC-121 Nr. 4: 0 bei ausgeführter Prüfung ohne `MANIPULATION`,
      1 bei mindestens einem Befund
-     `MANIPULATION`, 2 bei nicht ausführbarer Prüfung (`NOT_EXECUTED`: Datenhaltung nicht lesbar oder
-     Schlüsselbestand eines Mandanten nicht geladen; die übrigen Felder außer `tenantId` fehlen dann, `findings` ist
-     leer).
+     `MANIPULATION`, 2 bei nicht ausführbarer Prüfung (`NOT_EXECUTED`: Datenhaltung nicht lesbar,
+     Schlüsselbestand eines Mandanten nicht geladen oder, allein bei der Prüfung der Installation, ein Mandantensatz mit
+     einer Kennung ohne zulässige Form (i) (1)); die übrigen Felder außer `tenantId` fehlen dann, `findings` ist leer).
    - h) `CHECKPOINT_KEY_UNKNOWN` bedeutet, dass die `keyId` eines Prüfpunkts im geladenen Schlüsselbestand des Mandanten
      fehlt, auch wenn der Bestand eines anderen Mandanten sie führt. Führt der Bestand des Mandanten dieselbe `keyId`
      mit anderem Schlüssel, ist die Signatur des Prüfpunkts ungültig (`CHECKPOINT_SIGNATURE_INVALID`). Ein Prüfpunkt,
      den der Schlüssel eines anderen Mandanten signiert hat, wird so in jedem Fall als `MANIPULATION` des Mandanten
      ausgewiesen, in dessen Kette er steht. Führt der geladene Bestand des Mandanten dieselbe `keyId` mehr als einmal,
      gegen Nr. 6, ist die Signatur jedes Prüfpunkts mit dieser `keyId` ungültig (`CHECKPOINT_SIGNATURE_INVALID`).
+   - i) **Kennung ohne Mandantensatz:** Liegt unter der Kennung eines Mandanten ein Ereignis, ein Prüfpunkt oder ein
+     Kettenkopf mit Ereignis (`chainTenantIds`, SPEC-441 Nr. 7) und führt die Installation zu ihr keinen Mandantensatz,
+     ist etwas eingefügt oder der Satz entfernt: je Kennung ein Befund `TENANT_RECORD_MISSING`.
+     - (1) Ihn meldet allein die Prüfung der Installation (SPEC-352 Nr. 4), nach den Befunden ihrer Kette und in der
+       Reihenfolge von `chainTenantIds`. Kennungen und Mandantensätze liest sie im Lesebild ihrer Kette. Die Kette unter
+       einer solchen Kennung prüft sie nicht; `verifyChain` für die Kennung ist `TENANT_UNKNOWN`. Sind die
+       Mandantensätze nicht lesbar oder trägt einer eine Kennung ohne zulässige Form, ist das Ergebnis der Prüfung der
+       Installation `NOT_EXECUTED`; die Meldung nennt den gespeicherten Text nicht. Das gilt für den Aufruf
+       von `verifyInstallationChain`. Das Gate und die Initialisierung mit `RestoreNotice` lesen die Mandantensätze
+       schon vor der ersten Prüfung: An einem solchen Satz endet das Gate mit Exit 2 ohne Ergebnis je Kette, und die
+       Initialisierung scheitert.
+     - (2) Der Befund nennt die Kennung als `tenantId`. Hat sie nicht die Form nach SPEC-301 Nr. 1 a), fehlt
+       `tenantId`, und weder Ergebnis noch Log noch Meldung nennt den gespeicherten Text.
+     - (3) Ein Mandantensatz in jedem Zustand schließt den Befund aus, auch in `DELETED`. Anlegen, Löschen,
+       Aufbewahrung und Restore ergeben deshalb keinen: Kein Weg hängt an die Kette eines Mandanten ohne Mandantensatz
+       an (SPEC-300 Nr. 3 b) und d)), beim Anlegen entstehen Satz und erstes Ereignis in einer Transaktion (SPEC-301
+       Nr. 2), der Satz bleibt nach der Löschung (SPEC-301 Nr. 5 d)), und beide werden gemeinsam wiederhergestellt
+       (Nr. 1).
+     - (4) **Grenze:** Der Befund bleibt aus, wo die Prüfung der Installation nicht läuft oder `NOT_EXECUTED` ergibt:
+       wenn der Betreiber allein `verifyChain` ruft, die Aufbewahrung allein je Mandant läuft oder ein Restore ohne
+       `INSTALLATION_ID` sie auslässt (Nr. 5 (a)). Nicht erkannt wird der Eingriff, wenn mit dem Satz auch Ereignisse,
+       Prüfpunkte und Kettenkopf entfernt sind oder wenn zur Kette auch ein Mandantensatz eingefügt ist; für diesen
+       Mandanten gilt dann die Prüfung seiner Kette.
 5. **Restore:** Nach der Wiederherstellung der Datenhaltung und bevor die Installation Anfragen annimmt, führt die
    Initialisierung mit `RestoreNotice` (SPEC-428 Nr. 3 d) und Nr. 6) für jeden Mandanten des wiederhergestellten
    Mandantensatzes (aufsteigend nach `tenantId`, SPEC-301 Nr. 7)
@@ -4411,7 +4443,7 @@ der Installation (Nr. 6) und der Obergrenze ihrer Abweisungen (Nr. 7).
 4. **Prüfung und Restore:** `AuditVerifier.verifyInstallationChain(lastKnownSequence?)` und
    `AuditRecovery.recordInstallationRestore(restoreId, restoredAt, lastKnownSequence?)` wirken wie die Operationen nach
    SPEC-222 Nr. 4 und Nr. 5; `make audit-chain-verify` prüft die Kette der Installation mit denen der Mandanten und
-   nennt sie im Befund.
+   nennt sie im Befund. `verifyInstallationChain` meldet außerdem Kennungen ohne Mandantensatz (SPEC-222 Nr. 4 i)).
    Die Metriken `blf.audit.checkpoint` und `blf.audit.checkpoint.age` und die Logeinträge nach SPEC-222 Nr. 2 e) und
    Nr. 3 tragen für sie das Attribut `scope` = `installation` statt `tenant_id`.
 5. **Nicht betroffen:** Löschen und Sperren eines Mandanten (SPEC-301) lassen diese Kette unberührt; `tenant.manage`
@@ -4585,7 +4617,8 @@ RetentionReport { archived, removed, finding?: CHECKPOINT_SIGNING_UNAVAILABLE, v
 1. **Betreiber-Eingänge:** Beide Ports nehmen keinen Sicherheitskontext und fragen keine Policy (SPEC-300 Nr. 3 f),
    SPEC-382 Nr. 5 d)); wer aufruft, prüft das Framework nicht. Den Auslöser so abzusichern, dass nur der Betreiber ihn
    erreicht, ist eine Pflicht, die die Anwenderdokumentation nennt (SPEC-101). Ein gesperrter und ein gelöschter Mandant
-   sind zulässig, ein nie angelegter ist `TENANT_UNKNOWN`.
+   sind zulässig, ein nie angelegter ist `TENANT_UNKNOWN`, auch wenn unter seiner Kennung Ereignisse liegen (SPEC-222
+   Nr. 4 i)).
 2. **Auslöser der Prüfung:** der Betreiber über `AuditVerifier` (auch `make audit-chain-verify` ruft ihn), jeder Lauf
    des Aufbewahrungsverfahrens nach seinem Commit und die Initialisierung mit `RestoreNotice` (SPEC-222 Nr. 4 a)).
 3. **Auslöser des Aufbewahrungsverfahrens:** allein der Betreiber über `AuditRetention`; das Framework plant keinen
@@ -4620,6 +4653,10 @@ RetentionReport { archived, removed, finding?: CHECKPOINT_SIGNING_UNAVAILABLE, v
        Teil-Vermerk: NOTICE und weitere Befundursachen bleiben offen.
      - `AVR-SC-03`: Nicht geladene Verifikationsschlüssel ergeben `NOT_EXECUTED` mit Mandant, ohne Prüfgrenzen und
        mit leerer Befundmenge. Mit geladenen Schlüsseln gelingt die Prüfung.
+     - `AVR-SC-04`: Ein Ereignis unter einer Kennung ohne Mandantensatz ergibt in der Prüfung der Installation genau
+       einen Befund `TENANT_RECORD_MISSING` (`MANIPULATION`) mit dieser `tenantId`, ohne `auditId` und `sequence`.
+       `verifyChain` für die Kennung ist `TENANT_UNKNOWN`. Die Ketten des aktiven, gesperrten und gelöschten Mandanten
+       ergeben daneben `OK` und keinen solchen Befund.
    - `AuditRetention` (`portId` `audit-retention`):
      - `ART-SC-01`: Der Commit-Zeitpunkt bestimmt die Fristen für Überführung und Entfernung. Bei der Entfernung
        bleibt ein abgelaufenes Glied hinter einem noch aufzubewahrenden erhalten. Der Prüfpunkt nennt Kennung und
@@ -13538,7 +13575,7 @@ Nummer und beide Grenzen. Der Präfix steht vor dem Bindestrich zur Nummer.
 | `ART-SC` | 2 | `01–03` |
 | `ASG-SC` | 2 | `01–08` |
 | `AUQ-SC` | 2 | `01–03` |
-| `AVR-SC` | 2 | `01–03` |
+| `AVR-SC` | 2 | `01–04` |
 | `BGW-SC` | 2 | `01–09` |
 | `BLR-SC` | 2 | `01–12` |
 | `CVP-CT` | 2 | `01` |
@@ -15637,7 +15674,9 @@ Anm. 3:
 - (j) Lauf des Aufbewahrungsverfahrens bei gelöschtem Mandanten mit vollständig abgelaufener Kette, einmal mit einem
   Audit der Installation, das das Anfügen abweist (Fehlerinjektion, SPEC-087), einmal schreibbar;
 - (k) Restore ohne `lastKnownSequence`; danach die Prüfung mit der höchsten Nummer vor dem Restore, dann Löschen der
-  nach dem Restore erzeugten Prüfpunkte samt Ereignissen und Prüfung mit der jüngsten Nummer nach dem Restore
+  nach dem Restore erzeugten Prüfpunkte samt Ereignissen und Prüfung mit der jüngsten Nummer nach dem Restore;
+- (l) am Speicher ein Ereignis ohne Kettenkopf unter einer Kennung ohne Mandantensatz, eines unter einem Text ohne die
+  Form einer `tenantId` und der entfernte Mandantensatz eines Mandanten mit Ereignissen, daneben ein gelöschter Mandant
 
 Anm. 4:
 
@@ -15663,7 +15702,10 @@ Anm. 4:
   sonst `HASH_MISMATCH` für A; die Schlüssel von A sind nicht vernichtet;
 - (j) beim abgewiesenen Anfügen bleibt die Kette vollständig; sonst ist sie entfernt, und das Audit der Installation
   führt genau ein `AUDIT_CHAIN_REMOVED` mit der `tenantId`, Anzahl, Zeitbereich und Hash, und seine Prüfung besteht;
-- (k) mit der Nummer vor dem Restore allein `RESTORE_GAP`; nach dem Löschen `CHECKPOINT_NEWEST_MISSING`, Gate-Exit 1
+- (k) mit der Nummer vor dem Restore allein `RESTORE_GAP`; nach dem Löschen `CHECKPOINT_NEWEST_MISSING`, Gate-Exit 1;
+- (l) in der Prüfung der Installation je Kennung ein `TENANT_RECORD_MISSING`, zusammen drei, mit der `tenantId` allein
+  bei den beiden zulässiger Form, Gate-Exit 1; der andere Text steht weder in der Ausgabe noch im Log, und der
+  gelöschte Mandant ergibt keinen Befund
 
 Anm. 5:
 
@@ -19058,8 +19100,10 @@ jüngsten Prüfpunkts samt der Ereignisse danach, solange die Prüfung kein `las
 dasselbe Löschen beim Prüfpunkt eines Restores, solange der Betreiber die Restore-Angabe übergibt, auch erneut, auch mit
 dieser Nummer, denn der nächste Start signiert ihn erneut (SPEC-428 Nr. 6; Anzeichen ist allein ein zweiter Logeintrag
 `INFO` mit derselben `sequence`); ein Eingriff im Fenster eines kompromittierten Signaturschlüssels eines Mandanten (ab
-`compromisedFrom`, SPEC-222 Nr. 6; die Ketten der übrigen Mandanten bleiben unberührt); und ein Eingriff dessen, der
-Datenhaltung, Signaturschlüssel und Verifikation eines Mandanten zugleich beherrscht (SPEC-222 Nr. 7)
+`compromisedFrom`, SPEC-222 Nr. 6; die Ketten der übrigen Mandanten bleiben unberührt); ein Mandant, dessen Satz samt
+Ereignissen, Prüfpunkten und Kettenkopf entfernt ist, und eine Kette, zu der auch ein Mandantensatz eingefügt ist,
+soweit die Prüfung dieser Kette nichts meldet (SPEC-222 Nr. 4 i) (4)); und ein Eingriff dessen, der Datenhaltung,
+Signaturschlüssel und Verifikation eines Mandanten zugleich beherrscht (SPEC-222 Nr. 7)
 
 Anm. 2: Typmodul-Regel `ARCH-NEG-12` (SPEC-253 Nr. 1, SPEC-076 d)): Kanten der Build-Datei voll über deren Allowlist,
 Importe voll über die geschlossene Liste, ausgeschriebene Namen über die Sperrliste und in Kotlin die Muster der
@@ -37647,3 +37691,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-26 | Klargestellt, Prüfung der Audit-Kette: Der Leseweg der Prüfung liefert jedes Ereignis der Kette, gleich welche Position es trägt, in der Kette der Installation auch eines mit fremder Kennung; der Restore zählt ein solches nicht zur Kette (SPEC-441 Nr. 7, SPEC-222 Nr. 5 (a)) ([LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
 | 2026-12-26 | Klargestellt, Abschalten: Eine Einheit mit Lease, die bis zur Frist nicht endet, zählt wie nach einem Absturz; war es ihr letzter Versuch, gilt ihr Abschnitt, eine Prozessinstanz endet in `FAILED`. Eine Neuberechnung oder ein Prozessschritt, der hinter anderen derselben Übernahme wartete, verliert höchstens diesen Versuch, nie den letzten (SPEC-428 Nr. 7, SPEC-486 Nr. 5 e)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)) |
 | 2026-12-26 | Zeiten eines Auftrags außer für `iam`: Entstehung, erster Aufruf des Connectors, Ende und Summe der Zeit im Connector, mit Angabe, ob sie vollständig sind; `orders` nennt je Ressource auch die abgeschlossenen Aufträge (SPEC-674 Nr. 3, SPEC-675 Nr. 5, SPEC-679 Nr. 3 und Nr. 4 b), Prüffall `PRV-CT-228`) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)) |
+| 2026-12-26 | Prüfung des Audits der Installation meldet Ereignisse, Prüfpunkte und Kettenköpfe unter einer Kennung ohne Mandantensatz als `TENANT_RECORD_MISSING` (`MANIPULATION`); `Finding` trägt dafür `tenantId`, `AuditChainStore` erhält `chainTenantIds`, `AVR-SC-04` neu, `PERS-CT-16`, `PERS-CT-18` und `SEC-13` ergänzt (SPEC-222 Nr. 4 e), g) und i), Anm. 1 zu `THR-003`, SPEC-300 Nr. 6 b), SPEC-352 Nr. 4, SPEC-441 Nr. 7, SPEC-482 Nr. 1 und Nr. 9) ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
