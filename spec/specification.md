@@ -33060,13 +33060,15 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
      compareAndSet(tx: Transaction, order: ProvisioningOrder, leaseVersion: Long, next: ProvisioningOrder): Boolean
      byResource(tx: Transaction, tenantId: TenantId, resourceId: UUID, states: Set<OrderState>): List<ProvisioningOrder>
      held(tx: Transaction, tenantId: TenantId, domainId: Text, cursor: Text?, limit: Int): Page<ProvisioningOrder>
+     history(tx: Transaction, tenantId: TenantId, resourceId: UUID, cursor: Text?, limit: Int): Page<ProvisioningOrder>
    }
    ProvisioningOrder {
      tenantId: TenantId, orderId: UUID, domainId: Text, bindingId: Text, resourceId: UUID, desiredVersion: Long,
      kind: RESTRICTING | EXTENDING | NEUTRAL, adoption: Boolean, operations: List<WriteOperation>, state: OrderState,
      attempts: Int, readRetries: Int, nextAttemptAt: Instant?, leaseOwner: Text?, leaseUntil: Instant?,
      leaseVersion: Long, results: List<OperationResult>, outcomeUnknown: Boolean, visibleUntil: Instant?,
-     waitingSince: Instant?, code: ErrorCode?, reasonCode: Text?, lockId: UUID?, version: Long
+     waitingSince: Instant?, code: ErrorCode?, reasonCode: Text?, lockId: UUID?, version: Long,
+     createdAt: Instant, firstTargetCallAt: Instant?, closedAt: Instant?, targetTime: Duration, timesComplete: Boolean
    }
    OrderState = PENDING | IN_PROGRESS | RETRYABLE | RECONCILING | VERIFIED | QUARANTINED | DISCARDED | HELD
    OperationResult { op: Operation, state: APPLIED | FAILED | UNKNOWN }
@@ -33117,7 +33119,9 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
 
    - a) `OrderStore` hält die Aufträge. Für eine Fachdomäne ohne eigenen Speicher setzt `blf-provisioning` ihn über
      `RecordStore` um (Tabellen nach SPEC-679 Nr. 3); `open-iam-provisioning` setzt ihn über seine Datensätze nach
-     SPEC-451 um, ohne deren Schema zu ändern.
+     SPEC-451 um, ohne deren Schema zu ändern. `history` liefert die Aufträge einer Ressource in jedem Zustand,
+     seitenweise in der Ordnung von `orders` (SPEC-675 Nr. 5 f)); für `iam` ruft es niemand auf. Ein eigener Speicher
+     einer Fachdomäne außer `iam` führt auch die Zeiten des Auftrags.
    - b) `ReleaseCheck` beantwortet vor jedem Schreibaufruf, ob die fachliche Freigabe des Sollzustands noch gilt
      ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e)); die Fachdomäne setzt ihn um.
      Leitet die Bibliothek eine Version ab, ohne dass die Fachdomäne etwas erfasst hat, etwa mit einer Löschfreigabe,
@@ -33219,6 +33223,28 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
    dauerhafte Speichern oder auf eine Antwort der Fachdomäne wartet (SPEC-677 Nr. 9 e) und f), Nr. 4 und Nr. 2 h)); für
    `iam` ist es leer. `adoption` ist wahr allein bei einem Auftrag einer Übernahme (SPEC-675 Nr. 5 d)), auch nach deren
    Ende; für `iam` ist es falsch.
+
+   **Zeiten eines Auftrags:** `createdAt` ist der Zeitpunkt, zu dem die Bibliothek den Auftrag in seiner Transaktion
+   anlegt, für `iam` das `createdAt` nach SPEC-451. Die übrigen Angaben gelten außer für `iam`; dort sind sie leer,
+   `targetTime` ist 0 und `timesComplete` falsch. Zeitpunkte stammen vom Port `Clock`. Keine Entscheidung der Bibliothek
+   hängt von diesen Angaben ab.
+   - `firstTargetCallAt` ist der Zeitpunkt unmittelbar vor dem ersten `read` oder `apply`, das ein Worker für den
+     Auftrag am Connector aufruft, gleich wie der Aufruf ausgeht.
+   - `closedAt` ist der Zeitpunkt des Übergangs nach `VERIFIED` oder `DISCARDED`. Danach ändert sich keine der Angaben.
+   - `targetTime` ist die Summe der Dauern aller `read` und `apply` für den Auftrag in ganzen Millisekunden, auch der
+     gescheiterten, derer mit unbekanntem Ausgang und der Lesungen zu Vorab-Abgleich und Verifikation. Die Zeit in
+     `beforeWrite` zählt nicht, was der Connector sonst selbst tut, zählt mit. Nicht enthalten sind das Warten zwischen
+     zwei Aufrufen, `list` und jedes Lesen, das keinem Auftrag dient. Gemessen wird mit einer monotonen Zeitquelle der
+     Instanz, die den Aufruf ausführt, nicht aus Zeitpunkten.
+   - **Speichern:** Der Worker hält `firstTargetCallAt` und die Dauern im Speicher und schreibt sie mit der nächsten
+     Transaktion, in der er den Auftrag ohnehin unter seiner Lease schreibt, spätestens mit der, die seine Bearbeitung
+     beendet. Eine eigene Transaktion entsteht dafür nicht. Gespeichert sind sie erst mit dem Commit. Scheitert die
+     Transaktion, hält der Worker sie für die nächste; ist ihr Ausgang unbekannt, stellt er ihn vorher am gespeicherten
+     Auftrag fest. Keine Dauer zählt doppelt.
+   - `timesComplete` ist beim Anlegen wahr. Falsch wird es auf Dauer mit der Transaktion, die einen Auftrag nach
+     abgelaufener Lease übernimmt oder sonst eine Bearbeitung ohne das Ergebnis ihres Workers beendet. Dessen Angaben
+     gehen verloren, auch wenn er später zurückkehrt: `targetTime` ist dann eine Untergrenze, und `firstTargetCallAt`
+     kann fehlen oder zu spät liegen.
 4. **Migration der API** ([LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases)):
    Durch die Bibliothek bleibt `open-iam-api` quellen- und binärkompatibel; `ProvisioningTarget`,
    `ProvisioningOrderPort` und ihre Typen ändern sich durch sie nicht. Der Wert `HELD` von `ProvisioningOrderState` und
@@ -33962,6 +33988,7 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      bindings(context, domainId: Text, cursor: Text?, limit: Int?): Page<BindingView>
      bindingResources(context, domainId: Text, bindingId: Text, openOnly: Boolean, cursor: Text?, limit: Int?):
          Page<ResourceView>
+     orders(context, resourceId: UUID, cursor: Text?, limit: Int?): Page<OrderSummary>
    }
    Page<T> { items: List<T>, nextCursor: Text? }
    BindingView { binding: TargetBinding, proposed: TargetBinding?, approvedVersion: Long?,
@@ -33983,7 +34010,9 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
                   openOrders: List<OrderSummary> }
    OrderSummary { orderId: UUID, desiredVersion: Long, kind: RESTRICTING | EXTENDING | NEUTRAL, state: OrderState,
                   code: ErrorCode?, reasonCode: Text?, attempts: Int, readRetries: Int, waitingSince: Instant?,
-                  outcomeUnknown: Boolean, results: List<OperationResult>, version: Long, holds: Set<HoldReason> }
+                  outcomeUnknown: Boolean, results: List<OperationResult>, version: Long, holds: Set<HoldReason>,
+                  createdAt: Instant, firstTargetCallAt: Instant?, closedAt: Instant?, targetTime: Duration,
+                  timesComplete: Boolean }
    IdentityFinding { findingId: UUID, orderId: UUID, readAt: Instant, read: ContentState, known: ContentState,
                      readIdentity: Text?, secretsDiffer: Set<Text>, operations: Set<Operation>, removes: ContentState,
                      sets: Map<Text, Set<TypedValue>>, removesSecrets: Set<Text> }
@@ -34311,7 +34340,12 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      für die Fachdomäne der Ressource; eine unbekannte `resourceId` und eine eines anderen Mandanten sind
      `ACCESS_DENIED`. `resource` einer nach SPEC-679 Nr. 4 f) entfallenen Ressource ist leer; `releaseRemoval` ist dort
      `ACCESS_DENIED` wie bei einer unbekannten. Ihre Fachdomäne ergibt sich aus einem Auftrag, der sie noch nennt; nennt
-     sie keiner, gilt sie auch für `resource` als unbekannt. Die Operationen ändern nichts, greifen nicht auf das Ziel
+     sie keiner, gilt sie auch für `resource` als unbekannt. `orders` fragt wie `resource`, auch zu einer entfallenen
+     Ressource, und prüft danach `limit`. Es nennt jeden gespeicherten Auftrag der Ressource, auch jeden in `VERIFIED`
+     oder `DISCARDED`, den mit der höchsten `desiredVersion` zuerst, bei gleicher aufsteigend nach `orderId` (SPEC-441
+     Nr. 4 e)). Kein Auftrag erscheint in einem Durchlauf doppelt, und keiner, der bei dessen Beginn bestand, fehlt; ein
+     währenddessen angelegter kann fehlen. Ein `cursor`, der keinen Auftrag dieser Ressource bezeichnet, ist
+     `SCHEMA_VALIDATION_FAILED`. Die Operationen ändern nichts, greifen nicht auf das Ziel
      zu und legen weder Feldwerte noch Zugangsdaten oder deren Referenz offen. `bindings` ist nach `bindingId`,
      `bindingResources` nach `resourceId` geordnet. `findings` nennt jeden geführten Sperrgrund in der Reihenfolge nach
      b) und danach den Befund der lesenden Instanz zur eingebundenen Umsetzung (`PORT_NOT_CONFIGURED`,
@@ -34369,7 +34403,15 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      nicht lesbar (SPEC-677 Nr. 2 a) 6.). Sonst nennt `code` bei `RETRYABLE` die Ursache des letzten Ausgangs. In
      `PENDING`, `IN_PROGRESS` und `RECONCILING`
      stammen `code`, `reasonCode` und `waitingSince` vom letzten Ausgang und können überholt sein; ohne früheren Ausgang
-     sind sie leer. Die Zähler zeigen die gezählten Versuche und lesenden Wiederholungen seit der letzten Wiederaufnahme
+     sind sie leer. Die Zeiten des Auftrags (SPEC-674 Nr. 3) sind ebenso die gespeicherten; während einer Bearbeitung
+     fehlen die Aufrufe seit der letzten Transaktion ihres Workers. Ist `firstTargetCallAt` leer und `timesComplete`
+     wahr, hat der Auftrag den Connector bis zum gespeicherten Stand nicht aufgerufen. Ist `timesComplete` wahr, ist
+     die Zeit von `createdAt` bis `closedAt` ohne `targetTime` alles außerhalb des Connectors: Warten auf einen Worker,
+     einen anderen Auftrag, Ziel, Fachdomäne oder eine Entscheidung und die Arbeit der Bibliothek. Zeitpunkte
+     verschiedener Instanzen weichen um den Unterschied ihrer Uhren voneinander ab. Nach einem Restore gelten die
+     Zeiten der Sicherung; dass spätere Aufrufe fehlen, zeigt `timesComplete` nicht, und die Differenz kann dann Zeit
+     im Connector enthalten.
+     Die Zähler zeigen die gezählten Versuche und lesenden Wiederholungen seit der letzten Wiederaufnahme
      aus `QUARANTINED` (SPEC-119 Nr. 3), ohne eine seit dem Entstehen des Auftrags, nicht die des letzten Ausgangs. Mit
      `openOnly` stehen allein Ressourcen in der Liste, die einen offenen Auftrag oder eine Schreibsperre tragen, bei
      denen `conflict` oder `removalWithheld` wahr ist oder die verwaist sind und deren Behandlung nach `DISABLE` oder
@@ -36301,7 +36343,8 @@ Löschumfangs nach [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwa
    Tabellen nach SPEC-451; ihre Zielbindungen stehen in `blf_prov_binding`. Die Spalten der Umsetzung in
    `blf_prov_binding` sind leer allein bei einer Bindung ohne Klassen. `blf_prov_order` führt `lockId`. Für `iam` ist
    sie stets leer, und die Tabellen nach SPEC-451 ändern sich nicht. `blf_prov_order` führt `waiting_since`, leer ohne
-   Warten. `blf_prov_order` führt `adoption`. Außer für `iam` hält die Bibliothek mit der Übernahmeabsicht fest, ob die
+   Warten. `blf_prov_order` führt `adoption` und die Zeiten des Auftrags (SPEC-674 Nr. 3). Außer für `iam`
+   hält die Bibliothek mit der Übernahmeabsicht fest, ob die
    Ressource bei der Aufnahme eigen war und welchen Umfang sie bis dahin verwaltete.
    `blf_prov_binding` hält dauerhaft fest, ob die Bindung je `ACTIVE` war, führt den Stand der zuletzt wirksam
    freigegebenen Vorlage (`approvedVersion`, SPEC-675 Nr. 5 f)), führt das Kennzeichen nach einem Restore mit den
@@ -36379,7 +36422,8 @@ Löschumfangs nach [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwa
      Ressource, auch in `HELD` und `QUARANTINED`. Einer in `IN_PROGRESS` oder `RECONCILING` behält sie, bis er diesen
      Zustand verlässt. Ist der Ausgang eines seiner Aufrufe nach SPEC-677 Nr. 3 ungeklärt, behält er in jedem Zustand,
      auch in `DISCARDED`, was dessen Klärung braucht; die Transaktion, die den letzten klärt, leert es. `results`,
-     `code`, Versuche, Kennungen und Zeitpunkte bleiben. Was die Bibliothek über schon vorgelegte Abweichungen festhält,
+     `code`, Versuche, Kennungen und Zeitpunkte samt `targetTime` bleiben. Was die
+     Bibliothek über schon vorgelegte Abweichungen festhält,
      gehört zum Auftrag und entfällt mit `operations`.
    - c) **Löschen eines Quellobjekts:** Wird ein Objekt gelöscht, entfällt in derselben Transaktion jeder Bedarf jeder
      Fachdomäne, dessen `source` seinen Typ und seine Kennung nennt, wie ein ausdrücklich genannter Entfall; der
@@ -36657,6 +36701,7 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
    | `PRV-CT-225` | b), c), e), Boundary (Schutzmaßnahme) | Klasse mit `sources` (`TEXT`, `UNION`, `grants`, `NEVER`), `ports` (`INTEGER`, `UNION`, `grants`, `LAST`), `action` (`EXCLUSIVE`, `narrowToWide`, `grants`, `LAST`) und `keys` (`UNION`, `secret`, `grants = false`), Vollständigkeitsbeleg. **Abgewiesen,** je eigener Lauf mit `SCHEMA_VALIDATION_FAILED`, nichts gespeichert: leere Menge in `fields` und in `absentEntries`; zwei Einträge in `action`; Zahl in `sources`; `UndeterminedValue`; Vorlage einer Klasse mit `valueType` `LIST<TEXT>` bzw. `DECIMAL`. **Zusammenführung:** d1 verlangt `sources` {a, b}, d2 {b, c}: ein `CREATE` mit genau {a, b, c}. d1 entfällt: Das Ziel führt genau {b, c}. Derselbe Bedarf in anderer Reihenfolge: kein Auftrag. `keys` {k1} und {k2}, das Lesen zeigt sie umgekehrt: `VERIFIED`. **Schutzmaßnahme,** vorrangig, `absentEntries` `sources` {a, c, x}, Ist {a, b, c}: genau ein `UPDATE` mit {b}, `VERIFIED`; der Test trägt a und x ein: beide entfernt ohne Vorlage. Kein genannter Eintrag im Ziel: kein Schreibaufruf, `VERIFIED`. Nicht vorrangig, und ein Bedarf verlangt einen der Einträge: keiner entzogen, `PROTECTIVE_MEASURE_BLOCKED`. **Leeren,** je eigener Lauf: letzter Eintrag von `sources` entfällt; Löschen derselben Klasse mit `absenceGrants` und Löschfreigabe; Schutzmaßnahme gegen alle Einträge: `UPDATE` mit leerer Menge für `sources`, ohne `ports` und `action` zu nennen; das Lesen ohne das Feld und das mit leerer Menge ergeben beide `VERIFIED`; beim Löschen folgt erst danach das `DELETE`. `ports` {9, 10}, die Sperre der Bindung besteht, letzter Bedarf daran entfällt, die Ressource bleibt verlangt: genau 9 bleibt, keine leere Menge, der erweiternde Auftrag ist `HELD`; nach der Freigabe leer. **Ablage:** 1000 Einträge, ein Text mit 65536 Zeichen und die Zahl 9007199254740993, Neustart: unverändert geschrieben und verglichen. **Istzustand:** `action` mit zwei Einträgen: Abweichung mit `UNKNOWN`, `RESTRICT` ändert das Feld nicht. **Ablösung:** `sources` wird `EXCLUSIVE`, d2 verlangt {b, c}, nichts ist offen: `BINDING_IN_USE`, beide Bindungen und der Bedarf unverändert |
    | `PRV-CT-226` | b), d), e), j), Boundary (Schutzmaßnahme) | Klasse ohne `absenceGrants` mit `DISABLE` und `DELETE`, Mitgliedern mit `LAST` und `ports` (`UNION`, `LAST`), zweite Klasse gleicher Form mit `ALWAYS`; Vollständigkeitsbeleg, keine Sperre, steuerbare Uhr, vorrangige Schutzmaßnahme m; je eigener Lauf für Mitglieder und `ports`. **Letzter Eintrag:** Ist {a, b, x}, m gegen alle drei, kein anderer Bedarf an ihnen: genau ein Eintrag bleibt, a, die übrigen sind sofort entzogen und `VERIFIED`; für a kein Schreibaufruf und kein offener Auftrag, `removalWithheld` wahr, `inSync` falsch, genau einmal `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik. Nach mehreren Übernahmen, Bestandsaufnahmen, Neustart und dem Ende einer Sperre der Bindung unverändert, `DriftHandler` nicht gefragt; `blf.provisioning.protective.withheld.age` steigt mit der Uhr, auch über eine neue `desiredVersion`, und ist nach jedem Ausweg außer (2) 0. Halten zwei Mandanten und daneben zwei Felder einer Ressource zu verschiedenen Zeiten zurück, zählt der früheste Beginn; endet er, der nächste. **Neben gewöhnlichem Bedarf:** Ist {a, x}, m gegen x, kein Bedarf mehr an a: x sofort entzogen, a bleibt ohne Schreibaufruf, zurückgehalten und gemeldet; eigener Lauf, der Bedarf an a entfällt erst nach dem Entzug von x: ebenso. Danach entfällt m: a wird als Erweiterung entfernt. **Erst beim Lesen der letzte:** Entzug von x bei Ist {a, x} steht aus, a verlangt niemand, der Test entfernt a: kein Schreibaufruf, x zurückgehalten und gemeldet. **Beim Lesen nicht mehr der letzte:** Bestätigt ist {x}, der Test trägt z ein, danach kommt m gegen x: x sofort entzogen, z ist eine Abweichung. **`ALWAYS`,** Ist {a, x}, m gegen x: x bleibt, auch wenn ein Bedarf a verlangt; ein daneben nicht mehr verlangter Eintrag eines weiteren Felds mit `NEVER` wird entzogen. **Auswege,** je bei Ist {x} und zurückgehaltenem x: (1) ein Bedarf verlangt b: `ports` in einem Aufruf mit {b}, Mitglieder `ADD_MEMBER` b vor `REMOVE_MEMBER` x, danach `VERIFIED` und `inSync` wahr; scheitert `ADD_MEMBER`, bleibt x. (2) m wechselt auf `DISABLED`: genau ein `DISABLE` ohne Löschfreigabe, x bleibt darin zurückgehalten. (3) Kein gewöhnlicher Bedarf mehr, `REMOVE`, Freigabe `{m}`: genau ein `DELETE`, nichts mehr zurückgehalten. (4) Der Bedarf an x entfällt, die Ressource bleibt verlangt, m lebt: x bleibt; danach entfällt m: x wird als Erweiterung entfernt, unter der Restore-Sperre erst nach der Freigabe. (5) m entfällt, der Bedarf an x lebt: x bleibt, kein Schreibaufruf, `removalWithheld` falsch. **`absenceGrants`,** sonst gleiche Klasse, m mit `ABSENT`, Freigabe nennt m, kein gewöhnlicher Bedarf: x bleibt bis zum `DELETE`, das als Erweiterung läuft |
    | `PRV-CT-227` | d), i), Negative (Capability) | Fake-Connector, Klasse mit `UPDATE` und `REMOVE_MEMBER`. **Abgewiesen,** je eigener Lauf, je als neue Bindung und als Ablösung: Feld mit `grants` und `NEVER`, der Deskriptor nennt `UNRESTRICTED`; dasselbe mit `UNKNOWN`; dasselbe ohne `grants`; Mitglieder mit `NEVER` und `UNRESTRICTED` bzw. `UNKNOWN`: Vorlage `SCHEMA_VALIDATION_FAILED`, der Fehler nennt Klasse und Feld bzw. Mitglieder, nichts gespeichert, die Vorgängerin unverändert. **Angenommen:** dieselben mit `LAST` und mit `ALWAYS`; `ALWAYS` bei `NOT_UNRESTRICTED`; `NEVER` und `UNRESTRICTED` an einem Feld einer Klasse ohne `UPDATE`, an Mitgliedern ohne `REMOVE_MEMBER` und am Feld nach `partField` mit `written = false`. **Nachweis:** `NOT_UNRESTRICTED` und `NEVER`, `PTC-CT-01` zeigt für diesen `configurationDigest` das Gegenteil, je für ein Feld und die Mitglieder: Freigabe `CAPABILITY_MISSING`; mit einem anderen, belegten Wert gelingt sie. Je eigener Lauf ohne diesen Beleg: Feld und Mitglieder mit `LAST`; Feld mit `NEVER` in einer Klasse ohne `UPDATE`, Mitglieder mit `NEVER` in einer ohne `REMOVE_MEMBER`: gelingt. Feld mit `NEVER`, das nach der Anlage nicht änderbar ist und das der Nachweis so nennt: gelingt. **Neuer Connector:** Geltende Bindung mit `NEVER`, die neue Version nennt `UNRESTRICTED`: Bindung `BLOCKED` mit `CONNECTOR_VERSION_CHANGED`, erneute Vorlage `SCHEMA_VALIDATION_FAILED`, kein Schreibaufruf. Ablösung, die allein auf `LAST` ändert, bei offenem Entzug des letzten Eintrags durch eine Schutzmaßnahme: gelingt, danach kein Schreibaufruf für ihn, `removalWithheld` wahr, `PROTECTIVE_MEASURE_BLOCKED`; ebenso für das letzte Mitglied. Eigener Lauf, der Connector nennt `NOT_UNRESTRICTED`, belegt: Ablösung von `LAST` auf `NEVER` mit offener Ressource: `BINDING_IN_USE`. **`absenceGrants` und `presenceGrants`,** einziger erlaubender Inhalt ein Feld mit `UNRESTRICTED`: Vorlage mit `NEVER` und mit `LAST` je `SCHEMA_VALIDATION_FAILED`; mit `LAST` und einem weiteren Feld mit `grants`, `NEVER` und `NOT_UNRESTRICTED` angenommen. **Deskriptor** mit `REMOVE_MEMBER` ohne `membersWhenEmpty` und umgekehrt: `CONNECTOR_CONFIGURATION_INVALID`. Fachdomäne `iam` mit `UNKNOWN`: keine Abweisung |
+   | `PRV-CT-228` | e), f), Boundary (Lesesicht) | Fake-Connector mit fester Dauer je Aufruf, steuerbare Uhr und steuerbare monotone Zeitquelle, je eigener Lauf. **Ablauf:** Anlage bei T0, Übernahme bei T0 + 40 s, `read` 200 ms, `beforeWrite` 500 ms innerhalb eines `apply` von 800 ms, `read` 100 ms: `VERIFIED`, `createdAt` T0, `firstTargetCallAt` T0 + 40 s, `targetTime` 600 ms, `timesComplete` wahr, `closedAt` der Zeitpunkt des Übergangs; die Uhr springt während `apply` um eine Stunde zurück, `targetTime` bleibt 600 ms. **Mehrere Übernahmen:** Die erste endet nach einem `read` von 200 ms mit `UNREADABLE`, die zweite gelingt: Die Dauern sind addiert, `firstTargetCallAt` ist der Zeitpunkt der ersten; ein `apply` mit `UNKNOWN` nach 35 s zählt 35 s. **Gescheiterter erster Aufruf:** je ein Auftrag, dessen erster `read` `UNREADABLE` mit `CONNECTOR_RETRYABLE` bzw. mit `CONNECTOR_PERMANENT_FAILURE` liefert, und einer, dessen erster `apply` `STOPPED` bzw. `UNKNOWN` liefert: Nach dem Ende dieser Bearbeitung und vor jeder weiteren Übernahme nennen `orders` und `openOrders` den Zeitpunkt des ersten Aufrufs, die bisherige `targetTime` und `timesComplete` wahr, `closedAt` ist leer. **Gescheiterte Transaktion:** Die erste schreibende Transaktion nach dem `read` wird zurückgerollt, die nächste gelingt: `firstTargetCallAt` ist der des `read`, seine Dauer zählt einmal; eigener Lauf, der Commit dieser Transaktion wirkt, ihr Ausgang ist `OUTCOME_UNKNOWN`: ebenso. **Ohne Zielaufruf:** `PENDING`, vor jeder Übernahme überholt: `DISCARDED`, `firstTargetCallAt` leer, `targetTime` 0, `timesComplete` wahr, `closedAt` gesetzt. **Verlorene Lease:** Die Instanz endet während des ersten `read`, eine andere übernimmt nach Ablauf der Lease, die erste kehrt danach zurück: `timesComplete` falsch, auch nach `VERIFIED`, `targetTime` nur aus den Aufrufen der zweiten. **Fremdes Ende:** Eine Stilllegung mit Rest verwirft den Auftrag während eines `read` in `RECONCILING`; der Worker kehrt danach zurück: `closedAt` ist der Zeitpunkt der Stilllegung, `timesComplete` falsch, und nichts ändert sich mehr. **Schreiblast:** Im ersten Lauf ändert jedes Schreiben des Auftrags außer den Zeiten mindestens eine weitere Angabe. **`orders`:** Ressource mit je einem Auftrag in `VERIFIED`, `DISCARDED` und `PENDING`, `limit` 1: genau diese drei, höchste `desiredVersion` zuerst; zwischen zwei Seiten entsteht, je eigener Lauf, ein Auftrag mit höherer `desiredVersion`, einer mit der des `cursor` und kleinerer `orderId` und einer mit dieser und größerer `orderId`: Die drei zuvor angelegten erscheinen in jedem Lauf genau einmal, von den neuen allein der letzte; nach dem Ende der Ressource (SPEC-679 Nr. 4 f)) liefert `resource` leer und `orders` weiter die abgeschlossenen, ohne Feldwert und Kennung des Ziels. Ohne `READ`, für `iam`, für eine unbekannte `resourceId` und eine eines anderen Mandanten `ACCESS_DENIED`, auch bei `limit` 0; mit `READ` `limit` 0 und ein `cursor` einer anderen Ressource `SCHEMA_VALIDATION_FAILED` |
 
 2. **Connector** (`PTC-CT-*`) für jede Umsetzung von `TargetConnector`:
 
@@ -37601,3 +37646,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-26 | Klargestellt, Zugehörigkeit eines Ereignisses zu seiner Kette: In der Kette der Installation trägt es die Kennung der eigenen Installation, in der eines Mandanten keine; ein Ereignis einer anderen Installation ist `ScopeViolation`, deren Meldung keine Installation nennt (SPEC-441 Nr. 2 g) (2) und Nr. 7, SPEC-440 Nr. 6 d), `PERS-CT-18`) ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
 | 2026-12-26 | Klargestellt, Prüfung der Audit-Kette: Der Leseweg der Prüfung liefert jedes Ereignis der Kette, gleich welche Position es trägt, in der Kette der Installation auch eines mit fremder Kennung; der Restore zählt ein solches nicht zur Kette (SPEC-441 Nr. 7, SPEC-222 Nr. 5 (a)) ([LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
 | 2026-12-26 | Klargestellt, Abschalten: Eine Einheit mit Lease, die bis zur Frist nicht endet, zählt wie nach einem Absturz; war es ihr letzter Versuch, gilt ihr Abschnitt, eine Prozessinstanz endet in `FAILED`. Eine Neuberechnung oder ein Prozessschritt, der hinter anderen derselben Übernahme wartete, verliert höchstens diesen Versuch, nie den letzten (SPEC-428 Nr. 7, SPEC-486 Nr. 5 e)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)) |
+| 2026-12-26 | Zeiten eines Auftrags außer für `iam`: Entstehung, erster Aufruf des Connectors, Ende und Summe der Zeit im Connector, mit Angabe, ob sie vollständig sind; `orders` nennt je Ressource auch die abgeschlossenen Aufträge (SPEC-674 Nr. 3, SPEC-675 Nr. 5, SPEC-679 Nr. 3 und Nr. 4 b), Prüffall `PRV-CT-228`) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)) |
