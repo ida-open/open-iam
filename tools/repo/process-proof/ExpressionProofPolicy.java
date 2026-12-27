@@ -54,7 +54,7 @@ final class ExpressionProofPolicy {
                     "recordReference", "kindAndType")),
             Map.entry(POLICY + "ModelCaseReaderKt", Set.of("caseUuid")),
             Map.entry(POLICY + "TenantModelPolicy", Set.of("<init>", "checkCandidate", "evaluate", "check", "decide",
-                    "decideFromActive", "checkedActive", "attempt")),
+                    "decideForAuthorization", "checkScope", "decideFromActive", "checkedActive", "attempt")),
             Map.entry(POLICY + "ModelRules", Set.of("<init>", "decide", "matches", "result", "inputs", "applies",
                     "matchesResource", "resourceValues")),
             Map.entry(POLICY + "ModelEvaluation", Set.of("<init>", "matches", "attributes", "missingSource", "evaluate",

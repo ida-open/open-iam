@@ -114,18 +114,34 @@ E8 einmal ohne den neuen Eintrag und sind dort grün, das belegt den Gegenstand:
 | E3 | Hülle fehlt allein im Zweig ohne Zeitgrenze | Abweichung der Sollform | `view` statt `rows` in diesem Zweig |
 | E4 | Vergleich des Geltungsraums mit dem Mandanten der Anfrage fehlt | Abweichung der Sollform | Zeile mit `ScopeViolation` entfällt |
 | E5 | Prüfung der Transaktion fehlt | Abweichung der Sollform | `checkScope` entfällt |
-| E6 | Zeitgrenze fehlt | Abweichung der Sollform | `decideFromActive` ohne `withinPolicyBudget` |
+| E6 | Zeitgrenze fehlt | Abweichung der Sollform | Lambda direkt aufrufen, ohne `withinPolicyBudget` |
 | E7 | Methode umbenannt, Sollform nachgezogen | `PROCESS-STRUCTURE-06` mit dem Eintrag | Methode umbenannt |
 | E8 | `checkScope` wirft nicht | Abweichung der Sollform | Rumpf von `checkScope` leer |
 
-**Neue Zeilen:** Gelesen wird der Körper in `build/reports/process-proof/jdk<n>/jvm-bodies.txt` neben dem
-Kotlin-Quelltext, nicht allein die Prüfsumme in `soll.tsv`. Erwartet sind vier Zeilen: `decideForAuthorization`, ihre
-zwei Lambdas und `checkScope`. Eine andere Zahl wird vor dem Fortschreiben geklärt.
+**Neue Zeilen:** Auf JDK 21 und 25 lief `make process-proof-check` mit der erweiterten Auswahl und der alten Sollform.
+Je JDK kamen allein die vier Einträge unten hinzu. Die übrigen 3.916 Formen stimmten einschließlich der jeweiligen
+JDK-Zeile mit dem bisherigen Stand überein. Vor dem Eintragen habe ich die vier Körper aus
+`build/reports/process-proof/jdk<n>/jvm-bodies.txt` mit `TenantModelPolicy.kt` gelesen. Beide JDKs lieferten
+bytegleiche Körper und Prüfsummen für diese vier Zeilen.
 
-Der Implementer trägt hier je Zeile von `soll.tsv` ein, was ihr Körper tut und welche Stelle der
-Spezifikation es verlangt. Zu prüfen sind mindestens: fremder Geltungsraum ergibt `ScopeViolation`; beide Zweige lesen
-allein über die Hülle; die Grenze ist die der Policy; ein abgewiesener Ladestand verlässt die Methode als
-`RejectedModelLoad`, jeder andere Ausgang folgt `attempt`.
+| JVM-Name an `TenantModelPolicy` | Aufruf und Wirkung im gelesenen Körper | Maßstab |
+|---|---|---|
+| `checkScope` | Vergleicht `tx.scope` mit dem geforderten Geltungsraum. Bei Ungleichheit wirft die Methode `ScopeViolation`, sonst kehrt es zurück. | `SPEC-382` Nr. 1 b), `SPEC-388` Nr. 1 und Nr. 7 a) |
+| `decideForAuthorization$lambda$0$0` | Die innere Funktion ruft `decideFromActive` mit der geprüften Sicht, der Anfrage und dem Mandantenraum auf und reicht die Entscheidung zurück. | `SPEC-300` Nr. 5, `SPEC-388` Nr. 7 a) |
+| `decideForAuthorization$lambda$0` | Bildet `rows` über `view.checked(request.tenantId)`. Ist die ursprüngliche Sicht eine `BudgetedPolicyReadView`, ruft die Funktion an ihr `withinPolicyBudget` mit 1.000 ms und der inneren Funktion auf. Sonst ruft sie `decideFromActive` direkt mit `rows` auf. | `SPEC-300` Nr. 5, `SPEC-382` Nr. 1 a), `SPEC-385` Nr. 6, `SPEC-388` Nr. 7 a) |
+| `decideForAuthorization` | Bildet `TransactionScope.Tenant` aus `request.tenantId`, vergleicht `view.scope`, wirft bei Abweichung `ScopeViolation` und prüft dann `view.transaction` mit `checkScope` vor jedem fachlichen Lesen. Übergibt erst danach die äußere Funktion an `attempt` und gibt dessen Ergebnis zurück. | `SPEC-382` Nr. 1 a) und b), `SPEC-388` Nr. 1 und Nr. 7 a) |
+
+`CheckedPolicyView.kt` reicht bei einem Prüffall die eigene Paketsicht durch und setzt sonst die Mandantenhülle ein.
+`decideFromActive` fängt `RejectedModelLoad` allein an `checkedActive` und reicht sie in `LoadRejected` an `attempt`.
+Dort wirft `attempt` den ursprünglichen Ladefehler weiter. Ohne aktiven Stand folgt `DENY`, sonst
+die Entscheidung von `evaluate` mit Stand. `attempt` misst die Dauer, meldet bei Überschreitung und sonstigen
+Laufzeit-Ausnahmen der Sicht `POLICY_UNAVAILABLE`, bei `PolicyLimitExceeded` den Grenzcode. `ScopeViolation` und
+`TransactionFailed` wirft es weiter (`SPEC-382` Nr. 1 b), `SPEC-385` Nr. 6).
+
+**Abgrenzung E6:** Ersetzt der Lauf die ganze Budgetzeile durch den direkten Aufruf, entfällt eine synthetische Methode.
+Die Klassenform zählt die Methoden und meldet das schon vor der Erweiterung. Darum ruft E6 dieselbe Lambda über
+`val work = { decideFromActive(rows, request, scope) }` und `work()` unmittelbar auf. So entfällt allein die Zeitgrenze
+bei gleicher Methodenzahl. Die Kontrolle mit entfallener Lambda bleibt als eigener Beleg erhalten.
 
 **Satztabelle:**
 
