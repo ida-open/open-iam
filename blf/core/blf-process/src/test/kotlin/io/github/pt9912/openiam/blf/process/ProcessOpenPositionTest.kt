@@ -18,6 +18,17 @@ internal class ProcessOpenPositionTest : OriginalStateFixture() {
     private val identity get() = lit(subject.toString())
     private val roleText get() = lit(role.toString())
 
+    /** @spec SPEC-401 Nr. 4 a) (5) O16 a): Der Gegenzweig endet direkt, ohne den fälligen Befehl zu erreichen. */
+    @Test
+    fun `das unmittelbare Ende des anderen Zweigs laesst das geaenderte Feld offen`() {
+        steps = process(write, rule("frage"), branch("frage", "weiter", "END"),
+            update("weiter", "kopie" to lit("abweichend")))
+        conditions = mapOf("frage" to equal("label", "neu"))
+        val id = opened()
+        steps(id, 2)
+        assertEquals(OriginalValue.Open, entries(id).last().value)
+    }
+
     /** @spec SPEC-401 Nr. 4 a) (5) O18 b): Auch eine je Weg verschiedene Identität des gemeinsamen Befehls zählt. */
     @Test
     fun `die Identitaet am gemeinsamen Ziel liest ein nur auf einem Weg vorhandenes Ergebnis`() {
@@ -103,12 +114,13 @@ internal class ProcessOpenPositionTest : OriginalStateFixture() {
             rows.clear()
             versions.clear()
             commands.clear()
-            steps = process(write, rule("frage"), branch("frage", "weiter", "zusatz"),
+            steps = process(write, rule("anfang"), rule("frage"), branch("frage", "weiter", "zusatz"),
                 rule("zusatz"), update("weiter", "kopie" to lit("wert")))
-            conditions = mapOf("frage" to equal(if (possible) "label" else "source", "neu"))
+            conditions = mapOf("anfang" to equal("label", "neu"),
+                "frage" to if (possible) equal("label", "neu") else equal("source", "alt"))
             val id = opened()
             resultSteps = mapOf("properties.kopie" to listOf("zusatz"))
-            steps(id, 2)
+            steps(id, if (possible) 3 else 4)
             assertEquals(if (possible) OriginalValue.Open else OriginalValue.Version(latest().version),
                 entries(id).last().value)
         }

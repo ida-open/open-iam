@@ -49,7 +49,7 @@ internal class OpenRoutes(
     val results = linkedMapOf<String, ProcessInstance.StepResult>()
     private val unknown = mutableSetOf<String>()
     private val incoming = mutableMapOf<String, Set<String>>()
-    val visited = linkedSetOf<String>()
+    private val visited = linkedSetOf<String>()
     var bypass = false
         private set
 
@@ -82,7 +82,7 @@ internal class OpenRoutes(
             val step = steps.getValue(id)
             val targets = successors.getValue(id)
             incoming[id]?.let { visit(step, it, targets) }
-            for (target in targets) {
+            for (target in targets - ProcessDefinition.END) {
                 val count = counts.getValue(target) - 1
                 counts[target] = count
                 if (count == 0) ready.addLast(target)
@@ -94,7 +94,7 @@ internal class OpenRoutes(
     private fun successors(step: Step, following: String) = when (step) {
         is Step.Branch -> setOf(step.then, step.otherwise)
         else -> setOf(next(step) ?: following)
-    }.minus(ProcessDefinition.END)
+    }
 
     private fun visit(step: Step, before: Set<String>, targets: Set<String>) {
         val id = step.stepId
@@ -111,7 +111,7 @@ internal class OpenRoutes(
         val destinations = if (step is Step.Branch && step.on !in unknown) {
             setOf(if (results[step.on]?.matched == true) step.then else step.otherwise)
         } else targets
-        if (ProcessDefinition.END in destinations || targets.isEmpty()) bypass = true
+        if (ProcessDefinition.END in destinations) bypass = true
         for (target in destinations - ProcessDefinition.END) {
             val prior = incoming[target]
             if (prior != null) unknown += (prior - after) + (after - prior)
