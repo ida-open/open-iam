@@ -166,7 +166,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 angenommen. Den Bau hat er noch nicht freigegeben.
 
 **Start** (`next` → `in-progress`): Der Nutzer hat den Bau freigegeben, und das Planreview ist bestanden und
-eingearbeitet. [slice-807](../in-progress/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) liegt in `done/`.
+eingearbeitet. [slice-807](../in-progress/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md)
+liegt in `done/`.
 Kein Slice in `in-progress/` ändert `Audit.kt`, `RestoredChain.kt` oder `PostgresAuditChainStore.kt` (Ort: §3 der
 Pläne dort).
 

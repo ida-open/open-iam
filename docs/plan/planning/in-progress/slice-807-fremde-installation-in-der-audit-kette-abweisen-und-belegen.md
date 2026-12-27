@@ -50,7 +50,8 @@ Slice.
 
 - Keine Änderung am Produktcode — er hält die Festlegung.
 - Kein geänderter Leseweg der Prüfung —
-  [slice-808](../open/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md), er baut auf dem Vertrag und dem
+  [slice-808](../open/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md), er baut auf dem
+  Vertrag und dem
   Double aus diesem Slice auf.
 - Keine Fälle zu einem Ereignis mit Mandant und Installation oder ohne beides — `AuditEventDraft` weist es schon beim
   Bau ab, `AuditEventDraftTest` belegt das.
@@ -148,10 +149,12 @@ der Pläne dort).
 **Berührungen:**
 
 - [slice-808](../open/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) startet nach diesem Slice.
-- [slice-745](../open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) schreibt Ereignisse in die Kette der
+- [slice-745](../open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) schreibt
+  Ereignisse in die Kette der
   Installation und ändert `MemoryPersistence.kt` und `MemoryIssuerAudit.kt`;
   [slice-637](../open/slice-637-portablen-zugang-zu-vermerken-verlangen.md) ändert `MemoryPersistence.kt`,
-  [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) `ChainedAuditWriterTest.kt`,
+  [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)
+  `ChainedAuditWriterTest.kt`,
   [slice-608](../open/slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md)
   `ProzessHerkunftSpeicherTest.kt`. Nicht nebeneinander; eine Reihenfolge ist nicht nötig. Wer später kommt, übergibt
   seinen Aufbauten die Kennung.
