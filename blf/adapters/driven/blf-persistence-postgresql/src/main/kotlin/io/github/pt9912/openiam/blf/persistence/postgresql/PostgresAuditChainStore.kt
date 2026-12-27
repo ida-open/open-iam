@@ -164,9 +164,9 @@ private class JdbcAuditStoreAccess(private val chain: PostgresAuditChain) : Audi
         chain.connection.prepareStatement(
             """
             WITH requested AS (
-                SELECT CAST(? AS uuid) AS after_id, CAST(? AS text) AS owner_id
+                SELECT CAST(? AS uuid) AS after_id, CAST(? AS text) AS owner_id, CAST(? AS int) AS page_limit
             ), cursor_position AS (
-                SELECT owner_id, sequence AS cursor_sequence, ${chain.eventKey} AS cursor_owner
+                SELECT owner_id, page_limit, sequence AS cursor_sequence, ${chain.eventKey} AS cursor_owner
                 FROM requested
                 LEFT JOIN ${chain.eventTable} ON audit_id = after_id $owner
             )
@@ -187,21 +187,32 @@ private class JdbcAuditStoreAccess(private val chain: PostgresAuditChain) : Audi
 
     private fun ownPage(after: UUID?): String {
         val start = if (after == null) "" else "AND sequence > cursor_sequence"
-        return "SELECT * FROM ${chain.eventTable} WHERE ${chain.eventKey} = owner_id $start ORDER BY sequence LIMIT ?"
+        return "SELECT * FROM ${chain.eventTable} WHERE ${chain.eventKey} = owner_id $start " +
+            "ORDER BY sequence LIMIT page_limit"
     }
 
-    /** Die eigene Seite nutzt den Primärschlüssel ab der Cursorposition. Fremde Zeilen teilen sich deren Position. */
+    /**
+     * Die eigene Seite nutzt den Primärschlüssel ab der Cursorposition. Auch bei einem generischen Plan überspringt
+     * LIMIT 0 die Suche in leeren Fremdbereichen anhand der kleinsten und größten gespeicherten Kennung.
+     */
     private fun installationPage(after: UUID?): String {
         val start = if (after == null) "" else "AND (sequence, installation_id) > (cursor_sequence, cursor_owner)"
         val ownStart = if (after == null) "" else "AND sequence >= cursor_sequence"
         return """
-            SELECT * FROM ${chain.eventTable}
-            WHERE installation_id = owner_id $ownStart $start
+            (SELECT * FROM ${chain.eventTable}
+             WHERE installation_id = owner_id $ownStart $start
+             ORDER BY sequence LIMIT page_limit)
             UNION ALL
-            SELECT * FROM ${chain.eventTable} WHERE installation_id < owner_id $start
+            (SELECT * FROM ${chain.eventTable} WHERE installation_id < owner_id $start
+             ORDER BY sequence, installation_id
+             LIMIT CASE WHEN owner_id > (SELECT MIN(installation_id) FROM ${chain.eventTable})
+                        THEN page_limit ELSE 0 END)
             UNION ALL
-            SELECT * FROM ${chain.eventTable} WHERE installation_id > owner_id $start
-            ORDER BY sequence, installation_id LIMIT ?
+            (SELECT * FROM ${chain.eventTable} WHERE installation_id > owner_id $start
+             ORDER BY sequence, installation_id
+             LIMIT CASE WHEN owner_id < (SELECT MAX(installation_id) FROM ${chain.eventTable})
+                        THEN page_limit ELSE 0 END)
+            ORDER BY sequence, installation_id LIMIT page_limit
         """.trimIndent()
     }
 

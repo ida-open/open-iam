@@ -119,17 +119,21 @@ Auf `4493b9758` mit neuen Tests scheiterten beide Assertions (I1 und I4) in
   ist nach (`sequence`, `installation_id`); der Primärschlüssel macht das Paar eindeutig.
 - Cursor bleibt die `audit_id`. `ux_blf_installation_audit_id` hält sie über alle Kennungen eindeutig, sie bestimmt
   also genau ein Paar. Die nächste Seite beginnt hinter diesem Paar.
-- Die Seite vereinigt drei Bereiche des Primärschlüssels, jeder mit `limit`: eigene Kennung, kleinere, größere. Ein
-  Vergleich mit `<>` nutzte den Schlüssel nicht. Für die eigene Kennung steht `sequence >=` der des Cursors eigens da.
+- Die Seite vereinigt drei Bereiche des Primärschlüssels, jeder mit `limit`: eigene Kennung, kleinere, größere.
+  Das gemeinsame Limit schneidet die sortierte Vereinigung auf Seitengröße. Bei einem leeren Fremdbereich setzt die
+  Abfrage sein Limit anhand von Minimum und Maximum der Kennungen auf null. Der eigene Bereich
+  führt `sequence >=` der des Cursors zusätzlich für den Index.
 - Kopf und Bindung an die eigene Kennung bleiben, ebenso `archive` und `remove`. In `TENANT(t)` entfällt allein die
   untere Grenze.
 - `RestoredChain` bildet Cursor und Ende aus der ungefilterten Seite und filtert danach. Der Filter greift vor der
   Auswahl der ersten Zeile, der Kopfzeit und der erfassten Restores. Eine beschädigte Zeile trägt
   keine Kennung und zählt wie bisher.
 
-**Aufwand:** Im Review gemessen, bei rund 200.000 eigenen Zeilen und keiner fremden: unter 1 ms je Seite zu 100, alle
-Bereiche über Indizes. Fremde Zeilen liegen im Primärschlüssel nach Kennung, nicht nach Position: Jede Seite liest und
-sortiert bis zu alle fremden zusätzlich.
+**Aufwand:** PostgreSQL mit 200.000 eigenen Zeilen und keiner fremden, Seite zu 100 ohne Cursor und nach Zeile
+190.000: `EXPLAIN ANALYZE` mit generischem Plan ergab 0,75 und 0,77 ms, mit eigens geplantem 0,42 und 0,30 ms.
+Die eigene Seite nutzt den Primärschlüssel. Die Indexabfragen auf Minimum und Maximum schließen beide Fremdbereiche aus.
+Fremde Zeilen liegen im Primärschlüssel nach Kennung, nicht nach Position. Pro Seite kann die Abfrage alle
+fremden Zeilen zusätzlich lesen und sortieren.
 
 **Matrix:**
 
