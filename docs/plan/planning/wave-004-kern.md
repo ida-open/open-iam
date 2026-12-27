@@ -648,10 +648,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-807](open/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) →
     [slice-808](open/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) →
     [slice-809](in-progress/slice-809-audit-daten-ohne-mandantensatz-melden.md).
-    Die Texte der Spezifikation sind übernommen, der Bau ist nicht freigegeben. slice-807 läuft nicht neben slice-745,
+    Der Nutzer hat den Bau von slice-809 direkt freigegeben. O1 belegt `SEC-13` (l) für slice-766.
+    Meldet die Prüfung trotz lesbarer Mandantensätze reproduzierbar Exit 2, prüft die Welle den Fehlerfang
+    um den Registerzugriff. Zeigt der Abfrageplan von `chainTenantIds` einen vollständigen Lauf über die Ereignisse,
+    prüft die Welle die Verteilung der Kennungen und die Indexzugriffe. slice-807 läuft nicht neben slice-745,
     slice-637, slice-699 oder slice-608, weil sie dieselben Tests oder Doubles ändern; eine Reihenfolge verlangt das
-    nicht. slice-766 in wave-014 setzt voraus, dass slice-809 `SEC-13` (l) belegt; sonst wartet kein Slice auf die
-    drei.
+    nicht.
   - Sperrfolge der Provisionierung:
     [slice-785](done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) →
     [slice-788](open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md), dieser auch nach
