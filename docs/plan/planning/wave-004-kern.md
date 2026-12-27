@@ -125,7 +125,7 @@ vergessen wird.
 | [slice-806](open/slice-806-decideforauthorization-in-process-proof-check-halten.md) | `decideForAuthorization` und `checkScope` in process-proof-check halten | SPEC-082, SPEC-300, SPEC-382, SPEC-385, SPEC-388 |
 | [slice-807](open/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) | Fremde Installation in der Audit-Kette abweisen und belegen | SPEC-441, SPEC-440, SPEC-352 |
 | [slice-808](open/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) | Fremde und verdeckte Zeilen in der Audit-Prüfung melden | SPEC-441, SPEC-222 |
-| [slice-809](in-progress/slice-809-audit-daten-ohne-mandantensatz-melden.md) | Audit-Daten ohne Mandantensatz melden | SPEC-222, SPEC-441, SPEC-482 |
+| [slice-809](done/slice-809-audit-daten-ohne-mandantensatz-melden.md) | Audit-Daten ohne Mandantensatz melden | SPEC-222, SPEC-441, SPEC-482 |
 | [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) | Letzten Ausgang am Neuberechnungsauftrag speichern | SPEC-004, SPEC-441 |
 | [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) | Neuberechnung vor der Standwahl abwarten | SPEC-401, SPEC-124 |
 | [slice-771](done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) | Herkunft der Modultabellen im Installationsstand nachweisen | SPEC-256, SPEC-428 |
@@ -647,7 +647,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Kette der Installation im Audit:
     [slice-807](open/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) →
     [slice-808](open/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) →
-    [slice-809](in-progress/slice-809-audit-daten-ohne-mandantensatz-melden.md).
+    [slice-809](done/slice-809-audit-daten-ohne-mandantensatz-melden.md).
     Der Nutzer hat den Bau von slice-809 direkt freigegeben. O1 belegt `SEC-13` (l) für slice-766.
     Meldet die Prüfung trotz lesbarer Mandantensätze reproduzierbar Exit 2, prüft die Welle den Fehlerfang
     um den Registerzugriff. Zeigt der Abfrageplan von `chainTenantIds` einen vollständigen Lauf über die Ereignisse,

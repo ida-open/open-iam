@@ -48,7 +48,7 @@ der Spezifikation ist seit dem 2026-12-26 klargestellt; er gehört nicht zum Dif
 
 - Keine Meldung für Ereignisse eines Mandanten, zu dem kein Mandantensatz besteht — die Prüfung fährt je geführtem
   Mandanten, und der Leseweg hier ändert das nicht. Das liefert
-  [slice-809](../in-progress/slice-809-audit-daten-ohne-mandantensatz-melden.md), das nach diesem Slice startet.
+  [slice-809](../done/slice-809-audit-daten-ohne-mandantensatz-melden.md), das nach diesem Slice startet.
 - Keine Abweisung beim Schreiben —
   [slice-807](slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md).
 - Kein Entfernen fremder Zeilen — die Prüfung meldet, der Betreiber bereinigt.
