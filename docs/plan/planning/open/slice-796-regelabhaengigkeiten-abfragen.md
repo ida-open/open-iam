@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-456` Nr. 1, Nr. 4 und Nr. 7 · `SPEC-027` · `SPEC-041` i) · `SPEC-042` h) · `SPEC-442` ·
 `SPEC-466` (`REG-E2E-017`) · `SPEC-057` (`SEC-93`) · `SPEC-085` (`E2E-020`) · `SPEC-300` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-796)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
@@ -224,8 +224,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-engine`, `blf-rules`
 und die Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-25, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`,
+**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-25, gegen das
+[Register](../observations/README.md) auf `b0a2f04ea` geprüft: `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`,
 `BEO-ALL/szenario-der-nachweisliste-ohne-fall`.
 
 Alle berührten Sub-Areas GF.
