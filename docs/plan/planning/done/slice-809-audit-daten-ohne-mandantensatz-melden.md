@@ -200,7 +200,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Stand der Freigabe:** Der Nutzer hat nach Angabe des Koordinators am 2026-12-26 den Text der Spezifikation und
-diesen Plan freigegeben. Der Nutzer hat den Bau am 2026-12-27 mit „ok jetzt 809 umsetzen“ freigegeben.
+diesen Plan freigegeben. Der Nutzer hat den Bau am 2026-12-27 freigegeben.
 
 **Start** (`next` → `in-progress`): Der Nutzer hat den Bau freigegeben, und das Planreview ist bestanden und
 eingearbeitet. [slice-807](../open/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) und
