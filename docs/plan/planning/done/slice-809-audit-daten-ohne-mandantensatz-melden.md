@@ -203,7 +203,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 diesen Plan freigegeben. Der Nutzer hat den Bau am 2026-12-27 freigegeben.
 
 **Start** (`next` → `in-progress`): Der Nutzer hat den Bau freigegeben, und das Planreview ist bestanden und
-eingearbeitet. [slice-807](../open/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) und
+eingearbeitet. [slice-807](../next/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) und
 [slice-808](../open/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) stehen in `open/`.
 Der direkte Auftrag zieht slice-809 vor.
 Kein anderer Slice in

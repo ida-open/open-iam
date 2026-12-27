@@ -50,7 +50,7 @@ Slice.
 
 - Keine Änderung am Produktcode — er hält die Festlegung.
 - Kein geänderter Leseweg der Prüfung —
-  [slice-808](slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md), er baut auf dem Vertrag und dem
+  [slice-808](../open/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md), er baut auf dem Vertrag und dem
   Double aus diesem Slice auf.
 - Keine Fälle zu einem Ereignis mit Mandant und Installation oder ohne beides — `AuditEventDraft` weist es schon beim
   Bau ab, `AuditEventDraftTest` belegt das.
@@ -123,7 +123,7 @@ und scheidet deshalb aus.
 | `SPEC-441` Nr. 2 g) (2): Die Meldung nennt keine Kennung einer Installation | K1, A1, V1 |
 | `SPEC-440` Nr. 6 d): `append` prüft jedes Ereignis der Liste vor dem ersten Anfügen | K1 |
 | `PERS-CT-18`: vier `append` mit fremdem Ereignis | V1 und die bestehenden drei |
-| `SPEC-222` Nr. 4 e): lesbares Ereignis mit fremder Kennung ist `CHAIN_BROKEN` mit seiner `auditId` | K2 an der Prüfoperation; dass der Leseweg eine fremde Zeile liefert: Ausnahme, [slice-808](slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) |
+| `SPEC-222` Nr. 4 e): lesbares Ereignis mit fremder Kennung ist `CHAIN_BROKEN` mit seiner `auditId` | K2 an der Prüfoperation; dass der Leseweg eine fremde Zeile liefert: Ausnahme, [slice-808](../open/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) |
 | [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md), Fitness Function, Security-Negativtest: eingefügter Eintrag gemeldet | K2 für die geänderte Kennung, `make test`; die übrigen Teile haben ihre Fälle |
 | [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md), Fitness Function, übrige Zeilen | Ausnahme: Der Slice ändert keinen Hauptcode |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md), Fitness Function: `PERS-CT` je Persistenzadapter | V1, `make contract-test` und die Integration der Persistenz |
@@ -147,18 +147,18 @@ der Pläne dort).
 
 **Berührungen:**
 
-- [slice-808](slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) startet nach diesem Slice.
-- [slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) schreibt Ereignisse in die Kette der
+- [slice-808](../open/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) startet nach diesem Slice.
+- [slice-745](../open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) schreibt Ereignisse in die Kette der
   Installation und ändert `MemoryPersistence.kt` und `MemoryIssuerAudit.kt`;
-  [slice-637](slice-637-portablen-zugang-zu-vermerken-verlangen.md) ändert `MemoryPersistence.kt`,
-  [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) `ChainedAuditWriterTest.kt`,
-  [slice-608](slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md)
+  [slice-637](../open/slice-637-portablen-zugang-zu-vermerken-verlangen.md) ändert `MemoryPersistence.kt`,
+  [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) `ChainedAuditWriterTest.kt`,
+  [slice-608](../open/slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md)
   `ProzessHerkunftSpeicherTest.kt`. Nicht nebeneinander; eine Reihenfolge ist nicht nötig. Wer später kommt, übergibt
   seinen Aufbauten die Kennung.
-- [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+- [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   führt in Nr. 1 noch drei `append` mit fremdem Ereignis; nach `PERS-CT-18` sind es vier.
-- [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
-  [slice-806](slice-806-decideforauthorization-in-process-proof-check-halten.md) teilen keine Datei.
+- [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
+  [slice-806](../open/slice-806-decideforauthorization-in-process-proof-check-halten.md) teilen keine Datei.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
