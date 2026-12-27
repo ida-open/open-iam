@@ -38,7 +38,8 @@ nachweislich leeres Modul austragen, sobald seine letzte Bindung und sein letzte
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-572-plan-review.md)): Den Nachweis der
 Tabellen baut [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md), Port
-und Vertragsfall [slice-772](../next/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md); hier werden
+und Vertragsfall [slice-772](../next/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md);
+hier werden
 beide gebunden. Den Vertrag entscheidet
 [slice-560](../done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md), Verzeichnis und Werkzeug
 liefert [slice-564](../done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md).
