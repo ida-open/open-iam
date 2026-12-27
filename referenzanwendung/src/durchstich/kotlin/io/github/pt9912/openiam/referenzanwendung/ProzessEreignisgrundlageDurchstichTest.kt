@@ -42,20 +42,32 @@ class ProzessEreignisgrundlageDurchstichTest {
     private fun fixture(name: String, paket: ByteArray) =
         ProzessUrheberFixture(url, "grundlage-$name", archive.archive(), paket)
 
-    /** @spec SPEC-401 Nr. 4 a) (5) O12: Die eigene Kopie übernimmt U auch bei einer Schreibung ohne Wirkung. */
+    /**
+     * U ändert die Quelle. Bei der Kopie ohne Wirkung hat X das Ziel schon auf denselben Wert gesetzt.
+     * Die Auswahl betrifft U; die Vergabe auf O trägt allein die Urheber von O.
+     *
+     * @spec SPEC-401 Nr. 4 a) (5) O12: Die eigene Kopie übernimmt U auch bei einer Schreibung ohne Wirkung.
+     * @spec SPEC-402 Nr. 7 e) Nur die Wahl zählt die übernommenen Urheber.
+     * @spec SPEC-124 followUpOf
+     */
     @Test
-    fun `der Entzug zaehlt U auch nach wirkungsloser Kopie als hinzugekommen`() {
-        for (same in listOf(false, true)) {
-            fixture("kopieren-$same", paket(own("anstoss"), END, ASSIGN)).use { test ->
-                val member = roleHolder(test, test.unit(test.x, "berichte"))
+    fun `der Entzug zaehlt U auch nach wirkungsloser Kopie und die Vergabe auf O bleibt erlaubt`() {
+        for ((name, same, action) in listOf(
+            Triple("kopie", false, END), Triple("ohne", true, END), Triple("vergabe", true, ASSIGN),
+        )) {
+            val alternative = if (action == END) ASSIGN else END
+            fixture("kopieren-$name", paket(own("anstoss"), action, alternative)).use { test ->
+                val unit = test.unit(test.x, "berichte")
+                val member = if (action == END) roleHolder(test, unit)
+                    else test.member(test.v, test.person, unit, mapOf("anstoss" to "berichte", "marke" to "alt"))
                 test.write(test.u, MEMBER, member, "anstoss", "neu")
                 if (same) test.write(test.x, MEMBER, member, "marke", "neu")
                 val version = test.state(MEMBER, member).version
                 test.step()
-                assertEquals(if (same) version else version + 1, test.state(MEMBER, member).version)
-                test.drain()
-                assertEquals(emptyList<UUID>(), test.assigned())
-                assertTrue("COMPLETED" in test.instances(PROCESS, member).map { it.first })
+                assertEquals(if (same) version else version + 1, test.state(MEMBER, member).version, name)
+                repeat(3) { test.step() }
+                assertEquals(listOf("COMPLETED", "RUNNING"), test.instances(PROCESS, member).map { it.first }, name)
+                assertEquals(if (action == END) emptyList() else listOf(test.person), test.assigned(), name)
             }
         }
     }
