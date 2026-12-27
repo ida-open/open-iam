@@ -505,6 +505,10 @@ die Tresorfunktionen zum Suchen und Einfügen mit einem SQL-Fehler enden. · sei
 
 ## Eigene Schreibungen auf der Ereignisgrundlage
 
+Nach der Kopie einer fremden Änderung prüft der Durchstich den Entzug und die Folgeinstanz, auch wenn ein anderer
+U ändert `anstoss`. Die Kopie nach `marke` greift, oder X hat dort denselben Wert schon gesetzt. In beiden Fällen
+belegt der Durchstich den Entzug und die Folgeinstanz. Auf `ziel` schreibt der Prozess ein Literal. Der Träger dieser
+Position nennt allein V, den Auslöser des Prozesses.
 Ein nach dem Kopieren gelöschtes Pfadziel öffnet die Position. Der Durchstich vergleicht Entzug, Vergabe
 und Zurückweisung bei hinzugekommener Identität am Rollenbestand, Instanzstatus und Audit.
 
