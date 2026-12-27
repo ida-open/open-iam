@@ -105,6 +105,37 @@ class RelationEvaluationBudgetTest {
     }
 
     /**
+     * @spec SPEC-043 f) Schon die Vorbereitung eines Listenpfads bricht unter drei Schritten ab.
+     * @spec SPEC-460 Nr. 3 Der Pfad verbraucht eine Tiefenstufe.
+     */
+    @Test
+    fun `das Vorlesen eines Listenpfads zaehlt Knoten Quelle und Kante`() {
+        val state = InMemoryState().apply { tenants += tenant }
+        val objects = InMemoryObjects(state)
+        val snapshot = SchemaSnapshot(source.typeId, "", emptyList(),
+            listOf(RelationDefinition("next", source.typeId, 0, null)))
+        val relations = object : RelationStore by UnusedRelations {
+            override fun bySource(
+                tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int,
+            ): List<RelationInstance> =
+                listOf(RelationInstance(tenantId, UUID(0, 7), relationTypeId, sourceId, sourceId, 1))
+        }
+        val path = listOf("next")
+        InMemoryUnitOfWork(state).execute(TransactionScope.Tenant(tenant)) { tx ->
+            objects.insertFixture(tx, tenant, source)
+            fun load(steps: Int): ResolvedRelationPath {
+                val stands = RuleStands(StubCatalog(listOf(snapshot)), ProcessDeclarations(emptyList()),
+                    EngineLimits(maxSteps = steps))
+                return RelationExpressionReads(tx, stands, objects, relations).resolve(source, listOf(path)).getValue(path)
+            }
+            assertEquals(listOf(source), load(3).targets)
+            val failure = checkNotNull(load(2).failure) as EvaluationBudgetExceeded
+            assertEquals("maxSteps", failure.limit)
+            assertEquals(ErrorCode.EVALUATION_BUDGET_EXCEEDED, failure.code)
+        }
+    }
+
+    /**
      * @spec SPEC-043 d) Das Lesen der Beziehung läuft vor der Zeitmessung des Ausdrucks.
      * @spec SPEC-460 Nr. 3 Der Pfad verbraucht eine Tiefenstufe.
      */

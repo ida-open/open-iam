@@ -28,6 +28,16 @@ import org.junit.jupiter.api.Test
 
 /** Grenzen der Auswertung und Erhalt des letzten Schreibstands bei abgebrochener Neuberechnung. */
 internal class RecalculationLimitsTest : RecalculationFixture() {
+    private val records = mutableListOf<LogEntry>()
+    private val observer = object : ObservabilityPort {
+        override fun currentTraceContext(): TraceContext? = null
+        override fun startSpan(span: SpanStart): Span = error("Span")
+        override fun count(name: String, delta: Long, attributes: Map<String, String>) = Unit
+        override fun record(name: String, value: Double, attributes: Map<String, String>) = Unit
+        override fun gauge(name: String, read: () -> List<Sample>): Registration = error("gauge")
+        override fun log(entry: LogEntry) { records += entry }
+    }
+
     /**
      * @spec SPEC-460 Nr. 11 Getrenntes Budget je Regel und Objekt
      * @spec SPEC-043 a) Zwei Auswertungen am selben Objekt dürfen zusammen die Einzelgrenze übersteigen
@@ -56,12 +66,15 @@ internal class RecalculationLimitsTest : RecalculationFixture() {
         val created = create()
         val events = state.outbox.toList()
         val original = stored(created)
-        for (limits in listOf(
-            EngineLimits(maxSteps = 1), EngineLimits(maxDuration = 1) { time.also { time += 1_000_001L } },
+        for ((limits, expected) in listOf(
+            EngineLimits(maxSteps = 1) to ErrorCode.EVALUATION_BUDGET_EXCEEDED,
+            EngineLimits(maxDuration = 1) { time.also { time += 1_000_001L } } to ErrorCode.EVALUATION_TIMEOUT,
         )) {
             val jobsBefore = jobsOf(a).single().attempts
-            val selected = RuleStands(catalog, ProcessDeclarations(emptyList()), limits)
+            val selected = RuleStands(catalog, ProcessDeclarations(emptyList()), limits, observer)
             runner(ruleStands = selected).runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(a))
+            val failure = records.single { it.fields["code"] == expected.name }
+            assertEquals(if (expected == ErrorCode.EVALUATION_TIMEOUT) null else "maxSteps", failure.fields["limit"])
             assertEquals(jobsBefore + 1, jobsOf(a).single().attempts)
             assertEquals(original, stored(created))
             assertEquals(events, state.outbox)
@@ -86,15 +99,6 @@ internal class RecalculationLimitsTest : RecalculationFixture() {
             override fun bySource(
                 tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int,
             ) = listOf(edge).filter { it.sourceId == sourceId }
-        }
-        val records = mutableListOf<LogEntry>()
-        val observer = object : ObservabilityPort {
-            override fun currentTraceContext(): TraceContext? = null
-            override fun startSpan(span: SpanStart): Span = error("Span")
-            override fun count(name: String, delta: Long, attributes: Map<String, String>) = Unit
-            override fun record(name: String, value: Double, attributes: Map<String, String>) = Unit
-            override fun gauge(name: String, read: () -> List<Sample>): Registration = error("gauge")
-            override fun log(entry: LogEntry) { records += entry }
         }
         val limited = managerStand(EngineLimits(maxDepth = 1), observer)
         val local = RecalculationScheduler(limited, jobs, clock, relations = relations)

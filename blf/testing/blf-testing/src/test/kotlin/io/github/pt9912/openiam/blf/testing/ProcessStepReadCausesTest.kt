@@ -26,11 +26,14 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.EngineLimits
+import io.github.pt9912.openiam.blf.engine.EvaluationBudgetExceeded
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * Urheber jeder Lesung einer Prozessauswertung, je Fall am gespeicherten Objekt und am Kandidaten mit gleicher
@@ -51,6 +54,34 @@ internal class ProcessStepReadCausesTest {
         unite(StandKey.Position(PERSON, person, "label"), "label")
         unite(StandKey.Position(DEPARTMENT, department, "name"), "dept-name")
         unite(StandKey.Position(DEPARTMENT, parent, "name"), "parent-name")
+    }
+
+    /**
+     * @spec SPEC-460 Nr. 11 Beide Eingabepfade belasten dasselbe Konto des Schritts.
+     * @spec SPEC-043 a) Ein Byte am Objekt, acht auf dem ersten und sechzehn auf dem zweiten Pfad.
+     */
+    @Test
+    fun `zwei einzeln guenstige Pfade ueberziehen zusammen das Eingabekonto`() {
+        connect(MEMBER, person, department, "member")
+        connect(PARENT, department, parent, "parent-edge")
+        val first = attr("name", MEMBER)
+        val second = attr("name", MEMBER, PARENT)
+        val step = command(first, second)
+        both(step, limits = EngineLimits(maxInputBytes = 25)) { result, _ ->
+            assertEquals(TypedValue.Text("vertrieb"), result.values["first"])
+            assertEquals(TypedValue.Text("zentrale"), result.values["second"])
+        }
+        val short = EngineLimits(maxInputBytes = 24)
+        both(command(first, text("fest")), limits = short) { result, _ ->
+            assertEquals(TypedValue.Text("vertrieb"), result.values["first"])
+        }
+        both(command(text("fest"), second), limits = short) { result, _ ->
+            assertEquals(TypedValue.Text("zentrale"), result.values["second"])
+        }
+        val failure = assertThrows<EvaluationBudgetExceeded> {
+            both(step, limits = short) { _, _ -> error("Befehl vollständig ausgewertet") }
+        }
+        assertEquals("maxInputBytes", failure.limit)
     }
 
     /** @spec SPEC-402 Nr. 7 e) */
@@ -210,6 +241,7 @@ internal class ProcessStepReadCausesTest {
     private fun both(
         content: Pair<String, String>, relations: RelationStore = world.relations,
         trigger: String = """{"eventType":"ObjectChanged.v2","typeId":"$PERSON"}""",
+        limits: EngineLimits = EngineLimits(),
         check: (StepInputs, StepReadCauses) -> Unit,
     ) {
         val catalog = PackageCatalog(SNAPSHOTS, DECLARATIONS)
@@ -218,7 +250,7 @@ internal class ProcessStepReadCausesTest {
             "schemaRefs":["$PERSON","$DEPARTMENT"],"rules":[$rules],
             "processes":[{"id":"lesen","trigger":$trigger,"steps":[$step]}]}""")
         val engine = ProcessStepEvaluation(
-            RuleStands(catalog, DECLARATIONS), world.objects, relations, world.standCauses,
+            RuleStands(catalog, DECLARATIONS, limits), world.objects, relations, world.standCauses,
         )
         val ref = StepRef(stand.packageId, stand.version, stand.digest, "lesen", "step")
         in_ { tx ->
