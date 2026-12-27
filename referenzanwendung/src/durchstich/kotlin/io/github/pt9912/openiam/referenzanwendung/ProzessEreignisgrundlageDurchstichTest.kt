@@ -70,25 +70,23 @@ class ProzessEreignisgrundlageDurchstichTest {
         for ((name, command, affected) in listOf(
             Triple("entzug", END, true), Triple("fremd", ASSIGN, false), Triple("betroffen", ASSIGN, true),
         )) {
-            val expression = call("if", call("eq", own("anstoss"), literal("neu")),
-                path("name", UNIT_LINK), call("concat", path("name", UNIT_LINK), literal("!")))
+            val expression = call("concat", path("name", UNIT_LINK), own("anstoss"))
             fixture("offen-$name", paket(expression, command, ASSIGN)).use { test ->
-                val unit = test.unit(test.x, "buero")
+                val unit = test.unit(test.x, "ber")
                 val member = if (command == END) roleHolder(test, unit)
-                    else test.member(test.v, test.person, unit, mapOf("marke" to "alt"))
-                test.write(if (affected) test.u else test.x, MEMBER, member, "anstoss", "neu")
-                test.write(test.x, UNIT, unit, "name", "berichte")
+                    else test.member(test.v, test.person, unit, mapOf("anstoss" to "alt", "marke" to "alt"))
+                test.write(if (affected) test.u else test.x, MEMBER, member, "anstoss", "ichte")
                 test.step()
-                assertEquals(TypedValue.Text("berichte"), test.state(MEMBER, member).properties["marke"])
+                assertEquals(TypedValue.Text("berichte"), test.state(MEMBER, member).properties["marke"], name)
                 test.unrelate(test.x, member, UNIT_LINK)
                 test.relate(test.x, member, UNIT_LINK, test.unit(test.x, "buero"))
                 test.delete(test.x, UNIT, unit)
                 repeat(3) { test.step() }
                 val status = test.instances(PROCESS, member).map { it.first }
                 if (affected && command == ASSIGN) {
-                    assertEquals(listOf("FAILED", "RUNNING"), status)
+                    assertEquals(listOf("FAILED", "RUNNING"), status, name)
                     assertTrue(test.audits("PROCESS_STEP_SELECTION").any { it.first == "REJECTED" })
-                } else assertEquals(listOf("COMPLETED"), status)
+                } else assertEquals(listOf("COMPLETED"), status, name)
                 assertEquals(if (command == END || affected) emptyList() else listOf(test.person), test.assigned())
             }
         }
