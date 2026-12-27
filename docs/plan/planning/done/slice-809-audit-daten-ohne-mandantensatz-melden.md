@@ -51,7 +51,7 @@ Spezifikation ist seit dem 2026-12-26 ergänzt; er gehört nicht zum Diff dieses
 - Keine Prüfung der Kette unter einer solchen Kennung — `verifyChain` bleibt dort `TENANT_UNKNOWN` (`SPEC-222` Nr. 4
   i) (1)).
 - Keine fremde Kennung der Installation und keine Zeile mit `sequence` 0 oder kleiner —
-  [slice-808](../in-progress/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md).
+  [slice-808](../done/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md).
 - Kein Entfernen der Daten und kein Nachtragen des Satzes — die Prüfung meldet, der Betreiber untersucht.
 - Kein DDL und kein neuer Index — die Abfrage nutzt die Primärschlüssel (§3, Aufwand).
 - Kein geändertes Verhalten von Prüfkommando und Restore, wenn die Mandantensätze schon vorher nicht lesbar sind — es
@@ -204,7 +204,7 @@ diesen Plan freigegeben. Der Nutzer hat den Bau am 2026-12-27 freigegeben.
 
 **Start** (`next` → `in-progress`): Der Nutzer hat den Bau freigegeben, und das Planreview ist bestanden und
 eingearbeitet. [slice-807](../done/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) und
-[slice-808](../in-progress/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) stehen in `open/`.
+[slice-808](../done/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) stehen in `open/`.
 Der direkte Auftrag zieht slice-809 vor.
 Kein anderer Slice in
 `in-progress/` ändert `Audit.kt`, `AuditVerification.kt`, `StoredAuditVerifier.kt` oder `PostgresAuditChainStore.kt`
