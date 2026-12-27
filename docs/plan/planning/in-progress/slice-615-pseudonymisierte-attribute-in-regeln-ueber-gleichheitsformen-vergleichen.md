@@ -77,39 +77,39 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Vergleich:** Die Engine vergleicht zwei `DETERMINISTIC`-Werte über `valueEqualityForms` und zwei
+- [x] **Vergleich:** Die Engine vergleicht zwei `DETERMINISTIC`-Werte über `valueEqualityForms` und zwei
       `TOKENIZED`-Werte über ihre Form. Ein nicht entscheidbarer Vergleich ist `EVALUATION_ERROR`, ein Ausfall
       `PSEUDONYMIZATION_UNAVAILABLE`, beides ohne Mutation.
-- [ ] **Wege:** Neuberechnung und Vorschau benutzen ihn; die Komposition übergibt der Engine die Quelle im Dekorator,
+- [x] **Wege:** Neuberechnung und Vorschau benutzen ihn; die Komposition übergibt der Engine die Quelle im Dekorator,
       mit und ohne `blf-policy`.
-- [ ] **Übergabe:** Im Ausdruck eines berechneten Attributs sind `exists`, `isNull` und `eq`/`ne` desselben Attributs
+- [x] **Übergabe:** Im Ausdruck eines berechneten Attributs sind `exists`, `isNull` und `eq`/`ne` desselben Attributs
       auch über Relationspfade zulässig; jede andere Verwendung bleibt abgewiesen.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
+- [x] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
       Dieser Slice ändert den Start oder die Verdrahtung der Komposition. Die Läufe an der Closure bleiben geschuldet.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] **E2E-Szenarien:** Die Teile von `PSEUDO-E2E-005` zu Typdeklaration und Policy-Port laufen in
+- [x] **E2E-Szenarien:** Die Teile von `PSEUDO-E2E-005` zu Typdeklaration und Policy-Port laufen in
       `make e2e-embedded`. Jeder ihrer Teilfälle hat einen Fall mit roter Mutation (§3, Zellen Y1, Y2 und P1 bis P7);
       sein `@spec`-Tag nennt die Kennung. Den Regelteil trägt
       [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -359,17 +359,20 @@ dasteht.
   Prozessschritt
   noch die Formen: Nach der Vernichtung eines Schlüssels ergibt `eq(a, a)` dort „wahr“ statt eines Fehlers. Dasselbe
   gilt bis [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) für Validierungen.
-  Über Pfade
-  bleiben beide gesperrt — **Ausgang:** bei der Closure.
-- Eine zusätzliche Lesung je verglichenem Objekt kann die Neuberechnung großer Mengen verlangsamen — **Ausgang:** bei
-  der Closure.
+  Über Pfade bleiben beide gesperrt — **Ausgang:** eingetreten.
+  P2 in slice-635 und R3 in slice-704 prüfen den Vergleich nach der Schlüsselvernichtung.
+- Eine zusätzliche Lesung je verglichenem Objekt kann die Neuberechnung großer Mengen verlangsamen — **Ausgang:** weiter
+  offen. S1 belegt die gemeinsame Sicht. Die Dauer für große Mengen bleibt ungemessen, siehe
+  [Register](../observations/BEO-ALL/aufwand-der-formen-je-wert-ungemessen/evidence/slice-615.md).
 - Übernommen aus §6 von
   [slice-631](../done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md): `GuardFixture` und
   `DecisionFixture` stellen `equalityForms`, reichen `valueEqualityForms` aber an die innere Sicht weiter. Nach dem
   Abgleich benutzt sie allein der Testquellsatz von `blf-policy`, und die Policy ruft `valueEqualityForms` nicht; die
   Fälle dieses Slice liegen in `blf-engine` und der Referenzanwendung. Dort besteht dieselbe Gefahr an der Sicht in
   `RuleGraphCalculationPreviewTest.kt`: Sie nennt zu jedem Objekt die leere Liste, und W3 und W4 sähen allein den
-  bisherigen Wert. Diese Fälle stellen eine Sicht mit Formen je Wert — **Ausgang:** bei der Closure.
+  bisherigen Wert. Diese Fälle stellen eine Sicht mit Formen je Wert — **Ausgang:** entfallen.
+  W3 prüft gesetzte und unveränderte Attribute getrennt.
+  W4 prüft den Ausfall der Quelle. Beide Gegenproben nennt die Verifikation in §7.
 
 ## 7. Closure-Notiz
 
@@ -385,7 +388,32 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**2026-12-27** · Das [Review](../../../reviews/2026-12-27-slice-615.md) fand zwei Lücken in S1 und S2.
+Die [Nachschau](../../../reviews/2026-12-27-slice-615-nachschau.md) schließt F-1 und F-2.
+Die [Verifikation](../../../reviews/2026-12-27-slice-615-verifikation.md) bestätigt die drei Lieferpunkte
+und die getrennten Gegenproben der Regelprüfung, der Engine und der Policy.
+Die [Validierung](../../../reviews/2026-12-27-slice-615-validierung.md) belegt am PostgreSQL-Durchstich,
+dass der Vergleich nach dem Schlüsselwechsel gelingt und der Auftrag nach Verlust des letzten gemeinsamen
+lesbaren Schlüssels zur Wiederholung ansteht. Das Objekt behält seinen Stand.
+Die persönliche Betreiberabnahme steht aus.
+
+**Läufe** · Vor dem Review endete `make e2e-embedded` auf `1444e02a9` mit Exit 0.
+`make gates` bestand auf `1ebccb01d`. Auf `a8a91e024` liefen an der Closure `make e2e-embedded` und
+`make keycloak-e2e-embedded` nacheinander mit jeweils Exit 0.
+`make stempel-check` meldete auf diesem Stand
+keine ungültige Einheit. Auf `main` bestand `make gates`.
+
+**Lerneintrag** · Für eine Zeitgrenze über eine Lesepause muss jeder Abschnitt einzeln unter der Grenze bleiben.
+S2 belastet die Auswertung vor der Pause mit 600 000 ns und danach mit 400 000 oder 400 001 ns. Erst die Summe
+trennt die zulässige Millisekunde von ihrer Überschreitung. S1 vergleicht die Transaktion beim Öffnen der Sicht
+mit der Transaktion der Objektlesung nach Identität. Die Gegenprobe wechselt allein die Transaktion im selben
+Mandanten. Bei Schleifen braucht jeder Teilfall seinen eigenen Fehlernachweis, weil der erste Fehler den Lauf
+der folgenden Varianten abbrechen kann.
+
+**Register** · [S1 und S2](../observations/BEO-ALL/test-belegt-nicht-was-sein-name-sagt/evidence/slice-615.md)
+gehören zu `BEO-ALL/test-belegt-nicht-was-sein-name-sagt`. Der
+[Leseaufwand](../observations/BEO-ALL/aufwand-der-formen-je-wert-ungemessen/evidence/slice-615.md)
+bleibt bei `BEO-ALL/aufwand-der-formen-je-wert-ungemessen`. Die drei Paarungen prüft die Wellen-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
