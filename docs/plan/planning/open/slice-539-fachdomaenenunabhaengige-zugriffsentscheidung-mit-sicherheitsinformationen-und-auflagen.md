@@ -193,7 +193,7 @@ Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle 
 | D-4 | Build-Dateien: `blf-decision-types` nennt allein `blf-api`; `blf-decision` nennt `blf-decision-types` nicht | kein Befund | Die Build-Datei von `blf-decision-types` nennt `blf-model`; die von `blf-decision` nennt `blf-decision-types` | `make architecture-check` |
 
 **Zellen zu den Grenzen der Auswertung** (D-5: `SPEC-648` Nr. 7 e), `SPEC-388` Nr. 1 d); D-6: `SPEC-043` e) (3)), aus
-[slice-290](../in-progress/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md):
+[slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md):
 
 | Zelle | Fall | Erwartung | Rote Mutation | Lauf |
 |---|---|---|---|---|

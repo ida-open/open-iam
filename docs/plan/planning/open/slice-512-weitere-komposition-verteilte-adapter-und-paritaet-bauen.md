@@ -76,7 +76,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Telemetrie läuft; die Konformitäts- und E2E-Suiten laufen gegen sie und die Basiskomposition mit Ergebnis-Diff.
 Die weitere Komposition übernimmt E2E-042 aus
 [slice-768](slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) und die zweite Ausführung von SEC-05 aus
-[slice-290](../in-progress/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
+[slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
 
 **Herkunft:**
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
