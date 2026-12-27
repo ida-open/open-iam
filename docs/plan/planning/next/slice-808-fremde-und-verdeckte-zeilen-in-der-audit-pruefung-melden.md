@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-441` Nr. 7 · `SPEC-222` Nr. 4 a), b) (2) und e), Nr. 5 (a) bis (d) · `SPEC-352` Nr. 1 —
 gelesen, nicht geändert.
 
-**Verantwortlich:** Codex (main)
+**Verantwortlich:** Codex (slice-808)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-26.
 
@@ -137,7 +137,7 @@ sortiert bis zu alle fremden zusätzlich.
 | I2 | fremde Zeilen mit kleinerer und größerer Kennung bei gleicher `sequence` wie eine eigene, `limit` 1 | jede Zeile genau einmal nach (`sequence`, `installation_id`), auch hinter fremdem Cursor | Integration | Cursor vergleicht allein `sequence` |
 | I3 | Kennung einer mittleren eigenen Zeile geändert | sie erscheint an ihrer Position | Integration | allein die eigene Kennung lesen |
 | I4 | eigene Zeilen mit `sequence` −1 und 0, je für Mandant und Installation, `limit` 1 | `records` und `verificationRecords` liefern erst −1, dann über den Cursor 0 | Integration | ohne `after` allein `sequence` über 0 (Ist) |
-| I5 | Bestand aus I1: `records` ohne `after`, dann mit der fremden `auditId` als `after` | ohne die fremde Zeile; `AuditCursorNotFound` | Integration | fremde Bereiche auch in `records` |
+| I5 | Bestand aus I1: `records` ohne `after`, dann mit der fremden `auditId` als `after` | ohne die fremde Zeile; `AuditCursorNotFound` | Integration | fremde Bereiche auch in `records`; getrennt nur die Cursorsuche für fremde Kennungen öffnen |
 | I6 | fremde Zeile mit unlesbarem Inhalt, `limit` 1 | `Damaged` mit ihrer `auditId`, danach die nächste Seite | Integration | unlesbare Zeile wird verworfen |
 | I7 | Zeilen von B im Bestand, Lesen für A | keine Zeile von B, in beiden Lesewegen | Integration | `tenant_id` nicht eingeschränkt |
 | U1 | Restore der Installation; ihre Kette führt ein fremdes `AUDIT_RESTORE` mit derselben `restoreId` | das eigene `AUDIT_RESTORE` und sein Prüfpunkt entstehen | Unit | Filter in `RestoredChain` fehlt |
