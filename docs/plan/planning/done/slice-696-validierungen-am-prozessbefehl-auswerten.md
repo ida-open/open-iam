@@ -327,7 +327,7 @@ slice-651 geht voraus, weil er die Wahl zwischen N und O ändert, die W1 bis W5 
 `ProzessStandwahlPostgresTest.kt`; eine Zusage von ihm braucht dieser Slice nicht.
 [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
 und
-[slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md)
+[slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md)
 ändern den Prozessschritt, den W1 bis W5
 und B3
 prüfen, slice-641 auch `ObjectProcessObjectCommands.kt` und `ProzessStandwahlPostgresTest.kt`; dieser Slice läuft nicht

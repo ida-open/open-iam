@@ -39,7 +39,7 @@ anderes ihre Eingaben geändert hat. Ohne fremde Änderung wirkt die gesperrte V
 offen.
 
 **Schnitt** (2026-12-25): die Zellen O7 und O15 aus
-[slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
+[slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
 das nicht auf die Ausführung von Activities
 warten soll.
 
@@ -72,7 +72,7 @@ einem Wert über eine Relation bleibt; der Ausweg steht in der Anwenderdokumenta
 - Keine Ausführung von Activities und kein Schreiben des Belegs —
   [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md).
 - Keine anderen offenen Positionen und keine Ausgänge —
-  [slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md)
+  [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md)
   und [slice-648](slice-648-entzug-im-zweifel.md).
 - Keine Feststellung an berechneten Attributen —
   [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md). Bis dahin gilt ein Parameter, der eines
@@ -132,7 +132,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `ProcessDecisionBasis.kt` | update | `ownOverlays` nennt die Position mit der Version nach dem Befehl (A13) |
 | Klasse des Abschlusses aus [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md), `OriginalStateRecording.kt` | update | Eintrag je genannter, unveränderter Position (A7) |
 | neue Testklasse in `blf-process` | neu | Zellen der Stufe Unit |
-| `ProzessEreignisgrundlageDurchstichTest.kt` (aus [slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md)) | update | Zellen der Stufe E2E |
+| `ProzessEreignisgrundlageDurchstichTest.kt` (aus [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md)) | update | Zellen der Stufe E2E |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/user/auftraege-und-warteschlangen.md` | update | Halt mit `PROVENANCE_MISSING` und Ausweg, Wortlaut unten |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -211,7 +211,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) und
-[slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md)
+[slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md)
 liegen in `done/`. Die Texte des Architects zu
 `SPEC-401` Nr. 4 a) (1), (4), (5) und k) (5), `SPEC-124`, `SPEC-441` Nr. 4 f) (3) und `SPEC-456` Nr. 5 a) stehen auf
 `main`; erfüllt am 2026-12-25. Der Text zum Vergleich zweier Werte (`SPEC-401` Nr. 4 a) (8)) steht auf `main`. Kein

@@ -184,7 +184,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `in-progress/` nennt in §3 `CheckedStores.kt` oder eine der Hauptcode-Dateien aus §3 (Ort: die Pläne in `in-progress/`),
 namentlich [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),
 [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md),
-[slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
+[slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), [slice-648](slice-648-entzug-im-zweifel.md),
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
 [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) und
