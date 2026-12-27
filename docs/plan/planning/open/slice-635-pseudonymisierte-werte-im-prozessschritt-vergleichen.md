@@ -41,7 +41,8 @@ läuft. Prozessfelder und Entscheidungsregeln dürfen den Vergleich über Relati
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein neuer Vergleich — er steht seit
-  [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) an einer Stelle;
+  [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) an
+  einer Stelle;
   dieser Slice bindet ihn an die Auswertung des Schritts.
 - Keine Wiederholung und kein Zähler —
   [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
@@ -158,7 +159,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) liegt in `done/`;
+[slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) liegt in
+`done/`;
 [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) ist
 erfüllt. [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt
 auf `main`. Kein Slice in `in-progress/` nennt in §3 `ProcessStepEvaluation.kt` oder `Evaluator.kt` (Ort: Pläne in

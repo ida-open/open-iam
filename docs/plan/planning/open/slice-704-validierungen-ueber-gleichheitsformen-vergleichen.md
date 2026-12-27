@@ -52,7 +52,8 @@ Prozesses.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein neuer Vergleich — er steht seit
-  [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) an einer Stelle;
+  [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) an
+  einer Stelle;
   dieser Slice bindet ihn an die Validierungen und gibt ihm die Formen gesetzter Werte.
 - Keine Auswertung an sich, am Objektbefehl oder am Prozessbefehl —
   [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
@@ -189,7 +190,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach
 slice-615 und slice-434. Es liegen in `done/`:
 
-- [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), der den Vergleich
+- [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), der
+  den Vergleich
       baut,
 - [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md), der die Auswertung am Objektbefehl
       baut,

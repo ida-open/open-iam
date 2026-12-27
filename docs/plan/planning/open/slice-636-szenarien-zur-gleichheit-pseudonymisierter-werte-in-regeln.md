@@ -188,7 +188,8 @@ dasteht.
 
 - Die übrigen Teile von `PSEUDO-E2E-014` trägt [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md),
   die zu Typdeklaration und Policy aus `PSEUDO-E2E-005`
-  [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md). — **Ausgang:**
+  [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md). —
+  **Ausgang:**
   entfallen, beide führen sie in ihrer DoD.
 - Die Wartezeiten in E6 brauchen die gesteuerte Uhr; mit realem Warten liefe der Fall Minuten — **Ausgang:** bei der
   Closure.

@@ -257,10 +257,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 liegt auf `main`, und kein anderer Slice ändert zugleich `Basiskomposition.kt`. Reihenfolge an dieser Datei:
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) (sein letzter Schritt),
 [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
-[slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), dieser Slice, danach
+[slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), dieser
+Slice, danach
 der Teil von [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), der die Kompositionen bindet.
 [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und
-[slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) dürfen tauschen;
+[slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) dürfen
+tauschen;
 dieser Slice liegt in jedem Fall vor [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), weil
 dessen Bindung den hier geordneten Startweg umhüllt. Das
 [Planreview](../../../reviews/2026-12-25-slice-316-plan-review.md) ist eingearbeitet, die Nachschau bestanden. Der

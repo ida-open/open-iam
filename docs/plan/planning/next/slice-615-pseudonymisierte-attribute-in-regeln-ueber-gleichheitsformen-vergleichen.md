@@ -17,7 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md)
 
 **Berührte Spec-Stellen:** `SPEC-238` Nr. 1 a), b), d), e) und f) · `SPEC-235` Nr. 3 und Nr. 7 b) · `SPEC-237` Nr. 4 ·
-`SPEC-388` Nr. 1 b), 1 d) und 7 · `SPEC-385` Nr. 4 a) und 8 c) · `SPEC-242` (`PSEUDO-E2E-005`) · `SPEC-460` Nr. 10 und 11 · `SPEC-043` ·
+`SPEC-388` Nr. 1 b), 1 d) und 7 · `SPEC-385` Nr. 4 a) und 8 c) · `SPEC-242` (`PSEUDO-E2E-005`) · `SPEC-460` Nr.
+10 und 11 · `SPEC-043` ·
 `SPEC-461` Nr. 6 · `SPEC-004` d) bis f) · `SPEC-173` — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-615)
@@ -53,7 +54,8 @@ liegen jetzt in [slice-630](../done/slice-630-gleichheitsformen-je-wert-speicher
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Vergleich im Prozessschritt und keine Pfade in Prozessfeldern und `when` von `DECIDE` —
-  [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Bis dahin vergleicht der Schritt wie
+  [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Bis dahin vergleicht der
+  Schritt wie
   heute, und die Sperre dort bleibt.
 - Kein `REJECT` und keine Formen gesetzter Werte (`SPEC-238` Nr. 1 c)) —
   [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet die Validierungen an
@@ -61,7 +63,8 @@ liegen jetzt in [slice-630](../done/slice-630-gleichheitsformen-je-wert-speicher
 - Kein `validate` und `evaluate` mit vorgegebenen Werten —
   [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
 - Kein Regelteil von `PSEUDO-E2E-005` (Pakete, Vergleich ohne gemeinsamen lesbaren Schlüssel) —
-  [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) führt ihn gegen PostgreSQL; hier
+  [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) führt ihn gegen
+  PostgreSQL; hier
   liegen die Teile zu Typdeklaration und Policy-Port.
 - Keine Änderung am Vergleich der Policy (`SPEC-385` Nr. 4 a)) — gebaut; sein Ausgang „unbekannt“ gilt in Regeln nicht.
 
@@ -149,7 +152,8 @@ Auf `main` geht zuerst slice-735, dann slice-296, dann dieser Slice, danach slic
 Angabe mit Voreinstellung hinzu. `soll.tsv` erzeugt der Slice auf dem Stand nach dem letzten Einmischen von `main`
 neu und mischt es nicht von Hand.
 
-**Abgleich auf `4eea5bca1` nach [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).**
+**Abgleich auf `4eea5bca1` nach
+[slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).**
 Die Grenzen gelten für beide Rechenwege. slice-735 und slice-296 liegen auf `main`.
 
 | Stelle | Heute | Folge |
@@ -214,7 +218,8 @@ sind Schrittzahl und Eingabebytes jeweils exakt zugelassen und um eins unterschr
 lässt die Rechnung abschließen. Zwei einzeln zulässige Zeitanteile vor und nach der Lesung überschreiten zusammen
 die Frist und ergeben `EVALUATION_TIMEOUT`. Rot unter „Lesung setzt verstrichene Zeit zurück“ und „Pfadbytes frei“.
 W3 prüft zusätzlich am geänderten Objekt ein unverändertes Vergleichsattribut. W4 trennt den bisherigen Wert
-von `PreviewResult.TimedOut` bei einer Zeitüberschreitung der Rechnung. S1 beobachtet Transaktion und Sicht über alle Regeln des
+von `PreviewResult.TimedOut` bei einer Zeitüberschreitung der Rechnung. S1 beobachtet Transaktion und Sicht über
+alle Regeln des
 Auftrags. Für V8 und V9 müssen die Testdoubles `valueEqualityForms` mit dem tatsächlich gelesenen Wert prüfen.
 
 **Zellen zu `PSEUDO-E2E-005`** (Typdeklaration und Policy-Port), alle in `make e2e-embedded`:
@@ -332,9 +337,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bis [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) vergleicht der Prozessschritt
+- Bis [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) vergleicht der
+  Prozessschritt
   noch die Formen: Nach der Vernichtung eines Schlüssels ergibt `eq(a, a)` dort „wahr“ statt eines Fehlers. Dasselbe
-  gilt bis [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) für Validierungen. Über Pfade
+  gilt bis [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) für Validierungen.
+  Über Pfade
   bleiben beide gesperrt — **Ausgang:** bei der Closure.
 - Eine zusätzliche Lesung je verglichenem Objekt kann die Neuberechnung großer Mengen verlangsamen — **Ausgang:** bei
   der Closure.
@@ -380,7 +387,8 @@ Hälften.
 und die Referenzanwendung.
 
 **Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, gegen das
-[Register](../observations/README.md) am Stand `4eea5bca1` wiederholt: `BEO-ALL/festlegung-folgt-dem-code-ohne-lesung` (Vergleich über
+[Register](../observations/README.md) am Stand `4eea5bca1` wiederholt:
+`BEO-ALL/festlegung-folgt-dem-code-ohne-lesung` (Vergleich über
 die Form im Objektzustand).
 
 Alle berührten Sub-Areas GF.
