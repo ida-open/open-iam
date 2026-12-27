@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-441` Nr. 2 i) und Nr. 9 (`PERS-CT-30`) · `SPEC-428` Nr. 8 a) · `SPEC-386` Nr. 6 ·
 `SPEC-532` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-772)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
@@ -219,7 +219,7 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-api`, `blf-testing`
 und die Persistenz.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-25, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/benannt-statt-gebaut-ohne-traeger`.
+**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-25, gegen das
+[Register](../observations/README.md) auf `61f87b5aa` geprüft: `BEO-ALL/benannt-statt-gebaut-ohne-traeger`.
 
 Alle berührten Sub-Areas GF.
