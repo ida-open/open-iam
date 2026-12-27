@@ -359,6 +359,11 @@ internal class ProtectedCalculationTest : RecalculationFixture() {
         seen.clear()
         assertEquals(PreviewValues(null, yes), preview(new, listOf(rotated), create = true))
         assertEquals(emptyList<String>(), seen)
+        val after = persisted.copy(version = 2, properties = persisted.properties + ("known" to yes))
+        val change = PlannedObjectChange(persisted, after, emptyMap())
+        val view = MutationReadView(source.view(tx, tx.scope, null), a, PlannedChange(listOf(change), emptyList()), true)
+        assertEquals(listOf(same), view.calculationForms("person", local, "secret", old.form))
+        assertEquals(listOf(old.form), seen)
     }
 
     /**
