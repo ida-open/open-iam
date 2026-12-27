@@ -3,7 +3,9 @@
 **Prüfstand** `a9fd3ff59` mit der Auswahl aus `549714faa`.
 Der Abgleich erfolgte in einer eigenen Kopie gegen §1–3 des Plans, die dort genannten Anforderungen,
 SPEC-082, SPEC-300 Nr. 5, SPEC-382 Nr. 1, SPEC-385 Nr. 6 und SPEC-388 Nr. 1 und 7 a)
-sowie die Fitness Functions von ADR-0149 und ADR-0237.
+und die Prüfungen aus
+[ADR-0149](../plan/adr/0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md) und
+[ADR-0237](../plan/adr/0237-eintrag-der-auswahlliste-ohne-treffer.md).
 
 ## Lieferpunkte
 

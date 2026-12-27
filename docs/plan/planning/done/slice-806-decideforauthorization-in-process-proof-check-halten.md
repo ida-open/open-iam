@@ -195,9 +195,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die neue Sollform hält die Körper so fest, wie sie heute sind, auch einen übersehenen Fehler. — **Ausgang:** entfallen.
-  Die Verifikation
-  gleicht die vier Körper mit den fachlichen Festlegungen ab.
+- Die neue Sollform hält die Körper so fest, wie sie heute sind, auch übersehene Fehler. — **Ausgang:** entfallen.
+  Die Verifikation gleicht die vier Körper mit den fachlichen Festlegungen ab.
 - Ein weiterer tragender Körper der Policy steht in keiner Liste. — **Ausgang:** weiter offen.
   Die Auswahl bindet die vier in §3 benannten Körper. Weitere Auslagerungen erfordern einen neuen Abgleich.
 
