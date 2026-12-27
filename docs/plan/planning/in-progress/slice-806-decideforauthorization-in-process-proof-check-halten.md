@@ -66,31 +66,31 @@ der Lauf meldete nichts.
 
 ### Liefer-Punkte
 
-- [ ] **Auswahl:** `decideForAuthorization` und `checkScope` stehen am Eintrag `TenantModelPolicy`; die Sollform
+- [x] **Auswahl:** `decideForAuthorization` und `checkScope` stehen am Eintrag `TenantModelPolicy`; die Sollform
       gewinnt genau die Zeilen dieser Körper samt ihren synthetischen Teilen, keine andere Zeile ändert sich oder
       entfällt, auf beiden JDKs.
-- [ ] **Fachlich gelesen:** §3 nennt zu jeder neuen Zeile, was ihr Körper tut, geprüft gegen `SPEC-300` Nr. 5,
+- [x] **Fachlich gelesen:** §3 nennt zu jeder neuen Zeile, was ihr Körper tut, geprüft gegen `SPEC-300` Nr. 5,
       `SPEC-382` Nr. 1, `SPEC-385` Nr. 6 und `SPEC-388` Nr. 1 und Nr. 7 a); das Review liest sie unabhängig noch
       einmal.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 wird unter ihrer Mutation rot; die Satztabelle stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Jede Zelle aus §3 wird unter ihrer Mutation rot; die Satztabelle stimmt mit dem gebauten Stand überein.
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -195,9 +195,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die neue Sollform hält die Körper so fest, wie sie heute sind, auch einen übersehenen Fehler. — **Ausgang:** bei der
-  Closure.
-- Ein weiterer tragender Körper der Policy steht in keiner Liste. — **Ausgang:** bei der Closure.
+- Die neue Sollform hält die Körper so fest, wie sie heute sind, auch einen übersehenen Fehler. — **Ausgang:** entfallen.
+  Die Verifikation
+  gleicht die vier Körper mit den fachlichen Festlegungen ab.
+- Ein weiterer tragender Körper der Policy steht in keiner Liste. — **Ausgang:** weiter offen.
+  Die Auswahl bindet die vier in §3 benannten Körper. Weitere Auslagerungen erfordern einen neuen Abgleich.
 
 ## 7. Closure-Notiz
 
@@ -212,8 +214,16 @@ diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
 aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
+**2026-12-27** · [Review](../../../reviews/2026-12-27-slice-806.md) und
+[Verifikation](../../../reviews/2026-12-27-slice-806-verifikation.md) bestätigen die vier neuen Körper.
+Auf `a9fd3ff59` endete `make gates` im Zweig und auf `main` mit Exit 0. Beide JDKs prüfen 3 920 Formen.
+Alle Stempel sind gültig. Die Änderung an Auswahl und Sollform fügt keine Testfälle hinzu und trifft
+keinen E2E-Auslöser nach SPEC-542 Anm. 10 Nr. 7.
 
-Entsteht bei der Closure.
+**Lerneintrag:** Bei E6 änderte das Entfernen der Lambda die Methodenanzahl. Der direkte Aufruf derselben
+Lambda isolierte die fehlende Zeitgrenze. E7 zeigte nach Anpassung der Sollform allein den fehlenden
+Auswahleintrag. Der Registerabgleich ergab keine neue Beobachtung.
+
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
