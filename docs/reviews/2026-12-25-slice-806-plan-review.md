@@ -3,7 +3,7 @@
 **Review-Art:** Plan — gegen Spezifikation, Entscheidungen und den Code, auf dem der Slice aufsetzt.
 
 **Gegenstand:**
-[slice-806](../plan/planning/in-progress/slice-806-decideforauthorization-in-process-proof-check-halten.md),
+[slice-806](../plan/planning/done/slice-806-decideforauthorization-in-process-proof-check-halten.md),
 Plan und Code auf `main` `a46e56769`; dazu der Zweig von
 [slice-743](../plan/planning/done/slice-743-freigabeschluessel-der-installation-uebernehmen.md) auf `f2b95a72a`.
 

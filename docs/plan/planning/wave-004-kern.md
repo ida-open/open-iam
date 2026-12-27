@@ -122,7 +122,7 @@ vergessen wird.
 | [slice-788](open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) | Mandantensperre während eines Provisionierungsauftrags beachten | SPEC-301, SPEC-210, SPEC-119 |
 | [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) | Module mit Activities ohne Driving Ports prüfen | SPEC-082, SPEC-401, SPEC-299 |
 | [slice-804](done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) | Gehaltene Körper ohne Treffer in process-proof-check melden | SPEC-082, SPEC-005 |
-| [slice-806](in-progress/slice-806-decideforauthorization-in-process-proof-check-halten.md) | `decideForAuthorization` und `checkScope` in process-proof-check halten | SPEC-082, SPEC-300, SPEC-382, SPEC-385, SPEC-388 |
+| [slice-806](done/slice-806-decideforauthorization-in-process-proof-check-halten.md) | `decideForAuthorization` und `checkScope` in process-proof-check halten | SPEC-082, SPEC-300, SPEC-382, SPEC-385, SPEC-388 |
 | [slice-807](done/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) | Fremde Installation in der Audit-Kette abweisen und belegen | SPEC-441, SPEC-440, SPEC-352 |
 | [slice-808](done/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) | Fremde und verdeckte Zeilen in der Audit-Prüfung melden | SPEC-441, SPEC-222 |
 | [slice-809](done/slice-809-audit-daten-ohne-mandantensatz-melden.md) | Audit-Daten ohne Mandantensatz melden | SPEC-222, SPEC-441, SPEC-482 |
@@ -642,7 +642,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     anderen Slice an `ProcessKernel.kt`.
   - Prüfung der Prozessübergänge: slice-775 →
     [slice-804](done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) →
-    [slice-806](in-progress/slice-806-decideforauthorization-in-process-proof-check-halten.md), dieser nicht neben
+    [slice-806](done/slice-806-decideforauthorization-in-process-proof-check-halten.md), dieser nicht neben
     slice-642, slice-743 oder slice-784, weil alle `soll.tsv` ändern.
   - Kette der Installation im Audit:
     [slice-807](done/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) →
