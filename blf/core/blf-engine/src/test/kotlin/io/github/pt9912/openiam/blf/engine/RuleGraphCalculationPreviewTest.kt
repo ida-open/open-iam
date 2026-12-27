@@ -152,6 +152,7 @@ class RuleGraphCalculationPreviewTest {
     /** @spec SPEC-386 Nr. 4 f) Bei Division durch null bleibt der gespeicherte Wert der Vorschau erhalten. */
     @Test
     fun `der dauerhafte Auswertungsfehler behält den gespeicherten Wert`() {
+        catalog.active.remove(tenant)
         catalog.activate(tenant, """
             {"formatVersion":"1","packageId":"punkte","version":"2","schemaRefs":["team"],"rules":[
               {"ruleId":"division","typeId":"team","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",

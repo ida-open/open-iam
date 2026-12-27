@@ -118,10 +118,10 @@ class BasiskompositionTest {
         )
         app().use { assertEquals(defaults, settings(it.engineLimits)) }
         app(configured).use { assertEquals(settings(configured), settings(it.engineLimits)) }
-        BlfModelComposition(untouched, "limits").use { app ->
+        BlfModelComposition({ db.open() }, "limits").use { app ->
             assertEquals(defaults, settings(app.engineLimits))
         }
-        BlfModelComposition(untouched, "limits", engineLimits = configured).use { app ->
+        BlfModelComposition({ db.open() }, "limits", engineLimits = configured).use { app ->
             assertEquals(settings(configured), settings(app.engineLimits))
         }
     }
