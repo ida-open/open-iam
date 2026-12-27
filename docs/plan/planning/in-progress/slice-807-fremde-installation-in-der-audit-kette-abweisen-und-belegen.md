@@ -60,29 +60,29 @@ Slice.
 
 ### Liefer-Punkte
 
-- [ ] **Schreibwege und Prüfoperation:** K1, K2 und A1.
-- [ ] **Vertrag und Double:** V1 und D1; `PERS-CT-18` trägt die vier `append` mit fremdem Ereignis aus `SPEC-441`, und
+- [x] **Schreibwege und Prüfoperation:** K1, K2 und A1.
+- [x] **Vertrag und Double:** V1 und D1; `PERS-CT-18` trägt die vier `append` mit fremdem Ereignis aus `SPEC-441`, und
       `MemoryAuditLog` weist wie `PostgresAuditLog` ab.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 wird unter ihrer Mutation rot; die Satztabelle stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Jede Zelle aus §3 wird unter ihrer Mutation rot; die Satztabelle stimmt mit dem gebauten Stand überein.
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). `blf-testing` ist Eingang der
       Integrationseinheiten, ihre Stempel werden ungültig; V1 läuft dort gegen PostgreSQL.
-- [ ] Der Diff ändert einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (Tests unter `referenzanwendung/`): Die Closure
+- [x] Der Diff ändert einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (Tests unter `referenzanwendung/`): Die Closure
       fährt alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -102,6 +102,10 @@ Slice.
 
 Ein Double, das ohne Kennung jede annimmt, ersparte die geänderten Aufbauten. Es wiche aber von `PostgresAuditLog` ab
 und scheidet deshalb aus.
+
+**Ist-Abgleich** · Alle Dateien der Tabelle sind geändert, darunter alle fünf Aufbauten der Referenzanwendung.
+Die neun Aufbauten übergeben ihre Kennung. In `SatzWelt` erhalten Log und Writer denselben Parameter `installation`.
+Die Satztabelle gilt für den gebauten Stand. Der Leseweg bleibt Gegenstand von slice-808.
 
 **Matrix.** „Fremd“ heißt: gültige Form nach `SPEC-354`, aber nicht die konfigurierte Kennung.
 
@@ -186,9 +190,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein Aufbau schreibt mit einer anderen Kennung in die Kette der Installation, als sein `ChainedAuditWriter` führt;
-  der Fall wird rot, ohne dass der Produktcode falsch ist. — **Ausgang:** bei der Closure.
+  der Fall wird rot, ohne dass der Produktcode falsch ist. — **Ausgang:** entfallen. Die neun Aufbauten
+  übergeben ihre jeweilige Kennung.
+  Die Tests mit dem angepassten Double liefen grün.
 - K1 liegt dicht am Fall in `AuditKopplungCoreTest`. K1 bleibt, weil er die Meldung und den ausbleibenden Aufruf am
-  Port prüft. — **Ausgang:** bei der Closure.
+  Port prüft. — **Ausgang:** eingetreten. Beide Fälle prüfen die Abweisung. K1 prüft zusätzlich
+  die Meldung auf beide Kennungen und prüft die leere Liste der Aufrufe am Port.
 
 ## 7. Closure-Notiz
 
@@ -204,7 +211,36 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**2026-12-27** · [Review](../../../reviews/2026-12-27-slice-807.md) ohne Befund und
+[Verifikation](../../../reviews/2026-12-27-slice-807-verifikation.md) aller fünf Zellen.
+Eine Betreiber-Validierung entfällt. Der Slice erweitert die Prüfungen und das Testdouble für das bereits
+zugesagte Verhalten. Der Ablauf für den Betreiber bleibt gleich.
+
+**Läufe** · Nach dem roten Vertragslauf am bisherigen Double bestanden die Tests mit der eigenen Kennung.
+`make spec-abdeckung` erzeugte die Matrix. `make integration-test` prüfte V1 auch an PostgreSQL.
+Auf `c517bbd53` endete `make stempel-check` mit Exit 0 und gültigen Stempeln für Integration und Generatoren.
+Auf demselben Stand auf `main` endete `make gates` mit Exit 0.
+
+| Stand | Target in Laufreihenfolge | Exit |
+|---|---|---|
+| `c517bbd53` | `make e2e-embedded` | 0 |
+| `c517bbd53` | `make keycloak-e2e-embedded` | 0 |
+| `c517bbd53` | `make e2e-report` für die gesonderte Szenariomatrix | 2 |
+
+Die Verifikation nennt wie bei slice-809 die offenen Zuordnungen der Szenariomatrix und zwei als unausgeführt
+geführte Fälle zur Auftragssperrfolge. Die vollständige Matrix gehört zu wave-007, die Release-Abnahme zu wave-008.
+
+**Rote Gegenproben** · Auf Basis von `869cd9e1e` ließ die reine Anwesenheitsprüfung bei K1 und A1 die Ausnahme
+ausbleiben. K2 meldete `OK` trotz fremder Kennung. V1 meldete am so geänderten PostgreSQL-Adapter
+`FAIL` für `PERS-CT-18`. Ohne das vierte Paar fand D1 am fehlerhaften Double keine Vertragsverletzung.
+
+**Lerneintrag** · Für die Prüfung der Zugehörigkeit müssen Aufruf und Ereignis auch einmal dieselbe Art
+des Geltungsraums und verschiedene Kennungen haben. Die drei übrigen Paare lassen eine Prüfung allein auf
+Anwesenheit der Installationskennung passieren.
+[Beleg](../observations/BEO-ALL/double-und-adapter-weichen-an-randform-ab/evidence/slice-807.md) zu
+`BEO-ALL/double-und-adapter-weichen-an-randform-ab`. Alle neun Erzeuger standen schon im Plan.
+Für `BEO-ALL/indirekter-erzeuger-verletzt-neue-vorbedingung` trat kein weiterer Fall auf.
+Die Prüfung der drei Paarungen steht bei der Wellen-Closure an.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
