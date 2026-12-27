@@ -176,9 +176,11 @@ internal class ProcessOpenPositionTest : OriginalStateFixture() {
         steps = process(write, assign("gesperrt", identity, attr("label")))
         val id = opened(true)
         val before = latest()
+        lockOrder.clear()
         assertEquals(StepOutcome.FAILED, stepAssign(id))
         assertEquals(ProcessKernel.FAILED, instance(id).status)
         assertEquals(before, latest())
+        assertEquals(listOf("correlation:c-1", "correlation:c-4", "instance"), lockOrder.takeLast(3))
         assertTrue(applied.isEmpty())
         assertTrue(commands.isEmpty())
         val child = followUps(id).single()
@@ -213,7 +215,7 @@ internal class ProcessOpenPositionTest : OriginalStateFixture() {
         assertTrue(followUps(id).isEmpty())
     }
 
-    /** @spec SPEC-401 Nr. 4 a) (5) O12: Die Identität gelangt über eine eigene Kopie in den Befehl. */
+    /** @spec SPEC-401 Nr. 4 a) (5) O12: Die eigene Kopie übernimmt U, auch bei einer wirkungslosen Schreibung. */
     @Test
     fun `auch eine wirkungslose Kopie fuehrt den fremden Urheber allein fuer die Wahl`() {
         steps = process(write, assign("vergeben", lit(p3.identityId.toString()), attr("label")))
@@ -222,7 +224,8 @@ internal class ProcessOpenPositionTest : OriginalStateFixture() {
             versions.clear()
             commands.clear()
             val id = first("source" to "alt", "label" to "0")
-            version(2, mapOf("source" to "neu", "label" to prior), p3)
+            version(2, mapOf("source" to "neu", "label" to "0"), p3)
+            if (prior == "neu") version(3, mapOf("source" to "neu", "label" to prior), p1)
             steps(id)
             assertEquals(if (prior == "neu") causes(p3) else null, entries(id).single().adoptedCauses)
             steps(id)

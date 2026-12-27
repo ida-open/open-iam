@@ -115,6 +115,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `OriginalStateRecording.kt`, `OriginalStateValues.kt` | update | `open` im Eintrag (O5, O16) |
 | `ProcessCommandStep.kt`, `ProcessKernel.kt` | update | `FAILED` mit Folgeinstanz; das Anlegen liegt außerhalb von `ProcessKernel`, um die Größe des Kerns zu begrenzen |
 | `ProcessOpenPositionTest.kt` | neu | Zellen der Stufe Unit |
+| `StandwahlFixture.kt` | update | Korrelationen vor der Instanz in der Sperrfolge beobachten |
 | `ProcessOriginalStateRecordingTest.kt` | update | geänderter Ausgang bei offener Position |
 | `ProzessEreignisgrundlageDurchstichTest.kt` | update | Zellen der Stufe E2E, statt in `ProzessStandwahlPostgresTest.kt` |
 | `docs/user/auftraege-und-warteschlangen.md`, `docs/user/regelpakete.md` | update | Prozesse, die mit `PROVENANCE_MISSING` enden, und ihre Folgeinstanz |

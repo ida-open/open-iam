@@ -171,6 +171,9 @@ abstract class StandwahlFixture {
                     "package_id" to key[0], "definition_id" to key[1],
                     "effective_from" to TypedValue.Text(Instant.EPOCH.toString()),
                 ))
+            } else if (table == "blf_process_correlation" && lock == LockMode.EXCLUSIVE) {
+                lockOrder += "correlation:${(key.single() as TypedValue.Text).value}"
+                null
             } else if (table != ProcessKernel.TABLE) null else (key.single() as RecordValue.Uuid).value.toString().let { id ->
                 if (lock == LockMode.EXCLUSIVE) lockOrder += "instance"
                 rows[id]
