@@ -232,9 +232,11 @@ dasteht.
 - Sehr viele fremde Zeilen verlängern jede Seite und damit die Prüfung und den Start nach einem Restore; gemessen ist
   allein der Fall ohne fremde. — **Ausgang:** weiter offen. §3 misst Seiten ohne fremde Kennung.
 - `MemoryAuditChainStore` kennt keine eigene Kennung: Läge im Bestand des Doubles eine fremde Zeile, lieferte es sie
-  auch in `records`. Kein Aufrufer in U1 bis U3 liest so. — **Ausgang:** eingetreten. Die manipulierten Bestände dienen allein dem Prüfweg.
+  auch in `records`. Kein Aufrufer in U1 bis U3 liest so. — **Ausgang:** eingetreten. 
+  Die manipulierten Bestände dienen allein dem Prüfweg.
 - Eine eingefügte Zeile ergibt meist einen zweiten Befund am nächsten Glied oder am Kopf; der Betreiber sieht zwei
-  Meldungen für eine Ursache. — **Ausgang:** weiter offen. E1 verlangt den Befund an der eingefügten Zeile und lässt weitere Befunde zu.
+  Meldungen für eine Ursache. — **Ausgang:** weiter offen. 
+  E1 verlangt den Befund an der eingefügten Zeile und lässt weitere Befunde zu.
 
 ## 7. Closure-Notiz
 
@@ -252,7 +254,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 **2026-12-27** · [Review](../../../reviews/2026-12-27-slice-808.md) F-1 in §3 korrigiert und nachgeprüft.
 Die [Verifikation](../../../reviews/2026-12-27-slice-808-verifikation.md) belegt alle Zellen.
-Die [Validierung](../../../reviews/2026-12-27-slice-808-validierung.md) gleicht E1 und Anleitung mit dem Betreiberbedarf ab.
+Die [Validierung](../../../reviews/2026-12-27-slice-808-validierung.md)
+gleicht E1 und Anleitung mit dem Betreiberbedarf ab.
 
 **Gegenproben** · I1 und I4 wurden vor der Änderung am Adapter rot. Der Filter verbarg die fremde Zeile,
 der Startwert die Positionen −1 und 0. Die Verifikation nennt die roten Mutationen je Zelle einschließlich der

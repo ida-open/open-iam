@@ -2,7 +2,10 @@
 
 **Stand** `bb44e9b3d` auf `slice-808`. Seit `4da8199a0` ändern sich nur Stempel.
 Geprüft an §1–3 des Plans, den dort verlinkten Anforderungen, SPEC-441 Nr. 7,
-SPEC-222 Nr. 4 und ADR-0023, ADR-0102, ADR-0111 sowie ADR-0112.
+SPEC-222 Nr. 4 und [ADR-0023](../plan/adr/0023-audit-aufbewahrung-und-manipulationserkennung.md),
+[ADR-0102](../plan/adr/0102-teststufen-unit-integration-e2e.md),
+[ADR-0111](../plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
+sowie [ADR-0112](../plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
 
 ## Plan und Lieferpunkte
 
