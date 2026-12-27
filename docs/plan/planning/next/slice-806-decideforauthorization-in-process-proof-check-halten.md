@@ -59,7 +59,7 @@ der Lauf meldete nichts.
   - `path`, `target`, `step`, `forms` und `pseudonymsEqual` an `ModelEvaluation` und die Klasse `ModelPath`:
     `ModelPathTest`, `ModelPathDecisionTest` und `PseudonymEqualityDecisionTest`.
 - `decideInstallation` bleibt außerhalb — es antwortet fest mit `DENY`, die Entscheidung dazu baut
-  [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md).
+  [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md).
 - Der Eintrag `decide` bleibt — sein Körper übersetzt den Ladegrund, und eine Streichung nähme Schutz weg.
 
 ## 2. Definition of Done
@@ -151,7 +151,7 @@ bestanden, seine Befunde sind eingearbeitet, und
 
 Dazu ändert kein Slice in `in-progress/` die Datei `tools/repo/process-proof/soll.tsv` (Ort: die Pläne in
 `in-progress/` und je Zweig `git diff --name-only main...<zweig>`). Neben
-[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) und
 [slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) läuft er nicht; ihre
 Zweige oder Pläne ändern sie.

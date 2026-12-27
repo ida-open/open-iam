@@ -239,7 +239,7 @@ von der Sollform.
   verkörpert. Ein weiterer Beleg steht in
   [Tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-804.md) (F-1). F-2, V-1
   und V-2 ohne Eintrag: behoben oder von slice-806 getragen.
-- **Folge-Slices:** [slice-806](../open/slice-806-decideforauthorization-in-process-proof-check-halten.md)
+- **Folge-Slices:** [slice-806](../next/slice-806-decideforauthorization-in-process-proof-check-halten.md)
   (`decideForAuthorization` in process-proof-check halten).
 - **Drei Paarungen:** Anker, Folge-Slice und Beleg im Register liegen vor. Die Prüfung der Wellen-Closure steht aus.
 - **Risiken aus §6:** beide entfallen; Gründe dort.

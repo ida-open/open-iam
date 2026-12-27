@@ -163,7 +163,7 @@ betrifft [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md),
 [Nachschau](../../../reviews/2026-12-25-slice-642-plan-nachschau.md) bestanden; ihre Befunde sind eingearbeitet. Der
 Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-296 und slice-434.
 
-**Berührung:** [slice-806](slice-806-decideforauthorization-in-process-proof-check-halten.md) ändert ebenfalls
+**Berührung:** [slice-806](../next/slice-806-decideforauthorization-in-process-proof-check-halten.md) ändert ebenfalls
 `tools/repo/process-proof/soll.tsv`; er läuft nicht neben diesem Slice.
 `ProcessKernel` steht knapp unter der Grenze der Klassengröße (`SPEC-180`;
 [Review zu slice-784](../../../reviews/2026-12-25-slice-784-review.md), F-5). Der erste Slice, der die Klasse erweitert,
