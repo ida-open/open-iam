@@ -127,7 +127,7 @@ dasteht.
   **Ausgang:** entfallen. Die produktive Prüfung und der gezielt ausgelöste Audit-Ausfall belegen die Auswirkungen.
 - Die Spezifikation sagt nicht, was ein Worker nach `SPEC-486` mit einem Fehler der Laufzeit (`java.lang.Error`) tut,
   der nach `SPEC-382` Nr. 1 b) den Aufrufer unverändert erreicht: weiterlaufen, Faden verlieren oder den Prozess
-  beenden. [Slice 290](../open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md)
+  beenden. [Slice 290](../next/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md)
   trägt die offene Festlegung mit Betreiber und Architect.
   **Ausgang:** weiter offen. Die Betriebsentscheidung bleibt über §7 und Slice 290 nachverfolgbar.
 
@@ -162,7 +162,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Beobachtungs-Register:**
   [Ladeaudit](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-062.md) und
   [offene Betriebsregel](../observations/BEO-ALL/spec-luecke-ohne-traeger/evidence/slice-062.md).
-- **Folge-Slices:** [Slice 290](../open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md)
+- **Folge-Slices:** [Slice 290](../next/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md)
   trägt die Betriebsregel für Laufzeitfehler.
   [Slice 310](../done/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) trägt E2E-046 und
   [Slice 311](../done/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) die übrigen

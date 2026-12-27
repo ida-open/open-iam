@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Schnitt aus
-[slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md)). **Datum:** 2026-12-19;
+[slice-290](../next/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md)). **Datum:** 2026-12-19;
 fortgeschrieben 2026-12-26.
 
 ---
@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 Herkunft: Zeile F03 von [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §6
 (festgelegt nach der Antwort des Betreibers) und das Risiko in §6 von
-[slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md), das den Schnitt dem Planner
+[slice-290](../next/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md), das den Schnitt dem Planner
 zuweist; geschnitten bei der Einsortierung am 2026-12-19
 ([Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md), Zeile slice-290).
 
@@ -83,7 +83,7 @@ wenn die Plattform den Prozess vorher beendet. Die Instanz endet `FAILED`, und e
   [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md); Quellenlauf —
   [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
 - Limits und Fehlerdaten am Laufzeiteinstieg —
-  [slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
+  [slice-290](../next/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
 - Keine Zeitsteuerung für `ProvisioningWorker`.
 - Keine Zählung für Arbeiten ohne Zählung — in F03 verworfen.
 

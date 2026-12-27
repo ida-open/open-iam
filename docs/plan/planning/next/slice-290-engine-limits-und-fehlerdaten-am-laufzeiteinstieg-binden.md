@@ -23,7 +23,7 @@ Basiskomposition zu
 und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) nach
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt). Den kompositionsübergreifenden Nachweis trägt
-[slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md)
+[slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md)
 
 **Berührte Spec-Stellen:** `SPEC-006` · `SPEC-043` · `SPEC-047` · `SPEC-120` · `SPEC-127` · `SPEC-172` bis `SPEC-174` ·
 `SPEC-208` · `SPEC-128` · `SPEC-385` Nr. 6 · `SPEC-386` Nr. 4 f) und Nr. 5 · `SPEC-388` Nr. 1 d) · `SPEC-428` Nr. 3 a) ·
@@ -59,17 +59,17 @@ Dieser Slice behebt das (G4).
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `BusinessLogicRuntime.evaluate` und `validate` — sie gibt es noch nicht;
-  [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) übernimmt die Einstellungen beim Bau.
+  [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) übernimmt die Einstellungen beim Bau.
 - Verhalten der Worker nach `java.lang.Error` — es trägt
-  [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+  [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 - Nicht `TimedOut` an Aufrufern der Vorschau, die es noch nicht gibt: die Prüfung nach `SPEC-404` trägt
-  [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md), die nach `SPEC-648` Nr. 7
-  [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md).
+  [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md), die nach `SPEC-648` Nr. 7
+  [slice-539](../open/slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md).
 - Nicht das Entscheidungsmodell: Es ist noch nicht gebaut; dass es bei 32 bleibt, belegt
-  [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md)
+  [slice-539](../open/slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md)
   (D-6).
 - Nicht der Vergleich zweier Kompositionen —
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
 ## 2. Definition of Done
 
@@ -84,7 +84,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Laufzeit:** `maxDuration` bricht ohne Teilzustand ab, und das Lesen zählt nicht mit (T1 bis T5).
 - [ ] **Nachweis:** SEC-05 (a) bis (f) läuft in `make e2e-embedded` (S1 bis S6). Fixture, Einstellungen und
   Ergebnisse stehen für den Vergleich in
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) bereit.
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) bereit.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -173,18 +173,18 @@ Aussagen-Berührung steht hier gar nicht.
 | Satz | Ausgang |
 |---|---|
 | `SPEC-043` a), b) | G2; Größen je Datentyp gebaut (`EvaluatorTest`) |
-| `SPEC-043` c) | S1 bis S3, S5; Vergleich zweier Kompositionen: Ausnahme, [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| `SPEC-043` c) | S1 bis S3, S5; Vergleich zweier Kompositionen: Ausnahme, [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | `SPEC-043` d), `SPEC-120`, `SPEC-173` | T1 bis T5, S4 |
 | `SPEC-043` e), `SPEC-006` | G3, K2 |
-| `SPEC-043` e) (1) / (2), `SPEC-128` / (3) | G3, Betriebsdokumentation nach §2 / G7 / G6; Entscheidungsmodell: Ausnahme, [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md), D-6 |
+| `SPEC-043` e) (1) / (2), `SPEC-128` / (3) | G3, Betriebsdokumentation nach §2 / G7 / G6; Entscheidungsmodell: Ausnahme, [slice-539](../open/slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md), D-6 |
 | [`LH-FA-03.a`](../../../../spec/specification.md#lh-fa-03a--recalculation): Suche der Abhängigen bis `MAX_EXPRESSION_DEPTH` | G8 |
 | `SPEC-043` f), `SPEC-047`; frühere Ergebnisse bleiben | G1 bis G5, S1 bis S3; S2 |
 | `SPEC-043` g), `SPEC-127`, `SPEC-172` bis `SPEC-174`, `SPEC-208`; `SPEC-428` Nr. 3 a) | K1, K2; K2 |
 | `SPEC-043` h), `SPEC-385` Nr. 6 | G6 |
 | `SPEC-460` Nr. 11 | G4, G5 |
-| `SPEC-388` Nr. 1 d), `SPEC-386` Nr. 4 f) und Nr. 5 zu `EVALUATION_TIMEOUT` | T4; `SPEC-404`: Ausnahme, [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md); `SPEC-648` Nr. 7: Ausnahme, [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md) |
-| SEC-05 (a) bis (f), Basiskomposition | S1 bis S6; weitere Komposition: Ausnahme, [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
-| `BusinessLogicRuntime.validate` und `evaluate` | Ausnahme: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), Zelle B1; liegt er früher in `done/`, ist der Port ein weiterer Weg in G1 |
+| `SPEC-388` Nr. 1 d), `SPEC-386` Nr. 4 f) und Nr. 5 zu `EVALUATION_TIMEOUT` | T4; `SPEC-404`: Ausnahme, [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md); `SPEC-648` Nr. 7: Ausnahme, [slice-539](../open/slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md) |
+| SEC-05 (a) bis (f), Basiskomposition | S1 bis S6; weitere Komposition: Ausnahme, [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| `BusinessLogicRuntime.validate` und `evaluate` | Ausnahme: [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), Zelle B1; liegt er früher in `done/`, ist der Port ein weiterer Weg in G1 |
 | DoD Grenzen / Laufzeit / Nachweis | G1 bis G8, K1, K2 / T1 bis T5 / S1 bis S6 |
 
 ## 4. Trigger
@@ -205,27 +205,27 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
-**Berührung:** [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
-[slice-312](slice-312-produktive-prozessausdruecke-anbinden.md),
-[slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
-[slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md),
-[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
-[slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
-[slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
-[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
+**Berührung:** [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
+[slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md),
+[slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
+[slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md),
+[slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
+[slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
+[slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
+[slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
 [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),
-[slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) und
-[slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) ändern dieselben Auswertungsdateien,
+[slice-787](../open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) und
+[slice-789](../open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) ändern dieselben Auswertungsdateien,
 [slice-762](../done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) und ebenfalls slice-789
-`ModelRightsChangeGuard.kt`, [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md),
-[slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
-[slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) `RulePackage.kt`,
+`ModelRightsChangeGuard.kt`, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md),
+[slice-736](../open/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
+[slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) `RulePackage.kt`,
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
-[slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
-[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) die Kompositionen. `TimedOut` nennt die
+[slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
+[slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) die Kompositionen. `TimedOut` nennt die
 ausgewerteten Regeln, sobald slice-789 das für die übrigen Ergebnisse der Vorschau baut; wer von beiden als Zweiter
 baut, zieht das Feld nach. Keiner ist Vorgänger; keiner
-läuft daneben an denselben Dateien. [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) ist kein
+läuft daneben an denselben Dateien. [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) ist kein
 Vorgänger.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -250,7 +250,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine frühzeitige Zeitüberschreitung in einem Paritätslauf muss als Ausführungsfehler erkennbar bleiben — **Ausgang:**
-  weiter offen, geht an [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), der die
+  weiter offen, geht an [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), der die
   Paritätsläufe fährt.
 - Ein Budget je Schritt kann einen Prozess abbrechen, der heute durchläuft (G4) — **Ausgang:** bei der Closure; die
   Betriebsdokumentation nennt die Folge.
