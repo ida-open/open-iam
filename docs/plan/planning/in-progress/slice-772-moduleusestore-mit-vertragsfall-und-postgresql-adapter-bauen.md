@@ -57,28 +57,28 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Port:** `ModuleUseStore` steht in `blf-api` mit KDoc und Signaturstand.
-- [ ] **Vertrag:** `PERS-CT-30` läuft über das veröffentlichte Testkit am Speicherdouble und am PostgreSQL-Adapter (U1 a
+- [x] **Port:** `ModuleUseStore` steht in `blf-api` mit KDoc und Signaturstand.
+- [x] **Vertrag:** `PERS-CT-30` läuft über das veröffentlichte Testkit am Speicherdouble und am PostgreSQL-Adapter (U1 a
       bis U1 h, U8) und steht im Katalog der Vertragsfälle.
-- [ ] **PostgreSQL:** Schutz und Ausschluss halten auch bei Verlust der Bindung, und die Bindung nimmt dem Arbeitsvorrat
+- [x] **PostgreSQL:** Schutz und Ausschluss halten auch bei Verlust der Bindung, und die Bindung nimmt dem Arbeitsvorrat
       keinen Platz (U2 bis U7, U9 bis U11).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -202,7 +202,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Bestätigung auf der ursprünglichen Sitzung begrenzt womöglich den Durchsatz; die Messung trägt slice-572. —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** weiter offen. Die Messung von Durchsatz und Sitzungen im selben Schreibprofil liegt bei
+  [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §2 und §3.
+  [Beleg](../observations/BEO-ALL/aufwand-der-modulschreibbindung-ungemessen/evidence/slice-772.md).
 
 ## 7. Closure-Notiz
 
@@ -218,7 +220,38 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**2026-12-28** · Der Port und sein Vertrag stehen Adapterautoren zur Verfügung. Derselbe Vertragsfall läuft im
+Speicher und auf PostgreSQL. Die Bindung belegt eine eigene Sitzung. Nach Sitzungsverlust weist der Adapter neue
+Schreibarbeit ab. Bereits geschützte Namen bleiben bis zum Ende der Transaktion gesperrt.
+
+Das [Review](../../../reviews/2026-12-28-slice-772.md) führte zu engeren Proben für die Wartezeit, den
+Zeitpunkt der Freigabe und den Schutz mehrerer Namen.
+Die [Nachschau](../../../reviews/2026-12-28-slice-772-nachschau.md)
+schließt F-1 bis F-5.
+Die [Verifikation](../../../reviews/2026-12-28-slice-772-verifikation.md) bestätigt die drei Lieferpunkte
+und die Gegenproben mit 30 erkannten Fehlern und zwei grünen Kontrollen.
+Die [Validierung](../../../reviews/2026-12-28-slice-772-validierung.md) belegt den Vertrag aus Sicht der Adapterautoren.
+Die persönliche Betreiberabnahme steht aus. Die Einbindung beim Start und das Austragen übernimmt
+[slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
+
+**Läufe** · Das Testkit und der PostgreSQL-Adapter bestanden den Vertrag im Lauf mit 602 erfolgreichen Fällen.
+Alle fünf Integrationseinheiten bestanden. Auf `main` bei `3a9514a90` liefen `make stempel-check` und
+`make gates` mit Exit 0. Alle Integrations- und Generatoreinheiten hatten gültige Stempel. Der Vergleich mit dem
+Startstand berührt keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Die E2E-Läufe entfallen.
+
+**Lerneintrag** · Für eine Zusage zur Reihenfolge prüft der Test die Rückkehr des konkurrierenden Aufrufs,
+während er die Bestätigung noch offen hält. Die Sperre der Transaktion kann eine vorzeitige Freigabe der
+Sitzung verdecken. U10 beobachtet deshalb beide Zeitpunkte getrennt. Bei mehreren Namen braucht jeder Name
+vor und nach Commit und Rollback eine eigene Ausschlussprobe.
+
+**Register** · F-4 ist neu. Die übrigen Belege ergänzen die bestehenden Klassen. Die Wellen-Closure prüft
+die drei Paarungen.
+
+- [F-1 und F-2](../observations/BEO-ALL/test-belegt-nicht-was-sein-name-sagt/evidence/slice-772.md)
+- [F-3](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-772.md)
+- [F-4](../observations/BEO-ALL/falltabelle-beschreibt-anderen-ablauf/evidence/slice-772.md)
+- [F-5](../observations/BEO-ALL/kotlin-zeile-ueber-120-zeichen/evidence/slice-772.md)
+- [§6](../observations/BEO-ALL/aufwand-der-modulschreibbindung-ungemessen/evidence/slice-772.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
