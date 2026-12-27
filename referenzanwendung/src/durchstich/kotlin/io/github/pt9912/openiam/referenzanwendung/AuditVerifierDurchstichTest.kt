@@ -163,6 +163,10 @@ class AuditVerifierDurchstichTest {
         val failed = operator(db, keyFile)
         assertEquals(2, failed.first)
         assertFalse(failed.second.contains("invalid text"))
+        db.execute("UPDATE blf_tenant SET tenant_id = 'audit-records', state = 'corrupt-state'")
+        val damagedState = operator(db, keyFile)
+        assertEquals(2, damagedState.first)
+        assertFalse(damagedState.second.contains("corrupt-state"))
         assertEquals(VerificationResult.NOT_EXECUTED, db.verifier().verifyInstallationChain(null).result)
     }
 
