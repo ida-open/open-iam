@@ -31,7 +31,7 @@ und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-si
 vorher auf `main` (§4). Träger von `SPEC-047` und `SPEC-173` nach
 [slice-491](../done/wave-015-restabdeckung/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md) (Klasse Produkt).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-290)
 
 **Autor:** Codex. **Datum:** 2026-12-09; Einstieg und Matrix neu am 2026-12-25.
 
