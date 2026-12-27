@@ -53,7 +53,7 @@ Prozessbefehl auf einen Typ mit aktiver Validierung endet ohne Wirkung.
   Nachweise des regulären `validate`-Aufrufs nach SPEC-456 einschließlich Schema- und Regelbefunden,
   Aufrufform, Leserechten und Ladeaudit. Der in diesem Slice gebaute Kern wird dafür wiederverwendet.
 - Den Vergleich pseudonymisierter Werte über Gleichheitsformen baut
-  [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md);
+  [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md);
   [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet `REJECT`
   daran, einschließlich gesetzter Werte (SPEC-238 Nr. 1 c)).
 - Die benötigten Ausdrucksfamilien folgen den Typ- und Auswertungsregeln aus SPEC-186 und SPEC-460.

@@ -217,7 +217,7 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md),
 [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
 [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md),
-[slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
+[slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
 [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
 [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),

@@ -154,7 +154,7 @@ nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Berührung:** [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
 [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md),
-[slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
+[slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
 [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und

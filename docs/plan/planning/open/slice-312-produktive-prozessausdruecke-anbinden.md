@@ -166,7 +166,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `main`. Kein Slice in `in-progress/` nennt in §3 `Evaluator.kt`, `RulePackage.kt`, `RuleChecker.kt` oder
 `ProcessStepEvaluation.kt` (Ort: die Pläne in `in-progress/`), namentlich
 [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
-[slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
+[slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); keiner von ihnen ist Vorgänger. Für R-2
 liegt [slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) in `done/`; sonst geht R-2

@@ -113,7 +113,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `CandidateSubject` und `RecordedFieldInputs` in `blf-api`, `tools/repo/ports/signaturstand.txt` | update | Herkunft eines ausgerechneten Werts |
 | `OriginalStateValues.kt`, `ProcessVersionHistory.kt`, `OriginalStateRecording.kt` in `blf-process` | update | Herkunft bis zum Kandidaten; Gleichheit in O20 und O23. `OriginalStateRecording.kt` behandelt einen Wert mit gespeicherter Form heute stets als ungleich und weicht damit von `SPEC-401` Nr. 4 a) (2) und (8) ab; O23 behebt das |
-| `ProcessStepEvaluation.kt` und der gemeinsame Vergleich aus [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) in `blf-engine`; Vertrag für die Formen eines Klartexts neben `PseudonymVersionForms` | update / neu | Vergleich ohne gespeicherte Form |
+| `ProcessStepEvaluation.kt` und der gemeinsame Vergleich aus [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) in `blf-engine`; Vertrag für die Formen eines Klartexts neben `PseudonymVersionForms` | update / neu | Vergleich ohne gespeicherte Form |
 | Umsetzung in `blf-security` über `PseudonymEqualityForms`; `Basiskomposition.kt` | update | Bindung |
 | `RecordedFieldEvaluationTest.kt` (`blf-engine`); neue Klasse in `blf-testing` neben `ProcessPseudonymStepTest` | update / neu | O2; O4, O6, O14, O19 bis O23 |
 | `ProzessPseudonymDurchstichTest.kt`, `ProzessPseudonymFixture.kt` | update | O14 |

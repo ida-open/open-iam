@@ -202,7 +202,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): alle:
 
 1. [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
-   [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
+   [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
    [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
    [slice-796](slice-796-regelabhaengigkeiten-abfragen.md) und
    [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md) liegen in `done/`.

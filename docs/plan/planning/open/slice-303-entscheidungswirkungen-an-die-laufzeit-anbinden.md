@@ -156,7 +156,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `main`. Kein Slice in `in-progress/`
 nennt in §3 `ProcessStepEvaluation.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort: die Pläne in
 `in-progress/`).
-[slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
+[slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) sind keine Vorgänger: Wer von den dreien
 später kommt, gleicht `RuleChecker.kt` und `ProcessStepEvaluation.kt` ab. Das
 [Planreview](../../../reviews/2026-12-25-slice-303-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach

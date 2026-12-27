@@ -52,7 +52,7 @@ Prozesses.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein neuer Vergleich — er steht seit
-  [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) an
+  [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) an
   einer Stelle;
   dieser Slice bindet ihn an die Validierungen und gibt ihm die Formen gesetzter Werte.
 - Keine Auswertung an sich, am Objektbefehl oder am Prozessbefehl —
@@ -114,13 +114,13 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Sperre des Pfads im `when` von `REJECT` durch die Prüfung aus [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) ersetzen |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectValidations.kt`, `ValidationReads.kt`, `ValidationRules.kt` | update | Vergleich aus [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) binden; Formen der gesetzten Werte; eine Sicht für beide Lesesichten |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectValidations.kt`, `ValidationReads.kt`, `ValidationRules.kt` | update | Vergleich aus [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) binden; Formen der gesetzten Werte; eine Sicht für beide Lesesichten |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectComponent.kt` und die Handler der Prozessbefehle | update | Formen der Änderung (`afterEqualityForms`) an die Validierung |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Quelle im Dekorator an die Validierungen |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/BlfModelComposition.kt` | prüfen | Kein Typ mit pseudonymisiertem Attribut; bleibt voraussichtlich unverändert. |
-| `PseudonymizedAttributeUseTest.kt` (`blf-rules`) | update | T1, T2; Zelle C4 aus [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und der Teil `REJECT` von U5 aus [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) wechseln |
+| `PseudonymizedAttributeUseTest.kt` (`blf-rules`) | update | T1, T2; Zelle C4 aus [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und der Teil `REJECT` von U5 aus [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) wechseln |
 | `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Klasse), `ObjectValidationFixture.kt` | neu / update | R1 bis R8, B1 bis B3 |
-| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (Klasse aus [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)) | update | C1, C2 |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (Klasse aus [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)) | update | C1, C2 |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ValidierungDurchstichTest.kt` | update | R1 bis R3 und B1 mit PostgreSQL |
 | `tools/repo/process-proof/` | update | Sollform; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/user/regelpakete.md` | update | Vergleiche in Validierungen, Fehler nach der Vernichtung eines Schlüssels |
@@ -141,7 +141,7 @@ Ausfall und Fehler.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| T1 | Zellen U1 und U2 aus [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) im `when` von `REJECT` | angenommen, Lesewege im Stand | Unit | Sperre bleibt; Pfadlesung nicht aufgenommen |
+| T1 | Zellen U1 und U2 aus [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) im `when` von `REJECT` | angenommen, Lesewege im Stand | Unit | Sperre bleibt; Pfadlesung nicht aufgenommen |
 | T2 | Zellen U3 und U4 dort; berechnetes Attribut neben dem zulässigen Vergleich | `RULE_PACKAGE_REJECTED` mit `ruleId` und Ausdruckspfad | Unit | für `REJECT` entfällt jede Prüfung; Prüfung auf berechnete Attribute übersprungen |
 | R1 | Beziehung anlegen, `eq` zwischen Quelle und Ziel, beide Werte gespeichert: gleicher Klartext unter zwei Schlüsseln mit gemeinsamem lesbarem; verschiedener; eigener Lauf: Beziehung entfernen | `VALIDATION_RULE_REJECTED`, nichts geschrieben; geschrieben | Unit; E2E | Vergleich der Form im Objektzustand |
 | R2 | Gesetzter Wert, `eq` gegen ein Objekt am Pfad: (a) Anlage; (b) Änderung von ungleich zu gleich und umgekehrt; (c) dasselbe mit `TOKENIZED`; (d) `eq(a, a)` am gesetzten Wert, dessen vorheriger Schlüssel vernichtet ist; (e) der gesetzte Wert hat denselben Klartext wie der gespeicherte, unter demselben und unter einem neuen aktiven Schlüssel; (f) der Pfad führt zum geänderten Objekt zurück, bei Anlage und Änderung | der neue Wert entscheidet; (d) wahr; (e) derselbe Ausgang wie bei unverändertem Wert; (f) wie (d): beide Seiten tragen den gesetzten Wert, `eq` ist wahr | Unit; E2E für (a), (b) | Formen des gespeicherten Werts; angelegtes Objekt in der Datenhaltung gesucht (`CONFLICT`); (d) Formen unter dem alten Schlüssel; (e) ohne Eintrag in `afterEqualityForms` gilt der Wert als formlos; (f) Formen am Pfadende stets aus der Datenhaltung |
@@ -172,7 +172,7 @@ Ausfall und Fehler.
 | c) Satz 3: Wert auf der Ereignisgrundlage aus gespeicherten Eingaben | Ausnahme: [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O6, O14) |
 | d) Formen des gelesenen Werts | R1; frühere Version mit [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | e) nicht entscheidbar, auch an derselben Position; fehlender Wert geht vor | R3, R5 |
-| f) Ausfall ohne Schreibung; erst beim Vergleich; Fehler der Datenhaltung und Grenzen | R4; V8 und S2 aus [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
+| f) Ausfall ohne Schreibung; erst beim Vergleich; Fehler der Datenhaltung und Grenzen | R4; V8 und S2 aus [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | `SPEC-461` Nr. 3 a) und b): Anlage, Änderung, Beziehung; weist ab bei wahr und fehlend; ruhende Beziehung | R1, R2, R5; R7 |
 | `SPEC-461` Nr. 3 d): Entzug ohne Validierung | R6 |
 | `SPEC-461` Nr. 3 f): kein berechnetes Attribut | T2 |
@@ -190,7 +190,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach
 slice-615 und slice-434. Es liegen in `done/`:
 
-- [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), der
+- [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), der
   den Vergleich
       baut,
 - [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md), der die Auswertung am Objektbefehl

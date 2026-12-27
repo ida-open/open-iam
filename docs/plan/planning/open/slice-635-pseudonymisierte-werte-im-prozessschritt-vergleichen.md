@@ -41,7 +41,7 @@ läuft. Prozessfelder und Entscheidungsregeln dürfen den Vergleich über Relati
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein neuer Vergleich — er steht seit
-  [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) an
+  [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) an
   einer Stelle;
   dieser Slice bindet ihn an die Auswertung des Schritts.
 - Keine Wiederholung und kein Zähler —
@@ -101,10 +101,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt` | update | Vergleich je Weg, eine Sicht je `work` |
 | `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Sperre des Pfads in Prozessfeldern und `when` ersetzen |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Quelle an die Auswertung des Schritts |
-| `PseudonymizedAttributeUseTest.kt` (`blf-rules`) | update | T1, T2; U5 aus [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) wechselt |
+| `PseudonymizedAttributeUseTest.kt` (`blf-rules`) | update | T1, T2; U5 aus [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) wechselt |
 | `ProcessStepEvaluationTest.kt`, `ProcessCandidateObservationBindingTest.kt`, `ProcessStepReadCausesTest.kt` (`blf-testing`); neue Klasse für P1 bis P8 | update / neu | Zellen |
 | `RecordedFieldEvaluationTest.kt` (`blf-engine`) | update | P9 |
-| Kompositionsklasse aus [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) (`referenzanwendung/src/test/`) | update | C1 |
+| Kompositionsklasse aus [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) (`referenzanwendung/src/test/`) | update | C1 |
 | Testaufbauten, die `ProcessStepEvaluation` erzeugen | update | neuer Parameter |
 | `tools/repo/process-proof/` | update | Sollform; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/user/regelpakete.md` | update | Vergleiche in Prozessen |
@@ -118,14 +118,14 @@ und `RuleChecker.kt` mit [slice-303](slice-303-entscheidungswirkungen-an-die-lau
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| T1 | Zellen U1 bis U4 aus [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) im `when` von `DECIDE` | zulässige angenommen, übrige `RULE_PACKAGE_REJECTED` | Unit | Sperre bleibt; Pfadlesung ungeprüft |
+| T1 | Zellen U1 bis U4 aus [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) im `when` von `DECIDE` | zulässige angenommen, übrige `RULE_PACKAGE_REJECTED` | Unit | Sperre bleibt; Pfadlesung ungeprüft |
 | T2 | dieselben in Feldern von `APPLY_COMMAND`: Feld `BOOLEAN` mit `eq` über Pfad; `if(eq(…), "x", "y")`; Wert selbst über Pfad, auch in `properties.*` | die ersten beiden angenommen, der Wert `PROCESS_DEFINITION_INVALID` mit Ausdruckspfad | Unit | nur Regeln werden geprüft; gleiches Zielattribut gilt als zulässig |
 | P1 | O unter `k1` und `k2`, M nur unter `k1`; Schritt wertet die Ereignisversion aus, vor und nach einer Zwischenänderung von O | beide Male „gleich“ | Unit | Formen des geltenden statt des gelesenen Werts |
 | P2 | P1 mit vernichtetem `k1`, Formen noch gespeichert und schon entfernt | jedes Mal `EVALUATION_ERROR` | Unit | nur die Form im Zustand; unlesbarer Schlüssel zählt |
 | P3 | Auswertung des gespeicherten Objekts, des Kandidaten N und des Ausweichkandidaten, je direkte Position und Pfad | gleiches Ergebnis bei gleichem Wert; Lesungen und Urheber wie ohne Pseudonymisierung | Unit | ein Weg vergleicht noch die Form; Position des Kandidaten mit Formen des gespeicherten Objekts |
 | P4 | O bzw. das Ziel des Pfads verschwindet zwischen dem Lesen des Werts und dem der Formen; Gegenprobe: Es fehlt schon beim Lesen | `CONFLICT` ohne Wirkung; Gegenprobe wie bisher | Unit | `EVALUATION_ERROR` oder „ungleich“ |
 | P5 | `keys` fällt aus; beschädigte Form; danach behoben, mit dem echten Prozesskern | `PSEUDONYMIZATION_UNAVAILABLE`, kein Versuch gezählt, danach genau eine Wirkung | Unit | Code geht auf dem Weg zum Kern verloren und zählt als Versuch |
-| P6 | V4 und V5 aus [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) je einmal im Schritt | fehlender Wert vor Fehler; `TOKENIZED` ohne Lesung | Unit | Weg umgeht den gemeinsamen Vergleich |
+| P6 | V4 und V5 aus [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) je einmal im Schritt | fehlender Wert vor Fehler; `TOKENIZED` ohne Lesung | Unit | Weg umgeht den gemeinsamen Vergleich |
 | P7 | aufzeichnende Quelle: beide Kandidaten und mehrere Felder in einem `work` | höchstens eine Sicht, allein `valueEqualityForms`, Mandant und Transaktion des Schritts | Unit | Sicht je Kandidat; eigene Transaktion |
 | P8 | Audit, Log und Ergebnis des Schritts | weder Form noch `keyId` | Unit | Form in der Meldung |
 | P9 | `evaluateRecorded`: Feld mit `eq` zwischen O und einem Pfadziel, beide aus gespeicherten früheren Versionen: (a) gleicher Klartext unter zwei Schlüsseln mit gemeinsamem lesbarem, (b) verschiedener, (c) kein gemeinsamer lesbarer Schlüssel, (d) `keys` fällt aus; je einmal bis zur Wahl im echten Prozesskern | (a) wahr, (b) falsch; (c) `EVALUATION_ERROR`, die Position ist offen; (d) `PSEUDONYMIZATION_UNAVAILABLE`, keine Wahl, kein Versuch gezählt | Unit | Weg vergleicht die Form im Zustand; Formen des geltenden Werts; Ausfall gilt als offen |
@@ -159,7 +159,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) liegt in
+[slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) liegt in
 `done/`;
 [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) ist
 erfüllt. [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt
