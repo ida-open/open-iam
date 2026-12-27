@@ -159,7 +159,7 @@ class RuleGraphCalculationPreviewTest {
                   {"op":"attr","source":"resource","name":"level"}]}}}
             ]}
         """.trimIndent())
-        val old = TypedValue.Decimal(BigDecimal.TEN)
+        val old = ObjectValue.Decimal(BigDecimal.TEN)
         val before = team.copy(properties = team.properties + ("best" to old))
         val after = before.copy(properties = before.properties + ("level" to TypedValue.Integer(0)))
         val change = PlannedChange(listOf(PlannedObjectChange(before, after, emptyMap())), emptyList())
