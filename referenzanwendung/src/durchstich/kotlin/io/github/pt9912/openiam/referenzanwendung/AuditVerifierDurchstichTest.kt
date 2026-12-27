@@ -176,14 +176,15 @@ class AuditVerifierDurchstichTest {
         val registered = PostgresTenantRegistry()
         val concurrent = object : TenantRegistry by registered {
             override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
+                db.execute("DELETE FROM blf_tenant WHERE tenant_id = 'snapshot-old'")
+                val current = registered.list(tx, state)
                 db.unit.execute(scope) { writer ->
                     registered.insert(writer, Tenant(tenant, TenantState.ACTIVE, 1, auditVerifyTime))
                     val log = PostgresAuditLog(AUDIT_VERIFY_INSTALLATION)
                     val audit = ChainedAuditWriter(log, AUDIT_VERIFY_INSTALLATION) { auditVerifyTime }
                     audit.append(writer, scope, listOf(db.draft(scope, 1)))
                 }
-                db.execute("DELETE FROM blf_tenant WHERE tenant_id = 'snapshot-old'")
-                return registered.list(tx, state)
+                return current
             }
         }
         val report = db.verifier(concurrent).verifyInstallationChain(null)
