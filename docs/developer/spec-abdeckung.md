@@ -551,7 +551,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-030](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 2 | 0 | 0 | 0 |
 | [SPEC-041](../../spec/specification.md#spec-041--regelpaket-freigabenachweis) | 105 | 0 | 0 | 13 |
 | [SPEC-042](../../spec/specification.md#spec-042--security-context) | 7 | 0 | 0 | 6 |
-| [SPEC-043](../../spec/specification.md#spec-043--engine-limits) | 19 | 0 | 0 | 0 |
+| [SPEC-043](../../spec/specification.md#spec-043--engine-limits) | 21 | 0 | 0 | 0 |
 | [SPEC-047](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-057](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 4 |
 | [SPEC-076](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) | 3 | 0 | 0 | 0 |
@@ -703,9 +703,9 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-454](../../spec/specification.md#spec-454--prozess-port) | 77 | 0 | 9 | 14 |
 | [SPEC-455](../../spec/specification.md#spec-455--observability-port) | 10 | 0 | 0 | 0 |
 | [SPEC-456](../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) | 7 | 0 | 0 | 1 |
-| [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 108 | 0 | 1 | 1 |
+| [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 109 | 0 | 1 | 1 |
 | [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | 3 | 0 | 0 | 0 |
-| [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 181 | 0 | 0 | 5 |
+| [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 183 | 0 | 0 | 5 |
 | [SPEC-461](../../spec/specification.md#spec-461--regeln-und-wirkungen) | 73 | 0 | 0 | 10 |
 | [SPEC-462](../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) | 54 | 0 | 1 | 16 |
 | [SPEC-463](../../spec/specification.md#spec-463--paketdatei-digest-und-unterschriften) | 34 | 0 | 1 | 0 |
@@ -1415,9 +1415,9 @@ Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von
 
 | Integrationseinheit | Status | Beleg oder Hinweis |
 |---|---|---|
-| `integration-blf-archive-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-archive-postgresql-jdk21) |
-| `integration-blf-persistence-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-persistence-postgresql-jdk21) |
-| `integration-open-iam-connector-keycloak-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-open-iam-connector-keycloak-jdk21) |
+| `integration-blf-archive-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-blf-persistence-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-open-iam-connector-keycloak-jdk21` | nicht bewertet | Eingangshash weicht ab |
 
 ## Festlegungen eines Werkzeugs
 
