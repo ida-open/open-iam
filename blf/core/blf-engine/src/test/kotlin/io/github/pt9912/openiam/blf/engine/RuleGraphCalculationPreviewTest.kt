@@ -106,10 +106,12 @@ class RuleGraphCalculationPreviewTest {
 
     private val preview = previewWith(EngineLimits())
 
-    private fun previewWith(limits: EngineLimits) = RuleGraphCalculationPreview(
+    private fun previewWith(
+        limits: EngineLimits, onRead: (PolicyReadView) -> Unit = {},
+    ) = RuleGraphCalculationPreview(
         RuleStands(catalog, ProcessDeclarations(emptyList()), limits), catalog, InMemoryObjects(InMemoryState()),
         UnusedRelations, NoOpenJobs,
-        { tx, scope, _ -> if (scope != tx.scope) throw ScopeViolation() else View() },
+        { tx, scope, _ -> if (scope != tx.scope) throw ScopeViolation() else View().also(onRead) },
         { tx, tenant, relations -> requireOwnTenant(tx, tenant); relations.map { false } },
     )
 
@@ -126,6 +128,44 @@ class RuleGraphCalculationPreviewTest {
         val small = previewWith(EngineLimits(maxSteps = 1))
         val result = small.preview(tx, tenant, raised, selection) as PreviewResult.Values
         assertEquals(PreviewValues(null, null), result.entries.single().all)
+    }
+
+    /**
+     * @spec SPEC-043 d) Eine Sicht mit teurer Lektüre der Gleichheitsformen verbraucht keine Rechenzeit.
+     * @spec SPEC-388 Nr. 1 d) Das Vor- und Nachherpaar bleibt verfügbar.
+     */
+    @Test
+    fun `das Lesen der Gleichheitsformen beim Binden der Sicht verbraucht keine Ausdruckszeit`() {
+        var ticks = 0L
+        val limits = EngineLimits(maxDuration = 1) { ticks }
+        val subject = previewWith(limits) { view ->
+            view.valueEqualityForms(second.typeId, second.id, "score", "D1.test.mark")
+            ticks += 5_000_000L
+        }
+        val entry = values(subject.preview(tx, tenant, raised, selection)).entries.single()
+        assertTrue(ticks > 1_000_000L)
+        val before = ObjectValue.IntegerList(listOf(3, 5))
+        val after = ObjectValue.IntegerList(listOf(5, 7))
+        assertEquals(PreviewValues(before, after), entry.all)
+    }
+
+    /** @spec SPEC-386 Nr. 4 f) Bei Division durch null bleibt der gespeicherte Wert der Vorschau erhalten. */
+    @Test
+    fun `der dauerhafte Auswertungsfehler behält den gespeicherten Wert`() {
+        catalog.activate(tenant, """
+            {"formatVersion":"1","packageId":"punkte","version":"2","schemaRefs":["team"],"rules":[
+              {"ruleId":"division","typeId":"team","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+                "attributeId":"best","value":{"op":"div","args":[{"op":"literal","type":"INTEGER","value":"1"},
+                  {"op":"attr","source":"resource","name":"level"}]}}}
+            ]}
+        """.trimIndent())
+        val old = TypedValue.Decimal(BigDecimal.TEN)
+        val before = team.copy(properties = team.properties + ("best" to old))
+        val after = before.copy(properties = before.properties + ("level" to TypedValue.Integer(0)))
+        val change = PlannedChange(listOf(PlannedObjectChange(before, after, emptyMap())), emptyList())
+        val best = PreviewSelection(setOf(CalculatedAttributeRef("team", "best")), emptySet(), BUDGET)
+        val entry = values(preview.preview(tx, tenant, change, best)).entries.single()
+        assertEquals(PreviewValues(ObjectValue.Decimal(BigDecimal.ONE), old), entry.all)
     }
 
     /**

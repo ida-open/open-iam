@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditProcessSelection
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandCaller
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
@@ -13,30 +14,29 @@ import io.github.pt9912.openiam.blf.api.CommandLedger
 import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.CommandReplay
 import io.github.pt9912.openiam.blf.api.CommandResult
-import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
-import io.github.pt9912.openiam.blf.api.CatalogView
-import io.github.pt9912.openiam.blf.api.PackageLockAuthority
-import io.github.pt9912.openiam.blf.api.RecordPage
-import io.github.pt9912.openiam.blf.api.RejectedStand
-import io.github.pt9912.openiam.blf.api.RuleStand
-import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.PackageLockAuthority
 import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.ProcessRef
+import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RejectedStand
+import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.StepInputs
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.lang.reflect.Proxy
@@ -180,6 +180,18 @@ class ProcessCommandStepTest {
         val hold = ProcessAuthority.Package(PackageLockAuthority.shared(counters, tx, tenant, bound.packageId))
         val continuation = ContinueProcess.checked(activation, hold, bound, definition)
         return execute(continuation, key, null, held)?.results
+    }
+
+    /** @spec SPEC-457 Nr. 2 Der Zeitabbruch beendet den Auswertungsschritt vor Handler und Befehlsbuch. */
+    @Test
+    fun `kein Befehl und kein Eintrag nach Ablauf der Auswertungszeit`() {
+        val timeout = BlfException(ErrorCode.EVALUATION_TIMEOUT)
+        val step = commands(evaluate = { throw timeout })
+        val role = definition("""{"eventType": "$ROLE_EVENT"}""")
+        val failure = assertThrows<StepSourceFailure> { step.run(role, instance.copy(triggerObjectVersion = null)) }
+        assertEquals(timeout, failure.failure)
+        assertEquals(emptyList<Map<String, ObjectValue>>(), executed)
+        assertEquals(emptyList<CommandKey>(), recorded)
     }
 
     /**

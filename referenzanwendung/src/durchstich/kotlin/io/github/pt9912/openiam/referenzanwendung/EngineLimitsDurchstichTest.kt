@@ -61,24 +61,29 @@ class EngineLimitsDurchstichTest {
     private fun prepare(work: Path, rules: String) = prepare(work, listOf(rules))
 
     private fun prepare(work: Path, packages: List<String>) {
-        url = installDerivedSchema("limits", Referenzschema.registry(registry), work)
+        url = installDerivedSchema(
+            "limits_${UUID.randomUUID().toString().replace("-", "")}", Referenzschema.registry(registry), work,
+        )
         open().use { app ->
             app.unitOfWork.execute(TransactionScope.Installation) { tx ->
                 app.tenants.insert(tx, Tenant(id, TenantState.ACTIVE, 1, Instant.EPOCH))
             }
             app.allowlistPort.apply(TransactionScope.Tenant(id), freigabe.eintraege)
             for ((index, item) in packages.withIndex()) {
-                val file = content(item).decodeToString().replace("\"limits\"", "\"limits$index\"").toByteArray()
+                val file = content(item, index)
                 val stand = app.rules.submit(context(tenant), file, freigabe.nachweis(id, file)).stand
                 app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
             }
             val scope = WorkScope.Tenant(id)
-            assertEquals(WorkResult(0, false), app.ruleActivation.runDue(BackgroundWork.RULE_ACTIVATION, scope))
+            do {
+                val result = app.ruleActivation.runDue(BackgroundWork.RULE_ACTIVATION, scope)
+                assertEquals(0, result.processed)
+            } while (result.more)
         }
     }
 
-    private fun content(rules: String) = """
-        {"formatVersion":"1","packageId":"limits","version":"1","schemaRefs":["measure"],"rules":[$rules]}
+    private fun content(rules: String, index: Int = 0) = """
+        {"formatVersion":"1","packageId":"limits$index","version":"1","schemaRefs":["measure"],"rules":[$rules]}
     """.trimIndent().toByteArray()
 
     private fun attr(name: String) = """{"op":"attr","source":"resource","name":"$name"}"""

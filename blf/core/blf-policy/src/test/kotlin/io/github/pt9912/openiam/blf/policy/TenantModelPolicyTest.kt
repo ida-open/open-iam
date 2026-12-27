@@ -86,6 +86,9 @@ class TenantModelPolicyTest {
             val policy = TenantModelPolicy(
                 { catalog }, DecisionFixture::snapshot, { _, _, _ -> null }, snapshots, limit,
             ) { }
+            val tenant = TransactionScope.Tenant(TENANT)
+            val report = policy.checkCandidate(tx(TENANT), tenant, content.ref(), content.canonical)
+            assertTrue(report.contentErrors.isEmpty())
             return policy.decide(state().view(), request())
         }
         assertEquals(Outcome.ALLOW, decide(5).outcome)

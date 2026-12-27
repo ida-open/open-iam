@@ -43,6 +43,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.archive.postgresql.startProbeArchive
 import io.github.pt9912.openiam.blf.archive.postgresql.startProbeMarkArchive
+import io.github.pt9912.openiam.blf.engine.EngineLimits
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.MacText
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
@@ -94,6 +95,37 @@ import org.junit.jupiter.api.assertThrows
 
 /** Konfiguration der Basiskomposition ohne Datenbank. */
 class BasiskompositionTest {
+    /**
+     * @spec SPEC-043 g) Startvorgaben und eingestellte Grenzen an beiden Kompositionen
+     * @spec SPEC-127 Die Komposition nennt die gebundenen Werte.
+     */
+    @Test
+    fun `beide Kompositionen tragen die gewaehlten Grenzen`() {
+        val configured = EngineLimits(
+            maxSteps = 23, maxDepth = 1, maxDuration = 19, maxInputBytes = 41, maxValueBytes = 53,
+        )
+        fun settings(limits: EngineLimits) = listOf(
+            limits.maxSteps.toLong(), limits.maxDepth.toLong(), limits.maxDuration, limits.maxInputBytes,
+            limits.maxValueBytes,
+        )
+        val defaults = listOf(100_000L, 32L, 1_000L, 1_048_576L, 1_048_576L)
+        val db = ModulstartDatenbank()
+        fun app(limits: EngineLimits = EngineLimits()) = Basiskomposition(
+            { db.open() }, registry = ModulstartDatenbank.registry,
+            identityLookupKeys = ModulstartDatenbank.lookupKeys, identityDeletionArchive = ModulstartDatenbank.archive(),
+            identityMarkArchive = ModulstartDatenbank.archive(), engineLimits = limits,
+            secrets = provider, targets = emptyList(), persistence = PersistenceSettings(connections = 1),
+        )
+        app().use { assertEquals(defaults, settings(it.engineLimits)) }
+        app(configured).use { assertEquals(settings(configured), settings(it.engineLimits)) }
+        BlfModelComposition(untouched, "limits").use { app ->
+            assertEquals(defaults, settings(app.engineLimits))
+        }
+        BlfModelComposition(untouched, "limits", engineLimits = configured).use { app ->
+            assertEquals(settings(configured), settings(app.engineLimits))
+        }
+    }
+
     private val endpoint = Endpoint("https", "ziel.invalid", 443)
     private val provider = SecretProvider { _ -> error("nicht aufgerufen") }
     private val untouched: () -> Connection = { error("Datenhaltung berührt") }
