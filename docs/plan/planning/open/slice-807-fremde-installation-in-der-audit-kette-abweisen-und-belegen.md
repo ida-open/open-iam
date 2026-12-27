@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) (2), Nr. 7 und `PERS-CT-18` · `SPEC-440` Nr. 6 d) · `SPEC-352` Nr. 1 ·
 `SPEC-354` · `SPEC-123` a) (1) · `SPEC-222` Nr. 4 e) — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (main)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-26.
 
@@ -36,7 +36,7 @@ sein muss. Der Text ist seit dem 2026-12-26 klargestellt
 ([Review](../../../reviews/2026-12-25-audit-kette-der-installation-spec-review.md)); er gehört nicht zum Diff dieses
 Slice.
 
-**Ist, gelesen auf `af2233627`:**
+**Ist, geprüft auf `902cd12e0`:**
 
 - Der Produktcode hält die Festlegung schon: `ChainedAuditWriter` und `PostgresAuditLog` vergleichen mit der
   konfigurierten Kennung und werfen `ScopeViolation`, `PostgresAuditLog` nach `seal` und vor dem Schreiben. Die
@@ -96,7 +96,7 @@ Slice.
 | `Defect.kt`, `ContractViolationTest.kt` | update | D1, neuer Defekt `APPEND_FOREIGN_INSTALLATION` |
 | Aufbauten in `blf-testing`: `MemoryPersistence.kt`, `MemoryDrivingAudit.kt`, `AuditPruefBestand.kt`, `SatzWelt.kt` | update | übergeben ihre Kennung; `SatzWelt` die seines Parameters `installation`, nicht die Voreinstellung |
 | Aufbauten in `referenzanwendung/src/test/`: `RestoreStartReihenfolgeTest.kt`; `SperrfolgeAmPortTest.kt`, `ProzessHerkunftSpeicherTest.kt`, `ProvisioningModuleStartTest.kt`, `AccountExemptionArchiveStartTest.kt`, soweit nötig | update | der erste schreibt `AUDIT_RESTORE` in die Kette der Installation; bei den übrigen zeigt der Lauf, ob sie es tun |
-| `harness/sensors/contract-test.md` | update | der Satz zu `PERS-CT-18` nennt auch das Ereignis einer anderen Installation |
+| `harness/README.md`, `harness/sensors/contract-test.md` | update | der Satz zu `PERS-CT-18` nennt auch das Ereignis einer anderen Installation |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | schreibt der Lauf |
 
 Ein Double, das ohne Kennung jede annimmt, ersparte die geänderten Aufbauten. Es wiche aber von `PostgresAuditLog` ab
@@ -107,9 +107,9 @@ und scheidet deshalb aus.
 | Zelle | Fall | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | K1 | `ChainedAuditWriter` in `INSTALLATION`, Liste aus einem eigenen und einem fremden Ereignis | `ScopeViolation`, die Meldung nennt keine Kennung, kein `append` am Port | Unit | `validate` prüft allein, ob eine Kennung da ist |
-| K2 | Prüfoperation: fremde Kennung am letzten Glied, Hash und Kopf nachgezogen | genau `CHAIN_BROKEN` mit seiner `auditId` | Unit | `belongsToChain` prüft allein, ob eine Kennung da ist |
+| K2 | Prüfung der Installation: fremde Kennung am letzten Glied, Hash und Kopf nachgezogen | genau `CHAIN_BROKEN` mit seiner `auditId` | Unit | `belongsToChain` prüft allein, ob eine Kennung da ist |
 | A1 | `PostgresAuditLog.append` in `INSTALLATION`, `seal` liefert ein fremdes Ereignis | `seal` läuft einmal, `ScopeViolation` ohne beide Kennungen in der Meldung; allein `lockHead`, kein Eintrag, keine Fortschreibung des Kopfs | Unit | der Vergleich prüft allein, ob eine Kennung da ist |
-| V1 | `PERS-CT-18`: `append` in `INSTALLATION`, `seal` liefert ein Ereignis einer anderen Installation | wie A1; Kette und Kopf sind danach unverändert | Vertrag: Double in `make contract-test`, PostgreSQL in der Integration | die Mutation von A1 im Adapter, rot in der Integration |
+| V1 | `PERS-CT-18`: `append` in `INSTALLATION`, `seal` liefert ein Ereignis einer anderen Installation | ein `seal`, `ScopeViolation` ohne beide Installationskennungen und A oder B; Ketten und Köpfe von A, B und Installation unverändert | Vertrag: Double in `make contract-test`, PostgreSQL in der Integration | die Mutation von A1 im Adapter, rot in der Integration |
 | D1 | Double mit `APPEND_FOREIGN_INSTALLATION`: prüft allein, ob eine Kennung da ist | `PERS-CT-18` ist rot | Unit, `ContractViolationTest` | V1 fehlt im Vertrag |
 
 **Satztabelle:**
@@ -135,7 +135,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Stand der Freigabe:** Der Nutzer hat nach Angabe des Koordinators am 2026-12-26 den Text der Spezifikation
-angenommen. Den Bau hat er noch nicht freigegeben.
+angenommen. Der Nutzer hat den Bau als nächsten Slice der Welle am 2026-12-27 freigegeben.
+
+**Planreview:** Der vierte Fall V1 vergleicht den Speicher von A, B und der Installation vor und nach dem Aufruf.
+Der Prüftext schließt beide Installationskennungen aus. K2 ruft allein die Prüfung der Installation auf.
+Das Review hat alle neun Aufbauten gefunden; der Sensor steht auch in der Portübersicht.
 
 **Start** (`next` → `in-progress`): Der Nutzer hat den Bau freigegeben, und das Planreview ist bestanden und
 eingearbeitet. Kein Slice in `in-progress/` ändert `MemoryPersistence.kt` oder `ChainedAuditWriterTest.kt` (Ort: §3
