@@ -54,7 +54,8 @@ vor.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Nicht `analyzeDependencies` — [slice-796](../next/slice-796-regelabhaengigkeiten-abfragen.md) baut die Komponente; hier wird
+- Nicht `analyzeDependencies` — [slice-796](../next/slice-796-regelabhaengigkeiten-abfragen.md)
+  baut die Komponente; hier wird
   sie gebunden.
 - Nicht `findByAttribute` und nicht der Gegenstand von
   [slice-305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md) —

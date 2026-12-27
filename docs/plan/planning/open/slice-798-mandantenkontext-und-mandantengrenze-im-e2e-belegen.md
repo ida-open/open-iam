@@ -43,7 +43,8 @@ deshalb die Zellen S1 bis S6.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Nicht die Gleichheitsauswahl aus `E2E-010` — [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md) baut die
+- Nicht die Gleichheitsauswahl aus `E2E-010` — [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md)
+  baut die
   Operation und trägt den Teilfall (Q18), ebenso
   `SEC-29` (f) am Port (Q17); den Teil von (f) über die Schnittstelle trägt
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
@@ -51,7 +52,8 @@ deshalb die Zellen S1 bis S6.
   [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) — sie liegen in einer anderen Welle.
 - Nicht die weitere Komposition — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Nicht der Aufruf mit zwei verschiedenen Mandanten aus `E2E-020`: Nur die Eingaben der Laufzeit tragen einen eigenen
-  Mandanten; [slice-796](../next/slice-796-regelabhaengigkeiten-abfragen.md) baut die erste davon und trägt den Teilfall (A2).
+  Mandanten; [slice-796](../next/slice-796-regelabhaengigkeiten-abfragen.md)
+  baut die erste davon und trägt den Teilfall (A2).
 - Keine Änderung am Hauptcode; allein das Testkit folgt dem Text zu `OBJECT_REFERENCED` (S5, S7). Ein Befund geht als
   eigener Slice an die Stelle, die ihn verursacht.
 

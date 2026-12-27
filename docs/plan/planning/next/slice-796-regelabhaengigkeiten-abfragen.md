@@ -40,7 +40,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 welchen Pfad liest und welches sie schreibt. Das ist die Operation `analyzeDependencies`.
 
 **Bindung:** `BusinessLogicRuntime` ist nach diesem Slice noch nicht gebunden. Die Komponente ist über die
-Basiskomposition erreichbar; den Port bindet [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), wenn
+Basiskomposition erreichbar; den Port bindet [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md),
+wenn
 alle vier Operationen gebaut sind.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -50,7 +51,8 @@ alle vier Operationen gebaut sind.
 - Nicht `findByAttribute` — [slice-797](../open/slice-797-objekte-nach-gleichem-wert-auswaehlen.md).
 - Aus `SEC-93` nur der Teil mit `schema.read`: Die Teile zu `process.read` und `recalculation.resume` gehören zu anderen
   Ports.
-- Nicht die weitere Komposition — [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+- Nicht die weitere Komposition —
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
 ## 2. Definition of Done
 
@@ -158,7 +160,8 @@ nach Angabe des Koordinators am 2026-12-25 freigegeben.
 [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
 [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
 [slice-736](../open/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
-[slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) ändern `RuleChecker.kt`; keiner läuft
+[slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) ändern `RuleChecker.kt`;
+keiner läuft
 daneben. [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) ändert `RuleChecker.kt` und
 `Basiskomposition.kt`, [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
 `Basiskomposition.kt`; beide liegen beim Start auf `main`.
