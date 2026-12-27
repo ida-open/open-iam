@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (5), c), d), f) und g) · `SPEC-123` · `SPEC-124` · `SPEC-386` Nr. 6 —
 gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-641)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23; fortgeschrieben 2026-12-25.
 
@@ -113,7 +113,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `ProcessStandwahl.kt`, `ProcessVersionHistory.kt`, `CheckedProcessCandidate.kt`; neue Datei für die möglichen nächsten Befehle | update / neu | offen getrennt von fehlender Herkunft, Wahl, Suche |
 | `OriginalStateRecording.kt` | update | `open` im Eintrag (O5, O16) |
-| `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessInstances.kt`, `ProcessTransitions.kt` | update | `FAILED` mit Folgeinstanz; das Anlegen liegt außerhalb von `ProcessKernel`, der nahe an der Grenze von 600 Zeilen steht |
+| `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessInstances.kt`, `ProcessTransitions.kt` | update | `FAILED` mit Folgeinstanz; das Anlegen liegt außerhalb von `ProcessKernel`, um die Größe des Kerns zu begrenzen |
 | `ProcessStandwahlTest.kt`, `ProcessStandwahlCausesTest.kt`, `ProcessWegwechselTest.kt`; neue Klasse für die Zellen | update / neu | Zellen der Stufe Unit |
 | `ProcessOriginalStateRecordingTest.kt` | update | geänderter Ausgang bei offener Position |
 | `ProzessEreignisgrundlageDurchstichTest.kt` | update | Zellen der Stufe E2E, statt in `ProzessStandwahlPostgresTest.kt` |
@@ -153,7 +153,7 @@ nicht auf `main` liegt. Wer von beiden als Zweiter auf `main` geht, ergänzt O16
 | (5): über eine eigene Schreibung übernommene Änderungen samt Weg, auch bei `NO_EFFECT` | O12 |
 | (5) „Offen“: gelöscht, Eingabe selbst offen, Auswertung scheitert | O1, O5, O16 |
 | (5) „Offen“: offener Weg, offenes Objekt, gleicher Wert | O16 |
-| (5) „Mögliche Wege“: einmaliger Besuch, Regelresultat nur auf einem Weg | O16 d), O18; Befehl hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`: Ausnahme, [slice-648](slice-648-entzug-im-zweifel.md) |
+| (5) „Mögliche Wege“: einmaliger Besuch, Regelresultat nur auf einem Weg | O9 und O18 für die Betroffenheit auch über `EMIT_EVENT` hinweg, O16 d) für das Regelresultat; allein die Suche nach einem Entzug hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`: Ausnahme, [slice-648](slice-648-entzug-im-zweifel.md) |
 | `SPEC-124`: `value` bei offenem Weg | O16 |
 | (5) „Offen“: pseudonymisiert, Schlüssel vernichtet; `PSEUDONYMIZATION_UNAVAILABLE` | Ausnahme: [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O2 bis O4) |
 | (5) „Offen“: berechnetes Attribut aus einer offenen Position | Ausnahme: [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) (C17) |
