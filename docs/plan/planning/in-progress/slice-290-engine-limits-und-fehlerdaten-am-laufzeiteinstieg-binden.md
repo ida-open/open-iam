@@ -80,23 +80,23 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Grenzen:** Die eingestellten Grenzen gelten an jeder Auswertung, je Prozessschritt einmal (G1 bis G8, K1, K2).
-- [ ] **Laufzeit:** `maxDuration` bricht ohne Teilzustand ab, und das Lesen zählt nicht mit (T1 bis T5).
-- [ ] **Nachweis:** SEC-05 (a) bis (f) läuft in `make e2e-embedded` (S1 bis S6). Fixture, Einstellungen und
+- [x] **Grenzen:** Die eingestellten Grenzen gelten an jeder Auswertung, je Prozessschritt einmal (G1 bis G8, K1, K2).
+- [x] **Laufzeit:** `maxDuration` bricht ohne Teilzustand ab, und das Lesen zählt nicht mit (T1 bis T5).
+- [x] **Nachweis:** SEC-05 (a) bis (f) läuft in `make e2e-embedded` (S1 bis S6). Fixture, Einstellungen und
   Ergebnisse stehen für den Vergleich in
   [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) bereit.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Der Diff ändert `referenzanwendung/`: Die Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`;
+- [x] Der Diff ändert `referenzanwendung/`: Die Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`;
       §7 nennt je Target Exit und Commit (`SPEC-542` Anm. 10 Nr. 6 b)).
-- [ ] Der Bericht der Basiskomposition ordnet die bestätigten Grenzen und den Fehlerausgang der Teilprüfung von
+- [x] Der Bericht der Basiskomposition ordnet die bestätigten Grenzen und den Fehlerausgang der Teilprüfung von
       [LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)
       Boundary und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) zu. Die
       Basisfälle tragen
@@ -104,17 +104,17 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis)
       je mindestens einen bestandenen Fall aus, der ihren Wortlaut prüft. Die LH-Tags für den vollständigen
       Paritätsnachweis und dessen Matrixbeleg entstehen mit dem Vergleich in 512.
-- [ ] Die Betriebsdokumentation nennt die fünf Einstellungen mit Vorgabe, zulässigem Bereich und Folge einer
+- [x] Die Betriebsdokumentation nennt die fünf Einstellungen mit Vorgabe, zulässigem Bereich und Folge einer
       Überschreitung. Zum Senken von `maxDepth` sagt sie: Aufträge in `QUARANTINED` brauchen eine Wiederaufnahme, bis
       dahin bleibt der bisherige Wert; Prozesse in `FAILED` bleiben beendet, und ein Entzug, den sie bewirken sollten,
       kann ausbleiben (`SPEC-043` e) (1)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -263,8 +263,8 @@ dasteht.
   weiter offen, geht an [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md),
   der die
   Paritätsläufe fährt.
-- Ein Budget je Schritt kann einen Prozess abbrechen, der heute durchläuft (G4) — **Ausgang:** bei der Closure; die
-  Betriebsdokumentation nennt die Folge.
+- Ein Budget je Schritt kann einen Prozess abbrechen, der heute durchläuft (G4) — **Ausgang:** eingetreten.
+  G4 belegt den Abbruch bei gemeinsam überschrittenem Budget. Die Betriebsdokumentation nennt die Folge.
 
 ## 7. Closure-Notiz
 
@@ -280,7 +280,33 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**2026-12-27** · Im [Review](../../../reviews/2026-12-27-slice-290.md) fanden sich zwei mittlere Befunde.
+`40bc52332` ergänzt die Einzelproben zu G4 und den Grenznamen bei der Neuberechnung in G1.
+Bei der Vorschau gilt der gespeicherte Ersatzwert. Die [Nachschau](../../../reviews/2026-12-27-slice-290-nachschau.md)
+bestätigt beide Korrekturen. [Verifikation](../../../reviews/2026-12-27-slice-290-verifikation.md) und
+[Validierung](../../../reviews/2026-12-27-slice-290-validierung.md) liegen vor. Die Validierung stützt sich auf die
+vier bestandenen Fälle in der Basiskomposition mit PostgreSQL.
+
+**Läufe** · Der Vorlauf auf `28803d18d` endete mit Exit 0. Nach der Korrektur bestanden `make gates` und
+`make spec-abdeckung` sowie alle fünf Einheiten von `make integration-test`. Auf `1c0316e84` liefen nacheinander
+`make e2e-embedded`, `make keycloak-e2e-embedded` und `make stempel-check` mit jeweils Exit 0.
+Auf `main` endete `make gates` mit Exit 0.
+
+Der ergänzende Lauf von `make e2e-report` endete mit Exit 2. Die Erzeugung der Abdeckung änderte die Matrix
+gegenüber `1c0316e84` vor der Auswertung. Die Matrix nennt 4 349 Fälle mit Kennung und null Befunde.
+Die separate Auswertung nennt 373 Befunde, darunter vier Fälle ohne Szenariokennung aus diesem Slice.
+Für `SPEC-047` führt sie einen Fall, für `SPEC-173` zwei. Den Paritätsnachweis übernimmt slice-512.
+
+**Lerneintrag** · Für eine Summengrenze muss jeder Summand am selben Limit einzeln durchlaufen.
+G4 lässt jetzt beide Relationspfade einzeln zu und bricht beim gemeinsamen Lesen ab.
+G1 prüft den Grenznamen dort, wo der Aufrufer ihn erhält. Die Vorschau prüft den gespeicherten Wert.
+
+**Register** · Der geplante Aufbau einer Berechnungsregel mit Bedingung und Wert scheitert an der Grammatik
+von `SPEC-461` Nr. 1 bis 4. G5 trennt die Budgets zweier Regeln am selben Objekt, G4 bündelt die Felder eines
+Schritts. G7 prüft zwei Tiefen am Schritt.
+[Beleg](../observations/BEO-ALL/pflichtfall-aufbau-nicht-herstellbar/evidence/slice-290.md) zu
+`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`. Bei `BEO-ALL/verhalten-erst-im-ganzen-weg` zeigte sich keine
+zusätzliche Wechselwirkung der Worker. Die drei Paarungen prüft die Wellen-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
