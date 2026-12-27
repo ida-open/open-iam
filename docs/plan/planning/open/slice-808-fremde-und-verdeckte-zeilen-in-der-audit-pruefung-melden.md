@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-441` Nr. 7 · `SPEC-222` Nr. 4 a), b) (2) und e), Nr. 5 (a) bis (d) · `SPEC-352` Nr. 1 —
 gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (main)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-26.
 
@@ -35,22 +35,21 @@ Kette.
 ([Review](../../../reviews/2026-12-25-audit-kette-der-installation-spec-review.md), Ergebnisse der Proben). Der Text
 der Spezifikation ist seit dem 2026-12-26 klargestellt; er gehört nicht zum Diff dieses Slice.
 
-**Ist, gelesen auf `af2233627`:**
+**Ist, gelesen auf `0809f607e`:**
 
 - `eventRows` in `PostgresAuditChainStore.kt` liest für `records` und `verificationRecords` dieselbe Seite: allein
   Zeilen mit der eigenen Kennung und ohne `after` allein solche mit `sequence` über 0.
-- Die Prüfoperation meldet eine fremde Zeile als `CHAIN_BROKEN`, sobald der Leseweg sie liefert; sie bleibt
+- Die Prüfoperation meldet eine lesbare fremde Zeile als `CHAIN_BROKEN`, sobald der Leseweg sie liefert; sie bleibt
   unverändert.
 - `RestoredChain` liest mit `verificationRecords` und kennt keine fremde Zeile. Liefert der Leseweg sie, zählte ohne
   Änderung ein fremdes `AUDIT_RESTORE` mit derselben `restoreId` als erfasst, und das eigene bliebe aus.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Meldung für Ereignisse eines Mandanten, zu dem kein Mandantensatz besteht — die Prüfung fährt je geführtem
-  Mandanten, und der Leseweg hier ändert das nicht. Das liefert
-  [slice-809](../done/slice-809-audit-daten-ohne-mandantensatz-melden.md), das nach diesem Slice startet.
-- Keine Abweisung beim Schreiben —
-  [slice-807](../done/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md).
+- [slice-809](../done/slice-809-audit-daten-ohne-mandantensatz-melden.md) meldet bereits Audit-Daten ohne
+  Mandantensatz. Die Ermittlung mit `chainTenantIds` und das gemeinsame Lesebild bleiben erhalten.
+- [slice-807](../done/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) belegt die Abweisung
+  beim Schreiben und den Befund an der Prüfoperation. Die Proben legen fremde Zeilen direkt im Bestand an.
 - Kein Entfernen fremder Zeilen — die Prüfung meldet, der Betreiber bereinigt.
 - Keine Bedingung in der Datenbank und keine Änderung am DDL — sie verhinderte, statt zu melden, und wer in den
   Speicher schreibt, umgeht sie oft.
@@ -89,6 +88,11 @@ der Spezifikation ist seit dem 2026-12-26 klargestellt; er gehört nicht zum Dif
 
 ## 3. Plan (vor Code)
 
+**Stand nach 807 und 809:** `AuditPruefBestand` bindet das Log an `PRUEF_INSTALLATION`. U1 bis U3 ändern den Bestand
+nach dem Schreiben. E1 verwendet wie der Fall ohne Mandantensatz aus slice-809 eine eigene Datenbank und prüft die
+Ausgabe der Operator-JVM. Das Lesebild und die Abfrage der Mandantenkennungen aus slice-809 bleiben Gegenstand der
+bestehenden Integrations- und E2E-Fälle.
+
 **Erster Schritt, vor jeder Änderung am Hauptcode:** I1 und I4 bauen und am unveränderten Adapter fahren. Beide müssen
 rot sein. Bleibt einer grün, stimmt die Ableitung nicht; der Slice geht nach `open/` und an den Architect (§4). Den
 Ausgang beider Läufe nennt §7.
@@ -103,7 +107,8 @@ Ausgang beider Läufe nennt §7.
 | `RestoreErfassungTest.kt`, `RestoreNachholenTest.kt`, `RestoreWelt.kt`, `AuditPruefBestand.kt` (`blf-testing`) | update | U1 bis U3; der Aufbau legt die fremde Zeile unmittelbar in den Bestand, weil `append` sie abweist |
 | `AuditVerifierDurchstichTest.kt`, soweit nötig `AuditVerifierPostgresFixture.kt` | update | E1 |
 | `docs/user/betrieb-audit.md` | update | nach der Tabelle der Befunde, im Commit mit dem Code: „Eine eingefügte Zeile entfernt open-iam nicht. Jede Prüfung meldet sie, bis der Betreiber sie bereinigt hat.“ |
-| `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md` | update | Lesebild der Prüfung und Audit-Verifier nennen fremde Zeilen und Zeilen mit `sequence` 0 oder kleiner |
+| `harness/README.md`, `harness/sensors/test.md` | update | Zeilen zu `make test`, `make integration-test` und `make e2e-embedded` sowie Restore-Abschnitt für U1 bis U3 |
+| `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md` | update | Integration nennt I1 bis I7, der Durchstich die fremde Zeile E1 |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | schreibt der Lauf |
 
 **Lösung:**
@@ -116,7 +121,8 @@ Ausgang beider Läufe nennt §7.
   Vergleich mit `<>` nutzte den Schlüssel nicht. Für die eigene Kennung steht `sequence >=` der des Cursors eigens da.
 - Kopf und Bindung an die eigene Kennung bleiben, ebenso `archive` und `remove`. In `TENANT(t)` entfällt allein die
   untere Grenze.
-- `RestoredChain` bildet Cursor und Ende aus der ungefilterten Seite und filtert danach. Eine beschädigte Zeile trägt
+- `RestoredChain` bildet Cursor und Ende aus der ungefilterten Seite und filtert danach. Der Filter greift vor der Auswahl der
+  ersten Zeile, der Kopfzeit und der erfassten Restores. Eine beschädigte Zeile trägt
   keine Kennung und zählt wie bisher.
 
 **Aufwand:** Im Review gemessen, bei rund 200.000 eigenen Zeilen und keiner fremden: unter 1 ms je Seite zu 100, alle
@@ -128,16 +134,16 @@ sortiert bis zu alle fremden zusätzlich.
 | Zelle | Fall | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | I1 | zusätzliche Zeile mit fremder Kennung hinter dem letzten Glied | `verificationRecords` liefert sie mit ihrer Kennung | Integration | allein die eigene Kennung lesen (Ist) |
-| I2 | fremde Zeilen mit kleinerer und größerer Kennung bei gleicher `sequence` wie eine eigene, `limit` 1 | jede Zeile genau einmal, in fester Reihenfolge | Integration | Cursor vergleicht allein `sequence` |
+| I2 | fremde Zeilen mit kleinerer und größerer Kennung bei gleicher `sequence` wie eine eigene, `limit` 1 | jede Zeile genau einmal nach (`sequence`, `installation_id`), auch hinter fremdem Cursor | Integration | Cursor vergleicht allein `sequence` |
 | I3 | Kennung einer mittleren eigenen Zeile geändert | sie erscheint an ihrer Position | Integration | allein die eigene Kennung lesen |
-| I4 | eigene Zeile mit `sequence` 0 und mit −1, je für Mandant und Installation | `records` und `verificationRecords` liefern sie zuerst | Integration | ohne `after` allein `sequence` über 0 (Ist) |
+| I4 | eigene Zeilen mit `sequence` −1 und 0, je für Mandant und Installation, `limit` 1 | `records` und `verificationRecords` liefern erst −1, dann über den Cursor 0 | Integration | ohne `after` allein `sequence` über 0 (Ist) |
 | I5 | Bestand aus I1: `records` ohne `after`, dann mit der fremden `auditId` als `after` | ohne die fremde Zeile; `AuditCursorNotFound` | Integration | fremde Bereiche auch in `records` |
 | I6 | fremde Zeile mit unlesbarem Inhalt, `limit` 1 | `Damaged` mit ihrer `auditId`, danach die nächste Seite | Integration | unlesbare Zeile wird verworfen |
 | I7 | Zeilen von B im Bestand, Lesen für A | keine Zeile von B, in beiden Lesewegen | Integration | `tenant_id` nicht eingeschränkt |
 | U1 | Restore der Installation; ihre Kette führt ein fremdes `AUDIT_RESTORE` mit derselben `restoreId` | das eigene `AUDIT_RESTORE` und sein Prüfpunkt entstehen | Unit | Filter in `RestoredChain` fehlt |
 | U2 | die erste Seite besteht allein aus 100 fremden Zeilen, dahinter ein eigenes `AUDIT_RESTORE` mit dieser `restoreId` | es zählt als erfasst, kein weiteres entsteht, der Lauf endet | Unit | Filter vor der Bildung von Cursor und Seitengröße |
 | U3 | der Kettenkopf nennt eine Zeile mit fremder Kennung (Kennung des letzten eigenen Glieds geändert) | `from` der Lücke ist `1970-01-01T00:00:00Z` | Unit | Filter allein für `AUDIT_RESTORE`; `from` stammt aus der fremden Zeile |
-| E1 | fremde Zeile in der Kette der Installation, der Betreiber prüft | Exit 1, `CHAIN_BROKEN` mit ihrer `auditId`; die Ausgabe nennt die fremde Kennung nicht | E2E | allein die eigene Kennung lesen |
+| E1 | zusätzliche lesbare fremde Zeile nach dem letzten Glied der Installation, der Betreiber prüft | Exit 1, `CHAIN_BROKEN` mit ihrer `auditId`; die Ausgabe nennt die fremde Kennung nicht | E2E | allein die eigene Kennung lesen |
 
 **Satztabelle:**
 
@@ -163,7 +169,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Stand der Freigabe:** Der Nutzer hat nach Angabe des Koordinators am 2026-12-26 den Text der Spezifikation
-angenommen. Den Bau hat er noch nicht freigegeben.
+angenommen. Der Nutzer hat den Bau nach slice-807 am 2026-12-27 freigegeben
+([Welle](../wave-004-kern.md)). slice-807 und slice-809 liegen in `done/`. Beim Planabgleich auf `0809f607e`
+liegt in `in-progress/` allein die Roadmap.
 
 **Start** (`next` → `in-progress`): Der Nutzer hat den Bau freigegeben, und das Planreview ist bestanden und
 eingearbeitet. [slice-807](../done/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md)
@@ -253,7 +261,7 @@ Hälften.
 `blf-security`, Tests und Anleitung.
 
 **Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-26, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/weiterlesen-ohne-eigene-grenze` (U2: Seiten allein aus
+[Register](../observations/README.md) am 2026-12-27 wiederholt: `BEO-ALL/weiterlesen-ohne-eigene-grenze` (U2: Seiten allein aus
 übersprungenen Zeilen) und `BEO-ALL/double-und-adapter-weichen-an-randform-ab` (§6).
 
 Alle berührten Sub-Areas GF.
