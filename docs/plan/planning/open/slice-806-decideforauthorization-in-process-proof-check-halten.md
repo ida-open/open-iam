@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-082` (Struktur-Fitness, Auswahllisten) · `SPEC-300` Nr. 5 · `SPEC-382` Nr. 1 ·
 `SPEC-385` Nr. 6 · `SPEC-388` Nr. 1 und Nr. 7 a) — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-806)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
