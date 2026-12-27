@@ -25,9 +25,9 @@ import io.github.pt9912.openiam.blf.api.RoleAssignmentCandidate
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
-import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.engine.MutationReadView
 import java.util.UUID
 
@@ -122,7 +122,7 @@ class ModelRightsChangeGuard(
         check(memberships.size == actors.size)
         val before = MutationReadView(handle.view, tenantId, change.planned, false)
         val after = MutationReadView(handle.view, tenantId, change.planned, true)
-        val budget = MutationEffort(effortLimit)
+        val budget = MutationEffort(effortLimit, policy.maxValueBytes)
         val calculated = policy.calculatedSubjectAttributes()
         val known = memberships.flatMapIndexed { index, membership ->
             subjects(tx, handle, change, membership, index)
@@ -228,7 +228,7 @@ class ModelRightsChangeGuard(
             { name -> subject[name.substringAfter('.')] },
             { name -> !name.startsWith("subject.") || name.substringAfter('.') in calculated },
             { null },
-            rule.decimalChoices,
+            rule.decimalChoices, budget.maxValueBytes,
         ) { budget.step() }
         val falseValue = MutationCondition.Fixed(TypedValue.Bool(false))
         return reader.read(rule.condition) != falseValue && reader.read(rule.target?.condition) != falseValue
@@ -273,7 +273,7 @@ class ModelRightsChangeGuard(
         val selection = PreviewSelection(attributes, candidates, budget.remaining)
         return when (val result = preview.preview(tx, handle.tenantId, change.planned, selection)) {
             is PreviewResult.Values -> result.also { budget.step(it.effort) }
-            PreviewResult.MissingInput -> throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+            PreviewResult.MissingInput, PreviewResult.TimedOut -> throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
             PreviewResult.LimitExceeded -> throw PolicyLimitExceeded()
         }
     }
@@ -345,7 +345,7 @@ class ModelRightsChangeGuard(
     }
 }
 
-internal class MutationEffort(limit: Long) {
+internal class MutationEffort(limit: Long, val maxValueBytes: Long = 1_048_576L) {
     var remaining = limit
         private set
 

@@ -3,20 +3,26 @@ package io.github.pt9912.openiam.blf.engine
 import io.github.pt9912.openiam.blf.api.AttributeRead
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.LogEntry
+import io.github.pt9912.openiam.blf.api.LogLevel
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.model.Expr
-import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.PackageLoad
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.Rule
+import io.github.pt9912.openiam.blf.model.overDepth
 import io.github.pt9912.openiam.blf.rules.RuleChecker
 import io.github.pt9912.openiam.blf.rules.RuleDependency
 import java.util.concurrent.ConcurrentHashMap
@@ -43,7 +49,13 @@ class LoadedStand(
  * `RULE_SNAPSHOT_UNAVAILABLE` ohne Stand. Ein geprüfter Stand bleibt je Mandant und Stand im Speicher. Das Laden eines
  * Stands ist ein Ladevertrag: seine `RejectedRulePackageLoad` ist in [LoadRejections] vermerkt.
  */
-class RuleStands(private val catalog: CatalogView, private val declarations: ProcessDeclarations) {
+class RuleStands(
+    private val catalog: CatalogView,
+    private val declarations: ProcessDeclarations,
+    internal val limits: EngineLimits = EngineLimits(),
+    private val observer: ObservabilityPort? = null,
+    private val clock: Clock = Clock(java.time.Instant::now),
+) {
     private val loaded = ConcurrentHashMap<String, LoadedStand>()
 
     fun active(tx: Transaction, tenantId: TenantId): List<LoadedStand> =
@@ -81,6 +93,7 @@ class RuleStands(private val catalog: CatalogView, private val declarations: Pro
     }
 
     private fun verify(tenantId: TenantId, stand: RuleStand, canonical: String): LoadedStand {
+        val started = System.nanoTime()
         val ref = RejectedStand(stand.packageId, stand.version, stand.digest)
         val read = PackageLoad.read(canonical, ref, declarations)
         val checked = try {
@@ -88,10 +101,41 @@ class RuleStands(private val catalog: CatalogView, private val declarations: Pro
         } catch (failure: BlfException) {
             throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${stand.packageId}: ${failure.message}")
         }
-        return LoadedStand(
+        val verified = LoadedStand(
             stand, read.content.rules, checked.graph, read.content.processes, checked.decimalChoices,
             checked.validationReads,
-        ).also { loaded[key(tenantId, stand)] = it }
+        )
+        val cached = loaded.putIfAbsent(key(tenantId, stand), verified)
+        if (cached != null) return cached
+        for (entry in read.content.overDepth(limits.maxDepth)) {
+            val source = if (entry.ruleId != null) mapOf("rule_id" to checkNotNull(entry.ruleId)) else mapOf(
+                "definition_id" to checkNotNull(entry.definitionId), "step_id" to checkNotNull(entry.stepId),
+            )
+            val fields = source + mapOf(
+                "tenant_id" to tenantId.value, "package_id" to stand.packageId, "rule_package_version" to stand.version,
+                "depth" to entry.depth.toString(), "max_depth" to limits.maxDepth.toString(),
+                "operation" to "rule.load", "result" to "DEPTH_EXCEEDED",
+                "duration_ms" to ((System.nanoTime() - started) / 1_000_000L).toString(),
+                "correlation_id" to java.util.UUID.randomUUID().toString(),
+            )
+            warn("Ausdruck tiefer als maxDepth", fields)
+        }
+        return verified
+    }
+
+    /** Beim Abbruch bleibt die fachliche Ursache auch nach der Rückstellung des Auftrags sichtbar. */
+    internal fun evaluationFailure(job: RecalculationJob, failure: BlfException, elapsed: Long) {
+        val fields = mapOf(
+            "operation" to "rule.evaluate", "result" to "FAILED", "code" to failure.code.name,
+            "correlation_id" to job.jobId.toString(), "tenant_id" to job.tenantId.value,
+            "duration_ms" to (elapsed / 1_000_000L).toString(),
+        ) + if (failure is EvaluationBudgetExceeded) mapOf("limit" to failure.limit) else emptyMap()
+        warn("Neuberechnung abgebrochen", fields)
+    }
+
+    private fun warn(message: String, fields: Map<String, String>) {
+        if (observer != null) observer.log(LogEntry(LogLevel.WARN, clock.now(), message, fields))
+        else System.getLogger(RuleStands::class.java.name).log(System.Logger.Level.WARNING, "$message $fields")
     }
 
     private fun key(tenantId: TenantId, stand: RuleStand) =

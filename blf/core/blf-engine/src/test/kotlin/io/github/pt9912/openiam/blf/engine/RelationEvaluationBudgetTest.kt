@@ -3,14 +3,14 @@ package io.github.pt9912.openiam.blf.engine
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
-import io.github.pt9912.openiam.blf.api.TenantId
-import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.Transaction
-import io.github.pt9912.openiam.blf.api.SchemaSnapshot
-import io.github.pt9912.openiam.blf.api.RelationStore
-import io.github.pt9912.openiam.blf.api.RelationInstance
-import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.RulePackageReader
@@ -101,6 +101,38 @@ class RelationEvaluationBudgetTest {
             val prepared = RelationExpressionReads(tx, stands, objects, relations).resolve(source, paths)
             assertEquals(paths.size, prepared.size)
             prepared.values.forEach { assertNull(it.failure) }
+        }
+    }
+
+    /**
+     * @spec SPEC-043 d) Das Lesen der Beziehung läuft vor der Zeitmessung des Ausdrucks.
+     * @spec SPEC-460 Nr. 3 Der Pfad verbraucht eine Tiefenstufe.
+     */
+    @Test
+    fun `eine langsame Lesung zählt nicht zur Dauer und die Zielposition zählt einen Schritt`() {
+        var time = 0L
+        val limits = EngineLimits(maxDuration = 1, maxSteps = 2) { time }
+        val state = InMemoryState().apply { tenants += tenant }
+        val snapshot = SchemaSnapshot(source.typeId, "", emptyList(),
+            listOf(RelationDefinition("next", source.typeId, 0, 1)))
+        val stands = RuleStands(StubCatalog(listOf(snapshot)), ProcessDeclarations(emptyList()), limits)
+        val objects = InMemoryObjects(state)
+        val relations = object : RelationStore by UnusedRelations {
+            override fun bySource(
+                tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int,
+            ): List<RelationInstance> {
+                time += 5_000_000L
+                return listOf(RelationInstance(tenantId, UUID(0, 8), relationTypeId, sourceId, sourceId, 1))
+            }
+        }
+        val attr = Expr.Attr(Expr.Attr.ID, listOf("next"))
+        InMemoryUnitOfWork(state).execute(TransactionScope.Tenant(tenant)) { tx ->
+            objects.insertFixture(tx, tenant, source)
+            val path = RelationExpressionReads(tx, stands, objects, relations).resolve(source, listOf(attr.path))
+            val value = Evaluator.evaluate(attr, source, path, budget = limits.budget())
+            assertEquals(TypedValue.Text(source.id.toString()), value)
+            assertLimit("maxSteps") { Evaluator.evaluate(attr, source, path, budget = EngineLimits(maxSteps = 1).budget()) }
+            assertLimit("maxDepth") { Evaluator.evaluate(attr, source, path, budget = EngineLimits(maxDepth = 1).budget()) }
         }
     }
 

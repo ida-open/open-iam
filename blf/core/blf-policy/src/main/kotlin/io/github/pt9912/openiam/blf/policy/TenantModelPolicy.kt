@@ -2,8 +2,8 @@ package io.github.pt9912.openiam.blf.policy
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BudgetedPolicyReadView
-import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
+import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
 import io.github.pt9912.openiam.blf.api.ModelCheckReport
@@ -47,8 +47,8 @@ class TenantModelPolicy private constructor(
     private val removeModel: (TenantId) -> Unit,
     /** Monotone Zeit in Nanosekunden; aussagekräftig ist allein die Differenz zweier Werte. */
     internal val nanoTime: () -> Long,
+    internal val maxValueBytes: Long = 1_048_576L,
 ) : PolicyPort, PolicyModelCompiler {
-    /** Bindung mit Modelllöschung über [removeModel]. */
     constructor(
         catalog: () -> CatalogView,
         snapshot: (String) -> SchemaSnapshot?,
@@ -57,15 +57,25 @@ class TenantModelPolicy private constructor(
         removeModel: (TenantId) -> Unit,
     ) : this(catalog, snapshot, candidate, snapshots, removeModel, System::nanoTime)
 
+    /** Bindung mit Modelllöschung über [removeModel]. */
+    constructor(
+        catalog: () -> CatalogView,
+        snapshot: (String) -> SchemaSnapshot?,
+        candidate: (Transaction, TransactionScope, PackageRef) -> String?,
+        snapshots: Collection<SchemaSnapshot>,
+        maxValueBytes: Long,
+        removeModel: (TenantId) -> Unit,
+    ) : this(catalog, snapshot, candidate, snapshots, removeModel, System::nanoTime, maxValueBytes)
+
     /** Lese- und Compilerbindung ohne Speicher für die Modelllöschung. */
     constructor(
         catalog: () -> CatalogView,
         snapshot: (String) -> SchemaSnapshot?,
         candidate: (Transaction, TransactionScope, PackageRef) -> String?,
         snapshots: Collection<SchemaSnapshot> = emptyList(),
-    ) : this(catalog, snapshot, candidate, snapshots, { throw BlfException(ErrorCode.PORT_NOT_CONFIGURED) })
+    ) : this(catalog, snapshot, candidate, snapshots, removeModel = { throw BlfException(ErrorCode.PORT_NOT_CONFIGURED) })
 
-    private val reader = ModelPackageReader(snapshot, snapshots)
+    private val reader = ModelPackageReader(snapshot, snapshots, maxValueBytes)
     private val relationEnds = snapshots.flatMap { type ->
         type.relationDefinitions.map { it.relationId to (type.typeId to it.targetTypeId) }
     }.toMap()

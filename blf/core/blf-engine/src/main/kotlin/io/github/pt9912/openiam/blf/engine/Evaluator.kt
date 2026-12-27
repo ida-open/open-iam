@@ -1,28 +1,28 @@
 package io.github.pt9912.openiam.blf.engine
 
-import io.github.pt9912.openiam.blf.api.DataType
-import io.github.pt9912.openiam.blf.api.CandidateRead
-import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CandidateRead
+import io.github.pt9912.openiam.blf.api.CandidateSubject
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.StandKey
-import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.CollectionExpressions
 import io.github.pt9912.openiam.blf.model.DateExpressions
-import io.github.pt9912.openiam.blf.model.ExpressionCollection
-import io.github.pt9912.openiam.blf.model.ExpressionValue
-import io.github.pt9912.openiam.blf.model.expressionValue
-import io.github.pt9912.openiam.blf.model.objectValue
 import io.github.pt9912.openiam.blf.model.DecimalChoices
 import io.github.pt9912.openiam.blf.model.Expr
+import io.github.pt9912.openiam.blf.model.ExpressionCollection
+import io.github.pt9912.openiam.blf.model.ExpressionValue
 import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.TextExpressions
+import io.github.pt9912.openiam.blf.model.expressionValue
+import io.github.pt9912.openiam.blf.model.objectValue
 
 /**
  * Auswertung eines typgeprüften Ausdrucks an einem Objekt (SPEC-460): `null` ist ein fehlender Wert (Nr. 10). Jedes
@@ -75,8 +75,9 @@ object Evaluator {
         uuidAttributes: Set<String>,
         decimalChoices: Set<Expr>,
         stands: MutableSet<StandKey>,
+        budget: ExpressionBudget = ExpressionBudget(),
     ): ObjectValue? = evaluate(
-        expr, Input(resource, related, uuidAttributes, ExpressionBudget(), decimalChoices, stands = stands),
+        expr, Input(resource, related, uuidAttributes, budget, decimalChoices, stands = stands),
     ).value.objectValue()
 
     /** Wert und direkte Positionsbezüge derselben gebundenen fachlichen Kandidatenauswertung. */
@@ -102,8 +103,9 @@ object Evaluator {
     }
 
     private fun evaluate(expr: Expr, input: Input): Evaluated {
-        input.resource?.let { input.budget.input(it, input.uuidAttributes) }
-        return evaluate(expr, input, 1)
+        input.budget.start()
+        input.resource?.let { input.budget.subject(it, input.uuidAttributes) }
+        return evaluate(expr, input, 1).also { input.budget.finish() }
     }
 
     private class Input(
@@ -265,20 +267,52 @@ internal fun CandidateSubject.positionRead(attributeId: String): CandidateRead =
 class EvaluationBudgetExceeded internal constructor(val limit: String) :
     BlfException(ErrorCode.EVALUATION_BUDGET_EXCEEDED, "limit=$limit")
 
-/** Deterministische Grenzen einer Auswertung nach SPEC-043. */
+/** Grenzen einer Auswertung nach SPEC-043. */
 internal class ExpressionBudget(
     private val maxSteps: Int = ENGINE_MAX_STEPS,
     private val maxInputBytes: Long = ENGINE_MAX_INPUT_BYTES,
     private val maxValueBytes: Long = ENGINE_MAX_VALUE_BYTES,
+    private val maxDepth: Int = RulePackageReader.MAX_EXPRESSION_DEPTH,
+    private val maxNanos: Long = Long.MAX_VALUE,
+    private val nanoTime: () -> Long = System::nanoTime,
     private val onStep: () -> Unit = {},
 ) {
     private var steps = 0
     private var inputBytes = 0L
+    private var counted = false
+    private var elapsed = 0L
+    private var startNanos: Long? = null
+
+    /** Die Felder eines Schritts teilen ein Budget. Vorablesen zwischen zwei Feldern bleibt außerhalb der Zeitmessung. */
+    fun start() {
+        startNanos = nanoTime()
+    }
+
+    fun finish() {
+        elapsed = duration()
+        startNanos = null
+    }
+
+    private fun duration(): Long {
+        val start = startNanos ?: return elapsed
+        val spent = nanoTime() - start
+        if (spent > maxNanos - elapsed) throw BlfException(ErrorCode.EVALUATION_TIMEOUT)
+        return elapsed + spent
+    }
+
+    /** Das auslösende Objekt gehört einmal zur Eingabe, auch bei mehreren Feldern im Schritt. */
+    fun subject(resource: ObjectInstance, uuidAttributes: Set<String>) {
+        if (counted) return
+        input(resource, uuidAttributes)
+        counted = true
+    }
 
     fun step(depth: Int = 1) {
+        duration()
         onStep()
-        if (depth > RulePackageReader.MAX_EXPRESSION_DEPTH) throw EvaluationBudgetExceeded("maxDepth")
-        if (++steps > maxSteps) throw EvaluationBudgetExceeded("maxSteps")
+        if (depth > maxDepth) throw EvaluationBudgetExceeded("maxDepth")
+        if (steps >= maxSteps) throw EvaluationBudgetExceeded("maxSteps")
+        steps++
     }
 
     /** Der bisherige Verbrauch; [restore] nimmt jeden späteren zurück. */
@@ -295,8 +329,8 @@ internal class ExpressionBudget(
         inputBytes(sizeOf(resource, uuidAttributes))
 
     fun inputBytes(bytes: Long) {
+        if (bytes > maxInputBytes - inputBytes) throw EvaluationBudgetExceeded("maxInputBytes")
         inputBytes += bytes
-        if (inputBytes > maxInputBytes) throw EvaluationBudgetExceeded("maxInputBytes")
     }
 
     /**

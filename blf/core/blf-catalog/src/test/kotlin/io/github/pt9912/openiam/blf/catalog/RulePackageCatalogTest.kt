@@ -1,39 +1,39 @@
 package io.github.pt9912.openiam.blf.catalog
 
-import io.github.pt9912.openiam.blf.api.ScopeViolation
-import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
-import io.github.pt9912.openiam.blf.api.RuleStandContent
-import io.github.pt9912.openiam.blf.api.TenantId
-import io.github.pt9912.openiam.blf.api.TransactionScope
-import java.time.Instant
-import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
-import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.RuleStandContent
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.catalog.snapshot.SnapshotForm
 import io.github.pt9912.openiam.blf.model.JsonReader
-import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.rules.RuleChecker
+import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -49,6 +49,46 @@ class RulePackageCatalogTest {
         fixture.pkg(packageId, version, target, source)
 
     private fun submit(file: ByteArray, context: SecurityContext = context()) = catalog.submit(context, file, fixture.approval(file))
+
+    /**
+     * @spec SPEC-043 e) Empfang und Aktivierung prüfen die aktuelle Tiefe, der aktive Stand bleibt lesbar
+     * @spec SPEC-006 bei der Tiefe eins ist ein Blatt erlaubt
+     */
+    @Test
+    fun `nach dem Senken bleiben aktive Ausdrücke lesbar und die Aktivierung prüft erneut`() {
+        val regular = pkg()
+        val accepted = submit(regular).stand
+        val submitted = submit(pkg(version = "2")).stand
+        catalog.activate(context(), accepted.packageId, accepted.version, accepted.digest)
+        val strict = fixture.catalog(maxDepth = 1)
+        val file = pkg(version = "3")
+        assertEquals(ErrorCode.RULE_PACKAGE_REJECTED, code { strict.submit(context(), file, fixture.approval(file)) })
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, code {
+            strict.activate(context(), submitted.packageId, submitted.version, submitted.digest)
+        })
+        fixture.read { tx ->
+            assertEquals(accepted, strict.activeStands(tx, tenant).single())
+            assertEquals(accepted, strict.standContent(tx, tenant, accepted.packageId, accepted.version)?.stand)
+        }
+    }
+
+    /** @spec SPEC-043 Bei einer Prozessdefinition entscheidet auch die Tiefe eines Befehlsfelds. */
+    @Test
+    fun `die Feldtiefe gilt bei Uebergabe und bei Aktivierung eines Befehls`() {
+        val attr = """{"op":"attr","source":"resource","name":"given_name"}"""
+        val step = createNote.replace(
+            """{"op":"literal","type":"TEXT","value":"Anna"}""", """{"op":"coalesce","args":[$attr,$attr]}""",
+        )
+        val file = noteCreationPlan(step, checkNote, noteBranch("END"))
+        val regular = fixture.catalog(declarations = createDeclaration)
+        val strict = fixture.catalog(declarations = createDeclaration, maxDepth = 1)
+        val approved = fixture.approval(file)
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { strict.submit(context(), file, approved) })
+        val stand = regular.submit(context(), file, approved).stand
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code {
+            strict.activate(context(), stand.packageId, stand.version, stand.digest)
+        })
+    }
 
     private fun code(block: () -> Unit) = fixture.code(block)
 

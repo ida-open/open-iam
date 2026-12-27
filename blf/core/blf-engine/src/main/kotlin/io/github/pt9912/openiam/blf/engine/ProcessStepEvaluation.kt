@@ -162,7 +162,7 @@ class ProcessStepEvaluation(
         val subject = inputs.subject
         val value = Evaluator.evaluateStep(
             expr, subject, recordedPaths(stands, expr, subject.typeId, inputs.paths), stands.uuidAttributes(subject.typeId),
-            bound.decimalChoices, mutableSetOf(),
+            bound.decimalChoices, mutableSetOf(), stands.limits.budget(),
         )
         return value?.takeIf { isFieldValue(field, it) }?.let { stands.stored(subject.typeId, field, it) }
             ?: throw BlfException(
@@ -243,6 +243,7 @@ class ProcessStepEvaluation(
     ): CandidateStepInputs {
         val uuidAttributes = subject?.let { stands.uuidAttributes(it.typeId) }.orEmpty()
         val read = if (candidate == null) sources else candidateReads.of(tx)
+        val budget = stands.limits.budget()
         val paths = RelationExpressionReads(tx, stands, read.objects, read.relations)
         if (bound.readsSubject) reads?.subject = subject
         fun evaluate(expr: Expr, field: String?): InputValue {
@@ -251,11 +252,11 @@ class ProcessStepEvaluation(
             reads?.record(field, read)
             if (candidate == null) {
                 return InputValue(
-                    Evaluator.evaluateStep(expr, subject, related, uuidAttributes, bound.decimalChoices, read), null,
+                    Evaluator.evaluateStep(expr, subject, related, uuidAttributes, bound.decimalChoices, read, budget), null,
                 )
             }
             val result = Evaluator.evaluateCandidate(
-                expr, candidate, uuidAttributes, decimalChoices = bound.decimalChoices, observe = observations != null,
+                expr, candidate, uuidAttributes, budget, bound.decimalChoices, observe = observations != null,
                 related = related, stands = read,
             )
             observations?.record(field, result.observedPositions)

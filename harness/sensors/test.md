@@ -113,6 +113,10 @@ Vergleich von Pseudonymen im Prüffall und die Logeinträge gehören dazu. · se
 
 ## Testbindung der Eingabebytegrenze
 
+Die Engine-Fälle prüfen eingestellte Grenzen pro Regel und Prozessschritt, Pfade, Laufzeit, Warnungen beim Laden
+und die Weitergabe in die Vorschau. Die Katalogfälle prüfen die Tiefe bei Übergabe und Aktivierung. Die Policy-Fälle
+prüfen Modellbedingungen mit der eingestellten Wertgrenze und den Ausfall der Vorschau bei Zeitüberschreitung.
+
 Der Engine-Unit-Fall prüft am vorbereiteten Pfadbild die Auswertung bei der regulären Standardgrenze
 und den Fehler mit der benannten Bytegrenze unmittelbar darüber. Die Vorstufe liefert die Bytezahl des Pfadbilds.
 

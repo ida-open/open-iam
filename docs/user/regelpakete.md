@@ -35,8 +35,50 @@ deklarativ: keine Skripte.
 `PROCESS_DEFINITION_INVALID`; bei der Aktivierung auch `RULE_CYCLE_DETECTED` (Zyklus berechneter Attribute). Nichts wird
 gespeichert bzw. geändert.
 
-**Grenzen:** Die Tiefe eines Ausdrucks ist auf `MAX_EXPRESSION_DEPTH` (32) begrenzt. Eine aktuelle Zeit gibt es in
-Ausdrücken nicht.
+**Grenzen:** Beim Start bindet die Komposition die Einstellungen mit `engineLimits = EngineLimits(...)`. Jeder Wert
+ist positiv. Bei einer unzulässigen Einstellung scheitert der Start mit `INSTALLATION_CONFIGURATION_INVALID` und dem
+Namen in `parameter`.
+
+| Einstellung | Vorgabe | Bereich | Wirkung |
+|---|---:|---|---|
+| `maxSteps` | 100 000 | ab 1 | Anzahl der Auswertungsschritte |
+| `maxDepth` | 32 | 1 bis 32 | Tiefe samt Relationsschritten |
+| `maxDuration` | 1 000 ms | ab 1 ms | Rechenzeit ohne vorgelagerte Speicherzugriffe |
+| `maxInputBytes` | 1 048 576 | ab 1 Byte | Umfang der Eingabe |
+| `maxValueBytes` | 1 048 576 | ab 1 Byte | Größe jedes Zwischen- und Ergebniswerts |
+
+Die Grenze selbst ist zulässig. Eine Überschreitung beendet die Auswertung mit `EVALUATION_BUDGET_EXCEEDED` und
+dem Namen in `limit`, bei Zeitüberschreitung mit `EVALUATION_TIMEOUT`. Die Transaktion verwirft die Änderung samt
+Ereignissen. Ein Schritt teilt die Grenzen unter seinen Befehlsfeldern auf. Die Eingabe zählt einmal je Auswertung.
+
+**Vor dem Senken von `maxDepth`:** Prüfen Sie aktive Regeln und Schritte. Übergabe und Aktivierung prüfen den
+eingestellten Wert. Beim Laden eines bestehenden Stands gilt 32. Jedes Replikat meldet beim ersten Laden je zu tiefer
+Regel oder zu tiefem Schritt eine Warnung mit `depth` und `max_depth`. Die Auswertung scheitert am tiefen Ausdruck.
+Aktivieren Sie ein flacheres Paket oder erhöhen Sie die Grenze. Nehmen Sie Aufträge in `QUARANTINED` anschließend
+wieder auf. Bis dahin bleibt der bisherige Wert gespeichert und seine Neuberechnung offen. Prozesse in `FAILED`
+bleiben beendet. Prüfen Sie ausstehende Entzüge, die ein solcher Prozess ausführen sollte.
+
+Für Ausdrücke von Berechtigungs- und Entscheidungsmodellen gilt die Profiltiefe 32. Ausdrücke lesen keine aktuelle Zeit.
+
+### Teilbericht zu SEC-05 an der Basiskomposition
+
+Die PostgreSQL-Fälle in `EngineLimitsDurchstichTest` prüfen die Auswertungsgrenzen für
+[LH-FA-15](../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) und
+[LH-QA-14](../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler).
+Je Fall gelten außer den angegebenen Einstellungen die Vorgaben der Tabelle. Eine abgebrochene Auswertung
+erzeugt weder eine neue Objektversion noch einen Eintrag in der Outbox.
+
+| Fall | Eingabe und Einstellung | Geprüftes Ergebnis |
+|---|---|---|
+| a | Textvergleich beim Ändern, zwei Schritte oder Tiefe eins | Abbruch bei `maxSteps` bzw. `maxDepth` |
+| b | 1 KiB Text, 16 Verdopplungen in eigenen Paketen, 4 MiB Eingabe | `maxValueBytes` auf Ebene elf, Ebenen eins bis zehn gespeichert |
+| c | Drei Textbytes, zwei Bytes Eingabegrenze | Zweimal `maxInputBytes` |
+| d | Uhr springt je Ablesung um 1 000 001 ns bei 1 ms | `EVALUATION_TIMEOUT` |
+| e | An „Ada“ ein „!“ anfügen, vier Schritte, Tiefe zwei, drei Eingabe- und vier Wertbytes | „Ada!“ gespeichert |
+| f | Direkter und transitiver Zyklus, Pfad A → B → A | `RULE_CYCLE_DETECTED`, Pfadwert „A“, bei Tiefe eins `maxDepth` |
+
+Für den Vergleich mit einer weiteren Komposition zählen Ergebnis, Fehlercode und die betroffene Grenze.
+Die Zeitprobe läuft je Komposition einzeln.
 
 ## Den Digest bilden
 

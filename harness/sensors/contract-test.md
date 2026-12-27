@@ -2,6 +2,9 @@
 
 ## Vertrag
 
+Die Vorschau unterscheidet den Ablauf der Rechenzeit vom Verbrauch des Aufwandskontos. Der Fall prüft
+`TimedOut` über den Vertrag des Speicherdoubles.
+
 PERS-CT-20 unterscheidet vier Formen der Versionsherkunft. Die bestätigte Menge bleibt bei Wiederverwendung des
 Eingabesets lesbar. Der Fall prüft Rollback, Mandantengrenze und Löschung.
 

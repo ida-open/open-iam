@@ -373,6 +373,7 @@ sealed interface PreviewResult {
 data class Values(val entries: List<PreviewedValue>, val effort: Long) : PreviewResult
 data object MissingInput : PreviewResult
 data object LimitExceeded : PreviewResult
+data object TimedOut : PreviewResult
 }
 data class PreviewedValue( val ref: CalculatedObjectAttributeRef, val all: PreviewValues, val withoutDormant: PreviewValues, val pending: Boolean, )
 data class PreviewValues(val before: ObjectValue?, val after: ObjectValue?)

@@ -1,18 +1,18 @@
 package io.github.pt9912.openiam.blf.policy
 
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
-import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.ExpressionCollection
 import io.github.pt9912.openiam.blf.model.ExpressionValue
 import io.github.pt9912.openiam.blf.model.expressionValue
 import io.github.pt9912.openiam.blf.model.objectValue
-import io.github.pt9912.openiam.blf.model.Expr
 
 /** Typisierte Restbedingung der Vorher-/Nachher-Prüfung (SPEC-386 Nr. 4 a)). */
 internal sealed interface MutationCondition {
@@ -58,9 +58,10 @@ internal class MutationConditionReader(
     private val isUnbound: (String) -> Boolean,
     private val pseudonyms: (String) -> PseudonymSource?,
     private val decimalChoices: Set<Expr>,
+    maxValueBytes: Long = 1_048_576L,
     private val step: () -> Unit,
 ) {
-    private val expressions = ExpressionValues { count -> repeat(count) { step() } }
+    private val expressions = ExpressionValues(maxValueBytes) { count -> repeat(count) { step() } }
 
     fun read(expression: Expr?): MutationCondition {
         step()

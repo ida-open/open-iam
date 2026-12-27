@@ -8,9 +8,12 @@ import io.github.pt9912.openiam.blf.api.DecimalDefinition
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RecalculationStore
+import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -74,13 +77,14 @@ internal abstract class RecalculationFixture {
         rights: RecalculationRightsSource = noRights,
         counter: CounterStore = SharedCounter,
         ruleStands: RuleStands = stands,
+        relations: RelationStore? = null,
         claimSize: Int = RecalculationRunner.RECALCULATION_CLAIM_SIZE,
         transactionAttempts: Int = ObjectComponent.TRANSACTION_MAX_ATTEMPTS,
         jobStore: RecalculationStore = jobs,
         beforeFind: (TenantId) -> Unit = {},
     ) = RecalculationRunner(
         unitOfWork, InMemoryTenants(tenantStates, beforeFind), jobStore, runnerObjects, ruleStands, component, clock, counter,
-        rights,
+        rights, relations = relations,
         leaseDuration = Duration.ofSeconds(30), maxAttempts = maxAttempts, random = Random(7), claimSize = claimSize,
         transactionAttempts = transactionAttempts,
     )
@@ -100,6 +104,22 @@ internal abstract class RecalculationFixture {
              "value": {"op": "concat", "args": [{"op": "attr", "source": "resource", "name": "given_name"},
                {"op": "literal", "type": "TEXT", "value": " "}, {"op": "attr", "source": "resource", "name": "family_name"}]}}}]}
     """.trimIndent()
+
+    protected fun managerStand(limits: EngineLimits = EngineLimits(), observer: ObservabilityPort? = null): RuleStands {
+        val snapshot = checkNotNull(catalog.snapshot("identity")).copy(
+            relationDefinitions = listOf(RelationDefinition("manager", "identity", 0, 1)),
+        )
+        val withPaths = StubCatalog(listOf(snapshot)).apply {
+            activate(a, """
+                {"formatVersion":"1","packageId":"pfad","version":"1","schemaRefs":["identity"],"rules":[
+                  {"ruleId":"managername","typeId":"identity","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+                    "attributeId":"display_name","value":{"op":"attr","source":"resource","name":"given_name",
+                      "path":["manager"]}}}
+                ]}
+            """.trimIndent())
+        }
+        return RuleStands(withPaths, ProcessDeclarations(emptyList()), limits, observer)
+    }
 
     protected fun context(tenant: TenantId) = SecurityContext(
         principalId = "p1", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value, identityId = null,

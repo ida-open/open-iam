@@ -1,10 +1,5 @@
 package io.github.pt9912.openiam.blf.engine
 
-import java.time.Instant
-import io.github.pt9912.openiam.blf.api.RuleVersion
-import io.github.pt9912.openiam.blf.api.RecalculationStatus
-import io.github.pt9912.openiam.blf.api.RecalculationCause
-import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
@@ -14,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.DecimalDefinition
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
@@ -21,26 +17,29 @@ import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.PlannedRelationChange
+import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PortableRecalculationBlock
 import io.github.pt9912.openiam.blf.api.PortableRecalculationBlocks
-import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PreviewResult
 import io.github.pt9912.openiam.blf.api.PreviewSelection
 import io.github.pt9912.openiam.blf.api.PreviewValues
 import io.github.pt9912.openiam.blf.api.PreviewedValue
-import io.github.pt9912.openiam.blf.api.RecalculationBlockKey
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
+import io.github.pt9912.openiam.blf.api.RecalculationBlockKey
+import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationState
-import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -48,6 +47,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ViewRelation
 import java.math.BigDecimal
+import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -104,12 +104,29 @@ class RuleGraphCalculationPreviewTest {
 
     private var dormant = emptySet<UUID>()
 
-    private val preview = RuleGraphCalculationPreview(
-        RuleStands(catalog, ProcessDeclarations(emptyList())), catalog, InMemoryObjects(InMemoryState()),
+    private val preview = previewWith(EngineLimits())
+
+    private fun previewWith(limits: EngineLimits) = RuleGraphCalculationPreview(
+        RuleStands(catalog, ProcessDeclarations(emptyList()), limits), catalog, InMemoryObjects(InMemoryState()),
         UnusedRelations, NoOpenJobs,
         { tx, scope, _ -> if (scope != tx.scope) throw ScopeViolation() else View() },
         { tx, tenant, relations -> requireOwnTenant(tx, tenant); relations.map { false } },
     )
+
+    /**
+     * @spec SPEC-386 Nr. 4 f) Vorschau bei dauerhaftem Auswertungsfehler
+     * @spec SPEC-388 Nr. 1 d) die Zeitgrenze beendet die Vorschau
+     * @spec SPEC-043 f) Schritte der Vorschau im eigenen Regelbudget
+     */
+    @Test
+    fun `die Zeitgrenze beendet die Vorschau und bei zu vielen Schritten gilt der gespeicherte Wert`() {
+        var time = 0L
+        val timed = previewWith(EngineLimits(maxDuration = 1) { time.also { time += 1_000_001 } })
+        assertEquals(PreviewResult.TimedOut, timed.preview(tx, tenant, raised, selection))
+        val small = previewWith(EngineLimits(maxSteps = 1))
+        val result = small.preview(tx, tenant, raised, selection) as PreviewResult.Values
+        assertEquals(PreviewValues(null, null), result.entries.single().all)
+    }
 
     /**
      * Beide Vorschaupaare bewahren die Form der berechneten Liste und nennen den jeweiligen Wert.

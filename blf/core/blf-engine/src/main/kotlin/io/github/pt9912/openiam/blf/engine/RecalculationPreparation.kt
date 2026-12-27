@@ -1,22 +1,22 @@
 package io.github.pt9912.openiam.blf.engine
 
-import io.github.pt9912.openiam.blf.api.TransactionFailed
-import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
-import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
-import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.StandKey
-import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.model.Effect
+import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.rules.AttributeRef
 import io.github.pt9912.openiam.blf.rules.RuleDependency
 import java.util.UUID
@@ -63,7 +63,15 @@ internal class RecalculationPreparation(
         val readAttributes = mutableSetOf<Pair<UUID, String>>()
         val standInputs = mutableMapOf<String, Set<StandKey>>()
         val pathFailures = mutableMapOf<String, PathFailure>()
-        val values = calculate(stand, stored, related, attributes, readAttributes, standInputs, pathFailures)
+        val started = System.nanoTime()
+        val values = try {
+            calculate(stand, stored, related, attributes, readAttributes, standInputs, pathFailures)
+        } catch (failure: BlfException) {
+            if (failure is EvaluationBudgetExceeded || failure.code == ErrorCode.EVALUATION_TIMEOUT) {
+                stands.evaluationFailure(job, failure, System.nanoTime() - started)
+            }
+            throw failure
+        }
         val changed = writer.calculatedChange(stored, values)
         if (changed == null) {
             return Prepared(
@@ -132,7 +140,8 @@ internal class RecalculationPreparation(
             val reads = dependencies.getValue(rule.ruleId).readPaths
             val inputs = related.resolve(stored, reads.map { it.path }.filter { it.isNotEmpty() }.distinct())
             val value = messmarke(EngineMarke.RULE_EVALUATE) {
-                Evaluator.evaluate(effect.value, stored, inputs, uuidAttributes, decimalChoices = stand.decimalChoices)
+                Evaluator.evaluate(effect.value, stored, inputs, uuidAttributes, stands.limits.budget(),
+                    stand.decimalChoices)
             }
             val positions = buildSet<StandKey> {
                 for (read in reads) {

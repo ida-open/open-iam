@@ -52,7 +52,7 @@ internal class RelationExpressionReads(
      */
     fun resolve(start: ObjectInstance, paths: List<List<String>>): Map<List<String>, ResolvedRelationPath> {
         if (paths.isEmpty()) return emptyMap()
-        val prefetch = ExpressionBudget()
+        val prefetch = stands.limits.budget()
         prefetch.input(start, stands.uuidAttributes(start.typeId))
         return paths.associateWith { path ->
             val used = prefetch.used()

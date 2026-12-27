@@ -32,6 +32,12 @@ import java.util.UUID
 /** Vorschau über die Regel und die beiden Lesesichten des Fallaufbaus. */
 internal class MemoryPreview(private val defect: PolicyDefect?, private val accesses: ModuleMemoryAccess) :
     PreviewWorld, PreviewStateReader, CalculatedValuePreview {
+    private var timeout = false
+
+    override fun exceedDuration() {
+        timeout = true
+    }
+
     private data class Link(val tenantId: TenantId, val relation: RelationRef, val dormant: Boolean)
     private data class Entry(val instance: ObjectInstance, val pending: Boolean)
     private data class Read(
@@ -89,6 +95,10 @@ internal class MemoryPreview(private val defect: PolicyDefect?, private val acce
         accesses.touch()
         if (change.relations.any { missingTarget(tenantId, it.relation.targetId) }) return PreviewResult.MissingInput
         val reads = reads(tenantId, change, selection)
+        if (timeout && reads.isNotEmpty()) {
+            timeout = false
+            return PreviewResult.TimedOut
+        }
         val results = ArrayList<PreviewedValue>()
         var effort = 0L
         for (read in reads) {

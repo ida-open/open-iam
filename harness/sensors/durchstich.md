@@ -2,6 +2,10 @@
 
 ## Vertrag
 
+`EngineLimitsDurchstichTest` führt SEC-05 an der Basiskomposition aus. Die Fälle prüfen den Schreibstand und die
+Outbox nach Abweisung, die Verdopplungskette, die vier exakten Grenzen, zyklische Eingaben und das erneute Öffnen mit
+kleinerer Tiefe. Die Laufzeitprobe stellt die monotone Uhr. Sie gehört zum Einzelbericht der Komposition.
+
 Die Objektport- und Quellschutz-Proben lesen die Positionsmengen frischer regulärer Befehle nach Outbox-Bereinigung.
 Sie unterscheiden erneute Pseudonymsetzung, Replay und Änderung eines unverdeckten Nachbarattributs.
 Nach Entfernen der optionalen Position findet die Formsuche das Objekt an dieser Position nicht mehr.

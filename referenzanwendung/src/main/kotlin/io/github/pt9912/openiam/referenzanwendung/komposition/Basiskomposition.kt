@@ -18,11 +18,11 @@ import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.Endpoint as BindingEndpoint
 import io.github.pt9912.openiam.blf.api.ErrorCode
-import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
 import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.IssuerKeyRecordPort
+import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.LogEntry
 import io.github.pt9912.openiam.blf.api.LogLevel
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
@@ -80,6 +80,7 @@ import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
 import io.github.pt9912.openiam.blf.engine.DeletionArchiveDelivery
 import io.github.pt9912.openiam.blf.engine.EngineInitializationPorts
+import io.github.pt9912.openiam.blf.engine.EngineLimits
 import io.github.pt9912.openiam.blf.engine.EventProcessing
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.ObjectMutationModelSource
@@ -286,6 +287,8 @@ class Basiskomposition(
     declaredEventTypes: List<String> = emptyList(),
     policyDataSource: (Collection<SchemaSnapshot>) -> PolicyDataSource? = { PostgresPolicyDataSource(it) },
     private val processWorkerThreads: Int = ProcessWorker.PROCESS_WORKER_THREADS,
+    val engineLimits: EngineLimits = EngineLimits(),
+    engineObservability: ObservabilityPort? = archiveObservability,
 ) : AutoCloseable {
     private val prozessDeklarationen = prozessDeklarationen(declaredEventTypes)
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
@@ -376,7 +379,7 @@ class Basiskomposition(
             val configured = checkNotNull(registry)
             TenantModelPolicy({ catalog }, configured::snapshot, { tx, scope, ref ->
                 catalog.modelCandidate(tx, scope, ref)
-            }, configured.snapshots) { tenant -> catalog.removeTenantModel(tenant, tenants) }
+            }, configured.snapshots, engineLimits.maxValueBytes) { tenant -> catalog.removeTenantModel(tenant, tenants) }
         } else null
     }
     private val policyData = policySources.policy
@@ -409,7 +412,7 @@ class Basiskomposition(
         }, clock, installationId,
         tenantAllowlist, counters, legacyKeys = allowlist, registry = typeRegistry,
         activationJobs = jobs::insertActivation,
-        modelCompiler = tenantPolicy,
+        modelCompiler = tenantPolicy, maxDepth = engineLimits.maxDepth,
         correlationIds = correlationIds,
     )
     val schemaQueries: SchemaQueryPort = SchemaQuery(
@@ -420,7 +423,9 @@ class Basiskomposition(
         unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock, counters, initialized, audit,
         groupSize = eventCausesCleanupBatchSize,
     )
-    private val stands = RuleStands(workerCatalog(catalog), prozessDeklarationen)
+    private val stands = RuleStands(
+        workerCatalog(catalog), prozessDeklarationen, engineLimits, engineObservability, clock,
+    )
 
     /** Identitätsverzeichnis des Profils, ohne Identity-Profil über den Lebenszyklus der Objektports. */
     private val directory: IdentityDirectory =

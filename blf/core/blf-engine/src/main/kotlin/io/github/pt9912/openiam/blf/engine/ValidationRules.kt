@@ -34,11 +34,12 @@ internal object ValidationRules {
     fun evaluate(
         stands: List<LoadedStand>, resource: ObjectInstance, uuidAttributes: Set<String>,
         views: (LoadedStand, Rule) -> ValidationViews, onEvaluation: (AuditEvaluation) -> Unit,
+        limits: EngineLimits = EngineLimits(),
     ): ValidationFindings {
         val rejections = mutableListOf<RuleRejection>()
         val evaluations = mutableListOf<AuditEvaluation>()
         for ((stand, rule) in applicable(stands, resource.typeId)) {
-            val rejected = rejected(stand, rule, resource, uuidAttributes, views) { observation ->
+            val rejected = rejected(stand, rule, resource, uuidAttributes, views, limits) { observation ->
                 evaluations += observation
                 onEvaluation(observation)
             }
@@ -59,7 +60,8 @@ internal object ValidationRules {
 
     private fun rejected(
         stand: LoadedStand, rule: Rule, resource: ObjectInstance, uuidAttributes: Set<String>,
-        views: (LoadedStand, Rule) -> ValidationViews, record: (AuditEvaluation) -> Unit,
+        views: (LoadedStand, Rule) -> ValidationViews, limits: EngineLimits,
+        record: (AuditEvaluation) -> Unit,
     ): Boolean {
         val condition = rule.condition
         if (condition == null) {
@@ -71,7 +73,7 @@ internal object ValidationRules {
         try {
             rejected = listOfNotNull(prepared.all, prepared.withoutDormant).map { related ->
                 rejects(Evaluator.evaluate(
-                    condition, resource, related, uuidAttributes, decimalChoices = stand.decimalChoices,
+                    condition, resource, related, uuidAttributes, limits.budget(), stand.decimalChoices,
                 ))
             }.any { it }
         } finally {

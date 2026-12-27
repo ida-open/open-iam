@@ -1,8 +1,6 @@
 package io.github.pt9912.openiam.blf.catalog
 
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
-import io.github.pt9912.openiam.blf.api.RegularPublication
-import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AttributeDeclaration
@@ -13,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Call
 import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
@@ -26,11 +25,12 @@ import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.Record
-import io.github.pt9912.openiam.blf.api.RecordValue
-import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordCursor
+import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -343,6 +343,7 @@ internal class CatalogFixture {
             }
         },
         clock: Clock = Clock { now },
+        maxDepth: Int = 32,
     ) = RulePackageCatalog(
         unitOfWork, records, authorization, writer, listOf(identity), activationParticipant, clock, installationId,
         { tenantId ->
@@ -350,7 +351,7 @@ internal class CatalogFixture {
             allowlist.takeIf { tenantId == tenant }.orEmpty()
         },
         counters,
-        maxAttempts = maxAttempts,
+        maxAttempts = maxAttempts, maxDepth = maxDepth,
         activationJobs = { _, _, _ -> },
     )
 

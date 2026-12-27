@@ -71,6 +71,9 @@ class RuleGraphCalculationPreview(
                 previewed(ref, ref in changes, first, second, before, after, budget)
             }
             PreviewResult.Values(result, budget.consumed)
+        } catch (failure: BlfException) {
+            if (failure.code != ErrorCode.EVALUATION_TIMEOUT) throw failure
+            PreviewResult.TimedOut
         } catch (_: PreviewLimit) {
             PreviewResult.LimitExceeded
         } catch (_: PreviewMissing) {
@@ -227,7 +230,7 @@ class RuleGraphCalculationPreview(
             }
             val result = try {
                 Evaluator.evaluate(rule.expr, local, related, stands.uuidAttributes(stored.typeId),
-                    ExpressionBudget(onStep = budget::step), rule.decimalChoices)
+                    stands.limits.budget(budget::step), rule.decimalChoices)
             } catch (failure: BlfException) {
                 if (!failure.isEvaluationFailure()) throw failure
                 stored.properties[ref.attributeId]

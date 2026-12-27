@@ -9,8 +9,8 @@ import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PlannedRelationChange
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PreviewResult
-import io.github.pt9912.openiam.blf.api.PreviewedValue
 import io.github.pt9912.openiam.blf.api.PreviewValues
+import io.github.pt9912.openiam.blf.api.PreviewedValue
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.RelationRef
@@ -202,7 +202,7 @@ internal class MutationModelComparison(
                 { name -> attribute(name, subject, resource, target) },
                 { name -> unbound(name, resource, target) },
                 { name -> pseudonym(name, subject, resource, target) },
-                rule.decimalChoices,
+                rule.decimalChoices, budget.maxValueBytes,
             ) { budget.step() }
             val condition = reader.read(rule.condition)
             val targetCondition = reader.read(rule.target?.condition)

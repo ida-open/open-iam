@@ -11,9 +11,12 @@ import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.DecimalDefinition
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
+import io.github.pt9912.openiam.blf.api.LogEntry
+import io.github.pt9912.openiam.blf.api.LogLevel
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
@@ -29,8 +32,11 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedAttributeRead
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.engine.EngineLimits
+import io.github.pt9912.openiam.blf.engine.EvaluationBudgetExceeded
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RuleStands
+import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
 import io.github.pt9912.openiam.blf.testing.memory.memory
 import java.math.BigDecimal
 import java.util.UUID
@@ -319,6 +325,103 @@ internal class ProcessStepEvaluationTest {
                     mapOf("properties.amount" to value, "properties.rank" to value),
                     values.filterKeys { it.startsWith("properties.") },
                 )
+            }
+        }
+    }
+
+    /**
+     * @spec SPEC-460 Nr. 11 Felder eines Schritts teilen ein Budget und zählen das Objekt einmal
+     * @spec SPEC-043 f) Abbruch beim ersten Feld jenseits der Grenze
+     * @spec SPEC-457 Nr. 2 gebundener Stand nach dem Senken der Tiefe
+     */
+    @Test
+    fun `ein Prozessschritt hat genau eine Eingabe und ein gemeinsames Schrittkonto`() {
+        val item = catalog.activate(TENANT, OBJECT_PACKAGE)
+        val event = ObjectInstance(TENANT, UUID(0, 9), TYPE, "", 1, mapOf(
+            "amount" to ObjectValue.Decimal(BigDecimal("7.50")), "rank" to TypedValue.Integer(3),
+        ))
+        world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx -> world.objects.insertFixture(tx, TENANT, event) }
+        val step = ref(item, "pflege", "update")
+        val subject = CandidateSubject(event, 1)
+        fun run(limits: EngineLimits) = world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+            val candidates: ProcessCandidateEvaluation = ProcessStepEvaluation(
+                RuleStands(activeCatalog, DECLARATIONS, limits), objects, world.relations, world.standCauses,
+            )
+            candidates.evaluate(tx, TENANT, step, subject, emptyMap(), "c")
+        }
+        assertEquals(4, run(EngineLimits(maxInputBytes = 16, maxSteps = 7)).result.values.size)
+        val short = ProcessStepEvaluation(
+            RuleStands(activeCatalog, DECLARATIONS, EngineLimits(maxDepth = 1)),
+            objects, world.relations, world.standCauses,
+        )
+        val deep = assertThrows<EvaluationBudgetExceeded> {
+            world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+                short.evaluate(tx, TENANT, ref(bound, "auswahl", "check"), event.id, emptyMap(), "c")
+            }
+        }
+        assertEquals("maxDepth", deep.limit)
+        var ticks = 0L
+        val timeout = EngineLimits(maxDuration = 1) { ticks.also { ticks += 1_000_001 } }
+        assertEquals(ErrorCode.EVALUATION_TIMEOUT, assertThrows<BlfException> { run(timeout) }.code)
+        for ((limit, settings) in listOf(
+            "maxSteps" to EngineLimits(maxSteps = 6), "maxInputBytes" to EngineLimits(maxInputBytes = 15),
+        )) {
+            val failure = assertThrows<BlfException> { run(settings) }
+            assertEquals(ErrorCode.EVALUATION_BUDGET_EXCEEDED, failure.code)
+            assertEquals("limit=$limit", failure.message)
+        }
+    }
+
+    /** @spec SPEC-128 Eine Warnung je betroffener Regel und Schritt beim Laden auf jedem Replikat. */
+    @Test
+    fun `der Schritt meldet die groesste Tiefe aller Felder beim ersten Laden`() {
+        val rules = listOf("first", "second").joinToString(",") { id ->
+            """{"ruleId":"$id","typeId":"$TYPE","when":{"op":"eq","args":[
+                {"op":"attr","source":"resource","name":"eligible"},{"op":"literal","type":"BOOLEAN","value":true}]},
+                "effect":{"kind":"DECIDE","decision":"READY","explanation":"Passender Zustand"}}"""
+        }
+        fun field(name: String): String {
+            val attr = """{"op":"attr","source":"resource","name":"$name"}"""
+            val two = """{"op":"coalesce","args":[$attr,$attr]}"""
+            return if (name == "amount") two else """{"op":"coalesce","args":[$two,$attr]}"""
+        }
+        val content = OBJECT_PACKAGE.replace("\"rules\":[]", "\"rules\":[$rules]")
+            .replace(Regex(""""amount":[{][^}]+}"""), """"amount":${field("amount")}""")
+            .replace(Regex(""""rank":[{][^}]+}"""), """"rank":${field("rank")}""")
+        val packages = PackageCatalog(listOf(SNAPSHOT), DECLARATIONS)
+        val stand = packages.activate(TENANT, content)
+        val logs = mutableListOf<LogEntry>()
+        val observer = object : ObservabilityPort by MemoryObservability(null) {
+            override fun log(entry: LogEntry) { logs += entry }
+        }
+        fun load(depth: Int) {
+            val stands = RuleStands(packages, DECLARATIONS, EngineLimits(maxDepth = depth), observer)
+            world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+                repeat(2) { assertEquals(stand, stands.active(tx, TENANT).single().stand) }
+            }
+        }
+        load(3)
+        assertTrue(logs.isEmpty())
+        repeat(2) {
+            logs.clear()
+            load(1)
+            assertEquals(3, logs.size)
+            assertEquals(setOf("first", "second"), logs.mapNotNull { it.fields["rule_id"] }.toSet())
+            val step = logs.single { it.fields["step_id"] == "update" }
+            assertEquals("pflege", step.fields["definition_id"])
+            assertEquals("3", step.fields["depth"])
+            logs.forEach { log ->
+                assertEquals(LogLevel.WARN, log.level)
+                assertEquals("Ausdruck tiefer als maxDepth", log.message)
+                assertEquals("1", log.fields["max_depth"])
+                assertEquals(TENANT.value, log.fields["tenant_id"])
+                assertEquals(stand.packageId, log.fields["package_id"])
+                assertEquals(stand.version, log.fields["rule_package_version"])
+                val source = if (log == step) setOf("definition_id", "step_id") else setOf("rule_id")
+                assertEquals(source + setOf(
+                    "tenant_id", "package_id", "rule_package_version", "depth", "max_depth",
+                    "operation", "result", "duration_ms", "correlation_id",
+                ), log.fields.keys)
             }
         }
     }

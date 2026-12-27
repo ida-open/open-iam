@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.model.RulePackageReader
 
 internal class ModelPackageReader(
     private val snapshot: (String) -> SchemaSnapshot?, snapshots: Collection<SchemaSnapshot>,
+    private val maxValueBytes: Long = 1_048_576L,
 ) {
     private val relations = ModelRelations(snapshots)
     private val types = ModelExpressionTypes(snapshot)
@@ -50,7 +51,7 @@ internal class ModelPackageReader(
         if (!violations.isEmpty()) return null
         val outcomes = protected.map { checkNotNull(it) }
             .associate { (key, outcome) -> checkNotNull(key) to checkNotNull(outcome) }
-        return ModelRules(rules.map { checkNotNull(it) }, outcomes, relations.targetTypes) to
+        return ModelRules(rules.map { checkNotNull(it) }, outcomes, relations.targetTypes, maxValueBytes) to
             cases.map { checkNotNull(it) }
     }
 

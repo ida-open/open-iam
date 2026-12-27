@@ -1,31 +1,20 @@
 package io.github.pt9912.openiam.blf.catalog
 
 import io.github.pt9912.openiam.blf.api.ActivationJob
-import io.github.pt9912.openiam.blf.api.RegularPublication
-import io.github.pt9912.openiam.blf.api.PublicationParticipation
-import io.github.pt9912.openiam.blf.api.PackageLockAuthority
-import io.github.pt9912.openiam.blf.api.PackageHold
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
-import io.github.pt9912.openiam.blf.api.CauseOrigin
-import io.github.pt9912.openiam.blf.api.CauseSet
-import io.github.pt9912.openiam.blf.api.ScopeViolation
-import io.github.pt9912.openiam.blf.api.RejectedStand
-import io.github.pt9912.openiam.blf.api.RejectedModelLoad
-import io.github.pt9912.openiam.blf.api.PolicyModelCompiler
-import io.github.pt9912.openiam.blf.api.PackageRef
-import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
-import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditApprovalSigner
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.CatalogView
-import io.github.pt9912.openiam.blf.api.TenantRegistry
-import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
@@ -34,38 +23,50 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PackageApproval
+import io.github.pt9912.openiam.blf.api.PackageHold
+import io.github.pt9912.openiam.blf.api.PackageLockAuthority
+import io.github.pt9912.openiam.blf.api.PackageRef
+import io.github.pt9912.openiam.blf.api.PolicyModelCompiler
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.PublicationParticipation
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordCursor
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RegularPublication
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
-import io.github.pt9912.openiam.blf.api.RuleCatalogPort
 import io.github.pt9912.openiam.blf.api.RuleApprovalChange
 import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
+import io.github.pt9912.openiam.blf.api.RuleCatalogPort
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.SubmitResult
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
-import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
-import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.Effect
-import io.github.pt9912.openiam.blf.model.ReadPackage
+import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.ProcessStateFacts
-import io.github.pt9912.openiam.blf.model.ProcessStateFacts.StandKey
-import io.github.pt9912.openiam.blf.model.ProcessStateFacts.PackageKind
 import io.github.pt9912.openiam.blf.model.ProcessStateFacts.Lifecycle
+import io.github.pt9912.openiam.blf.model.ProcessStateFacts.PackageKind
 import io.github.pt9912.openiam.blf.model.ProcessStateFacts.Receipt
+import io.github.pt9912.openiam.blf.model.ProcessStateFacts.StandKey
+import io.github.pt9912.openiam.blf.model.ReadPackage
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
+import io.github.pt9912.openiam.blf.model.requireDepth
 
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.ApprovalRole
@@ -124,11 +125,12 @@ class RulePackageCatalog private constructor(
     private val activationJobs: ((Transaction, TenantId, ActivationJob) -> Unit)? = null,
     registry: TypeRegistry? = null,
     private val correlationIds: CorrelationIdForm = CorrelationIdForm(),
+    private val maxDepth: Int = RulePackageReader.MAX_EXPRESSION_DEPTH,
 ) : RuleCatalogPort, CatalogView {
     private val states = PackageStates(records)
     private val types = StaticCatalog(snapshots, registry)
     private val declarations: ProcessDeclarations? get() = activationParticipant?.declarations()
-    private val content = PackageContentReader(approvals) { declarations }
+    private val content = PackageContentReader(approvals, maxDepth) { declarations }
     private val regularStands = RegularPackageStands(records, content)
     constructor(
         unitOfWork: UnitOfWork,
@@ -145,10 +147,11 @@ class RulePackageCatalog private constructor(
         maxAttempts: Int = TRANSACTION_MAX_ATTEMPTS,
         activationJobs: ((Transaction, TenantId, ActivationJob) -> Unit)? = null,
         correlationIds: CorrelationIdForm = CorrelationIdForm(),
+        maxDepth: Int = RulePackageReader.MAX_EXPRESSION_DEPTH,
     ) : this(
         unitOfWork, records, authorization, audit, snapshots, activationParticipant, clock,
         PackageApprovals(installationId, allowlist), counters, ids, maxAttempts, activationJobs = activationJobs,
-        correlationIds = correlationIds,
+        correlationIds = correlationIds, maxDepth = maxDepth,
     )
 
     /** Verwendet den übernommenen Stand für Empfang und Aktivierung, [legacyKeys] für unversionierte Belege. */
@@ -168,12 +171,13 @@ class RulePackageCatalog private constructor(
         activationJobs: ((Transaction, TenantId, ActivationJob) -> Unit)? = null,
         registry: TypeRegistry? = null,
         correlationIds: CorrelationIdForm = CorrelationIdForm(),
+        maxDepth: Int = RulePackageReader.MAX_EXPRESSION_DEPTH,
     ) : this(
         unitOfWork, records, authorization, audit, snapshots, activationParticipant, clock,
         PackageApprovals(installationId, legacyKeys, allowlist), counters, modelCompiler = modelCompiler,
         registry = registry,
         activationJobs = activationJobs,
-        correlationIds = correlationIds,
+        correlationIds = correlationIds, maxDepth = maxDepth,
     )
 
     init {
@@ -223,7 +227,7 @@ class RulePackageCatalog private constructor(
         try {
             val read = head.getOrThrow()
             if (!read.isModel) rejection.unless {
-                val content = RulePackageReader.read(read, declarations).content
+                val content = RulePackageReader.read(read, declarations).content.also { it.requireDepth(maxDepth) }
                 RuleChecker.checkCreationPaths(content)
                 RuleChecker.check(content, ::snapshot, declarations)
             }

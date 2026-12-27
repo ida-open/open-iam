@@ -1,23 +1,24 @@
 package io.github.pt9912.openiam.referenzanwendung
 
-import io.github.pt9912.openiam.blf.api.CatalogView
-import io.github.pt9912.openiam.blf.api.PolicyRequest
-import io.github.pt9912.openiam.blf.api.PolicyReadView
-import io.github.pt9912.openiam.blf.api.PolicyPort
-import io.github.pt9912.openiam.blf.api.PackageRef
-import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditPrincipalLink
 import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
-import io.github.pt9912.openiam.blf.api.AuditEventDraft
-import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Calculated
+import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectType
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.PackageRef
+import io.github.pt9912.openiam.blf.api.PolicyPort
+import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.SchemaQueryPort
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -31,34 +32,35 @@ import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.catalog.snapshot.SchemaQuery
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.engine.EngineLimits
 import io.github.pt9912.openiam.blf.engine.EventProcessing
+import io.github.pt9912.openiam.blf.engine.ModelRecalculationRights
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.ObjectValidations
-import io.github.pt9912.openiam.blf.engine.RuleStands
+import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
+import io.github.pt9912.openiam.blf.engine.RecalculationRights
+import io.github.pt9912.openiam.blf.engine.RecalculationRightsSource
+import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.RuleActivationWork
+import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
-import io.github.pt9912.openiam.blf.engine.RecalculationRunner
-import io.github.pt9912.openiam.blf.engine.RecalculationRightsSource
-import io.github.pt9912.openiam.blf.engine.RecalculationRights
-import io.github.pt9912.openiam.blf.engine.ModelRecalculationRights
-import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditChainStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
-import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPseudonymVault
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPolicyDataSource
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPseudonymVault
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.policy.TenantModelPolicy
@@ -84,6 +86,8 @@ class BlfModelComposition(
     workerCatalog: (CatalogView) -> CatalogView = { it },
     eventCausesCleanupBatchSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
     correlationIdTokenMaxLength: String? = null,
+    val engineLimits: EngineLimits = EngineLimits(),
+    engineObservability: ObservabilityPort? = null,
     clock: Clock = Clock(Instant::now),
 ) : AutoCloseable {
     init {
@@ -109,7 +113,9 @@ class BlfModelComposition(
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
     val allowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, installationId, initialized::get)
     val policyData = ReadableEqualityForms(PostgresPolicyDataSource(REGISTRY.snapshots), null)
-    val policy = TenantModelPolicy({ catalog }, REGISTRY::snapshot, ::modelCandidate, REGISTRY.snapshots) { tenant ->
+    val policy = TenantModelPolicy(
+        { catalog }, REGISTRY::snapshot, ::modelCandidate, REGISTRY.snapshots, engineLimits.maxValueBytes,
+    ) { tenant ->
         catalog.removeTenantModel(tenant, tenants)
     }
     private val authorizingPolicy = object : PolicyPort by policy {
@@ -121,7 +127,7 @@ class BlfModelComposition(
     val catalog: RulePackageCatalog = RulePackageCatalog(
         unitOfWork, records, authorization, audit, REGISTRY.snapshots, null,
         clock, installationId, allowlist, counters, modelCompiler = policy,
-        registry = REGISTRY,
+        registry = REGISTRY, maxDepth = engineLimits.maxDepth,
         activationJobs = jobs::insertActivation,
         correlationIds = correlationIds,
     )
@@ -133,7 +139,9 @@ class BlfModelComposition(
         unitOfWork, tenants, jobs, store, catalog::activationStand, clock, counters, initialized::get, audit,
         groupSize = eventCausesCleanupBatchSize,
     )
-    private val stands = RuleStands(workerCatalog(catalog), ProcessDeclarations(emptyList()))
+    private val stands = RuleStands(
+        workerCatalog(catalog), ProcessDeclarations(emptyList()), engineLimits, engineObservability, clock,
+    )
     private val rights = RecalculationRightsSource { tx, tenant ->
         val (stand, attributes) = policy.activeReadReferences(tx, TransactionScope.Tenant(tenant))
             ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)

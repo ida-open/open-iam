@@ -20,6 +20,7 @@ import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ViewRelation
+import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.Catalog
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.Failing
 import io.github.pt9912.openiam.blf.policy.DecisionFixture.OTHER_TENANT
@@ -41,14 +42,13 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.IDENTITY
 import io.github.pt9912.openiam.blf.policy.ModelFixture.ISSUER
 import io.github.pt9912.openiam.blf.policy.ModelFixture.PRINCIPAL
+import io.github.pt9912.openiam.blf.policy.ModelFixture.UNIT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.attr
 import io.github.pt9912.openiam.blf.policy.ModelFixture.integer
 import io.github.pt9912.openiam.blf.policy.ModelFixture.op
 import io.github.pt9912.openiam.blf.policy.ModelFixture.rule
 import io.github.pt9912.openiam.blf.policy.ModelFixture.step
 import io.github.pt9912.openiam.blf.policy.ModelFixture.typed
-import io.github.pt9912.openiam.blf.policy.ModelFixture.UNIT
-import io.github.pt9912.openiam.blf.model.Sha256
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -71,6 +71,26 @@ class TenantModelPolicyTest {
     private val denyAll = rule("deny_all", "object.read", effect = "PROHIBITION")
     private val active = stand(model(readAll))
     private val activeStand = ModelStand("model", "1", 7)
+
+    /**
+     * @spec SPEC-385 Nr. 6 Die eingestellte Wertgrenze der Komposition gilt auch für Modellbedingungen.
+     * @spec SPEC-043 e) Für ein Modell gilt die Profilgrenze der Tiefe.
+     */
+    @Test
+    fun `ein boolescher Modellvergleich hat die eigene Tiefe und die gebundene Bytegröße`() {
+        val text = ModelFixture.text("meins")
+        val condition = ModelFixture.op("eq", text, text)
+        val content = stand(model(readAll + ("condition" to condition)))
+        fun decide(limit: Long): PolicyDecision {
+            val catalog = Catalog(mapOf(TENANT to content))
+            val policy = TenantModelPolicy(
+                { catalog }, DecisionFixture::snapshot, { _, _, _ -> null }, snapshots, limit,
+            ) { }
+            return policy.decide(state().view(), request())
+        }
+        assertEquals(Outcome.ALLOW, decide(5).outcome)
+        assertEquals(failed(ErrorCode.POLICY_LIMIT_EXCEEDED), decide(4).copy(model = null))
+    }
 
     private fun failed(code: ErrorCode = ErrorCode.POLICY_UNAVAILABLE) = PolicyDecision(Outcome.FAILED, code)
 

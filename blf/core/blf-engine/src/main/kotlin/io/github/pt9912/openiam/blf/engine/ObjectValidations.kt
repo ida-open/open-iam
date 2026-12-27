@@ -72,7 +72,7 @@ class ObjectValidations(
         views: (LoadedStand, Rule) -> ValidationViews,
     ) {
         val uuidAttributes = stands.uuidAttributes(resource.typeId)
-        val findings = ValidationRules.evaluate(active, resource, uuidAttributes, views, onEvaluation)
+        val findings = ValidationRules.evaluate(active, resource, uuidAttributes, views, onEvaluation, stands.limits)
         if (findings.rejections.isNotEmpty()) throw ValidationRulesRejected(findings.rejections)
     }
 

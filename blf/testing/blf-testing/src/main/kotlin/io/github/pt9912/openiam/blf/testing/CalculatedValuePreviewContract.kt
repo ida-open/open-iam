@@ -23,6 +23,9 @@ import java.util.UUID
 
 /** Herstellung des Lesestands für die beiden Vorschaufälle. */
 interface PreviewWorld {
+    /** Lässt die nächste ausgewählte Berechnung ihre monotone Zeitgrenze überschreiten. */
+    fun exceedDuration()
+
     /**
      * Aktiviert die Regel für score: Produkt aus input und [factor], zuzüglich der Anzahl der über dependency
      * erreichten Identitäten mit einem Eingabewert. Die Relation ist eine nicht verwaltete Relation mit max > 1.
@@ -213,6 +216,8 @@ object CalculatedValuePreviewContract {
         oracle(beyondLimit == PreviewResult.LimitExceeded) { "preview über der Grenze liefert $beyondLimit" }
         val empty = ask(A, delta, PreviewSelection(emptySet(), emptySet(), 0))
         oracle(empty == PreviewResult.Values(emptyList(), 0)) { "preview ohne Auswahl liefert $empty" }
+        world.exceedDuration()
+        oracle(ask(A, delta) == PreviewResult.TimedOut) { "Vorschau nach Ablauf der Zeitgrenze ohne TimedOut" }
     }
 
     private fun PreviewSubject.invalidBindings(delta: PlannedChange) = unitOfWork.inTenant(A) { tx ->

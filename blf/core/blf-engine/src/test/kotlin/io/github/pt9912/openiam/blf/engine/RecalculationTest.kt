@@ -196,22 +196,6 @@ internal class RecalculationTest : RecalculationFixture() {
         assertTrue(rootJob.jobId in attached)
     }
 
-    private fun managerStand(): RuleStands {
-        val snapshot = checkNotNull(catalog.snapshot("identity")).copy(
-            relationDefinitions = listOf(RelationDefinition("manager", "identity", 0, 1)),
-        )
-        val withPaths = StubCatalog(listOf(snapshot)).apply {
-            activate(a, """
-                {"formatVersion":"1","packageId":"pfad","version":"1","schemaRefs":["identity"],"rules":[
-                  {"ruleId":"managername","typeId":"identity","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
-                    "attributeId":"display_name","value":{"op":"attr","source":"resource","name":"given_name",
-                      "path":["manager"]}}}
-                ]}
-            """.trimIndent())
-        }
-        return RuleStands(withPaths, ProcessDeclarations(emptyList()))
-    }
-
     @Test
     fun `rechtewirksamer Schreibwert mit transitivem Pfad bleibt ohne gebundene Urheber unverändert`() {
         val snapshot = checkNotNull(catalog.snapshot("identity")).copy(

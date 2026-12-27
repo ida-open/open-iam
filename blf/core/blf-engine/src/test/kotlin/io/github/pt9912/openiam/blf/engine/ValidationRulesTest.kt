@@ -55,6 +55,18 @@ class ValidationRulesTest {
         }
     }
 
+    /** @spec SPEC-043 f) Die Validierung bindet das Schrittbudget der Komposition. */
+    @Test
+    fun `eine Validierung darf die eingestellte Schrittzahl nicht überschreiten`() {
+        val rules = loaded(file("check", "1", rule("count", call("not", yes))))
+        val failure = assertThrows<EvaluationBudgetExceeded> {
+            ValidationRules.evaluate(
+                rules, resource, emptySet(), { _, _ -> ValidationViews(emptyMap()) }, {}, EngineLimits(maxSteps = 1),
+            )
+        }
+        assertEquals("maxSteps", failure.limit)
+    }
+
     private fun rejection(pkg: String, version: String, id: String) = RuleRejection(pkg, version, id, "CheckArticle")
     private fun evaluated(pkg: String, version: String, vararg matched: String) =
         AuditEvaluation(pkg, version, matchedRuleIds = matched.toList())

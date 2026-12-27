@@ -5,8 +5,8 @@ import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
-import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyProcess
+import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PolicyRequest
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RecordKind
@@ -14,9 +14,9 @@ import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.ExpressionValue
 import io.github.pt9912.openiam.blf.model.expressionValue
-import io.github.pt9912.openiam.blf.model.Expr
 import java.util.UUID
 
 /**
@@ -52,13 +52,14 @@ internal data class ModelRules(
     val rules: List<ModelRule>,
     val protected: Map<Pair<String, String>, Outcome>,
     val relationTargets: Map<String, String>,
+    val maxValueBytes: Long = 1_048_576L,
 ) {
     fun decide(request: PolicyRequest, view: PolicyReadView): Outcome {
         val inputs = inputs(request, view) ?: return Outcome.DENY
-        val evaluation = ModelEvaluation(request, view, inputs, true)
+        val evaluation = ModelEvaluation(request, view, inputs, true, maxValueBytes)
         val withDormant = decide(evaluation, request, inputs)
         if (!evaluation.graph.sawDormant) return withDormant
-        val withoutDormant = decide(ModelEvaluation(request, view, inputs, false), request, inputs)
+        val withoutDormant = decide(ModelEvaluation(request, view, inputs, false, maxValueBytes), request, inputs)
         if (withDormant == withoutDormant) return withDormant
         return if (withDormant == Outcome.DENY || withoutDormant == Outcome.DENY) Outcome.DENY else Outcome.HIDE
     }
@@ -158,10 +159,11 @@ private class ModelEvaluation(
     private val view: PolicyReadView,
     private val inputs: ModelInputs,
     includeDormant: Boolean,
+    maxValueBytes: Long,
 ) {
     private val values = inputs.values
     private var effort = 0
-    private val expressions = ExpressionValues(::step)
+    private val expressions = ExpressionValues(maxValueBytes, ::step)
     val graph = ModelPath(view, includeDormant) { step() }
 
     fun path(steps: List<ModelPathStep>, identity: UUID?, prohibited: Boolean): Boolean {

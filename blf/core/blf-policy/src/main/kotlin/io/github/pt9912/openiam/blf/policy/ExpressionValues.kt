@@ -8,13 +8,13 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.CollectionExpressions
 import io.github.pt9912.openiam.blf.model.DateExpressions
+import io.github.pt9912.openiam.blf.model.DecimalChoices
 import io.github.pt9912.openiam.blf.model.ExpressionCollection
 import io.github.pt9912.openiam.blf.model.ExpressionValue
-import io.github.pt9912.openiam.blf.model.expressionValue
-import io.github.pt9912.openiam.blf.model.objectValue
-import io.github.pt9912.openiam.blf.model.DecimalChoices
 import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.TextExpressions
+import io.github.pt9912.openiam.blf.model.expressionValue
+import io.github.pt9912.openiam.blf.model.objectValue
 
 /**
  * Auswertung bestimmter Werte einer Bedingung für die Entscheidung (SPEC-385 Nr. 4 und 6) und den Vergleich vorher und
@@ -29,7 +29,9 @@ import io.github.pt9912.openiam.blf.model.TextExpressions
  * Ein Typfehler, auch über Werte ungleicher Art außer zwei Zahlen, wirft eine `RuntimeException`, die der Aufrufer
  * als `POLICY_UNAVAILABLE` abbildet.
  */
-internal class ExpressionValues(private val step: (Int) -> Unit) {
+internal class ExpressionValues(
+    private val maxValueBytes: Long = 1_048_576L, private val step: (Int) -> Unit,
+) {
     fun operationValue(op: String, args: List<ExpressionValue?>, decimal: Boolean): ExpressionValue? {
         val portable = args.map { (it as? ExpressionValue.Portable)?.value }
         if (UndeterminedValue in portable) return UndeterminedValue.expressionValue()
@@ -88,6 +90,7 @@ internal class ExpressionValues(private val step: (Int) -> Unit) {
     /** Grenze der Wertgröße (SPEC-385 Nr. 6) je ausgewertetem Knoten. */
     fun checked(value: ObjectValue?): ObjectValue? {
         val bytes = when (value) {
+            is TypedValue.Bool -> 1L
             is TypedValue.Text -> value.value.toByteArray(Charsets.UTF_8).size.toLong()
             is ObjectValue.DateTime, is ObjectValue.Date, is TypedValue.Integer, is ObjectValue.Decimal -> 8L
             is ObjectValue.IntegerList -> value.values.size * 8L
@@ -100,7 +103,7 @@ internal class ExpressionValues(private val step: (Int) -> Unit) {
     }
 
     private fun checkValueBytes(bytes: Long) {
-        if (bytes > MAX_VALUE_BYTES) throw PolicyLimitExceeded()
+        if (bytes > maxValueBytes) throw PolicyLimitExceeded()
     }
 
     private fun apply(op: String, args: List<ObjectValue>): TypedValue.Bool {
@@ -138,8 +141,6 @@ internal class ExpressionValues(private val step: (Int) -> Unit) {
     private fun typeError() = BlfException(ErrorCode.POLICY_UNAVAILABLE)
 
     companion object {
-        private const val MAX_VALUE_BYTES = 1_048_576
-
         /** Werten ein fehlendes Argument aus; in jeder anderen Funktion fehlt dann das Ergebnis (SPEC-460 Nr. 10). */
         val DETERMINING: Set<String> = setOf("exists", "isNull", "coalesce")
     }

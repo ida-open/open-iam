@@ -88,6 +88,14 @@ class GuardPreviewTest {
         assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE), world.check(renaming, OWN))
     }
 
+    /** @spec SPEC-388 Nr. 1 d) Zeitüberschreitung der Vorschau beendet die Prüfung mit POLICY_UNAVAILABLE. */
+    @Test
+    fun `TimedOut der Vorschau weist die Änderung ab`() {
+        val world = world()
+        world.preview = { PreviewResult.TimedOut }
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE), world.check(renaming, OWN))
+    }
+
     /**
      * V3: SPEC-388 Nr. 1 d) — bei `LimitExceeded` meldet der Aufrufer `POLICY_LIMIT_EXCEEDED`.
      *

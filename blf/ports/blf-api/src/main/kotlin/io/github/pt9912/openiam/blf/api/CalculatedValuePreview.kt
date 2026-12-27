@@ -22,6 +22,9 @@ sealed interface PreviewResult {
 
     /** Der erste Schritt über der Aufwandsgrenze beendet die Vorschau. */
     data object LimitExceeded : PreviewResult
+
+    /** Die Laufzeit einer Berechnung hat die Grenze überschritten (SPEC-388 Nr. 1 d)). */
+    data object TimedOut : PreviewResult
 }
 
 /** Werte mit und ohne ruhende Beziehungen; [pending] beschreibt den Vorherstand. */

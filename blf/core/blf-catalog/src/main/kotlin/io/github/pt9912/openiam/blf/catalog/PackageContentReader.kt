@@ -16,10 +16,12 @@ import io.github.pt9912.openiam.blf.model.ReadPackage
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.model.requireDepth
 
 /** Prüft den Inhalt einer Katalogquittung und liest reguläre Regelpakete. */
 internal class PackageContentReader(
     private val approvals: PackageApprovals,
+    private val maxDepth: Int = RulePackageReader.MAX_EXPRESSION_DEPTH,
     private val declarations: () -> ProcessDeclarations?,
 ) {
     /** Kanonische Form eines gespeicherten Stands nach der Prüfung beim Laden (SPEC-041 d), SPEC-185 Anm. 2). */
@@ -48,7 +50,9 @@ internal class PackageContentReader(
 
         if (!activating) return loaded(stored, stand, declared)
         val read = try {
-            RulePackageReader.read(stored.toByteArray(Charsets.UTF_8), declared)
+            RulePackageReader.read(stored.toByteArray(Charsets.UTF_8), declared).also {
+                it.content.requireDepth(maxDepth)
+            }
         } catch (failure: PackageFormatException) {
             val code = if (failure.processDefinition) ErrorCode.PROCESS_DEFINITION_INVALID
                 else ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED
