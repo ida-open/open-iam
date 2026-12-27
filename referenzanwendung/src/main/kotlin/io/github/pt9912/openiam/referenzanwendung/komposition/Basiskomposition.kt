@@ -237,6 +237,7 @@ import java.util.concurrent.atomic.AtomicReference
  * [processWorkerThreads] ist `PROCESS_WORKER_THREADS` (SPEC-1010) jedes [processWorker] ohne Prozess-Adapter.
  * [declaredEventTypes] nennt die Ereignistypen, die ein Prozess mit `EMIT_EVENT` erzeugen darf
  * ([DeklarierteEreignistypen]).
+ * [customPolicy] ersetzt die einfache Rechteprüfung und schließt die ausgelieferte Modell-Policy aus.
  * [policyDataSource] bildet die `PolicyDataSource` zu den registrierten Typen. Die Komposition ruft sie allein, wenn
  * [EngineInitializationPorts] sie verlangt, und endet ohne Ergebnis mit `PORT_NOT_CONFIGURED` (SPEC-388 Nr. 1).
  * Führt ein registrierter Typ, gleich welcher, ein pseudonymisiertes Attribut, verlangt der Bau [pseudonymKeys]
@@ -289,12 +290,14 @@ class Basiskomposition(
     private val processWorkerThreads: Int = ProcessWorker.PROCESS_WORKER_THREADS,
     val engineLimits: EngineLimits = EngineLimits(),
     engineObservability: ObservabilityPort? = archiveObservability,
+    customPolicy: PolicyPort? = null,
 ) : AutoCloseable {
     private val prozessDeklarationen = prozessDeklarationen(declaredEventTypes)
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
     private val typeRegistry = registry ?: LEGACY_REGISTRY
 
     init {
+        require(!tenantPolicyEnabled || customPolicy == null) { "customPolicy und tenantPolicyEnabled schließen sich aus" }
         val pseudonymized = typeRegistry.snapshots.any { type ->
             type.propertyDefinitions.any { it.pseudonymization != Pseudonymization.NONE }
         }
@@ -385,7 +388,7 @@ class Basiskomposition(
     private val policyData = policySources.policy
     private val configuredAccess by lazy { accessReads() }
     private val authorization: AuthorizationStep = DefaultAuthorizationStep(
-        tenants, if (tenantPolicyEnabled) policyWithRoles() else GrantPolicy(grants), policyData, clock,
+        tenants, customPolicy ?: if (tenantPolicyEnabled) policyWithRoles() else GrantPolicy(grants), policyData, clock,
     ).let { base -> identity?.let { IdentityReadAuthorization(base, it.principals::resolveActor) } ?: base }
     private val counters = PostgresCounterStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
@@ -758,6 +761,7 @@ class Basiskomposition(
         unitOfWork, tenants, jobs, objectStore, stands, objects, clock, counters,
         modelRights, claimSize, leaseDuration, relations = relations,
         guard = protectedMutations?.guardForRecalculation,
+        evaluation = policySources.evaluation,
     )
 
     /** [close] mit der Frist [ProcessWorker.SHUTDOWN_TIMEOUT]. */

@@ -47,7 +47,8 @@ class PseudonymizedAttributeUseTest {
         PropertyDefinition("active", DataType.BOOLEAN),
         PropertyDefinition("known", DataType.BOOLEAN, calculated = true),
         PropertyDefinition("label", DataType.TEXT, calculated = true),
-    ), listOf(RelationDefinition("boss", "person", 0, 1), RelationDefinition("team", "person", 0, null)))
+    ), listOf(RelationDefinition("boss", "person", 0, 1), RelationDefinition("team", "person", 0, null),
+        RelationDefinition("peer", "person", 0, 1), RelationDefinition("external", "external", 0, 1)))
 
     private fun attr(name: String, vararg path: String): String {
         val steps = if (path.isEmpty()) "" else ""","path":[${path.joinToString { "\"$it\"" }}]"""
@@ -69,7 +70,9 @@ class PseudonymizedAttributeUseTest {
     private fun checkTyped(kind: Pseudonymization, body: String): CheckedPackage {
         val file = """{"formatVersion":"1","packageId":"p","version":"1","schemaRefs":["person"],$body}"""
         val content = RulePackageReader.read(file.toByteArray(), declarations).content
-        return RuleChecker.checkTyped(content, { id -> person(kind).takeIf { it.typeId == id } }, declarations)
+        val person = person(kind)
+        val external = SchemaSnapshot("external", "1", person.propertyDefinitions, emptyList())
+        return RuleChecker.checkTyped(content, listOf(person, external).associateBy { it.typeId }::get, declarations)
     }
 
     private fun condition(expr: String) = """"rules":[{"ruleId":"r","typeId":"person","when":$expr,
@@ -260,26 +263,59 @@ class PseudonymizedAttributeUseTest {
         assertRejected(kind, validation(secret), rejected, "$.rules[0].when")
     }
 
-    /**
-     * Über einen Relationspfad ist jede Verwendung abgewiesen, auch eine nach SPEC-238 Nr. 1 zulässige: Der Evaluator
-     * vergleicht nicht über Gleichheitsformen (Träger slice-615). Der Tag nennt allein die unzulässigen Formen.
-     *
-     * @spec SPEC-238 Nr. 1 jede Ausdrucksfunktion über einen Relationspfad
-     */
+    /** @spec SPEC-238 Nr. 1 Existenz und Vergleich desselben Attributs im berechneten Wert */
     @Test
-    fun `ueber einen Relationspfad ist jede Verwendung abgewiesen`() = forEachKind { kind ->
+    fun `einfache Pfade zum selben geschuetzten Attribut tragen den Vergleich und den Lesegraphen`() =
+        forEachKind { kind ->
+            val boss = attr("secret", "boss")
+            val peer = attr("secret", "peer")
+            val nested = attr("secret", "boss", "peer")
+            val allowed = listOf(
+                call("exists", boss), call("isNull", nested), call("eq", secret, boss),
+                call("ne", boss, secret), call("eq", boss, peer), call("ne", peer, boss),
+            )
+            for (expr in allowed) {
+                val rule = check(kind, calculated("known", expr)).single()
+                val paths = listOf(emptyList(), listOf("boss"), listOf("peer"), listOf("boss", "peer"))
+                    .filter { attr("secret", *it.toTypedArray()) in expr }
+                assertEquals(paths.map { AttributeRead("person", "secret", it) }.toSet(), rule.readPaths.toSet(), expr)
+            }
+        }
+
+    /** @spec SPEC-238 Nr. 1 Nur einzelne Werte desselben Attributs, auch über Pfade. */
+    @Test
+    fun `ein Pfad gibt weder fremde Attribute noch Sammlungen oder Ausdruecke frei`() = forEachKind { kind ->
         val boss = attr("secret", "boss")
         val team = attr("secret", "team")
+        val rejected = ErrorCode.RULE_PACKAGE_REJECTED
+        val path = "$.rules[0].effect.value"
         val cells = mapOf(
-            call("exists", boss) to ".args[0]", call("isNull", boss) to ".args[0]",
-            call("eq", boss, boss) to ".args[0]", call("ne", boss, boss) to ".args[0]",
-            call("eq", secret, boss) to ".args[1]", call("eq", boss, secret) to ".args[0]",
-            call("eq", boss, text("x")) to ".args[0]", call("isNull", call("lower", boss)) to ".args[0].args[0]",
-            call("exists", team) to ".args[0]", call("isEmpty", team) to ".args[0]",
-            call("isNull", call("size", team)) to ".args[0].args[0]",
-            call("isNull", call("distinct", team)) to ".args[0].args[0]",
+            call("eq", boss, text("x")) to ".args[0]",
+            call("ne", boss, attr("secret", "external")) to ".args[0]",
+            call("lt", boss, boss) to ".args[0]",
+            call("isNull", call("lower", boss)) to ".args[0].args[0]",
+            call("eq", team, team) to ".args[0].name",
+            call("exists", team) to ".args[0].name",
+            call("isNull", call("size", team)) to ".args[0].args[0].name",
+            call("isNull", call("distinct", team)) to ".args[0].args[0].name",
+            call("isEmpty", team) to ".args[0].name",
+            call("isNull", call("size", team)) to ".args[0].args[0].name",
+            call("containsItem", team, secret) to ".args[0].name",
         )
-        for ((expr, at) in cells) assertRuleRejected(kind, expr, "$at.name", PATH_LOCKED)
+        for ((expr, at) in cells) assertRejected(kind, calculated("known", expr), rejected, "$path$at")
+        assertRejected(kind, calculated("label", boss), rejected, path)
+    }
+
+    /** Nur der Wert des berechneten Attributs bindet die Sicht für einen Relationspfad. */
+    @Test
+    fun `der Vergleich am Pfad bleibt in Bedingungen und Befehlen gesperrt`() = forEachKind { kind ->
+        val boss = attr("secret", "boss")
+        val expr = call("eq", boss, secret)
+        val at = "$.rules[0].when.args[0].name"
+        assertRejected(kind, condition(expr), ErrorCode.RULE_PACKAGE_REJECTED, at, PATH_LOCKED)
+        assertRejected(kind, validation(expr), ErrorCode.RULE_PACKAGE_REJECTED, at, PATH_LOCKED)
+        assertRejected(kind, command("NOTE", """"flag":$expr"""), ErrorCode.PROCESS_DEFINITION_INVALID,
+            "$.processes[0].steps[0].fields.flag.args[0].name", PATH_LOCKED)
     }
 
     /**

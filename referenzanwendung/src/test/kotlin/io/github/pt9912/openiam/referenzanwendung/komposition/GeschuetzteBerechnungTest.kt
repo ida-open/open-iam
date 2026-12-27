@@ -1,0 +1,218 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.Calculated
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.EqualityForm
+import io.github.pt9912.openiam.blf.api.KeyPurpose
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.Relation
+import io.github.pt9912.openiam.iam.types.access.AccessTypeModule
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectType
+import io.github.pt9912.openiam.blf.api.PolicyDataSource
+import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
+import io.github.pt9912.openiam.blf.api.PseudonymizationMode
+import io.github.pt9912.openiam.blf.api.Pseudonymized
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.engine.JobOutcome
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchemaFile
+import io.github.pt9912.openiam.blf.policy.Grant
+import io.github.pt9912.openiam.blf.policy.GrantPolicy
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
+import java.security.MessageDigest
+import java.time.Instant
+import java.util.HexFormat
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+class GeschuetzteBerechnungTest {
+    private val now = Instant.parse("2026-12-01T10:00:00Z")
+    private val tenant = "vergleich"
+    private val id = TenantId(tenant)
+    private val freigabe = Freigabe()
+    private val registry = Basiskomposition.registry(listOf(AccessTypeModule(), CalculationTypes), "referenzanwendung")
+    private val keys = MemoryPseudonymKeys(null)
+    private val current = "D1.k1." + "A".repeat(43)
+    private val seen = mutableListOf<String>()
+    private val source = PolicyDataSource { tx, scope, restricted ->
+        object : PolicyReadView by NoPolicyData.view(tx, scope, restricted) {
+            override fun valueEqualityForms(
+                typeId: String, objectId: UUID, attributeId: String, form: String,
+            ): List<EqualityForm> {
+                seen += form
+                return listOf(EqualityForm("k1", current))
+            }
+        }
+    }
+
+    /**
+     * @spec SPEC-238 Nr. 1 a), e) Der Worker liest mit und ohne Modell ausschließlich lesbare Formen
+     * @spec SPEC-388 Nr. 1 Bindung der Engine unabhängig von der Autorisierung
+     */
+    @Test
+    fun `der Vergleich ueber eine Relation braucht einen lesbaren Schluessel`() {
+        keys.introduce(id, "k1", KeyPurpose.MAC, 256, now.minusSeconds(30))
+        keys.retire(id, "k1", now.minusSeconds(20))
+        keys.introduce(id, "k2", KeyPurpose.MAC, 256, now.minusSeconds(20))
+        for (model in listOf(false, true)) {
+            exercise(model, keys, source, JobOutcome.COMPLETED)
+        }
+        val destroyed = object : PseudonymKeyProvider by keys {
+            override fun keys(tenantId: TenantId) = keys.keys(tenantId).map {
+                if (it.keyId == "k1") it.copy(destroyedAt = now) else it
+            }
+        }
+        for (model in listOf(false, true)) {
+            exercise(model, destroyed, source, JobOutcome.RETRY)
+        }
+    }
+
+    /** @spec SPEC-238 Nr. 1 T1 führt den Worker auch ohne Quelle zum Ergebnis */
+    @Test
+    fun `ein Token benoetigt allein die eigene Form`() {
+        keys.introduce(id, "k2", KeyPurpose.MAC, 256, now.minusSeconds(20))
+        exercise(false, keys, null, JobOutcome.COMPLETED)
+    }
+
+    /** @spec SPEC-388 Nr. 1 Genau eine Policy bestimmt die Autorisierung. */
+    @Test
+    fun `eigener Port und Modell gemeinsam scheitern vor der ersten Verbindung`() {
+        assertThrows<IllegalArgumentException> {
+            Basiskomposition({ error("Verbindung") }, tenantPolicyEnabled = true, customPolicy = GrantPolicy(emptyList()))
+        }
+    }
+
+    private fun exercise(
+        model: Boolean, keys: PseudonymKeyProvider, source: PolicyDataSource?, expected: JobOutcome,
+    ) {
+        val token = source == null
+        val registry = if (token) Basiskomposition.registry(listOf(TokenTypes), "referenzanwendung") else registry
+        val db = installation(Referenzschema.registry(registry))
+        val grants = Basiskomposition.GRANTS + listOf("object.create", "object.read").map {
+            Grant("iam-admin", it, "comparison")
+        }
+        seen.clear()
+        fun openApp(tenantModel: Boolean = false) = Basiskomposition(
+            db::open, grants, registry = registry, clock = Clock { now },
+            identityLookupKeys = ModulstartDatenbank.lookupKeys,
+            identityDeletionArchive = ModulstartDatenbank.archive(), identityMarkArchive = ModulstartDatenbank.archive(),
+            persistence = PersistenceSettings(connections = 1), pseudonymKeys = keys,
+            policyDataSource = { source }, tenantPolicyEnabled = tenantModel,
+        )
+        val subject = openApp().use { app ->
+            app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+                app.tenants.insert(tx, Tenant(TenantId(tenant), TenantState.ACTIVE, 1, Instant.EPOCH))
+            }
+            app.allowlistPort.apply(TransactionScope.Tenant(TenantId(tenant)), freigabe.eintraege)
+            val file = """{"formatVersion":"1","packageId":"probe","version":"1","schemaRefs":["comparison"],
+                "rules":[{"ruleId":"probe","typeId":"comparison","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+                "attributeId":"known","value":{"op":"eq","args":[{"op":"attr","source":"resource","name":"secret"},
+                {"op":"attr","source":"resource","name":"secret","path":["manager"]}]}}}]}""".toByteArray()
+            val stand = submit(app, tenant, file)
+            val local = seed(app, registry, token)
+            app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
+            app.ruleActivation.runDue(BackgroundWork.RULE_ACTIVATION, WorkScope.Tenant(id))
+            local
+        }
+        openApp(model).use { app ->
+            val claimed = checkNotNull(app.recalculation.claim(id)).single { it.objectId == subject }
+            assertEquals(1, claimed.attempts)
+            assertEquals(expected, app.recalculation.process(claimed))
+            val stored = app.unitOfWork.execute(TransactionScope.Tenant(id)) {
+                checkNotNull(PostgresRegisteredObjectStore(registry.snapshots).find(it, id, "comparison", subject, false))
+            }
+            if (expected == JobOutcome.RETRY) {
+                val job = app.unitOfWork.execute(TransactionScope.Tenant(id)) {
+                    checkNotNull(PostgresRecalculationStore().find(it, id, claimed.jobId, false))
+                }
+                assertEquals(RecalculationStatus.PENDING to 1, job.status to job.attempts)
+            }
+            val answer = TypedValue.Bool(true).takeIf { expected == JobOutcome.COMPLETED }
+            assertEquals(answer, stored.properties["known"])
+            if (token) assertEquals(emptyList<String>(), seen)
+            else assertEquals(setOf(current), seen.toSet())
+        }
+    }
+
+    private fun seed(app: Basiskomposition, registry: TypeRegistry, token: Boolean): UUID {
+        val snapshot = checkNotNull(registry.snapshot("comparison"))
+        val local = UUID(0, 3)
+        val manager = UUID(0, 4)
+        val cause = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+        app.unitOfWork.execute(TransactionScope.Tenant(id)) { tx ->
+            val objects = PostgresRegisteredObjectStore(registry.snapshots)
+            for (objectId in listOf(local, manager)) {
+                val form = if (token) "T1." + "A".repeat(43) else current
+                val stored = ObjectInstance(id, objectId, "comparison", snapshot.version, 1, mapOf(
+                    "secret" to PseudonymizedValue(form),
+                ))
+                objects.insert(tx, id, stored, emptyMap(), mapOf("secret" to cause, "\$id" to cause))
+            }
+            app.relations.insert(tx, id, RelationInstance(id, UUID(0, 5), "manager", local, manager, 1), cause)
+        }
+        return local
+    }
+
+    private fun context(tenant: String) = SecurityContext(
+        principalId = "admin-1", principalType = "USER", issuer = "https://idp.example", tenantId = tenant, identityId = null,
+        permissions = setOf("iam-admin"), authenticatedAt = Instant.now(), correlationId = UUID.randomUUID().toString(),
+    )
+
+    private fun submit(app: Basiskomposition, tenant: String, file: ByteArray, approval: ByteArray = file) =
+        app.rules.submit(context(tenant), file, freigabe.nachweis(TenantId(tenant), approval)).stand
+
+    private fun installation(schema: PostgresSchemaFile) = TabellenDatenbank(schema.toByteArray()).also { database ->
+        val manifest = checkNotNull(schema.replayInventory).manifest
+        val digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(manifest.toByteArray()))
+        database.open().use { connection ->
+            connection.prepareStatement(
+                "INSERT INTO blf_installation_replay_catalog (singleton, manifest, digest) VALUES (TRUE, ?, ?)",
+            ).use {
+                it.setString(1, manifest)
+                it.setString(2, digest)
+                it.executeUpdate()
+            }
+        }
+    }
+}
+
+private object CalculationTypes : TypeModuleProvider {
+    override val types = listOf(Comparison::class.java)
+}
+
+private object TokenTypes : TypeModuleProvider {
+    override val types = listOf(TokenComparison::class.java)
+}
+
+@ObjectType("comparison")
+@Relation(id = "manager", target = "comparison", min = 0, max = 1)
+private data class Comparison(
+    @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val secret: String?,
+    @Calculated val known: Boolean?,
+)
+
+@ObjectType("comparison")
+@Relation(id = "manager", target = "comparison", min = 0, max = 1)
+private data class TokenComparison(
+    @Pseudonymized(PseudonymizationMode.TOKENIZED) val secret: String?,
+    @Calculated val known: Boolean?,
+)

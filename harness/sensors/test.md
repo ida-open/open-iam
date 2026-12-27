@@ -203,6 +203,11 @@ Argumentstelle und die Meldung mit dem Ausdruckspfad. Eine Operation ohne Einord
 `blf-catalog` prüft die Abweisung bei Übergabe und Aktivierung neben einem aktiven Vorgänger samt Audit, `blf-engine`
 das Laden eines gespeicherten unzulässigen Stands (`SPEC-238` Nr. 1, `SPEC-041` d)). · seit slice-614
 
+Der Vergleich über Relationspfade wird in der Berechnung auf denselben Typ und dasselbe Attribut begrenzt.
+`ProtectedCalculationTest` prüft die Lektüre je Version und Wert, die gemeinsamen Schlüssel, Abbrüche,
+Grenzen und die Wirkung beim Neustart. Das JDBC-Doppel prüft die Verdrahtung der Sicht und den Auftrag mit und ohne
+Modell. · seit slice-615
+
 ## Testbindung der Validierungsregeln
 
 `blf-model-tests` und `blf-rules` prüfen Form, Typen und Lesewege einer Regel `REJECT`, `blf-catalog` ihre Übergabe und

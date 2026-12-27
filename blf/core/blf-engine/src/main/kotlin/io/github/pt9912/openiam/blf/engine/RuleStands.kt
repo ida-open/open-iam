@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LogEntry
 import io.github.pt9912.openiam.blf.api.LogLevel
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.RecalculationJob
@@ -131,6 +132,14 @@ class RuleStands(
             "duration_ms" to (elapsed / 1_000_000L).toString(),
         ) + if (failure is EvaluationBudgetExceeded) mapOf("limit" to failure.limit) else emptyMap()
         warn("Neuberechnung abgebrochen", fields)
+    }
+
+    internal fun damagedForm(resource: ObjectInstance, name: String) {
+        warn("Beschädigte Pseudonymform", mapOf(
+            "operation" to "rule.evaluate", "code" to ErrorCode.PSEUDONYMIZATION_UNAVAILABLE.name,
+            "tenant_id" to resource.tenantId.value, "type_id" to resource.typeId,
+            "object_id" to resource.id.toString(), "attribute_id" to name,
+        ))
     }
 
     private fun warn(message: String, fields: Map<String, String>) {

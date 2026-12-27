@@ -33,6 +33,8 @@ import io.github.pt9912.openiam.blf.model.objectValue
  * desselben Zahlenwerts zurück (Nr. 5, [DecimalChoices]).
  */
 object Evaluator {
+    private val EQUALITY = setOf("eq", "ne")
+
     fun evaluate(expr: Expr, resource: ObjectInstance): TypedValue? =
         evaluate(expr, resource, emptyMap())?.let {
             it as? TypedValue ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Ausdruck liefert keinen Skalarwert")
@@ -45,7 +47,8 @@ object Evaluator {
         uuidAttributes: Set<String> = emptySet(),
         budget: ExpressionBudget = ExpressionBudget(),
         decimalChoices: Set<Expr> = emptySet(),
-    ): ObjectValue? = evaluate(expr, Input(resource, related, uuidAttributes, budget, decimalChoices))
+        equality: ProtectedEquality? = null,
+    ): ObjectValue? = evaluate(expr, Input(resource, related, uuidAttributes, budget, decimalChoices, equality = equality))
         .value.objectValue()
 
     /** Fachlich gelesene direkte Attributpositionen des erfolgreichen Auswertungsaufrufs. */
@@ -117,9 +120,13 @@ object Evaluator {
         val positions: MutableSet<String>? = null,
         val candidate: CandidateSubject? = null,
         val stands: MutableSet<StandKey>? = null,
+        val equality: ProtectedEquality? = null,
     )
 
-    private class Evaluated(val value: ExpressionValue?, val reads: List<CandidateRead>, val uuid: Boolean = false)
+    private class Evaluated(
+        val value: ExpressionValue?, val reads: List<CandidateRead>, val uuid: Boolean = false,
+        val operand: ProtectedEquality.Operand? = null,
+    )
 
     private fun evaluate(expr: Expr, input: Input, depth: Int): Evaluated {
         input.budget.step(depth + ((expr as? Expr.Attr)?.path?.size ?: 0))
@@ -133,7 +140,7 @@ object Evaluator {
             is Expr.Attr -> readAttribute(expr, input)
             is Expr.Call -> {
                 val args = expr.args.map { evaluate(it, input, depth + 1) }
-                val result = evaluatedCall(expr, args, input.budget)
+                val result = evaluatedCall(expr, args, input)
                 if (expr in input.decimalChoices) {
                     Evaluated(DecimalChoices.widened(result.value.objectValue()).expressionValue(), result.reads)
                 } else result
@@ -151,7 +158,7 @@ object Evaluator {
                 ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Auslösendes Objekt fehlt")
             input.stands?.add(resource.position(expr.name))
             return readFrom(
-                expr.name, resource, input.uuidAttributes, input.budget, input.positions, input.candidate,
+                expr.name, resource, input.uuidAttributes, input.budget, input.positions, input.candidate, input.equality,
             )
         }
         val path = input.related[expr.path]
@@ -165,7 +172,7 @@ object Evaluator {
         val collection = path.collectionEnd
         if (collection == null) {
             val target = path.targets.singleOrNull() ?: return Evaluated(null, emptyList())
-            return readFrom(expr.name, target, path.uuidAttributes, input.budget)
+            return readFrom(expr.name, target, path.uuidAttributes, input.budget, equality = input.equality)
         }
         val type = if (expr.name == Expr.Attr.ID) DataType.UUID else {
             collection.propertyDefinitions.firstOrNull { it.attributeId == expr.name }?.dataType
@@ -182,6 +189,7 @@ object Evaluator {
         name: String, resource: ObjectInstance, uuidAttributes: Set<String>, budget: ExpressionBudget,
         positions: MutableSet<String>? = null,
         candidate: CandidateSubject? = null,
+        equality: ProtectedEquality? = null,
     ): Evaluated {
         budget.step()
         if (name == Expr.Attr.ID) return Evaluated(
@@ -190,13 +198,20 @@ object Evaluator {
         val value = resource.properties[name]
         positions?.add(name)
         val reads = candidate?.let { listOf(it.positionRead(name)) }.orEmpty()
-        return Evaluated(value.expressionValue(), reads, value != null && name in uuidAttributes)
+        val operand = equality?.operand(resource, name, value)
+        return Evaluated(value.expressionValue(), reads, value != null && name in uuidAttributes, operand)
     }
 
-    private fun evaluatedCall(expr: Expr.Call, args: List<Evaluated>, budget: ExpressionBudget): Evaluated {
+    private fun evaluatedCall(expr: Expr.Call, args: List<Evaluated>, input: Input): Evaluated {
         val values = args.map { it.value }
         val reads = java.util.List.copyOf(args.flatMap { it.reads }.distinct())
         if (UndeterminedValue.expressionValue() in values) return Evaluated(UndeterminedValue.expressionValue(), reads)
+        if (expr.op in EQUALITY && values.none { it == null } && args.any { it.operand != null }) {
+            val left = args[0].operand ?: throw BlfException(ErrorCode.EVALUATION_ERROR)
+            val right = args[1].operand ?: throw BlfException(ErrorCode.EVALUATION_ERROR)
+            val equal = checkNotNull(input.equality).equal(left, right, input.budget)
+            return Evaluated(TypedValue.Bool(equal == (expr.op == "eq")).expressionValue(), reads)
+        }
         return when (expr.op) {
             "coalesce" -> args.firstOrNull { it.value != null }.withReads(reads)
             "if" -> when (val condition = values.first()) {
@@ -204,7 +219,7 @@ object Evaluator {
                 else -> if (values.any { it == null }) Evaluated(null, reads)
                 else args[if (bool(checkNotNull(condition.objectValue()))) 1 else 2].withReads(reads)
             }
-            else -> Evaluated(call(expr.op, values, expr.args, budget), reads)
+            else -> Evaluated(call(expr.op, values, expr.args, input.budget), reads)
         }
     }
 

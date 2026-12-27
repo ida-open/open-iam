@@ -155,6 +155,9 @@ internal class SqlAusdruecke(private val words: SqlWorte, private val table: Tab
         val arguments = words.list(::operand)
         words.require(")")
         return when (name.lowercase()) {
+            "row" -> Ausdruck("record") { state ->
+                arguments.map { it.eval(state) }.takeUnless { null in it }
+            }
             "coalesce" -> Ausdruck(arguments.first().type) { state -> arguments.firstNotNullOfOrNull { it.eval(state) } }
             "to_jsonb", "convert_to" -> arguments.first()
             else -> error("Nicht unterstützte Funktion: $name")
@@ -171,8 +174,18 @@ internal class SqlAusdruecke(private val words: SqlWorte, private val table: Tab
 /** Vergleich zweier Werte derselben Spaltenart; UUID in der Ordnung ihrer vorzeichenlosen Bytefolge. */
 internal fun compareSql(left: Any, right: Any): Int = when {
     left is OffsetDateTime && right is OffsetDateTime -> left.toInstant().compareTo(right.toInstant())
+    left is List<*> && right is List<*> -> compareRows(left, right)
     left is Number && right is Number -> BigDecimal(left.toString()).compareTo(BigDecimal(right.toString()))
     left is Boolean && right is Boolean -> left.compareTo(right)
     left is String && right is String || left is UUID && right is UUID -> left.toString().compareTo(right.toString())
     else -> error("Unvergleichbare Werte: ${left.javaClass} und ${right.javaClass}")
+}
+
+private fun compareRows(left: List<*>, right: List<*>): Int {
+    require(left.size == right.size)
+    for (i in left.indices) {
+        val result = compareSql(checkNotNull(left[i]), checkNotNull(right[i]))
+        if (result != 0) return result
+    }
+    return 0
 }

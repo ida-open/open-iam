@@ -170,6 +170,10 @@ Protokoll des JDBC-Treibers ist aus. Mit freigegebenem Modell weist die Prüfung
 an einer anderen Identität ab.
 · seit slice-317
 
+Die Regelproben vergleichen geschützte Werte über einen Relationspfad beim Schlüsselwechsel. Sie prüfen außerdem
+unzulässige Typen sowie die Abgrenzung von Klartext und Form an einer eigenen und an der ausgelieferten Policy.
+· seit slice-615
+
 Die Schlüsselbestandsprobe prüft die Wartekante konkurrierender Siegelbindungen und den Abgleich hinter einem
 wartenden Schreiber. Das neutrale d-migrate-Upgrade fügt die beiden Zustandstabellen hinzu
 und erhält vorhandene Betreiberbindungen.

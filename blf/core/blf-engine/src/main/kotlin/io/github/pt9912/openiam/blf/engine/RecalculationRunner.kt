@@ -1,11 +1,5 @@
 package io.github.pt9912.openiam.blf.engine
 
-import io.github.pt9912.openiam.blf.model.LoadRejections
-import io.github.pt9912.openiam.blf.model.withoutStand
-import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
-import io.github.pt9912.openiam.blf.api.RejectedModelLoad
-import io.github.pt9912.openiam.blf.api.RejectedStand
-import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -17,11 +11,15 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
-import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.OutboxStore
+import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
-import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RecalculationStore
+import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.RejectedStand
+import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -31,7 +29,10 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
+import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
+import io.github.pt9912.openiam.blf.model.withoutStand
 import java.time.Duration
 import java.util.UUID
 import kotlin.random.Random
@@ -76,13 +77,14 @@ class RecalculationRunner(
     provenanceOutbox: OutboxStore? = null,
     relations: RelationStore? = null,
     guard: RightsChangeGuard? = null,
+    evaluation: PolicyDataSource? = null,
 ) : BackgroundWorkPort {
     private val jobs = jobs.checked()
     private val objects = objects.checked()
     private val priority = RecalculationPriority(this.jobs)
     private val productiveRights = guard?.let { RecalculationRightCheck(it, this.jobs, clock) }
     private val preparation = RecalculationPreparation(
-        stands, rights, writer, this.objects, relations?.checked(), priority, productiveRights != null,
+        stands, rights, writer, this.objects, relations?.checked(), priority, productiveRights != null, evaluation,
     )
     private val proof = provenanceOutbox?.let { InitialCalculationProof(this.jobs, it) }
 

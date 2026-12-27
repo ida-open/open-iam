@@ -545,7 +545,7 @@ class RuleGraphCalculationPreviewTest {
     }
 
     /** Ohne Aktivierungsaufträge, offene Aufträge, offene Urheber und Vermerke. */
-    private object NoOpenJobs : RecalculationStore by InMemoryJobs(InMemoryState()) {
+    internal object NoOpenJobs : RecalculationStore by InMemoryJobs(InMemoryState()) {
         override fun openActivations(tx: Transaction, tenantId: TenantId): List<ActivationJob> {
             requireOwnTenant(tx, tenantId)
             return emptyList()

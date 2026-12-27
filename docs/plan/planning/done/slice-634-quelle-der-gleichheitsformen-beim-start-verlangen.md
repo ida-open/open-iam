@@ -44,7 +44,8 @@ außerhalb von `blf-security` und Testkit ab.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Übergabe der Quelle an die Auswertung und kein Fall mit vernichtetem Schlüssel —
-  [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); ohne Leser
+  [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md);
+  ohne Leser
   gäbe
   es dort nichts zu beobachten.
 - Keine Prüfung einer Funktion von `blf-security`, die den Bestand unter anderem Namen herausgibt — `SPEC-082` gibt

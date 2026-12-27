@@ -122,20 +122,32 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Sperre des Pfads im Ausdruck von `SET_CALCULATED` durch die Prüfung aus [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) ersetzen |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Klasse für den Vergleich) | neu | Eine Stelle für Lesen, Entscheiden und Fehler. Sie schreibt bei beschädigter Form das Log mit Typ, Objekt und Attribut über `System.Logger`; [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzen sie |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt`, `RelationExpressionReads.kt` | prüfen / update | `eq`/`ne` kennen Typ, Objekt, Attribut und Form jedes geschützten Werts |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (`ProtectedEquality.kt`, `RuleStands.kt`) | neu | Eine Stelle für Lesen, Entscheiden und Fehler. Sie schreibt bei beschädigter Form das Log mit Typ, Objekt und Attribut über `System.Logger`; [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzen sie |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt` | prüfen / update | `eq`/`ne` kennen Typ, Objekt, Attribut und Form jedes geschützten Werts |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationPreparation.kt`, `RecalculationRunner.kt`, `RuleGraphCalculationPreview.kt` | update | Sicht in der Vorbereitung desselben Auftrags, Überlagerung je Vorschaubild, Fehlercodes |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | `PolicyQuellen.evaluation` an `RecalculationRunner` reichen; slice-634 bindet sie schon, im Dekorator und auch ohne `blf-policy`. Dazu ein Parameter für eine eigene Umsetzung von `PolicyPort`, ohne Angabe gilt `GrantPolicy(grants)` (P1 bis P3). Eine eigene Policy zusammen mit der ausgelieferten weist die Komposition vor der Datenhaltung ab (C3) |
-| ebenda `PolicyQuellen.kt`, `BlfModelComposition.kt` | prüfen | Beide bleiben voraussichtlich unverändert: Der Typ der zweiten Komposition führt kein pseudonymisiertes Attribut, ihre Engine erhält keine Quelle (C2) |
 | `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/PseudonymizedAttributeUseTest.kt` | update | U1 bis U5; Zelle R8 aus [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) wird aufgeteilt |
-| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Klasse), `RecalculationTest.kt`, `RuleGraphCalculationPreviewTest.kt`, `RecalculationFixture.kt`, `InMemory.kt` | neu / update | V1 bis V9, S1 und S2, W1 bis W4 |
-| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (neue Klasse) | neu | C1 bis C3 |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RuleGraphCalculationPreviewTest.kt` | update | Gemeinsame Sicht auf offene Aufträge für die Vorschau |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/TabellenDatenbank.kt`, `TabellenSql.kt` | update | Anweisungen für Übernahme und Abschluss eines Auftrags und für das Lesen der Beziehungen, soweit C1 und C2 sie brauchen |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (zwei neue Klassen, eigene Typen) | neu | V1 und V3 mit PostgreSQL; Y1, Y2, P1 bis P7. Vorbilder: `ProtectedValuesFixture.kt` für Schlüssel und Tresor, `PseudonymAdvantageDurchstichTest.kt` für das Modell |
-| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/EngineLimitsTest.kt`, `RelationEvaluationBudgetTest.kt`, `RecalculationLimitsTest.kt` | prüfen | S2 baut auf den Grenzfällen aus slice-290 auf. Die Gegenproben zu Pfadkosten, Frist und getrennten Regelbudgets mitfahren |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/ProtectedCalculationTest.kt` | neu | V1 bis V9, S1 und S2, W1 bis W4 |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/GeschuetzteBerechnungTest.kt` | neu | C1 bis C3 |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/PseudonymRegelDurchstichTest.kt` | neu | V1, V3, Y1, Y2 und P1 bis P3 |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/PseudonymPolicyDurchstichTest.kt` | neu | P4 bis P7 |
 | `tools/repo/process-proof/soll.tsv` | update | Führt heute Formen aus `Basiskomposition.kt` und `RuleChecker.kt`; nachziehen, soweit `make process-proof-check` sie nennt |
 | `docs/user/regelpakete.md` | update | Zulässige Vergleiche über Relationen, Fehler nach der Vernichtung eines Schlüssels |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/test.md`, `harness/sensors/durchstich.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+**Nachtrag beim Bau.** `ProtectedCalculationTest.kt` verwendet einen eigenen Schreiber mit demselben
+Katalog wie die Auswertung. `RuleGraphCalculationPreviewTest.kt` liefert die leere Sicht der Aufträge auch dafür.
+`TabellenDatenbank.kt` bindet Zeitparameter und führt den Abschluss eines Auftrags aus. `TabellenSql.kt` vergleicht
+die Fälligkeitspositionen. Die bestehenden Übersichten der verbrauchten Auswertungsgrenzen bleiben Gegenproben.
+Das JDBC-Doppel hat für die Berechnung `GeschuetzteBerechnungTest.kt` mit der Komposition und dem Worker.
+`PseudonymRegelDurchstichTest.kt` und `PseudonymPolicyDurchstichTest.kt` fahren die übrigen Proben mit PostgreSQL.
+
+**Träger.** Der Vergleich in `ProtectedEquality.kt` verwendet eine Lesung je gespeicherter Position im
+Ausdruck. `MutationReadView.kt` trennt gesetzte Gleichheitsformen von den unverändert gespeicherten.
+`RecalculationFixture.kt` trägt den Weg mit eigener Quelle. Die Bedienhinweise in `docs/user/regelpakete.md`
+nennen die geöffneten Pfade. Das Bedienbeispiel löst Befehle und Abfragen über Ports und den Worker aus.
 
 **Größe:** etwa 22 Kotlin-Dateien, davon etwa 8 im Hauptcode.
 
@@ -152,7 +164,7 @@ Auf `main` geht zuerst slice-735, dann slice-296, dann dieser Slice, danach slic
 Angabe mit Voreinstellung hinzu. `soll.tsv` erzeugt der Slice auf dem Stand nach dem letzten Einmischen von `main`
 neu und mischt es nicht von Hand.
 
-**Abgleich auf `4eea5bca1` nach
+**Grundlage auf `4eea5bca1` nach
 [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).**
 Die Grenzen gelten für beide Rechenwege. slice-735 und slice-296 liegen auf `main`.
 
@@ -284,6 +296,12 @@ Die geänderte Verdrahtung verlangt den zusätzlichen Lauf vor dem Review nach �
 | `PSEUDO-E2E-005`: Anlage bei der ausgelieferten mit Verbot bzw. allein Erlaubnis, beide Arten; `ACCESS_DENIED` | P4, P5 / P6, P7 |
 | `PSEUDO-E2E-005`: Pakete, Vergleich ohne gemeinsamen lesbaren Schlüssel; `-011`, `-014` | [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | DoD Vergleich / Wege / Übergabe | V1 bis V9, S1, S2 / W1 bis W4, C1 bis C3 / U1 bis U5 |
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `PseudonymizedAttributeUseTest` „ueber einen Relationspfad ist jede Verwendung abgewiesen“ | `PseudonymizedAttributeUseTest` „einfache Pfade zum selben geschuetzten Attribut tragen den Vergleich und den Lesegraphen“ | `PseudonymizedAttributeUseTest` „ein Pfad gibt weder fremde Attribute noch Sammlungen oder Ausdruecke frei“ · `PseudonymizedAttributeUseTest` „der Vergleich am Pfad bleibt in Bedingungen und Befehlen gesperrt“ |
 
 ## 4. Trigger
 

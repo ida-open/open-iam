@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.model.CanonicalJson
 import java.lang.reflect.Proxy
 import java.math.BigDecimal
 import java.sql.Connection
@@ -99,7 +101,6 @@ internal class TabellenDatenbank(schema: ByteArray) {
             val statement: PreparedStatement = jdbc(PreparedStatement::class.java, setters + mapOf(
                 "setNull" to { bind(it, null) },
                 "setArray" to { bind(it, ((it[1] as java.sql.Array).array as Array<*>).toList()) },
-                "setTimestamp" to { bind(it, (it[1] as Timestamp?)?.toInstant()?.atOffset(ZoneOffset.UTC)) },
                 "executeQuery" to { resultSet(run(sql, parameters())) },
                 "executeUpdate" to { run(sql, parameters()).count },
                 "execute" to { run(sql, parameters()).let { true } },
@@ -112,7 +113,7 @@ internal class TabellenDatenbank(schema: ByteArray) {
             ))
 
             private fun bind(args: Array<out Any?>, value: Any?) {
-                values[args[0] as Int] = value
+                values[args[0] as Int] = if (value is Timestamp) value.toInstant().atOffset(ZoneOffset.UTC) else value
             }
 
             private fun parameters(): List<Any?> = values.values.toList()
@@ -162,7 +163,7 @@ internal class TabellenDatenbank(schema: ByteArray) {
     }
 
     private companion object {
-        val SETTERS = setOf("setString", "setLong", "setInt", "setBoolean", "setObject", "setBigDecimal")
+        val SETTERS = setOf("setString", "setLong", "setInt", "setBoolean", "setObject", "setBigDecimal", "setTimestamp")
         val TYPES = mapOf("text" to "text", "biginteger" to "int8", "decimal" to "numeric", "boolean" to "bool",
             "date" to "date", "datetime" to "timestamptz", "uuid" to "uuid", "json" to "jsonb")
 
@@ -214,12 +215,46 @@ internal class SqlLauf(
     private val words = SqlWorte(sql)
 
     fun execute(): Ergebnis = catalog() ?: auditTenantIds() ?: auditPage() ?: installationCheckpoints() ?: when {
+        // Der Tresor bestätigt in dieser Testdatenbank die Referenz auf eine schon gebundene Form.
+        sql == "SELECT blf_vault.add_ref(?, ?, ?, ?)" ->
+            Ergebnis(state, columns = listOf("add_ref" to "bool"), rows = listOf(listOf(true)))
         words.take("SELECT") -> if (words.peek().startsWith("pg_advisory")) Ergebnis(state) else select()
         words.take("INSERT", "INTO") -> insert()
         words.take("UPDATE") -> update()
         words.take("DELETE", "FROM") -> delete()
-        words.take("WITH", "affected", "AS", "MATERIALIZED", "(", "SELECT") -> deleteAffected()
+        words.take("WITH", "affected", "AS", "MATERIALIZED", "(", "SELECT") ->
+            if ("jsonb_exists(jobs, ?)" in sql) completeJob() else deleteAffected()
+        words.take("WITH", "proposed", "AS") -> writeStands()
         else -> words.unsupported()
+    }
+
+    /** Beim Abschluss entfällt ein Eingang genau dann, wenn der letzte zugehörige Auftrag endet. */
+    private fun completeJob(): Ergebnis {
+        val table = tables.values.single { it.name.endsWith("_open_input_cause") }
+        val remaining = rows(table).mapNotNull { row ->
+            if (row["tenant_id"] != parameters[1] || row["jobs"] == null) return@mapNotNull row
+            val jobs = (JsonReader.read(row.getValue("jobs") as String) as List<*>).map { it as String }
+            if (parameters[2] !in jobs) return@mapNotNull row
+            val rest = jobs - parameters[0]
+            if (rest.isEmpty()) null else row + ("jobs" to CanonicalJson.write(rest))
+        }
+        return Ergebnis(replaced(table, remaining))
+    }
+
+    /** Die gemeinsame Schreibbedingung der berechneten Positionen in PostgresRecalculationStandWrites. */
+    private fun writeStands(): Ergebnis {
+        val table = tables.values.single { it.name.endsWith("_recalculation_stand") }
+        val fields = listOf("tenant_id", "object_id", "package_id", "sequence")
+        val key = fields.zip(parameters).toMap()
+        val sequence = parameters[3] as Long
+        val writes = (parameters[4] as List<*>).map { attribute ->
+            stored(table, key + ("attribute_id" to attribute))
+        }
+        val (existing, rest) = rows(table).partition { row ->
+            writes.any { next -> table.key.all { column -> row[column] == next[column] } }
+        }
+        if (existing.any { (it["sequence"] as Long) > sequence }) return Ergebnis(state)
+        return Ergebnis(replaced(table, rest + writes), writes.size)
     }
 
     /** Katalogabfragen der Speicher nach Tabelle, Schlüssel, Index und Name der Schlüsselbedingung. */
@@ -344,8 +379,10 @@ internal class SqlLauf(
         words.require(")")
         check(columns.size == values.size) { sql }
         val row = stored(table, table.columns.keys.associateWith { null } + columns.zip(values))
-        val existing = rows(table).firstOrNull { stored -> table.key.all { stored[it] == row[it] } }
-        val conflict = conflictTarget(table)
+        val target = conflictTarget(table)
+        val conflict = target.isNotEmpty()
+        val key = target.ifEmpty { table.key }
+        val existing = rows(table).firstOrNull { stored -> key.all { stored[it] == row[it] } }
         if (existing == null) {
             return Ergebnis(replaced(table, rows(table) + row), 1)
         }
@@ -357,12 +394,14 @@ internal class SqlLauf(
         return Ergebnis(replaced(table, rows(table).map { if (it === existing) changed else it }), 1)
     }
 
-    private fun conflictTarget(table: Tabelle): Boolean {
-        if (!words.take("ON", "CONFLICT", "(")) return false.also { words.end() }
+    private fun conflictTarget(table: Tabelle): List<String> {
+        if (!words.take("ON", "CONFLICT", "(")) return emptyList<String>().also { words.end() }
         val target = words.list { words.next() }
         words.require(")")
-        check(target.toSet() == table.key.toSet()) { "Nur der Primärschlüssel wird als Konfliktziel unterstützt: $sql" }
-        return true
+        val job = table.name.endsWith("_recalculation_job") && target.size == 6 &&
+            target.all { it in table.columns } && words.at("DO", "NOTHING")
+        check(job || target.toSet() == table.key.toSet()) { "Unbekanntes Konfliktziel: $sql" }
+        return target
     }
 
     private fun assignments(table: Tabelle, expressions: SqlAusdruecke, state: Lage): Zeile {
