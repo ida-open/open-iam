@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
@@ -208,24 +209,34 @@ internal class ProtectedCalculationTest : RecalculationFixture() {
      */
     @Test
     fun `Zeit der Lesung ist frei und die vorherige Zeit bleibt verbraucht`() {
-        var ticks = 0L
         val bytes = (old.form.length + new.form.length).toLong()
-        fun run(steps: Int, size: Long, elapsed: Long): ObjectValue? {
+        val yes = Expr.Literal(AttributeType.BOOLEAN, TypedValue.Bool(true))
+        val expr = Expr.Call("and", listOf(comparison, yes))
+        fun run(steps: Int, size: Long, afterRead: Long): ObjectValue? {
+            var ticks = 0L
+            var read = false
             val limits = EngineLimits(maxSteps = steps, maxInputBytes = size, maxDuration = 1) { ticks }
-            val budget = limits.budget { ticks += elapsed }
-            return compare(budget = budget) { ticks += 9_000_000L; listOf(same) }
+            // Sechs Schritte bis zum Vergleich, danach ein Schritt für das zweite Argument von and.
+            val budget = limits.budget { ticks += if (read) afterRead else 100_000L }
+            return compare(expr = expr, budget = budget) {
+                ticks += 9_000_000L
+                read = true
+                listOf(same)
+            }
         }
-        assertEquals(TypedValue.Bool(true), run(5, bytes, 200_000))
-        assertEquals("maxInputBytes", assertThrows<EvaluationBudgetExceeded> { run(5, bytes - 1, 0) }.limit)
-        assertEquals("maxSteps", assertThrows<EvaluationBudgetExceeded> { run(4, bytes, 0) }.limit)
-        assertEquals(ErrorCode.EVALUATION_TIMEOUT, assertThrows<BlfException> { run(5, bytes, 200_001) }.code)
+        assertEquals(TypedValue.Bool(true), run(7, bytes, 400_000))
+        assertEquals("maxInputBytes", assertThrows<EvaluationBudgetExceeded> { run(7, bytes - 1, 0) }.limit)
+        assertEquals("maxSteps", assertThrows<EvaluationBudgetExceeded> { run(6, bytes, 0) }.limit)
+        assertEquals(ErrorCode.EVALUATION_TIMEOUT, assertThrows<BlfException> { run(7, bytes, 400_001) }.code)
     }
 
     private var forms: (String) -> List<EqualityForm> = { listOf(same) }
     private var views = 0
     private var persisted = person(local, old)
+    private var preparationTx: Transaction? = null
     private val source = PolicyDataSource { transaction, scope, restricted ->
-        if (transaction !== tx) assertNull(restricted)
+        assertSame(preparationTx ?: tx, transaction)
+        if (preparationTx != null) assertNull(restricted)
         assertEquals(TransactionScope.Tenant(a), scope)
         assertEquals(transaction.scope, scope)
         views++
@@ -267,8 +278,15 @@ internal class ProtectedCalculationTest : RecalculationFixture() {
             emptyList(), clock, recalculation = RecalculationScheduler(rules, jobs, clock),
             ledger = InMemoryLedger(state), counters = SharedCounter, standCauses = InMemoryStandCauses(state),
         )
+        val targets = object : ObjectStore by objects {
+            override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean):
+                ObjectInstance? {
+                if (!forUpdate) preparationTx = tx
+                return objects.find(tx, tenantId, typeId, objectId, forUpdate)
+            }
+        }
         return RecalculationRunner(
-            unitOfWork, InMemoryTenants(tenantStates), jobs, objects, rules, writer, clock, SharedCounter, noRights,
+            unitOfWork, InMemoryTenants(tenantStates), jobs, targets, rules, writer, clock, SharedCounter, noRights,
             maxAttempts = 2, evaluation = source,
         )
     }
