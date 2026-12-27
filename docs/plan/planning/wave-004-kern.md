@@ -267,7 +267,8 @@ vergessen wird.
   Prozesses trägt [slice-696](done/slice-696-validierungen-am-prozessbefehl-auswerten.md).
   [Slice 304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet den Port mit allen vier Operationen
   und trägt die Aufrufform- und Ladeauditbelege aus R-19/R-20 für `validate` und `evaluate`; die für
-  `analyzeDependencies` trägt [slice-796](in-progress/slice-796-regelabhaengigkeiten-abfragen.md), die für `findByAttribute`
+  `analyzeDependencies` trägt [slice-796](in-progress/slice-796-regelabhaengigkeiten-abfragen.md),
+  die für `findByAttribute`
   [slice-797](open/slice-797-objekte-nach-gleichem-wert-auswaehlen.md). [Slice
   306](done/slice-306-numerische-regelausdruecke-anbinden.md) trägt in R-19 die numerischen Ausdrücke von der Typprüfung
   bis zur Laufzeit, [Slice 307](done/slice-307-text-regelausdruecke-anbinden.md) die Textoperationen. Weiter offen sind

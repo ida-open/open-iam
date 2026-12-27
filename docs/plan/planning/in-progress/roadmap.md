@@ -19,7 +19,7 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-004-kern](../wave-004-kern.md)
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
-Nichts in Arbeit.
+In Arbeit ist [slice-796](slice-796-regelabhaengigkeiten-abfragen.md) in wave-004-kern.
 
 
 
