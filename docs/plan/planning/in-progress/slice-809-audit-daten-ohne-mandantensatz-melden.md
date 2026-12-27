@@ -51,13 +51,14 @@ Spezifikation ist seit dem 2026-12-26 ergänzt; er gehört nicht zum Diff dieses
 - Keine Prüfung der Kette unter einer solchen Kennung — `verifyChain` bleibt dort `TENANT_UNKNOWN` (`SPEC-222` Nr. 4
   i) (1)).
 - Keine fremde Kennung der Installation und keine Zeile mit `sequence` 0 oder kleiner —
-  [slice-808](slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md).
+  [slice-808](../open/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md).
 - Kein Entfernen der Daten und kein Nachtragen des Satzes — die Prüfung meldet, der Betreiber untersucht.
 - Kein DDL und kein neuer Index — die Abfrage nutzt die Primärschlüssel (§3, Aufwand).
 - Kein geändertes Verhalten von Prüfkommando und Restore, wenn die Mandantensätze schon vorher nicht lesbar sind — es
   scheitert sichtbar.
 - Keine Umsetzung von `AuditRetention` —
-  [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md); `runInstallation`
+  [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md);
+  `runInstallation`
   ruft diese Prüfung und erhält den Befund ohne eigene Arbeit.
 
 ## 2. Definition of Done
@@ -181,10 +182,16 @@ allein den Port.
 | `SPEC-482` Nr. 1: `TENANT_UNKNOWN` auch, wenn Ereignisse unter der Kennung liegen; Nr. 5: Rechte des Aufrufs | M1; Nr. 5: Ausnahme, unverändert |
 | `SEC-13` (l) und Anm. 4 (l) | O1; das erste Ereignis liegt ohne Kettenkopf im Speicher |
 | [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md), Fitness Function, a-check: allein anfügende Anwendungsfälle | `make architecture-check` in `make gates`; `chainTenantIds` liest |
-| [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md), Fitness Function, Security-Negativtest `SEC-13` | O1 für (l); die übrigen Buchstaben: [slice-766](slice-766-angriffe-auf-audit-kette-und-berechtigungsabfragen-belegen.md) |
+| [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md), Fitness Function, Security-Negativtest `SEC-13` | O1 für (l); die übrigen Buchstaben: [slice-766](../open/slice-766-angriffe-auf-audit-kette-und-berechtigungsabfragen-belegen.md) |
 | [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md), Fitness Function, E2E, Konfigurationsprüfung, Lastmessung | Ausnahme: ihr Gegenstand ändert sich nicht |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md), Fitness Function, `PERS-CT` je Persistenzadapter | C1, C2, `make contract-test` und die Integration der Persistenz |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md), Fitness Function, übrige Zeilen | Ausnahme: keine neue Kante, kein geänderter Worker; die Importregeln hält `make architecture-check` |
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `AuditVerifierDurchstichTest` „die produktive Prüfung erfüllt die drei Fahrszenarien gegen PostgreSQL“ | `AuditVerifierDurchstichTest` „die produktive Prüfung erfüllt die Fahrszenarien gegen PostgreSQL“ | Ziel hält alles |
 
 ## 4. Trigger
 
@@ -195,25 +202,28 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 diesen Plan freigegeben. Den Bau hat er noch nicht freigegeben.
 
 **Start** (`next` → `in-progress`): Der Nutzer hat den Bau freigegeben, und das Planreview ist bestanden und
-eingearbeitet. [slice-807](slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) und
-[slice-808](slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) liegen in `done/`. Kein Slice in
+eingearbeitet. [slice-807](../open/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) und
+[slice-808](../open/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) liegen in `done/`.
+Kein Slice in
 `in-progress/` ändert `Audit.kt`, `AuditVerification.kt`, `StoredAuditVerifier.kt` oder `PostgresAuditChainStore.kt`
 (Ort: §3 der Pläne dort).
 
 **Berührungen:**
 
-- [slice-589](slice-589-uebergaben-zu-fehlerhaften-vermerken-anwenden.md) ändert ebenfalls `Audit.kt`; nicht
+- [slice-589](../open/slice-589-uebergaben-zu-fehlerhaften-vermerken-anwenden.md) ändert ebenfalls `Audit.kt`; nicht
   nebeneinander.
-- [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) startet später.
+- [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) startet später.
   Braucht es am `AuditChainStore` eine weitere Operation, teilt es den Port.
-- [slice-766](slice-766-angriffe-auf-audit-kette-und-berechtigungsabfragen-belegen.md) führt `SEC-13` ohne (l); (l)
+- [slice-766](../open/slice-766-angriffe-auf-audit-kette-und-berechtigungsabfragen-belegen.md) führt `SEC-13` ohne (l);
+  (l)
   belegt O1.
-- [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
-  [slice-648](slice-648-entzug-im-zweifel.md) und
-  [slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) ändern `docs/user/betrieb-audit.md`
-  an anderer Stelle; [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) ergänzt in
+- [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
+  [slice-648](../open/slice-648-entzug-im-zweifel.md) und
+  [slice-789](../open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) ändern
+  `docs/user/betrieb-audit.md`
+  an anderer Stelle; [slice-707](../open/slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) ergänzt in
   `AuditVerifierDurchstichTest.kt` allein Tags. Gleichzeitig möglich.
-- [slice-606](slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md) teilt die
+- [slice-606](../open/slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md) teilt die
   Kompositionen der Referenzanwendung. Wer später kommt, zieht nach.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
