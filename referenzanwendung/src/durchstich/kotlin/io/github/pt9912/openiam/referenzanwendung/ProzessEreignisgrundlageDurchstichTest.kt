@@ -1,11 +1,13 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.referenzanwendung.ProzessUrheberFixture.Companion.MEMBER
 import io.github.pt9912.openiam.referenzanwendung.ProzessUrheberFixture.Companion.PERSON_LINK
 import io.github.pt9912.openiam.referenzanwendung.ProzessUrheberFixture.Companion.ROLE
 import io.github.pt9912.openiam.referenzanwendung.ProzessUrheberFixture.Companion.UNIT
 import io.github.pt9912.openiam.referenzanwendung.ProzessUrheberFixture.Companion.UNIT_LINK
+import io.github.pt9912.openiam.referenzanwendung.ProzessUrheberFixture.Companion.actors
 import java.nio.file.Path
 import java.util.UUID
 import org.junit.jupiter.api.AfterAll
@@ -43,31 +45,34 @@ class ProzessEreignisgrundlageDurchstichTest {
         ProzessUrheberFixture(url, "grundlage-$name", archive.archive(), paket)
 
     /**
-     * U ändert die Quelle. Bei der Kopie ohne Wirkung hat X das Ziel schon auf denselben Wert gesetzt.
-     * Die Auswahl betrifft U; die Vergabe auf O trägt allein die Urheber von O.
+     * U ändert die Quelle. Bei einer Kopie ohne Wirkung hat X das Ziel schon auf denselben Wert gesetzt.
+     * Die folgende Schreibung eines Literals ist auf O und N gleich. V löst sie aus, U zählt allein bei der Wahl
+     * des Rollenbefehls. Vor dem ersten Schritt der Folgeinstanz zeigt der Bestand die Wirkung der Elterninstanz.
      *
      * @spec SPEC-401 Nr. 4 a) (5) O12: Die eigene Kopie übernimmt U auch bei einer Schreibung ohne Wirkung.
      * @spec SPEC-402 Nr. 7 e) Nur die Wahl zählt die übernommenen Urheber.
      * @spec SPEC-124 followUpOf
      */
     @Test
-    fun `der Entzug zaehlt U auch nach wirkungsloser Kopie und die Vergabe auf O bleibt erlaubt`() {
-        for ((name, same, action) in listOf(
-            Triple("kopie", false, END), Triple("ohne", true, END), Triple("vergabe", true, ASSIGN),
-        )) {
-            val alternative = if (action == END) ASSIGN else END
-            fixture("kopieren-$name", paket(own("anstoss"), action, alternative)).use { test ->
-                val unit = test.unit(test.x, "berichte")
-                val member = if (action == END) roleHolder(test, unit)
-                    else test.member(test.v, test.person, unit, mapOf("anstoss" to "berichte", "marke" to "alt"))
+    fun `der Entzug zaehlt U auch nach wirkungsloser Kopie und das Literal auf O traegt allein V`() {
+        val probe = """
+            {"stepId":"spur","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+              "typeId":${literal(MEMBER)},"objectId":${own("\$id")},
+              "properties":{"ziel":${literal(ROLE.toString(), "UUID")}}}},
+        """
+        for (same in listOf(false, true)) {
+            fixture("kopieren-$same", paket(own("anstoss"), END, ASSIGN, afterCopy = probe)).use { test ->
+                val member = roleHolder(test, test.unit(test.x, "berichte"))
                 test.write(test.u, MEMBER, member, "anstoss", "neu")
                 if (same) test.write(test.x, MEMBER, member, "marke", "neu")
                 val version = test.state(MEMBER, member).version
                 test.step()
-                assertEquals(if (same) version else version + 1, test.state(MEMBER, member).version, name)
+                assertEquals(if (same) version else version + 1, test.state(MEMBER, member).version)
+                test.step()
+                assertEquals(setOf("v"), actors(test.causes(StandKey.Position(MEMBER, member, "ziel"))))
                 repeat(3) { test.step() }
-                assertEquals(listOf("COMPLETED", "RUNNING"), test.instances(PROCESS, member).map { it.first }, name)
-                assertEquals(if (action == END) emptyList() else listOf(test.person), test.assigned(), name)
+                assertEquals(listOf("COMPLETED", "RUNNING"), test.instances(PROCESS, member).map { it.first })
+                assertEquals(emptyList<UUID>(), test.assigned())
             }
         }
     }
@@ -270,13 +275,13 @@ class ProzessEreignisgrundlageDurchstichTest {
          */
         fun paket(
             value: String, then: String, otherwise: String, rules: List<String> = emptyList(), steps: String = "",
-            before: String = "",
+            before: String = "", afterCopy: String = "",
         ) = """{"formatVersion":"1","packageId":"grundlage","version":"1","schemaRefs":["$MEMBER","$UNIT","identity"],
             "rules":[${(rules + STANDARD).joinToString(",")}],
             "processes":[{"id":"$PROCESS",
               "trigger":{"eventType":"ObjectChanged.v2","typeId":"$MEMBER","change":"CREATED"},"steps":[$steps
               {"stepId":"setzen","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
-                "typeId":${literal(MEMBER)},"objectId":${own("\$id")},"properties":{"marke":$value}}},
+                "typeId":${literal(MEMBER)},"objectId":${own("\$id")},"properties":{"marke":$value}}},$afterCopy
               {"stepId":"pruefen","type":"EVALUATE_RULE","ruleId":"trifft"},
               {"stepId":"wahl","type":"BRANCH","on":"pruefen","then":"${if (before.isEmpty()) "wirken" else "lage"}",
                 "otherwise":"sonst"},$before
