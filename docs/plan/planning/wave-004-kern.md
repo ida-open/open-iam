@@ -466,8 +466,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
 - Die offenen Slices stehen in §4 oben, in der Reihenfolge ihrer Abarbeitung. Wessen Vorgänger in `done/` liegen, darf
-  vorgezogen werden; maßgeblich ist die Startbedingung in §4 des jeweiligen Plans. Die längste Kette ist 735 → 296 →
-  615 → 635 → 303 → 304.
+  vorgezogen werden; maßgeblich ist die Startbedingung in §4 des jeweiligen Plans.
+  Slice 303 kann vor oder nach slice-615 und slice-635 starten. Slice 635 setzt slice-615 voraus.
+  Slice 304 wartet auf slice-303, slice-615, slice-704, slice-796 und slice-797.
 - Wave 003 liefert Persistenz, Objekt- und Relationsspeicher sowie die Speicherbelege für Audit und Aufträge.
 - Die produktiven Ports aus Slice 277 und 278 gehen Slice 153 voraus. Die Rückführung aus Slice 279
   und die Läufe aus Slice 739 und 740 gehen Slice 168 voraus; Slice 739 folgt Slice 280 und 632, Slice 740 folgt Slice
