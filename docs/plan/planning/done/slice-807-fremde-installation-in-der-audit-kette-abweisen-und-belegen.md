@@ -152,7 +152,8 @@ der Pläne dort).
 
 **Berührungen:**
 
-- [slice-808](../in-progress/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) startet nach diesem Slice.
+- [slice-808](../in-progress/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) startet nach
+  diesem Slice.
 - [slice-745](../open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) schreibt
   Ereignisse in die Kette der
   Installation und ändert `MemoryPersistence.kt` und `MemoryIssuerAudit.kt`;

@@ -23,7 +23,10 @@
 **Eingangs-Kontext**
 
 - slice-808 §3, slice-807 und slice-809
-- LH-FA-06, LH-QA-13, SPEC-441 Nr. 7, SPEC-222 Nr. 4 und 5, ADR-0023
+- SPEC-441 Nr. 7, SPEC-222 Nr. 4 und 5
+[LH-QA-13](../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) ·
+[LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
+[ADR-0023](../plan/adr/0023-audit-aufbewahrung-und-manipulationserkennung.md)
 - AGENTS.md §3 und §4
 
 ## Findings

@@ -187,16 +187,19 @@ Pläne dort).
   nebeneinander.
 - [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
   [slice-648](../open/slice-648-entzug-im-zweifel.md) und
-  [slice-789](../open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) ändern `docs/user/betrieb-audit.md`
+  [slice-789](../open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) ändern
+  `docs/user/betrieb-audit.md`
   an anderer Stelle; [slice-707](../open/slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) ergänzt in
   `AuditVerifierDurchstichTest.kt` allein Tags. Gleichzeitig möglich.
 - [slice-606](../open/slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md) teilt die
   Kompositionen der Referenzanwendung und kann E1 samt Fixture verschieben. Wer später kommt, zieht nach.
-- [slice-791](../open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) nimmt die Prüfung der Kette aus seiner Hülle
+- [slice-791](../open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) nimmt die Prüfung der Kette aus
+  seiner Hülle
   aus, damit eine fremde Zeile gemeldet wird; das bleibt so.
 - [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md),
   [slice-745](../open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) und
-  [slice-806](../open/slice-806-decideforauthorization-in-process-proof-check-halten.md) teilen keine Datei des Hauptcodes;
+  [slice-806](../open/slice-806-decideforauthorization-in-process-proof-check-halten.md) teilen keine Datei des
+  Hauptcodes;
   `soll.tsv` nennt keine Klasse der Audit-Kette.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -263,7 +266,8 @@ Hälften.
 `blf-security`, Tests und Anleitung.
 
 **Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-26, beim Start gegen das
-[Register](../observations/README.md) am 2026-12-27 wiederholt: `BEO-ALL/weiterlesen-ohne-eigene-grenze` (U2: Seiten allein aus
+[Register](../observations/README.md) am 2026-12-27 wiederholt: `BEO-ALL/weiterlesen-ohne-eigene-grenze` (U2: Seiten
+  allein aus
 übersprungenen Zeilen) und `BEO-ALL/double-und-adapter-weichen-an-randform-ab` (§6).
 
 Alle berührten Sub-Areas GF.
