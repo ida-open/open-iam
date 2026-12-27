@@ -95,7 +95,7 @@ class RestoreStartReihenfolgeTest {
         private val work = MemoryUnitOfWork(database)
         private val tenants = MemoryTenantRegistry(null)
         private val chain = MemoryAuditChainStore(database)
-        private val audit = ChainedAuditWriter(MemoryAuditLog(database), INSTALLATION) { now }
+        private val audit = ChainedAuditWriter(MemoryAuditLog(database, INSTALLATION), INSTALLATION) { now }
         private val keys = MemoryAuditKeys(null)
         private val manifest = mutableListOf<MemoryInstallationManifestStore>()
         private val modules = referenceModuleRegistry(

@@ -7,6 +7,8 @@ import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditLog
 import io.github.pt9912.openiam.blf.api.AuditRecord
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.Tenant
@@ -126,11 +128,17 @@ private fun Transaction.checkChainScope(defect: Defect?, scope: TransactionScope
  * `AuditLog` im Speicher: eine Kette je Geltungsraum, der Kopf bis zum Ende der Transaktion gesperrt. Der Kopf ist
  * ein eigener Bestand, den `append` fortschreibt und `AuditChainStore.remove` nicht ändert.
  */
-class MemoryAuditLog(private val database: MemoryDatabase) : AuditLog {
+class MemoryAuditLog(
+    private val database: MemoryDatabase,
+    private val installationId: String? = null,
+) : AuditLog {
     private val defect = database.defect
 
     override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord): AuditRecord {
         tx.checkChainScope(defect, scope)
+        if (scope == TransactionScope.Installation && installationId == null) {
+            throw BlfException(ErrorCode.INSTALLATION_CONFIGURATION_INVALID)
+        }
         val key = auditKey(defect, scope)
         val headKey = auditKey(defect, scope, "audit-head")
         if (defect != Defect.HEAD_NOT_LOCKED) tx.memory().lock(key, LockMode.EXCLUSIVE)
@@ -145,8 +153,12 @@ class MemoryAuditLog(private val database: MemoryDatabase) : AuditLog {
 
     /** Das Ereignis gehört zur Kette von [scope]: der Mandant allein, oder die Installation ohne Mandant. */
     private fun requireOwnEvent(scope: TransactionScope, draft: AuditEventDraft) {
-        val tenant = (scope as? TransactionScope.Tenant)?.tenantId
-        if (draft.tenantId != tenant || (draft.installationId == null) != (tenant != null)) throw ScopeViolation()
+        val matches = when (scope) {
+            is TransactionScope.Tenant -> draft.tenantId == scope.tenantId && draft.installationId == null
+            TransactionScope.Installation -> draft.tenantId == null && draft.installationId != null &&
+                (defect == Defect.APPEND_FOREIGN_INSTALLATION || draft.installationId == installationId)
+        }
+        if (!matches) throw ScopeViolation()
     }
 
     /** Lesemittel des Aufrufers: die festgeschriebene Kette je Geltungsraum. */

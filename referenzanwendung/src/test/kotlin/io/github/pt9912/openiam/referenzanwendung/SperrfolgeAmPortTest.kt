@@ -149,7 +149,7 @@ class SperrfolgeAmPortTest {
     }
 
     private val audit = object : AuditWriter {
-        private val chained = ChainedAuditWriter(MemoryAuditLog(database), "werk", clock)
+        private val chained = ChainedAuditWriter(MemoryAuditLog(database, "werk"), "werk", clock)
 
         override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
             steps += "kettenkopf"

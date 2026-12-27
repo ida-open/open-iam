@@ -31,7 +31,7 @@ internal class SatzWelt(val installation: String = "contract-installation", val 
     val tenants = MemoryTenantRegistry(null)
     val counters = MemoryCounterStore(null)
     val chain = MemoryAuditChainStore(database)
-    val log = MemoryAuditLog(database)
+    val log = MemoryAuditLog(database, installation)
     val writer: AuditWriter = ChainedAuditWriter(log, installation, clock)
 
     fun tenant(tenantId: TenantId, state: TenantState = TenantState.ACTIVE) {

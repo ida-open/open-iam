@@ -29,7 +29,7 @@ import java.util.UUID
 internal class MemoryDrivingAudit : AuditCheckpointFixture {
     private val database = MemoryDatabase()
     private val unitOfWork = MemoryUnitOfWork(database)
-    private val log = MemoryAuditLog(database)
+    private val log = MemoryAuditLog(database, AuditLogContract.INSTALLATION)
     private val store = MemoryAuditChainStore(database)
     private val states = mutableMapOf<TenantId, TenantState>()
     private val keys = MemoryAuditKeys(null)

@@ -327,6 +327,12 @@ class ChainedAuditWriterTest {
         assertThrows<ScopeViolation> {
             writer.append(installationTx, TransactionScope.Installation, listOf(installation, a))
         }
+        val foreign = installation.copy(auditId = UUID(0, 87), installationId = "installation-b")
+        val failure = assertThrows<ScopeViolation> {
+            writer.append(installationTx, TransactionScope.Installation, listOf(installation, foreign))
+        }
+        assertFalse(failure.message.orEmpty().contains("installation-a"))
+        assertFalse(failure.message.orEmpty().contains("installation-b"))
         assertEquals(emptyList<TransactionScope>(), log.scopes)
         writer.append(installationTx, scopeB, listOf(b))
         val record = log.records.single()

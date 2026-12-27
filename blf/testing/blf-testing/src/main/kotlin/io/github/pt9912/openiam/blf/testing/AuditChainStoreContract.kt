@@ -407,7 +407,8 @@ object AuditChainStoreContract {
     /**
      * `PERS-CT-18`: In `TENANT(A)` ist jede Operation mit dem Geltungsraum von B oder der Installation eine
      * `ScopeViolation` ohne Kennung in der Meldung, und die Transaktion rollt zurück; in der Installation gelingt jede,
-     * ebenso die Aufrufe mit A. Ein Ereignis aus `seal`, das nicht zur Kette gehört, weist `append` ebenso ab.
+     * ebenso die Aufrufe mit A. Das Ereignis aus `seal` muss auch die eigene Installation nennen, wenn der
+     * Geltungsraum die Installation ist. Jeder der vier Fehlfälle lässt beide Mandanten und die Installation unberührt.
      */
     private fun scopeIsChecked(subject: AuditChainStoreSubject) = with(subject) {
         appendAll(tenantB, 1, 2)
@@ -450,18 +451,23 @@ object AuditChainStoreContract {
 
     /** `append` ruft `seal` genau einmal und schreibt weder Ereignis noch Kopf, wenn das Ereignis nicht passt. */
     private fun AuditChainStoreSubject.foreignEventsAreRejected() {
-        val pairs = listOf(tenantA to tenantB, tenantA to installation, installation to tenantA)
+        val foreignId = "foreign-installation"
+        val chains = listOf(tenantA, tenantB, installation)
+        val pairs = listOf(
+            tenantA to tenantB, tenantA to installation, installation to tenantA, installation to installation,
+        )
         for ((scope, owner) in pairs) {
-            val before = listOf(scope, owner).map { records(it) to head(it) }
+            val id = if (scope == installation && owner == installation) foreignId else AuditLogContract.INSTALLATION
+            val before = chains.map { records(it) to head(it) }
             val seen = mutableListOf<AuditHead>()
             expectScopeViolation(
                 "append in $scope mit einem Ereignis von $owner",
-                listOf(A.value, B.value, AuditLogContract.INSTALLATION),
+                listOf(A.value, B.value, AuditLogContract.INSTALLATION, foreignId),
             ) {
-                unitOfWork.execute(scope) { tx -> log.append(tx, scope, AuditLogContract.seal(8, owner, seen)) }
+                unitOfWork.execute(scope) { tx -> log.append(tx, scope, AuditLogContract.seal(8, owner, seen, id)) }
             }
             oracle(seen.size == 1) { "append in $scope rief seal ${seen.size}-mal" }
-            oracle(listOf(scope, owner).map { records(it) to head(it) } == before) {
+            oracle(chains.map { records(it) to head(it) } == before) {
                 "append in $scope mit einem Ereignis von $owner änderte eine Kette"
             }
         }

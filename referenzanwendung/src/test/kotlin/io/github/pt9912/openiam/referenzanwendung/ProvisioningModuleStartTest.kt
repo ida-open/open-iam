@@ -118,7 +118,7 @@ class ProvisioningModuleStartTest {
         private val directory = RecordIdentityDirectory(identity, relations)
         private val stands = MemoryStandCauseStore()
         private val counters = MemoryCounterStore(null)
-        private val auditLog = MemoryAuditLog(database)
+        private val auditLog = MemoryAuditLog(database, "werk")
         private val audit = ChainedAuditWriter(auditLog, "werk", clock)
         private val events = OutboxEventWriter(MemoryOutboxStore(database))
         private val catalog = object : CatalogView {

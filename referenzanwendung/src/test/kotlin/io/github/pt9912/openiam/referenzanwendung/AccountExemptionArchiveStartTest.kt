@@ -54,7 +54,7 @@ class AccountExemptionArchiveStartTest {
     private val tenants = MemoryTenantRegistry(null)
     private val ledger = RecordDurableMarkLedger(records)
     private val archive = MemoryMarkArchive(null)
-    private val logs = MemoryAuditLog(workDatabase)
+    private val logs = MemoryAuditLog(workDatabase, "werk-exemptions")
     private val clock = MemoryClock(null).apply { setSource(now) }.clock
     private var counted = 0L
     private val observer = object : ObservabilityPort by ReferenceBrokerReceptionTest.Observer {

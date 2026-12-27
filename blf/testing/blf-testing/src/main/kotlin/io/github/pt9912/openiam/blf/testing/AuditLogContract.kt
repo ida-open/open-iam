@@ -50,7 +50,11 @@ object AuditLogContract {
         ContractCase("ISO-06", ::chainsAreSeparate),
     )
 
-    internal fun draft(number: Long, scope: TransactionScope): AuditEventDraft {
+    internal fun draft(
+        number: Long,
+        scope: TransactionScope,
+        installationId: String = INSTALLATION,
+    ): AuditEventDraft {
         val installed = scope == TransactionScope.Installation
         val reference = if (installed) ObjectRef("AUDIT_CHAIN", null, INSTALLATION, number)
         else ObjectRef("object", "contract-object", contractId(number).toString(), 1)
@@ -63,7 +67,7 @@ object AuditLogContract {
             occurredAt = Instant.parse("2030-01-02T03:04:05Z"),
             correlationId = "corr-$number",
             outcome = if (installed) "EXECUTED" else "SUCCESS",
-            installationId = INSTALLATION.takeIf { installed },
+            installationId = installationId.takeIf { installed },
         )
     }
 
@@ -72,11 +76,12 @@ object AuditLogContract {
         number: Long,
         scope: TransactionScope,
         seen: MutableList<AuditHead>,
+        installationId: String = INSTALLATION,
     ): (AuditHead) -> AuditRecord = { head ->
         seen += head
         val previous = head.eventHash ?: ROOT
         AuditRecord(
-            AuditEvent(draft(number, scope), previous, "e$number>$previous"),
+            AuditEvent(draft(number, scope, installationId), previous, "e$number>$previous"),
             Instant.parse("2030-01-02T03:04:06Z"),
         )
     }

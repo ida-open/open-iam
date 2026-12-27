@@ -893,6 +893,9 @@ enum class Defect {
     /** `append` nimmt ein Ereignis, das nicht zur Kette des Geltungsraums gehört. */
     APPEND_FOREIGN_EVENT,
 
+    /** In der Kette der Installation genügt irgendeine Installationskennung. */
+    APPEND_FOREIGN_INSTALLATION,
+
     /** `pageByValue` findet zu einem unzulässigen Suchwert nichts, statt mit einem Programmfehler zu enden. */
     PAGE_BY_VALUE_UNFIT_VALUE_EMPTY,
 

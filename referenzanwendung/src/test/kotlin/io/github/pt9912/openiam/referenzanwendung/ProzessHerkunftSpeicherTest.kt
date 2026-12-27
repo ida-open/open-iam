@@ -174,7 +174,9 @@ private class HerkunftsKomposition {
     private val commands = MemoryCommandStore(null)
     private val outbox = MemoryOutboxStore(database)
     private val auditChain = MemoryAuditChainStore(database)
-    private val audit = ChainedAuditWriter(MemoryAuditLog(database), Basiskomposition.INSTALLATION_ID, clock)
+    private val audit = ChainedAuditWriter(
+        MemoryAuditLog(database, Basiskomposition.INSTALLATION_ID), Basiskomposition.INSTALLATION_ID, clock,
+    )
     private val stepAudit = ProcessStepAudit(beobachtetesAudit())
     private val ledger = DefaultCommandLedger(beobachteteBefehle(), clock)
     private val allowlist = TenantAllowlist(

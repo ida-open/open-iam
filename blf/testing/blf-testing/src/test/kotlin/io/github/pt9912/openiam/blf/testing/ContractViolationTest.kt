@@ -434,6 +434,7 @@ class ContractViolationTest {
         v("audit-chain-store", Defect.NO_ROLLBACK, "PERS-CT-01", "PERS-CT-07", "PERS-CT-18"),
         v("audit-chain-store", Defect.HEAD_NOT_LOCKED, "PERS-CT-07"),
         v("audit-chain-store", Defect.APPEND_FOREIGN_EVENT, "PERS-CT-18"),
+        v("audit-chain-store", Defect.APPEND_FOREIGN_INSTALLATION, "PERS-CT-18"),
         v("audit-chain-store", Defect.CHAIN_SHARED, "PERS-CT-16", "PERS-CT-18", "ISO-01", "ISO-03", "ISO-06"),
         v("audit-chain-store", Defect.IGNORES_TENANT_READ, "PERS-CT-16", "PERS-CT-18", "ISO-01", "ISO-03", "ISO-06"),
         v("audit-chain-store", Defect.IGNORES_TENANT_WRITE, "PERS-CT-16", "ISO-03"),

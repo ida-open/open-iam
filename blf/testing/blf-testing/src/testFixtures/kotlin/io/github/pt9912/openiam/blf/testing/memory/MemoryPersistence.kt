@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
+import io.github.pt9912.openiam.blf.testing.AuditLogContract
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
 import io.github.pt9912.openiam.blf.api.DataType
@@ -50,7 +51,7 @@ class MemoryPersistence(
     private val table = RecordContractTable.PROBE
     private val records = MemoryRecordStore(defect, declarations)
     private val tenants = MemoryTenantRegistry(defect)
-    private val audit = MemoryAuditLog(database)
+    private val audit = MemoryAuditLog(database, AuditLogContract.INSTALLATION)
     private val chain = MemoryAuditChainStore(database)
     private val counters = MemoryCounterStore(defect)
     private val commands = MemoryCommandStore(defect)

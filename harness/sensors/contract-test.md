@@ -26,7 +26,8 @@ bekannten Handelnden, mit `onlyBy`, ohne Modell, in den unzulässigen Kontexten 
 Bindung mit Gegenanforderung einer zweiten Transaktion bis zur Freigabe.
 `PERS-CT-11` lässt zwei Transaktionen denselben nicht geführten Mandantensatz lesen und anlegen; die zweite wartet und
 endet mit `CONFLICT`. `PERS-CT-13` liest die Zeitpunkte der Outbox auf die Nanosekunde zurück, `PERS-CT-18` weist das
-Ereignis einer fremden Kette aus `seal` ab, und `PERS-CT-21` weist Suchwerte ab, die nicht zum Attribut passen.
+Ereignis einer fremden Kette aus `seal` ab, auch das einer anderen Installation. `PERS-CT-21` weist Suchwerte ab, die
+nicht zum Attribut passen.
 Die Fälle von `object-store` zählen über `removeForms` in einer abgebrochenen Transaktion die Gleichheitsformen des
 geltenden Stands und die je Wert abgelegten: Ein neuer Wert, eine leere Liste und ein nicht genanntes Attribut lassen
 frühere Formen stehen, Löschen, Tilgung und das Entfernen eines Schlüssels nehmen sie mit.

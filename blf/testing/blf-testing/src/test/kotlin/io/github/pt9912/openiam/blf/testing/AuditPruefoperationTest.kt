@@ -227,6 +227,19 @@ class AuditPruefoperationTest {
         }
     }
 
+    /** @spec SPEC-222 Nr. 4 e) Das letzte Glied trägt trotz passendem Hash die Kennung einer fremden Installation. */
+    @Test
+    fun `fremde Installation am letzten Glied ergibt genau einen Kettenbruch an diesem Ereignis`() {
+        val db = AuditPruefBestand()
+        val installation = TransactionScope.Installation
+        db.append(db.draft(installation, 1), pruefZeit)
+        val last = db.append(db.draft(installation, 2), pruefZeit).event.draft.auditId
+        db.forge(installation, last) { it.copy(installationId = "foreign-installation") }
+        val report = db.verifier().verifyInstallationChain(null)
+        assertEquals(VerificationResult.FINDINGS, report.result)
+        assertEquals(listOf(FindingCode.CHAIN_BROKEN to last), report.findings.map { it.code to it.auditId })
+    }
+
     /**
      * Ein Prüfpunkt mit `tenantId` eines anderen Mandanten in der Kette
      * von A, signiert mit dem Schlüssel von A, ist genau ein Befund `MANIPULATION` von A an seiner `sequence`
