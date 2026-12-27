@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `PERS-CT-18` · `SPEC-482` Nr. 1, Nr. 5 und `AVR-SC-04` · `SPEC-352` Nr. 4 · `SPEC-300` Nr. 6 b) · `SPEC-057` (`SEC-13`
 (l)) — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (main)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-26.
 

@@ -125,7 +125,7 @@ vergessen wird.
 | [slice-806](open/slice-806-decideforauthorization-in-process-proof-check-halten.md) | `decideForAuthorization` und `checkScope` in process-proof-check halten | SPEC-082, SPEC-300, SPEC-382, SPEC-385, SPEC-388 |
 | [slice-807](open/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) | Fremde Installation in der Audit-Kette abweisen und belegen | SPEC-441, SPEC-440, SPEC-352 |
 | [slice-808](open/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) | Fremde und verdeckte Zeilen in der Audit-Prüfung melden | SPEC-441, SPEC-222 |
-| [slice-809](open/slice-809-audit-daten-ohne-mandantensatz-melden.md) | Audit-Daten ohne Mandantensatz melden | SPEC-222, SPEC-441, SPEC-482 |
+| [slice-809](in-progress/slice-809-audit-daten-ohne-mandantensatz-melden.md) | Audit-Daten ohne Mandantensatz melden | SPEC-222, SPEC-441, SPEC-482 |
 | [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) | Letzten Ausgang am Neuberechnungsauftrag speichern | SPEC-004, SPEC-441 |
 | [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) | Neuberechnung vor der Standwahl abwarten | SPEC-401, SPEC-124 |
 | [slice-771](done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) | Herkunft der Modultabellen im Installationsstand nachweisen | SPEC-256, SPEC-428 |
@@ -647,7 +647,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Kette der Installation im Audit:
     [slice-807](open/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) →
     [slice-808](open/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) →
-    [slice-809](open/slice-809-audit-daten-ohne-mandantensatz-melden.md).
+    [slice-809](in-progress/slice-809-audit-daten-ohne-mandantensatz-melden.md).
     Die Texte der Spezifikation sind übernommen, der Bau ist nicht freigegeben. slice-807 läuft nicht neben slice-745,
     slice-637, slice-699 oder slice-608, weil sie dieselben Tests oder Doubles ändern; eine Reihenfolge verlangt das
     nicht. slice-766 in wave-014 setzt voraus, dass slice-809 `SEC-13` (l) belegt; sonst wartet kein Slice auf die
