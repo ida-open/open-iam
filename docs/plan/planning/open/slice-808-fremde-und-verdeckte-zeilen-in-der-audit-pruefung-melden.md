@@ -50,7 +50,7 @@ der Spezifikation ist seit dem 2026-12-26 klargestellt; er gehört nicht zum Dif
   Mandanten, und der Leseweg hier ändert das nicht. Das liefert
   [slice-809](../done/slice-809-audit-daten-ohne-mandantensatz-melden.md), das nach diesem Slice startet.
 - Keine Abweisung beim Schreiben —
-  [slice-807](../next/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md).
+  [slice-807](../in-progress/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md).
 - Kein Entfernen fremder Zeilen — die Prüfung meldet, der Betreiber bereinigt.
 - Keine Bedingung in der Datenbank und keine Änderung am DDL — sie verhinderte, statt zu melden, und wer in den
   Speicher schreibt, umgeht sie oft.
@@ -151,7 +151,7 @@ sortiert bis zu alle fremden zusätzlich.
 | ebenda: In `TENANT(t)` allein Ereignisse von t | I7 |
 | ebenda: beschädigte Struktur allein mit `auditId` an ihrer Stelle | I6; für eigene Zeilen bestehender Fall |
 | `SPEC-222` Nr. 5 (a): Ein lesbares Ereignis mit anderer `installationId` zählt für (a) bis (g) nicht; sein `AUDIT_RESTORE` erfasst keine `restoreId` | U1, U2 für `restoreId`; U3 für (b); übrige: (a) Anfang der Kette betrifft allein Mandanten, (c) bis (g) folgen aus denselben Werten |
-| `SPEC-222` Nr. 4 b) (2) und e): eingefügtes oder entferntes Ereignis ist `CHAIN_BROKEN`; fremde Kennung ebenso, mit seiner `auditId` | E1; an der Prüfoperation K2 aus [slice-807](../next/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) |
+| `SPEC-222` Nr. 4 b) (2) und e): eingefügtes oder entferntes Ereignis ist `CHAIN_BROKEN`; fremde Kennung ebenso, mit seiner `auditId` | E1; an der Prüfoperation K2 aus [slice-807](../in-progress/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) |
 | `SPEC-222` Nr. 4 a): Ein Befund `MANIPULATION` ergibt Exit 1 für den Lauf | E1 |
 | [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md), Fitness Function, Security-Negativtest: eingefügter Eintrag gemeldet | E1, `make e2e-embedded` |
 | [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md), Fitness Function, Lastmessung mit aktiver Kette | Ausnahme: Das Anfügen ändert sich nicht |
@@ -166,7 +166,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 angenommen. Den Bau hat er noch nicht freigegeben.
 
 **Start** (`next` → `in-progress`): Der Nutzer hat den Bau freigegeben, und das Planreview ist bestanden und
-eingearbeitet. [slice-807](../next/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) liegt in `done/`.
+eingearbeitet. [slice-807](../in-progress/slice-807-fremde-installation-in-der-audit-kette-abweisen-und-belegen.md) liegt in `done/`.
 Kein Slice in `in-progress/` ändert `Audit.kt`, `RestoredChain.kt` oder `PostgresAuditChainStore.kt` (Ort: §3 der
 Pläne dort).
 
