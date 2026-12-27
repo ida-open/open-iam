@@ -48,7 +48,7 @@ gibt es nicht.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Schutz gegen gleichzeitig schreibende Prozesse —
-  [slice-772](../open/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) baut den Port,
+  [slice-772](../next/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) baut den Port,
   [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) bindet ihn.
 - Keine Änderung an `Basiskomposition.kt` — sie bindet erst
   [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
@@ -233,7 +233,7 @@ dessen Lauftabelle auf. [slice-316](../open/slice-316-explizite-archivabschaltun
 Tabelle in `blf-engine.yaml` und erzeugt die Stände neu.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-772](../open/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) beginnt; `provenEmpty`
+[slice-772](../next/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) beginnt; `provenEmpty`
 liest den Nachweis.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -321,7 +321,7 @@ bleibt der Eintrag mit `IN_USE`. Einen vorhandenen Bestand übernehmen `make mod
   `BEO-ALL/benannt-statt-gebaut-ohne-traeger` ohne Beleg: Jede Ausnahme in §3 hat ihren Träger. F-2, F-3 und V-2 ohne
   Eintrag: im Slice behoben.
 - **Folge-Slices:** keiner neu.
-  [slice-772](../open/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) liest den Nachweis
+  [slice-772](../next/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) liest den Nachweis
   für `provenEmpty`, [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) sperrt laufende
   Schreiber und Werkzeugläufe aus. Ergänzt sind außerdem
   [slice-610](../open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md),

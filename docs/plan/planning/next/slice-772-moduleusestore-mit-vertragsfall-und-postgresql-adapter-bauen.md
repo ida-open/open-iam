@@ -38,12 +38,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Keine Komposition bindet ihn schon.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-572-plan-review.md)): Teil B aus
-[slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
+[slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Bindung einer Komposition und kein Werkzeuglauf —
-  [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
+  [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
 - Kein Nachweis der Tabellen —
   [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md); `provenEmpty`
   liest ihn.
@@ -124,7 +124,7 @@ Aussagen-Berührung steht hier gar nicht.
 U9 stellt die Frist über den Aufbau des Adapters klein; der Fall wartet nicht auf der Wanduhr.
 
 **Festlegungen:** `bind` wartet nicht: Hält ein Werkzeug den Ausschluss, scheitert es sofort und gibt frei, was es schon
-hält. Die Komposition macht daraus in [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
+hält. Die Komposition macht daraus in [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
 `PORT_UNAVAILABLE`. Die Schlüssel der Sperren bildet `AdvisoryLockKeys` in einem eigenen Namensraum, in dem Bindung,
 Schutz und Ausschluss denselben Schlüssel verwenden.
 
@@ -143,7 +143,7 @@ richtet dieselbe Fixture ein wie bei `PERS-CT-33`.
 | `SPEC-441` Nr. 2 i): Bindung, Schutz, Ausschluss, Leerheit, Prüffrist, Ausschluss von Bestätigung und Freigabe | U1 a bis U11 |
 | `SPEC-441` Nr. 9, `PERS-CT-30` | U1 a bis U1 h |
 | `SPEC-428` Nr. 8 a): Schutz bis Commit, Bestätigung auf der ursprünglichen Sitzung | U2 bis U6, U9, U10 |
-| `SPEC-386` Nr. 6: Stellung zum Rechtezähler | Ausnahme: [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) K3 und K9 |
+| `SPEC-386` Nr. 6: Stellung zum Rechtezähler | Ausnahme: [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) K3 und K9 |
 | DoD Port / Vertrag / PostgreSQL | U1 a bis U1 h / U1 a bis U1 h, U8 / U2 bis U7, U9 bis U11 |
 
 ## 4. Trigger
@@ -158,7 +158,7 @@ Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-api` (Ort: die 
 Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-771.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) beginnt.
+[slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
