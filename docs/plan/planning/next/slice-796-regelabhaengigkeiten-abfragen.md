@@ -40,7 +40,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 welchen Pfad liest und welches sie schreibt. Das ist die Operation `analyzeDependencies`.
 
 **Bindung:** `BusinessLogicRuntime` ist nach diesem Slice noch nicht gebunden. Die Komponente ist über die
-Basiskomposition erreichbar; den Port bindet [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md),
+Basiskomposition erreichbar; den Port bindet
+[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md),
 wenn
 alle vier Operationen gebaut sind.
 
