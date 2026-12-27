@@ -54,7 +54,7 @@ vor.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Nicht `analyzeDependencies` — [slice-796](../next/slice-796-regelabhaengigkeiten-abfragen.md)
+- Nicht `analyzeDependencies` — [slice-796](../in-progress/slice-796-regelabhaengigkeiten-abfragen.md)
   baut die Komponente; hier wird
   sie gebunden.
 - Nicht `findByAttribute` und nicht der Gegenstand von
@@ -205,7 +205,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 1. [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
    [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
    [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
-   [slice-796](../next/slice-796-regelabhaengigkeiten-abfragen.md) und
+   [slice-796](../in-progress/slice-796-regelabhaengigkeiten-abfragen.md) und
    [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md) liegen in `done/`.
 2. Der Text zu `SPEC-025` und `SPEC-456` Nr. 3, nach dem `ProposedChange` dieselbe Wertform trägt wie das Objekt
    (`ObjectValue`), liegt auf `main`; der Nutzer hat ihn am 2026-12-25 angenommen.

@@ -52,7 +52,7 @@ deshalb die Zellen S1 bis S6.
   [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) — sie liegen in einer anderen Welle.
 - Nicht die weitere Komposition — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Nicht der Aufruf mit zwei verschiedenen Mandanten aus `E2E-020`: Nur die Eingaben der Laufzeit tragen einen eigenen
-  Mandanten; [slice-796](../next/slice-796-regelabhaengigkeiten-abfragen.md)
+  Mandanten; [slice-796](../in-progress/slice-796-regelabhaengigkeiten-abfragen.md)
   baut die erste davon und trägt den Teilfall (A2).
 - Keine Änderung am Hauptcode; allein das Testkit folgt dem Text zu `OBJECT_REFERENCED` (S5, S7). Ein Befund geht als
   eigener Slice an die Stelle, die ihn verursacht.
@@ -139,7 +139,7 @@ Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die C
 | Satz | Ausgang |
 |---|---|
 | `E2E-020`: Aufrufe | M1, M3 bis M6 |
-| `E2E-020`: Kontext und Eingabe nennen verschiedene Mandanten | Ausnahme: [slice-796](../next/slice-796-regelabhaengigkeiten-abfragen.md), A2; der Objektport nimmt den Mandanten allein im Kontext |
+| `E2E-020`: Kontext und Eingabe nennen verschiedene Mandanten | Ausnahme: [slice-796](../in-progress/slice-796-regelabhaengigkeiten-abfragen.md), A2; der Objektport nimmt den Mandanten allein im Kontext |
 | `E2E-020`: vor jedem Zugriff; Anweisungsprotokoll | M7 |
 | `E2E-020`: nach der Aufhebung; Mandant B | M5 |
 | `E2E-010`: Lesen, Ändern, Löschen | T1 |

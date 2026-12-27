@@ -50,7 +50,7 @@ alle vier Operationen gebaut sind.
 
 - Nicht die Bindung von `BusinessLogicRuntime`, nicht `validate` und `evaluate` samt ihrem Teil von `E2E-039` —
   [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
-- Nicht `analyzeDependencies` — [slice-796](../next/slice-796-regelabhaengigkeiten-abfragen.md).
+- Nicht `analyzeDependencies` — [slice-796](../in-progress/slice-796-regelabhaengigkeiten-abfragen.md).
 - Nicht der REST-Teil von `PSEUDO-E2E-004` und nicht die Abfragearten Teiltext, Bereich, Muster und Sortierung:
   `AttributeQuery` hat dafür kein Feld, sie entstehen erst an der Schnittstelle —
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
