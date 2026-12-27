@@ -137,6 +137,42 @@ class AuditVerifierDurchstichTest {
         assertEquals(emptyList<Any>(), installationReport["findings"])
     }
 
+    /**
+     * @spec SPEC-222 Nr. 4 a), b) (2) und e) · das eingefügte Glied erzeugt einen Befund an seiner Audit-Kennung
+     */
+    @Test
+    fun `der Betreiber sieht den Kettenbruch am fremden Ereignis mit Exit 1`() {
+        val db = derived("audit_verify_foreign")
+        val installation = TransactionScope.Installation
+        db.append(db.draft(installation, 1), auditVerifyTime)
+        val checkpoint = db.appendCheckpoint(installation, auditVerifyTime.plusSeconds(1))
+        val head = db.chain(installation).last().event
+        val inserted = db.draft(installation, 3, auditVerifyTime.plusSeconds(2))
+        db.append(inserted, inserted.occurredAt)
+        db.execute(
+            "UPDATE blf_installation_audit_event SET installation_id = 'foreign-canary' " +
+                "WHERE audit_id = '${inserted.auditId}'",
+        )
+        db.execute(
+            "UPDATE blf_installation_audit_head SET sequence = 2, audit_id = '${head.draft.auditId}', " +
+                "event_hash = '${head.eventHash}'",
+        )
+        val file = work.resolve("foreign-keys.tsv")
+        val config = "scope\tINSTALLATION\t-\t${checkpoint.sequence}\n"
+        Files.writeString(file, config + keyLine(db.keys.keys(installation).single()))
+
+        val (exit, output) = operator(db, file)
+
+        assertEquals(1, exit, output)
+        val line = output.lineSequence().single { it.contains("\"scope\":\"installation\"") }
+        val report = JsonReader.read(line) as Map<*, *>
+        val findings = report["findings"] as List<*>
+        assertTrue(findings.filterIsInstance<Map<*, *>>().any {
+            it["code"] == "CHAIN_BROKEN" && it["auditId"] == inserted.auditId.toString()
+        }, output)
+        assertFalse(output.contains("foreign-canary"))
+    }
+
     /** @spec SPEC-482 Nr. 1 SEC-13 (l) Die Ausgabe verdeckt eine formwidrige Kennung samt Datenbanktext. */
     @Test
     fun `Installationsbefunde nennen nur gültige Kennungen und beschädigte Mandantensätze ergeben Exit 2`() {
@@ -200,7 +236,8 @@ class AuditVerifierDurchstichTest {
 
     private fun keyLine(key: io.github.pt9912.openiam.blf.api.AuditSigningKey): String =
         listOf(
-            "key", "TENANT", checkNotNull(key.tenantId).value, key.keyId, key.algorithm.name,
+            "key", if (key.tenantId == null) "INSTALLATION" else "TENANT", key.tenantId?.value ?: "-",
+            key.keyId, key.algorithm.name,
             Base64.getEncoder().encodeToString(key.publicKey.encoded), key.validFrom.toString(), "-", "-", "-",
         ).joinToString("\t", postfix = "\n")
 

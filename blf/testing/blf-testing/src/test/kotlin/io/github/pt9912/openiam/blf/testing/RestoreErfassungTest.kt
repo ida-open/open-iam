@@ -26,6 +26,38 @@ import org.junit.jupiter.api.assertThrows
 
 /** Erfassen eines Restores in der gespeicherten Kette (`StoredAuditRecovery`) über der Kette im Speicher. */
 class RestoreErfassungTest {
+    /** @spec SPEC-222 Nr. 5 (a) · ein fremdes Restore erfasst die Angabe der Installation nicht */
+    @Test
+    fun `hinter einem fremden Restore derselben Kennung entstehen das eigene Restore und sein Prüfpunkt`() {
+        val scope = TransactionScope.Installation
+        val welt = RestoreWelt()
+        welt.history(scope)
+        welt.recovery().recordInstallationRestore("restore-1", restoreAt, 4)
+        val foreign = welt.restores(scope).single().draft.auditId
+        welt.db.change(scope, foreign) { it.copy(installationId = "other") }
+
+        welt.recovery().recordInstallationRestore("restore-1", restoreAt, 4)
+
+        val own = welt.restores(scope).single { it.draft.installationId == PRUEF_INSTALLATION }
+        assertEquals("restore-1", own.restoreData().restoreId)
+        assertEquals(own.draft.auditId, welt.gapCheckpoints(scope).last().headAuditId)
+        assertEquals(2, welt.gapCheckpoints(scope).size)
+    }
+
+    /** @spec SPEC-222 Nr. 5 (b) · der Zeitpunkt eines fremden Glieds am Kopf trägt den Lückenbeginn nicht */
+    @Test
+    fun `die Lücke beginnt bei der Epoche wenn der Kopf auf ein fremdes Ereignis zeigt`() {
+        val scope = TransactionScope.Installation
+        val welt = RestoreWelt()
+        welt.history(scope)
+        val id = checkNotNull(welt.head(scope).auditId)
+        welt.db.change(scope, id) { it.copy(installationId = "other") }
+
+        welt.recovery().recordInstallationRestore("restore-1", restoreAt, 4)
+
+        assertEquals(AuditGap(1, 4, Instant.EPOCH, restoreAt.millis()), welt.gapCheckpoints(scope).single().gap)
+    }
+
     /**
      * Mit bekannter Nummer folgt der Prüfpunkt auf die größere aus ihr und der jüngsten vorhandenen; die Lücke reicht
      * vom Zeitpunkt des Kettenkopfs bis zum Restore. Eine verlorene Nummer hinter dem neuen Prüfpunkt fällt auf.

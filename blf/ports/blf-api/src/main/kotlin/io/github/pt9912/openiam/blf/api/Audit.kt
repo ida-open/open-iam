@@ -561,15 +561,20 @@ interface AuditChainStore {
 
     /**
      * Die Ereignisse des Archivs und des Online-Speichers in der Reihenfolge der Kette, höchstens [limit]; mit [after]
-     * (die `auditId` des letzten gelesenen Ereignisses) allein die dahinter, ohne Cursor vom Anfang. Führt die Kette
-     * den Cursor weder online noch im Archiv, wirft [AuditCursorNotFound] (SPEC-441 Nr. 7 a)).
+     * (die `auditId` des letzten gelesenen Ereignisses) allein die dahinter, ohne Cursor ab der kleinsten
+     * gespeicherten Position, auch bei null oder negativer Position. Für die Installation zählt allein ihre Kennung.
+     * Fehlt der Cursor in beiden Beständen dieser Kette, wirft der Adapter [AuditCursorNotFound] (SPEC-441 Nr. 7 a)).
      */
     fun records(tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int): List<AuditRecord>
 
     /** Die Prüfpunkte der Kette aufsteigend nach `sequence` als Zahl, gleich in welcher Reihenfolge gespeichert. */
     fun checkpoints(tx: Transaction, scope: TransactionScope): List<AuditCheckpoint>
 
-    /** Dieselbe Seite wie [records]. Dekodierfehler nach Datenzugriff behalten die Stelle ohne Nutzinhalt. */
+    /**
+     * Wie [records], in der Installation zusätzlich Ereignisse fremder Installationskennungen an ihrer Position.
+     * Bei gleicher Position bleibt die Reihenfolge über die Seiten stabil. Auch fremde Ereignisse dienen hier als
+     * Cursor. Dekodierfehler nach Datenzugriff behalten die Stelle ohne Nutzinhalt.
+     */
     fun verificationRecords(
         tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int,
     ): List<AuditVerificationRecord> = records(tx, scope, after, limit).map { AuditVerificationRecord.Readable(it) }

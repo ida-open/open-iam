@@ -90,7 +90,7 @@ class PostgresAuditChainStoreTest {
 
         assertThrows<AuditCursorNotFound> { store.records(tx, scope, cursor, 2) }
         assertThrows<AuditCursorNotFound> { store.verificationRecords(tx, scope, cursor, 2) }
-        assertEquals(listOf(Page(cursor, 2), Page(cursor, 2)), probe.pages)
+        assertEquals(listOf(Page(cursor, 2), Page(cursor, 2, verification = true)), probe.pages)
     }
 
     /** @spec SPEC-441 Nr. 7 · Installationsereignis behält den ausdrücklich gewählten Kontext */
@@ -277,7 +277,7 @@ class PostgresAuditChainStoreTest {
     )
 
     private data class Binding(val tx: Transaction, val scope: TransactionScope, val installationId: String?)
-    private data class Page(val after: UUID?, val limit: Int)
+    private data class Page(val after: UUID?, val limit: Int, val verification: Boolean = false)
 
     private class Row(private val fields: Map<String, Any?>) : AuditRow {
         val columns = mutableListOf<String>()
@@ -331,8 +331,8 @@ class PostgresAuditChainStoreTest {
             return head != null
         }
 
-        override fun eventRows(after: UUID?, limit: Int, read: (AuditRow) -> Unit) {
-            pages += Page(after, limit)
+        override fun eventRows(after: UUID?, limit: Int, verification: Boolean, read: (AuditRow) -> Unit) {
+            pages += Page(after, limit, verification)
             page.forEach(read)
         }
 

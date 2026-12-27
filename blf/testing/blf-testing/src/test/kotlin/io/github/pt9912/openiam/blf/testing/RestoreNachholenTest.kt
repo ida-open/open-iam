@@ -16,6 +16,26 @@ import org.junit.jupiter.api.Test
 
 /** Ausstehender Prüfpunkt eines Restores und schadhafte Ketten über der Kette im Speicher. */
 class RestoreNachholenTest {
+    /** @spec SPEC-222 Nr. 5 (a) · nach einer ganzen fremden Seite bleibt das eigene Restore erfasst */
+    @Test
+    fun `nach hundert fremden Ereignissen verhindert das eigene Restore eine zweite Erfassung`() {
+        val scope = TransactionScope.Installation
+        val welt = RestoreWelt()
+        welt.db.signer(scope)
+        repeat(100) { welt.event(scope, restoreAt.minusSeconds(1)) }
+        welt.recovery().recordInstallationRestore("restore-1", restoreAt, 4)
+        welt.db.chain(scope).take(100).forEach { record ->
+            welt.db.change(scope, record.event.draft.auditId) { it.copy(installationId = "other") }
+        }
+        val before = welt.db.chain(scope)
+        assertEquals("AUDIT_RESTORE", before[100].event.draft.action)
+
+        welt.recovery().recordInstallationRestore("restore-1", restoreAt, 4)
+
+        assertEquals(before, welt.db.chain(scope))
+        assertEquals(1, welt.gapCheckpoints(scope).size)
+    }
+
     /** Ein Weg, auf dem der Schlüssel nicht erreichbar ist, und seine Behebung. */
     private enum class Ausfall(val notExecuted: Boolean) {
         KEYS_THROWS(true) {

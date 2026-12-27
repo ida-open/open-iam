@@ -240,13 +240,15 @@ internal class SqlLauf(
 
     /** Seite einer Audit-Kette hinter einem Ereignis; ohne Ereignis der Seite eine Zeile allein mit der Position. */
     private fun auditPage(): Ergebnis? {
-        if (!sql.startsWith("WITH requested AS")) return null
-        val table = tables.getValue(checkNotNull(Regex("SELECT sequence FROM ([a-z_]+)").find(sql)).groupValues[1])
+        if (!sql.trimStart().startsWith("WITH requested AS")) return null
+        val table = tables.getValue(checkNotNull(Regex("LEFT JOIN ([a-z_]+) ON audit_id").find(sql)).groupValues[1])
         val owner = if (table.name == "blf_audit") "tenant_id" else "installation_id"
         val (after, key, limit) = parameters
-        val chain = rows(table).filter { it[owner] == key }.sortedBy { it["sequence"] as Long }
-        val position = if (after == null) 0L else chain.singleOrNull { it["audit_id"] == after }?.get("sequence") as Long?
-        val page = chain.filter { position != null && it["sequence"] as Long > position }.take(limit as Int)
+        val chain = rows(table).filter { "UNION ALL" in sql || it[owner] == key }
+            .sortedWith(compareBy({ it["sequence"] as Long }, { it[owner] as String }))
+        val cursor = chain.indexOfFirst { it["audit_id"] == after }
+        val position = chain.getOrNull(cursor)?.get("sequence")
+        val page = chain.drop(cursor + 1).take(limit as Int)
         return joined(listOf("cursor_sequence" to "int8"), listOf(position), table, page)
     }
 

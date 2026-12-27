@@ -111,6 +111,9 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   Cursor, Prüfpunkte, Archivpräfix und Kopf werden auch beim fortgeschriebenen Bestand aus dem gebundenen
   PostgreSQL-Lesebild beobachtet. Ohne Installationskennung liest `readHead` allein, ob die Installation einen
   Kettenkopf hat; jeder andere Zugriff auf ihre Kette wird abgewiesen.
+  Beide Lesewege schließen Positionen bis einschließlich null ein und trennen die Mandanten. Die Prüfung liest
+  fremde Installationskennungen auch bei gleicher Position über Seitengrenzen und hinter einer beschädigten Zeile.
+  Der gewöhnliche Leseweg weist fremde Cursor ab und lässt fremde Zeilen aus.
   Die gemeinsamen Fälle der Urheberträger beobachten die einmalige Einrichtung, die transaktionale Mengenvereinigung,
   den Mandantenbestand, die reguläre Objektanlage mit der exakten Menge der Positionsurheber und die
   Kantenanlage und Entfernung mit fortgeschriebener Standmenge. Sie beobachten die typgebundene

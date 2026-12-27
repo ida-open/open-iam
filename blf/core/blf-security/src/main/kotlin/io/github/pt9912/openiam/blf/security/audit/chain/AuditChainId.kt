@@ -14,6 +14,11 @@ import java.util.UUID
 internal class AuditChainId private constructor(val scope: TransactionScope, private val id: String, val root: String) {
     val tenantId: TenantId? get() = (scope as? TransactionScope.Tenant)?.tenantId
 
+    fun includes(event: AuditEventDraft): Boolean = when (scope) {
+        is TransactionScope.Tenant -> event.tenantId == scope.tenantId
+        TransactionScope.Installation -> event.installationId == id
+    }
+
     /** Ereignis über die Kette selbst; `version` ist die [sequence] des Prüfpunkts (SPEC-123 c)). */
     fun event(action: String, actor: Actor, sequence: Long, at: Instant, correlationId: String) = AuditEventDraft(
         tenantId = tenantId, auditId = UUID.randomUUID(), actor = actor, action = action,

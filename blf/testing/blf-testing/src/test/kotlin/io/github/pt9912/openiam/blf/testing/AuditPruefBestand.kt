@@ -69,7 +69,7 @@ internal class AuditPruefBestand(defect: AuditDefect? = null) : IssuerKeyRecordF
     private val unreadable = mutableSetOf<TransactionScope>()
     private val archived = mutableSetOf<UUID>()
 
-    /** Die Kette, wie sie ein Adapter mit beschädigten Zeilen und nicht lesbaren Ketten liefert. */
+    /** Die Prüfsicht liefert auch umgeschriebene Kennungen und beschädigte Zeilen an ihrer Position. */
     val store: AuditChainStore = object : AuditChainStore by chainStore {
         override fun records(tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int): List<AuditRecord> {
             readable(scope)

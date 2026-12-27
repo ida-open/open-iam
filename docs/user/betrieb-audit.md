@@ -211,4 +211,7 @@ finden Sie die Kennung im Prüfergebnis. Das Protokoll lässt sie aus.
 | `CHECKPOINT_OVERDUE` | `NOTICE` | Abstand zweier Prüfpunkte über dem Intervall |
 | `KEY_COMPROMISED_WINDOW` | `NOTICE` | Prüfpunkte eines als kompromittiert gemeldeten Schlüssels |
 
+Bei `CHAIN_BROKEN` prüfen Sie auch, ob eine Zeile eine fremde Installationskennung trägt oder an Position 0 oder
+davor steht. Eine eingefügte Zeile bleibt gespeichert. Jede Prüfung meldet sie, bis der Betreiber sie bereinigt hat.
+
 Weiterlesen: [Betreiber-Eingaben und Restore](betrieb-restore.md), [Mandanten verwalten](mandanten-verwalten.md).

@@ -94,17 +94,19 @@ Ausgabe der Operator-JVM. Das Lesebild und die Abfrage der Mandantenkennungen au
 bestehenden Integrations- und E2E-Fälle.
 
 **Erster Schritt, vor jeder Änderung am Hauptcode:** I1 und I4 bauen und am unveränderten Adapter fahren. Beide müssen
-rot sein. Bleibt einer grün, stimmt die Ableitung nicht; der Slice geht nach `open/` und an den Architect (§4). Den
-Ausgang beider Läufe nennt §7.
+rot sein. Bleibt einer grün, stimmt die Ableitung nicht; der Slice geht nach `open/` und an den Architect (§4).
+Auf `4493b9758` mit neuen Tests scheiterten beide Assertions (I1 und I4) in
+`make integration-test-blf-persistence-postgresql` am unveränderten Adapter (Exit 2). §7 hält den Beleg.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `PostgresAuditChainStore.kt` | update | `eventRows` unterscheidet die zwei Lesewege; ohne `after` keine untere Grenze |
 | `PostgresAuditChainStoreTest.kt` | update | Die Probe folgt der geänderten internen Schnittstelle |
+| `TabellenDatenbank.kt` | update | Die Probe der Referenzanwendung erkennt die SQL-Abfrage der Seite am Cursor-Join und bildet die Reihenfolge nach. |
 | `RestoredChain.kt`, `AuditChainId.kt` | update | lesbare Ereignisse mit fremder Kennung überspringen; ob ein Ereignis zur Kette gehört, sagt `AuditChainId` |
 | `Audit.kt` (`blf-api`) | update | allein KDoc von `records` und `verificationRecords`; der Signaturstand der Ports bleibt gleich |
 | `AuditPruefLesebildIntegrationTest.kt` | update | I1 bis I7 |
-| `RestoreErfassungTest.kt`, `RestoreNachholenTest.kt`, `RestoreWelt.kt`, `AuditPruefBestand.kt` (`blf-testing`) | update | U1 bis U3; der Aufbau legt die fremde Zeile unmittelbar in den Bestand, weil `append` sie abweist |
+| `RestoreErfassungTest.kt`, `RestoreNachholenTest.kt`, `AuditPruefBestand.kt` (`blf-testing`) | update | U1 bis U3; der Aufbau legt die fremde Zeile unmittelbar in den Bestand, weil `append` sie abweist |
 | `AuditVerifierDurchstichTest.kt`, soweit nötig `AuditVerifierPostgresFixture.kt` | update | E1 |
 | `docs/user/betrieb-audit.md` | update | nach der Tabelle der Befunde, im Commit mit dem Code: „Eine eingefügte Zeile entfernt open-iam nicht. Jede Prüfung meldet sie, bis der Betreiber sie bereinigt hat.“ |
 | `harness/README.md`, `harness/sensors/test.md` | update | Zeilen zu `make test`, `make integration-test` und `make e2e-embedded` sowie Restore-Abschnitt für U1 bis U3 |
@@ -121,8 +123,8 @@ Ausgang beider Läufe nennt §7.
   Vergleich mit `<>` nutzte den Schlüssel nicht. Für die eigene Kennung steht `sequence >=` der des Cursors eigens da.
 - Kopf und Bindung an die eigene Kennung bleiben, ebenso `archive` und `remove`. In `TENANT(t)` entfällt allein die
   untere Grenze.
-- `RestoredChain` bildet Cursor und Ende aus der ungefilterten Seite und filtert danach. Der Filter greift vor der Auswahl der
-  ersten Zeile, der Kopfzeit und der erfassten Restores. Eine beschädigte Zeile trägt
+- `RestoredChain` bildet Cursor und Ende aus der ungefilterten Seite und filtert danach. Der Filter greift vor der
+  Auswahl der ersten Zeile, der Kopfzeit und der erfassten Restores. Eine beschädigte Zeile trägt
   keine Kennung und zählt wie bisher.
 
 **Aufwand:** Im Review gemessen, bei rund 200.000 eigenen Zeilen und keiner fremden: unter 1 ms je Seite zu 100, alle
@@ -133,10 +135,10 @@ sortiert bis zu alle fremden zusätzlich.
 
 | Zelle | Fall | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| I1 | zusätzliche Zeile mit fremder Kennung hinter dem letzten Glied | `verificationRecords` liefert sie mit ihrer Kennung | Integration | allein die eigene Kennung lesen (Ist) |
+| I1 | zusätzliche Zeile mit fremder Kennung hinter dem letzten Glied | `verificationRecords` liefert sie mit ihrer Kennung | Integration | allein die eigene Kennung lesen (Ausgangsstand) |
 | I2 | fremde Zeilen mit kleinerer und größerer Kennung bei gleicher `sequence` wie eine eigene, `limit` 1 | jede Zeile genau einmal nach (`sequence`, `installation_id`), auch hinter fremdem Cursor | Integration | Cursor vergleicht allein `sequence` |
 | I3 | Kennung einer mittleren eigenen Zeile geändert | sie erscheint an ihrer Position | Integration | allein die eigene Kennung lesen |
-| I4 | eigene Zeilen mit `sequence` −1 und 0, je für Mandant und Installation, `limit` 1 | `records` und `verificationRecords` liefern erst −1, dann über den Cursor 0 | Integration | ohne `after` allein `sequence` über 0 (Ist) |
+| I4 | eigene Zeilen mit `sequence` −1 und 0, je für Mandant und Installation, `limit` 1 | `records` und `verificationRecords` liefern erst −1, dann über den Cursor 0 | Integration | ohne `after` allein `sequence` über 0 (Ausgangsstand) |
 | I5 | Bestand aus I1: `records` ohne `after`, dann mit der fremden `auditId` als `after` | ohne die fremde Zeile; `AuditCursorNotFound` | Integration | fremde Bereiche auch in `records`; getrennt nur die Cursorsuche für fremde Kennungen öffnen |
 | I6 | fremde Zeile mit unlesbarem Inhalt, `limit` 1 | `Damaged` mit ihrer `auditId`, danach die nächste Seite | Integration | unlesbare Zeile wird verworfen |
 | I7 | Zeilen von B im Bestand, Lesen für A | keine Zeile von B, in beiden Lesewegen | Integration | `tenant_id` nicht eingeschränkt |

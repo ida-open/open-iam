@@ -533,5 +533,8 @@ gescheitertes Erfassen, zwei gleichzeitige Übergaben derselben und verschiedene
 Übernahme. In den gleichzeitigen Fällen hält die erste Instanz vor dem Commit, bis die zweite an einer Sperre der
 Datenbank wartet. · seit slice-743
 
+Für eine eingefügte Zeile mit fremder Installationskennung meldet die Operator-JVM `CHAIN_BROKEN` mit der
+`auditId` der Zeile und Exit 1. Die fremde Kennung bleibt verdeckt.
+
 Die Operator-Prüfung meldet Audit-Daten ohne Mandantensatz. Ein gleichzeitig angelegter Mandant bleibt im Lesebild
 seiner Kette zugeordnet.

@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AuditCursorNotFound
 import io.github.pt9912.openiam.blf.api.AuditCheckpoint
 import io.github.pt9912.openiam.blf.api.AuditEvent
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -51,6 +52,111 @@ class AuditPruefLesebildIntegrationTest {
     @BeforeAll
     fun prepare(umgebung: PersistenzTestumgebung) {
         this.umgebung = umgebung
+    }
+
+    /** @spec SPEC-441 Nr. 7 · die Kennung entscheidet bei gleicher Position über die Seitenfolge */
+    @Test
+    fun `kleinere eigene und größere Kennung an derselben Position erscheinen je einmal`() {
+        val db = Probe(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
+        val installation = TransactionScope.Installation
+        for (index in 1L..4L) db.append(draft(installation, index))
+        db.execute("UPDATE blf_installation_audit_event SET installation_id = 'aaa', sequence = 2 WHERE sequence = 1")
+        db.execute("UPDATE blf_installation_audit_event SET installation_id = 'zzz', sequence = 2 WHERE sequence = 3")
+        db.snapshot(installation) { tx ->
+            var after: UUID? = null
+            for (index in 1L..4L) {
+                val row = db.storage.verificationRecords(tx, installation, after, 1).single()
+                assertEquals(UUID(0, index), row.auditId)
+                after = row.auditId
+            }
+            assertTrue(db.storage.verificationRecords(tx, installation, after, 1).isEmpty())
+        }
+    }
+
+    /** @spec SPEC-441 Nr. 7 · eine fremde Zeile zwischen eigenen bleibt an ihrer Position */
+    @Test
+    fun `eine geänderte Kennung in der Mitte verschiebt das Ereignis nicht`() {
+        val db = Probe(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
+        val installation = TransactionScope.Installation
+        for (index in 1L..3L) db.append(draft(installation, index))
+        db.execute("UPDATE blf_installation_audit_event SET installation_id = 'other' WHERE sequence = 2")
+        val page = db.verification(installation).map { (it as AuditVerificationRecord.Readable).record.event.draft }
+        assertEquals(listOf(UUID(0, 1), UUID(0, 2), UUID(0, 3)), page.map { it.auditId })
+        assertEquals(listOf(INSTALLATION, "other", INSTALLATION), page.map { it.installationId })
+    }
+
+    /** @spec SPEC-441 Nr. 7 · der gewöhnliche Leseweg bindet Zeilen und Cursor an die Installation */
+    @Test
+    fun `eine fremde Zeile ist im gewöhnlichen Lesen weder Glied noch Cursor`() {
+        val db = Probe(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
+        val installation = TransactionScope.Installation
+        db.append(draft(installation, 1))
+        db.append(draft(installation, 2))
+        db.execute("UPDATE blf_installation_audit_event SET installation_id = 'other' WHERE sequence = 2")
+        assertEquals(listOf(UUID(0, 1)), db.chain(installation).map { it.event.draft.auditId })
+        assertThrows(AuditCursorNotFound::class.java) {
+            db.snapshot(installation) { tx -> db.storage.records(tx, installation, UUID(0, 2), 1) }
+        }
+    }
+
+    /** @spec SPEC-441 Nr. 7 · eine beschädigte fremde Zeile bleibt als Cursor nutzbar */
+    @Test
+    fun `hinter einer beschädigten fremden Zeile folgt das eigene Glied`() {
+        val db = Probe(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
+        val installation = TransactionScope.Installation
+        db.append(draft(installation, 1))
+        db.append(draft(installation, 2))
+        db.execute(
+            "UPDATE blf_installation_audit_event SET installation_id = 'other', payload = '[]' WHERE sequence = 1",
+        )
+        db.snapshot(installation) { tx ->
+            val first = db.storage.verificationRecords(tx, installation, null, 1).single()
+            assertEquals(AuditVerificationRecord.Damaged(UUID(0, 1)), first)
+            val next = db.storage.verificationRecords(tx, installation, first.auditId, 1).single()
+            assertEquals(UUID(0, 2), next.auditId)
+        }
+    }
+
+    /** @spec SPEC-441 Nr. 7 · beide Lesewege trennen die Ereignisse der Mandanten */
+    @Test
+    fun `Ereignisse des zweiten Mandanten bleiben außerhalb beider Seiten`() {
+        val db = Probe(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
+        db.append(draft(scope, 1))
+        db.append(draft(TransactionScope.Tenant(TenantId("other")), 2))
+        assertEquals(listOf(UUID(0, 1)), db.chain(scope).map { it.event.draft.auditId })
+        assertEquals(listOf(UUID(0, 1)), db.verification(scope).map { it.auditId })
+    }
+
+    /** @spec SPEC-441 Nr. 7 · die Prüfung liest fremde Installationskennungen aus dem Bestand */
+    @Test
+    fun `hinter dem letzten Glied bleibt ein fremdes Ereignis mit seiner Kennung sichtbar`() {
+        val db = Probe(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
+        val installation = TransactionScope.Installation
+        db.append(draft(installation, 1))
+        db.append(draft(installation, 2))
+        db.execute("UPDATE blf_installation_audit_event SET installation_id = 'other' WHERE sequence = 2")
+        val page = db.verification(installation)
+        assertEquals(listOf(UUID(0, 1), UUID(0, 2)), page.map { it.auditId })
+        assertEquals("other", (page.last() as AuditVerificationRecord.Readable).record.event.draft.installationId)
+    }
+
+    /** @spec SPEC-441 Nr. 7 · beide Lesewege liefern Positionen vor der ersten regulären Position */
+    @Test
+    fun `die erste Seite beginnt bei minus eins und die zweite bei null`() {
+        val db = Probe(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
+        for (tested in listOf(scope, TransactionScope.Installation)) {
+            db.append(draft(tested, 1))
+            db.append(draft(tested, 2))
+            val table = if (tested == scope) "blf_audit" else "blf_installation_audit_event"
+            db.execute("UPDATE $table SET sequence = sequence - 2")
+            db.snapshot(tested) { tx ->
+                for (after in listOf(null, UUID(0, 1))) {
+                    val expected = listOf(if (after == null) UUID(0, 1) else UUID(0, 2))
+                    assertEquals(expected, db.storage.records(tx, tested, after, 1).map { it.event.draft.auditId })
+                    assertEquals(expected, db.storage.verificationRecords(tx, tested, after, 1).map { it.auditId })
+                }
+            }
+        }
     }
 
     /** @spec SPEC-441 Nr. 7 · gemeinsames schreibfreies Lesebild und beschädigte Ereignisse */

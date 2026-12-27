@@ -733,6 +733,9 @@ Tabellenbestand wertet keine Fremdschlüssel und keine Sperren aus; das prüfen 
 
 ## Testbindung der Restore-Angabe
 
+Beim Restore der Installation zählt ein fremdes Ereignis weder für die erfassten Restores noch für den Zeitpunkt des
+Kopfs. Hinter einer ganzen Seite fremder Ereignisse erkennt der Lauf den eigenen Restore weiterhin.
+
 `RestoreErfassungTest` und `RestoreNachholenTest` in `blf-testing` prüfen das Erfassen eines Restores je Kette und das
 Nachholen des Prüfpunkts an den Speicherdoubles: Nummer, Grenzen der Lücke, Anker, Schlüsselwahl, Ausfall des
 Signierers, beschädigten Bestand und eine Kette über mehrere Leseseiten. `RestoreInitialisierungTest` prüft

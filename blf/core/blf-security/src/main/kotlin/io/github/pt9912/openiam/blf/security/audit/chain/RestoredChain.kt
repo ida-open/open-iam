@@ -74,10 +74,12 @@ internal class RestoredChain private constructor(
             var last: AuditVerificationRecord? = null
             do {
                 val page = chain.verificationRecords(tx, chainId.scope, last?.auditId, PAGE_SIZE)
-                if (first == null) first = page.firstOrNull()
-                for (event in page.mapNotNull { (it as? AuditVerificationRecord.Readable)?.record?.event }) {
-                    if (event.draft.auditId == head.auditId) headTime = event.draft.occurredAt
-                    event.restore()?.let(restores::add)
+                for (row in page) {
+                    val event = (row as? AuditVerificationRecord.Readable)?.record?.event
+                    if (event != null && !chainId.includes(event.draft)) continue
+                    if (first == null) first = row
+                    if (event != null && event.draft.auditId == head.auditId) headTime = event.draft.occurredAt
+                    event?.restore()?.let(restores::add)
                 }
                 last = page.lastOrNull()
             } while (page.size == PAGE_SIZE)

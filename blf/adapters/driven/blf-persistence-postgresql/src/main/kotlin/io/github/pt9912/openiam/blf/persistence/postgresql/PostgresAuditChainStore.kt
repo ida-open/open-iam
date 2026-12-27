@@ -42,21 +42,21 @@ class PostgresAuditChainStore internal constructor(
     }
 
     override fun records(tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int): List<AuditRecord> =
-        recordPage(tx, scope, after, limit, AuditRow::readAuditRecord)
+        recordPage(tx, scope, after, limit, false, AuditRow::readAuditRecord)
 
     override fun verificationRecords(
         tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int,
-    ): List<AuditVerificationRecord> = recordPage(tx, scope, after, limit, AuditRow::readAuditVerificationRecord)
+    ): List<AuditVerificationRecord> = recordPage(tx, scope, after, limit, true, AuditRow::readAuditVerificationRecord)
 
     private fun <T> recordPage(
         tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int,
-        decode: (AuditRow, TenantId?) -> T,
+        verification: Boolean, decode: (AuditRow, TenantId?) -> T,
     ): List<T> {
         val chain = openAccess(tx, scope, installationId)
         require(limit >= 0) { "Die Seitengröße ist negativ" }
         return buildList {
-            chain.eventRows(after, limit) { row ->
-                if (row.raw("cursor_sequence") == null) throw AuditCursorNotFound()
+            chain.eventRows(after, limit, verification) { row ->
+                if (after != null && row.raw("cursor_sequence") == null) throw AuditCursorNotFound()
                 if (row.raw("audit_id") != null) add(decode(row, chain.tenantId))
             }
         }
@@ -110,7 +110,7 @@ internal interface AuditStoreAccess {
     fun lockHead(): AuditHead
     fun readHead(): AuditHead?
     fun lockExistingHead(): Boolean
-    fun eventRows(after: UUID?, limit: Int, read: (AuditRow) -> Unit)
+    fun eventRows(after: UUID?, limit: Int, verification: Boolean, read: (AuditRow) -> Unit)
     fun checkpointRows(read: (AuditRow) -> Unit)
     fun saveCheckpoint(checkpoint: AuditCheckpoint)
     fun removeCheckpoints()
@@ -156,36 +156,53 @@ private class JdbcAuditStoreAccess(private val chain: PostgresAuditChain) : Audi
 
     override fun lockExistingHead(): Boolean = chain.lockExistingHead() != null
 
-    override fun eventRows(after: UUID?, limit: Int, read: (AuditRow) -> Unit) {
+    override fun eventRows(after: UUID?, limit: Int, verification: Boolean, read: (AuditRow) -> Unit) {
         chain.verifyInstallation()
+        val allInstallations = verification && tenantId == null
+        val owner = if (allInstallations) "" else "AND ${chain.eventKey} = owner_id"
+        val rows = if (allInstallations) installationPage(after) else ownPage(after)
         chain.connection.prepareStatement(
             """
             WITH requested AS (
                 SELECT CAST(? AS uuid) AS after_id, CAST(? AS text) AS owner_id
             ), cursor_position AS (
-                SELECT owner_id,
-                       CASE WHEN after_id IS NULL THEN 0 ELSE (
-                           SELECT sequence FROM ${chain.eventTable}
-                           WHERE ${chain.eventKey} = owner_id AND audit_id = after_id
-                       ) END AS cursor_sequence
+                SELECT owner_id, sequence AS cursor_sequence, ${chain.eventKey} AS cursor_owner
                 FROM requested
+                LEFT JOIN ${chain.eventTable} ON audit_id = after_id $owner
             )
             SELECT cursor_sequence, page.*
             FROM cursor_position
             LEFT JOIN LATERAL (
-                SELECT * FROM ${chain.eventTable}
-                WHERE ${chain.eventKey} = owner_id AND sequence > cursor_sequence
-                ORDER BY sequence
-                LIMIT ?
+                $rows
             ) page ON TRUE
-            ORDER BY page.sequence
+            ORDER BY page.sequence, page.${chain.eventKey}
             """.trimIndent(),
         ).use {
             it.setObject(1, after, Types.OTHER)
             it.setString(2, chain.eventOwner)
             it.setInt(3, limit)
-            it.executeQuery().use { rows -> while (rows.next()) read(JdbcAuditRow(rows)) }
+            it.executeQuery().use { result -> while (result.next()) read(JdbcAuditRow(result)) }
         }
+    }
+
+    private fun ownPage(after: UUID?): String {
+        val start = if (after == null) "" else "AND sequence > cursor_sequence"
+        return "SELECT * FROM ${chain.eventTable} WHERE ${chain.eventKey} = owner_id $start ORDER BY sequence LIMIT ?"
+    }
+
+    /** Die eigene Seite nutzt den Primärschlüssel ab der Cursorposition. Fremde Zeilen teilen sich deren Position. */
+    private fun installationPage(after: UUID?): String {
+        val start = if (after == null) "" else "AND (sequence, installation_id) > (cursor_sequence, cursor_owner)"
+        val ownStart = if (after == null) "" else "AND sequence >= cursor_sequence"
+        return """
+            SELECT * FROM ${chain.eventTable}
+            WHERE installation_id = owner_id $ownStart $start
+            UNION ALL
+            SELECT * FROM ${chain.eventTable} WHERE installation_id < owner_id $start
+            UNION ALL
+            SELECT * FROM ${chain.eventTable} WHERE installation_id > owner_id $start
+            ORDER BY sequence, installation_id LIMIT ?
+        """.trimIndent()
     }
 
     override fun checkpointRows(read: (AuditRow) -> Unit) {
