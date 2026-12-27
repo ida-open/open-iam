@@ -95,6 +95,7 @@ class ContractGateTest {
                 "PERS-CT-01", "PERS-CT-06", "PERS-CT-12", "PERS-CT-18", "PERS-CT-24", "PERS-CT-25", "PERS-CT-26",
                 "ISO-01", "ISO-02", "ISO-03", "ISO-06", "PERS-CT-28",
             ),
+            "module-use-store" to listOf("PERS-CT-30"),
             "installation-manifest-store" to listOf("PERS-CT-31", "PERS-CT-32", "PERS-CT-33"),
             "record-store" to listOf(
                 "PERS-CT-01", "PERS-CT-09", "PERS-CT-10", "PERS-CT-14", "PERS-CT-18", "ISO-01", "ISO-02", "ISO-03",
@@ -132,6 +133,7 @@ class ContractGateTest {
     /**
      * @spec SPEC-299 Nr. 2 c)
      * @spec SPEC-441 Nr. 6 Vertragsfall PERS-CT-12 (due nach eigener Änderung in derselben Transaktion)
+     * @spec SPEC-441 Nr. 9 Vertragsfall PERS-CT-30 (Schutz und Ausschluss von Modulen)
      */
     @Test
     fun `jeder Fall jedes Ports besteht gegen das vertragskonforme Testdouble`() {

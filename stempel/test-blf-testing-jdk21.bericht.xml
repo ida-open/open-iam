@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="contract-test" tests="448" failures="0" errors="0">
+<testsuite name="contract-test" tests="449" failures="0" errors="0">
   <testcase classname="memory.unit-of-work" name="PERS-CT-01"/>
   <testcase classname="memory.unit-of-work" name="PERS-CT-03"/>
   <testcase classname="memory.unit-of-work" name="ISO-07"/>
@@ -46,6 +46,7 @@
   <testcase classname="memory.recalculation-store" name="ISO-03"/>
   <testcase classname="memory.recalculation-store" name="ISO-06"/>
   <testcase classname="memory.recalculation-store" name="PERS-CT-28 (Teil)"/>
+  <testcase classname="memory.module-use-store" name="PERS-CT-30"/>
   <testcase classname="memory.installation-manifest-store" name="PERS-CT-31"/>
   <testcase classname="memory.installation-manifest-store" name="PERS-CT-32"/>
   <testcase classname="memory.installation-manifest-store" name="PERS-CT-33"/>

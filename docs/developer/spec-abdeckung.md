@@ -323,6 +323,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [PERS-CT-27](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 1 | 0 |
 | [PERS-CT-28](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 4 | 0 | 0 |
 | [PERS-CT-29](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 1 | 0 |
+| [PERS-CT-30](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
 | [PERS-CT-31](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
 | [PERS-CT-32](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
 | [PERS-CT-33](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
@@ -691,7 +692,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 24 | 0 | 0 | 6 |
 | [SPEC-434](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 101 | 0 | 0 | 7 |
-| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 346 | 0 | 110 | 27 |
+| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 346 | 0 | 119 | 27 |
 | [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 13 | 0 | 0 | 3 |
 | [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 19 | 0 | 1 | 9 |
 | [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
@@ -1417,9 +1418,9 @@ Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von
 
 | Integrationseinheit | Status | Beleg oder Hinweis |
 |---|---|---|
-| `integration-blf-archive-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-archive-postgresql-jdk21) |
-| `integration-blf-persistence-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-persistence-postgresql-jdk21) |
-| `integration-open-iam-connector-keycloak-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-open-iam-connector-keycloak-jdk21) |
+| `integration-blf-archive-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-blf-persistence-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-open-iam-connector-keycloak-jdk21` | nicht bewertet | Eingangshash weicht ab |
 
 ## Festlegungen eines Werkzeugs
 

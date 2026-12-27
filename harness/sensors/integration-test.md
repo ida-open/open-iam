@@ -1,5 +1,9 @@
 # `make integration-test` — fährt die Integrations- und Generator-Einheiten der Adapter gegen ihr echtes System
 
+Der PostgreSQL-Lauf prüft auch den Ausschluss von Modulen und den Verlust der Bindungssitzung während einer offenen
+Transaktion. Die Bindung belegt für eine nichtleere Modulmenge eine eigene physische Verbindung außerhalb des Vorrats.
+Die Gegenproben unterbrechen die Bindungssitzung und prüfen die Frist der Bestätigung sowie die Freigabe.
+
 ## Vertrag
 
 PostgreSQL liest nach Outbox-Bereinigung dieselbe Pseudonymform mit unterschiedlichen Positionsmengen erneut.

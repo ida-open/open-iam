@@ -95,8 +95,23 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/`, `src/integration/` | neu / update | Adapter mit eigener Sitzung; U2 bis U7, U9 bis U11 |
 | `tools/repo/ports/driven.tsv` | update | `blf-testing`, `module-use-store`, `ModuleUseStore`; dazu ein Lauf ohne den Adapter, der `make contract-test` rot macht |
 | `docs/user/eigenen-adapter-schreiben.md` | update | Vertrag und zusätzliche Sitzung für eigene Persistenzadapter |
+| `README.md`, `docs/plan/adr/README.md` | update | Anleitung zum neuen Port auffindbar machen |
 | `harness/README.md` §Sensors, `harness/sensors/` | update | Vertragsfall und Sitzungsbedarf |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix, Stempel aus den Läufen |
+| `blf/testing/blf-testing/src/testFixtures/`, `src/test/` | neu / update | Speicherdouble, Fehlerprobe und Erwartung des Vertragsberichts |
+| `tools/repo/ports/katalogpruefung.awk`, `src/integration/ports` des PostgreSQL-Adapters | update | Umfang der geschlossenen Liste um einen Port erhöhen und denselben Port in der Adapterliste fordern |
+
+**Abgleich auf `ff8f35448`:** `MemoryContracts` und `PersistenzVertragsfaelleTest` binden die beiden Aufbauten ein.
+Die Vertragsliste unter dem Integrationsquellsatz, `ContractGateTest` und `ContractViolationTest` tragen die Kennung
+und die negative Probe. Die Sperrzuordnung des Ausschlusses lebt je Transaktion in `JdbcTransaction` und
+`MemoryTransaction`. Der Adapter prüft die Sitzung unter derselben Sperre wie die Freigabe mit fester Frist.
+
+**Benannt statt gebaut:** Die drei Lieferpunkte betreffen allein den Port, seinen Vertrag und den Adapter.
+Die Bindung der Komposition und die fachlichen Verbote der Mandantenverwaltung außerhalb der Modulsperre trägt für die
+Austragung [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
+Der eigene Adapter läuft über U1 und U8, die fehlerhafte Ausführung über die negative Probe am Testdouble. Die
+Freigabe einer inkompatiblen Version und die Verträge der übrigen Ports bleiben beim Release und ihren Vertragsfällen.
+Die in §1 genannte Tabellenherkunft übernimmt der Adapter nach dem Stand von slice-771.
 
 **Matrix:**
 

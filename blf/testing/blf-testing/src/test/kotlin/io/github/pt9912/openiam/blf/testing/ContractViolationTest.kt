@@ -30,6 +30,7 @@ class ContractViolationTest {
         Violation(portId, defect, failing.toSet(), verdict)
 
     private val violations = listOf(
+        v("module-use-store", Defect.MODULE_USE_IGNORED, "PERS-CT-30"),
         v("installation-manifest-store", Defect.MANIFEST_NEUTRAL_VALUES, "PERS-CT-31", "PERS-CT-32", "PERS-CT-33"),
         v("unit-of-work", Defect.ABORT_ERROR_WRAPPED, "PERS-CT-01"),
         v("unit-of-work", Defect.NO_ROLLBACK, "PERS-CT-01", "PERS-CT-03"),
