@@ -63,7 +63,7 @@ Objektversion, gespeicherte Formen und Tresorbestand bleiben bei Wiederholung un
   [slice-631](../done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md), den Bestand übernimmt
   [slice-632](../done/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md).
 - Kein Vergleich in Regeln und keine Validierung am Schreibweg —
-  [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
+  [slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
   [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
 
 ## 2. Definition of Done

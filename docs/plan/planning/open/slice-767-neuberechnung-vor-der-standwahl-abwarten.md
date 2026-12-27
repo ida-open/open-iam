@@ -227,7 +227,7 @@ Fassung vom 2026-12-25 auf `main`.
 `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` oder ändert den
 Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`); das betrifft
 [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md),
-[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
+[slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md),
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
 [slice-648](slice-648-entzug-im-zweifel.md) und
@@ -238,7 +238,7 @@ Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-774.
 **Berührungen:** [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
 [slice-316](slice-316-explizite-archivabschaltung-anbinden.md),
 [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) und
-[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) ändern
+[slice-615](../next/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) ändern
 `Basiskomposition.kt`. Wer später auf `main` geht, erzeugt die Sollform neu. Läuft einer davon zugleich, stimmt der
 Koordinator die Reihenfolge vor dem Start ab.
 
