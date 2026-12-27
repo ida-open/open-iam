@@ -19,7 +19,7 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-004-kern](../wave-004-kern.md)
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
-Nichts in Arbeit.
+In Arbeit ist [slice-808](slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) in wave-004-kern.
 
 
 
