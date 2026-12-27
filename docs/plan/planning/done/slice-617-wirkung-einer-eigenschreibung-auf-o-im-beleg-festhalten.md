@@ -244,7 +244,8 @@ gesperrte Stand liest nach einer Schreibung ohne Wirkung die gewachsenen Urheber
   heute kein `processWrite`; ihre Version gilt als fremd, und O behält den Ereigniswert, wie vor diesem Slice. Die
   Einordnung folgt mit [slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
 - Ein pseudonymisiertes Attribut, dessen Wert auf O allein aus Eingaben folgt, ist bis
-  [slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) offen: Ohne die Form des Schreibers
+  [slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md)
+  offen: Ohne die Form des Schreibers
   stünde Klartext auf O.
 - Unter einem anderen Auslöser als `ObjectChanged.v2` gibt es keine Ereignisgrundlage und keinen Eintrag; die Liste
   bleibt leer.

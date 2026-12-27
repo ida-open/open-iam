@@ -167,7 +167,8 @@ gesperrte Stand):
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegt in
+**Start** (`next` → `in-progress`):
+[slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegt in
 `done/`; [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) ist erfüllt.
 Kein Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort:
 die Pläne in `in-progress/`), namentlich [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),

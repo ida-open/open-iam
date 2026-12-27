@@ -118,6 +118,7 @@ abstract class StandwahlFixture {
     protected var committed = mapOf<String, Record>()
     protected val commands = mutableMapOf<CommandKey, CommandReplay>()
     protected val lockOrder = mutableListOf<String>()
+    protected val completionLocks = mutableListOf<String>()
     protected val versions = sortedMapOf<Long, ObjectVersionWithProvenance>()
 
     /** Versionen anderer Objekte je Kennung. */
@@ -172,10 +173,13 @@ abstract class StandwahlFixture {
                     "effective_from" to TypedValue.Text(Instant.EPOCH.toString()),
                 ))
             } else if (table == "blf_process_correlation" && lock == LockMode.EXCLUSIVE) {
-                lockOrder += "correlation:${(key.single() as TypedValue.Text).value}"
+                completionLocks += "correlation:${(key.single() as TypedValue.Text).value}"
                 null
             } else if (table != ProcessKernel.TABLE) null else (key.single() as RecordValue.Uuid).value.toString().let { id ->
-                if (lock == LockMode.EXCLUSIVE) lockOrder += "instance"
+                if (lock == LockMode.EXCLUSIVE) {
+                    lockOrder += "instance"
+                    completionLocks += "instance"
+                }
                 rows[id]
             }
 

@@ -132,7 +132,8 @@ Schreibung die Eingaben fest und nennt diesen Slice als Träger für `results` i
 [slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md), wenn dieser beim Start nicht in
 `done/` liegt.
 
-O16 d) aus [slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md): Dort ist die Auswertung gestellt,
+O16 d) aus [slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md):
+Dort ist die Auswertung gestellt,
 solange dieser Slice nicht auf `main` liegt. Wer von beiden als Zweiter auf `main` geht, ergänzt O16 d) mit der echten
 Engine.
 

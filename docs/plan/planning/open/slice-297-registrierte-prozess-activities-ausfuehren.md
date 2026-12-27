@@ -299,7 +299,8 @@ von `blf-engine` oder `blf-rules` (Ort: die Pläne in `in-progress/`); das betri
 [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),
 [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md),
 [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
-[slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md), [slice-648](slice-648-entzug-im-zweifel.md),
+[slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
+[slice-648](slice-648-entzug-im-zweifel.md),
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
 [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md),
 [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md) und

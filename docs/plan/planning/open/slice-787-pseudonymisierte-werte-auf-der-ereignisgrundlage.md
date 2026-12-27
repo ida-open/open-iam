@@ -39,7 +39,8 @@ vergleicht er ihn wie einen geschriebenen. Fällt dabei die Schlüsselverwaltung
 wählen.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-641-plan-review.md), F-1): aus
-[slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md). Allein diese Zellen brauchen den Vergleich aus
+[slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
+Allein diese Zellen brauchen den Vergleich aus
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
 
 **Ist:** Ein solcher Vergleich ist `EVALUATION_ERROR` und die Position offen, nie „ungleich“; es entsteht kein falsches
@@ -55,7 +56,8 @@ nutzbaren Schlüssel, obwohl nichts geschrieben wird.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Ausgänge bei offener Position — [slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
+- Keine Ausgänge bei offener Position —
+  [slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
 - Kein neuer Vergleich — [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) bindet ihn auch
   an gespeicherte Eingaben.
 - Keine berechneten Attribute auf O — [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md).
@@ -119,7 +121,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Größe:** etwa 11 Kotlin-Dateien, davon 7 im Hauptcode.
 
-**Matrix nach Klassen** (Nummern O2 bis O14 aus [slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md); O
+**Matrix nach Klassen** (Nummern O2 bis O14 aus
+[slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md); O
 ist die Ereignisgrundlage, N der gesperrte Stand):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
@@ -165,7 +168,8 @@ Eingaben mit P9 (d).
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
+**Start** (`next` → `in-progress`):
+[slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) liegen in `done/`. Kein Slice in
 `in-progress/` nennt in §3 `ProcessStepEvaluation.kt`, `OriginalStateValues.kt` oder `OriginalStateRecording.kt` (Ort:
 die Pläne in `in-progress/`). Der Satz zu offenen Positionen steht auf `main`. Die Sätze

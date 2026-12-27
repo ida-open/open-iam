@@ -43,7 +43,8 @@ jede Instanz
 mit nicht mehr lesbarer Eingabe mit `PROVENANCE_MISSING`, auch wenn N nur entziehen würde.
 
 **Schnitt** (2026-12-25): Die Eingaben und Schreibungen einer Activity (früher O7 und O15) gehen an
-[slice-780](../open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md). Sie brauchen eine ausführbare Activity; der
+[slice-780](../open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md).
+Sie brauchen eine ausführbare Activity; der
 Rest wartet darauf nicht.
 
 Die pseudonymisierten Werte (O2 bis O4, O6, O14) gehen nach dem
@@ -54,14 +55,17 @@ Die pseudonymisierten Werte (O2 bis O4, O6, O14) gehen nach dem
 
 - Keine pseudonymisierten Werte auf O (O2 bis O4, O6, O14) —
   [slice-787](../open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); sie brauchen den Vergleich aus
-  [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Bis dahin ist ein solcher Vergleich
+  [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
+  Bis dahin ist ein solcher Vergleich
   `EVALUATION_ERROR` und die Position offen.
 - Kein Beleg einer Schreibung über `execute` —
   [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) (B7).
 - Keine Activity als Eingabe —
-  [slice-780](../open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md). Bis dahin endet eine Position mit einer
+  [slice-780](../open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md).
+  Bis dahin endet eine Position mit einer
   solchen Herkunft wie heute mit `PROVENANCE_MISSING`.
-- Kein Entzug aus einem möglichen Weg von O — [slice-648](../open/slice-648-entzug-im-zweifel.md); bis dahin endet dieser
+- Kein Entzug aus einem möglichen Weg von O —
+  [slice-648](../open/slice-648-entzug-im-zweifel.md); bis dahin endet dieser
   Fall wie der dritte Ausgang, also ohne Wirkung.
 - Keine berechneten Attribute auf O, auch kein getilgter berechneter Wert —
   [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md).
@@ -141,7 +145,8 @@ gesperrte Stand):
 | O17 | eigene Version ohne Eintrag; Eintrag außerhalb der belegten Versionen; N wäre `END_ASSIGNMENT` | `FAILED` mit `PROVENANCE_MISSING`, die Rolle bleibt, keine Folgeinstanz | Unit | fehlender Beleg gilt als offen |
 | O18 | a) viele aufeinanderfolgende `BRANCH`, die von der offenen Position abhängen und jeweils wieder zusammenlaufen; b) ein Befehl, dessen Identität je Weg verschieden ist, eine davon hinzugekommen; c) ein Feld liest ein `result`, das kein möglicher Weg ausführt | a) jeder Schritt höchstens einmal besucht, jeder mögliche nächste Befehl gefunden; b) gilt als betroffen, N wirkt nicht; c) das Resultat fehlt und ist nicht offen | Unit | Suche je Weg; allein der erste Weg zählt; ein nie ausgeführtes Resultat gilt als offen |
 
-O16 d) und O18 c): Die Auswertung ist gestellt, solange [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md)
+O16 d) und O18 c): Die Auswertung ist gestellt, solange
+[slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md)
 nicht auf `main` liegt. Wer von beiden als Zweiter auf `main` geht, ergänzt O16 d) mit der echten Engine.
 
 **Satztabelle:**
@@ -172,6 +177,12 @@ nicht auf `main` liegt. Wer von beiden als Zweiter auf `main` geht, ergänzt O16
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Eingabe gelöscht, getilgt, pseudonymisiert …“ (`make test`, `make e2e-embedded`) | O1, O5, O8, O9, O11; „pseudonymisiert“ [slice-787](../open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); Activity [slice-780](../open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md); Ausgang „möglicher Entzug von O“ [slice-648](../open/slice-648-entzug-im-zweifel.md); „getilgt“ [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „U ändert `s` nach dem Auslöser …“ | O12 bei direkter Lesung; über ein berechnetes Attribut [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
 | DoD Erkennen / Ausgang / Übernommene Angaben | O1, O5, O13, O16 bis O18 / O8 bis O11, O18 / O12 |
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ProcessOriginalStateRecordingTest` „eine eigene Version ohne Eintrag und ein Eintrag nach dem gesperrten Stand sind offen“ | `ProcessOriginalStateRecordingTest` „eine eigene Version ohne Eintrag und ein Eintrag nach dem gesperrten Stand bleiben unbelegt“ | Ziel hält alles |
 
 ## 4. Trigger
 

@@ -645,7 +645,7 @@ internal class ProcessOriginalStateRecordingTest : OriginalStateFixture() {
 
     /**
      * Eine eigene Version ohne Eintrag, wie sie ein Kern ohne `originalState` hinterlässt, und ein Eintrag mit einer
-     * Version nach der gesperrten machen die Position offen.
+     * Version nach der gesperrten lassen die Herkunft unbelegt.
      *
      * @spec SPEC-401 Nr. 4 a) (1), g)
      */
