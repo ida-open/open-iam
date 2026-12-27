@@ -40,17 +40,17 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 welchen Pfad liest und welches sie schreibt. Das ist die Operation `analyzeDependencies`.
 
 **Bindung:** `BusinessLogicRuntime` ist nach diesem Slice noch nicht gebunden. Die Komponente ist über die
-Basiskomposition erreichbar; den Port bindet [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), wenn
+Basiskomposition erreichbar; den Port bindet [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), wenn
 alle vier Operationen gebaut sind.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Nicht die Bindung von `BusinessLogicRuntime`, nicht `validate` und `evaluate` —
-  [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
-- Nicht `findByAttribute` — [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md).
+  [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
+- Nicht `findByAttribute` — [slice-797](../open/slice-797-objekte-nach-gleichem-wert-auswaehlen.md).
 - Aus `SEC-93` nur der Teil mit `schema.read`: Die Teile zu `process.read` und `recalculation.resume` gehören zu anderen
   Ports.
-- Nicht die weitere Komposition — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+- Nicht die weitere Komposition — [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
 ## 2. Definition of Done
 
@@ -132,14 +132,14 @@ Aussagen-Berührung steht hier gar nicht.
 | Nr. 7: `rulePackageVersion` ohne `packageId` | A2 |
 | Nr. 7: je Regel Attribut, Typ, Pfad; `writes`; Reihenfolge | A4; A1 |
 | Nr. 7: ohne Werte und Ausdrücke; liest keine Objekte | A7 |
-| Nr. 7: Fehler | A2, A3, A6; `NOT_INITIALIZED` am Port: Ausnahme, [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), L1; `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `PERSISTENCE_UNAVAILABLE`: A3 und A6 in Unit je mit dem gestellten Ausfall |
+| Nr. 7: Fehler | A2, A3, A6; `NOT_INITIALIZED` am Port: Ausnahme, [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), L1; `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `PERSISTENCE_UNAVAILABLE`: A3 und A6 in Unit je mit dem gestellten Ausfall |
 | `SPEC-041` i) am Weg `analyzeDependencies`; `SPEC-442` am lesenden Aufruf | A6 |
 | `SPEC-042` h) | A2 |
 | `REG-E2E-017`: ohne Paket, ein Paket, frühere, nie aktivierte Version | A1 |
 | `REG-E2E-017`: Regel über einen Pfad und berechnende Regel | A4 |
 | `REG-E2E-017`: ohne `schema.read`; zweiter Mandant; nichts geändert | A3; A5; A7 |
 | `SEC-93`: `schema.read` | A3 |
-| `E2E-020`: Kontext und Eingabe nennen verschiedene Mandanten | A2; übrige Aufrufe: Ausnahme, [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) |
+| `E2E-020`: Kontext und Eingabe nennen verschiedene Mandanten | A2; übrige Aufrufe: Ausnahme, [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) |
 | DoD Abfrage / Schutz und Fehler / Nachweis | A1, A2, A4 / A3, A5 bis A7 / A1 bis A7 in E2E |
 
 ## 4. Trigger
@@ -152,19 +152,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Plan dort nennt sie in §3. Der Nutzer hat den Bau
 nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
-**Berührung:** [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
-[slice-312](slice-312-produktive-prozessausdruecke-anbinden.md),
+**Berührung:** [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
+[slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md),
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
-[slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
-[slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
-[slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
-[slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) ändern `RuleChecker.kt`; keiner läuft
+[slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
+[slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
+[slice-736](../open/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
+[slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) ändern `RuleChecker.kt`; keiner läuft
 daneben. [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) ändert `RuleChecker.kt` und
 `Basiskomposition.kt`, [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
 `Basiskomposition.kt`; beide liegen beim Start auf `main`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.
+[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
