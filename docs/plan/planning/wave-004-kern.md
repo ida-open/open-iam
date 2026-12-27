@@ -50,7 +50,7 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   ihren Entzug. [slice-768](open/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) liefert den Fall am
   Kern und das Fixture E2E-042 mit beiden Outbox-Ausgangszuständen
   und den Orakeln zu Nachholen, Recht und verspätetem Prozessereignis.
-  [slice-290](next/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) belegt SEC-05
+  [slice-290](in-progress/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) belegt SEC-05
   (a)–(f) am produktiven Einstieg der Basiskomposition. Die verteilten Läufe folgen in
   [slice-512](open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) und sind mit dem vollständigen
   LH-Paritäts- und Matrixbeleg Abnahmebedingung von M4.
@@ -99,7 +99,7 @@ vergessen wird.
 | [slice-740](open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) | Tresor auf den neuen Schlüssel umstellen | SPEC-239, SPEC-241 |
 | [slice-738](open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) | Prozess durch weitere Ereignisse des Frameworks beginnen | SPEC-465, SPEC-462 |
 | [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) | Schutzlage und Angebotslage beim Löschprotokoll bauen | SPEC-402, SPEC-365, [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 und 2 |
-| [slice-290](next/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) | Grenzen der Auswertung einstellen und überall durchsetzen | SPEC-043, SPEC-047, SPEC-127, SPEC-460 |
+| [slice-290](in-progress/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) | Grenzen der Auswertung einstellen und überall durchsetzen | SPEC-043, SPEC-047, SPEC-127, SPEC-460 |
 | [slice-796](open/slice-796-regelabhaengigkeiten-abfragen.md) | Regelabhängigkeiten abfragen | SPEC-456, SPEC-027 |
 | [slice-797](open/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) | Objekte nach gleichem Wert auswählen (übernimmt slice-305) | SPEC-025, SPEC-238, SPEC-288 |
 | [slice-279](open/slice-279-produktive-rueckfuehrung-anbinden.md) | Produktive Rückführung | SPEC-239, SPEC-484 |

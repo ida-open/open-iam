@@ -39,7 +39,7 @@ in produktiven Ausdrücken mit den spezifizierten Typen und Werten ausgewertet.
 
 - Dieser Slice trägt Zahlen, ihre Vergleiche und `toNumber`. Text-, Sammlungs- und Datumsoperationen
   haben eigene Auswertungsfälle. Zeitgrenze und Auswertungsbudget gehören zu
-  [Slice 290](../next/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
+  [Slice 290](../in-progress/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
 - `toText` verwendet dieselbe kanonische Wertform in seiner Ausdrucksfamilie. Die Speicherung und
   Rückschreibung behalten die bestehenden Typregeln der registrierten Attribute.
 
@@ -102,7 +102,7 @@ und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-si
   meldet den numerischen Fehler an seinem gebundenen Stand als `EVALUATION_ERROR`.
 - Bestehende Gates prüfen wiederholte Zustellungen, Zyklen und allgemeine Auswertungsgrenzen. Die
   Zeitgrenze und das Auswertungsbudget am Laufzeiteinstieg verbleiben bei
-  [Slice 290](../next/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
+  [Slice 290](../in-progress/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
 
 ## 4. Trigger
 

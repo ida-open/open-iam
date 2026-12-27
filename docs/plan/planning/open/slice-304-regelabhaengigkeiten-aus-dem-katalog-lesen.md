@@ -62,7 +62,7 @@ vor.
 - Nicht `E2E-020` und nicht `E2E-010` — [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)
   und, für die Gleichheitsauswahl, [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md).
 - Nicht die Einstellung der Grenzen einer Auswertung —
-  [slice-290](../next/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
+  [slice-290](../in-progress/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
 - Nicht `processBasis` und nicht die gespeicherte Entscheidung (`SPEC-456` Nr. 5 a)): Sie entstehen im Prozess,
   [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 - Nicht die weitere Komposition — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
@@ -162,7 +162,7 @@ Aussagen-Berührung steht hier gar nicht.
 | P3 | `SEC-79`: Leserechte ohne `pseudonym.query`, Kandidat gleich und ungleich dem gespeicherten Wert, je `validate` und `evaluate` mit `simulate`; ohne `simulate` gibt der Aufruf keinen Wert vor | je `ACCESS_DENIED`, gleich für beide; je Aufruf ein `PSEUDONYM_QUERY` `REJECTED` | E2E | Recht nicht geprüft; Audit fehlt |
 | P4 | `SEC-79`: P1 bis P3 mit den Rechten; dazu Ausfall des Audits bei P3 | gelingt, bei P3 ein `PSEUDONYM_QUERY` `EXECUTED` vor der Antwort; beim Ausfall kein Ergebnis | E2E | Antwort vor dem Audit |
 | N1 | `E2E-039` an `validate` und `evaluate`: Kennungen wie in Q12 von [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md), je im Kontext und in der Eingabe | `SCHEMA_VALIDATION_FAILED` ohne Audit, der Wert steht in keinem Log | E2E | Kennung allein im Kontext geprüft |
-| B1 | Ist [slice-290](../next/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) in `done/`: eingestellte, kleinere Grenze, je `validate` und `evaluate` | der Port wertet mit den eingestellten Grenzen aus | Unit | Vorgabe |
+| B1 | Ist [slice-290](../in-progress/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) in `done/`: eingestellte, kleinere Grenze, je `validate` und `evaluate` | der Port wertet mit den eingestellten Grenzen aus | Unit | Vorgabe |
 
 **Satztabelle:**
 
@@ -189,7 +189,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-461` Nr. 5 | E7 |
 | `SPEC-041` i) | E10 |
 | `SPEC-025`: Simulation; Wertform von `change` / `SPEC-029` / `SPEC-033` | V5; E5 / E7, V5 / L1 |
-| Grenzen der Auswertung | B1; Ausnahme: [slice-290](../next/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) |
+| Grenzen der Auswertung | B1; Ausnahme: [slice-290](../in-progress/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) |
 | `REG-E2E-012` / `E2E-019` / `SEC-79` | V1 bis V4 / V5, V6 / P1 bis P4 |
 | `E2E-039` | N1; Gleichheitsauswahl: [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md), Q12 |
 | DoD Prüfung / Auswertung und Simulation / Bindung | E1 bis E4, E9, E11, V1, V4 / E5 bis E10, E12, V2 bis V6, P1 bis P4 / L1, N1, B1 |
@@ -218,7 +218,7 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 **Berührung:** [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md) und
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) ändern gemeinsame Dateien und laufen
 nicht daneben; sie sind keine Vorgänger.
-[slice-290](../next/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) ist ebenso keiner: Schließt er
+[slice-290](../in-progress/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) ist ebenso keiner: Schließt er
 später, trägt er B1 als weiteren Weg in seiner Zelle G1.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

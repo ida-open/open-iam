@@ -180,5 +180,5 @@ die vorhandenen Erwartungen aus den produktiven Durchstichen und die Abdeckung d
 [reverse]: ../done/slice-282-betroffene-objekte-rueckwaerts-bestimmen.md
 [many]: ../done/slice-285-mehrfachpfade-und-listen-in-regeln-auswerten.md
 [relations]: ../done/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md
-[limits]: ../next/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md
+[limits]: ../in-progress/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md
 [policy]: ../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md
