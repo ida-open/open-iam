@@ -42,6 +42,59 @@ class ProzessEreignisgrundlageDurchstichTest {
     private fun fixture(name: String, paket: ByteArray) =
         ProzessUrheberFixture(url, "grundlage-$name", archive.archive(), paket)
 
+    /** @spec SPEC-401 Nr. 4 a) (5) O12: Die eigene Kopie übernimmt U auch bei einer Schreibung ohne Wirkung. */
+    @Test
+    fun `der Entzug zaehlt U auch nach wirkungsloser Kopie als hinzugekommen`() {
+        for (same in listOf(false, true)) {
+            fixture("kopieren-$same", paket(own("anstoss"), END, ASSIGN)).use { test ->
+                val member = roleHolder(test, test.unit(test.x, "berichte"))
+                test.write(test.u, MEMBER, member, "anstoss", "neu")
+                if (same) test.write(test.x, MEMBER, member, "marke", "neu")
+                val version = test.state(MEMBER, member).version
+                test.step()
+                assertEquals(if (same) version else version + 1, test.state(MEMBER, member).version)
+                test.drain()
+                assertEquals(emptyList<UUID>(), test.assigned())
+                assertTrue("COMPLETED" in test.instances(PROCESS, member).map { it.first })
+            }
+        }
+    }
+
+    /**
+     * @spec SPEC-401 Nr. 4 a) (5) O1, O8, O9 und O11 a): Der gespeicherte Pfad verliert sein Ziel.
+     * @spec SPEC-123 PROVENANCE_MISSING
+     * @spec SPEC-124 followUpOf
+     */
+    @Test
+    fun `nach Loeschung des Pfadziels entscheiden Entzug und Betroffenheit ueber die Wirkung`() {
+        for ((name, command, affected) in listOf(
+            Triple("entzug", END, true), Triple("fremd", ASSIGN, false), Triple("betroffen", ASSIGN, true),
+        )) {
+            val expression = call("if", call("eq", own("anstoss"), literal("neu")),
+                path("name", UNIT_LINK), call("concat", path("name", UNIT_LINK), literal("!")))
+            fixture("offen-$name", paket(expression, command, ASSIGN)).use { test ->
+                val unit = test.unit(test.x, "buero")
+                val member = if (command == END) roleHolder(test, unit)
+                    else test.member(test.v, test.person, unit, mapOf("marke" to "alt"))
+                test.write(if (affected) test.u else test.x, MEMBER, member, "anstoss", "neu")
+                test.write(test.x, UNIT, unit, "name", "berichte")
+                test.step()
+                assertEquals(TypedValue.Text("berichte"), test.state(MEMBER, member).properties["marke"])
+                test.unrelate(test.x, member, UNIT_LINK)
+                test.relate(test.x, member, UNIT_LINK, test.unit(test.x, "buero"))
+                test.delete(test.x, UNIT, unit)
+                repeat(3) { test.step() }
+                val status = test.instances(PROCESS, member).map { it.first }
+                if (affected && command == ASSIGN) {
+                    assertEquals(listOf("FAILED", "RUNNING"), status)
+                    assertTrue(test.audits("PROCESS_STEP_SELECTION").any { it.first == "REJECTED" })
+                } else assertEquals(listOf("COMPLETED"), status)
+                assertEquals(if (command == END || affected) emptyList() else listOf(test.person), test.assigned())
+            }
+        }
+    }
+
+
     /**
      * Das Ereignis führt zum Entzug der Rolle von U. U ändert danach eine Angabe, die der Weg liest, und schreibt
      * `marke` um; auch die Einheit heißt anders. Auf der Ereignisgrundlage steht der Wert, den der Schritt dort ergab:

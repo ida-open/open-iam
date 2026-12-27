@@ -366,11 +366,6 @@ class ProcessKernel(
     /** Übernimmt fällige Instanzen des Mandanten; geliefert werden die übernommenen mit ihrer neuen `leaseVersion`. */
     fun claim(tenantId: TenantId): List<ProcessInstance> = claimDue(tenantId).claimed
 
-    private data class Due(
-        val claimed: List<ProcessInstance>, val progressed: Int, val more: Boolean,
-        val deferred: List<ClaimDeferral> = emptyList(),
-    )
-
     /** Die Meldung einer Wiederholung ohne Versuch folgt nach dem Commit (SPEC-455 Nr. 2 b)). */
     private fun claimDue(tenantId: TenantId): Due = claimGroup(tenantId).also { due ->
         due.deferred.forEach { deferralSignals.deferred(it.current, it.code.name) }
@@ -442,10 +437,6 @@ class ProcessKernel(
         }
     }
 
-    private fun due(now: Instant, limit: Int) = RecordQuery(
-        DUE_INDEX, listOf(text(RUNNING)), to = Bound(RecordValue.DateTime(now), inclusive = true), limit = limit,
-    )
-
     override fun advance(execution: ProcessExecutionRef): ProcessAdvance {
         unitOfWork.requireReady()
         val attempt = auditedClaim({ AdvanceRead(null, null) }) {
@@ -492,10 +483,6 @@ class ProcessKernel(
             AdvanceRead(null, wait(delay), plan)
         }
     }
-
-    private data class AdvanceRead(
-        val claimed: ProcessInstance?, val response: ProcessAdvance?, val deferred: ClaimDeferral? = null,
-    )
 
     private fun find(tx: Transaction, ref: ProcessExecutionRef): ProcessInstance? =
         instances.read(tx, ref.tenantId, ref.instanceId, LockMode.NONE)
@@ -552,7 +539,7 @@ class ProcessKernel(
             StepOutcome.DISCARDED
         } catch (ended: FinalWithoutEffect) {
             LOG.log(System.Logger.Level.WARNING, "EVALUATION_ERROR ${claimed.currentStep}: ${ended.reason}")
-            finishFinal(claimed, maxAttempts, ended.event)
+            finishFinal(claimed, maxAttempts, ended)
         } catch (failure: RuntimeException) {
             finishStepFailure(claimed, maxAttempts, failure)
         }
@@ -568,8 +555,8 @@ class ProcessKernel(
         return null
     }
 
-    private fun finishFinal(claimed: ProcessInstance, maxAttempts: Int?, event: AuditEventDraft?): StepOutcome = try {
-        fail(claimed, event, maxAttempts, countAttempt = true, final = true)
+    private fun finishFinal(claimed: ProcessInstance, maxAttempts: Int?, ended: FinalWithoutEffect): StepOutcome = try {
+        fail(claimed, ended.event, maxAttempts, countAttempt = true, final = true, followUp = ended.followUp)
     } catch (_: Fenced) {
         StepOutcome.DISCARDED
     }
@@ -707,7 +694,7 @@ class ProcessKernel(
      */
     private fun fail(
         claimed: ProcessInstance, rejected: AuditEventDraft?, maxAttempts: Int?, countAttempt: Boolean,
-        final: Boolean = false,
+        final: Boolean = false, followUp: ProcessStandwahl.Folgegrundlage? = null,
     ): StepOutcome =
         retrying(TransactionScope.Tenant(claimed.tenantId)) { tx ->
             counters.lock(tx, claimed.tenantId, CounterKey.Rights, CounterMode.SHARED)
@@ -719,12 +706,18 @@ class ProcessKernel(
             }
             val plan = failurePlan(tx, current, maxAttempts, countAttempt, final)
             if (plan.terminal) clearCommands(tx, current)
-            val hold = lockPackage(tx, current.tenantId, current.packageId)
+            val parent = followUp?.let {
+                aborts.beforeEffect(tx, current, definition(tx, current)) ?: return@retrying StepOutcome.ABORTED
+            }
+            val hold = parent?.authority as? ProcessAuthority.Package
+                ?: lockPackage(tx, current.tenantId, current.packageId)
             if (activation.abortFor(hold.tx, current) is Decision.Marked) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
             val change = plan.transition(hold, current)
-            instances.lockUnchanged(hold.tx, current)
+            if (followUp != null) commands.lockInstance(hold.tx, current, followUp)
+            else instances.lockUnchanged(hold.tx, current)
             if (!instances.write(change)) throw Fenced()
-            rejected?.let { audit.append(tx, TransactionScope.Tenant(current.tenantId), listOf(it)) }
+            val child = followUp?.let { commands.insertFollowUp(checkNotNull(parent), it) }
+            rejected?.let { audit.append(tx, TransactionScope.Tenant(current.tenantId), listOf(it.withChild(child))) }
             plan.outcome
         }
 
@@ -838,12 +831,6 @@ class ProcessKernel(
         }
     }
 
-    private fun <T> persistence(block: () -> T): T = try {
-        block()
-    } catch (failure: TransactionFailed) {
-        throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
-    }
-
     companion object {
         const val TABLE = "blf_process_instance"
         const val DUE_INDEX = "blf_process_instance_due"
@@ -871,6 +858,26 @@ class ProcessKernel(
         const val TRANSACTION_MAX_ATTEMPTS = 5
     }
 }
+
+private fun due(now: Instant, limit: Int) = RecordQuery(
+    ProcessKernel.DUE_INDEX, listOf(text(ProcessKernel.RUNNING)),
+    to = Bound(RecordValue.DateTime(now), inclusive = true), limit = limit,
+)
+
+private fun <T> persistence(block: () -> T): T = try {
+    block()
+} catch (failure: TransactionFailed) {
+    throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+}
+
+private data class Due(
+    val claimed: List<ProcessInstance>, val progressed: Int, val more: Boolean,
+    val deferred: List<ClaimDeferral> = emptyList(),
+)
+
+private data class AdvanceRead(
+    val claimed: ProcessInstance?, val response: ProcessAdvance?, val deferred: ClaimDeferral? = null,
+)
 
 /** Fehlerbuchung nach dem gelesenen Versuch und dem noch geschuldeten Budget. */
 private sealed interface FailurePlan {
@@ -1161,3 +1168,7 @@ private fun StandwahlPorts.bind(
 fun interface LockedObjects {
     fun lock(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID): ObjectInstance?
 }
+
+/** Die Kennung entsteht allein in der Transaktion, die den Fehler abschließt und das Kind neu anlegt. */
+private fun AuditEventDraft.withChild(child: UUID?) =
+    if (child == null) this else copy(processSelection = checkNotNull(processSelection).copy(followUpInstanceId = child))

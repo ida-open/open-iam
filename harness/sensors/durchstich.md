@@ -505,6 +505,9 @@ die Tresorfunktionen zum Suchen und Einfügen mit einem SQL-Fehler enden. · sei
 
 ## Eigene Schreibungen auf der Ereignisgrundlage
 
+Ein nach dem Kopieren gelöschtes Pfadziel öffnet die Position. Der Durchstich vergleicht Entzug, Vergabe
+und Zurückweisung bei hinzugekommener Identität am Rollenbestand, Instanzstatus und Audit.
+
 `ProzessEreignisgrundlageDurchstichTest` fährt eine Instanz, deren erster Befehl ein Attribut aus Kopie, Literal, `max`
 oder Pfadwert schreibt; das Ereignis führt danach zum Entzug der Rolle. Ändert die betroffene Person vor und nach dieser
 Schreibung ihre Angaben und jemand anderes den Pfad, endet die Zuweisung trotzdem, auch wenn der gesperrte Stand

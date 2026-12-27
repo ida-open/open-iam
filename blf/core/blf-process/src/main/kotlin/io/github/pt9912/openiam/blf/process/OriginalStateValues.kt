@@ -19,7 +19,7 @@ import io.github.pt9912.openiam.blf.model.attributeNodes
 internal sealed interface RecordedValue {
     data class Known(val value: ObjectValue?) : RecordedValue
 
-    /** Der Wert ist nicht mehr zu bilden; wer die Position auf O liest, endet nach SPEC-401 Nr. 4 g). */
+    /** Die Position ist bei der Lesung auf O offen nach SPEC-401 Nr. 4 a) (5). */
     data object Open : RecordedValue
 }
 

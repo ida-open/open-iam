@@ -425,6 +425,9 @@ derselben Transaktion. Sie prüfen gleiche Werte und Urheber, die neue Lesung im
 Objekt und in der Berechnung, den Fehler der ersten Lesung und den Aufwand an der Grenze.
 Die Fälle zur Ereignisgrundlage lesen `original_state` nach jedem Schreibschritt: Versionen, Eingaben je Lesung und
 Regelschritt, Urheber und übernommene Urheber, ohne Werte. Der folgende Schritt entscheidet auf O nach dem Eintrag.
+Die Wahlfälle lesen Wirkung, Herkunft und Audit bei offener Position und bei fehlendem Versionsbeleg.
+Sie verfolgen mögliche Wege über Verzweigung und Timer bis zur Identität des Befehls, die Kopie ohne Wirkung
+und die Folgeinstanz beim Fehlerabschluss samt Rollback.
 Wegwechsel, Abweisung, Rollback und Replay schreiben keinen; ein Eintrag, der nicht zur Definition passt, macht die
 Position offen. Lesungen, die nicht zu ihrem Teilausdruck passen, beenden den Schritt vor der Schreibung; ein fehlender
 oder nicht nachgewiesener Regelstand lässt ihn scheitern, ohne die Position offen zu machen. Die Engine-Fälle halten die

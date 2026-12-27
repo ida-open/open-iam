@@ -20,6 +20,9 @@ und die Liste der davon abgeleiteten Löschspeicher stehen im gleichen konkreten
 Standträger-Löschpfad hält zusätzlich die öffentliche Speichergrenze, die JDBC-Brücke mit gebundener Verbindung
 und Mandant sowie die eigene Fabrik- und Wirkungsortbindung des begrenzten Erasure-Helfers. Der Hauptkonstruktorkörper
 bindet dieselbe gemeinsame Standursacheninstanz an die Zuweisungsschranke.
+Die Sollform hält die Übergabe der möglichen Felder und offenen Positionen an die Eintragsbildung und die
+Anlage der Folgeinstanz im Fehlerabschluss fest.
+
 Einträge der Ereignisgrundlage (`originalState`) bildet allein der Commit des Befehlsschritts aus den Kandidaten seiner
 Standwahl; der zweite Konstruktionsort ist das Lesen der Spalte. Die Ortsregeln halten beide, die Kopie eines Eintrags
 und die Aufrufe von Vorbereitung und Abschluss, die Sollform hält den Körper der Bildung.

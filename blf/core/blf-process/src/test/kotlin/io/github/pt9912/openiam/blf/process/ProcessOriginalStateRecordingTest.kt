@@ -485,10 +485,10 @@ internal class ProcessOriginalStateRecordingTest : OriginalStateFixture() {
 
     /**
      * Ein Eintrag, dessen Eingaben nicht je Knoten genau einen Eintrag nennen, der offen ist oder dessen Lesung nicht
-     * auflöst, macht die Position offen. Ein Schritt, der sie liest, endet ohne Wirkung; einer, der sie nicht liest, läuft.
+     * auflöst, macht die Position offen. N schreibt und die Kopie bleibt auf O offen.
      *
      * @spec SPEC-124 unbekannter Pfad, fehlender oder doppelter Eintrag
-     * @spec SPEC-401 Nr. 4 g)
+     * @spec SPEC-401 Nr. 4 a) (5) O1, O5
      */
     @Test
     fun `ein unstimmiger Eintrag macht die Position offen`() {
@@ -526,9 +526,9 @@ internal class ProcessOriginalStateRecordingTest : OriginalStateFixture() {
             val id = prepared(value)
             applied.clear()
             stepAssign(id)
-            assertEquals(ProcessKernel.FAILED, instance(id).status, name)
-            assertEquals(AuditProcessSelection.Reason.PROVENANCE_MISSING, selections().last().processSelection?.basisReason, name)
-            assertEquals(0, applied.size, name)
+            assertEquals(ProcessKernel.RUNNING, instance(id).status, name)
+            assertEquals(OriginalValue.Open, entries(id).last().value, name)
+            assertEquals(TypedValue.Text("n"), latest().properties["gelesen"], name)
 
             val unread = prepared(value)
             store(unread, "current_step" to TypedValue.Text("danach"))
@@ -591,10 +591,10 @@ internal class ProcessOriginalStateRecordingTest : OriginalStateFixture() {
     }
 
     /**
-     * Läuft die erneute Auswertung in ihre Zeitgrenze, ist die Position offen und die Instanz endet ohne Wirkung.
+     * Läuft die erneute Auswertung in ihre Zeitgrenze, ist die Position offen und N wirkt.
      *
      * @spec SPEC-401 Nr. 4 a) (5) erneute Auswertung scheitert
-     * @spec SPEC-401 Nr. 4 g)
+     * @spec SPEC-401 Nr. 4 a) (5) O5
      */
     @Test
     fun `eine Zeitueberschreitung der erneuten Auswertung macht die Position offen`() {
@@ -604,8 +604,9 @@ internal class ProcessOriginalStateRecordingTest : OriginalStateFixture() {
         steps(id)
         recordedFailure = BlfException(ErrorCode.EVALUATION_TIMEOUT)
         stepAssign(id)
-        assertEquals(ProcessKernel.FAILED, instance(id).status)
-        assertEquals(AuditProcessSelection.Reason.PROVENANCE_MISSING, selections().last().processSelection?.basisReason)
+        assertEquals(ProcessKernel.RUNNING, instance(id).status)
+        assertEquals(OriginalValue.Open, entries(id).last().value)
+        assertEquals(TypedValue.Text("n"), latest().properties["gelesen"])
     }
 
     /**
@@ -649,7 +650,7 @@ internal class ProcessOriginalStateRecordingTest : OriginalStateFixture() {
      * @spec SPEC-401 Nr. 4 a) (1), g)
      */
     @Test
-    fun `eine eigene Version ohne Eintrag und ein Eintrag nach dem gesperrten Stand sind offen`() {
+    fun `eine eigene Version ohne Eintrag und ein Eintrag nach dem gesperrten Stand bleiben unbelegt`() {
         steps = process(update("schreiben", "label" to attr("source")), lesen)
         val id = first("label" to "0", "source" to "o")
         steps(id)

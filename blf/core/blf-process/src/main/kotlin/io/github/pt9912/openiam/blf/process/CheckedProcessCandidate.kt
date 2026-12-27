@@ -20,6 +20,7 @@ internal class CheckedProcessCandidate private constructor(
     private val checkedCauses = CheckedCandidateCauses(current.causes, contributions, snapshot.stands)
     val causes get() = checkedCauses.causes
     val foreignContributions get() = checkedCauses.foreignContributions
+    val changeAuthors get() = foreignContributions + snapshot.adopted
     val kind get() = snapshot.kind
     val weg get() = snapshot.weg
     val values get() = snapshot.values
@@ -63,7 +64,10 @@ internal class CheckedProcessCandidate private constructor(
         ): CheckedProcessCandidate {
             checkBinding(tx, current, candidate, history, ProcessDecisionBasis.Candidate.N, history.locked.version)
             val checked = history.checkedForeign(candidate.reads)
-            return CheckedProcessCandidate(candidate, checked.contributions, tx, current, stepId)
+            val adopted = current.originalState.orEmpty()
+                .filter { HistoricalPosition(it.version, it.attributeId) in checked.positions }
+                .mapNotNull { it.adoptedCauses }
+            return CheckedProcessCandidate(candidate.copy(adopted = adopted), checked.contributions, tx, current, stepId)
         }
 
         private fun checkBinding(
@@ -98,6 +102,7 @@ internal class CheckedCandidateCauses(
 }
 
 private fun ProcessStandwahl.Kandidat.immutable() = copy(
+    adopted = java.util.List.copyOf(adopted.map(CauseSet::immutableSnapshot)),
     causes = causes.immutableSnapshot(),
     stands = java.util.List.copyOf(stands.map(CauseSet::immutableSnapshot)),
     weg = ProcessStandwahl.Weg(

@@ -20,6 +20,11 @@ internal class ProcessVersionHistory(
     private val declaredFields: (ProcessWriteProvenance) -> Set<String>?,
 ) {
     private val changes = mutableMapOf<Long, Set<String>>()
+    private val openPositions = mutableSetOf<String>()
+    val open: Set<String> get() = openPositions
+    var overlay: CandidateSubject? = null
+        private set
+
     private val unproven = mutableMapOf<String, Long>()
     private val checkedFields = mutableMapOf<Pair<Long, String>, ProcessFieldProvenance>()
 
@@ -59,8 +64,8 @@ internal class ProcessVersionHistory(
     /**
      * O einer Instanz mit `originalState` (SPEC-401 Nr. 4 a)): die Ereignisversion, je Position in der Reihenfolge der
      * Liste ersetzt durch den Wert jedes Eintrags, der einen nennt, mit der Version des Eintrags als Positionsversion.
-     * Offen sind die Position eines Eintrags, dessen [value] offen ist oder dessen Version nicht zwischen Ereignis- und
-     * gesperrter Version liegt, und jede, die eine Eigenversion ohne Eintrag änderte. Der Feldbeleg jeder Eigenversion gilt für N.
+     * Der Wert `open` hält die Position offen. Eine unbelegte Version oder eine Eigenversion ohne Eintrag
+     * beendet die Lesung der betroffenen Position nach g).
      */
     fun recorded(entries: List<OriginalStateEntry>, value: (OriginalStateEntry, OriginalValue) -> RecordedValue):
         CandidateSubject {
@@ -69,13 +74,11 @@ internal class ProcessVersionHistory(
         var reached = event.version
         for (entry in entries) {
             while (reached < minOf(entry.version, locked.version)) recordOwn(++reached, written)
-            entry.value?.let {
-                val known = entry.version in event.version..locked.version
-                overlay.record(entry, if (known) value(entry, it) else RecordedValue.Open)
-            }
+            if (entry.version !in event.version..locked.version) unproven[entry.attributeId] = entry.version
+            else entry.value?.let { overlay.record(entry, value(entry, it)) }
         }
         while (reached < locked.version) recordOwn(++reached, written)
-        return overlay.checked()
+        return overlay.checked().also { this.overlay = it }
     }
 
     private fun recordOwn(version: Long, written: Set<Pair<String, String>>) {
@@ -141,7 +144,10 @@ internal class ProcessVersionHistory(
         }
 
         fun record(entry: OriginalStateEntry, value: RecordedValue) = when (value) {
-            RecordedValue.Open -> unproven[entry.attributeId] = entry.version
+            RecordedValue.Open -> {
+                openPositions.add(entry.attributeId)
+                positions[entry.attributeId] = entry.version
+            }
             is RecordedValue.Known -> put(entry.attributeId, value.value, entry.version)
         }
 
@@ -149,23 +155,26 @@ internal class ProcessVersionHistory(
             if (value == null) values.remove(id) else values[id] = value
             positions[id] = version
             unproven.remove(id)
+            openPositions.remove(id)
         }
 
         /** Die Lesung einer ungeklärten Position endet vor ihrer Wertauswertung nach g). */
         fun checked(): CandidateSubject {
             val result = subject()
-            if (unproven.isEmpty()) return result
+            if (unproven.isEmpty() && openPositions.isEmpty()) return result
             val properties = result.instance.properties
             val checked = object : AbstractMap<String, ObjectValue>() {
                 override val entries get() = properties.entries
 
                 override fun containsKey(key: String): Boolean {
                     unproven[key]?.let { missing(it) }
+                    if (key in openPositions) throw OpenRead(key)
                     return properties.containsKey(key)
                 }
 
                 override fun get(key: String): ObjectValue? {
                     unproven[key]?.let { missing(it) }
+                    if (key in openPositions) throw OpenRead(key)
                     return properties[key]
                 }
             }

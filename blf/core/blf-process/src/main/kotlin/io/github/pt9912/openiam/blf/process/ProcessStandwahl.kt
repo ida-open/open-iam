@@ -88,6 +88,7 @@ internal class ProcessStandwahl(
         val observation: CandidatePositionObservation,
         val stands: List<CauseSet> = emptyList(),
         val fieldInputs: Map<String, FieldInputs> = emptyMap(),
+        val adopted: List<CauseSet> = emptyList(),
     ) {
         val path: List<String> get() = weg.path
         val results: List<ProcessInstance.StepResult> get() = weg.results
@@ -107,14 +108,18 @@ internal class ProcessStandwahl(
      */
     class Wahl(
         val gewaehlt: CheckedProcessCandidate,
-        val o: CheckedProcessCandidate,
+        private val original: CheckedProcessCandidate?,
         val grund: Grund?,
         val gelaufen: Weg,
         val eventVersion: Long,
         val lockedVersion: Long,
         val folge: Folgegrundlage?,
         val recording: OriginalStateRecording? = null,
-    )
+        val onRejection: Folgegrundlage? = null,
+    ) {
+        val open get() = original == null
+        val o get() = checkNotNull(original)
+    }
 
     /**
      * Ein am Branch [branchId] genommenes Ziel [target]; [position] ist die Zahl der Schritte des Wegs davor.
@@ -142,7 +147,9 @@ internal class ProcessStandwahl(
     class Folgegrundlage(val locked: ObjectVersionWithProvenance, val causes: CauseSet)
 
     /** Fehlende Herkunft nach g); [lockedVersion] ist die gesperrte Version des auslösenden Objekts. */
-    class ProvenanceMissing(message: String, val lockedVersion: Long) : RuntimeException(message)
+    class ProvenanceMissing(
+        message: String, val lockedVersion: Long, val followUp: Folgegrundlage? = null,
+    ) : RuntimeException(message)
 
     /**
      * [conditions] nennt je `ruleId` die Bedingung der Regeln, die [definition] auswertet. Scheitert O, gilt sein
@@ -160,8 +167,12 @@ internal class ProcessStandwahl(
         val versions = ground.versions
         val locked = versions.locked
         var failed: BlfException? = null
+        var opened = false
         val o = try {
             originalCandidate(tx, current, bound, ground)
+        } catch (_: OpenRead) {
+            opened = true
+            null
         } catch (failure: BlfException) {
             null.also { failed = failure }
         }
@@ -178,11 +189,43 @@ internal class ProcessStandwahl(
         } catch (failure: BlfException) {
             throw failed ?: failure
         }
-        if (o == null) throw checkNotNull(failed)
+        if (!opened && o == null) throw checkNotNull(failed)
         val n = CheckedProcessCandidate.locked(tx, current, step.stepId, walked, versions)
+        if (opened) return chooseOpen(tx, current, bound.definition, ground, step, n)
+        checkNotNull(o)
         val grund = reason(current, definition, ground, o, n)
         val gewaehlt = if (grund == Grund.FOREIGN_CHANGE) n else o
         return ground.wahl(gewaehlt, o, grund, recording(current, step, o, n, versions))
+    }
+
+    /** Erste und dritte Wahl bei offener Position nach SPEC-401 Nr. 4 a) (5). */
+    private fun chooseOpen(
+        tx: Transaction, current: ProcessInstance, definition: ProcessDefinition, ground: Grundlage, step: Step.ApplyCommand,
+        n: CheckedProcessCandidate,
+    ): Wahl {
+        val versions = ground.versions
+        val subject = checkNotNull(versions.overlay)
+        val paths = OpenRoutes(definition, current, ground.gelaufen.path, subject, versions.open) { node, results ->
+            ground.evaluations.read(node) {
+                evaluateCandidateWithCauses(evaluation, tx, definition, current, node, subject, results)
+            }
+        }
+        paths.search()
+        val added = added(n.changeAuthors, current.triggerCauses ?: current.causes)
+        val affected = affects(n.values, added) || paths.commands.values.any { command ->
+            affects(command.values, added) || added.isNotEmpty() && command.uncertain.any { it in SUBJECT_FIELDS }
+        }
+        val blocked = returnLimited(current, definition, ground.gelaufen, n, versions)
+        if ((affected || blocked) && (n.values == null || step.commandType !in REVOCATIONS)) {
+            throw ProvenanceMissing(
+                "offene Position", versions.locked.version,
+                if (affected) ground.trigger() else null,
+            )
+        }
+        val o = paths.commands[step.stepId]
+        val recording = recording(current, step, null, n, versions, paths.uncertain(o), o, subject, paths)
+        return Wahl(n, null, Grund.FOREIGN_CHANGE, ground.gelaufen, versions.event.version,
+            versions.locked.version, null, recording, if (affected) ground.trigger() else null)
     }
 
     /** Grund der Wahl nach c); `null` bei gleichem Weg und gleichen Feldern. */
@@ -190,7 +233,7 @@ internal class ProcessStandwahl(
         current: ProcessInstance, definition: ProcessDefinition, ground: Grundlage,
         o: CheckedProcessCandidate, n: CheckedProcessCandidate,
     ): Grund? {
-        val added = added(n.foreignContributions, current.triggerCauses ?: current.causes)
+        val added = added(n.changeAuthors, current.triggerCauses ?: current.causes)
         return when {
             o.path == n.path && o.values == n.values -> null
             affects(o.values, added) || affects(n.values, added) -> Grund.ADDED_IDENTITY
@@ -266,6 +309,15 @@ internal class ProcessStandwahl(
     private inner class Grundlage(
         val history: Map<Long, ObjectVersionWithProvenance>, val versions: ProcessVersionHistory, val gelaufen: Weg,
     ) {
+        val evaluations = RouteEvaluations()
+
+        fun trigger(): Folgegrundlage? {
+            val locked = versions.locked.version
+            val event = versions.event.version
+            if (event == locked || history[locked]?.provenance?.objectEvent == null) return null
+            return followUp(history, event, locked)
+        }
+
         fun wahl(
             gewaehlt: CheckedProcessCandidate, o: CheckedProcessCandidate, grund: Grund?,
             recording: OriginalStateRecording? = null,
@@ -309,16 +361,18 @@ internal class ProcessStandwahl(
         return CheckedProcessCandidate.original(
             tx, current, current.currentStep,
             candidate(tx, current, bound.definition, ProcessDecisionBasis.Candidate.O, subject, versions.locked.version,
-                RecordedCauses(current.originalState.orEmpty()), until = until), versions,
+                RecordedCauses(current.originalState.orEmpty()), evaluatedSteps = ground.evaluations, until = until), versions,
         )
     }
 
     private fun recording(
-        current: ProcessInstance, step: Step.ApplyCommand, o: CheckedProcessCandidate, n: CheckedProcessCandidate,
-        versions: ProcessVersionHistory,
+        current: ProcessInstance, step: Step.ApplyCommand, o: CheckedProcessCandidate?, n: CheckedProcessCandidate,
+        versions: ProcessVersionHistory, uncertain: Set<String> = emptySet(),
+        possible: OpenRoutes.Fields? = null, subject: CandidateSubject? = null, paths: OpenRoutes? = null,
     ): OriginalStateRecording? =
         if (current.originalState == null || step.commandType != UPDATE_OBJECT) null
-        else OriginalStateRecording(current, step, versions.event, versions.locked, o, n, versions)
+        else OriginalStateRecording(current, step, versions.event, versions.locked, o, n, versions,
+            uncertain, possible, subject, paths)
 
     /** Grundlage O: aus `originalState`, ohne Liste aus den belegten Eigenwirkungen (Nr. 4 a) (6)). */
     private fun original(
@@ -365,6 +419,7 @@ internal class ProcessStandwahl(
         lockedVersion: Long,
         recorded: RecordedCauses = RecordedCauses.NONE,
         reads: MutableSet<String> = mutableSetOf(),
+        evaluatedSteps: RouteEvaluations = RouteEvaluations(),
         until: (List<String>, String) -> Boolean = { _, id -> id == current.currentStep },
     ): Kandidat {
         val observations = CandidateObservationAccumulator()
@@ -376,7 +431,9 @@ internal class ProcessStandwahl(
         val decided = mutableListOf<ProcessInstance.StepResult>()
         val stands = mutableListOf<CauseSet>()
         val weg = walk(definition, until) { rule ->
-            val bound = evaluateCandidateWithCauses(evaluation, tx, definition, current, rule, subject, matched.toMap())
+            val bound = evaluatedSteps.read(rule) {
+                evaluateCandidateWithCauses(evaluation, tx, definition, current, rule, subject, matched.toMap())
+            }
             val evaluated = bound.evaluated
             observations.include(evaluated)
             val inputs = evaluated.inputs
@@ -401,9 +458,9 @@ internal class ProcessStandwahl(
         val command = definition.step(current.currentStep) as? Step.ApplyCommand
         val due = command?.takeIf { weg.reached && weg.path.last() == it.stepId }
         val values = if (due == null) null else {
-            val bound = evaluateCandidateWithCauses(
-                evaluation, tx, definition, current, due, subject, matched.toMap(),
-            )
+            val bound = evaluatedSteps.read(due) {
+                evaluateCandidateWithCauses(evaluation, tx, definition, current, due, subject, matched.toMap())
+            }
             stands += bound.reads.contributions(decided)
             val evaluated = bound.evaluated
             observations.include(evaluated)
@@ -620,7 +677,7 @@ internal class ProcessStandwahl(
 private fun UndeterminedAttributeRead.attributes() = reads.mapTo(mutableSetOf()) { it.attributeId }
 
 /** Der ausdrücklich genannte Nachfolger eines Schritts; `BRANCH` nennt keinen. */
-private fun next(step: Step): String? = when (step) {
+internal fun next(step: Step): String? = when (step) {
     is Step.EvaluateRule -> step.next
     is Step.WaitForEvent -> step.next
     is Step.WaitForTimer -> step.next

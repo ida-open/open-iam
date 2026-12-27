@@ -39,6 +39,7 @@ import java.util.UUID
 internal class FinalWithoutEffect(
     val reason: String,
     val event: AuditEventDraft? = null,
+    val followUp: ProcessStandwahl.Folgegrundlage? = null,
 ) : RuntimeException(reason)
 
 /** Der Befehl verlangt einen anderen Modus des Rechtezählers als den gehaltenen. */
@@ -183,7 +184,7 @@ internal class ProcessCommandStep(
         val wahl = proven(current, step) {
             chooser.choose(tx, current, definition, step, continuation.loaded.conditions)
         }
-        lockInstance(tx, current, wahl)
+        lockInstance(tx, current, wahl.folge)
         var chosen = wahl.gewaehlt
         var reason = wahl.reason()
         if (chosen.path != wahl.gelaufen.path) {
@@ -195,6 +196,9 @@ internal class ProcessCommandStep(
             val rejected = source.failure as? CommandRejected
             val fallback = chosen.kind == ProcessDecisionBasis.Candidate.N &&
                 rejected?.reasonCode == ErrorCode.OWN_ADVANTAGE_REJECTED.name
+            if (wahl.open && rejected != null) {
+                throw provenanceMissing(current, step, wahl.lockedVersion, wahl.onRejection)
+            }
             if (!fallback) throw source
             chosen = wahl.o
             reason = AuditProcessSelection.Reason.OWN_ADVANTAGE_FALLBACK
@@ -210,7 +214,7 @@ internal class ProcessCommandStep(
                 applyPrepared(continuation, handler, prepared)
             } catch (rejection: CommandRejected) {
                 if (rejection.reasonCode == AuditProcessSelection.Reason.PROVENANCE_MISSING.name) {
-                    throw provenanceMissing(current, step, wahl.lockedVersion)
+                    throw provenanceMissing(current, step, wahl.lockedVersion, wahl.onRejection)
                 }
                 throw rejection
             }
@@ -245,7 +249,7 @@ internal class ProcessCommandStep(
             is ProcessStandwahl.Regelwahl.Ergebnis -> return Gewaehlt(current.resultsWith(listOf(decided.result)))
             is ProcessStandwahl.Regelwahl.Entzug -> decided.wahl
         }
-        lockInstance(tx, current, wahl)
+        lockInstance(tx, current, wahl.folge)
         val o = wahl.gewaehlt
         val run = wahl.gelaufen.path
         val reason = wahl.reason()
@@ -259,8 +263,8 @@ internal class ProcessCommandStep(
      * (SPEC-462 Nr. 6 d), SPEC-386 Nr. 6). Der Befehl des Schritts und die Folgeanlage legen Instanzen unter diesen
      * Sperren an.
      */
-    private fun lockInstance(tx: Transaction, current: ProcessInstance, wahl: ProcessStandwahl.Wahl) {
-        listOfNotNull(current.correlationId, wahl.folge?.locked?.provenance?.objectEvent?.correlationId)
+    fun lockInstance(tx: Transaction, current: ProcessInstance, folge: ProcessStandwahl.Folgegrundlage?) {
+        listOfNotNull(current.correlationId, folge?.locked?.provenance?.objectEvent?.correlationId)
             .distinct().sorted().forEach { awaiting.lock(tx, current.tenantId, it) }
         instances.lockUnchanged(tx, current)
     }
@@ -268,7 +272,7 @@ internal class ProcessCommandStep(
     private fun <T> proven(current: ProcessInstance, step: Step, choose: () -> T): T = try {
         stepSource(choose)
     } catch (missing: ProcessStandwahl.ProvenanceMissing) {
-        throw provenanceMissing(current, step, missing.lockedVersion)
+        throw provenanceMissing(current, step, missing.lockedVersion, missing.followUp)
     }
 
     /**
@@ -335,7 +339,9 @@ internal class ProcessCommandStep(
      * Ausgang der fehlenden Herkunft nach SPEC-401 Nr. 4 g): `PROCESS_STEP_SELECTION` mit `REJECTED`, `EVALUATION_ERROR`
      * und `PROVENANCE_MISSING`, ohne Kandidaten; eine Version steht nur, wenn sie bekannt ist.
      */
-    private fun provenanceMissing(current: ProcessInstance, step: Step, lockedVersion: Long?) =
+    private fun provenanceMissing(
+        current: ProcessInstance, step: Step, lockedVersion: Long?, followUp: ProcessStandwahl.Folgegrundlage? = null,
+    ) =
         FinalWithoutEffect(
             "PROVENANCE_MISSING",
             selectionEvent(
@@ -346,6 +352,7 @@ internal class ProcessCommandStep(
                 ),
                 ErrorCode.EVALUATION_ERROR.name,
             ),
+            followUp,
         )
 
     /** `PROCESS_STEP_SELECTION` der Instanz (SPEC-123); mit [reasonCode] `REJECTED`, sonst `EXECUTED`. */
@@ -375,7 +382,7 @@ internal class ProcessCommandStep(
      * einer neuen Instanz leitet sich aus Mandant und Schlüssel ab. Liefert die Kennung der hier angelegten Instanz;
      * besteht eine mit diesem Schlüssel, `null`.
      */
-    private fun insertFollowUp(parent: ContinueProcess, folge: ProcessStandwahl.Folgegrundlage): UUID? {
+    fun insertFollowUp(parent: ContinueProcess, folge: ProcessStandwahl.Folgegrundlage): UUID? {
         val start = ProcessStart.FollowUp.of(parent, folge)
         val existing = records.find(start.tx, start.tenantId, ProcessKernel.TABLE,
             RecordQuery(ProcessKernel.START_INDEX, listOf(TypedValue.Text(start.startKey)), limit = 1))

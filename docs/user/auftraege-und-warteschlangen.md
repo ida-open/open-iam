@@ -302,6 +302,11 @@ Grund des Anhaltens besteht; geben Sie ihn dann rechtzeitig frei.
 
 Eine Prozessinstanz führt einen Prozess aus einem aktiven Regelpaket Schritt für Schritt aus.
 
+Beim Lesen einer eigenen Kopie kann der frühere Wert offen sein, etwa nach dem Löschen des Beziehungsziels.
+Betrifft ein möglicher Befehl eine hinzugekommene Identität, endet die Instanz mit `PROVENANCE_MISSING` in
+`FAILED`. Ist das auslösende Ereignis der Änderung belegt, entsteht im selben Commit eine Folgeinstanz.
+Ein zulässiger Entzug am aktuellen Stand wirkt auch bei offener Position.
+
 **Zustände:**
 
 | Zustand | Bedeutung |

@@ -111,13 +111,13 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `ProcessStandwahl.kt`, `ProcessVersionHistory.kt`, `CheckedProcessCandidate.kt`; neue Datei für die möglichen nächsten Befehle | update / neu | offen getrennt von fehlender Herkunft, Wahl, Suche |
-| `OriginalStateRecording.kt` | update | `open` im Eintrag (O5, O16) |
-| `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessInstances.kt`, `ProcessTransitions.kt` | update | `FAILED` mit Folgeinstanz; das Anlegen liegt außerhalb von `ProcessKernel`, um die Größe des Kerns zu begrenzen |
-| `ProcessStandwahlTest.kt`, `ProcessStandwahlCausesTest.kt`, `ProcessWegwechselTest.kt`; neue Klasse für die Zellen | update / neu | Zellen der Stufe Unit |
+| `ProcessStandwahl.kt`, `ProcessVersionHistory.kt`, `CheckedProcessCandidate.kt`, `OpenRoutes.kt` | update / neu | offen getrennt von fehlender Herkunft, Wahl, Suche |
+| `OriginalStateRecording.kt`, `OriginalStateValues.kt` | update | `open` im Eintrag (O5, O16) |
+| `ProcessCommandStep.kt`, `ProcessKernel.kt` | update | `FAILED` mit Folgeinstanz; das Anlegen liegt außerhalb von `ProcessKernel`, um die Größe des Kerns zu begrenzen |
+| `ProcessOpenPositionTest.kt` | neu | Zellen der Stufe Unit |
 | `ProcessOriginalStateRecordingTest.kt` | update | geänderter Ausgang bei offener Position |
 | `ProzessEreignisgrundlageDurchstichTest.kt` | update | Zellen der Stufe E2E, statt in `ProzessStandwahlPostgresTest.kt` |
-| `docs/user/auftraege-und-warteschlangen.md` | update | Prozesse, die mit `PROVENANCE_MISSING` enden, und ihre Folgeinstanz |
+| `docs/user/auftraege-und-warteschlangen.md`, `docs/user/regelpakete.md` | update | Prozesse, die mit `PROVENANCE_MISSING` enden, und ihre Folgeinstanz |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 

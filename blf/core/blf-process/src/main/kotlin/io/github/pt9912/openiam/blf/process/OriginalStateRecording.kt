@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.process
 
+import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.CandidateNodeReads
 import io.github.pt9912.openiam.blf.api.CandidateRead
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -20,12 +21,13 @@ internal class FieldInputs(nodes: List<CandidateNodeReads>, resultSteps: List<St
 
 /**
  * Bildet die Einträge in `originalState` für einen `UPDATE_OBJECT` (SPEC-401 Nr. 4 a) (1) bis (3), SPEC-124) aus den
- * geprüften Kandidaten [o] und [n] derselben Standwahl. [prepare] liest vor der Schreibung alles, was die Einträge
+ * geprüften Kandidaten [original] und [n] derselben Standwahl. [prepare] liest vor der Schreibung alles, was die Einträge
  * nennen; [Prepared.committed] fügt danach allein das Ergebnis des Befehls hinzu und wertet nichts aus (SPEC-457 Nr. 5
  * a)).
  *
  * Ein Eintrag entsteht je Attributposition, die der Befehl von O oder N am auslösenden Objekt nennt. Sein Wert fehlt,
- * wenn O den Schritt nicht erreicht oder ein anderes Objekt nennt. Seine Urheber sind die von O für diesen Befehl, ohne
+ * wenn O den Schritt auf keinem Weg erreicht oder stets ein anderes Objekt nennt. Ist das Ziel
+ * ungewiss, trägt er `open`. Seine Urheber sind die von O für diesen Befehl, ohne
  * erreichten Schritt die seines Wegs.
  */
 internal class OriginalStateRecording(
@@ -33,24 +35,38 @@ internal class OriginalStateRecording(
     private val step: Step.ApplyCommand,
     private val event: ObjectInstance,
     private val locked: ObjectInstance,
-    private val o: CheckedProcessCandidate,
+    private val original: CheckedProcessCandidate?,
     private val n: CheckedProcessCandidate,
     private val history: ProcessVersionHistory,
+    private val uncertain: Set<String>,
+    private val possible: OpenRoutes.Fields?,
+    private val subject: CandidateSubject?,
+    private val paths: OpenRoutes?,
 ) {
     private val entries = current.originalState.orEmpty()
+    private val values = original?.values ?: possible?.values
+    private val causes = original?.causes ?: ProcessStandwahl.union(current.causes, checkNotNull(paths).contributions)
 
     /** Der Eintrag, aus dem O eine Position hat. */
     private val sources = entries.filter { it.value != null }.associateBy { it.attributeId }
 
     /** Einträge für den Fall, dass [chosen] wirkt. */
     fun prepare(chosen: CheckedProcessCandidate, commandId: String): Prepared {
-        val fields = if (names(o) || names(n)) step.fields.keys.filter { it.startsWith(PROPERTIES) } else emptyList()
+        val fields = if (names(values) || names(n.values) || "objectId" in uncertain) {
+            step.fields.keys.filter { it.startsWith(PROPERTIES) }
+        } else emptyList()
         val drafts = fields.map { field ->
             val attributeId = field.removePrefix(PROPERTIES)
-            val origin = if (names(o)) origin(field, attributeId, chosen) else Origin.None
+            val origin = when {
+                "objectId" in uncertain -> Origin.Fixed(OriginalValue.Open)
+                !names(values) -> Origin.None
+                field in uncertain -> Origin.Fixed(OriginalValue.Open)
+                original == null && field !in possible?.inputs.orEmpty() -> fixedField(field, attributeId, chosen)
+                else -> origin(field, attributeId, chosen)
+            }
             Draft(attributeId, origin, adopted(attributeId, chosen))
         }
-        return Prepared(commandId, drafts, names(chosen))
+        return Prepared(commandId, drafts, names(chosen.values))
     }
 
     inner class Prepared internal constructor(
@@ -67,7 +83,7 @@ internal class OriginalStateRecording(
                     is Origin.Fixed -> origin.value
                 }
                 OriginalStateEntry(
-                    commandId, draft.attributeId, version, value, o.causes, draft.adopted.takeUnless { applied },
+                    commandId, draft.attributeId, version, value, causes, draft.adopted.takeUnless { applied },
                 )
             }
         }
@@ -84,18 +100,32 @@ internal class OriginalStateRecording(
         class Fixed(val value: OriginalValue) : Origin
     }
 
-    private fun names(candidate: CheckedProcessCandidate): Boolean =
-        candidate.values?.get("objectId") == TypedValue.Text(locked.id.toString()) &&
-            candidate.values?.get("typeId") == TypedValue.Text(locked.typeId)
+    private fun names(fields: Map<String, ObjectValue>?): Boolean =
+        fields?.get("objectId") == TypedValue.Text(locked.id.toString()) &&
+            fields["typeId"] == TypedValue.Text(locked.typeId)
 
     /**
-     * Herkunft des Werts, den O schrieb. Was nach dem Schritt an der Position steht, folgt aus dem wirkenden Befehl,
+     * Herkunft des Werts von O [origin], bei einem anderen offenen Feld [fixedField].
+     * Ist ein anderes Feld offen, vergleicht [fixedField] die einzeln bekannten Werte mit dem Ereignisstand und
+     * dem Stand nach dem Schritt.
+     * Was nach dem Schritt an der Position steht, folgt aus dem wirkenden Befehl,
      * sonst aus dem gesperrten Stand. Den Wert eines pseudonymisierten Attributs vergleicht das an den beiden
      * berechneten Werten; mit einer gespeicherten Form ist er ungleich.
      */
+    private fun fixedField(field: String, attributeId: String, chosen: CheckedProcessCandidate): Origin {
+        val value = values?.get(field)
+        val after = if (names(chosen.values)) chosen.values?.get(field) else locked.properties[attributeId]
+        return when {
+            sameEffect(value, after) -> Origin.AfterStep
+            sameEffect(value, event.properties[attributeId]) -> Origin.Fixed(OriginalValue.Version(event.version))
+            step.fields[field] is Expr.Literal -> Origin.Fixed(OriginalValue.Inputs(emptyList()))
+            else -> Origin.Fixed(OriginalValue.Open)
+        }
+    }
+
     private fun origin(field: String, attributeId: String, chosen: CheckedProcessCandidate): Origin {
-        val value: ObjectValue? = o.values?.get(field)
-        val after = if (names(chosen)) chosen.values?.get(field) else locked.properties[attributeId]
+        val value: ObjectValue? = values?.get(field)
+        val after = if (names(chosen.values)) chosen.values?.get(field) else locked.properties[attributeId]
         return when {
             sameEffect(value, after) -> Origin.AfterStep
             sameEffect(value, event.properties[attributeId]) -> Origin.Fixed(OriginalValue.Version(event.version))
@@ -108,7 +138,7 @@ internal class OriginalStateRecording(
      * ihrem Knoten ([fits]), ist das `CAUSES_MISSING` (SPEC-457 Nr. 6 g)).
      */
     private fun inputs(field: String): List<OriginalInput> {
-        val read = o.fieldInputs[field]
+        val read = original?.fieldInputs?.get(field) ?: possible?.inputs?.get(field)
         val nodes = step.fields.getValue(field).attributeNodes()
         if (read == null || read.nodes.map { it.expressionPath } != nodes.map { it.expressionPath } ||
             nodes.zip(read.nodes).any { (node, reads) -> !fits(node.attr, reads.reads) }
@@ -121,7 +151,8 @@ internal class OriginalStateRecording(
                 )
             })
         } + read.resultSteps.map { id ->
-            OriginalInput.Result(id, o.results.firstOrNull { it.stepId == id }?.matched)
+            val result = original?.results?.firstOrNull { it.stepId == id } ?: paths?.results?.get(id)
+            OriginalInput.Result(id, result?.matched)
         }
     }
 
@@ -132,7 +163,8 @@ internal class OriginalStateRecording(
     private fun fits(attr: Expr.Attr, reads: List<CandidateRead>): Boolean =
         if (attr.path.isNotEmpty()) reads.all { it.attributeId == attr.name }
         else reads == listOf(CandidateRead(
-            event.typeId, event.id, o.positionVersions[attr.name] ?: o.inputObjectVersion, attr.name,
+            event.typeId, event.id, original?.positionVersions?.get(attr.name)
+                ?: subject?.positionVersions?.get(attr.name) ?: event.version, attr.name,
         ))
 
     /**

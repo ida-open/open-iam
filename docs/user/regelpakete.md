@@ -448,9 +448,12 @@ Objektkomponente. Fehlt der Handler, endet die Aktivierung mit `PROCESS_DEFINITI
 **Stand eines Befehls bei `ObjectChanged.v2`:** Hat sich das auslösende Objekt seit dem Ereignis geändert, bildet
 `APPLY_COMMAND` den Befehl zweimal, auf dem Stand des Ereignisses und auf dem aktuellen, je mit Weg und Feldern:
 
-- Den Ereignisstand ergänzt eine eigene Schreibung je Attribut, wenn ihr Weg auch dort erreichbar war und die
-  Berechnung dieselbe Wirkung hatte. Ein Literal aus einem nur am aktuellen Stand erreichten Zweig bleibt aus der
-  Ereignisgrundlage ausgeschlossen.
+- Eine eigene Schreibung hält je Attribut fest, was sie auf dem Ereignisstand bewirkt. Fehlt bei der späteren
+  Lesung etwa das gespeicherte Ziel einer Beziehung, ist die Position offen. Ein Entzug am aktuellen Stand wirkt.
+  Sonst wirkt der aktuelle Stand nur bei erlaubtem Zweig und wenn weder er noch ein möglicher nächster Befehl
+  des Ereignisstands eine hinzugekommene Identität betrifft. Bei offener Kennung zählt jede hinzugekommene.
+  Bei Betroffenheit endet der Schritt mit `PROVENANCE_MISSING` und legt bei belegtem Auslöser die Folgeinstanz
+  im selben Abschluss an. Die Auswahl im Audit nennt deren Kennung.
 - Die Versionshistorie nennt die tatsächlich geänderten Attributkennungen. Eine erneut geschriebene
   pseudonymisierte Position zählt auch bei gleicher Speicherform. Ein reguläres Update kann einen bereits fehlenden
   optionalen Pseudonymwert ausdrücklich mit `null` nennen. Die neue Version belegt dann diese Position.
