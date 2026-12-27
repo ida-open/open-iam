@@ -134,7 +134,7 @@ Mutation: Die Meldung des gescheiterten Vergleichs nennt die Form.
 | Satz | Ausgang |
 |---|---|
 | `PSEUDO-E2E-005`: Pakete, Auswertung, Abweisung, aktiver Snapshot | E1; `D1`-Werte ohne gemeinsamen Schlüssel: E2 |
-| `PSEUDO-E2E-005`: Typdeklarationen; Anfrage an die Policy | Ausnahme: Träger [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), Y1, Y2, P1 bis P7 |
+| `PSEUDO-E2E-005`: Typdeklarationen; Anfrage an die Policy | Ausnahme: Träger [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), Y1, Y2, P1 bis P7 |
 | `PSEUDO-E2E-011`: Relation bei Ausfall von `keys` und nach Wiederherstellung | E3; die übrigen Teile [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
 | `PSEUDO-E2E-014`: Regel `eq` vor und nach der Vernichtung | E2 |
 | `PSEUDO-E2E-014`: Eindeutigkeit, Auswahl, gleichzeitige Anlagen, `TOKENIZED`, `REKEY_VAULT` | Ausnahme: anderer Gegenstand (§1); Träger [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), die Auswahl nach dessen §1 |
@@ -188,7 +188,7 @@ dasteht.
 
 - Die übrigen Teile von `PSEUDO-E2E-014` trägt [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md),
   die zu Typdeklaration und Policy aus `PSEUDO-E2E-005`
-  [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md). —
+  [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md). —
   **Ausgang:**
   entfallen, beide führen sie in ihrer DoD.
 - Die Wartezeiten in E6 brauchen die gesteuerte Uhr; mit realem Warten liefe der Fall Minuten — **Ausgang:** bei der

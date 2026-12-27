@@ -160,7 +160,7 @@ und slice-316.
 
 **Berührungen:** [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
 [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
-[slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
+[slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
 [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) ändern `Basiskomposition.kt` und gehen voraus.
 [slice-606](slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md) zieht
 `BlfModelComposition.kt` um, [slice-607](slice-607-gemeinsame-bausteine-der-referenzanwendung-als-eigenes-projekt.md)

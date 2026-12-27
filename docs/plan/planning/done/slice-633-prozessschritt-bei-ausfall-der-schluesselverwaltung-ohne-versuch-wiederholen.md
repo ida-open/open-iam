@@ -48,7 +48,7 @@ folgt `stepAttempts`, das bei diesen Durchläufen gleich bleibt, und wächst des
   den Code aus einem gestellten Fehler.
 - Keine Änderung an der Neuberechnung: Sie behält ihre Höchstzahl und endet in `QUARANTINED`
   ([ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) Nr. 6); den Fall trägt
-  [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md).
+  [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md).
 - Keine Anzeige von `stepDeferrals` in der Auskunft über Instanzen — die Spezifikation nennt das Feld dort nicht.
 
 ## 2. Definition of Done
@@ -123,7 +123,7 @@ Aussagen-Berührung steht hier gar nicht.
 `Basiskomposition.kt` mit
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
 [slice-634](../done/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) und
-[slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md);
+[slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md);
 das DDL-Paar
 `referenzschema` ändert auch das abgeschlossene
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md).
