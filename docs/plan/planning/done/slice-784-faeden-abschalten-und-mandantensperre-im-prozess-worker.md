@@ -227,7 +227,7 @@ Angabe des Koordinators am 2026-12-25 freigegeben. Er wartet weder auf
 - [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) ändert `ProcessWorker.kt` und
   die Übernahme; er folgt diesem Slice und gilt für jeden Faden.
 - [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
-  [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
+  [slice-641](../next/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
   [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) und
   [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) ändern
   `ProcessTransitions.kt`.

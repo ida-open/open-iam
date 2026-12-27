@@ -57,7 +57,7 @@ führt.
 - `REQUEST_ASSIGNMENT` als Teil von R8 — [slice-616](slice-616-prozessbefehl-request-assignment-bauen.md) (S5):
   Der Befehl hat bis dahin keinen Handler.
 - Kein Weiterlaufen, wenn O eine offene Position liest, außer am ausgelassenen Feld: Dafür gelten die Ausgänge aus
-  [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
+  [slice-641](../next/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
   [slice-648](slice-648-entzug-im-zweifel.md).
 - Keine ungezählte Wiederholung bei einem Ausfall —
   [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md);
@@ -190,7 +190,7 @@ nicht dort, trägt [slice-297](slice-297-registrierte-prozess-activities-ausfueh
 | Satz | Ausgang |
 |---|---|
 | `SPEC-401` Nr. 4 k) (1): Entzug, Weg, `BRANCH`, Warteschritt, `EMIT_EVENT`, Activity | R6, Z1; Activity: Z1a, Ausnahme [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md), wenn er nach diesem Slice baut |
-| (1): O liest keine offene Position | Ausnahme: [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und [slice-648](slice-648-entzug-im-zweifel.md); ausgelassenes Feld R15 (d) |
+| (1): O liest keine offene Position | Ausnahme: [slice-641](../next/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und [slice-648](slice-648-entzug-im-zweifel.md); ausgelassenes Feld R15 (d) |
 | (1): N abgewiesen oder nicht auswertbar; eigener Vorteil zuerst nach d) | R1 bis R4; R9 |
 | (1): O gewählt und abgewiesen; gleiche Kandidaten mit eigenem Vorteil | nach c) R9, nach d) Z8; R9, R9a |
 | (1): N abgewiesen, O ungeprüft ausgelassen | R5 (b) |
@@ -225,7 +225,7 @@ der Vorlage unter `docs/reviews/`. Der Text der Spezifikation ist gegengelesen
 [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md),
 [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md),
 [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) und
-[slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegen in `done/`.
+[slice-641](../next/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegen in `done/`.
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
 `main`; er ändert `ObjectProcessRelationCommands.kt` ebenso. Der berichtigte vierte Gegenfall in `SPEC-401` Nr. 4 h)
 liegt auf `main`; der Nutzer hat ihn am 2026-12-25 angenommen und den Bau nach Angabe des Koordinators am selben Tag

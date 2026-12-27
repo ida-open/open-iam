@@ -39,7 +39,7 @@ vergleicht er ihn wie einen geschriebenen. Fällt dabei die Schlüsselverwaltung
 wählen.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-641-plan-review.md), F-1): aus
-[slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md). Allein diese Zellen brauchen den Vergleich aus
+[slice-641](../next/slice-641-offene-positionen-auf-der-ereignisgrundlage.md). Allein diese Zellen brauchen den Vergleich aus
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
 
 **Ist:** Ein solcher Vergleich ist `EVALUATION_ERROR` und die Position offen, nie „ungleich“; es entsteht kein falsches
@@ -55,7 +55,7 @@ nutzbaren Schlüssel, obwohl nichts geschrieben wird.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Ausgänge bei offener Position — [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
+- Keine Ausgänge bei offener Position — [slice-641](../next/slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
 - Kein neuer Vergleich — [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) bindet ihn auch
   an gespeicherte Eingaben.
 - Keine berechneten Attribute auf O — [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md).
@@ -119,7 +119,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Größe:** etwa 11 Kotlin-Dateien, davon 7 im Hauptcode.
 
-**Matrix nach Klassen** (Nummern O2 bis O14 aus [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md); O
+**Matrix nach Klassen** (Nummern O2 bis O14 aus [slice-641](../next/slice-641-offene-positionen-auf-der-ereignisgrundlage.md); O
 ist die Ereignisgrundlage, N der gesperrte Stand):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
@@ -129,7 +129,7 @@ ist die Ereignisgrundlage, N der gesperrte Stand):
 | O6 | Schritt 1 schreibt X aus S; O und N ergeben verschiedene Klartexte. Eine spätere Regel vergleicht X mit X eines Objekts M; auf O (a) `DETERMINISTIC`, M gleich, allein unter dem abgelösten Schlüssel, (b) verschieden, (c) `TOKENIZED`, M gleich, Eintrag vorhanden | (a) und (c) gleich, (b) ungleich; O folgt je dem Weg; weder Klartext noch Form in Eintrag, Audit und Log | Unit | Klartext gegen Form verglichen; allein die Form unter dem aktiven Schlüssel; O mit dem Wert von N |
 | O14 | `PSEUDO-E2E-024` (f): Ein Prozess desselben Pakets weist U vorher die Rolle zu. Der Prozess setzt X (`TOKENIZED`) aus einer gewöhnlichen Position S und beendet danach eine Rolle von U, wenn `ne` zwischen X des Objekts und X eines Objekts M gilt; S trägt beim Ereignis einen Klartext ohne Tresoreintrag, U ändert S vor dem ersten Schritt auf den Klartext von M | nicht offen: auf O ungleich, die Rolle endet genau einmal; der Tresor führt keinen Eintrag zum Klartext der Ereignisversion. Die Folgeinstanz beendet keine zweite Rolle; `refCount` und Zahl der Einträge folgen allein der Schreibung von N | Unit, E2E | Wert ohne Eintrag gilt als nicht entscheidbar; das Auswerten legt einen Eintrag an |
 | O19 | ausgerechneter `TOKENIZED`-Wert ohne Eintrag: `eq(X, X)`, `ne(X, X)`, `exists`, `isNull` | wahr, falsch, wahr, falsch | Unit | fehlende Form gilt als fehlender Wert; dieselbe Position ist nicht entscheidbar |
-| O20 | wie O16 c) aus [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) an einem pseudonymisierten Attribut: O erreicht den Schreibschritt nur bei einem der möglichen Werte und schriebe den Klartext, den X auf O schon trägt, einmal aus einer gespeicherten Form unter abgelöstem Schlüssel, einmal ausgerechnet; Gegenprobe: anderer Klartext | nicht offen, kein Entzug im Zweifel, Urheber beider Wege; Gegenprobe offen; ist der gemeinsame Schlüssel vernichtet, ist die Position offen | Unit | Klartext gegen Form gilt stets als verschieden; nicht entscheidbar gilt als gleich |
+| O20 | wie O16 c) aus [slice-641](../next/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) an einem pseudonymisierten Attribut: O erreicht den Schreibschritt nur bei einem der möglichen Werte und schriebe den Klartext, den X auf O schon trägt, einmal aus einer gespeicherten Form unter abgelöstem Schlüssel, einmal ausgerechnet; Gegenprobe: anderer Klartext | nicht offen, kein Entzug im Zweifel, Urheber beider Wege; Gegenprobe offen; ist der gemeinsame Schlüssel vernichtet, ist die Position offen | Unit | Klartext gegen Form gilt stets als verschieden; nicht entscheidbar gilt als gleich |
 | O21 | Schritt 2 schreibt ein Feld, dessen Ausdruck X mit X eines Pfadziels vergleicht; X auf O stammt aus dem Eintrag von Schritt 1. Schritt 3 liest das Feld von Schritt 2 | `evaluateRecorded` vergleicht X über seine Formen; Schritt 3 trägt den Wert, den O beim Schreiben ergab | Unit | `evaluatedAttributes` allein an `CandidateSubject`: `EVALUATION_ERROR`, die Position gilt als offen |
 | O22 | O6 und O19, danach Eintrag, Beobachtung, Ereignis, Fehlertext, Trace, Audit und Log durchsucht, auch nach einem gescheiterten Vergleich | kein Klartext und keine Form | Unit | Klartext in Fehlertext, Ereignis oder Beobachtung |
 | O23 | Der Befehl schreibt `s` aus einem `if` über eine direkt gelesene Angabe und einen Wert über eine Relation; U ändert die direkt gelesene Angabe; O ergibt den Klartext, den `s` in der Ereignisversion schon trägt, N einen anderen; danach wird das gelesene Objekt gelöscht | der Eintrag nennt die Ereignisversion; `s` bleibt auf O bekannt | Unit | ein gespeicherter Wert gilt stets als ungleich: Der Eintrag nennt die Eingaben, `s` ist offen |
@@ -149,7 +149,7 @@ Eingaben mit P9 (d).
 |---|---|
 | `SPEC-401` Nr. 4 a) (5) „Offen“: Schlüssel vernichtet; Ausfall an gespeicherten Eingaben | Ausnahme: [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) (P9) |
 | (5) „Offen“: inzwischen pseudonymisiert | O2 |
-| (5): gleicher Wert auf beiden Wegen ist nicht offen | O20; übrige Attribute: Ausnahme, [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) (O16) |
+| (5): gleicher Wert auf beiden Wegen ist nicht offen | O20; übrige Attribute: Ausnahme, [slice-641](../next/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) (O16) |
 | (2) letzter Satz; `SPEC-238` Nr. 1 c) Satz 3 | O6, O14, O19 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Teil „pseudonymisiert“ | O2; vernichteter Schlüssel [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | `SPEC-241` Nr. 1: gespeicherte Versionen behalten nach dem Release den Klartext | O2 |
@@ -165,7 +165,7 @@ Eingaben mit P9 (d).
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
+**Start** (`next` → `in-progress`): [slice-641](../next/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) liegen in `done/`. Kein Slice in
 `in-progress/` nennt in §3 `ProcessStepEvaluation.kt`, `OriginalStateValues.kt` oder `OriginalStateRecording.kt` (Ort:
 die Pläne in `in-progress/`). Der Satz zu offenen Positionen steht auf `main`. Die Sätze

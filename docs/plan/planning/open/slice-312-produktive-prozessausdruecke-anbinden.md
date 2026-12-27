@@ -48,7 +48,7 @@ zutraf. Der Wert ist geprüft, folgt dem gewählten Kandidaten und trägt die Ur
 - Kein Vergleich pseudonymisierter Attribute im Feld —
   [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Die Abweisung unzulässiger Verwendung
   gilt (P5).
-- Keine Suche über mögliche Wege — [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
+- Keine Suche über mögliche Wege — [slice-641](../next/slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
 
 ## 2. Definition of Done
 
@@ -132,7 +132,7 @@ Schreibung die Eingaben fest und nennt diesen Slice als Träger für `results` i
 [slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md), wenn dieser beim Start nicht in
 `done/` liegt.
 
-O16 d) aus [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md): Dort ist die Auswertung gestellt,
+O16 d) aus [slice-641](../next/slice-641-offene-positionen-auf-der-ereignisgrundlage.md): Dort ist die Auswertung gestellt,
 solange dieser Slice nicht auf `main` liegt. Wer von beiden als Zweiter auf `main` geht, ergänzt O16 d) mit der echten
 Engine.
 
@@ -151,7 +151,7 @@ Engine.
 | `SPEC-124`: Eingaben eines `result`-Knotens; `NOT_EVALUATED` | P8, P11 |
 | `SPEC-041` d): fremde Operation beim Laden | P4 |
 | `SPEC-402` Nr. 7 e), `SEC-53` (n) | P7, R-2 |
-| `SPEC-401` Nr. 4 a) (5): offenes Regelresultat | Ausnahme: [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md); O16 d) mit echter Engine: siehe unter der Matrix |
+| `SPEC-401` Nr. 4 a) (5): offenes Regelresultat | Ausnahme: [slice-641](../next/slice-641-offene-positionen-auf-der-ereignisgrundlage.md); O16 d) mit echter Engine: siehe unter der Matrix |
 | DoD Prüfen / Auswerten / Urheber | P1 bis P5 / P6, P9, P10, P12, R-1 / P7, P8, P11, P12, R-2 |
 
 ## 4. Trigger

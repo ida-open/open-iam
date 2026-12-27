@@ -58,7 +58,7 @@ Dieser baut den Schreibweg am Objektport; `prepare` braucht zusätzlich eine For
   [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
   Hier weist ein gestellter `MutationGuard` ab.
 - Kein Wert auf der Ereignisgrundlage ohne Tresoreintrag (`PSEUDO-E2E-024` (f)) —
-  [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
+  [slice-641](../next/slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
 - Keine Szenarien `PSEUDO-E2E-024` (d) und (e) — sie brauchen Validierung und ungezählten Versuch;
   [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) trägt sie.
 
@@ -365,7 +365,7 @@ Tresor.
   [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) (P6 mit echter
   Validierung als E9, `PSEUDO-E2E-024` (e) als E10),
   [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) (Validierungen am Prozessbefehl),
-  [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) (`PSEUDO-E2E-024` (f)) und
+  [slice-641](../next/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) (`PSEUDO-E2E-024` (f)) und
   [slice-715](../open/slice-715-hoechstzahl-der-transaktionsversuche-je-installation-einstellen.md)
   (Höchstzahl je Installation).
 - **Risiken aus §6:** eines, entfallen; Begründung dort.
