@@ -57,7 +57,7 @@ Warten auf die Aufgabe eines Vermerks gebaut; das baut
 - Kein Beleg aus dem Rechtezähler (`startRevision`, `ownWrites`) und keine Frist —
   [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md).
 - Keine Änderung an den Ausgängen einer offenen Position —
-  [slice-641](../next/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
+  [slice-641](../in-progress/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
   [slice-648](slice-648-entzug-im-zweifel.md); hier entsteht nur ein weiterer Grund für sie.
 
 ## 2. Definition of Done
