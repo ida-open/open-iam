@@ -38,7 +38,7 @@ nachweislich leeres Modul austragen, sobald seine letzte Bindung und sein letzte
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-572-plan-review.md)): Den Nachweis der
 Tabellen baut [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md), Port
-und Vertragsfall [slice-772](../next/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md);
+und Vertragsfall [slice-772](../in-progress/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md);
 hier werden
 beide gebunden. Den Vertrag entscheidet
 [slice-560](../done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md), Verzeichnis und Werkzeug
@@ -140,7 +140,7 @@ Schreibt heute ein Weg über `rightsSnapshot`, stellt der Implementer ihn auf `u
 | `SPEC-428` Nr. 8 a): Verlust vor bzw. in `READY`, `CLOSED`, neuer Versuch | K3 für das Schreiben; Ausnahme: übrige Teile [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
 | `SPEC-428` Nr. 8 b): Ausschluss, Leerheit, `IN_USE`, Meldung nach Commit | K5, K6, K7; unbekannter Ausgang des Commits: Unit am Werkzeug |
 | `SPEC-256` Nr. 1: Ausschluss während einer Schemaänderung | K4; Nachweis Ausnahme: [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) |
-| `SPEC-441` Nr. 2 i): Port und Sitzung | Ausnahme: [slice-772](../next/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) |
+| `SPEC-441` Nr. 2 i): Port und Sitzung | Ausnahme: [slice-772](../in-progress/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) |
 | `SPEC-386` Nr. 6: Schutz vor dem Rechtezähler | K3; `rightsSnapshot` schreibt nicht, K9 |
 | DoD Bindung / Austragen / Aufwand | K1 bis K3, K9 / K4 bis K8 / Messlauf |
 
@@ -153,7 +153,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-772](../next/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) und
+[slice-772](../in-progress/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) und
 [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) liegen in `done/`, und kein Slice in `in-progress/`
 ändert `Basiskomposition.kt`. Das [Planreview](../../../reviews/2026-12-25-slice-572-plan-review.md) ist eingearbeitet,
 die Nachschau bestanden. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-772

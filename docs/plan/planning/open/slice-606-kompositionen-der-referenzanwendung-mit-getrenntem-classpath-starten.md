@@ -158,7 +158,7 @@ Slice in `done/` liegt.
 [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) und
 [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) (nach
 [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) und
-[slice-772](../next/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md))
+[slice-772](../in-progress/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md))
 ändern `BlfModelComposition.kt`; wer später startet, arbeitet am neuen Ort.
 `Referenzschema.kt` ruft für das Modellprofil `BlfModelComposition.moduleInventory()`, um den Nachweis der
 Modultabellen zu erzeugen; der Aufruf zieht mit um.
