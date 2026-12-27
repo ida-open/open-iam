@@ -17,10 +17,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md)
 
 **Berührte Spec-Stellen:** `SPEC-238` Nr. 1 a), b), d), e) und f) · `SPEC-235` Nr. 3 und Nr. 7 b) · `SPEC-237` Nr. 4 ·
-`SPEC-388` Nr. 1 b), 1 d) und 7 · `SPEC-385` Nr. 4 a) und 8 c) · `SPEC-242` (`PSEUDO-E2E-005`) · `SPEC-460` Nr. 10 ·
+`SPEC-388` Nr. 1 b), 1 d) und 7 · `SPEC-385` Nr. 4 a) und 8 c) · `SPEC-242` (`PSEUDO-E2E-005`) · `SPEC-460` Nr. 10 und 11 · `SPEC-043` ·
 `SPEC-461` Nr. 6 · `SPEC-004` d) bis f) · `SPEC-173` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-615)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
@@ -120,18 +120,19 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Sperre des Pfads im Ausdruck von `SET_CALCULATED` durch die Prüfung aus [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) ersetzen |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Klasse für den Vergleich) | neu | Eine Stelle für Lesen, Entscheiden und Fehler. Sie schreibt bei beschädigter Form das Log mit Typ, Objekt und Attribut über `System.Logger`; [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzen sie |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt`, `RelationExpressionReads.kt` | update | `eq`/`ne` kennen Typ, Objekt, Attribut und Form jedes geschützten Werts |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationPreparation.kt`, `RecalculationRunner.kt`, `RuleGraphCalculationPreview.kt` | update | Leseweg je Weg, Fehlercodes |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt`, `RelationExpressionReads.kt` | prüfen / update | `eq`/`ne` kennen Typ, Objekt, Attribut und Form jedes geschützten Werts |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationPreparation.kt`, `RecalculationRunner.kt`, `RuleGraphCalculationPreview.kt` | update | Sicht in der Vorbereitung desselben Auftrags, Überlagerung je Vorschaubild, Fehlercodes |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | `PolicyQuellen.evaluation` an `RecalculationRunner` reichen; slice-634 bindet sie schon, im Dekorator und auch ohne `blf-policy`. Dazu ein Parameter für eine eigene Umsetzung von `PolicyPort`, ohne Angabe gilt `GrantPolicy(grants)` (P1 bis P3). Eine eigene Policy zusammen mit der ausgelieferten weist die Komposition vor der Datenhaltung ab (C3) |
 | ebenda `PolicyQuellen.kt`, `BlfModelComposition.kt` | prüfen | Beide bleiben voraussichtlich unverändert: Der Typ der zweiten Komposition führt kein pseudonymisiertes Attribut, ihre Engine erhält keine Quelle (C2) |
-| `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/PseudonymizedAttributeUseTest.kt` | update | U1 bis U4; Zelle R8 aus [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) wird aufgeteilt |
-| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Klasse), `RecalculationTest.kt`, `RuleGraphCalculationPreviewTest.kt`, `RecalculationFixture.kt`, `InMemory.kt` | neu / update | V1 bis V9, S1, W1 bis W4 |
+| `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/PseudonymizedAttributeUseTest.kt` | update | U1 bis U5; Zelle R8 aus [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) wird aufgeteilt |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Klasse), `RecalculationTest.kt`, `RuleGraphCalculationPreviewTest.kt`, `RecalculationFixture.kt`, `InMemory.kt` | neu / update | V1 bis V9, S1 und S2, W1 bis W4 |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (neue Klasse) | neu | C1 bis C3 |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/TabellenDatenbank.kt`, `TabellenSql.kt` | update | Anweisungen für Übernahme und Abschluss eines Auftrags und für das Lesen der Beziehungen, soweit C1 und C2 sie brauchen |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (zwei neue Klassen, eigene Typen) | neu | V1 und V3 mit PostgreSQL; Y1, Y2, P1 bis P7. Vorbilder: `ProtectedValuesFixture.kt` für Schlüssel und Tresor, `PseudonymAdvantageDurchstichTest.kt` für das Modell |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/EngineLimitsTest.kt`, `RelationEvaluationBudgetTest.kt`, `RecalculationLimitsTest.kt` | prüfen | S2 baut auf den Grenzfällen aus slice-290 auf. Die Gegenproben zu Pfadkosten, Frist und getrennten Regelbudgets mitfahren |
 | `tools/repo/process-proof/soll.tsv` | update | Führt heute Formen aus `Basiskomposition.kt` und `RuleChecker.kt`; nachziehen, soweit `make process-proof-check` sie nennt |
 | `docs/user/regelpakete.md` | update | Zulässige Vergleiche über Relationen, Fehler nach der Vernichtung eines Schlüssels |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/test.md`, `harness/sensors/durchstich.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** etwa 22 Kotlin-Dateien, davon etwa 8 im Hauptcode.
 
@@ -148,8 +149,8 @@ Auf `main` geht zuerst slice-735, dann slice-296, dann dieser Slice, danach slic
 Angabe mit Voreinstellung hinzu. `soll.tsv` erzeugt der Slice auf dem Stand nach dem letzten Einmischen von `main`
 neu und mischt es nicht von Hand.
 
-**Abgleich mit dem Stand vom 2026-12-24** (`b81b86a32`, Zweig slice-296 auf `d1ecbf847`; sein Endstand
-ändert `RuleChecker.kt` und `ProcessStepEvaluation.kt` allein um die Schrittart `EMIT_EVENT`):
+**Abgleich auf `4eea5bca1` nach [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).**
+Die Grenzen gelten für beide Rechenwege. slice-735 und slice-296 liegen auf `main`.
 
 | Stelle | Heute | Folge |
 |---|---|---|
@@ -157,12 +158,18 @@ neu und mischt es nicht von Hand.
 | `ReadableEqualityForms.valueEqualityForms` | filtert nach lesbaren `MAC`-Schlüsseln, `null` bleibt `null`, Ausfall `POLICY_UNAVAILABLE` | unverändert; die Engine setzt den Code um (V8) |
 | `RecalculationRunner.countsAttempt` | zählt bei `POLICY_UNAVAILABLE` keinen Versuch | Ohne Umsetzung des Codes wartete der Auftrag ohne Ende (W2) |
 | `RecalculationRunner.retryConflicts` | wiederholt bei `TransactionFailed` mit `CONFLICT` | `null` aus der Quelle ergibt diese Ausnahme, keinen `ErrorCode` (V9) |
-| `RuleGraphCalculationPreview` | wertet auf Vorher- und Nachherbild aus; das Bild kennt die Änderung nicht | Es erhält `afterEqualityForms` der Änderung (W3). Die Vorschau besteht allein mit ausgelieferter Policy und liest `PolicyQuellen.preview` |
+| `RuleGraphCalculationPreview` | wertet auf Vorher- und Nachherbild aus; `MutationReadView.equalityForms` überlagert die Änderung, `valueEqualityForms` delegiert an die gespeicherte Sicht | Der Vergleich erhält je Bild die Änderung für W3 und W4. Die Vorschau besteht allein mit ausgelieferter Policy und liest `PolicyQuellen.preview` |
 | `RuleChecker.attributeValueType` | sperrt jeden Pfad zu einem pseudonymisierten Attribut, für alle Arten von Ausdrücken | Die Freigabe gilt allein für `SET_CALCULATED`; der Aufrufer nennt die Art (U5) |
 | `PDS-CT-06`, `PDS-CT-07` | belegen Double und PostgreSQL ohne Dekorator und ohne Engine | bleiben unverändert; dieser Slice stützt sich auf sie und ergänzt keinen Vertragsfall |
 | Integration | Keine Integrationseinheit kennt die Engine: `blf-persistence-postgresql` hängt nicht von `blf-engine` ab, die Referenzanwendung hat keine | V1 und V3 mit PostgreSQL liegen in `make e2e-embedded` statt in der Integration |
 | Eigene Policy in der Basiskomposition | nicht einsetzbar, sie bindet fest `GrantPolicy` oder die ausgelieferte | neuer Parameter (P1 bis P3, C3) |
 | Typdeklarationen | `TypeRegistryInvalidTest` belegt beide Fälle als Unit, allein für `TOKENIZED` | Y1 und Y2 je mit beiden Arten |
+| `RuleChecker.resultType` | `validation` trennt allein Validierungen von den übrigen Aufrufern | Pfade nur für `Effect.SetCalculated.value` freigeben. Die Freigabe durch `typeOf` bis zur Attributprüfung reichen. Zieltyp, Attribut, Mehrfachheit und Lesepfade des Graphen erhalten (U1 bis U5) |
+| `RelationExpressionReads.resolve` | liest Objekte je Pfad vor, trägt Eingabebytes und Fehler im Pfadbild, setzt bei Fehler das Vorlesebudget zurück | Die Formen erst in `eq` und `ne` lesen. `Evaluator.readAttribute` belastet weiter die Pfadbytes und wirft den Pfadfehler am Zugriff. Das Einzelziel liefert die Objektkennung (V7, S2) |
+| `Evaluator.evaluatedCall` | erhält die ausgewerteten Argumente in Reihenfolge, kennt fehlende und unbestimmte Werte | Position aus lokalem Objekt oder Einzelziel und Attribut am Operanden mitführen. Fehlende Werte vor dem Formenlesen behandeln. `exists` und `isNull` brauchen keine Formen. Die API von `evaluateStep` und die öffentliche Überladung bleiben erhalten |
+| `RecalculationPreparation` | `stands.limits.budget()` je Berechnung. `prepare` und `complete` laufen in verschiedenen Transaktionen | Sicht verzögert je `prepare` an dessen `tx` und Mandanten ohne `restricted` binden. Bei Wiederholung neu binden. Keine Sicht in `Prepared` halten (S1, V8, V9) |
+| `RuleGraphCalculationPreview.PreviewImage` | Beide Bilder teilen die Sicht und `PreviewEffort`. Jede Berechnung ruft `stands.limits.budget(budget::step)` auf | Gemeinsamen Schrittzähler erhalten. Im Nachherbild geänderte Werte nach W3/W4 überlagern, unveränderte Attribute desselben Objekts weiter über die Sicht lesen. Die bestehende Behandlung von Auswertungsfehlern und Zeitüberschreitungen getrennt prüfen |
+| `ExpressionBudget` in `Evaluator.kt` | `start` und `finish` summieren die Zeit bereits über mehrere Felder, `subject` zählt das Objekt einmal | S2 setzt die Zeitmessung allein um die Lesung der Formen aus. Bis dahin verbrauchte Zeit beibehalten, auch im Fehlerfall. Aufrufe, Eingabe- und Wertbytes der Ausdrücke bleiben gezählt |
 
 **Matrix nach Klassen:**
 
@@ -183,7 +190,7 @@ neu und mischt es nicht von Hand.
 | V8 | `keys` wirft bzw. überschreitet die Frist; Fehler der Datenhaltung beim Lesen; Regel ohne Vergleich bei Ausfall | `PSEUDONYMIZATION_UNAVAILABLE`; `TransactionFailed` unverändert; die letzte rechnet | Unit | `POLICY_UNAVAILABLE` wird durchgereicht; Ausfall als leere Menge; Lesung vor der Auswertung |
 | V9 | beschädigte Form (`PseudonymizedValue`, dessen Text keiner Form nach `SPEC-235` Nr. 3 entspricht); `valueEqualityForms` liefert `null` | `PSEUDONYMIZATION_UNAVAILABLE`, Log mit Objekt und Attribut ohne Form; `TransactionFailed` mit `CONFLICT` | Unit | `EVALUATION_ERROR`; Form im Log |
 | S1 | aufzeichnende Quelle: zwei Vergleiche in einer Auswertung, mehrere Regeln in einem `work` | allein `valueEqualityForms`, Mandant und Transaktion der Auswertung, ohne `restricted`, höchstens eine Sicht je `work` | Unit | `find` an der Sicht; eigene Transaktion; Sicht je Vergleich |
-| S2 | Vergleich an den Grenzen von Schritten, `maxInputBytes` und `ENGINE_MAX_DURATION`; Fehlertext, Log und Trace | Lesen der Formen zählt nicht; Form und `keyId` stehen nirgends | Unit | Lesen zählt als Schritt oder Zeit; Form in der Meldung |
+| S2 | Vergleich an den Grenzen von Schritten, `maxInputBytes` und `ENGINE_MAX_DURATION` (Gegenproben unten); Fehlertext, Log und Trace | Lesen der Formen zählt nicht; Form und `keyId` stehen nirgends | Unit | Lesen zählt als Schritt oder Zeit; Form in der Meldung |
 | W1 | V1 und V3 in der Neuberechnung | Wert geschrieben bzw. nichts geschrieben, Versuch gezählt | Unit | Weg vergleicht noch die Form |
 | W2 | V8 in der Neuberechnung bis zur Höchstzahl, danach Behebung und Wiederaufnahme | jeder Durchlauf zählt einen Versuch; bei der Höchstzahl `QUARANTINED`, nichts geschrieben; nach Behebung und Wiederaufnahme gerechnet. Den Code `PSEUDONYMIZATION_UNAVAILABLE` belegt V8 am Vergleich | Unit | Wiederholung ohne Versuch wie bei `POLICY_UNAVAILABLE` |
 | W3 | Vorschau: V1; Änderung setzt den verglichenen Wert, mit Formen in `afterEqualityForms`; dasselbe an einem in der Änderung angelegten Objekt | Nachher mit den Formen der Änderung: `afterEqualityForms` geht `valueEqualityForms` vor, das über `MutationReadView` nur Gespeichertes liest (leere Liste, am angelegten Objekt `null`); Vorher mit den gespeicherten | Unit | Formen des vorherigen Werts im Nachher; `valueEqualityForms` zuerst gefragt (`EVALUATION_ERROR` bzw. `CONFLICT`) |
@@ -194,6 +201,21 @@ neu und mischt es nicht von Hand.
 
 Die Gegenprobe in C1 ist Pflicht: Ohne sie unterscheidet der Fall den Auswertungsfehler nicht von einer Anweisung, die
 `TabellenDatenbank` nicht kennt.
+
+**API und Anschluss.** Die Quelle an `RecalculationRunner` erhält einen optionalen Parameter am Ende,
+damit bestehende Aufrufe mit Positionsargumenten gültig bleiben. Die vorhandene öffentliche
+`Evaluator.evaluate`-Signatur und die Ports bleiben bestehen. Die interne Überladung für Berechnung und
+Vorschau erhält den Vergleich. Die Vorschau verwendet die bereits gebundene Sicht mit ihrer bestehenden
+Einschränkung. S1 prüft `restricted = null` am Leseweg der Neuberechnung. C1 bis C3 prüfen die Startverdrahtung
+auch gegen die Fälle in `PolicyQuellenTest`.
+
+**Gegenproben nach slice-290.** S2 verwendet `EngineLimits` mit steuerbarer Uhr. Für denselben Ausdruck
+sind Schrittzahl und Eingabebytes jeweils exakt zugelassen und um eins unterschritten. Eine lange Lesung allein
+lässt die Rechnung abschließen. Zwei einzeln zulässige Zeitanteile vor und nach der Lesung überschreiten zusammen
+die Frist und ergeben `EVALUATION_TIMEOUT`. Rot unter „Lesung setzt verstrichene Zeit zurück“ und „Pfadbytes frei“.
+W3 prüft zusätzlich am geänderten Objekt ein unverändertes Vergleichsattribut. W4 trennt den bisherigen Wert
+von `PreviewResult.TimedOut` bei einer Zeitüberschreitung der Rechnung. S1 beobachtet Transaktion und Sicht über alle Regeln des
+Auftrags. Für V8 und V9 müssen die Testdoubles `valueEqualityForms` mit dem tatsächlich gelesenen Wert prüfen.
 
 **Zellen zu `PSEUDO-E2E-005`** (Typdeklaration und Policy-Port), alle in `make e2e-embedded`:
 
@@ -214,6 +236,11 @@ gleich ist. Das gespeicherte Objekt der Gegenprobe entsteht mit seinen Gleichhei
 benutzen einen eigenen Typ ohne IAM-Bezug; `identity` und `role` sind allein registriert, weil die Basiskomposition sie
 mit der ausgelieferten Policy verlangt. Y1 und Y2 enden vor jeder Verbindung zur Datenhaltung; sie laufen im E2E-Target,
 weil das Szenario dort steht.
+
+**Sensorbindung.** Die Zeilen für `make test` und `make e2e-embedded` in `harness/README.md` sowie
+`harness/sensors/test.md` und `harness/sensors/durchstich.md` folgen den Fällen im selben Commit.
+Die geänderte Verdrahtung verlangt den zusätzlichen Lauf vor dem Review nach §2. An der Closure laufen
+`make e2e-embedded` und `make keycloak-e2e-embedded` nacheinander auf dem Stand für `main`.
 
 **Stand der Prüfung:** Planreview bestanden, mit Nachschau
 ([Bericht](../../../reviews/2026-12-24-slice-615-plan-review.md)); F-1 bis F-8 sind eingearbeitet.
@@ -239,6 +266,7 @@ weil das Szenario dort steht.
 | f) Neuberechnung nach `SPEC-004` d) bis f) | W2 |
 | Vorschau: Überlagerung und Fehler nach `SPEC-388` Nr. 1 d) | W3, W4 |
 | `SPEC-235` Nr. 3: beschädigte Form | V9, W4 |
+| `SPEC-043` und `SPEC-460` Nr. 11: Grenzen je Regel und Objekt | S2, bestehende Fälle in `RecalculationLimitsTest`; gemeinsames Budget der Prozessfelder mit slice-290 |
 | `SPEC-460` Nr. 10 b): kein Kurzschluss; `SPEC-461` Nr. 6 | V7 |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function: Komposition; Werte; Sicht; Ausfall | C1 mit V3 für den Code; V1, V5; S1; V8. „Gesetzter Wert“ mit [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), „frühere Version“ mit [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | `SPEC-388` Nr. 1: Quelle der Engine Pflicht allein bei `DETERMINISTIC` oder mit `blf-policy` | C2; Start mit [slice-634](../done/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md), der zwei `D1`-Werte ohne gebundene Quelle ausschließt |
@@ -256,6 +284,12 @@ weil das Szenario dort steht.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Abgleich nach slice-641:** Auf `e8d49ac0f` liegt slice-641 in `done/`. Die Hauptdateien in §3 stimmen
+mit dem geprüften Stand nach slice-290 überein. Das [Planreview](../../../reviews/2026-12-27-slice-615-abgleich.md)
+nennt den Abgleich als Startbedingung.
+Die Stempel, `soll.tsv`, die Matrix und die Sensoren beruhen auf dem Stand nach der Closure von slice-641.
+Der bisherige Prozessweg über `Evaluator.evaluateStep` behält seine Regeln und das gemeinsame Budget der Felder.
 
 **Freigabe:** Der Nutzer hat den Bau am 2026-12-24 freigegeben, sobald slice-735 und slice-296 auf `main` liegen.
 
@@ -345,8 +379,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-rules`, `blf-engine`
 und die Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/festlegung-folgt-dem-code-ohne-lesung` (Vergleich über
+**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, gegen das
+[Register](../observations/README.md) am Stand `4eea5bca1` wiederholt: `BEO-ALL/festlegung-folgt-dem-code-ohne-lesung` (Vergleich über
 die Form im Objektzustand).
 
 Alle berührten Sub-Areas GF.
