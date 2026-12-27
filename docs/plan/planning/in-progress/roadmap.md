@@ -19,7 +19,7 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-004-kern](../wave-004-kern.md)
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
-Nichts in Arbeit.
+In Arbeit ist [slice-806](slice-806-decideforauthorization-in-process-proof-check-halten.md) in wave-004-kern.
 
 
 
