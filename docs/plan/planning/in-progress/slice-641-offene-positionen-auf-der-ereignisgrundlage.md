@@ -79,31 +79,31 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Erkennen:** Eine nicht mehr gleich lesbare Eingabe und eine gescheiterte Auswertung machen die Position
+- [x] **Erkennen:** Eine nicht mehr gleich lesbare Eingabe und eine gescheiterte Auswertung machen die Position
       offen; ohne fremde Änderung ist keine offen. Eine fehlende Herkunft gilt nicht als offen (O17).
-- [ ] **Ausgang:** N wirkt in den Fällen aus (5); sonst `FAILED` mit `PROVENANCE_MISSING` und, wenn eine
+- [x] **Ausgang:** N wirkt in den Fällen aus (5); sonst `FAILED` mit `PROVENANCE_MISSING` und, wenn eine
       hinzugekommene Identität betroffen ist, mit Folgeinstanz.
-- [ ] **Übernommene Angaben:** `adoptedCauses` zählt bei der Frage, wer hinzugekommen ist, und nur dort.
+- [x] **Übernommene Angaben:** `adoptedCauses` zählt bei der Frage, wer hinzugekommen ist, und nur dort.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -225,7 +225,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Suche nach möglichen nächsten Befehlen wächst mit der Zahl der `BRANCH`. Die Rückprüfung nennt die Zahl der
-  Schritte im größten zulässigen Prozess — **Ausgang:** bei der Closure.
+  Schritte im größten zulässigen Prozess — **Ausgang:** entfallen. Die Prozessdefinition legt keine eigene Höchstzahl
+  fest. O18 a) prüft 74 Schritte mit 18 Verzweigungen und 36 verschiedenen Regeln auf den beiden Zweigen.
+  Jede dieser Regeln wird beim Zusammenlauf genau einmal ausgewertet.
 
 ## 7. Closure-Notiz
 
@@ -241,7 +243,33 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**2026-12-27** · [Review](../../../reviews/2026-12-27-slice-641.md) F-1 zur direkten Endkante,
+[Nachschau](../../../reviews/2026-12-27-slice-641-nachschau.md) mit bestätigter Korrektur,
+[Verifikation](../../../reviews/2026-12-27-slice-641-verifikation.md) und
+[Validierung](../../../reviews/2026-12-27-slice-641-validierung.md). Die Validierung belegt den Betreiberweg
+durch Anleitung und Durchstich. Die persönliche Betreiberabnahme steht aus.
+
+**Läufe** · Auf `9c0f40b6a` bestanden die sechs Fälle der Ereignisgrundlage vor der Übergabe.
+Die Verifikation nennt 25 rote Unit-Protokolle und die Gegenproben im Durchstich. Auf `eac172d8b` liefen
+`make e2e-embedded`, `make keycloak-e2e-embedded` und `make stempel-check` nacheinander mit jeweils Exit 0.
+Alle sechs Fälle liefen. Auf `main` endete `make gates` mit Exit 0.
+
+`make e2e-report` endete auf `eac172d8b` mit Exit 2 bei unveränderter Matrix. Die Verifikation nennt
+49 fehlende Szenarionachweise bei 63 Anforderungen, 324 Fälle ohne Szenario und zwei als unausgeführt geführte
+Fälle der Auftragssperrfolge. Die sechs Fälle der Ereignisgrundlage tragen technische Kennungen.
+
+**Lerneintrag** · Bei O12 muss der Dritte das Ziel nach der Änderung der Quelle auf den gleichen Wert setzen.
+Die Objektversion unterscheidet die wirkungslose Kopie von der wirksamen. Vor der Verarbeitung des Kindes
+belegt der Zustand beider Instanzen die Auswahl. Allein V steht am Literal. Die leere Rollenzuordnung belegt
+anschließend den Entzug.
+
+Bei O16 darf eine direkte Kante zu `END` beim Bilden der Nachfolger nicht verlorengehen. Sie belegt,
+dass ein Weg die Schreibung überspringt. Die Gegenprobe erhält den gleichen Wert auf O und öffnet allein
+den abweichenden Wert. [Beleg](../observations/BEO-ALL/test-belegt-nicht-was-sein-name-sagt/evidence/slice-641.md)
+zu `BEO-ALL/test-belegt-nicht-was-sein-name-sagt` für O12.
+Die [Gegenprobe](../../../reviews/2026-12-27-slice-641-nachschau.md) zu F-1 belegt die direkte Endkante.
+`BEO-ALL/szenario-der-nachweisliste-ohne-fall` bleibt beim Abgleich der ergänzenden Matrix sichtbar.
+Die drei Paarungen prüft die Wellen-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
