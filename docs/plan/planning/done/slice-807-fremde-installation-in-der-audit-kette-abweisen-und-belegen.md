@@ -50,7 +50,7 @@ Slice.
 
 - Keine Änderung am Produktcode — er hält die Festlegung.
 - Kein geänderter Leseweg der Prüfung —
-  [slice-808](../next/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md), er baut auf dem
+  [slice-808](../in-progress/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md), er baut auf dem
   Vertrag und dem
   Double aus diesem Slice auf.
 - Keine Fälle zu einem Ereignis mit Mandant und Installation oder ohne beides — `AuditEventDraft` weist es schon beim
@@ -128,7 +128,7 @@ Die Satztabelle gilt für den gebauten Stand. Der Leseweg bleibt Gegenstand von 
 | `SPEC-441` Nr. 2 g) (2): Die Meldung nennt keine Kennung einer Installation | K1, A1, V1 |
 | `SPEC-440` Nr. 6 d): `append` prüft jedes Ereignis der Liste vor dem ersten Anfügen | K1 |
 | `PERS-CT-18`: vier `append` mit fremdem Ereignis | V1 und die bestehenden drei |
-| `SPEC-222` Nr. 4 e): lesbares Ereignis mit fremder Kennung ist `CHAIN_BROKEN` mit seiner `auditId` | K2 an der Prüfoperation; dass der Leseweg eine fremde Zeile liefert: Ausnahme, [slice-808](../next/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) |
+| `SPEC-222` Nr. 4 e): lesbares Ereignis mit fremder Kennung ist `CHAIN_BROKEN` mit seiner `auditId` | K2 an der Prüfoperation; dass der Leseweg eine fremde Zeile liefert: Ausnahme, [slice-808](../in-progress/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) |
 | [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md), Fitness Function, Security-Negativtest: eingefügter Eintrag gemeldet | K2 für die geänderte Kennung, `make test`; die übrigen Teile haben ihre Fälle |
 | [ADR-0023](../../adr/0023-audit-aufbewahrung-und-manipulationserkennung.md), Fitness Function, übrige Zeilen | Ausnahme: Der Slice ändert keinen Hauptcode |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md), Fitness Function: `PERS-CT` je Persistenzadapter | V1, `make contract-test` und die Integration der Persistenz |
@@ -152,7 +152,7 @@ der Pläne dort).
 
 **Berührungen:**
 
-- [slice-808](../next/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) startet nach diesem Slice.
+- [slice-808](../in-progress/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) startet nach diesem Slice.
 - [slice-745](../open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) schreibt
   Ereignisse in die Kette der
   Installation und ändert `MemoryPersistence.kt` und `MemoryIssuerAudit.kt`;
