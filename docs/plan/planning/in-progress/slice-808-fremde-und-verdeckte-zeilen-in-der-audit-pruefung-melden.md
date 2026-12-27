@@ -60,30 +60,30 @@ der Spezifikation ist seit dem 2026-12-26 klargestellt; er gehört nicht zum Dif
 
 ### Liefer-Punkte
 
-- [ ] **Leseweg der Prüfung:** I1 bis I7.
-- [ ] **Restore:** U1 bis U3.
-- [ ] **Meldung an den Betreiber:** E1; `docs/user/betrieb-audit.md` nennt, dass open-iam eine eingefügte Zeile nicht
+- [x] **Leseweg der Prüfung:** I1 bis I7.
+- [x] **Restore:** U1 bis U3.
+- [x] **Meldung an den Betreiber:** E1; `docs/user/betrieb-audit.md` nennt, dass open-iam eine eingefügte Zeile nicht
       entfernt.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 wird unter ihrer Mutation rot; die Satztabelle stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Jede Zelle aus §3 wird unter ihrer Mutation rot; die Satztabelle stimmt mit dem gebauten Stand überein.
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)). Der Adapter ist Eingang der Einheit
       der Persistenz; I1 bis I7 laufen dort.
-- [ ] Der Diff ändert einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (E1 unter `referenzanwendung/`): Die Closure fährt
+- [x] Der Diff ändert einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (E1 unter `referenzanwendung/`): Die Closure fährt
       alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -230,11 +230,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Sehr viele fremde Zeilen verlängern jede Seite und damit die Prüfung und den Start nach einem Restore; gemessen ist
-  allein der Fall ohne fremde. — **Ausgang:** bei der Closure.
+  allein der Fall ohne fremde. — **Ausgang:** weiter offen. §3 misst Seiten ohne fremde Kennung.
 - `MemoryAuditChainStore` kennt keine eigene Kennung: Läge im Bestand des Doubles eine fremde Zeile, lieferte es sie
-  auch in `records`. Kein Aufrufer in U1 bis U3 liest so. — **Ausgang:** bei der Closure.
+  auch in `records`. Kein Aufrufer in U1 bis U3 liest so. — **Ausgang:** eingetreten. Die manipulierten Bestände dienen allein dem Prüfweg.
 - Eine eingefügte Zeile ergibt meist einen zweiten Befund am nächsten Glied oder am Kopf; der Betreiber sieht zwei
-  Meldungen für eine Ursache. — **Ausgang:** bei der Closure.
+  Meldungen für eine Ursache. — **Ausgang:** weiter offen. E1 verlangt den Befund an der eingefügten Zeile und lässt weitere Befunde zu.
 
 ## 7. Closure-Notiz
 
@@ -250,7 +250,37 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**2026-12-27** · [Review](../../../reviews/2026-12-27-slice-808.md) F-1 in §3 korrigiert und nachgeprüft.
+Die [Verifikation](../../../reviews/2026-12-27-slice-808-verifikation.md) belegt alle Zellen.
+Die [Validierung](../../../reviews/2026-12-27-slice-808-validierung.md) gleicht E1 und Anleitung mit dem Betreiberbedarf ab.
+
+**Gegenproben** · I1 und I4 wurden vor der Änderung am Adapter rot. Der Filter verbarg die fremde Zeile,
+der Startwert die Positionen −1 und 0. Die Verifikation nennt die roten Mutationen je Zelle einschließlich der
+beiden Cursor- und Lesefehler in I5. U2 belegt den Seitenwechsel nach hundert übersprungenen Ereignissen.
+
+**Läufe** · Auf `4da8199a0` bestanden die fünf Integrationseinheiten. Die Matrix aus `make spec-abdeckung` nennt
+4 324 Fälle mit Kennung und null Befunde. Auf `main` endete `make gates` mit Exit 0.
+
+| Stand | Target in Laufreihenfolge | Exit |
+|---|---|---|
+| `bb44e9b3d` | `make e2e-embedded` | 0 |
+| `bb44e9b3d` | `make keycloak-e2e-embedded` | 0 |
+| `bb44e9b3d` | `make stempel-check` mit gültigen Stempeln | 0 |
+| `bb44e9b3d` | `make e2e-report` vor der Auswertung | 2 |
+
+Die Verifikation nennt die drei aktualisierten Statuszeilen der Integration und die gesonderte Auswertung
+in der Wegwerfkopie. E1 trägt eine technische Kennung. Der Szenariomatrix fehlen 49 Nachweise, 318 Fälle haben
+kein Szenario und zwei Fälle zur Auftragssperrfolge gelten als unausgeführt. Die Matrix gehört zu wave-007.
+
+**Lerneintrag** · Für eine Seite aus mehreren Bereichen ist im Plan festzuhalten, welche Grenze je Bereich
+gilt und welche die gemeinsame Ausgabe kürzt. F-1 fand den Unterschied zwischen dem gemeinsamen Limit und der
+Begrenzung der Teilabfragen. Die Klasse des Reviews lautet „Planbeschreibung weicht vom SQL ab“.
+
+[Beleg](../observations/BEO-ALL/abfrageplan-bei-anderer-verteilung-offen/evidence/slice-808.md) zu
+`BEO-ALL/abfrageplan-bei-anderer-verteilung-offen` und
+[Beleg](../observations/BEO-ALL/double-und-adapter-weichen-an-randform-ab/evidence/slice-808.md) zu
+`BEO-ALL/double-und-adapter-weichen-an-randform-ab`. Bei `BEO-ALL/weiterlesen-ohne-eigene-grenze` belegt U2 den
+Fortschritt am ungefilterten Cursor. Die Prüfung der drei Paarungen liegt bei der Wellen-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
