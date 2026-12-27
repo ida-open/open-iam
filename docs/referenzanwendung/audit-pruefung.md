@@ -8,6 +8,11 @@ mit öffentlichen Schlüsseln auf berechtigte Betriebskonten. Die Datenbankverbi
 Mandantenbestand, Audit-Ereignisse, Kettenköpfe und Prüfpunkte. Jede Kette wird in einem eigenen schreibfreien
 PostgreSQL-Lesebild geprüft. Die Prüfung umfasst aktive, gesperrte und gelöschte Mandanten und die Installationskette.
 
+Die Datenbankrolle benötigt Sicht auf sämtliche Mandantensätze und Audit-Zeilen. Blendet ein Zeilenfilter einen
+Mandantensatz aus, meldet die Installationsprüfung für dessen Audit-Daten `TENANT_RECORD_MISSING`. Prüfen Sie die
+Sicht der Rolle und ob der Satz entfernt wurde. Bei ungültiger Kennung fehlt das Feld `tenantId` im Befund. Ein
+beschädigter Mandantensatz kann die Prüfung bereits beim Laden mit Exit 2 beenden.
+
 ## Konfiguration und Aufruf
 
 | Umgebungsvariable | Wert |

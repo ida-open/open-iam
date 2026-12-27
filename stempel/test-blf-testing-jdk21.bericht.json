@@ -438,6 +438,7 @@
 {"ruleId":"AVR-SC-01","portId":"audit-verifier","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"AVR-SC-02","portId":"audit-verifier","modul":"memory","ergebnis":"PASS","art":"PASS","teil":"Kopfversatz, fehlender jüngster Prüfpunkt und CHECKPOINT_OVERDUE als NOTICE. Weitere Befundursachen und der Exit der Prüfoperation bleiben offen.","exceptionId":null},
 {"ruleId":"AVR-SC-03","portId":"audit-verifier","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
+{"ruleId":"AVR-SC-04","portId":"audit-verifier","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"ART-SC-01","portId":"audit-retention","modul":"memory","ergebnis":"PASS","art":"PASS","teil":"Die typisierte Zusatznutzlast von AUDIT_RETENTION gehört zum Ereignisformat der Umsetzung.","exceptionId":null},
 {"ruleId":"ART-SC-02","portId":"audit-retention","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"ART-SC-03","portId":"audit-retention","modul":"memory","ergebnis":"PASS","art":"PASS","teil":"Wirkung und vorhandene Felder; die Zusatznutzlast von AUDIT_CHAIN_REMOVED bleibt offen.","exceptionId":null},
@@ -494,7 +495,7 @@
 {"katalog":"driving","portId":"object-query","faelle":"object-query/OQP-SC-01/memory object-query/OQP-SC-02/memory object-query/OQP-SC-03/memory object-query/OQP-SC-04/memory object-query/OQP-SC-05/memory object-query/OQP-SC-06/memory object-query/OQP-SC-07/memory"},
 {"katalog":"driven","portId":"audit-key","faelle":"audit-key/AKP-CT-01/memory audit-key/AKP-CT-02/memory audit-key/AKP-CT-03/memory audit-key/AKP-CT-04/memory audit-key/ISO-01/memory"},
 {"katalog":"driving","portId":"audit-query","faelle":"audit-query/AUQ-SC-01/memory audit-query/AUQ-SC-02/memory audit-query/AUQ-SC-03/memory"},
-{"katalog":"driving","portId":"audit-verifier","faelle":"audit-verifier/AVR-SC-01/memory audit-verifier/AVR-SC-02/memory audit-verifier/AVR-SC-03/memory"},
+{"katalog":"driving","portId":"audit-verifier","faelle":"audit-verifier/AVR-SC-01/memory audit-verifier/AVR-SC-02/memory audit-verifier/AVR-SC-03/memory audit-verifier/AVR-SC-04/memory"},
 {"katalog":"driving","portId":"audit-retention","faelle":"audit-retention/ART-SC-01/memory audit-retention/ART-SC-02/memory audit-retention/ART-SC-03/memory"},
 {"katalog":"driving","portId":"issuer-rejection","faelle":"issuer-rejection/IRP-SC-01/memory issuer-rejection/IRP-SC-02/memory issuer-rejection/IRP-SC-03/memory"},
 {"katalog":"driving","portId":"issuer-key-record","faelle":"issuer-key-record/IKR-SC-01/memory issuer-key-record/IKR-SC-02/memory"}

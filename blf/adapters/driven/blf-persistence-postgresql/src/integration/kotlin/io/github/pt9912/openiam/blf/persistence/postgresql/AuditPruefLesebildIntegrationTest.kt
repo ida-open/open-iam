@@ -254,6 +254,24 @@ class AuditPruefLesebildIntegrationTest {
         }
     }.generateKeyPair()
 
+    /** @spec SPEC-222 Nr. 4 i) Ereignisse ohne Kopf liefern die gespeicherte Kennung in Bytefolge. */
+    @Test
+    fun `Kennungen ohne Kopf bleiben auch bei ungültiger Form sichtbar`() {
+        val db = Probe(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))
+        db.execute("CREATE COLLATION audit_en (provider = icu, locale = 'en')")
+        db.execute("ALTER TABLE blf_audit ALTER COLUMN tenant_id TYPE varchar(64) COLLATE audit_en")
+        db.execute("ALTER TABLE blf_audit_checkpoint ALTER COLUMN tenant_id TYPE varchar(64) COLLATE audit_en")
+        db.execute("ALTER TABLE blf_audit_head ALTER COLUMN tenant_id TYPE varchar(64) COLLATE audit_en")
+        val expected = listOf("contract-E", "contract-d", "invalid one", "invalid two")
+        for ((index, id) in expected.reversed().withIndex()) {
+            db.append(draft(scope, index + 1L))
+            db.execute("UPDATE blf_audit SET tenant_id = '$id' WHERE tenant_id = 'audit-records'")
+            db.execute("DELETE FROM blf_audit_head WHERE tenant_id = 'audit-records'")
+        }
+        val sorted = db.snapshot(TransactionScope.Installation) { tx -> db.storage.chainTenantIds(tx) }
+        assertEquals(expected, sorted)
+    }
+
     private fun draft(scope: TransactionScope, sequence: Long) = AuditEventDraft(
         tenantId = (scope as? TransactionScope.Tenant)?.tenantId, auditId = UUID(0, sequence),
         actor = Actor("fixture", "synthetic-operator"), action = "OBJECT_CREATE",

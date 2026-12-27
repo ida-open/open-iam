@@ -104,6 +104,7 @@ class AuditVerificationCompositionTest {
             listOf(CompositionReadProbe.Find(snapshot.transactions.first(), active, LockMode.NONE)),
             snapshot.finds,
         )
+        assertEquals(listOf(snapshot.transactions.last() to null), snapshot.lists)
     }
 
     /** @spec SPEC-482 Nr. 1 und 7 Ein nie angelegter Mandant ergibt TENANT_UNKNOWN. */
@@ -170,6 +171,9 @@ class AuditVerificationCompositionTest {
     private data class ChainRead(val tx: Transaction, val scope: TransactionScope, val part: String)
 
     private class ChainReadProbe(private val records: Map<TransactionScope, AuditRecord>) : AuditChainStore {
+        override fun chainTenantIds(tx: Transaction) = records.keys.filterIsInstance<TransactionScope.Tenant>()
+            .map { it.tenantId.value }
+
         val reads = mutableListOf<ChainRead>()
 
         override fun readHead(tx: Transaction, scope: TransactionScope): AuditHead {

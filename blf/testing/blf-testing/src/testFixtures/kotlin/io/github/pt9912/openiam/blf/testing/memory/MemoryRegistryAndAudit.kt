@@ -114,7 +114,7 @@ internal fun auditKey(defect: Defect?, scope: TransactionScope, kind: String = "
     when {
         defect == Defect.CHAIN_SHARED -> "shared"
         scope is TransactionScope.Tenant -> scope.tenantId.value
-        else -> "installation"
+        else -> TransactionScope.Installation
     },
 )
 
@@ -161,6 +161,24 @@ class MemoryAuditLog(private val database: MemoryDatabase) : AuditLog {
  */
 class MemoryAuditChainStore(private val database: MemoryDatabase) : AuditChainStore {
     private val defect = database.defect
+
+    override fun chainTenantIds(tx: Transaction): List<String> {
+        tx.checkChainScope(defect, TransactionScope.Installation)
+        val memory = tx.memory()
+        return buildSet {
+            for (kind in listOf("audit", "audit-checkpoint", "audit-head")) {
+                if (kind == "audit-checkpoint" && defect == Defect.CHAIN_IDS_SKIP_CHECKPOINTS) continue
+                for ((key, value) in memory.entries(kind)) {
+                    val populated = when (value) {
+                        is AuditHead -> value.auditId != null
+                        is List<*> -> value.isNotEmpty()
+                        else -> false
+                    }
+                    if (populated && key.id is String) add(key.id)
+                }
+            }
+        }.sorted()
+    }
 
     private fun chain(tx: Transaction, scope: TransactionScope): List<AuditRecord> {
         if (defect == Defect.IGNORES_TENANT_READ) {

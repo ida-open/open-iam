@@ -191,10 +191,17 @@ den die Kette nicht führt); `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS
 
 ## Nachschlagen: Befunde der Prüfung
 
+Die Installationsprüfung meldet auch Ereignisse, Prüfpunkte und belegte Kettenköpfe ohne Mandantensatz. Ein
+gelöschter Mandant mit vorhandenem Satz bleibt zugeordnet. Fehlt im Befund `TENANT_RECORD_MISSING` die `tenantId`,
+ist die gespeicherte Kennung ungültig. Suchen Sie sie mit Leserecht direkt in den Audit-Tabellen. Beim Restore
+finden Sie die Kennung im Prüfergebnis. Das Protokoll lässt sie aus.
+
+
 | Befund | Schwere | Bedeutung |
 |---|---|---|
 | `HASH_MISMATCH` | `MANIPULATION` | Inhalt eines Ereignisses passt nicht zu seinem Hash |
 | `CHAIN_BROKEN` | `MANIPULATION` | ein Ereignis wurde entfernt oder eingefügt |
+| `TENANT_RECORD_MISSING` | `MANIPULATION` | Audit-Daten liegen unter einer Kennung ohne Mandantensatz. Prüfen Sie die Herkunft der Daten und ob jemand den Mandantensatz entfernt hat. |
 | `CHECKPOINT_HEAD_MISMATCH` | `MANIPULATION` | Prüfpunkt passt nicht zur Kette |
 | `CHECKPOINT_SIGNATURE_INVALID` | `MANIPULATION` | Signatur ungültig |
 | `CHECKPOINT_KEY_UNKNOWN` | `MANIPULATION` | Schlüssel des Prüfpunkts fehlt im Bestand des Mandanten |

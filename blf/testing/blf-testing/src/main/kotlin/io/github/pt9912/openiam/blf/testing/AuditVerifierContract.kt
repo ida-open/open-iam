@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.AuditVerifier
 import io.github.pt9912.openiam.blf.api.ChainVerification
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.Finding
 import io.github.pt9912.openiam.blf.api.FindingCode
 import io.github.pt9912.openiam.blf.api.FindingSeverity
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -43,7 +44,30 @@ object AuditVerifierContract {
         factory, listOf(ContractCase("AVR-SC-01", ::scopes), ContractCase("AVR-SC-02", ::findings)
                 .partial("Kopfversatz, fehlender jüngster Prüfpunkt und CHECKPOINT_OVERDUE als NOTICE. " +
                     "Weitere Befundursachen und der Exit der Prüfoperation bleiben offen."),
-            ContractCase("AVR-SC-03", ::notExecuted)))
+            ContractCase("AVR-SC-03", ::notExecuted),
+            ContractCase("AVR-SC-04", ::missingTenant)))
+
+    /** Nur die Installation meldet die Kette ohne Mandantensatz. */
+    private fun missingTenant(subject: AuditVerifierSubject) = with(subject) {
+        fixture.tenant(ContractTenants.A, TenantState.SUSPENDED)
+        fixture.tenant(ContractTenants.B, TenantState.DELETED)
+        val active = TransactionScope.Tenant(TenantId("audit-active"))
+        fixture.tenant(active.tenantId, TenantState.ACTIVE)
+        val missing = TransactionScope.Tenant(TenantId("audit-missing"))
+        val known = listOf(auditA, auditB, active)
+        (known + missing).forEachIndexed { index, scope ->
+            fixture.append(auditDraft(index + 1L, scope), auditTime)
+        }
+        val report = verify(auditInstallation, null)
+        val expected = Finding(FindingCode.TENANT_RECORD_MISSING, tenantId = missing.tenantId)
+        oracle(report.result == VerificationResult.FINDINGS && report.findings == listOf(expected)) {
+            "Allein die Kette ohne Mandantensatz ergibt einen Manipulationsbefund"
+        }
+        expectCode(ErrorCode.TENANT_UNKNOWN, "Kette ohne Mandantensatz") { verify(missing, null) }
+        for (scope in known) {
+            oracle(verify(scope, null).result == VerificationResult.OK) { "Geführte Kette ist intakt" }
+        }
+    }
 
     private data class VerificationProbe(
         val scope: TransactionScope, val first: AuditRecord, val last: AuditRecord, val unprotected: AuditRecord,

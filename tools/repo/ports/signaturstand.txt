@@ -97,6 +97,7 @@ override val sequence: Long get() = checkpoint.sequence
 data class Damaged(override val sequence: Long) : AuditVerificationCheckpoint
 }
 interface AuditChainStore {
+fun chainTenantIds(tx: Transaction): List<String>
 fun lockHead(tx: Transaction, scope: TransactionScope): AuditHead
 fun readHead(tx: Transaction, scope: TransactionScope): AuditHead
 fun records(tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int): List<AuditRecord>
@@ -280,6 +281,7 @@ import java.util.UUID
 enum class VerificationResult { OK, FINDINGS, NOT_EXECUTED }
 enum class FindingSeverity { MANIPULATION, NOTICE }
 enum class FindingCode(val severity: FindingSeverity) {
+TENANT_RECORD_MISSING(FindingSeverity.MANIPULATION),
 HASH_MISMATCH(FindingSeverity.MANIPULATION),
 CHAIN_BROKEN(FindingSeverity.MANIPULATION),
 CHECKPOINT_HEAD_MISMATCH(FindingSeverity.MANIPULATION),
@@ -291,7 +293,7 @@ RESTORE_GAP(FindingSeverity.NOTICE),
 CHECKPOINT_OVERDUE(FindingSeverity.NOTICE),
 KEY_COMPROMISED_WINDOW(FindingSeverity.NOTICE),
 }
-data class Finding( val code: FindingCode, val sequence: Long? = null, val auditId: UUID? = null, val windowFrom: Instant? = null, val windowTo: Instant? = null, ) {
+data class Finding( val code: FindingCode, val sequence: Long? = null, val auditId: UUID? = null, val windowFrom: Instant? = null, val windowTo: Instant? = null, val tenantId: TenantId? = null, ) {
 val severity: FindingSeverity get() = code.severity
 }
 data class ChainVerification( val tenantId: TenantId?, val result: VerificationResult, val checkedFromAuditId: UUID? = null, val checkedToAuditId: UUID? = null, val unprotectedFromAuditId: UUID? = null, val findings: List<Finding> = emptyList(), ) {

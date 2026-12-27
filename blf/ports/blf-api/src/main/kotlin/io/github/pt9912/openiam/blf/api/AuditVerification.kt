@@ -14,6 +14,7 @@ enum class FindingSeverity { MANIPULATION, NOTICE }
 
 /** Befundcodes der Prüfung, eine geschlossene Menge (SPEC-222 Nr. 4 d)); [severity] folgt Nr. 4 e) und f). */
 enum class FindingCode(val severity: FindingSeverity) {
+    TENANT_RECORD_MISSING(FindingSeverity.MANIPULATION),
     HASH_MISMATCH(FindingSeverity.MANIPULATION),
     CHAIN_BROKEN(FindingSeverity.MANIPULATION),
     CHECKPOINT_HEAD_MISMATCH(FindingSeverity.MANIPULATION),
@@ -36,6 +37,7 @@ data class Finding(
     val auditId: UUID? = null,
     val windowFrom: Instant? = null,
     val windowTo: Instant? = null,
+    val tenantId: TenantId? = null,
 ) {
     val severity: FindingSeverity get() = code.severity
 }

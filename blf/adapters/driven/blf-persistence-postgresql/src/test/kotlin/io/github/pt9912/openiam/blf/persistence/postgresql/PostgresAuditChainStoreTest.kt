@@ -297,6 +297,8 @@ class PostgresAuditChainStoreTest {
     }
 
     private class ReadAccessProbe(override val tenantId: TenantId?) : AuditStoreAccess {
+        override fun chainTenantIds(): List<String> = emptyList()
+
         val operations = mutableListOf<String>()
         val bindings = mutableListOf<Binding>()
         val pages = mutableListOf<Page>()

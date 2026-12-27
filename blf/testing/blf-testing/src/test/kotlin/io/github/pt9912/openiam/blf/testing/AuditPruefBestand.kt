@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.AuditVerificationRecord
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -58,7 +59,7 @@ internal class AuditPruefBestand(defect: AuditDefect? = null) : IssuerKeyRecordF
     val unit = MemoryUnitOfWork(database)
     private val log = MemoryAuditLog(database)
     val chainStore = MemoryAuditChainStore(database)
-    private val tenants = MemoryTenantRegistry(null)
+    val tenants = MemoryTenantRegistry(null)
     val custody = MemoryAuditKeys(defect)
     val keys = PruefSchluesselSicht(custody)
     private val signing = mutableMapOf<TransactionScope, PruefSigner>()
@@ -101,7 +102,8 @@ internal class AuditPruefBestand(defect: AuditDefect? = null) : IssuerKeyRecordF
         chain: AuditChainStore = store,
         initialized: Boolean = true,
         signingInterval: Duration = StoredAuditVerifier.MAX_SIGNING_INTERVAL,
-    ) = StoredAuditVerifier(unit, chain, tenants, keys, PRUEF_INSTALLATION, signingInterval) { initialized }
+        registry: TenantRegistry = tenants,
+    ) = StoredAuditVerifier(unit, chain, registry, keys, PRUEF_INSTALLATION, signingInterval) { initialized }
 
     /** Die Restore-Erfassung über demselben Bestand; [keys] ist der Prüfport oder eine Sicht darauf. */
     fun recovery(

@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.AuditGap
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditLog
 import io.github.pt9912.openiam.blf.api.AuditRecord
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
@@ -310,6 +311,12 @@ object AuditChainStoreContract {
         appendAll(tenantA, 1, 2, 3, 4, 5)
         appendAll(tenantB, 9)
         attempt(tenantA) { tx -> chain.archive(tx, tenantA, contractId(2)) }
+        head(TransactionScope.Tenant(TenantId("contract-c")))
+        for (id in listOf("contract-d", "contract-E")) {
+            val scope = TransactionScope.Tenant(TenantId(id))
+            attempt(scope) { tx -> chain.saveCheckpoint(tx, scope, checkpoint(scope, 1, 8)) }
+        }
+        checkTenantIds(subject)
         oracle(records(tenantA, limit = 3).map { it.event.draft.auditId } == ids(1, 2, 3)) {
             "records ohne after mit limit 3 liefert nicht [e1, e2, e3]"
         }
@@ -322,6 +329,13 @@ object AuditChainStoreContract {
         oracle(records(tenantA, after = 5).isEmpty()) { "records nach e5 ist nicht leer" }
         checkpointOrder(subject)
         retention(subject)
+    }
+
+    /** Die Kettenkennung bleibt auch bei allein stehendem Kopf erhalten. */
+    private fun checkTenantIds(subject: AuditChainStoreSubject) = with(subject) {
+        val expected = listOf(A.value, B.value, "contract-E", "contract-d").sorted()
+        val actual = unitOfWork.execute(installation) { tx -> chain.chainTenantIds(tx) }
+        oracle(actual == expected) { "chainTenantIds liefert $actual statt $expected" }
     }
 
     private fun checkpointOrder(subject: AuditChainStoreSubject) = with(subject) {
@@ -370,6 +384,8 @@ object AuditChainStoreContract {
         attempt(tenantA) { tx -> chain.remove(tx, tenantA, contractId(5)) }
         oracle(records(tenantA).isEmpty()) { "remove bis e5 ließ Ereignisse stehen" }
         oracle(head(tenantA) == headOfE5 && headOfE5.auditId == contractId(5)) { "remove änderte den Kettenkopf" }
+        attempt(tenantA) { tx -> chain.removeCheckpoints(tx, tenantA) }
+        checkTenantIds(subject)
         val sealed = unitOfWork.execute(tenantA) { tx -> append(tenantA, tx, 6) }
         oracle(sealed == headOfE5) { "seal des append nach remove erhielt nicht den Kopf von e5" }
     }
@@ -396,6 +412,9 @@ object AuditChainStoreContract {
     private fun scopeIsChecked(subject: AuditChainStoreSubject) = with(subject) {
         appendAll(tenantB, 1, 2)
         val inB = records(tenantB)
+        expectScopeViolation("chainTenantIds in TENANT(A)", listOf(A.value)) {
+            attempt(tenantA) { tx -> chain.chainTenantIds(tx) }
+        }
         for (foreign in listOf(tenantB, installation)) {
             val calls: Map<String, (Transaction) -> Unit> = linkedMapOf(
                 "lockHead" to { tx -> chain.lockHead(tx, foreign) },

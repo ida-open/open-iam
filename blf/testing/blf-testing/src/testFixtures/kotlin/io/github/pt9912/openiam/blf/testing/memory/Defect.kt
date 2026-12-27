@@ -350,6 +350,7 @@ enum class Defect {
     ERASE_COUNT_IS_LIMIT,
 
     /** `records` beachtet `after` nicht. */
+    CHAIN_IDS_SKIP_CHECKPOINTS,
     RECORDS_IGNORE_AFTER,
 
     /** `records` liest beim unbekannten Cursor vom Anfang der Kette. */

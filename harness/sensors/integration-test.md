@@ -304,3 +304,5 @@ Prozessständen und gebundenen Instanzen. Die Prüfung vergleicht den Fach- und 
 Abweisung sowie den Katalog nach erfolgreicher Einrichtung mit der frischen Ableitung. Die Vertragsfälle
 `PERS-CT-02` und `PERS-CT-10` beobachten am PostgreSQL-Adapter den erneuten Zählererwerb und den
 offenen numerischen Primärschlüsselbereich.
+
+Die PostgreSQL-Prüfung liest auch Kennungen ungültiger Form aus Audit-Ereignissen ohne Kopf.

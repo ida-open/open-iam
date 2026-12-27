@@ -808,3 +808,5 @@ Abweisung, Fehlschlag mit Sperre, Konflikte und die Trennung vom Mandanten. `Ten
 Aktivierung, während die Übernahme desselben Mandanten vor dem Schreiben hält. Speicher ist der Aufbau im Test; das
 Verhalten zweier Instanzen an PostgreSQL führt `TenantAllowlistInstallationPostgresTest` in `make e2e-embedded`.
 · seit slice-743
+
+Die Installationsprüfung meldet Audit-Daten ohne Mandantensatz und verwirft bei Registerfehlern alle Befunde.

@@ -550,6 +550,9 @@ sealed interface AuditVerificationCheckpoint {
  * `TENANT(t)`, sonst [ScopeViolation]. Schreibende Anwendungsfälle nutzen allein [AuditLog].
  */
 interface AuditChainStore {
+    /** SPEC-222 Nr. 4 i): Kennungen mit Audit-Daten im Installationslesebild, eindeutig in UTF-8-Bytefolge. */
+    fun chainTenantIds(tx: Transaction): List<String>
+
     /** Sperrt den Kettenkopf bis zum Ende der Transaktion und liefert ihn; bei leerer Kette sind die Felder leer. */
     fun lockHead(tx: Transaction, scope: TransactionScope): AuditHead
 

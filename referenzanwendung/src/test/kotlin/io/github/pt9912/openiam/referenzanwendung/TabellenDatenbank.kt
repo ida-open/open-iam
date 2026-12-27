@@ -213,7 +213,7 @@ internal class SqlLauf(
 ) {
     private val words = SqlWorte(sql)
 
-    fun execute(): Ergebnis = catalog() ?: auditPage() ?: installationCheckpoints() ?: when {
+    fun execute(): Ergebnis = catalog() ?: auditTenantIds() ?: auditPage() ?: installationCheckpoints() ?: when {
         words.take("SELECT") -> if (words.peek().startsWith("pg_advisory")) Ergebnis(state) else select()
         words.take("INSERT", "INTO") -> insert()
         words.take("UPDATE") -> update()
@@ -248,6 +248,14 @@ internal class SqlLauf(
         val position = if (after == null) 0L else chain.singleOrNull { it["audit_id"] == after }?.get("sequence") as Long?
         val page = chain.filter { position != null && it["sequence"] as Long > position }.take(limit as Int)
         return joined(listOf("cursor_sequence" to "int8"), listOf(position), table, page)
+    }
+
+    private fun auditTenantIds(): Ergebnis? {
+        if (!sql.startsWith("WITH RECURSIVE events AS")) return null
+        val heads = state.getValue("blf_audit_head").filter { it["audit_id"] != null }
+        val ids = (heads + state.getValue("blf_audit") + state.getValue("blf_audit_checkpoint"))
+            .map { it.getValue("tenant_id") as String }.distinct().sorted()
+        return Ergebnis(state, columns = listOf("tenant_id" to "text"), rows = ids.map { listOf(it) })
     }
 
     /** Prüfpunkte der Installation mit ihrer Bindung; ohne Kopf oder Prüfpunkt eine Zeile ohne Prüfpunkt. */

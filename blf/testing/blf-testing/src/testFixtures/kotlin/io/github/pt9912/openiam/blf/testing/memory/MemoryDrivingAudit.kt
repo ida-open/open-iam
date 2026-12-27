@@ -40,6 +40,10 @@ internal class MemoryDrivingAudit : AuditCheckpointFixture {
         states[tenantId] = state
     }
 
+    fun missingTenants() = transact(TransactionScope.Installation) { tx ->
+        store.chainTenantIds(tx).map(::TenantId).filterNot(states::containsKey)
+    }
+
     fun state(tenantId: TenantId) = states[tenantId] ?: throw BlfException(ErrorCode.TENANT_UNKNOWN)
 
     override fun chain(scope: TransactionScope) = log.reader.chain(scope)

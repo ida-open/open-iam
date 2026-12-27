@@ -60,7 +60,10 @@ internal class MemoryAuditVerifier(
         val records = world.chain(storedScope)
         val checkpoints = world.checkpoints(storedScope)
         val latest = checkpoints.lastOrNull()
-        val problems = findings(storedScope, records, checkpoints, lastKnown)
+        val problems = findings(storedScope, records, checkpoints, lastKnown).toMutableList()
+        if (scope == TransactionScope.Installation && defect != AuditDrivingDefect.VERIFY_IGNORE_MISSING_TENANT) {
+            world.missingTenants().forEach { problems.add(Finding(FindingCode.TENANT_RECORD_MISSING, tenantId = it)) }
+        }
         return ChainVerification(tenant, result(problems), records.firstOrNull()?.event?.draft?.auditId,
             records.lastOrNull()?.event?.draft?.auditId, unprotected(records, latest), problems)
     }

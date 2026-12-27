@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.AuditSigningKey
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -44,8 +45,8 @@ internal class AuditVerifierPostgresFixture(val url: String) : FixtureAuditVerif
 
     fun connect() = DriverManager.getConnection(url)
 
-    fun verifier() = StoredAuditVerifier(
-        PostgresUnitOfWork.readOnlySnapshot(::connect), storage, tenants, keys, AUDIT_VERIFY_INSTALLATION,
+    fun verifier(registry: TenantRegistry = tenants) = StoredAuditVerifier(
+        PostgresUnitOfWork.readOnlySnapshot(::connect), storage, registry, keys, AUDIT_VERIFY_INSTALLATION,
     ) { true }
 
     fun clear() {

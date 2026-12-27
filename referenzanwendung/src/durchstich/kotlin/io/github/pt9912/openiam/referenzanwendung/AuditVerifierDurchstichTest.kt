@@ -1,8 +1,13 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.VerificationResult
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.testing.AuditVerifierContract
@@ -12,6 +17,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
+import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
@@ -23,15 +30,18 @@ class AuditVerifierDurchstichTest {
     @TempDir
     lateinit var work: Path
 
-    /** @spec SPEC-482 Nr. 9 die drei Port-Vertragsfälle */
+    /**
+     * @spec SPEC-482 Nr. 9 die Port-Vertragsfälle
+     * @spec SPEC-222 Nr. 4 i) Kette ohne Mandantensatz
+     */
     @Test
-    fun `die produktive Prüfung erfüllt die drei Fahrszenarien gegen PostgreSQL`() {
+    fun `die produktive Prüfung erfüllt die Fahrszenarien gegen PostgreSQL`() {
         val db = derived("audit_verify_contract")
         val report = AuditVerifierContract.run("postgres-audit-verifier") {
             db.clear()
             AuditVerifierSubject(db.verifier(), db)
         }
-        assertEquals(setOf("AVR-SC-01", "AVR-SC-02", "AVR-SC-03"), report.cases.map { it.fixtureId }.toSet())
+        assertEquals(setOf("AVR-SC-01", "AVR-SC-02", "AVR-SC-03", "AVR-SC-04"), report.cases.map { it.fixtureId }.toSet())
         report.assertPassed()
     }
 
@@ -125,6 +135,62 @@ class AuditVerifierDurchstichTest {
         )), tenantReport["findings"])
         assertEquals("OK", installationReport["result"])
         assertEquals(emptyList<Any>(), installationReport["findings"])
+    }
+
+    /** @spec SPEC-482 Nr. 1 SEC-13 (l) Die Ausgabe verdeckt eine formwidrige Kennung samt Datenbanktext. */
+    @Test
+    fun `Installationsbefunde nennen nur gültige Kennungen und beschädigte Mandantensätze ergeben Exit 2`() {
+        val db = derived("audit_verify_missing")
+        db.tenant(tenant, TenantState.DELETED)
+        db.append(db.draft(scope, 9), auditVerifyTime)
+        val keyFile = work.resolve("missing-keys.tsv")
+        val scopes = "scope\tINSTALLATION\t-\t-\nscope\tTENANT\t${tenant.value}\t-\n"
+        Files.writeString(keyFile, scopes + keyLine(db.keys.keys(scope).single()))
+        for ((index, id) in listOf("missing-A", "missing-b", "damaged").withIndex()) {
+            val owner = TransactionScope.Tenant(TenantId(id))
+            db.append(db.draft(owner, index + 1L), auditVerifyTime)
+        }
+        db.execute("UPDATE blf_audit SET tenant_id = 'invalid text' WHERE tenant_id = 'damaged'")
+        db.execute("DELETE FROM blf_audit_head WHERE tenant_id = 'damaged'")
+        val (exit, output) = operator(db, keyFile)
+        assertEquals(1, exit, output)
+        assertEquals(3, Regex("TENANT_RECORD_MISSING").findAll(output).count())
+        assertTrue(output.contains("\"tenantId\":\"missing-A\""))
+        assertTrue(output.contains("\"tenantId\":\"missing-b\""))
+        assertFalse(output.contains("invalid text"))
+
+        db.execute("UPDATE blf_tenant SET tenant_id = 'invalid text'")
+        val failed = operator(db, keyFile)
+        assertEquals(2, failed.first)
+        assertFalse(failed.second.contains("invalid text"))
+        assertEquals(VerificationResult.NOT_EXECUTED, db.verifier().verifyInstallationChain(null).result)
+    }
+
+    /** @spec SPEC-222 Nr. 4 i) Neue Kette und Mandantensatz werden beim nächsten Lesestand gemeinsam sichtbar. */
+    @Test
+    fun `ein neuer Mandant mit Ereignis zwischen beiden Abfragen bleibt ohne Befund`() {
+        val db = derived("audit_verify_snapshot")
+        val old = TenantId("snapshot-old")
+        db.tenant(old, TenantState.ACTIVE)
+        db.append(db.draft(TransactionScope.Tenant(old), 2), auditVerifyTime)
+        val registered = PostgresTenantRegistry()
+        val concurrent = object : TenantRegistry by registered {
+            override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
+                db.unit.execute(scope) { writer ->
+                    registered.insert(writer, Tenant(tenant, TenantState.ACTIVE, 1, auditVerifyTime))
+                    val log = PostgresAuditLog(AUDIT_VERIFY_INSTALLATION)
+                    val audit = ChainedAuditWriter(log, AUDIT_VERIFY_INSTALLATION) { auditVerifyTime }
+                    audit.append(writer, scope, listOf(db.draft(scope, 1)))
+                }
+                db.execute("DELETE FROM blf_tenant WHERE tenant_id = 'snapshot-old'")
+                return registered.list(tx, state)
+            }
+        }
+        val report = db.verifier(concurrent).verifyInstallationChain(null)
+        assertEquals(VerificationResult.OK, report.result)
+        val ids = db.unit.execute(TransactionScope.Installation) { db.storage.chainTenantIds(it) }
+        assertEquals(listOf(tenant.value, old.value), ids)
+        assertEquals(VerificationResult.FINDINGS, db.verifier().verifyInstallationChain(null).result)
     }
 
     private fun keyLine(key: io.github.pt9912.openiam.blf.api.AuditSigningKey): String =

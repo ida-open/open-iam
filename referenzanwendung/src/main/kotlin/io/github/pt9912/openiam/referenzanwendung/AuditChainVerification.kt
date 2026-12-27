@@ -93,6 +93,7 @@ object AuditChainVerification {
             buildMap<String, Any> {
                 put("code", finding.code.name)
                 put("severity", finding.severity.name)
+                finding.tenantId?.let { put("tenantId", it.value) }
                 finding.auditId?.let { put("auditId", it.toString()) }
                 finding.sequence?.let { put("sequence", it) }
                 finding.windowFrom?.let { put("windowFrom", it.toString()) }

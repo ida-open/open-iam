@@ -11,9 +11,12 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.FindingCode
 import io.github.pt9912.openiam.blf.api.FindingSeverity
 import io.github.pt9912.openiam.blf.api.Governance
+import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.VerificationResult
 import io.github.pt9912.openiam.blf.model.CanonicalJson
@@ -33,12 +36,13 @@ import org.junit.jupiter.api.Test
  */
 class StoredAuditVerifierTest {
     /**
-     * Vertragsfälle `AVR-SC-01` bis `AVR-SC-03` gegen `StoredAuditVerifier` über
+     * Vertragsfälle `AVR-SC-01` bis `AVR-SC-04` gegen `StoredAuditVerifier` über
      * [AuditPruefBestand]: Geltungsräume und Prüfbereich, Kopfversatz, fehlender jüngster Prüfpunkt bei bekannter
      * Sequenz, `CHECKPOINT_OVERDUE` als `NOTICE` und Nichtausführung ohne geladenen Schlüsselbestand.
      *
      * @spec SPEC-222 Nr. 4
      * @spec SPEC-482 Nr. 9
+     * @spec SPEC-222 Nr. 4 i) Kette ohne Mandantensatz
      */
     @Test
     fun `Prüfoperation besteht die Vertragsfälle der Betreiberprüfung über der Kette im Speicher`() {
@@ -47,7 +51,7 @@ class StoredAuditVerifierTest {
             AuditVerifierSubject(db.verifier(), db)
         }
         report.assertPassed()
-        assertEquals(setOf("AVR-SC-01", "AVR-SC-02", "AVR-SC-03"), report.cases.map { it.fixtureId }.toSet())
+        assertEquals(setOf("AVR-SC-01", "AVR-SC-02", "AVR-SC-03", "AVR-SC-04"), report.cases.map { it.fixtureId }.toSet())
     }
 
     /**
@@ -375,6 +379,86 @@ class StoredAuditVerifierTest {
         assertFalse(checkNotNull(db.chain(scope).first().event.draft.governance?.after).containsKey("permissions"))
         assertEquals(expected, digest())
         assertEquals(VerificationResult.OK, db.verifier().verifyChain(tenant, cp.sequence).result)
+    }
+
+    /** @spec SPEC-222 Nr. 4 i) Die Installation meldet jede ungültige Kennung einzeln ohne Rohtext. */
+    @Test
+    fun `Befunde ohne gültige Kennung bleiben getrennt und folgen den Befunden der Kette`() {
+        val db = AuditPruefBestand()
+        val probe = object : AuditChainStore by db.store {
+            override fun chainTenantIds(tx: Transaction) = listOf("invalid one", "invalid two", tenant.value)
+        }
+        val result = db.verifier(probe).verifyInstallationChain(1L)
+        assertEquals(listOf(FindingCode.CHECKPOINT_NEWEST_MISSING) +
+            List(3) { FindingCode.TENANT_RECORD_MISSING }, result.codes())
+        assertEquals(listOf(null, null, null, tenant), result.findings.map { it.tenantId })
+    }
+
+    /** @spec SPEC-222 Nr. 4 i) Ein Lesefehler verwirft auch die schon ermittelten Kettenbefunde. */
+    @Test
+    fun `Beschädigte Mandantensätze beenden allein die Installationsprüfung ohne Befunde`() {
+        val db = AuditPruefBestand()
+        db.tenant(tenant, TenantState.ACTIVE)
+        val failures = listOf(
+            TransactionFailed(TransactionFailed.Kind.UNAVAILABLE),
+            IllegalArgumentException("ungültige Kennung"),
+            IllegalStateException("Rohtext"),
+        )
+        for (failure in failures) {
+            val registry = object : TenantRegistry by db.tenants {
+                override fun list(tx: Transaction, state: TenantState?): List<Tenant> = throw failure
+            }
+            val verifier = db.verifier(registry = registry)
+            assertEquals(ChainVerification(null, VerificationResult.NOT_EXECUTED), verifier.verifyInstallationChain(1))
+            assertEquals(VerificationResult.OK, verifier.verifyChain(tenant, null).result)
+        }
+    }
+
+    /** @spec SPEC-222 Nr. 4 i) Der Kopf allein genügt bei leerem Register für einen Befund. */
+    @Test
+    fun `ein verbliebener Kopf bei leerer Mandantenliste ergibt einen Befund`() {
+        val db = AuditPruefBestand()
+        db.tenant(tenant, TenantState.ACTIVE)
+        val event = db.append(db.draft(scope, 1), pruefZeit)
+        val verifier = db.verifier()
+        assertEquals(VerificationResult.OK, verifier.verifyInstallationChain(null).result)
+        db.unit.execute(scope) { tx ->
+            db.chainStore.archive(tx, scope, event.event.draft.auditId)
+            db.chainStore.remove(tx, scope, event.event.draft.auditId)
+        }
+        val empty = object : TenantRegistry by db.tenants {
+            override fun list(tx: Transaction, state: TenantState?) = emptyList<Tenant>()
+        }
+        val report = db.verifier(registry = empty).verifyInstallationChain(null)
+        assertEquals(listOf(FindingCode.TENANT_RECORD_MISSING), report.codes())
+        assertEquals(tenant, report.findings.single().tenantId)
+    }
+
+    /** @spec SPEC-222 Nr. 4 i) Ein Prüfpunkt trägt die Zuordnung auch ohne Ereignisse und Kopf. */
+    @Test
+    fun `ein einzelner Prüfpunkt ohne Mandantensatz ergibt einen Befund`() {
+        val db = AuditPruefBestand()
+        db.append(db.draft(scope, 1), pruefZeit)
+        val checkpoint = db.checkpoint(scope, 1, pruefZeit.plusSeconds(1), db.signer(scope))
+        val isolated = AuditPruefBestand()
+        isolated.save(scope, checkpoint)
+        val report = isolated.verifier().verifyInstallationChain(null)
+        assertEquals(listOf(FindingCode.TENANT_RECORD_MISSING), report.codes())
+        assertEquals(tenant, report.findings.single().tenantId)
+    }
+
+    /** @spec SPEC-222 Nr. 4 i) Die Zuordnung gilt in jedem Zustand des Mandanten. */
+    @Test
+    fun `geführte Mandanten mit und ohne Kette bleiben in der Installationsprüfung befundfrei`() {
+        val db = AuditPruefBestand()
+        TenantState.entries.forEachIndexed { index, state ->
+            val owner = TenantId("known-$index")
+            db.tenant(owner, state)
+            db.append(db.draft(TransactionScope.Tenant(owner), index + 1L), pruefZeit)
+        }
+        db.tenant(tenant, TenantState.DELETED)
+        db.unit.execute(scope) { tx -> db.chainStore.lockHead(tx, scope) }
+        assertEquals(VerificationResult.OK, db.verifier().verifyInstallationChain(null).result)
     }
 
     private fun ChainVerification.codes(): List<FindingCode> = findings.map { it.code }

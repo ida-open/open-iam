@@ -32,7 +32,7 @@ internal object AuditDrivingMemoryContracts {
 
     val expectedFixtures: Map<String, List<String>> = linkedMapOf(
         AuditQueryContract.PORT_ID to listOf("AUQ-SC-01", "AUQ-SC-02", "AUQ-SC-03"),
-        AuditVerifierContract.PORT_ID to listOf("AVR-SC-01", "AVR-SC-02", "AVR-SC-03"),
+        AuditVerifierContract.PORT_ID to listOf("AVR-SC-01", "AVR-SC-02", "AVR-SC-03", "AVR-SC-04"),
         AuditRetentionContract.PORT_ID to listOf("ART-SC-01", "ART-SC-02", "ART-SC-03"),
         IssuerRejectionContract.PORT_ID to listOf("IRP-SC-01", "IRP-SC-02", "IRP-SC-03"),
         IssuerKeyRecordContract.PORT_ID to listOf("IKR-SC-01", "IKR-SC-02"),

@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ChainVerification
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.Finding
+import io.github.pt9912.openiam.blf.api.FindingCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
@@ -80,6 +81,23 @@ class StoredAuditVerifier(
             page.forEach(records::accept)
         } while (page.size == PAGE_SIZE)
         records.finish(chain.readHead(tx, scope))
+        if (tenantId == null) {
+            val registered = try {
+                tenants.list(tx, null).mapTo(mutableSetOf()) { it.tenantId.value }
+            } catch (_: Exception) {
+                return notExecuted
+            }
+            for (id in chain.chainTenantIds(tx)) {
+                if (id !in registered) {
+                    val validId = try {
+                        TenantId(id)
+                    } catch (_: IllegalArgumentException) {
+                        null
+                    }
+                    findings.add(Finding(FindingCode.TENANT_RECORD_MISSING, tenantId = validId))
+                }
+            }
+        }
         return ChainVerification(
             tenantId, if (findings.isEmpty()) VerificationResult.OK else VerificationResult.FINDINGS,
             records.firstId, records.lastId, records.unprotectedFrom, findings.toList(),

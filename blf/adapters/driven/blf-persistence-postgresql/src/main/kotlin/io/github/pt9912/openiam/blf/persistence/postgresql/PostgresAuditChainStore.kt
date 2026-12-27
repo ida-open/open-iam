@@ -28,6 +28,9 @@ class PostgresAuditChainStore internal constructor(
 
     constructor() : this(null)
 
+    override fun chainTenantIds(tx: Transaction): List<String> =
+        openAccess(tx, TransactionScope.Installation, installationId).chainTenantIds()
+
     override fun lockHead(tx: Transaction, scope: TransactionScope): AuditHead =
         openAccess(tx, scope, installationId).lockHead()
 
@@ -102,6 +105,7 @@ class PostgresAuditChainStore internal constructor(
 }
 
 internal interface AuditStoreAccess {
+    fun chainTenantIds(): List<String>
     val tenantId: TenantId?
     fun lockHead(): AuditHead
     fun readHead(): AuditHead?
@@ -117,6 +121,34 @@ internal interface AuditStoreAccess {
 
 private class JdbcAuditStoreAccess(private val chain: PostgresAuditChain) : AuditStoreAccess {
     override val tenantId: TenantId? get() = chain.tenantId
+
+    override fun chainTenantIds(): List<String> {
+        val sql = """
+            WITH RECURSIVE events AS (
+                (SELECT tenant_id FROM blf_audit ORDER BY tenant_id LIMIT 1)
+                UNION ALL
+                SELECT next_id.* FROM events e CROSS JOIN LATERAL (
+                    SELECT tenant_id FROM blf_audit WHERE tenant_id > e.tenant_id ORDER BY tenant_id LIMIT 1
+                ) next_id
+            ), checkpoints AS (
+                (SELECT tenant_id FROM blf_audit_checkpoint ORDER BY tenant_id LIMIT 1)
+                UNION ALL
+                SELECT next_id.* FROM checkpoints c CROSS JOIN LATERAL (
+                    SELECT tenant_id FROM blf_audit_checkpoint WHERE tenant_id > c.tenant_id ORDER BY tenant_id LIMIT 1
+                ) next_id
+            ), ids AS (
+                SELECT tenant_id FROM events
+                UNION SELECT tenant_id FROM checkpoints
+                UNION SELECT tenant_id FROM blf_audit_head WHERE audit_id IS NOT NULL
+            )
+            SELECT tenant_id FROM ids ORDER BY convert_to(tenant_id, 'UTF8')
+        """.trimIndent()
+        return chain.connection.prepareStatement(sql).use { statement ->
+            statement.executeQuery().use { rows ->
+                buildList { while (rows.next()) add(rows.getString(1)) }
+            }
+        }
+    }
 
     override fun lockHead(): AuditHead = chain.lockHead().second
 

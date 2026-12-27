@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="contract-test" tests="447" failures="0" errors="0">
+<testsuite name="contract-test" tests="448" failures="0" errors="0">
   <testcase classname="memory.unit-of-work" name="PERS-CT-01"/>
   <testcase classname="memory.unit-of-work" name="PERS-CT-03"/>
   <testcase classname="memory.unit-of-work" name="ISO-07"/>
@@ -439,6 +439,7 @@
   <testcase classname="memory.audit-verifier" name="AVR-SC-01"/>
   <testcase classname="memory.audit-verifier" name="AVR-SC-02 (Teil)"/>
   <testcase classname="memory.audit-verifier" name="AVR-SC-03"/>
+  <testcase classname="memory.audit-verifier" name="AVR-SC-04"/>
   <testcase classname="memory.audit-retention" name="ART-SC-01 (Teil)"/>
   <testcase classname="memory.audit-retention" name="ART-SC-02"/>
   <testcase classname="memory.audit-retention" name="ART-SC-03 (Teil)"/>

@@ -57,6 +57,7 @@ class AuditVerificationTest {
     @Test
     fun `die Schwere eines Befunds folgt seinem Code nach SPEC-222 Nr 4 e und f`() {
         val manipulation = setOf(
+            FindingCode.TENANT_RECORD_MISSING,
             FindingCode.HASH_MISMATCH, FindingCode.CHAIN_BROKEN, FindingCode.CHECKPOINT_HEAD_MISMATCH,
             FindingCode.CHECKPOINT_SIGNATURE_INVALID, FindingCode.CHECKPOINT_KEY_UNKNOWN,
             FindingCode.CHECKPOINT_SEQUENCE_GAP, FindingCode.CHECKPOINT_NEWEST_MISSING,
