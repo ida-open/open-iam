@@ -20,6 +20,7 @@ class ModuleUseSubject(
     val emptyArtifact: String,
     val occupy: (Transaction) -> Unit,
     val forgetProof: () -> Unit,
+    val timing: ContractTiming = ContractTiming(),
 )
 
 /** PERS-CT-30: Bindung, Schutz offener Arbeit und Ausschluss zur Leerheitsprüfung. */
@@ -60,11 +61,12 @@ object ModuleUseContract {
 
     private fun ModuleUseSubject.protectedWork(scope: TransactionScope, rollback: Boolean) {
         val result = runCatching {
-            store.bind(setOf(artifact)).use { binding ->
+            store.bind(setOf(OTHER, artifact)).use { binding ->
                 writer.execute(scope) { tx ->
                     binding.protect(tx)
                     binding.close()
                     oracle(!excluded()) { "Schutz vor Transaktionsende verloren: $scope, rollback=$rollback" }
+                    oracle(!excluded(OTHER)) { "Schutz des zweiten Namens verloren: $scope, rollback=$rollback" }
                     if (rollback) throw Rollback()
                 }
             }
@@ -72,6 +74,7 @@ object ModuleUseContract {
         result.exceptionOrNull()?.let { if (it !is Rollback) throw it }
         oracle((result.exceptionOrNull() is Rollback) == rollback) { "Falscher Transaktionsausgang" }
         oracle(excluded()) { "Schutz nach Transaktionsende wirksam: $scope, rollback=$rollback" }
+        oracle(excluded(OTHER)) { "Zweiter Name nach Transaktionsende belegt: $scope, rollback=$rollback" }
     }
 
     private fun ModuleUseSubject.closedBinding() {
@@ -85,11 +88,21 @@ object ModuleUseContract {
     private fun ModuleUseSubject.exclusion() {
         tool.execute(TransactionScope.Installation) { tx ->
             oracle(store.tryExclude(tx, artifact)) { "Freies Modul nicht ausgeschlossen" }
-            unavailable { store.bind(setOf(artifact)).use { } }
-            unavailable { store.bind(setOf(OTHER, artifact)).use { } }
-            oracle(writer.execute(TransactionScope.Installation) { store.tryExclude(it, OTHER) }) { "Fehlgeschlagene Bindung hinterlässt Teilsperren" }
+            immediate(setOf(artifact))
+            immediate(setOf(OTHER, artifact))
+            val partialReleased = writer.execute(TransactionScope.Installation) { store.tryExclude(it, OTHER) }
+            oracle(partialReleased) { "Fehlgeschlagene Bindung hinterlässt Teilsperren" }
         }
         store.bind(setOf(artifact)).use { writer.execute(TransactionScope.Installation, it::protect) }
+    }
+
+    private fun ModuleUseSubject.immediate(names: Set<String>) {
+        val attempt = Background(timing) { arrival ->
+            arrival.reached()
+            store.bind(names).use { }
+        }
+        oracle(!attempt.stillWaiting()) { "Bindung von $names wartet auf den Ausschluss" }
+        unavailable { attempt.outcomeWhileHeld("Bindung").getOrThrow() }
     }
 
     private fun ModuleUseSubject.preconditions() {

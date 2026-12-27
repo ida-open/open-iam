@@ -118,9 +118,9 @@ Die in §1 genannte Tabellenherkunft übernimmt der Adapter nach dem Stand von s
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | U1 a | zwei Bindungen desselben Artefakts, je eine geschlossen; eine abweichende allein | Ausschluss `false`, solange eine der beiden besteht; mit der abweichenden allein `true` | Vertrag, beide Adapter | erste Freigabe löst alle; Name nicht verglichen |
-| U1 b | geschützte Transaktion offen, Bindung geschlossen, je in Mandant und Installation, je Commit und Rollback | Ausschluss `false` bis zum Ende, danach `true` | Vertrag, beide Adapter | Schutz endet mit der Bindung |
+| U1 b | geschützte Transaktion mit zwei Namen offen, Bindung geschlossen, je in Mandant und Installation, je Commit und Rollback | Ausschluss `false` bis zum Ende, danach `true` | Vertrag, beide Adapter | Schutz endet mit der Bindung oder umfasst nur einen Namen |
 | U1 c | alte Bindung nach `close`, ein Replikat bindet neu | `protect` der alten bleibt `UNAVAILABLE` | Vertrag, beide Adapter | Prüfung über den Namen |
-| U1 d | Ausschluss besteht, neue Bindung | keine nutzbare Bindung vor dem Ende der Ausschlusstransaktion; danach gelingt sie | Vertrag, beide Adapter | `bind` prüft den Ausschluss nicht |
+| U1 d | Ausschluss besteht, neue Bindung | Ablehnung vor Ende des Wartefensters unter Ausschluss; danach gelingt die Bindung | Vertrag, beide Adapter | `bind` wartet auf die Freigabe |
 | U1 e | erste Bindung zweimal geschlossen, zweite offen | Ausschluss `false` | Vertrag, beide Adapter | zweites Schließen gibt die andere frei |
 | U1 f | `provenEmpty` unter eigenem Ausschluss: leer mit Nachweis, ohne Nachweis, mit Daten, unbekanntes Artefakt | `true`, `false`, `false`, `false`; die Transaktion bleibt verwendbar | Vertrag, beide Adapter | fehlender Nachweis zählt als leer; Abbruch statt `false` |
 | U1 g | `provenEmpty` ohne eigenen Ausschluss | Programmfehler vor dem Zugriff | Vertrag, beide Adapter | Prüfung entfernt |
@@ -132,11 +132,14 @@ Die in §1 genannte Tabellenherkunft übernimmt der Adapter nach dem Stand von s
 | U6 | Verbindung der Bindung bricht, eigene Quelle liefert sofort eine neue | alte Bindung bleibt ungültig | Integration | stilles Wiederverbinden |
 | U7 | Arbeitsvorrat der Größe eins | Arbeit gelingt; die Bindung belegt keinen Platz | Integration | Bindung aus dem Vorrat |
 | U8 | `bind` mit mehreren Namen, einer ist ausgeschlossen | `bind` scheitert sofort mit `TransactionFailed(UNAVAILABLE)`; kein Name bleibt gesperrt, keine Sitzung offen | Vertrag, beide Adapter | Teilsperren bleiben; `bind` wartet |
-| U9 | Bindungssitzung nimmt an, antwortet aber nicht | `protect` endet nach der Prüffrist mit `UNAVAILABLE`; die Bindung bleibt ungültig, auch wenn die Sitzung wieder antwortet | Integration | Bestätigung ohne Frist |
-| U10 | `close` gleichzeitig mit einer Bestätigung | entweder gelingt `protect`, und der Ausschluss ist bis zum Ende der Transaktion `false`, oder `protect` ist `UNAVAILABLE` | Integration | Bestätigung und Freigabe ohne gegenseitigen Ausschluss |
+| U9 | Sitzungsdouble liefert sofort `false` und zeichnet die Prüffrist auf | `UNAVAILABLE`, Sitzung geschlossen, kein zweiter Versuch, Argument exakt fünf Sekunden | Integration | Bestätigung ohne Frist oder Wiederverwendung einer ungültigen Bindung |
+| U10 | `close` gleichzeitig mit einer Bestätigung | Schließen kehrt erst nach positiver Bestätigung zurück; die geschützte Arbeit hält den Ausschluss bis zum Ende auf | Integration | Bestätigung und Freigabe ohne gegenseitigen Ausschluss |
 | U11 | `provenEmpty` unter eigenem Ausschluss bei leeren Tabellen: Nachweis verändert, Nachweis eines anderen Stands, Tabelle des Nachweises fehlt | je `false`; die Transaktion bleibt verwendbar | Integration | Ausnahme aus dem Lesen des Nachweises bricht ab |
 
-U9 stellt die Frist über den Aufbau des Adapters klein; der Fall wartet nicht auf der Wanduhr.
+U9 setzt die Antwort des Treibers auf `false` und liest am Aufruf die gesetzte Frist von fünf Sekunden.
+U1 d prüft beide Mengen mit `Background` und dem Wartefenster von `ContractTiming`. U8 begrenzt den Aufruf
+unter Ausschluss im Integrationslauf. U10 lässt die Freigabe nach positiver Antwort während der noch offenen Bestätigung
+anlaufen und beobachtet ihre Rückkehr erst nach dem Ende der Bestätigung.
 
 **Festlegungen:** `bind` wartet nicht: Hält ein Werkzeug den Ausschluss, scheitert es sofort und gibt frei, was es schon
 hält. Die Komposition macht daraus in [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)

@@ -57,7 +57,8 @@ class PostgresModuleUseStore(private val openSession: () -> Connection) : Module
             return false
         }
         val tables = modules?.tables(artifact) ?: return false
-        return tx.observeModuleTables(tables.mapTo(mutableSetOf(), ::TableIdentity)).all { it.state == TableState.EMPTY }
+        val names = tables.mapTo(mutableSetOf(), ::TableIdentity)
+        return tx.observeModuleTables(names).all { it.state == TableState.EMPTY }
     }
 
     private fun installation(tx: Transaction): JdbcTransaction {

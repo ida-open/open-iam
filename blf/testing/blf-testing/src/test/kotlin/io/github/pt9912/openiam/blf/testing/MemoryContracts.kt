@@ -11,8 +11,8 @@ import java.time.Duration
 
 /** Die Einstiege der Ports gegen die Testdoubles im Speicher; je Fall ein frischer Aufbau mit einer [Defect]. */
 internal object MemoryContracts {
-    private fun moduleUse(defect: Defect?): ModuleUseSubject {
-        val database = MemoryDatabase(defect)
+    private fun moduleUse(defect: Defect?, timing: ContractTiming): ModuleUseSubject {
+        val database = MemoryDatabase(defect, timing.clock)
         val row = Key("module-row", "B", "contract")
         val artifacts = mutableSetOf("contract", "empty")
         val store = MemoryModuleUseStore(database) { tx, name ->
@@ -22,6 +22,7 @@ internal object MemoryContracts {
             MemoryUnitOfWork(database), MemoryUnitOfWork(database), store, "contract", "empty",
             occupy = { (it as MemoryTransaction).put(row, true) },
             forgetProof = artifacts::clear,
+            timing = timing,
         )
     }
 
@@ -54,8 +55,8 @@ internal object MemoryContracts {
         RecalculationStoreContract.PORT_ID to { defect, timing ->
             RecalculationStoreContract.run(ADAPTER) { persistence(defect, timing).recalculationStore() }
         },
-        ModuleUseContract.PORT_ID to { defect, _ ->
-            ModuleUseContract.run(ADAPTER) { moduleUse(defect) }
+        ModuleUseContract.PORT_ID to { defect, timing ->
+            ModuleUseContract.run(ADAPTER) { moduleUse(defect, timing.onManualClock()) }
         },
         InstallationManifestContract.PORT_ID to { defect, timing ->
             InstallationManifestContract.run(ADAPTER) {

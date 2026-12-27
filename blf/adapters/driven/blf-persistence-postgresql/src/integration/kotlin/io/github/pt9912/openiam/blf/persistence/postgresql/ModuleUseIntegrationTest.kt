@@ -7,12 +7,14 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.testing.ContractTenants
 import java.sql.Connection
 import java.sql.DriverManager
+import java.time.Duration
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -38,17 +40,19 @@ class ModuleUseIntegrationTest {
     fun `U2 Die Freigabe lässt schon aufgenommene Arbeit geschützt`() {
         for (rollback in listOf(false, true)) {
             val result = runCatching {
-                store.bind(setOf(NAME)).use { use ->
+                store.bind(setOf(NAME, SECOND)).use { use ->
                     writer.execute(TransactionScope.Tenant(ContractTenants.A)) { tx ->
                         use.protect(tx)
                         use.close()
                         assertFalse(excluded())
+                        assertFalse(excluded(SECOND))
                         if (rollback) throw Rollback()
                     }
                 }
             }
             if (rollback) assertTrue(result.exceptionOrNull() is Rollback) else result.getOrThrow()
             assertTrue(excluded())
+            assertTrue(excluded(SECOND))
         }
     }
 
@@ -111,7 +115,9 @@ class ModuleUseIntegrationTest {
         val adapter = PostgresModuleUseStore { session }
         tool.execute(installation) { tx ->
             assertTrue(store.tryExclude(tx, NAME))
-            unavailable { adapter.bind(setOf("a-first", NAME)).use { } }
+            assertTimeoutPreemptively(Duration.ofMillis(500)) {
+                unavailable { adapter.bind(setOf("a-first", NAME)).use { } }
+            }
             assertTrue(session.isClosed)
             assertTrue(writer.execute(installation) { store.tryExclude(it, "a-first") })
         }
@@ -147,13 +153,16 @@ class ModuleUseIntegrationTest {
         lateinit var binding: ModuleUse
         val adapter = PostgresModuleUseStore {
             Probe(session) { seconds ->
+                val answer = session.isValid(seconds)
                 closer.submit {
                     started.countDown()
                     binding.close()
                     released.countDown()
                 }
                 check(started.await(10, TimeUnit.SECONDS))
-                session.isValid(seconds)
+                assertFalse(released.await(300, TimeUnit.MILLISECONDS))
+                assertFalse(session.isClosed)
+                answer
             }
         }
         try {
@@ -193,7 +202,7 @@ class ModuleUseIntegrationTest {
         }
     }
 
-    private fun excluded() = tool.execute(installation) { store.tryExclude(it, NAME) }
+    private fun excluded(name: String = NAME) = tool.execute(installation) { store.tryExclude(it, name) }
 
     private fun expectLost(binding: ModuleUse) {
         var ran = false
@@ -225,6 +234,7 @@ class ModuleUseIntegrationTest {
     private class Rollback : RuntimeException()
 
     private companion object {
+        const val SECOND = "z-second-module"
         const val NAME = "blf-catalog"
         const val TABLE = "blf_installation_module_origin"
     }
