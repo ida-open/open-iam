@@ -771,8 +771,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Szenarien ohne eigenen Bau:
     [slice-644](open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) ohne offenen Vorgänger;
     [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) nach slice-614;
-    [slice-646](in-progress/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md) nach slice-302, ohne offenen
-    Vorgänger.
+    [slice-646](in-progress/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md)
+    nach slice-302, ohne offenen Vorgänger.
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-571 und
     slice-602 → slice-446; slice-602 →
     [slice-782](done/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) → slice-743. slice-446
