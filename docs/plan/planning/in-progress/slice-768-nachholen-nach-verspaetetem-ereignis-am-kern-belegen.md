@@ -105,6 +105,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `tests/e2e/` | neu | `scenario.schema.json` und Fixture `E2E-042` |
+| `MutationRightsFixture.kt`, `MutationRightsModel.kt` | update | Testuhr, Broker und Lesebedingung am berechneten Wert |
+| `CatchupScenarioDurchstichTest.kt`, `CatchupScenario.kt`, `CatchupScenarioTest.kt` | neu | Schritte, Orakel und Strukturprüfung |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | Fall, der Schritte und Orakel aus dem Fixture liest; `RecalculationCatchupDurchstichTest.kt` als Vorbild |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | Prüfung des Fixtures auf `JsonReader`, ohne neue Abhängigkeit; Abgleich mit dem Schema |
 | Build-Konfiguration der Referenzanwendung | update | `tests/e2e/` als Eingang beider Läufe, damit eine Änderung daran den Stempel ungültig macht |
