@@ -520,6 +520,7 @@ internal class MutationRightsFixture(
             activateBytes(MutationRightsModel.benefitCalculation())
             drainActivations()
             drainCalculations()
+            processEvents()
         }
         activateBytes(MutationRightsModel.benefitRules(path, link.probe, ids.other, link.subject))
         drainActivations()
