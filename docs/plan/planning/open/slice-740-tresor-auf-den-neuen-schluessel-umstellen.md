@@ -227,8 +227,10 @@ mit einem Eintrag unter einem vernichteten Tresorschlüssel tut. Der Nutzer hat 
 Koordinators beides angenommen: Der Lauf wird fertig und nennt die Zahl der betroffenen Objekte, `total` ist ein
 Richtwert.
 
-[slice-797](../in-progress/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) und slice-615 sind keine Startbedingung: Auswahl und
-Regel tragen nach §1 andere. Liegt [slice-797](../in-progress/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) beim Start in
+[slice-797](../in-progress/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) und slice-615 sind keine Startbedingung:
+Auswahl und
+Regel tragen nach §1 andere. Liegt
+[slice-797](../in-progress/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) beim Start in
 `done/`, nimmt §3 die Auswahl als Teilfälle in C8, C10 und M1 auf.
 
 **Rückführungen**
@@ -259,7 +261,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
   300 s passen (`SPEC-164`). Ihre Dauer an einem großen Bestand ist nicht gemessen; reicht die Lease nicht, endet der
   Lauf in der Quarantäne, und es braucht eine Zähloperation am Port mit eigener ADR. — **Ausgang:** bei der Closure; §7
   nennt eine Messung mit Objektzahl und Dauer.
-- Schließen [slice-797](../in-progress/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) und dieser Slice nebeneinander, kann jeder
+- Schließen [slice-797](../in-progress/slice-797-objekte-nach-gleichem-wert-auswaehlen.md)
+  und dieser Slice nebeneinander, kann jeder
   den anderen für den Träger der Auswahl halten. —
   **Ausgang:** bei der Closure; wer als Zweiter nach `main` geht, trägt sie.
 

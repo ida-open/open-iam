@@ -40,7 +40,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 einem Wert gleicht, auch wenn das Attribut pseudonymisiert ist. Das ist die Operation `findByAttribute`.
 
 **Bindung:** `BusinessLogicRuntime` ist nach diesem Slice noch nicht gebunden. Die Komponente ist über die
-Basiskomposition erreichbar; den Port bindet [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), wenn
+Basiskomposition erreichbar; den Port bindet
+[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), wenn
 alle vier Operationen gebaut sind.
 
 **Übernimmt** aus [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) den Gegenstand von
@@ -55,9 +56,11 @@ alle vier Operationen gebaut sind.
   `AttributeQuery` hat dafür kein Feld, sie entstehen erst an der Schnittstelle —
   [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Aus `SEC-29` nur (f) und (g) zur Gleichheitsauswahl: (a) bis (e) prüfen den Objektport —
-  [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md); der Teil von (f) über die Schnittstelle
+  [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md);
+  der Teil von (f) über die Schnittstelle
   — [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
-- Nicht die übrigen Teile von `E2E-010` — [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md).
+- Nicht die übrigen Teile von `E2E-010` —
+  [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md).
 
 ## 2. Definition of Done
 
@@ -79,7 +82,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
+);
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
@@ -87,9 +91,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       §7 nennt je Target Exit und Commit (`SPEC-542` Anm. 10 Nr. 6 b)).
 - [ ] **Gleichheitsauswahl nach einem Schlüsselwechsel:** Liegt
       [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) bzw.
-      [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) schon in `done/`, fährt dieser Slice die
-      Auswahl nach K aus `PSEUDO-E2E-015` bzw. aus `PSEUDO-E2E-014` und der Zelle M1 dort, je mit roter Mutation. Sonst
-      fährt sie der andere Slice, sobald `findByAttribute` in `done/` liegt.
+      [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md)
+      schon in `done/`, fährt dieser Slice die
+      Auswahl nach K aus `PSEUDO-E2E-015` bzw. aus `PSEUDO-E2E-014` und der Zelle M1 dort, je mit roter
+      Mutation. Sonst fährt sie der andere Slice, sobald `findByAttribute` in `done/` liegt.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -188,7 +193,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Aufbau zu `SEC-29`:** Die fünf Principals mit ihrem Modell baut dieser Slice oder
-[slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md), wer zuerst baut; der andere nutzt
+[slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)
+, wer zuerst baut; der andere nutzt
 den Aufbau.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor

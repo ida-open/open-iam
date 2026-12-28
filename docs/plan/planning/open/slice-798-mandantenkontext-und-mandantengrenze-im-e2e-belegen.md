@@ -43,7 +43,8 @@ deshalb die Zellen S1 bis S6.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Nicht die Gleichheitsauswahl aus `E2E-010` — [slice-797](../in-progress/slice-797-objekte-nach-gleichem-wert-auswaehlen.md)
+- Nicht die Gleichheitsauswahl aus `E2E-010` —
+  [slice-797](../in-progress/slice-797-objekte-nach-gleichem-wert-auswaehlen.md)
   baut die
   Operation und trägt den Teilfall (Q18), ebenso
   `SEC-29` (f) am Port (Q17); den Teil von (f) über die Schnittstelle trägt
