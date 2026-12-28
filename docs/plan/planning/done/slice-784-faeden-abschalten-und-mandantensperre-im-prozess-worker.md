@@ -221,7 +221,7 @@ Angabe des Koordinators am 2026-12-25 freigegeben. Er wartet weder auf
   [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md),
   [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md),
   [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
-  [slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
+  [slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
   [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) ändern `ProcessKernel.kt`; sie laufen nicht
   neben diesem Slice.
 - [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) ändert `ProcessWorker.kt` und

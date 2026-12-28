@@ -45,7 +45,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
   deklarierten Schritt.
 - `trigger` auf einen deklarierten Typ baut dieser Slice nicht: Slice 061 ist ohne ihn geschlossen, und der Auslöser
   wäre ein vierter Liefer-Punkt. Ihn trägt
-  [slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)
+  [slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)
   (T1 bis T10 und K1 bis K10), samt der Regel gegen Kreise (`SPEC-005` Nr. 5 d)).
 - `trigger` auf die übrigen Framework-Ereignisse trägt
   [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md).
@@ -115,7 +115,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `ProcessKernel` bindet keinen `EventWriter` und kein Lesen der Objektversion | beide Verträge bestehen in `blf-api` (`EventWriter.append`, `ObjectStoreReads.typeOf` und `find`); kein neuer Portvertrag, die Rückführung aus §4 greift nicht |
 | `EventWriter.append` ruft ohne Broker `ProcessStarter` in derselben Transaktion; der merkt dabei auch wartende Instanzen vor, auch die eigene. `applyStep` vergleicht danach mit `lockUnchanged` den ganzen Stand der eigenen Instanz | wartet die eigene Instanz später auf den erzeugten Typ, endet jeder Versuch mit `CONFLICT`; derselbe Ausgang ist für `APPLY_COMMAND` im [Plan-Review](../../../reviews/2026-12-24-slice-296-plan-review.md) rot gesehen. Der Code weicht hier von `SPEC-492` Nr. 3 a) ab: Vormerken gehört in `EVENT_PROCESSING` nach dem Commit, [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md). Dieser Slice ändert es nicht |
 | `ProcessStandwahl.revocation` sucht den nächsten Befehl allein über `ApplyCommand` | die Suche endet auch an einem noch nicht ausgeführten `EMIT_EVENT` (V1 bis V3) |
-| `trigger` auf einen deklarierten Typ weist der Reader ab, und `EventTrigger` nennt für ihn kein Objekt. Slice 061 und Slice 566 sind geschlossen, ohne ihn zu liefern | abgetrennt, Zellen T1 bis T10 und K1 bis K10: [slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md); die übrigen Framework-Ereignisse: [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) |
+| `trigger` auf einen deklarierten Typ weist der Reader ab, und `EventTrigger` nennt für ihn kein Objekt. Slice 061 und Slice 566 sind geschlossen, ohne ihn zu liefern | abgetrennt, Zellen T1 bis T10 und K1 bis K10: [slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md); die übrigen Framework-Ereignisse: [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) |
 
 ### Reihenfolge im Schritt
 
@@ -136,15 +136,15 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-005` Nr. 5 a): Form, eindeutig, kein Ereignis des Frameworks, sonst `EVENT_CONFIGURATION_INVALID` | D5, D6 |
 | `SPEC-005` Nr. 5 b): `EMIT_EVENT` allein deklarierte Typen | D1, D2, D8 |
 | `SPEC-005` Nr. 5 b): `WAIT_FOR_EVENT` nennt Typen der Menge | D8, W1 |
-| `SPEC-005` Nr. 5 b): `trigger` nennt Typen der Menge | T1, T2 ([slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)) |
+| `SPEC-005` Nr. 5 b): `trigger` nennt Typen der Menge | T1, T2 ([slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)) |
 | `SPEC-005` Nr. 5 c): alle Prozesse führen dieselbe Menge; kein Vergleich | D9; der Vergleich ist ausdrücklich nicht zugesagt |
 | `SPEC-005` Nr. 4 b) und c): abgebrochene Instanz führt keinen Schritt aus | R8 |
-| `SPEC-005` Nr. 6: Wirkbeginn gegen `occurredAt` der Outbox-Zeile | T5 ([slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)); für wartende Instanzen Bestand, die Wartelogik hängt nicht am Typ |
+| `SPEC-005` Nr. 6: Wirkbeginn gegen `occurredAt` der Outbox-Zeile | T5 ([slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)); für wartende Instanzen Bestand, die Wartelogik hängt nicht am Typ |
 | `SPEC-462`, Schritttabelle: `EMIT_EVENT` mit `eventType`, `next` | D1, D3 |
 | `SPEC-462` Nr. 1: Sprung allein nach hinten, ohne `next` der nächste Schritt, danach `END` | D3, E8 |
 | `SPEC-462` Nr. 1 a): kein `CREATE_OBJECT` im Rückkehrbereich eines `BRANCH`, auch hinter anderen Schritten | D10 |
 | `SPEC-462` Nr. 1: Wegwechsel kann einen Teil des Wegs erneut erreichen | E10 |
-| `SPEC-462` Nr. 2 a) und b): `typeId` bei deklarierten Ereignissen, feststehender Typ | T1 bis T4 ([slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)) |
+| `SPEC-462` Nr. 2 a) und b): `typeId` bei deklarierten Ereignissen, feststehender Typ | T1 bis T4 ([slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)) |
 | `SPEC-462` Nr. 6: Ereignisse der Instanz tragen ihre `correlationId` weiter | E1, W1 |
 | `SPEC-462` Nr. 6: zählt nicht vor `triggerOccurredAt`; das auslösende zählt nicht | Bestand; die Wartelogik hängt nicht am Typ |
 | `SPEC-462` Nr. 6 a) und b): Vormerken an jeder laufenden Instanz, jedes erfüllt höchstens einen Schritt | W1, W3; Verbrauch und Frist: Bestand |
@@ -158,7 +158,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-465` Nr. 1: Umschlag | E1, E14 |
 | `SPEC-465` Nr. 3: keine Werte, Formen, Namen, Begründungen, Urheber | E6 |
 | `SPEC-465` Nr. 4, Zeile deklarierter Typ: Objekt und Version beim Schritt, ohne Objekt `instanceId`, ohne bestehendes 1, Nutzinhalt, Schlüssel | E1 bis E5 |
-| `SPEC-465` Nr. 4, Spalte Objekt der Zeile deklarierter Typ | T4, T8 ([slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)) |
+| `SPEC-465` Nr. 4, Spalte Objekt der Zeile deklarierter Typ | T4, T8 ([slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)) |
 | `SPEC-465` Nr. 5: `eventId` je Ereignis eindeutig, bei erneuter Zustellung gleich | E8, W8 |
 | `SPEC-440` Nr. 6 h): Anhängen allein über `EventWriter`, ohne Adapter mit `ProcessStarter` | E12, W1, W8 |
 | `SPEC-124`, `SPEC-386` Nr. 8 c), `SPEC-402` Nr. 2 und Nr. 3: Ereignis trägt die `causes` der Instanz weiter | E7, P3 |
@@ -246,7 +246,7 @@ Kreise (K1 bis K10 in slice-736).
 ### Abgetrennt
 
 Der Auslöser auf deklarierte Typen gehört in
-[slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md).
+[slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md).
 Bis dahin bleibt die Abweisung im Reader und ihre Grenze im KDoc.
 
 ### Entschiedene Fragen (2026-12-24)
@@ -309,7 +309,7 @@ ausgegebenes Ereignis trifft der Kern die Rollenwahl über die vorhandene Kompos
 - **Planänderung 2026-12-25** (Implementer, nach der Verifikation): E14, E15 und V5 ergänzt (V-1 bis V-3). Die Tabelle
   „Dateien“ folgt dem Diff (V-5): `harness/README.md` ändert sich nicht. Dass deklarierte Typen noch keinen Prozess
   auslösen, steht nicht in der Anleitung, weil es ein Baustand ist; ihn trägt
-  [slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md).
+  [slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md).
 - **Planänderung 2026-12-25** (Implementer): Der Zweig slice-735 ist eingemischt; W1, W3, P3 und die Reste von E13 und
   R1 sind gebaut. Die Mutation zu E13 setzt in der Verarbeitung an (§3, Zellen).
 
@@ -441,7 +441,7 @@ Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand sel
   [Tabelle neben dem Code](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-296.md) (V-5).
 - **Folge-Slices:**
   - `slice-775`: gestörter Mandant im Prozess-Worker.
-  - [slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md): Auslöser auf deklarierte Typen,
+  - [slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md): Auslöser auf deklarierte Typen,
     Regel gegen Kreise. [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md):
     übrige Framework-Ereignisse und F-3.
   - [slice-737](../open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md): übrige Teilfälle von `POL-E2E-033`.
