@@ -63,40 +63,40 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] `request`, `read`, `decide` und `execute` erreichen in der Basiskomposition die Kernimplementierung.
+- [x] `request`, `read`, `decide` und `execute` erreichen in der Basiskomposition die Kernimplementierung.
       Der produktive Pfad hält Mandant, Rechte je Attribut, `requestedBy`, Vier-Augen-Regel und Prüfreihenfolge (G1 bis
       G3, G7).
-- [ ] `commandId` für `request` und `decide`, persistierter Ablauf ab `expiresAt`, genau eine erfolgreiche
+- [x] `commandId` für `request` und `decide`, persistierter Ablauf ab `expiresAt`, genau eine erfolgreiche
       Ausführung unter konkurrierenden Aufrufen und `REIDENTIFICATION` in der jeweiligen Transaktion sind
       im gezielten Kern- und PostgreSQL-Fall belegt. Klartext bleibt allein in der erfolgreichen Antwort (G4 bis G6, G8,
       G11, G13, G14).
-- [ ] Die Kernprobe unterscheidet fehlende Leserechte, stabile Attribute, fehlenden Tresoreintrag, vernichteten
+- [x] Die Kernprobe unterscheidet fehlende Leserechte, stabile Attribute, fehlenden Tresoreintrag, vernichteten
       Schlüssel und Ausfall der Auflösung, dort getrennt nach R1 und R2 in §3 (G9, G10, G12, R1, R2). Der folgende
       Szenario-Slice kann den realen Port anbinden.
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot.
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] Die Positionen [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)
+- [x] Die Positionen [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)
       Happy tragen je mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und der
       ihren Wortlaut prüft; die mit `make spec-abdeckung` erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
-- [ ] Die Stelle `SPEC-247` trägt mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt und der ihren Wortlaut
+- [x] Die Stelle `SPEC-247` trägt mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt und der ihren Wortlaut
       prüft; die mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt
       sie nicht mehr unter „Ohne Nachweis“.
-- [ ] `make gates` grün.
-- [ ] Unabhängiger Review und Verifikation liegen unter `docs/reviews/` vor. Die Verifikation nennt den geprüften
+- [x] `make gates` grün.
+- [x] Unabhängiger Review und Verifikation liegen unter `docs/reviews/` vor. Die Verifikation nennt den geprüften
       Stand; die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 (Integrationseinheiten
       und bestehende E2E-Targets nach `SPEC-542` Anm. 10 Nr. 1) nennt die Closure mit Exit und Commit.
-- [ ] Doku-Update für die Referenzkomposition, falls sich die Bedienung ändert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. Wenn keine Beobachtung
+- [x] Doku-Update für die Referenzkomposition, falls sich die Bedienung ändert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. Wenn keine Beobachtung
       anfällt, hält §7 das fest.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — die nächste Welle-Closure prüft sie.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — die nächste Welle-Closure prüft sie.
 
 ## 3. Plan (vor Code)
 
@@ -237,9 +237,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Rollback einer abgewiesenen Ausführung verwirft den zuvor festgestellten Ablauf oder ein paralleler Aufruf kann
-  dieselbe Freigabe verbrauchen. **Ausgang:** bei Closure.
+  dieselbe Freigabe verbrauchen. **Ausgang:** entfallen. G4 liest den Ablauf nach Rückstellen der Uhr.
+  G5 belegt bei zwei Aufrufen genau eine Ausgabe und ein Erfolgsereignis in PostgreSQL.
 - Existenzaussagen, Inhalt des Command-Ledgers oder Auditdaten überschreiten die erlaubte Sicht.
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. G7 vergleicht fremde und unbekannte Kennungen.
+  G8 prüft das Ledger, G12 die Metrik und die Ausgaben, G1 die Auditdaten.
 
 ## 7. Closure-Notiz
 
@@ -255,13 +257,48 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** Übergabe bei Closure prüfen.
-  [`slice-168`](../open/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md)
-- **Risiken aus §6:** offen bis zur Closure.
+**2026-12-28** · Die Basiskomposition bindet die vier Operationen der Rückführung.
+Mit Identitätsverwaltung prüft der Kern die Trennung der Personen. Sonst vergleicht er die Principals.
+Nur der Antragsteller erhält die Werte. Die
+[Anleitung](../../../user/pseudonymisierung.md) beschreibt den Weg nach einem Antwortverlust.
+Die [Validierung](../../../reviews/2026-12-28-slice-279-validierung.md) bestätigt den Bedarf am Kernport.
+Die persönliche Betreiberabnahme steht aus.
+
+**Prüfung.** Der [Erstbericht](../../../reviews/2026-12-28-slice-279.md) fand beim Wiederholen von Anforderung und
+Entscheidung einen erneuten Commit. Bei einem Treffer prüft der Kern die gespeicherten Fragen mit den
+aktuellen Rechten und rollt die Transaktion zurück.
+Die [Nachschau](../../../reviews/2026-12-28-slice-279-nachschau.md) schließt F-1 bis F-7.
+Die [Integrationsprüfung](../../../reviews/2026-12-28-slice-279-integration.md) bestätigt die Bindung nach 073.
+Die [Verifikation](../../../reviews/2026-12-28-slice-279-verifikation.md) fand Lücken beim Erfolgszähler
+und bei den Gegenproben. Die [Nachverifikation](../../../reviews/2026-12-28-slice-279-nachverifikation.md)
+schließt V-1 und V-2. G1 bis G14, R1 und R2 decken die drei Lieferpunkte. Die Matrix belegt den Happy-Fall und
+`SPEC-247`.
+
+**Läufe.** Auf `887b4e7e8` endeten `make gates` und die PostgreSQL-Integration mit Exit 0.
+Bis `f7a0c3520` folgten nur die Berichte aus Nachverifikation und Validierung.
+Die beiden E2E-Läufe folgten nacheinander. Alle Integrations- und Generatoreinheiten hatten gültige Stempel.
+
+| Ziel | Commit | Exit |
+|---|---|---|
+| `make e2e-embedded` | `f7a0c3520` | 0 |
+| `make keycloak-e2e-embedded` | `f7a0c3520` | 0 |
+| `make stempel-check` | `f7a0c3520` | 0 |
+| `make gates` im Zweig | `f7a0c3520` | 0 |
+| `make gates` auf `main` | `f7a0c3520` | 0 |
+
+**Steering-Loop-Eintrag.** Beim Rennen um eine Freigabe haben Erfolg und Abweisung dieselbe Phase.
+Eine Probe mit doppeltem Erfolgseintrag muss an der Zahl der Erfolge scheitern.
+Für die Bedingung auf dem alten Status braucht es eine zweite Probe direkt am Schreibweg.
+Die Sperre vor dem Schreiben kann die fehlende Bedingung im Rennen verdecken.
+
+**Register.** [Ereigniszählung](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-279.md),
+[Frist](../observations/BEO-ALL/randwert-ohne-fall/evidence/slice-279.md) und
+[Zeilenlänge](../observations/BEO-ALL/kotlin-zeile-ueber-120-zeichen/evidence/slice-279.md) sind belegt.
+Die nächste Wellen-Closure prüft die drei Paarungen.
+
+**Übergabe.**
+[`slice-168`](../open/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md)
+übernimmt die breite Vertragsprobe, den Scanner und die Szenarien am gebundenen Port.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
