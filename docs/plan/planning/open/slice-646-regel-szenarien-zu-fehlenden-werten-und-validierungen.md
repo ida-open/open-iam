@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-466` (`REG-E2E-005`, `REG-E2E-006`) · `SPEC-460` · `SPEC-461` — gelesen, nicht
 geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-646)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23; fortgeschrieben 2026-12-25.
 
