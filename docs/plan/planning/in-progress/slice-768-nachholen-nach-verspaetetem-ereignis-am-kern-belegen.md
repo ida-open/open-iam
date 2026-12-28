@@ -110,6 +110,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | Fall, der Schritte und Orakel aus dem Fixture liest; `RecalculationCatchupDurchstichTest.kt` als Vorbild |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | Prüfung des Fixtures auf `JsonReader`, ohne neue Abhängigkeit; Abgleich mit dem Schema |
 | Build-Konfiguration der Referenzanwendung | update | `tests/e2e/` als Eingang beider Läufe, damit eine Änderung daran den Stempel ungültig macht |
+| `tools/repo/architecture-referenzanwendung.gradle.kts` | update | Ressourcenquelle in Sollform |
+| `tools/repo/architecture/beispiele/baum/referenzanwendung/build.gradle.kts` | update | Gegenprobe B41 |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Matrix:**
