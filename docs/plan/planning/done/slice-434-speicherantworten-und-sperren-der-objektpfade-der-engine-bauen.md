@@ -366,7 +366,7 @@ Schreibwege der Engine (`ObjectComponent`, `EngineObjectWriter`), auf denen die 
   Zweige). **Ausnahme:** [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) darf daneben
   laufen. Er ändert dort eine Zeile in `ProcessStepEvaluation.kt`, die dieser Slice nicht berührt; wer als Zweiter nach
   `main` geht, holt vorher `main` in seinen Zweig.
-- [slice-561](../next/slice-561-angebotslage-und-staende-der-waechter-bauen.md) und
+- [slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md) und
   [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   liegen nicht in `in-progress/`: slice-561 ändert die Prozessbefehle und Validierungen der Engine und folgt nach diesem
   Slice, slice-448 ändert die Vertragsfälle zu `PERS-CT-12`.
