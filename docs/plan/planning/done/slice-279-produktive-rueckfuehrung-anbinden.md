@@ -202,7 +202,8 @@ Schemaressource, DDL-Stände und Basiskomposition. Die Antworten des Architect s
 Koordinators am 2026-12-25 freigegeben. Das [Planreview](../../../reviews/2026-12-25-slice-279-plan-review.md) ist
 eingearbeitet.
 
-**Berührungen:** [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
+**Berührungen:**
+[slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
 [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern ebenfalls `blf-security`; mit
 [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) gemeinsam ist allein das Öffnen eines
 Tresoreintrags, wer zuerst baut, legt es an.

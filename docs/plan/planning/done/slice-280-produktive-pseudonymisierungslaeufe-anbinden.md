@@ -313,7 +313,8 @@ bleiben in `PENDING`, bis slice-739 und slice-740 sie ausführen (§1).
   `BEO-ALL/eingabepruefung-vor-berechtigung` ohne Beleg: Der Abgleich nimmt keine Eingabe eines Aufrufers. Review F-2,
   F-3, V-1, V-3 und V-4 ohne Eintrag: im Slice behoben.
 - **Folge-Slices:**
-  - Läufe ausführen: [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
+  - Läufe ausführen:
+    [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
     und [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md).
   - Übrige Mandanten bei jedem anderen Fehler (Review F-3) und die Frist in `heldAtCommit` (Nachschau F-1):
     [slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md).

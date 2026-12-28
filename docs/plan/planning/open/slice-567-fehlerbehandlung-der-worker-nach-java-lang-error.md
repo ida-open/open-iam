@@ -82,7 +82,8 @@ wenn die Plattform den Prozess vorher beendet. Die Instanz endet `FAILED`, und e
   beiden als Zweiter auf `main` geht, bindet dessen Worker an die Behandlung und ergänzt W3.
 - `EVENT_DELIVERY` — [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md);
   Pseudonymisierungslauf mit Lease —
-  [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md); Quellenlauf —
+  [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md);
+   Quellenlauf —
   [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
 - Limits und Fehlerdaten am Laufzeiteinstieg —
   [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).

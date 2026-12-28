@@ -43,7 +43,8 @@ gelingt nach jeder Vernichtung, und die Szenarien von `PseudonymizationRunPort` 
   [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) (C11 bis C15).
 - Nicht die Szenarien der Rückführung — [slice-168](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md).
 - Nicht `BGW-SC` mit dem Kern und nicht `list`, `read` und `resume` als eigene Kernfälle —
-  [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) (B10 bis B12, B15).
+  [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
+   (B10 bis B12, B15).
 - Nicht die weitere Komposition — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Keine Änderung am Hauptcode; ein Befund geht an den Slice, der die Stelle gebaut hat.
 

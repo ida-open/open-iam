@@ -218,7 +218,8 @@ slice-740.
 
 **Start** (`next` → `in-progress`), beide:
 
-1. [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) liegt in `done/`.
+1. [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
+   liegt in `done/`.
 2. Die Lauftabelle aus [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) führt auf
    `main` die nullbare Spalte `unreadable` (`META-INF/open-iam/schema/blf-security.yaml`). Dieser Slice schreibt sie
    nur.
