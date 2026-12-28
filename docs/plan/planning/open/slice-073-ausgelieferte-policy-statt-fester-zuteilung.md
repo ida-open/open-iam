@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-382` · `SPEC-384` · `SPEC-385` · `SPEC-386` · `SPEC-388` · `SPEC-126` — gelesen, nicht
 geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-073)
 
 **Autor:** Claude Code. **Datum:** 2026-12-02.
 
