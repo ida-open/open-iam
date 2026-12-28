@@ -352,8 +352,7 @@ internal class MutationRightsFixture(
     fun seedProbe(name: String): UUID = seedObject(TYPE, name)
 
     /** Legt ein Objekt des Typs [type] ohne Befehl, Auftrag und Audit an. */
-    fun seedObject(type: String, name: String): UUID = app.unitOfWork.execute(scope) { tx ->
-        val id = UUID.randomUUID()
+    fun seedObject(type: String, name: String, id: UUID = UUID.randomUUID()): UUID = app.unitOfWork.execute(scope) { tx ->
         val version = checkNotNull(registry.snapshot(type)).version
         objects.insertFixture(tx, tenant, ObjectInstance(tenant, id, type, version, 1, mapOf("name" to text(name))))
         id
@@ -513,18 +512,13 @@ internal class MutationRightsFixture(
         app.unitOfWork.execute(scope) { tx ->
             seedLink(tx, Actor(principal.issuer, UNINVOLVED_PRINCIPAL), ids.employee)
         }
-        val link = EmittedLink(probe = seedProbe(TEAM_VALUE), trigger = seedProbe("start"), subject = ids.employee)
-        if (path == MutationRightsModel.PathToLink.RECALCULATE) seedRelation(LINK, link.trigger, link.subject)
+        val probe = UUID.randomUUID()
         activateBytes(MutationRightsModel.background("name", probeUpdate = true))
-        if (path == MutationRightsModel.PathToLink.RECALCULATE) {
-            activateBytes(MutationRightsModel.benefitCalculation())
-            drainActivations()
-            drainCalculations()
-            processEvents()
-        }
-        activateBytes(MutationRightsModel.benefitRules(path, link.probe, ids.other, link.subject))
+        activateBytes(MutationRightsModel.benefitRules(path, probe, ids.other, ids.employee))
         drainActivations()
         drainCalculations()
+        val link = EmittedLink(seedObject(TYPE, TEAM_VALUE, probe), seedProbe("start"), ids.employee)
+        if (path == MutationRightsModel.PathToLink.RECALCULATE) seedRelation(LINK, link.trigger, link.subject)
         return link
     }
 
