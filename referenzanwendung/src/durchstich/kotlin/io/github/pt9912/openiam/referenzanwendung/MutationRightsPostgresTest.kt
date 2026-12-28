@@ -138,24 +138,30 @@ class MutationRightsPostgresTest {
     @Test
     fun `gesperrte Identität und fehlende zweite Freigabe bleiben mit Audit ohne Modell`() {
         for (blocked in listOf(false, true)) fixture("modell-abweisung-$blocked").use { test ->
-            val pending = if (blocked) test.submitExample(Basiskomposition.zugangsmodell(), true) else null
-            if (blocked) test.disableBootstrapIdentity()
+            val bytes = Basiskomposition.zugangsmodell()
+            val stand = test.submitExample(bytes, blocked)
+            if (blocked) {
+                test.disableBootstrapIdentity()
+                val count = test.auditDrafts().size
+                val inactive = assertThrows<BlfException> { test.submitExample(bytes, true) }
+                assertEquals(ErrorCode.ACCESS_DENIED, inactive.code)
+                val event = test.auditDrafts().drop(count).single()
+                assertEquals(ErrorCode.ACCESS_DENIED.name, event.reasonCode)
+                val details = checkNotNull(event.ruleApproval)
+                assertEquals("RECEIVED", details.transition.name)
+                assertEquals(stand.version to stand.digest, details.version to details.digest)
+            }
             val before = test.auditDrafts().size
             val failure = assertThrows<BlfException> {
-                val stand = test.submitExample(Basiskomposition.zugangsmodell(), blocked)
                 test.app.rules.activate(test.bootstrap, stand.packageId, stand.version, stand.digest)
             }
             val expected = if (blocked) ErrorCode.ACCESS_DENIED else ErrorCode.RULE_PACKAGE_NOT_APPROVED
             assertEquals(expected, failure.code)
-            assertEquals(expected.name, test.auditDrafts().drop(before).last().reasonCode)
-            if (pending != null) {
-                val count = test.auditDrafts().size
-                val inactive = assertThrows<BlfException> {
-                    test.app.rules.activate(test.bootstrap, pending.packageId, pending.version, pending.digest)
-                }
-                assertEquals(ErrorCode.ACCESS_DENIED, inactive.code)
-                assertEquals(ErrorCode.ACCESS_DENIED.name, test.auditDrafts().drop(count).single().reasonCode)
-            }
+            val event = test.auditDrafts().drop(before).single()
+            assertEquals(expected.name, event.reasonCode)
+            val details = checkNotNull(event.ruleApproval)
+            assertEquals("ACTIVATED", details.transition.name)
+            assertEquals(stand.version to stand.digest, details.version to details.digest)
             assertTrue(!test.hasModel())
         }
     }

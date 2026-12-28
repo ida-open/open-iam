@@ -204,7 +204,6 @@ class RulePackageCatalog private constructor(
             if (!model || (!signed && states.activeModel(tx, tenantId) != null)) {
                 authorization.authorize(tx, caller, listOf(Question(SUBMIT, Resource(ResourceKind.TENANT, null))))
             }
-            if (model) requireActive(caller, head.getOrNull()?.packageId)
             val parsed = head.getOrNull()
             val packageId = parsed?.packageId ?: RulePackageReader.packageIdOf(packageFile)
             val rejection = Rejection(caller, packageId, version = null,
@@ -212,6 +211,7 @@ class RulePackageCatalog private constructor(
                     RuleApprovalChange(RuleApprovalTransition.RECEIVED, it.version, it.digest)
                 },
             )
+            if (model) rejection.requireActive()
             if (model) rejection.unless { approvals.checkForm(approval) } else approvals.checkForm(approval)
             val read = checkedPackage(head, rejection)
             val stand = receive(tx, tenantId, read, approval, rejection)
@@ -371,13 +371,6 @@ class RulePackageCatalog private constructor(
         }
     }
 
-    /** Die Modellfreigabe umgeht die Policy. Eine zugeordnete Identität muss auch dafür aktiv sein. */
-    private fun requireActive(caller: Caller, packageId: String?) {
-        if (caller.identity?.active == false) {
-            throw Rejection(caller, packageId, null).of(ErrorCode.ACCESS_DENIED, "Identität ist nicht aktiv")
-        }
-    }
-
     override fun activate(context: SecurityContext, packageId: String, version: String, digest: String): RuleStand {
         val tenantId = checkForm(context)
         return try {
@@ -393,7 +386,6 @@ class RulePackageCatalog private constructor(
                     if (!valid) throw BlfException(
                         ErrorCode.SCHEMA_VALIDATION_FAILED, "Kennung hat nicht die Form nach SPEC-463 Nr. 1 a) und 4",
                     )
-                    requireActive(caller, packageId)
                     activate(tx, caller, packageId, version, digest)
                 }
             }
@@ -417,6 +409,7 @@ class RulePackageCatalog private constructor(
         val model = isModel(records, tx, tenantId, packageId)
         val details = if (model) RuleApprovalChange(RuleApprovalTransition.ACTIVATED, version, digest) else null
         val unknown = Rejection(caller, packageId, version = null, ruleApproval = details)
+        if (model) unknown.requireActive()
         val hold = PackageLockAuthority.exclusive(counters, tx, tenantId, packageId)
         records.get(tx, tenantId, SEQUENCE, listOf(text(COUNTER)), LockMode.EXCLUSIVE)
         val receipt =
@@ -637,6 +630,13 @@ class RulePackageCatalog private constructor(
         private val version: Long?,
         private val ruleApproval: RuleApprovalChange? = null,
     ) {
+        /** Die Modellfreigabe umgeht die Policy. Eine zugeordnete Identität muss auch dafür aktiv sein. */
+        fun requireActive() {
+            if (caller.identity?.active == false) {
+                throw of(ErrorCode.ACCESS_DENIED, "Identität ist nicht aktiv")
+            }
+        }
+
         fun of(code: ErrorCode, message: String?): RuntimeException =
             AuditedRejection(
                 BlfException(code, message ?: code.name),
