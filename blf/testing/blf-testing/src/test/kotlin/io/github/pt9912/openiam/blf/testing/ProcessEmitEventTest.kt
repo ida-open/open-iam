@@ -57,10 +57,12 @@ internal class ProcessEmitEventTest {
             kernel.process(tx, tenant, OutboxEntry(event.eventId, subject, event.occurredAt, event.type, event.key,
                 event.headers, null, event.body, event.messageDigest, extra))
         }
-        assertEquals(StepOutcome.STEPPED, step(tenant))
-        val row = rows(tenant).single()
+        repeat(5) { kernel.claim(tenant).forEach(kernel::step) }
+        val row = rows(tenant).single { it.type == MELDUNG }
         assertEquals(setOf("zustellung", "zweite"), row.causes.actors.map { it.principalId }.toSet())
-        for (created in world.instances(tenant).filter { world.field(it, "definition_id") != "ablauf" }) {
+        val started = world.instances(tenant).filter { world.field(it, "definition_id") in setOf("fest", "ziel") }
+        assertEquals(2, started.size)
+        for (created in started) {
             assertEquals(CauseSetCodec.write(row.causes), world.field(created, "causes"))
         }
     }
