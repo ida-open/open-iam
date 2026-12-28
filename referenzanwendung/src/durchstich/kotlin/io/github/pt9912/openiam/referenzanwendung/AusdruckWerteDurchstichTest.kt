@@ -13,6 +13,7 @@ import java.nio.file.Path
 import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertAll
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
@@ -23,6 +24,10 @@ class AusdruckWerteDurchstichTest {
     @Test
     fun `Berechnungen schreiben die exakten Fachwerte`(@TempDir work: Path) {
         val url = probeDatabase("expression_values", work)
+        assertAll({ numbers(url) }, { characters(url) }, { months(url) })
+    }
+
+    private fun numbers(url: String) {
         AusdruckFixture(url, "numbers").use { fixture ->
             fixture.install("numbers",
                 calculate("result", call("div", attr("amount"), integer(3))),
@@ -36,6 +41,9 @@ class AusdruckWerteDurchstichTest {
                 "second" to TypedValue.Integer(-3), "third" to TypedValue.Integer(-2),
             ))
         }
+    }
+
+    private fun characters(url: String) {
         AusdruckFixture(url, "characters").use { fixture ->
             fixture.install("characters",
                 calculate("first", call("length", attr("text"))),
@@ -46,6 +54,9 @@ class AusdruckWerteDurchstichTest {
                 assertValues(fixture, input, mapOf("first" to TypedValue.Integer(length), "label" to TypedValue.Text(text)))
             }
         }
+    }
+
+    private fun months(url: String) {
         AusdruckFixture(url, "months").use { fixture ->
             val months = """{"op":"literal","type":"TEXT","value":"MONTHS"}"""
             val february = """{"op":"literal","type":"DATE","value":"2026-02-28"}"""
@@ -65,11 +76,13 @@ class AusdruckWerteDurchstichTest {
     fun `Grenzwerte werden gespeichert und Ueberlaeufe bleiben atomar`(@TempDir work: Path) {
         val url = probeDatabase("expression_bounds", work)
         val max = "9".repeat(38)
-        boundary(url, "integer", "second", call("add", attr("amount"), integer(1)),
-            "amount" to TypedValue.Integer(Long.MAX_VALUE - 1), TypedValue.Integer(Long.MAX_VALUE), TypedValue.Integer(Long.MAX_VALUE))
-        boundary(url, "decimal", "wide_result", call("add", attr("wide"), integer(1)),
-            "wide" to decimal(max.dropLast(1) + "8"), decimal(max), decimal(max))
-        boundary(url, "scale", "scaled", attr("input"), "input" to decimal("1.23"), decimal("1.231"), decimal("1.23"))
+        assertAll(
+            { boundary(url, "integer", "second", call("add", attr("amount"), integer(1)),
+                "amount" to TypedValue.Integer(Long.MAX_VALUE - 1), TypedValue.Integer(Long.MAX_VALUE), TypedValue.Integer(Long.MAX_VALUE)) },
+            { boundary(url, "decimal", "wide_result", call("add", attr("wide"), integer(1)),
+                "wide" to decimal(max.dropLast(1) + "8"), decimal(max), decimal(max)) },
+            { boundary(url, "scale", "scaled", attr("input"), "input" to decimal("1.23"), decimal("1.231"), decimal("1.23")) },
+        )
     }
 
     private fun boundary(
@@ -124,6 +137,6 @@ class AusdruckWerteDurchstichTest {
         assertEquals(JobOutcome.COMPLETED, fixture.app.recalculation.process(job))
         val stored = fixture.read(id)
         assertEquals(2L, stored.version)
-        values.forEach { (key, value) -> assertEquals(value, stored.properties[key], key) }
+        assertAll(values.map { (key, value) -> { assertEquals(value, stored.properties[key], key) } })
     }
 }

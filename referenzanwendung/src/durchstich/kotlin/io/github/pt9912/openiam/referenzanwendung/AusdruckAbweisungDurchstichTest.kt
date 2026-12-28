@@ -9,6 +9,7 @@ import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertAll
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
@@ -33,12 +34,14 @@ class AusdruckAbweisungDurchstichTest {
                 "path" to text.dropLast(1) + ""","path":["unknown"]}""",
                 "depth" to call("trim", accepted),
             )
-            for ((id, value) in invalid) {
-                val failure = assertThrows<BlfException> { fixture.submit(id, calculate("label", value)) }
-                assertEquals(ErrorCode.RULE_PACKAGE_REJECTED, failure.code, id)
-                assertTrue(failure.message.orEmpty().contains("rules[0].effect.value"), "$id: ${failure.message}")
-                assertEquals(listOf("boundary"), fixture.active())
-            }
+            assertAll(invalid.map { (id, value) ->
+                {
+                    val failure = assertThrows<BlfException> { fixture.submit(id, calculate("label", value)) }
+                    assertEquals(ErrorCode.RULE_PACKAGE_REJECTED, failure.code, id)
+                    assertTrue(failure.message.orEmpty().contains("rules[0].effect.value"), "$id: ${failure.message}")
+                    assertEquals(listOf("boundary"), fixture.active())
+                }
+            })
             val id = fixture.create(mapOf("text" to TypedValue.Text(" ok ")))
             val job = fixture.claim().single()
             assertEquals("boundary", job.ruleVersion.packageId)
