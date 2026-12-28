@@ -102,6 +102,19 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Größe:** 2 Kotlin-Dateien.
 
+**Abgleich vor Code:** `ValidierungDurchstichTest` führt fünf Fälle. Der erste Fall hält die Prüfung der Reihenfolge
+und aller Zeilen außerhalb des Audits sowie die Relation. Er erhält den Tag mit der Grenze aus F6. Die neue Klasse
+`FehlendeWerteDurchstichTest` nutzt für F1 und F2 je eine Identität ohne Nachnamen. F2 liest nach der Verzweigung
+den vom Prozess geschriebenen Namen und die abgeschlossene Instanz. F3 belegt mit der gelöschten Beziehung die
+Neuberechnung, mit dem nicht genommenen Zweig von `if` die strikte Auswertung. F7 prüft die Kennung und den
+Bestand nach der Übergabe.
+
+**Benannt statt gebaut:** F6 liegt bei slice-460, der verteilte Nachweis bei slice-512. Die beiden Lieferpunkte
+halten die übrigen Fälle der Szenarien. Dauerhafte Zustellung und die Grenzen der Neuberechnung aus `LH-FA-03`,
+Integrität und Wechsel der Freigabeschlüssel aus `LH-FA-14` und weitere Kompositionen aus `LH-FA-22` prüft dieser
+Slice nicht. Die Sichtung von `BEO-ALL/szenario-der-nachweisliste-ohne-fall` ergibt die Zuordnung F1 bis F7
+einschließlich der offenen Zelle F6 in der Satztabelle.
+
 **Matrix nach Klassen** (alle in `make e2e-embedded`):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
