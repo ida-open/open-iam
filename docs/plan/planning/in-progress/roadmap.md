@@ -24,6 +24,7 @@ In Arbeit sind
 [slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md),
 [slice-646](slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md),
 [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md),
+[slice-737](slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md),
 [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md),
 [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) und
 [slice-768](slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) in wave-004-kern.
