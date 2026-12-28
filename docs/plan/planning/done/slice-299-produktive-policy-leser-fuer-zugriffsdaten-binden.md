@@ -121,7 +121,7 @@ Anfrage vor der Deduplikation aus.
 
 **Benannt statt gebaut:** Antragsdaten und die vier zugehörigen Datensatzpfade, Ablaufbearbeitung der Zugriffe,
 Schreibpfad für das Gültigkeitsende und produktiver Einsatz der ausgelieferten Policy.
-Letzteren übernimmt [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+Letzteren übernimmt [Slice 073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
 
 ## 4. Trigger
 

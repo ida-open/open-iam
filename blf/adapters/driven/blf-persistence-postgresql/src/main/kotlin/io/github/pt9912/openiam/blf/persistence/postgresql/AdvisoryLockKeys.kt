@@ -23,5 +23,7 @@ internal object AdvisoryLockKeys {
 
     fun valueFormUpgrade(): Long = key("open-iam/value-form-upgrade/v1")
 
+    fun module(artifact: String): Long = key("open-iam/module-use/v1\u0000$artifact")
+
     private fun key(identity: String): Long = Sha256.hex(identity).take(16).toULong(16).toLong()
 }

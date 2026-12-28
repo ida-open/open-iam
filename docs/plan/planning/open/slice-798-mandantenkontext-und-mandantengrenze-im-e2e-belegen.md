@@ -43,7 +43,9 @@ deshalb die Zellen S1 bis S6.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Nicht die Gleichheitsauswahl aus `E2E-010` — [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md) baut die
+- Nicht die Gleichheitsauswahl aus `E2E-010` —
+  [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md)
+  baut die
   Operation und trägt den Teilfall (Q18), ebenso
   `SEC-29` (f) am Port (Q17); den Teil von (f) über die Schnittstelle trägt
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
@@ -51,7 +53,8 @@ deshalb die Zellen S1 bis S6.
   [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) — sie liegen in einer anderen Welle.
 - Nicht die weitere Komposition — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Nicht der Aufruf mit zwei verschiedenen Mandanten aus `E2E-020`: Nur die Eingaben der Laufzeit tragen einen eigenen
-  Mandanten; [slice-796](slice-796-regelabhaengigkeiten-abfragen.md) baut die erste davon und trägt den Teilfall (A2).
+  Mandanten; [slice-796](../done/slice-796-regelabhaengigkeiten-abfragen.md)
+  baut die erste davon und trägt den Teilfall (A2).
 - Keine Änderung am Hauptcode; allein das Testkit folgt dem Text zu `OBJECT_REFERENCED` (S5, S7). Ein Befund geht als
   eigener Slice an die Stelle, die ihn verursacht.
 
@@ -137,17 +140,17 @@ Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die C
 | Satz | Ausgang |
 |---|---|
 | `E2E-020`: Aufrufe | M1, M3 bis M6 |
-| `E2E-020`: Kontext und Eingabe nennen verschiedene Mandanten | Ausnahme: [slice-796](slice-796-regelabhaengigkeiten-abfragen.md), A2; der Objektport nimmt den Mandanten allein im Kontext |
+| `E2E-020`: Kontext und Eingabe nennen verschiedene Mandanten | Ausnahme: [slice-796](../done/slice-796-regelabhaengigkeiten-abfragen.md), A2; der Objektport nimmt den Mandanten allein im Kontext |
 | `E2E-020`: vor jedem Zugriff; Anweisungsprotokoll | M7 |
 | `E2E-020`: nach der Aufhebung; Mandant B | M5 |
 | `E2E-010`: Lesen, Ändern, Löschen | T1 |
-| `E2E-010`: Gleichheitsauswahl | Ausnahme: [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md), Q18 |
+| `E2E-010`: Gleichheitsauswahl | Ausnahme: [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), Q18 |
 | `E2E-010`: Relation | T2 |
 | `E2E-010`: B unverändert | T3 |
 | `E2E-010`: `@Unique`-Wert; Ketten | T4; T5 |
 | `SEC-29` (a) / (b) / (c) / (d) / (e) | S1 / S2 / S3 / S4 / S5, S7 |
 | `SPEC-126`: `OBJECT_REFERENCED` nennt keinen Referenzierer | S5, S7 |
-| `SEC-29` (f) | Ausnahme: [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md), Q17; Schnittstelle: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), LR-1 |
+| `SEC-29` (f) | Ausnahme: [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), Q17; Schnittstelle: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), LR-1 |
 | `SEC-29` (g); in allen Fällen keine Mutation, keine Outbox | S6 |
 | `SEC-29`, Spalte „beide“: weitere Komposition | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | DoD Mandantenkontext / Mandantengrenze / Leserechte | M1, M3 bis M7 / T1 bis T5 / S1 bis S7 |
@@ -166,7 +169,7 @@ liegt in `done/`; er ändert den Hauptcode, den M7 belegt. Beide Texte liegen au
 
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben. Den Aufbau der fünf
 Principals nutzt auch
-[slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md); wer zuerst baut, legt ihn an.
+[slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md); wer zuerst baut, legt ihn an.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

@@ -1,12 +1,12 @@
 format 1
 einheit test-blf-api-jdk21
-hash 387c66da82ca55e27b267116d1fc8e625887e77544a0a364cf9a9008c404e5a6
+hash ab351193c00e3e6b462e14c6367960748030cff7d13be67c71af055265a4138f
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000010111
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000101010101101111101111111110000000001
 klasse d01468feec6423b4 io/github/pt9912/openiam/blf/api/AddressUse 100011
 klasse 332fdbefb2d67693 io/github/pt9912/openiam/blf/api/AllowlistChange 110000000000000000100000
 klasse 2cd329edaa18dc2b io/github/pt9912/openiam/blf/api/ArchiveReport$Enabled 1000000000000
-klasse 0ac926ab4bc42d2d io/github/pt9912/openiam/blf/api/AttributeQuery 1100000000010000000000000000000000000000000000000000000000
+klasse fcea77f30b40cd0c io/github/pt9912/openiam/blf/api/AttributeQuery 1100000000010000000000000000000000000000000000000000000000
 klasse 55e5bbec362c6039 io/github/pt9912/openiam/blf/api/AttributeType 100011
 klasse cf26f43d5a3957f7 io/github/pt9912/openiam/blf/api/AuditAccountRelease 11100000000000
 klasse 4c678b46ebf8368a io/github/pt9912/openiam/blf/api/AuditAccountSearchValue 1111111001011
@@ -131,7 +131,7 @@ klasse 6490e3b5f684436c io/github/pt9912/openiam/blf/api/ProcessDecisionBasis$Ca
 klasse 28a2bb951bf68ab6 io/github/pt9912/openiam/blf/api/ProcessDeclarations 110111101111111000000000000000000000000000001
 klasse a42f2f8990fa00d8 io/github/pt9912/openiam/blf/api/ProcessDeclarations$Companion 1111111111111111111111
 klasse 47558bf93b84b691 io/github/pt9912/openiam/blf/api/ProcessNext 100011
-klasse f37210f52491ec55 io/github/pt9912/openiam/blf/api/ProposedChange 110001000000000000000000
+klasse 52a503039bae92c7 io/github/pt9912/openiam/blf/api/ProposedChange 110001000000000000000000
 klasse 8a99bb8d3d0f52c7 io/github/pt9912/openiam/blf/api/PseudonymizationMode 110011
 klasse 783745ed45cf6f7a io/github/pt9912/openiam/blf/api/QueryDecision 1101011011000010000010101010110100000000000000
 klasse e67348125a11f29f io/github/pt9912/openiam/blf/api/QueryOutcome 100011

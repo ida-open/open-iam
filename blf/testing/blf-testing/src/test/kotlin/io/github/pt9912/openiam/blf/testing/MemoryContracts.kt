@@ -1,11 +1,31 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.testing.memory.Defect
+import io.github.pt9912.openiam.blf.testing.memory.Key
+import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
+import io.github.pt9912.openiam.blf.testing.memory.MemoryModuleUseStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPersistence
+import io.github.pt9912.openiam.blf.testing.memory.MemoryTransaction
+import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import java.time.Duration
 
 /** Die Einstiege der Ports gegen die Testdoubles im Speicher; je Fall ein frischer Aufbau mit einer [Defect]. */
 internal object MemoryContracts {
+    private fun moduleUse(defect: Defect?, timing: ContractTiming): ModuleUseSubject {
+        val database = MemoryDatabase(defect, timing.clock)
+        val row = Key("module-row", "B", "contract")
+        val artifacts = mutableSetOf("contract", "empty")
+        val store = MemoryModuleUseStore(database) { tx, name ->
+            name in artifacts && (name == "empty" || (tx as MemoryTransaction).get(row) == null)
+        }
+        return ModuleUseSubject(
+            MemoryUnitOfWork(database), MemoryUnitOfWork(database), store, "contract", "empty",
+            occupy = { (it as MemoryTransaction).put(row, true) },
+            forgetProof = artifacts::clear,
+            timing = timing,
+        )
+    }
+
     val fastTiming = ContractTiming(waitWindow = Duration.ofMillis(150), deadline = Duration.ofSeconds(2))
 
     /** Alle Ports laufen unter einer `adapterId`; der Bericht unterscheidet sie über `portId`. */
@@ -34,6 +54,9 @@ internal object MemoryContracts {
         },
         RecalculationStoreContract.PORT_ID to { defect, timing ->
             RecalculationStoreContract.run(ADAPTER) { persistence(defect, timing).recalculationStore() }
+        },
+        ModuleUseContract.PORT_ID to { defect, timing ->
+            ModuleUseContract.run(ADAPTER) { moduleUse(defect, timing.onManualClock()) }
         },
         InstallationManifestContract.PORT_ID to { defect, timing ->
             InstallationManifestContract.run(ADAPTER) {

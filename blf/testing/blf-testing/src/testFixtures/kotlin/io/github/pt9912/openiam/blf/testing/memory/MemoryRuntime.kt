@@ -58,7 +58,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         val tenantId: TenantId,
         val id: UUID,
         val version: Long,
-        var properties: Map<String, TypedValue>,
+        var properties: Map<String, ObjectValue>,
     )
 
     private val objects = ArrayList<Stored>()
@@ -238,7 +238,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         }
     }
 
-    private fun stateOf(stored: Stored, request: EvaluationRequest): Map<String, TypedValue> {
+    private fun stateOf(stored: Stored, request: EvaluationRequest): Map<String, ObjectValue> {
         val change = request.change?.takeIf { request.simulate && defect != RT_SIMULATE_IGNORES_CHANGE }
         val state = stored.properties.toMutableMap()
         change?.properties?.forEach { (key, value) -> if (value == null) state.remove(key) else state[key] = value }
@@ -249,7 +249,7 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
     private fun result(
         request: EvaluationRequest,
         stored: Stored,
-        state: Map<String, TypedValue>,
+        state: Map<String, ObjectValue>,
         pack: RuntimePackageSeed,
         used: RuntimeVersionSeed,
         tenantId: TenantId,

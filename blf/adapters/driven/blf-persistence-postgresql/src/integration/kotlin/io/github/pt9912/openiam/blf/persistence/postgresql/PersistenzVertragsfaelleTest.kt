@@ -6,6 +6,8 @@ import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
 import io.github.pt9912.openiam.blf.api.TableIdentity
 import io.github.pt9912.openiam.blf.testing.InstallationManifestContract
+import io.github.pt9912.openiam.blf.testing.ModuleUseContract
+import io.github.pt9912.openiam.blf.testing.ModuleUseSubject
 import io.github.pt9912.openiam.blf.testing.InstallationManifestSubject
 import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -107,6 +109,28 @@ class PersistenzVertragsfaelleTest {
     private fun bericht(report: ContractReport): ContractReport = report.also { berichte += it }
 
     private fun unit(url: String) = PostgresUnitOfWork { DriverManager.getConnection(url) }
+
+    /** @spec SPEC-441 Nr. 9 PERS-CT-30 Bindung und Ausschluss auf unabhängigen Sitzungen */
+    @Test
+    fun `ModuleUseStore erfüllt den Persistenzvertrag`() {
+        val snapshots = DdlFixtureQuellen.registryStoreTypes.filter { it.typeId == "contract_object" }
+        val layout = CurrentModuleLayout("manifest-probe", "blf-catalog", snapshots)
+        val empty = CurrentModuleLayout("contract-empty", null, emptyList())
+        val others = CurrentModuleLayout("manifest-unavailable", null, DdlFixtureQuellen.registryStoreTypes - snapshots)
+        val objects = PostgresRegisteredObjectStore(snapshots)
+        bericht(ModuleUseContract.run("postgresql") {
+            val url = umgebung.datenbank(REFERENZSCHEMA)
+            Modulnachweis.einrichten(url, Modulnachweis.ressourcen("blf-catalog") + layout + others + empty)
+            ModuleUseSubject(
+                unit(url), unit(url), PostgresModuleUseStore { DriverManager.getConnection(url) },
+                layout.artifactName, empty.artifactName,
+                occupy = { tx -> objects.insertFixture(tx, ContractTenants.B, ObjectInstance(
+                    ContractTenants.B, UUID(0, 17), "contract_object", "", 1, mapOf("name" to TypedValue.Text("Probe")),
+                )) },
+                forgetProof = { umgebung.sql(url, "DELETE FROM blf_installation_module_origin") },
+            )
+        }).assertPassed()
+    }
     /** @spec SPEC-441 Nr. 9 · vollständiges Verzeichnis, Nachzustand und tatsächliches Layout */
     @Test
     fun `InstallationManifestStore erfüllt den Persistenzvertrag`() {

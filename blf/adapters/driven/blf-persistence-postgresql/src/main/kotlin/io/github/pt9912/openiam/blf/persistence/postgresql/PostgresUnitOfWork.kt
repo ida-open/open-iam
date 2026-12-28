@@ -147,6 +147,7 @@ internal class JdbcTransaction(
     val prelockedRights: Boolean = false,
 ) : Transaction {
     val writtenObjectVersions = HashSet<WrittenObjectVersion>()
+    val excludedModules = mutableSetOf<String>()
 
     @Volatile
     var closed = false

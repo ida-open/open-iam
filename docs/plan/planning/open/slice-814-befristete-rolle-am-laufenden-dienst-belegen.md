@@ -16,9 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-41](../../../../spec/lastenheft.md#lh-fa-41--befristete-zuweisungen) ·
 [LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e)
 
-**Berührte Spec-Stellen:** `SPEC-315`, `SPEC-328`, `SPEC-329`, `SPEC-482`,
- `SPEC-283`, `SPEC-328`, `SPEC-329`, `SPEC-482`,
- `SPEC-283`, `SPEC-328`, `SPEC-329`, `SPEC-482`,
+**Berührte Spec-Stellen:** `SPEC-283`, `SPEC-315`, `SPEC-328`, `SPEC-329`, `SPEC-482`,
  `SPEC-308`, `SPEC-309`, `SPEC-310`, `SPEC-317`, `SPEC-344` gelesen, unverändert.
 
 **Verantwortlich:** —

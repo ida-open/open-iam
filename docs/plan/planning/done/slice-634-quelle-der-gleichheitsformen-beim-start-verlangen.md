@@ -44,8 +44,7 @@ außerhalb von `blf-security` und Testkit ab.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Übergabe der Quelle an die Auswertung und kein Fall mit vernichtetem Schlüssel —
-
-  [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md);
+  [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md);
   ohne Leser
   gäbe
   es dort nichts zu beobachten.
@@ -165,7 +164,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-235` Nr. 1: Wert ungleich `NONE` ohne die Ports nach `SPEC-236` scheitert | Q8a bis Q8c; `PseudonymVault` bindet die Basiskomposition immer; am Typ `identity` `SourcePseudonymEqualityDurchstichTest` |
 | `SPEC-101`: Name des Ports im Fehler | Q1, Q8a, Q8b |
 | `SPEC-388` Nr. 1: Pflicht mit `blf-policy` | Q1c, Q2 |
-| `SPEC-388` Nr. 1: Policy und Engine getrennt gebunden, auch ohne `blf-policy` | Q4, Q4b; Übergabe an die Engine mit [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
+| `SPEC-388` Nr. 1: Policy und Engine getrennt gebunden, auch ohne `blf-policy` | Q4, Q4b; Übergabe an die Engine mit [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | `SPEC-082`: Name `keys` mit `(`, auch nach Leerraum, Verweis `::keys`, jeder Empfänger, Zeile davor | Q5, Q5r |
 | `SPEC-082`: Ausnahme der Deklaration nach `fun`, auch mit Typparametern; erlaubte Orte; `mac` erlaubt | Q5o, Q6, Q7 |
 | `SPEC-082`: auch in der Komposition | Q5o |
@@ -246,7 +245,7 @@ jeden Aufruf von `keys` außerhalb der erlaubten Orte ab.
   Fälle zum Schlüsselanbieter und zur Anfrage ohne ausgelieferte Policy.
 - **Auf `main`:** `make test`, `make spec-abdeckung` und `make gates` auf `cb3658e44` je Exit 0, ohne geänderte Dateien.
 - **Übergaben:**
-  - [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md):
+  - [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md):
     `PolicyQuellen.evaluation` ist gebunden und liegt im Dekorator, hat aber noch keinen Leser. slice-615 reicht sie an
     die Engine.
   - [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md)

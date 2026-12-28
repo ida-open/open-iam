@@ -315,8 +315,15 @@ Attributs und in den Feldern eines Befehls samt `properties`:
 Alles andere wird bei Übergabe und Aktivierung abgewiesen: jede andere Funktion, der Vergleich mit einem Literal oder
 einem anderen Attribut, die Weitergabe des Werts durch `if` oder `coalesce` und der Wert selbst als Ergebnis. Der
 Fehlercode ist in einer Regel `RULE_PACKAGE_REJECTED`, in einem Prozess `PROCESS_DEFINITION_INVALID`; die Meldung nennt
-die Stelle im Ausdruck. Der aktive Stand bleibt, wie er war. Über einen `path` liest ein Ausdruck ein pseudonymisiertes
-Attribut noch nicht, auch nicht mit `exists`.
+die Stelle im Ausdruck. Der aktive Stand bleibt, wie er war. Ein Wert für `SET_CALCULATED_ATTRIBUTE` darf auch
+über eine Relation auf das Attribut zugreifen. Ein einzelnes Ziel ist dabei entscheidend. Eine Relation zu mehreren
+Objekten liefert eine Sammlung und bleibt für diese Werte gesperrt.
+
+`eq` und `ne` vergleichen stabile Pseudonyme auch nach einem Schlüsselwechsel. Sie benötigen einen gemeinsamen
+lesbaren Schlüssel. Fehlt er, endet die Auswertung mit `EVALUATION_ERROR`. Ein Schlüsselwechsel allein macht zwei
+gleiche Werte also nicht verschieden. Bei einem Ausfall des Schlüsselbestands meldet die Auswertung
+`PSEUDONYMIZATION_UNAVAILABLE`. Sie schreibt in beiden Fällen keinen berechneten Wert. Das gilt auch beim Vergleich
+eines stabilen Pseudonyms mit sich selbst. Zwei Token vergleicht die Regel direkt.
 
 Als Ziel in `properties` bleibt ein pseudonymisiertes Attribut zulässig, etwa mit einem Literal oder dem Wert eines
 gewöhnlichen Attributs.

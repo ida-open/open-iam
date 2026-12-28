@@ -43,7 +43,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
   [Slice 277](../done/slice-277-produktiven-nachrichteneingang-anbinden.md) bindet den Nachrichteneingang,
   [Slice 288](../done/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md) bindet den
   normalen Calculation-Consumer und die Steuerdaten aus Relationsänderungen.
-- [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) trägt E2E-042 mit produktivem
+- [Slice 073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) trägt E2E-042 mit produktivem
   Berechtigungsmodell, verteiltem Nachrichteneingang und Prozesspfad. Hier wird der Nachhol-Worker am
   bestehenden PostgreSQL-Pfad geprüft.
 
@@ -92,7 +92,8 @@ Der Worker beginnt das Nachholen beim Start und ruft anschließend die fälligen
 Der PostgreSQL-Fall verwendet die produktive Calculation-Komposition. Der vollständige E2E-042 verbleibt in §2.
 Sein Rechteentzug benötigt die bereitgestellte rechtewirksame Relationsmutation und das aktive Modell aus
 [Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
-[Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md). Der Nachweis aus §2 verlangt außerdem
+[Slice 073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+  Der Nachweis aus §2 verlangt außerdem
 den produktiv gebundenen Prozesseingang für `ObjectChanged.v2`.
 
 ## 4. Trigger
@@ -153,7 +154,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Bei einer fehlenden Quellenzeile die Wartekante vor der Auswahl und getrennte Bearbeitungszahlen beobachten.
 - **Beobachtungs-Register:**
   [Beleg](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-284.md).
-- **Folge-Slice:** [Slice 073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) trägt E2E-042
+- **Folge-Slice:** [Slice 073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) trägt E2E-042
   mit aktivem Modell, verteilter Nachricht und beobachtetem Prozesspfad.
 - **Risiken aus §6:** PostgreSQL beobachtet die erhaltene ungesendete Zeile und den ausstehenden offenen Urheber.
 

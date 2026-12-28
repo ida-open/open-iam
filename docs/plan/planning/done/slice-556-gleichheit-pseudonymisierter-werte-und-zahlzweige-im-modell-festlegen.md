@@ -88,7 +88,7 @@ der dieselbe Lesart schon festlegt.
   Die Abweisung unzulässiger Formen trägt
   [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md),
   Pfade und Vergleich trägt
-  [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md).
+  [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md).
 - Kein `in` und kein `containsItem` in Regeln, kein `in` im Modell — `SPEC-460` Nr. 5 nennt beide in der Menge der
   Argumente mit gemeinsamem Typ; der Bestand führt sie dort nicht (`RuleChecker.callType`, Modell nach
   `docs/user/autorisierung-einrichten.md` „Bedingung“), und das bleibt unverändert. Im Modell mischt `containsItem`

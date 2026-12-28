@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-456` Nr. 1, Nr. 4 und Nr. 7 · `SPEC-027` · `SPEC-041` i) · `SPEC-042` h) · `SPEC-442` ·
 `SPEC-466` (`REG-E2E-017`) · `SPEC-057` (`SEC-93`) · `SPEC-085` (`E2E-020`) · `SPEC-300` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-796)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
@@ -40,17 +40,20 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 welchen Pfad liest und welches sie schreibt. Das ist die Operation `analyzeDependencies`.
 
 **Bindung:** `BusinessLogicRuntime` ist nach diesem Slice noch nicht gebunden. Die Komponente ist über die
-Basiskomposition erreichbar; den Port bindet [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), wenn
+Basiskomposition erreichbar; den Port bindet
+[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md),
+wenn
 alle vier Operationen gebaut sind.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Nicht die Bindung von `BusinessLogicRuntime`, nicht `validate` und `evaluate` —
-  [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
-- Nicht `findByAttribute` — [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md).
+  [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
+- Nicht `findByAttribute` — [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md).
 - Aus `SEC-93` nur der Teil mit `schema.read`: Die Teile zu `process.read` und `recalculation.resume` gehören zu anderen
   Ports.
-- Nicht die weitere Komposition — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+- Nicht die weitere Komposition —
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
 ## 2. Definition of Done
 
@@ -61,31 +64,31 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Abfrage:** Die Komponente liefert die Regeln aktiver, gewählter und früherer Stände mit Lesewegen und
+- [x] **Abfrage:** Die Komponente liefert die Regeln aktiver, gewählter und früherer Stände mit Lesewegen und
       geschriebenem Attribut (A1, A2, A4).
-- [ ] **Schutz und Fehler:** Recht, Mandant und Integrität sind geprüft, und die Abfrage liest keine Objekte (A3, A5 bis
+- [x] **Schutz und Fehler:** Recht, Mandant und Integrität sind geprüft, und die Abfrage liest keine Objekte (A3, A5 bis
       A7).
-- [ ] **Nachweis:** `REG-E2E-017`, der Teil von `SEC-93` mit `schema.read` und aus `E2E-020` der Aufruf mit zwei
+- [x] **Nachweis:** `REG-E2E-017`, der Teil von `SEC-93` mit `schema.read` und aus `E2E-020` der Aufruf mit zwei
       verschiedenen Mandanten laufen in `make e2e-embedded`; `BLR-SC-09`
       läuft gegen die Komponente.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Der Diff ändert `referenzanwendung/`: Die Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`;
+- [x] Der Diff ändert `referenzanwendung/`: Die Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`;
       §7 nennt je Target Exit und Commit (`SPEC-542` Anm. 10 Nr. 6 b)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -99,12 +102,29 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Komponente) | neu | Prüfung, Auswahl der Stände, geordnete Projektion |
 | ebenda, `RuleStands.kt` | update | Lesewege und Schreibziel je Regel am geladenen Stand |
-| `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Lesewege von `DECIDE` und `REQUEST_ACTION`; heute verwirft der Zweig `Effect.Decide` sie |
+| `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Lesewege von `DECIDE` und `REJECT` neben dem Berechnungsgraphen |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/`: `Basiskomposition.kt` | update | Komponente erreichbar |
 | neue Klasse in `blf-engine`, `src/test/` | neu | Zellen der Stufe Unit; `BLR-SC-09` über einen Testaufbau, der allein diese Operation durchreicht |
+| `referenzanwendung/src/test/` (Vertragsaufbau) | neu | Abfrage durch die Engine im Laufzeitvertrag |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Klasse) | neu | Zellen der Stufe E2E |
+| `ProtectedValuesDurchstichTest.kt` | update | vorhandene Aufzeichnung von Log und Ausgaben gemeinsam nutzen |
+| `MutationRightsFixture.kt` in der Referenzanwendung | update | Leserecht am Aufbau und SQL-Beobachtung |
+| `harness/sensors/test.md` | update | Umfang des Vertragsaufbaus |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen, falls der Lauf sie nennt; das Delta wird vorher gelesen |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
+
+
+**Abgleich vor Code:** Ein Pfad je Zugriff kommt bei der Typprüfung aus `RuleChecker.resultType`.
+Der Berechnungsgraph bleibt auf berechnende Regeln begrenzt. `RuleStands` liest aus dem Katalog in der
+Transaktion der Abfrage. Zwei neue Fälle in der Engine prüfen die Projektion und den Lesezugang.
+Das Vertragskit nutzt Test-Fixtures, die in der Referenzanwendung vorliegen.
+
+**Benannt statt gebaut:** Die Freigabe von `REQUEST_ACTION` trägt
+[slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+`RulePackageReader` weist diese Wirkung ab. Der Vertragsaufbau bildet die bedingungslose Aktion
+der Fixture als Regel ohne Lese- und Schreibzugriff ab. Er belegt die Projektion dieses leeren Eintrags.
+Der Durchstich prüft die drei vom Leser angenommenen Wirkungen. Die Bindung des Ports trägt 304.
+Der Schutz umfasst die isolierte Lesung nach A2, A3 und A5. Schreibende Operationen bleiben bei ihren Ports.
 
 **Größe:** etwa sechs Kotlin-Dateien (Schätzung), sieben Zellen.
 
@@ -132,14 +152,14 @@ Aussagen-Berührung steht hier gar nicht.
 | Nr. 7: `rulePackageVersion` ohne `packageId` | A2 |
 | Nr. 7: je Regel Attribut, Typ, Pfad; `writes`; Reihenfolge | A4; A1 |
 | Nr. 7: ohne Werte und Ausdrücke; liest keine Objekte | A7 |
-| Nr. 7: Fehler | A2, A3, A6; `NOT_INITIALIZED` am Port: Ausnahme, [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), L1; `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `PERSISTENCE_UNAVAILABLE`: A3 und A6 in Unit je mit dem gestellten Ausfall |
+| Nr. 7: Fehler | A2, A3, A6; `NOT_INITIALIZED` am Port: Ausnahme, [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), L1; `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `PERSISTENCE_UNAVAILABLE`: A3 und A6 in Unit je mit dem gestellten Ausfall |
 | `SPEC-041` i) am Weg `analyzeDependencies`; `SPEC-442` am lesenden Aufruf | A6 |
 | `SPEC-042` h) | A2 |
 | `REG-E2E-017`: ohne Paket, ein Paket, frühere, nie aktivierte Version | A1 |
 | `REG-E2E-017`: Regel über einen Pfad und berechnende Regel | A4 |
 | `REG-E2E-017`: ohne `schema.read`; zweiter Mandant; nichts geändert | A3; A5; A7 |
 | `SEC-93`: `schema.read` | A3 |
-| `E2E-020`: Kontext und Eingabe nennen verschiedene Mandanten | A2; übrige Aufrufe: Ausnahme, [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) |
+| `E2E-020`: Kontext und Eingabe nennen verschiedene Mandanten | A2; übrige Aufrufe: Ausnahme, [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) |
 | DoD Abfrage / Schutz und Fehler / Nachweis | A1, A2, A4 / A3, A5 bis A7 / A1 bis A7 in E2E |
 
 ## 4. Trigger
@@ -152,19 +172,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Plan dort nennt sie in §3. Der Nutzer hat den Bau
 nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
-**Berührung:** [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
-[slice-312](slice-312-produktive-prozessausdruecke-anbinden.md),
-[slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
-[slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
-[slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
-[slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
-[slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) ändern `RuleChecker.kt`; keiner läuft
+**Berührung:** [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
+[slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md),
+[slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
+[slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
+[slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
+[slice-736](../open/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
+[slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) ändern `RuleChecker.kt`;
+keiner läuft
 daneben. [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) ändert `RuleChecker.kt` und
 `Basiskomposition.kt`, [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md)
 `Basiskomposition.kt`; beide liegen beim Start auf `main`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.
+[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -188,8 +209,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Bei einem mehrstufigen Pfad könnte die Projektion den Typ der Regel statt den Typ des Pfadziels nennen (A4) —
-  **Ausgang:** bei der Closure.
-- Ein beschädigter Stand könnte einen unvollständigen Graphen liefern (A6) — **Ausgang:** bei der Closure.
+  **Ausgang:** entfallen. A4 prüft den Zieltyp je Leseweg.
+- Ein beschädigter Stand könnte einen unvollständigen Graphen liefern (A6) —
+  **Ausgang:** entfallen. A6 prüft die Integrität auch bei Cachetreffern.
 
 ## 7. Closure-Notiz
 
@@ -205,7 +227,41 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**2026-12-28** · Modellverantwortliche können in der Basiskomposition die Abhängigkeiten je Paketstand ermitteln.
+Der Graph trennt die Pfade von Entscheidung und Ablehnung. Nur berechnende Regeln nennen ein Schreibziel.
+Die Abfrage verlangt `schema.read` und bleibt beim Mandanten der Anfrage. Ein beschädigter Stand führt zur
+Ablehnung der gesamten Abfrage mit Auditbeleg.
+
+Das [Review](../../../reviews/2026-12-28-slice-796.md) fand drei Lücken in den Tests.
+Die [Nachschau](../../../reviews/2026-12-28-slice-796-nachschau.md) schließt F-1 bis F-3.
+Die [Prüfung des Aufbaus](../../../reviews/2026-12-28-slice-796-nachschau-aufbau.md) bestätigt die getrennten Ziele
+der PostgreSQL-Proben. Die [Verifikation](../../../reviews/2026-12-28-slice-796-verifikation.md)
+belegt A1 bis A7 mit 27 Gegenproben im Unitlauf und 17 gegen PostgreSQL.
+Die [Validierung](../../../reviews/2026-12-28-slice-796-validierung.md) bestätigt den Nutzen für die Modellpflege.
+Die persönliche Abnahme steht aus.
+
+**Grenze** · `BLR-SC-09` belegt für die bedingungslose Aktion der Fixture den leeren Eintrag.
+[slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
+öffnet den Paketleser für `REQUEST_ACTION`.
+[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
+bindet die Abfrage an den öffentlichen Port.
+
+**Läufe** · `make stempel-check` meldete auf `dae769deb` gültige Stempel für alle Integrations- und
+Generatoreinheiten. `make gates` lief auf `main` grün.
+
+| E2E-Target | Commit | Exit |
+|---|---|---|
+| `make e2e-embedded` | `dae769deb` | 0 |
+| `make keycloak-e2e-embedded` | `dae769deb` | 0 |
+
+**Lerneintrag** · Für die Zuordnung von Lesewegen zu Regeln braucht jede Wirkung einen unterscheidbaren
+Pfad. Gleiche Lesemengen lassen die Vertauschung von Entscheidung und Ablehnung durch. Bei einer Abweisung
+prüft A2 die erlaubten SQL-Anweisungen je Aufruf und sucht den Marker auch in den Logs und Ausgabeströmen.
+So fällt bereits eine zusätzliche Lesung vor der Mandantenprüfung auf.
+
+**Register** · Der Eintrag zu F-1 bis F-3 ergänzt die vorhandene Klasse.
+[Registerbeleg](../observations/BEO-ALL/test-belegt-nicht-was-sein-name-sagt/evidence/slice-796.md).
+Die Wellen-Closure prüft die drei Paarungen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -224,8 +280,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-engine`, `blf-rules`
 und die Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-25, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`,
+**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-25, gegen das
+[Register](../observations/README.md) auf `b0a2f04ea` geprüft: `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`,
 `BEO-ALL/szenario-der-nachweisliste-ohne-fall`.
 
 Alle berührten Sub-Areas GF.

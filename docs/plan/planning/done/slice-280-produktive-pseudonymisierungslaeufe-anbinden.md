@@ -63,11 +63,11 @@ ab. Ein Release zwischen A und C gibt es nicht (Entscheidung des Nutzers, 2026-1
   auf.
 - Nicht die Regel `eq` aus `PSEUDO-E2E-015` — sie trägt
   [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), der ohnehin nach
-  [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)
+  [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)
   startet.
 - Nicht die Gleichheitsauswahl nach K aus `PSEUDO-E2E-015`, solange `findByAttribute` fehlt — wer von diesem Slice und
-  [slice-797](../open/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) später schließt, fährt sie.
-- Keine einzelne Rückführung — [slice-279](../open/slice-279-produktive-rueckfuehrung-anbinden.md).
+  [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) später schließt, fährt sie.
+- Keine einzelne Rückführung — [slice-279](../in-progress/slice-279-produktive-rueckfuehrung-anbinden.md).
 - Keine Schlüsselverwahrung — sie ist Sache des Betreibers hinter dem Port.
 - Keine Behandlung von `java.lang.Error` im Worker (`SPEC-486` Nr. 5) —
   [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
@@ -182,7 +182,7 @@ Unit läuft in `make test`, Integration in der PostgreSQL-Einheit, E2E in `make 
 | Nr. 4 c): genau einmal, Ereignis und Läufe in einer Transaktion, `reasonCode`, kein Schlüsselmaterial | A2, A5 |
 | Nr. 4 c), d): Abweisungen des Bestands, Geltungsraum | Probe: `PseudonymSchluesselstandTest`, `PseudonymKeyStoreTest`, gebaut mit slice-318 und slice-409 |
 | Nr. 5: `activeKeyId` nicht bestimmbar, gebrauchter Schlüssel fehlt, Aufruf scheitert | A9; je Mutation belegt in [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
-| Nr. 6: Grenzen des Intervalls; `REIDENTIFICATION_GRANT_TTL` | A7; die zweite trägt [slice-279](../open/slice-279-produktive-rueckfuehrung-anbinden.md) |
+| Nr. 6: Grenzen des Intervalls; `REIDENTIFICATION_GRANT_TTL` | A7; die zweite trägt [slice-279](../in-progress/slice-279-produktive-rueckfuehrung-anbinden.md) |
 | Nr. 7 a) bis c): Mutation und Zeile | Ausnahme: gebaut mit slice-317 |
 | Nr. 7 d): allein der Abgleich wechselt, Bedingungen, Läufe in derselben Transaktion | A3, A4, A5, A13; Abweisung des Bestands: `PseudonymSiegelTest` |
 | Nr. 7 e): Vorrang der wartenden Sperre | Ausnahme: `PSEUDO-E2E-021` ([slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md)); hier ändert sich keine Sperre |
@@ -196,7 +196,7 @@ Unit läuft in `make test`, Integration in der PostgreSQL-Einheit, E2E in `make 
 | `PSEUDO-E2E-015`: alles außer Regel, Auswahl und dem Ruhen der Läufe | A9, 301 s auch A7 |
 | `PSEUDO-E2E-015`: Läufe gesperrter und vorgemerkter Mandanten ruhen | Ausnahme: Hier führt niemand Läufe aus; Träger [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md), B9 |
 | `PSEUDO-E2E-015`: Regel `eq` | Ausnahme: Träger [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), Zelle E11 |
-| `PSEUDO-E2E-015`: Gleichheitsauswahl | Ausnahme mit Bedingung nach §1: [slice-797](../open/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), wenn er später schließt; sonst Teilfall in A9 |
+| `PSEUDO-E2E-015`: Gleichheitsauswahl | Ausnahme mit Bedingung nach §1: [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), wenn er später schließt; sonst Teilfall in A9 |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md), Fitness Function: `make pseudonymization-e2e-*`, Berichtsprüfung, `make security-negative-test`, `make conformance-check` | Ausnahme: Diese Targets gibt es noch nicht; die Fälle liegen in den Stufen oben. Den formalen Nachweis schneidet [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) zu |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): Kern IAM-frei (`ARCH-NEG-09`); [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): kein Datenbanktreiber im Kern | `make architecture-check` und `make architecture-fixtures` in `make gates` |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): `ARCH-NEG-11`, Zugriff auf Provider und Tresor allein aus `ARC-061`; Abgleich der Verfahren | Review; der Slice führt kein neues Verfahren ein |
@@ -222,7 +222,7 @@ bei `REKEY_VAULT` stehen und bis zur ersten festgeschriebenen Gruppe fehlen; `de
 Die Vorgänger [slice-318](../done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md),
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) und slice-634 liegen in `done/`.
-[slice-797](../open/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) und slice-615 sind keine Startbedingung:
+[slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) und slice-615 sind keine Startbedingung:
 Was sie brauchen, trägt nach §1 ein anderer Slice.
 
 **Reihenfolge auf `main`:** slice-735, slice-296, dann dieser. Gemeinsam sind `Basiskomposition.kt`, `soll.tsv` und
@@ -318,7 +318,7 @@ bleiben in `PENDING`, bis slice-739 und slice-740 sie ausführen (§1).
   - Übrige Mandanten bei jedem anderen Fehler (Review F-3) und die Frist in `heldAtCommit` (Nachschau F-1):
     [slice-777](../open/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md).
   - Aus `PSEUDO-E2E-015` die Gleichheitsauswahl:
-    [slice-797](../open/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), er schließt später; die Regel `eq`:
+    [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), er schließt später; die Regel `eq`:
     [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slices und Belege im Register liegen vor. Die
   Prüfung der Wellen-Closure steht aus.

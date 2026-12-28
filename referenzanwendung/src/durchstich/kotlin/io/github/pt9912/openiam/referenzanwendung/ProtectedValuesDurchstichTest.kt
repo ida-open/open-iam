@@ -430,7 +430,7 @@ class ProtectedValuesDurchstichTest {
         world("protected-outage") { world ->
             val messages = mutableListOf<String>()
             val sealed = mutableListOf<ByteArray>()
-            val output = captured {
+            val output = recordOutputs {
                 val base = world.create()
                 for (operation in listOf("keys", "activeKeyId-MAC", "activeKeyId-VAULT", "mac", "seal")) {
                     val creation = world.creation("mail" to "$CANARY-$operation@example.org",
@@ -463,50 +463,50 @@ class ProtectedValuesDurchstichTest {
             for (text in visible + withoutState) assertFalse(FORM.containsMatchIn(text), text)
         }
 
-    /**
-     * Alles, was [work] in Log, Ausgabe und Fehlerausgabe schreibt; vom JDBC-Treiber ohne sein Protokoll der
-     * Anweisungen.
-     */
-    private fun captured(work: () -> Unit): List<String> {
-        val bytes = ByteArrayOutputStream()
-        val records = mutableListOf<String>()
-        val handler = object : Handler() {
-            override fun publish(record: LogRecord) = synchronized(records) {
-                records += listOfNotNull(record.message, record.parameters?.contentToString(),
-                    record.thrown?.stackTraceToString()).joinToString("\n")
-            }.let { }
-
-            override fun flush() = Unit
-
-            override fun close() = Unit
-        }
-        val root = Logger.getLogger("")
-        val level = root.level
-        val driver = Logger.getLogger("org.postgresql")
-        val driverLevel = driver.level
-        val (out, err) = System.out to System.err
-        val stream = PrintStream(bytes, true, Charsets.UTF_8)
-        root.addHandler(handler)
-        root.level = Level.ALL
-        driver.level = Level.CONFIG
-        System.setOut(stream)
-        System.setErr(stream)
-        try {
-            Logger.getLogger("probe").fine("Aufzeichnung")
-            work()
-        } finally {
-            System.setOut(out)
-            System.setErr(err)
-            root.level = level
-            driver.level = driverLevel
-            root.removeHandler(handler)
-        }
-        assertTrue(records.any { "Aufzeichnung" in it })
-        return records + bytes.toString(Charsets.UTF_8)
-    }
-
     private companion object {
         const val CANARY = "Klartextprobe"
         val FORM = Regex("D1\\.mac-|T1\\.[A-Za-z0-9_-]{43}")
     }
+}
+
+/**
+ * Alles, was [work] in Log, Ausgabe und Fehlerausgabe schreibt; vom JDBC-Treiber ohne sein Protokoll der
+ * Anweisungen.
+ */
+internal fun recordOutputs(work: () -> Unit): List<String> {
+    val bytes = ByteArrayOutputStream()
+    val records = mutableListOf<String>()
+    val handler = object : Handler() {
+        override fun publish(record: LogRecord) = synchronized(records) {
+            records += listOfNotNull(record.message, record.parameters?.contentToString(),
+                record.thrown?.stackTraceToString()).joinToString("\n")
+        }.let { }
+
+        override fun flush() = Unit
+
+        override fun close() = Unit
+    }
+    val root = Logger.getLogger("")
+    val level = root.level
+    val driver = Logger.getLogger("org.postgresql")
+    val driverLevel = driver.level
+    val (out, err) = System.out to System.err
+    val stream = PrintStream(bytes, true, Charsets.UTF_8)
+    root.addHandler(handler)
+    root.level = Level.ALL
+    driver.level = Level.CONFIG
+    System.setOut(stream)
+    System.setErr(stream)
+    try {
+        Logger.getLogger("probe").fine("Aufzeichnung")
+        work()
+    } finally {
+        System.setOut(out)
+        System.setErr(err)
+        root.level = level
+        driver.level = driverLevel
+        root.removeHandler(handler)
+    }
+    assertTrue(records.any { "Aufzeichnung" in it })
+    return records + bytes.toString(Charsets.UTF_8)
 }

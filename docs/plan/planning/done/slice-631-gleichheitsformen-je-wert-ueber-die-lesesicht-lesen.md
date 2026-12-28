@@ -44,7 +44,7 @@ sind eine Zeile. Zusammen mit Speicher und Engine wäre das zu viel für einen L
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Aufruf durch die Engine —
-  [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
+  [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
   [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
 - Keine Änderung an `equalityForms` und am Vergleich der Policy — gebaut nach
   [ADR-0123](../../adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md).
@@ -167,7 +167,7 @@ Vertrag der Lesesicht bereits und bleibt unverändert. Die Zellen L4a, L4b, L9a,
 | 7 b): Frist, Ausfall, nicht gehalten | L9; Frist in einer Entscheidung unverändert, bestehende Fälle |
 | `PDS-CT-07`, jeder Teil | L1 bis L6, L4a, L4b |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile `PDS-CT-07`: alle sechs Mutationen | L1 bis L6 und [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) S3, S6, S7 |
-| `SPEC-238` Nr. 1 b) in der Fassung vom 2026-12-23: Die Kennung eines anderen Mandanten ergibt wie eine unbekannte `null`, die leere Liste gehört allein zu einem Objekt des eigenen Mandanten | L3, L4; dass die Engine beide gleich behandelt: [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) (V9) |
+| `SPEC-238` Nr. 1 b) in der Fassung vom 2026-12-23: Die Kennung eines anderen Mandanten ergibt wie eine unbekannte `null`, die leere Liste gehört allein zu einem Objekt des eigenen Mandanten | L3, L4; dass die Engine beide gleich behandelt: [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) (V9) |
 | DoD Operation / Filter | L1 bis L6 / L7 bis L10 |
 
 ## 4. Trigger
@@ -205,7 +205,7 @@ dasteht.
   weiter offen. Heute ruft weder Engine noch Policy die Operation. `GuardFixture` und `DecisionFixture` stellen aber
   allein `equalityForms` und reichen `valueEqualityForms` an die innere Sicht weiter. Ab dem ersten Aufrufer kann das
   einen Fehler verdecken;
-  [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)
+  [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)
   führt es in §6. Register:
   [eigener Fake ohne Vertragslauf](../observations/BEO-ALL/fake-eines-ports-ohne-vertragslauf/evidence/slice-631.md).
 
@@ -272,7 +272,7 @@ sich allein Stempel und Matrix, danach allein Markdown-Dateien unter `docs/` und
   Fall auf JDK 21 und 25 rot.
 - **F-2:** Die Grenzen zu L1, L5, L6 und L11 stehen in §3.
 - **F-3:** Der Plan von
-  [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)
+  [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)
   nennt in W3
   den Vorrang von `afterEqualityForms` und das angelegte Objekt.
 - **V-2** ([Verifikation](../../../reviews/2026-12-24-slice-631-verifikation.md)): behoben, Zelle L4b. Ohne

@@ -11,7 +11,6 @@ import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
-import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PreviewResult
 import io.github.pt9912.openiam.blf.api.PreviewSelection
 import io.github.pt9912.openiam.blf.api.PreviewValues
@@ -96,7 +95,7 @@ class RuleGraphCalculationPreview(
 
     private fun previewed(
         ref: CalculatedObjectAttributeRef, affected: Boolean, before: PreviewImage, after: PreviewImage,
-        beforeView: PolicyReadView, afterView: PolicyReadView, budget: PreviewEffort,
+        beforeView: MutationReadView, afterView: MutationReadView, budget: PreviewEffort,
     ): PreviewedValue? {
         if (beforeView.find(ref.typeId, ref.objectId) == null && afterView.find(ref.typeId, ref.objectId) == null) {
             throw PreviewMissing()
@@ -115,7 +114,7 @@ class RuleGraphCalculationPreview(
     private inner class PreviewImage(
         private val tx: Transaction,
         private val tenantId: TenantId,
-        private val view: PolicyReadView,
+        private val view: MutationReadView,
         private val definitions: Map<CalculatedAttributeRef, PreviewRule>,
         private val budget: PreviewEffort,
         private val includeDormant: Boolean,
@@ -127,6 +126,9 @@ class RuleGraphCalculationPreview(
         private val state = mutableMapOf<CalculatedObjectAttributeRef, Boolean>()
         private val pendingChecks = mutableSetOf<CalculatedObjectAttributeRef>()
         private val activations by lazy { jobs.openActivations(tx, tenantId).map { it.typeId }.toSet() }
+        private val equality = ProtectedEquality(stands) { operand ->
+            view.calculationForms(operand.resource.typeId, operand.resource.id, operand.name, operand.value.form)
+        }
         private val reads = object : ObjectStoreReads by objects {
             override fun find(
                 tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
@@ -162,7 +164,7 @@ class RuleGraphCalculationPreview(
             return selected
         }
 
-        fun withoutDormant(other: PolicyReadView, effort: PreviewEffort): PreviewImage =
+        fun withoutDormant(other: MutationReadView, effort: PreviewEffort): PreviewImage =
             PreviewImage(tx, tenantId, other, definitions, effort, includeDormant = false)
 
         fun pending(ref: CalculatedObjectAttributeRef): Boolean {
@@ -230,8 +232,11 @@ class RuleGraphCalculationPreview(
             }
             val result = try {
                 Evaluator.evaluate(rule.expr, local, related, stands.uuidAttributes(stored.typeId),
-                    stands.limits.budget(budget::step), rule.decimalChoices)
+                    stands.limits.budget(budget::step), rule.decimalChoices, equality)
             } catch (failure: BlfException) {
+                if (failure.code == ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) {
+                    throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+                }
                 if (!failure.isEvaluationFailure()) throw failure
                 stored.properties[ref.attributeId]
             }

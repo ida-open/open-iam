@@ -181,6 +181,17 @@ class MemoryLocks(private val defect: Defect?, private val clock: ContractClock,
         free
     }
 
+    internal fun tryAcquireShared(owner: Any, key: Key): Boolean = synchronized(monitor) {
+        val entry = entries.getOrPut(keyOf(key)) { Entry() }
+        val free = entry.holders.values.none { it == LockMode.EXCLUSIVE } && entry.queue.isEmpty()
+        if (free) entry.holders[owner] = LockMode.SHARED
+        free
+    }
+
+    internal fun holdsExclusive(owner: Any, key: Key): Boolean = synchronized(monitor) {
+        entries[keyOf(key)]?.holders?.get(owner) == LockMode.EXCLUSIVE
+    }
+
     fun releaseAll(owner: Any) {
         synchronized(monitor) { entries.values.forEach { it.holders.remove(owner) } }
         clock.changed()

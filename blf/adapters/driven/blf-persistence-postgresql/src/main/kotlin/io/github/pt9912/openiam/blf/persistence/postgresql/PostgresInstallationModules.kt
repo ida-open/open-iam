@@ -28,14 +28,16 @@ internal class PostgresInstallationModules(classLoader: ClassLoader, private val
         }
         check(proven.containsAll(declared)) { "Der Nachweis nennt nicht alle Tabellen von ${layout.artifactName}" }
         val expected = proven.map(::TableIdentity).toSet()
-        val observed = tx.jdbc(null).createStatement().use { statement ->
-            expected.map { table ->
-                val state = statement.executeQuery("SELECT 1 FROM ${identifier(table.name)} LIMIT 1").use {
-                    if (it.next()) TableState.OCCUPIED else TableState.EMPTY
-                }
-                TableFact(table, state)
-            }
-        }
-        return TableFacts(layout.artifactName, layout.layoutIdentity, expected, observed)
+        return TableFacts(layout.artifactName, layout.layoutIdentity, expected, tx.observeModuleTables(expected))
     }
 }
+
+internal fun Transaction.observeModuleTables(tables: Set<TableIdentity>): List<TableFact> =
+    jdbc(null).createStatement().use { statement ->
+        tables.map { table ->
+            val state = statement.executeQuery("SELECT 1 FROM ${identifier(table.name)} LIMIT 1").use {
+                if (it.next()) TableState.OCCUPIED else TableState.EMPTY
+            }
+            TableFact(table, state)
+        }
+    }

@@ -115,7 +115,7 @@ data class DecisionTrace(
 
 /** Änderung, mit der eine Simulation den Stand auswertet (SPEC-456); die Textform nennt keinen Wert (SPEC-128). */
 data class ProposedChange(
-    val properties: Map<String, TypedValue?>,
+    val properties: Map<String, ObjectValue?>,
     val addRelations: List<RelationAddition>,
     val removeRelations: List<RelationRemoval>,
 ) {
@@ -181,7 +181,7 @@ data class AttributeQuery(
     val tenantId: TenantId,
     val typeId: String,
     val attributeId: String,
-    val value: TypedValue,
+    val value: ObjectValue,
     val addressUse: AddressUse,
     val cursor: String?,
     val limit: Int?,

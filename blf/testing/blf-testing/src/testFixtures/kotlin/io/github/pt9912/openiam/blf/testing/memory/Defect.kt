@@ -9,6 +9,8 @@ enum class Defect {
     STAND_CAUSE_REFUSES_INSTALLATION,
     /** Neutrale Verzeichnis- und Layoutwerte der reinen Testkit-Sensorprobe. */
     MANIFEST_NEUTRAL_VALUES,
+    /** Ignoriert eine offene Schreibbindung beim Austragen. */
+    MODULE_USE_IGNORED,
 
     /** Schreibvorgänge wirken sofort; ein Abbruch von `work` nimmt sie nicht zurück. */
     NO_ROLLBACK,

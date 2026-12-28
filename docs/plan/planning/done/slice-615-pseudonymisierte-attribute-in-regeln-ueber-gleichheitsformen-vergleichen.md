@@ -77,39 +77,39 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Vergleich:** Die Engine vergleicht zwei `DETERMINISTIC`-Werte über `valueEqualityForms` und zwei
+- [x] **Vergleich:** Die Engine vergleicht zwei `DETERMINISTIC`-Werte über `valueEqualityForms` und zwei
       `TOKENIZED`-Werte über ihre Form. Ein nicht entscheidbarer Vergleich ist `EVALUATION_ERROR`, ein Ausfall
       `PSEUDONYMIZATION_UNAVAILABLE`, beides ohne Mutation.
-- [ ] **Wege:** Neuberechnung und Vorschau benutzen ihn; die Komposition übergibt der Engine die Quelle im Dekorator,
+- [x] **Wege:** Neuberechnung und Vorschau benutzen ihn; die Komposition übergibt der Engine die Quelle im Dekorator,
       mit und ohne `blf-policy`.
-- [ ] **Übergabe:** Im Ausdruck eines berechneten Attributs sind `exists`, `isNull` und `eq`/`ne` desselben Attributs
+- [x] **Übergabe:** Im Ausdruck eines berechneten Attributs sind `exists`, `isNull` und `eq`/`ne` desselben Attributs
       auch über Relationspfade zulässig; jede andere Verwendung bleibt abgewiesen.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
+- [x] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
       Dieser Slice ändert den Start oder die Verdrahtung der Komposition. Die Läufe an der Closure bleiben geschuldet.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] **E2E-Szenarien:** Die Teile von `PSEUDO-E2E-005` zu Typdeklaration und Policy-Port laufen in
+- [x] **E2E-Szenarien:** Die Teile von `PSEUDO-E2E-005` zu Typdeklaration und Policy-Port laufen in
       `make e2e-embedded`. Jeder ihrer Teilfälle hat einen Fall mit roter Mutation (§3, Zellen Y1, Y2 und P1 bis P7);
       sein `@spec`-Tag nennt die Kennung. Den Regelteil trägt
       [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -122,20 +122,32 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Sperre des Pfads im Ausdruck von `SET_CALCULATED` durch die Prüfung aus [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) ersetzen |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Klasse für den Vergleich) | neu | Eine Stelle für Lesen, Entscheiden und Fehler. Sie schreibt bei beschädigter Form das Log mit Typ, Objekt und Attribut über `System.Logger`; [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzen sie |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt`, `RelationExpressionReads.kt` | prüfen / update | `eq`/`ne` kennen Typ, Objekt, Attribut und Form jedes geschützten Werts |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (`ProtectedEquality.kt`, `RuleStands.kt`) | neu | Eine Stelle für Lesen, Entscheiden und Fehler. Sie schreibt bei beschädigter Form das Log mit Typ, Objekt und Attribut über `System.Logger`; [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzen sie |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt` | prüfen / update | `eq`/`ne` kennen Typ, Objekt, Attribut und Form jedes geschützten Werts |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationPreparation.kt`, `RecalculationRunner.kt`, `RuleGraphCalculationPreview.kt` | update | Sicht in der Vorbereitung desselben Auftrags, Überlagerung je Vorschaubild, Fehlercodes |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | `PolicyQuellen.evaluation` an `RecalculationRunner` reichen; slice-634 bindet sie schon, im Dekorator und auch ohne `blf-policy`. Dazu ein Parameter für eine eigene Umsetzung von `PolicyPort`, ohne Angabe gilt `GrantPolicy(grants)` (P1 bis P3). Eine eigene Policy zusammen mit der ausgelieferten weist die Komposition vor der Datenhaltung ab (C3) |
-| ebenda `PolicyQuellen.kt`, `BlfModelComposition.kt` | prüfen | Beide bleiben voraussichtlich unverändert: Der Typ der zweiten Komposition führt kein pseudonymisiertes Attribut, ihre Engine erhält keine Quelle (C2) |
 | `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/PseudonymizedAttributeUseTest.kt` | update | U1 bis U5; Zelle R8 aus [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) wird aufgeteilt |
-| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Klasse), `RecalculationTest.kt`, `RuleGraphCalculationPreviewTest.kt`, `RecalculationFixture.kt`, `InMemory.kt` | neu / update | V1 bis V9, S1 und S2, W1 bis W4 |
-| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (neue Klasse) | neu | C1 bis C3 |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RuleGraphCalculationPreviewTest.kt` | update | Gemeinsame Sicht auf offene Aufträge für die Vorschau |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/TabellenDatenbank.kt`, `TabellenSql.kt` | update | Anweisungen für Übernahme und Abschluss eines Auftrags und für das Lesen der Beziehungen, soweit C1 und C2 sie brauchen |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (zwei neue Klassen, eigene Typen) | neu | V1 und V3 mit PostgreSQL; Y1, Y2, P1 bis P7. Vorbilder: `ProtectedValuesFixture.kt` für Schlüssel und Tresor, `PseudonymAdvantageDurchstichTest.kt` für das Modell |
-| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/EngineLimitsTest.kt`, `RelationEvaluationBudgetTest.kt`, `RecalculationLimitsTest.kt` | prüfen | S2 baut auf den Grenzfällen aus slice-290 auf. Die Gegenproben zu Pfadkosten, Frist und getrennten Regelbudgets mitfahren |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/ProtectedCalculationTest.kt` | neu | V1 bis V9, S1 und S2, W1 bis W4 |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/GeschuetzteBerechnungTest.kt` | neu | C1 bis C3 |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/PseudonymRegelDurchstichTest.kt` | neu | V1, V3, Y1, Y2 und P1 bis P3 |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/PseudonymPolicyDurchstichTest.kt` | neu | P4 bis P7 |
 | `tools/repo/process-proof/soll.tsv` | update | Führt heute Formen aus `Basiskomposition.kt` und `RuleChecker.kt`; nachziehen, soweit `make process-proof-check` sie nennt |
 | `docs/user/regelpakete.md` | update | Zulässige Vergleiche über Relationen, Fehler nach der Vernichtung eines Schlüssels |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/test.md`, `harness/sensors/durchstich.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+**Nachtrag beim Bau.** `ProtectedCalculationTest.kt` verwendet einen eigenen Schreiber mit demselben
+Katalog wie die Auswertung. `RuleGraphCalculationPreviewTest.kt` liefert die leere Sicht der Aufträge auch dafür.
+`TabellenDatenbank.kt` bindet Zeitparameter und führt den Abschluss eines Auftrags aus. `TabellenSql.kt` vergleicht
+die Fälligkeitspositionen. Die bestehenden Übersichten der verbrauchten Auswertungsgrenzen bleiben Gegenproben.
+Das JDBC-Doppel hat für die Berechnung `GeschuetzteBerechnungTest.kt` mit der Komposition und dem Worker.
+`PseudonymRegelDurchstichTest.kt` und `PseudonymPolicyDurchstichTest.kt` fahren die übrigen Proben mit PostgreSQL.
+
+**Träger.** Der Vergleich in `ProtectedEquality.kt` verwendet eine Lesung je gespeicherter Position im
+Ausdruck. `MutationReadView.kt` trennt gesetzte Gleichheitsformen von den unverändert gespeicherten.
+`RecalculationFixture.kt` trägt den Weg mit eigener Quelle. Die Bedienhinweise in `docs/user/regelpakete.md`
+nennen die geöffneten Pfade. Das Bedienbeispiel löst Befehle und Abfragen über Ports und den Worker aus.
 
 **Größe:** etwa 22 Kotlin-Dateien, davon etwa 8 im Hauptcode.
 
@@ -152,7 +164,7 @@ Auf `main` geht zuerst slice-735, dann slice-296, dann dieser Slice, danach slic
 Angabe mit Voreinstellung hinzu. `soll.tsv` erzeugt der Slice auf dem Stand nach dem letzten Einmischen von `main`
 neu und mischt es nicht von Hand.
 
-**Abgleich auf `4eea5bca1` nach
+**Grundlage auf `4eea5bca1` nach
 [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).**
 Die Grenzen gelten für beide Rechenwege. slice-735 und slice-296 liegen auf `main`.
 
@@ -285,6 +297,12 @@ Die geänderte Verdrahtung verlangt den zusätzlichen Lauf vor dem Review nach �
 | `PSEUDO-E2E-005`: Pakete, Vergleich ohne gemeinsamen lesbaren Schlüssel; `-011`, `-014` | [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | DoD Vergleich / Wege / Übergabe | V1 bis V9, S1, S2 / W1 bis W4, C1 bis C3 / U1 bis U5 |
 
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `PseudonymizedAttributeUseTest` „ueber einen Relationspfad ist jede Verwendung abgewiesen“ | `PseudonymizedAttributeUseTest` „einfache Pfade zum selben geschuetzten Attribut tragen den Vergleich und den Lesegraphen“ | `PseudonymizedAttributeUseTest` „ein Pfad gibt weder fremde Attribute noch Sammlungen oder Ausdruecke frei“ · `PseudonymizedAttributeUseTest` „der Vergleich am Pfad bleibt in Bedingungen und Befehlen gesperrt“ |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -341,17 +359,20 @@ dasteht.
   Prozessschritt
   noch die Formen: Nach der Vernichtung eines Schlüssels ergibt `eq(a, a)` dort „wahr“ statt eines Fehlers. Dasselbe
   gilt bis [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) für Validierungen.
-  Über Pfade
-  bleiben beide gesperrt — **Ausgang:** bei der Closure.
-- Eine zusätzliche Lesung je verglichenem Objekt kann die Neuberechnung großer Mengen verlangsamen — **Ausgang:** bei
-  der Closure.
+  Über Pfade bleiben beide gesperrt — **Ausgang:** eingetreten.
+  P2 in slice-635 und R3 in slice-704 prüfen den Vergleich nach der Schlüsselvernichtung.
+- Eine zusätzliche Lesung je verglichenem Objekt kann die Neuberechnung großer Mengen verlangsamen — **Ausgang:** weiter
+  offen. S1 belegt die gemeinsame Sicht. Die Dauer für große Mengen bleibt ungemessen, siehe
+  [Register](../observations/BEO-ALL/aufwand-der-formen-je-wert-ungemessen/evidence/slice-615.md).
 - Übernommen aus §6 von
   [slice-631](../done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md): `GuardFixture` und
   `DecisionFixture` stellen `equalityForms`, reichen `valueEqualityForms` aber an die innere Sicht weiter. Nach dem
   Abgleich benutzt sie allein der Testquellsatz von `blf-policy`, und die Policy ruft `valueEqualityForms` nicht; die
   Fälle dieses Slice liegen in `blf-engine` und der Referenzanwendung. Dort besteht dieselbe Gefahr an der Sicht in
   `RuleGraphCalculationPreviewTest.kt`: Sie nennt zu jedem Objekt die leere Liste, und W3 und W4 sähen allein den
-  bisherigen Wert. Diese Fälle stellen eine Sicht mit Formen je Wert — **Ausgang:** bei der Closure.
+  bisherigen Wert. Diese Fälle stellen eine Sicht mit Formen je Wert — **Ausgang:** entfallen.
+  W3 prüft gesetzte und unveränderte Attribute getrennt.
+  W4 prüft den Ausfall der Quelle. Beide Gegenproben nennt die Verifikation in §7.
 
 ## 7. Closure-Notiz
 
@@ -367,7 +388,32 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**2026-12-27** · Das [Review](../../../reviews/2026-12-27-slice-615.md) fand zwei Lücken in S1 und S2.
+Die [Nachschau](../../../reviews/2026-12-27-slice-615-nachschau.md) schließt F-1 und F-2.
+Die [Verifikation](../../../reviews/2026-12-27-slice-615-verifikation.md) bestätigt die drei Lieferpunkte
+und die getrennten Gegenproben der Regelprüfung, der Engine und der Policy.
+Die [Validierung](../../../reviews/2026-12-27-slice-615-validierung.md) belegt am PostgreSQL-Durchstich,
+dass der Vergleich nach dem Schlüsselwechsel gelingt und der Auftrag nach Verlust des letzten gemeinsamen
+lesbaren Schlüssels zur Wiederholung ansteht. Das Objekt behält seinen Stand.
+Die persönliche Betreiberabnahme steht aus.
+
+**Läufe** · Vor dem Review endete `make e2e-embedded` auf `1444e02a9` mit Exit 0.
+`make gates` bestand auf `1ebccb01d`. Auf `a8a91e024` liefen an der Closure `make e2e-embedded` und
+`make keycloak-e2e-embedded` nacheinander mit jeweils Exit 0.
+`make stempel-check` meldete auf diesem Stand
+keine ungültige Einheit. Auf `main` bestand `make gates`.
+
+**Lerneintrag** · Für eine Zeitgrenze über eine Lesepause muss jeder Abschnitt einzeln unter der Grenze bleiben.
+S2 belastet die Auswertung vor der Pause mit 600 000 ns und danach mit 400 000 oder 400 001 ns. Erst die Summe
+trennt die zulässige Millisekunde von ihrer Überschreitung. S1 vergleicht die Transaktion beim Öffnen der Sicht
+mit der Transaktion der Objektlesung nach Identität. Die Gegenprobe wechselt allein die Transaktion im selben
+Mandanten. Bei Schleifen braucht jeder Teilfall seinen eigenen Fehlernachweis, weil der erste Fehler den Lauf
+der folgenden Varianten abbrechen kann.
+
+**Register** · [S1 und S2](../observations/BEO-ALL/test-belegt-nicht-was-sein-name-sagt/evidence/slice-615.md)
+gehören zu `BEO-ALL/test-belegt-nicht-was-sein-name-sagt`. Der
+[Leseaufwand](../observations/BEO-ALL/aufwand-der-formen-je-wert-ungemessen/evidence/slice-615.md)
+bleibt bei `BEO-ALL/aufwand-der-formen-je-wert-ungemessen`. Die drei Paarungen prüft die Wellen-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

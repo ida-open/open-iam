@@ -74,11 +74,13 @@ import io.github.pt9912.openiam.blf.catalog.snapshot.SchemaQuery
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.ActorPersons
 import io.github.pt9912.openiam.blf.engine.ArchiveDeletionReplay
+import io.github.pt9912.openiam.blf.engine.AttributeSelection
 import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
 import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
 import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
 import io.github.pt9912.openiam.blf.engine.DeletionArchiveDelivery
+import io.github.pt9912.openiam.blf.engine.DependencyAnalysis
 import io.github.pt9912.openiam.blf.engine.EngineInitializationPorts
 import io.github.pt9912.openiam.blf.engine.EngineLimits
 import io.github.pt9912.openiam.blf.engine.EventProcessing
@@ -91,6 +93,7 @@ import io.github.pt9912.openiam.blf.engine.ObjectValidations
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.PseudonymVersionForms
+import io.github.pt9912.openiam.blf.engine.QueryForms
 import io.github.pt9912.openiam.blf.engine.RecalculationCatchup
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
@@ -237,6 +240,7 @@ import java.util.concurrent.atomic.AtomicReference
  * [processWorkerThreads] ist `PROCESS_WORKER_THREADS` (SPEC-1010) jedes [processWorker] ohne Prozess-Adapter.
  * [declaredEventTypes] nennt die Ereignistypen, die ein Prozess mit `EMIT_EVENT` erzeugen darf
  * ([DeklarierteEreignistypen]).
+ * [customPolicy] ersetzt die einfache Rechteprüfung und schließt die ausgelieferte Modell-Policy aus.
  * [policyDataSource] bildet die `PolicyDataSource` zu den registrierten Typen. Die Komposition ruft sie allein, wenn
  * [EngineInitializationPorts] sie verlangt, und endet ohne Ergebnis mit `PORT_NOT_CONFIGURED` (SPEC-388 Nr. 1).
  * Führt ein registrierter Typ, gleich welcher, ein pseudonymisiertes Attribut, verlangt der Bau [pseudonymKeys]
@@ -289,12 +293,14 @@ class Basiskomposition(
     private val processWorkerThreads: Int = ProcessWorker.PROCESS_WORKER_THREADS,
     val engineLimits: EngineLimits = EngineLimits(),
     engineObservability: ObservabilityPort? = archiveObservability,
+    customPolicy: PolicyPort? = null,
 ) : AutoCloseable {
     private val prozessDeklarationen = prozessDeklarationen(declaredEventTypes)
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
     private val typeRegistry = registry ?: LEGACY_REGISTRY
 
     init {
+        require(!tenantPolicyEnabled || customPolicy == null) { "customPolicy und tenantPolicyEnabled schließen sich aus" }
         val pseudonymized = typeRegistry.snapshots.any { type ->
             type.propertyDefinitions.any { it.pseudonymization != Pseudonymization.NONE }
         }
@@ -385,7 +391,7 @@ class Basiskomposition(
     private val policyData = policySources.policy
     private val configuredAccess by lazy { accessReads() }
     private val authorization: AuthorizationStep = DefaultAuthorizationStep(
-        tenants, if (tenantPolicyEnabled) policyWithRoles() else GrantPolicy(grants), policyData, clock,
+        tenants, customPolicy ?: if (tenantPolicyEnabled) policyWithRoles() else GrantPolicy(grants), policyData, clock,
     ).let { base -> identity?.let { IdentityReadAuthorization(base, it.principals::resolveActor) } ?: base }
     private val counters = PostgresCounterStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
@@ -708,6 +714,21 @@ class Basiskomposition(
     val queries: ObjectQueryPort = object : ObjectQueryPort by objects {}
     val rules: RuleCatalogPort = catalog
 
+    /** Liest die Regelabhängigkeiten im Mandanten des Aufrufs (SPEC-456 Nr. 7). */
+    val dependencies = DependencyAnalysis(
+        unitOfWork, authorization, RuleStands(catalog, prozessDeklarationen, engineLimits, engineObservability, clock),
+        audit, counters, clock, initialized, rightsReads, correlationIds,
+    )
+
+    /** Wertauswahl mit derselben Rechte- und Katalogsicht wie die Objektabfrage. */
+    val selection = AttributeSelection(
+        unitOfWork, objectStore, catalog, authorization, audit, counters, clock, initialized, rightsReads,
+        correlationIds, tenantPolicyEnabled || customPolicy != null, pseudonymKeys?.let {
+            QueryForms(PseudonymEqualityForms(it, pseudonymVault, RecordPseudonymKeyStore(securityRecords))::forms)
+        },
+    )
+
+
     /** Liest über die beim Start gebundene Principal- und Ruhenssicht des Identity-Profils. */
     fun identityReads(): ReferenceIdentityReads {
         val bound = identity ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
@@ -758,6 +779,7 @@ class Basiskomposition(
         unitOfWork, tenants, jobs, objectStore, stands, objects, clock, counters,
         modelRights, claimSize, leaseDuration, relations = relations,
         guard = protectedMutations?.guardForRecalculation,
+        evaluation = policySources.evaluation,
     )
 
     /** [close] mit der Frist [ProcessWorker.SHUTDOWN_TIMEOUT]. */

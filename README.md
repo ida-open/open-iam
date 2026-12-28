@@ -101,6 +101,7 @@ specification is authoritative.
   [limiting rights in target systems](docs/user/betrieb-rechte-im-ziel.md),
   [TLS connections](docs/user/betrieb-transportabsicherung.md)
 - Extending: [writing your own adapter](docs/user/eigenen-adapter-schreiben.md)
+  and [protecting module writes](docs/user/eigenen-adapter-schreiben.md#einen-driven-adapter-schreiben)
 
 Examples from the reference application (not requirements):
 [Kubernetes and Helm](docs/referenzanwendung/kubernetes-helm.md),

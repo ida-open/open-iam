@@ -3,14 +3,19 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.Decimal
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.Indexed
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.LogEntry
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.PolicyPort
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymKeyState
 import io.github.pt9912.openiam.blf.api.PseudonymizationMode
@@ -35,13 +40,17 @@ import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyRecord
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyWork
 import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
+import java.math.BigDecimal
 import java.sql.Connection
 import java.sql.DriverManager
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -68,6 +77,13 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
     val clockReads = AtomicInteger()
     val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val hook = ThreadLocal<(String, String) -> Unit>()
+    val logs = CopyOnWriteArrayList<LogEntry>()
+    private val receiver = MemoryObservability(null)
+    private val events = object : ObservabilityPort by receiver {
+        override fun log(entry: LogEntry) {
+            logs += entry
+        }
+    }
     val app = replica(keys)
     private var commands = 0
 
@@ -82,8 +98,10 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
     /** Eine weitere Instanz der Anwendung mit dem Schlüsselbestand [provider] und dem Abstand [interval]. */
     fun replica(
         provider: PseudonymKeyProvider, interval: Duration = PseudonymKeyWork.PSEUDONYM_KEY_CHECK_INTERVAL,
+        policy: PolicyPort? = null,
     ) = Basiskomposition(
         { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") },
+        customPolicy = policy, archiveObservability = events, engineObservability = events,
         grants = GRANTS, registry = registry, clock = Clock { now.also { clockReads.incrementAndGet() } },
         identityLookupKeys = ReferenzStartarchiv.keys,
         identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
@@ -230,13 +248,19 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
         check(app.tenants.update(tx, change(stored).copy(version = stored.version + 1), stored.version))
     }
 
+    fun searchAudit() = query("SELECT concat_ws(' ', outcome, reason_code) FROM blf_audit " +
+        "WHERE tenant_id = '${tenant.value}' AND action = 'PSEUDONYM_QUERY' ORDER BY sequence")
+
     private fun query(sql: String): List<String> = DriverManager.getConnection(url).use { admin ->
         admin.createStatement().use { statement ->
             statement.executeQuery(sql).use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
         }
     }
 
-    override fun close() = app.close()
+    override fun close() {
+        app.close()
+        receiver.close()
+    }
 
     companion object {
         const val TYPE = "protected_probe"
@@ -248,7 +272,8 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
         val WRITE = Regex("^\\s*(INSERT|UPDATE|DELETE)|blf_vault\\.(insert_entry|add_ref|release_ref|reseal_entry)")
         val registry = TypeRegistry.register("referenzanwendung", listOf(ProtectedProbeTypes))
         private val GRANTS = listOf("object.create", "object.update", "object.read", "object.delete",
-            "relation.create", "relation.read").map { Grant("write", it, TYPE) } + Grant("write", "schema.read", typeId = null)
+            "relation.create", "relation.read").map { Grant("write", it, TYPE) } + Grant("write", "schema.read", typeId = null) +
+            Grant("query", "pseudonym.query", TYPE)
 
         fun texts(vararg values: Pair<String, String>) = values.associate { (id, value) -> id to TypedValue.Text(value) }
 
@@ -294,8 +319,13 @@ private object ProtectedProbeTypes : TypeModuleProvider {
 @ObjectType(ProtectedValuesFixture.TYPE)
 @Relation(id = ProtectedValuesFixture.LINK, target = ProtectedValuesFixture.TYPE, min = 0, max = 1)
 private data class ProtectedProbe(
-    val name: String,
-    val level: Long?,
+    @Indexed val name: String,
+    @Indexed val level: Long?,
+    @Indexed val flag: Boolean?,
+    @Indexed val date: LocalDate?,
+    @Indexed val stamp: Instant?,
+    @Indexed @Decimal(precision = 8, scale = 2) val amount: BigDecimal?,
+    val notes: List<String>?,
     @Unique @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val mail: String?,
     @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val nick: String?,
     @Unique @Pseudonymized(PseudonymizationMode.TOKENIZED) val phone: String?,

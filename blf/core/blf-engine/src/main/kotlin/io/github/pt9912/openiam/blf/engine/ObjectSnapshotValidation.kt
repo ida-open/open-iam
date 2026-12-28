@@ -62,7 +62,7 @@ private fun PropertyDefinition.acceptsText(value: String): Boolean = when (dataT
     else -> true
 }
 
-private fun PropertyDefinition.matchesType(value: ObjectValue): Boolean = when (value) {
+internal fun PropertyDefinition.matchesType(value: ObjectValue): Boolean = when (value) {
     is TypedValue.Text -> dataType in textTypes
     is TypedValue.Bool -> dataType == DataType.BOOLEAN
     is TypedValue.Integer -> dataType == DataType.INTEGER

@@ -106,6 +106,10 @@ Der öffentliche Aufbau von PERS-CT-22 öffnet nach dem Einrichten der Daten get
 Registrierung. Er vergleicht ihre wirksamen Typen und Relationsarten mit der Anforderung und liest den tatsächlichen
 Bestand unter den Objektkennungen beider Mandanten.
 
+Der Vertrag `module-use-store` (PERS-CT-30) prüft in zwei unabhängigen Transaktionen die Bindung eines Moduls,
+den Schutz der Arbeit in beiden Räumen bis Commit und Rollback sowie den Nachweis leerer Tabellen unter Ausschluss.
+Das Speicherdouble mit wirkungslosem Schutz der Bindung meldet den Fall als verletzt.
+
 Der Vertrag `installation-manifest-store` (PERS-CT-31 bis PERS-CT-33) meldet die vollständige stabile
 Verzeichnislesung, den registrierten Nachzustand und tatsächliche Layoutbefunde am Speicherdouble. PERS-CT-33 verlangt,
 dass ein leeres Layout ohne Nachweis seiner Herkunft und ein nicht lesbares keinen Leerheitsbeleg ergeben.

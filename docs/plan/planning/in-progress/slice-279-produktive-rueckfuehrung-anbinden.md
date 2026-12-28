@@ -28,7 +28,7 @@ Träger nach
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-247`
 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-279)
 **Autor:** Codex (Planner). **Datum:** 2026-12-09; fortgeschrieben 2026-12-25.
 
 ---
@@ -51,7 +51,7 @@ eingebundene Identitätsverwaltung nutzbar.
 - Der Schlüsselabgleich gehört zu `slice-280`, die Läufe zu `slice-739` und `slice-740`, da dieser Port einzelne
   Freigaben trägt.
 - Die breite Kern-Fixture, der Scanner und die vollständigen E2E-Fälle gehören zu
-  [`slice-168`](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md). Dieser Slice belegt
+  [`slice-168`](../open/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md). Dieser Slice belegt
   die Zustandsübergänge und die einmalige Ausgabe am realen Einstieg.
 - Transportabbildung und produktive Zusammenstellung weiterer Kompositionen folgen der bestehenden Aufteilung;
   der Lieferwert ist der aufrufbare BLF-Kernport in der Basiskomposition.
@@ -110,7 +110,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-security` | neu | Kernport, Freigabezustand und Fehlerabbildung |
 | `DefaultAuthorizationStep` | anbinden | Zugangsprüfung im Kern |
 | `DefaultCommandLedger` und `ChainedAuditWriter` | anbinden | Wiederholung und Commit des Audits |
-| `blf-security` · `…/security/pseudonym/`, Öffnen eines Tresoreintrags (`reidentify`, `SPEC-237` Nr. 5) | neu, wenn [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) es noch nicht gebaut hat | Beide Slices öffnen über dieselbe Funktion; wer zuerst baut, legt sie an, der andere nutzt sie. Keiner ist Vorgänger des anderen |
+| `blf-security` · `…/security/pseudonym/`, Öffnen eines Tresoreintrags (`reidentify`, `SPEC-237` Nr. 5) | neu, wenn [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) es noch nicht gebaut hat | Beide Slices öffnen über dieselbe Funktion; wer zuerst baut, legt sie an, der andere nutzt sie. Keiner ist Vorgänger des anderen |
 | Schemaressource in `blf-security` | erweitern | Mandantenbezogene Freigabe und persistierte Zeitgrenze |
 | `RecordStore` und `UnitOfWork` | anbinden | Bedingte Zustandswechsel und Commit vor Ausgabe |
 | Basiskomposition | anbinden | Objekt-, Schlüssel-, Tresor- und Auditpfad |
@@ -154,19 +154,19 @@ Aussagen-Berührung steht hier gar nicht.
 | Satz | Ausgang |
 |---|---|
 | `SPEC-239` Nr. 1; `SPEC-484` Nr. 1: Berechtigungen, Leserecht je Attribut | G2 |
-| `SPEC-239` Nr. 2 und Nr. 7: Pfad des Auftrags, Lauf | Ausnahme: [slice-664](slice-664-pseudonymisierte-werte-im-provisionierungsauftrag-aufloesen.md); [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) |
+| `SPEC-239` Nr. 2 und Nr. 7: Pfad des Auftrags, Lauf | Ausnahme: [slice-664](../open/slice-664-pseudonymisierte-werte-im-provisionierungsauftrag-aufloesen.md); [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) |
 | `SPEC-239` Nr. 3 a), f), g); `SPEC-247` | G4, G11 |
 | `SPEC-239` Nr. 3 c); `SPEC-348`: Vier-Augen-Regel, entscheidende Handlung | G3 |
 | `SPEC-239` Nr. 3 d), e): einmal, Klartext allein in der Antwort | G1, G5, G6, G8, G12 |
 | `SPEC-239` Nr. 4: Abweisungen, Reihenfolge | G2, G7, G9, G10 |
-| `SPEC-239` Nr. 5: Audit | G1, G2; Scanner und ein Ereignis je Versuch: Ausnahme, [slice-168](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) |
+| `SPEC-239` Nr. 5: Audit | G1, G2; Scanner und ein Ereignis je Versuch: Ausnahme, [slice-168](../open/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) |
 | `SPEC-239` Nr. 6: Metrik | G12 |
 | `SPEC-236` Nr. 3 b), Nr. 5 und Nr. 8; `SPEC-237` Nr. 5 | G9, R1, R2 |
 | `SPEC-484` Nr. 2, 5 und 8 | G8, G7 |
-| `SPEC-484` Nr. 3 und 4: Läufe | Ausnahme: [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) |
+| `SPEC-484` Nr. 3 und 4: Läufe | Ausnahme: [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) |
 | `SPEC-441` Nr. 6: Tabelle; Löschen des Mandanten | G13 |
 | [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Happy | G1 |
-| `SPEC-237` Nr. 5: widerrufener und kompromittierter Schlüssel | G9; Lauf `REKEY_VAULT`: Ausnahme, [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) (C4); Auftrag: Ausnahme, [slice-665](slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md) (T19) |
+| `SPEC-237` Nr. 5: widerrufener und kompromittierter Schlüssel | G9; Lauf `REKEY_VAULT`: Ausnahme, [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) (C4); Auftrag: Ausnahme, [slice-665](../open/slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md) (T19) |
 | `SPEC-239` Nr. 3 h): Freigabe nach dem Löschen, ihre Grenze | G10, G14 |
 | `SPEC-239` Nr. 4 a) und c): Bestehen des Objekts, geltender Stand, alle oder keines | G9, G10, G14 |
 
@@ -202,13 +202,14 @@ Schemaressource, DDL-Stände und Basiskomposition. Die Antworten des Architect s
 Koordinators am 2026-12-25 freigegeben. Das [Planreview](../../../reviews/2026-12-25-slice-279-plan-review.md) ist
 eingearbeitet.
 
-**Berührungen:** [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
-[slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern ebenfalls `blf-security`; mit
-[slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) gemeinsam ist allein das Öffnen eines
+**Berührungen:** [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
+[slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern ebenfalls `blf-security`; mit
+[slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) gemeinsam ist allein das Öffnen eines
 Tresoreintrags, wer zuerst baut, legt es an.
 [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md),
-[slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
-[slice-316](slice-316-explizite-archivabschaltung-anbinden.md) erzeugen DDL-Stände; wer später auf `main` geht, erzeugt
+[slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
+[slice-316](../open/slice-316-explizite-archivabschaltung-anbinden.md)
+erzeugen DDL-Stände; wer später auf `main` geht, erzeugt
 sie neu.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -226,7 +227,7 @@ Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Der Kernport ist in der Basiskomposition gebunden und seine gezielten realen Gegenproben sind grün. Unabhängiger
 Review und Verifikation benennen den geprüften Stand. Die Closure-Notiz hält den Lerneintrag und die Übergabe an
-[`slice-168`](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) fest.
+[`slice-168`](../open/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) fest.
 
 ## 6. Risiken und offene Punkte
 
@@ -259,7 +260,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Steering-Loop-Eintrag:** offen bis zur Closure.
 - **Beobachtungs-Register:** offen bis zur Closure.
 - **Folge-Slices:** Übergabe bei Closure prüfen.
-  [`slice-168`](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md)
+  [`slice-168`](../open/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md)
 - **Risiken aus §6:** offen bis zur Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

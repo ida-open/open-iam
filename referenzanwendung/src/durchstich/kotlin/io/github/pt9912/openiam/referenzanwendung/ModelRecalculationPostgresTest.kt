@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AddressUse
+import io.github.pt9912.openiam.blf.api.AttributeQuery
 import io.github.pt9912.openiam.blf.api.AuditRightsChange
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
@@ -10,6 +12,8 @@ import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectPage
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
@@ -42,6 +46,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -497,6 +502,106 @@ class ModelRecalculationPostgresTest {
         }
     }
 
+    /**
+     * @spec SEC-29 f) und g) Gleichheitsauswahl, beide Konstellationen vor und nach dem Entzug
+     * @spec SPEC-238 Nr. 3 c) Rechte am Typ, je Objekt und Attribut, vor Index und Treffer
+     * @spec PSEUDO-E2E-004 Klartext mit und ohne Index
+     * @spec E2E-010 gleicher eindeutiger Wert in zwei Mandanten
+     * @spec REG-E2E-012 Rechte vor der Version
+     */
+    @Test
+    fun `fuenf Principals sehen nur lesbare Seiten und kein Objekt des anderen Mandanten`() {
+        setup.initialize()
+        val initial = setup.context()
+        val ids = (1L..3L).map { seed(tenant, it, "v", if (it == 2L) "Y" else "X") }
+        val read = listOf(ids.first(), ids.last())
+        val chosen = seed(tenant, 4L, "w", "X")
+        val unrelated = seed(tenant, 5L, "anders", "Y")
+        val prefix = seed(tenant, 7L, "vorne", "Y")
+        val shown = seed(tenant, 8L, "vorne", "X")
+        val suffix = seed(tenant, 9L, "vorne", "Y")
+        val foreign = TenantId("fremd-" + tenant.value)
+        BlfModelMeasurement(app, foreign, keys).initialize()
+        val external = seed(foreign, 6L, "fremd", "X", "suchmarke-1")
+        val before = otherEvents(foreign)
+        val matrix = BlfModelMeasurement.queryMatrix()
+        val stand = app.catalog.submit(initial, matrix, keys.nachweis(tenant, matrix)).stand
+        app.catalog.activate(initial, stand.packageId, stand.version, stand.digest)
+        val snapshot = BlfModelComposition.snapshot
+        fun query(value: String) = AttributeQuery(tenant, TYPE, "x_given_name", TypedValue.Text(value),
+            AddressUse.NONE, null, null, snapshot.version, initial.correlationId)
+        fun page(number: Int, request: AttributeQuery): ObjectPage {
+            val caller = initial.copy(principalId = "query-$number", permissions = setOf("query-$number"))
+            return app.selection.findByAttribute(caller, request)
+        }
+        fun checkPage(number: Int, request: AttributeQuery, expected: List<UUID>, next: UUID? = null) {
+            val response = page(number, request)
+            assertEquals(expected, response.items.map { it.id }, "Principal $number")
+            assertEquals(next?.toString(), response.nextCursor)
+            assertFalse("suchmarke" in response.toString())
+        }
+        fun rejected(number: Int, request: AttributeQuery, code: ErrorCode = ErrorCode.ACCESS_DENIED) {
+            val failure = assertThrows<BlfException> { page(number, request) }
+            assertEquals(code, failure.code, "Principal $number")
+            assertFalse("suchmarke" in failure.toString())
+        }
+        val v = query("v")
+        val w = query("w")
+        for (number in listOf(1, 2, 4)) {
+            val visible = if (number == 2) read else ids
+            checkPage(number, v, visible)
+            checkPage(number, w, listOf(chosen))
+            checkPage(number, v.copy(limit = 1), visible.take(1), visible.first())
+            checkPage(number, v.copy(limit = 1, cursor = visible.first().toString()), listOf(visible[1]),
+                visible[1].takeIf { visible.size == 3 })
+        }
+        checkPage(2, query("v").copy(cursor = ids.last().toString()), emptyList())
+        checkPage(2, query("anders"), emptyList())
+        checkPage(1, query("vorne"), listOf(prefix, shown, suffix))
+        checkPage(2, query("vorne").copy(limit = 1), listOf(shown))
+        checkPage(2, query("vorne").copy(cursor = prefix.toString()), listOf(shown))
+        checkPage(2, query("vorne").copy(cursor = shown.toString()), emptyList())
+        checkPage(1, query("fremd"), emptyList())
+        checkPage(1, query("anders"), listOf(unrelated))
+        checkPage(1, query("w").copy(cursor = ids.last().toString()), listOf(chosen))
+        for (value in listOf("suchmarke-1", "suchmarke-fehlt")) {
+            val hidden = query(value).copy(attributeId = "x_email")
+            rejected(4, hidden)
+            rejected(1, hidden, ErrorCode.QUERY_ATTRIBUTE_NOT_INDEXED)
+        }
+        for (q in listOf(v, w)) {
+            rejected(3, q)
+            rejected(5, q)
+            rejected(5, q.copy(limit = 1))
+        }
+        val wrong = v.copy(schemaVersion = "anders")
+        rejected(3, wrong)
+        rejected(1, wrong, ErrorCode.UNSUPPORTED_CONTRACT_VERSION)
+        rejected(1, v.copy(value = TypedValue.Bool(true)), ErrorCode.SCHEMA_VALIDATION_FAILED)
+        rejected(1, v.copy(addressUse = AddressUse.OTHER), ErrorCode.SCHEMA_VALIDATION_FAILED)
+        assertEquals(ids, page(1, v.copy(addressUse = AddressUse.VALUE)).items.map { it.id })
+        assertEquals(before, otherEvents(foreign))
+        assertTrue(external !in page(1, query("fremd")).items.map { it.id })
+        assertTrue(audits().none { it.action == "PSEUDONYM_QUERY" })
+    }
+
+    private fun seed(
+        owner: TenantId, number: Long, ref: String, area: String, canary: String = "suchmarke-$number",
+    ): UUID {
+        val id = UUID(0, number)
+        val properties = mapOf("x_given_name" to TypedValue.Text(ref), "x_family_name" to TypedValue.Text(area),
+            "x_email" to TypedValue.Text(canary))
+        app.unitOfWork.execute(TransactionScope.Tenant(owner)) { tx ->
+            val obj = ObjectInstance(owner, id, TYPE, BlfModelComposition.snapshot.version, 1, properties)
+            val causes = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+            store.insert(tx, owner, obj, emptyMap(), (properties.keys + "\$id").associateWith { causes })
+        }
+        return id
+    }
+
+    private fun otherEvents(other: TenantId) = app.unitOfWork.execute(TransactionScope.Tenant(other)) {
+        app.auditChain.records(it, TransactionScope.Tenant(other), null, 100).map { entry -> entry.event.draft }
+    }
     private fun version(id: UUID) = app.unitOfWork.execute(scope) { store.find(it, tenant, TYPE, id, false)?.version }
     private fun revision() = app.unitOfWork.execute(scope) { counter.lock(it, tenant, CounterKey.Rights, CounterMode.READ) }
     private fun listed() = app.unitOfWork.execute(scope) { jobs.list(it, tenant, null, null, null, 100) }

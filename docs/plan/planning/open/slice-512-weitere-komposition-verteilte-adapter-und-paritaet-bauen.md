@@ -168,7 +168,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Spring Boot und Micronaut), `PRC-E2E-001`, `GOV-E2E-039`, `PROV-E2E-002`, `PROV-E2E-003`, `PROV-E2E-009`,
       `PROV-E2E-016`, `PROV-E2E-017`, `PSEUDO-E2E-013` laufen vollständig in den Kompositionen, die ihr Wortlaut nennt;
       dazu aus `PSEUDO-E2E-004` und `PSEUDO-E2E-016` der REST-Teil samt den Abfragearten Teiltext, Bereich, Muster und
-      Sortierung; den Teil am Driving Port trägt [slice-797](slice-797-objekte-nach-gleichem-wert-auswaehlen.md). Jeder
+      Sortierung; den Teil am Driving Port trägt
+      [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md). Jeder
       Teilfall hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle,
       bevor der Slice nach `in-progress/` geht. Zu `PROV-E2E-017` gehört die Kontofreigabe über `releasableTargets` und
       `confirmAccountRelease` (`SPEC-483` Nr. 9 und Nr. 10) mit Berechtigung, zweiter Person und Audit;

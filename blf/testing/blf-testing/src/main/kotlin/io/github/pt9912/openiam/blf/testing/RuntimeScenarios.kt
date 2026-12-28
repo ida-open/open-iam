@@ -46,6 +46,10 @@ object RuntimeScenarios {
     fun run(adapterId: String, factory: () -> RuntimeSubject): ContractReport =
         runCases(PORT_ID, adapterId, factory, scenarios)
 
+    /** Auswahlfälle für einen Aufbau, der allein `findByAttribute` durchreicht. */
+    fun runSelection(adapterId: String, factory: () -> RuntimeSubject): ContractReport =
+        runCases(PORT_ID, adapterId, factory, scenarios.takeLast(2))
+
     private val scenarios = listOf(
         ContractCase("BLR-SC-01", SEEN, ::refusesBeforeReady),
         ContractCase("BLR-SC-02", SEEN, ::requiresTheTenant),

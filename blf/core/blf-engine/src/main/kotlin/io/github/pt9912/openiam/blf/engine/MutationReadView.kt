@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationRef
@@ -90,6 +91,16 @@ class MutationReadView(
         val now = entry.after?.properties?.get(attributeId) ?: return emptyList()
         val set = entry.before?.properties?.get(attributeId) != now
         return if (set) emptyList() else source.equalityForms(typeId, objectId, attributeId)
+    }
+
+    /** Nur ein im Nachherbild gesetzter Wert hat eigene Formen (SPEC-388 Nr. 1 d)). */
+    internal fun calculationForms(typeId: String, objectId: UUID, attributeId: String, form: String): List<EqualityForm>? {
+        val entry = changes[typeId to objectId]
+        if (after && entry != null && entry.after?.properties?.get(attributeId) == PseudonymizedValue(form)) {
+            entry.afterEqualityForms[attributeId]?.let { return it }
+            if (entry.before?.properties?.get(attributeId) != PseudonymizedValue(form)) return emptyList()
+        }
+        return source.valueEqualityForms(typeId, objectId, attributeId, form)
     }
 
     override fun count(relationTypeId: String, nodeId: UUID, end: RelationEnd): Long =

@@ -3,6 +3,7 @@ audit-log
 command-store
 counter-store
 installation-manifest-store
+module-use-store
 object-store
 outbox-store
 policy-data-source

@@ -2,6 +2,11 @@
 
 ## Vertrag
 
+`DependencyAnalysisPostgresTest` prüft `REG-E2E-017` über die Basiskomposition. Er vergleicht aktive und frühere
+Regelstände zweier Mandanten, liest zwei Wege zum selben Attribut und prüft das Ladeaudit nach einer Beschädigung.
+Für `SEC-93` bindet er das Recht `schema.read`, für `E2E-020` den Kontextwechsel an dieser Abfrage. Die JDBC-Probe
+sieht die vorbereiteten SQL-Anweisungen der Lesekomposition.
+
 `EngineLimitsDurchstichTest` führt SEC-05 an der Basiskomposition aus. Die Fälle prüfen den Schreibstand und die
 Outbox nach Abweisung, die Verdopplungskette, die vier exakten Grenzen, zyklische Eingaben und das erneute Öffnen mit
 kleinerer Tiefe. Die Laufzeitprobe stellt die monotone Uhr. Sie gehört zum Einzelbericht der Komposition.
@@ -169,6 +174,15 @@ der Siegelzeile wird ein Deadlock wiederholt, und ein anderer Datenbankfehler en
 Protokoll des JDBC-Treibers ist aus. Mit freigegebenem Modell weist die Prüfung auf eigene Vorteile den eigenen Klartext
 an einer anderen Identität ab.
 · seit slice-317
+
+Die Regelproben vergleichen geschützte Werte über einen Relationspfad beim Schlüsselwechsel. Sie prüfen außerdem
+unzulässige Typen sowie die Abgrenzung von Klartext und Form an einer eigenen und an der ausgelieferten Policy.
+· seit slice-615
+
+Die Gleichheitsauswahl in der Basiskomposition prüft Seiten über mehrere lesbare Schlüssel nach dem
+Schlüsselwechsel, Berechtigung und Abweisung, den Inhalt und Ausfall des Audits und die Tresorbelegung. In der
+neutralen Komposition prüft eine signierte Policy an PostgreSQL auch eine Attributabweisung am lesbaren Nichttreffer.
+Die Abfrage ruft den lokalen Driving Port mit einem typisierten Objektwert auf.
 
 Die Schlüsselbestandsprobe prüft die Wartekante konkurrierender Siegelbindungen und den Abgleich hinter einem
 wartenden Schreiber. Das neutrale d-migrate-Upgrade fügt die beiden Zustandstabellen hinzu

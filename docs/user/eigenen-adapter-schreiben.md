@@ -93,6 +93,23 @@ Eindeutigkeit, Referenzen und Kardinalität mit ihrem Code; alle gehören zum se
 gescheiterter Commit erzeugt keine bestätigte Nachricht. Der Versand beginnt erst nach dem Commit und darf Duplikate
 erzeugen.
 
+**Modulbindung:** Bieten Sie mit Ihrer `UnitOfWork` einen `ModuleUseStore` derselben Installation an
+([SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 2 i)). Binden Sie alle
+Artefakte gemeinsam mit `bind`. Vor der Arbeit schützt `protect` auch im Mandantenraum alle Namen bis Commit oder
+Rollback. Eine verlorene oder geschlossene Bindung bleibt ungültig. Eine neue Initialisierung braucht eine neue Bindung.
+`tryExclude` versucht im Installationsraum den sofortigen Ausschluss. Nur bei Erfolg darf dieselbe Transaktion mit
+`provenEmpty` den Leerstand aller belegten Layouts prüfen. Bei unbekannter Herkunft bleibt das Modul eingetragen.
+
+`PostgresModuleUseStore` erhält eine Quelle frischer physischer Verbindungen mit Autocommit ohne Wiederverbindung.
+Planen Sie für jede nichtleere Bindung eine weitere Sitzung außerhalb des Arbeitsvorrats ein. Schließen Sie die Bindung
+nach Ende der Arbeit. Bei leerem Bestand an Modulen braucht der Adapter keine zusätzliche Sitzung.
+
+Prüfen Sie Ihren Adapter mit `ModuleUseContract.run` und dem Aufbau `ModuleUseSubject` aus `blf-testing`.
+Stellen Sie dafür zwei unabhängige Transaktionsklammern für dieselbe Datenbank und den gemeinsamen Adapter bereit.
+Ein Modul hat leere nachgewiesene Tabellen, das andere bleibt leer, wenn `occupy` beim ersten Daten einfügt.
+`forgetProof` entfernt danach den Nachweis. Der Fall `PERS-CT-30` prüft auch den Verlust einer geschlossenen
+Bindung gegenüber der neuen Bindung eines Replikats.
+
 **Erfolg:** Der Adapter [besteht die Vertragsfälle](#den-adapter-mit-dem-testkit-nachweisen), und die Initialisierung
 mit ihm gelingt.
 
@@ -473,6 +490,7 @@ Spezifikation die Fälle zu finden. Je nach Port kommen [Isolationsfälle](#nach
 | Port | API-Modul | Testkit | `portId` | Fallfamilie | Vertrag |
 |---|---|---|---|---|---|
 | `UnitOfWork` | `blf-api` | `blf-testing` | `unit-of-work` | `PERS-CT` | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) |
+| `ModuleUseStore` | `blf-api` | `blf-testing` | `module-use-store` | `PERS-CT-30` | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) |
 | `CounterStore` | `blf-api` | `blf-testing` | `counter-store` | `PERS-CT` | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) |
 | `ObjectStore` | `blf-api` | `blf-testing` | `object-store` | `PERS-CT` | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) |
 | `RelationStore` | `blf-api` | `blf-testing` | `relation-store` | `PERS-CT` | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) |

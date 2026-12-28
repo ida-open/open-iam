@@ -43,7 +43,7 @@ für ihre Änderungen. Der aufrufende Anwendungsfall führt die Transaktion, ste
   Die Schreibfälle ergänzen dort die passenden Wirkungen im Writer. Die Leseoperationen benötigen ihn nicht.
 - Die Umsetzung von Prozessbefehlen und die Nutzung des Writers aus IAM-Modulen folgen in deren Anwendungsfällen.
   Der Writer trägt den internen Vertrag, den sie verwenden. Die Auslieferung der Policy trägt
-  [slice-073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+  [slice-073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
 - Vorrang beim Neuberechnen und Änderung der Ausgabe von `writeBack` gehören zur Neuberechnung. Ihr bereits
   produktiver Abschluss samt Lease-Fencing bleibt beim bestehenden Aufrufer.
 - Schreibt eine Änderung einen Eingang des aktiven Modells, bleibt die bestehende Abweisung `POLICY_UNAVAILABLE`

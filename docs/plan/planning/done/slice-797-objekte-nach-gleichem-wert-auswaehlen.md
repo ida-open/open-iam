@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-242` (`PSEUDO-E2E-004`, `-016`) · `SPEC-057` (`SEC-29`, `SEC-73`) · `SPEC-085` (`E2E-010`, `E2E-039`) — im Slice
 nicht geändert; der Text zu `SPEC-025` geht vorher auf `main` (§4).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-797)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
@@ -40,24 +40,27 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 einem Wert gleicht, auch wenn das Attribut pseudonymisiert ist. Das ist die Operation `findByAttribute`.
 
 **Bindung:** `BusinessLogicRuntime` ist nach diesem Slice noch nicht gebunden. Die Komponente ist über die
-Basiskomposition erreichbar; den Port bindet [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), wenn
+Basiskomposition erreichbar; den Port bindet
+[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), wenn
 alle vier Operationen gebaut sind.
 
-**Übernimmt** aus [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) den Gegenstand von
+**Übernimmt** aus [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) den Gegenstand von
 [slice-305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md) mit allen Abnahmepflichten.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Nicht die Bindung von `BusinessLogicRuntime`, nicht `validate` und `evaluate` samt ihrem Teil von `E2E-039` —
-  [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
-- Nicht `analyzeDependencies` — [slice-796](slice-796-regelabhaengigkeiten-abfragen.md).
+  [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
+- Nicht `analyzeDependencies` — [slice-796](../done/slice-796-regelabhaengigkeiten-abfragen.md).
 - Nicht der REST-Teil von `PSEUDO-E2E-004` und nicht die Abfragearten Teiltext, Bereich, Muster und Sortierung:
   `AttributeQuery` hat dafür kein Feld, sie entstehen erst an der Schnittstelle —
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Aus `SEC-29` nur (f) und (g) zur Gleichheitsauswahl: (a) bis (e) prüfen den Objektport —
-  [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md); der Teil von (f) über die Schnittstelle
-  — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
-- Nicht die übrigen Teile von `E2E-010` — [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md).
+  [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md);
+  der Teil von (f) über die Schnittstelle
+  — [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+- Nicht die übrigen Teile von `E2E-010` —
+  [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md).
 
 ## 2. Definition of Done
 
@@ -68,35 +71,37 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Auswahl:** Jeder Datentyp mit Index oder Eindeutigkeit ist suchbar, und Seiten zählen allein lesbare Treffer (Q1
+- [x] **Auswahl:** Jeder Datentyp mit Index oder Eindeutigkeit ist suchbar, und Seiten zählen allein lesbare Treffer (Q1
       bis Q6, Q17 bis Q21).
-- [ ] **Pseudonymisierte Werte:** Die Auswahl verlangt `pseudonym.query`, sucht unter jedem lesbaren Schlüssel und
+- [x] **Pseudonymisierte Werte:** Die Auswahl verlangt `pseudonym.query`, sucht unter jedem lesbaren Schlüssel und
       schreibt ihr Audit vor der Antwort fest (Q7 bis Q11, Q13 bis Q16).
-- [ ] **Nachweis:** Die Zellen der Stufe E2E laufen in `make e2e-embedded`; `BLR-SC-11` und `BLR-SC-12` laufen gegen die
+- [x] **Nachweis:** Die Zellen der Stufe E2E laufen in `make e2e-embedded`; `BLR-SC-11` und `BLR-SC-12` laufen gegen die
       Komponente.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
+);
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Der Diff ändert `referenzanwendung/`: Die Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`;
+- [x] Der Diff ändert `referenzanwendung/`: Die Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`;
       §7 nennt je Target Exit und Commit (`SPEC-542` Anm. 10 Nr. 6 b)).
-- [ ] **Gleichheitsauswahl nach einem Schlüsselwechsel:** Liegt
+- [x] **Gleichheitsauswahl nach einem Schlüsselwechsel:** Liegt
       [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) bzw.
-      [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) schon in `done/`, fährt dieser Slice die
-      Auswahl nach K aus `PSEUDO-E2E-015` bzw. aus `PSEUDO-E2E-014` und der Zelle M1 dort, je mit roter Mutation. Sonst
-      fährt sie der andere Slice, sobald `findByAttribute` in `done/` liegt.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md)
+      schon in `done/`, fährt dieser Slice die
+      Auswahl nach K aus `PSEUDO-E2E-015` bzw. aus `PSEUDO-E2E-014` und der Zelle M1 dort, je mit roter
+      Mutation. Sonst fährt sie der andere Slice, sobald `findByAttribute` in `done/` liegt.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -105,16 +110,28 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 §Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
-
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Komponente) | neu | Prüfreihenfolge, Seiten, Audit |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Runtime.kt`, `tools/repo/ports/signaturstand.txt` | update | `AttributeQuery.value` als `ObjectValue`; `ProposedChange` mit `properties`, `addRelations` und `removeRelations` |
 | `blf/testing/blf-testing`: `RuntimeScenarios.kt`, `RuntimeReadScenarios.kt`, `MemoryRuntime.kt` | update | neue Wertform in Testkit und Double |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/`: `BlfModelComposition.kt`, `Basiskomposition.kt` | update | Komponente erreichbar |
-| neue Klasse in `blf-engine`, `src/test/` | neu | Zellen der Stufe Unit; `BLR-SC-11` und `-12` über einen Testaufbau, der allein diese Operation durchreicht |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Klasse) | neu | Zellen der Stufe E2E |
+| `tools/repo/process-proof/soll.tsv` | update | Konstruktor der Basiskomposition: Die Auswahl erhält die Katalog- und Rechtesicht, dazu die Gleichheitsformen bei gebundenem Schlüsselport. Die Prozessübergänge behalten ihre Bindungen. |
+| neue Klasse in `blf-engine`, `src/test/` | neu | Zellen der Stufe Unit |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (Durchstich) | update | Zellen der Stufe E2E |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
+| `blf-engine`, `ObjectListings.kt`, `ObjectSnapshotValidation.kt` | update | Gemeinsame Seitenbildung und Typprüfung für Auswahl und Objektport |
+| `blf-testing`, `RuntimeSupport.kt` und Testaufbau im Verbraucher | update | Wertträger der Anfrage und Simulation |
+| Referenzanwendung, Gleichheit und Läufe der Pseudonymisierung im Durchstich | update | Auswahl nach Widerruf und Kompromittierung bei lesbarem Vorgängerschlüssel nach `PSEUDO-E2E-015` |
+| `blf-testing`, RuntimeScenarios und AttributeContractTest | update | Der Vertragsaufbau ruft die Auswahl über die bestehende Testabhängigkeit zur Engine auf |
+| Vertragsverbraucher von `blf-testing` | update | Simulation über alle Objektwerte |
+| `ProtectedValuesFixture.kt` und `PseudonymSchluesselabgleichDurchstichTest.kt` | update | Rollen und Auswahl im PostgreSQL-Stand nach K |
+| Neutrale Komposition, `BlfModelMeasurement.kt` und `ModelRecalculationPostgresTest.kt` | update | Index und signiertes Modell der fünf Leser mit zwei Mandanten |
+| `docs/user/pseudonymisierung.md` | update | Lokaler Zugang und Seiten |
+
+**Korrelation:** Für Q1 wird jede Form einzeln vor der Datenhaltung geprüft, auch wenn sich die Kennungen
+unterscheiden. `SPEC-042` h) nennt die Form und die beiden Eingänge. Zwei formal gültige unterschiedliche Kennungen
+sind zulässig.
 
 **Größe:** etwa neun Kotlin-Dateien (Schätzung), 21 Zellen.
 
@@ -122,7 +139,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| Q1 | Korrelation im Kontext und in der Anfrage unzulässig oder verschieden | Fehler vor jedem Datenzugriff | Unit, E2E | Prüfung nach der Policy |
+| Q1 | Korrelation im Kontext oder in der Anfrage fehlerhaft, auch bei verschiedenen Werten | Fehler vor jedem Datenzugriff | Unit, E2E | Prüfung nach der Policy |
 | Q2 | je zwei Fehler zugleich: (a) fehlendes Leserecht am Typ, am Attribut oder fehlendes `pseudonym.query`, je mit `addressUse` `OTHER` und je mit falschem Typ des Werts; (b) `OTHER` mit einem Attribut ohne Index; (c) Attribut ohne Index mit falschem Typ des Werts; (d) nicht deklarierte `attributeId` mit falschem Typ des Werts; (e) abweichende `schemaVersion` mit fehlendem Recht und, eigener Lauf, mit `addressUse` `OTHER` | (a) `ACCESS_DENIED`; (b) `SCHEMA_VALIDATION_FAILED`; (c) `QUERY_ATTRIBUTE_NOT_INDEXED`; (d) `ACCESS_DENIED`; (e) mit fehlendem Recht `ACCESS_DENIED`, mit `OTHER` `UNSUPPORTED_CONTRACT_VERSION` | Unit | je Paar die beiden Schritte vertauscht, darunter Typprüfung vor den Rechten |
 | Q3 | Suchwert je Datentyp; je falscher Typ, auch eine Liste, ein `PseudonymizedValue` und ein `UndeterminedValue`, je am Klartext- und am pseudonymisierten Attribut; Attribut vom Typ Liste | Treffer; `SCHEMA_VALIDATION_FAILED`; `QUERY_ATTRIBUTE_NOT_INDEXED` | Unit, E2E | Datum oder Dezimalwert nicht suchbar; falscher Typ ergibt eine leere Seite; Listenattribut wird durchsucht; die gespeicherte Form gilt als Suchwert |
 | Q4 | Dezimalwert `1.0` und `1.00`; Zeitpunkt mit und ohne Bruchteil einer Sekunde | derselbe Treffer für beide Dezimalwerte; je Zeitpunkt allein das Objekt mit genau diesem Wert | E2E | Vergleich der Schreibweise des Dezimalwerts; Bruchteil geht verloren |
@@ -148,25 +165,25 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-025`: Wertform des Suchwerts und von `change` | Q3; `change`: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), E5 |
+| `SPEC-025`: Wertform des Suchwerts und von `change` | Q3; `change`: [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), E5 |
 | `SPEC-456` Nr. 1: Kontext, `tenantId`; schreibt nichts | Q1, Q12, Q20; Q8 |
-| `SPEC-456` Nr. 1, `SPEC-238` Nr. 3 c), `REG-E2E-012`: abweichende `schemaVersion` | Q2 (e), Q21; `validate` und `evaluate`: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), V4 |
+| `SPEC-456` Nr. 1, `SPEC-238` Nr. 3 c), `REG-E2E-012`: abweichende `schemaVersion` | Q2 (e), Q21; `validate` und `evaluate`: [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), V4 |
 | `SPEC-238` Nr. 3, erster Absatz: Kennung und `version`; Zusage je Attribut | Q3, Q13; Q5 |
 | a) Formen aller lesbaren Schlüssel; kein Tresoreintrag; kein Klartext | Q8; Q8, Q13; Q10 |
-| a) `addressUse` | Q11; Adresse einer Anfrage am Adapter: Ausnahme, [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
-| b) allein die Gleichheit | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), `AttributeQuery` hat kein Feld dafür |
+| a) `addressUse` | Q11; Adresse einer Anfrage am Adapter: Ausnahme, [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| b) allein die Gleichheit | Ausnahme: [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), `AttributeQuery` hat kein Feld dafür |
 | c) (1) bis (5): Reihenfolge und Codes | Q2; Q17 |
 | c) nicht deklarierte `attributeId` | Q2 |
 | c) Reihenfolge, Seiten, `nextCursor` | Q6, Q17 |
 | d) Eindeutigkeit ist keine Auswahl | Ausnahme: grenzt ab, ändert nichts |
 | e) `pseudonym.query`; Audit je Aufruf und Folgeseite | Q7, Q14; Q9, Q15, Q16 |
-| e) Ausnahmen vom Audit: Kennung, Kontext, Ausfall der Datenhaltung | Q1, Q12, Q20; Q9; `NOT_INITIALIZED`: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), L1 |
+| e) Ausnahmen vom Audit: Kennung, Kontext, Ausfall der Datenhaltung | Q1, Q12, Q20; Q9; `NOT_INITIALIZED`: [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), L1 |
 | e) Ereignis ohne Wert, Form und Treffer; festgeschrieben vor der Antwort | Q10; Q9 |
 | `SPEC-288`: 1000, ohne Angabe 100, unter 1 | Q19, Q16 |
-| `SPEC-042` h), `E2E-039` | Q1, Q12; `evaluate`: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), N1; Command: gebaut |
+| `SPEC-042` h), `E2E-039` | Q1, Q12; `evaluate`: [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), N1; Command: gebaut |
 | `PSEUDO-E2E-004` / `PSEUDO-E2E-016` | Q5, Q11, Q13 / Q9, Q14 bis Q16 |
-| `PSEUDO-E2E-016`: Teiltextabfrage | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), siehe b) |
-| `SEC-73` / `SEC-29` (f), (g) / `E2E-010` | Q9, Q10, Q14 / Q17; Rest: Ausnahme, [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) und [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) / Q18 |
+| `PSEUDO-E2E-016`: Teiltextabfrage | Ausnahme: [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), siehe b) |
+| `SEC-73` / `SEC-29` (f), (g) / `E2E-010` | Q9, Q10, Q14 / Q17; Rest: Ausnahme, [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) und [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) / Q18 |
 | DoD Auswahl / Pseudonymisierte Werte / Nachweis | Q1 bis Q6, Q17 bis Q21 / Q7 bis Q11, Q13 bis Q16 / Q12 und die E2E-Zellen |
 
 ## 4. Trigger
@@ -188,11 +205,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Aufbau zu `SEC-29`:** Die fünf Principals mit ihrem Modell baut dieser Slice oder
-[slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md), wer zuerst baut; der andere nutzt
+[slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)
+, wer zuerst baut; der andere nutzt
 den Aufbau.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.
+[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -216,10 +234,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Eine nicht lesbare Zeile könnte in Seitengröße oder Cursor einfließen (Q6, Q17) — **Ausgang:** bei der Closure.
-- Ein abgewiesener Aufruf könnte sein Audit verlieren (Q14, Q16) — **Ausgang:** bei der Closure.
+- Eine nicht lesbare Zeile könnte in Seitengröße oder Cursor einfließen (Q6, Q17) — **Ausgang:** entfallen.
+  Q6 und Q17 prüfen auch verdeckte Treffer am Ende der Seite und verlangen dann einen leeren Folgecursor.
+- Ein abgewiesener Aufruf könnte sein Audit verlieren (Q14, Q16) — **Ausgang:** entfallen.
+  Q14 und Q16 zählen die Ablehnungen auch auf Folgeseiten und bei ausgefallener Policy.
 - Der Attributschritt (2) fragt die Policy je lesbarem Objekt des Typs; die Dauer an einem großen Bestand ist nicht
-  gemessen — **Ausgang:** bei der Closure; §7 nennt eine Messung mit Objektzahl und Dauer.
+  gemessen — **Ausgang:** entfallen. §7 belegt die Laufzeit bei 1.001 Objekten unter paralleler Last.
 
 ## 7. Closure-Notiz
 
@@ -235,7 +255,55 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**2026-12-28** · Berechtigte Aufrufer finden in der Basiskomposition die sichtbaren Kennungen und Versionen zu
+einem Attributwert. Auch bei eigener Policy prüft die Suche pro lesbarem Objekt das Attributrecht. Erst danach
+bestimmt sie die Seitengrenze. Eine pseudonymisierte Suche belegt jeden Aufruf im Audit, auch auf Folgeseiten.
+
+Das [Review](../../../reviews/2026-12-28-slice-797.md) fand eine ausgelassene Rechteprüfung und fünf Lücken im Nachweis.
+Die [Nachschau](../../../reviews/2026-12-28-slice-797-nachschau.md) schließt F-1 bis F-6.
+Die [Verifikation](../../../reviews/2026-12-28-slice-797-verifikation.md) bestätigt Q1 bis Q21.
+32 Unit- und 39 PostgreSQL-Gegenproben erkannten den jeweiligen Fehler. 27 Kontrollläufe blieben grün.
+Q18 erkennt die Umleitung in einen fremden Mandanten vor der Transaktion. Ohne das einzelne SQL-Prädikat
+blieb die Mandantensicht wirksam. Die [Validierung](../../../reviews/2026-12-28-slice-797-validierung.md)
+bestätigt den Nutzen in der Basiskomposition. Die persönliche Abnahme steht aus.
+
+**Übergaben** · Q8 findet die Treffer vor und nach dem Schlüsselwechsel aus
+[slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md).
+[slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md)
+prüft die Auswahl bei der Umstellung des Tresors. Die fünf Principals aus Q17 stehen bereit für
+[slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md).
+[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet den öffentlichen Port.
+[slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md)
+trägt die REST-Prüfung.
+
+**Laufzeit** · In der Wegwerfkopie `979ff7816` liefen unter JDK 21 mit lokalem Compose-PostgreSQL
+und 5 GiB Speichergrenze drei Abfragen nach der Rechtematrix des `ModelRecalculationPostgresTest`.
+Parallel lief `make -k gates` in einer zweiten Kopie mit 6 GiB. Mandant A enthielt acht vorhandene und
+993 ergänzte Objekte desselben Typs mit `x_given_name=extra` im Zusatzbestand. Das weitere Objekt in B
+liegt außerhalb der 1.001. Der Principal `query-1` suchte mit aktiver Modell-Policy nach `x_given_name=v`
+ohne Limit und Cursor. `System.nanoTime` um `page(1, v).items` ergab 10.060,075 / 9.964,134 / 9.513,955 ms,
+Median 9.964,134 ms. Aufbau und Prüfung der drei Kennungen lagen außerhalb des Zeitfensters.
+Die Zeiten gelten für die gesamte Auswahl unter dieser Last. Die Policy prüft weiterhin jedes lesbare Objekt.
+Die Wellen-Closure von [wave-004-kern](../wave-004-kern.md) berücksichtigt die Bestandsgröße und Fremdlast
+beim Vergleich dieser Messung mit späteren Läufen.
+
+**Läufe** · `make stempel-check` auf `3899ddc86` bestätigte alle Integrations- und Generatoreinheiten.
+`make gates` auf `main` war auf demselben Stand grün.
+
+| E2E-Target | Commit | Exit |
+|---|---|---|
+| `make e2e-embedded` | `3899ddc86` | 0 |
+| `make keycloak-e2e-embedded` | `3899ddc86` | 0 |
+
+**Lerneintrag** · Für eine eigene Policy braucht der Test einen Aufrufer, der das Objekt lesen darf und
+das Suchattribut nicht. Mit und ohne Treffer muss dieselbe Ablehnung folgen. Eine verdeckte letzte Zeile
+deckt zusätzlich einen Cursor auf, der die Existenz eines weiteren Treffers verrät.
+
+**Register** · Belege zur
+[Portzusage](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-797.md),
+zur [Aussage der Tests](../observations/BEO-ALL/test-belegt-nicht-was-sein-name-sagt/evidence/slice-797.md)
+und zur [Messung unter Fremdlast](../observations/BEO-ALL/messung-unter-fremdlast/evidence/slice-797.md).
+Die Wellen-Closure prüft die drei Paarungen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -254,8 +322,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-api`, `blf-engine`,
 `blf-testing` und die Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-25, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/eingabepruefung-vor-berechtigung`,
+**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-25, gegen das
+[Register](../observations/README.md) auf `0f8f94feb` geprüft: `BEO-ALL/eingabepruefung-vor-berechtigung`,
 `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`.
 
 Alle berührten Sub-Areas GF.
