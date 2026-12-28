@@ -326,7 +326,7 @@ class PseudonymPurgeDurchstichTest {
             val dormant = app.pseudonymizationRuns.list(caller.copy(permissions = setOf("runs")), null, null).items
                 .filter { it.kind == PseudonymizationRunKind.REKEY_VAULT }
             assertEquals(2, dormant.size)
-            assertTrue(dormant.all { it.status == PseudonymizationRunStatus.PENDING             val finished = list()            val finished = list() it.processed == 0L })
+            assertTrue(dormant.all { it.status == PseudonymizationRunStatus.PENDING && it.processed == 0L })
             val finished = list()
             assertEquals(2, finished.size)
             for (run in finished) {
