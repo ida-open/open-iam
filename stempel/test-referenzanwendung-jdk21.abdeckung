@@ -1,6 +1,6 @@
 format 1
 einheit test-referenzanwendung-jdk21
-hash 113dc3969c24e8b7c4237673248e55cbeee4f7623847197ef32d269f95850d77
+hash 41440d85de0bf79349efe6b5b43a3d27c3684e4dc0a7abfaec7146e1e53f723f
 klasse 7c4b09db43e1a577 io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000101010101111111111000000000000000
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000001100011
 klasse 07f5c6115bfb6769 io/github/pt9912/openiam/blf/api/ActorIdentities 1111000000000000000
@@ -695,7 +695,7 @@ klasse ab0d67e23cf7ccbd io/github/pt9912/openiam/blf/model/FrameworkLog$Companio
 klasse 0c169507e191c3db io/github/pt9912/openiam/blf/model/Jcs 11111110010111101111111111110111111111011100000000001111
 klasse c0d5c44e53c8930f io/github/pt9912/openiam/blf/model/Jcs$append$$inlined$sortedBy$1 11111
 klasse 26941e88c5a227a0 io/github/pt9912/openiam/blf/model/JsonReader 1111111111
-klasse 42d3c85dea9a69fc io/github/pt9912/openiam/blf/model/JsonReader$Parser 11111111111111110111111111111111111111111111011111111111111111111011011001000000000000111010111001011001011000000110000000001111111111111111
+klasse 42d3c85dea9a69fc io/github/pt9912/openiam/blf/model/JsonReader$Parser 11111111111111110111111111111111111111111111011111111111111111111011011001000000000000111011111001011001011000000110000000001111111111111111
 klasse c03a0ca58f79f16a io/github/pt9912/openiam/blf/model/JsonReader$Parser$ArrayFrame 1111111
 klasse 11cc90540bda092c io/github/pt9912/openiam/blf/model/JsonReader$Parser$ObjectFrame 1111110010111111111
 klasse f8923d244c77b667 io/github/pt9912/openiam/blf/model/JsonValue$Arr 11100000000001
