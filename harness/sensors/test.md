@@ -280,6 +280,13 @@ Belegformen, die abgelösten Beobachtungslisten und die Übernahme aller direkt 
 bisherigen neutralen Kandidaten-Lesemenge. Ein fehlender Auswertungsaufruf oder ein weitergehendes Ausdrucksprofil
 liefert keinen bestätigten Gesamtbefund. Die Beobachtung verändert keine Schutzentscheidung.
 
+## Testbindung der Abhängigkeitsanalyse
+
+Der Test in `blf-engine` prüft die Auswahl der Regelstände, Zugriffsreihenfolge, Lesewege und Schreibziele sowie
+Policy- und Speicherausfall. Die Referenzanwendung reicht allein die Analyse von `BLR-SC-09` an die Engine durch.
+Die unbedingte Aktion der Testwelt ist dort eine konstante Entscheidung mit derselben leeren Lese- und Schreibmenge.
+Die Paketaktivierung mit einer Aktion prüft der Fall nicht.
+
 ## Testbindung fehlender und nicht typprüfbarer Regelstände
 
 `blf-engine` prüft die Objektanlage mit demselben aktiven Regelstand vor und nach einem Typwechsel.

@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Geladener Stand: Regeln, Prozessdefinitionen, `dependencyGraph` und aus der Typprüfung die Aufrufe `if` und
- * `coalesce` vom Typ `DECIMAL` (`DecimalChoices`) und je Regel `REJECT` ihre Lesewege.
+ * `coalesce` vom Typ `DECIMAL` (`DecimalChoices`) und je Bedingung ihre Lesewege.
  */
 class LoadedStand(
     val stand: RuleStand,
@@ -39,6 +39,7 @@ class LoadedStand(
     val processes: List<ProcessDefinition> = emptyList(),
     val decimalChoices: Set<Expr> = emptySet(),
     val validationReads: Map<String, Set<AttributeRead>> = emptyMap(),
+    val decisionReads: Map<String, Set<AttributeRead>> = emptyMap(),
 ) {
     val ruleVersion = RuleVersion(stand.packageId, stand.version)
 }
@@ -63,6 +64,19 @@ class RuleStands(
         catalog.activeStands(tx, tenantId).map { stand ->
             loaded[key(tenantId, stand)] ?: LoadRejections.rules { load(tx, tenantId, stand) }
         }
+
+    /** Jede Katalogauswahl prüft auch nach einem früheren Zugriff den gespeicherten Inhalt (SPEC-041 i)). */
+    internal fun selected(tx: Transaction, tenantId: TenantId, id: String?, version: String?) = LoadRejections.rules {
+        if (version != null) {
+            val stand = of(tx, tenantId, RuleVersion(checkNotNull(id), version))
+                ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
+            listOf(stand)
+        } else {
+            val active = activeVersions(tx, tenantId).filter { id == null || it.packageId == id }
+            if (id != null && active.isEmpty()) throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
+            active.map { load(tx, tenantId, it) }
+        }
+    }
 
     internal fun snapshot(typeId: String) = catalog.snapshot(typeId)
 
@@ -104,7 +118,7 @@ class RuleStands(
         }
         val verified = LoadedStand(
             stand, read.content.rules, checked.graph, read.content.processes, checked.decimalChoices,
-            checked.validationReads,
+            checked.validationReads, checked.decisionReads,
         )
         val cached = loaded.putIfAbsent(key(tenantId, stand), verified)
         if (cached != null) return cached

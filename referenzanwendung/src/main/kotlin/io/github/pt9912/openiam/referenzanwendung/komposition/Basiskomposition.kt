@@ -97,6 +97,7 @@ import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.RestoreInitialization
 import io.github.pt9912.openiam.blf.engine.RuleActivationWork
 import io.github.pt9912.openiam.blf.engine.RuleGraphCalculationPreview
+import io.github.pt9912.openiam.blf.engine.DependencyAnalysis
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.engine.VerifiedBrokerEvent
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
@@ -710,6 +711,12 @@ class Basiskomposition(
         identityPerson?.let { person -> PersonCreationCommands(person::create) }
     val queries: ObjectQueryPort = object : ObjectQueryPort by objects {}
     val rules: RuleCatalogPort = catalog
+
+    /** Liest die Regelabhängigkeiten im Mandanten des Aufrufs (SPEC-456 Nr. 7). */
+    val dependencies = DependencyAnalysis(
+        unitOfWork, authorization, RuleStands(catalog, prozessDeklarationen, engineLimits, engineObservability, clock),
+        audit, counters, clock, initialized, rightsReads, correlationIds,
+    )
 
     /** Liest über die beim Start gebundene Principal- und Ruhenssicht des Identity-Profils. */
     fun identityReads(): ReferenceIdentityReads {

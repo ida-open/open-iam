@@ -41,11 +41,12 @@ data class RuleDependency(
     val readPaths: Set<AttributeRead> = reads.map { AttributeRead(it.typeId, it.attributeId, emptyList()) }.toSet(),
 )
 
-/** Berechnungsgraph, geprüfte `REJECT`-Lesewege je Regelkennung und die dezimalen Aufrufe nach [DecimalChoices]. */
+/** Berechnungsgraph, geprüfte Lesewege von `REJECT` und `DECIDE` und die dezimalen Aufrufe nach [DecimalChoices]. */
 class CheckedPackage(
     val graph: List<RuleDependency>,
     val decimalChoices: Set<Expr>,
     val validationReads: Map<String, Set<AttributeRead>> = emptyMap(),
+    val decisionReads: Map<String, Set<AttributeRead>> = emptyMap(),
 )
 
 /**
@@ -96,6 +97,7 @@ object RuleChecker {
         declarations: ProcessDeclarations?,
     ): CheckedPackage {
         val choices = DecimalChoices.set()
+        val decisionReads = linkedMapOf<String, Set<AttributeRead>>()
         val validationReads = linkedMapOf<String, Set<AttributeRead>>()
         val graph = pkg.rules.mapIndexedNotNull { index, rule ->
             val path = "$.rules[$index]"
@@ -104,7 +106,9 @@ object RuleChecker {
             when (val effect = rule.effect) {
                 is Effect.Decide -> {
                     rule.condition?.let { condition ->
-                        val type = resultType(condition, snapshot, snapshots, mutableSetOf(), choices) { at, reason ->
+                        val reads = linkedSetOf<AttributeRead>()
+                        decisionReads[rule.ruleId] = reads
+                        val type = resultType(condition, snapshot, snapshots, reads, choices) { at, reason ->
                             reject(pkg, rule.ruleId, "$path.when$at", reason)
                         }
                         if (type != boolean) reject(pkg, rule.ruleId, "$path.when", "nicht BOOLEAN")
@@ -144,7 +148,7 @@ object RuleChecker {
             }
         }
         checkTogether(graph)
-        return CheckedPackage(graph, choices, validationReads.toMap())
+        return CheckedPackage(graph, choices, validationReads.toMap(), decisionReads.toMap())
     }
 
     private fun validationCondition(

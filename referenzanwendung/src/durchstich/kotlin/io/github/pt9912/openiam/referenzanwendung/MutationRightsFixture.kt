@@ -105,8 +105,16 @@ internal class MutationRightsFixture(
 
     fun replica(probe: MutationRightsLockProbe? = null) = composition(true, probe)
 
-    private fun composition(enabled: Boolean, probe: MutationRightsLockProbe? = null) = Basiskomposition(
-        ::connect, Basiskomposition.GRANTS + Grant("iam-admin", "object.create", TYPE), clock = Clock { now },
+    /** Komposition mit mandantenweitem Leserecht für die Abfrage des Regelgraphen. */
+    fun schemaReader(sql: MutableList<String> = mutableListOf()) =
+        composition(false, MutationRightsLockProbe(sql) {}, readSchema = true)
+
+    private fun composition(
+        enabled: Boolean, probe: MutationRightsLockProbe? = null, readSchema: Boolean = false,
+    ) = Basiskomposition(
+        ::connect, Basiskomposition.GRANTS + Grant("iam-admin", "object.create", TYPE) +
+            if (readSchema) listOf(Grant("iam-admin", "schema.read", null)) else emptyList(),
+        clock = Clock { now },
         registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive, identityMarkArchive = archive,
         tenantPolicyEnabled = enabled, lease = { take -> { take().let { probe?.observe(it) ?: it } } },
         declaredEventTypes = listOf(MutationRightsModel.DECLARED_EVENT),
@@ -196,7 +204,7 @@ internal class MutationRightsFixture(
         prohibitions: Boolean = false,
     ): RuleStand = submitBytes(MutationRightsModel.bytes(version, readAllowedAfter, plainRead, group, prohibitions))
 
-    private fun submitBytes(bytes: ByteArray): RuleStand =
+    fun submitBytes(bytes: ByteArray): RuleStand =
         app.rules.submit(context, bytes, signing.nachweis(tenant, bytes)).stand
 
     /** Übergibt ein unterschriebenes Paket und aktiviert seinen Stand. */
@@ -728,11 +736,15 @@ internal class MutationRightsFixture(
     }
 }
 
-internal class MutationRightsLockProbe(private val beforeLock: (Int) -> Unit) {
+internal class MutationRightsLockProbe(
+    private val statements: MutableList<String>? = null,
+    private val beforeLock: (Int) -> Unit,
+) {
     val modes = mutableListOf<String>()
 
     fun observe(connection: Connection): Connection = object : Connection by connection {
         override fun prepareStatement(sql: String): PreparedStatement {
+            statements?.add(sql)
             val statement = connection.prepareStatement(sql)
             if (!sql.startsWith("SELECT pg_advisory_xact_lock") || "/* rights:" !in sql) return statement
             return object : PreparedStatement by statement {
