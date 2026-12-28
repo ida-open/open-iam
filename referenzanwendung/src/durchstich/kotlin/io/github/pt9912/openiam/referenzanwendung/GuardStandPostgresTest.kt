@@ -27,8 +27,10 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
+import io.github.pt9912.openiam.blf.model.CanonicalJson
 import java.nio.file.Path
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
@@ -120,13 +122,25 @@ class GuardStandPostgresTest {
     private fun author(principalId: String) = CauseSet.of(setOf(CauseOrigin.COMMAND),
         setOf(ActorRecord("https://idp.example", principalId)))
 
-    private fun execute(test: MutationRightsFixture, snapshot: Boolean) {
+    private fun execute(test: MutationRightsFixture, snapshot: Boolean, backend: CompletableFuture<Int>? = null) {
         val step = ProcessCommandContext(
             test.tenant, ProcessRef("paket", "fuehren", "1.0.0"), UUID.randomUUID(), "setzen", "setzen", null,
             author("operator"), UUID.randomUUID().toString(),
         )
         val port = test.app.boundUpdateCommand()
-        val work = if (snapshot) PostgresUnitOfWork.rightsSnapshot(test::connect) else test.app.unitOfWork
+        val connections = {
+            test.connect().also { db ->
+                if (backend != null) {
+                    db.createStatement().use { statement ->
+                        statement.executeQuery("SELECT pg_backend_pid()").use { rows ->
+                            check(rows.next())
+                            backend.complete(rows.getInt(1))
+                        }
+                    }
+                }
+            }
+        }
+        val work = if (snapshot) PostgresUnitOfWork.rightsSnapshot(connections) else PostgresUnitOfWork(connections)
         work.execute(test.scope) { tx ->
             if (!snapshot) PostgresCounterStore().lock(tx, test.tenant, CounterKey.Rights, CounterMode.EXCLUSIVE)
             port.execute(tx, step, mapOf(
@@ -144,7 +158,8 @@ class GuardStandPostgresTest {
     private fun inParallel(snapshot: Boolean) {
         fixture("guard-lock-$snapshot").use { test ->
             val before = test.versionOf("identity", test.otherIdentity)
-            val work = FutureTask { execute(test, snapshot) }
+            val backend = CompletableFuture<Int>()
+            val work = FutureTask { execute(test, snapshot, backend) }
             try {
                 val linkId = link(test).second
                 test.app.unitOfWork.execute(test.scope) { tx ->
@@ -156,7 +171,7 @@ class GuardStandPostgresTest {
                     PostgresStandCauseStore(test.objects).unite(tx, test.tenant, StandKey.Link(test.otherIdentity),
                         author(MutationRightsFixture.OTHER_PRINCIPAL))
                     Thread(work).start()
-                    awaitRevisionLock(test)
+                    awaitRevisionLock(test, backend.get(10, TimeUnit.SECONDS), work)
                 }
                 val failure = assertThrows<ExecutionException> { work.get(15, TimeUnit.SECONDS) }.cause
                 if (snapshot) {
@@ -184,6 +199,10 @@ class GuardStandPostgresTest {
                 "source_id" to source, "state" to TypedValue.Text("ACTIVE"), "version" to first,
                 "effective_version" to first,
             )))
+            val columns = listOf(mapOf("column" to "name", "attributeId" to "x_given_name", "led" to true))
+            test.records.insert(tx, test.tenant, "iam_source_configuration", Record(mapOf(
+                "source_id" to source, "config_version" to first, "columns" to RecordValue.Json(CanonicalJson.write(columns)),
+            )))
             test.records.insert(tx, test.tenant, "iam_source_link", Record(mapOf(
                 "source_id" to source, "link_id" to link, "identity_id" to RecordValue.Uuid(test.otherIdentity),
                 "key_id" to TypedValue.Text("active"), "correlation_mac" to TypedValue.Text("0".repeat(43)),
@@ -193,18 +212,21 @@ class GuardStandPostgresTest {
         return source.value to link.value
     }
 
-    private fun awaitRevisionLock(test: MutationRightsFixture) {
+    /** Die gemeinsame Schlüsselsperre der Satztabelle liegt vor dem FOR SHARE der Zeile. */
+    private fun awaitRevisionLock(test: MutationRightsFixture, backend: Int, work: FutureTask<Unit>) {
+        val sql = "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE pid = ? " +
+            "AND query LIKE '%pg_advisory_xact_lock_shared%' AND cardinality(pg_blocking_pids(pid)) > 0)"
         test.connect().use { db ->
-            val sql = "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname=current_database() " +
-                "AND query LIKE '%iam_source_revision%FOR SHARE%' AND cardinality(pg_blocking_pids(pid)) > 0)"
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
             db.prepareStatement(sql).use { statement ->
-                while (System.nanoTime() < deadline) {
+                statement.setInt(1, backend)
+                val limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+                while (System.nanoTime() < limit) {
                     if (statement.executeQuery().use { it.next() && it.getBoolean(1) }) return
+                    if (work.isDone) work.get()
                     Thread.sleep(10)
                 }
+                error("Prozess wartet nicht auf die Verknüpfungslage")
             }
-            error("Prozess wartet nicht auf die Verknüpfungslage")
         }
     }
 }

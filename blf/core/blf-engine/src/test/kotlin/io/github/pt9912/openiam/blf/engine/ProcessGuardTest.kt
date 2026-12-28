@@ -18,7 +18,7 @@ import org.junit.jupiter.api.assertThrows
 
 /** @spec SPEC-366 Nr. 1 a) Wächter eines Prozessbefehls mit und ohne Delta und erneuter Standlesung */
 internal class ProcessGuardTest : ProcessValidationFixture() {
-    private val source = seed("article", 1, "blank" to no(), "score" to TypedValue.Integer(7))
+    private val source = seed("article", 1, "blank" to no(), "score" to TypedValue.Integer(7), "code" to TypedValue.Text("alt"))
     private val target = seed("unit", 2)
     private val other = seed("unit", 3)
     private val offer = StandKey.Offers("reviewers")

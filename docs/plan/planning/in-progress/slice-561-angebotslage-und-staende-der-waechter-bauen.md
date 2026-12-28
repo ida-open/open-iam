@@ -162,6 +162,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/README.md`, `harness/sensors/` | update | Zeilen der geänderten Läufe |
 | `ProcessCommandChecks.kt`, `ObjectMutationHooks.kt` | update | Beide Prozesspfade teilen sich das Vereinigen der Lesemengen und die erneute Prüfung |
 | `ProcessGuardTest.kt`, `ProcessValidationFixture.kt`, `ObjectValidationFixture.kt`, `TestGuard.kt` | update oder neu | L4 bis L6, L10, L12 bis L15 |
+| `PostgresStores.kt` | update | L9: Im Rechtesnapshot liest `get` die vorhandene gesperrte Zeile mit `FOR SHARE` |
 | `GuardStandPostgresTest.kt`, `MutationRightsFixture.kt`, `MutationRightsModel.kt`, `BoundUpdateCommand.kt` | update oder neu | L1 bis L3 im Prozess, L8 und L9 am gebundenen Handler |
 | `Basiskomposition.kt`, `BasiskompositionTest.kt` | update | B1 und interne Bindung des Handlers für die Wahl des Isolationsgrads |
 
@@ -205,7 +206,11 @@ angelegt.
 L1, L2, L8 und L9 vereinigen U bzw. X über `StandCauseStore.unite`: Der Aufruf `source.unlink` entsteht in slice-460,
 das `SEC-53` (k) damit führt. L8 und L9 warten auf die Sperre in der Datenbank, nicht auf eine Zeit.
 L9 ruft den Handler der Basiskomposition in einer Transaktion von `PostgresUnitOfWork.rightsSnapshot`, weil die
-Prozesse selbst unter `READ COMMITTED` laufen.
+Prozesse selbst unter `READ COMMITTED` laufen. Beide Fälle beobachten den wartenden Backend-Prozess mit
+`pg_blocking_pids`. Die Schlüsselsperre der Datensätze ordnet die Zugriffe auf die Quellrevision. Bei der Lesung
+unter `REPEATABLE READ` macht `FOR SHARE` eine inzwischen fortgeschriebene Zeile zum Konflikt.
+L9 deckt den Konflikt an einer vorhandenen Quellrevision ab. Die Prüfung umfasst die erste Anlage einer
+Quellrevision außerhalb des Snapshots nicht.
 
 **Satztabelle.**
 

@@ -595,7 +595,10 @@ class PostgresRecordStore internal constructor(
         checkKey(database, table, columns, key)
         RecordLocks(database, tenantId, table).acquire(key, lock)
         val where = columns.joinToString("") { " AND $it = ?" }
-        val sql = "SELECT * FROM ${identifier(table)} ${wherePrefix(tenantId)}$where"
+        // Die Schlüsselsperre gilt auch bei fehlender Zeile. Im Rechtesnapshot meldet die Zeilensperre eine
+        // Fortschreibung seit dem Snapshot als Serialisierungskonflikt (SPEC-402 Nr. 7 d)).
+        val rowLock = if ((tx as? JdbcTransaction)?.prelockedRights == true && lock != LockMode.NONE) " FOR SHARE" else ""
+        val sql = "SELECT * FROM ${identifier(table)} ${wherePrefix(tenantId)}$where$rowLock"
         return database.query(sql, tenantParameters(tenantId) + key.map(::recordParameter)) { rows ->
             if (rows.next()) record(database, table, rows) else null
         }
