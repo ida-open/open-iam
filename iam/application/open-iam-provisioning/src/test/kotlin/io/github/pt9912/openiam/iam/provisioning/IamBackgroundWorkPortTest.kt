@@ -325,13 +325,23 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
 
     @Test
     fun `ALL_TENANTS meldet den anderen Fehlercode des Mandanten und endet mit PERSISTENCE_UNAVAILABLE`() {
+        assertSchemaFailure(WorkScope.AllTenants)
+    }
+
+    /** @spec SPEC-486 Nr. 1 b) Der Einzelaufruf meldet die Ursache und setzt den Portcode um. */
+    @Test
+    fun `der Einzelaufruf meldet den Schemafehler und endet mit PERSISTENCE_UNAVAILABLE`() {
+        assertSchemaFailure(WorkScope.Tenant(broken))
+    }
+
+    private fun assertSchemaFailure(scope: WorkScope) {
         registry.insert(installation, Tenant(broken, TenantState.ACTIVE, 1, Instant.EPOCH))
         val log = WorkSignals()
         val tenants = FindFails(registry, broken, BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED))
 
         val failure = assertThrows<BlfException> {
             port(tenants = tenants, failing = TransactionScope.Tenant(deleted), observability = log)
-                .runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.AllTenants)
+                .runDue(IamBackgroundWork.PROVISIONING_ORDER, scope)
         }
 
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
