@@ -48,7 +48,7 @@ Plan trägt diese Szenarien, und kein Fall nennt ihre Kennung.
 - Kein `POL-E2E-046` — das trägt
   [slice-647](slice-647-gleichzeitige-aenderungen-zum-eigenen-vorteil-in-zielen.md).
 - Kein `REG-E2E-003` bis `REG-E2E-007` — sie tragen
-  [slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) und
+  [slice-645](../next/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) und
   [slice-646](../in-progress/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md).
 - Kein `SEC-55` und kein `SEC-56` — [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) und
   [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md). Den ganzen Katalog aus `SPEC-057`
