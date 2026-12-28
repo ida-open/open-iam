@@ -184,6 +184,15 @@ Policy-Fällen aus §3. Den Aufbau ohne Rolle und die Installation grenzt §1 ab
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
 
+### Fall → Ziel
+
+Der Vertrag zur expliziten Anwahl entfällt mit dem Schalter. Der Start ohne Rolle und die Abweisung einer Rolle
+ohne Quelle werden getrennt geprüft.
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `BasiskompositionTest` „Modellpolicy in Bestandsprofil und Identity-Profil ohne Rolle meldet EffectiveRoleSource“ | `GleichheitsformenStartTest` „eine Registry mit Rolle ohne Identität endet bereits vor dem Verbindungsaufbau“ | `BasiskompositionTest` „Identity ohne Rolle verwendet die feste Zuteilung“ |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
