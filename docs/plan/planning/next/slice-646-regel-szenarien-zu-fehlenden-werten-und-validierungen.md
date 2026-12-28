@@ -45,11 +45,13 @@ neu.
 - Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
 - Kein `REG-E2E-003`, `-004` und `-007` — [slice-645](../open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md),
   eigene Szenarien, eigener Aufbau.
-- Kein Löschen der Vorgesetzten (F6) — [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) in
+- Kein Löschen der Vorgesetzten (F6) —
+  [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) in
   `wave-005-iam`; bis dahin weist der Objektport das Löschen einer Identität ab. `REG-E2E-006` ist erst mit ihm
   vollständig belegt.
 - Kein Lauf in der verteilten Komposition — sie baut
-  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), das die Fälle dort wiederholt.
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md),
+  das die Fälle dort wiederholt.
 
 ## 2. Definition of Done
 

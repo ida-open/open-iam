@@ -45,7 +45,8 @@ abgewiesen, Rechenergebnisse stimmen bis zur letzten Stelle, und zwei Pakete kom
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
-- Kein `REG-E2E-005` und `-006` — [slice-646](../next/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md),
+- Kein `REG-E2E-005` und `-006` —
+  [slice-646](../next/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md),
   der eigene Aufbauten braucht.
 - Kein `REG-E2E-014` — es prüft Entzüge über Quellen, Anfragen und Kampagnen, die erst die IAM-Wellen bauen; Träger ist
   [slice-706](slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md).

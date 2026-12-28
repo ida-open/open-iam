@@ -229,7 +229,8 @@ laufen in `make e2e-embedded`; ihr `@spec`-Tag nennt `SEC-43`.
 
 ### Löschen unter einer Validierung
 
-Aus [slice-646](../next/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md): Bis zu diesem Slice weist der
+Aus [slice-646](../next/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md):
+Bis zu diesem Slice weist der
 Objektport das Löschen einer Identität ab.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
