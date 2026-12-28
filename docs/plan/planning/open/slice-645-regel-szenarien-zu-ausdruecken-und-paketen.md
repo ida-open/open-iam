@@ -40,13 +40,13 @@ abgewiesen, Rechenergebnisse stimmen bis zur letzten Stelle, und zwei Pakete kom
 
 **Herkunft:** [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) verlangt `REG-E2E-003` bis `-007` und
 `-014`. Für 003 bis 007 nannte kein Plan einen Träger; 005 und 006 trägt
-[slice-646](../next/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md).
+[slice-646](../in-progress/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
 - Kein `REG-E2E-005` und `-006` —
-  [slice-646](../next/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md),
+  [slice-646](../in-progress/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md),
   der eigene Aufbauten braucht.
 - Kein `REG-E2E-014` — es prüft Entzüge über Quellen, Anfragen und Kampagnen, die erst die IAM-Wellen bauen; Träger ist
   [slice-706](slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md).
@@ -128,7 +128,7 @@ die berechneten Attribute folgen im Auftrag. Bestimmt das Framework sie schon vo
 | `REG-E2E-003` | A1 |
 | `REG-E2E-004`: jeder Wert | A2 bis A5; „in beiden Läufen gleich“ [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | `REG-E2E-007` | A6 bis A9 |
-| [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function, Zeile „Regel-E2E“ | A1 bis A9; `REG-E2E-005`, `-006` [slice-646](../next/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md); verteilter Lauf [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function, Zeile „Regel-E2E“ | A1 bis A9; `REG-E2E-005`, `-006` [slice-646](../in-progress/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md); verteilter Lauf [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | DoD Abweisung / Rechnen / Zwei Pakete | A1 / A2 bis A5 / A6 bis A9 |
 
 ## 4. Trigger
