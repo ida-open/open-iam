@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-123` („Ausgewertete Regeln“) —
 gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-645)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23; fortgeschrieben 2026-12-25.
 
@@ -49,9 +49,10 @@ abgewiesen, Rechenergebnisse stimmen bis zur letzten Stelle, und zwei Pakete kom
   [slice-646](../in-progress/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md),
   der eigene Aufbauten braucht.
 - Kein `REG-E2E-014` — es prüft Entzüge über Quellen, Anfragen und Kampagnen, die erst die IAM-Wellen bauen; Träger ist
-  [slice-706](slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md).
+  [slice-706](../open/slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md).
 - Kein Lauf in der verteilten Komposition — sie baut
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), das die Fälle dort wiederholt.
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md),
+  das die Fälle dort wiederholt.
 
 ## 2. Definition of Done
 
@@ -119,16 +120,16 @@ Aussagen-Berührung steht hier gar nicht.
 A9 trägt je Paket eine Validierung: Die Änderung selbst wertet allein Validierungen und das Berechtigungsmodell aus;
 die berechneten Attribute folgen im Auftrag. Bestimmt das Framework sie schon vor dem Schreiben
 (`SPEC-123`, „Ausgewertete Regeln“ a)), nennt `evaluations` ihre Stände heute nicht; das trägt
-[slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md).
+[slice-789](../open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md).
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
 | `REG-E2E-003` | A1 |
-| `REG-E2E-004`: jeder Wert | A2 bis A5; „in beiden Läufen gleich“ [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| `REG-E2E-004`: jeder Wert | A2 bis A5; „in beiden Läufen gleich“ [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | `REG-E2E-007` | A6 bis A9 |
-| [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function, Zeile „Regel-E2E“ | A1 bis A9; `REG-E2E-005`, `-006` [slice-646](../in-progress/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md); verteilter Lauf [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function, Zeile „Regel-E2E“ | A1 bis A9; `REG-E2E-005`, `-006` [slice-646](../in-progress/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md); verteilter Lauf [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | DoD Abweisung / Rechnen / Zwei Pakete | A1 / A2 bis A5 / A6 bis A9 |
 
 ## 4. Trigger
@@ -166,7 +167,7 @@ dasteht.
 - Die Dauer von `make e2e-embedded` wächst; die Fälle zu A1 und A2 bis A5 teilen sich je eine Komposition —
   **Ausgang:** bei der Closure.
 - `REG-E2E-014` läuft erst in `wave-005-iam`; Träger ist
-  [slice-706](slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md) — **Ausgang:** bei der Closure.
+  [slice-706](../open/slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md) — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-057` (`SEC-53` (n), (o) und (p)) · `SPEC-402` Nr. 7 e) — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-644)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23; fortgeschrieben 2026-12-25.
 
@@ -40,7 +40,8 @@ oder führt sie das erwartete Ereignis herbei, bekommt sie sie nicht.
 
 - Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
 - Kein Lauf in der verteilten Komposition — sie baut
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), das die Fälle dort wiederholt.
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md),
+  das die Fälle dort wiederholt.
 - Keine übrigen Buchstaben von `SEC-53` — ihre Träger stehen in
   [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) §3.
 
@@ -54,7 +55,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Szenarien:** `SEC-53` (n), (o) und (p) laufen mit ihren Gegenproben in `make e2e-embedded`, ausgenommen
-      „`result` im Feld“ ([slice-312](slice-312-produktive-prozessausdruecke-anbinden.md)); jede übrige dort genannte
+      „`result` im Feld“ ([slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md));
+      jede übrige dort genannte
       Mutation wird rot.
 
 ### Abnahme- und Closure-Pflichten
@@ -117,7 +119,7 @@ greift die Standwahl nicht, und keine Handlung von U löst den Prozess aus. Die 
 | `SEC-53` (n): Ablauf und Orakel; Gegenproben | N1; N2 |
 | `SEC-53` (o): Ablauf und Orakel; Gegenprobe | N3; N4 |
 | `SEC-53` (p): Ablauf und Orakel; Gegenprobe | N5; N6 |
-| Teilfall „`result` im Feld“ in (n) | Ausnahme: [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md), Zelle R-2; liegt er vorher ohne R-2 in `done/`, trägt dieser Slice die Zelle |
+| Teilfall „`result` im Feld“ in (n) | Ausnahme: [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md), Zelle R-2; liegt er vorher ohne R-2 in `done/`, trägt dieser Slice die Zelle |
 | DoD Szenarien | N1 bis N6 |
 
 ## 4. Trigger
