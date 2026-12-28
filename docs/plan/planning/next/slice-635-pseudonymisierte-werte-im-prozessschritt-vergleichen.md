@@ -48,8 +48,8 @@ läuft. Prozessfelder und Entscheidungsregeln dürfen den Vergleich über Relati
   [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
   baut sie;
   hier prüft ein Fall den Code bis zum Prozesskern.
-- Kein `result` und keine Eingaben daraus — [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md). Keine
-  Wirkung `REQUEST_ACTION` — [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+- Kein `result` und keine Eingaben daraus — [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md). Keine
+  Wirkung `REQUEST_ACTION` — [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 
 ## 2. Definition of Done
 
@@ -111,8 +111,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** etwa 13 Kotlin-Dateien, davon rund 6 mit einer Zeile. **Gemeinsame Dateien:** `ProcessStepEvaluation.kt`
-und `RuleChecker.kt` mit [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
-[slice-312](slice-312-produktive-prozessausdruecke-anbinden.md), die danach folgen.
+und `RuleChecker.kt` mit [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
+[slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md), die danach folgen.
 
 **Matrix nach Klassen:**
 
@@ -137,8 +137,8 @@ und `RuleChecker.kt` mit [slice-303](slice-303-entscheidungswirkungen-an-die-lau
 |---|---|
 | `SPEC-238` Nr. 1 vor a): jede Auswertung der Engine, auch im Prozessschritt | P3, P9 |
 | a) Dekorator in der Komposition | C1 |
-| c) Satz 1 und 2: gesetzter und vorgegebener Wert | Ausnahme: [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
-| c) Satz 3: Wert auf der Ereignisgrundlage | Ausnahme: [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O6, O14); bis dahin ist ein solches Feld `EVALUATION_ERROR` und die Position offen, nie „ungleich“ |
+| c) Satz 1 und 2: gesetzter und vorgegebener Wert | Ausnahme: [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
+| c) Satz 3: Wert auf der Ereignisgrundlage | Ausnahme: [slice-787](../open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O6, O14); bis dahin ist ein solches Feld `EVALUATION_ERROR` und die Position offen, nie „ungleich“ |
 | `SPEC-238` Nr. 1: gilt auch im Prozessschritt; Zulässigkeit mit `PROCESS_DEFINITION_INVALID` | T1, T2, P3 |
 | d) Satz 2: frühere Version und Position eines Kandidaten | P1, P3 |
 | d) Satz 3: Zwischenänderung macht den Vergleich weder anders noch unentscheidbar | P1 |
@@ -150,7 +150,7 @@ und `RuleChecker.kt` mit [slice-303](slice-303-entscheidungswirkungen-an-die-lau
 | `SPEC-457` Nr. 5 a): Vergleich eines Kandidatenwerts nach `SPEC-238` Nr. 1 d); fremder Mandant vor jedem Zugriff | P3; bestehender Fall |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „frühere Version“ | P1, P2 |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „Prozesskern-Tests, Ausfall“ | [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); Verbindung P5 |
-| `PSEUDO-E2E-023` | [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| `PSEUDO-E2E-023` | [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | DoD Auswertung / Übergabe | P1 bis P9, C1 / T1, T2 |
 
 ## 4. Trigger
@@ -165,13 +165,13 @@ liegt in
 [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) ist
 erfüllt. [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt
 auf `main`. Kein Slice in `in-progress/` nennt in §3 `ProcessStepEvaluation.kt` oder `Evaluator.kt` (Ort: Pläne in
-`in-progress/`), namentlich [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
-[slice-312](slice-312-produktive-prozessausdruecke-anbinden.md) und
-[slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md). Das
+`in-progress/`), namentlich [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
+[slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md) und
+[slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md). Das
 [Planreview](../../../reviews/2026-12-25-slice-635-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau nach Angabe
 des Koordinators am 2026-12-25 freigegeben, nach slice-615 und slice-434.
 
-**[slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) darf daneben laufen:** Beide geben in
+**[slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) darf daneben laufen:** Beide geben in
 `RuleChecker.kt` je eine eigene Art von Ausdruck frei und reichen in `Basiskomposition.kt` dieselbe Quelle an
 verschiedene Klassen. Wer als Zweiter auf `main` geht, gleicht beide Stellen ab und erzeugt die Sollform neu.
 

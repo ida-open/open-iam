@@ -43,7 +43,7 @@ folgt `stepAttempts`, das bei diesen Durchläufen gleich bleibt, und wächst des
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Vergleich pseudonymisierter Werte im Schritt —
-  [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Hier liefern Auswertung und
+  [slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Hier liefern Auswertung und
   Befehl
   den Code aus einem gestellten Fehler.
 - Keine Änderung an der Neuberechnung: Sie behält ihre Höchstzahl und endet in `QUARANTINED`

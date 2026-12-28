@@ -41,7 +41,7 @@ wählen.
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-641-plan-review.md), F-1): aus
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
 Allein diese Zellen brauchen den Vergleich aus
-[slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
+[slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
 
 **Ist:** Ein solcher Vergleich ist `EVALUATION_ERROR` und die Position offen, nie „ungleich“; es entsteht kein falsches
 Ergebnis.
@@ -58,7 +58,7 @@ nutzbaren Schlüssel, obwohl nichts geschrieben wird.
 
 - Keine Ausgänge bei offener Position —
   [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
-- Kein neuer Vergleich — [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) bindet ihn auch
+- Kein neuer Vergleich — [slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) bindet ihn auch
   an gespeicherte Eingaben.
 - Keine berechneten Attribute auf O — [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md).
 - Keine Wiederholungsregel bei Ausfall der Schlüsselverwaltung — sie steht seit
@@ -143,18 +143,18 @@ Dazu A15 aus [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrund
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) vorher in `done/` liegen.
 
 Den vernichteten Schlüssel (früher O3) belegt
-[slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) mit P9 (c), den Ausfall an gespeicherten
+[slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) mit P9 (c), den Ausfall an gespeicherten
 Eingaben mit P9 (d).
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-401` Nr. 4 a) (5) „Offen“: Schlüssel vernichtet; Ausfall an gespeicherten Eingaben | Ausnahme: [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) (P9) |
+| `SPEC-401` Nr. 4 a) (5) „Offen“: Schlüssel vernichtet; Ausfall an gespeicherten Eingaben | Ausnahme: [slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) (P9) |
 | (5) „Offen“: inzwischen pseudonymisiert | O2 |
 | (5): gleicher Wert auf beiden Wegen ist nicht offen | O20; übrige Attribute: Ausnahme, [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) (O16) |
 | (2) letzter Satz; `SPEC-238` Nr. 1 c) Satz 3 | O6, O14, O19 |
-| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Teil „pseudonymisiert“ | O2; vernichteter Schlüssel [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
+| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Teil „pseudonymisiert“ | O2; vernichteter Schlüssel [slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | `SPEC-241` Nr. 1: gespeicherte Versionen behalten nach dem Release den Klartext | O2 |
 | `PSEUDO-E2E-024` (f) | O14; die übrigen Fälle: Ausnahme, [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) und [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | `SPEC-457` Nr. 5 a): `evaluatedAttributes`, jeder andere Klartext ohne Form | O6, O2 |
@@ -170,7 +170,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
-[slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) liegen in `done/`. Kein Slice in
+[slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) liegen in `done/`. Kein Slice in
 `in-progress/` nennt in §3 `ProcessStepEvaluation.kt`, `OriginalStateValues.kt` oder `OriginalStateRecording.kt` (Ort:
 die Pläne in `in-progress/`). Der Satz zu offenen Positionen steht auf `main`. Die Sätze
 des Architects zu `SPEC-457` Nr. 5 a) und Nr. 6 h) und zu `SPEC-401` Nr. 4 a) (5) (Vergleich an einem

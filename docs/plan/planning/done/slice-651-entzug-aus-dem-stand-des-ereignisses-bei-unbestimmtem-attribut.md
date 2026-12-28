@@ -250,7 +250,7 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 | (7): der folgende Befehl wertet neu aus | V2, V11 |
 | `SPEC-457` Nr. 5 a): direkte Attribute allein aus der Instanz des Kandidaten, Version der Position; Relationen aus der bisherigen Lesesicht | V2, V7; V5 |
 | Nr. 5 a): Version einer überlagerten oder entfernten Position | Ausnahme: ohne eigene Einträge gibt es keine; mit Einträgen [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
-| Nr. 5 a): Vergleich eines pseudonymisierten Werts | Ausnahme: [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
+| Nr. 5 a): Vergleich eines pseudonymisierten Werts | Ausnahme: [slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | Nr. 5 a): gemeinsamer Lesestand beider Kandidaten, auch nach fremder Änderung | V12 |
 | Nr. 5 a): Mandant vor jedem Zugriff | bestehender Fall in `ProcessStepEvaluationTest.kt` |
 | Nr. 5 a) schweigt zur Auswertung nach einer eigenen Schreibung derselben Transaktion | Der Slice braucht sie nicht: V11 hält die Reihenfolge |
