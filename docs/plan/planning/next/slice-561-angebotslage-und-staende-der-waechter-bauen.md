@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 und j) · `SPEC-441` Nr. 4 g) und Nr. 9 (`PERS-CT-29`) · `SPEC-401` Nr. 1, 2 und Nr. 4 d) · `SPEC-461` Nr. 3 ·
 `SPEC-356` Nr. 7 · `SPEC-057` (`SEC-53` (q) ohne die Policy; Kern für (j) und (k)) · `ARC-004`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-561)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-19.
 
