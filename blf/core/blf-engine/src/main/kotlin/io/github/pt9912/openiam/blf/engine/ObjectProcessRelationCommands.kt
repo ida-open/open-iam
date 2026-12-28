@@ -1,7 +1,5 @@
 package io.github.pt9912.openiam.blf.engine
 
-import io.github.pt9912.openiam.blf.api.StandKey
-import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
@@ -17,25 +15,26 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.MutationTargets
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
-import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
+import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.RegisteredRelation
 import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.RightsCheckContext
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WriteContext
-import io.github.pt9912.openiam.blf.api.WritePath
-import io.github.pt9912.openiam.blf.api.WriteValidations
+import io.github.pt9912.openiam.blf.model.LoadRejections
 import java.util.UUID
 
 /**
@@ -49,7 +48,7 @@ import java.util.UUID
  *
  * Ein wirksamer Befehl wertet die aktiven Validierungen am Objekt der Quelle mit den vorgesehenen Beziehungen aus
  * (SPEC-461 Nr. 3), auch `DELETE_RELATION`. `prepare` liest und rechnet sie vor dem Rechtevergleich und meldet sie
- * danach; ein Fehler beim Laden der Stände und `PSEUDONYMIZATION_UNAVAILABLE` enden sofort.
+ * danach. Ein Ladefehler endet sofort. Die Pseudonymisierung meldet ihren Ausfall vor dem Rechtevergleich.
  *
  * Bei der Standwahl (SPEC-401 Nr. 3 b)) führt `prepare` Sperren und alle Prüfungen samt Rechtevergleich aus und
  * schreibt nichts; `apply` schreibt Relationen, Ereignisse und Audit des vorbereiteten Befehls oder gibt das
@@ -183,24 +182,21 @@ class ObjectProcessRelationCommands internal constructor(
             listOfNotNull(current))
         val stand = StandKey.Edges(stored.typeId, stored.id, relationTypeId)
         val ends = locked.values.filterNotNull().map { StandKey.Position(it.typeId, it.id) }
-        val context = checks.reading(tx, chosen, writer.requiredStandCauses(), listOf(stand) + ends)
-        checkKnown(context, command, rejection)
-        val write = WriteContext(
-            tenantId, context.causes, checks.triggering(tx, context, persons), context.correlationId,
-            WritePath.OBJECT_COMMAND, WriteValidations.APPLY,
+        val existing = checks.reading(tx, chosen, writer.requiredStandCauses(), listOf(stand) + ends)
+        checkKnown(existing, command, rejection)
+        val read = if (plan.changes) validation.read(tx, stored, plan) else null
+        val validated = read?.stands(written = emptySet(), created = false).orEmpty()
+        val (judged, judgedWrite) = checks.guarded(
+            tx, existing, writer.requiredStandCauses(), mutations, command.proposed(plan), validated, persons, rejection,
+            withdrawing = command.kind == Kind.DELETE,
         )
-        mutations.rejection(tx, write) { plan.mutation(stored.id) }?.let { throw rejection.of(it) }
+        read?.requireBoundReaders()
         if (!plan.changes) {
             val result = CommandResult(
                 CommandResult.Outcome.NO_EFFECT, plan.requested.singleOrNull()?.second?.relationId,
             )
-            return Prepared(context, stored.id, plan, write, null, stand, result)
+            return Prepared(judged, stored.id, plan, judgedWrite, null, stand, result)
         }
-        val read = validation.read(tx, stored, plan)
-        val validated = read?.stands(written = emptySet(), created = false).orEmpty()
-        val judged = checks.reading(tx, context, writer.requiredStandCauses(), validated)
-        checkKnown(judged, command, rejection)
-        val judgedWrite = checks.judging(tx, write, judged, persons)
         val checked = checkRights(tx, judged, prepared, handle, judgedWrite, plan, stored.id, rejection)
         validation.report(read, rejection)
         val effective = judgedWrite.copy(evaluations = rejection.evaluated.entries())
@@ -273,6 +269,11 @@ class ObjectProcessRelationCommands internal constructor(
         val kind: Kind, val relationTypeId: String, val sourceId: UUID,
         val targetId: UUID?, val removedTargetId: UUID?,
     ) {
+        fun proposed(plan: RelationPlan) = plan.mutation(sourceId).copy(
+                requestedAdditions = listOfNotNull(targetId?.let { RelationRef(relationTypeId, sourceId, it) }),
+                requestedRemovals = listOfNotNull(removedTargetId?.let { RelationRef(relationTypeId, sourceId, it) }),
+            )
+
         companion object {
             fun of(commandType: String, fields: Map<String, ObjectValue>): RelationCommand {
                 val relationTypeId = text(fields, RELATION_TYPE_ID)

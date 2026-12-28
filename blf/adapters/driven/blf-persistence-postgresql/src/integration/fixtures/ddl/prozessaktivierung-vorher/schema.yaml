@@ -393,6 +393,24 @@ tables:
       sequence: { required: true, type: biginteger }
       tenant_id: { max_length: 64, required: true, type: text }
     primary_key: [tenant_id, object_id, package_id, attribute_id]
+  blf_reidentification_grant:
+    columns:
+      approved_at: { timezone: true, type: datetime }
+      approved_by: { type: text }
+      attribute_ids: { required: true, type: text }
+      expires_at: { required: true, timezone: true, type: datetime }
+      grant_id: { required: true, type: uuid }
+      object_id: { required: true, type: uuid }
+      purpose: { required: true, type: text }
+      requested_at: { required: true, timezone: true, type: datetime }
+      requested_by: { required: true, type: text }
+      status: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      type_id: { required: true, type: text }
+      used_at: { timezone: true, type: datetime }
+    indices:
+      - { columns: [tenant_id, status, expires_at], name: blf_reidentification_grant_expiry }
+    primary_key: [tenant_id, grant_id]
   blf_rule_package_lifecycle:
     columns:
       digest: { required: true, type: text }
@@ -434,8 +452,8 @@ tables:
   blf_stand_cause:
     columns:
       causes: { required: true, type: text }
-      object_id: { required: true, type: uuid }
-      object_type_id: { required: true, type: text }
+      object_id: { type: uuid }
+      object_type_id: { type: text }
       related_object_id: { type: uuid }
       setup: { required: true, type: boolean }
       stand_key: { required: true, type: text }

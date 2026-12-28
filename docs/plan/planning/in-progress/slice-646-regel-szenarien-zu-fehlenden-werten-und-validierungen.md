@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-466` (`REG-E2E-005`, `REG-E2E-006`) · `SPEC-460` · `SPEC-461` — gelesen, nicht
 geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-646)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23; fortgeschrieben 2026-12-25.
 
@@ -43,13 +43,15 @@ neu.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
-- Kein `REG-E2E-003`, `-004` und `-007` — [slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md),
+- Kein `REG-E2E-003`, `-004` und `-007` — [slice-645](../open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md),
   eigene Szenarien, eigener Aufbau.
-- Kein Löschen der Vorgesetzten (F6) — [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) in
+- Kein Löschen der Vorgesetzten (F6) —
+  [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) in
   `wave-005-iam`; bis dahin weist der Objektport das Löschen einer Identität ab. `REG-E2E-006` ist erst mit ihm
   vollständig belegt.
 - Kein Lauf in der verteilten Komposition — sie baut
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), das die Fälle dort wiederholt.
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md),
+  das die Fälle dort wiederholt.
 
 ## 2. Definition of Done
 
@@ -62,7 +64,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Fehlende Werte:** `REG-E2E-005` läuft grün, je Wirkung mit und ohne `coalesce`.
 - [ ] **Validierungen:** `REG-E2E-006` läuft grün, ausgenommen das Löschen
-      ([slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md)).
+      ([slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md)).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -115,8 +117,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Satz | Ausgang |
 |---|---|
 | `REG-E2E-005` | F1 bis F3 |
-| `REG-E2E-006` | F4, F5, F7; Löschen des Ziels: Ausnahme, [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) |
-| [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function, Zeile „Regel-E2E“ | F1 bis F5, F7; Löschen des Ziels [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md); Übriges [slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md); verteilter Lauf [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| `REG-E2E-006` | F4, F5, F7; Löschen des Ziels: Ausnahme, [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) |
+| [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function, Zeile „Regel-E2E“ | F1 bis F5, F7; Löschen des Ziels [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md); Übriges [slice-645](../open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md); verteilter Lauf [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | DoD Fehlende Werte / Validierungen | F1 bis F3 / F4, F5, F7 |
 
 ## 4. Trigger
@@ -128,7 +130,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) liegt in `done/`, `DECIDE` ist angebunden.
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben. Der Slice ändert
 `MutationRightsFixture.kt` nicht; braucht er es doch, stimmt er sich mit
-[slice-737](slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) ab. Das
+[slice-737](../open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) ab. Das
 [Planreview](../../../reviews/2026-12-25-slice-646-plan-review.md) ist eingearbeitet.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -153,7 +155,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - `REG-E2E-006` bleibt bis slice-460 unvollständig — **Ausgang:** weiter offen,
-  [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md).
+  [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md).
 
 ## 7. Closure-Notiz
 

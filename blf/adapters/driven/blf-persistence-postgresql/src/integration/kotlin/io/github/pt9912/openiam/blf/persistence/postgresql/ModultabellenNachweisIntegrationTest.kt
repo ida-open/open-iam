@@ -430,6 +430,29 @@ class ModultabellenNachweisIntegrationTest {
         assertFalse(austragen(url, ressource("blf-security")))
     }
 
+    /** @spec SPEC-256 Nr. 1 · die nachgerüstete Freigabetabelle der Rückführung steht im Nachweis */
+    @Test
+    fun `H10 Die Nachrüstung der Freigabetabelle schreibt den Nachweis fort`() {
+        val freigabetabelle = "blf_reidentification_grant"
+        val vorher = Modulnachweis.ohne(alle, freigabetabelle)
+        val url = umgebung.datenbank(REFERENZSCHEMA)
+        umgebung.sql(url, "DROP TABLE $freigabetabelle")
+        uebernehmen(url, vorher)
+        assertFalse(austragen(url, ressource("blf-security")))
+        val fortgeschrieben = verbunden(url) {
+            PostgresReplayCatalogSetup.migrateModules(it, PostgresModuleMigration(vorher, alle),
+                hinweg("reidentification-grant-upgrade"))
+        }
+        assertTrue(fortgeschrieben)
+        assertEquals(alle.manifest, zuordnungIn(url))
+        assertTrue(austragen(url, ressource("blf-security")))
+        umgebung.sql(url, "INSERT INTO $freigabetabelle (grant_id, object_id, attribute_ids, purpose, " +
+            "requested_at, requested_by, status, tenant_id, type_id, expires_at) VALUES " +
+            "('${UUID.randomUUID()}', '${UUID.randomUUID()}', '[]', 'LEGAL_OBLIGATION', now(), '{}', " +
+            "'REQUESTED', '$B', 'person', now() + interval '1 hour')")
+        assertFalse(austragen(url, ressource("blf-security")))
+    }
+
     /** @spec SPEC-256 Nr. 1 · die nachgerüstete Freigabeliste der Installation, eine Tabelle ohne Mandanten */
     @Test
     fun `H10 Die Nachrüstung der Freigabeliste der Installation schreibt den Nachweis fort`() {

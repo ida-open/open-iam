@@ -69,7 +69,7 @@ internal class ProzessPseudonymFixture(
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val stock = RecordPseudonymKeyStore(PostgresRecordStore(javaClass.classLoader, listOf("blf-security")))
     private val operator = Actor("https://idp.example", "operator")
-    private val caller = SecurityContext(operator.principalId, "USER", operator.issuer, tenant.value, null,
+    internal val caller = SecurityContext(operator.principalId, "USER", operator.issuer, tenant.value, null,
         setOf("iam-admin"), start, UUID.randomUUID().toString())
     private var commands = 0
     val keys = GestellteSchluessel()
@@ -78,7 +78,7 @@ internal class ProzessPseudonymFixture(
     val signals = BrokerSignalsProbe()
 
     val app = Basiskomposition(
-        { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") }, Basiskomposition.GRANTS,
+        { DriverManager.getConnection(url.substringBefore('?'), runtimeRole(url), "") }, Basiskomposition.GRANTS,
         clock = Clock { now }, registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive,
         identityMarkArchive = archive, pseudonymKeys = keys,
         processTransactionAttempts = transactionAttempts, archiveObservability = signals,
@@ -110,6 +110,11 @@ internal class ProzessPseudonymFixture(
 
     /** Legt die Identität der auslösenden Person mit [values] an. */
     fun own(vararg values: Pair<String, String>): UUID = identity(*values).also { own ->
+        connectPrincipal(operator, own)
+    }
+
+    /** Zwei Principals können im Freigabefall dieselbe Person vertreten. */
+    internal fun connectPrincipal(operator: Actor, own: UUID) {
         app.unitOfWork.execute(scope) { tx ->
             records.insert(tx, tenant, "iam_principal_link", Record(PrincipalPair.records(operator).fields + mapOf(
                 "link_id" to RecordValue.Uuid(UUID.randomUUID()), "identity_id" to RecordValue.Uuid(own),
@@ -283,6 +288,17 @@ internal class ProzessPseudonymFixture(
         }
     }
 
+    fun executions(id: UUID): Long = query(
+        "SELECT count(*) FROM blf_audit WHERE tenant_id = ? AND action = 'REIDENTIFICATION' AND outcome = 'EXECUTED' " +
+            "AND payload::jsonb #>> '{reidentification,phase}' = 'EXECUTED' " +
+            "AND payload::jsonb #>> '{reidentification,grantId}' = '$id'",
+    ) { it.getLong(1) }.single()
+
+    fun disable(id: UUID) = execute(
+        "UPDATE iam_identity_lifecycle SET state = 'DISABLED', reason = 'SECURITY_HOLD' " +
+            "WHERE tenant_id = '${tenant.value}' AND identity_id = '$id'",
+    )
+
     private fun execute(sql: String) = DriverManager.getConnection(url).use { admin ->
         admin.createStatement().use { it.execute(sql) }
     }
@@ -304,8 +320,7 @@ internal class ProzessPseudonymFixture(
         const val CARD = "x_card"
         const val TEAM = "x_team"
         const val NOTE = "x_note"
-        private const val VAULT_OWNER = "prozess_pseudonym_vault_owner"
-        private const val RUNTIME_ROLE = "prozess_pseudonym_app"
+        private fun runtimeRole(url: String) = url.substringBefore('?').substringAfterLast('/') + "_app"
         private const val DRAIN_LIMIT = 20
         private val registry = Basiskomposition.registry(listOf(ProzessPseudonymTypes), "referenzanwendung")
 
@@ -313,11 +328,13 @@ internal class ProzessPseudonymFixture(
 
         /** Legt die Rollen und den Tresor der Datenbank [url] an; einmal je Datenbank. */
         fun install(url: String) = DriverManager.getConnection(url).use { admin ->
+            val runtime = runtimeRole(url)
+            val owner = runtime + "_vault_owner"
             admin.createStatement().use { sql ->
-                sql.execute("CREATE ROLE $VAULT_OWNER NOLOGIN; CREATE ROLE $RUNTIME_ROLE LOGIN")
-                sql.execute(PostgresVaultSetup.sql(VAULT_OWNER, RUNTIME_ROLE))
-                sql.execute("GRANT USAGE ON SCHEMA public TO $RUNTIME_ROLE")
-                sql.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO $RUNTIME_ROLE")
+                sql.execute("CREATE ROLE $owner NOLOGIN; CREATE ROLE $runtime LOGIN")
+                sql.execute(PostgresVaultSetup.sql(owner, runtime))
+                sql.execute("GRANT USAGE ON SCHEMA public TO $runtime")
+                sql.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO $runtime")
             }
         }
 
@@ -379,6 +396,8 @@ internal class ProzessPseudonymFixture(
             val rules = listOf(
                 rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"),
                 rule("write_identity", writing, identity), rule("write_order", writing, order),
+                rule("reidentify", listOf("pseudonym.reidentify.request", "pseudonym.reidentify.approve",
+                    "attribute.read"), identity),
             ) + listOf(ALIAS, CARD, TEAM).map { attribute ->
                 rule("same_$attribute", listOf("object.delete"), identity) + mapOf(
                     "condition" to mapOf("op" to "eq", "args" to listOf("resource", "subject").map { source ->

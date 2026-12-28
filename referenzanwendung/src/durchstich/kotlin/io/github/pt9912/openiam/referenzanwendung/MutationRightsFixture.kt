@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.MarkCategory
+import io.github.pt9912.openiam.blf.api.MarkEntry
+import io.github.pt9912.openiam.blf.api.MarkOp
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.Attribute
@@ -67,6 +70,7 @@ import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_PROCE
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_ROLE
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_VALUE
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TYPE
+import io.github.pt9912.openiam.blf.model.CanonicalJson
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.PreparedStatement
@@ -79,15 +83,15 @@ internal class MutationRightsFixture(
     private val archive: PostgresArchive,
     schemaRead: Boolean = false,
 ) : AutoCloseable {
-    private val tenant = TenantId(name)
-    private val scope = TransactionScope.Tenant(tenant)
+    val tenant = TenantId(name)
+    val scope = TransactionScope.Tenant(tenant)
     private val now = Instant.parse("2099-01-01T00:00:00Z")
     private val principal = Actor("https://idp.example", "operator")
     private val lookup = PgLookupKeys()
     private val signing =
         Freigabe(deklarationen = Basiskomposition.prozessDeklarationen(listOf(MutationRightsModel.DECLARED_EVENT)))
-    private val records = PostgresRecordStore()
-    private val objects = PostgresRegisteredObjectStore(registry.snapshots)
+    val records = PostgresRecordStore()
+    val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
     private val counter = PostgresCounterStore()
@@ -121,7 +125,7 @@ internal class MutationRightsFixture(
         assignmentParticipant = DesiredStateParticipant { _, _, identityIds, _, _ -> reported += identityIds },
     )
 
-    private fun connect() = DriverManager.getConnection(url)
+    fun connect() = DriverManager.getConnection(url)
 
     private fun seed(): TestIds = composition().use { setup ->
         lookup.register(tenant)
@@ -583,6 +587,16 @@ internal class MutationRightsFixture(
     /** Die Ablage führt die Löschung von [objectId], die Datenhaltung das Objekt; ein Start wendet sie an. */
     fun restartWithArchivedDeletion(objectId: UUID) {
         archive.append(DeletionEntry(tenant, objectId, now))
+        replica().close()
+    }
+
+    /** Die zweite Komposition spielt die archivierte Trennung der zweiten Identität ein. */
+    fun applyUnlink(source: UUID) {
+        val payload = CanonicalJson.write(mapOf(
+            "sourceId" to source.toString(), "identityId" to otherIdentity.toString(),
+            "kind" to "UNLINKED", "keyId" to "active", "mac" to "0".repeat(43),
+        ))
+        archive.append(MarkEntry(tenant, MarkCategory.SOURCE_BLOCK, UUID.randomUUID().toString(), MarkOp.SET, payload, now))
         replica().close()
     }
 

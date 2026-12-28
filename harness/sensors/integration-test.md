@@ -39,7 +39,8 @@ aus dem Snapshot und den Modulkopien im Testquelltext ableitet (Paare `auftrag-a
 Migrationspaare `access-read-upgrade`, `account-creation-upgrade`, `auftrag-praezision`,
 `auftrag-upgrade`, `formtabelle-code`, `formtabelle-email`, `formtabelle-mobilephone`, `identity-revision-upgrade`,
 `process-original-state-upgrade`, `process-start-key-upgrade`, `process-step-deferrals-upgrade`,
-`process-waiting-upgrade`, `pseudonym-state-upgrade`, `pseudonymization-run-upgrade`, `vermerk-upgrade`).
+`process-waiting-upgrade`, `pseudonym-state-upgrade`, `pseudonymization-run-upgrade`,
+`reidentification-grant-upgrade`, `vermerk-upgrade`).
 Keines der drei steht in `make gates`.
 
 ## Ablauf
@@ -204,6 +205,7 @@ Belegfeldern ihre Werte und beginnt an `step_deferrals` ohne Wert; Bestand und n
 Der Hinweg `pseudonymization-run-upgrade` erhält erfassten Schlüsselstand und Siegelzeile und ergibt für beide und die
 leere Lauftabelle den Katalog von `referenzschema`; Läufe beider Arten liest und schreibt der Satzspeicher ohne `total`,
 `unreadable` und `cursor`.
+Der anschließende Hinweg `reidentification-grant-upgrade` ergänzt die leere Freigabetabelle der Rückführung.
 Eine Folgeanlage mit derselben Triggerkennung kommt hinzu, eine wiederholte
 Folgeanlage und ein wiederholter gewöhnlicher Schlüssel scheitern am eindeutigen Index. Auf `referenzschema` scheitert
 dieselbe Folgeanlage aus einem zweiten Schritt (gleiche Elterninstanz, gleiches Ereignis) am eindeutigen Index, die zu

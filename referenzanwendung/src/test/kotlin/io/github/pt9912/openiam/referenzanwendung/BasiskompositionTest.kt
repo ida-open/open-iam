@@ -135,6 +135,7 @@ class BasiskompositionTest {
      * liest sie beim Schritt mit seinen eigenen Deklarationen. Beide führen dieselben Befehlsarten mit
      * denselben Feldern und demselben `candidate` sowie dieselben Ereignistypen.
      *
+     * @spec SPEC-401 Nr. 1 abschließende Menge der Befehle
      * @spec SPEC-401 Nr. 3 b) Komposition bindet den Kandidaten-Handler; Aktivierung liest mit den Deklarationen des Kerns
      */
     @Test
@@ -151,6 +152,11 @@ class BasiskompositionTest {
             assertEquals(static.commands.sortedBy { it.commandType }, kernel.commands.sortedBy { it.commandType })
             assertEquals(static.eventTypes, kernel.eventTypes)
             assertTrue(kernel.commands.all { it.candidate })
+            val allowed = setOf(
+                "CREATE_OBJECT", "UPDATE_OBJECT", "CREATE_RELATION", "DELETE_RELATION", "REPLACE_RELATION",
+                "ASSIGN_ROLE", "END_ASSIGNMENT", "REQUEST_ASSIGNMENT",
+            )
+            assertTrue(kernel.commands.all { it.commandType in allowed })
         }
     }
 

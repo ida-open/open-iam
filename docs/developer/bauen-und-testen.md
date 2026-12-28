@@ -54,6 +54,10 @@ Bei einer vorhandenen externen Bindung dient `$(cd -P .harness/state/tools/gradl
 `tools/repo/gradle.sh` setzt das Gradle-User-Home auf `.cache-gradle/`. Der Cache ist in Git
 und im Doku-Scan ignoriert. Beim Entfernen des Worktrees wird die lokale Ablage mit entfernt.
 
+E2E-Targets laufen je Slice nacheinander. Vor Parallelbetrieb verschiedener Slices müssen die gemeinsame Reservierung
+von CPU und RAM einschließlich der Container und die Isolation je Target-Paar belegt sein. Bis dahin seriell starten.
+Siehe [ADR-0239](../../docs/plan/adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md).
+
 ## Targets
 
 | Target | Wirkung | Netz |

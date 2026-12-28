@@ -12,7 +12,6 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MutationAuthorizationStep
 import io.github.pt9912.openiam.blf.api.MutationCaller
-import io.github.pt9912.openiam.blf.api.MutationGuard
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.MutationTargets
 import io.github.pt9912.openiam.blf.api.MutationVerdict
@@ -26,12 +25,12 @@ import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
-import java.time.Instant
-import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.time.Instant
+import java.util.UUID
 
 class ObjectMutationHooksTest {
     private val tenant = TenantId("t")
@@ -79,7 +78,7 @@ class ObjectMutationHooksTest {
         }
     }
     private var permit = true
-    private val guard = MutationGuard { _, _, change ->
+    private val guard = testGuard { _, _, change ->
         assertEquals("note", change.objects.single().after?.typeId)
         phases += "Guard"
         if (permit) MutationVerdict.Allow else MutationVerdict.Reject(ErrorCode.ACCESS_DENIED)

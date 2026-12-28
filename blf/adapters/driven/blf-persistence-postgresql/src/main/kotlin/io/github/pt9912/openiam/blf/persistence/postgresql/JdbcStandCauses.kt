@@ -87,6 +87,7 @@ internal class JdbcStandCauses(private val connection: Connection, private val t
             else inherited(StandKey.Position(stand.typeId, stand.objectId), stand.attributeId)
         is StandKey.Edges -> inherited(StandKey.Position(stand.typeId, stand.sourceId), stand.relationTypeId)
         is StandKey.Assignments -> inherited(StandKey.Position("identity", stand.identityId), null)
+        is StandKey.Offers -> OPERATION
         is StandKey.Link -> inherited(StandKey.Position("identity", stand.identityId), null)
     }
 
@@ -173,16 +174,19 @@ internal class JdbcStandCauses(private val connection: Connection, private val t
             is StandKey.Position -> listOf("position", stand.typeId, stand.objectId.toString(), stand.attributeId)
             is StandKey.Edges -> listOf("edges", stand.typeId, stand.sourceId.toString(), stand.relationTypeId)
             is StandKey.Assignments -> listOf("assignments", stand.identityId.toString(), stand.roleId.toString())
+            is StandKey.Offers -> listOf("offers", stand.relationTypeId)
             is StandKey.Link -> listOf("link", stand.identityId.toString())
         })
 
-        fun objectType(stand: StandKey): String = when (stand) {
+        fun objectType(stand: StandKey): String? = when (stand) {
+            is StandKey.Offers -> null
             is StandKey.Position -> stand.typeId
             is StandKey.Edges -> stand.typeId
             is StandKey.Assignments, is StandKey.Link -> "identity"
         }
 
-        fun objectId(stand: StandKey): UUID = when (stand) {
+        fun objectId(stand: StandKey): UUID? = when (stand) {
+            is StandKey.Offers -> null
             is StandKey.Position -> stand.objectId
             is StandKey.Edges -> stand.sourceId
             is StandKey.Assignments -> stand.identityId

@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ModelStand
 import io.github.pt9912.openiam.blf.api.ModuleObjectCreation
+import io.github.pt9912.openiam.blf.api.MutationGuard
 import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
@@ -47,10 +48,10 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValidationRulesRejected
 import io.github.pt9912.openiam.blf.api.ValueMatch
-import java.time.Instant
-import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.assertThrows
+import java.time.Instant
+import java.util.UUID
 
 /**
  * Objektport mit gebundenen Validierungen. `article` führt über `department` (höchstens eine) und `reviewers` zu
@@ -227,14 +228,14 @@ internal abstract class ObjectValidationFixture {
 
     protected fun component(
         validations: ObjectValidations? = ObjectValidations(stands, restricted), managed: String? = null,
-        rights: ObjectMutationRights? = null,
+        rights: ObjectMutationRights? = null, guards: List<MutationGuard> = emptyList(),
     ) = ObjectComponent(
         InMemoryUnitOfWork(state), objects, OutboxEventWriter(InMemoryOutbox(state)), authorization,
         InMemoryAudit(state), catalog, emptyList(), { Instant.EPOCH }, ledger = ledger,
         counters = if (rights == null) SharedCounter else exclusive, relations = relations,
         isManagedType = { it == managed },
         relationAccess = { _, _ -> RelationPortAccess(managed = false) }, versionProvenance = memory,
-        standCauses = standCauses, validations = validations, rightsMutation = rights,
+        standCauses = standCauses, validations = validations, rightsMutation = rights, guards = guards,
         moduleCreations = listOfNotNull(managed?.let { type ->
             ModuleObjectCreation(type, "ModulePort.create", "unit.manage") { creator = it }
         }),

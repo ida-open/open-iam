@@ -210,13 +210,13 @@ Zweiter auf `main` geht, bindet den neuen Worker an die Behandlung.
 
 - [slice-743](../done/slice-743-freigabeschluessel-der-installation-uebernehmen.md) und jeder andere Slice, der
   eine Tabelle hinzufügt, schreibt dieselben Schema-Fixtures neu; sie werden neu erzeugt, nicht von Hand gemischt.
-- [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
+- [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
   [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern `blf-security.yaml` und den Worker aus
   slice-280; [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) bringt mit
   `AUDIT_CHECKPOINT` eine weitere Arbeit in das Modul.
 - [slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
 ändert `BGW-SC-07` und die
-  Fixture der Szenarien; [slice-279](../in-progress/slice-279-produktive-rueckfuehrung-anbinden.md)
+  Fixture der Szenarien; [slice-279](../done/slice-279-produktive-rueckfuehrung-anbinden.md)
   ändert `blf-security.yaml` und die
   Basiskomposition. Wer als Zweiter auf `main` geht, gleicht an.
 - [slice-715](slice-715-hoechstzahl-der-transaktionsversuche-je-installation-einstellen.md) macht die Höchstzahl der

@@ -41,8 +41,8 @@ class ObjectValidations(
 
     /**
      * Wie [check], meldet aber nichts: Liest zuerst die Sichten aller Validierungen, rechnet dann allein auf ihnen und
-     * hält das Ergebnis samt der gelesenen Stände fest. `PSEUDONYMIZATION_UNAVAILABLE` endet sofort, weil der Code
-     * einem eigenen Vorteil vorgeht (SPEC-401 Nr. 4 d)); ein Fehler beim Laden der Stände ebenso.
+     * hält das Ergebnis samt der gelesenen Stände fest. Die Wächter prüfen vor der Meldung eines Auswertungsfehlers.
+     * Ein Fehler beim Laden der Regelstände endet sofort.
      */
     internal fun read(
         tx: Transaction, resource: ObjectInstance, plan: RelationPlan, objects: ObjectStoreReads,
@@ -51,17 +51,17 @@ class ObjectValidations(
         val reads = reads(tx, resource, plan, objects, relations)
         val active = stands.active(tx, resource.tenantId)
         val read = linkedSetOf<StandKey>()
-        val views = ValidationRules.applicable(active, resource.typeId).associate { (stand, rule) ->
-            val views = reads.views(stand, rule, resource)
-            read += reads.stands(stand, rule, resource, views)
-            (stand.stand to rule.ruleId) to views
-        }
         val evaluations = mutableListOf<AuditEvaluation>()
         val failure = try {
+            val views = ValidationRules.applicable(active, resource.typeId).associate { (stand, rule) ->
+                val views = reads.views(stand, rule, resource)
+                read += reads.stands(stand, rule, resource, views)
+                (stand.stand to rule.ruleId) to views
+            }
             evaluate(active, resource, evaluations::add) { stand, rule -> views.getValue(stand.stand to rule.ruleId) }
             null
         } catch (failed: BlfException) {
-            if (failed.code == ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) throw failed
+            if (failed.code == ErrorCode.PERSISTENCE_UNAVAILABLE) throw failed
             failed
         }
         return ReadValidations(resource, read, evaluations, failure)
@@ -97,6 +97,14 @@ internal class ReadValidations(
         return read.filterNot { it in own || created && it.ofObject(resource.typeId, resource.id) }
     }
 
+    /** Ein nicht verfügbarer Leser zählt nach den Wächtern vor der Rechteprüfung. */
+    fun requireBoundReaders() {
+        when (failure?.code) {
+            ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, ErrorCode.PORT_NOT_CONFIGURED -> throw failure
+            else -> Unit
+        }
+    }
+
     /** Trägt die Auswertungen in [evaluated] ein und endet mit dem festgehaltenen Fehler. */
     fun report(evaluated: EvaluatedStands) {
         evaluations.forEach(evaluated::validation)
@@ -106,7 +114,7 @@ internal class ReadValidations(
     private fun StandKey.ofObject(typeId: String, id: UUID) = when (this) {
         is StandKey.Position -> this.typeId == typeId && objectId == id
         is StandKey.Edges -> this.typeId == typeId && sourceId == id
-        is StandKey.Assignments, is StandKey.Link -> false
+        is StandKey.Assignments, is StandKey.Link, is StandKey.Offers -> false
     }
 }
 
@@ -126,14 +134,13 @@ internal class CommandValidation(
 
     /**
      * Liest und rechnet die Validierungen eines Prozessbefehls vor der Prüfung auf eigene Vorteile; [report] meldet ihr
-     * Ergebnis danach (SPEC-401 Nr. 4 d)). Ohne Bindung wie [check], ohne aktiven Regelstand dann `null`.
+     * Ergebnis danach (SPEC-401 Nr. 4 d)). Ohne Bindung meldet der Befehl
+     * den aktiven Regelstand nach den Wächtern, ohne Regelstand gibt es dann kein Ergebnis.
      */
     fun read(tx: Transaction, resource: ObjectInstance, plan: RelationPlan): ReadValidations? {
-        if (validations == null) {
-            requireNoStands(tx, resource.tenantId)
-            return null
-        }
-        return validations.read(tx, resource, plan, objects, relations)
+        if (validations != null) return validations.read(tx, resource, plan, objects, relations)
+        if (catalog.activeStands(tx, resource.tenantId).isEmpty()) return null
+        return ReadValidations(resource, emptySet(), emptyList(), missingPort())
     }
 
     /** Meldet das Ergebnis von [read] wie [check]; [rejection] nennt danach jede Auswertung. */
@@ -143,8 +150,10 @@ internal class CommandValidation(
 
     private fun requireNoStands(tx: Transaction, tenantId: TenantId) {
         if (catalog.activeStands(tx, tenantId).isEmpty()) return
-        throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Validierungen sind nicht gebunden")
+        throw missingPort()
     }
+
+    private fun missingPort() = BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Validierungen sind nicht gebunden")
 
     private fun rejecting(rejection: ObjectRejectionTarget, work: () -> Unit) {
         try {

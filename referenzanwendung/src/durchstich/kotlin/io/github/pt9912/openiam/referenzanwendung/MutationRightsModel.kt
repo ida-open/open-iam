@@ -278,6 +278,17 @@ internal object MutationRightsModel {
                "properties":{"name":{"op":"literal","type":"TEXT","value":"$TEAM_VALUE"}}}}]}]}
     """.trimIndent().toByteArray()
 
+    /** Jede Änderung einer Identität setzt beim Rolleninhaber [holder] die Abteilung auf [TEAM_VALUE]. */
+    fun linkCommand(holder: UUID): ByteArray = """
+        {"formatVersion":"1","packageId":"abteilung","version":"1","schemaRefs":["identity"],
+         "rules":[],"processes":[{"id":"abteilung_setzen",
+           "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"UPDATED"},
+           "steps":[{"stepId":"setzen","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+             "typeId":{"op":"literal","type":"TEXT","value":"identity"},
+             "objectId":{"op":"literal","type":"UUID","value":"$holder"},
+             "properties":{"x_department":{"op":"literal","type":"TEXT","value":"$TEAM_VALUE"}}}}]}]}
+    """.trimIndent().toByteArray()
+
     /**
      * Zwei Prozesse, verbunden allein über [DECLARED_EVENT]: [EMIT_PROCESS] erzeugt es bei der Änderung einer Identität,
      * [EMITTED_LINK_PROCESS] wartet ab der Änderung eines Objekts des Prüftyps darauf und legt danach [LINK] von [probe]

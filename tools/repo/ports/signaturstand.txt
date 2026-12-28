@@ -766,14 +766,15 @@ package io.github.pt9912.openiam.blf.api
 import java.util.UUID
 data class MutationTargets( val objectTypeId: String?, val relationTypeIds: Set<String> = emptySet(), val deletesObject: Boolean = false, val createsObject: Boolean = false, )
 data class MutationObjectReference(val typeId: String, val objectId: UUID)
-data class MutationChange( val objects: List<PlannedObjectChange> = emptyList(), val addedRelations: List<RelationRef> = emptyList(), val removedRelations: List<RelationRef> = emptyList(), val comparedPseudonymAttributes: Map<MutationObjectReference, Set<String>> = emptyMap(), )
+data class MutationChange( val objects: List<PlannedObjectChange> = emptyList(), val addedRelations: List<RelationRef> = emptyList(), val removedRelations: List<RelationRef> = emptyList(), val comparedPseudonymAttributes: Map<MutationObjectReference, Set<String>> = emptyMap(), val requestedAttributes: Map<MutationObjectReference, Set<String>> = emptyMap(), val requestedAdditions: List<RelationRef> = emptyList(), val requestedRemovals: List<RelationRef> = emptyList(), )
 data class RemovalEffect( val objects: List<MutationObjectReference> = emptyList(), val relations: List<RemovedRelation> = emptyList(), val assignments: List<PlannedAssignmentChange> = emptyList(), val records: List<PlannedRecordChange> = emptyList(), val pending: List<PlannedPendingChange> = emptyList(), val identityMembership: IdentityMembershipChange = IdentityMembershipChange(emptyList(), emptyList()), val auditEvents: List<AuditEventDraft> = emptyList(), )
 data class RemovedRelation(val relation: RelationRef, val ownAudit: Boolean)
 sealed interface MutationVerdict {
 data object Allow : MutationVerdict
 data class Reject(val code: ErrorCode) : MutationVerdict
 }
-fun interface MutationGuard {
+interface MutationGuard {
+fun stands(tenantId: TenantId, change: MutationChange): List<StandKey>
 fun check(tx: Transaction, context: WriteContext, change: MutationChange): MutationVerdict
 }
 data class ModuleObjectCreation( val typeId: String, val operation: String, val managedPermission: String? = null, val auditDraft: ((AuditEventDraft) -> AuditEventDraft)? = null, val bind: (BoundObjectCreator) -> Unit, )
@@ -1599,6 +1600,7 @@ data class Position(val typeId: String, val objectId: UUID, val attributeId: Str
 data class Edges(val typeId: String, val sourceId: UUID, val relationTypeId: String) : StandKey
 data class Assignments(val identityId: UUID, val roleId: UUID) : StandKey
 data class Link(val identityId: UUID) : StandKey
+data class Offers(val relationTypeId: String) : StandKey
 }
 typealias StandCauses = Map<String, CauseSet>
 interface StandCauseStore {

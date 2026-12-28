@@ -1,5 +1,12 @@
 package io.github.pt9912.openiam.blf.security.pseudonym
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.ReidentificationPurpose
+import io.github.pt9912.openiam.blf.api.ReidentificationGrant
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.GrantStatus
+import io.github.pt9912.openiam.blf.api.GrantObject
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -24,6 +31,7 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.security.SecureRandom
 import java.time.Instant
+import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
@@ -32,6 +40,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /** Aufrufprüfungen der Formbildung mit synthetischen Schlüssel- und Tresor-Sichten. */
 class PseudonymWriteFormsTest {
@@ -47,6 +56,119 @@ class PseudonymWriteFormsTest {
     private val records = RecordPseudonymKeyStore(SealRows())
     private val vault = VaultCalls()
     private val writer = PseudonymWriteForms(keys, vault, records)
+    private val reader = GrantVault(vault, keys, records)
+    private val id = UUID.randomUUID()
+    private val actor = ActorRecord("issuer", "first")
+    private val grant = ReidentificationGrant(
+        tenant, UUID.randomUUID(), GrantObject(context.typeId, id), listOf(context.attributeId),
+        ReidentificationPurpose.SECURITY_INCIDENT, actor, ActorRecord("issuer", "second"), GrantStatus.APPROVED,
+        now, now, now.plusSeconds(60), null,
+    )
+
+    /** @spec SPEC-237 Nr. 5 · der gespeicherte Stand wirkt auch bei unauffälligem Anbieter */
+    @Test
+    fun `allein der Datenbestand sperrt oder vernichtet den Schlüssel`() {
+        val state = current("heute")
+        val key = keys.states.single { it.keyId == keys.sealId }
+        val record = PseudonymKeyRecord(key.keyId, KeyPurpose.VAULT, activatedAt = key.validFrom, version = 1)
+        assertTrue(records.compareAndSetKey(tx, tenant, null, record))
+        val revoked = record.copy(revokedAt = now, version = 2)
+        assertTrue(records.compareAndSetKey(tx, tenant, record, revoked))
+        rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, state)
+        val destroyed = revoked.copy(destroyedAt = now, version = 3)
+        assertTrue(records.compareAndSetKey(tx, tenant, revoked, destroyed))
+        rejected(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE, state)
+    }
+
+    /** @spec SPEC-237 Nr. 5 · der erfasste Kompromittierungszeitpunkt allein verhindert die Öffnung */
+    @Test
+    fun `eine allein vermerkte Kompromittierung genügt`() {
+        val state = current("heute")
+        val key = keys.states.single { it.keyId == keys.sealId }
+        val record = PseudonymKeyRecord(key.keyId, KeyPurpose.VAULT, activatedAt = key.validFrom, version = 1)
+        assertTrue(records.compareAndSetKey(tx, tenant, null, record))
+        assertTrue(records.compareAndSetKey(tx, tenant, record, record.copy(compromisedFrom = now, version = 2)))
+        rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, state)
+    }
+
+    /** @spec SPEC-237 Nr. 5 · der ruhende Schlüssel bleibt lesbar */
+    @Test
+    fun `eine reguläre Ablösung sperrt keine frühere Siegelung`() {
+        val state = current("ruhend")
+        val retired = keys.sealId
+        keys.states = keys.states.map { if (it.keyId == retired) it.copy(retiredAt = now) else it }
+        assertEquals("ruhend", reader.recover(tx, grant, state).values.getValue(context.attributeId).value)
+    }
+
+    /** @spec SPEC-239 Nr. 4 c) · dauerhafter Verlust hat Vorrang vor einem gesperrten ersten Attribut */
+    @Test
+    fun `die Rückgabe über zwei Attribute ist unteilbar und erkennt den endgültigen Verlust`() {
+        val state = current("fehlend")
+        val combined = grant.copy(attributeIds = listOf(context.attributeId, "another"))
+        keys.states = keys.states.map { if (it.keyId == keys.sealId) it.copy(revokedAt = now) else it }
+        val failure = runCatching { reader.recover(tx, combined, state) }.exceptionOrNull()
+        assertEquals(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE, (failure as? BlfException)?.code)
+    }
+
+    private fun current(value: String): ObjectInstance {
+        val result = writer.formForVersion(tx, context, Pseudonymization.TOKENIZED, TypedValue.Text(value))
+        return ObjectInstance(tenant, id, context.typeId, "v1", 1, mapOf(context.attributeId to result.value))
+    }
+
+    private fun rejected(code: ErrorCode, current: ObjectInstance) {
+        val failure = runCatching { reader.recover(tx, grant, current) }.exceptionOrNull()
+        assertEquals(code, (failure as? BlfException)?.code)
+    }
+
+    /** @spec SPEC-237 Nr. 5 · nur das gültige Token der heutigen Version erreicht den Tresor */
+    @Test
+    fun `aktuelle Form und fehlender Eintrag sind getrennt`() {
+        val state = current("heutiger-Wert")
+        val response = reader.recover(tx, grant, state)
+        assertEquals("heutiger-Wert", response.values.getValue(context.attributeId).value)
+        assertTrue("heutiger-Wert" !in response.toString())
+        vault.entry = null
+        rejected(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE, state)
+    }
+
+    /** @spec SPEC-239 Nr. 4 c) · ohne belegtes Attribut erfolgt kein Tresorzugriff */
+    @Test
+    fun `ohne Wert gibt die Version kein Token her`() {
+        val state = current("alt")
+        calls.clear()
+        rejected(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE, state.copy(properties = emptyMap()))
+        assertTrue(calls.isEmpty())
+    }
+
+    /** @spec SPEC-237 Nr. 5 · Sperrung, Kompromittierung und Vernichtung vor der Öffnung */
+    @Test
+    fun `der Schlüsselstand entscheidet vor dem Öffnen`() {
+        val state = current("probe")
+        val before = keys.states
+        for (key in listOf(
+            keys.keys(tenant).single { it.keyId == keys.sealId }.copy(revokedAt = now),
+            keys.keys(tenant).single { it.keyId == keys.sealId }.copy(compromisedFrom = now),
+        )) {
+            keys.states = before.map { if (it.keyId == key.keyId) key else it }
+            rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, state)
+        }
+        keys.states = before.map { if (it.keyId == keys.sealId) it.copy(destroyedAt = now) else it }
+        rejected(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE, state)
+    }
+
+    /** @spec SPEC-236 Nr. 8 · auch ein Fehler beim Lesen des Tresors bleibt ein Transaktionsfehler */
+    @Test
+    fun `der Ausfall der Datenhaltung bleibt vom Ausfall der Verwahrung getrennt`() {
+        val state = current("probe")
+        val failure = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+        faults["get"] = failure
+        assertSame(failure, runCatching { reader.recover(tx, grant, state) }.exceptionOrNull())
+        faults["get"] = IOException("Tresor")
+        rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, state)
+        faults.remove("get")
+        assertEquals("probe", reader.recover(tx, grant, state).values.getValue(context.attributeId).value)
+    }
+
 
     /**
      * @spec SPEC-237 Nr. 1 und Nr. 4 · NFC, reguläre Tokenanlage mit allen lesbaren Suchschlüsseln
@@ -200,7 +322,7 @@ class PseudonymWriteFormsTest {
 
     private inner class FixtureKeys : PseudonymKeyProvider {
         val sealId: String get() = active(KeyPurpose.VAULT).keyId
-        private var states = listOf(
+        var states = listOf(
             PseudonymKeyState("older-mac", KeyPurpose.MAC, 256, now.minusSeconds(1), retiredAt = now),
             PseudonymKeyState("active-mac", KeyPurpose.MAC, 256, now),
             PseudonymKeyState("active-seal", KeyPurpose.VAULT, 256, now),
@@ -254,7 +376,7 @@ class PseudonymWriteFormsTest {
         }
 
         override fun open(tenantId: TenantId, keyId: String, sealed: ByteArray, aad: ByteArray): ByteArray {
-            check(tenantId == tenant && keyId == sealId)
+            check(tenantId == tenant && states.any { it.keyId == keyId && it.purpose == KeyPurpose.VAULT })
             return cipher(Cipher.DECRYPT_MODE, keyId, sealed.copyOfRange(0, 12), aad)
                 .doFinal(sealed.copyOfRange(12, sealed.size))
         }
@@ -273,6 +395,32 @@ class PseudonymWriteFormsTest {
 
         override fun keyState(tenantId: TenantId, keyId: String) = error("nicht erwartet")
         override fun destroyKeys(tenantId: TenantId) = error("nicht erwartet")
+    }
+
+    /** @spec SPEC-239 Nr. 3 d) · die Schreibbedingung schützt auch bei veraltetem Freigabestand */
+    @Test
+    fun `eine schon verbrauchte Zeile weist einen zweiten Verbrauch mit altem Stand zurück`() {
+        val consumed = grant.copy(status = GrantStatus.USED, usedAt = now)
+        var state = grant.status
+        val store = object : RecordStore by SealRows() {
+            override fun update(
+                tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>,
+                expected: Record, changes: Record,
+            ): Boolean {
+                assertEquals("blf_reidentification_grant", table)
+                assertEquals(listOf(RecordValue.Uuid(grant.grantId)), key)
+                assertEquals(TypedValue.Text("USED"), changes.fields["status"])
+                val row = mapOf("status" to TypedValue.Text(state.name))
+                if (expected.fields.any { row[it.key] != it.value }) return false
+                state = consumed.status
+                return true
+            }
+        }
+        val grants = GrantRecords(store)
+        grants.change(tx, grant, consumed)
+        assertEquals(GrantStatus.USED, state)
+        val failure = assertThrows<TransactionFailed> { grants.change(tx, grant, consumed) }
+        assertEquals(TransactionFailed.Kind.CONFLICT, failure.kind)
     }
 
     private inner class SealRows : RecordStore {
@@ -316,6 +464,13 @@ class PseudonymWriteFormsTest {
             tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>,
             expected: Record, changes: Record,
         ): Boolean {
+            if (table == "blf_pseudonym_key") {
+                check(tx === this@PseudonymWriteFormsTest.tx && tenantId == tenant)
+                val row = keyRecords.getValue(key.single())
+                check(expected.fields.all { row.fields[it.key] == it.value })
+                keyRecords[key.single()] = Record(row.fields + changes.fields)
+                return true
+            }
             check(tx === this@PseudonymWriteFormsTest.tx && tenantId == tenant && table == "blf_pseudonym_seal_state")
             val current = checkNotNull(seal)
             check(expected.fields.all { current.fields[it.key] == it.value })
@@ -364,8 +519,11 @@ class PseudonymWriteFormsTest {
                 existing.refCount + 1)
         }
 
-        override fun get(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) =
-            error("nicht erwartet")
+        override fun get(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String): VaultEntry? {
+            checkCall(tx, tenantId, context, "get")
+            faults["get"]?.let { throw it }
+            return entry?.takeIf { it.token == token }
+        }
 
         override fun getForUpdate(
             tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String,
