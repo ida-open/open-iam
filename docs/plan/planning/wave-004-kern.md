@@ -631,7 +631,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - `ProcessKernel.kt`: slice-296 →
     [slice-775](done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)
     → slice-642, slice-648, slice-699, slice-774 und slice-767. Daneben slice-775, slice-434 und slice-280 →
-    [slice-777](in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) (die übrigen Läufe);
+    [slice-777](in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
+    (die übrigen Läufe);
     darauf wartet keiner der anderen.
   - Activities: [slice-776](open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md), nach slice-775 und
     slice-434, nicht neben slice-777, → [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md),

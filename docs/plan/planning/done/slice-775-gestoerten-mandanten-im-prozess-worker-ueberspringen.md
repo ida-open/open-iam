@@ -66,7 +66,8 @@ laufen die übrigen Mandanten weiter. Der Betreiber erfährt beides.
 | Versand der Outbox | kein eigener Lauf im Hauptquelltext |
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-775-plan-review.md)): Dieser Slice
-trägt den Prozesskern, [slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) die
+trägt den Prozesskern,
+[slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) die
 übrigen
 Läufe. Sie ändern Dateien, an denen slice-434 und slice-280 arbeiten.
 
@@ -86,14 +87,16 @@ Läufe. Sie ändern Dateien, an denen slice-434 und slice-280 arbeiten.
 4. **Ort:** Der Lauf über alle Mandanten samt Meldung liegt als eine Klasse `TenantRun` in `blf-model`, neben
    `FrameworkLog` und `TransactionAttempts`. `blf-process`, `blf-engine` und `blf-security` hängen schon davon ab,
    `open-iam-provisioning` erhält es über `open-iam-api`.
-   [slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) nutzt sie unverändert.
+   [slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
+   nutzt sie unverändert.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Wiederanlauf nach `java.lang.Error` —
   [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 - Kein anderer Lauf über alle Mandanten als die des Prozesskerns und kein Vertragsfall —
-  [slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) trägt `blf-engine`,
+  [slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
+  trägt `blf-engine`,
   `blf-security`, `open-iam-provisioning` und `background-work`; sie ändern Dateien aus slice-434 und slice-280. Bis
   dahin hält dort ein Fehler außer `PERSISTENCE_UNAVAILABLE` weiter die Mandanten dahinter auf.
 - Eine nicht lesbare Zeile einer Instanz hält weiter ihren Mandanten auf; der Kern kann in ihr nichts buchen.
@@ -328,10 +331,12 @@ dasteht.
   Meldung nennt ihn. — **Ausgang:** weiter offen, bewusst ausgeschlossen (§1), ohne Folge-Slice. Die übrigen Mandanten
   laufen weiter (M8), der Betreiber sieht Mandant und Code (M9).
 - **Gemeinsame Klasse mit einem Nutzer:** `TenantRun` hat bis
-  [slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) allein den Prozesskern
+  [slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
+  allein den Prozesskern
   als
   Nutzer. Passt ihre Form dort nicht, ändert
-  [slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) sie samt Prozesskern. —
+  [slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
+  sie samt Prozesskern. —
   **Ausgang:** weiter offen; das trägt slice-777 §6.
 
 ## 7. Closure-Notiz

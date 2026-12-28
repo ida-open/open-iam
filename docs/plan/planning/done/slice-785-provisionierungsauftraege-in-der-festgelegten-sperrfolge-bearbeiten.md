@@ -256,7 +256,8 @@ in der Reihenfolge der Sperren und die Erhöhung, wenn der Bedarf nicht
 bestimmbar ist. Erfüllt am 2026-12-25.
 
 **Start** (`next` → `in-progress`): Kein Slice in `in-progress/` nennt in §3 `open-iam-provisioning` (Ort: die Pläne in
-`in-progress/`). [slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) ändert
+`in-progress/`).
+[slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) ändert
 dieselbe Klasse und läuft nicht daneben, nach Möglichkeit danach. Das
 [Planreview](../../../reviews/2026-12-25-slice-785-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben.
