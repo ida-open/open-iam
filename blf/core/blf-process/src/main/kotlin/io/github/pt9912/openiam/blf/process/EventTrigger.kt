@@ -26,6 +26,7 @@ internal data class EventTrigger(
     val causes: CauseSet,
     val objectVersion: Long? = null,
     val relationTypeId: String? = null,
+    val declared: Boolean = false,
 ) {
     companion object {
         const val OBJECT_CHANGED = "ObjectChanged.v2"
@@ -38,7 +39,7 @@ internal data class EventTrigger(
         /**
          * Liest [entry] nach SPEC-465: Umschlag aus der Zeile, `correlationId` und `payload` aus dem Inhalt.
          * `ObjectChanged.v2` hat `aggregateId` als Objekt, `RelationChanged.v2` die Quelle `payload.sourceId`,
-         * `RoleAssignmentChanged.v1` `payload.identityId`; ein anderer Typ hat kein Objekt.
+         * Bei deklarierten Typen unterscheidet die Kennung der Instanz ein fehlendes Objekt von einem gelöschten.
          * Fehlt ein Feld, das der Kern liest, oder verletzt es seine Form, wirft das Lesen [UnreadableEvent]: kein
          * UTF-8-JSON-Objekt, `correlationId` kein Text, `payload` kein Objekt; bei `ObjectChanged.v2` `aggregateId`
          * keine UUID, `aggregateVersion` keine Ganzzahl ab 1, `typeId` kein Text, `change` außerhalb von `CREATED`,
@@ -46,12 +47,13 @@ internal data class EventTrigger(
          * `sourceId` keine UUID, `relationTypeId` kein Text, `change` außerhalb von `CREATED`, `DELETED`. Eine UUID
          * gilt allein in ihrer kanonischen Schreibweise.
          */
-        fun of(entry: OutboxEntry): EventTrigger = read(
-            entry.eventId, entry.type, entry.body, entry.occurredAt, entry.causes, entry.aggregateId,
+        fun of(entry: OutboxEntry, declared: Boolean = false): EventTrigger = read(
+            entry.eventId, entry.type, entry.body, entry.occurredAt, entry.causes, entry.aggregateId, declared,
         )
 
         fun read(
             eventId: UUID, type: String, body: ByteArray, occurredAt: Instant, causes: CauseSet, aggregateId: UUID?,
+            declared: Boolean = false,
         ): EventTrigger {
             val envelope = envelope(body)
             val payload = envelope["payload"] as? Map<*, *> ?: throw UnreadableEvent("payload")
@@ -59,7 +61,7 @@ internal data class EventTrigger(
             fun trigger(
                 typeId: String?, change: String?, subjectId: UUID?, version: Long? = null, relation: String? = null,
             ) = EventTrigger(
-                eventId, type, typeId, change, subjectId, occurredAt, correlationId, causes, version, relation,
+                eventId, type, typeId, change, subjectId, occurredAt, correlationId, causes, version, relation, declared,
             )
             return when (type) {
                 OBJECT_CHANGED -> trigger(
@@ -73,8 +75,18 @@ internal data class EventTrigger(
                     null, change(payload, setOf("CREATED", "DELETED")), uuid(payload["sourceId"], "sourceId"),
                     relation = payload["relationTypeId"] as? String ?: throw UnreadableEvent("relationTypeId"),
                 )
-                else -> trigger(null, null, null)
+                else -> if (declared) {
+                    val aggregate = aggregateId ?: uuid(envelope["aggregateId"], "aggregateId")
+                    val instance = uuid(payload["instanceId"], "instanceId")
+                    val subjectType = subjectType(payload)
+                    trigger(subjectType, null, aggregate.takeUnless { it == instance && subjectType == null })
+                } else trigger(null, null, null)
             }
+        }
+
+        private fun subjectType(payload: Map<*, *>): String? {
+            if (!payload.containsKey("typeId")) return null
+            return payload["typeId"] as? String ?: throw UnreadableEvent("typeId")
         }
 
         private fun envelope(body: ByteArray): Map<*, *> {

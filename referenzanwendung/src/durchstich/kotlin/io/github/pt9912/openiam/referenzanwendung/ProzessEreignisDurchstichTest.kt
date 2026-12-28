@@ -44,6 +44,144 @@ import org.junit.jupiter.api.io.TempDir
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ProzessEreignisDurchstichTest {
+
+    /** @spec SPEC-462 Nr. 6 d) */
+    @Test
+    fun `Ereignisverarbeitung hält die Korrelation vor der sendenden Instanz`() {
+        val overlap = Festschreibungen()
+        app(overlap = overlap).use { app ->
+            val pause = WAIT.replace(MELDUNG, "ObjectChanged.v2")
+            val start = prozess("quelle", "CREATED", "${emit("melden")},$pause")
+            val target = listener("ziel", MELDUNG, emit("weiter", FREIGABE))
+            val tenant = tenant(app, datei("1", start, target))
+            val subject = create(app, tenant)
+            processEvents(app, WorkScope.Tenant(tenant))
+            send(app, tenant, subject)
+            val claimed = app.processes.claim(tenant).single()
+            val waited = overlap.run(url, "blf_expected_event", {
+                processEvents(app, WorkScope.Tenant(tenant))
+            }, {
+                assertEquals(StepOutcome.STEPPED, app.processes.step(claimed))
+            })
+            assertTrue(waited)
+            val states = instances(tenant)
+            assertEquals(setOf("quelle", "ziel"), states.keys)
+            assertEquals(0L, states.getValue("quelle").attempts)
+            assertEquals(1, states.getValue("quelle").awaited)
+        }
+    }
+
+
+    /**
+     * @spec SPEC-440 Nr. 6 h)
+     * @spec SPEC-465 Nr. 4
+     * @spec SPEC-492 Nr. 3 a)
+     */
+    @Test
+    fun `ausgelöste Instanzen teilen den Commit mit der Zeile, der Broker wiederholt keinen Beginn`() = app().use { app ->
+        val source = prozess("quelle", "CREATED", emit("melden"))
+        val middle = listener("mitte", MELDUNG, emit("weiter", FREIGABE))
+        val last = listener("ziel", FREIGABE, WAIT, null)
+        val packageFile = datei("1", source, middle, last)
+        val tenant = tenant(app, packageFile)
+        val other = tenant(app, packageFile)
+        val subject = create(app, tenant)
+        failingExit(tenant) {
+            assertEquals(StepOutcome.RETRY, app.processes.step(app.processes.claim(tenant).single()))
+        }
+        assertEquals(setOf("quelle"), instances(tenant).keys)
+        assertTrue(emitted(tenant).isEmpty())
+        later {
+            assertEquals(StepOutcome.STEPPED, app.processes.step(app.processes.claim(tenant).single()))
+            assertEquals(setOf("quelle", "mitte"), instances(tenant).keys)
+            assertEquals(listOf(MELDUNG), emitted(tenant).map { it.type })
+            assertEquals(StepOutcome.STEPPED, app.processes.step(app.processes.claim(tenant).single()))
+            assertEquals(setOf("quelle", "mitte", "ziel"), instances(tenant).keys)
+            assertEquals(2, emitted(tenant).map { it.transaction }.distinct().size)
+            processEvents(app, WorkScope.Tenant(tenant))
+            processEvents(app, WorkScope.Tenant(tenant))
+            val subjects = query("SELECT subject_id FROM blf_process_instance WHERE tenant_id = ?", tenant.value) {
+                it.getObject(1, UUID::class.java)
+            }
+            assertEquals(listOf(subject, subject, subject), subjects)
+            assertTrue(instances(other).isEmpty())
+        }
+    }
+
+    private fun listener(id: String, from: String, steps: String, filter: String? = "identity"): String {
+        val subject = filter?.let { ""","typeId":"$it"""" }.orEmpty()
+        return """{"id":"$id","trigger":{"eventType":"$from"$subject},"steps":[$steps]}"""
+    }
+
+    private fun packageOf(name: String, vararg definitions: String) = datei("1", *definitions).decodeToString()
+        .replace(""""packageId":"meldung"""", """"packageId":"$name"""").toByteArray()
+
+    /**
+     * @spec SPEC-005 Nr. 5 d)
+     * @spec REG-E2E-020
+     */
+    @Test
+    fun `ein Zyklus über aktive Stände muss denselben Objekttyp durchgängig zulassen`() = app().use { app ->
+        val first = listener("erster", MELDUNG, emit("einmal", FREIGABE))
+        val tenant = tenant(app, packageOf("anfang", first))
+        fun rejected(path: String, attempt: () -> Unit) {
+            val failure = assertThrows<BlfException> { attempt() }
+            assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, failure.code)
+            assertTrue(failure.message.orEmpty().contains(path), failure.message)
+            val scope = TransactionScope.Tenant(tenant)
+            val last = app.unitOfWork.execute(scope) { tx -> app.auditChain.records(tx, scope, null, 100).last().event.draft }
+            assertEquals("REJECTED", last.outcome)
+            assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID.name, last.reasonCode)
+        }
+        val step = "$.processes[0].steps[0].eventType"
+        for ((index, type) in listOf("identity", null).withIndex()) {
+            val back = listener("zurueck", FREIGABE, emit("antwort"), type)
+            rejected(step) { activate(app, tenant, packageOf("rueckweg$index", back)) }
+        }
+        val loop = listener("selbst", MELDUNG, """{"stepId":"pruefen","type":"EVALUATE_RULE","ruleId":"gesehen"},
+            {"stepId":"wahl","type":"BRANCH","on":"pruefen","then":"weiter","otherwise":"END"},
+            ${emit("weiter")}""")
+        rejected("$.processes[0].steps[2].eventType") { submit(app, tenant, packageOf("eigen", loop)) }
+        val second = listener("zweiter", FREIGABE, emit("antwort"))
+        rejected(step) { submit(app, tenant, packageOf("beide", first, second)) }
+        assertTrue(instances(tenant).isEmpty())
+        activate(app, tenant, packageOf("wartend", prozess("wartet", "CREATED",
+            WAIT.replace(MELDUNG, FREIGABE).replace("}", ""","next":"antwort"}""") + "," + emit("antwort"))))
+        assertTrue(instances(tenant).isEmpty())
+    }
+
+    /**
+     * @spec SPEC-005 Nr. 5 d)
+     * @spec REG-E2E-020
+     */
+    @Test
+    fun `gleichzeitige Aktivierung lässt eine Richtung zu, getrennte Mandanten beide`() = app().use { app ->
+        val a = packageOf("links", listener("hin", MELDUNG, emit("weiter", FREIGABE)))
+        val b = packageOf("rechts", listener("zurueck", FREIGABE, emit("melden")))
+        val left = tenant(app, a)
+        val right = tenant(app, b)
+        assertTrue(instances(left).isEmpty() && instances(right).isEmpty())
+        val common = tenant(app, paket(emit("melden")))
+        val drafts = listOf(submit(app, common, a), submit(app, common, b))
+        val barrier = java.util.concurrent.CyclicBarrier(2)
+        java.util.concurrent.Executors.newFixedThreadPool(2).use { pool ->
+            val jobs = drafts.map { draft ->
+                pool.submit<ErrorCode?> {
+                    barrier.await(10, java.util.concurrent.TimeUnit.SECONDS)
+                    try {
+                        app.rules.activate(context(common), draft.packageId, draft.version, draft.digest)
+                        null
+                    } catch (failure: BlfException) {
+                        failure.code
+                    }
+                }
+            }
+            val results = jobs.map { it.get(30, java.util.concurrent.TimeUnit.SECONDS) }
+            assertEquals(1, results.count { it == null })
+            assertEquals(1, results.count { it == ErrorCode.PROCESS_DEFINITION_INVALID })
+        }
+    }
+
     private lateinit var url: String
     private val connections = { DriverManager.getConnection(url) }
     private val registry = Basiskomposition.registry()
@@ -56,10 +194,11 @@ class ProzessEreignisDurchstichTest {
     )
     private var offset: Duration = Duration.ZERO
     private val clock = Clock { Instant.now().plus(offset) }
-    private val mandanten = Mandanten(16)
+    private val mandanten = Mandanten(24)
 
-    private fun app(declared: List<String> = DECLARED) = Basiskomposition(
-        connections, clock = clock, secrets = SecretProvider { error("nicht aufgerufen") }, targets = emptyList(),
+    private fun app(declared: List<String> = DECLARED, overlap: Festschreibungen? = null) = Basiskomposition(
+        { connections().let { overlap?.wrap(it) ?: it } }, clock = clock,
+        secrets = SecretProvider { error("nicht aufgerufen") }, targets = emptyList(),
         identityLookupKeys = LegacyIdentityFixture.keys, identityDeletionArchive = LegacyIdentityFixture.archive,
         identityMarkArchive = LegacyIdentityFixture.archive, declaredEventTypes = declared, registry = registry,
     )

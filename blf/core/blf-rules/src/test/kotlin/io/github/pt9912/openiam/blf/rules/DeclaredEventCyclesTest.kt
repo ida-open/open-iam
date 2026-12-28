@@ -1,0 +1,49 @@
+package io.github.pt9912.openiam.blf.rules
+
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.model.ProcessDefinition
+import io.github.pt9912.openiam.blf.model.RulePackage
+import io.github.pt9912.openiam.blf.model.Step
+import io.github.pt9912.openiam.blf.model.Trigger
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+/** Kanten über deklarierte Ereignisse bewahren den Objekttyp über die gesamte Kette. */
+class DeclaredEventCyclesTest {
+    private fun edge(from: String, to: String, filter: String? = null) =
+        ProcessDefinition(from, Trigger(from, filter, null), listOf(Step.EmitEvent("melden", null, to)), null, null)
+
+    private fun pack(vararg definitions: ProcessDefinition) =
+        RulePackage("paket", "1", emptyMap(), emptyList(), emptyList(), definitions.toList())
+
+    private fun rejects(candidate: RulePackage, vararg active: RulePackage) {
+        val problem = assertThrows<BlfException> { DeclaredEventCycles.check(candidate, active.toList()) }
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, problem.code)
+        assertTrue(problem.message.orEmpty().contains("$.processes[0].steps[0].eventType"))
+    }
+
+    /** @spec SPEC-005 Nr. 5 d) */
+    @Test
+    fun `Selbstkante und Kreis im selben Paket sind schon bei der Übergabe ungültig`() {
+        rejects(pack(edge("A", "A")))
+        rejects(pack(edge("A", "B"), edge("B", "A")))
+    }
+
+    /** @spec SPEC-005 Nr. 5 d) */
+    @Test
+    fun `das neue Paket liefert den Fehlerpfad, offene Filter erhalten den Typ der Kette`() {
+        val first = pack(edge("A", "B", "ticket"))
+        val second = pack(edge("B", "C"))
+        rejects(pack(edge("B", "A", "ticket")), first)
+        rejects(pack(edge("B", "A")), first)
+        rejects(pack(edge("C", "A")), first, second)
+        rejects(pack(edge("C", "A", "ticket")), first, second)
+        rejects(pack(edge("C", "A")), pack(edge("A", "B")), second)
+        DeclaredEventCycles.check(pack(edge("C", "A", "identity")), listOf(first, second))
+        DeclaredEventCycles.check(pack(edge("B", "A", "identity")), listOf(first))
+        DeclaredEventCycles.check(pack(edge("C", "A")), listOf(second))
+    }
+}

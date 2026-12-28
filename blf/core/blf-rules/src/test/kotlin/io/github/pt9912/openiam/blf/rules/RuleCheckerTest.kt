@@ -382,6 +382,18 @@ class RuleCheckerTest {
         assertTrue(error.message.orEmpty().contains("trigger.eventType"))
     }
 
+    /** @spec SPEC-462 Nr. 2 b) und Nr. 3 */
+    @Test
+    fun `deklarierte Ereignisse geben der Regel nur mit passendem Filter eine feste Grundlage`() {
+        val bound = declarations.copy(eventTypes = listOf(EventTypeDeclaration("Signal.v1", declared = true)))
+        fun read(trigger: String) = process("berichte", attr("${'$'}id"), bound, trigger)
+        val valid = read("""{"eventType":"Signal.v1","typeId":"identity"}""")
+        assertEquals(1, RuleChecker.check(valid, snapshots, bound).size)
+        for (trigger in listOf("""{"eventType":"Signal.v1"}""", """{"eventType":"Signal.v1","typeId":"fremd"}""")) {
+            assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.check(read(trigger), snapshots, bound) })
+        }
+    }
+
     private fun declaring(identityId: AttributeType, roleId: AttributeType) = ProcessDeclarations(
         listOf(
             CommandDeclaration(

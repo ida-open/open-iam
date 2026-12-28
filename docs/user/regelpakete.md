@@ -373,6 +373,17 @@ zugesagt.
 eine geänderte Entscheidung die Instanz auf einen anderen Weg, kann sie denselben Schritt erneut erreichen und erzeugt
 dann ein weiteres Ereignis mit eigener `eventId`. Empfänger dürfen je Instanz nicht mit genau einem rechnen.
 
+**Beginn durch ein deklariertes Ereignis:** Tragen Sie den deklarierten Namen in `trigger.eventType` ein. Mit
+`typeId` beginnt der Prozess nur bei genau diesem Objekttyp. Ohne Filter beginnt er auch ohne Objekt oder bei einem
+gelöschten Objekt. Ein Schritt, der ein fehlendes Objekt liest, scheitert mit `EVALUATION_ERROR`. Ein Beispiel
+für einen Auslöser mit Filter ist `{"eventType":"Gemeldet.v1","typeId":"identity"}`.
+
+Bei der Übergabe prüft der Katalog das Paket, bei der Aktivierung zusätzlich die übrigen aktiven Pakete des Mandanten.
+Sendet ein Prozess ein Ereignis, das über weitere Sendeschritte wieder zu seinem eigenen Auslöser führen kann,
+weist der Katalog die Definition mit `PROCESS_DEFINITION_INVALID` ab. Der Fehlerpfad nennt den Sendeschritt.
+Dabei zählen nur Ketten, die durchgehend für dasselbe Objekt möglich sind. Ein Warteschritt beginnt keinen Prozess.
+Prüfen Sie gesondert, ob Änderungen an Objekten wiederholt dieselben Prozessketten auslösen können.
+
 **Warten auf ein Ereignis:** `WAIT_FOR_EVENT` zählt ein passendes Ereignis derselben Korrelationskennung, gleich ob es
 verarbeitet wird, bevor oder nachdem die Instanz besteht. Ein Ereignis, das vor dem auslösenden entstand, zählt nicht.
 Nicht zugesagt ist:

@@ -38,6 +38,34 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 class RulePackageCatalogTest {
+
+    /**
+     * @spec SPEC-005 Nr. 5 d)
+     * @spec SPEC-457 Nr. 3
+     */
+    @Test
+    fun `der abgelöste Stand liefert keine Kante mehr und die Abweisung lässt das Paket im Entwurf`() {
+        val declared = listOf("A.v1", "B.v1").map { EventTypeDeclaration(it, true) }
+        val bound = fixture.catalog(declarations = ProcessDeclarations(emptyList(), declared))
+        fun draft(name: String, from: String, to: String): RuleStand {
+            val file = """{"formatVersion":"1","packageId":"$name","version":"1","processes":[
+                {"id":"$name","trigger":{"eventType":"$from"},
+                 "steps":[{"type":"EMIT_EVENT","stepId":"s","eventType":"$to"}]}]}""".toByteArray()
+            return bound.submit(context(), file, fixture.approval(file)).stand
+        }
+        val first = draft("eins", "A.v1", "B.v1")
+        val second = draft("zwei", "B.v1", "A.v1")
+        fun publish(stand: RuleStand) = bound.activate(context(), stand.packageId, stand.version, stand.digest)
+        publish(first)
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { publish(second) })
+        assertEquals("PROCESS_DEFINITION_INVALID", fixture.audit.last().reasonCode)
+        fixture.read { tx -> assertEquals(listOf(first), bound.activeStands(tx, tenant)) }
+        val fresh = """{"formatVersion":"1","packageId":"eins","version":"2"}""".toByteArray()
+        publish(bound.submit(context(), fresh, fixture.approval(fresh)).stand)
+        publish(second)
+        fixture.read { tx -> assertEquals(second, bound.activeStands(tx, tenant).single { it.packageId == "zwei" }) }
+    }
+
     private val fixture = CatalogFixture()
     private val tenant = fixture.tenant
     private val records = fixture.records

@@ -231,6 +231,10 @@ Nr. 3, `SPEC-401` Nr. 3 b), e) und Nr. 4 d), `SPEC-402` Nr. 7). · seit slice-69
 
 ## Testbindung deklarierter Ereignisse
 
+`DeclaredEventCyclesTest` verfolgt den Objekttyp über offene Auslöser bis zum schließenden Sendeschritt.
+`RulePackageCatalogTest` belegt dabei die Ablösung des eigenen Stands. `ProcessEmitEventTest` beginnt mit und ohne
+Objekt, an der Zeitgrenze und nach erneuter Zustellung.
+
 `EmitEventStepTest` liest den Schritt `EMIT_EVENT` mit und ohne Deklarationen und weist Typ, Feld und Sprung mit Pfad
 ab; `DeklarierteEreignistypenTest` weist unzulässige, doppelte und vergebene Namen beim Bau ab.
 `EmitEventCreationPathTest` hält die Anlage hinter ihm am Ziel eines `BRANCH` fern. `ProcessEmitEventTest` führt den

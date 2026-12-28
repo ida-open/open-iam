@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.EventWriter
@@ -43,6 +44,98 @@ import org.junit.jupiter.api.assertThrows
  * Datenhaltung wie die Instanz, [ContractFaults] lässt den gemeinsamen Commit scheitern.
  */
 internal class ProcessEmitEventTest {
+
+    /** @spec SPEC-402 Nr. 3 */
+    @Test
+    fun `die neue Instanz erbt auch die Urheber des verbrauchten Ereignisses`() {
+        val wait = """{"stepId":"warten","type":"WAIT_FOR_EVENT","eventType":"ObjectChanged.v2","change":"UPDATED",
+            "timeoutSeconds":"60"}"""
+        val tenant = started("ursprung", chain().replace(emit("melden"), "$wait,${emit("melden")}"))
+        val extra = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "zweite")))
+        val event = world.event(subject, "auftrag-1", "UPDATED")
+        world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            kernel.process(tx, tenant, OutboxEntry(event.eventId, subject, event.occurredAt, event.type, event.key,
+                event.headers, null, event.body, event.messageDigest, extra))
+        }
+        assertEquals(StepOutcome.STEPPED, step(tenant))
+        val row = rows(tenant).single()
+        assertEquals(setOf("zustellung", "zweite"), row.causes.actors.map { it.principalId }.toSet())
+        for (created in world.instances(tenant).filter { world.field(it, "definition_id") != "ablauf" }) {
+            assertEquals(CauseSetCodec.write(row.causes), world.field(created, "causes"))
+        }
+    }
+
+
+    /** @spec SPEC-465 Nr. 4 */
+    @Test
+    fun `ohne Typ beginnt allein der offene Auslöser, auch wenn der Instanz das Objekt fehlt`() {
+        val tenant = started("typfrei", chain())
+        val source = id(instance(tenant))
+        world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            assertTrue(world.satz.records.update(tx, tenant, ProcessKernel.TABLE, listOf(RecordValue.Uuid(source)),
+                Record(mapOf("subject_id" to RecordValue.Uuid(subject))), Record(mapOf("subject_id" to null))))
+        }
+        assertEquals(StepOutcome.STEPPED, step(tenant))
+        val result = world.instances(tenant)
+        assertEquals(listOf("ablauf", "ziel"), result.map { world.field(it, "definition_id") }.sorted())
+        val created = result.single { world.field(it, "definition_id") == "ziel" }
+        assertEquals("ziel", world.field(created, "definition_id"))
+        assertEquals(null, created.fields["subject_id"])
+        assertEquals(StepOutcome.STEPPED, step(tenant))
+        assertEquals(setOf("ablauf", "ziel", "ende"), world.instances(tenant).map {
+            world.field(it, "definition_id")
+        }.toSet())
+    }
+
+    /** @spec SPEC-005 Nr. 6 */
+    @Test
+    fun `das Ereignis zählt ab dem Wirkbeginn einschließlich, unabhängig vom Zeitpunkt der Zustellung`() {
+        val tenant = world.tenant("zeitgrenze", chain())
+        val at = Instant.EPOCH
+        world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            for (time in listOf(at.minusNanos(1), at, at.plusNanos(1))) {
+                kernel.start(tx, tenant, world.event(subject, "ursprung", "CREATED", time))
+            }
+        }
+        assertEquals(2, world.instances(tenant).size)
+    }
+
+
+    private fun chain(): String {
+        val next = """{"id":"ziel","trigger":{"eventType":"$MELDUNG"},"steps":[${emit("weiter", FREIGABE)}]}"""
+        val typed = """{"id":"fest","trigger":{"eventType":"$MELDUNG","typeId":"identity"},
+            "steps":[${emit("weiter", FREIGABE)}]}"""
+        val end = """{"id":"ende","trigger":{"eventType":"$FREIGABE"},
+            "steps":[{"stepId":"zeit","type":"WAIT_FOR_TIMER","durationSeconds":"60"}]}"""
+        return file(emit("melden")).dropLast(2) + ",$next,$typed,$end]}"
+    }
+
+    /**
+     * @spec SPEC-005 Nr. 6
+     * @spec SPEC-465 Nr. 4
+     * @spec SPEC-440 Nr. 6 h)
+     */
+    @Test
+    fun `im Commit des Schritts beginnen passende Definitionen, eine zweite Zustellung beginnt sie nicht erneut`() {
+        val tenant = started("kette", chain())
+        val other = world.tenant("getrennt", chain())
+        store(tenant, 4)
+        assertEquals(StepOutcome.STEPPED, step(tenant))
+        val entry = rows(tenant).single()
+        val first = world.instances(tenant)
+        assertEquals(setOf("ablauf", "fest", "ziel"), first.map { world.field(it, "definition_id") }.toSet())
+        assertEquals(3, first.size)
+        assertTrue(first.all { it.fields["subject_id"] == RecordValue.Uuid(subject) })
+        assertTrue(world.instances(other).isEmpty())
+        world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            kernel.start(tx, tenant, entry)
+            kernel.start(tx, tenant, entry)
+        }
+        assertEquals(first.toSet(), world.instances(tenant).toSet())
+        kernel.claim(tenant).forEach { assertEquals(StepOutcome.STEPPED, kernel.step(it)) }
+        assertEquals(2, world.instances(tenant).count { world.field(it, "definition_id") == "ende" })
+    }
+
     private val world = ProcessWorld(eventTypes = TYPES)
     private val subject = UUID(7, 1)
 
