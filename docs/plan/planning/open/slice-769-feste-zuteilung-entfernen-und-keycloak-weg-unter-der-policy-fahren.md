@@ -40,7 +40,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Modell. Löst [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-32 auf.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-073-plan-review.md)): Teil aus
-[slice-073](../next/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md). Er braucht `role` und `account` im Betrieb
+[slice-073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md). Er braucht `role` und `account` im Betrieb
 ([slice-608](slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md),
 [slice-609](slice-609-konten-in-der-basiskomposition-registrieren.md)), `DerivedEffectGuard`
 ([slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md)) und das Ende des Aufbaus ohne
@@ -57,7 +57,7 @@ Typregister ([slice-610](slice-610-speicherung-ohne-typregister-in-der-basiskomp
 - Kein `DerivedEffectGuard` — [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md).
 - Kein Modell der Installation — [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md).
 - Kein Startweg mit Rechten: Tests aktivieren ihr Modell über `RuleCatalogPort`, wie
-  [slice-073](../next/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) es festlegt.
+  [slice-073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) es festlegt.
 
 ## 2. Definition of Done
 
@@ -130,7 +130,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|
 | [ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md) Nr. 4: ausgelieferte Policy, ohne Modell keine Rechte | G-1, G-5 |
 | [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) Nr. 1: eine Umsetzung des Policy-Ports je Komposition | G-1; Suche nach `GrantPolicy` im Hauptquelltext, Review |
-| `SPEC-384` Nr. 7 | G-1; kein Startweg: Bestand aus [slice-073](../next/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) |
+| `SPEC-384` Nr. 7 | G-1; kein Startweg: Bestand aus [slice-073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) |
 | `SPEC-388` Nr. 1, `SPEC-341` Nr. 1 i): Pflichtports mit `account` | Ausnahme: [slice-609](slice-609-konten-in-der-basiskomposition-registrieren.md) |
 | `SPEC-404`: Gewinn an Konto oder Zuordnung | G-4; übrige Wege: Ausnahme, [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) |
 | [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-32 | G-1 bis G-5 |
@@ -142,7 +142,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [wave-017-natives-image](../in-progress/roadmap.md#nächste-wellen) ist eröffnet.
-[slice-073](../next/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
+[slice-073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
 [slice-608](slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md),
 [slice-609](slice-609-konten-in-der-basiskomposition-registrieren.md) und
 [slice-610](slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md) liegen in `done/`;
