@@ -74,6 +74,15 @@ class PseudonymSchluesselabgleichDurchstichTest {
         val ids = listOf(w.create("nick" to marker, "pin" to marker), w.create("nick" to marker, "pin" to marker))
             .sortedBy(UUID::toString)
         w.create("nick" to "anders", "pin" to "anders")
+        val output = recordOutputs { checkSelection(w, ids, setup) }
+        assertFalse(output.any { marker in it })
+        for (attribute in setup) {
+            val hiddenForm = w.form(ids.first(), attribute)
+            assertFalse(output.any { hiddenForm in it })
+        }
+    }
+
+    private fun checkSelection(w: ProtectedValuesFixture, ids: List<UUID>, setup: List<String>) {
         val prior = w.rows().filterKeys { it.contains("vault") }
         val authorized = w.caller.copy(permissions = setOf("write", "query"))
         for (attribute in setup) {
@@ -133,13 +142,16 @@ class PseudonymSchluesselabgleichDurchstichTest {
             val request = w.search("nick", marker)
             val uuid = read.correlationId
             val calls = mutableListOf<String>()
-            for (bad in listOf(uuid.replace("-", ""), "{$uuid}", "g" + uuid.drop(1))) {
-                val pair = listOf(read.copy(correlationId = bad) to request, read to request.copy(correlationId = bad))
-                for ((actor, input) in pair) {
-                    val code = w.observed({ action, _ -> calls += action }) {
-                        w.code { w.app.selection.findByAttribute(actor, input) }
+            val invalid = listOf(uuid.replace("-", ""), "{$uuid}", "g" + uuid.drop(1))
+            val output = recordOutputs {
+                for (bad in invalid) {
+                    val pair = listOf(read.copy(correlationId = bad) to request, read to request.copy(correlationId = bad))
+                    for ((actor, input) in pair) {
+                        val code = w.observed({ action, _ -> calls += action }) {
+                            w.code { w.app.selection.findByAttribute(actor, input) }
+                        }
+                        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, code)
                     }
-                    assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, code)
                 }
             }
             val visible = w.app.selection
@@ -147,7 +159,8 @@ class PseudonymSchluesselabgleichDurchstichTest {
             val committed = w.searchAudit()
             assertEquals(listOf("EXECUTED"), committed)
             assertTrue(calls.isEmpty())
-            for (bad in listOf(uuid.replace("-", ""), "{$uuid}", "g" + uuid.drop(1))) {
+            for (bad in invalid) {
+                assertFalse(output.any { bad in it })
                 assertFalse(w.logs.any { bad in it.toString() })
             }
             val missing = ErrorCode.TENANT_CONTEXT_MISSING

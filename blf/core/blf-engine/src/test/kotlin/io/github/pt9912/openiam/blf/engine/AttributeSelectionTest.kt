@@ -47,8 +47,9 @@ internal class AttributeSelectionTest : RecalculationFixture() {
     private val searchable = object : ObjectStore by objects {
         override fun page(
             tx: Transaction, tenantId: TenantId, typeId: String, after: UUID?, limit: Int,
-        ) = state.objects.values.filter { it.typeId == typeId && it.tenantId == tenantId }
-            .map { ObjectEntry(it.id, it.version) }
+        ) = state.objects.values.filter {
+            it.typeId == typeId && it.tenantId == tenantId && (after == null || it.id > after)
+        }.sortedBy { it.id }.take(limit).map { ObjectEntry(it.id, it.version) }
     }
 
     private fun selection(
@@ -170,12 +171,19 @@ internal class AttributeSelectionTest : RecalculationFixture() {
         }
     }
 
-    /** @spec SPEC-288 Grenzen und Vorgabe, auch ohne Treffer */
+    /** @spec SPEC-288 Grenzen und Vorgabe bei mehr als hundert Treffern */
     @Test
     fun `die Seitengrenze liegt bei eintausend und die Vorgabe bei hundert`() {
         for (limit in listOf(0, -1, 1001)) fails(ErrorCode.SCHEMA_VALIDATION_FAILED, query.copy(limit = limit))
-        for (limit in listOf(1, 1000, null)) {
-            assertEquals(ObjectPage(emptyList()), selection().findByAttribute(reader, query.copy(limit = limit)))
+        val ids = (1L..101L).map { UUID(0L, it) }
+        for (id in ids) {
+            state.objects[Triple(a, query.typeId, id)] =
+                ObjectInstance(a, id, query.typeId, "1", 1L, mapOf("ref" to text))
+        }
+        for ((limit, size) in listOf(1 to 1, 1000 to 101, null to 100)) {
+            val page = selection().findByAttribute(reader, query.copy(limit = limit))
+            assertEquals(ids.take(size), page.items.map { it.id })
+            assertEquals(ids[size - 1].takeIf { size < ids.size }?.toString(), page.nextCursor)
         }
     }
 

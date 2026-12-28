@@ -77,6 +77,8 @@ class BlfModelMeasurement(
             fun permission(id: Int) = operation("containsItem", attribute("call", "permissions"), text("query-$id"))
             val local = operation("eq", attribute("resource", "x_family_name"), text("X"))
             val objectRules = listOf(1, 4, 5).map { rule("read_$it", listOf("object.read"), resource, permission(it)) }
+            val noType = rule("read_none", listOf("object.read"), resource, permission(3)) +
+                ("effect" to "PROHIBITION")
             val partial = rule("read_x", listOf("object.read"), resource, operation("and", permission(2), local))
             val field = rule("given_x", listOf("attribute.read"), resource, operation("and", permission(5), local)) +
                 ("attributes" to listOf("x_given_name"))
@@ -87,7 +89,7 @@ class BlfModelMeasurement(
             val create = rule("setup", listOf("object.create"), resource, callPermission())
             val checks = listOf(testCase("aufbau", "object.create", "ALLOW", null))
             val model = mapOf(
-                "rules" to objectRules + partial + field + normal + create,
+                "rules" to objectRules + noType + partial + field + normal + create,
                 "testCases" to checks,
                 "protectedAttributes" to listOf("x_email", "x_given_name").map {
                     mapOf("typeId" to type, "attributeId" to it, "onDenied" to "HIDE")

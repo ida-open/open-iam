@@ -305,10 +305,11 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore, ObjectVer
         after: UUID?,
         limit: Int,
     ): List<ObjectEntry> {
-        check(match == ValueMatch.COLUMN && after == null)
+        check(match == ValueMatch.COLUMN)
         return state.objects.values.filter {
-            it.tenantId == tenantId && it.typeId == typeId && it.properties[attributeId] in values
-        }.map { ObjectEntry(it.id, it.version) }.take(limit)
+            it.tenantId == tenantId && it.typeId == typeId && it.properties[attributeId] in values &&
+                (after == null || it.id > after)
+        }.sortedBy { it.id }.take(limit).map { ObjectEntry(it.id, it.version) }
     }
 
     override fun removeForms(
