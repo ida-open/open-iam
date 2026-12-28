@@ -102,12 +102,26 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Komponente) | neu | Prüfung, Auswahl der Stände, geordnete Projektion |
 | ebenda, `RuleStands.kt` | update | Lesewege und Schreibziel je Regel am geladenen Stand |
-| `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Lesewege von `DECIDE` und `REQUEST_ACTION`; heute verwirft der Zweig `Effect.Decide` sie |
+| `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Lesewege von `DECIDE` und `REJECT` neben dem Berechnungsgraphen |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/`: `Basiskomposition.kt` | update | Komponente erreichbar |
 | neue Klasse in `blf-engine`, `src/test/` | neu | Zellen der Stufe Unit; `BLR-SC-09` über einen Testaufbau, der allein diese Operation durchreicht |
+| `referenzanwendung/src/test/` (Vertragsaufbau) | neu | Abfrage durch die Engine im Laufzeitvertrag |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Klasse) | neu | Zellen der Stufe E2E |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen, falls der Lauf sie nennt; das Delta wird vorher gelesen |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
+
+
+**Abgleich vor Code:** Ein Pfad je Zugriff kommt bei der Typprüfung aus `RuleChecker.resultType`.
+Der Berechnungsgraph bleibt auf berechnende Regeln begrenzt. `RuleStands` liest aus dem Katalog in der
+Transaktion der Abfrage. Zwei neue Fälle in der Engine prüfen die Projektion und den Lesezugang.
+Das Vertragskit nutzt Test-Fixtures, die in der Referenzanwendung vorliegen.
+
+**Benannt statt gebaut:** Die Freigabe von `REQUEST_ACTION` trägt
+[slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+`RulePackageReader` weist diese Wirkung ab. Der Vertragsaufbau bildet die bedingungslose Aktion
+der Fixture als Regel ohne Lese- und Schreibzugriff ab. Er belegt die Projektion dieses leeren Eintrags.
+Der Durchstich prüft die drei vom Leser angenommenen Wirkungen. Die Bindung des Ports trägt 304.
+Der Schutz umfasst die isolierte Lesung nach A2, A3 und A5. Schreibende Operationen bleiben bei ihren Ports.
 
 **Größe:** etwa sechs Kotlin-Dateien (Schätzung), sieben Zellen.
 
