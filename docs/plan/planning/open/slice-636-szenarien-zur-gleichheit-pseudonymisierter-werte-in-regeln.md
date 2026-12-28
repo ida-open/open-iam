@@ -157,7 +157,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
 [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md),
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
-[slice-635](../in-progress/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und
+[slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und
 [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
 liegen in `done/`: Alle Fälle
 schreiben über den produktiven Writer, E3 braucht `REJECT` mit Vergleich über einen Pfad (slice-704), E9 und E10

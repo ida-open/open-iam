@@ -46,7 +46,7 @@ zutraf. Der Wert ist geprüft, folgt dem gewählten Kandidaten und trägt die Ur
   nutzt denselben Leser und dieselbe Auswertung.
 - Keine Regel mit `REQUEST_ACTION` — [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 - Kein Vergleich pseudonymisierter Attribute im Feld —
-  [slice-635](../in-progress/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
+  [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
   Die Abweisung unzulässiger Verwendung
   gilt (P5).
 - Keine Suche über mögliche Wege — [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
@@ -169,7 +169,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `ProcessStepEvaluation.kt` (Ort: die Pläne in `in-progress/`), namentlich
 [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
-[slice-635](../in-progress/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und
+[slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); keiner von ihnen ist Vorgänger. Für R-2
 liegt [slice-644](../done/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md)
 in `done/`; sonst geht R-2
