@@ -165,7 +165,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Dauer von `make e2e-embedded` wächst; die Fälle zu A1 und A2 bis A5 teilen sich je eine Komposition —
-  **Ausgang:** eingetreten. [wave-004-kern](../wave-004-kern.md) prüft T3 nach ADR-0101 mit dem Beleg aus §7.
+  **Ausgang:** eingetreten. Die Welle prüft T3 nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md).
 - `REG-E2E-014` läuft erst in `wave-005-iam`; Träger ist
   [slice-706](../open/slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md).
   **Ausgang:** weiter offen bei slice-706, da der Entzug die IAM-Komposition braucht.
@@ -212,7 +212,7 @@ in getrennten Bäumen mit eigenen Gradle-Verzeichnissen und Compose-Projekten. Z
 
 **Beobachtung.** `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` hat einen
 [Beleg](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-645.md).
-1452 Sekunden überschreiten die Schwelle von 1200 Sekunden aus ADR-0101 um 252 Sekunden.
+1452 Sekunden überschreiten die Schwelle von 1200 Sekunden um 252 Sekunden.
 Die Wellen-Closure prüft T3 und die drei Paarungen.
 
 **Steering-Loop.** Neuer Sensor für gleichzeitige Paketaktivierungen. Die Freigabe nach zwei
