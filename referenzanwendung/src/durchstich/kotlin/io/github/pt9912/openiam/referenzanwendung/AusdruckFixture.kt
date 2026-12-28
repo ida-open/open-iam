@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.Decimal
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectType
+import io.github.pt9912.openiam.blf.api.PackageApproval
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -16,6 +17,8 @@ import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.model.PackageEnvelope
+import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.policy.Grant
 import java.math.BigDecimal
 import java.nio.file.Path
@@ -40,6 +43,7 @@ private data class Probe(
     @Calculated val second: Long?,
     @Calculated val third: Long?,
     @Calculated @Decimal(38, 18) val result: BigDecimal?,
+    @Calculated @Decimal(38, 0) val maximum: BigDecimal?,
     @Calculated @Decimal(8, 2) val scaled: BigDecimal?,
     @Calculated val label: String?,
     @Calculated val due: LocalDate?,
@@ -94,7 +98,17 @@ internal class AusdruckFixture(val url: String, name: String) : AutoCloseable {
     fun submit(id: String, vararg rules: String): RuleStand {
         val file = """{"formatVersion":"1","packageId":"$id","version":"1","schemaRefs":["$PROBE_TYPE"],
             "rules":[${rules.joinToString()}]}""".toByteArray()
-        return app.rules.submit(context, file, approval.nachweis(tenant, file)).stand
+        val evidence = try {
+            approval.nachweis(tenant, file)
+        } catch (_: PackageFormatException) {
+            // Die Freigabe liest selbst den Ausdruck. Bei Lesefehlern prüft der Katalog die unsignierte Hülle.
+            val header = PackageEnvelope.read(file)
+            PackageApproval(
+                Basiskomposition.INSTALLATION_ID, scope, header.packageId, header.version, header.digest,
+                Freigabe.POLICY, null, null,
+            )
+        }
+        return app.rules.submit(context, file, evidence).stand
     }
 
     fun activate(stand: RuleStand, instance: Basiskomposition = app) =
