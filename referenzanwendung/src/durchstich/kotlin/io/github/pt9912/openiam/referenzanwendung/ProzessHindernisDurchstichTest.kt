@@ -74,7 +74,7 @@ class ProzessHindernisDurchstichTest {
 
     private fun relation(read: Boolean) {
         val start = """{"stepId":"anlegen","type":"APPLY_COMMAND","commandType":"CREATE_RELATION","fields":{
-            "relationTypeId":$unitType,"sourceId":${own("\$id")},"targetId":${own("ziel")}},"""
+            "relationTypeId":$unitType,"sourceId":${own("\$id")},"targetId":${own("ziel")}}},"""
         for (retry in listOf(false, true)) {
             ProzessUrheberFixture(url, "einheit-$read-$retry", archive.archive(), paket(start, read = read)).use { test ->
                 val old = test.unit(test.x, "alt")
