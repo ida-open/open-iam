@@ -91,7 +91,7 @@ vergessen wird.
 | [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) | Regel-Szenarien zu Ausdrücken und Paketen in der Basiskomposition | SPEC-466 |
 | [slice-644](open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) | Szenarien zu nicht verwendeten Ständen früherer Schritte | SPEC-057 |
 | [slice-615](done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) | Pseudonymisierte Attribute in Regeln über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-235, SPEC-460 |
-| [slice-739](next/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) | Pseudonymisierungsläufe ausführen, Suchformen entfernen | SPEC-240, SPEC-241, SPEC-484, SPEC-486 |
+| [slice-739](in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) | Pseudonymisierungsläufe ausführen, Suchformen entfernen | SPEC-240, SPEC-241, SPEC-484, SPEC-486 |
 | [slice-736](in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) | Prozess durch ein deklariertes Ereignis beginnen | SPEC-005, SPEC-462, SPEC-465, SPEC-466 |
 | [slice-737](open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) | Prozesse ohne eigenen Vorteil im E2E belegen | SPEC-399, SPEC-386 |
 | [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) | Pseudonymisierte Werte im Prozessschritt vergleichen | SPEC-238, SPEC-401, SPEC-457 |

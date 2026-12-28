@@ -39,7 +39,7 @@ einen Schlüsselwechsel, nach einer Vernichtung, bei einem Ausfall und im Prozes
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Bau des Laufs `PURGE_KEY_FORMS` —
-  [slice-739](../next/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md);
+  [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md);
   die Teilfälle danach
   stehen hier.
 - Keine übrigen Teile von `PSEUDO-E2E-005` (Typdeklaration, Policy), `-011` (Provider, Tresor, Siegelungsgrenze:
@@ -158,7 +158,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md),
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und
-[slice-739](../next/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
+[slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
 liegen in `done/`: Alle Fälle
 schreiben über den produktiven Writer, E3 braucht `REJECT` mit Vergleich über einen Pfad (slice-704), E9 und E10
 brauchen ihn am Prozessbefehl (slice-696), dazu neue Werte im Prozessbefehl
