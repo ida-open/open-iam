@@ -328,7 +328,7 @@ bleibt der Eintrag mit `IN_USE`. Einen vorhandenen Bestand übernehmen `make mod
   Schreiber und Werkzeugläufe aus. Ergänzt sind außerdem
   [slice-610](../open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md),
   [slice-745](../open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md),
-  [slice-279](../next/slice-279-produktive-rueckfuehrung-anbinden.md),
+  [slice-279](../in-progress/slice-279-produktive-rueckfuehrung-anbinden.md),
   [slice-316](../open/slice-316-explizite-archivabschaltung-anbinden.md) und
   [slice-606](../open/slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md).
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Die Belege im Register liegen vor. Die Prüfung

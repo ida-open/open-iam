@@ -67,7 +67,7 @@ ab. Ein Release zwischen A und C gibt es nicht (Entscheidung des Nutzers, 2026-1
   startet.
 - Nicht die Gleichheitsauswahl nach K aus `PSEUDO-E2E-015`, solange `findByAttribute` fehlt — wer von diesem Slice und
   [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) später schließt, fährt sie.
-- Keine einzelne Rückführung — [slice-279](../next/slice-279-produktive-rueckfuehrung-anbinden.md).
+- Keine einzelne Rückführung — [slice-279](../in-progress/slice-279-produktive-rueckfuehrung-anbinden.md).
 - Keine Schlüsselverwahrung — sie ist Sache des Betreibers hinter dem Port.
 - Keine Behandlung von `java.lang.Error` im Worker (`SPEC-486` Nr. 5) —
   [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
@@ -182,7 +182,7 @@ Unit läuft in `make test`, Integration in der PostgreSQL-Einheit, E2E in `make 
 | Nr. 4 c): genau einmal, Ereignis und Läufe in einer Transaktion, `reasonCode`, kein Schlüsselmaterial | A2, A5 |
 | Nr. 4 c), d): Abweisungen des Bestands, Geltungsraum | Probe: `PseudonymSchluesselstandTest`, `PseudonymKeyStoreTest`, gebaut mit slice-318 und slice-409 |
 | Nr. 5: `activeKeyId` nicht bestimmbar, gebrauchter Schlüssel fehlt, Aufruf scheitert | A9; je Mutation belegt in [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
-| Nr. 6: Grenzen des Intervalls; `REIDENTIFICATION_GRANT_TTL` | A7; die zweite trägt [slice-279](../next/slice-279-produktive-rueckfuehrung-anbinden.md) |
+| Nr. 6: Grenzen des Intervalls; `REIDENTIFICATION_GRANT_TTL` | A7; die zweite trägt [slice-279](../in-progress/slice-279-produktive-rueckfuehrung-anbinden.md) |
 | Nr. 7 a) bis c): Mutation und Zeile | Ausnahme: gebaut mit slice-317 |
 | Nr. 7 d): allein der Abgleich wechselt, Bedingungen, Läufe in derselben Transaktion | A3, A4, A5, A13; Abweisung des Bestands: `PseudonymSiegelTest` |
 | Nr. 7 e): Vorrang der wartenden Sperre | Ausnahme: `PSEUDO-E2E-021` ([slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md)); hier ändert sich keine Sperre |

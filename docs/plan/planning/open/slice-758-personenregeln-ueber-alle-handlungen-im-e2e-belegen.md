@@ -153,7 +153,7 @@ sie nicht, wird der Slice an seinen Liefer-Punkten geteilt.
 [slice-462](slice-462-identitaetsanlage-und-verantwortung-anbinden.md),
 [slice-746](slice-746-zuordnungen-der-principals-aendern-und-aenderungen-zustimmen.md),
 [slice-749](slice-749-startzustand-durch-den-betreiber-wieder-oeffnen.md),
-[slice-279](../next/slice-279-produktive-rueckfuehrung-anbinden.md) und
+[slice-279](../in-progress/slice-279-produktive-rueckfuehrung-anbinden.md) und
 [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit allen Teilen liegen in `done/`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
