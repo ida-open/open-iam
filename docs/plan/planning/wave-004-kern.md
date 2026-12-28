@@ -57,6 +57,9 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - Die aktivierten Regelstände, die Wiederholung der Aufträge und der Lauf ohne auswertbares Ereignis sind
   an den Pflichtfällen der Slice-Pläne belegt.
 - Die Closure-Notiz verankert Prüfstand, Ausgang der Trigger-Prüfung und Carveout-Audit.
+- Die Wellen-Closure wägt T3 nach [ADR-0101](../adr/0101-abdeckungsziel-allein-an-make-test.md) erneut ab.
+  [slice-645](in-progress/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) §7 belegt 1452 Sekunden für
+  beide Durchstiche bei einer Schwelle von 1200 Sekunden.
 - Das Trigger-Audit prüft auch [ADR-0225](../adr/0225-leserecht-des-connectors-belegen.md) (erster
   Re-Evaluierungs-Trigger: ein Ziel, an dem keiner der drei Wege möglich ist). Anlass war SR Linux: Gelten dort Rollen,
   kann eine Rolle ihre eigenen Regeln ohne Hinweis verbergen. Open NET hat am 2026-12-24 an 26.3.3 und 26.7.2 im

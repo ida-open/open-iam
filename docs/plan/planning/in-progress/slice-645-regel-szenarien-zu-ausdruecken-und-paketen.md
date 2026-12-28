@@ -63,29 +63,29 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Abweisung:** `REG-E2E-003` läuft grün, je Ausdrucksfehler mit Ausdruckspfad und unverändertem Stand.
-- [ ] **Rechnen:** `REG-E2E-004` läuft grün, jeder Wert aus der Zeile einzeln.
-- [ ] **Zwei Pakete:** `REG-E2E-007` läuft grün, auch bei gleichzeitiger Aktivierung.
+- [x] **Abweisung:** `REG-E2E-003` läuft grün, je Ausdrucksfehler mit Ausdruckspfad und unverändertem Stand.
+- [x] **Rechnen:** `REG-E2E-004` läuft grün, jeder Wert aus der Zeile einzeln.
+- [x] **Zwei Pakete:** `REG-E2E-007` läuft grün, auch bei gleichzeitiger Aktivierung.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -165,9 +165,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Dauer von `make e2e-embedded` wächst; die Fälle zu A1 und A2 bis A5 teilen sich je eine Komposition —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** eingetreten. [wave-004-kern](../wave-004-kern.md) prüft T3 nach ADR-0101 mit dem Beleg aus §7.
 - `REG-E2E-014` läuft erst in `wave-005-iam`; Träger ist
-  [slice-706](../open/slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md) — **Ausgang:** bei der Closure.
+  [slice-706](../open/slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md).
+  **Ausgang:** weiter offen bei slice-706, da der Entzug die IAM-Komposition braucht.
 
 ## 7. Closure-Notiz
 
@@ -183,7 +184,40 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Lieferung.** Die Basiskomposition belegt die Ausdruckspfade und die Tiefengrenze, die gespeicherten
+Rechenergebnisse und den gemeinsamen Graphen zweier Regelpakete. A8 wartet mit der Freigabe des Rechtezählers,
+bis beide Aktivierungen darauf warten. A9 prüft am Änderungsereignis die geordnete Liste beider Pakete und an
+jeder Rückschreibung die einzelne Paketkennung. Die vier Durchstichdateien und der Unitfall zur Skala ergeben
+fünf Kotlin-Dateien. Die verteilte Wiederholung liegt bei
+[slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+
+[Review](../../../reviews/2026-12-28-slice-645.md),
+[Verifikation](../../../reviews/2026-12-28-slice-645-verifikation.md) und
+[Validierung](../../../reviews/2026-12-28-slice-645-validierung.md) belegen die Lieferpunkte und Gegenproben.
+Die Verifikation bestätigt die Integrations- und Generatorstempel. Auf `1f93c3d2a` lief
+`make gates spec-abdeckung` mit 4494 Fällen mit Kennung und null Befunden. Die Teststempel stehen in
+`e58b98887`. Auf `main` bestand `make gates` auf `d40b98192` mit Exit 0.
+
+**Abschlussläufe.** Der Rechner hat 20 logische CPUs und 31 GiB RAM. Zwei CPUs und 2 GiB blieben reserviert.
+Je Target galten 300 % CPU, 3 GiB RAM, kein Swap und 3600 Sekunden, für PostgreSQL 200 % und 1 GiB,
+für vier Archivplätze je 100 % und 512 MiB. Nach [ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md)
+waren beide Plätze vor dem Start reserviert. Embedded lief parallel zu Embedded von slice-644 auf `ac161c8a8`
+in getrennten Bäumen mit eigenen Gradle-Verzeichnissen und Compose-Projekten. Zusammen belegten die Profile
+18 CPUs und 12 GiB. Keycloak lief als einziger Durchstich mit zusätzlich 200 % und 1,5 GiB für Keycloak.
+
+| Ziel | Commit | Exit | Laufzeit |
+|---|---|---:|---|
+| `make e2e-embedded` | `d40b98192` | 0 | 21:04:25 bis 21:25:35, 1270 s, 376 Fälle |
+| `make keycloak-e2e-embedded` | `d40b98192` | 0 | 21:26:54 bis 21:29:56, 182 s, 15 Fälle |
+
+**Beobachtung.** `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` hat einen
+[Beleg](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-645.md).
+1452 Sekunden überschreiten die Schwelle von 1200 Sekunden aus ADR-0101 um 252 Sekunden.
+Die Wellen-Closure prüft T3 und die drei Paarungen.
+
+**Steering-Loop.** Neuer Sensor für gleichzeitige Paketaktivierungen. Die Freigabe nach zwei
+beobachteten Wartenden macht den gemeinsamen Sperrpunkt zur Testbedingung. Die Gegenprobe mit vorgezogener Prüfung
+verletzt die Eindeutigkeit des Gewinners.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
