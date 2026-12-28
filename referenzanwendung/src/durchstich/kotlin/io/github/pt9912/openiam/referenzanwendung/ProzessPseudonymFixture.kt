@@ -288,6 +288,12 @@ internal class ProzessPseudonymFixture(
         }
     }
 
+    fun executions(id: UUID): Long = query(
+        "SELECT count(*) FROM blf_audit WHERE tenant_id = ? AND action = 'REIDENTIFICATION' AND outcome = 'EXECUTED' " +
+            "AND payload::jsonb #>> '{reidentification,phase}' = 'EXECUTED' " +
+            "AND payload::jsonb #>> '{reidentification,grantId}' = '$id'",
+    ) { it.getLong(1) }.single()
+
     fun disable(id: UUID) = execute(
         "UPDATE iam_identity_lifecycle SET state = 'DISABLED', reason = 'SECURITY_HOLD' " +
             "WHERE tenant_id = '${tenant.value}' AND identity_id = '$id'",

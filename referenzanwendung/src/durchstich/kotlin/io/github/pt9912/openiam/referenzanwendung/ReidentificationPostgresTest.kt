@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.referenzanwendung.ProzessPseudonymFixture.Companion.CARD
 import java.nio.file.Path
+import java.sql.DriverManager
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -23,6 +24,7 @@ class ReidentificationPostgresTest {
      * @spec SPEC-239 Nr. 3 c) und d), Nr. 4 b)
      * @spec SPEC-484 Nr. 1 und 2
      * @spec SPEC-237 Nr. 5
+     * @spec SPEC-441 Nr. 6 · ein ganzer Ablauf nach dem Wiederaufbau der Freigabetabelle
      * @spec PSEUDO-E2E-006
      */
     @Test
@@ -46,6 +48,7 @@ class ReidentificationPostgresTest {
             }
             assertEquals("privat-279", port.execute(owner, id).values.getValue(CARD).value)
             assertEquals(GrantStatus.USED, port.read(owner, id).status)
+            assertEquals(1L, fixture.executions(id))
             val repeat = assertThrows<BlfException> { port.execute(owner, id) }
             assertEquals(ErrorCode.REIDENTIFICATION_GRANT_INVALID, repeat.code)
         }
@@ -79,6 +82,7 @@ class ReidentificationPostgresTest {
             val replies = attempts.map { it.get(30, java.util.concurrent.TimeUnit.SECONDS) }
             assertEquals(listOf("REIDENTIFICATION_GRANT_INVALID", "konkurrenz"), replies.sorted())
             assertEquals(GrantStatus.USED, port.read(owner, id).status)
+            assertEquals(1L, fixture.executions(id))
         }
     }
 
@@ -146,6 +150,15 @@ class ReidentificationPostgresTest {
         @JvmStatic
         fun install(@TempDir work: Path) {
             url = installDerivedSchema("reidentification_grant", ProzessPseudonymFixture.schema(), work)
+            DriverManager.getConnection(url).use { admin ->
+                admin.createStatement().use { sql ->
+                    for (step in listOf("down", "up")) {
+                        val path = "/persistenz/ddl/reidentification-grant-upgrade/$step.sql"
+                        val resource = checkNotNull(ReidentificationPostgresTest::class.java.getResource(path))
+                        sql.execute(resource.readText())
+                    }
+                }
+            }
             ProzessPseudonymFixture.install(url)
         }
     }

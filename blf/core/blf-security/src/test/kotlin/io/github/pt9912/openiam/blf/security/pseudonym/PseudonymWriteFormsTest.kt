@@ -40,6 +40,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /** Aufrufprüfungen der Formbildung mit synthetischen Schlüssel- und Tresor-Sichten. */
 class PseudonymWriteFormsTest {
@@ -394,6 +395,32 @@ class PseudonymWriteFormsTest {
 
         override fun keyState(tenantId: TenantId, keyId: String) = error("nicht erwartet")
         override fun destroyKeys(tenantId: TenantId) = error("nicht erwartet")
+    }
+
+    /** @spec SPEC-239 Nr. 3 d) · die Schreibbedingung schützt auch bei veraltetem Freigabestand */
+    @Test
+    fun `eine schon verbrauchte Zeile weist einen zweiten Verbrauch mit altem Stand zurück`() {
+        val consumed = grant.copy(status = GrantStatus.USED, usedAt = now)
+        var state = grant.status
+        val store = object : RecordStore by SealRows() {
+            override fun update(
+                tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>,
+                expected: Record, changes: Record,
+            ): Boolean {
+                assertEquals("blf_reidentification_grant", table)
+                assertEquals(listOf(RecordValue.Uuid(grant.grantId)), key)
+                assertEquals(TypedValue.Text("USED"), changes.fields["status"])
+                val row = mapOf("status" to TypedValue.Text(state.name))
+                if (expected.fields.any { row[it.key] != it.value }) return false
+                state = consumed.status
+                return true
+            }
+        }
+        val grants = GrantRecords(store)
+        grants.change(tx, grant, consumed)
+        assertEquals(GrantStatus.USED, state)
+        val failure = assertThrows<TransactionFailed> { grants.change(tx, grant, consumed) }
+        assertEquals(TransactionFailed.Kind.CONFLICT, failure.kind)
     }
 
     private inner class SealRows : RecordStore {
