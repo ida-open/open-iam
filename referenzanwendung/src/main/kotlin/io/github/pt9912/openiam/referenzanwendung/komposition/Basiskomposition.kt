@@ -141,6 +141,7 @@ import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
 import io.github.pt9912.openiam.blf.security.StoredAuditRecovery
 import io.github.pt9912.openiam.blf.security.StoredAuditVerifier
 import io.github.pt9912.openiam.blf.security.adapter.driving.PseudonymizationRunWorker
+import io.github.pt9912.openiam.blf.security.pseudonym.DefaultPseudonymizationRuns
 import io.github.pt9912.openiam.blf.security.pseudonym.DefaultReidentification
 import io.github.pt9912.openiam.blf.security.pseudonym.GrantLifetime
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymEqualityForms
@@ -283,6 +284,7 @@ class Basiskomposition(
     identityMarkArchive: PostgresArchive? = null,
     private val pseudonymKeys: PseudonymKeyProvider? = null,
     pseudonymKeyCheckInterval: Duration = PseudonymKeyWork.PSEUDONYM_KEY_CHECK_INTERVAL,
+    pseudonymRekeyBatchSize: Int = 500,
     typeArtifacts: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact> = emptyMap(),
     moduleParticipants: Map<String, MutationParticipant?> = emptyMap(),
     provisioningEnabled: Boolean = true,
@@ -312,6 +314,7 @@ class Basiskomposition(
             throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "PseudonymKeyProvider")
         }
         PseudonymKeyWork.validateInterval(pseudonymKeyCheckInterval)
+        PseudonymKeyWork.validateBatchSize(pseudonymRekeyBatchSize)
         ProcessWorker.validateThreads(processWorkerThreads)
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
         if (eventRetentionDays <= 0) {
@@ -722,6 +725,11 @@ class Basiskomposition(
         reidentificationGrantTtl,
     )
 
+    /** Die Laufübersicht bleibt auch bei Ausfall des Schlüsselanbieters verfügbar (SPEC-484). */
+    val pseudonymizationRuns = DefaultPseudonymizationRuns(
+        unitOfWork, authorization, counters, audit, clock, ledger, securityRecords, initialized, correlationIds,
+    )
+
     val queries: ObjectQueryPort = object : ObjectQueryPort by objects {}
     val rules: RuleCatalogPort = catalog
 
@@ -853,7 +861,7 @@ class Basiskomposition(
     val pseudonymizationWork: BackgroundWorkPort? = pseudonymKeys?.let { keys ->
         PseudonymKeyWork(
             unitOfWork, tenants, counters, securityRecords, typeRegistry.snapshots, keys, audit, clock,
-            initialized, pseudonymKeyCheckInterval,
+            initialized, pseudonymKeyCheckInterval, objects = objectStore, batchSize = pseudonymRekeyBatchSize,
         )
     }
 

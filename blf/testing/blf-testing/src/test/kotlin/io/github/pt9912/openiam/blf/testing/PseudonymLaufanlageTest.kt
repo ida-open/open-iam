@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.KeyPurpose.MAC
 import io.github.pt9912.openiam.blf.api.KeyPurpose.VAULT
 import io.github.pt9912.openiam.blf.api.PseudonymKeyState
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -19,7 +20,9 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyRecord
+import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyWork
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymSealState
+import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
 import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -338,6 +341,50 @@ class PseudonymLaufanlageTest {
         reconcile()
         assertEquals(rekey("vault-2"), welt.runs(tenant))
         assertEquals(listOf("vault-1", "vault-2").map { it to "INTRODUCED" }, welt.events(tenant))
+    }
+
+    /**
+     * @spec PSEUDO-E2E-012
+     * @spec SPEC-241 Nr. 2 a)
+     */
+    @Test
+    fun `nach dem Restore entstehen Läufe auch ohne Formen und ihre Wiederholung wahrt die Quarantäne`() {
+        active(key("mac-2", MAC), key("vault", VAULT))
+        sicht.keys = sicht.keys!! + key("mac-0", MAC, from.minusSeconds(1), destroyedAt = at)
+        reconcile()
+        assertEquals(purge("mac-0"), welt.runs(tenant))
+        val before = welt.events(tenant)
+        reconcile()
+        assertEquals(before, welt.events(tenant))
+        suspendFirst()
+        repeat(3) { restored() }
+        val completed = TypedValue.Text("COMPLETED")
+        val held = TypedValue.Text("QUARANTINED")
+        assertEquals(setOf(held, completed), welt.runs(tenant).map { it["status"] }.toSet())
+        assertTrue(welt.runs(tenant).all { it["processed"] == TypedValue.Integer(0) })
+        val finished = welt.events(tenant)
+        restored()
+        assertEquals(finished, welt.events(tenant))
+        assertEquals(2, welt.runs(tenant).size)
+    }
+
+    private fun suspendFirst() {
+        val records = welt.welt.records
+        val table = "blf_pseudonymization_run"
+        welt.welt.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            val first = records.find(tx, tenant, table, RecordQuery(limit = 1)).records.single()
+            val status = Record(mapOf("status" to TypedValue.Text("QUARANTINED")))
+            check(records.update(tx, tenant, table, listOf(first.fields.getValue("run_id")!!), first, status))
+        }
+    }
+
+    private fun restored() {
+        val env = welt.welt
+        val instance = PseudonymKeyWork(
+            env.unit, env.tenants, env.counters, env.records, AbgleichWelt.TYPES, sicht, env.writer,
+            { welt.now }, { true }, objects = MemoryObjectStore(null),
+        )
+        instance.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, WorkScope.Tenant(tenant))
     }
 
     private fun reconcile() = welt.reconcile(tenant, sicht)
