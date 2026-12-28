@@ -31,7 +31,8 @@ beginnt an dem Objekt, das die Tabelle dort nennt, oder ohne Objekt, wo sie kein
 die elf übrigen Typen ab. `EventTrigger` nennt für sie kein Objekt, und die Referenzanwendung führt von ihrem Modul
 `open-iam-access` allein `RoleAssignmentChanged.v1` als erzeugten Typ, obwohl es auch `AccessGrantChanged.v1` schreibt.
 
-**Herkunft:** aus [slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) geschnitten; der Auftrag
+**Herkunft:** aus [slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)
+  geschnitten; der Auftrag
 nannte beides zusammen, und zusammen wären es zwei Reviews.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -157,7 +158,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Planreview bestanden
 ([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)).
 
-**Start** (`next` → `in-progress`): [slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) liegt in
+**Start** (`next` → `in-progress`): [slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)
+  liegt in
 `done/`; er bringt den Beginn ohne Objekt, und beide ändern `RulePackage.kt`, `RuleChecker.kt` und `EventTrigger.kt`.
 Kein Slice in `in-progress/` nennt in §3 eine dieser Dateien oder `AssignmentGate.kt`.
 

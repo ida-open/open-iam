@@ -37,11 +37,13 @@ Ereignisse, und `WAIT_FOR_EVENT` nimmt sie an; den Inhalt baut `ProcessEventStep
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `trigger` auf die übrigen Ereignisse des Frameworks —
-  [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md): eigene Tabelle je Typ und ohne
+  [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md):
+  eigene Tabelle je Typ und ohne
   Bezug zur Kreis-Regel; zusammen wären es zwei Reviews.
 - Kreise über Änderungen von Daten, Activities und Verbraucher — die Zusage schließt sie aus (K9 hält die Grenze).
 - Den Lauf in der verteilten Komposition —
-  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) wiederholt `REG-E2E-020` dort.
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md)
+  wiederholt `REG-E2E-020` dort.
 
 ## 2. Definition of Done
 
