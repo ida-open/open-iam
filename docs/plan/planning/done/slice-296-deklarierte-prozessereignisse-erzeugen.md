@@ -445,7 +445,8 @@ Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand sel
     Auslöser auf deklarierte Typen,
     Regel gegen Kreise. [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md):
     übrige Framework-Ereignisse und F-3.
-  - [slice-737](../in-progress/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md): übrige Teilfälle von `POL-E2E-033`.
+  - [slice-737](../in-progress/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md):
+    übrige Teilfälle von `POL-E2E-033`.
   - [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md): nimmt `SPEC-214` für `EMIT_EVENT` mit;
     die Fälle zu R6 nennen bisher allein `SPEC-462` Nr. 7.
   - [slice-073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md):
