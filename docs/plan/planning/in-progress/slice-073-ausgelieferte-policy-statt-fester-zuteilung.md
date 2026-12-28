@@ -127,7 +127,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Policy nach registriertem `role`; `tenantPolicyEnabled` entfällt |
 | `referenzanwendung/src/main/resources/regelpakete/` | neu | Berechtigungsmodell des Wegs mit Prüffällen |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu / update | Neue Klasse zu Z-1, Z-4 bis Z-6, Z-8 und Z-9; `TenantPolicyGraphDurchstichTest.kt` zu Z-7; Umbau von `MutationRightsFixture.kt` und `ProzessRechteFixture.kt` |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu / update | Neue Klasse zu Z-1, Z-4 bis Z-6, Z-8 und Z-9; `TenantPolicyGraphDurchstichTest.kt` zu Z-7; Umbau von `BasiskompositionTest.kt` und `ProzessRechteFixture.kt` |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/` | update | Z-2, Z-3; `BasiskompositionTest.kt` und `GleichheitsformenStartTest.kt` ohne Schalter |
 | `docs/user/autorisierung-einrichten.md` | update | Ein Satz zum Beispielmodell; Wortlaut im [Planreview](../../../reviews/2026-12-25-slice-073-plan-review.md) |
 | `tools/repo/process-proof/soll.tsv` | update, soweit betroffen | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
@@ -139,6 +139,15 @@ nicht über Befehle. Seit slice-296 nutzt auch `ProzessEreignisVorteilDurchstich
 `EMIT_EVENT`) `MutationRightsFixture`; beide Fälle bleiben unter der ausgelieferten Policy grün. Kein Fall ändert dabei
 seine Erwartung oder die Version seines Modells. `GleichheitsformenStartTest` und `BasiskompositionTest` wählen die
 Policy über die Registry statt über den Schalter.
+
+**Abgleich vor dem Bau nach 615 und 796:** Die Rollenprofile von `GeschuetzteBerechnungTest.kt` und der Schemaabfrage in `BasiskompositionTest.kt` wechseln ebenfalls zur Modellbindung.
+Der Prüfaufbau von 796 gibt `schema.read` über das Modell. Die Berechnung prüft die beiden Registry-Profile.
+Die Verträge der Befehle und die Versionen der vorhandenen Modelle bleiben gleich.
+
+**Benannt statt gebaut:** Z-1 und Z-6 tragen die Verweigerung ohne Modell, Z-4 und Z-5 die Grenzen des ersten Stands,
+Z-7 das nicht passende Ziel und Z-8 den Entzug. Die Eigenbegünstigung trägt Z-9. Die übrigen Grenzen des Policy-Ports
+tragen die Vertragsfälle aus §1. Die Mandantentrennung im Graphen und die Abweisung bei Ausfall bleiben bei den
+Policy-Fällen aus §3. Den Aufbau ohne Rolle und die Installation grenzt §1 ab.
 
 **Matrix:**
 
