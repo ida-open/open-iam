@@ -33,8 +33,8 @@
 [`LH-FA-10`](../../../spec/lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) verlangt eine
 monolithische Referenzanwendung, in der die Kern-Abnahmetests laufen, und
 [`LH-FA-27`](../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) dieselben
-IAM-Anwendungsfälle über weitere Kompositionen. Die Komposition bildet die Anwendung; die weitere Komposition der
-Referenzanwendung mit REST-Schnittstelle (`open-iam-server`) braucht einen REST-Driving-Adapter mit den Verträgen
+IAM-Anwendungsfälle über weitere Kompositionen. Die Komposition bildet die Anwendung; beide Kompositionen der
+Referenzanwendung brauchen einen REST-Driving-Adapter mit den Verträgen
 [`SPEC-017`](../../../spec/specification.md#6-externe-verträge) bis
 [`SPEC-019`](../../../spec/specification.md#6-externe-verträge) und der Transportabbildung der Fehlercodes
 ([`SPEC-129`](../../../spec/specification.md#spec-129--transportabbildung-der-fehlercodes)); die
@@ -54,7 +54,7 @@ Kern noch eine Komposition einer Anwendung binden, und das Framework schreibt ke
 
 ## Entscheidung
 
-Wir wählen **Ktor als Web-Framework der Referenzanwendung und ihrer weiteren Komposition mit REST-Schnittstelle,
+Wir wählen **Ktor als Web-Framework beider Kompositionen der Referenzanwendung,
 beschränkt auf Driving-Adapter und Bootstrap**
 ([`SPEC-187`](../../../spec/specification.md#spec-187--referenzbestückung-der-referenzanwendung) Nr. 1,
 [`SPEC-298`](../../../spec/specification.md#spec-298--produktbindung-der-adapter-und-bestückung-weiterer-kompositionen)
@@ -64,7 +64,9 @@ Nr. 1).
    Frameworks hängt davon ab. Kern, IAM-Domänenmodule und Application-Schicht importieren kein `io.ktor`
    ([`SPEC-061`](../../../spec/specification.md#spec-061--modul-abhängigkeitsregeln),
    [`SPEC-076`](../../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check)); die
-   Module für den Betrieb in einem JVM-Prozess lösen es nicht auf.
+   veröffentlichten Framework-Module für den Betrieb in einem JVM-Prozess lösen es nicht auf. In der Basiskomposition
+   läuft der Adapter in der JVM des Dienstes. Der E2E-Runner spricht ihn von außen über das Netz an
+   ([`SPEC-283`](../../../spec/specification.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 2).
 2. **Vertrag.** Der REST-Vertrag ([`SPEC-017`](../../../spec/specification.md#6-externe-verträge) bis
    [`SPEC-019`](../../../spec/specification.md#6-externe-verträge),
    [`SPEC-129`](../../../spec/specification.md#spec-129--transportabbildung-der-fehlercodes)) wird im Adapter der
@@ -86,7 +88,7 @@ Nr. 1).
 | A — Nichts festlegen: Referenzanwendung ohne REST-Adapter, er entsteht außerhalb des Projekts | Keine Web-Framework-Abhängigkeit und keine zusätzliche Angriffsfläche im Projekt | [`SPEC-129`](../../../spec/specification.md#spec-129--transportabbildung-der-fehlercodes) und die kompositionsübergreifende E2E ([`SPEC-088`](../../../spec/specification.md#spec-088--ci-stufen-make-targets-und-exit-codes)) setzen einen echten REST-Dienst voraus; ohne Referenzadapter bliebe die Fehlercode-Abbildung ungeprüft, und sie entstünde in jeder Anwendung anders |
 | B — Spring Boot, ebenso auf Driving-Adapter und Bootstrap beschränkt | Größte Verbreitung, vorhandene Betriebs- und Sicherheitserweiterungen, den meisten Entwicklern vertraut; die Beschränkung auf Adapter und Bootstrap ließe sich wie bei D durchsetzen | Die transitive Abhängigkeitsmenge ist größer und belastet SBOM und Scan ([`SPEC-067`](../../../spec/specification.md#spec-067--sbom-manifest-und-artefaktzuordnung), [`SPEC-070`](../../../spec/specification.md#spec-070--vulnerability-license-policy)); Auto-Konfiguration und Klassenpfad-Scanning machen die Verdrahtung der Referenzkomposition weniger explizit, obwohl sie Entwicklern von Anwendungen als Vorlage dient; die Unterschiede sind graduell, die Wahl von D ist insofern eine Präferenz |
 | C — Micronaut oder Quarkus | Compile-Time-Verdrahtung, kurze Startzeit, kleine Laufzeit | Java-first-Frameworks mit Kotlin-Unterstützung und eigener Build-Erweiterung (Codegenerierung bzw. Augmentation) als zusätzlicher Build-Stufe; deren Einfluss auf Architekturprüfung und ABI-Diff ([`SPEC-079`](../../../spec/specification.md#spec-079--api-abi-kompatibilitätsvertrag)) wäre zu belegen, bevor sie die Gates tragen; die Wahl von D ist auch hier eine Präferenz für das Kotlin-native, ohne Codegenerierung auskommende Framework |
-| **D — Ktor, beschränkt auf Adapter und Bootstrap** | In Kotlin geschrieben, konfiguriert ohne Klassenpfad-Scanning, modular mit kleiner Abhängigkeitsmenge; die In-Process-Testengine hält E2E-Läufe schnell | Kleineres Betriebs-Ökosystem als Spring; Verdrahtung (Konfiguration, Health, Metriken) ist selbst zu leisten; für Spring ist ein REST-Adapter über dieselben Driving Ports eigens zu bauen |
+| **D — Ktor, beschränkt auf Adapter und Bootstrap** | In Kotlin geschrieben, konfiguriert ohne Klassenpfad-Scanning, modular mit kleiner Abhängigkeitsmenge | Kleineres Betriebs-Ökosystem als Spring; Verdrahtung (Konfiguration, Health, Metriken) ist selbst zu leisten; für Spring ist ein REST-Adapter über dieselben Driving Ports eigens zu bauen |
 
 Die Eigenschaften der Produkte in dieser Tabelle (Ktor, Spring Boot, Micronaut, Quarkus) sind Annahmen ohne abgelegte
 Fundstelle.

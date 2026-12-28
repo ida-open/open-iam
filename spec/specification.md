@@ -16196,7 +16196,8 @@ für die Isolation zwischen Mandanten; der Abschnitt fügt keine Anforderung hin
 
 Die Kennungen `embedded` und `distributed` bezeichnen den Lauf der Basiskomposition bzw. einer weiteren Komposition; sie
 stehen als `runtime` in den Berichten. Beide Läufe finden in jedem Release statt (SPEC-121 Nr. 3). `embedded`: die
-Basiskomposition der Referenzanwendung (SPEC-283) als Testanwendung in einer JVM, echte Testdatenbank (Produkt: SPEC-187
+Basiskomposition der Referenzanwendung (SPEC-283) als Dienst in eigener JVM (SPEC-283 Nr. 2 a)), echte Testdatenbank
+(Produkt: SPEC-187
 Nr. 2)/Transaktion, lokaler Outbox-Worker und kontrolliertes Connector-Zielsystem; **kein** Kubernetes, Messaging-Broker
 oder Temporal. `distributed`: die weitere Komposition der Referenzanwendung als echte Services mit einem Broker aus drei
 Knoten ohne Abweichung der Dauerhaftigkeit (SPEC-187 Nr. 10), Datenbank (SPEC-187 Nr. 2),
@@ -31836,6 +31837,21 @@ vorhandene Szenarien und Gates zu (SPEC-280).
    (SPEC-085), und mit den IAM-Modulen, wo es IAM-spezifisch ist (SPEC-090). Abbildung und Erstübernahme ihrer Ziele
    entstehen auch beim Einrichten allein durch Vorlegen und Freigeben (SPEC-408 Nr. 11). Die Verdrahtung ihrer
    Basiskomposition läuft zudem im nativen Image (SPEC-995 Nr. 6); das ist keine weitere Komposition.
+   - a) **Betrieb:** Die Basiskomposition startet als eigenständiger IAM-Dienst mit Betriebskonfiguration und ohne
+     Testklassen. Sie verdrahtet die Module und Adapter selbst und ruft nach dem Migrationsschritt (SPEC-282)
+     `initialize` auf (SPEC-428). Erst mit `READY` bedient sie fachliche Anfragen. Bei fehlgeschlagener Initialisierung
+     endet der Start mit Fehler. Beim regulären Beenden sperrt sie neue Anfragen und ruft `shutdown` nach SPEC-428 Nr. 7
+     auf. Auch beim Wiederanlauf gilt derselbe Startweg.
+   - b) **Zugang:** Beide Kompositionen binden den REST-Driving-Adapter mit Ktor (SPEC-187 Nr. 1) für die REST-Verträge
+     aus Abschnitt 6. Er ruft öffentliche Driving Ports auf. Für Transport und Prüfung des Bearer-Tokens gelten SPEC-091
+     und SPEC-109, für die Antworten SPEC-129. Die Anwendung ruft Funktionen ohne REST-Vertrag über ihre öffentlichen
+     Schnittstellen im eigenen Prozess auf, etwa den Vergleich in E2E-030 (SPEC-085).
+   - c) **Außenabnahme:** Der Runner (SPEC-084) richtet die Umgebung ein und startet den Dienst wie im Betrieb. Bei
+     `embedded` läuft der Runner außerhalb der JVM des Dienstes. Fachliche Schritte der Außenabnahme mit REST-Vertrag
+     ruft er als Client über das Netz mit dem Token des jeweiligen Principals auf. Verdrahtung im Test, Eingriffe in
+     die Datenhaltung und direkte Aufrufe von Workern ersetzen keinen dieser Schritte. Das gilt auch für das
+     Weiterarbeiten nach einem Neustart. Aufbau des isolierten Ausgangszustands, Fehlerproben, öffentliche Portfälle
+     und Zustandsorakel richten sich weiter nach dem jeweiligen Szenario und SPEC-084.
 3. **Liste der Funktionen:** Die Funktionen sind die Zeilen von SPEC-280, die in der Spalte „Referenzanwendung“ ein
    Szenario oder Gate tragen; nach [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) trägt dort
    jede funktionale Anforderung, die eine Funktion der laufenden Anwendung beschreibt, mindestens ein Szenario.
@@ -37692,3 +37708,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-26 | Klargestellt, Abschalten: Eine Einheit mit Lease, die bis zur Frist nicht endet, zählt wie nach einem Absturz; war es ihr letzter Versuch, gilt ihr Abschnitt, eine Prozessinstanz endet in `FAILED`. Eine Neuberechnung oder ein Prozessschritt, der hinter anderen derselben Übernahme wartete, verliert höchstens diesen Versuch, nie den letzten (SPEC-428 Nr. 7, SPEC-486 Nr. 5 e)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-09](lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)) |
 | 2026-12-26 | Zeiten eines Auftrags außer für `iam`: Entstehung, erster Aufruf des Connectors, Ende und Summe der Zeit im Connector, mit Angabe, ob sie vollständig sind; `orders` nennt je Ressource auch die abgeschlossenen Aufträge (SPEC-674 Nr. 3, SPEC-675 Nr. 5, SPEC-679 Nr. 3 und Nr. 4 b), Prüffall `PRV-CT-228`) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)) |
 | 2026-12-26 | Prüfung des Audits der Installation meldet Ereignisse, Prüfpunkte und Kettenköpfe unter einer Kennung ohne Mandantensatz als `TENANT_RECORD_MISSING` (`MANIPULATION`); `Finding` trägt dafür `tenantId`, `AuditChainStore` erhält `chainTenantIds`, `AVR-SC-04` neu, `PERS-CT-16`, `PERS-CT-18` und `SEC-13` ergänzt (SPEC-222 Nr. 4 e), g) und i), Anm. 1 zu `THR-003`, SPEC-300 Nr. 6 b), SPEC-352 Nr. 4, SPEC-441 Nr. 7, SPEC-482 Nr. 1 und Nr. 9) ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
+| 2026-12-27 | Referenzanwendung: regulärer Start der Basiskomposition in eigener JVM, REST-Adapter für beide Kompositionen und externe Abnahme am Dienst. Portfälle ohne REST-Vertrag bleiben erhalten. |

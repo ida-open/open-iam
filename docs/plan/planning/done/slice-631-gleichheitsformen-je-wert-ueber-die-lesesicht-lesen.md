@@ -272,7 +272,8 @@ sich allein Stempel und Matrix, danach allein Markdown-Dateien unter `docs/` und
   Fall auf JDK 21 und 25 rot.
 - **F-2:** Die Grenzen zu L1, L5, L6 und L11 stehen in §3.
 - **F-3:** Der Plan von
-  [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) nennt in W3
+  [slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)
+  nennt in W3
   den Vorrang von `afterEqualityForms` und das angelegte Objekt.
 - **V-2** ([Verifikation](../../../reviews/2026-12-24-slice-631-verifikation.md)): behoben, Zelle L4b. Ohne
   Mandantenbedingung am Attribut ohne Formtabelle wird `PDS-CT-07` am Double und gegen PostgreSQL (Mutation auf

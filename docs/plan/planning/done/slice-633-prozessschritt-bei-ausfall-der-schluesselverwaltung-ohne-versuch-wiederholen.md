@@ -123,7 +123,8 @@ Aussagen-Berührung steht hier gar nicht.
 `Basiskomposition.kt` mit
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
 [slice-634](../done/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) und
-[slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); das DDL-Paar
+[slice-615](../in-progress/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md);
+das DDL-Paar
 `referenzschema` ändert auch das abgeschlossene
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md).
 

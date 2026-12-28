@@ -1,6 +1,6 @@
 # Architektur — Business Logic Framework und die Kompositionen der Anwendung
 
-**Status:** Aktiv. **Letzte Änderung:** 2026-12-25.
+**Status:** Aktiv. **Letzte Änderung:** 2026-12-27.
 
 **Rolle:** Sicht-Stratum — *keine* eigenen Anforderungen, derivativ. Regeln:
 Baseline-Regelwerk `modul-03-spec.md` §Ziel-Form: Architektur-Sicht.
@@ -2281,7 +2281,12 @@ Typmodule und die Adapter der Bestückung
 ([SPEC-187](specification.md#spec-187--referenzbestückung-der-referenzanwendung)); zu ihrer Bestückung gehört ein
 Migrationsschritt, der ihr Schema aktuell hält, auch das der Ablage
 ([SPEC-282](specification.md#spec-282--migrationsschritt-der-referenzanwendung)). Sie ruft die Initialisierung selbst
-auf und bindet keine Integration ([`ARC-103`](#arc-103)). In beiden Kompositionen führt sie die Ablage mit
+auf und bindet keine Integration ([`ARC-103`](#arc-103)). Die Basiskomposition startet als eigenständiger IAM-Dienst.
+In beiden Kompositionen nimmt der REST-Adapter der Anwendung ([`ARC-007`](#arc-007)) nach erfolgreicher Initialisierung
+Anfragen an und ruft mit dem geprüften Sicherheitskontext die öffentlichen Driving Ports auf. Der E2E-Runner steht
+außerhalb des Dienstes und nutzt für die Außenabnahme dessen regulären Zugang
+([SPEC-283](specification.md#spec-283--funktionsnachweis-durch-die-referenzanwendung) Nr. 2).
+In beiden Kompositionen führt sie die Ablage mit
 [`ARC-102`](#arc-102) in einer eigenen PostgreSQL-Instanz; ihre weitere Komposition bindet als Messaging-Adapter
 [`ARC-105`](#arc-105), den NATS-Adapter nicht
 ([SPEC-187](specification.md#spec-187--referenzbestückung-der-referenzanwendung)). In der Verifikationskette ist sie mit

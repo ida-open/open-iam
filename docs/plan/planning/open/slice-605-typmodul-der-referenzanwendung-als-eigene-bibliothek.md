@@ -142,6 +142,10 @@ Die Matrix je Eingang und die Satztabelle trägt der Planner vor `next` → `in-
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
+**Vor dem ersten Bau der Welle:** Die Prüfung der Dienstgrenze in
+[slice-811](slice-811-dienstgrenze-der-referenzanwendung-festlegen.md) liegt in `done/`.
+Die bisherige Sperre für gemeinsam bearbeitete Dateien bleibt bestehen.
+
 **Start** (`next` → `in-progress`): [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) liegt in
 `done/` (erfüllt am 2026-12-22), und kein Slice in `in-progress/` nennt in §3 `.a-check.yml`, `Basiskomposition.kt` oder
 `BlfModelComposition.kt` als Datei, die er ändert. Am 2026-12-22 nennen slice-566, slice-302 und slice-317
