@@ -156,7 +156,8 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md) und
+**Start** (`next` → `in-progress`): [slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md)
+  und
 [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) liegen in `done/`: Sie ändern
 `StandCauseStore.kt`, `JdbcStandCauses.kt` und die Arten von Stand. Der Text des Architects zu `SPEC-441` Nr. 4 g) (7)
 steht nach Freigabe durch den Nutzer seit dem 2026-12-25 auf `main`

@@ -172,7 +172,8 @@ A1 im E2E registriert `access_offer` über ein eigenes Typverzeichnis und legt d
 **Sperre am Relationsbefehl:** `MutationTargets` nennt als Objekttyp den Quelltyp aus der Deklaration der
 Relationsart, nicht den gelesenen Typ des Objekts; `mutations.lock` bleibt so vor jeder Lesung eines Objekts. Weicht
 der gelesene Typ ab, bleibt es bei `RELATION_INVALID`. `Protection` und `Link` liest der Befehl nach der Sperre der
-Objekte, zusammen mit den Ständen der Wächter aus [slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md).
+Objekte, zusammen mit den Ständen der Wächter aus
+  [slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md).
 
 **Satztabelle:**
 
@@ -196,7 +197,8 @@ Objekte, zusammen mit den Ständen der Wächter aus [slice-561](../in-progress/s
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md) liegt in
+**Start** (`next` → `in-progress`): [slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md)
+  liegt in
 `done/`, damit auch
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md). Kein Slice in
 `in-progress/` nennt in §3 `ObjectProcessObjectCommands.kt` oder `ObjectProcessRelationCommands.kt` (Ort: Pläne in

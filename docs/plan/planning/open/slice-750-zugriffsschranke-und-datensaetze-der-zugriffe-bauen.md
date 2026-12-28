@@ -64,7 +64,8 @@ keinen `MutationGuard`, kein Hauptcode liest Angebote, und `AccessGrantPort` hat
 - Kein `LEFT` und kein Löschen der Identität —
   [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) und
   [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md).
-- Keine Änderung an `stands` und an `Offers` — [slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md)
+- Keine Änderung an `stands` und an `Offers` —
+  [slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md)
   baut beides vorher. `REJECT` erhält hier das Feld `event` (`SPEC-366` Nr. 1 a)).
 
 ## 2. Definition of Done

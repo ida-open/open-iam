@@ -202,8 +202,11 @@ slice-615 und slice-434. Es liegen in `done/`:
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
 `main`; er ändert `ObjectComponent.kt` und die Fixtures der Validierungen. Kein Slice in `in-progress/` nennt in §3
 `ObjectValidations.kt` oder `ObjectComponent.kt` (Ort: die Pläne in `in-progress/`).
-**[slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md)** ändert `read` in `ObjectValidations.kt`; die
-beiden laufen nicht nebeneinander. Liegt [slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md) vorher in
+**[slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md)**
+  ändert `read` in `ObjectValidations.kt`; die
+beiden laufen nicht nebeneinander. Liegt
+  [slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md)
+  vorher in
 `done/`, meldet der Befehl in B3 `PSEUDONYMIZATION_UNAVAILABLE` nach den Wächtern; sonst zieht
 [slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md) B3 nach.
 
