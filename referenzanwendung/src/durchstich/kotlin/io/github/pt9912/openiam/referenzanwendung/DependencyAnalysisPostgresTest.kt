@@ -155,7 +155,7 @@ class DependencyAnalysisPostgresTest {
                 test.activateBytes(rules("a", "1"))
                 val stand = test.activateBytes(rules("z", "1"))
                 val input = request(test.context)
-                assertEquals(5, \1)
+                assertEquals(4, app.dependencies.analyzeDependencies(test.context, input).rules.size)
                 test.corruptPackage("z")
                 val before = test.rowsOutsideAudit()
                 val count = test.auditDrafts().size
