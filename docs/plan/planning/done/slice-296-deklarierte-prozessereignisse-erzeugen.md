@@ -50,7 +50,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - `trigger` auf die übrigen Framework-Ereignisse trägt
   [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md).
 - Die übrigen Teilfälle von `POL-E2E-033` trägt
-  [slice-737](../open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md):
+  [slice-737](../in-progress/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md):
   Fünf davon brauchen kein `EMIT_EVENT` ([Plan-Review](../../../reviews/2026-12-24-slice-296-plan-review.md), A-5).
   Hier bleibt P3, der Teilfall über `EMIT_EVENT`.
 - Das Vormerken wartender Instanzen nach dem Commit (`SPEC-492` Nr. 3 a)) baut
@@ -174,7 +174,7 @@ Aussagen-Berührung steht hier gar nicht.
 | [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Negative (unbekannter Ereignistyp) | D2, D8 |
 | [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Negative (Inhalt der Ereignisse) | E6; Scanner über alle Typen und Broker: `REG-E2E-011` in [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) |
 | `E2E-013`: `EMIT_EVENT` mit Framework-Typ, unbekannter Typ, doppelte Deklaration | D6, D8; `INVOKE_ACTIVITY` in [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) |
-| `POL-E2E-033` | P3; die übrigen Teilfälle [slice-737](../open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) |
+| `POL-E2E-033` | P3; die übrigen Teilfälle [slice-737](../in-progress/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) |
 
 ### Zellen
 
@@ -445,7 +445,8 @@ Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand sel
     Auslöser auf deklarierte Typen,
     Regel gegen Kreise. [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md):
     übrige Framework-Ereignisse und F-3.
-  - [slice-737](../open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md): übrige Teilfälle von `POL-E2E-033`.
+  - [slice-737](../in-progress/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md):
+    übrige Teilfälle von `POL-E2E-033`.
   - [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md): nimmt `SPEC-214` für `EMIT_EVENT` mit;
     die Fälle zu R6 nennen bisher allein `SPEC-462` Nr. 7.
   - [slice-073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md):

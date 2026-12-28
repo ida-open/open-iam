@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-238` Nr. 1 d) und f) · `SPEC-401` Nr. 1 und Nr. 4 · `SPEC-457` Nr. 2 und Nr. 5 a) ·
 `SPEC-124` · `SPEC-441` Nr. 2 e) · `SPEC-460` Nr. 5 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-635)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23; fortgeschrieben 2026-12-25.
 
@@ -48,8 +48,9 @@ läuft. Prozessfelder und Entscheidungsregeln dürfen den Vergleich über Relati
   [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
   baut sie;
   hier prüft ein Fall den Code bis zum Prozesskern.
-- Kein `result` und keine Eingaben daraus — [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md). Keine
-  Wirkung `REQUEST_ACTION` — [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+- Kein `result` und keine Eingaben daraus —
+  [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md). Keine
+  Wirkung `REQUEST_ACTION` — [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 
 ## 2. Definition of Done
 
@@ -99,20 +100,36 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt` | update | Vergleich je Weg, eine Sicht je `work` |
+| `Evaluator.kt`, `ProtectedEquality.kt`, `ProcessEqualityViews.kt` in `blf-engine` | update / neu | Vergleich in Schritt, Kandidat und gespeichertem Feld. Die Basiskomposition bindet die Sicht an die Arbeit des Prozesskerns. P7 prüft auch die Transaktionsidentität und das Ende nach Abbruch |
 | `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Sperre des Pfads in Prozessfeldern und `when` ersetzen |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Quelle an die Auswertung des Schritts |
+| `RuleCheckerRelationspfadTest.kt` | update | Ausdruckspfad bei unmittelbarer Ausgabe des Pfadwerts |
 | `PseudonymizedAttributeUseTest.kt` (`blf-rules`) | update | T1, T2; U5 aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) wechselt |
-| `ProcessStepEvaluationTest.kt`, `ProcessCandidateObservationBindingTest.kt`, `ProcessStepReadCausesTest.kt` (`blf-testing`); neue Klasse für P1 bis P8 | update / neu | Zellen |
-| `RecordedFieldEvaluationTest.kt` (`blf-engine`) | update | P9 |
+| `ProcessEqualityTest.kt` in `blf-testing` | neu | P1 bis P4, P6 bis P9 direkt, am Pfad und mit gespeicherten Eingaben. Dieselbe Klasse prüft Beobachtungen und Urheber. |
+| `ProcessPseudonymKernelWorld.kt`, `ProcessEqualityKernelTest.kt` in `blf-testing` | update / neu | P5, P8, P9 am Prozesskern |
+| `TabellenSql.kt` in `referenzanwendung` | update | C1 liest für die Standwahl mit dem JDBC-Doppel das geschlossene Versionsintervall. |
 | Kompositionsklasse aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) (`referenzanwendung/src/test/`) | update | C1 |
 | Testaufbauten, die `ProcessStepEvaluation` erzeugen | update | neuer Parameter |
 | `tools/repo/process-proof/` | update | Sollform; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/user/regelpakete.md` | update | Vergleiche in Prozessen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
+**Kompositionsprobe.** Die Probe legt den Auslöser und dessen Versionsherkunft im registrierten Speicher an. Sie
+übergibt die Ereignishülle an `ProcessKernel.start` und führt Übernahme und Schritt gegen das JDBC-Doppel aus. Die
+aufzeichnende Quelle beantwortet die Formen der Werte und überlässt die Sicht auf übrige Daten dem PostgreSQL-Port.
+
+**Prüfung der Sollform.** Die unabhängige JVM-Nachschau hat vor dem Fortschreiben die Instruktionen beider JDKs
+gegen die Quelldifferenz und die bisherige Sollform gelesen. Je JDK weichen allein die gleichen beiden Körper in
+`RuleChecker.kt` ab. In `attributeValueType` bleibt ein geschützter Pfad in der Validierung gesperrt mit dem Pfad
+`.name`. Einzelpfade in Regelbedingungen und Befehlsfeldern erreichen die Prüfung der zulässigen Verwendung. In
+`checkTyped` läuft die Berechnung über den Standardparameter des Ergebnistyps, die Maske 32 wählt `GENERAL`.
+Beide Körper tragen in beiden JDKs dieselbe neue Form. Nur ihre beiden Zeilen in `tools/repo/process-proof/soll.tsv`
+wechseln den Digest. Auswahl, Prüfschlüssel und JDK-Ergänzungen bleiben gebunden.
+Nach dem Abgleich prüft `make process-proof-check` jede der 3955 Formen je JDK ohne Befund.
+
 **Größe:** etwa 13 Kotlin-Dateien, davon rund 6 mit einer Zeile. **Gemeinsame Dateien:** `ProcessStepEvaluation.kt`
-und `RuleChecker.kt` mit [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
-[slice-312](slice-312-produktive-prozessausdruecke-anbinden.md), die danach folgen.
+und `RuleChecker.kt` mit [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
+[slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md), die danach folgen.
 
 **Matrix nach Klassen:**
 
@@ -137,8 +154,8 @@ und `RuleChecker.kt` mit [slice-303](slice-303-entscheidungswirkungen-an-die-lau
 |---|---|
 | `SPEC-238` Nr. 1 vor a): jede Auswertung der Engine, auch im Prozessschritt | P3, P9 |
 | a) Dekorator in der Komposition | C1 |
-| c) Satz 1 und 2: gesetzter und vorgegebener Wert | Ausnahme: [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
-| c) Satz 3: Wert auf der Ereignisgrundlage | Ausnahme: [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O6, O14); bis dahin ist ein solches Feld `EVALUATION_ERROR` und die Position offen, nie „ungleich“ |
+| c) Satz 1 und 2: gesetzter und vorgegebener Wert | Ausnahme: [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
+| c) Satz 3: Wert auf der Ereignisgrundlage | Ausnahme: [slice-787](../open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O6, O14); bis dahin ist ein solches Feld `EVALUATION_ERROR` und die Position offen, nie „ungleich“ |
 | `SPEC-238` Nr. 1: gilt auch im Prozessschritt; Zulässigkeit mit `PROCESS_DEFINITION_INVALID` | T1, T2, P3 |
 | d) Satz 2: frühere Version und Position eines Kandidaten | P1, P3 |
 | d) Satz 3: Zwischenänderung macht den Vergleich weder anders noch unentscheidbar | P1 |
@@ -150,8 +167,14 @@ und `RuleChecker.kt` mit [slice-303](slice-303-entscheidungswirkungen-an-die-lau
 | `SPEC-457` Nr. 5 a): Vergleich eines Kandidatenwerts nach `SPEC-238` Nr. 1 d); fremder Mandant vor jedem Zugriff | P3; bestehender Fall |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „frühere Version“ | P1, P2 |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „Prozesskern-Tests, Ausfall“ | [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); Verbindung P5 |
-| `PSEUDO-E2E-023` | [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| `PSEUDO-E2E-023` | [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | DoD Auswertung / Übergabe | P1 bis P9, C1 / T1, T2 |
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `PseudonymizedAttributeUseTest` „der Vergleich am Pfad bleibt in Bedingungen und Befehlen gesperrt“ | `PseudonymizedAttributeUseTest` „einzelne Werte am Pfad sind in Entscheidung und Befehl zulaessig“ | `PseudonymizedAttributeUseTest` „der Vergleich am Pfad bleibt in Validierungen gesperrt“ · `PseudonymizedAttributeUseTest` „ein Pfad gibt weder fremde Attribute noch Sammlungen oder Ausdruecke frei“ |
 
 ## 4. Trigger
 
@@ -165,13 +188,14 @@ liegt in
 [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) ist
 erfüllt. [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt
 auf `main`. Kein Slice in `in-progress/` nennt in §3 `ProcessStepEvaluation.kt` oder `Evaluator.kt` (Ort: Pläne in
-`in-progress/`), namentlich [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
-[slice-312](slice-312-produktive-prozessausdruecke-anbinden.md) und
-[slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md). Das
+`in-progress/`), namentlich [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
+[slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md) und
+[slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md). Das
 [Planreview](../../../reviews/2026-12-25-slice-635-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau nach Angabe
 des Koordinators am 2026-12-25 freigegeben, nach slice-615 und slice-434.
 
-**[slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) darf daneben laufen:** Beide geben in
+**[slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) darf daneben laufen:**
+Beide geben in
 `RuleChecker.kt` je eine eigene Art von Ausdruck frei und reichen in `Basiskomposition.kt` dieselbe Quelle an
 verschiedene Klassen. Wer als Zweiter auf `main` geht, gleicht beide Stellen ab und erzeugt die Sollform neu.
 

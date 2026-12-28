@@ -69,7 +69,7 @@ internal class RecordedFieldEvaluationTest {
                 }
             }
         },
-        InMemoryStandCauses(state), { UUID(0, 34) },
+        InMemoryStandCauses(state), ids = { UUID(0, 34) },
     )
     private val subject = CandidateSubject(
         ObjectInstance(tenant, id, NOTE, "1", 4, mapOf(

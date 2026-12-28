@@ -64,15 +64,15 @@ import javax.crypto.spec.SecretKeySpec
  * die [install] vorbereitet hat. Ein [MEMBER] zeigt über [UNIT_LINK] auf eine [UNIT] und über [PERSON_LINK] auf eine
  * Identität, je höchstens einmal. Handelnde sind [u] mit der Identität [person], [v] und [x] ohne Identität. Das Modell
  * erlaubt jedem das Schreiben und Lesen dieser Typen und `object.delete` an einem [MEMBER] den Inhabern von
- * `reports.read`, auf deren Identität er zeigt. Die Uhr steht.
+ * `reports.read`, auf deren Identität er zeigt. Die Uhr steht bis [afterBackoff].
  */
 internal class ProzessUrheberFixture(
     private val url: String, name: String, archive: PostgresArchive, paket: ByteArray,
-    reportCheck: Boolean = false,
+    reportCheck: Boolean = false, divisor: Long? = null,
 ) : AutoCloseable {
     val tenant = TenantId(name)
     private val scope = TransactionScope.Tenant(tenant)
-    private val now = Instant.parse("2099-01-01T00:00:00Z")
+    private var now = Instant.parse("2099-01-01T00:00:00Z")
     private val lookup = PgLookupKeys()
     private val signing = Freigabe()
     private val records = PostgresRecordStore()
@@ -99,7 +99,7 @@ internal class ProzessUrheberFixture(
         seed()
         app.allowlistPort.apply(scope, signing.eintraege)
         submit(model(reportCheck))
-        person = identity(x)
+        person = identity(x, divisor)
         link(person)
         submit(paket)
     }
@@ -167,8 +167,11 @@ internal class ProzessUrheberFixture(
 
     private fun command() = "befehl-${++commands}"
 
-    fun identity(context: SecurityContext): UUID = app.commands.create(context,
-        ObjectCreation(command(), "identity", mapOf("x_department" to text("haus")))).objectId
+    fun identity(context: SecurityContext, divisor: Long? = null): UUID = app.commands.create(context,
+        ObjectCreation(command(), "identity", buildMap {
+            put("x_department", text("haus"))
+            divisor?.let { put("x_teiler", TypedValue.Integer(it)) }
+        })).objectId
 
     fun unit(context: SecurityContext, name: String): UUID =
         app.commands.create(context, ObjectCreation(command(), UNIT, mapOf("name" to text(name)))).objectId
@@ -225,6 +228,11 @@ internal class ProzessUrheberFixture(
         relations = listOfNotNull(person?.let { RelationAddition(PERSON_LINK, it) },
             unit?.let { RelationAddition(UNIT_LINK, it) }))).objectId
 
+    fun divisor(id: UUID, value: Long) {
+        app.commands.update(u, ObjectUpdate(command(), "identity", id, state("identity", id).version,
+            mapOf("x_teiler" to TypedValue.Integer(value))))
+    }
+
     fun write(context: SecurityContext, type: String, id: UUID, attribute: String, value: String) {
         app.commands.update(context, ObjectUpdate(command(), type, id, state(type, id).version,
             mapOf(attribute to text(value))))
@@ -274,6 +282,19 @@ internal class ProzessUrheberFixture(
         }
     }
 
+    /** Die Uhr steht nach dem ersten Versuch jenseits der zwei Sekunden samt Jitter. */
+    fun afterBackoff() {
+        now = now.plusSeconds(3)
+    }
+
+    /** Setzt die fälligen Instanzen nach Ereignisübernahme fort. */
+    fun processEvents() {
+        repeat(DRAIN_LIMIT) {
+            if (!app.eventProcessing.runDue(BackgroundWork.EVENT_PROCESSING, WorkScope.Tenant(tenant)).more) return
+        }
+        error("Ereignisse enden nicht")
+    }
+
     /** Führt je fälliger Instanz einen Schritt aus. */
     fun step() {
         app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant))
@@ -312,6 +333,18 @@ internal class ProzessUrheberFixture(
     fun instanceActors(definition: String, subject: UUID): Set<String> = query(
         "SELECT causes FROM blf_process_instance WHERE tenant_id = ? AND definition_id = '$definition' " +
             "AND subject_id = '$subject'") { CauseSetCodec.read(it.getString(1)) }.flatMap(::actors).toSet()
+
+    /** Belegt die wartende Instanz und ihre Korrelation vor dem Fremdereignis. */
+    fun waiting(definition: String, subject: UUID): String = query(
+        "SELECT correlation_id FROM blf_process_instance WHERE tenant_id = ? AND definition_id = '$definition' " +
+            "AND subject_id = '$subject' AND status = 'RUNNING' AND wait_until IS NOT NULL") {
+        it.getString(1)
+    }.single()
+
+    /** Urheber der wirksamen Zuweisung von [ROLE] an [identity]. */
+    fun assignmentActors(identity: UUID): Set<String> = query(
+        "SELECT origin_causes FROM iam_role_assignment WHERE tenant_id = ? AND identity_id = '$identity' " +
+            "AND role_id = '$ROLE' AND state = 'ACTIVE'") { actors(CauseSetCodec.read(it.getString(1))) }.single()
 
     /** Identitäten mit wirksamer Zuweisung von [ROLE]. */
     fun assigned(): List<UUID> = query("SELECT identity_id FROM iam_role_assignment WHERE tenant_id = ? " +
@@ -435,7 +468,7 @@ private data class UrheberMitglied(
 
 /** Die Identität trägt ein tokenisiertes Attribut. */
 @ExtendsType("identity")
-private data class UrheberIdentitaet(@Pseudonymized(PseudonymizationMode.TOKENIZED) val x_kennung: String?)
+private data class UrheberIdentitaet(@Pseudonymized(PseudonymizationMode.TOKENIZED) val x_kennung: String?, val x_teiler: Long?)
 
 /** MAC-Schlüssel für alle Mandanten: bis [rotated] ist [FIRST] aktiv, danach der zweite. Der Siegelschlüssel bleibt. */
 private class UrheberKeys(private val now: Instant) : PseudonymKeyProvider {

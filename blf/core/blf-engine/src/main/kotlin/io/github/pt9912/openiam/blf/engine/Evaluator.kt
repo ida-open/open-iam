@@ -79,8 +79,10 @@ object Evaluator {
         decimalChoices: Set<Expr>,
         stands: MutableSet<StandKey>,
         budget: ExpressionBudget = ExpressionBudget(),
+        equality: ProtectedEquality? = null,
     ): ObjectValue? = evaluate(
-        expr, Input(resource, related, uuidAttributes, budget, decimalChoices, stands = stands),
+        expr, Input(resource, related, uuidAttributes, budget, decimalChoices, stands = stands,
+            equality = equality.takeIf { expr is Expr.Call }),
     ).value.objectValue()
 
     /** Wert und direkte Positionsbezüge derselben gebundenen fachlichen Kandidatenauswertung. */
@@ -97,10 +99,12 @@ object Evaluator {
         observe: Boolean = false,
         related: Map<List<String>, ResolvedRelationPath> = emptyMap(),
         stands: MutableSet<StandKey>? = null,
+        equality: ProtectedEquality? = null,
     ): CandidateValue {
         val positions = if (observe) linkedSetOf<String>() else null
         val result = evaluate(expr, Input(
             subject.instance, related, uuidAttributes, budget, decimalChoices, positions, subject, stands,
+            equality.takeIf { expr is Expr.Call },
         ))
         return CandidateValue(result.value.objectValue(), result.reads, java.util.List.copyOf(positions.orEmpty()))
     }

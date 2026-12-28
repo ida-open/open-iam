@@ -47,8 +47,8 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - `make gates` und `make keycloak-e2e-embedded` bestehen auf diesem Stand. Eine Objektänderung über einen
   Relationspfad löst Neuberechnung und Rollenzuweisung aus. Nach einer weiteren Änderung entfällt die
   Rolle. PostgreSQL belegt Wert, Aufträge und korrelierte Audit-Ergebnisse. Keycloak belegt die Rolle und
-  ihren Entzug. [slice-768](open/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) liefert den Fall am
-  Kern und das Fixture E2E-042 mit beiden Outbox-Ausgangszuständen
+  ihren Entzug. [slice-768](done/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md)
+  liefert den Fall am Kern und das Fixture E2E-042 mit beiden Outbox-Ausgangszuständen
   und den Orakeln zu Nachholen, Recht und verspätetem Prozessereignis.
   [slice-290](done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) belegt SEC-05
   (a)–(f) am produktiven Einstieg der Basiskomposition. Die verteilten Läufe folgen in
@@ -85,16 +85,16 @@ vergessen wird.
 | [slice-280](done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) | Schlüsselabgleich und Anlage der Pseudonymisierungsläufe | SPEC-236, SPEC-241, SPEC-495 |
 | [slice-602](done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) | Ziel nur mit handelndem Principal entfernen | SPEC-357, SPEC-368, SPEC-440, [ADR-0161](../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) |
 | [slice-073](done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | Ausgelieferte Policy in jeder Komposition mit Rolle | SPEC-382, SPEC-384 |
-| [slice-768](open/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) | Nachholen nach verspätetem Ereignis am Kern belegen | SPEC-083, SPEC-085 |
+| [slice-768](done/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) | Nachholen nach verspätetem Ereignis am Kern belegen | SPEC-083, SPEC-085 |
 | [slice-434](done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) | Speicherantworten und Sperren der Objektpfade der Engine bauen (Nr. 3, 4, 5, 7, 17) | SPEC-172, SPEC-235, SPEC-236, SPEC-386, SPEC-388, SPEC-440, SPEC-441 |
 | [slice-561](done/slice-561-angebotslage-und-staende-der-waechter-bauen.md) | Angebotslage und Stände der Wächter bauen | SPEC-366, SPEC-402, SPEC-440, SPEC-441, [ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) |
-| [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) | Regel-Szenarien zu Ausdrücken und Paketen in der Basiskomposition | SPEC-466 |
-| [slice-644](open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) | Szenarien zu nicht verwendeten Ständen früherer Schritte | SPEC-057 |
+| [slice-645](in-progress/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) | Regel-Szenarien zu Ausdrücken und Paketen in der Basiskomposition | SPEC-466 |
+| [slice-644](in-progress/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) | Szenarien zu nicht verwendeten Ständen früherer Schritte | SPEC-057 |
 | [slice-615](done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) | Pseudonymisierte Attribute in Regeln über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-235, SPEC-460 |
 | [slice-739](in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) | Pseudonymisierungsläufe ausführen, Suchformen entfernen | SPEC-240, SPEC-241, SPEC-484, SPEC-486 |
 | [slice-736](in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) | Prozess durch ein deklariertes Ereignis beginnen | SPEC-005, SPEC-462, SPEC-465, SPEC-466 |
-| [slice-737](open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) | Prozesse ohne eigenen Vorteil im E2E belegen | SPEC-399, SPEC-386 |
-| [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) | Pseudonymisierte Werte im Prozessschritt vergleichen | SPEC-238, SPEC-401, SPEC-457 |
+| [slice-737](in-progress/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) | Prozesse ohne eigenen Vorteil im E2E belegen | SPEC-399, SPEC-386 |
+| [slice-635](in-progress/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) | Pseudonymisierte Werte im Prozessschritt vergleichen | SPEC-238, SPEC-401, SPEC-457 |
 | [slice-704](open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) | Validierungen über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-461, SPEC-235 |
 | [slice-740](open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) | Tresor auf den neuen Schlüssel umstellen | SPEC-239, SPEC-241 |
 | [slice-738](open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) | Prozess durch weitere Ereignisse des Frameworks beginnen | SPEC-465, SPEC-462 |
@@ -483,8 +483,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   aus Slice 294 sind die drei Slices Voraussetzungen für Slice 291.
   Slice 300 bindet die Zuweisungsschranke und den Entzug an dessen
   Rechtevergleich. Slice 073 führt anschließend, nach slice-296, den Rollenweg in PostgreSQL unter der ausgelieferten
-  Policy; [slice-768](open/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) folgt ihm. Den Weg bis
-  Keycloak unter der Policy trägt
+  Policy; [slice-768](done/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md)
+  folgt ihm. Den Weg bis Keycloak unter der Policy trägt
   [slice-769](open/slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md) in
   `wave-017-natives-image`, weil er `account` braucht; der Closure-Trigger verlangt Rolle und Entzug in Keycloak, nicht
   die Policy auf diesem Weg.
@@ -703,7 +703,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-615](done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) →
     [slice-704](open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) (Validierungen mit diesem
     Vergleich), dieser auch nach slice-302 und slice-696. slice-615 und slice-633 →
-    [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-296, slice-775 und
+    [slice-635](in-progress/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-296, slice-775 und
     slice-434 → slice-303;
     slice-434 → [slice-789](open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md);
     beide warten nicht aufeinander, slice-615 und slice-635 sind keine Vorgänger. slice-704 und slice-635 dürfen nach
@@ -753,7 +753,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-296](done/slice-296-deklarierte-prozessereignisse-erzeugen.md) →
     [slice-736](in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) →
     [slice-738](open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md); slice-296 →
-    [slice-737](open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md), unabhängig von slice-736. slice-296
+    [slice-737](in-progress/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md),
+    unabhängig von slice-736. slice-296
     ist begonnen und baut vor slice-735 alles, was nicht auf ihn wartet; auf `main` geht slice-735 zuerst, weil beide
     `ProcessKernel.kt` und `Basiskomposition.kt` ändern. slice-634 geht beiden voraus, slice-567 folgt slice-735:
     beide ändern denselben Worker. Planreview von slice-735 bis slice-738 bestanden
@@ -769,8 +770,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Er läuft nicht neben slice-642, slice-774, slice-767 oder slice-648. Den Teil zu `REQUEST_ASSIGNMENT` trägt
     slice-616 in `wave-005-iam`.
   - Szenarien ohne eigenen Bau:
-    [slice-644](open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) ohne offenen Vorgänger;
-    [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) nach slice-614;
+    [slice-644](in-progress/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md)
+    ohne offenen Vorgänger;
+    [slice-645](in-progress/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) nach slice-614;
     [slice-646](in-progress/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md)
     nach slice-302, ohne offenen Vorgänger.
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-571 und

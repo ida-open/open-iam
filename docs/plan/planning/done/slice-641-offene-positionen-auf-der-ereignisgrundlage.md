@@ -55,7 +55,7 @@ Die pseudonymisierten Werte (O2 bis O4, O6, O14) gehen nach dem
 
 - Keine pseudonymisierten Werte auf O (O2 bis O4, O6, O14) —
   [slice-787](../open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); sie brauchen den Vergleich aus
-  [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
+  [slice-635](../in-progress/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
   Bis dahin ist ein solcher Vergleich
   `EVALUATION_ERROR` und die Position offen.
 - Kein Beleg einer Schreibung über `execute` —

@@ -10,7 +10,7 @@ import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 
 /**
- * Vergleich im berechneten Attribut (SPEC-238 Nr. 1). Die Lesesicht gehört zur Auswertung. Der Vergleich hält die
+ * Vergleich in Berechnung und Prozessschritt (SPEC-238 Nr. 1). Der Vergleich hält die
  * gelesene Form je Position fest, auch wenn der gespeicherte Wert inzwischen gewechselt hat.
  */
 internal class ProtectedEquality(

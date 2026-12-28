@@ -16,7 +16,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Berührte Spec-Stellen:** `SPEC-399` (`POL-E2E-033`) · `SPEC-386` Nr. 1 bis 4 und Nr. 9 b) · `SPEC-388` · `SPEC-382`
 Nr. 7 · `SPEC-402` Nr. 3 und Nr. 7 · `SPEC-462` Nr. 6 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-737)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-24.
 
@@ -40,7 +40,8 @@ neuer Fassung). Die Kennungen P1 bis P7 sind die von dort.
 - P3, der Teilfall über `EMIT_EVENT` — [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md),
   weil er die Urheber des erzeugten Ereignisses belegt.
 - Den Lauf in der verteilten Komposition —
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) wiederholt das Szenario dort.
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md)
+  wiederholt das Szenario dort.
 
 ## 2. Definition of Done
 
@@ -83,10 +84,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `ProzessEreignisVorteilDurchstichTest.kt` aus slice-296 | update | P1, P2, P4 bis P7 neben P3; der Name der Klasse nennt bisher allein das Ereignis |
-| ebenda `MutationRightsFixture.kt` (`prepareEmittedLink` aus slice-296 als Muster), `MutationRightsModel.kt`, `CalculationGraphFixture.kt` | update | Regelpaket mit berechnetem Attribut und Prozess, zwei Personen, Modell ohne Erlaubnis und nicht auswertbares Modell |
+| ebenda `MutationRightsFixture.kt` (`prepareEmittedLink` aus slice-296 als Muster), `MutationRightsModel.kt` | update | Regelpaket mit berechnetem Attribut und Prozess, zwei Personen, Modell ohne Erlaubnis und nicht auswertbares Modell |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Target-Zeile, Matrix, Stempel aus den Läufen |
 
 **Größe:** kein Hauptcode, eine Testklasse und ihr Aufbau.
+
+**Aufbau vor dem Bau:** P1, P2, P4, P6 und P7 verwenden dieselbe Berechtigung aus der Relation und dieselbe
+Zielidentität. Der Prozess schreibt beide Kennungen als Literale. Ein weiterer Befehl hinter der Beziehung zeigt,
+ob der Prozess bei Abweisung endet. P4 korreliert zwei Objektänderungen, P7 prüft den geänderten Stand des
+Zwischenobjekts. P2 vergleicht den Stand vor und nach dem Rückschreiben des Prüftyps über eine Beziehung zur Eingabe.
+In P2 entstehen die Prüfobjekte nach dem Abarbeiten der Aktivierungsaufträge. Die Berechnung reagiert auf die Änderung der
+Eingabe. In P5 trägt nur die zweite Identität die Rolle mit dem Löschrecht. Beide Personen ändern dasselbe Objekt.
+P5 verwendet die Regel für das Löschrecht an der Identität, die deren berechneten Anzeigenamen liest. P6 führt den
+Befehl mit einer kalten Komposition bei beschädigtem Berechtigungsmodell aus und stellt den Inhalt vor der Wiederholung
+wieder her. Für die Gruppe P1 bis P7 genügen die bestehenden Rechte- und Archivfixtures ohne Änderung am Hauptcode.
 
 **Bestand:** `MutationRightsBackgroundPostgresTest` belegt eine Beziehung aus einem Prozess nach zwei Schritten für die
 auslösende und eine andere Person. Er nennt weder das Szenario noch die Wege dieser Tabelle; sein Aufbau dient als
@@ -148,7 +159,7 @@ Slice in `in-progress/` nennt in §3 `MutationRightsFixture.kt`.
 
 **Bindung nach außen:** in `done/`, bevor [wave-004-kern](../wave-004-kern.md) schließt. Zu
 [slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
-[slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) besteht keine Reihenfolge; an
+[slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) besteht keine Reihenfolge; an
 `harness/README.md` und der Matrix gleicht ab, wer als Zweiter nach `main` geht.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

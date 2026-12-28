@@ -1,0 +1,98 @@
+{
+  "schemaVersion": "1",
+  "scenarioId": "E2E-042",
+  "requirementIds": [
+    "LH-FA-03",
+    "LH-FA-50"
+  ],
+  "runtimeScope": [
+    "distributed"
+  ],
+  "setup": {
+    "input": "nachher",
+    "permission": "probe:read",
+    "retentionDays": 1
+  },
+  "steps": [
+    {
+      "fault": {
+        "PAUSE_CONSUMER": {
+          "role": "recalculation"
+        }
+      }
+    },
+    {
+      "command": {
+        "port": "commands",
+        "operation": "update",
+        "input": {
+          "value": "neu"
+        }
+      }
+    },
+    {
+      "command": {
+        "port": "commands",
+        "operation": "deleteRelation",
+        "input": {
+          "value": "input"
+        }
+      }
+    },
+    {
+      "fault": {
+        "ADVANCE_CLOCK": {
+          "duration": "PT24H1S"
+        }
+      }
+    },
+    {
+      "fault": {
+        "PURGE_OUTBOX": {
+          "sentUntil": "beforeRetention"
+        }
+      }
+    },
+    {
+      "fault": {
+        "RUN_WORK": {
+          "work": "RECALCULATION_CATCHUP"
+        }
+      }
+    },
+    {
+      "fault": {
+        "RESUME_CONSUMER": {
+          "role": "recalculation"
+        }
+      }
+    }
+  ],
+  "expected": {
+    "objectState": {
+      "change": "neu",
+      "unlink": "ABSENT"
+    },
+    "decisionTrace": "ACCESS_DENIED",
+    "processState": {
+      "late": 0,
+      "fresh": 1
+    },
+    "audit": "EXECUTED",
+    "outbox": {
+      "jobs": 1,
+      "late": "CAUSES_MISSING"
+    },
+    "snapshotVersion": "1",
+    "externalEffects": {
+      "notApplicable": "Die Berechnung schreibt lokal und ruft kein Zielsystem auf."
+    }
+  },
+  "timeoutMs": 60000,
+  "evidence": [
+    "summary",
+    "process",
+    "audit",
+    "outbox"
+  ]
+}

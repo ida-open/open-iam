@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObservedCandidateStepInputs
 import io.github.pt9912.openiam.blf.api.ObservedProcessCandidateEvaluation
+import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCauseEvaluation
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RecordedFieldInputs
@@ -32,6 +33,7 @@ import io.github.pt9912.openiam.blf.api.StepReadCauses
 import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedAttributeRead
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
@@ -87,11 +89,16 @@ class ProcessStepEvaluation(
     objects: ObjectStore,
     relations: RelationStore,
     standCauses: StandCauseStore,
+    evaluation: PolicyDataSource? = null,
     private val ids: () -> UUID = UUID::randomUUID,
 ) : StepCauseEvaluation, ProcessCandidateCauseEvaluation, ObservedProcessCandidateEvaluation {
     private val objects: ObjectStoreReads = objects.checked()
     private val sources = EvaluationSources(this.objects, relations.checked(), standCauses)
     private val candidateReads = CandidateReads(sources)
+    private val views = ProcessEqualityViews(stands, evaluation)
+
+    /** Bindet die Sicht aller Kandidaten und Felder an genau einen Aufruf von work (SPEC-238 Nr. 1 a)). */
+    fun withViews(source: UnitOfWork): UnitOfWork = views.bind(source)
 
     override fun evaluate(
         tx: Transaction,
@@ -162,7 +169,7 @@ class ProcessStepEvaluation(
         val subject = inputs.subject
         val value = Evaluator.evaluateStep(
             expr, subject, recordedPaths(stands, expr, subject.typeId, inputs.paths), stands.uuidAttributes(subject.typeId),
-            bound.decimalChoices, mutableSetOf(), stands.limits.budget(),
+            bound.decimalChoices, mutableSetOf(), stands.limits.budget(), views.equality(tx, tenantId),
         )
         return value?.takeIf { isFieldValue(field, it) }?.let { stands.stored(subject.typeId, field, it) }
             ?: throw BlfException(
@@ -241,6 +248,7 @@ class ProcessStepEvaluation(
         observations: PositionObservations? = null,
         reads: StandReads? = null,
     ): CandidateStepInputs {
+        val equality = subject?.let { views.equality(tx, it.tenantId) }
         val uuidAttributes = subject?.let { stands.uuidAttributes(it.typeId) }.orEmpty()
         val read = if (candidate == null) sources else candidateReads.of(tx)
         val budget = stands.limits.budget()
@@ -252,12 +260,14 @@ class ProcessStepEvaluation(
             reads?.record(field, read)
             if (candidate == null) {
                 return InputValue(
-                    Evaluator.evaluateStep(expr, subject, related, uuidAttributes, bound.decimalChoices, read, budget), null,
+                    Evaluator.evaluateStep(
+                        expr, subject, related, uuidAttributes, bound.decimalChoices, read, budget, equality,
+                    ), null,
                 )
             }
             val result = Evaluator.evaluateCandidate(
                 expr, candidate, uuidAttributes, budget, bound.decimalChoices, observe = observations != null,
-                related = related, stands = read,
+                related = related, stands = read, equality = equality,
             )
             observations?.record(field, result.observedPositions)
             if (field != null) reads?.nodes?.put(field, expr.attributeNodes().map { it.reads(candidate, related) })

@@ -82,10 +82,17 @@ internal class MutationRightsFixture(
     name: String,
     private val archive: PostgresArchive,
     schemaRead: Boolean = false,
+    private val messaging: CalculationMessaging? = null,
 ) : AutoCloseable {
     val tenant = TenantId(name)
     val scope = TransactionScope.Tenant(tenant)
-    private val now = Instant.parse("2099-01-01T00:00:00Z")
+    var now = Instant.parse("2099-01-01T00:00:00Z")
+        private set
+
+    fun advance(duration: java.time.Duration) {
+        now = now.plus(duration)
+    }
+
     private val principal = Actor("https://idp.example", "operator")
     private val lookup = PgLookupKeys()
     private val signing =
@@ -122,6 +129,7 @@ internal class MutationRightsFixture(
         registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive, identityMarkArchive = archive,
         lease = { take -> { take().let { probe?.observe(it) ?: it } } },
         declaredEventTypes = listOf(MutationRightsModel.DECLARED_EVENT),
+        calculationMessaging = messaging,
         assignmentParticipant = DesiredStateParticipant { _, _, identityIds, _, _ -> reported += identityIds },
     )
 
@@ -352,8 +360,7 @@ internal class MutationRightsFixture(
     fun seedProbe(name: String): UUID = seedObject(TYPE, name)
 
     /** Legt ein Objekt des Typs [type] ohne Befehl, Auftrag und Audit an. */
-    fun seedObject(type: String, name: String): UUID = app.unitOfWork.execute(scope) { tx ->
-        val id = UUID.randomUUID()
+    fun seedObject(type: String, name: String, id: UUID = UUID.randomUUID()): UUID = app.unitOfWork.execute(scope) { tx ->
         val version = checkNotNull(registry.snapshot(type)).version
         objects.insertFixture(tx, tenant, ObjectInstance(tenant, id, type, version, 1, mapOf("name" to text(name))))
         id
@@ -501,6 +508,56 @@ internal class MutationRightsFixture(
         return probe
     }
 
+    /** Das gesonderte Auslöseobjekt trägt keine Verknüpfung zur begünstigten Identität. */
+    fun prepareBenefit(path: MutationRightsModel.PathToLink): EmittedLink {
+        seedTeamBackground()
+        app.unitOfWork.execute(scope) { tx ->
+            seedLink(tx, Actor(principal.issuer, UNINVOLVED_PRINCIPAL), ids.employee)
+        }
+        val probe = UUID.randomUUID()
+        activateBytes(MutationRightsModel.background("name", probeUpdate = true))
+        activateBytes(MutationRightsModel.benefitRules(path, probe, ids.other, ids.employee))
+        drainActivations()
+        drainCalculations()
+        val link = EmittedLink(seedObject(TYPE, TEAM_VALUE, probe), seedProbe("start"), ids.employee)
+        if (path == MutationRightsModel.PathToLink.RECALCULATE) seedRelation(LINK, link.trigger, link.subject)
+        return link
+    }
+
+    /** Die Leseregel auf dem Namen und das Löschrecht über die berechnete Abteilung sind beide aktiv. */
+    fun prepareBenefitCalculation() {
+        seedTeamBackground(listOf(ids.other))
+        activateBytes(MutationRightsModel.background("name", ownName = true))
+        activateBytes(MutationRightsModel.nameCalculation("1", "x_department"))
+        drainActivations()
+        drainCalculations()
+    }
+
+    /** Beschädigt allein den signierten Inhalt der Policy für einen fälligen Prozessschritt im kalten Katalog. */
+    fun deferLink(instance: UUID): Pair<Long, Long> {
+        val policy = "background-policy"
+        val bytes = rows("SELECT content FROM blf_rule_package_receipt WHERE tenant_id = ? AND package_id = ?",
+            policy) { it.getString(1) }.single()
+        corruptPackage(policy)
+        try {
+            replica().use { drainProcesses(it) }
+            return rows("SELECT step_attempts, step_deferrals FROM blf_process_instance " +
+                "WHERE tenant_id = ? AND instance_id::text = ? AND status = 'RUNNING' AND current_step = 'link'",
+                instance.toString()) { it.getLong(1) to it.getLong(2) }.single()
+        } finally {
+            connect().use { connection ->
+                val sql = "UPDATE blf_rule_package_receipt SET content = ? WHERE tenant_id = ? AND package_id = ?"
+                connection.prepareStatement(sql).use { stmt ->
+                    stmt.setString(1, bytes)
+                    stmt.setString(2, tenant.value)
+                    stmt.setString(3, policy)
+                    check(stmt.executeUpdate() == 1)
+                }
+            }
+            advance(java.time.Duration.ofSeconds(60))
+        }
+    }
+
     /**
      * Aufbau zu [MutationRightsModel.emittedLinkRules]: Rolle, Zuweisungen und Principal wie bei
      * [prepareLinkBackground], der Principal [UNINVOLVED_PRINCIPAL] auf einer Identität ohne die Rolle, das Modell mit
@@ -623,14 +680,14 @@ internal class MutationRightsFixture(
             "AND subject_id::text = ? ORDER BY status", subject.toString(),
     ) { it.getString(1) }
 
-    /** Rolle [TEAM_ROLE], dem Handelnden und der zweiten Identität aktiv zugewiesen, und [OTHER_PRINCIPAL]. */
-    private fun seedTeamBackground() {
+    /** Aktive Rolle [TEAM_ROLE] für [holders] und Zuordnung der zweiten Identität zu [OTHER_PRINCIPAL]. */
+    private fun seedTeamBackground(holders: List<UUID> = listOf(ids.identity, ids.other)) {
         app.unitOfWork.execute(scope) { tx ->
             insertTeamRole(tx)
             seedLink(tx, Actor(principal.issuer, OTHER_PRINCIPAL), ids.other)
             val actor = ActorRecord(principal.issuer, principal.principalId)
             val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(actor))
-            for (identity in listOf(ids.identity, ids.other)) {
+            for (identity in holders) {
                 records.insert(tx, tenant, "iam_role_assignment", Record(mapOf(
                     "assignment_id" to text(UUID.randomUUID().toString()), "identity_id" to text(identity.toString()),
                     "role_id" to text(TEAM_ROLE.toString()), "valid_from" to text(now.minusSeconds(1).toString()),

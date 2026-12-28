@@ -495,9 +495,9 @@ class Basiskomposition(
      * der Objektpersistenz (Nr. 4); er entsteht beim ersten Zugriff, weil die Objektkomponente nach ihm steht.
      */
     val processes: ProcessKernel by lazy {
-        val evaluation = ProcessStepEvaluation(stands, objectStore, relations, standCauses)
+        val evaluation = ProcessStepEvaluation(stands, objectStore, relations, standCauses, policySources.evaluation)
         ProcessKernel(
-            unitOfWork, tenants, processRecords, catalog, evaluation,
+            evaluation.withViews(unitOfWork), tenants, processRecords, catalog, evaluation,
             listOf(access.assign, access.end) + objectCommands(),
             processAudit, clock, claimSize = eventCausesCleanupBatchSize,
             transactionAttempts = processTransactionAttempts, ledger = ledger, counters = counters,
