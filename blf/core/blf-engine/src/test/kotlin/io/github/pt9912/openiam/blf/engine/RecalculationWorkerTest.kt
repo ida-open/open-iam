@@ -26,6 +26,48 @@ import org.junit.jupiter.api.io.TempDir
 
 @Timeout(10)
 internal class RecalculationWorkerTest {
+    /** @spec SPEC-486 Nr. 1 b) Die Frist der gescheiterten Aktivierung gilt auch für den anderen Faden. */
+    @Test
+    fun `der erste Faden beachtet nach seiner Gruppe das Backoff des zweiten`() {
+        val first = AtomicReference<Thread>()
+        val inGroup = CountDownLatch(1)
+        val failed = CountDownLatch(1)
+        val retried = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val times = mutableListOf<Long>()
+        val activation = BackgroundWorkPort { _, _ ->
+            when {
+                first.compareAndSet(null, Thread.currentThread()) -> Unit
+                Thread.currentThread() !== first.get() -> {
+                    inGroup.awaitUntilReleased()
+                    times += System.nanoTime()
+                    error("Aktivierung gescheitert")
+                }
+                else -> {
+                    times += System.nanoTime()
+                    retried.countDown()
+                }
+            }
+            WorkResult(0, false)
+        }
+        val port = BackgroundWorkPort { _, _ ->
+            if (Thread.currentThread() === first.get()) {
+                inGroup.countDown()
+                failed.awaitUntilReleased()
+                WorkResult(1, times.size == 1)
+            } else {
+                failed.countDown()
+                release.awaitUntilReleased()
+                WorkResult(0, false)
+            }
+        }
+        RecalculationWorker(port, threads = 2, idleWait = Duration.ofHours(1), activation = activation).use {
+            it.start()
+            retried.await()
+        }
+        assertEquals(2, times.size)
+        assertTrue(times[1] - times[0] >= Duration.ofMillis(1600).toNanos())
+    }
 
     /** @spec SPEC-486 Nr. 1 b) Während die gescheiterte Arbeit wartet, läuft eine andere Gruppe weiter. */
     @Test

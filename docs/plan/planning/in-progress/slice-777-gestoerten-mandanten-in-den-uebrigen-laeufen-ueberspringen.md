@@ -158,6 +158,10 @@ M8 gilt je Lauf: `RECALCULATION`, `RECALCULATION_CATCHUP`, `RULE_ACTIVATION`, `E
 `PSEUDONYMIZATION_RUN` und `PROVISIONING_ORDER`. Fehlt bei M8 (Code) der Stand, ist der Code
 `RULE_SNAPSHOT_UNAVAILABLE`. Drossel, Ursache und Abbruch belegt slice-775 an `TenantRun`.
 
+M15 bindet zwei Fäden im selben Worker. Während der erste eine Gruppe bearbeitet, scheitert die Aktivierung auf dem
+zweiten. Der zweite bleibt in der Neuberechnung gebunden. Der erste hat Restarbeit und muss die Frist der
+gescheiterten Aktivierung bis zum erneuten Aufruf einhalten.
+
 **Satztabelle:**
 
 | Satz | Ausgang |
