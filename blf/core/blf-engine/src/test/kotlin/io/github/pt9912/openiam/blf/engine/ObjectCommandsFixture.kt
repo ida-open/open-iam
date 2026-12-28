@@ -1,9 +1,9 @@
 package io.github.pt9912.openiam.blf.engine
 
-import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -12,14 +12,12 @@ import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
-import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.DecimalDefinition
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ModelStand
 import io.github.pt9912.openiam.blf.api.MutationChange
-import io.github.pt9912.openiam.blf.api.MutationGuard
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.MutationTargets
 import io.github.pt9912.openiam.blf.api.MutationVerdict
@@ -34,8 +32,8 @@ import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.ProcessRef
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
-import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
+import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
@@ -43,17 +41,18 @@ import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
-import java.time.Instant
-import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.assertThrows
+import java.time.Instant
+import java.util.UUID
 
 /**
  * Die Objektbefehle eines Prozesses aus [ObjectProcessCommands.objects] in der Transaktion eines Schritts. Die
@@ -175,7 +174,7 @@ internal abstract class ObjectCommandsFixture {
     }
     protected var verdict: MutationVerdict = MutationVerdict.Allow
     protected val guarded = mutableListOf<Pair<List<ActorRecord>, MutationChange>>()
-    protected val guard = MutationGuard { _, context, change ->
+    protected val guard = testGuard { _, context, change ->
         guarded += context.actors to change
         verdict
     }

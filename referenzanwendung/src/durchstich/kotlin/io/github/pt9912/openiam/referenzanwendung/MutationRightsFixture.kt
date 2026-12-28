@@ -79,15 +79,15 @@ internal class MutationRightsFixture(
     private val archive: PostgresArchive,
     schemaRead: Boolean = false,
 ) : AutoCloseable {
-    private val tenant = TenantId(name)
-    private val scope = TransactionScope.Tenant(tenant)
+    val tenant = TenantId(name)
+    val scope = TransactionScope.Tenant(tenant)
     private val now = Instant.parse("2099-01-01T00:00:00Z")
     private val principal = Actor("https://idp.example", "operator")
     private val lookup = PgLookupKeys()
     private val signing =
         Freigabe(deklarationen = Basiskomposition.prozessDeklarationen(listOf(MutationRightsModel.DECLARED_EVENT)))
-    private val records = PostgresRecordStore()
-    private val objects = PostgresRegisteredObjectStore(registry.snapshots)
+    val records = PostgresRecordStore()
+    val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
     private val counter = PostgresCounterStore()
@@ -121,7 +121,7 @@ internal class MutationRightsFixture(
         assignmentParticipant = DesiredStateParticipant { _, _, identityIds, _, _ -> reported += identityIds },
     )
 
-    private fun connect() = DriverManager.getConnection(url)
+    fun connect() = DriverManager.getConnection(url)
 
     private fun seed(): TestIds = composition().use { setup ->
         lookup.register(tenant)

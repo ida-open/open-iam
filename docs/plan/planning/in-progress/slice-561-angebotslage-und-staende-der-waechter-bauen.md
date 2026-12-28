@@ -160,6 +160,16 @@ Aussagen-Berührung steht hier gar nicht.
 | Testumsetzungen von `MutationGuard` in `blf-engine`, `blf-testing`, `referenzanwendung` | update | ausdrückliche leere Liste |
 | Testquellen der Module, `referenzanwendung/src/durchstich/` | neu | Zellen aus der Matrix |
 | `harness/README.md`, `harness/sensors/` | update | Zeilen der geänderten Läufe |
+| `ProcessCommandChecks.kt`, `ObjectMutationHooks.kt` | update | Beide Prozesspfade teilen sich das Vereinigen der Lesemengen und die erneute Prüfung |
+| `ProcessGuardTest.kt`, `ProcessValidationFixture.kt`, `ObjectValidationFixture.kt`, `TestGuard.kt` | update oder neu | L4 bis L6, L10, L12 bis L15 |
+| `GuardStandPostgresTest.kt`, `MutationRightsFixture.kt`, `BoundUpdateCommand.kt` | update oder neu | L1, L2, L8 und L9 am gebundenen Handler |
+| `Basiskomposition.kt`, `BasiskompositionTest.kt` | update | B1 und interne Bindung des Handlers für die Wahl des Isolationsgrads |
+
+Ergänzung nach dem Abgleich: In den Testquellen nennen auch die Doppel der Provisionierung und der Engine den
+neuen Schlüssel, die Probe der Prozesspseudonyme setzt den Pflichtvertrag um. Die Prüfung umfasst die Doppel und die
+Kommandofälle. O3 und O6 belegen Mandantentrennung und Sperre, L5 und L12 bis L15 die Randformen. Die eigentliche
+Änderung bleibt getrennt von den verlangten Eingaben. Die Portzusage deckt die Bindung an fremde Wächter ab, die der
+Code nicht überprüfen kann (§6).
 
 **Spalten:** In `blf_stand_cause` werden `object_id` und `object_type_id` optional; bei `Offers` sind beide leer, ohne
 Ersatzwert. `removeObject` trifft solche Zeilen nicht, `eraseTenant` schon. Entwicklungsdatenbanken werden neu

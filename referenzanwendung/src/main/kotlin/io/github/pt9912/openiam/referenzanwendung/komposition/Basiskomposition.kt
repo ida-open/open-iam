@@ -516,7 +516,7 @@ class Basiskomposition(
     }
 
     /** Relations- und Objektbefehle der Objektkomponente; die Personen vergleicht die Identitätsbindung. */
-    private fun objectCommands(): List<ProcessCommandHandler> {
+    internal fun objectCommands(): List<ProcessCommandHandler> {
         val persons = identity?.let { ActorPersons(it.principals::samePerson) }
         val commands = objects.processCommands
         return commands.relations.handlers(persons) + commands.objects.handlers(persons)

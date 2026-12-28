@@ -36,12 +36,12 @@ import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
-import java.time.Instant
-import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.time.Instant
+import java.util.UUID
 
 /** Protokollierte Phasen und Fachstand einer Änderung über den Objektport mit erzwungener Vorteileprüfung. */
 class ObjectMutationRightsOrderTest {
@@ -89,7 +89,7 @@ class ObjectMutationRightsOrderTest {
         }
     }
     private var permit = true
-    private val guard = MutationGuard { _, _, _ ->
+    private val guard = testGuard { _, _, _ ->
         phases += "MutationGuard"
         if (permit) MutationVerdict.Allow else MutationVerdict.Reject(ErrorCode.ACCESS_DENIED)
     }

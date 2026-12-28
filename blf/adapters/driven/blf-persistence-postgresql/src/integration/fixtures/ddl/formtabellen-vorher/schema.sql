@@ -334,8 +334,8 @@ CREATE TABLE "blf_recalculation_stand" (
 
 CREATE TABLE "blf_stand_cause" (
     "causes" TEXT NOT NULL,
-    "object_id" UUID NOT NULL,
-    "object_type_id" TEXT NOT NULL,
+    "object_id" UUID,
+    "object_type_id" TEXT,
     "related_object_id" UUID,
     "setup" BOOLEAN NOT NULL,
     "stand_key" TEXT NOT NULL,
