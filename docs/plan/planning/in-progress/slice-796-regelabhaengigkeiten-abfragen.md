@@ -64,31 +64,31 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Abfrage:** Die Komponente liefert die Regeln aktiver, gewählter und früherer Stände mit Lesewegen und
+- [x] **Abfrage:** Die Komponente liefert die Regeln aktiver, gewählter und früherer Stände mit Lesewegen und
       geschriebenem Attribut (A1, A2, A4).
-- [ ] **Schutz und Fehler:** Recht, Mandant und Integrität sind geprüft, und die Abfrage liest keine Objekte (A3, A5 bis
+- [x] **Schutz und Fehler:** Recht, Mandant und Integrität sind geprüft, und die Abfrage liest keine Objekte (A3, A5 bis
       A7).
-- [ ] **Nachweis:** `REG-E2E-017`, der Teil von `SEC-93` mit `schema.read` und aus `E2E-020` der Aufruf mit zwei
+- [x] **Nachweis:** `REG-E2E-017`, der Teil von `SEC-93` mit `schema.read` und aus `E2E-020` der Aufruf mit zwei
       verschiedenen Mandanten laufen in `make e2e-embedded`; `BLR-SC-09`
       läuft gegen die Komponente.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Der Diff ändert `referenzanwendung/`: Die Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`;
+- [x] Der Diff ändert `referenzanwendung/`: Die Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`;
       §7 nennt je Target Exit und Commit (`SPEC-542` Anm. 10 Nr. 6 b)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -209,8 +209,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Bei einem mehrstufigen Pfad könnte die Projektion den Typ der Regel statt den Typ des Pfadziels nennen (A4) —
-  **Ausgang:** bei der Closure.
-- Ein beschädigter Stand könnte einen unvollständigen Graphen liefern (A6) — **Ausgang:** bei der Closure.
+  **Ausgang:** entfallen. A4 prüft den Zieltyp je Leseweg.
+- Ein beschädigter Stand könnte einen unvollständigen Graphen liefern (A6) —
+  **Ausgang:** entfallen. A6 prüft die Integrität auch bei Cachetreffern.
 
 ## 7. Closure-Notiz
 
@@ -226,7 +227,41 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**2026-12-28** · Modellverantwortliche können in der Basiskomposition die Abhängigkeiten je Paketstand ermitteln.
+Der Graph trennt die Pfade von Entscheidung und Ablehnung. Nur berechnende Regeln nennen ein Schreibziel.
+Die Abfrage verlangt `schema.read` und bleibt beim Mandanten der Anfrage. Ein beschädigter Stand führt zur
+Ablehnung der gesamten Abfrage mit Auditbeleg.
+
+Das [Review](../../../reviews/2026-12-28-slice-796.md) fand drei Lücken in den Tests.
+Die [Nachschau](../../../reviews/2026-12-28-slice-796-nachschau.md) schließt F-1 bis F-3.
+Die [Prüfung des Aufbaus](../../../reviews/2026-12-28-slice-796-nachschau-aufbau.md) bestätigt die getrennten Ziele
+der PostgreSQL-Proben. Die [Verifikation](../../../reviews/2026-12-28-slice-796-verifikation.md)
+belegt A1 bis A7 mit 27 Gegenproben im Unitlauf und 17 gegen PostgreSQL.
+Die [Validierung](../../../reviews/2026-12-28-slice-796-validierung.md) bestätigt den Nutzen für die Modellpflege.
+Die persönliche Abnahme steht aus.
+
+**Grenze** · `BLR-SC-09` belegt für die bedingungslose Aktion der Fixture den leeren Eintrag.
+[slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
+öffnet den Paketleser für `REQUEST_ACTION`.
+[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
+bindet die Abfrage an den öffentlichen Port.
+
+**Läufe** · `make stempel-check` meldete auf `dae769deb` gültige Stempel für alle Integrations- und
+Generatoreinheiten. `make gates` lief auf `main` grün.
+
+| E2E-Target | Commit | Exit |
+|---|---|---|
+| `make e2e-embedded` | `dae769deb` | 0 |
+| `make keycloak-e2e-embedded` | `dae769deb` | 0 |
+
+**Lerneintrag** · Für die Zuordnung von Lesewegen zu Regeln braucht jede Wirkung einen unterscheidbaren
+Pfad. Gleiche Lesemengen lassen die Vertauschung von Entscheidung und Ablehnung durch. Bei einer Abweisung
+prüft A2 die erlaubten SQL-Anweisungen je Aufruf und sucht den Marker auch in den Logs und Ausgabeströmen.
+So fällt bereits eine zusätzliche Lesung vor der Mandantenprüfung auf.
+
+**Register** · Der Eintrag zu F-1 bis F-3 ergänzt die vorhandene Klasse.
+[Registerbeleg](../observations/BEO-ALL/test-belegt-nicht-was-sein-name-sagt/evidence/slice-796.md).
+Die Wellen-Closure prüft die drei Paarungen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
