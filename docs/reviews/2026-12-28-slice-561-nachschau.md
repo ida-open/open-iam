@@ -21,7 +21,11 @@
 
 **Eingangs-Kontext**
 
-Slice 561 L8 und L9, LH-FA-50, LH-FA-52, ARC-004, ADR-0130, SPEC-402 Nr. 7 d) und SPEC-441 Nr. 2.
+Slice 561 L8 und L9,
+[LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
+[LH-FA-52](../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte), ARC-004,
+[ADR-0130](../plan/adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md),
+SPEC-402 Nr. 7 d) und SPEC-441 Nr. 2.
 Statische Nachschau des Deltas zum Erstbericht.
 
 ## Findings
