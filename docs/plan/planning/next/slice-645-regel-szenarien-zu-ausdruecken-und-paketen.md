@@ -51,7 +51,8 @@ abgewiesen, Rechenergebnisse stimmen bis zur letzten Stelle, und zwei Pakete kom
 - Kein `REG-E2E-014` — es prüft Entzüge über Quellen, Anfragen und Kampagnen, die erst die IAM-Wellen bauen; Träger ist
   [slice-706](../open/slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md).
 - Kein Lauf in der verteilten Komposition — sie baut
-  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), das die Fälle dort wiederholt.
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md),
+  das die Fälle dort wiederholt.
 
 ## 2. Definition of Done
 
