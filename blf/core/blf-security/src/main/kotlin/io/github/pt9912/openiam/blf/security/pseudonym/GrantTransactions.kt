@@ -60,7 +60,7 @@ internal class GrantTransactions(
         if (!TenantId.isValid(tenant)) throw BlfException(ErrorCode.TENANT_UNKNOWN)
         ids.check(context.correlationId)
         val scope = TransactionScope.Tenant(TenantId(tenant))
-        val response = attempt(scope) { tx ->
+        val response = rollbackReplay(scope) { tx ->
             counters.lock(tx, scope.tenantId, CounterKey.Rights, CounterMode.SHARED)
             val caller = auth.resolve(tx, context, LockMode.SHARED)
             if (command != null && !COMMAND_ID.matches(command)) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
@@ -81,13 +81,34 @@ internal class GrantTransactions(
                 val event = event(context, grant, phase, failure?.code)
                 audit.append(tx, scope, listOf(event))
             }
-            GrantResponse(result, grant?.purpose)
+            GrantResponse(result, grant?.purpose, session.replay)
         }
         if (phase == AuditReidentificationPhase.EXECUTED && response.purpose != null) {
             runCatching { metrics?.count("blf.reidentification.count", 1, mapOf("purpose" to response.purpose.name)) }
         }
         return response.result.getOrThrow()
     }
+
+    /** Bei einer Wiederholung verlässt allein die erneut autorisierte Antwort die zurückgesetzte Transaktion. */
+    private fun <T> rollbackReplay(
+        scope: TransactionScope.Tenant, work: (Transaction) -> GrantResponse<T>,
+    ): GrantResponse<T> {
+        var replayed: GrantResponse<T>? = null
+        return try {
+            attempt(scope) { tx ->
+                val response = work(tx)
+                if (response.replay) {
+                    replayed = response
+                    throw Rechecked()
+                }
+                response
+            }
+        } catch (_: Rechecked) {
+            checkNotNull(replayed)
+        }
+    }
+
+    private class Rechecked : RuntimeException(null, null, false, false)
 
     private fun <T> attempt(scope: TransactionScope.Tenant, work: (Transaction) -> T): T {
         var attempts = 0
@@ -117,7 +138,7 @@ internal class GrantTransactions(
         ),
     )
 
-    private class GrantResponse<T>(val result: Result<T>, val purpose: ReidentificationPurpose?)
+    private class GrantResponse<T>(val result: Result<T>, val purpose: ReidentificationPurpose?, val replay: Boolean)
 
     private companion object {
         const val MAX_ATTEMPTS = 3

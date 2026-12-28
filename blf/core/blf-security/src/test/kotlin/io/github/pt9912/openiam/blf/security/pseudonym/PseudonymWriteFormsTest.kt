@@ -64,6 +64,51 @@ class PseudonymWriteFormsTest {
         now, now, now.plusSeconds(60), null,
     )
 
+    /** @spec SPEC-237 Nr. 5 · der gespeicherte Stand wirkt auch bei unauffälligem Anbieter */
+    @Test
+    fun `allein der Datenbestand sperrt oder vernichtet den Schlüssel`() {
+        val state = current("heute")
+        val key = keys.states.single { it.keyId == keys.sealId }
+        val record = PseudonymKeyRecord(key.keyId, KeyPurpose.VAULT, activatedAt = key.validFrom, version = 1)
+        assertTrue(records.compareAndSetKey(tx, tenant, null, record))
+        val revoked = record.copy(revokedAt = now, version = 2)
+        assertTrue(records.compareAndSetKey(tx, tenant, record, revoked))
+        rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, state)
+        val destroyed = revoked.copy(destroyedAt = now, version = 3)
+        assertTrue(records.compareAndSetKey(tx, tenant, revoked, destroyed))
+        rejected(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE, state)
+    }
+
+    /** @spec SPEC-237 Nr. 5 · der erfasste Kompromittierungszeitpunkt allein verhindert die Öffnung */
+    @Test
+    fun `eine allein vermerkte Kompromittierung genügt`() {
+        val state = current("heute")
+        val key = keys.states.single { it.keyId == keys.sealId }
+        val record = PseudonymKeyRecord(key.keyId, KeyPurpose.VAULT, activatedAt = key.validFrom, version = 1)
+        assertTrue(records.compareAndSetKey(tx, tenant, null, record))
+        assertTrue(records.compareAndSetKey(tx, tenant, record, record.copy(compromisedFrom = now, version = 2)))
+        rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, state)
+    }
+
+    /** @spec SPEC-237 Nr. 5 · der ruhende Schlüssel bleibt lesbar */
+    @Test
+    fun `eine reguläre Ablösung sperrt keine frühere Siegelung`() {
+        val state = current("ruhend")
+        val retired = keys.sealId
+        keys.states = keys.states.map { if (it.keyId == retired) it.copy(retiredAt = now) else it }
+        assertEquals("ruhend", reader.recover(tx, grant, state).values.getValue(context.attributeId).value)
+    }
+
+    /** @spec SPEC-239 Nr. 4 c) · dauerhafter Verlust hat Vorrang vor einem gesperrten ersten Attribut */
+    @Test
+    fun `die Rückgabe über zwei Attribute ist unteilbar und erkennt den endgültigen Verlust`() {
+        val state = current("fehlend")
+        val combined = grant.copy(attributeIds = listOf(context.attributeId, "another"))
+        keys.states = keys.states.map { if (it.keyId == keys.sealId) it.copy(revokedAt = now) else it }
+        val failure = runCatching { reader.recover(tx, combined, state) }.exceptionOrNull()
+        assertEquals(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE, (failure as? BlfException)?.code)
+    }
+
     private fun current(value: String): ObjectInstance {
         val result = writer.formForVersion(tx, context, Pseudonymization.TOKENIZED, TypedValue.Text(value))
         return ObjectInstance(tenant, id, context.typeId, "v1", 1, mapOf(context.attributeId to result.value))
@@ -330,7 +375,7 @@ class PseudonymWriteFormsTest {
         }
 
         override fun open(tenantId: TenantId, keyId: String, sealed: ByteArray, aad: ByteArray): ByteArray {
-            check(tenantId == tenant && keyId == sealId)
+            check(tenantId == tenant && states.any { it.keyId == keyId && it.purpose == KeyPurpose.VAULT })
             return cipher(Cipher.DECRYPT_MODE, keyId, sealed.copyOfRange(0, 12), aad)
                 .doFinal(sealed.copyOfRange(12, sealed.size))
         }
@@ -392,6 +437,13 @@ class PseudonymWriteFormsTest {
             tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>,
             expected: Record, changes: Record,
         ): Boolean {
+            if (table == "blf_pseudonym_key") {
+                check(tx === this@PseudonymWriteFormsTest.tx && tenantId == tenant)
+                val row = keyRecords.getValue(key.single())
+                check(expected.fields.all { row.fields[it.key] == it.value })
+                keyRecords[key.single()] = Record(row.fields + changes.fields)
+                return true
+            }
             check(tx === this@PseudonymWriteFormsTest.tx && tenantId == tenant && table == "blf_pseudonym_seal_state")
             val current = checkNotNull(seal)
             check(expected.fields.all { current.fields[it.key] == it.value })

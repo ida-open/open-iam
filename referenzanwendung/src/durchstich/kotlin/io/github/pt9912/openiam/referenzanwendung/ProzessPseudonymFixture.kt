@@ -78,7 +78,7 @@ internal class ProzessPseudonymFixture(
     val signals = BrokerSignalsProbe()
 
     val app = Basiskomposition(
-        { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") }, Basiskomposition.GRANTS,
+        { DriverManager.getConnection(url.substringBefore('?'), runtimeRole(url), "") }, Basiskomposition.GRANTS,
         clock = Clock { now }, registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive,
         identityMarkArchive = archive, pseudonymKeys = keys,
         processTransactionAttempts = transactionAttempts, archiveObservability = signals,
@@ -288,6 +288,11 @@ internal class ProzessPseudonymFixture(
         }
     }
 
+    fun disable(id: UUID) = execute(
+        "UPDATE iam_identity_lifecycle SET state = 'DISABLED', reason = 'SECURITY_HOLD' " +
+            "WHERE tenant_id = '${tenant.value}' AND identity_id = '$id'",
+    )
+
     private fun execute(sql: String) = DriverManager.getConnection(url).use { admin ->
         admin.createStatement().use { it.execute(sql) }
     }
@@ -309,8 +314,7 @@ internal class ProzessPseudonymFixture(
         const val CARD = "x_card"
         const val TEAM = "x_team"
         const val NOTE = "x_note"
-        private const val VAULT_OWNER = "prozess_pseudonym_vault_owner"
-        private const val RUNTIME_ROLE = "prozess_pseudonym_app"
+        private fun runtimeRole(url: String) = url.substringBefore('?').substringAfterLast('/') + "_app"
         private const val DRAIN_LIMIT = 20
         private val registry = Basiskomposition.registry(listOf(ProzessPseudonymTypes), "referenzanwendung")
 
@@ -318,11 +322,13 @@ internal class ProzessPseudonymFixture(
 
         /** Legt die Rollen und den Tresor der Datenbank [url] an; einmal je Datenbank. */
         fun install(url: String) = DriverManager.getConnection(url).use { admin ->
+            val runtime = runtimeRole(url)
+            val owner = runtime + "_vault_owner"
             admin.createStatement().use { sql ->
-                sql.execute("CREATE ROLE $VAULT_OWNER NOLOGIN; CREATE ROLE $RUNTIME_ROLE LOGIN")
-                sql.execute(PostgresVaultSetup.sql(VAULT_OWNER, RUNTIME_ROLE))
-                sql.execute("GRANT USAGE ON SCHEMA public TO $RUNTIME_ROLE")
-                sql.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO $RUNTIME_ROLE")
+                sql.execute("CREATE ROLE $owner NOLOGIN; CREATE ROLE $runtime LOGIN")
+                sql.execute(PostgresVaultSetup.sql(owner, runtime))
+                sql.execute("GRANT USAGE ON SCHEMA public TO $runtime")
+                sql.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO $runtime")
             }
         }
 

@@ -123,6 +123,10 @@ class ReidentificationPostgresTest {
             }
             denied(owner.principalId, ErrorCode.REIDENTIFICATION_DENIED)
             denied("unknown", ErrorCode.IDENTITY_CONTEXT_MISSING)
+            val inactive = fixture.identity()
+            fixture.connectPrincipal(Actor(owner.issuer, "inactive"), inactive)
+            fixture.disable(inactive)
+            denied("inactive", ErrorCode.ACCESS_DENIED)
             fixture.connectPrincipal(Actor(owner.issuer, "alias"), target)
             denied("alias", ErrorCode.REIDENTIFICATION_DENIED)
             fixture.connectPrincipal(Actor(owner.issuer, "reviewer"), fixture.identity())

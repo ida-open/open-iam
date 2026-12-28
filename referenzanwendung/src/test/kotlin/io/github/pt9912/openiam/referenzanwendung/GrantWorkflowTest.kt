@@ -6,6 +6,13 @@ import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CommandRecord
+import io.github.pt9912.openiam.blf.api.CommandStore
+import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.ResourceKind
+import io.github.pt9912.openiam.blf.api.PolicyDecision
+import io.github.pt9912.openiam.blf.api.AuditReidentificationPurpose
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.GrantDecision
 import io.github.pt9912.openiam.blf.api.GrantStatus
@@ -46,6 +53,8 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.RecordDeclarations
 import io.github.pt9912.openiam.blf.api.AttributeContext
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -63,23 +72,35 @@ internal class GrantWorkflowTest {
     private val clock = Clock { now }
     private val storage = MemoryUnitOfWork(MemoryDatabase())
     private var unknown = false
+    private var completed = 0
     private var auditUnavailable = false
     private val work = object : UnitOfWork {
         override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
             val result = storage.execute(scope, work)
+            ++completed
             if (unknown) throw TransactionFailed(TransactionFailed.Kind.OUTCOME_UNKNOWN)
             return result
         }
     }
     private val records = MemoryRecordStore(null, RecordDeclarations.load())
     private val registry = TypeRegistry.register("referenzanwendung", listOf(RueckfuehrbarTestTypes))
-    private val types = CatalogView(registry::snapshot)
+    private var schema = checkNotNull(registry.snapshot(TYPE))
+    private val types = CatalogView { schema.takeIf { it.typeId == TYPE } }
     private val objects = MemoryObjectStore(null, setOf(TYPE), tokenizedAttributes = setOf("token"))
     private val keys = MemoryPseudonymKeys(null, confirmationRequired = false)
     private val vault = MemoryPseudonymVault(null)
     private val target = UUID.randomUUID()
     private val tenants = MemoryTenantRegistry(null)
-    private val ledger = DefaultCommandLedger(MemoryCommandStore(null), clock)
+    private val entries = mutableListOf<CommandRecord>()
+    private val backing = MemoryCommandStore(null)
+    private val commands = object : CommandStore by backing {
+
+        override fun put(tx: Transaction, tenantId: TenantId, record: CommandRecord) {
+            entries.add(record)
+            backing.put(tx, tenantId, record)
+        }
+    }
+    private val ledger = DefaultCommandLedger(commands, clock)
     private val events = arrayListOf<AuditEventDraft>()
     private val audit = object : AuditWriter {
         override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
@@ -94,9 +115,22 @@ internal class GrantWorkflowTest {
         Grant("request", "attribute.read", TYPE),
         Grant("approve", "pseudonym.reidentify.approve", TYPE),
     )
-    private val rights: AuthorizationStep = DefaultAuthorizationStep(
+    private val baseRights: AuthorizationStep = DefaultAuthorizationStep(
         tenants, GrantPolicy(permissions), MemoryPolicyData(null, MemoryDeterminations()), clock,
     )
+    private var restricted = false
+    private var restrictedAttribute: String? = null
+    private val rights = object : AuthorizationStep by baseRights {
+        override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>): List<PolicyDecision> {
+            if (restricted && questions.any {
+                    it.resource.kind == ResourceKind.ALL_OF_TYPE &&
+                        (restrictedAttribute == null || it.resource.attributeId == restrictedAttribute)
+                }) {
+                throw BlfException(ErrorCode.ACCESS_DENIED)
+            }
+            return baseRights.authorize(tx, caller, questions)
+        }
+    }
     private val signals = MemoryObservability(null)
     private val port = DefaultReidentification(
         work, rights, objects, null, MemoryCounterStore(null), audit, clock, ledger, records, types, vault,
@@ -143,6 +177,18 @@ internal class GrantWorkflowTest {
         assertEquals(listOf("EXECUTED", "REJECTED", "EXECUTED", "REJECTED", "EXECUTED", "REJECTED"),
             events.map { it.outcome })
         assertTrue(events.all { it.reidentification?.grantId == id })
+        val phases = events.map { checkNotNull(it.reidentification) }
+        assertEquals(
+            listOf("REQUESTED", "EXECUTED", "APPROVED", "EXECUTED", "EXECUTED", "EXECUTED"),
+            phases.map { it.phase.name },
+        )
+        assertTrue(phases.all { it.purpose == AuditReidentificationPurpose.SECURITY_INCIDENT })
+        assertTrue(phases.all { it.attributeIds == listOf("token") })
+        assertTrue(events.all { it.objectRef.id == target.toString() })
+        assertEquals(2, entries.size)
+        assertTrue(entries.all { it.result == "\"$id\"" })
+        assertTrue(entries.all { it.questions.isNotEmpty() })
+        assertFalse(entries.toString().contains("probe-279"))
         assertFalse(events.toString().contains("probe-279"))
         signals.export()
         val observations = signals.received()
@@ -169,7 +215,9 @@ internal class GrantWorkflowTest {
     @Test
     fun `die Wiederholung öffnet keine zweite Freigabe`() {
         val id = request()
+        val committed = completed
         assertEquals(id, request())
+        assertEquals(committed, completed)
         rejected(ErrorCode.COMMAND_ID_CONFLICT) {
             port.request(applicant, TYPE, target, listOf("token"), ReidentificationPurpose.LEGAL_OBLIGATION, "create")
         }
@@ -177,6 +225,7 @@ internal class GrantWorkflowTest {
         port.decide(peer, id, GrantDecision.APPROVE, "decision")
         rejected(ErrorCode.COMMAND_ID_CONFLICT) { port.decide(peer, id, GrantDecision.REJECT, "decision") }
         assertEquals(2, events.size)
+        assertEquals(committed + 1, completed)
     }
 
     /** @spec SPEC-239 Nr. 3 g) · der beobachtete Ablauf übersteht eine Korrektur der Uhr */
@@ -342,7 +391,94 @@ internal class GrantWorkflowTest {
         assertEquals("probe-279", port.execute(applicant, id).values.getValue("token").value)
     }
 
+    /** @spec SPEC-239 Nr. 3 g) · die Grenze der Anforderung vor der Entscheidung */
+    @Test
+    fun `Ablauf genau in decide bleibt bei rückwärts laufender Uhr gespeichert`() {
+        val id = request()
+        now = now.plusSeconds(3600)
+        rejected(ErrorCode.REIDENTIFICATION_GRANT_INVALID) { port.decide(peer, id, GrantDecision.APPROVE, "late") }
+        now = now.minusSeconds(1)
+        assertEquals(GrantStatus.EXPIRED, port.read(applicant, id).status)
+    }
+
+    /** @spec SPEC-239 Nr. 3 g) · die Grenze des Lesens nach der Freigabe */
+    @Test
+    fun `eine gelesene Freigabe endet am zweiten Stichtag`() {
+        val id = request()
+        port.decide(peer, id, GrantDecision.APPROVE, "approve")
+        now = now.plusSeconds(3600)
+        assertEquals(GrantStatus.EXPIRED, port.read(applicant, id).status)
+        now = now.minusSeconds(1)
+        rejected(ErrorCode.REIDENTIFICATION_GRANT_INVALID) { port.execute(applicant, id) }
+    }
+
+    /** @spec SPEC-239 Nr. 4 c) · die Bindung an ein einzelnes Objekt reicht nach dem Löschen nicht */
+    @Test
+    fun `ein gelöschtes Objekt verlangt Rechte auf Typebene in beiden Phasen`() {
+        val id = request()
+        work.execute(scope) { tx -> assertTrue(objects.delete(tx, tenant, TYPE, target, 1)) }
+        restricted = true
+        rejected(ErrorCode.ACCESS_DENIED) { port.decide(peer, id, GrantDecision.APPROVE, "only-object") }
+        restricted = false
+        assertEquals(GrantStatus.REQUESTED, port.read(applicant, id).status)
+        port.decide(peer, id, GrantDecision.APPROVE, "allowed")
+        restricted = true
+        restrictedAttribute = "token"
+        rejected(ErrorCode.ACCESS_DENIED) { port.execute(applicant, id) }
+        restricted = false
+        assertEquals(GrantStatus.APPROVED, port.read(applicant, id).status)
+    }
+
+    /** @spec SPEC-239 Nr. 3 e) · Erfolg und Abweisung protokollieren weder Token noch zurückgegebenen Wert */
+    @Test
+    fun `die Standardkanäle enthalten weder Klartext noch Token`() {
+        val id = request()
+        port.decide(peer, id, GrantDecision.APPROVE, "approved")
+        val out = System.out
+        val err = System.err
+        val capture = ByteArrayOutputStream()
+        PrintStream(capture).use { stream ->
+            try {
+                System.setOut(stream)
+                System.setErr(stream)
+                assertEquals("probe-279", port.execute(applicant, id).values.getValue("token").value)
+                rejected(ErrorCode.REIDENTIFICATION_GRANT_INVALID) { port.execute(applicant, id) }
+            } finally {
+                System.setOut(out)
+                System.setErr(err)
+            }
+        }
+        assertFalse("probe-279" in capture.toString(Charsets.UTF_8))
+        assertFalse("T1." in capture.toString(Charsets.UTF_8))
+        assertFalse("T1." in entries.toString())
+    }
+
     private companion object {
         const val TYPE = "contract_token"
+    }
+
+    /** @spec SPEC-239 Nr. 4 · ein stabiles Attribut sperrt auch eine gemischte Anforderung */
+    @Test
+    fun `ein deterministischer Anteil verhindert jede Freigabe`() {
+        val token = schema.propertyDefinitions.single { it.attributeId == "token" }
+        val stable = token.copy(attributeId = "stable", pseudonymization = Pseudonymization.DETERMINISTIC)
+        schema = schema.copy(propertyDefinitions = schema.propertyDefinitions + stable)
+        for (attributes in listOf(listOf("stable"), listOf("token", "stable"))) {
+            rejected(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE) {
+                port.request(applicant, TYPE, target, attributes, ReidentificationPurpose.SECURITY_INCIDENT, "stable")
+            }
+        }
+        assertTrue(entries.isEmpty())
+    }
+
+    /** @spec SPEC-239 Nr. 3 · die Entscheidung erkennt das Fristende auch bei der zweiten Phase */
+    @Test
+    fun `eine zweite Entscheidung schreibt am Ende der Freigabe den Ablauf`() {
+        val id = request()
+        port.decide(peer, id, GrantDecision.APPROVE, "yes")
+        now = now.plus(Duration.ofHours(1))
+        rejected(ErrorCode.REIDENTIFICATION_GRANT_INVALID) { port.decide(peer, id, GrantDecision.REJECT, "again") }
+        now = now.minusSeconds(1)
+        assertEquals(GrantStatus.EXPIRED, port.read(applicant, id).status)
     }
 }

@@ -26,11 +26,27 @@ internal class GrantRights(
     val caller: Caller,
     val actor: ActorRecord,
 ) {
+    var allowed: List<Question> = emptyList()
+        private set
+
     val tenant = caller.tenantId
     val principal = Actor(caller.principal.issuer, caller.principal.principalId)
 
     fun sameRequester(grant: ReidentificationGrant) = grant.requestedBy.let {
         it.issuer == principal.issuer && it.principalId == principal.principalId
+    }
+
+    fun replay(questions: List<Question>) {
+        ask(questions.map { question ->
+            val resource = question.resource
+            val type = resource.typeId
+            val id = resource.objectId
+            if (type == null || id == null) question
+            else {
+                val current = subjects.find(tx, tenant, type, id, false)
+                question.copy(resource = target(GrantObject(type, id), current).copy(attributeId = resource.attributeId))
+            }
+        })
     }
 
     fun request(ref: GrantObject, attributes: List<String>): ObjectInstance? {
@@ -77,6 +93,7 @@ internal class GrantRights(
         if (decisions.size != questions.size || decisions.any { it.outcome != PolicyDecision.Outcome.ALLOW }) {
             throw BlfException(ErrorCode.ACCESS_DENIED)
         }
+        allowed = questions.toList()
     }
 
     private companion object {

@@ -76,10 +76,10 @@ class DefaultReidentification(
             validate(typeId, attributes)
             val ref = GrantObject(typeId, objectId)
             val grant = session.request(ref, attributes, purpose)
-            val current = session.rights.request(ref, attributes)
             if (command.previous != null) {
                 UUID.fromString(JsonReader.read(command.previous) as String)
             } else {
+                val current = session.rights.request(ref, attributes)
                 if (current == null) throw BlfException(ErrorCode.OBJECT_NOT_FOUND)
                 checkAttributes(typeId, attributes)
                 session.insert(grant)
@@ -104,8 +104,8 @@ class DefaultReidentification(
                 "grantId" to grantId.toString(), "decision" to decision.name,
             ))
             val grant = session.requireGrant(grantId)
-            session.rights.approve(grant.objectRef)
             if (command.previous == null) {
+                session.rights.approve(grant.objectRef)
                 session.decide(session.current(grant), decision)
                 command.record(grantId)
             } else if (decision == GrantDecision.APPROVE) {

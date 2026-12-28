@@ -408,9 +408,31 @@ class ModultabellenNachweisIntegrationTest {
         }
     }
 
-    /** @spec SPEC-256 Nr. 1 · die nachgerüstete Freigabetabelle der Rückführung steht im Nachweis */
+    /** @spec SPEC-256 Nr. 1 · die nachgerüstete Lauftabelle der Pseudonymisierung steht im Nachweis */
     @Test
     fun `H10 Die Nachrüstung der Lauftabelle schreibt den Nachweis fort`() {
+        val lauftabelle = "blf_pseudonymization_run"
+        val vorher = Modulnachweis.ohne(alle, lauftabelle)
+        val url = umgebung.datenbank(REFERENZSCHEMA)
+        umgebung.sql(url, "DROP TABLE $lauftabelle")
+        uebernehmen(url, vorher)
+        assertFalse(austragen(url, ressource("blf-security")))
+        val fortgeschrieben = verbunden(url) {
+            PostgresReplayCatalogSetup.migrateModules(it, PostgresModuleMigration(vorher, alle),
+                hinweg("pseudonymization-run-upgrade"))
+        }
+        assertTrue(fortgeschrieben)
+        assertEquals(alle.manifest, zuordnungIn(url))
+        assertTrue(austragen(url, ressource("blf-security")))
+        umgebung.sql(url, "INSERT INTO $lauftabelle (attempts, attribute_id, causes, kind, lease_version, next_run_at, " +
+            "processed, run_id, started_at, status, tenant_id, type_id) VALUES (0, 'a', '', 'REKEY_VAULT', 0, now(), 0, " +
+            "'${UUID.randomUUID()}', now(), 'OPEN', '$B', 't')")
+        assertFalse(austragen(url, ressource("blf-security")))
+    }
+
+    /** @spec SPEC-256 Nr. 1 · die nachgerüstete Freigabetabelle der Rückführung steht im Nachweis */
+    @Test
+    fun `H10 Die Nachrüstung der Freigabetabelle schreibt den Nachweis fort`() {
         val freigabetabelle = "blf_reidentification_grant"
         val vorher = Modulnachweis.ohne(alle, freigabetabelle)
         val url = umgebung.datenbank(REFERENZSCHEMA)

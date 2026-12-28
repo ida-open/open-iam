@@ -30,6 +30,7 @@ internal class GrantSession(
     private val ttl: Duration,
     private val ledger: CommandLedger,
 ) {
+
     var replay = false
         private set
 
@@ -84,7 +85,8 @@ internal class GrantSession(
         val digest = Sha256.hex(CanonicalJson.writeCommand(payload))
         val hit = ledger.lookup(tx, key) { digest }
         replay = hit != null
-        return GrantCommand(ledger, tx, key, digest, hit?.result)
+        if (hit != null) rights.replay(hit.questions)
+        return GrantCommand(ledger, tx, key, digest, hit?.result, rights)
     }
 }
 
@@ -95,9 +97,10 @@ internal class GrantCommand(
     private val key: CommandKey,
     private val digest: String,
     val previous: String?,
+    private val rights: GrantRights,
 ) {
     fun record(id: UUID) {
-        ledger.record(tx, key, CommandDigest(digest), CommandReplay(emptyList(), CanonicalJson.write(id.toString())),
+        ledger.record(tx, key, CommandDigest(digest), CommandReplay(rights.allowed, CanonicalJson.write(id.toString())),
             emptyList())
     }
 }
