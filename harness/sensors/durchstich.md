@@ -48,6 +48,13 @@ Zielkatalog rollt die Hinzufügung zurück. Der dedizierte Objektport schreibt m
 den ausdrücklich gebundenen Herkunftsport. Der Typ `audit_history` lässt seine Objekttabelle unverändert.
 Ein Teilplan für eine Historie wird gegen beide vollständigen Kataloge vor DDL abgewiesen.
 
+`FehlendeWerteDurchstichTest` vergleicht eine fehlende Eingabe mit zwei Ersatzwerten in einer Validierung und in
+einer Entscheidung. Die Namen nach dem Prozessbefehl zeigen den genommenen Zweig. Nach dem Löschen der Relation
+prüft der Fall das berechnete Attribut ohne Ersatz, mit Ersatz und mit einem fehlenden Wert im anderen Zweig
+von `if` (`REG-E2E-005`). Die Übergabe einer Validierung für `role` scheitert mit der Regelkennung. Zusammen mit den
+beiden Validierungen und dem Relationsbefehl unten belegt das `REG-E2E-006` bis auf das Löschen des Ziels der
+Vorgesetztenbeziehung. · seit slice-646
+
 Der Validierungsfall führt zwei Pakete mit Validierungen, eines mit einem berechneten Attribut und ein
 Berechtigungsmodell am Objektport. Er prüft je Ereignis die ausgewerteten Stände, nach jeder Abweisung jede Zeile
 außerhalb des Audits, das Zurückschreiben am verletzten Objekt, frühere Auditzeilen nach einem neuen Stand und eine
