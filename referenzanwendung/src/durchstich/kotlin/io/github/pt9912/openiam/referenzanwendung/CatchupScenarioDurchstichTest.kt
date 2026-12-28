@@ -86,8 +86,11 @@ class CatchupScenarioDurchstichTest {
 
     private fun prepare(test: MutationRightsFixture, command: ScenarioFields): List<OutboxEntry> = with(test) {
         val link = seedRelation(MutationRightsModel.LINK, probe, otherIdentity)
-        activateBytes(MutationRightsModel.bytes("1", true, catchupPermission = setup["permission"] as String))
+        activate("1", null)
         val rules = activateBytes(rules())
+        drainActivations()
+        drainCalculations()
+        activateBytes(MutationRightsModel.bytes("2", true, catchupPermission = setup["permission"] as String))
         drainActivations()
         drainCalculations()
         assertEquals(expected["snapshotVersion"], rules.version)
@@ -143,7 +146,7 @@ class CatchupScenarioDurchstichTest {
 
     private fun MutationRightsFixture.prepareLate(command: ScenarioFields, days: Long, purge: Boolean): List<OutboxEntry> {
         val faults = steps.filter { "fault" in it }.map { it.fields("fault") }
-        assertEquals(CatchupScenario.actions.keys, faults.map { it.keys.single() })
+        assertEquals(CatchupScenario.actions.keys, faults.map { it.keys.single() }.toSet())
         check(faults.first().fields("PAUSE_CONSUMER")["role"] == "recalculation")
         val late = prepare(this, command)
         val outbox = PostgresOutboxStore()
