@@ -40,7 +40,8 @@ neuer Fassung). Die Kennungen P1 bis P7 sind die von dort.
 - P3, der Teilfall über `EMIT_EVENT` — [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md),
   weil er die Urheber des erzeugten Ereignisses belegt.
 - Den Lauf in der verteilten Komposition —
-  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) wiederholt das Szenario dort.
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md)
+  wiederholt das Szenario dort.
 
 ## 2. Definition of Done
 
