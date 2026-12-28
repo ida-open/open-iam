@@ -9,7 +9,6 @@ import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RelationDeletion
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import java.nio.file.Path
@@ -128,9 +127,13 @@ class CatchupScenarioDurchstichTest {
             test.calculateAll()
             val fresh = test.pending().single { it.eventId !in before && it.aggregateId == test.probe &&
                 it.type == "ObjectChanged.v2" }
-            val value = if (update) TypedValue.Text(expected.fields("objectState")["change"] as String) else UndeterminedValue
-            if (!update) assertEquals(expected.fields("objectState")["unlink"], "UNDETERMINED")
-            assertEquals(value, test.summary(test.probe).first)
+            val (value, blocked) = test.summary(test.probe)
+            assertEquals(false, blocked)
+            if (update) {
+                assertEquals(expected.fields("objectState")["change"], (value as TypedValue.Text).value)
+            } else {
+                assertEquals(expected.fields("objectState")["unlink"], if (value == null) "ABSENT" else value.toString())
+            }
             val rejection = assertThrows<BlfException> {
                 read(test)
             }

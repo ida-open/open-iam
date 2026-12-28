@@ -71,7 +71,7 @@
   "expected": {
     "objectState": {
       "change": "neu",
-      "unlink": "UNDETERMINED"
+      "unlink": "ABSENT"
     },
     "decisionTrace": "ACCESS_DENIED",
     "processState": {
