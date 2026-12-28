@@ -61,7 +61,7 @@ Modul bildet Drossel, Ursache oder Abbruch selbst.
 - Kein Lauf des Prozesskerns und keine nicht ladbare Instanz —
   [slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md).
 - Kein Wiederanlauf nach `java.lang.Error` und kein Lauf der übrigen Mandanten nach einem `Error` —
-  [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+  [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 - An `RULE_ACTIVATION` und `PROVISIONING_ORDER` ändert sich allein der Lauf über alle Mandanten und die Meldung; ihre
   Buchung je Einheit bleibt. `RuleActivationWork` reicht dafür den Code des nicht ladbaren Stands an `TenantRun` statt
   ihn selbst in `PERSISTENCE_UNAVAILABLE` umzusetzen; das Ereignis der Abweisung bleibt.
@@ -157,7 +157,7 @@ M8 gilt je Lauf: `RECALCULATION`, `RECALCULATION_CATCHUP`, `RULE_ACTIVATION`, `E
 | `SPEC-486` Nr. 1 c), `SPEC-1011`, `SPEC-1012`: Signal; Häufigkeit | M8, M8 (Code), M7; Ausnahme: [slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M9 |
 | `SPEC-486` Nr. 3: allein die genannten Codes verlassen den Port | M7, M8, M13 |
 | `SPEC-486` Nr. 4: Vertragsfall | M13 |
-| `SPEC-486` Nr. 5: `Error` unverändert | Ausnahme: [slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M8; Behandlung im Worker [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) |
+| `SPEC-486` Nr. 5: `Error` unverändert | Ausnahme: [slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) M8; Behandlung im Worker [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) |
 | `SPEC-492` Nr. 3 e): Trennung je Zeile bei `EVENT_PROCESSING` | Ausnahme: Bestand, unverändert; der Lauf über die Mandanten M7 |
 | Läufe des Prozesskerns | Ausnahme: [slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) |
 | DoD Trennung / Meldung / Anleitung | M7, M8, M13, M15 / M8, M17 / Review |
@@ -194,13 +194,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [Nachschau](../../../reviews/2026-12-25-slice-777-plan-nachschau.md) dieses Plans ist eingearbeitet. Der Nutzer hat den
 Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach dieser Nachschau.
 
-**Berührungen:** [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
-[slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) ändern `RecalculationRunner.kt`. slice-642
+**Berührungen:** [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
+[slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) ändern `RecalculationRunner.kt`. slice-642
 reicht dort ebenfalls den Beobachtungs-Adapter an; wer zweiter ist, nutzt ihn. slice-642 wartet nicht auf diesen Slice.
-[slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md) prüft am Anfang jeder Operation `runDue` den
+[slice-776](../open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) prüft am Anfang jeder Operation `runDue` den
 Kontext einer Activity. Beide laufen nacheinander, gleich in welcher Folge; die Prüfung steht vor `TenantRun`.
 [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
-[slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) ändern `OrderProcessor.kt`;
+[slice-788](../open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) ändern `OrderProcessor.kt`;
 sie laufen nicht neben diesem Slice, nach Möglichkeit liegt slice-785 davor.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
