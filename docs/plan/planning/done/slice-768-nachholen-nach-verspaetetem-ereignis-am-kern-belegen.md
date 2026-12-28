@@ -242,7 +242,7 @@ Eine Gegenprobe verschiebt die Eingaben vor die Pause, eine zweite wiederholt de
 Beide verändern den Ablauf bei gleicher Menge von Aktionsarten.
 
 **Register.**
-[Schrittfolge durch getrennte Filter verloren](../observations/BEO-ALL/schrittfolge-durch-getrennte-filter-verloren/evidence/slice-768.md).
+[Schrittfolge](../observations/BEO-ALL/schrittfolge-durch-getrennte-filter-verloren/evidence/slice-768.md).
 Die Wellen-Closure prüft die drei Paarungen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
