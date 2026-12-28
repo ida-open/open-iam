@@ -2,6 +2,10 @@
 
 ## Vertrag
 
+
+Die Closure dokumentiert Rechnerprofil, Limits, parallele Targets und Laufzeit je Lauf. Vor Parallelbetrieb gilt
+[ADR-0239](../../docs/plan/adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md). Ohne Nachweis seriell ausführen.
+
 `DependencyAnalysisPostgresTest` prüft `REG-E2E-017` über die Basiskomposition. Er vergleicht aktive und frühere
 Regelstände zweier Mandanten, liest zwei Wege zum selben Attribut und prüft das Ladeaudit nach einer Beschädigung.
 Für `SEC-93` bindet er das Recht `schema.read`, für `E2E-020` den Kontextwechsel an dieser Abfrage. Die JDBC-Probe

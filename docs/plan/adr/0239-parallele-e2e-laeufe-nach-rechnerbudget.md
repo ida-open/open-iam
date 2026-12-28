@@ -1,6 +1,6 @@
 # ADR-0239: Parallele E2E-Läufe nach Rechnerbudget und Isolation zulassen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-28
 
@@ -27,8 +27,9 @@ haben eigene Containerlimits. Ein Speicherdeckel am Gradle-Aufruf allein erfasst
 E2E-Läufe verschiedener Slices dürfen denselben Rechner gleichzeitig nutzen, wenn sie voneinander isoliert sind
 und gemeinsam in sein CPU- und RAM-Budget passen. Das gilt auch für den Vorabtest neben einem Abschlusslauf.
 Innerhalb einer Slice-Closure laufen die Targets weiterhin nacheinander. Der Planner prüft vor der Übernahme,
-dass der geprüfte Stand noch gilt. Übernimmt der Zweig inzwischen Code von einem anderen Slice, wiederholt er die
-betroffenen Pflichtläufe gemäß [ADR-0112](0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) Nr. 1.
+dass der geprüfte Stand noch gilt. Ändert sich bis zur Übernahme eine Datei außerhalb der Ausnahme, wiederholt
+die Closure alle E2E-Targets des Slice
+gemäß [ADR-0112](0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) Nr. 1.
 
 ### Startentscheidung je Rechner
 
@@ -108,3 +109,8 @@ Bis die Startprüfung und die Nachweise vorliegen, bleiben die Läufe seriell.
 Bei Wechsel des Rechners, geänderten CPU- oder RAM-Grenzen, neuen Diensten oder geänderter Ressourcenverteilung
 das Profil neu prüfen. Bei gegenseitiger Beeinflussung, Speicherabbruch oder nur parallel auftretenden Zeitfehlern
 die betroffene Kombination bis zur erneuten erfolgreichen Prüfung seriell ausführen.
+
+## Geschichte
+
+- 2026-12-28: Als Proposed vorgelegt und vom Betreiber angenommen. Die gemeinsame Prüfung mit dem Spec-Entwurf
+  präzisiert die vollständige Wiederholung und den Ressourcenbeleg.

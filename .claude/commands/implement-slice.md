@@ -203,7 +203,9 @@ Die Regeln halten den Speicher des Rechners, nicht die Zahl der Agenten.
   Doku-Weg direkt. Für den Push gelten die gleichen Speicher- und Werkzeugprüfungen. Wenn ein laufendes Gate
   dieselbe Gradle-Ablage nutzt, kann der Push aus einem sauberen separaten Worktree auf dem exakten Liefercommit
   mit eigenem gepinntem Gradle-Verzeichnis laufen.
-- **E2E-Targets** laufen an der Closure eines Slice mit Auslöser, nie parallel zu einem anderen E2E-Lauf. Ändert der
+- **E2E-Targets** laufen an der Closure eines Slice mit Auslöser, je Slice nacheinander. Parallelität zwischen
+  Slices setzt den Nachweis nach [ADR-0239](../../docs/plan/adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) voraus.
+  Bis dahin laufen die Targets seriell. Ändert der
   Diff den Start oder die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal zusätzlich vor
   dem Review (Schritt 18).
 
