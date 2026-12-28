@@ -89,7 +89,7 @@ vergessen wird.
 | [slice-768](in-progress/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) | Nachholen nach verspätetem Ereignis am Kern belegen | SPEC-083, SPEC-085 |
 | [slice-434](done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) | Speicherantworten und Sperren der Objektpfade der Engine bauen (Nr. 3, 4, 5, 7, 17) | SPEC-172, SPEC-235, SPEC-236, SPEC-386, SPEC-388, SPEC-440, SPEC-441 |
 | [slice-561](done/slice-561-angebotslage-und-staende-der-waechter-bauen.md) | Angebotslage und Stände der Wächter bauen | SPEC-366, SPEC-402, SPEC-440, SPEC-441, [ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) |
-| [slice-645](next/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) | Regel-Szenarien zu Ausdrücken und Paketen in der Basiskomposition | SPEC-466 |
+| [slice-645](in-progress/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) | Regel-Szenarien zu Ausdrücken und Paketen in der Basiskomposition | SPEC-466 |
 | [slice-644](open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) | Szenarien zu nicht verwendeten Ständen früherer Schritte | SPEC-057 |
 | [slice-615](done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) | Pseudonymisierte Attribute in Regeln über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-235, SPEC-460 |
 | [slice-739](in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) | Pseudonymisierungsläufe ausführen, Suchformen entfernen | SPEC-240, SPEC-241, SPEC-484, SPEC-486 |
@@ -772,7 +772,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-616 in `wave-005-iam`.
   - Szenarien ohne eigenen Bau:
     [slice-644](open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) ohne offenen Vorgänger;
-    [slice-645](next/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) nach slice-614;
+    [slice-645](in-progress/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) nach slice-614;
     [slice-646](in-progress/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md)
     nach slice-302, ohne offenen Vorgänger.
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-571 und

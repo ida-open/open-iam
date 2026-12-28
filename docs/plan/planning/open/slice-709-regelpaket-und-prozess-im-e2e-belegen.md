@@ -52,7 +52,7 @@ PostgreSQL in der Basiskomposition.
 - Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
 - Der Logeintrag einer solchen Ablehnung — ihn baut und belegt [slice-063](slice-063-log-der-ablehnungen.md).
 - Unbekannter Operator im Ausdruck (`REG-E2E-003`) und Zyklen über Paketgrenzen — sie trägt
-  [slice-645](../next/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md).
+  [slice-645](../in-progress/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md).
   Hier liegen die nicht freigegebene Funktion und
   Zyklen innerhalb eines Pakets.
 - Kein Lauf in der verteilten Komposition — sie baut

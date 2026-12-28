@@ -43,7 +43,7 @@ neu.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
-- Kein `REG-E2E-003`, `-004` und `-007` — [slice-645](../next/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md),
+- Kein `REG-E2E-003`, `-004` und `-007` — [slice-645](../in-progress/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md),
   eigene Szenarien, eigener Aufbau.
 - Kein Löschen der Vorgesetzten (F6) —
   [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) in
@@ -118,7 +118,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|
 | `REG-E2E-005` | F1 bis F3 |
 | `REG-E2E-006` | F4, F5, F7; Löschen des Ziels: Ausnahme, [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) |
-| [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function, Zeile „Regel-E2E“ | F1 bis F5, F7; Löschen des Ziels [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md); Übriges [slice-645](../next/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md); verteilter Lauf [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function, Zeile „Regel-E2E“ | F1 bis F5, F7; Löschen des Ziels [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md); Übriges [slice-645](../in-progress/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md); verteilter Lauf [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | DoD Fehlende Werte / Validierungen | F1 bis F3 / F4, F5, F7 |
 
 ## 4. Trigger
