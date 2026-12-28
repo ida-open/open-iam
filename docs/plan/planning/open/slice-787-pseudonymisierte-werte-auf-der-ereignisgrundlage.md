@@ -172,7 +172,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
-[slice-635](../in-progress/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) liegen in `done/`. Kein Slice in
+[slice-635](../in-progress/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md)
+liegen in `done/`. Kein Slice in
 `in-progress/` nennt in §3 `ProcessStepEvaluation.kt`, `OriginalStateValues.kt` oder `OriginalStateRecording.kt` (Ort:
 die Pläne in `in-progress/`). Der Satz zu offenen Positionen steht auf `main`. Die Sätze
 des Architects zu `SPEC-457` Nr. 5 a) und Nr. 6 h) und zu `SPEC-401` Nr. 4 a) (5) (Vergleich an einem

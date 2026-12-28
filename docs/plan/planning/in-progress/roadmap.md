@@ -20,6 +20,7 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
 In Arbeit sind
+[slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
 [slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md),
 [slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md),
 [slice-646](slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md),

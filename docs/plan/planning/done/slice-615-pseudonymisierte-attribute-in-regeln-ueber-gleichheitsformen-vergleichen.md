@@ -54,7 +54,8 @@ liegen jetzt in [slice-630](../done/slice-630-gleichheitsformen-je-wert-speicher
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Vergleich im Prozessschritt und keine Pfade in Prozessfeldern und `when` von `DECIDE` —
-  [slice-635](../in-progress/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Bis dahin vergleicht der
+  [slice-635](../in-progress/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
+  Bis dahin vergleicht der
   Schritt wie
   heute, und die Sperre dort bleibt.
 - Kein `REJECT` und keine Formen gesetzter Werte (`SPEC-238` Nr. 1 c)) —
