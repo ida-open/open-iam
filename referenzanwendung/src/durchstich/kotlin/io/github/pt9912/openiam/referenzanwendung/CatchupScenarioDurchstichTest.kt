@@ -67,7 +67,7 @@ class CatchupScenarioDurchstichTest {
             val row = change.single()
             assertEquals("ObjectChanged.v2", row.type)
             test.deliver(row, CalculationGraphFixture.PROCESS_SUBSCRIPTION)
-            assertEquals(1L, test.instancesFrom(row))
+            assertEquals(listOf("input_change"), test.instancesFrom(row))
         }
     }
 
@@ -139,7 +139,8 @@ class CatchupScenarioDurchstichTest {
             }
             assertEquals(expected["decisionTrace"], rejection.code.name)
             val action = if (update) "OBJECT_UPDATE" else "RELATION_DELETE"
-            assertEquals(expected["audit"], test.audit(action).first().first)
+            val entry = test.auditDrafts().single { it.action == action && it.objectRef.id == causes.single().toString() }
+            assertEquals(expected["audit"], entry.outcome)
             resume(test, late, fresh, signals)
             val after = test.jobsFor(test.probe).filter { it.cause is RecalculationCause.Change && it.causeId in causes }
             assertEquals(jobs.map { it.jobId }, after.map { it.jobId })
@@ -177,10 +178,12 @@ class CatchupScenarioDurchstichTest {
                 val code = signals.counts.drop(before).mapNotNull { it.attributes["code"] }.single()
                 assertEquals(expected.fields("outbox")["late"], code)
             }
-            assertEquals(expected.fields("processState")["late"], test.instancesFrom(row))
+            assertEquals(expected.fields("processState")["late"], test.instancesFrom(row).size.toLong())
         }
         test.deliver(fresh, CalculationGraphFixture.PROCESS_SUBSCRIPTION)
-        assertEquals(expected.fields("processState")["fresh"], test.instancesFrom(fresh))
+        val instances = test.instancesFrom(fresh)
+        assertEquals(expected.fields("processState")["fresh"], instances.size.toLong())
+        assertEquals(listOf("summary_change"), instances)
     }
 
     private fun MutationRightsFixture.deliver(row: OutboxEntry, subscription: String) {
@@ -192,19 +195,17 @@ class CatchupScenarioDurchstichTest {
         PostgresOutboxStore().unsent(tx, tenant, null, 100)
     }
 
-    private fun MutationRightsFixture.present(row: OutboxEntry) = count(row.eventId, "SELECT count(*) FROM blf_outbox WHERE tenant_id = ? AND event_id = ?") == 1L
+    private fun MutationRightsFixture.present(row: OutboxEntry) = app.unitOfWork.execute(scope) { tx ->
+        PostgresOutboxStore().trace(tx, tenant, row.eventId) != null
+    }
 
-    private fun MutationRightsFixture.instancesFrom(row: OutboxEntry) =
-        count(row.eventId, "SELECT count(*) FROM blf_process_instance WHERE tenant_id = ? AND trigger_event_id = ?")
-
-    private fun MutationRightsFixture.count(event: UUID, sql: String) = connect().use { connection ->
+    private fun MutationRightsFixture.instancesFrom(row: OutboxEntry) = connect().use { connection ->
+        val event = row.eventId
+        val sql = "SELECT definition_id FROM blf_process_instance WHERE tenant_id = ? AND trigger_event_id = ?"
         connection.prepareStatement(sql).use { query ->
             query.setString(1, tenant.value)
             query.setObject(2, event)
-            query.executeQuery().use { rows ->
-                check(rows.next())
-                rows.getLong(1)
-            }
+            query.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
         }
     }
 
