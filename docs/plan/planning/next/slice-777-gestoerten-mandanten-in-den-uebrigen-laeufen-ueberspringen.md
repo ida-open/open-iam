@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-486` Nr. 1 a) bis c), Nr. 3, Nr. 4 und Nr. 5 · `SPEC-531` Nr. 1 · `SPEC-492` Nr. 3 e) ·
 `SPEC-455` Nr. 2 b) · `SPEC-128` · `SPEC-1011` · `SPEC-1012` — vor dem Bau festgelegt, im Slice nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-777)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
@@ -191,16 +191,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`; kein Slice in
 `in-progress/` nennt in §3 `RecalculationRunner.kt` (Ort: die Pläne in `in-progress/`). Die
-[Nachschau](../../../reviews/2026-12-25-slice-777-plan-nachschau.md) dieses Plans ist eingearbeitet. Der Nutzer hat den
+[Nachschau](../../../reviews/2026-12-25-slice-777-plan-nachschau.md)
+dieses Plans ist eingearbeitet. Der Nutzer hat den
 Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach dieser Nachschau.
 
 **Berührungen:** [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
-[slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) ändern `RecalculationRunner.kt`. slice-642
+[slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md)
+ändern `RecalculationRunner.kt`. slice-642
 reicht dort ebenfalls den Beobachtungs-Adapter an; wer zweiter ist, nutzt ihn. slice-642 wartet nicht auf diesen Slice.
-[slice-776](../open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) prüft am Anfang jeder Operation `runDue` den
+[slice-776](../open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md)
+prüft am Anfang jeder Operation `runDue` den
 Kontext einer Activity. Beide laufen nacheinander, gleich in welcher Folge; die Prüfung steht vor `TenantRun`.
 [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
-[slice-788](../open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) ändern `OrderProcessor.kt`;
+[slice-788](../open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md)
+ändern `OrderProcessor.kt`;
 sie laufen nicht neben diesem Slice, nach Möglichkeit liegt slice-785 davor.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

@@ -214,7 +214,8 @@ Zweiter auf `main` geht, bindet den neuen Worker an die Behandlung.
   [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern `blf-security.yaml` und den Worker aus
   slice-280; [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) bringt mit
   `AUDIT_CHECKPOINT` eine weitere Arbeit in das Modul.
-- [slice-777](../next/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) ändert `BGW-SC-07` und die
+- [slice-777](../next/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
+ändert `BGW-SC-07` und die
   Fixture der Szenarien; [slice-279](../in-progress/slice-279-produktive-rueckfuehrung-anbinden.md)
   ändert `blf-security.yaml` und die
   Basiskomposition. Wer als Zweiter auf `main` geht, gleicht an.
