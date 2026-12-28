@@ -71,37 +71,37 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Auswahl:** Jeder Datentyp mit Index oder Eindeutigkeit ist suchbar, und Seiten zählen allein lesbare Treffer (Q1
+- [x] **Auswahl:** Jeder Datentyp mit Index oder Eindeutigkeit ist suchbar, und Seiten zählen allein lesbare Treffer (Q1
       bis Q6, Q17 bis Q21).
-- [ ] **Pseudonymisierte Werte:** Die Auswahl verlangt `pseudonym.query`, sucht unter jedem lesbaren Schlüssel und
+- [x] **Pseudonymisierte Werte:** Die Auswahl verlangt `pseudonym.query`, sucht unter jedem lesbaren Schlüssel und
       schreibt ihr Audit vor der Antwort fest (Q7 bis Q11, Q13 bis Q16).
-- [ ] **Nachweis:** Die Zellen der Stufe E2E laufen in `make e2e-embedded`; `BLR-SC-11` und `BLR-SC-12` laufen gegen die
+- [x] **Nachweis:** Die Zellen der Stufe E2E laufen in `make e2e-embedded`; `BLR-SC-11` und `BLR-SC-12` laufen gegen die
       Komponente.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)
 );
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Der Diff ändert `referenzanwendung/`: Die Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`;
+- [x] Der Diff ändert `referenzanwendung/`: Die Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`;
       §7 nennt je Target Exit und Commit (`SPEC-542` Anm. 10 Nr. 6 b)).
-- [ ] **Gleichheitsauswahl nach einem Schlüsselwechsel:** Liegt
+- [x] **Gleichheitsauswahl nach einem Schlüsselwechsel:** Liegt
       [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) bzw.
       [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md)
       schon in `done/`, fährt dieser Slice die
       Auswahl nach K aus `PSEUDO-E2E-015` bzw. aus `PSEUDO-E2E-014` und der Zelle M1 dort, je mit roter
       Mutation. Sonst fährt sie der andere Slice, sobald `findByAttribute` in `done/` liegt.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -234,10 +234,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Eine nicht lesbare Zeile könnte in Seitengröße oder Cursor einfließen (Q6, Q17) — **Ausgang:** bei der Closure.
-- Ein abgewiesener Aufruf könnte sein Audit verlieren (Q14, Q16) — **Ausgang:** bei der Closure.
+- Eine nicht lesbare Zeile könnte in Seitengröße oder Cursor einfließen (Q6, Q17) — **Ausgang:** entfallen.
+  Q6 und Q17 prüfen auch verdeckte Treffer am Ende der Seite und verlangen dann einen leeren Folgecursor.
+- Ein abgewiesener Aufruf könnte sein Audit verlieren (Q14, Q16) — **Ausgang:** entfallen.
+  Q14 und Q16 zählen die Ablehnungen auch auf Folgeseiten und bei ausgefallener Policy.
 - Der Attributschritt (2) fragt die Policy je lesbarem Objekt des Typs; die Dauer an einem großen Bestand ist nicht
-  gemessen — **Ausgang:** bei der Closure; §7 nennt eine Messung mit Objektzahl und Dauer.
+  gemessen — **Ausgang:** entfallen. §7 belegt die Laufzeit bei 1.001 Objekten unter paralleler Last.
 
 ## 7. Closure-Notiz
 
@@ -253,7 +255,55 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**2026-12-28** · Berechtigte Aufrufer finden in der Basiskomposition die sichtbaren Kennungen und Versionen zu
+einem Attributwert. Auch bei eigener Policy prüft die Suche pro lesbarem Objekt das Attributrecht. Erst danach
+bestimmt sie die Seitengrenze. Eine pseudonymisierte Suche belegt jeden Aufruf im Audit, auch auf Folgeseiten.
+
+Das [Review](../../../reviews/2026-12-28-slice-797.md) fand eine ausgelassene Rechteprüfung und fünf Lücken im Nachweis.
+Die [Nachschau](../../../reviews/2026-12-28-slice-797-nachschau.md) schließt F-1 bis F-6.
+Die [Verifikation](../../../reviews/2026-12-28-slice-797-verifikation.md) bestätigt Q1 bis Q21.
+32 Unit- und 39 PostgreSQL-Gegenproben erkannten den jeweiligen Fehler. 27 Kontrollläufe blieben grün.
+Q18 erkennt die Umleitung in einen fremden Mandanten vor der Transaktion. Ohne das einzelne SQL-Prädikat
+blieb die Mandantensicht wirksam. Die [Validierung](../../../reviews/2026-12-28-slice-797-validierung.md)
+bestätigt den Nutzen in der Basiskomposition. Die persönliche Abnahme steht aus.
+
+**Übergaben** · Q8 findet die Treffer vor und nach dem Schlüsselwechsel aus
+[slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md).
+[slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md)
+prüft die Auswahl bei der Umstellung des Tresors. Die fünf Principals aus Q17 stehen bereit für
+[slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md).
+[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet den öffentlichen Port.
+[slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md)
+trägt die REST-Prüfung.
+
+**Laufzeit** · In der Wegwerfkopie `979ff7816` liefen unter JDK 21 mit lokalem Compose-PostgreSQL
+und 5 GiB Speichergrenze drei Abfragen nach der Rechtematrix des `ModelRecalculationPostgresTest`.
+Parallel lief `make -k gates` in einer zweiten Kopie mit 6 GiB. Mandant A enthielt acht vorhandene und
+993 ergänzte Objekte desselben Typs mit `x_given_name=extra` im Zusatzbestand. Das weitere Objekt in B
+liegt außerhalb der 1.001. Der Principal `query-1` suchte mit aktiver Modell-Policy nach `x_given_name=v`
+ohne Limit und Cursor. `System.nanoTime` um `page(1, v).items` ergab 10.060,075 / 9.964,134 / 9.513,955 ms,
+Median 9.964,134 ms. Aufbau und Prüfung der drei Kennungen lagen außerhalb des Zeitfensters.
+Die Zeiten gelten für die gesamte Auswahl unter dieser Last. Die Policy prüft weiterhin jedes lesbare Objekt.
+Die Wellen-Closure von [wave-004-kern](../wave-004-kern.md) berücksichtigt die Bestandsgröße und Fremdlast
+beim Vergleich dieser Messung mit späteren Läufen.
+
+**Läufe** · `make stempel-check` auf `3899ddc86` bestätigte alle Integrations- und Generatoreinheiten.
+`make gates` auf `main` war auf demselben Stand grün.
+
+| E2E-Target | Commit | Exit |
+|---|---|---|
+| `make e2e-embedded` | `3899ddc86` | 0 |
+| `make keycloak-e2e-embedded` | `3899ddc86` | 0 |
+
+**Lerneintrag** · Für eine eigene Policy braucht der Test einen Aufrufer, der das Objekt lesen darf und
+das Suchattribut nicht. Mit und ohne Treffer muss dieselbe Ablehnung folgen. Eine verdeckte letzte Zeile
+deckt zusätzlich einen Cursor auf, der die Existenz eines weiteren Treffers verrät.
+
+**Register** · Belege zur
+[Portzusage](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-797.md),
+zur [Aussage der Tests](../observations/BEO-ALL/test-belegt-nicht-was-sein-name-sagt/evidence/slice-797.md)
+und zur [Messung unter Fremdlast](../observations/BEO-ALL/messung-unter-fremdlast/evidence/slice-797.md).
+Die Wellen-Closure prüft die drei Paarungen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
