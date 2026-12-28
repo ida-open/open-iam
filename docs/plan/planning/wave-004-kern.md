@@ -47,7 +47,8 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - `make gates` und `make keycloak-e2e-embedded` bestehen auf diesem Stand. Eine Objektänderung über einen
   Relationspfad löst Neuberechnung und Rollenzuweisung aus. Nach einer weiteren Änderung entfällt die
   Rolle. PostgreSQL belegt Wert, Aufträge und korrelierte Audit-Ergebnisse. Keycloak belegt die Rolle und
-  ihren Entzug. [slice-768](in-progress/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) liefert den Fall am
+  ihren Entzug. [slice-768](in-progress/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md)
+  liefert den Fall am
   Kern und das Fixture E2E-042 mit beiden Outbox-Ausgangszuständen
   und den Orakeln zu Nachholen, Recht und verspätetem Prozessereignis.
   [slice-290](done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) belegt SEC-05
@@ -483,7 +484,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   aus Slice 294 sind die drei Slices Voraussetzungen für Slice 291.
   Slice 300 bindet die Zuweisungsschranke und den Entzug an dessen
   Rechtevergleich. Slice 073 führt anschließend, nach slice-296, den Rollenweg in PostgreSQL unter der ausgelieferten
-  Policy; [slice-768](in-progress/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) folgt ihm. Den Weg bis
+  Policy; [slice-768](in-progress/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md)
+  folgt ihm. Den Weg bis
   Keycloak unter der Policy trägt
   [slice-769](open/slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md) in
   `wave-017-natives-image`, weil er `account` braucht; der Closure-Trigger verlangt Rolle und Entzug in Keycloak, nicht
