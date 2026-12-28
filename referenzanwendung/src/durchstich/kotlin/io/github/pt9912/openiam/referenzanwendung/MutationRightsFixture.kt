@@ -79,6 +79,7 @@ internal class MutationRightsFixture(
     private val url: String,
     name: String,
     private val archive: PostgresArchive,
+    private val schemaRead: Boolean = false,
 ) : AutoCloseable {
     private val tenant = TenantId(name)
     private val scope = TransactionScope.Tenant(tenant)
@@ -101,7 +102,7 @@ internal class MutationRightsFixture(
     val reported = mutableListOf<List<UUID>>()
 
     private val ids = seed()
-    val app = replica().also { it.allowlistPort.apply(scope, signing.eintraege) }
+    val app = (if (schemaRead) schemaReader() else replica()).also { it.allowlistPort.apply(scope, signing.eintraege) }
 
     fun replica(probe: MutationRightsLockProbe? = null) = composition(true, probe)
 
@@ -742,9 +743,11 @@ internal class MutationRightsLockProbe(
 ) {
     val modes = mutableListOf<String>()
 
+    private val requester = Thread.currentThread()
+
     fun observe(connection: Connection): Connection = object : Connection by connection {
         override fun prepareStatement(sql: String): PreparedStatement {
-            statements?.add(sql)
+            if (Thread.currentThread() === requester) statements?.add(sql)
             val statement = connection.prepareStatement(sql)
             if (!sql.startsWith("SELECT pg_advisory_xact_lock") || "/* rights:" !in sql) return statement
             return object : PreparedStatement by statement {

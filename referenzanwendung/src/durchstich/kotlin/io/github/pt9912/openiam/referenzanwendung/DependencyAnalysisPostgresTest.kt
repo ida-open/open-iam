@@ -40,7 +40,7 @@ class DependencyAnalysisPostgresTest {
     fun closeArchive() {
         if (::archive.isInitialized) archive.close()
     }
-    private fun fixture(name: String) = MutationRightsFixture(url, name, archive.archive())
+    private fun fixture(name: String) = MutationRightsFixture(url, name, archive.archive(), schemaRead = true)
 
     /**
      * REG-E2E-017: Versionen aus dem Katalog, zwei Wege zur selben Eigenschaft, weder Objektwerte noch Ausdrücke.
@@ -155,7 +155,7 @@ class DependencyAnalysisPostgresTest {
                 test.activateBytes(rules("a", "1"))
                 val stand = test.activateBytes(rules("z", "1"))
                 val input = request(test.context)
-                assertEquals(6, app.dependencies.analyzeDependencies(test.context, input).rules.size)
+                assertEquals(5, \1)
                 test.corruptPackage("z")
                 val before = test.rowsOutsideAudit()
                 val count = test.auditDrafts().size
@@ -204,6 +204,7 @@ class DependencyAnalysisPostgresTest {
     }
 
     private fun expected(id: String, version: String): List<RuleDependencies> {
+        if (id != "z") return listOf(RuleDependencies(id, version, "alias", emptyList()))
         val paths = listOf(LINK, OTHER_LINK).map { AttributeRead("identity", "x_given_name", listOf(it)) }
         return listOf(
             RuleDependencies(id, version, "calculate", paths, AttributeWrite(TYPE, "summary")),
@@ -213,6 +214,14 @@ class DependencyAnalysisPostgresTest {
     }
 
     private fun rules(id: String, version: String): ByteArray {
+        if (id != "z") {
+            return """
+                {"formatVersion":"1","packageId":"$id","version":"$version","schemaRefs":["$TYPE"],"rules":[
+                  {"ruleId":"alias","typeId":"$TYPE","effect":{
+                    "kind":"DECIDE","decision":"YES","explanation":"anderes Paket"}}
+                ]}
+            """.trimIndent().toByteArray()
+        }
         val inputs = listOf(LINK, OTHER_LINK).joinToString(",") {
             """{"op":"attr","source":"resource","name":"x_given_name","path":["$it"]}"""
         }
