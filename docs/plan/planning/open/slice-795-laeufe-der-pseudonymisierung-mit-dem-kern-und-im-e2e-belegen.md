@@ -43,7 +43,7 @@ gelingt nach jeder Vernichtung, und die Szenarien von `PseudonymizationRunPort` 
   [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) (C11 bis C15).
 - Nicht die Szenarien der Rückführung — [slice-168](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md).
 - Nicht `BGW-SC` mit dem Kern und nicht `list`, `read` und `resume` als eigene Kernfälle —
-  [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) (B10 bis B12, B15).
+  [slice-739](../next/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) (B10 bis B12, B15).
 - Nicht die weitere Komposition — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Keine Änderung am Hauptcode; ein Befund geht an den Slice, der die Stelle gebaut hat.
 
@@ -127,9 +127,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-168](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md),
-[slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
+[slice-739](../next/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
 [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) liegen in `done/`: L2 bis L5 führen über den Port
-der Rückführung zurück, [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) baut
+der Rückführung zurück, [slice-739](../next/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) baut
 den Laufpfad, [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) `REKEY_VAULT` und die Klasse zu
 `PSEUDO-E2E-020`. Kein anderer Slice wartet auf diesen.
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.

@@ -38,7 +38,7 @@ aus der Quarantäne wieder auf.
 **Herkunft:** Teil B aus dem [Planreview](../../../reviews/2026-12-24-slice-280-plan-review.md) zu slice-280 (F-2).
 
 **Grenze dieses Teils, für Plan und Doku:** `REKEY_VAULT` führt erst
-[slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) aus. Bis dahin zeigt `list` diese Läufe in
+[slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) aus. Bis dahin zeigt `list` diese Läufe in
 `PENDING`; der Worker übernimmt sie nicht, zählt keinen Versuch und stellt sie nicht in die Quarantäne.
 `docs/user/pseudonymisierung.md` sagt danach: Einen `MAC`-Schlüssel darf vernichten, wessen Mandant kein rückführbares
 Attribut hat; jeder andere wartet auf C. Einen Tresorschlüssel vernichtet bis C niemand. B darf ohne C auf `main`; der
@@ -48,16 +48,16 @@ c) gilt hier nicht als belegt.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein `REKEY_VAULT`, kein Ereignis `MIGRATION`, keine Zellen M1 und M2 —
-  [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md). Auch M2 (b) gehört dorthin: `PURGE_KEY_FORMS`
+  [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md). Auch M2 (b) gehört dorthin: `PURGE_KEY_FORMS`
   ruft den Provider nicht auf.
 - Nicht die Szenarien des Laufports mit der Fixture des Kerns (`PSEUDO-E2E-009.*`) —
-  [slice-795](slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) führt sie in seiner DoD; hier
+  [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) führt sie in seiner DoD; hier
   liegen eigene Fälle zu `list`, `read` und `resume`.
 - Nicht die Wirkung auf Regeln nach der Vernichtung —
-  [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
+  [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - Keine REST-Abbildung der Läufe — `SPEC-252` gehört zum REST-Adapter.
 - Keine gemeinsame Behandlung von `java.lang.Error` im Worker —
-  [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md). Der Lauf mit Lease entsteht hier; B17 und
+  [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md). Der Lauf mit Lease entsteht hier; B17 und
   B18 trägt, wer als Zweiter auf `main` geht.
 
 ## 2. Definition of Done
@@ -173,9 +173,9 @@ Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
 | Nr. 2: Schlüssel fehlt in `keys`: nichts erfasst, kein Lauf | [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), Zelle A4 |
 | Nr. 2: Vernichtung vor der Sicherung erfasst | B13c |
 | `PSEUDO-E2E-012`: vernichteter `MAC`-Schlüssel | B13a |
-| `PSEUDO-E2E-012`: vernichteter `VAULT`-Schlüssel; übriger Ablauf | Ausnahme: Träger [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), Zelle C19; [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) |
-| Nr. 3: Nutzung endet, Formen entfallen, der Lauf entfernt sie | B4, B14; Regeln [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
-| Nr. 3: Reihenfolge bei `TOKENIZED` und Tresorschlüssel | Ausnahme: Grenze aus §1; Träger [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) |
+| `PSEUDO-E2E-012`: vernichteter `VAULT`-Schlüssel; übriger Ablauf | Ausnahme: Träger [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), Zelle C19; [slice-707](../open/slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) |
+| Nr. 3: Nutzung endet, Formen entfallen, der Lauf entfernt sie | B4, B14; Regeln [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| Nr. 3: Reihenfolge bei `TOKENIZED` und Tresorschlüssel | Ausnahme: Grenze aus §1; Träger [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) |
 | Nr. 4: Kette unverändert prüfbar | B14 |
 | `SPEC-241` Nr. 2 a): Gruppen, eine Transaktion je Gruppe, Wiederholung, Lease, Fencing, Quarantäne | B1, B2, B5 bis B7; mehrere fällige Läufe eines Mandanten B18 b) und d) |
 | Nr. 2 b), letzter Satz: beide Ablagen, Objektzustand und andere Formen unberührt | B4 |
@@ -190,12 +190,12 @@ Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`.
 | `SPEC-486` Nr. 1 bis 3: Gruppe, `processed`, `more`, alle Mandanten, Fehler | B8, B9, B15 |
 | `SPEC-486` Nr. 1 b): `Error` beendet allein die Arbeit in seinem Mandanten; höchstens eine Gruppe je Mandant und Aufruf | B18 |
 | `SPEC-486` Nr. 4 und 4 a) | B15 |
-| `SPEC-486` Nr. 5 | B17, B18 am Lauf mit Lease; die gemeinsame Behandlung im Worker: Ausnahme, [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) |
+| `SPEC-486` Nr. 5 | B17, B18 am Lauf mit Lease; die gemeinsame Behandlung im Worker: Ausnahme, [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) |
 | `PSEUDO-E2E-008` | B14 |
-| [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md), Fitness Function: `make pseudonymization-e2e-*`, Berichtsprüfung, `make security-negative-test`, `make conformance-check` | Ausnahme: Diese Targets gibt es noch nicht; die Fälle liegen in den Stufen oben. Den formalen Nachweis schneidet [slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) zu |
+| [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md), Fitness Function: `make pseudonymization-e2e-*`, Berichtsprüfung, `make security-negative-test`, `make conformance-check` | Ausnahme: Diese Targets gibt es noch nicht; die Fälle liegen in den Stufen oben. Den formalen Nachweis schneidet [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) zu |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): Kern IAM-frei (`ARCH-NEG-09`); [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): kein Datenbanktreiber im Kern | `make architecture-check` und `make architecture-fixtures` in `make gates` |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): `ARCH-NEG-11`, Zugriff auf Provider und Tresor allein aus `ARC-061`; Abgleich der Verfahren | Review; der Slice führt kein neues Verfahren ein |
-| [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): Driving-Port-Szenarien je Umsetzung | B15; die des Laufports [slice-795](slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) |
+| [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): Driving-Port-Szenarien je Umsetzung | B15; die des Laufports [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): `PERS-CT` | `make contract-test`; der Port der Persistenz ändert sich nicht |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): E2E-031 bis -034 | Ausnahme: anderer Gegenstand |
 | DoD Laufpfad / Sicht / Restore und Komposition | B1 bis B9, B16a, B16b, B17, B18 / B10 bis B12 / B13a bis B15 |
