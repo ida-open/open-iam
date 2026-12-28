@@ -59,9 +59,9 @@ vor.
   sie gebunden.
 - Nicht `findByAttribute` und nicht der Gegenstand von
   [slice-305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md) —
-  [slice-797](../in-progress/slice-797-objekte-nach-gleichem-wert-auswaehlen.md); hier wird die Komponente gebunden.
+  [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md); hier wird die Komponente gebunden.
 - Nicht `E2E-020` und nicht `E2E-010` — [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)
-  und, für die Gleichheitsauswahl, [slice-797](../in-progress/slice-797-objekte-nach-gleichem-wert-auswaehlen.md).
+  und, für die Gleichheitsauswahl, [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md).
 - Nicht die Einstellung der Grenzen einer Auswertung —
   [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
 - Nicht `processBasis` und nicht die gespeicherte Entscheidung (`SPEC-456` Nr. 5 a)): Sie entstehen im Prozess,
@@ -162,7 +162,7 @@ Aussagen-Berührung steht hier gar nicht.
 | P2 | `SEC-79`: ohne `object.read` am verbundenen Objekt; dazu eine umgehängte Relation auf ein nicht lesbares Objekt; `validate` und `evaluate` mit `simulate` | wie P1 | E2E | allein die gespeicherte Relation wird geprüft |
 | P3 | `SEC-79`: Leserechte ohne `pseudonym.query`, Kandidat gleich und ungleich dem gespeicherten Wert, je `validate` und `evaluate` mit `simulate`; ohne `simulate` gibt der Aufruf keinen Wert vor | je `ACCESS_DENIED`, gleich für beide; je Aufruf ein `PSEUDONYM_QUERY` `REJECTED` | E2E | Recht nicht geprüft; Audit fehlt |
 | P4 | `SEC-79`: P1 bis P3 mit den Rechten; dazu Ausfall des Audits bei P3 | gelingt, bei P3 ein `PSEUDONYM_QUERY` `EXECUTED` vor der Antwort; beim Ausfall kein Ergebnis | E2E | Antwort vor dem Audit |
-| N1 | `E2E-039` an `validate` und `evaluate`: Kennungen wie in Q12 von [slice-797](../in-progress/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), je im Kontext und in der Eingabe | `SCHEMA_VALIDATION_FAILED` ohne Audit, der Wert steht in keinem Log | E2E | Kennung allein im Kontext geprüft |
+| N1 | `E2E-039` an `validate` und `evaluate`: Kennungen wie in Q12 von [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), je im Kontext und in der Eingabe | `SCHEMA_VALIDATION_FAILED` ohne Audit, der Wert steht in keinem Log | E2E | Kennung allein im Kontext geprüft |
 | B1 | Ist [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) in `done/`: eingestellte, kleinere Grenze, je `validate` und `evaluate` | der Port wertet mit den eingestellten Grenzen aus | Unit | Vorgabe |
 
 **Satztabelle:**
@@ -192,7 +192,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-025`: Simulation; Wertform von `change` / `SPEC-029` / `SPEC-033` | V5; E5 / E7, V5 / L1 |
 | Grenzen der Auswertung | B1; Ausnahme: [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) |
 | `REG-E2E-012` / `E2E-019` / `SEC-79` | V1 bis V4 / V5, V6 / P1 bis P4 |
-| `E2E-039` | N1; Gleichheitsauswahl: [slice-797](../in-progress/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), Q12 |
+| `E2E-039` | N1; Gleichheitsauswahl: [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), Q12 |
 | DoD Prüfung / Auswertung und Simulation / Bindung | E1 bis E4, E9, E11, V1, V4 / E5 bis E10, E12, V2 bis V6, P1 bis P4 / L1, N1, B1 |
 
 ## 4. Trigger
@@ -206,7 +206,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
    [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
    [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
    [slice-796](../done/slice-796-regelabhaengigkeiten-abfragen.md) und
-   [slice-797](../in-progress/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) liegen in `done/`.
+   [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) liegen in `done/`.
 2. Der Text zu `SPEC-025` und `SPEC-456` Nr. 3, nach dem `ProposedChange` dieselbe Wertform trägt wie das Objekt
    (`ObjectValue`), liegt auf `main`; der Nutzer hat ihn am 2026-12-25 angenommen.
 3. Der Satz zur nicht geführten `ruleId` in `SPEC-456` Nr. 3 und `REG-E2E-012` liegt auf `main`; der Nutzer

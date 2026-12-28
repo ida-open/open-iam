@@ -49,7 +49,7 @@ alle vier Operationen gebaut sind.
 
 - Nicht die Bindung von `BusinessLogicRuntime`, nicht `validate` und `evaluate` —
   [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
-- Nicht `findByAttribute` — [slice-797](../in-progress/slice-797-objekte-nach-gleichem-wert-auswaehlen.md).
+- Nicht `findByAttribute` — [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md).
 - Aus `SEC-93` nur der Teil mit `schema.read`: Die Teile zu `process.read` und `recalculation.resume` gehören zu anderen
   Ports.
 - Nicht die weitere Komposition —

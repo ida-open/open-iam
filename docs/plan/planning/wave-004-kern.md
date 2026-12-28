@@ -101,7 +101,7 @@ vergessen wird.
 | [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) | Schutzlage und Angebotslage beim Löschprotokoll bauen | SPEC-402, SPEC-365, [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 und 2 |
 | [slice-290](done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) | Grenzen der Auswertung einstellen und überall durchsetzen | SPEC-043, SPEC-047, SPEC-127, SPEC-460 |
 | [slice-796](done/slice-796-regelabhaengigkeiten-abfragen.md) | Regelabhängigkeiten abfragen | SPEC-456, SPEC-027 |
-| [slice-797](in-progress/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) | Objekte nach gleichem Wert auswählen (übernimmt slice-305) | SPEC-025, SPEC-238, SPEC-288 |
+| [slice-797](done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) | Objekte nach gleichem Wert auswählen (übernimmt slice-305) | SPEC-025, SPEC-238, SPEC-288 |
 | [slice-279](open/slice-279-produktive-rueckfuehrung-anbinden.md) | Produktive Rückführung | SPEC-239, SPEC-484 |
 | [slice-776](open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) | Driving Ports im Kontext einer Activity sperren | SPEC-401, SPEC-082 |
 | [slice-784](done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) | Fäden, Abschalten und Mandantensperre im Prozess-Worker | SPEC-454, SPEC-1010, SPEC-428, SPEC-301 |
@@ -269,13 +269,13 @@ vergessen wird.
   und trägt die Aufrufform- und Ladeauditbelege aus R-19/R-20 für `validate` und `evaluate`; die für
   `analyzeDependencies` trägt [slice-796](done/slice-796-regelabhaengigkeiten-abfragen.md),
   die für `findByAttribute`
-  [slice-797](in-progress/slice-797-objekte-nach-gleichem-wert-auswaehlen.md). [Slice
+  [slice-797](done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md). [Slice
   306](done/slice-306-numerische-regelausdruecke-anbinden.md) trägt in R-19 die numerischen Ausdrücke von der Typprüfung
   bis zur Laufzeit, [Slice 307](done/slice-307-text-regelausdruecke-anbinden.md) die Textoperationen. Weiter offen sind
   Sammlungen und Datumsoperationen; beide trägt [slice-308](done/slice-308-sammlungs-regelausdruecke-anbinden.md), der
   den Gegenstand von [slice-309](done/slice-309-datums-regelausdruecke-anbinden.md) übernommen hat. Die Zuordnung der
   restlichen Fälle bleibt bei [Slice 062](done/slice-062-pruefungen-von-kern-und-regelpaket.md).
-- [slice-797](in-progress/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) bindet den typisierten Suchpfad an
+- [slice-797](done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) bindet den typisierten Suchpfad an
   `findByAttribute`
   und trägt dessen produktiven Kennungsfall aus E2E-039 sowie die vollständigen Such-/SEC-29-/Audit-Belege
   aus [Slice 305](done/slice-305-typisierte-gleichheitsauswahl-anbinden.md). Mit der freigegebenen
