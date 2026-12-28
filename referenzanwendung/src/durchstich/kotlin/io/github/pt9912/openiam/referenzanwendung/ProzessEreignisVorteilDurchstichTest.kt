@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.CREATED_NAME
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.PathToLink
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_VALUE
@@ -155,6 +156,7 @@ internal class ProzessEreignisVorteilDurchstichTest {
 
     private fun start(test: MutationRightsFixture, path: PathToLink, person: String): MutationRightsFixture.EmittedLink {
         val link = test.prepareBenefit(path)
+        if (path == PathToLink.RECALCULATE) assertEquals(null to false, test.summary(link.trigger))
         val actor = test.contextOf(person)
         val uninvolved = test.contextOf(UNINVOLVED_PRINCIPAL)
         if (path == PathToLink.WAIT) {
@@ -174,7 +176,7 @@ internal class ProzessEreignisVorteilDurchstichTest {
         }
         if (path == PathToLink.RECALCULATE) {
             assertEquals(emptyList<Any>(), test.progress("vorteil"))
-            test.drainCalculations()
+            assertEquals(mapOf(link.trigger to listOf(JobOutcome.COMPLETED)), test.calculateAll())
             assertEquals(TypedValue.Text(TEAM_VALUE) to false, test.summary(link.trigger))
         }
         test.processEvents()
