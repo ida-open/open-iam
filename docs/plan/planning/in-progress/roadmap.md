@@ -20,7 +20,6 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
 In Arbeit sind
-[slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md),
 [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md),
 [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
 [slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) in wave-004-kern.
