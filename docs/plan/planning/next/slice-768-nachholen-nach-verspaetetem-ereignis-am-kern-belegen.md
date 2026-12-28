@@ -36,7 +36,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** `E2E-042` läuft am Kern mit dem Broker-Double, und Schema und Fixture dazu liegen unter `tests/e2e/`. Den
 verteilten Lauf mit demselben Fixture trägt
-[slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+[slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-073-plan-review.md)): Teil aus
 [slice-073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
@@ -49,9 +49,9 @@ Outbox-Zeile. `tests/e2e/` gibt es nicht.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein gemeinsamer Runner nach `SPEC-084` und kein verteilter Lauf —
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Keine übrigen Szenarien als Fixture — sie laufen in ihren Slices als Fall; erst der Runner aus
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) braucht sie.
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) braucht sie.
 - Kein Recht über eine Rolle — `SPEC-083` lässt keine IAM-Fachobjekte voraussetzen. Die Komposition des Falls
   registriert `role`, weil erst damit die ausgelieferte Policy gebunden ist; das Fixture nennt den Typ nicht.
 
@@ -143,9 +143,9 @@ gleich: Er liest Pflichtfelder und Aktionen aus dem Schema und vergleicht sie mi
 | `E2E-042`, Auslöser: Wert, Relation, mit und ohne Zeile | N-1 bis N-3 |
 | `E2E-042`, Erwartung: genau einmal, neuer Wert, Recht entfällt | N-0 bis N-3 |
 | `E2E-042`, Erwartung: verspätetes Ereignis | N-4, N-5 |
-| `E2E-042`, Lauf `distributed` | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| `E2E-042`, Lauf `distributed` | Ausnahme: [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | `SPEC-083`: Felder, `notApplicable`, Ablage, keine IAM-Fachobjekte; jedes Feld aus `expected` | N-6, N-7; Review des Fixtures |
-| `SPEC-084`: ein Runner für jede Komposition | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| `SPEC-084`: ein Runner für jede Komposition | Ausnahme: [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | DoD Fall / Fixture | N-0 bis N-5 / N-6, N-7 |
 
 ## 4. Trigger
@@ -161,7 +161,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-073.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt und bevor
-[slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) das Fixture übernimmt.
+[slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) das Fixture übernimmt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
