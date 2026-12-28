@@ -88,7 +88,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       (Anlage und Verknüpfung) und `SourcePort.unlink` geben ihr `CauseSet` an den einzigen Schreiber von
       `iam_source_link` aus [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md); dieser
       Slice erweitert ihn um seine Wege. Die Lesung von `Link` im Prozessbefehl steht aus
-      [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md). Der Schreiber vereinigt in derselben
+      [slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md).
+  Der Schreiber vereinigt in derselben
       Transaktion in `Link`. Je Weg prüft ein Einheitsfall die Urheber und wird beim Auslassen der Vereinigung rot.
       SEC-53 (k) endet nach dem produktiven Entknüpfen mit `OWN_ADVANTAGE_REJECTED`. Die beiden Gegenproben aus
       [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) zu Vereinigung und Lesung

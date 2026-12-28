@@ -172,7 +172,8 @@ A1 im E2E registriert `access_offer` über ein eigenes Typverzeichnis und legt d
 **Sperre am Relationsbefehl:** `MutationTargets` nennt als Objekttyp den Quelltyp aus der Deklaration der
 Relationsart, nicht den gelesenen Typ des Objekts; `mutations.lock` bleibt so vor jeder Lesung eines Objekts. Weicht
 der gelesene Typ ab, bleibt es bei `RELATION_INVALID`. `Protection` und `Link` liest der Befehl nach der Sperre der
-Objekte, zusammen mit den Ständen der Wächter aus [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md).
+Objekte, zusammen mit den Ständen der Wächter aus
+  [slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md).
 
 **Satztabelle:**
 
@@ -180,7 +181,7 @@ Objekte, zusammen mit den Ständen der Wächter aus [slice-561](slice-561-angebo
 |---|---|
 | `SPEC-441` Nr. 4 g), `PERS-CT-29`, Anteil `Protection`; `SPEC-402` Nr. 7 h) (5) | S1 bis S4 |
 | `SPEC-402` Nr. 7 f): Schutzlage jedes geschriebenen Mitglieds, geschützt oder nicht | P1 bis P3 |
-| `SPEC-402` Nr. 7 f): an einer Identität ihre Verknüpfungslage | P5, P6; bei Attributen [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) |
+| `SPEC-402` Nr. 7 f): an einer Identität ihre Verknüpfungslage | P5, P6; bei Attributen [slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md) |
 | `SPEC-402` Nr. 7 i) und Nr. 8: `unknown` | P4 |
 | `SPEC-366` Nr. 1 a): Mengen vor der Prüfung, zweite Lesung | P7 |
 | `SPEC-423` Nr. 4 b), [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 b) | A1 bis A3; Wirkung am Prozess: Ausnahme, [slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) |
@@ -196,7 +197,8 @@ Objekte, zusammen mit den Ständen der Wächter aus [slice-561](slice-561-angebo
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) liegt in
+**Start** (`next` → `in-progress`): [slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md)
+  liegt in
 `done/`, damit auch
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md). Kein Slice in
 `in-progress/` nennt in §3 `ObjectProcessObjectCommands.kt` oder `ObjectProcessRelationCommands.kt` (Ort: Pläne in

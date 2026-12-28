@@ -187,7 +187,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
-[slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) liegen in `done/`; alle drei ändern die
+[slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md)
+  liegen in `done/`; alle drei ändern die
 Schreibwege von `blf-engine`. Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in
 `in-progress/`). Das [Planreview](../../../reviews/2026-12-25-slice-568-569-plan-review.md) ist bestanden und
 eingearbeitet. Der Nutzer hat den Bau nach
