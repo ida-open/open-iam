@@ -54,7 +54,8 @@ gelieferte Umfang (S8, S9).
 - Nicht die weitere Komposition und nicht der Teil von `SEC-24` (d) über die Schnittstelle nach `SPEC-252` —
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Keine eigenen Kernfälle zu Berechtigung, Frist, Schlüsselzustand und Wiederholung —
-  [slice-279](../in-progress/slice-279-produktive-rueckfuehrung-anbinden.md) belegt sie (G2 bis G10).
+  [slice-279](../in-progress/slice-279-produktive-rueckfuehrung-anbinden.md)
+  belegt sie (G2 bis G10).
 - Keine Änderung am Hauptcode; ein Befund geht an den Slice, der die Stelle gebaut hat.
 
 ## 2. Definition of Done
@@ -148,7 +149,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`), beide:
 
-1. [slice-279](../in-progress/slice-279-produktive-rueckfuehrung-anbinden.md) liegt in `done/`: Er baut den Port der Rückführung und
+1. [slice-279](../in-progress/slice-279-produktive-rueckfuehrung-anbinden.md)
+  liegt in `done/`: Er baut den Port der Rückführung und
    seine Fälle im E2E.
 2. Der Text des Architects zu `SPEC-239` Nr. 3 b) und Nr. 4, `SEC-24` (d) und `PSEUDO-E2E-006` liegt auf `main`; der
    Nutzer hat ihn am 2026-12-25 angenommen.

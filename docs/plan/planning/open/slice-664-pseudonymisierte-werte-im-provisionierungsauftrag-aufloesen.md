@@ -33,7 +33,8 @@ verweigert oder dauerhaft nicht möglich, wirken allein die Entzüge.
 
 **Herkunft:** Beim Zuteilen von `PSEUDO-E2E-018` und `PSEUDO-E2E-019` am 2026-12-23 gefunden: `open-iam-provisioning`
 löst keine pseudonymisierten Werte auf, und kein Slice trug das.
-[slice-279](../in-progress/slice-279-produktive-rueckfuehrung-anbinden.md) baut die Rückführung für einen anfordernden Principal,
+[slice-279](../in-progress/slice-279-produktive-rueckfuehrung-anbinden.md)
+  baut die Rückführung für einen anfordernden Principal,
 nicht die im Auftrag.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:

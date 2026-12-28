@@ -713,7 +713,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-797. Schlüsselwechsel: slice-280 und slice-632 → slice-739 → slice-740, dieser vor slice-795 und slice-524.
     slice-279 → slice-168 → [slice-795](open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md),
     dieser auch nach slice-739. slice-168 startet erst, wenn der Text zum Umfang einer Freigabe (`SPEC-239` Nr. 3 b),
-    `SEC-24` (d)) auf `main` liegt. [slice-279](in-progress/slice-279-produktive-rueckfuehrung-anbinden.md) folgt slice-280.
+    `SEC-24` (d)) auf `main` liegt. [slice-279](in-progress/slice-279-produktive-rueckfuehrung-anbinden.md)
+    folgt slice-280.
     slice-280 geht nach slice-735 und slice-296 auf `main`, die Bindung an die Antwort zu `total` ist erfüllt
     (`SPEC-241` Nr. 2 e)); bis slice-740 in `done/` liegt, gilt die Grenze aus slice-280 §1: kein Vernichten eines
     Schlüssels bis slice-739, danach keines eines Tresorschlüssels und eines `MAC`-Schlüssels allein in einem Mandanten
