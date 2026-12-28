@@ -32,6 +32,16 @@ internal class ProcessGuardTest : ProcessValidationFixture() {
         if (actor in context.actors) reject else MutationVerdict.Allow
     }
 
+    /** @spec SPEC-402 Nr. 7 h) Eine Identität ohne eigene Verknüpfungszeile gibt ihre Anlageurheber weiter. */
+    @Test
+    fun `die leere Verknuepfungslage traegt die Anlage der Identitaet zum Waechter`() {
+        wrote(StandKey.Position("identity", target.id), U)
+        val declare = testGuard({ listOf(link) }) { _, _, _ -> MutationVerdict.Allow }
+        val port = withGuards(listOf(declare, denyActor(U)))
+        assertEquals("ACCESS_DENIED", assertThrows<CommandRejected> { run(update, port) }.reasonCode)
+        assertEquals(source, source.current())
+    }
+
     /** @spec SPEC-402 Nr. 7 f) Zwei getrennte Angaben, der dritte Wächter prüft den letzten Eintrag */
     @Test
     fun `jeder Waechter kennt vor der ersten Pruefung die Staende aller anderen`() {
