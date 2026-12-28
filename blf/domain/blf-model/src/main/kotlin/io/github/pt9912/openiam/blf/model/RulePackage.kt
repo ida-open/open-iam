@@ -621,10 +621,13 @@ object RulePackageReader {
             OBJECT_CHANGED -> objectChangedTrigger(trigger, triggerPath)
             RELATION_CHANGED -> relationChangedTrigger(trigger, triggerPath)
             ROLE_ASSIGNMENT_CHANGED -> roleAssignmentTrigger(trigger, triggerPath, declarations)
-            else -> declaredTrigger(trigger, triggerPath, type, declarations)
+            else -> {
+                val filter = trigger["typeId"]?.let { strValue(it, "$triggerPath.typeId") }
+                filter?.let { matches(it, IDENTIFIER, "$triggerPath.typeId") }
+                declaredTrigger(trigger, triggerPath, type, declarations, filter)
+            }
         }
     }
-
 
     private fun objectChangedTrigger(fields: Map<String, JsonValue>, path: String): Trigger {
         known(fields, setOf("eventType", "typeId", "change"), path)
@@ -815,6 +818,12 @@ object RulePackageReader {
     private fun str(fields: Map<String, JsonValue>, key: String, path: String): String =
         strValue(fields[key] ?: throw PackageFormatException("$path.$key", "fehlt"), "$path.$key")
 
+    private fun strValue(json: JsonValue, path: String): String =
+        (json as? JsonValue.Str)?.value ?: throw PackageFormatException(path, "keine Zeichenkette")
+
+    private fun matches(value: String, form: Regex, path: String) {
+        if (!form.matches(value)) throw PackageFormatException(path, "hat nicht die verlangte Form")
+    }
 }
 
 /** Ein Verstoß in [block] liegt in einer Prozessdefinition. */
@@ -834,20 +843,11 @@ private fun known(fields: Map<String, JsonValue>, allowed: Set<String>, path: St
 }
 
 private fun declaredTrigger(
-    trigger: Map<String, JsonValue>, triggerPath: String, type: String, declarations: ProcessDeclarations?,
+    fields: Map<String, JsonValue>, path: String, type: String, declarations: ProcessDeclarations?, filter: String?,
 ): Trigger {
-    known(trigger, setOf("eventType", "typeId"), triggerPath)
+    known(fields, setOf("eventType", "typeId"), path)
     if (type.isBlank() || declarations?.eventTypes?.none { it.type == type && it.declared } == true) {
-        throw PackageFormatException("$triggerPath.eventType", "kein deklarierter Ereignistyp")
+        throw PackageFormatException("$path.eventType", "kein deklarierter Ereignistyp")
     }
-    val subject = trigger["typeId"]?.let { strValue(it, "$triggerPath.typeId") }
-    subject?.let { matches(it, RulePackageReader.IDENTIFIER, "$triggerPath.typeId") }
-    return Trigger(type, subject, change = null)
-}
-
-private fun strValue(json: JsonValue, path: String): String =
-    (json as? JsonValue.Str)?.value ?: throw PackageFormatException(path, "keine Zeichenkette")
-
-private fun matches(value: String, form: Regex, path: String) {
-    if (!form.matches(value)) throw PackageFormatException(path, "hat nicht die verlangte Form")
+    return Trigger(type, filter, change = null)
 }
