@@ -241,7 +241,6 @@ class PseudonymPurgeDurchstichTest {
      * @spec SPEC-240 Nr. 2
      */
     @Test
-
     fun `Abbruch in Gruppe zwei erhält den ersten Fortschritt bis zur Wiederaufnahme`() {
         ProtectedValuesFixture(url, "purge-retry").use { w ->
             val id = w.create("nick" to "zuvor")
