@@ -1,5 +1,14 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.CREATED_NAME
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.PathToLink
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_VALUE
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsFixture.Companion.OTHER_PRINCIPAL
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsFixture.Companion.UNINVOLVED_PRINCIPAL
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.EMITTED_LINK_PROCESS
@@ -19,7 +28,7 @@ import org.junit.jupiter.api.io.TempDir
  * Befehle tragen dieselbe Korrelation. Die Beziehung gäbe der zweiten Identität ein Leserecht.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class ProzessEreignisVorteilDurchstichTest {
+internal class ProzessEreignisVorteilDurchstichTest {
     private lateinit var url: String
     private lateinit var archive: ArchivePostgresFixture
 
@@ -78,6 +87,120 @@ class ProzessEreignisVorteilDurchstichTest {
         test.processEvents()
         test.drainProcesses()
         return links
+    }
+
+    /**
+     * @spec POL-E2E-033 P1, P2, P4 und P7
+     * @spec SPEC-386 Nr. 9 b)
+     * @spec SPEC-402 Nr. 3 und Nr. 7
+     * @spec SPEC-462 Nr. 6
+     */
+    @ParameterizedTest
+    @EnumSource(PathToLink::class)
+    fun `der Befehl für eine andere Person wirkt und der für den eigenen Vorteil scheitert`(path: PathToLink) {
+        for (person in listOf(ACTOR, OTHER_PRINCIPAL)) {
+            fixture("aus-${path.name.lowercase()}-$person").use { test ->
+                val link = start(test, path, person)
+                test.drainProcesses()
+                assertOutcome(test, link, path, person)
+            }
+        }
+    }
+
+    /**
+     * @spec POL-E2E-033 P5
+     * @spec SPEC-386 Nr. 9 b)
+     */
+    @Test
+    fun `der berechnete Anzeigename verschafft das Löschrecht nur einer anderen Identität`() {
+        fixture("berechnung-befehl").use { test ->
+            test.prepareBenefitCalculation()
+            val own = test.actorIdentity
+            val before = test.versionOf("identity", own)
+            val audit = test.updateAudits(own)
+            val error = assertThrows<BlfException> {
+                test.updateIdentity(own, "x_department", TEAM_VALUE, "vorteil-eigen", test.context)
+            }
+            assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED, error.code)
+            assertEquals(before, test.versionOf("identity", own))
+            assertEquals(listOf("REJECTED" to "OWN_ADVANTAGE_REJECTED"), test.updateAudits(own).drop(audit.size))
+
+            val other = test.otherIdentity
+            val old = checkNotNull(test.versionOf("identity", other))
+            test.updateIdentity(other, "x_department", TEAM_VALUE, "vorteil-anderer", test.context)
+            assertEquals(old + 1, test.versionOf("identity", other))
+            test.drainCalculations()
+            assertEquals(TypedValue.Text(TEAM_VALUE) to false, test.calculated("identity", other, "x_display_name"))
+        }
+    }
+
+    /**
+     * @spec POL-E2E-033 P6
+     * @spec SPEC-382 Nr. 7
+     */
+    @Test
+    fun `ein fehlendes Modell verschiebt den Befehl ohne Versuch für beide Auslöser`() {
+        for (person in listOf(ACTOR, OTHER_PRINCIPAL)) {
+            fixture("ausfall-$person").use { test ->
+                val link = start(test, PathToLink.START, person)
+                val id = test.stepUntil("vorteil", link.subject, "link")
+                val before = test.probeNames()
+                assertEquals(0L to 1L, test.deferLink(id))
+                assertEquals(before, test.probeNames())
+                assertEquals(emptyList<UUID>(), test.probeLinks(link.probe))
+                assertEquals(emptyList<Any>(), test.audit("RELATION_CREATE"))
+                test.drainProcesses()
+                assertOutcome(test, link, PathToLink.START, person)
+            }
+        }
+    }
+
+    private fun start(test: MutationRightsFixture, path: PathToLink, person: String): MutationRightsFixture.EmittedLink {
+        val link = test.prepareBenefit(path)
+        val actor = test.contextOf(person)
+        val uninvolved = test.contextOf(UNINVOLVED_PRINCIPAL)
+        if (path == PathToLink.WAIT) {
+            test.renameProbe(link.trigger, "wartet", "warten", uninvolved)
+            test.drainProcesses()
+            assertEquals(listOf(Triple("RUNNING", "warten", setOf(UNINVOLVED_PRINCIPAL))), test.progress("vorteil"))
+        }
+        if (path == PathToLink.COMMAND) {
+            test.renameProbe(link.trigger, "befehl", "anweisen", actor)
+            test.drainProcesses()
+            assertEquals("COMPLETED" to setOf(person),
+                test.progress("abteilung_setzen").single().let { it.first to it.third })
+            assertEquals(2L, test.versionOf("identity", link.subject))
+        } else {
+            test.updateIdentity(link.subject, "x_department", TEAM_VALUE, "aendern",
+                actor.copy(correlationId = uninvolved.correlationId))
+        }
+        if (path == PathToLink.RECALCULATE) {
+            assertEquals(emptyList<Any>(), test.progress("vorteil"))
+            test.drainCalculations()
+            assertEquals(TypedValue.Text(TEAM_VALUE) to false, test.summary(link.trigger))
+        }
+        test.processEvents()
+        return link
+    }
+
+    private fun assertOutcome(
+        test: MutationRightsFixture, link: MutationRightsFixture.EmittedLink, path: PathToLink, person: String,
+    ) {
+        val actors = if (path == PathToLink.WAIT) setOf(UNINVOLVED_PRINCIPAL, person) else setOf(person)
+        val progress = test.progress("vorteil").single()
+        assertEquals(actors, progress.third)
+        val following = test.probeNames().values.count { it == TypedValue.Text(CREATED_NAME) }
+        if (person == OTHER_PRINCIPAL) {
+            assertEquals(emptyList<UUID>(), test.probeLinks(link.probe))
+            assertEquals(listOf("REJECTED" to "OWN_ADVANTAGE_REJECTED"), test.audit("RELATION_CREATE"))
+            assertEquals("FAILED", progress.first)
+            assertEquals(0, following)
+        } else {
+            assertEquals(listOf(test.otherIdentity), test.probeLinks(link.probe))
+            assertEquals(listOf("EXECUTED" to null), test.audit("RELATION_CREATE"))
+            assertEquals("COMPLETED", progress.first)
+            assertEquals(1, following)
+        }
     }
 
     private fun outcome(test: MutationRightsFixture) =

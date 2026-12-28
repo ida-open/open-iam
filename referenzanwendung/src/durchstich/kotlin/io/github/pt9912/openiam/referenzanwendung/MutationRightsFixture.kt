@@ -85,7 +85,7 @@ internal class MutationRightsFixture(
 ) : AutoCloseable {
     val tenant = TenantId(name)
     val scope = TransactionScope.Tenant(tenant)
-    private val now = Instant.parse("2099-01-01T00:00:00Z")
+    private var now = Instant.parse("2099-01-01T00:00:00Z")
     private val principal = Actor("https://idp.example", "operator")
     private val lookup = PgLookupKeys()
     private val signing =
@@ -507,6 +507,55 @@ internal class MutationRightsFixture(
      * der Bedingung auf `name` und ein Objekt des Prüftyps, das sie erfüllt. Die Beziehung des Prozesses gäbe der zweiten
      * Identität das Leserecht an ihm.
      */
+    /** Das gesonderte Auslöseobjekt trägt keine Verknüpfung zur begünstigten Identität. */
+    fun prepareBenefit(path: MutationRightsModel.PathToLink): EmittedLink {
+        seedTeamBackground()
+        app.unitOfWork.execute(scope) { tx ->
+            seedLink(tx, Actor(principal.issuer, UNINVOLVED_PRINCIPAL), ids.employee)
+        }
+        val link = EmittedLink(probe = seedProbe(TEAM_VALUE), trigger = seedProbe("start"), subject = ids.employee)
+        if (path == MutationRightsModel.PathToLink.RECALCULATE) seedRelation(LINK, link.trigger, link.subject)
+        activateBytes(MutationRightsModel.background("name", probeUpdate = true))
+        activateBytes(MutationRightsModel.benefitRules(path, link.probe, ids.other, link.subject))
+        drainActivations()
+        drainCalculations()
+        return link
+    }
+
+    /** Die Leseregel auf dem Namen und das Löschrecht über die berechnete Abteilung sind beide aktiv. */
+    fun prepareBenefitCalculation() {
+        seedTeamBackground()
+        activateBytes(MutationRightsModel.background("name", ownName = true))
+        activateBytes(MutationRightsModel.nameCalculation("1", "x_department"))
+        drainActivations()
+        drainCalculations()
+    }
+
+    /** Beschädigt allein den signierten Inhalt der Policy für einen fälligen Prozessschritt im kalten Katalog. */
+    fun deferLink(instance: UUID): Pair<Long, Long> {
+        val policy = "background-policy"
+        val bytes = rows("SELECT content FROM blf_rule_package_receipt WHERE tenant_id = ? AND package_id = ?",
+            policy) { it.getString(1) }.single()
+        corruptPackage(policy)
+        try {
+            replica().use { drainProcesses(it) }
+            return rows("SELECT step_attempts, step_deferrals FROM blf_process_instance " +
+                "WHERE tenant_id = ? AND instance_id::text = ? AND status = 'RUNNING' AND current_step = 'link'",
+                instance.toString()) { it.getLong(1) to it.getLong(2) }.single()
+        } finally {
+            connect().use { connection ->
+                val sql = "UPDATE blf_rule_package_receipt SET content = ? WHERE tenant_id = ? AND package_id = ?"
+                connection.prepareStatement(sql).use { stmt ->
+                    stmt.setString(1, bytes)
+                    stmt.setString(2, tenant.value)
+                    stmt.setString(3, policy)
+                    check(stmt.executeUpdate() == 1)
+                }
+            }
+            now = now.plusSeconds(60)
+        }
+    }
+
     fun prepareEmittedLink(): EmittedLink {
         seedTeamBackground()
         app.unitOfWork.execute(scope) { tx ->

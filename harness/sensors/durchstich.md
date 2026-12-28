@@ -504,8 +504,8 @@ vor dem Schritt.
 
 Ohne Broker setzt das Ereignis nach dem Commit zwei wartende Instanzen des eigenen Mandanten fort, die des anderen
 nicht, und erfüllt den Warteschritt der Instanz, die es erzeugt hat; der gestellte Fehler hinterlässt keine Vormerkung.
-`ProzessEreignisVorteilDurchstichTest` legt über ein erzeugtes Ereignis eine nicht erlaubte Beziehung zugunsten einer
-anderen Person an und weist die zugunsten der auslösenden ab (`POL-E2E-033`, Teilfall `EMIT_EVENT`). · seit slice-296
+`ProzessEreignisVorteilDurchstichTest` prüft die eigene Begünstigung beim Prozessstart, beim Warten und bei
+Befehlen und die Zurückstellung bei einem Modellausfall (`POL-E2E-033`). · seit slice-296
 
 `ProzessWorkerStoerungDurchstichTest` startet die Komposition ohne eine Deklaration, die der Stand einer laufenden
 Instanz nennt: Der `ProcessWorker` beendet die Instanzen eines zweiten Pakets im selben und in einem zweiten Mandanten;

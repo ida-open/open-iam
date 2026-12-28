@@ -89,6 +89,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 **Größe:** kein Hauptcode, eine Testklasse und ihr Aufbau.
 
+**Aufbau vor dem Bau:** P1, P2, P4, P6 und P7 verwenden dieselbe Berechtigung aus der Relation und dieselbe
+Zielidentität. Der Prozess schreibt beide Kennungen als Literale. Ein weiterer Befehl hinter der Beziehung zeigt,
+ob der Prozess bei Abweisung endet. P4 korreliert zwei Objektänderungen, P7 prüft den geänderten Stand des
+Zwischenobjekts. P2 vergleicht den Stand vor und nach dem Rückschreiben des Prüftyps über eine Beziehung zur Eingabe.
+P5 verwendet die Regel für das Löschrecht an der Identität, die deren berechneten Anzeigenamen liest. P6 führt den
+Befehl mit einer kalten Komposition bei beschädigtem Berechtigungsmodell aus und stellt den Inhalt vor der Wiederholung
+wieder her. Für die Gruppe P1 bis P7 genügen die bestehenden Rechte- und Archivfixtures ohne Änderung am Hauptcode.
+
 **Bestand:** `MutationRightsBackgroundPostgresTest` belegt eine Beziehung aus einem Prozess nach zwei Schritten für die
 auslösende und eine andere Person. Er nennt weder das Szenario noch die Wege dieser Tabelle; sein Aufbau dient als
 Vorlage.

@@ -294,6 +294,44 @@ internal object MutationRightsModel {
      * [EMITTED_LINK_PROCESS] wartet ab der Änderung eines Objekts des Prüftyps darauf und legt danach [LINK] von [probe]
      * zu [target] an. Beide Kennungen sind Literale; kein Schritt liest einen Wert eines Objekts.
      */
+    /** START ist die Änderung der Identität, WAIT nimmt sie nach dem Warten auf, COMMAND erzeugt sie. */
+    enum class PathToLink { START, RECALCULATE, WAIT, COMMAND }
+
+    /** Die Quelle und das Ziel des Befehls sind Literale. Die Urheber erreichen ihn allein über den Auslöser. */
+    fun benefitRules(path: PathToLink, link: UUID, recipient: UUID, person: UUID): ByteArray {
+        val probeChange = """{"eventType":"ObjectChanged.v2","typeId":"$TYPE","change":"UPDATED"}"""
+        val identityChange = """{"eventType":"ObjectChanged.v2","typeId":"identity","change":"UPDATED"}"""
+        val first = if (path == PathToLink.COMMAND) """
+            {"id":"abteilung_setzen","trigger":$probeChange,"steps":[{
+             "stepId":"setzen","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+               "typeId":{"op":"literal","type":"TEXT","value":"identity"},
+               "objectId":{"op":"literal","type":"UUID","value":"$person"},
+               "properties":{"x_department":{"op":"literal","type":"TEXT","value":"$TEAM_VALUE"}}}}]},
+        """ else ""
+        val wait = if (path == PathToLink.WAIT) """
+            {"stepId":"warten","type":"WAIT_FOR_EVENT","eventType":"ObjectChanged.v2",
+             "change":"UPDATED","timeoutSeconds":"3600"},
+        """ else ""
+        val rule = if (path == PathToLink.RECALCULATE) """
+            {"ruleId":"summary","typeId":"$TYPE","effect":{
+              "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"summary",
+              "value":{"op":"attr","source":"resource","name":"x_department","path":["$LINK"]}}}
+        """ else ""
+        val start = if (path == PathToLink.WAIT || path == PathToLink.RECALCULATE) probeChange else identityChange
+        return """
+            {"formatVersion":"1","packageId":"vorteil","version":"1","schemaRefs":["$TYPE","identity"],
+             "rules":[$rule],"processes":[$first
+               {"id":"vorteil","trigger":$start,"steps":[$wait
+                 {"stepId":"link","type":"APPLY_COMMAND","commandType":"CREATE_RELATION","fields":{
+                   "relationTypeId":{"op":"literal","type":"TEXT","value":"$LINK"},
+                   "sourceId":{"op":"literal","type":"UUID","value":"$link"},
+                   "targetId":{"op":"literal","type":"UUID","value":"$recipient"}}},
+                 {"stepId":"danach","type":"APPLY_COMMAND","commandType":"CREATE_OBJECT","fields":{
+                   "typeId":{"op":"literal","type":"TEXT","value":"$TYPE"},
+                   "properties":{"name":{"op":"literal","type":"TEXT","value":"$CREATED_NAME"}}}}]}]}
+        """.trimIndent().toByteArray()
+    }
+
     fun emittedLinkRules(probe: UUID, target: UUID): ByteArray = """
         {"formatVersion":"1","packageId":"emitted-link","version":"1","schemaRefs":["$TYPE","identity"],"rules":[],
          "processes":[{"id":"$EMIT_PROCESS",
