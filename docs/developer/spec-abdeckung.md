@@ -195,7 +195,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | 1 | 0 | 0 | 0 |
 | [LH-FA-47](../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) | 2 | 0 | 0 | 0 |
 | [LH-FA-49](../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) | 2 | 0 | 0 | 0 |
-| [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) | 42 | 0 | 0 | 1 |
+| [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) | 42 | 0 | 0 | 3 |
 | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Boundary | 0 | 0 | 0 | 4 |
 | [LH-FA-51](../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) | 1 | 0 | 0 | 0 |
 | [LH-QA-07](../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) | 7 | 0 | 0 | 0 |
@@ -355,6 +355,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [POL-CT-19](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
 | [POL-CT-24](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
 | [POL-CT-25](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
+| [POL-E2E-006](../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates) | 0 | 0 | 0 | 1 |
 | [POL-E2E-019](../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates) | 1 | 0 | 0 | 0 |
 | [POL-E2E-033](../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates) | 0 | 0 | 0 | 2 |
 | [POR-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
@@ -435,7 +436,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [PRS-CT-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
 | [PSEUDO-E2E-001](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 2 |
 | [PSEUDO-E2E-002](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 1 |
-| [PSEUDO-E2E-004](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 2 |
+| [PSEUDO-E2E-004](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 4 |
 | [PSEUDO-E2E-005](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 3 |
 | [PSEUDO-E2E-006.1](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
 | [PSEUDO-E2E-006.10](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
@@ -474,7 +475,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [PSEUDO-E2E-009.9](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
 | [PSEUDO-E2E-011](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 2 |
 | [PSEUDO-E2E-015](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 2 |
-| [PSEUDO-E2E-016](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 1 |
+| [PSEUDO-E2E-016](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 2 |
 | [PSEUDO-E2E-024](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 4 |
 | [RCG-CT-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
 | [REC-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
@@ -531,10 +532,10 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SEC-103](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 9 | 0 | 0 | 0 |
 | [SEC-16](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 1 | 0 | 0 | 0 |
 | [SEC-23](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 1 | 0 | 0 | 1 |
-| [SEC-29](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 1 |
+| [SEC-29](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 2 |
 | [SEC-41](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 4 | 0 | 0 | 0 |
 | [SEC-52](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 1 | 0 | 0 | 0 |
-| [SEC-53](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 16 |
+| [SEC-53](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 17 |
 | [SEC-530](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 7 | 0 | 0 | 1 |
 | [SEC-73](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 1 |
 | [SEC-93](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 2 | 0 | 0 | 1 |
@@ -616,14 +617,14 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-235](../../spec/specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge) | 25 | 0 | 5 | 6 |
 | [SPEC-236](../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) | 116 | 0 | 6 | 19 |
 | [SPEC-237](../../spec/specification.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym) | 25 | 0 | 1 | 2 |
-| [SPEC-238](../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) | 36 | 0 | 0 | 6 |
+| [SPEC-238](../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) | 36 | 0 | 0 | 10 |
 | [SPEC-239](../../spec/specification.md#spec-239--rückführung) | 1 | 0 | 0 | 0 |
 | [SPEC-240](../../spec/specification.md#spec-240--löschen-vernichten-und-restore) | 12 | 0 | 2 | 1 |
 | [SPEC-241](../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) | 14 | 0 | 2 | 1 |
 | [SPEC-244](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-249](../../spec/specification.md#3-defaults-und-konstanten) | 0 | 0 | 0 | 6 |
 | [SPEC-253](../../spec/specification.md#spec-253--typdeklaration-und-registrierung) | 120 | 0 | 1 | 2 |
-| [SPEC-254](../../spec/specification.md#spec-254--datentypen-und-typabbildung) | 13 | 0 | 2 | 0 |
+| [SPEC-254](../../spec/specification.md#spec-254--datentypen-und-typabbildung) | 13 | 0 | 2 | 1 |
 | [SPEC-255](../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich) | 41 | 0 | 0 | 0 |
 | [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 51 | 0 | 62 | 2 |
 | [SPEC-259](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
@@ -672,11 +673,11 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-365](../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) | 59 | 0 | 1 | 4 |
 | [SPEC-366](../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) | 23 | 0 | 0 | 2 |
 | [SPEC-368](../../spec/specification.md#spec-368--fehlercodes-zu-quellen-bestandsaufnahme-und-betreiberbindung) | 4 | 0 | 0 | 0 |
-| [SPEC-382](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 55 | 0 | 0 | 1 |
+| [SPEC-382](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 56 | 0 | 0 | 2 |
 | [SPEC-383](../../spec/specification.md#spec-383--aktionen) | 13 | 0 | 0 | 0 |
-| [SPEC-384](../../spec/specification.md#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung) | 97 | 0 | 0 | 4 |
-| [SPEC-385](../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) | 116 | 0 | 0 | 6 |
-| [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 294 | 0 | 0 | 32 |
+| [SPEC-384](../../spec/specification.md#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung) | 97 | 0 | 0 | 7 |
+| [SPEC-385](../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) | 116 | 0 | 0 | 7 |
+| [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 294 | 0 | 0 | 33 |
 | [SPEC-387](../../spec/specification.md#spec-387--berechtigungsabfragen) | 120 | 0 | 0 | 0 |
 | [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 219 | 0 | 2 | 2 |
 | [SPEC-389](../../spec/specification.md#spec-389--fehlercodes-der-autorisierung) | 4 | 0 | 0 | 0 |
@@ -1407,20 +1408,21 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-34](../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Negative | 1 | 0 |
 | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Boundary | 0 | 4 |
 | [LH-QA-34](../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) | 1 | 0 |
+| [POL-E2E-006](../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates) | 0 | 1 |
 | [POL-E2E-033](../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates) | 0 | 2 |
 | [PSEUDO-E2E-001](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 2 |
 | [PSEUDO-E2E-002](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 |
-| [PSEUDO-E2E-004](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 2 |
+| [PSEUDO-E2E-004](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 4 |
 | [PSEUDO-E2E-005](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 3 |
 | [PSEUDO-E2E-011](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 2 |
 | [PSEUDO-E2E-015](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 2 |
-| [PSEUDO-E2E-016](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 |
+| [PSEUDO-E2E-016](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 2 |
 | [PSEUDO-E2E-024](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 4 |
 | [REG-E2E-012](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 3 |
 | [REG-E2E-016](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 1 |
 | [REG-E2E-017](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 1 |
-| [SEC-29](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 1 |
-| [SEC-53](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 16 |
+| [SEC-29](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 2 |
+| [SEC-53](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 17 |
 | [SEC-73](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 1 |
 | [SPEC-057](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 4 |
 | [SPEC-085](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 2 |
@@ -1437,9 +1439,9 @@ Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von
 
 | Integrationseinheit | Status | Beleg oder Hinweis |
 |---|---|---|
-| `integration-blf-archive-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
-| `integration-blf-persistence-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
-| `integration-open-iam-connector-keycloak-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-blf-archive-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-archive-postgresql-jdk21) |
+| `integration-blf-persistence-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-persistence-postgresql-jdk21) |
+| `integration-open-iam-connector-keycloak-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-open-iam-connector-keycloak-jdk21) |
 
 ## Festlegungen eines Werkzeugs
 
