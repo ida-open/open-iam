@@ -19,6 +19,10 @@ internal class Festschreibungen {
     private val released = CountDownLatch(1)
     private val table = ThreadLocal<String?>()
     private val second = ThreadLocal<Boolean?>()
+    private val lockOrder = mutableListOf<String>()
+
+    /** Die exklusiv gelesenen Prozesstabellen der zweiten Seite nach Abschluss beider Threads. */
+    fun secondLocks(): List<String> = lockOrder.toList()
 
     @Volatile private var secondBackend: Int? = null
 
@@ -71,9 +75,16 @@ internal class Festschreibungen {
             }
         }
         private var inserted = false
+        private var advisory = false
 
         override fun prepareStatement(sql: String): PreparedStatement {
-            if (second.get() == true) secondBackend = backend
+            if (second.get() == true) {
+                secondBackend = backend
+                if (advisory) {
+                    listOf("blf_process_correlation", "blf_process_instance").firstOrNull { it in sql }?.let(lockOrder::add)
+                }
+                advisory = sql == "SELECT pg_advisory_xact_lock(?)"
+            }
             if (table.get()?.let { sql.startsWith("INSERT") && it in sql } == true) inserted = true
             return target.prepareStatement(sql)
         }

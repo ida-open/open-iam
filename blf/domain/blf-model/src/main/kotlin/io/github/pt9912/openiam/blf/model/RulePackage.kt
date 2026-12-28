@@ -157,9 +157,7 @@ object RulePackageReader {
         CollectionExpressions.operations + DateExpressions.operations
 
     /** Die übrigen Operatoren und Funktionen der geschlossenen Menge (SPEC-186 Nr. 2 und 3). */
-    private val NOT_SUPPORTED = setOf(
-        "result",
-    )
+    private val NOT_SUPPORTED = setOf("result")
 
     private val POLICY_OPERATIONS = OPERATIONS
 
@@ -621,7 +619,8 @@ object RulePackageReader {
             OBJECT_CHANGED -> objectChangedTrigger(trigger, triggerPath)
             RELATION_CHANGED -> relationChangedTrigger(trigger, triggerPath)
             ROLE_ASSIGNMENT_CHANGED -> roleAssignmentTrigger(trigger, triggerPath, declarations)
-            else -> declaredTrigger(trigger, triggerPath, type, declarations, ::strValue)
+            else -> declaredTrigger(trigger, triggerPath, type, declarations,
+                trigger["typeId"]?.let { strValue(it, "$triggerPath.typeId") })
         }
     }
 
@@ -840,13 +839,12 @@ private fun known(fields: Map<String, JsonValue>, allowed: Set<String>, path: St
 
 private fun declaredTrigger(
     fields: Map<String, JsonValue>, path: String, type: String, declarations: ProcessDeclarations?,
-    read: (JsonValue, String) -> String,
+    filter: String?,
 ): Trigger {
     known(fields, setOf("eventType", "typeId"), path)
     if (type.isBlank() || declarations?.eventTypes?.none { it.type == type && it.declared } == true) {
         throw PackageFormatException("$path.eventType", "kein deklarierter Ereignistyp")
     }
-    val filter = fields["typeId"]?.let { read(it, "$path.typeId") }
     if (filter != null && !RulePackageReader.IDENTIFIER.matches(filter)) {
         throw PackageFormatException("$path.typeId", "hat nicht die verlangte Form")
     }

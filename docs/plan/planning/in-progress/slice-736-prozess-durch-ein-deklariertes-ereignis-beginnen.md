@@ -95,6 +95,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/RulePackageCatalog.kt`, `PackageContentReader.kt` | update | Kreis-Prüfung bei Übergabe (Paket) und Aktivierung (alle aktiven Stände) |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/EventTrigger.kt`, `ProcessExecutionAuthority.kt`, `ProcessKernel.kt` | update | Objekt und `typeId` aus dem Ereignis; Beginn auch ohne Objekt |
 | `blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/`, `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/`, `blf/core/blf-catalog/src/test/kotlin/io/github/pt9912/openiam/blf/catalog/` | neu | T1 bis T3; K1 bis K9 in der Stufe Unit |
+| `Festschreibungen.kt` im PostgreSQL-Durchstich | update | T10 erfasst die Reihenfolge der exklusiven Lesezugriffe der sendenden Seite |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProcessWorld.kt` und neue Klasse daneben | update / neu | T4 bis T10 in der Stufe Unit |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Klasse zu `REG-E2E-020` und zum Beginn) | neu | E2E-Zellen |
 | `docs/user/regelpakete.md`, `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Verhalten, Target-Zeilen, Matrix, Stempel aus den Läufen |
