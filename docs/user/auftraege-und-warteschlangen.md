@@ -64,6 +64,20 @@ auslösen.
 Das Bild zeigt den Betrieb ohne Broker. Mit Broker entstehen die Neuberechnungsaufträge aus Änderungen und die
 Prozessinstanzen erst, wenn die Ausgangsnachricht über den Broker angekommen ist. Alles andere bleibt gleich.
 
+## Ausfall in einem Mandanten
+
+Scheitert die Neuberechnung, das Nachholen, die Aktivierung, die Ereignisverarbeitung, der Schlüsselabgleich oder die
+Provisionierung in einem Mandanten, arbeitet der Aufruf die übrigen Mandanten weiter ab. Erfolgreiche Gruppen bleiben
+gespeichert. Der Aufruf meldet am Ende `PERSISTENCE_UNAVAILABLE`. Der Worker versucht die Arbeit nach wachsender
+Wartezeit erneut, spätestens nach dem eingestellten Abstand. Die Provisionierung ruft der Betreiber erneut auf.
+
+- **Erkennen:** Bei Provisionierungsaufträgen zählt `iam.work.tenant.failed`, bei den übrigen Arbeiten
+  `blf.work.tenant.failed` jedes Scheitern. Die Merkmale sind `work` und, wenn vorhanden, der ursprüngliche `code`.
+  Die Warnung nennt `operation`, `tenant_id` und gegebenenfalls `code` höchstens einmal je Replikat, Arbeit, Mandant und
+  Code in fünf Minuten. Alarmieren Sie bei fortgesetztem Anstieg.
+- **Beheben:** Prüfen Sie beim genannten Mandanten die Verfügbarkeit seiner Datenhaltung und den gemeldeten Code.
+  Bei der Regelaktivierung nennt die Warnung etwa den nicht verfügbaren Stand (`RULE_SNAPSHOT_UNAVAILABLE`).
+
 ## Neuberechnung
 
 Ein Neuberechnungsauftrag rechnet die berechneten Attribute eines Objekts nach, wenn sich eine Eingabe geändert hat

@@ -110,6 +110,13 @@ internal class RecalculationCatchupTest {
         observability.close()
     }
 
+    /** @spec SPEC-486 Nr. 1 b) und c) */
+    @Test
+    fun `RECALCULATION_CATCHUP meldet den ausgefallenen Mandanten und erreicht die übrigen`() {
+        val checks = TenantFailureChecks(TENANT, FOREIGN)
+        checks.exercise(BackgroundWork.RECALCULATION_CATCHUP, catchup(1, checks = checks))
+    }
+
     /**
      * @spec SPEC-402 Nr. 3 c)
      * @spec SPEC-486 Nr. 1
@@ -179,9 +186,11 @@ internal class RecalculationCatchupTest {
         assertEquals(1, jobs(TENANT).size)
     }
 
-    private fun catchup(groupSize: Int) = RecalculationCatchup(
-        world.memoryUnitOfWork, world.tenants, world.counters, world.jobs, world.outbox, world.objects, scheduler,
+    private fun catchup(groupSize: Int, checks: TenantFailureChecks? = null) = RecalculationCatchup(
+        world.memoryUnitOfWork, checks?.failing(world.tenants) ?: world.tenants,
+        world.counters, world.jobs, world.outbox, world.objects, scheduler,
         { now }, { true }, retention, groupSize,
+        observability = checks,
     )
 
     private fun RecalculationCatchup.run(scope: WorkScope) = runDue(BackgroundWork.RECALCULATION_CATCHUP, scope)

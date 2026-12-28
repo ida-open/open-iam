@@ -78,6 +78,14 @@ internal class EventProcessingTest {
         emitting.publish = { tx, tenant, entry -> append(tx, tenant, entry) }
     }
 
+    /** @spec SPEC-486 Nr. 1 b) und c) */
+    @Test
+    fun `EVENT_PROCESSING meldet den ausgefallenen Mandanten und erreicht die übrigen`() {
+        val (first, second) = listOf("phase-a", "phase-b").map { world.tenant(it, ProcessWorld.WAITING) }
+        val checks = TenantFailureChecks(first, second)
+        checks.exercise(BackgroundWork.EVENT_PROCESSING, work(checks = checks))
+    }
+
     /**
      * I1: Neben der wartenden Instanz steht eine vor ihrem Warteschritt; beide laufen durch dasselbe Ereignis weiter.
      *
@@ -554,9 +562,12 @@ internal class EventProcessingTest {
     private fun work(
         unit: UnitOfWork = world.satz.unit, store: OutboxStore = observedOutbox, broker: Boolean = false,
         waiting: WaitingProcesses? = kernel, groupSize: Int = 500,
+        checks: TenantFailureChecks? = null,
     ) = EventProcessing(
-        unit, world.satz.tenants, world.satz.counters, store, world.audit, world.clock, { ready }, broker, waiting,
+        unit, checks?.failing(world.satz.tenants) ?: world.satz.tenants,
+        world.satz.counters, store, world.audit, world.clock, { ready }, broker, waiting,
         groupSize,
+        observability = checks,
     )
 
     private fun EventProcessing.run(tenant: TenantId) =
