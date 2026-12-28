@@ -207,9 +207,11 @@ Beide Läufe folgten aufeinander mit je 300 % CPU, 3 GiB RAM, 0 Swap und 3600 Se
 Embedded lief parallel zu slice-635 auf `ff07c187a` mit getrennten Arbeitsbäumen, Gradle-Ablagen und
 Compose-Projekten. Keycloak lief als einziger Durchstich neben den Gates von slice-635.
 Der Vergleich von `a71faa1e4` mit `c933fcb8f` ergibt ausschließlich Änderungen unter `docs/`.
-Damit trägt der E2E-Stand den Abschluss gemäß [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
+Damit trägt der E2E-Stand den Abschluss gemäß
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
 
-**Beobachtung.** Die [Messung](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-646.md)
+**Beobachtung.** Die
+[Messung](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-646.md)
 zu `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` geht in die Abwägung von T3 ein.
 Die Closure von [wave-004-kern](../wave-004-kern.md) prüft T3 und die drei Paarungen.
 
