@@ -21,14 +21,17 @@
 
 **Eingangs-Kontext**
 
-- slice-768 §2 und §3, [Erstbericht](2026-12-28-slice-768.md) F-1, LH-QA-21, ADR-0015, ADR-0102, AGENTS.md §3.
+- slice-768 §2 und §3, [Erstbericht](2026-12-28-slice-768.md) F-1,
+  [LH-QA-21](../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
+  [ADR-0015](../../docs/plan/adr/0015-end-to-end-teststrategie-und-paritaet-der-kompositionen.md),
+  [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md), AGENTS.md §3.
 - Suche nach `scenarioId`, `steps` und `E2E-042` in der Spezifikation, Abgleich mit SPEC-083, SPEC-084 und SPEC-085.
 
 ## Findings
 
 | ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
 |---|---|---|---|---|---|---|
-| F-1 | MEDIUM | Geschlossen. Der geordnete Vergleich aller sieben Einträge vor der Variantenbildung weist beide Befehle vor der Pause und eine doppelte Wiederaufnahme ab. Beide Fehler haben eigene Gegenproben. | LH-QA-21, SPEC-083 | `CatchupScenario.kt` · `require(sequence == required)` | ja, `make test` | Schrittfolge durch getrennte Filter verloren |
+| F-1 | MEDIUM | Geschlossen. Der geordnete Vergleich aller sieben Einträge vor der Variantenbildung weist beide Befehle vor der Pause und eine doppelte Wiederaufnahme ab. Beide Fehler haben eigene Gegenproben. | [LH-QA-21](../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme), SPEC-083 | `CatchupScenario.kt` · `require(sequence == required)` | ja, `make test` | Schrittfolge durch getrennte Filter verloren |
 
 ## Negativbefunde
 
