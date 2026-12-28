@@ -47,7 +47,7 @@ class CatchupScenarioDurchstichTest {
     }
 
     /**
-     * @spec SPEC-085 E2E-042 Nachholen im Kern mit Broker-Double, verteilter Lauf in slice-512
+     * @spec SPEC-085 E2E-042, Teil am Kern mit Broker-Double; Lauf distributed: slice-512
      * @spec SPEC-083 Schritte und fachliche Erwartungen aus dem Fixture
      */
     @Test
@@ -79,17 +79,20 @@ class CatchupScenarioDurchstichTest {
         )
     }
 
+    private fun read(test: MutationRightsFixture) = with(test) {
+        val reader = context.copy(permissions = setOf(setup["permission"] as String))
+        app.queries.get(reader, MutationRightsModel.TYPE, probe)
+    }
+
     private fun prepare(test: MutationRightsFixture, command: ScenarioFields): List<OutboxEntry> = with(test) {
         val link = seedRelation(MutationRightsModel.LINK, probe, otherIdentity)
-        seedRelation(MutationRightsModel.OTHER_LINK, probe, actorIdentity)
-        activateBytes(MutationRightsModel.bytes("1", true, catchup = true))
+        activateBytes(MutationRightsModel.bytes("1", true, catchupPermission = setup["permission"] as String))
         val rules = activateBytes(rules())
         drainActivations()
         drainCalculations()
         assertEquals(expected["snapshotVersion"], rules.version)
-        assertEquals(MutationRightsModel.PERMISSION, setup["permission"])
         assertEquals(TypedValue.Text(setup["input"] as String) to false, summary(probe))
-        app.queries.get(context, MutationRightsModel.TYPE, probe)
+        read(test)
         val previous = pending().map { it.eventId }.toSet()
         check(command["port"] == "commands")
         val value = command.fields("input")["value"] as String
@@ -117,7 +120,7 @@ class CatchupScenarioDurchstichTest {
             assertEquals(causes, jobs.map { it.causeId }.toSet())
             assertEquals(expected.fields("outbox")["jobs"], jobs.size.toLong())
             assertEquals(expected["snapshotVersion"], jobs.single().ruleVersion.version)
-            test.app.queries.get(test.context, MutationRightsModel.TYPE, test.probe)
+            read(test)
             val before = test.pending().map { it.eventId }.toSet()
             test.calculateAll()
             val fresh = test.pending().single { it.eventId !in before && it.aggregateId == test.probe &&
@@ -126,7 +129,7 @@ class CatchupScenarioDurchstichTest {
             if (!update) assertEquals(expected.fields("objectState")["unlink"], "UNDETERMINED")
             assertEquals(value, test.summary(test.probe).first)
             val rejection = assertThrows<BlfException> {
-                test.app.queries.get(test.context, MutationRightsModel.TYPE, test.probe)
+                read(test)
             }
             assertEquals(expected["decisionTrace"], rejection.code.name)
             val action = if (update) "OBJECT_UPDATE" else "RELATION_DELETE"
