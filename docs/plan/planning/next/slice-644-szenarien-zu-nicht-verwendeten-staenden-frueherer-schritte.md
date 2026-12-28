@@ -40,7 +40,8 @@ oder führt sie das erwartete Ereignis herbei, bekommt sie sie nicht.
 
 - Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
 - Kein Lauf in der verteilten Komposition — sie baut
-  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), das die Fälle dort wiederholt.
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md),
+  das die Fälle dort wiederholt.
 - Keine übrigen Buchstaben von `SEC-53` — ihre Träger stehen in
   [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) §3.
 
@@ -54,7 +55,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Szenarien:** `SEC-53` (n), (o) und (p) laufen mit ihren Gegenproben in `make e2e-embedded`, ausgenommen
-      „`result` im Feld“ ([slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md)); jede übrige dort genannte
+      „`result` im Feld“ ([slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md));
+      jede übrige dort genannte
       Mutation wird rot.
 
 ### Abnahme- und Closure-Pflichten

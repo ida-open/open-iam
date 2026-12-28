@@ -129,7 +129,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 R-1: [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) hält je eigener
 Schreibung die Eingaben fest und nennt diesen Slice als Träger für `results` in der Engine. R-2 geht an
-[slice-644](../next/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md), wenn dieser beim Start nicht in
+[slice-644](../next/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md),
+wenn dieser beim Start nicht in
 `done/` liegt.
 
 O16 d) aus [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md):
@@ -169,7 +170,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); keiner von ihnen ist Vorgänger. Für R-2
-liegt [slice-644](../next/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) in `done/`; sonst geht R-2
+liegt [slice-644](../next/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md)
+in `done/`; sonst geht R-2
 mit seinem Haken an ihn, und der Slice startet ohne sie. Das
 [Planreview](../../../reviews/2026-12-25-slice-312-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-296, slice-775 und slice-434.
