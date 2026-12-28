@@ -104,6 +104,7 @@ internal class ProzessEreignisVorteilDurchstichTest {
                 val link = start(test, path, person)
                 test.drainProcesses()
                 assertOutcome(test, link, path, person)
+                if (path == PathToLink.COMMAND) assertCommandChange(test, link)
             }
         }
     }
@@ -169,7 +170,7 @@ internal class ProzessEreignisVorteilDurchstichTest {
             test.drainProcesses()
             assertEquals("COMPLETED" to setOf(person),
                 test.progress("abteilung_setzen").single().let { it.first to it.third })
-            assertEquals(2L, test.versionOf("identity", link.subject))
+            assertCommandChange(test, link)
         } else {
             test.updateIdentity(link.subject, "x_department", TEAM_VALUE, "aendern",
                 actor.copy(correlationId = uninvolved.correlationId))
@@ -181,6 +182,11 @@ internal class ProzessEreignisVorteilDurchstichTest {
         }
         test.processEvents()
         return link
+    }
+
+    private fun assertCommandChange(test: MutationRightsFixture, link: MutationRightsFixture.EmittedLink) {
+        assertEquals(2L, test.versionOf("identity", link.subject))
+        assertEquals(TypedValue.Text(TEAM_VALUE) to false, test.calculated("identity", link.subject, "x_department"))
     }
 
     private fun assertOutcome(

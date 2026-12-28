@@ -508,12 +508,6 @@ internal class MutationRightsFixture(
         return probe
     }
 
-    /**
-     * Aufbau zu [MutationRightsModel.emittedLinkRules]: Rolle, Zuweisungen und Principal wie bei
-     * [prepareLinkBackground], der Principal [UNINVOLVED_PRINCIPAL] auf einer Identität ohne die Rolle, das Modell mit
-     * der Bedingung auf `name` und ein Objekt des Prüftyps, das sie erfüllt. Die Beziehung des Prozesses gäbe der zweiten
-     * Identität das Leserecht an ihm.
-     */
     /** Das gesonderte Auslöseobjekt trägt keine Verknüpfung zur begünstigten Identität. */
     fun prepareBenefit(path: MutationRightsModel.PathToLink): EmittedLink {
         seedTeamBackground()
@@ -564,6 +558,12 @@ internal class MutationRightsFixture(
         }
     }
 
+    /**
+     * Aufbau zu [MutationRightsModel.emittedLinkRules]: Rolle, Zuweisungen und Principal wie bei
+     * [prepareLinkBackground], der Principal [UNINVOLVED_PRINCIPAL] auf einer Identität ohne die Rolle, das Modell mit
+     * der Bedingung auf `name` und ein Objekt des Prüftyps, das sie erfüllt. Die Beziehung des Prozesses gäbe der zweiten
+     * Identität das Leserecht an ihm.
+     */
     fun prepareEmittedLink(): EmittedLink {
         seedTeamBackground()
         app.unitOfWork.execute(scope) { tx ->

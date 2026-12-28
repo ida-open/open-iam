@@ -335,6 +335,11 @@ internal object MutationRightsModel {
         """.trimIndent().toByteArray()
     }
 
+    /**
+     * Zwei Prozesse, verbunden allein über [DECLARED_EVENT]: [EMIT_PROCESS] erzeugt es bei der Änderung einer Identität,
+     * [EMITTED_LINK_PROCESS] wartet ab der Änderung eines Objekts des Prüftyps darauf und legt danach [LINK] von [probe]
+     * zu [target] an. Beide Kennungen sind Literale; kein Schritt liest einen Wert eines Objekts.
+     */
     fun emittedLinkRules(probe: UUID, target: UUID): ByteArray = """
         {"formatVersion":"1","packageId":"emitted-link","version":"1","schemaRefs":["$TYPE","identity"],"rules":[],
          "processes":[{"id":"$EMIT_PROCESS",
