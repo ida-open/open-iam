@@ -170,6 +170,12 @@ und `RuleChecker.kt` mit [slice-303](../open/slice-303-entscheidungswirkungen-an
 | `PSEUDO-E2E-023` | [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | DoD Auswertung / Übergabe | P1 bis P9, C1 / T1, T2 |
 
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `PseudonymizedAttributeUseTest` „der Vergleich am Pfad bleibt in Bedingungen und Befehlen gesperrt“ | `PseudonymizedAttributeUseTest` „einzelne Werte am Pfad sind in Entscheidung und Befehl zulaessig“ | `PseudonymizedAttributeUseTest` „der Vergleich am Pfad bleibt in Validierungen gesperrt“ · `PseudonymizedAttributeUseTest` „ein Pfad gibt weder fremde Attribute noch Sammlungen oder Ausdruecke frei“ |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
