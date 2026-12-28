@@ -71,7 +71,8 @@ class DefaultReidentification(
         val attributes = attributeIds.toList()
         return transactions.run(context, AuditReidentificationPhase.REQUESTED, commandId) { session ->
             val command = session.command("request", commandId, mapOf(
-                "typeId" to typeId, "objectId" to objectId.toString(), "attributeIds" to attributes, "purpose" to purpose.name,
+                "typeId" to typeId, "objectId" to objectId.toString(),
+                "attributeIds" to attributes, "purpose" to purpose.name,
             ))
             validate(typeId, attributes)
             val ref = GrantObject(typeId, objectId)
@@ -137,7 +138,9 @@ class DefaultReidentification(
 
     private fun checkAttributes(typeId: String, attributes: List<String>) {
         val properties = catalog.snapshot(typeId)?.propertyDefinitions.orEmpty().associateBy { it.attributeId }
-        val modes = attributes.map { properties[it]?.pseudonymization ?: throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED) }
+        val modes = attributes.map {
+            properties[it]?.pseudonymization ?: throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        }
         if (modes.any { it != Pseudonymization.TOKENIZED }) {
             throw BlfException(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE)
         }

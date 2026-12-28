@@ -718,7 +718,8 @@ class Basiskomposition(
     /** Die Ausführung verwendet die beim Start gebundene Policy und die Tresorformen des Objektspeichers. */
     val reidentification: ReidentificationPort = DefaultReidentification(
         unitOfWork, authorization, objectStore, identity?.principals, counters, audit, clock, ledger, securityRecords,
-        catalog, pseudonymVault, pseudonymKeys, initialized, correlationIds, engineObservability, reidentificationGrantTtl,
+        catalog, pseudonymVault, pseudonymKeys, initialized, correlationIds, engineObservability,
+        reidentificationGrantTtl,
     )
 
     val queries: ObjectQueryPort = object : ObjectQueryPort by objects {}

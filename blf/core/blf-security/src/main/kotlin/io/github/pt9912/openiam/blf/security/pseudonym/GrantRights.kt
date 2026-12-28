@@ -44,7 +44,8 @@ internal class GrantRights(
             if (type == null || id == null) question
             else {
                 val current = subjects.find(tx, tenant, type, id, false)
-                question.copy(resource = target(GrantObject(type, id), current).copy(attributeId = resource.attributeId))
+                val updated = target(GrantObject(type, id), current)
+                question.copy(resource = updated.copy(attributeId = resource.attributeId))
             }
         })
     }

@@ -20,7 +20,7 @@ import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import java.util.UUID
 
-/** Die Freigabe enthält allein Kennungen und Verfahrensdaten. Die Zeilensperre trägt auch das Feststellen des Ablaufs. */
+/** Die Zeilensperre schützt auch das Feststellen des Ablaufs. */
 internal class GrantRecords(private val store: RecordStore) {
     fun insert(tx: Transaction, grant: ReidentificationGrant) {
         val fields = mapOf(

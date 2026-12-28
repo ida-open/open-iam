@@ -130,7 +130,8 @@ internal class GrantTransactions(
         context: SecurityContext, grant: ReidentificationGrant, phase: AuditReidentificationPhase, error: ErrorCode?,
     ) = AuditEventDraft(
         tenantId = grant.tenantId, auditId = UUID.randomUUID(), actor = Actor(context.issuer, context.principalId),
-        action = "REIDENTIFICATION", objectRef = ObjectRef("OBJECT", grant.objectRef.typeId, grant.objectRef.id.toString(), null),
+        action = "REIDENTIFICATION",
+        objectRef = ObjectRef("OBJECT", grant.objectRef.typeId, grant.objectRef.id.toString(), null),
         occurredAt = clock.now(), correlationId = context.correlationId,
         outcome = if (error == null) "EXECUTED" else "REJECTED", reasonCode = error?.name,
         reidentification = AuditReidentification(
