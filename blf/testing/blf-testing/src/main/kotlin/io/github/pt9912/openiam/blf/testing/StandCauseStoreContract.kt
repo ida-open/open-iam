@@ -141,7 +141,7 @@ object StandCauseStoreContract {
         }
     }
 
-    /** @spec PERS-CT-29 Angebotslage pro Art und Mandant, auch ohne Träger und nach Objektlöschung */
+    /** PERS-CT-29 Angebotslage pro Art und Mandant, auch ohne Träger und nach Objektlöschung */
     private fun offerCases(subject: StandCauseStoreSubject) = with(subject) {
         val offers = StandKey.Offers(TYPE)
         val other = StandKey.Offers(OTHER_OBJECT_TYPE)

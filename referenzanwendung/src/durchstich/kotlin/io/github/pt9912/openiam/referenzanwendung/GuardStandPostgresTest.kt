@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -54,19 +55,41 @@ class GuardStandPostgresTest {
     fun `nur der Urheber der Verknuepfung sperrt seinen Vorteil`() {
         for (self in listOf(false, true)) {
             fixture("stand-guard-$self").use { test ->
-                val before = test.versionOf("identity", test.otherIdentity)
+                val principal = if (self) MutationRightsFixture.OTHER_PRINCIPAL else "dritter"
                 test.app.unitOfWork.execute(test.scope) { tx ->
                     PostgresStandCauseStore(test.objects).unite(tx, test.tenant, StandKey.Link(test.otherIdentity),
-                        author(if (self) MutationRightsFixture.OTHER_PRINCIPAL else "dritter"))
+                        author(principal))
                 }
-                if (self) {
-                    rejected(test)
-                    assertEquals(before, test.versionOf("identity", test.otherIdentity))
-                } else {
-                    execute(test, false)
-                    assertEquals(checkNotNull(before) + 1, test.versionOf("identity", test.otherIdentity))
-                }
+                process(test, if (self) ErrorCode.OWN_ADVANTAGE_REJECTED else null)
             }
+        }
+    }
+
+    /** @spec SPEC-402 Nr. 7 i) Der angewandte Sperrvermerk gibt unbekannte Urheber an den Schritt weiter. */
+    @Test
+    fun `nach dem Entfernen durch den Archivvermerk fehlt die Herkunft im Prozess`() {
+        fixture("guard-mark").use { test ->
+            val source = link(test)
+            test.applyUnlink(source.first)
+            assertTrue(test.standCause(StandKey.Link(test.otherIdentity)).unknown)
+            process(test, ErrorCode.CAUSES_MISSING)
+        }
+    }
+
+    private fun process(test: MutationRightsFixture, rejection: ErrorCode?) {
+        val holder = test.otherIdentity
+        val before = checkNotNull(test.versionOf("identity", holder))
+        val audits = test.updateAudits(holder)
+        test.activateBytes(MutationRightsModel.linkCommand(holder))
+        test.updateIdentity(test.actorIdentity, "x_given_name", "start", "ausloeser", test.context)
+        test.drainProcesses()
+        val state = if (rejection == null) "COMPLETED" else "FAILED"
+        assertEquals(listOf(state), test.instances("abteilung_setzen", test.actorIdentity))
+        assertEquals(if (rejection == null) before + 1 else before, test.versionOf("identity", holder))
+        val department = if (rejection == null) TEAM_VALUE else "vertrieb"
+        assertEquals(TypedValue.Text(department), test.calculated("identity", holder, "x_department").first)
+        if (rejection != null) {
+            assertEquals(listOf("REJECTED" to rejection.name), test.updateAudits(holder).drop(audits.size))
         }
     }
 
@@ -123,17 +146,13 @@ class GuardStandPostgresTest {
             val before = test.versionOf("identity", test.otherIdentity)
             val work = FutureTask { execute(test, snapshot) }
             try {
-                test.app.unitOfWork.execute(test.scope) { tx ->
-                    val table = "iam_source_revision"
-                    val revision = Record(mapOf("revision" to TypedValue.Integer(1)))
-                    if (test.records.get(tx, test.tenant, table, emptyList(), LockMode.EXCLUSIVE) == null) {
-                        test.records.insert(tx, test.tenant, table, revision)
-                    }
-                }
+                val linkId = link(test).second
                 test.app.unitOfWork.execute(test.scope) { tx ->
                     val change = Record(mapOf("revision" to TypedValue.Integer(2)))
                     check(test.records.update(tx, test.tenant, "iam_source_revision",
                         emptyList(), Record(emptyMap()), change))
+                    check(test.records.delete(tx, test.tenant, "iam_source_link", listOf(RecordValue.Uuid(linkId)),
+                        Record(mapOf("version" to TypedValue.Integer(1)))))
                     PostgresStandCauseStore(test.objects).unite(tx, test.tenant, StandKey.Link(test.otherIdentity),
                         author(MutationRightsFixture.OTHER_PRINCIPAL))
                     Thread(work).start()
@@ -151,6 +170,27 @@ class GuardStandPostgresTest {
                 work.cancel(true)
             }
         }
+    }
+
+    private fun link(test: MutationRightsFixture): Pair<UUID, UUID> {
+        val source = RecordValue.Uuid(UUID.randomUUID())
+        val link = RecordValue.Uuid(UUID.randomUUID())
+        val first = TypedValue.Integer(1)
+        test.app.unitOfWork.execute(test.scope) { tx ->
+            if (test.records.get(tx, test.tenant, "iam_source_revision", emptyList(), LockMode.EXCLUSIVE) == null) {
+                test.records.insert(tx, test.tenant, "iam_source_revision", Record(mapOf("revision" to first)))
+            }
+            test.records.insert(tx, test.tenant, "iam_source", Record(mapOf(
+                "source_id" to source, "state" to TypedValue.Text("ACTIVE"), "version" to first,
+                "effective_version" to first,
+            )))
+            test.records.insert(tx, test.tenant, "iam_source_link", Record(mapOf(
+                "source_id" to source, "link_id" to link, "identity_id" to RecordValue.Uuid(test.otherIdentity),
+                "key_id" to TypedValue.Text("active"), "correlation_mac" to TypedValue.Text("0".repeat(43)),
+                "version" to first,
+            )))
+        }
+        return source.value to link.value
     }
 
     private fun awaitRevisionLock(test: MutationRightsFixture) {

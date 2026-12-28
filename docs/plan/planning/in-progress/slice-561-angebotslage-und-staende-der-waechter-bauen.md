@@ -162,7 +162,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/README.md`, `harness/sensors/` | update | Zeilen der geänderten Läufe |
 | `ProcessCommandChecks.kt`, `ObjectMutationHooks.kt` | update | Beide Prozesspfade teilen sich das Vereinigen der Lesemengen und die erneute Prüfung |
 | `ProcessGuardTest.kt`, `ProcessValidationFixture.kt`, `ObjectValidationFixture.kt`, `TestGuard.kt` | update oder neu | L4 bis L6, L10, L12 bis L15 |
-| `GuardStandPostgresTest.kt`, `MutationRightsFixture.kt`, `BoundUpdateCommand.kt` | update oder neu | L1, L2, L8 und L9 am gebundenen Handler |
+| `GuardStandPostgresTest.kt`, `MutationRightsFixture.kt`, `MutationRightsModel.kt`, `BoundUpdateCommand.kt` | update oder neu | L1 bis L3 im Prozess, L8 und L9 am gebundenen Handler |
 | `Basiskomposition.kt`, `BasiskompositionTest.kt` | update | B1 und interne Bindung des Handlers für die Wahl des Isolationsgrads |
 
 Ergänzung nach dem Abgleich: In den Testquellen nennen auch die Doppel der Provisionierung und der Engine den
