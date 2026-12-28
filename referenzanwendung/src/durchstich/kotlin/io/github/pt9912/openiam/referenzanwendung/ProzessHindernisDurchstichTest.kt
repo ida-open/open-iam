@@ -160,7 +160,7 @@ class ProzessHindernisDurchstichTest {
         fun paket(start: String, rules: String = "", read: Boolean = false): ByteArray {
             val person = path("\$id", PERSON_LINK)
             val chosen = if (read) """{"op":"if","args":[{"op":"eq","args":[${path("name", UNIT_LINK)},
-                {"op":"literal","type":"TEXT","value":"berichte"}]},$person,${own("vorher")}]}""" else person
+                {"op":"literal","type":"TEXT","value":"berichte"}]},$person,${own("ziel")}]}""" else person
             return """{"formatVersion":"1","packageId":"hindernis","version":"1",
                 "schemaRefs":["$MEMBER","$UNIT","identity"],"rules":[$rules],
                 "processes":[{"id":"$PROCESS","trigger":{"eventType":"RelationChanged.v2","relationTypeId":"$PERSON_LINK",
