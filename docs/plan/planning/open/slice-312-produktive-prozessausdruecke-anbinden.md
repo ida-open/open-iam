@@ -46,7 +46,8 @@ zutraf. Der Wert ist geprüft, folgt dem gewählten Kandidaten und trägt die Ur
   nutzt denselben Leser und dieselbe Auswertung.
 - Keine Regel mit `REQUEST_ACTION` — [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 - Kein Vergleich pseudonymisierter Attribute im Feld —
-  [slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Die Abweisung unzulässiger Verwendung
+  [slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
+  Die Abweisung unzulässiger Verwendung
   gilt (P5).
 - Keine Suche über mögliche Wege — [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
 

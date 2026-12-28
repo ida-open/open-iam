@@ -48,7 +48,8 @@ läuft. Prozessfelder und Entscheidungsregeln dürfen den Vergleich über Relati
   [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
   baut sie;
   hier prüft ein Fall den Code bis zum Prozesskern.
-- Kein `result` und keine Eingaben daraus — [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md). Keine
+- Kein `result` und keine Eingaben daraus —
+  [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md). Keine
   Wirkung `REQUEST_ACTION` — [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 
 ## 2. Definition of Done
@@ -171,7 +172,8 @@ auf `main`. Kein Slice in `in-progress/` nennt in §3 `ProcessStepEvaluation.kt`
 [Planreview](../../../reviews/2026-12-25-slice-635-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau nach Angabe
 des Koordinators am 2026-12-25 freigegeben, nach slice-615 und slice-434.
 
-**[slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) darf daneben laufen:** Beide geben in
+**[slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) darf daneben laufen:**
+Beide geben in
 `RuleChecker.kt` je eine eigene Art von Ausdruck frei und reichen in `Basiskomposition.kt` dieselbe Quelle an
 verschiedene Klassen. Wer als Zweiter auf `main` geht, gleicht beide Stellen ab und erzeugt die Sollform neu.
 

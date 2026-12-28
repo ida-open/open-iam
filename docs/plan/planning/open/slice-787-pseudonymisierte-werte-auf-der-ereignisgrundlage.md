@@ -58,7 +58,8 @@ nutzbaren Schlüssel, obwohl nichts geschrieben wird.
 
 - Keine Ausgänge bei offener Position —
   [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
-- Kein neuer Vergleich — [slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) bindet ihn auch
+- Kein neuer Vergleich —
+  [slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) bindet ihn auch
   an gespeicherte Eingaben.
 - Keine berechneten Attribute auf O — [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md).
 - Keine Wiederholungsregel bei Ausfall der Schlüsselverwaltung — sie steht seit
@@ -143,7 +144,8 @@ Dazu A15 aus [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrund
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) vorher in `done/` liegen.
 
 Den vernichteten Schlüssel (früher O3) belegt
-[slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) mit P9 (c), den Ausfall an gespeicherten
+[slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md)
+mit P9 (c), den Ausfall an gespeicherten
 Eingaben mit P9 (d).
 
 **Satztabelle:**

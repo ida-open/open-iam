@@ -127,7 +127,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** etwa 12 Kotlin-Dateien, davon 8 im Hauptcode. **Gemeinsame Dateien:** `RuleChecker.kt` und
-`Basiskomposition.kt` mit [slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md); beide dürfen
+`Basiskomposition.kt` mit
+  [slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md); beide dürfen
 nebeneinander laufen: Jeder gibt in `RuleChecker.kt` eine eigene Art von Ausdruck frei und reicht in
 `Basiskomposition.kt` dieselbe Quelle an eine andere Klasse. Wer als Zweiter auf `main` geht, gleicht beide Stellen ab
 und erzeugt die Sollform neu.
