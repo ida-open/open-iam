@@ -71,7 +71,10 @@ class PseudonymSchluesselabgleichDurchstichTest {
     @Test
     fun `Auswahl beider Arten trennt Seiten Rechte und Audit bei gleichem Klartext`() = world("suche-beide") { w ->
         val setup = listOf("nick", "pin")
-        val ids = listOf(w.create("nick" to marker, "pin" to marker), w.create("nick" to marker, "pin" to marker))
+        val first = w.create("nick" to marker, "pin" to marker)
+        w.stand.introduce(w.tenant, "mac-2", MAC, 256, NOW.minusSeconds(50))
+        assertEquals("mac-2", w.stand.activeKeyId(w.tenant, MAC))
+        val ids = listOf(first, w.create("nick" to marker, "pin" to marker))
             .sortedBy(UUID::toString)
         w.create("nick" to "anders", "pin" to "anders")
         val output = recordOutputs { checkSelection(w, ids, setup) }
