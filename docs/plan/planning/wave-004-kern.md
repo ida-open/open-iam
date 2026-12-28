@@ -771,7 +771,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Er läuft nicht neben slice-642, slice-774, slice-767 oder slice-648. Den Teil zu `REQUEST_ASSIGNMENT` trägt
     slice-616 in `wave-005-iam`.
   - Szenarien ohne eigenen Bau:
-    [slice-644](in-progress/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) ohne offenen Vorgänger;
+    [slice-644](in-progress/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md)
+    ohne offenen Vorgänger;
     [slice-645](in-progress/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) nach slice-614;
     [slice-646](in-progress/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md)
     nach slice-302, ohne offenen Vorgänger.
