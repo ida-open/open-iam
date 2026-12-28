@@ -76,12 +76,13 @@ internal class Festschreibungen {
         }
         private var inserted = false
         private var advisory = false
+        private val acquired = mutableListOf<String>()
 
         override fun prepareStatement(sql: String): PreparedStatement {
             if (second.get() == true) {
                 secondBackend = backend
                 if (advisory) {
-                    listOf("blf_process_correlation", "blf_process_instance").firstOrNull { it in sql }?.let(lockOrder::add)
+                    listOf("blf_process_correlation", "blf_process_instance").firstOrNull { it in sql }?.let(acquired::add)
                 }
                 advisory = sql == "SELECT pg_advisory_xact_lock(?)"
             }
@@ -95,11 +96,16 @@ internal class Festschreibungen {
                 check(released.await(LIMIT, TimeUnit.SECONDS)) { "Die Überschneidung wird nicht freigegeben" }
             }
             inserted = false
+            if ("blf_process_correlation" in acquired) lockOrder.addAll(acquired)
+            acquired.clear()
+            advisory = false
             target.commit()
         }
 
         override fun rollback() {
             inserted = false
+            acquired.clear()
+            advisory = false
             target.rollback()
         }
     }
