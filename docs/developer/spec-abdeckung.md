@@ -538,7 +538,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SEC-29](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 2 |
 | [SEC-41](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 4 | 0 | 0 | 0 |
 | [SEC-52](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 1 | 0 | 0 | 0 |
-| [SEC-53](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 17 |
+| [SEC-53](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 23 |
 | [SEC-530](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 7 | 0 | 0 | 1 |
 | [SEC-73](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 1 |
 | [SEC-93](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 2 | 0 | 0 | 1 |
@@ -690,7 +690,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-392](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-393](../../spec/specification.md#3-defaults-und-konstanten) | 6 | 0 | 0 | 0 |
 | [SPEC-401](../../spec/specification.md#spec-401--befehle-eines-prozesses) | 268 | 0 | 0 | 41 |
-| [SPEC-402](../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) | 96 | 0 | 3 | 35 |
+| [SPEC-402](../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) | 96 | 0 | 3 | 37 |
 | [SPEC-403](../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) | 2 | 0 | 0 | 0 |
 | [SPEC-406](../../spec/specification.md#5-metriken-und-tracing-felder) | 0 | 0 | 0 | 1 |
 | [SPEC-408](../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) | 4 | 0 | 0 | 0 |
@@ -1427,7 +1427,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [REG-E2E-017](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 1 |
 | [SEC-24](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 1 |
 | [SEC-29](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 2 |
-| [SEC-53](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 17 |
+| [SEC-53](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 23 |
 | [SEC-73](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 1 |
 | [SPEC-057](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 4 |
 | [SPEC-085](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 2 |

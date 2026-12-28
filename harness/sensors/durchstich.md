@@ -472,6 +472,12 @@ Kennung mit und ohne Kettenkopf. Die Schlüssel entstehen im Lauf. · seit slice
 
 ## Urheber gelesener Stände
 
+`ProzessHindernisDurchstichTest` prüft die Rolle für U nach einem ersten Schritt. U ermöglicht die Division durch einen
+Wertwechsel oder gibt den Platz für eine Beziehung frei, jeweils vor dem ersten Versuch und nach einem gezählten
+Fehlversuch. Die Zuweisung gelingt mit den Urhebern des Auslösers und der gelesenen Werte. Verwendet ein Zweig das
+Divisionsergebnis oder liest der Rollenbefehl die Beziehung, scheitert die Zuweisung am eigenen Vorteil. Dasselbe gilt,
+wenn U ein Ereignis mit passender Korrelation zum Warteschritt beiträgt. Bei einem Ereignis von X gelingt sie.
+
 `ProzessUrheberDurchstichTest` fährt Prozesse, deren begünstigte Person einen gelesenen oder geprüften Stand selbst
 geschrieben hat, während eine andere sie auslöst: Beziehung und Zielobjekt eines Pfads, fremd überschriebene und
 gleiche Werte, auch pseudonymisiert und nach einem Schlüsselwechsel, den Auslöser `RelationChanged.v2`, die Kopie eines
