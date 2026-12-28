@@ -1,0 +1,217 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.InboundMessage
+import io.github.pt9912.openiam.blf.api.IntakeResult
+import io.github.pt9912.openiam.blf.api.OutboxEntry
+import io.github.pt9912.openiam.blf.api.RecalculationCause
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RelationDeletion
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
+import java.nio.file.Path
+import java.time.Duration
+import java.util.UUID
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.api.io.TempDir
+
+/** Das Double hält die bestätigten Nachrichten über die Lebensdauer der gespeicherten Zeilen hinaus. */
+@ExtendWith(ReferenzStartarchiv::class)
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class CatchupScenarioDurchstichTest {
+    private lateinit var url: String
+    private lateinit var archive: ArchivePostgresFixture
+    private val scenario = CatchupScenario.load()
+    private val setup = scenario.fields("setup")
+    private val expected = scenario.fields("expected")
+    private val steps = (scenario["steps"] as List<*>).map { it as ScenarioFields }
+
+    @BeforeAll
+    fun schema(@TempDir work: Path) {
+        url = installDerivedSchema("catchup_scenario", MutationRightsFixture.schema(), work)
+        archive = ArchivePostgresFixture(work.resolve("catchup-archive"))
+    }
+
+    @AfterAll
+    fun closeArchive() {
+        if (::archive.isInitialized) archive.close()
+    }
+
+    /**
+     * @spec SPEC-085 E2E-042 Nachholen im Kern mit Broker-Double, verteilter Lauf in slice-512
+     * @spec SPEC-083 Schritte und fachliche Erwartungen aus dem Fixture
+     */
+    @Test
+    fun `Wertänderung und entfernte Relation wirken auch nach Ablauf der Aufbewahrung genau einmal`() {
+        val commands = steps.filter { "command" in it }.map { it.fields("command") }
+        assertEquals(listOf("update", "deleteRelation"), commands.map { it["operation"] })
+        for (command in commands) {
+            for (purge in listOf(false, true)) runCase(command, purge)
+        }
+    }
+
+    /** @spec SPEC-085 E2E-042 Gegenprobe am selben Prozess innerhalb der Frist */
+    @Test
+    fun `rechtzeitiges Ereignis startet den Beobachter genau einmal`() {
+        val command = steps.first { "command" in it }.fields("command")
+        fixture("catchup_timely").use { test ->
+            val change = prepare(test, command)
+            val row = change.single()
+            assertEquals("ObjectChanged.v2", row.type)
+            test.deliver(row, CalculationGraphFixture.PROCESS_SUBSCRIPTION)
+            assertEquals(1L, test.instancesFrom(row))
+        }
+    }
+
+    private fun fixture(name: String): MutationRightsFixture {
+        val days = (setup["retentionDays"] as Long).toInt()
+        return MutationRightsFixture(
+            url, name, archive.archive(), messaging = CalculationMessaging(ProbeBrokerPublisher(), BrokerSignalsProbe(), days),
+        )
+    }
+
+    private fun prepare(test: MutationRightsFixture, command: ScenarioFields): List<OutboxEntry> = with(test) {
+        val link = seedRelation(MutationRightsModel.LINK, probe, otherIdentity)
+        seedRelation(MutationRightsModel.OTHER_LINK, probe, actorIdentity)
+        activateBytes(MutationRightsModel.bytes("1", true, catchup = true))
+        val rules = activateBytes(rules())
+        drainActivations()
+        drainCalculations()
+        assertEquals(expected["snapshotVersion"], rules.version)
+        assertEquals(MutationRightsModel.PERMISSION, setup["permission"])
+        assertEquals(TypedValue.Text(setup["input"] as String) to false, summary(probe))
+        app.queries.get(context, MutationRightsModel.TYPE, probe)
+        val previous = pending().map { it.eventId }.toSet()
+        check(command["port"] == "commands")
+        val value = command.fields("input")["value"] as String
+        when (command["operation"]) {
+            "update" -> updateIdentity(otherIdentity, "x_given_name", value, "change", context)
+            "deleteRelation" -> {
+                check(value == "input")
+                app.commands.deleteRelation(context, RelationDeletion("remove", MutationRightsModel.LINK, link.relationId, 1))
+            }
+            else -> error("Unbekannter Befehl: $command")
+        }
+        pending().filter { it.eventId !in previous && it.type in setOf("ObjectChanged.v2", "RelationChanged.v2") }
+            .also { check(it.isNotEmpty()) }
+    }
+
+    private fun runCase(command: ScenarioFields, purge: Boolean) {
+        val update = command["operation"] == "update"
+        val signals = BrokerSignalsProbe()
+        val days = setup["retentionDays"] as Long
+        val messaging = CalculationMessaging(ProbeBrokerPublisher(), signals, days.toInt())
+        MutationRightsFixture(url, "catchup_${if (update) "value" else "link"}_$purge", archive.archive(), messaging = messaging).use { test ->
+            val late = test.prepareLate(command, days, purge)
+            val causes = late.map { it.aggregateId }.toSet()
+            val jobs = test.jobsFor(test.probe).filter { it.cause is RecalculationCause.Change && it.causeId in causes }
+            assertEquals(causes, jobs.map { it.causeId }.toSet())
+            assertEquals(expected.fields("outbox")["jobs"], jobs.size.toLong())
+            assertEquals(expected["snapshotVersion"], jobs.single().ruleVersion.version)
+            test.app.queries.get(test.context, MutationRightsModel.TYPE, test.probe)
+            val before = test.pending().map { it.eventId }.toSet()
+            test.calculateAll()
+            val fresh = test.pending().single { it.eventId !in before && it.aggregateId == test.probe &&
+                it.type == "ObjectChanged.v2" }
+            val value = if (update) TypedValue.Text(expected.fields("objectState")["change"] as String) else UndeterminedValue
+            if (!update) assertEquals(expected.fields("objectState")["unlink"], "UNDETERMINED")
+            assertEquals(value, test.summary(test.probe).first)
+            val rejection = assertThrows<BlfException> {
+                test.app.queries.get(test.context, MutationRightsModel.TYPE, test.probe)
+            }
+            assertEquals(expected["decisionTrace"], rejection.code.name)
+            val action = if (update) "OBJECT_UPDATE" else "RELATION_DELETE"
+            assertEquals(expected["audit"], test.audit(action).first().first)
+            resume(test, late, fresh, signals)
+            val after = test.jobsFor(test.probe).filter { it.cause is RecalculationCause.Change && it.causeId in causes }
+            assertEquals(jobs.map { it.jobId }, after.map { it.jobId })
+            assertEquals(RecalculationStatus.COMPLETED, after.single().status)
+        }
+    }
+
+    private fun MutationRightsFixture.prepareLate(command: ScenarioFields, days: Long, purge: Boolean): List<OutboxEntry> {
+        val faults = steps.filter { "fault" in it }.map { it.fields("fault") }
+        assertEquals(CatchupScenario.actions.keys, faults.map { it.keys.single() })
+        check(faults.first().fields("PAUSE_CONSUMER")["role"] == "recalculation")
+        val late = prepare(this, command)
+        val outbox = PostgresOutboxStore()
+        val sent = now
+        app.unitOfWork.execute(scope) { tx -> late.forEach { outbox.markSent(tx, tenant, it.eventId, sent) } }
+        advance(Duration.parse(faults[1].fields("ADVANCE_CLOCK")["duration"] as String))
+        val cutoff = now.minus(Duration.ofDays(days))
+        check(cutoff > sent)
+        if (purge) {
+            check(faults[2].fields("PURGE_OUTBOX")["sentUntil"] == "beforeRetention")
+            app.unitOfWork.execute(scope) { tx -> outbox.purgeSent(tx, tenant, cutoff, 100) }
+        }
+        late.forEach { assertEquals(!purge, present(it)) }
+        val work = BackgroundWork.valueOf(faults[3].fields("RUN_WORK")["work"] as String)
+        app.recalculationCatchup.runDue(work, WorkScope.Tenant(tenant))
+        check(faults.last().fields("RESUME_CONSUMER")["role"] == "recalculation")
+        return late
+    }
+
+    private fun resume(test: MutationRightsFixture, late: List<OutboxEntry>, fresh: OutboxEntry, signals: BrokerSignalsProbe) {
+        for (row in late) {
+            for (subscription in listOf(CalculationGraphFixture.SUBSCRIPTION, CalculationGraphFixture.PROCESS_SUBSCRIPTION)) {
+                val before = signals.counts.size
+                test.deliver(row, subscription)
+                val code = signals.counts.drop(before).mapNotNull { it.attributes["code"] }.single()
+                assertEquals(expected.fields("outbox")["late"], code)
+            }
+            assertEquals(expected.fields("processState")["late"], test.instancesFrom(row))
+        }
+        test.deliver(fresh, CalculationGraphFixture.PROCESS_SUBSCRIPTION)
+        assertEquals(expected.fields("processState")["fresh"], test.instancesFrom(fresh))
+    }
+
+    private fun MutationRightsFixture.deliver(row: OutboxEntry, subscription: String) {
+        val result = checkNotNull(app.calculationIntake).receive(subscription, InboundMessage(row.type, row.headers, row.body))
+        assertEquals(IntakeResult.ACKNOWLEDGE, result)
+    }
+
+    private fun MutationRightsFixture.pending() = app.unitOfWork.execute(scope) { tx ->
+        PostgresOutboxStore().unsent(tx, tenant, null, 100)
+    }
+
+    private fun MutationRightsFixture.present(row: OutboxEntry) = count(row.eventId, "SELECT count(*) FROM blf_outbox WHERE tenant_id = ? AND event_id = ?") == 1L
+
+    private fun MutationRightsFixture.instancesFrom(row: OutboxEntry) =
+        count(row.eventId, "SELECT count(*) FROM blf_process_instance WHERE tenant_id = ? AND trigger_event_id = ?")
+
+    private fun MutationRightsFixture.count(event: UUID, sql: String) = connect().use { connection ->
+        connection.prepareStatement(sql).use { query ->
+            query.setString(1, tenant.value)
+            query.setObject(2, event)
+            query.executeQuery().use { rows ->
+                check(rows.next())
+                rows.getLong(1)
+            }
+        }
+    }
+
+    private fun rules(): ByteArray {
+        val type = MutationRightsModel.TYPE
+        val link = MutationRightsModel.LINK
+        return """
+            {"formatVersion":"1","packageId":"catchup","version":"1","schemaRefs":["$type","identity"],
+             "rules":[{"ruleId":"summary","typeId":"$type","effect":{
+               "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"summary",
+               "value":{"op":"attr","source":"resource","name":"x_given_name","path":["$link"]}
+             }}],
+             "processes":[{"id":"input_change","trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"UPDATED"},
+               "steps":[{"stepId":"wait","type":"WAIT_FOR_TIMER","durationSeconds":"60"}]},
+              {"id":"summary_change","trigger":{"eventType":"ObjectChanged.v2","typeId":"$type","change":"UPDATED"},
+               "steps":[{"stepId":"wait","type":"WAIT_FOR_TIMER","durationSeconds":"60"}]}]}
+        """.trimIndent().toByteArray()
+    }
+}

@@ -82,10 +82,17 @@ internal class MutationRightsFixture(
     name: String,
     private val archive: PostgresArchive,
     schemaRead: Boolean = false,
+    private val messaging: CalculationMessaging? = null,
 ) : AutoCloseable {
     val tenant = TenantId(name)
     val scope = TransactionScope.Tenant(tenant)
-    private val now = Instant.parse("2099-01-01T00:00:00Z")
+    var now = Instant.parse("2099-01-01T00:00:00Z")
+        private set
+
+    fun advance(duration: java.time.Duration) {
+        now = now.plus(duration)
+    }
+
     private val principal = Actor("https://idp.example", "operator")
     private val lookup = PgLookupKeys()
     private val signing =
@@ -122,6 +129,7 @@ internal class MutationRightsFixture(
         registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive, identityMarkArchive = archive,
         lease = { take -> { take().let { probe?.observe(it) ?: it } } },
         declaredEventTypes = listOf(MutationRightsModel.DECLARED_EVENT),
+        calculationMessaging = messaging,
         assignmentParticipant = DesiredStateParticipant { _, _, identityIds, _, _ -> reported += identityIds },
     )
 

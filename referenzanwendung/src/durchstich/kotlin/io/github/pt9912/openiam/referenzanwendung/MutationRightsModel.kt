@@ -68,13 +68,14 @@ internal object MutationRightsModel {
      */
     fun bytes(
         version: String, readAllowedAfter: Boolean?, plainRead: Boolean = false, group: Boolean = false,
-        prohibitions: Boolean = false,
+        prohibitions: Boolean = false, catchup: Boolean = false,
     ): ByteArray {
         val rules = buildList {
             add(rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"))
             add(rule("write", listOf("object.create", "object.update", "object.delete", "attribute.write"), resource()))
             add(rule("link", listOf("relation.create", "relation.delete"), resource()) + mapOf("target" to "ANY"))
             add(rule("target", listOf("object.read"), mapOf("typeId" to "identity")))
+            if (catchup) add(rule("input", listOf("object.update", "attribute.write"), mapOf("typeId" to "identity")))
             if (plainRead) add(rule("plain", listOf("object.read"), resource()) + mapOf(
                 "permission" to PERMISSION, "path" to listOf(step(LINK, "FORWARD")),
             ))
@@ -93,7 +94,8 @@ internal object MutationRightsModel {
                 val expected = if (readAllowedAfter) "nachher" else "niemals"
                 add(rule("read", listOf("object.read"), resource()) + mapOf(
                     "permission" to PERMISSION,
-                    "path" to listOf(mapOf("relation" to LINK, "direction" to "FORWARD", "repeat" to "ONCE")),
+                    "path" to listOf(mapOf("relation" to if (catchup) OTHER_LINK else LINK,
+                        "direction" to "FORWARD", "repeat" to "ONCE")),
                     "condition" to mapOf("op" to "eq", "args" to listOf(
                         mapOf("op" to "attr", "source" to "resource", "name" to "summary"),
                         mapOf("op" to "literal", "type" to "TEXT", "value" to expected),
