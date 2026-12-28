@@ -621,11 +621,7 @@ object RulePackageReader {
             OBJECT_CHANGED -> objectChangedTrigger(trigger, triggerPath)
             RELATION_CHANGED -> relationChangedTrigger(trigger, triggerPath)
             ROLE_ASSIGNMENT_CHANGED -> roleAssignmentTrigger(trigger, triggerPath, declarations)
-            else -> {
-                val filter = trigger["typeId"]?.let { strValue(it, "$triggerPath.typeId") }
-                filter?.let { matches(it, IDENTIFIER, "$triggerPath.typeId") }
-                declaredTrigger(trigger, triggerPath, type, declarations, filter)
-            }
+            else -> declaredTrigger(trigger, triggerPath, type, declarations, ::strValue)
         }
     }
 
@@ -843,11 +839,16 @@ private fun known(fields: Map<String, JsonValue>, allowed: Set<String>, path: St
 }
 
 private fun declaredTrigger(
-    fields: Map<String, JsonValue>, path: String, type: String, declarations: ProcessDeclarations?, filter: String?,
+    fields: Map<String, JsonValue>, path: String, type: String, declarations: ProcessDeclarations?,
+    read: (JsonValue, String) -> String,
 ): Trigger {
     known(fields, setOf("eventType", "typeId"), path)
     if (type.isBlank() || declarations?.eventTypes?.none { it.type == type && it.declared } == true) {
         throw PackageFormatException("$path.eventType", "kein deklarierter Ereignistyp")
+    }
+    val filter = fields["typeId"]?.let { read(it, "$path.typeId") }
+    if (filter != null && !RulePackageReader.IDENTIFIER.matches(filter)) {
+        throw PackageFormatException("$path.typeId", "hat nicht die verlangte Form")
     }
     return Trigger(type, filter, change = null)
 }
