@@ -16,7 +16,7 @@ Prozesses“, „Negative (Kreis deklarierter Ereignisse)“) ·
 **Berührte Spec-Stellen:** `SPEC-005` Nr. 5 b) und d), Nr. 6 · `SPEC-440` Nr. 6 h) · `SPEC-457` Nr. 3 · `SPEC-461` Nr. 2
 a) · `SPEC-462` Nr. 2 und Nr. 6 d) · `SPEC-465` Nr. 1 und Nr. 4 · `SPEC-466` (`REG-E2E-020`) — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-736)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-24.
 
