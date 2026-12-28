@@ -150,6 +150,8 @@ object StandCauseStoreContract {
         setup(A)
         oracle(read(A, offers) == operation) { "Einrichtung überträgt keinen Objektstand auf die Angebotslage" }
         unite(A, offers, first)
+        oracle(read(A, other) == operation) { "Erste Vereinigung gilt nur für ihre Relationsart" }
+        oracle(read(B, offers) == operation) { "Erste Vereinigung gilt nur für ihren Mandanten" }
         unite(A, offers, unknown)
         unite(A, other, second)
         unite(B, offers, second)
