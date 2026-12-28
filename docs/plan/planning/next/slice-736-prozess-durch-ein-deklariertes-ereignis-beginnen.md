@@ -37,11 +37,11 @@ Ereignisse, und `WAIT_FOR_EVENT` nimmt sie an; den Inhalt baut `ProcessEventStep
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `trigger` auf die übrigen Ereignisse des Frameworks —
-  [slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md): eigene Tabelle je Typ und ohne
+  [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md): eigene Tabelle je Typ und ohne
   Bezug zur Kreis-Regel; zusammen wären es zwei Reviews.
 - Kreise über Änderungen von Daten, Activities und Verbraucher — die Zusage schließt sie aus (K9 hält die Grenze).
 - Den Lauf in der verteilten Komposition —
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) wiederholt `REG-E2E-020` dort.
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) wiederholt `REG-E2E-020` dort.
 
 ## 2. Definition of Done
 
@@ -136,7 +136,7 @@ Framework-Ereignis, `WAIT_FOR_EVENT`) × `typeId` im Kreis (gleich, eines fehlt,
 
 | Satz | Zelle oder Ausnahme mit Grund |
 |---|---|
-| `SPEC-005` Nr. 5 b): `trigger` nennt Typen der Menge | T1, T2; Ereignisse nicht eingebundener Module: [slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) |
+| `SPEC-005` Nr. 5 b): `trigger` nennt Typen der Menge | T1, T2; Ereignisse nicht eingebundener Module: [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) |
 | `SPEC-005` Nr. 5 d): Kante zu jeder Definition, deren `trigger` einen erzeugten deklarierten Typ nennt, gleich welcher Weg | K1, K4, K9 |
 | ebenda: Kreis allein bei gleichen `typeId`; ohne `typeId` passt zu jeder | K1, K2, K8 |
 | ebenda: über alle aktiven Pakete des Mandanten, auch eine Kante auf sich selbst | K1, K4, K7, K8 |
@@ -154,7 +154,7 @@ Framework-Ereignis, `WAIT_FOR_EVENT`) × `typeId` im Kreis (gleich, eines fehlt,
 | `SPEC-402` Nr. 3: Urheber aus der Zeile | T7 |
 | [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) „Negative (Kreis deklarierter Ereignisse)“ | K1, K2, K4 |
 | `REG-E2E-020`, jeder Teilfall | K1 bis K7 in E2E |
-| [ADR-0021](../../adr/0021-workflow-engine.md), Fitness Function, Zeile „Test der Anlage je Ereignistyp“ | T4 in `make test` für deklarierte Typen; übrige Typen: [slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) |
+| [ADR-0021](../../adr/0021-workflow-engine.md), Fitness Function, Zeile „Test der Anlage je Ereignistyp“ | T4 in `make test` für deklarierte Typen; übrige Typen: [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) |
 | ebenda, übrige Zeilen (Architekturtests, `PRC-CT`, `PRC-E2E-001`, Konformität, `E2E-004`, `E2E-005`, Smoke) | Ausnahme: gelten Prozess-Adapter, Modulgrenze und Wiederanlauf; dieser Slice ändert sie nicht, der Architekturtest läuft in `make gates` |
 
 ## 4. Trigger
@@ -173,8 +173,8 @@ auch [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-de
 in `in-progress/` nennt in §3 `RulePackage.kt`, `ProcessKernel.kt` oder `RulePackageCatalog.kt`.
 
 **Bindung nach außen:** in `done/`, bevor [wave-004-kern](../wave-004-kern.md) schließt und bevor
-[slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) startet.
-[slice-737](slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) läuft unabhängig davon.
+[slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) startet.
+[slice-737](../open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) läuft unabhängig davon.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

@@ -31,7 +31,7 @@ beginnt an dem Objekt, das die Tabelle dort nennt, oder ohne Objekt, wo sie kein
 die elf übrigen Typen ab. `EventTrigger` nennt für sie kein Objekt, und die Referenzanwendung führt von ihrem Modul
 `open-iam-access` allein `RoleAssignmentChanged.v1` als erzeugten Typ, obwohl es auch `AccessGrantChanged.v1` schreibt.
 
-**Herkunft:** aus [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) geschnitten; der Auftrag
+**Herkunft:** aus [slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) geschnitten; der Auftrag
 nannte beides zusammen, und zusammen wären es zwei Reviews.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -41,7 +41,7 @@ nannte beides zusammen, und zusammen wären es zwei Reviews.
   Die übrigen Ereignisse schreibt der Slice, der ihre Fachanwendung baut; er fügt dort den E2E-Beginn hinzu. Hier stehen
   ihre Fälle mit gestellten Zeilen in der Stufe Unit.
 - Deklarierte Typen und die Regel gegen Kreise —
-  [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md).
+  [slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md).
 
 ## 2. Definition of Done
 
@@ -136,7 +136,7 @@ gefahren ist noch keine. F9 stammt aus dem Code-Review von slice-296 (F-3) und i
 | Satz | Zelle oder Ausnahme mit Grund |
 |---|---|
 | `SPEC-005` Nr. 5: Menge aus Ereignissen der eingebundenen Module | F1, F2 |
-| `SPEC-005` Nr. 5 b): `trigger` und `WAIT_FOR_EVENT` nennen Typen dieser Menge | F1, F2; deklarierte Typen: [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) |
+| `SPEC-005` Nr. 5 b): `trigger` und `WAIT_FOR_EVENT` nennen Typen dieser Menge | F1, F2; deklarierte Typen: [slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) |
 | `SPEC-465` Nr. 4: Typ gehört zur Menge, wenn sein Modul eingebunden ist | F2, F8 |
 | `SPEC-465` Nr. 4: Namen der Tabelle | F9 |
 | `SPEC-465` Nr. 4, Spalte „Objekt“ je Zeile | F5, F6; `ObjectChanged.v2`, `RelationChanged.v2`, `RoleAssignmentChanged.v1`: Bestand |
@@ -157,7 +157,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Planreview bestanden
 ([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)).
 
-**Start** (`next` → `in-progress`): [slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) liegt in
+**Start** (`next` → `in-progress`): [slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) liegt in
 `done/`; er bringt den Beginn ohne Objekt, und beide ändern `RulePackage.kt`, `RuleChecker.kt` und `EventTrigger.kt`.
 Kein Slice in `in-progress/` nennt in §3 eine dieser Dateien oder `AssignmentGate.kt`.
 

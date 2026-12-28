@@ -147,7 +147,7 @@ liegt in `done/`: Er legt die Testklasse mit P3 an, und die Closure dieses Slice
 Slice in `in-progress/` nennt in §3 `MutationRightsFixture.kt`.
 
 **Bindung nach außen:** in `done/`, bevor [wave-004-kern](../wave-004-kern.md) schließt. Zu
-[slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
+[slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
 [slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) besteht keine Reihenfolge; an
 `harness/README.md` und der Matrix gleicht ab, wer als Zweiter nach `main` geht.
 

@@ -279,7 +279,7 @@ Dazu kommen: `E2E-001`, `-006`, `-021` und `-036`
 `PROV-E2E-001` und `PROV-E2E-020` ([slice-710](slice-710-policy-und-provisionierung-im-e2e-belegen.md)), `POL-E2E-012`
 und `-013` ([slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md)), `SUBJ-E2E-001`
 ([slice-713](slice-713-zielobjekte-aus-anwendungstypen-bauen.md)), `REG-E2E-020`
-([slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)) und `POL-E2E-033`
+([slice-736](../next/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)) und `POL-E2E-033`
 ([slice-737](slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md), P3 in slice-296).
 
 Außerdem wiederholt dieser Slice die Szenarien aus
