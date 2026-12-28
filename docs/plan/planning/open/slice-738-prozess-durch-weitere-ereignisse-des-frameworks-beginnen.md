@@ -158,7 +158,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Planreview bestanden
 ([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)).
 
-**Start** (`next` → `in-progress`): [slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)
+**Start** (`next` → `in-progress`):
+[slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)
   liegt in
 `done/`; er bringt den Beginn ohne Objekt, und beide ändern `RulePackage.kt`, `RuleChecker.kt` und `EventTrigger.kt`.
 Kein Slice in `in-progress/` nennt in §3 eine dieser Dateien oder `AssignmentGate.kt`.

@@ -441,7 +441,8 @@ Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand sel
   [Tabelle neben dem Code](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-296.md) (V-5).
 - **Folge-Slices:**
   - `slice-775`: gestörter Mandant im Prozess-Worker.
-  - [slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md): Auslöser auf deklarierte Typen,
+  - [slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md):
+    Auslöser auf deklarierte Typen,
     Regel gegen Kreise. [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md):
     übrige Framework-Ereignisse und F-3.
   - [slice-737](../open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md): übrige Teilfälle von `POL-E2E-033`.
