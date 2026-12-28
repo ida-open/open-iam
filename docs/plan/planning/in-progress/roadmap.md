@@ -19,8 +19,7 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-004-kern](../wave-004-kern.md)
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
-In Arbeit sind [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
-[slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) und
+In Arbeit sind [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) und
 [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) in wave-004-kern.
 
 

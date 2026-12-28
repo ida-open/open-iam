@@ -80,40 +80,40 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] **Bindung:** Eine Komposition mit registriertem `role` bindet die ausgelieferte Policy ohne Schalter. Ohne
+- [x] **Bindung:** Eine Komposition mit registriertem `role` bindet die ausgelieferte Policy ohne Schalter. Ohne
       aktives Modell ist jede Entscheidung der Policy eine Verweigerung, auch mit übergebenen `grants`. Ein fehlender
       Pflichtvertrag aus `SPEC-388` Nr. 1 hält den Start an, außer `CursorKeyProvider` (§1).
-- [ ] **Modell:** Die Referenzanwendung führt ein Berechtigungsmodell mit Prüffällen als Datei. Es knüpft die ersten
+- [x] **Modell:** Die Referenzanwendung führt ein Berechtigungsmodell mit Prüffällen als Datei. Es knüpft die ersten
       Rechte an `call.permissions` und nennt die Rolle des Wegs über `permission`. Ein Principal ohne zugeordnete
       Identität übergibt es mit zwei Unterschriften und aktiviert es über `RuleCatalogPort`, ohne Erlaubnis.
-- [ ] **Weg:** Ein Relationswechsel ändert in PostgreSQL den berechneten Wert. Der Prozess weist die Rolle zu und
+- [x] **Weg:** Ein Relationswechsel ändert in PostgreSQL den berechneten Wert. Der Prozess weist die Rolle zu und
       beendet sie nach dem nächsten Wechsel. Der Entscheid der Policy folgt beiden Übergängen. Dieselbe Frage nach
       einer Relation ergibt `ALLOW` bei passendem und `DENY` bei abweichendem Zielattribut.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Stufe und wird unter ihrer Mutation rot; die Satztabelle stimmt
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Stufe und wird unter ihrer Mutation rot; die Satztabelle stimmt
       mit dem gebauten Stand überein.
-- [ ] Der Slice ändert Start oder Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal
+- [x] Der Slice ändert Start oder Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal
       zusätzlich vor dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
-- [ ] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
+- [x] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
       alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder
   eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
 ## 3. Plan (vor Code)
@@ -241,7 +241,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Z-5 prüft den Modellbezug bei beiden Abweisungen. §7 nennt den Beleg.
 
 ## 7. Closure-Notiz
 
@@ -257,12 +257,46 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**2026-12-28** · Mit `role` folgt die Basiskomposition dem aktiven Berechtigungsmodell. Vor der ersten Aktivierung
+verweigert sie fachliche Zugriffe. Für die erste Aktivierung sind zwei Signaturen nötig.
+Der Rollenweg in PostgreSQL zeigt
+Zuweisung und Entzug für dieselbe Person. Die [Validierung](../../../reviews/2026-12-28-slice-073-validierung.md)
+bestätigt den Bedarf. Die persönliche Abnahme steht aus. Das Profil ohne Rollen folgt in slice-769 nach §1.
+
+**Prüfung.** Der [Erstbericht](../../../reviews/2026-12-28-slice-073.md) benennt den fehlenden Modellbezug
+bei gesperrter Identität. Die [Nachschau](../../../reviews/2026-12-28-slice-073-nachschau.md) und die
+[Nachprüfung](../../../reviews/2026-12-28-slice-073-nachschau-2.md) bestätigen die Korrektur für Übergabe und
+Aktivierung. Die [Verifikation](../../../reviews/2026-12-28-slice-073-verifikation.md) belegt Z-1 bis Z-9,
+die gültigen Integrationsstempel und die Matrix ohne Formbefund.
+
+**Standbezug.** Die Sicherung vor der Korrektur der lokalen Commitnachrichten und der Stand auf `main`
+haben für alle 35 Commits bis zur Validierung paarweise identische Git-Bäume. Links steht der frühere Stand.
+
+| Sicherung | Stand auf `main` | Beleg |
+|---|---|---|
+| `8f3a6cb47` | `3208664df` | Implementer-Lauf |
+| `fc6ddeaa8` | `69b0286e3` | Hauptzweig |
+| `571c69c02` | `bf45c45b0` | Gates und Nachschau |
+| `0c26d5509` | `0afe28930` | Prüfstand |
+| `b61eda71a` | `eb099c0f0` | Verifikation |
+| `802a033ef` | `659f639a2` | Validierung |
+
+**Läufe.** Der Implementer fuhr `make gates e2e-embedded` auf `3208664df` mit Exit 0.
+Die Closure prüfte beide Targets getrennt und nacheinander. `make stempel-check` bestätigte die Stempel.
+`make gates` auf `main` endete mit Exit 0.
+
+| E2E-Target | Commit | Exit |
+|---|---|---|
+| `make e2e-embedded` | `659f639a2` | 0 |
+| `make keycloak-e2e-embedded` | `659f639a2` | 0 |
+
+**Steering-Loop-Eintrag.** Beim Vergleich der Policy mit der festen Zuteilung braucht der Principal das Schreibrecht
+für jedes gesetzte Attribut. Sonst kann schon die Attributprüfung die Anlage abweisen und der Test bleibt trotz
+falscher Policy grün. Z-1 schaltet in der Gegenprobe die Bindung für beide Prüfungen aus.
+
+**Register.** Der [Auditbeleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-073.md)
+hält die ergänzte Prüfung von Z-5 fest.
+Die nächste Wellen-Closure prüft die drei Paarungen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
