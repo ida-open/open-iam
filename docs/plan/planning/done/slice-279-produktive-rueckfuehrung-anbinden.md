@@ -163,7 +163,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-239` Nr. 6: Metrik | G12 |
 | `SPEC-236` Nr. 3 b), Nr. 5 und Nr. 8; `SPEC-237` Nr. 5 | G9, R1, R2 |
 | `SPEC-484` Nr. 2, 5 und 8 | G8, G7 |
-| `SPEC-484` Nr. 3 und 4: Läufe | Ausnahme: [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) |
+| `SPEC-484` Nr. 3 und 4: Läufe | Ausnahme: [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) |
 | `SPEC-441` Nr. 6: Tabelle; Löschen des Mandanten | G13 |
 | [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Happy | G1 |
 | `SPEC-237` Nr. 5: widerrufener und kompromittierter Schlüssel | G9; Lauf `REKEY_VAULT`: Ausnahme, [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) (C4); Auftrag: Ausnahme, [slice-665](../open/slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md) (T19) |
@@ -202,7 +202,8 @@ Schemaressource, DDL-Stände und Basiskomposition. Die Antworten des Architect s
 Koordinators am 2026-12-25 freigegeben. Das [Planreview](../../../reviews/2026-12-25-slice-279-plan-review.md) ist
 eingearbeitet.
 
-**Berührungen:** [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
+**Berührungen:**
+[slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
 [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern ebenfalls `blf-security`; mit
 [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) gemeinsam ist allein das Öffnen eines
 Tresoreintrags, wer zuerst baut, legt es an.

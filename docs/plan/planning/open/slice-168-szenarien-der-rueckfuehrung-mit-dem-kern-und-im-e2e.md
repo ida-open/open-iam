@@ -49,7 +49,7 @@ gelieferte Umfang (S8, S9).
   keine Aufträge.
 - Nicht die Läufe `REKEY_VAULT` und `PURGE_KEY_FORMS` und nicht `PSEUDO-E2E-009` —
   [slice-795](slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md): Sie brauchen
-  [slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
+  [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
   [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), die Rückführung nicht.
 - Nicht die weitere Komposition und nicht der Teil von `SEC-24` (d) über die Schnittstelle nach `SPEC-252` —
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
