@@ -69,7 +69,7 @@ internal class ProzessPseudonymFixture(
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val stock = RecordPseudonymKeyStore(PostgresRecordStore(javaClass.classLoader, listOf("blf-security")))
     private val operator = Actor("https://idp.example", "operator")
-    private val caller = SecurityContext(operator.principalId, "USER", operator.issuer, tenant.value, null,
+    internal val caller = SecurityContext(operator.principalId, "USER", operator.issuer, tenant.value, null,
         setOf("iam-admin"), start, UUID.randomUUID().toString())
     private var commands = 0
     val keys = GestellteSchluessel()
@@ -110,6 +110,11 @@ internal class ProzessPseudonymFixture(
 
     /** Legt die Identität der auslösenden Person mit [values] an. */
     fun own(vararg values: Pair<String, String>): UUID = identity(*values).also { own ->
+        connectPrincipal(operator, own)
+    }
+
+    /** Zwei Principals können im Freigabefall dieselbe Person vertreten. */
+    internal fun connectPrincipal(operator: Actor, own: UUID) {
         app.unitOfWork.execute(scope) { tx ->
             records.insert(tx, tenant, "iam_principal_link", Record(PrincipalPair.records(operator).fields + mapOf(
                 "link_id" to RecordValue.Uuid(UUID.randomUUID()), "identity_id" to RecordValue.Uuid(own),
@@ -379,6 +384,8 @@ internal class ProzessPseudonymFixture(
             val rules = listOf(
                 rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"),
                 rule("write_identity", writing, identity), rule("write_order", writing, order),
+                rule("reidentify", listOf("pseudonym.reidentify.request", "pseudonym.reidentify.approve",
+                    "attribute.read"), identity),
             ) + listOf(ALIAS, CARD, TEAM).map { attribute ->
                 rule("same_$attribute", listOf("object.delete"), identity) + mapOf(
                     "condition" to mapOf("op" to "eq", "args" to listOf("resource", "subject").map { source ->

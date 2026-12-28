@@ -174,6 +174,9 @@ erkennt dieselbe Person nur über Ihre
 [Zuordnung der Principals](autorisierung-einrichten.md#principals-identitäten-zuordnen); ohne Identitätsverwaltung
 unterscheidet es allein Principals.
 
+In der Basiskomposition erreichen Sie den Port mit `reidentification`. Die Zeitspanne ist am Konstruktor mit
+`reidentificationGrantTtl` einstellbar. Bei der Freigabe beginnt sie von vorn. Die Frist endet genau an `expiresAt`.
+
 **Schritte** (`ReidentificationPort`, auch ohne Identitätsverwaltung nutzbar):
 
 1. Der Erste fordert an (`request`): **ein** Objekt (Typ und Kennung), die Attribute, den Zweck

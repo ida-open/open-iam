@@ -1,5 +1,12 @@
 package io.github.pt9912.openiam.blf.security.pseudonym
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.ReidentificationPurpose
+import io.github.pt9912.openiam.blf.api.ReidentificationGrant
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.GrantStatus
+import io.github.pt9912.openiam.blf.api.GrantObject
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -24,6 +31,7 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.security.SecureRandom
 import java.time.Instant
+import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
@@ -47,6 +55,74 @@ class PseudonymWriteFormsTest {
     private val records = RecordPseudonymKeyStore(SealRows())
     private val vault = VaultCalls()
     private val writer = PseudonymWriteForms(keys, vault, records)
+    private val reader = GrantVault(vault, keys, records)
+    private val id = UUID.randomUUID()
+    private val actor = ActorRecord("issuer", "first")
+    private val grant = ReidentificationGrant(
+        tenant, UUID.randomUUID(), GrantObject(context.typeId, id), listOf(context.attributeId),
+        ReidentificationPurpose.SECURITY_INCIDENT, actor, ActorRecord("issuer", "second"), GrantStatus.APPROVED,
+        now, now, now.plusSeconds(60), null,
+    )
+
+    private fun current(value: String): ObjectInstance {
+        val result = writer.formForVersion(tx, context, Pseudonymization.TOKENIZED, TypedValue.Text(value))
+        return ObjectInstance(tenant, id, context.typeId, "v1", 1, mapOf(context.attributeId to result.value))
+    }
+
+    private fun rejected(code: ErrorCode, current: ObjectInstance) {
+        val failure = runCatching { reader.recover(tx, grant, current) }.exceptionOrNull()
+        assertEquals(code, (failure as? BlfException)?.code)
+    }
+
+    /** @spec SPEC-237 Nr. 5 · nur das gültige Token der heutigen Version erreicht den Tresor */
+    @Test
+    fun `aktuelle Form und fehlender Eintrag sind getrennt`() {
+        val state = current("heutiger-Wert")
+        val response = reader.recover(tx, grant, state)
+        assertEquals("heutiger-Wert", response.values.getValue(context.attributeId).value)
+        assertTrue("heutiger-Wert" !in response.toString())
+        vault.entry = null
+        rejected(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE, state)
+    }
+
+    /** @spec SPEC-239 Nr. 4 c) · ohne belegtes Attribut erfolgt kein Tresorzugriff */
+    @Test
+    fun `ohne Wert gibt die Version kein Token her`() {
+        val state = current("alt")
+        calls.clear()
+        rejected(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE, state.copy(properties = emptyMap()))
+        assertTrue(calls.isEmpty())
+    }
+
+    /** @spec SPEC-237 Nr. 5 · Sperrung, Kompromittierung und Vernichtung vor der Öffnung */
+    @Test
+    fun `der Schlüsselstand entscheidet vor dem Öffnen`() {
+        val state = current("probe")
+        val before = keys.states
+        for (key in listOf(
+            keys.keys(tenant).single { it.keyId == keys.sealId }.copy(revokedAt = now),
+            keys.keys(tenant).single { it.keyId == keys.sealId }.copy(compromisedFrom = now),
+        )) {
+            keys.states = before.map { if (it.keyId == key.keyId) key else it }
+            rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, state)
+        }
+        keys.states = before.map { if (it.keyId == keys.sealId) it.copy(destroyedAt = now) else it }
+        rejected(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE, state)
+    }
+
+    /** @spec SPEC-236 Nr. 8 · auch ein Fehler beim Lesen des Tresors bleibt ein Transaktionsfehler */
+    @Test
+    fun `der Ausfall der Datenhaltung bleibt vom Ausfall der Verwahrung getrennt`() {
+        val state = current("probe")
+        val failure = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+        faults["get"] = failure
+        assertSame(failure, runCatching { reader.recover(tx, grant, state) }.exceptionOrNull())
+        faults["get"] = IOException("Tresor")
+        rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, state)
+        faults.remove("get")
+        assertEquals("probe", reader.recover(tx, grant, state).values.getValue(context.attributeId).value)
+    }
+
 
     /**
      * @spec SPEC-237 Nr. 1 und Nr. 4 · NFC, reguläre Tokenanlage mit allen lesbaren Suchschlüsseln
@@ -200,7 +276,7 @@ class PseudonymWriteFormsTest {
 
     private inner class FixtureKeys : PseudonymKeyProvider {
         val sealId: String get() = active(KeyPurpose.VAULT).keyId
-        private var states = listOf(
+        var states = listOf(
             PseudonymKeyState("older-mac", KeyPurpose.MAC, 256, now.minusSeconds(1), retiredAt = now),
             PseudonymKeyState("active-mac", KeyPurpose.MAC, 256, now),
             PseudonymKeyState("active-seal", KeyPurpose.VAULT, 256, now),
@@ -364,8 +440,11 @@ class PseudonymWriteFormsTest {
                 existing.refCount + 1)
         }
 
-        override fun get(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) =
-            error("nicht erwartet")
+        override fun get(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String): VaultEntry? {
+            checkCall(tx, tenantId, context, "get")
+            faults["get"]?.let { throw it }
+            return entry?.takeIf { it.token == token }
+        }
 
         override fun getForUpdate(
             tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String,

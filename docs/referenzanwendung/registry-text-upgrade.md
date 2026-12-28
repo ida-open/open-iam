@@ -317,8 +317,8 @@ Replikaten und Workern an und sichern Sie die Datenbank.
 
 Das Paar führt vom
 [Schema ohne Lauftabelle](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/pseudonymization-run-upgrade-before.yaml)
-zur aktuellen
-[Sicherheitsressource](../../blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml).
+zum
+[Schema mit Lauftabelle](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/reidentification-grant-upgrade-before.yaml).
 Fehlen auch die Tabellen `blf_pseudonym_key` und `blf_pseudonym_seal_state`, führt vorher ein Paar vom
 [Schema ohne Schlüsselstand](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/pseudonym-state-upgrade-before.yaml)
 zum Schema ohne Lauftabelle. Erzeugen Sie die Vorwärtsskripte wie bei den
@@ -330,6 +330,18 @@ Sicherheitsmoduls endet mit `IN_USE`.
 
 Erfasster Schlüsselstand und Siegelzeile behalten ihre Werte, die Lauftabelle ist anfangs leer.
 `make integration-test-blf-persistence-postgresql` belegt das und den Katalog der Neuinstallation.
+
+## Freigaben zur Rückführung nachrüsten
+
+Fehlt `blf_reidentification_grant`, halten Sie die Replikate und Worker an und sichern Sie die Datenbank.
+Ergänzen Sie zuerst die Lauftabelle wie oben beschrieben, falls sie fehlt. Erzeugen Sie anschließend den Hinweg vom
+[Schema mit Lauftabelle](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/reidentification-grant-upgrade-before.yaml)
+zur aktuellen
+[Sicherheitsressource](../../blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml)
+wie bei den [Prozesswartezeiten](#prozesswartezeiten-und-aufträge-nachrüsten). Führen Sie ihn in einer Transaktion aus.
+Bei eingerichtetem Modulnachweis verwenden Sie dafür `make module-origin-migrate`, damit die neue Tabelle am
+Nachweis teilnimmt. Die vorhandenen Schlüssel, Siegel und Läufe bleiben erhalten. Die Freigabetabelle ist danach leer.
+Nach der ersten Anforderung würde ein Zurückspielen des Rückwegs den Freigabestand vernichten.
 
 ## Prozessaktivierung im Entwicklungsaltbestand
 

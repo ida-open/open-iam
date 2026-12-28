@@ -408,25 +408,26 @@ class ModultabellenNachweisIntegrationTest {
         }
     }
 
-    /** @spec SPEC-256 Nr. 1 · die nachgerüstete Lauftabelle der Pseudonymisierung steht im Nachweis */
+    /** @spec SPEC-256 Nr. 1 · die nachgerüstete Freigabetabelle der Rückführung steht im Nachweis */
     @Test
     fun `H10 Die Nachrüstung der Lauftabelle schreibt den Nachweis fort`() {
-        val lauftabelle = "blf_pseudonymization_run"
-        val vorher = Modulnachweis.ohne(alle, lauftabelle)
+        val freigabetabelle = "blf_reidentification_grant"
+        val vorher = Modulnachweis.ohne(alle, freigabetabelle)
         val url = umgebung.datenbank(REFERENZSCHEMA)
-        umgebung.sql(url, "DROP TABLE $lauftabelle")
+        umgebung.sql(url, "DROP TABLE $freigabetabelle")
         uebernehmen(url, vorher)
         assertFalse(austragen(url, ressource("blf-security")))
         val fortgeschrieben = verbunden(url) {
             PostgresReplayCatalogSetup.migrateModules(it, PostgresModuleMigration(vorher, alle),
-                hinweg("pseudonymization-run-upgrade"))
+                hinweg("reidentification-grant-upgrade"))
         }
         assertTrue(fortgeschrieben)
         assertEquals(alle.manifest, zuordnungIn(url))
         assertTrue(austragen(url, ressource("blf-security")))
-        umgebung.sql(url, "INSERT INTO $lauftabelle (attempts, attribute_id, causes, kind, lease_version, next_run_at, " +
-            "processed, run_id, started_at, status, tenant_id, type_id) VALUES (0, 'a', '', 'REKEY_VAULT', 0, now(), 0, " +
-            "'${UUID.randomUUID()}', now(), 'OPEN', '$B', 't')")
+        umgebung.sql(url, "INSERT INTO $freigabetabelle (grant_id, object_id, attribute_ids, purpose, " +
+            "requested_at, requested_by, status, tenant_id, type_id, expires_at) VALUES " +
+            "('${UUID.randomUUID()}', '${UUID.randomUUID()}', '[]', 'LEGAL_OBLIGATION', now(), '{}', " +
+            "'REQUESTED', '$B', 'person', now() + interval '1 hour')")
         assertFalse(austragen(url, ressource("blf-security")))
     }
 
