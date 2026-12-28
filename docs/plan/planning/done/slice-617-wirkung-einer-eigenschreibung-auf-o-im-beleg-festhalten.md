@@ -160,7 +160,7 @@ Aussagen-Berührung steht hier gar nicht.
 `ProcessKernel.kt` und `ProcessTransitions.kt` mit
 [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md),
 `ProcessStepEvaluation.kt` mit
-  [slice-635](../in-progress/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
+  [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
 [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
 [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md).
 

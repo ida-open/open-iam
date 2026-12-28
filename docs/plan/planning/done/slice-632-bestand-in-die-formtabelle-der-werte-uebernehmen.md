@@ -223,7 +223,7 @@ ist bestanden.
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) liegt
 in `done/`. Der Slice hält
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
-[slice-635](../in-progress/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) nicht auf.
+[slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) nicht auf.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
