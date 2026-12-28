@@ -16,7 +16,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Berührte Spec-Stellen:** `SPEC-399` (`POL-E2E-033`) · `SPEC-386` Nr. 1 bis 4 und Nr. 9 b) · `SPEC-388` · `SPEC-382`
 Nr. 7 · `SPEC-402` Nr. 3 und Nr. 7 · `SPEC-462` Nr. 6 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-737)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-24.
 
