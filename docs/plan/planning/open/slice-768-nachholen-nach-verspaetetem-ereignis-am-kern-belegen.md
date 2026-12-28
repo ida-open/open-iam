@@ -39,7 +39,7 @@ verteilten Lauf mit demselben Fixture trägt
 [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-073-plan-review.md)): Teil aus
-[slice-073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+[slice-073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
   Dort war ein Fixture ohne Lauf verlangt; hier
 führt ein Fall es aus.
 
@@ -154,7 +154,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-  [slice-073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md)
+  [slice-073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md)
   liegt in
 `done/`; er führt das Berechtigungsmodell ein und stellt die Fixtures um. Das
 [Planreview](../../../reviews/2026-12-25-slice-768-plan-review.md) ist bestanden und eingearbeitet. Der Nutzer hat den

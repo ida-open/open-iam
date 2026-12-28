@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 persistierten Objekten und Relationswegen desselben Mandanten.
 
 **Übernimmt:** Den lesenden Modell- und Policy-Anteil aus
-[Slice 073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md). Grundlage sind die verifizierten
+[Slice 073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md). Grundlage sind die verifizierten
 Modellstände und das Messprofil aus Slice 267 und 268 sowie die Objekt- und Relationsspeicher aus Slice 257.
 
 **Abgrenzung**
@@ -192,7 +192,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [Beleg](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-294.md).
 - **Verifikation:** [Prüfbericht](../../../reviews/2026-12-09-slice-294-verifikation.md).
 - **Folge-Slices:** [Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
-  [Slice 073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+  [Slice 073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
 - **Risiken aus §6:**
   Beide Risiken entfallen durch die beobachteten Mandanten- und Richtungstests sowie den PostgreSQL-Snapshot nach
   gemeinsamer Rechtssperre. Der unlesbare Graph liefert den erwarteten Fehlercode.

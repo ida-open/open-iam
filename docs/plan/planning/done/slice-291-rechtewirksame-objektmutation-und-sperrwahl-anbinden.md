@@ -244,7 +244,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Schalter `tenantPolicyEnabled`** (V-4, Review F-7): Die `Basiskomposition` bindet Objektpfad, Vorschau und den
   Guard des Rückschreibens nur mit `tenantPolicyEnabled = true`; der Default ist `false`, und mit ihm bleibt der Weg
   fail-closed (`PORT_NOT_CONFIGURED` bei der Modellaktivierung, `POLICY_UNAVAILABLE` bei aktivem Modell). Den Wegfall
-  des Defaults trägt [Slice 073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) mit DoD 2; §1
+  des Defaults trägt [Slice 073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) mit DoD 2; §1
   dort nennt den Schalter. Die Startprüfung ohne `identity` oder `role` hat keinen Fall; sie gehört zu derselben
   Umstellung.
 - **Träger der Kriterien ohne Fall** (§3, Verifikation V-1 und V-8):

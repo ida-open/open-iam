@@ -79,7 +79,7 @@ gilt für beide.
 - Die IAM-spezifische Autorisierung bleibt, wie sie ist
   ([LH-FA-58](../../../../spec/lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung) a)); die
   ausgelieferte Policy der Referenzanwendung tragen
-  [slice-073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und
+  [slice-073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und
   [slice-769](slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md).
 - Merkmale der Identitätsnachweise als Quellen —
   [slice-536](slice-536-verifizierte-nachweismerkmale-in-sicherheitskontext-und-policy-fuehren.md).

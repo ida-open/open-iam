@@ -49,7 +49,7 @@ einer Rolle über die produktiven Prozessbefehle.
   Anwendbare Funktionstrennung bleibt gemäß SPEC-314 Nr. 1 wirksam.
 - Der erste Writer mit Gültigkeitsende, dessen `RoleAssignmentChanged.v1.validTo?`-Nachweis (CO-008 R-44)
   und direkte IAM-Schreibports folgen in W5. Die breite Ablösung von `GrantPolicy` trägt
-  [Slice 073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+  [Slice 073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
 
 ## 2. Definition of Done
 
@@ -498,7 +498,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-355](../open/slice-355-person-der-betroffenen-beim-ausloesen-eines-prozessbefehls-festhalten.md) ·
   [slice-356](../open/slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md), erster
   Schritt: das KDoc von `AssignmentGate` ·
-  [Slice 073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md). Der Fall „`END_ASSIGNMENT` mit
+  [Slice 073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md). Der Fall „`END_ASSIGNMENT` mit
   `unknown`“ bei `DerivedEffectGuard` und die Bindungen stehen in der Zeile `wave-005-iam` der
   [Roadmap](../in-progress/roadmap.md#nächste-wellen);
   [slice-324](../open/slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md) nennt die Bindung an `slice-356` in

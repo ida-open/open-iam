@@ -270,7 +270,7 @@ Aussagen-Berührung steht hier gar nicht.
 - Die eingebauten Schritte `reviewer`, `beneficiary`, `requestedRole`, `requestedTarget` und `roleOwner`
   (`SPEC-384` Nr. 2 c), `SPEC-385` Nr. 5 und Nr. 9) und damit `owners` und `dormant` eines Prüfers in der
   Auswertung: Träger `wave-005-iam` (Out-of-Scope von [wave-004-kern](../wave-004-kern.md) §6,
-  [slice-073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) §1). Ein Weg an einer Regel
+  [slice-073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) §1). Ein Weg an einer Regel
   `{ recordKind }` bleibt ein Verstoß am ersten Schritt; `links` werden gelesen und geprüft, entscheiden aber nichts.
 
 ### Festlegungen des Architect zu G1 bis G4 (2026-12-19)
