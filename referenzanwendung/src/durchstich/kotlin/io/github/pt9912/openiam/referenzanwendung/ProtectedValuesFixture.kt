@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.Indexed
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
@@ -230,6 +231,9 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
         check(app.tenants.update(tx, change(stored).copy(version = stored.version + 1), stored.version))
     }
 
+    fun searchAudit() = query("SELECT concat_ws(' ', outcome, reason_code) FROM blf_audit " +
+        "WHERE tenant_id = '${tenant.value}' AND action = 'PSEUDONYM_QUERY' ORDER BY sequence")
+
     private fun query(sql: String): List<String> = DriverManager.getConnection(url).use { admin ->
         admin.createStatement().use { statement ->
             statement.executeQuery(sql).use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
@@ -248,7 +252,8 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
         val WRITE = Regex("^\\s*(INSERT|UPDATE|DELETE)|blf_vault\\.(insert_entry|add_ref|release_ref|reseal_entry)")
         val registry = TypeRegistry.register("referenzanwendung", listOf(ProtectedProbeTypes))
         private val GRANTS = listOf("object.create", "object.update", "object.read", "object.delete",
-            "relation.create", "relation.read").map { Grant("write", it, TYPE) } + Grant("write", "schema.read", typeId = null)
+            "relation.create", "relation.read").map { Grant("write", it, TYPE) } + Grant("write", "schema.read", typeId = null) +
+            Grant("query", "pseudonym.query", TYPE)
 
         fun texts(vararg values: Pair<String, String>) = values.associate { (id, value) -> id to TypedValue.Text(value) }
 
@@ -294,7 +299,7 @@ private object ProtectedProbeTypes : TypeModuleProvider {
 @ObjectType(ProtectedValuesFixture.TYPE)
 @Relation(id = ProtectedValuesFixture.LINK, target = ProtectedValuesFixture.TYPE, min = 0, max = 1)
 private data class ProtectedProbe(
-    val name: String,
+    @Indexed val name: String,
     val level: Long?,
     @Unique @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val mail: String?,
     @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val nick: String?,

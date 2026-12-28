@@ -179,6 +179,11 @@ Die Regelproben vergleichen geschützte Werte über einen Relationspfad beim Sch
 unzulässige Typen sowie die Abgrenzung von Klartext und Form an einer eigenen und an der ausgelieferten Policy.
 · seit slice-615
 
+Die Gleichheitsauswahl in der Basiskomposition prüft Seiten über mehrere lesbare Schlüssel nach dem
+Schlüsselwechsel, Berechtigung und Abweisung, den Inhalt und Ausfall des Audits und die Tresorbelegung. In der
+neutralen Komposition prüft eine signierte Policy an PostgreSQL auch eine Attributabweisung am lesbaren Nichttreffer.
+Die Abfrage ruft den lokalen Driving Port mit einem typisierten Objektwert auf.
+
 Die Schlüsselbestandsprobe prüft die Wartekante konkurrierender Siegelbindungen und den Abgleich hinter einem
 wartenden Schreiber. Das neutrale d-migrate-Upgrade fügt die beiden Zustandstabellen hinzu
 und erhält vorhandene Betreiberbindungen.

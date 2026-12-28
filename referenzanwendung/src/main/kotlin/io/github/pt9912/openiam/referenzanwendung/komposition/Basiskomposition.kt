@@ -74,11 +74,13 @@ import io.github.pt9912.openiam.blf.catalog.snapshot.SchemaQuery
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.ActorPersons
 import io.github.pt9912.openiam.blf.engine.ArchiveDeletionReplay
+import io.github.pt9912.openiam.blf.engine.AttributeSelection
 import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
 import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
 import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
 import io.github.pt9912.openiam.blf.engine.DeletionArchiveDelivery
+import io.github.pt9912.openiam.blf.engine.DependencyAnalysis
 import io.github.pt9912.openiam.blf.engine.EngineInitializationPorts
 import io.github.pt9912.openiam.blf.engine.EngineLimits
 import io.github.pt9912.openiam.blf.engine.EventProcessing
@@ -91,13 +93,13 @@ import io.github.pt9912.openiam.blf.engine.ObjectValidations
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.PseudonymVersionForms
+import io.github.pt9912.openiam.blf.engine.QueryForms
 import io.github.pt9912.openiam.blf.engine.RecalculationCatchup
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.RestoreInitialization
 import io.github.pt9912.openiam.blf.engine.RuleActivationWork
 import io.github.pt9912.openiam.blf.engine.RuleGraphCalculationPreview
-import io.github.pt9912.openiam.blf.engine.DependencyAnalysis
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.engine.VerifiedBrokerEvent
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
@@ -717,6 +719,15 @@ class Basiskomposition(
         unitOfWork, authorization, RuleStands(catalog, prozessDeklarationen, engineLimits, engineObservability, clock),
         audit, counters, clock, initialized, rightsReads, correlationIds,
     )
+
+    /** Wertauswahl mit derselben Rechte- und Katalogsicht wie die Objektabfrage. */
+    val selection = AttributeSelection(
+        unitOfWork, objectStore, catalog, authorization, audit, counters, clock, initialized, rightsReads,
+        correlationIds, tenantPolicyEnabled, pseudonymKeys?.let {
+            QueryForms(PseudonymEqualityForms(it, pseudonymVault, RecordPseudonymKeyStore(securityRecords))::forms)
+        },
+    )
+
 
     /** Liest über die beim Start gebundene Principal- und Ruhenssicht des Identity-Profils. */
     fun identityReads(): ReferenceIdentityReads {

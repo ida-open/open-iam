@@ -110,7 +110,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 §Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
-
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Komponente) | neu | Prüfreihenfolge, Seiten, Audit |
@@ -118,8 +117,16 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing`: `RuntimeScenarios.kt`, `RuntimeReadScenarios.kt`, `MemoryRuntime.kt` | update | neue Wertform in Testkit und Double |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/`: `BlfModelComposition.kt`, `Basiskomposition.kt` | update | Komponente erreichbar |
 | neue Klasse in `blf-engine`, `src/test/` | neu | Zellen der Stufe Unit; `BLR-SC-11` und `-12` über einen Testaufbau, der allein diese Operation durchreicht |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Klasse) | neu | Zellen der Stufe E2E |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (Durchstich) | update | Zellen der Stufe E2E |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
+| `blf-engine`, `ObjectListings.kt`, `ObjectSnapshotValidation.kt` | update | Gemeinsame Seitenbildung und Typprüfung für Auswahl und Objektport |
+| `blf-testing`, `RuntimeSupport.kt` und Testaufbau im Verbraucher | update | Wertträger der Anfrage und Simulation |
+| Referenzanwendung, Gleichheit und Läufe der Pseudonymisierung im Durchstich | update | Auswahl nach Widerruf und Kompromittierung bei lesbarem Vorgängerschlüssel nach `PSEUDO-E2E-015` |
+| `blf-engine`, Build und Vertragsprobe, `blf-testing` · RuntimeScenarios | update | Testabhängigkeit und gezielter Einstieg für die beiden Fälle der Auswahl |
+| Vertragsverbraucher von `blf-testing` | update | Simulation über alle Objektwerte |
+| `ProtectedValuesFixture.kt` und `PseudonymSchluesselabgleichDurchstichTest.kt` | update | Rollen und Auswahl im PostgreSQL-Stand nach K |
+| Neutrale Komposition, `BlfModelMeasurement.kt` und `ModelRecalculationPostgresTest.kt` | update | Index und signiertes Modell der fünf Leser mit zwei Mandanten |
+| `docs/user/pseudonymisierung.md` | update | Lokaler Zugang und Seiten |
 
 **Größe:** etwa neun Kotlin-Dateien (Schätzung), 21 Zellen.
 

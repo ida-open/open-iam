@@ -106,8 +106,10 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [DMA-CT-02](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
 | [DMA-CT-03](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
 | [E2E-002](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 0 | 0 | 1 |
+| [E2E-010](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 0 | 0 | 2 |
 | [E2E-013](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 1 | 0 | 0 | 1 |
 | [E2E-020](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 0 | 0 | 1 |
+| [E2E-039](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 0 | 0 | 1 |
 | [E2E-040](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 3 | 0 | 0 | 0 |
 | [ERS-CT-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
 | [FLC-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
@@ -433,6 +435,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [PRS-CT-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
 | [PSEUDO-E2E-001](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 2 |
 | [PSEUDO-E2E-002](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 1 |
+| [PSEUDO-E2E-004](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 2 |
 | [PSEUDO-E2E-005](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 3 |
 | [PSEUDO-E2E-006.1](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
 | [PSEUDO-E2E-006.10](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
@@ -471,6 +474,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [PSEUDO-E2E-009.9](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
 | [PSEUDO-E2E-011](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 2 |
 | [PSEUDO-E2E-015](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 2 |
+| [PSEUDO-E2E-016](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 1 |
 | [PSEUDO-E2E-024](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 4 |
 | [RCG-CT-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
 | [REC-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
@@ -483,6 +487,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [REF-CT-01](../../spec/specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen) | 0 | 1 | 0 | 0 |
 | [REF-CT-02](../../spec/specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen) | 0 | 1 | 0 | 0 |
 | [REF-CT-03](../../spec/specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen) | 0 | 1 | 0 | 0 |
+| [REG-E2E-012](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 0 | 0 | 3 |
 | [REG-E2E-016](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 0 | 0 | 1 |
 | [REG-E2E-017](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 0 | 0 | 1 |
 | [REG-E2E-018](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 4 | 0 | 0 | 0 |
@@ -526,10 +531,12 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SEC-103](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 9 | 0 | 0 | 0 |
 | [SEC-16](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 1 | 0 | 0 | 0 |
 | [SEC-23](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 1 | 0 | 0 | 1 |
+| [SEC-29](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 1 |
 | [SEC-41](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 4 | 0 | 0 | 0 |
 | [SEC-52](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 1 | 0 | 0 | 0 |
 | [SEC-53](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 16 |
 | [SEC-530](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 7 | 0 | 0 | 1 |
+| [SEC-73](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 1 |
 | [SEC-93](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 2 | 0 | 0 | 1 |
 | [SEC-95](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 6 | 0 | 0 | 0 |
 | [SOD-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
@@ -554,7 +561,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-027](../../spec/specification.md#spec-027--regelpaket) | 7 | 0 | 0 | 1 |
 | [SPEC-030](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 2 | 0 | 0 | 0 |
 | [SPEC-041](../../spec/specification.md#spec-041--regelpaket-freigabenachweis) | 105 | 0 | 0 | 14 |
-| [SPEC-042](../../spec/specification.md#spec-042--security-context) | 8 | 0 | 0 | 7 |
+| [SPEC-042](../../spec/specification.md#spec-042--security-context) | 9 | 0 | 0 | 8 |
 | [SPEC-043](../../spec/specification.md#spec-043--engine-limits) | 22 | 0 | 0 | 0 |
 | [SPEC-047](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-057](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 4 |
@@ -609,7 +616,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-235](../../spec/specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge) | 25 | 0 | 5 | 6 |
 | [SPEC-236](../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) | 116 | 0 | 6 | 19 |
 | [SPEC-237](../../spec/specification.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym) | 25 | 0 | 1 | 2 |
-| [SPEC-238](../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) | 29 | 0 | 0 | 2 |
+| [SPEC-238](../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) | 36 | 0 | 0 | 6 |
 | [SPEC-239](../../spec/specification.md#spec-239--rückführung) | 1 | 0 | 0 | 0 |
 | [SPEC-240](../../spec/specification.md#spec-240--löschen-vernichten-und-restore) | 12 | 0 | 2 | 1 |
 | [SPEC-241](../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) | 14 | 0 | 2 | 1 |
@@ -626,7 +633,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-268](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
 | [SPEC-279](../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) | 0 | 0 | 0 | 1 |
 | [SPEC-282](../../spec/specification.md#spec-282--migrationsschritt-der-referenzanwendung) | 2 | 0 | 0 | 0 |
-| [SPEC-288](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-288](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-291](../../spec/specification.md#6-externe-verträge) | 1 | 0 | 0 | 0 |
 | [SPEC-292](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-293](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
@@ -1384,7 +1391,9 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | Festlegung | Integration | E2E |
 |---|---|---|
 | [E2E-002](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 1 |
+| [E2E-010](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 2 |
 | [E2E-020](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 1 |
+| [E2E-039](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 1 |
 | [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Happy | 0 | 1 |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | 0 | 1 |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Happy | 0 | 1 |
@@ -1401,13 +1410,18 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [POL-E2E-033](../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates) | 0 | 2 |
 | [PSEUDO-E2E-001](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 2 |
 | [PSEUDO-E2E-002](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 |
+| [PSEUDO-E2E-004](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 2 |
 | [PSEUDO-E2E-005](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 3 |
 | [PSEUDO-E2E-011](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 2 |
 | [PSEUDO-E2E-015](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 2 |
+| [PSEUDO-E2E-016](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 |
 | [PSEUDO-E2E-024](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 4 |
+| [REG-E2E-012](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 3 |
 | [REG-E2E-016](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 1 |
 | [REG-E2E-017](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 1 |
+| [SEC-29](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 1 |
 | [SEC-53](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 16 |
+| [SEC-73](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 1 |
 | [SPEC-057](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 4 |
 | [SPEC-085](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 2 |
 | [SPEC-212](../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers) | 2 | 0 |
@@ -1423,9 +1437,9 @@ Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von
 
 | Integrationseinheit | Status | Beleg oder Hinweis |
 |---|---|---|
-| `integration-blf-archive-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-archive-postgresql-jdk21) |
-| `integration-blf-persistence-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-persistence-postgresql-jdk21) |
-| `integration-open-iam-connector-keycloak-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-open-iam-connector-keycloak-jdk21) |
+| `integration-blf-archive-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-blf-persistence-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-open-iam-connector-keycloak-jdk21` | nicht bewertet | Eingangshash weicht ab |
 
 ## Festlegungen eines Werkzeugs
 

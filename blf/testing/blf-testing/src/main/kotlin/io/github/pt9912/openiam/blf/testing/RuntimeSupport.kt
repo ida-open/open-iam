@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.AttributeQuery
 import io.github.pt9912.openiam.blf.api.DependencyRequest
 import io.github.pt9912.openiam.blf.api.EffectKind
 import io.github.pt9912.openiam.blf.api.EvaluationRequest
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ProposedChange
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -97,7 +98,7 @@ internal object RuntimeSupport {
         DependencyRequest(tenantId, CORRELATION, packageId, version)
 
     fun query(
-        value: TypedValue,
+        value: ObjectValue,
         schemaVersion: String,
         attributeId: String = RuntimeWorld.REF,
         limit: Int? = null,

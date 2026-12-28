@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.Indexed
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectType
@@ -32,6 +33,7 @@ import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.catalog.snapshot.SchemaQuery
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.engine.AttributeSelection
 import io.github.pt9912.openiam.blf.engine.EngineLimits
 import io.github.pt9912.openiam.blf.engine.EventProcessing
 import io.github.pt9912.openiam.blf.engine.ModelRecalculationRights
@@ -148,6 +150,9 @@ class BlfModelComposition(
         RecalculationRights(ModelRecalculationRights(stand, attributes), emptyMap())
     }
     private val pseudonymVault = PostgresPseudonymVault()
+    val selection = AttributeSelection(
+        unitOfWork, store, catalog, authorization, audit, counters, clock, initialized::get, policyReads, correlationIds,
+    )
     val objects = ObjectComponent(
         unitOfWork, store, OutboxEventWriter(outbox), authorization, audit, catalog,
         emptyList(), clock, recalculation = RecalculationScheduler(
@@ -251,7 +256,7 @@ private object NeutralTypes : TypeModuleProvider {
 
 @ObjectType(id = BlfModelComposition.TYPE)
 private data class NeutralPerson(
-    val x_given_name: String?,
+    @Indexed val x_given_name: String?,
     val x_family_name: String?,
     val x_email: String?,
     @Calculated val x_display_name: String?,

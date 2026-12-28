@@ -106,44 +106,44 @@ internal class ObjectListings(
         if (denied.code != ErrorCode.ACCESS_DENIED) throw denied
         false
     }
+}
 
-    private class PageParameters(val after: UUID?, val limit: Int) {
-        companion object {
-            private const val DEFAULT_LIMIT = 100
-            private const val MAX_LIMIT = 1000
-            private val CURSOR = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+internal class PageParameters(val after: UUID?, val limit: Int) {
+    companion object {
+        private const val DEFAULT_LIMIT = 100
+        private const val MAX_LIMIT = 1000
+        private val CURSOR = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
-            fun parse(cursor: String?, limit: Int?): PageParameters {
-                val size = limit ?: DEFAULT_LIMIT
-                if (size !in 1..MAX_LIMIT || cursor != null && !CURSOR.matches(cursor)) {
-                    throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
-                }
-                return PageParameters(cursor?.let(UUID::fromString), size)
+        fun parse(cursor: String?, limit: Int?): PageParameters {
+            val size = limit ?: DEFAULT_LIMIT
+            if (size !in 1..MAX_LIMIT || cursor != null && !CURSOR.matches(cursor)) {
+                throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
             }
+            return PageParameters(cursor?.let(UUID::fromString), size)
         }
     }
+}
 
-    private class VisiblePage<T>(val items: List<T>, val cursor: String?)
+internal class VisiblePage<T>(val items: List<T>, val cursor: String?)
 
-    private fun <T> visiblePage(
-        parameters: PageParameters,
-        idOf: (T) -> UUID,
-        fetch: (UUID?, Int) -> List<T>,
-        visible: (T) -> Boolean,
-    ): VisiblePage<T> {
-        val accepted = mutableListOf<T>()
-        var after = parameters.after
-        while (true) {
-            val candidates = fetch(after, parameters.limit)
-            for (candidate in candidates) {
-                if (!visible(candidate)) continue
-                if (accepted.size == parameters.limit) {
-                    return VisiblePage(accepted, idOf(accepted.last()).toString())
-                }
-                accepted += candidate
+internal fun <T> visiblePage(
+    parameters: PageParameters,
+    idOf: (T) -> UUID,
+    fetch: (UUID?, Int) -> List<T>,
+    visible: (T) -> Boolean,
+): VisiblePage<T> {
+    val accepted = mutableListOf<T>()
+    var after = parameters.after
+    while (true) {
+        val candidates = fetch(after, parameters.limit)
+        for (candidate in candidates) {
+            if (!visible(candidate)) continue
+            if (accepted.size == parameters.limit) {
+                return VisiblePage(accepted, idOf(accepted.last()).toString())
             }
-            if (candidates.size < parameters.limit) return VisiblePage(accepted, null)
-            after = idOf(candidates.last())
+            accepted += candidate
         }
+        if (candidates.size < parameters.limit) return VisiblePage(accepted, null)
+        after = idOf(candidates.last())
     }
 }

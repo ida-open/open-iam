@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.AddressUse
+import io.github.pt9912.openiam.blf.api.AttributeQuery
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.EqualityForm
@@ -8,19 +10,25 @@ import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.KeyPurpose.MAC
 import io.github.pt9912.openiam.blf.api.KeyPurpose.VAULT
+import io.github.pt9912.openiam.blf.api.ObjectPage
+import io.github.pt9912.openiam.blf.api.ObjectPageItem
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymKeyState
+import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.referenzanwendung.ProtectedValuesFixture.Companion.NOW
+import io.github.pt9912.openiam.referenzanwendung.ProtectedValuesFixture.Companion.TYPE
 import io.github.pt9912.openiam.referenzanwendung.ProtectedValuesFixture.Companion.WRITE
 import io.github.pt9912.openiam.referenzanwendung.ProtectedValuesFixture.Companion.registry
 import java.nio.file.Path
 import java.sql.SQLException
 import java.time.Duration
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -41,6 +49,137 @@ import org.junit.jupiter.api.io.TempDir
 @ExtendWith(ReferenzStartarchiv::class)
 class PseudonymSchluesselabgleichDurchstichTest {
     private lateinit var url: String
+    private val marker = "auswahl-testwert-797"
+
+    /**
+     * @spec PSEUDO-E2E-004 Driving Port über beide Arten und einen Index
+     * @spec PSEUDO-E2E-016 ein Ereignis je Folgeseite, Fehleingabe und fehlendes Recht
+     * @spec SPEC-238 Nr. 3 a), c), e) Treffer, Adresse und Audit
+     * @spec REG-E2E-012 findByAttribute mit fremder Schemaversion
+     * @spec SEC-73 Serien abgewiesener Anfragen
+     */
+    @Test
+    fun `Auswahl beider Arten trennt Seiten Rechte und Audit bei gleichem Klartext`() = world("suche-beide") { w ->
+        val setup = listOf("nick", "pin")
+        val ids = listOf(w.create("nick" to marker, "pin" to marker), w.create("nick" to marker, "pin" to marker))
+            .sortedBy(UUID::toString)
+        w.create("nick" to "anders", "pin" to "anders")
+        val prior = w.rows().filterKeys { it.contains("vault") }
+        val authorized = w.caller.copy(permissions = setOf("write", "query"))
+        for (attribute in setup) {
+            val request = w.search(attribute, marker)
+            val operation = w.app.selection
+            val start = w.searchAudit().size
+            val first = operation.findByAttribute(authorized, request.copy(limit = 1))
+            assertEquals(listOf(ObjectPageItem(ids.first(), 1L)), first.items)
+            assertEquals(ids.first().toString(), first.nextCursor)
+            assertEquals(listOf("EXECUTED"), w.searchAudit().drop(start))
+            val continuation = request.copy(cursor = first.nextCursor, limit = 1)
+            assertEquals(ObjectPage(listOf(ObjectPageItem(ids.last(), 1L))),
+                operation.findByAttribute(authorized, continuation))
+            assertEquals(listOf("EXECUTED", "EXECUTED"), w.searchAudit().drop(start))
+            assertEquals(ObjectPage(emptyList()),
+                operation.findByAttribute(authorized, request.copy(value = TypedValue.Text("unbekannt"))))
+            for (hit in listOf(request, continuation)) {
+                for (value in listOf(marker, "fremd")) {
+                    w.rejectedSearch(ErrorCode.ACCESS_DENIED, hit.copy(value = TypedValue.Text(value)), w.caller)
+                }
+            }
+            for (use in listOf(AddressUse.VALUE, AddressUse.OTHER)) {
+                w.rejectedSearch(ErrorCode.PSEUDONYM_QUERY_UNSUPPORTED, request.copy(addressUse = use), authorized)
+            }
+            w.rejectedSearch(ErrorCode.SCHEMA_VALIDATION_FAILED, request.copy(limit = 1001), authorized)
+            w.rejectedSearch(ErrorCode.SCHEMA_VALIDATION_FAILED, request.copy(value = TypedValue.Bool(true)), authorized)
+            w.rejectedSearch(ErrorCode.UNSUPPORTED_CONTRACT_VERSION, request.copy(schemaVersion = "anders"), authorized)
+            w.keys.failing = "keys"
+            try {
+                w.rejectedSearch(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, request, authorized)
+            } finally {
+                w.keys.failing = null
+            }
+            val audit = w.rows().getValue("public.blf_audit").filter { "PSEUDONYM_QUERY" in it }
+            assertTrue(audit.isNotEmpty())
+            for (row in audit) {
+                assertFalse(marker in row)
+                assertFalse(w.form(ids.first(), attribute) in row)
+                assertFalse(ids.any { it.toString() in row })
+            }
+        }
+        assertEquals(prior, w.rows().filterKeys { it.contains("vault") })
+    }
+
+    /**
+     * @spec SPEC-238 Nr. 3 e) Trennung der Korrelation vor jedem Zugriff und Fehler beim Audit
+     * @spec E2E-039 Korrelation der Auswahl in Kontext und Anfrage
+     * @spec SPEC-042 h)
+     */
+    @Test
+    fun `vor der Datenhaltung bleibt das Audit leer und ohne Audit endet die Suche mit Fehler`() =
+        world("suche-audit") { w ->
+            w.create("nick" to marker)
+            val read = w.caller.copy(permissions = setOf("write", "query"))
+            val request = w.search("nick", marker)
+            val uuid = read.correlationId
+            val calls = mutableListOf<String>()
+            for (bad in listOf(uuid.replace("-", ""), "{$uuid}", "g" + uuid.drop(1))) {
+                val pair = listOf(read.copy(correlationId = bad) to request, read to request.copy(correlationId = bad))
+                for ((actor, input) in pair) {
+                    val code = w.observed({ action, _ -> calls += action }) {
+                        w.code { w.app.selection.findByAttribute(actor, input) }
+                    }
+                    assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, code)
+                }
+            }
+            assertTrue(calls.isEmpty())
+            assertTrue(w.searchAudit().isEmpty())
+            w.observed({ _, sql ->
+                if ("INSERT INTO blf_audit " in sql) throw SQLException("Audit unterbrochen")
+            }) {
+                assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, w.code { w.app.selection.findByAttribute(read, request) })
+            }
+            assertTrue(w.searchAudit().isEmpty())
+        }
+
+    /**
+     * @spec SPEC-238 Nr. 3 a), c) Datentyp und Vorrang des Typrechts vor der Adressverwendung
+     * @spec E2E-010 Kennungen und Unique-Werte eines zweiten Mandanten
+     * @spec REG-E2E-012 Leserecht vor Stand und Abfrageform
+     */
+    @Test
+    fun `Auswahl desselben eindeutigen Attributs bindet Mandant und Anfrage`() = world("suche-own") { mine ->
+        world("suche-foreign") { foreign ->
+            val owner = mine.caller.copy(permissions = setOf("write", "query"))
+            val own = mine.create("mail" to marker)
+            val outside = foreign.create("mail" to marker)
+            val foreignOnly = "nur-aussen"
+            foreign.create("mail" to foreignOnly)
+            val before = foreign.rows()
+            val request = mine.search("mail", marker)
+            val denied = owner.copy(permissions = setOf("query"))
+            val stale = request.copy(schemaVersion = "anders")
+            mine.rejectedSearch(ErrorCode.ACCESS_DENIED, stale, denied)
+            mine.rejectedSearch(ErrorCode.ACCESS_DENIED, request.copy(addressUse = AddressUse.OTHER), mine.caller)
+            val response = mine.app.selection.findByAttribute(owner, request)
+            assertEquals(listOf(ObjectPageItem(own, 1L)), response.items)
+            assertFalse(response.toString().contains(outside.toString()))
+            assertEquals(ObjectPage(emptyList()),
+                mine.app.selection.findByAttribute(owner, mine.search("mail", foreignOnly)))
+            assertEquals(before, foreign.rows())
+        }
+    }
+
+    private fun ProtectedValuesFixture.search(attribute: String, text: String) = AttributeQuery(
+        tenant, TYPE, attribute, TypedValue.Text(text), AddressUse.NONE, null, null,
+        checkNotNull(registry.snapshot(TYPE)).version, caller.correlationId,
+    )
+
+    private fun ProtectedValuesFixture.rejectedSearch(code: ErrorCode, query: AttributeQuery, actor: SecurityContext) {
+        val prior = searchAudit()
+        val failure = assertThrows<BlfException> { app.selection.findByAttribute(actor, query) }
+        assertEquals(code, failure.code)
+        assertFalse(marker in failure.toString())
+        assertEquals(prior + "REJECTED ${code.name}", searchAudit())
+    }
 
     @BeforeAll
     fun install(@TempDir work: Path) {
@@ -156,6 +295,10 @@ class PseudonymSchluesselabgleichDurchstichTest {
             assertTrue(form.startsWith("D1.mac-2."), form)
             assertEquals(setOf(first, second), world.byForms("nick", listOf(EqualityForm("mac-1", held))).toSet())
             assertEquals(listOf(second), world.byForms("nick", listOf(EqualityForm("mac-2", form))))
+
+            val context = world.caller.copy(permissions = setOf("write", "query"))
+            val hits = world.app.selection.findByAttribute(context, world.search("nick", CANARY))
+            assertEquals(listOf(first, second).sortedBy(UUID::toString), hits.items.map { it.id }, reason)
 
             assertRefusedViews(world)
             for ((table, rows) in world.rows()) assertFalse(rows.any { CANARY in it }, table)

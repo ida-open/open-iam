@@ -132,6 +132,14 @@ Löschen, Entziehen einer Zuordnung und das
 **Voraussetzungen:** Leserecht auf Typ und Attribut bei jedem Objekt, das Sie lesen dürfen, **und** ausdrücklich
 `pseudonym.query` am Attribut.
 
+**Lokaler Einstieg in der Referenzanwendung:** Verwenden Sie `selection.findByAttribute(context, query)` an der
+Basiskomposition. Geben Sie in `AttributeQuery` den Klartext als `TypedValue.Text`, die Snapshot-Version des Typs und
+dieselbe Korrelation wie im Kontext an. Für Datum, Zeitpunkt und Dezimalzahlen nutzt der Port
+`ObjectValue`. Ein Attribut ohne Pseudonymisierung braucht einen Index oder die Zusage der Eindeutigkeit. Die Rollen
+müssen die Auswahl am Attribut bei jedem für sie lesbaren Objekt erlauben. Eine Folgeseite verwendet `nextCursor`
+als `cursor` der nächsten Anfrage. Der Kern prüft die Rechte erneut. Der Anwendungsfall liefert bis zu 100 sichtbare
+Ergebnisse ohne Angabe und akzeptiert Grenzen von 1 bis 1000.
+
 **Schritte:** Rufen Sie `findByAttribute` des `BusinessLogicRuntime` mit dem Klartext und `addressUse = NONE` auf, über
 REST `POST /v1/objects/search` mit dem Wert im Anfragerumpf. Nur Gleichheit. Setzen Sie den Wert nie in die Adresse:
 `GET /v1/objects` weist ein pseudonymisiertes Attribut mit `PSEUDONYM_QUERY_UNSUPPORTED` ab, und der Wert steht dann

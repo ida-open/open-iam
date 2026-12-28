@@ -70,6 +70,31 @@ class BlfModelMeasurement(
                 "policyModel" to model)).toByteArray()
         }
 
+        /** Rechte für Typ, Teilmenge, fehlende Erlaubnis, geschütztes Feld und objektabhängige Auswahl. */
+        fun queryMatrix(): ByteArray {
+            val type = BlfModelComposition.TYPE
+            val resource = mapOf("typeId" to type)
+            fun permission(id: Int) = operation("containsItem", attribute("call", "permissions"), text("query-$id"))
+            val local = operation("eq", attribute("resource", "x_family_name"), text("X"))
+            val objectRules = listOf(1, 4, 5).map { rule("read_$it", listOf("object.read"), resource, permission(it)) }
+            val partial = rule("read_x", listOf("object.read"), resource, operation("and", permission(2), local))
+            val field = rule("given_x", listOf("attribute.read"), resource, operation("and", permission(5), local)) +
+                ("attributes" to listOf("x_given_name"))
+            val normal = listOf(1, 2, 4).map {
+                rule("given_$it", listOf("attribute.read"), resource, permission(it)) +
+                    ("attributes" to listOf("x_given_name"))
+            }
+            val create = rule("setup", listOf("object.create"), resource, callPermission())
+            val checks = listOf(testCase("aufbau", "object.create", "ALLOW", null))
+            val model = mapOf(
+                "rules" to objectRules + partial + field + normal + create,
+                "testCases" to checks,
+                "protectedAttributes" to listOf(mapOf("typeId" to type, "attributeId" to "x_email", "onDenied" to "HIDE")),
+            )
+            return CanonicalJson.write(mapOf("formatVersion" to "1", "packageId" to "abfrage-modell", "version" to "1",
+                "policyModel" to model)).toByteArray()
+        }
+
         private fun testCase(id: String, action: String, expected: String, display: String?): Map<String, Any> {
             val type = BlfModelComposition.TYPE
             val resource = if (display == null) mapOf("kind" to "NEW", "typeId" to type)
