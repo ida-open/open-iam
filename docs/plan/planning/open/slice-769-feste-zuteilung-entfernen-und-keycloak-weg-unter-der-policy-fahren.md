@@ -40,7 +40,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Modell. Löst [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-32 auf.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-073-plan-review.md)): Teil aus
-[slice-073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md). Er braucht `role` und `account` im Betrieb
+[slice-073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+  Er braucht `role` und `account` im Betrieb
 ([slice-608](slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md),
 [slice-609](slice-609-konten-in-der-basiskomposition-registrieren.md)), `DerivedEffectGuard`
 ([slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md)) und das Ende des Aufbaus ohne

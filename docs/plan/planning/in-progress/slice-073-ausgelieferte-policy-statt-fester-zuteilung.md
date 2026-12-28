@@ -44,7 +44,9 @@ Modell als Datei, der `DENY`-Teil der Gegenprobe zum Ziel und der gemeinsame Weg
 Entscheid.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-073-plan-review.md)): `E2E-042` trägt
-[slice-768](../open/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md), das Entfernen von `GrantPolicy` und den
+[slice-768](../open/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md),
+das Entfernen von `GrantPolicy` und
+  den
 Keycloak-Weg unter der Policy
 [slice-769](../open/slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md).
 
@@ -54,7 +56,8 @@ Keycloak-Weg unter der Policy
   und `account` im Betrieb und `DerivedEffectGuard`
   ([slice-608](../open/slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md),
   [slice-609](../open/slice-609-konten-in-der-basiskomposition-registrieren.md),
-  [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md)) und das Ende des Aufbaus ohne
+  [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md))
+  und das Ende des Aufbaus ohne
   Typregister ([slice-610](../open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md)). Träger:
   [slice-769](../open/slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md).
   [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-32 bleibt bis dahin offen und nennt ihn.
@@ -62,7 +65,8 @@ Keycloak-Weg unter der Policy
 - Kein Startweg mit Rechten: Der Start der Komposition übergibt, unterschreibt und aktiviert kein Modell, und das
   Repository führt keinen Freigabeschlüssel außerhalb der Tests.
 - `CursorKeyProvider` samt Prüfung beim Start — er dient allein den Berechtigungsabfragen. Träger:
-  [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) mit `PolicyQueryPort`.
+  [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md)
+  mit `PolicyQueryPort`.
 - Modell der Installation für die Mandantenverwaltung — `wave-005-iam`.
 - Eingebaute Policy-Datensatzpfade bei Zuweisungen, Anträgen und Kampagnen — `wave-005-iam` mit ihren
   produktiven IAM-Datensatzlesern. Die Referenzkomposition belegt hier den Objekt- und Relationsweg.

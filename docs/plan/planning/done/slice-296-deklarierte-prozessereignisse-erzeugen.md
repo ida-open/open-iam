@@ -447,7 +447,8 @@ Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand sel
   - [slice-737](../open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md): übrige Teilfälle von `POL-E2E-033`.
   - [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md): nimmt `SPEC-214` für `EMIT_EVENT` mit;
     die Fälle zu R6 nennen bisher allein `SPEC-462` Nr. 7.
-  - [slice-073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md): baut `MutationRightsFixture.kt`
+  - [slice-073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md):
+  baut `MutationRightsFixture.kt`
     um und damit den Aufbau von P3.
   - [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
     [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)

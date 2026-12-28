@@ -92,7 +92,8 @@ Der Worker beginnt das Nachholen beim Start und ruft anschließend die fälligen
 Der PostgreSQL-Fall verwendet die produktive Calculation-Komposition. Der vollständige E2E-042 verbleibt in §2.
 Sein Rechteentzug benötigt die bereitgestellte rechtewirksame Relationsmutation und das aktive Modell aus
 [Slice 291](../done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) und
-[Slice 073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md). Der Nachweis aus §2 verlangt außerdem
+[Slice 073](../in-progress/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md).
+  Der Nachweis aus §2 verlangt außerdem
 den produktiv gebundenen Prozesseingang für `ObjectChanged.v2`.
 
 ## 4. Trigger
