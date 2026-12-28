@@ -82,14 +82,16 @@ class BlfModelMeasurement(
                 ("attributes" to listOf("x_given_name"))
             val normal = listOf(1, 2, 4).map {
                 rule("given_$it", listOf("attribute.read"), resource, permission(it)) +
-                    ("attributes" to listOf("x_given_name"))
+                    ("attributes" to if (it == 4) listOf("x_given_name") else listOf("x_given_name", "x_email"))
             }
             val create = rule("setup", listOf("object.create"), resource, callPermission())
             val checks = listOf(testCase("aufbau", "object.create", "ALLOW", null))
             val model = mapOf(
                 "rules" to objectRules + partial + field + normal + create,
                 "testCases" to checks,
-                "protectedAttributes" to listOf(mapOf("typeId" to type, "attributeId" to "x_email", "onDenied" to "HIDE")),
+                "protectedAttributes" to listOf("x_email", "x_given_name").map {
+                    mapOf("typeId" to type, "attributeId" to it, "onDenied" to "HIDE")
+                },
             )
             return CanonicalJson.write(mapOf("formatVersion" to "1", "packageId" to "abfrage-modell", "version" to "1",
                 "policyModel" to model)).toByteArray()

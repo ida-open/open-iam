@@ -723,7 +723,7 @@ class Basiskomposition(
     /** Wertauswahl mit derselben Rechte- und Katalogsicht wie die Objektabfrage. */
     val selection = AttributeSelection(
         unitOfWork, objectStore, catalog, authorization, audit, counters, clock, initialized, rightsReads,
-        correlationIds, tenantPolicyEnabled, pseudonymKeys?.let {
+        correlationIds, tenantPolicyEnabled || customPolicy != null, pseudonymKeys?.let {
             QueryForms(PseudonymEqualityForms(it, pseudonymVault, RecordPseudonymKeyStore(securityRecords))::forms)
         },
     )

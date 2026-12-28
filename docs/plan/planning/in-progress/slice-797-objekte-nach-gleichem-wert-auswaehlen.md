@@ -116,17 +116,22 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Runtime.kt`, `tools/repo/ports/signaturstand.txt` | update | `AttributeQuery.value` als `ObjectValue`; `ProposedChange` mit `properties`, `addRelations` und `removeRelations` |
 | `blf/testing/blf-testing`: `RuntimeScenarios.kt`, `RuntimeReadScenarios.kt`, `MemoryRuntime.kt` | update | neue Wertform in Testkit und Double |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/`: `BlfModelComposition.kt`, `Basiskomposition.kt` | update | Komponente erreichbar |
-| neue Klasse in `blf-engine`, `src/test/` | neu | Zellen der Stufe Unit; `BLR-SC-11` und `-12` über einen Testaufbau, der allein diese Operation durchreicht |
+| `tools/repo/process-proof/soll.tsv` | update | Konstruktor der Basiskomposition: Die Auswahl erhält die Katalog- und Rechtesicht, dazu die Gleichheitsformen bei gebundenem Schlüsselport. Die Prozessübergänge behalten ihre Bindungen. |
+| neue Klasse in `blf-engine`, `src/test/` | neu | Zellen der Stufe Unit |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (Durchstich) | update | Zellen der Stufe E2E |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
 | `blf-engine`, `ObjectListings.kt`, `ObjectSnapshotValidation.kt` | update | Gemeinsame Seitenbildung und Typprüfung für Auswahl und Objektport |
 | `blf-testing`, `RuntimeSupport.kt` und Testaufbau im Verbraucher | update | Wertträger der Anfrage und Simulation |
 | Referenzanwendung, Gleichheit und Läufe der Pseudonymisierung im Durchstich | update | Auswahl nach Widerruf und Kompromittierung bei lesbarem Vorgängerschlüssel nach `PSEUDO-E2E-015` |
-| `blf-engine`, Build und Vertragsprobe, `blf-testing` · RuntimeScenarios | update | Testabhängigkeit und gezielter Einstieg für die beiden Fälle der Auswahl |
+| `blf-testing`, RuntimeScenarios und AttributeContractTest | update | Der Vertragsaufbau ruft die Auswahl über die bestehende Testabhängigkeit zur Engine auf |
 | Vertragsverbraucher von `blf-testing` | update | Simulation über alle Objektwerte |
 | `ProtectedValuesFixture.kt` und `PseudonymSchluesselabgleichDurchstichTest.kt` | update | Rollen und Auswahl im PostgreSQL-Stand nach K |
 | Neutrale Komposition, `BlfModelMeasurement.kt` und `ModelRecalculationPostgresTest.kt` | update | Index und signiertes Modell der fünf Leser mit zwei Mandanten |
 | `docs/user/pseudonymisierung.md` | update | Lokaler Zugang und Seiten |
+
+**Korrelation:** Für Q1 wird jede Form einzeln vor der Datenhaltung geprüft, auch wenn sich die Kennungen
+unterscheiden. `SPEC-042` h) nennt die Form und die beiden Eingänge. Zwei formal gültige unterschiedliche Kennungen
+sind zulässig.
 
 **Größe:** etwa neun Kotlin-Dateien (Schätzung), 21 Zellen.
 
@@ -134,7 +139,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| Q1 | Korrelation im Kontext und in der Anfrage unzulässig oder verschieden | Fehler vor jedem Datenzugriff | Unit, E2E | Prüfung nach der Policy |
+| Q1 | Korrelation im Kontext oder in der Anfrage fehlerhaft, auch bei verschiedenen Werten | Fehler vor jedem Datenzugriff | Unit, E2E | Prüfung nach der Policy |
 | Q2 | je zwei Fehler zugleich: (a) fehlendes Leserecht am Typ, am Attribut oder fehlendes `pseudonym.query`, je mit `addressUse` `OTHER` und je mit falschem Typ des Werts; (b) `OTHER` mit einem Attribut ohne Index; (c) Attribut ohne Index mit falschem Typ des Werts; (d) nicht deklarierte `attributeId` mit falschem Typ des Werts; (e) abweichende `schemaVersion` mit fehlendem Recht und, eigener Lauf, mit `addressUse` `OTHER` | (a) `ACCESS_DENIED`; (b) `SCHEMA_VALIDATION_FAILED`; (c) `QUERY_ATTRIBUTE_NOT_INDEXED`; (d) `ACCESS_DENIED`; (e) mit fehlendem Recht `ACCESS_DENIED`, mit `OTHER` `UNSUPPORTED_CONTRACT_VERSION` | Unit | je Paar die beiden Schritte vertauscht, darunter Typprüfung vor den Rechten |
 | Q3 | Suchwert je Datentyp; je falscher Typ, auch eine Liste, ein `PseudonymizedValue` und ein `UndeterminedValue`, je am Klartext- und am pseudonymisierten Attribut; Attribut vom Typ Liste | Treffer; `SCHEMA_VALIDATION_FAILED`; `QUERY_ATTRIBUTE_NOT_INDEXED` | Unit, E2E | Datum oder Dezimalwert nicht suchbar; falscher Typ ergibt eine leere Seite; Listenattribut wird durchsucht; die gespeicherte Form gilt als Suchwert |
 | Q4 | Dezimalwert `1.0` und `1.00`; Zeitpunkt mit und ohne Bruchteil einer Sekunde | derselbe Treffer für beide Dezimalwerte; je Zeitpunkt allein das Objekt mit genau diesem Wert | E2E | Vergleich der Schreibweise des Dezimalwerts; Bruchteil geht verloren |

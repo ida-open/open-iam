@@ -517,6 +517,9 @@ class ModelRecalculationPostgresTest {
         val read = listOf(ids.first(), ids.last())
         val chosen = seed(tenant, 4L, "w", "X")
         val unrelated = seed(tenant, 5L, "anders", "Y")
+        val prefix = seed(tenant, 7L, "vorne", "Y")
+        val shown = seed(tenant, 8L, "vorne", "X")
+        val suffix = seed(tenant, 9L, "vorne", "Y")
         val foreign = TenantId("fremd-" + tenant.value)
         BlfModelMeasurement(app, foreign, keys).initialize()
         val external = seed(foreign, 6L, "fremd", "X", "suchmarke-1")
@@ -552,6 +555,12 @@ class ModelRecalculationPostgresTest {
             checkPage(number, v.copy(limit = 1, cursor = visible.first().toString()), listOf(visible[1]),
                 visible[1].takeIf { visible.size == 3 })
         }
+        checkPage(2, query("v").copy(cursor = ids.last().toString()), emptyList())
+        checkPage(2, query("anders"), emptyList())
+        checkPage(1, query("vorne"), listOf(prefix, shown, suffix))
+        checkPage(2, query("vorne").copy(limit = 1), listOf(shown))
+        checkPage(2, query("vorne").copy(cursor = prefix.toString()), listOf(shown))
+        checkPage(2, query("vorne").copy(cursor = shown.toString()), emptyList())
         checkPage(1, query("fremd"), emptyList())
         checkPage(1, query("anders"), listOf(unrelated))
         checkPage(1, query("w").copy(cursor = ids.last().toString()), listOf(chosen))
