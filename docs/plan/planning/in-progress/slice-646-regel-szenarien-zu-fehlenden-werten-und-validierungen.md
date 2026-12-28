@@ -63,29 +63,29 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Fehlende Werte:** `REG-E2E-005` läuft grün, je Wirkung mit und ohne `coalesce`.
-- [ ] **Validierungen:** `REG-E2E-006` läuft grün, ausgenommen das Löschen
+- [x] **Fehlende Werte:** `REG-E2E-005` läuft grün, je Wirkung mit und ohne `coalesce`.
+- [x] **Validierungen:** `REG-E2E-006` läuft grün, ausgenommen das Löschen
       ([slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md)).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -185,6 +185,37 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 Entsteht bei der Closure.
+
+**Ergebnis.** Die Basiskomposition belegt F1 bis F5 und F7 für `REG-E2E-005` und `REG-E2E-006`.
+[Review](../../../reviews/2026-12-28-slice-646.md),
+[Verifikation](../../../reviews/2026-12-28-slice-646-verifikation.md) und
+[Validierung](../../../reviews/2026-12-28-slice-646-validierung.md) bestätigen die Lieferpunkte.
+Das Risiko aus §6 bleibt für F6 bei [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md)
+offen. Den Vergleich der Kompositionen übernimmt
+[slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+Die persönliche Betreiberabnahme steht aus.
+
+**Abschlussläufe.** Auf `a301f35b7` bestand `make gates spec-abdeckung stempel-check`. Die Stempel der
+Referenzanwendung liegen in `916fb28b9`. Auf `main` bestand `make gates` auf `c933fcb8f` mit Exit 0.
+
+| Target | Commit | Exit | Laufzeit |
+|---|---|---:|---:|
+| `make e2e-embedded` | `a71faa1e4` | 0 | 1335,585 s |
+| `make keycloak-e2e-embedded` | `a71faa1e4` | 0 | 174,536 s |
+
+Beide Läufe folgten aufeinander mit je 300 % CPU, 3 GiB RAM, 0 Swap und 3600 Sekunden Zeitlimit.
+Embedded lief parallel zu slice-635 auf `ff07c187a` mit getrennten Arbeitsbäumen, Gradle-Ablagen und
+Compose-Projekten. Keycloak lief als einziger Durchstich neben den Gates von slice-635.
+Der Vergleich von `a71faa1e4` mit `c933fcb8f` ergibt ausschließlich Änderungen unter `docs/`.
+Damit trägt der E2E-Stand den Abschluss gemäß [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
+
+**Beobachtung.** Die [Messung](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-646.md)
+zu `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` geht in die Abwägung von T3 ein.
+Die Closure von [wave-004-kern](../wave-004-kern.md) prüft T3 und die drei Paarungen.
+
+**Steering-Loop.** Neuer Sensor in `FehlendeWerteDurchstichTest`. F3 beginnt mit einem gesetzten
+abgeleiteten Wert. Erst der Vergleich nach dem Lösen der Beziehung erkennt, ob die Neuberechnung
+einen veralteten Wert stehen lässt oder den Ersatz aus `coalesce` einsetzt.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
