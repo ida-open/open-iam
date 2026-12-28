@@ -39,7 +39,8 @@ die Objekte mit endgültig unlesbaren Einträgen und wann er den alten Schlüsse
 **Zusage:** Mit diesem Teil ist der Migrationsauftrag aus
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) c) gebaut. Der Slice
 entfernt die Grenze, die [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und
-[slice-739](../next/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) in der Anwenderdokumentation
+[slice-739](../next/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
+  in der Anwenderdokumentation
 gesetzt haben. Zwei Teile belegen andere: die Gleichheitsauswahl und die Rückführung über ihren Port (unten).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:

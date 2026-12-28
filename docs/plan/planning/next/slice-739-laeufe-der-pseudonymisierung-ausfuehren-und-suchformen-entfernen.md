@@ -20,7 +20,7 @@ Boundary „Löschen und Vernichten“) ·
 · `SPEC-443` · `SPEC-484` ·
 `SPEC-486` · `SPEC-256` Nr. 9 · `ARC-061` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-739)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-24.
 
@@ -48,16 +48,19 @@ c) gilt hier nicht als belegt.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein `REKEY_VAULT`, kein Ereignis `MIGRATION`, keine Zellen M1 und M2 —
-  [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md). Auch M2 (b) gehört dorthin: `PURGE_KEY_FORMS`
+  [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md).
+  Auch M2 (b) gehört dorthin: `PURGE_KEY_FORMS`
   ruft den Provider nicht auf.
 - Nicht die Szenarien des Laufports mit der Fixture des Kerns (`PSEUDO-E2E-009.*`) —
-  [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) führt sie in seiner DoD; hier
+  [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md)
+  führt sie in seiner DoD; hier
   liegen eigene Fälle zu `list`, `read` und `resume`.
 - Nicht die Wirkung auf Regeln nach der Vernichtung —
   [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - Keine REST-Abbildung der Läufe — `SPEC-252` gehört zum REST-Adapter.
 - Keine gemeinsame Behandlung von `java.lang.Error` im Worker —
-  [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md). Der Lauf mit Lease entsteht hier; B17 und
+  [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+  Der Lauf mit Lease entsteht hier; B17 und
   B18 trägt, wer als Zweiter auf `main` geht.
 
 ## 2. Definition of Done
