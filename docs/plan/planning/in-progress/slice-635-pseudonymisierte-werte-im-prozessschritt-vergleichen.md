@@ -100,16 +100,32 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt` | update | Vergleich je Weg, eine Sicht je `work` |
+| `Evaluator.kt`, `ProtectedEquality.kt`, `ProcessEqualityViews.kt` in `blf-engine` | update / neu | Vergleich in Schritt, Kandidat und gespeichertem Feld. Die Basiskomposition bindet die Sicht an die Arbeit des Prozesskerns. P7 prüft auch die Transaktionsidentität und das Ende nach Abbruch |
 | `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Sperre des Pfads in Prozessfeldern und `when` ersetzen |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Quelle an die Auswertung des Schritts |
+| `RuleCheckerRelationspfadTest.kt` | update | Ausdruckspfad bei unmittelbarer Ausgabe des Pfadwerts |
 | `PseudonymizedAttributeUseTest.kt` (`blf-rules`) | update | T1, T2; U5 aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) wechselt |
-| `ProcessStepEvaluationTest.kt`, `ProcessCandidateObservationBindingTest.kt`, `ProcessStepReadCausesTest.kt` (`blf-testing`); neue Klasse für P1 bis P8 | update / neu | Zellen |
-| `RecordedFieldEvaluationTest.kt` (`blf-engine`) | update | P9 |
+| `ProcessEqualityTest.kt` in `blf-testing` | neu | P1 bis P4, P6 bis P9 direkt, am Pfad und mit gespeicherten Eingaben. Dieselbe Klasse prüft Beobachtungen und Urheber. |
+| `ProcessPseudonymKernelWorld.kt`, `ProcessEqualityKernelTest.kt` in `blf-testing` | update / neu | P5, P8, P9 am Prozesskern |
+| `TabellenSql.kt` in `referenzanwendung` | update | C1 liest für die Standwahl mit dem JDBC-Doppel das geschlossene Versionsintervall. |
 | Kompositionsklasse aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) (`referenzanwendung/src/test/`) | update | C1 |
 | Testaufbauten, die `ProcessStepEvaluation` erzeugen | update | neuer Parameter |
 | `tools/repo/process-proof/` | update | Sollform; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/user/regelpakete.md` | update | Vergleiche in Prozessen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+**Kompositionsprobe.** Die Probe legt den Auslöser und dessen Versionsherkunft im registrierten Speicher an. Sie
+übergibt die Ereignishülle an `ProcessKernel.start` und führt Übernahme und Schritt gegen das JDBC-Doppel aus. Die
+aufzeichnende Quelle beantwortet die Formen der Werte und überlässt die Sicht auf übrige Daten dem PostgreSQL-Port.
+
+**Prüfung der Sollform.** Die unabhängige JVM-Nachschau hat vor dem Fortschreiben die Instruktionen beider JDKs
+gegen die Quelldifferenz und die bisherige Sollform gelesen. Je JDK weichen allein die gleichen beiden Körper in
+`RuleChecker.kt` ab. In `attributeValueType` bleibt ein geschützter Pfad in der Validierung gesperrt mit dem Pfad
+`.name`. Einzelpfade in Regelbedingungen und Befehlsfeldern erreichen die Prüfung der zulässigen Verwendung. In
+`checkTyped` läuft die Berechnung über den Standardparameter des Ergebnistyps, die Maske 32 wählt `GENERAL`.
+Beide Körper tragen in beiden JDKs dieselbe neue Form. Nur ihre beiden Zeilen in `tools/repo/process-proof/soll.tsv`
+wechseln den Digest. Auswahl, Prüfschlüssel und JDK-Ergänzungen bleiben gebunden.
+Nach dem Abgleich prüft `make process-proof-check` jede der 3955 Formen je JDK ohne Befund.
 
 **Größe:** etwa 13 Kotlin-Dateien, davon rund 6 mit einer Zeile. **Gemeinsame Dateien:** `ProcessStepEvaluation.kt`
 und `RuleChecker.kt` mit [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und

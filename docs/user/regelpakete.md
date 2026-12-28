@@ -315,15 +315,21 @@ Attributs und in den Feldern eines Befehls samt `properties`:
 Alles andere wird bei Übergabe und Aktivierung abgewiesen: jede andere Funktion, der Vergleich mit einem Literal oder
 einem anderen Attribut, die Weitergabe des Werts durch `if` oder `coalesce` und der Wert selbst als Ergebnis. Der
 Fehlercode ist in einer Regel `RULE_PACKAGE_REJECTED`, in einem Prozess `PROCESS_DEFINITION_INVALID`; die Meldung nennt
-die Stelle im Ausdruck. Der aktive Stand bleibt, wie er war. Ein Wert für `SET_CALCULATED_ATTRIBUTE` darf auch
-über eine Relation auf das Attribut zugreifen. Ein einzelnes Ziel ist dabei entscheidend. Eine Relation zu mehreren
-Objekten liefert eine Sammlung und bleibt für diese Werte gesperrt.
+die Stelle im Ausdruck. Der aktive Stand bleibt, wie er war. In `SET_CALCULATED_ATTRIBUTE`, im `when` von `DECIDE` und in
+Feldern von `APPLY_COMMAND` samt `properties` darf der Ausdruck über eine Relation auf das Attribut zugreifen. Jeder
+Schritt des Pfads darf dabei höchstens ein Ziel haben. Eine Sammlung bleibt für diese Werte gesperrt.
 
 `eq` und `ne` vergleichen stabile Pseudonyme auch nach einem Schlüsselwechsel. Sie benötigen einen gemeinsamen
 lesbaren Schlüssel. Fehlt er, endet die Auswertung mit `EVALUATION_ERROR`. Ein Schlüsselwechsel allein macht zwei
 gleiche Werte also nicht verschieden. Bei einem Ausfall des Schlüsselbestands meldet die Auswertung
 `PSEUDONYMIZATION_UNAVAILABLE`. Sie schreibt in beiden Fällen keinen berechneten Wert. Das gilt auch beim Vergleich
 eines stabilen Pseudonyms mit sich selbst. Zwei Token vergleicht die Regel direkt.
+
+Im Prozess gilt die gelesene Form. Vergleicht ein Schritt die Ereignisversion mit einem Objekt am Ende eines
+Relationspfads, bleibt der Wert aus dem Ereignis auch nach einer Zwischenänderung für diese Version maßgeblich. Bei der
+erneuten Auswertung früherer Befehlsfelder zählen die damals gelesenen Versionen beider Seiten. Fehlt ein gemeinsamer
+lesbarer Schlüssel, bleibt die betroffene Position der Ereignisgrundlage offen. Bei `PSEUDONYMIZATION_UNAVAILABLE`
+wiederholt der Prozess den Schritt ohne Anrechnung auf die Versuche.
 
 Als Ziel in `properties` bleibt ein pseudonymisiertes Attribut zulässig, etwa mit einem Literal oder dem Wert eines
 gewöhnlichen Attributs.

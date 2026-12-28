@@ -471,6 +471,10 @@ auf die Ereignisgrundlage auch bei vergebenem Wert.
 ist dabei ein gestellter Wächter.
 · seit slice-650
 
+`ProcessEqualityTest` vergleicht im gespeicherten Stand, an Kandidaten und auf gespeicherten Eingaben.
+`ProcessEqualityKernelTest` prüft den Ausfall und die erneute Wahl am Prozesskern. `GeschuetzteBerechnungTest` bindet
+den Schritt mit und ohne das ausgelieferte Berechtigungsmodell. · seit slice-635
+
 `ProcessStepDeferralTest` in `blf-testing` hält die Durchläufe ohne Versuch bei `PSEUDONYMIZATION_UNAVAILABLE` und den
 beiden Codes der Policy: Zähler und Wartezeit bis zur Grenze, die eine Wirkung des Entzugs nach der Behebung, das
 Rücksetzen durch neuen Schritt, gezählten Versuch und Absturz, keine Buchung ohne Lease, Abbruch, Ereignis je Durchlauf
