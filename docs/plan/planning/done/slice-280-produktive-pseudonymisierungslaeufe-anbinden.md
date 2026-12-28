@@ -72,7 +72,7 @@ ab. Ein Release zwischen A und C gibt es nicht (Entscheidung des Nutzers, 2026-1
 - Keine Behandlung von `java.lang.Error` im Worker (`SPEC-486` Nr. 5) —
   [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 - Kein Überspringen eines Mandanten, der anders als mit `PERSISTENCE_UNAVAILABLE` scheitert (`SPEC-486` Nr. 1 b)
-  und c)) — [slice-777](../next/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md).
+  und c)) — [slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md).
 
 ## 2. Definition of Done
 
@@ -316,7 +316,7 @@ bleiben in `PENDING`, bis slice-739 und slice-740 sie ausführen (§1).
   - Läufe ausführen: [slice-739](../open/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
     und [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md).
   - Übrige Mandanten bei jedem anderen Fehler (Review F-3) und die Frist in `heldAtCommit` (Nachschau F-1):
-    [slice-777](../next/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md).
+    [slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md).
   - Aus `PSEUDO-E2E-015` die Gleichheitsauswahl:
     [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), er schließt später; die Regel `eq`:
     [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).

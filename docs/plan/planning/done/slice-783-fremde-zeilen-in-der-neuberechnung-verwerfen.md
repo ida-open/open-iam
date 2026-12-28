@@ -210,7 +210,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `blf-engine` (Ort: die Pläne in `in-progress/`), auch nicht
 [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) oder
-[slice-777](../next/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md). Der Nutzer hat den Bau
+[slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md). Der Nutzer hat den Bau
 nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-434. Das
 [Planreview](../../../reviews/2026-12-25-slice-762-plan-review.md) und die
 [Nachschau](../../../reviews/2026-12-25-slice-783-plan-nachschau.md) auf die Liste der Aufrufer sind eingearbeitet.
@@ -295,7 +295,7 @@ vertragswidrige Seite ergibt `PERSISTENCE_UNAVAILABLE`.
   [slice-626](../open/slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md). Ebenso nennen
   [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md),
   [slice-637](../open/slice-637-portablen-zugang-zu-vermerken-verlangen.md) und
-  [slice-777](../next/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) die Hülle.
+  [slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) die Hülle.
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Der Beleg im Register liegt vor. Die Prüfung der
   Wellen-Closure steht aus.
 - **Risiko aus §6:** weiter offen und akzeptiert; Ausgang dort.

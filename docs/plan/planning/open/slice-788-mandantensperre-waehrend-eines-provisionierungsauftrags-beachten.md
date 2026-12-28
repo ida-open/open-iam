@@ -158,7 +158,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) liegt in
 `done/`. Kein Slice in `in-progress/` nennt in §3 `open-iam-provisioning` (Ort: die Pläne in `in-progress/`), auch nicht
-[slice-777](../next/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md). Das
+[slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md). Das
 [Planreview](../../../reviews/2026-12-25-slice-785-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben.
 

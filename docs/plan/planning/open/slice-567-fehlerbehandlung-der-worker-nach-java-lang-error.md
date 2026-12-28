@@ -214,7 +214,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dem früheren Satz (M8); W13 löst diesen Teil ab.
 
 **Start** (`next` → `in-progress`):
-[slice-777](../next/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
+[slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
 und
 [slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) liegen in `done/`, und
 mit ihnen [slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) und
