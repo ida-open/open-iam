@@ -75,7 +75,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Eine weitere Komposition der Referenzanwendung mit Messaging-Adapter, Prozess-Adapter, Driving Adapter und
 Telemetrie läuft; die Konformitäts- und E2E-Suiten laufen gegen sie und die Basiskomposition mit Ergebnis-Diff.
 Die weitere Komposition übernimmt E2E-042 aus
-[slice-768](../next/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md)
+[slice-768](../in-progress/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md)
 und die zweite Ausführung von SEC-05 aus
 [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
 
@@ -128,7 +128,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       zuvor entfernter abgelaufener Outbox-Zeile, entstehen die Aufträge aus den offenen Einträgen genau einmal.
       Die Werte sind neu berechnet und das Recht entfällt. Nach Consumerstart enden die späten Ereignisse mit
       `CAUSES_MISSING` ohne Prozessstart. Der Laufbericht enthält beide Ausgänge. Der Runner übernimmt das Format aus
-      [slice-768](../next/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) §3 unverändert:
+      [slice-768](../in-progress/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) §3 unverändert:
       `scenario.schema.json`, `command` oder `fault` mit den dort genannten Aktionen und dieselbe Prüfung. Braucht ein
       weiteres Szenario mehr, ergänzt er Schema und Prüfung gemeinsam. Für SEC-05 bindet die weitere Komposition
       dieselben fünf Engine-Grenzen wie 290. Sie führt die dortigen Fixtures (a)–(f) nach SPEC-057 Anm. 1/2 aus und
@@ -206,7 +206,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-process-temporal/src/` | neu | Prozess-Adapter |
 | `blf/adapters/driven/blf-observability-otel/src/` | neu | Telemetrie |
 | `blf/adapters/driving/blf-spring-boot-starter/src/`, `blf-micronaut/src/` | neu | Driving Adapter |
-| `tests/e2e/` | update | Weitere Fixtures im Format aus [slice-768](../next/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) |
+| `tests/e2e/` | update | Weitere Fixtures im Format aus [slice-768](../in-progress/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) |
 | `referenzanwendung/src/`, `repo.mk` | update | Weitere Komposition und ihre Targets, `distributed`-Runner für E2E-042 und die SEC-05-Fälle aus 290. |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
