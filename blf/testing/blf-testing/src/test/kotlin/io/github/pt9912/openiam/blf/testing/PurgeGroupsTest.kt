@@ -90,6 +90,12 @@ class PurgeGroupsTest {
         assertEquals(WorkResult(1, false), group(tenant))
     }
 
+    private fun remove(store: MutableList<String>, key: String, limit: Int): Int {
+        var count = 0
+        while (count < limit && store.remove(key)) count++
+        return count
+    }
+
     private fun seed(tenant: TenantId = a, key: String = "expired", vault: Boolean = false) {
         val fields = mapOf(
             "run_id" to RecordValue.Uuid(UUID.randomUUID()),
@@ -110,9 +116,13 @@ class PurgeGroupsTest {
     @Test
     fun `der Fortschritt zählt Formen bis zur leeren Gruppe`() {
         create()
-        seed()
-        var rest = 5
-        effect = { _, _, limit -> minOf(rest, limit).also { rest -= it } }
+        val current = mutableListOf("mac-1", "mac-1", "mac-2", "mac-1")
+        val prior = mutableListOf("mac-1", "mac-2", "mac-1")
+        effect = { _, key, limit ->
+            val first = remove(current, key, limit)
+            first + remove(prior, key, limit - first)
+        }
+        seed(key = "mac-1")
         for (n in listOf(2L, 4L, 5L, 5L)) {
             assertEquals(WorkResult(1, steps.size < 3), group())
             val fields = source.runs(a).single()
@@ -120,10 +130,19 @@ class PurgeGroupsTest {
             assertNull(fields["total"])
         }
         assertEquals(TypedValue.Text("COMPLETED"), source.runs(a).single()["status"])
+        assertEquals(listOf("mac-2"), current)
+        assertEquals(listOf("mac-2"), prior)
         assertEquals(WorkResult(0, false), group())
         val audit = world.records(TransactionScope.Tenant(a)).map { it.event.draft }
         assertEquals(listOf(0L, 5L), audit.map { it.pseudonymizationRun?.processed })
         assertTrue(audit.all { it.pseudonymizationRun?.total == null && it.action == "PSEUDONYMIZATION_RUN" })
+        seed(key = "mac-2")
+        assertEquals(WorkResult(1, true), group())
+        assertEquals(WorkResult(1, false), group())
+        assertTrue(current.isEmpty() && prior.isEmpty())
+        val next = source.runs(a).single { it["destroyed_key_id"] == TypedValue.Text("mac-2") }
+        assertEquals(TypedValue.Integer(2L), next["processed"])
+        assertEquals(TypedValue.Text("COMPLETED"), next["status"])
     }
 
     /** @spec SPEC-241 Nr. 2 a), d), SPEC-486 Nr. 1 */
