@@ -125,11 +125,11 @@ Aussagen-Berührung steht hier gar nicht.
 | P11 | eigene Schreibung, deren Feld r1 liest; danach ein Schritt, der sie zurückliest | `originalState` nennt `{ stepId, matched }` je Schritt einmal, in der Reihenfolge der Auswertung, ohne `matched` bei nicht ausgeführtem r1; die erneute Auswertung ergibt denselben Wert | Unit, mit echter Engine | Eingabe doppelt; `matched: false` statt fehlend |
 | P12 | Ganzer Weg: Regel trifft zu und trifft nicht zu; das Feld wählt danach die Rolle bzw. den Wert | der geschriebene Wert, sein Audit und seine Urheber stimmen | E2E mit PostgreSQL | `results` nicht übergeben |
 | R-1 Erneute Auswertung mit `result` | Ein Befehlsfeld wählt seinen Wert nach dem Ergebnis eines früheren `EVALUATE_RULE`. `evaluateRecorded` erhält `results` mit wahr, eigener Lauf mit falsch, eigener Lauf ohne den Eintrag; weitere Lesungen gibt es nicht | Der Wert folgt je Lauf dem übergebenen Ergebnis und gleicht dem des regulären Schritts mit demselben Ergebnis. Ohne Eintrag ist `result` ein fehlender Wert; ergibt das Feld so keinen Wert, `EVALUATION_ERROR` | Unit | `results` wird nicht übergeben; ein fehlendes Ergebnis gilt als falsch; die Regel wird am heutigen Stand neu ausgewertet |
-| R-2 `SEC-53` (n), Feld | Aufbau von N1 aus [slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md); ein Feld des zweiten Schritts liest das Regelresultat mit `result` | `OWN_ADVANTAGE_REJECTED`, keine Rolle; mit X statt U trägt U die Rolle | E2E | `result` im Feld ohne Urheber |
+| R-2 `SEC-53` (n), Feld | Aufbau von N1 aus [slice-644](../next/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md); ein Feld des zweiten Schritts liest das Regelresultat mit `result` | `OWN_ADVANTAGE_REJECTED`, keine Rolle; mit X statt U trägt U die Rolle | E2E | `result` im Feld ohne Urheber |
 
 R-1: [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) hält je eigener
 Schreibung die Eingaben fest und nennt diesen Slice als Träger für `results` in der Engine. R-2 geht an
-[slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md), wenn dieser beim Start nicht in
+[slice-644](../next/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md), wenn dieser beim Start nicht in
 `done/` liegt.
 
 O16 d) aus [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md):
@@ -169,7 +169,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); keiner von ihnen ist Vorgänger. Für R-2
-liegt [slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) in `done/`; sonst geht R-2
+liegt [slice-644](../next/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) in `done/`; sonst geht R-2
 mit seinem Haken an ihn, und der Slice startet ohne sie. Das
 [Planreview](../../../reviews/2026-12-25-slice-312-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-296, slice-775 und slice-434.

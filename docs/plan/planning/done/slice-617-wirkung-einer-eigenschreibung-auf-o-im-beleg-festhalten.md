@@ -65,7 +65,7 @@ Bauschritten geteilt; die Punkte, die
 | Entzug aus dem Stand des Ereignisses bei unbestimmtem Attribut ohne eigene Schreibung, (7) | [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
 | Warten auf die Aufgabe eines Vermerks, Frist und Beleg aus dem Rechtezähler, (4) und (5) | [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
 | Fälle neuntens bis zwölftens in Nr. 4 h) | Tabelle in §1 von [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
-| `SEC-53` (n) bis (p) | [slice-644](../open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) |
+| `SEC-53` (n) bis (p) | [slice-644](../next/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) |
 
 Zugesagt ist die Entscheidung erst, wenn alle Teile gebaut sind. Bis dahin gilt für eine offene Position weiter
 `SPEC-401` Nr. 4 g): Die Instanz endet ohne Wirkung.
