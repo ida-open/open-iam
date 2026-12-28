@@ -39,7 +39,7 @@ verteilten Lauf mit demselben Fixture trägt
 [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-073-plan-review.md)): Teil aus
-[slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md). Dort war ein Fixture ohne Lauf verlangt; hier
+[slice-073](../next/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md). Dort war ein Fixture ohne Lauf verlangt; hier
 führt ein Fall es aus.
 
 **Ist, gelesen am 2026-12-25:** `RecalculationCatchupDurchstichTest` belegt das Nachholen mit und ohne entfernte
@@ -152,7 +152,7 @@ gleich: Er liest Pflichtfelder und Aktionen aus dem Schema und vergleicht sie mi
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) liegt in
+**Start** (`next` → `in-progress`): [slice-073](../next/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) liegt in
 `done/`; er führt das Berechtigungsmodell ein und stellt die Fixtures um. Das
 [Planreview](../../../reviews/2026-12-25-slice-768-plan-review.md) ist bestanden und eingearbeitet. Der Nutzer hat den
 Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-073.

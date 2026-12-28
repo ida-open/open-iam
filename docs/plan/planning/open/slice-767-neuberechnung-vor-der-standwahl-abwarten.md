@@ -235,7 +235,7 @@ Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`); das betriff
 [Planreview](../../../reviews/2026-12-25-slice-767-plan-review.md) ist bestanden und eingearbeitet. Der Nutzer hat den
 Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-774.
 
-**Berührungen:** [slice-073](slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
+**Berührungen:** [slice-073](../next/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
 [slice-316](slice-316-explizite-archivabschaltung-anbinden.md),
 [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) und
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) ändern

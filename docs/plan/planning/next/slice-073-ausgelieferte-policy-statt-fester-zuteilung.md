@@ -44,25 +44,25 @@ Modell als Datei, der `DENY`-Teil der Gegenprobe zum Ziel und der gemeinsame Weg
 Entscheid.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-073-plan-review.md)): `E2E-042` trägt
-[slice-768](slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md), das Entfernen von `GrantPolicy` und den
+[slice-768](../open/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md), das Entfernen von `GrantPolicy` und den
 Keycloak-Weg unter der Policy
-[slice-769](slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md).
+[slice-769](../open/slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `GrantPolicy` in Kompositionen ohne registrierte Rolle und der Keycloak-Weg unter der Policy — sie brauchen `role`
   und `account` im Betrieb und `DerivedEffectGuard`
-  ([slice-608](slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md),
-  [slice-609](slice-609-konten-in-der-basiskomposition-registrieren.md),
-  [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md)) und das Ende des Aufbaus ohne
-  Typregister ([slice-610](slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md)). Träger:
-  [slice-769](slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md).
+  ([slice-608](../open/slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md),
+  [slice-609](../open/slice-609-konten-in-der-basiskomposition-registrieren.md),
+  [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md)) und das Ende des Aufbaus ohne
+  Typregister ([slice-610](../open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md)). Träger:
+  [slice-769](../open/slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md).
   [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-32 bleibt bis dahin offen und nennt ihn.
-- `E2E-042` — Träger: [slice-768](slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md).
+- `E2E-042` — Träger: [slice-768](../open/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md).
 - Kein Startweg mit Rechten: Der Start der Komposition übergibt, unterschreibt und aktiviert kein Modell, und das
   Repository führt keinen Freigabeschlüssel außerhalb der Tests.
 - `CursorKeyProvider` samt Prüfung beim Start — er dient allein den Berechtigungsabfragen. Träger:
-  [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) mit `PolicyQueryPort`.
+  [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) mit `PolicyQueryPort`.
 - Modell der Installation für die Mandantenverwaltung — `wave-005-iam`.
 - Eingebaute Policy-Datensatzpfade bei Zuweisungen, Anträgen und Kampagnen — `wave-005-iam` mit ihren
   produktiven IAM-Datensatzlesern. Die Referenzkomposition belegt hier den Objekt- und Relationsweg.
@@ -157,11 +157,11 @@ Policy über die Registry statt über den Schalter.
 | `SPEC-384` Nr. 2 a) und f): Rolle, Ziel | Z-7, Z-8 |
 | `SPEC-384` Nr. 5 und Nr. 6 a), c): Aktivierung ohne Erlaubnis, zwei Unterschriften, Identität | Z-4, Z-5 |
 | `SPEC-384` Nr. 7: ohne Modell `DENY`, kein Startweg | Z-1, Z-6 |
-| `SPEC-384` Nr. 8: Modell der Installation | Ausnahme: `wave-005-iam`, [slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) |
+| `SPEC-384` Nr. 8: Modell der Installation | Ausnahme: `wave-005-iam`, [slice-712](../open/slice-712-berechtigungsmodell-der-installation-bauen.md) |
 | `SPEC-385` Nr. 2: Reihenfolge der Entscheidung | Ausnahme: belegt in `blf-policy` |
 | `SPEC-386` Nr. 8: Urheber der gelesenen Kanten | Z-9 |
-| `SPEC-388` Nr. 1: Pflichtverträge | Z-3; Ausnahme `CursorKeyProvider`: [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) |
-| [ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md) Nr. 4: ausgelieferte Policy statt fester Zuteilung | Z-1, Z-2; Kompositionen ohne `role`: Ausnahme, [slice-769](slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md) |
+| `SPEC-388` Nr. 1: Pflichtverträge | Z-3; Ausnahme `CursorKeyProvider`: [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) |
+| [ADR-0043](../../adr/0043-eigene-autorisierung-mit-ausgelieferter-policy.md) Nr. 4: ausgelieferte Policy statt fester Zuteilung | Z-1, Z-2; Kompositionen ohne `role`: Ausnahme, [slice-769](../open/slice-769-feste-zuteilung-entfernen-und-keycloak-weg-unter-der-policy-fahren.md) |
 | DoD Bindung / Modell / Weg | Z-1 bis Z-3 / Z-4 bis Z-6 / Z-7 bis Z-9 |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
@@ -184,8 +184,8 @@ Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach 
 
 **Berührungen — wer als Zweiter auf `main` geht, zieht nach:**
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
-[slice-316](slice-316-explizite-archivabschaltung-anbinden.md),
-[slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) und
+[slice-316](../open/slice-316-explizite-archivabschaltung-anbinden.md),
+[slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) und
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) in
 `Basiskomposition.kt` und, soweit dort genannt, `tools/repo/process-proof/soll.tsv`;
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)
@@ -194,7 +194,7 @@ außerdem bei
 dieser Slice nur in `harness/` und der Matrix, solange er `docs/user/komposition.md` nicht ändert.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-768](slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) beginnt.
+[slice-768](../open/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

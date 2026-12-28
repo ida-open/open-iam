@@ -181,4 +181,4 @@ die vorhandenen Erwartungen aus den produktiven Durchstichen und die Abdeckung d
 [many]: ../done/slice-285-mehrfachpfade-und-listen-in-regeln-auswerten.md
 [relations]: ../done/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md
 [limits]: ../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md
-[policy]: ../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md
+[policy]: ../next/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md
