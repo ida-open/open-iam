@@ -481,4 +481,14 @@ internal class GrantWorkflowTest {
         now = now.minusSeconds(1)
         assertEquals(GrantStatus.EXPIRED, port.read(applicant, id).status)
     }
+
+    /** @spec SPEC-239 Nr. 3 · auch die Ausführung speichert den Ablauf einer offenen Anforderung */
+    @Test
+    fun `eine Ausführung erkennt den Ablauf vor der Entscheidung`() {
+        val id = request()
+        now = now.plus(Duration.ofHours(1))
+        rejected(ErrorCode.REIDENTIFICATION_GRANT_INVALID) { port.execute(applicant, id) }
+        now = now.minusSeconds(1)
+        assertEquals(GrantStatus.EXPIRED, port.read(applicant, id).status)
+    }
 }
