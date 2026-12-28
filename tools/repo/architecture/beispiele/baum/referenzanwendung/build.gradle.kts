@@ -58,6 +58,7 @@ tasks.register<Sync>("auditVerifikationKlassenpfad") {
 // durchstich-record-values.yaml des Quellsatzes durchstich unter durchstich/ und zwei Schemaressourcen unter
 // durchstich/schema/, AuditKopplungCoreTest die Signaturvektoren des Core unter kern/.
 tasks.named<Copy>("processTestResources") {
+    from(rootProject.layout.projectDirectory.dir("tests/e2e")) { into("e2e") }
     val fixtures = "blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures"
     from(rootProject.layout.projectDirectory.dir(fixtures)) { into("persistenz") }
     val signatures = "blf/core/blf-security/src/test/resources/audit-checkpoint-signatures.tsv"
