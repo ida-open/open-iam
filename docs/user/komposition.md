@@ -13,8 +13,8 @@ Bausteine und diese Anleitung, aber keine fertige Komposition.
 eine Vorlage für Ihre eigene, kein Baustein des Frameworks.
 
 **So hängen die Teile zusammen:** Die Pfeile zeigen, wer wen aufruft. Der Kern kennt allein die Ports; welcher
-Adapter dahinter steht, bestimmen Sie. Gezeigt sind die häufigsten Adapter; auch eine eigene Policy hängt an einem
-Driven Port.
+Adapter dahinter steht, bestimmen Sie. Gezeigt sind die häufigsten Adapter. Ohne `role` können Sie eine eigene Policy am
+Driven Port anbinden.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryTextColor":"#0b1220","primaryBorderColor":"#3730a3","secondaryColor":"#fff7d6","tertiaryColor":"#eef2ff","lineColor":"#1e293b","textColor":"#0b1220","edgeLabelBackground":"#eef2ff","clusterBkg":"#eef2ff","clusterBorder":"#64748b"}}}%%

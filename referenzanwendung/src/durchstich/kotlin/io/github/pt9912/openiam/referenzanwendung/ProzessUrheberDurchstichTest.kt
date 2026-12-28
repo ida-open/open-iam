@@ -89,6 +89,25 @@ class ProzessUrheberDurchstichTest {
     }
 
     /**
+     * @spec SPEC-386 Nr. 8 Eigene Relation als Urheber der Berechnung
+     * @spec SEC-53 Audit und ausbleibende Zuweisung trotz passender Einheit
+     */
+    @Test
+    fun `bei eigener Änderung der Einheit bleibt der Lesebefehl trotz passendem Wert gesperrt`() {
+        ProzessUrheberFixture(url, "rolle-eigen", archive.archive(), REPORT_ACCESS, reportCheck = true).use { test ->
+            val reports = test.unit(test.x, "berichte")
+            val creator = test.x.copy(permissions = setOf("vorbereitung"))
+            val member = test.member(creator, test.person, null)
+            test.relate(test.u, member, UNIT_LINK, reports)
+            test.calculate()
+            assertEquals(TypedValue.Text("berichte"), test.state(MEMBER, member).properties["bereich"])
+            assertRejected(test, member)
+            val failure = assertThrows<BlfException> { test.app.queries.get(test.u, "identity", test.person) }
+            assertEquals(ErrorCode.ACCESS_DENIED, failure.code)
+        }
+    }
+
+    /**
      * [runs] Instanzen zu [member] weisen der Person von U nichts zu und enden ohne Wiederholung; [ended] weitere enden
      * ohne Rollenbefehl.
      */

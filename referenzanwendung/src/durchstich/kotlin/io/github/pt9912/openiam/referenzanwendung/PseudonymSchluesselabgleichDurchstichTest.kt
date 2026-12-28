@@ -238,7 +238,7 @@ class PseudonymSchluesselabgleichDurchstichTest {
         }
 
     /**
-     * @spec SPEC-002 Nr. 1 Wertträger der skalaren Typen
+     * @spec SPEC-254 Datentypen von Dezimalzahl und Zeitpunkt
      * @spec SPEC-238 Nr. 3 c) NUMERIC, Datum, Zeitpunkt und exakte Suche
      * @spec PSEUDO-E2E-004 Index und nicht indizierte Spalte
      */
