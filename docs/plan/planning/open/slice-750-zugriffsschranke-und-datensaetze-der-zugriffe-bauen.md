@@ -44,7 +44,7 @@ ohne dass sie als Urheberin zählt.
 Weg. Zu jedem so entstandenen Zugriff gibt es einen Datensatz; er endet mit der Beziehung oder mit `revoke`.
 
 **Herkunft:** Teil B aus dem [Planreview](../../../reviews/2026-12-24-slice-561-plan-review.md) zu
-[slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md).
+[slice-561](../next/slice-561-angebotslage-und-staende-der-waechter-bauen.md).
 
 **Ist, geprüft am Code von `main` am 2026-12-25:** `open-iam-access` hat die Tabelle `iam_access_grant`, die Zielzähler
 und den Einzelschreiber `RecordAccessGrants`. Er beendet Datensätze allein beim Löschen eines Objekts. Das Modul hat
@@ -64,7 +64,7 @@ keinen `MutationGuard`, kein Hauptcode liest Angebote, und `AccessGrantPort` hat
 - Kein `LEFT` und kein Löschen der Identität —
   [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) und
   [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md).
-- Keine Änderung an `stands` und an `Offers` — [slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md)
+- Keine Änderung an `stands` und an `Offers` — [slice-561](../next/slice-561-angebotslage-und-staende-der-waechter-bauen.md)
   baut beides vorher. `REJECT` erhält hier das Feld `event` (`SPEC-366` Nr. 1 a)).
 
 ## 2. Definition of Done
@@ -190,7 +190,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 stehen auf `main`.
 
 **Start** (`next` → `in-progress`): [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md),
-[slice-561](slice-561-angebotslage-und-staende-der-waechter-bauen.md) und
+[slice-561](../next/slice-561-angebotslage-und-staende-der-waechter-bauen.md) und
 [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) (Entzug ohne Validierung, R3) liegen in `done/`. Das
 Planreview liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
 

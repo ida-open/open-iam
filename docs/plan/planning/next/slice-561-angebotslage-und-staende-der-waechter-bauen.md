@@ -47,8 +47,8 @@ Zugriffe, das Angebot
 einer Art, die Verknüpfung einer Identität mit einer Quelle und die Bedingungen der Policy. Ändert eine Person eine
 dieser Grundlagen zu ihren Gunsten, prüft die Instanz ihre Wirkung ohne deren Urheber (Angriffe A1 bis A3 und (i) in
 `SEC-53`). Dieser Slice schließt A1 am Prozessbefehl; A2 trägt
-[slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md), A3
-[slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md), (i) die Frage an die Policy in
+[slice-750](../open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md), A3
+[slice-508](../open/slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md), (i) die Frage an die Policy in
 `wave-005-iam`.
 
 **Ziel:** Ein Prozessbefehl kennt vor der Prüfung seiner Wächter alle Urheber der Stände, die er prüft. Schreibt er
@@ -63,7 +63,7 @@ Port und beiden Persistenzadaptern. Die beiden Einzelschreiber, der Stand `Link`
 - Die Mengen der Validierungen stehen ebenfalls vor dem ersten `check` fest.
 
 **Schnitt vom 2026-12-25** nach dem [Planreview](../../../reviews/2026-12-24-slice-561-plan-review.md): Zugriffsschranke
-und Datensätze der Zugriffe gehen an [slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md), die
+und Datensätze der Zugriffe gehen an [slice-750](../open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md), die
 Policy-Bedingung an `wave-005-iam`, die übrigen Wege an die Slices unten.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -81,17 +81,17 @@ Policy-Bedingung an `wave-005-iam`, die übrigen Wege an die Slices unten.
   beide voraus (§4).
 - Das Anwenden des Löschprotokolls an einem Angebot
   ([ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 b)) —
-  [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), weil es `replayDeletion` aus
+  [slice-563](../open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), weil es `replayDeletion` aus
   [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) voraussetzt.
 - Die Bestätigung von `unknown` in `Offers` und `Link` —
-  [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) (Speicher) und
-  [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md).
+  [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) (Speicher) und
+  [slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md).
 - Die Zugriffsschranke, `DIRECT`, `REVOKED` und `revoke` am Schreiber der Zugriffsdatensätze mit `SEC-53` (h) —
-  [slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) in `wave-005-iam`, vor slice-508:
+  [slice-750](../open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) in `wave-005-iam`, vor slice-508:
   `open-iam-access` hat noch keinen `MutationGuard`.
 - Vormerken, Beginn, Verlängerung und Ablauf eines Zugriffs, die Vereinigung in `Offers` bei `APPLIED`, die
   Einrichtung von `Offers` je genannter Art und `SEC-53` (j) —
-  [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md), das Angebote und Anfragen baut.
+  [slice-508](../open/slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md), das Angebote und Anfragen baut.
 - Die übrigen Wege der Zugriffsdatensätze: Rezertifizierung in slice-509, `LEFT` in slice-623, Löschen der Identität
   in slice-460.
 - Die Frage an die Policy bei einem geschützten Merkmal mit `SEC-53` (i) und dem Anteil der Policy an `SEC-53` (q) —
