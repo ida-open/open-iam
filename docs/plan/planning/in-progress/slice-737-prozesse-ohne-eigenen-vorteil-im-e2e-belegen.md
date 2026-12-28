@@ -16,7 +16,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Berührte Spec-Stellen:** `SPEC-399` (`POL-E2E-033`) · `SPEC-386` Nr. 1 bis 4 und Nr. 9 b) · `SPEC-388` · `SPEC-382`
 Nr. 7 · `SPEC-402` Nr. 3 und Nr. 7 · `SPEC-462` Nr. 6 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-737)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-24.
 
@@ -40,7 +40,8 @@ neuer Fassung). Die Kennungen P1 bis P7 sind die von dort.
 - P3, der Teilfall über `EMIT_EVENT` — [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md),
   weil er die Urheber des erzeugten Ereignisses belegt.
 - Den Lauf in der verteilten Komposition —
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) wiederholt das Szenario dort.
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md)
+  wiederholt das Szenario dort.
 
 ## 2. Definition of Done
 
@@ -148,7 +149,7 @@ Slice in `in-progress/` nennt in §3 `MutationRightsFixture.kt`.
 
 **Bindung nach außen:** in `done/`, bevor [wave-004-kern](../wave-004-kern.md) schließt. Zu
 [slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
-[slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) besteht keine Reihenfolge; an
+[slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) besteht keine Reihenfolge; an
 `harness/README.md` und der Matrix gleicht ab, wer als Zweiter nach `main` geht.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

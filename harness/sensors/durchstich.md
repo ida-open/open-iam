@@ -2,6 +2,10 @@
 
 ## Vertrag
 
+`CatchupScenarioDurchstichTest` fährt E2E-042 aus dem Fixture mit PostgreSQL und Broker-Double. Er prüft
+je einen Befehl pro Lauf zwischen Pause und Wiederaufnahme. Er belegt Wertänderung und Relationsentzug
+mit und ohne gespeicherte Zeile, das Leserecht,
+Prozessstarts und die Gegenprobe innerhalb der Frist. Der verteilte Lauf gehört zu slice-512.
 
 Die Closure dokumentiert Rechnerprofil, Limits, parallele Targets und Laufzeit je Lauf. Vor Parallelbetrieb gilt
 [ADR-0239](../../docs/plan/adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md). Ohne Nachweis seriell ausführen.

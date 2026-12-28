@@ -43,8 +43,8 @@ verteilten Lauf mit demselben Fixture trägt
   Dort war ein Fixture ohne Lauf verlangt; hier
 führt ein Fall es aus.
 
-**Ist, gelesen am 2026-12-25:** `RecalculationCatchupDurchstichTest` belegt das Nachholen mit und ohne entfernte
-Outbox-Zeile. `tests/e2e/` gibt es nicht.
+**Stand:** `CatchupScenarioDurchstichTest` führt `tests/e2e/E2E-042.json` aus. Die vollständige Folge steht vor der
+Aufteilung in Wertänderung und Relationsentzug mit und ohne Outbox-Zeile fest.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -105,9 +105,13 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `tests/e2e/` | neu | `scenario.schema.json` und Fixture `E2E-042` |
+| `MutationRightsFixture.kt`, `MutationRightsModel.kt` | update | Testuhr, Broker und Lesebedingung am berechneten Wert |
+| `CatchupScenarioDurchstichTest.kt`, `CatchupScenario.kt`, `CatchupScenarioTest.kt` | neu | Schritte, Orakel und Strukturprüfung |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | Fall, der Schritte und Orakel aus dem Fixture liest; `RecalculationCatchupDurchstichTest.kt` als Vorbild |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | Prüfung des Fixtures auf `JsonReader`, ohne neue Abhängigkeit; Abgleich mit dem Schema |
 | Build-Konfiguration der Referenzanwendung | update | `tests/e2e/` als Eingang beider Läufe, damit eine Änderung daran den Stempel ungültig macht |
+| `tools/repo/architecture-referenzanwendung.gradle.kts` | update | Ressourcenquelle in Sollform |
+| `tools/repo/architecture/beispiele/baum/referenzanwendung/build.gradle.kts` | update | Gegenprobe B41 |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Matrix:**
@@ -122,6 +126,7 @@ Aussagen-Berührung steht hier gar nicht.
 | N-5 | Gegenprobe: dasselbe Ereignis innerhalb der Frist | der Prozess beginnt genau einmal | E2E | jedes Ereignis abgewiesen |
 | N-6 | Fixture mit fehlendem Pflichtfeld, mit `notApplicable` ohne Begründung, mit unbekanntem Feld, mit unbekannter Aktion; das gültige | je abgewiesen; angenommen | Unit | Schema prüft das Feld nicht |
 | N-7 | je Feld aus `expected` ein geänderter Erwartungswert: `objectState`, `decisionTrace`, `processState`, `audit`, `outbox`, `snapshotVersion` | der Fall wird je Feld rot; `externalEffects` ist `notApplicable` mit Begründung | E2E, als Mutation | Fall liest das Feld nicht |
+| N-8 | Befehle vor der Pause, doppelte Wiederaufnahme | beide vor dem Lauf abgewiesen | Unit | Reihenfolge oder Anzahl entfällt |
 
 Der Prozess beobachtet den Objekttyp des geänderten Werts. Für das entfernte Relationsereignis (N-3) gilt aus N-4 allein
 `CAUSES_MISSING` ohne zweite Aufgabe, weil kein Prozess darauf wartet.
