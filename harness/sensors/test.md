@@ -86,7 +86,8 @@ Die Typgegenproben unterscheiden Identität und Relationsziel anhand des Objektt
 prüft die Form von Relationsfragen und die zulässigen Aktionen für `explicit`. Die Fälle in `blf-engine`,
 `blf-model-tests`
 und `blf-policy` unterscheiden gelesene oder durchgereichte Dezimalwerte von berechneten Ergebnissen an der
-Stellengrenze.
+Stellengrenze. Für ein berechnetes Einzelattribut mit zwei Nachkommastellen akzeptiert die Engine `1.23`
+und liefert für `1.231` den Fehlercode `EVALUATION_ERROR`.
 
 `blf-testing` prüft das Entfernen einer Relation über `deleteRelation` und `update` mit `removeRelations` am Objektport
 mit `DefaultAuthorizationStep` und `TenantModelPolicy`. Die Fälle beobachten die Typ-Leseberechtigung bei fehlender

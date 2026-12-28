@@ -99,7 +99,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (`AusdruckAbweisungDurchstichTest.kt`, `AusdruckWerteDurchstichTest.kt`, `RegelpaketeDurchstichTest.kt`, `AusdruckFixture.kt`; eigener Typ mit berechneten Attributen `DECIMAL`, `INTEGER`, `TEXT` und `DATE`; Aufbau wie `MultiRelationPathDurchstichTest.kt`) | neu | Zellen A1 bis A9 |
 | `blf/core/blf-rules/src/test/` oder `blf/core/blf-engine/src/test/` | update, soweit der Fall fehlt | A3: Code zu `scale` |
-| `docs/developer/spec-abdeckung.md`, `harness/sensors/durchstich.md`, `harness/README.md` §Sensors | update | Matrix und Beschreibung der neuen Fälle |
+| `docs/developer/spec-abdeckung.md`, `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `harness/README.md` §Sensors | update | Matrix und Beschreibung der neuen Fälle |
 
 **Größe:** 3 bis 4 Kotlin-Dateien.
 
