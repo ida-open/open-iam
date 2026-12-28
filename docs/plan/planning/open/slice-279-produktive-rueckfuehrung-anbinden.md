@@ -28,7 +28,7 @@ Träger nach
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-247`
 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-279)
 **Autor:** Codex (Planner). **Datum:** 2026-12-09; fortgeschrieben 2026-12-25.
 
 ---
