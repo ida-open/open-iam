@@ -76,7 +76,7 @@ class PseudonymAdvantageDurchstichTest {
             { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") }, Basiskomposition.GRANTS,
             clock = Clock { now }, registry = registry, identityLookupKeys = lookup,
             identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
-            tenantPolicyEnabled = true, pseudonymKeys = keys,
+        pseudonymKeys = keys,
         ).use { app ->
             seed(app)
             val own = create(app, "eigen")

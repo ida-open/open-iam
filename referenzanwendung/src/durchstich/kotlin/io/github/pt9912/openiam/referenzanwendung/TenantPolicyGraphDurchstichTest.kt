@@ -35,7 +35,10 @@ class TenantPolicyGraphDurchstichTest {
         url = installDerivedSchema("tenant_policy_graph", TenantPolicyGraphFixture.schema(), work)
     }
 
-    /** @spec SPEC-384 Nr. 2 a) Wirkung der Rollenberechtigung beim Objektlesen */
+    /**
+     * @spec SPEC-384 Nr. 2 a) Wirkung der Rollenberechtigung beim Objektlesen
+     * @spec SPEC-384 Nr. 2 f) gleiches Ziel und gleicher Pfad mit passendem und abweichendem Namen
+     */
     @Test
     fun `signiertes Modell wertet Rolle und beide Richtungen des gespeicherten Graphen aus`() {
         val app = prepare("graph")
@@ -43,6 +46,10 @@ class TenantPolicyGraphDurchstichTest {
         app.install()
         assertEquals(Outcome.ALLOW, app.decide().outcome)
         val target = Resource(ResourceKind.OBJECT, DOCUMENT, DOCUMENT_ID, relationTypeId = DOCUMENT_LINK, targetId = PARENT)
+        assertEquals(Outcome.ALLOW, app.decide("relation.create", target).outcome)
+        app.renameTarget("anders")
+        assertEquals(Outcome.DENY, app.decide("relation.create", target).outcome)
+        app.renameTarget("oben")
         assertEquals(Outcome.ALLOW, app.decide("relation.create", target).outcome)
         app.setPermissions(emptyList())
         assertEquals(Outcome.DENY, app.decide().outcome)

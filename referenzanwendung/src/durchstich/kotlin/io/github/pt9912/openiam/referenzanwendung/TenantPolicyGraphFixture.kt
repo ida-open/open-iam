@@ -170,6 +170,14 @@ internal class TenantPolicyGraphFixture(private val url: String, val tenant: Ten
         }
     }
 
+    /** Nur das Zielattribut ändert sich; die Beziehungen bleiben liegen. */
+    fun renameTarget(value: String) = transactions.execute(scope) { tx ->
+        val target = checkNotNull(objects.find(tx, tenant, "org_unit", PARENT, false))
+        val updated = target.copy(version = target.version + 1,
+            properties = target.properties + ("name" to text(value)))
+        check(objects.updateFixture(tx, tenant, updated, target.version))
+    }
+
     fun setPermissions(permissions: List<String>) = transactions.execute(scope) { tx ->
         val role = checkNotNull(objects.find(tx, tenant, "role", ROLE, false))
         val updated = role.copy(version = role.version + 1,

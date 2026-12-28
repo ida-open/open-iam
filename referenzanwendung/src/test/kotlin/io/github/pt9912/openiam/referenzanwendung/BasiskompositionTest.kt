@@ -380,17 +380,11 @@ class BasiskompositionTest {
         assertEquals("DeletionLogArchive", failure.port)
     }
 
-    /** @spec SPEC-388 Nr. 1 Modellpolicy benötigt die wirksame Rollensicht. */
+    /** @spec SPEC-382 Nr. 1 Das Identity-Profil bindet die Zuteilung hinter dem Port. */
     @Test
-    fun `Modellpolicy in Bestandsprofil und Identity-Profil ohne Rolle meldet EffectiveRoleSource`() {
-        for (registry in listOf(null, Basiskomposition.registry())) {
-            val failure = assertThrows<InitializationFailed> {
-                Basiskomposition(untouched, registry = registry, tenantPolicyEnabled = true)
-            }
-
-            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
-            assertEquals("EffectiveRoleSource", failure.port)
-        }
+    fun `Identity ohne Rolle verwendet die feste Zuteilung`() {
+        val installation = Bestandsinstallation()
+        assertEquals(1, installation.create(1).size)
     }
 
     /** @spec SPEC-418 Die Untergrenze der Ereignisaufbewahrung ist ein Tag. */
@@ -462,7 +456,7 @@ class BasiskompositionTest {
 
         val failure = assertThrows<InitializationFailed> {
             requireBaseStartupPorts(
-                registry, tenantPolicyEnabled = true, lookupKeysBound = false,
+                registry, lookupKeysBound = false,
                 deletionArchiveBound = true, markArchiveBound = true,
             )
         }
@@ -477,7 +471,7 @@ class BasiskompositionTest {
         val registry = Basiskomposition.registry(listOf(AccessTypeModule()))
 
         val identityRegistered = requireBaseStartupPorts(
-            registry, tenantPolicyEnabled = true, lookupKeysBound = true,
+            registry, lookupKeysBound = true,
             deletionArchiveBound = true, markArchiveBound = true,
         )
 
@@ -522,10 +516,11 @@ class BasiskompositionTest {
     /** @spec SPEC-411 Nr. 10 a) Das mitgebundene Identity-Modul verlangt seine Ablage auch im kleineren Profil. */
     @Test
     fun `Die kleinere Registry mit Identity-Ressource verlangt beide Archive`() {
+        val withRoles = Basiskomposition.registry(listOf(AccessTypeModule()))
         for (binding in listOf("DeletionLogArchive", "DurableMarkArchive")) {
             val deletion = if (binding == "DurableMarkArchive") ModulstartDatenbank.archive() else null
             val failure = assertThrows<InitializationFailed> {
-                Basiskomposition(untouched, registry = ModulstartDatenbank.registry,
+                Basiskomposition(untouched, registry = withRoles,
                     identityLookupKeys = ModulstartDatenbank.lookupKeys, identityDeletionArchive = deletion)
             }
             assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
@@ -784,6 +779,7 @@ class BasiskompositionTest {
     fun `Eine Identität mit bestehender Rolle wird geändert und der Auftrag trägt deren Zuordnung`() {
         val installation = Bestandsinstallation(listOf(AccessTypeModule()))
         installation.start(target = Zielprobe()).use { app ->
+            installation.activateExample(app)
             val ada = installation.create(app, "ada").single()
             installation.assignRole(app, ada)
 
@@ -800,6 +796,7 @@ class BasiskompositionTest {
         val installation = Bestandsinstallation(listOf(AccessTypeModule()))
         val target = Zielprobe()
         val removed = installation.start(target = target).use { app ->
+            installation.activateExample(app)
             val (ada, bob) = installation.create(app, "ada", "bob")
             installation.assignRole(app, ada)
             installation.relate(app, "identity_responsible", ada, bob)
@@ -940,6 +937,14 @@ class BasiskompositionTest {
                     it.copy(accountRule = AccountRule(AccountRule.Mode.ALL))
                 }))
             }
+
+        fun activateExample(app: Basiskomposition) {
+            val signing = Freigabe()
+            app.allowlistPort.apply(TransactionScope.Tenant(tenant), signing.eintraege)
+            val bytes = Basiskomposition.zugangsmodell()
+            val stand = app.rules.submit(caller(), bytes, signing.nachweis(tenant, bytes)).stand
+            app.rules.activate(caller(), stand.packageId, stand.version, stand.digest)
+        }
 
         fun create(app: Basiskomposition, vararg logins: String): List<UUID> = logins.map { login ->
             app.commands.create(caller(), ObjectCreation("konto-$login", "identity",

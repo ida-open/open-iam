@@ -91,7 +91,7 @@ internal class ObjektFallbackFixture(
     val app = Basiskomposition(
         { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") }, Basiskomposition.GRANTS,
         clock = Clock { now }, registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive,
-        identityMarkArchive = archive, tenantPolicyEnabled = true, pseudonymKeys = keys,
+        identityMarkArchive = archive, pseudonymKeys = keys,
     )
     val own: UUID
     val delegate: UUID

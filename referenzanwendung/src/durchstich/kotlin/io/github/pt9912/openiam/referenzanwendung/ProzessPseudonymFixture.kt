@@ -80,7 +80,7 @@ internal class ProzessPseudonymFixture(
     val app = Basiskomposition(
         { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") }, Basiskomposition.GRANTS,
         clock = Clock { now }, registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive,
-        identityMarkArchive = archive, tenantPolicyEnabled = true, pseudonymKeys = keys,
+        identityMarkArchive = archive, pseudonymKeys = keys,
         processTransactionAttempts = transactionAttempts, archiveObservability = signals,
         declaredEventTypes = declaredEventTypes,
     )

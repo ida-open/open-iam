@@ -365,6 +365,31 @@ internal object MutationRightsModel {
          }}]}
     """.trimIndent().toByteArray()
 
+    /** Leserecht der Graphabfrage für den Kontext der Administrationsprobe. */
+    fun schemaPolicy(): ByteArray {
+        val grant = mapOf("op" to "containsItem", "args" to listOf(
+            mapOf("op" to "attr", "source" to "call", "name" to "permissions"),
+            mapOf("op" to "literal", "type" to "TEXT", "value" to "iam-admin"),
+        ))
+        val actions = listOf("rulepackage.submit", "rulepackage.activate", "schema.read")
+        val reader = rule("graph", actions, "TENANT") + ("condition" to grant)
+        val probe = mapOf(
+            "caseId" to "zugriff", "expected" to "ALLOW",
+            "request" to mapOf(
+                "action" to "schema.read", "resource" to mapOf("kind" to "TENANT"),
+                "principal" to mapOf("issuer" to "https://idp.example", "principalId" to "probe"),
+            ),
+            "call" to mapOf("time" to "2026-01-01T00:00:00Z", "permissions" to listOf("iam-admin")),
+            "state" to listOf("identities", "principals", "relations", "objects", "roles", "records")
+                .associateWith { emptyList<Any>() },
+        )
+        return CanonicalJson.write(mapOf(
+            "formatVersion" to "1", "packageId" to "schema-policy", "version" to "1",
+            "policyModel" to mapOf("rules" to listOf(reader), "testCases" to listOf(probe),
+                "protectedAttributes" to emptyList<String>()),
+        )).toByteArray()
+    }
+
     private fun resource() = mapOf("typeId" to TYPE)
 
     private fun step(relation: String, direction: String) =

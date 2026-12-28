@@ -240,7 +240,7 @@ mit Werten der Referenzanwendung; nennen Sie deshalb immer:
 
 | Angabe | Im Beispiel | In Ihrer Anwendung |
 |---|---|---|
-| Policy | `grants`, eine feste Zuteilung: Wer eine Berechtigung im Sicherheitskontext trägt, darf die zugeteilte Aktion | die Policy mit [Berechtigungsmodell](autorisierung-einrichten.md#das-erste-berechtigungsmodell-erstellen) (`tenantPolicyEnabled = true`) oder Ihre eigene |
+| Policy | Mit `role` gilt das [Berechtigungsmodell](autorisierung-einrichten.md#das-erste-berechtigungsmodell-erstellen) des Mandanten. Ohne aktives Modell verweigert die Policy Fachaktionen. | Ohne `role` gelten die festen Zuteilungen aus `grants` oder Ihre eigene Policy. |
 | Kennung der Installation | `installationId` | Ihre [`INSTALLATION_ID`](betrieb-restore.md#die-eingaben-des-betreibers-festlegen), je Installation eine andere |
 
 **Beispiel für Zugangsdaten und Suchschlüssel:** Beide Ports fragen Ihre eigene Verwaltung, aus

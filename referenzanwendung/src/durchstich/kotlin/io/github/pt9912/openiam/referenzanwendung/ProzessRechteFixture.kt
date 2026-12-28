@@ -53,8 +53,8 @@ import java.util.UUID
  * [forbidden]; nennt das Verbot nicht `reports.read`, nennt eine Erlaubnis `reports.read`. Mit [hold] wartet jede
  * Instanz nach ihrem Befehl in einem Zeitgeberschritt, sodass die Ablage des Befehls bis [repeat] besteht. Ist [paket]
  * gesetzt, ersetzt es das Paket [PACKAGE]. Identitäten führen neben den Attributen der Referenzanwendung `x_delegate`
- * vom Typ `UUID`. Bei [independentlyCreatedIdentity] legt der zweite Principal die spätere Identität des
- * Operators regulär an. [wrap] umhüllt jede Verbindung der Komposition, nicht die Abfragen der Fixture. Ein Fall je
+ * vom Typ `UUID`. Bei [independentlyCreatedIdentity] liefert die zweite Person die Ausgangswerte.
+ * [wrap] umhüllt jede Verbindung der Komposition, nicht die Abfragen der Fixture. Ein Fall je
  * Mandant; die Uhr steht, bis ein Fall [advance] ruft.
  */
 internal class ProzessRechteFixture(
@@ -89,7 +89,7 @@ internal class ProzessRechteFixture(
     val otherContext = context(Actor("https://idp.example", "zweiter"))
 
     val own: UUID = seed()
-    val app = composition(true).also {
+    val app = composition().also {
         it.allowlistPort.apply(scope, signing.eintraege)
         submit(it, model(forbidden))
         submit(it, paket ?: processes(hold))
@@ -99,14 +99,11 @@ internal class ProzessRechteFixture(
         setOf("iam-admin"), now, UUID.randomUUID().toString())
 
     /** Eine weitere Komposition auf demselben Bestand mit derselben Uhr und der Gruppe [groupSize]. */
-    fun replica(groupSize: Int) = composition(true, groupSize)
+    fun replica(groupSize: Int) = composition(groupSize)
 
-    private fun composition(
-        enabled: Boolean, groupSize: Int = ProcessKernel.EVENT_CAUSES_CLEANUP_BATCH_SIZE,
-    ) = Basiskomposition(
+    private fun composition(groupSize: Int = ProcessKernel.EVENT_CAUSES_CLEANUP_BATCH_SIZE) = Basiskomposition(
         { wrap(connect()) }, Basiskomposition.GRANTS, clock = Clock { now }, eventCausesCleanupBatchSize = groupSize,
         registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive, identityMarkArchive = archive,
-        tenantPolicyEnabled = enabled,
         assignmentParticipant = DesiredStateParticipant { _, _, identityIds, _, _ ->
             if (failNext) {
                 failNext = false
@@ -118,7 +115,7 @@ internal class ProzessRechteFixture(
 
     private fun connect() = DriverManager.getConnection(url)
 
-    private fun seed(): UUID = composition(false).use { setup ->
+    private fun seed(): UUID = composition().use { setup ->
         lookup.register(tenant)
         setup.unitOfWork.execute(TransactionScope.Installation) {
             setup.tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, now))
@@ -130,9 +127,15 @@ internal class ProzessRechteFixture(
             records.insert(it, tenant, "iam_tenant_time_zone", Record(mapOf("zone" to text("UTC"))))
         }
         val creator = if (independentlyCreatedIdentity) otherContext else operatorContext
-        val own = setup.commands.create(creator, ObjectCreation("seed-own", "identity",
-            mapOf("x_department" to text("vertrieb")))).objectId
+        val own = UUID.randomUUID()
         setup.unitOfWork.execute(scope) { tx ->
+            val schema = checkNotNull(registry.snapshot("identity")).version
+            val fields = mapOf("x_department" to text("vertrieb"))
+            val causes = CauseSet.of(setOf(CauseOrigin.COMMAND),
+                setOf(ActorRecord(checkNotNull(creator.issuer), creator.principalId)))
+            objects.insert(tx, tenant, ObjectInstance(tenant, own, "identity", schema, 1, fields), emptyMap(),
+                (fields.keys + "\$id").associateWith { causes })
+            insertActiveLifecycle(tx, tenant, own, now)
             val values = mapOf(
                 "name" to text("berichte"), "description" to text("Berichte lesen"),
                 "permissions" to ObjectValue.TextList(rolePermissions),

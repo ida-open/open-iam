@@ -1,8 +1,10 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
-import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -18,11 +20,13 @@ import java.nio.file.Path
 import java.util.UUID
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.assertAll
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
 /**
@@ -49,6 +53,40 @@ class ProzessUrheberDurchstichTest {
 
     private fun fixture(name: String, paket: ByteArray) =
         ProzessUrheberFixture(url, "urheber-$name", archive.archive(), paket)
+
+    /**
+     * @spec SPEC-384 Nr. 2 a) Aufrufrecht allein genügt nicht, die wirksame Rolle trägt ihr Leserecht
+     * @spec SPEC-385 Nr. 2 Verweigerung nach Ende der Zuweisung
+     * @spec LH-FA-50 f) Neuberechnung und Prozess nach einem Relationswechsel
+     */
+    @Test
+    fun `ein Wechsel der Einheit gibt und entzieht das Leserecht über eine Prozessrolle`() {
+        ProzessUrheberFixture(url, "rolle-wechsel", archive.archive(), REPORT_ACCESS, reportCheck = true).use { test ->
+            val outside = test.unit(test.x, "haus")
+            val reports = test.unit(test.x, "berichte")
+            val creator = test.x.copy(permissions = setOf("vorbereitung"))
+            val member = test.member(creator, test.person, null)
+            fun refused() {
+                val failure = assertThrows<BlfException> { test.app.queries.get(test.u, "identity", test.person) }
+                assertEquals(ErrorCode.ACCESS_DENIED, failure.code)
+            }
+            refused()
+            test.relate(test.v, member, UNIT_LINK, reports)
+            test.calculate()
+            assertEquals(TypedValue.Text("berichte"), test.state(MEMBER, member).properties["bereich"])
+            test.drain()
+            assertEquals(listOf(test.person), test.assigned())
+            assertEquals(test.person, test.app.queries.get(test.u, "identity", test.person).id)
+
+            test.unrelate(test.v, member, UNIT_LINK)
+            test.relate(test.v, member, UNIT_LINK, outside)
+            test.calculate()
+            assertEquals(TypedValue.Text("haus"), test.state(MEMBER, member).properties["bereich"])
+            test.drain()
+            assertEquals(emptyList<UUID>(), test.assigned())
+            refused()
+        }
+    }
 
     /**
      * [runs] Instanzen zu [member] weisen der Person von U nichts zu und enden ohne Wiederholung; [ended] weitere enden
@@ -614,6 +652,16 @@ class ProzessUrheberDurchstichTest {
               "attributeId":"bereich","value":${path("name", UNIT_LINK)}}}""",
             decide("trifft", equal(own("bereich"), "berichte")),
         ), listOf(roleProcess(ROLLE, "trifft", "ASSIGN_ROLE")))
+
+        val REPORT_ACCESS = paket(listOf(
+            """{"ruleId":"bereich","typeId":"$MEMBER","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+              "attributeId":"bereich","value":${path("name", UNIT_LINK)}}}""",
+            decide("trifft", equal(own("bereich"), "berichte")),
+            decide("beenden", equal(own("bereich"), "haus")),
+        ), listOf(
+            roleProcess(ROLLE, "trifft", "ASSIGN_ROLE"),
+            roleProcess("entzug", "beenden", "END_ASSIGNMENT"),
+        ))
 
         /** Wie [BERECHNET] mit [value] als Ausdruck von `bereich`. */
         private fun bereich(value: String) = paket(listOf(

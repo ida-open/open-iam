@@ -140,9 +140,9 @@ nicht über Befehle. Seit slice-296 nutzt auch `ProzessEreignisVorteilDurchstich
 seine Erwartung oder die Version seines Modells. `GleichheitsformenStartTest` und `BasiskompositionTest` wählen die
 Policy über die Registry statt über den Schalter.
 
-**Abgleich vor dem Bau nach 615 und 796:** Die Rollenprofile von `GeschuetzteBerechnungTest.kt` und der Schemaabfrage in `BasiskompositionTest.kt` wechseln ebenfalls zur Modellbindung.
-Der Prüfaufbau von 796 gibt `schema.read` über das Modell. Die Berechnung prüft die beiden Registry-Profile.
-Die Verträge der Befehle und die Versionen der vorhandenen Modelle bleiben gleich.
+**Abgleich vor dem Bau nach 615 und 796:** Auch die Berechnung, die Rollenprofile im Starttest und die
+Schemaabfrage des Regelgraphen wechseln zur Modellbindung. Der Prüfaufbau von 796 gibt `schema.read` über das Modell.
+Die Berechnung prüft die beiden Registry-Profile. Die Versionen der vorhandenen Modelle bleiben gleich.
 
 **Benannt statt gebaut:** Z-1 und Z-6 tragen die Verweigerung ohne Modell, Z-4 und Z-5 die Grenzen des ersten Stands,
 Z-7 das nicht passende Ziel und Z-8 den Entzug. Die Eigenbegünstigung trägt Z-9. Die übrigen Grenzen des Policy-Ports

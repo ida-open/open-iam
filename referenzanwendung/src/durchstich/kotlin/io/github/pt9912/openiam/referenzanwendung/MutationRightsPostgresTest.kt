@@ -2,8 +2,12 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.referenzanwendung.Basiskomposition
 import java.nio.file.Path
+import java.util.UUID
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -91,6 +95,68 @@ class MutationRightsPostgresTest {
             assertEquals(listOf("SHARED") + List(limit - 1) { "ADVANCE" }, probe.modes)
             assertEquals(before.copy(revision = before.revision + limit), test.state())
             assertNull(test.outcome())
+        }
+    }
+
+    /**
+     * @spec POL-E2E-006 Identitätsloser Principal mit und ohne Aufrufrecht vor und nach der Aktivierung
+     * @spec SPEC-384 Nr. 5, 6 und 7 Erster signierter Stand, keine Rechte durch den Start
+     * @spec LH-FA-50 a) und b) Erlaubnis am Sicherheitskontext, Verweigerung ohne Modell
+     */
+    @Test
+    fun `das signierte Beispiel regelt die Anlage erst nach expliziter Aktivierung`() {
+        fixture("modellstart").use { test ->
+            val bytes = Basiskomposition.zugangsmodell()
+            val admin = test.bootstrap.copy(permissions = setOf("iam-admin"))
+            val command = ObjectCreation("erstes-konto", "identity", mapOf("x_email" to TypedValue.Text("probe")))
+            val before = test.rowsOutsideAudit()
+            assertTrue(!test.hasModel())
+            assertTrue(test.auditDrafts().none { it.ruleApproval != null })
+            for (actor in listOf(test.bootstrap, admin)) {
+                val failure = assertThrows<BlfException> { test.app.commands.create(actor, command) }
+                assertEquals(ErrorCode.ACCESS_DENIED, failure.code)
+                assertEquals(before, test.rowsOutsideAudit())
+            }
+            val stand = test.submitExample(bytes, true)
+            assertTrue(!test.hasModel())
+            test.app.rules.activate(test.bootstrap, stand.packageId, stand.version, stand.digest)
+            assertTrue(test.hasModel())
+            assertEquals(listOf("RECEIVED", "ACTIVATED"),
+                test.auditDrafts().mapNotNull { it.ruleApproval?.transition?.name })
+            assertEquals(ErrorCode.ACCESS_DENIED, assertThrows<BlfException> {
+                test.app.commands.create(test.bootstrap, command)
+            }.code)
+            val id = test.app.commands.create(admin, command).objectId
+            assertEquals(1L, test.versionOf("identity", id))
+        }
+    }
+
+    /**
+     * @spec SPEC-384 Nr. 6 Eine Unterschrift oder eine gesperrte Identität trägt die Einrichtung nicht
+     * @spec SPEC-382 Nr. 2 c) Principal mit nicht aktiver Identität
+     */
+    @Test
+    fun `gesperrte Identität und fehlende zweite Freigabe bleiben mit Audit ohne Modell`() {
+        for (blocked in listOf(false, true)) fixture("modell-abweisung-$blocked").use { test ->
+            val pending = if (blocked) test.submitExample(Basiskomposition.zugangsmodell(), true) else null
+            if (blocked) test.disableBootstrapIdentity()
+            val before = test.auditDrafts().size
+            val failure = assertThrows<BlfException> {
+                val stand = test.submitExample(Basiskomposition.zugangsmodell(), blocked)
+                test.app.rules.activate(test.bootstrap, stand.packageId, stand.version, stand.digest)
+            }
+            val expected = if (blocked) ErrorCode.ACCESS_DENIED else ErrorCode.RULE_PACKAGE_NOT_APPROVED
+            assertEquals(expected, failure.code)
+            assertEquals(expected.name, test.auditDrafts().drop(before).last().reasonCode)
+            if (pending != null) {
+                val count = test.auditDrafts().size
+                val inactive = assertThrows<BlfException> {
+                    test.app.rules.activate(test.bootstrap, pending.packageId, pending.version, pending.digest)
+                }
+                assertEquals(ErrorCode.ACCESS_DENIED, inactive.code)
+                assertEquals(ErrorCode.ACCESS_DENIED.name, test.auditDrafts().drop(count).single().reasonCode)
+            }
+            assertTrue(!test.hasModel())
         }
     }
 

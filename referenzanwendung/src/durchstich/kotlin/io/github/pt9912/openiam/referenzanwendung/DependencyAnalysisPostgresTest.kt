@@ -133,7 +133,9 @@ class DependencyAnalysisPostgresTest {
                 for (q in listOf(input, input.copy(packageId = "absent", rulePackageVersion = "1"))) {
                     fails(ErrorCode.ACCESS_DENIED) { query.analyzeDependencies(nobody, q) }
                 }
-                assertTrue(sql.none { "rule_package" in it || "obj_" in it })
+                // Die Policy lädt den aktiven Modellstand. Die Graphabfrage blättert erst nach der Erlaubnis.
+                assertTrue(sql.none { "obj_" in it }, sql.joinToString())
+                assertTrue(sql.none { "rule_package_state" in it && "ORDER BY" in it }, sql.joinToString())
                 suspendTenant(test, input.tenantId)
                 sql.clear()
                 fails(ErrorCode.TENANT_SUSPENDED) { query.analyzeDependencies(caller, input) }
@@ -179,10 +181,12 @@ class DependencyAnalysisPostgresTest {
         }
     }
 
-    /** Jede der beiden Ablehnungen nach SPEC-300 Nr. 3 b) endet beim Registry-Zugriff. */
+    /** Die gesperrte DB-Sitzung liest für unbekannte und gesperrte Mandanten allein den Mandantenstand. */
     private fun assertTenantOnly(sql: List<String>) {
-        assertEquals("SELECT pg_advisory_xact_lock_shared(?)", sql.first())
-        val query = sql.drop(1).single()
+        assertTrue(sql.first().startsWith("SELECT pg_advisory_lock_shared(?)"))
+        assertEquals("SELECT pg_advisory_xact_lock_shared(?)", sql[1])
+        assertEquals("SELECT pg_advisory_unlock_shared(?)", sql.last())
+        val query = sql.drop(2).dropLast(1).single()
         assertTrue(query.startsWith("SELECT "))
         assertEquals("blf_tenant WHERE tenant_id = ? FOR SHARE", query.substringAfter(" FROM "))
     }

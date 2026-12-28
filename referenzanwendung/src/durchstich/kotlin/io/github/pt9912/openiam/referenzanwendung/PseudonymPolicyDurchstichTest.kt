@@ -73,7 +73,7 @@ class PseudonymPolicyDurchstichTest {
             { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") }, Basiskomposition.GRANTS,
             clock = Clock { now }, registry = registry, identityLookupKeys = lookup,
             identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
-            tenantPolicyEnabled = true, pseudonymKeys = keys,
+        pseudonymKeys = keys,
         ).use { app ->
             seed(app, attribute, deny)
             val command = ObjectCreation("neu-$attribute", TYPE, mapOf(attribute to TypedValue.Text("probe")))

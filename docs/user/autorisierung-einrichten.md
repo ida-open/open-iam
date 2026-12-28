@@ -72,6 +72,11 @@ Verantwortliche keinen Principal hat, zählt als zweite Person.
 
 ## Das erste Berechtigungsmodell erstellen
 
+Registriert die Basiskomposition den Typ `role`, verwendet sie die Policy des Mandanten. Die
+[Beispieldatei](../../referenzanwendung/src/main/resources/regelpakete/zugang.json) erhalten Sie über `Basiskomposition.zugangsmodell()`. Prüfen Sie die
+Regeln und passen Sie sie vor der Freigabe an Ihren Mandanten an. Die Datei wird erst durch Übergabe und
+Aktivierung wirksam. Bis dahin verweigert die Policy Fachaktionen auch bei `iam-admin`.
+
 **Anlass:** Ein neuer Mandant oder eine neue Installation hat noch kein aktives Modell.
 
 **Wer:** zwei Personen mit je einem Freigabeschlüssel. Erstellen und Prüfen brauchen keine Erlaubnis; einen Startweg,

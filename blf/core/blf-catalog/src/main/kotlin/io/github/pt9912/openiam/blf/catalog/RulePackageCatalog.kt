@@ -204,6 +204,7 @@ class RulePackageCatalog private constructor(
             if (!model || (!signed && states.activeModel(tx, tenantId) != null)) {
                 authorization.authorize(tx, caller, listOf(Question(SUBMIT, Resource(ResourceKind.TENANT, null))))
             }
+            if (model) requireActive(caller, head.getOrNull()?.packageId)
             val parsed = head.getOrNull()
             val packageId = parsed?.packageId ?: RulePackageReader.packageIdOf(packageFile)
             val rejection = Rejection(caller, packageId, version = null,
@@ -370,6 +371,13 @@ class RulePackageCatalog private constructor(
         }
     }
 
+    /** Die Modellfreigabe umgeht die Policy. Eine zugeordnete Identität muss auch dafür aktiv sein. */
+    private fun requireActive(caller: Caller, packageId: String?) {
+        if (caller.identity?.active == false) {
+            throw Rejection(caller, packageId, null).of(ErrorCode.ACCESS_DENIED, "Identität ist nicht aktiv")
+        }
+    }
+
     override fun activate(context: SecurityContext, packageId: String, version: String, digest: String): RuleStand {
         val tenantId = checkForm(context)
         return try {
@@ -385,6 +393,7 @@ class RulePackageCatalog private constructor(
                     if (!valid) throw BlfException(
                         ErrorCode.SCHEMA_VALIDATION_FAILED, "Kennung hat nicht die Form nach SPEC-463 Nr. 1 a) und 4",
                     )
+                    requireActive(caller, packageId)
                     activate(tx, caller, packageId, version, digest)
                 }
             }

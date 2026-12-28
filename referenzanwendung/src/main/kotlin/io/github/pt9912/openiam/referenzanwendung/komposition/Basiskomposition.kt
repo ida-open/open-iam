@@ -240,7 +240,7 @@ import java.util.concurrent.atomic.AtomicReference
  * [processWorkerThreads] ist `PROCESS_WORKER_THREADS` (SPEC-1010) jedes [processWorker] ohne Prozess-Adapter.
  * [declaredEventTypes] nennt die Ereignistypen, die ein Prozess mit `EMIT_EVENT` erzeugen darf
  * ([DeklarierteEreignistypen]).
- * [customPolicy] ersetzt die einfache Rechteprüfung und schließt die ausgelieferte Modell-Policy aus.
+ * Mit dem Typ `role` gilt allein das aktive Mandantenmodell. Ohne Rolle ersetzt [customPolicy] die feste Zuteilung.
  * [policyDataSource] bildet die `PolicyDataSource` zu den registrierten Typen. Die Komposition ruft sie allein, wenn
  * [EngineInitializationPorts] sie verlangt, und endet ohne Ergebnis mit `PORT_NOT_CONFIGURED` (SPEC-388 Nr. 1).
  * Führt ein registrierter Typ, gleich welcher, ein pseudonymisiertes Attribut, verlangt der Bau [pseudonymKeys]
@@ -280,7 +280,6 @@ class Basiskomposition(
     identityMarkArchive: PostgresArchive? = null,
     private val pseudonymKeys: PseudonymKeyProvider? = null,
     pseudonymKeyCheckInterval: Duration = PseudonymKeyWork.PSEUDONYM_KEY_CHECK_INTERVAL,
-    private val tenantPolicyEnabled: Boolean = false,
     typeArtifacts: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact> = emptyMap(),
     moduleParticipants: Map<String, MutationParticipant?> = emptyMap(),
     provisioningEnabled: Boolean = true,
@@ -298,9 +297,10 @@ class Basiskomposition(
     private val prozessDeklarationen = prozessDeklarationen(declaredEventTypes)
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
     private val typeRegistry = registry ?: LEGACY_REGISTRY
+    private val modelPolicyBound = typeRegistry.snapshot("role") != null
 
     init {
-        require(!tenantPolicyEnabled || customPolicy == null) { "customPolicy und tenantPolicyEnabled schließen sich aus" }
+        require(!modelPolicyBound || customPolicy == null) { "Bei registrierter Rolle gilt das Mandantenmodell" }
         val pseudonymized = typeRegistry.snapshots.any { type ->
             type.propertyDefinitions.any { it.pseudonymization != Pseudonymization.NONE }
         }
@@ -326,17 +326,17 @@ class Basiskomposition(
     private val ledger = DefaultCommandLedger(PostgresCommandStore(), clock, commandRetentionDays)
     private val configuredTargets = binden(targets, secrets, provisioningEnabled)
     private val identityRegistered = requireBaseStartupPorts(
-        typeRegistry, tenantPolicyEnabled,
+        typeRegistry,
         lookupKeysBound = identityLookupKeys != null,
         deletionArchiveBound = identityDeletionArchive != null,
         markArchiveBound = identityMarkArchive != null,
         provisioningEnabled = provisioningEnabled,
         assignmentParticipantBound = assignmentParticipant != null,
     )
-    private val enginePorts = EngineInitializationPorts(typeRegistry.snapshots, tenantPolicyEnabled)
+    private val enginePorts = EngineInitializationPorts(typeRegistry.snapshots, modelPolicyBound)
     private val policySources = PolicyQuellen(
         if (enginePorts.policyDataRequired) policyDataSource(typeRegistry.snapshots) else null, pseudonymKeys,
-        tenantPolicyEnabled,
+        modelPolicyBound,
     ) { checkNotNull(identity).dormancy }
 
     /** Die Prüfung steht vor dem Verbindungsvorrat: Ohne verlangte Quelle öffnet der Bau keine Verbindung. */
@@ -346,7 +346,7 @@ class Basiskomposition(
     private val pool = PostgresConnectionPool(connections, persistence)
     private val connectionsForWork = lease(pool)
     val unitOfWork: UnitOfWork = PostgresUnitOfWork(connectionsForWork)
-    private val rightsReads = if (tenantPolicyEnabled) PostgresUnitOfWork.rightsSnapshot(connectionsForWork) else unitOfWork
+    private val rightsReads = if (modelPolicyBound) PostgresUnitOfWork.rightsSnapshot(connectionsForWork) else unitOfWork
     val tenants: TenantRegistry = PostgresTenantRegistry()
     val relations: RelationStore = PostgresRelationStore(registry?.snapshots)
     val auditChain: AuditChainStore = PostgresAuditChainStore(installationId)
@@ -381,7 +381,7 @@ class Basiskomposition(
     private val boundIdentity = identityBindings(checkNotNull(identityLookupKeys))
     private val identity = boundIdentity.takeIf { identityRegistered }
     private val tenantPolicy: TenantModelPolicy? by lazy {
-        if (tenantPolicyEnabled) {
+        if (modelPolicyBound) {
             val configured = checkNotNull(registry)
             TenantModelPolicy({ catalog }, configured::snapshot, { tx, scope, ref ->
                 catalog.modelCandidate(tx, scope, ref)
@@ -391,7 +391,7 @@ class Basiskomposition(
     private val policyData = policySources.policy
     private val configuredAccess by lazy { accessReads() }
     private val authorization: AuthorizationStep = DefaultAuthorizationStep(
-        tenants, customPolicy ?: if (tenantPolicyEnabled) policyWithRoles() else GrantPolicy(grants), policyData, clock,
+        tenants, customPolicy ?: if (modelPolicyBound) policyWithRoles() else GrantPolicy(grants), policyData, clock,
     ).let { base -> identity?.let { IdentityReadAuthorization(base, it.principals::resolveActor) } ?: base }
     private val counters = PostgresCounterStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
@@ -437,7 +437,7 @@ class Basiskomposition(
     private val directory: IdentityDirectory =
         identity?.directory ?: RecordIdentityDirectory(identityRecords, relations)
 
-    /** Rechtevergleich der ausgelieferten Policy (SPEC-388 Nr. 1), allein mit `tenantPolicyEnabled`. */
+    /** Rechtevergleich der ausgelieferten Policy (SPEC-388 Nr. 1), allein mit registriertem Typ `role`. */
     private val rightsGuard: ModelRightsChangeGuard? by lazy {
         val policy = tenantPolicy ?: return@lazy null
         val data = checkNotNull(policySources.comparison)
@@ -452,7 +452,7 @@ class Basiskomposition(
         )
     }
 
-    /** Der Rechtevergleich, den Objektbefehle und Zuweisungsschranke binden; ohne `tenantPolicyEnabled` fehlt er. */
+    /** Der Rechtevergleich, den Objektbefehle und Zuweisungsschranke binden; ohne registrierten Typ `role` fehlt er. */
     val rightsChangeGuard: RightsChangeGuard? get() = rightsGuard
 
     /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
@@ -547,7 +547,7 @@ class Basiskomposition(
     )
     private val scheduler = RecalculationScheduler(
         stands, jobs, clock, trackOpenInputs = true, relations = relations, brokerScheduling = calculationMessaging != null,
-        commandRights = modelRights.takeIf { tenantPolicyEnabled },
+        commandRights = modelRights.takeIf { modelPolicyBound },
     )
     /** Fälliges Nachholen offener Eingaben über dieselbe Planung wie beim Broker. */
     val recalculationCatchup: BackgroundWorkPort = RecalculationCatchup(
@@ -693,7 +693,7 @@ class Basiskomposition(
         standCauses = standCauses,
         moduleCreations = listOfNotNull(organisationRoot?.binding(), identityPerson?.binding()),
         readUnitOfWork = rightsReads,
-        modelAttributeChecks = tenantPolicyEnabled,
+        modelAttributeChecks = modelPolicyBound,
         rightsMutation = protectedMutations,
         validations = ObjectValidations(stands, identity?.dormancy),
     )
@@ -723,7 +723,7 @@ class Basiskomposition(
     /** Wertauswahl mit derselben Rechte- und Katalogsicht wie die Objektabfrage. */
     val selection = AttributeSelection(
         unitOfWork, objectStore, catalog, authorization, audit, counters, clock, initialized, rightsReads,
-        correlationIds, tenantPolicyEnabled || customPolicy != null, pseudonymKeys?.let {
+        correlationIds, modelPolicyBound || customPolicy != null, pseudonymKeys?.let {
             QueryForms(PseudonymEqualityForms(it, pseudonymVault, RecordPseudonymKeyStore(securityRecords))::forms)
         },
     )
@@ -994,6 +994,10 @@ class Basiskomposition(
         val GRANTS = listOf("object.create", "object.update", "object.read").map { Grant("iam-admin", it, "identity") } +
             listOf("rulepackage.submit", "rulepackage.activate").map { Grant("iam-admin", it, typeId = null) }
 
+        /** Beispielmodell zur Signatur durch den Betreiber. Start und Aktivierung sind getrennt (SPEC-384 Nr. 7). */
+        fun zugangsmodell(): ByteArray =
+            checkNotNull(Basiskomposition::class.java.getResource("/regelpakete/zugang.json")).readBytes()
+
         /** Regelpaket der Referenzanwendung: `x_display_name` aus `x_given_name` und `x_family_name` (`regelpakete/`). */
         fun anzeigename(): ByteArray =
             checkNotNull(Basiskomposition::class.java.getResource("/regelpakete/anzeigename.json")).readBytes()
@@ -1156,7 +1160,6 @@ internal fun readsRoleAssignments(registry: TypeRegistry?): Boolean = registry =
 /** Prüft die Profilbindungen der Basiswurzel vor dem ersten Verbindungsaufruf. */
 internal fun requireBaseStartupPorts(
     registry: TypeRegistry,
-    tenantPolicyEnabled: Boolean,
     lookupKeysBound: Boolean,
     deletionArchiveBound: Boolean,
     markArchiveBound: Boolean,
@@ -1164,7 +1167,7 @@ internal fun requireBaseStartupPorts(
     assignmentParticipantBound: Boolean = false,
 ): Boolean {
     val identityRegistered = registry.snapshot("identity") != null
-    if (tenantPolicyEnabled && (!identityRegistered || registry.snapshot("role") == null)) {
+    if (!identityRegistered && registry.snapshot("role") != null) {
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "EffectiveRoleSource")
     }
     val registered = registry.snapshots.map { it.typeId }.toSet()

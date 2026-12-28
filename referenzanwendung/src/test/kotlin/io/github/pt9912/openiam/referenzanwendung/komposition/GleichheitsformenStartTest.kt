@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -45,7 +46,7 @@ class GleichheitsformenStartTest {
      */
     @Test
     fun `ein stabil pseudonymisiertes Attribut ohne Quelle beendet den Start vor der Datenhaltung`() {
-        assertSourceMissing(registry(PolicyDatenTestTypes), modelPolicy = false)
+        assertSourceMissing(registry(PolicyDatenTestTypes))
     }
 
     /**
@@ -55,7 +56,7 @@ class GleichheitsformenStartTest {
      */
     @Test
     fun `die ausgelieferte Policy ohne Quelle beendet den Start vor der Datenhaltung`() {
-        assertSourceMissing(roles(), modelPolicy = true)
+        assertSourceMissing(roles())
     }
 
     /**
@@ -66,11 +67,9 @@ class GleichheitsformenStartTest {
      */
     @Test
     fun `mit Quelle startet die Komposition ohne und mit ausgelieferter Policy`() {
-        for ((types, modelPolicy) in listOf(
-            registry(PolicyDatenTestTypes) to false, roles(PolicyDatenTestTypes) to true, roles() to true,
-        )) {
+        for (types in listOf(registry(PolicyDatenTestTypes), roles(PolicyDatenTestTypes), roles())) {
             requested.clear()
-            start(types, modelPolicy, UNREAD)
+            start(types, UNREAD)
             assertEquals(listOf(types.snapshots.toSet()), requested.map { it.toSet() })
         }
     }
@@ -84,7 +83,7 @@ class GleichheitsformenStartTest {
     @Test
     fun `rückführbares oder kein Pseudonym verlangt ohne Policy keine Quelle`() {
         for (types in listOf(registry(RueckfuehrbarTestTypes), registry(SchemaAbleitungTestTypes))) {
-            start(types, modelPolicy = false, source = null)
+            start(types, source = null)
         }
         assertEquals(emptyList<Collection<SchemaSnapshot>>(), requested)
     }
@@ -100,7 +99,7 @@ class GleichheitsformenStartTest {
     fun `ein pseudonymisiertes Attribut ohne Schlüsselanbieter beendet den Start vor der Datenhaltung`() {
         for (module in listOf(DeterministischTestTypes, RueckfuehrbarTestTypes)) {
             val failure = assertThrows<InitializationFailed> {
-                build(registry(module), modelPolicy = false, UNREAD, keys = null) { error("Datenhaltung berührt") }
+                build(registry(module), UNREAD, keys = null) { error("Datenhaltung berührt") }
             }
             assertEquals(ErrorCode.PORT_NOT_CONFIGURED to "PseudonymKeyProvider", failure.code to failure.port)
         }
@@ -113,7 +112,7 @@ class GleichheitsformenStartTest {
      */
     @Test
     fun `ohne pseudonymisiertes Attribut startet die Komposition ohne Schlüsselanbieter`() {
-        start(registry(SchemaAbleitungTestTypes), modelPolicy = false, source = null, keys = null)
+        start(registry(SchemaAbleitungTestTypes), source = null, keys = null)
     }
 
     /**
@@ -138,7 +137,7 @@ class GleichheitsformenStartTest {
         }
         val caller = SecurityContext("leser", "USER", "https://idp.example", tenant.value, null, setOf("reader"),
             now, UUID.randomUUID().toString())
-        build(types, modelPolicy = false, source, connections = database::open).use { app ->
+        build(types, source, connections = database::open).use { app ->
             assertEquals(types.snapshot("identity"), app.schemaQueries.getType(caller, "identity"))
         }
         assertEquals(1, requested.size)
@@ -159,28 +158,37 @@ class GleichheitsformenStartTest {
         assertEquals(Referenzschema.module.toSet() + "referenzanwendung", database.artifacts)
     }
 
-    private fun assertSourceMissing(types: TypeRegistry, modelPolicy: Boolean) {
+    /** @spec SPEC-388 Nr. 1 · role ohne Identity-Modul kann die wirksamen Rollen nicht ermitteln. */
+    @Test
+    fun `eine Registry mit Rolle ohne Identität endet bereits vor dem Verbindungsaufbau`() {
+        val missing = assertThrows<InitializationFailed> {
+            requireBaseStartupPorts(registry(RoleOnly), lookupKeysBound = true,
+                deletionArchiveBound = true, markArchiveBound = true)
+        }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED to "EffectiveRoleSource", missing.code to missing.port)
+    }
+
+    private fun assertSourceMissing(types: TypeRegistry) {
         val failure = assertThrows<InitializationFailed> {
-            build(types, modelPolicy, source = null) { error("Datenhaltung berührt") }
+            build(types, source = null) { error("Datenhaltung berührt") }
         }
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED to "PolicyDataSource", failure.code to failure.port)
     }
 
     private fun start(
-        types: TypeRegistry, modelPolicy: Boolean, source: PolicyDataSource?,
+        types: TypeRegistry, source: PolicyDataSource?,
         keys: PseudonymKeyProvider? = MemoryPseudonymKeys(null),
     ) {
         val database = ModulstartDatenbank()
-        build(types, modelPolicy, source, keys) { database.open() }.close()
+        build(types, source, keys) { database.open() }.close()
         assertEquals(Referenzschema.module.toSet(), database.artifacts intersect Referenzschema.module.toSet())
     }
 
     private fun build(
-        types: TypeRegistry, modelPolicy: Boolean, source: PolicyDataSource?,
+        types: TypeRegistry, source: PolicyDataSource?,
         keys: PseudonymKeyProvider? = MemoryPseudonymKeys(null), connections: () -> Connection,
     ) = Basiskomposition(
         connections, listOf(Grant("reader", "schema.read", typeId = null)), registry = types,
-        tenantPolicyEnabled = modelPolicy,
         identityLookupKeys = ModulstartDatenbank.lookupKeys,
         identityDeletionArchive = ModulstartDatenbank.archive(), identityMarkArchive = ModulstartDatenbank.archive(),
         persistence = PersistenceSettings(connections = 1), pseudonymKeys = keys,
@@ -212,3 +220,10 @@ class GleichheitsformenStartTest {
         val UNREAD = PolicyDataSource { _, _, _ -> error("Der Start liest die Quelle nicht") }
     }
 }
+
+private object RoleOnly : TypeModuleProvider {
+    override val types = listOf(StandaloneRole::class.java)
+}
+
+@ObjectType("role")
+private data class StandaloneRole(val name: String)

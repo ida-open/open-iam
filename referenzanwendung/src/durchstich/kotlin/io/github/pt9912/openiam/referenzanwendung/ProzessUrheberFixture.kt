@@ -68,6 +68,7 @@ import javax.crypto.spec.SecretKeySpec
  */
 internal class ProzessUrheberFixture(
     private val url: String, name: String, archive: PostgresArchive, paket: ByteArray,
+    reportCheck: Boolean = false,
 ) : AutoCloseable {
     val tenant = TenantId(name)
     private val scope = TransactionScope.Tenant(tenant)
@@ -87,7 +88,7 @@ internal class ProzessUrheberFixture(
     val app = Basiskomposition(
         { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") }, Basiskomposition.GRANTS,
         clock = Clock { now }, registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive,
-        identityMarkArchive = archive, tenantPolicyEnabled = true, pseudonymKeys = keys,
+        identityMarkArchive = archive, pseudonymKeys = keys,
         assignmentParticipant = { _, _, _, _, _ -> },
     )
 
@@ -97,7 +98,7 @@ internal class ProzessUrheberFixture(
     init {
         seed()
         app.allowlistPort.apply(scope, signing.eintraege)
-        submit(model())
+        submit(model(reportCheck))
         person = identity(x)
         link(person)
         submit(paket)
@@ -369,14 +370,23 @@ internal class ProzessUrheberFixture(
 
         private fun text(value: String) = TypedValue.Text(value)
 
-        private fun model(): ByteArray {
+        private fun model(reportCheck: Boolean): ByteArray {
             fun rule(id: String, actions: List<String>, resource: Any) =
                 mapOf("ruleId" to id, "effect" to "ALLOWANCE", "actions" to actions, "resource" to resource)
             fun type(id: String) = mapOf("typeId" to id)
             val write = listOf("object.create", "object.update", "attribute.write", "object.read")
             val rules = listOf(
                 rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"),
-                rule("identity", write, type("identity")), rule("unit", write + "object.delete", type(UNIT)),
+                rule("identity", if (reportCheck) write - "object.read" else write, type("identity")),
+                rule("vorbereitung", listOf("object.read"), type("identity")) + ("condition" to mapOf(
+                    "op" to "containsItem", "args" to listOf(
+                        mapOf("op" to "attr", "source" to "call", "name" to "permissions"),
+                        mapOf("op" to "literal", "type" to "TEXT", "value" to "vorbereitung"),
+                    ),
+                )),
+                rule("berichte", listOf("object.read"), type("identity")) +
+                    ("permission" to Basiskomposition.REPORTS_READ),
+                rule("unit", write + "object.delete", type(UNIT)),
                 rule("member", write, type(MEMBER)),
                 rule("link", listOf("relation.create", "relation.delete"), type(MEMBER)) + ("target" to "ANY"),
                 rule("leiten", listOf("object.delete"), type(MEMBER)) + mapOf(

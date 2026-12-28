@@ -13,7 +13,6 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.DeletionEntry
-import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
@@ -45,7 +44,6 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculation
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
-import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
@@ -79,7 +77,7 @@ internal class MutationRightsFixture(
     private val url: String,
     name: String,
     private val archive: PostgresArchive,
-    private val schemaRead: Boolean = false,
+    schemaRead: Boolean = false,
 ) : AutoCloseable {
     private val tenant = TenantId(name)
     private val scope = TransactionScope.Tenant(tenant)
@@ -93,7 +91,7 @@ internal class MutationRightsFixture(
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
     private val counter = PostgresCounterStore()
-    val context = contextOf(principal.principalId)
+    val context = contextOf(if (schemaRead) "schema-reader" else principal.principalId)
 
     /**
      * Identitäten jeder Meldung der Zuweisungsschranke an den Sollzustand; der Teilnehmer der Komposition zeichnet sie
@@ -102,29 +100,30 @@ internal class MutationRightsFixture(
     val reported = mutableListOf<List<UUID>>()
 
     private val ids = seed()
-    val app = (if (schemaRead) schemaReader() else replica()).also { it.allowlistPort.apply(scope, signing.eintraege) }
+    val app = replica().also { it.allowlistPort.apply(scope, signing.eintraege) }
 
-    fun replica(probe: MutationRightsLockProbe? = null) = composition(true, probe)
+    init {
+        if (schemaRead) activateBytes(MutationRightsModel.schemaPolicy())
+    }
+
+    fun replica(probe: MutationRightsLockProbe? = null) = composition(probe)
 
     /** Komposition mit mandantenweitem Leserecht für die Abfrage des Regelgraphen. */
     fun schemaReader(sql: MutableList<String> = mutableListOf()) =
-        composition(false, MutationRightsLockProbe(sql) {}, readSchema = true)
+        composition(MutationRightsLockProbe(sql) {})
 
-    private fun composition(
-        enabled: Boolean, probe: MutationRightsLockProbe? = null, readSchema: Boolean = false,
-    ) = Basiskomposition(
-        ::connect, Basiskomposition.GRANTS + Grant("iam-admin", "object.create", TYPE) +
-            if (readSchema) listOf(Grant("iam-admin", "schema.read", null)) else emptyList(),
+    private fun composition(probe: MutationRightsLockProbe? = null) = Basiskomposition(
+        ::connect,
         clock = Clock { now },
         registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive, identityMarkArchive = archive,
-        tenantPolicyEnabled = enabled, lease = { take -> { take().let { probe?.observe(it) ?: it } } },
+        lease = { take -> { take().let { probe?.observe(it) ?: it } } },
         declaredEventTypes = listOf(MutationRightsModel.DECLARED_EVENT),
         assignmentParticipant = DesiredStateParticipant { _, _, identityIds, _, _ -> reported += identityIds },
     )
 
     private fun connect() = DriverManager.getConnection(url)
 
-    private fun seed(): TestIds = composition(false).use { setup ->
+    private fun seed(): TestIds = composition().use { setup ->
         lookup.register(tenant)
         setup.unitOfWork.execute(TransactionScope.Installation) {
             setup.tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, now))
@@ -136,22 +135,28 @@ internal class MutationRightsFixture(
             records.insert(it, tenant, "iam_tenant_time_zone", Record(mapOf("zone" to text("UTC"))))
         }
         val values = mapOf("x_given_name" to text("nachher"), "x_department" to text("gesperrt"))
-        val identity = setup.commands.create(context, ObjectCreation("seed-identity", "identity", values)).objectId
-        val resource = setup.commands.create(context, ObjectCreation("seed-object", TYPE, mapOf("name" to text("vorher"))))
-        val other = setup.commands.create(context, ObjectCreation("seed-other", "identity", values)).objectId
-        val employee = setup.commands.create(context, ObjectCreation("seed-employee", "identity", values)).objectId
-        val service = setup.commands.create(context, ObjectCreation("seed-service", "identity", values)).objectId
+        val identity = UUID.randomUUID()
+        val resource = UUID.randomUUID()
+        val other = UUID.randomUUID()
+        val employee = UUID.randomUUID()
+        val service = UUID.randomUUID()
         setup.unitOfWork.execute(scope) {
+            val version = checkNotNull(registry.snapshot("identity")).version
+            for (id in listOf(identity, other, employee, service)) {
+                objects.insertFixture(it, tenant, ObjectInstance(tenant, id, "identity", version, 1, values))
+                insertActiveLifecycle(it, tenant, id, now, if (id == service) "SERVICE" else "PERSON")
+            }
+            val schema = checkNotNull(registry.snapshot(TYPE)).version
+            objects.insertFixture(it, tenant, ObjectInstance(tenant, resource, TYPE, schema, 1,
+                mapOf("name" to text("vorher"))))
             seedAssignments(it, listOf(identity, other, service))
             seedLink(it, principal, identity)
             seedLink(it, Actor(principal.issuer, SECOND_PRINCIPAL), identity)
             seedLink(it, Actor(principal.issuer, SERVICE_PRINCIPAL), service)
-            check(records.update(it, tenant, "iam_identity_lifecycle", listOf(text(service.toString())),
-                Record(emptyMap()), Record(mapOf("kind" to text("SERVICE")))))
             setup.relations.insert(it, tenant,
                 RelationInstance(tenant, UUID.randomUUID(), "identity_responsible", service, identity, 1), fixtureOperationCauses)
         }
-        TestIds(identity, resource.objectId, other, employee, service)
+        TestIds(identity, resource, other, employee, service)
     }
 
     /** Eine Rolle mit [PERMISSION] für Personen und Dienstidentitäten, je [identities] eine aktive Zuweisung. */
@@ -204,6 +209,29 @@ internal class MutationRightsFixture(
         version: String, readAllowedAfter: Boolean?, plainRead: Boolean = false, group: Boolean = false,
         prohibitions: Boolean = false,
     ): RuleStand = submitBytes(MutationRightsModel.bytes(version, readAllowedAfter, plainRead, group, prohibitions))
+
+    /** Principal ohne fachliche Berechtigungen für das erste Mandantenmodell. */
+    val bootstrap get() = contextOf("einrichtung").copy(permissions = emptySet())
+
+    /** Die Übergabe des ersten Modells kann mit einem oder beiden Schlüsseln erfolgen. */
+    fun submitExample(bytes: ByteArray, approved: Boolean) =
+        app.rules.submit(bootstrap, bytes, signing.nachweis(tenant, bytes, approved)).stand
+
+    fun hasModel() = connect().use { connection ->
+        connection.prepareStatement(
+            "SELECT active_sequence FROM blf_rule_package_state WHERE tenant_id = ? AND active_sequence IS NOT NULL",
+        ).use { statement ->
+            statement.setString(1, tenant.value)
+            statement.executeQuery().use { it.next() }
+        }
+    }
+
+    fun disableBootstrapIdentity() {
+        app.unitOfWork.execute(scope) { tx ->
+            seedLink(tx, Actor(principal.issuer, bootstrap.principalId), ids.other)
+        }
+        otherIdentityLeft()
+    }
 
     fun submitBytes(bytes: ByteArray): RuleStand =
         app.rules.submit(context, bytes, signing.nachweis(tenant, bytes)).stand

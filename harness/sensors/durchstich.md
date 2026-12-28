@@ -307,6 +307,10 @@ und ein Verbraucher benutzt nach der Trace-Prüfung seine eigene Transaktion.
 
 Ein signierter Policy-Stand prüft die numerische Gleichheit mit Dezimalwerten aus PostgreSQL.
 
+Die Referenzanwendung prüft den leeren Modellkatalog, die Freigabe des ausgelieferten Beispiels,
+die Ablehnung bei fehlender Unterschrift und gesperrter Identität sowie den Wechsel des Zielattributs.
+Ein Relationswechsel führt über Berechnung und Zuweisung bis zum Leserecht und beim Rückweg zum Entzug.
+
 Die PostgreSQL-Policy-Proben verwenden einen signierten Modellstand, persistierte Rollen und
 Relationswege. Sie prüfen Leserichtung, Seiten und einen zweiten Commit zwischen Modell- und
 Graphlesung sowie den regulären Objektport. Signierte Zeitregeln belegen die Entscheidung. Die Dezimalgrenze der

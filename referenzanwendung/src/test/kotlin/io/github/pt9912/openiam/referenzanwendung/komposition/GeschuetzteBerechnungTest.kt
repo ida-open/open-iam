@@ -49,7 +49,6 @@ class GeschuetzteBerechnungTest {
     private val tenant = "vergleich"
     private val id = TenantId(tenant)
     private val freigabe = Freigabe()
-    private val registry = Basiskomposition.registry(listOf(AccessTypeModule(), CalculationTypes), "referenzanwendung")
     private val keys = MemoryPseudonymKeys(null)
     private val current = "D1.k1." + "A".repeat(43)
     private val seen = mutableListOf<String>()
@@ -97,7 +96,8 @@ class GeschuetzteBerechnungTest {
     @Test
     fun `eigener Port und Modell gemeinsam scheitern vor der ersten Verbindung`() {
         assertThrows<IllegalArgumentException> {
-            Basiskomposition({ error("Verbindung") }, tenantPolicyEnabled = true, customPolicy = GrantPolicy(emptyList()))
+            val registry = Basiskomposition.registry(listOf(AccessTypeModule()))
+            Basiskomposition({ error("Verbindung") }, registry = registry, customPolicy = GrantPolicy(emptyList()))
         }
     }
 
@@ -105,24 +105,30 @@ class GeschuetzteBerechnungTest {
         model: Boolean, keys: PseudonymKeyProvider, source: PolicyDataSource?, expected: JobOutcome,
     ) {
         val token = source == null
-        val registry = if (token) Basiskomposition.registry(listOf(TokenTypes), "referenzanwendung") else registry
+        val types = if (token) TokenTypes else CalculationTypes
+        val modules = if (model) listOf(AccessTypeModule(), types) else listOf(types)
+        val registry = Basiskomposition.registry(modules, "referenzanwendung")
         val db = installation(Referenzschema.registry(registry))
         val grants = Basiskomposition.GRANTS + listOf("object.create", "object.read").map {
             Grant("iam-admin", it, "comparison")
         }
         seen.clear()
-        fun openApp(tenantModel: Boolean = false) = Basiskomposition(
+        fun openApp() = Basiskomposition(
             db::open, grants, registry = registry, clock = Clock { now },
             identityLookupKeys = ModulstartDatenbank.lookupKeys,
             identityDeletionArchive = ModulstartDatenbank.archive(), identityMarkArchive = ModulstartDatenbank.archive(),
             persistence = PersistenceSettings(connections = 1), pseudonymKeys = keys,
-            policyDataSource = { source }, tenantPolicyEnabled = tenantModel,
+            policyDataSource = { source },
         )
         val subject = openApp().use { app ->
             app.unitOfWork.execute(TransactionScope.Installation) { tx ->
                 app.tenants.insert(tx, Tenant(TenantId(tenant), TenantState.ACTIVE, 1, Instant.EPOCH))
             }
             app.allowlistPort.apply(TransactionScope.Tenant(TenantId(tenant)), freigabe.eintraege)
+            if (model) {
+                val stand = submit(app, tenant, Basiskomposition.zugangsmodell())
+                app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
+            }
             val file = """{"formatVersion":"1","packageId":"probe","version":"1","schemaRefs":["comparison"],
                 "rules":[{"ruleId":"probe","typeId":"comparison","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
                 "attributeId":"known","value":{"op":"eq","args":[{"op":"attr","source":"resource","name":"secret"},
@@ -133,7 +139,7 @@ class GeschuetzteBerechnungTest {
             app.ruleActivation.runDue(BackgroundWork.RULE_ACTIVATION, WorkScope.Tenant(id))
             local
         }
-        openApp(model).use { app ->
+        openApp().use { app ->
             val claimed = checkNotNull(app.recalculation.claim(id)).single { it.objectId == subject }
             assertEquals(1, claimed.attempts)
             assertEquals(expected, app.recalculation.process(claimed))

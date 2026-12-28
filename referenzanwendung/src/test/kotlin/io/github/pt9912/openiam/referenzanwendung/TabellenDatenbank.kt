@@ -218,6 +218,11 @@ internal class SqlLauf(
         // Der Tresor bestätigt in dieser Testdatenbank die Referenz auf eine schon gebundene Form.
         sql == "SELECT blf_vault.add_ref(?, ?, ?, ?)" ->
             Ergebnis(state, columns = listOf("add_ref" to "bool"), rows = listOf(listOf(true)))
+        sql == "SELECT setting FROM pg_settings WHERE name = 'statement_timeout'" ->
+            Ergebnis(state, columns = listOf("setting" to "int8"), rows = listOf(listOf(0L)))
+        sql == "SELECT set_config('statement_timeout', ?, true)" -> Ergebnis(state)
+        sql == "SELECT pg_advisory_unlock_shared(?)" ->
+            Ergebnis(state, columns = listOf("pg_advisory_unlock_shared" to "bool"), rows = listOf(listOf(true)))
         words.take("SELECT") -> if (words.peek().startsWith("pg_advisory")) Ergebnis(state) else select()
         words.take("INSERT", "INTO") -> insert()
         words.take("UPDATE") -> update()

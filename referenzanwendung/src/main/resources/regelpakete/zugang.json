@@ -1,0 +1,143 @@
+{
+  "formatVersion": "1",
+  "packageId": "referenz-policy",
+  "version": "1",
+  "policyModel": {
+    "rules": [
+      {
+        "ruleId": "verwaltung",
+        "actions": [
+          "rulepackage.submit",
+          "rulepackage.activate"
+        ],
+        "resource": "TENANT",
+        "effect": "ALLOWANCE",
+        "condition": {
+          "op": "containsItem",
+          "args": [
+            {
+              "op": "attr",
+              "source": "call",
+              "name": "permissions"
+            },
+            {
+              "op": "literal",
+              "type": "TEXT",
+              "value": "iam-admin"
+            }
+          ]
+        }
+      },
+      {
+        "ruleId": "anlage",
+        "actions": [
+          "object.create",
+          "attribute.write",
+          "object.update"
+        ],
+        "resource": {
+          "typeId": "identity"
+        },
+        "effect": "ALLOWANCE",
+        "condition": {
+          "op": "containsItem",
+          "args": [
+            {
+              "op": "attr",
+              "source": "call",
+              "name": "permissions"
+            },
+            {
+              "op": "literal",
+              "type": "TEXT",
+              "value": "iam-admin"
+            }
+          ]
+        }
+      },
+      {
+        "ruleId": "berichte",
+        "actions": [
+          "object.read"
+        ],
+        "resource": {
+          "typeId": "identity"
+        },
+        "effect": "ALLOWANCE",
+        "condition": {
+          "op": "containsItem",
+          "args": [
+            {
+              "op": "attr",
+              "source": "call",
+              "name": "permissions"
+            },
+            {
+              "op": "literal",
+              "type": "TEXT",
+              "value": "iam-admin"
+            }
+          ]
+        },
+        "permission": "reports.read"
+      }
+    ],
+    "protectedAttributes": [],
+    "testCases": [
+      {
+        "caseId": "berechtigt",
+        "expected": "ALLOW",
+        "request": {
+          "action": "rulepackage.submit",
+          "principal": {
+            "issuer": "https://idp.example",
+            "principalId": "probe"
+          },
+          "resource": {
+            "kind": "TENANT"
+          }
+        },
+        "call": {
+          "time": "2026-01-01T00:00:00Z",
+          "permissions": [
+            "iam-admin"
+          ]
+        },
+        "state": {
+          "identities": [],
+          "principals": [],
+          "relations": [],
+          "objects": [],
+          "roles": [],
+          "records": []
+        }
+      },
+      {
+        "caseId": "ohne_recht",
+        "expected": "DENY",
+        "request": {
+          "action": "rulepackage.submit",
+          "principal": {
+            "issuer": "https://idp.example",
+            "principalId": "probe"
+          },
+          "resource": {
+            "kind": "TENANT"
+          }
+        },
+        "call": {
+          "time": "2026-01-01T00:00:00Z",
+          "permissions": []
+        },
+        "state": {
+          "identities": [],
+          "principals": [],
+          "relations": [],
+          "objects": [],
+          "roles": [],
+          "records": []
+        }
+      }
+    ]
+  }
+}
