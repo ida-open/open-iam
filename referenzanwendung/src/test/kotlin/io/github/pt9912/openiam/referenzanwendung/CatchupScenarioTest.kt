@@ -6,6 +6,20 @@ import org.junit.jupiter.api.assertThrows
 
 /** Der Kern und der verteilte Lauf teilen sich die Beschreibung des Nachholens. */
 class CatchupScenarioTest {
+    /** @spec SPEC-083 Die Schrittfolge von E2E-042 bindet Auslöser und Aktionen vor der Ausführung. */
+    @Test
+    fun `Pause vor beiden Eingaben und genau eine Wiederaufnahme sind verbindlich`() {
+        val steps = (scenario["steps"] as List<*>).map { it as ScenarioFields }
+        val variants = CatchupSteps(steps).cases.map { it.command["operation"] to it.purge }
+        assertEquals(
+            listOf("update" to false, "update" to true, "deleteRelation" to false, "deleteRelation" to true),
+            variants,
+        )
+        val beforePause = steps.slice(1..2) + steps.first() + steps.drop(3)
+        assertThrows<IllegalArgumentException> { CatchupSteps(beforePause) }
+        assertThrows<IllegalArgumentException> { CatchupSteps(steps + listOf(steps.last())) }
+    }
+
     private val schema = CatchupScenario.read("scenario.schema")
     private val scenario = CatchupScenario.load()
 

@@ -43,8 +43,8 @@ verteilten Lauf mit demselben Fixture trägt
   Dort war ein Fixture ohne Lauf verlangt; hier
 führt ein Fall es aus.
 
-**Ist, gelesen am 2026-12-25:** `RecalculationCatchupDurchstichTest` belegt das Nachholen mit und ohne entfernte
-Outbox-Zeile. `tests/e2e/` gibt es nicht.
+**Stand:** `CatchupScenarioDurchstichTest` führt `tests/e2e/E2E-042.json` aus. Die vollständige Folge steht vor der
+Aufteilung in Wertänderung und Relationsentzug mit und ohne Outbox-Zeile fest.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -126,6 +126,7 @@ Aussagen-Berührung steht hier gar nicht.
 | N-5 | Gegenprobe: dasselbe Ereignis innerhalb der Frist | der Prozess beginnt genau einmal | E2E | jedes Ereignis abgewiesen |
 | N-6 | Fixture mit fehlendem Pflichtfeld, mit `notApplicable` ohne Begründung, mit unbekanntem Feld, mit unbekannter Aktion; das gültige | je abgewiesen; angenommen | Unit | Schema prüft das Feld nicht |
 | N-7 | je Feld aus `expected` ein geänderter Erwartungswert: `objectState`, `decisionTrace`, `processState`, `audit`, `outbox`, `snapshotVersion` | der Fall wird je Feld rot; `externalEffects` ist `notApplicable` mit Begründung | E2E, als Mutation | Fall liest das Feld nicht |
+| N-8 | Befehle vor der Pause, doppelte Wiederaufnahme | beide vor dem Lauf abgewiesen | Unit | Reihenfolge oder Anzahl entfällt |
 
 Der Prozess beobachtet den Objekttyp des geänderten Werts. Für das entfernte Relationsereignis (N-3) gilt aus N-4 allein
 `CAUSES_MISSING` ohne zweite Aufgabe, weil kein Prozess darauf wartet.

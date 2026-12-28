@@ -1,7 +1,8 @@
 # `make test` — übersetzt die Projekte und fährt ihre Unit-Testeinheiten auf der JVM-Matrix
 
 Der Fall `CatchupScenarioTest` prüft das Fixture E2E-042 gegen sein Schema, einschließlich der Pflichtfelder,
-begründeter Ausnahmen, Aktionsnamen und fremder Felder.
+begründeter Ausnahmen, Aktionsnamen und fremder Felder. Er prüft die vollständige Schrittfolge vor dem Aufteilen in Varianten
+und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 ## Vertrag
 

@@ -32,7 +32,7 @@ class CatchupScenarioDurchstichTest {
     private val scenario = CatchupScenario.load()
     private val setup = scenario.fields("setup")
     private val expected = scenario.fields("expected")
-    private val steps = (scenario["steps"] as List<*>).map { it as ScenarioFields }
+    private val steps = CatchupSteps((scenario["steps"] as List<*>).map { it as ScenarioFields })
 
     @BeforeAll
     fun schema(@TempDir work: Path) {
@@ -51,17 +51,13 @@ class CatchupScenarioDurchstichTest {
      */
     @Test
     fun `Wertänderung und entfernte Relation wirken auch nach Ablauf der Aufbewahrung genau einmal`() {
-        val commands = steps.filter { "command" in it }.map { it.fields("command") }
-        assertEquals(listOf("update", "deleteRelation"), commands.map { it["operation"] })
-        for (command in commands) {
-            for (purge in listOf(false, true)) runCase(command, purge)
-        }
+        for ((command, purge) in steps.cases) runCase(command, purge)
     }
 
     /** @spec SPEC-085 E2E-042 Gegenprobe am selben Prozess innerhalb der Frist */
     @Test
     fun `rechtzeitiges Ereignis startet den Beobachter genau einmal`() {
-        val command = steps.first { "command" in it }.fields("command")
+        val command = steps.update
         fixture("catchup_timely").use { test ->
             val change = prepare(test, command)
             val row = change.single()
@@ -149,24 +145,22 @@ class CatchupScenarioDurchstichTest {
     }
 
     private fun MutationRightsFixture.prepareLate(command: ScenarioFields, days: Long, purge: Boolean): List<OutboxEntry> {
-        val faults = steps.filter { "fault" in it }.map { it.fields("fault") }
-        assertEquals(CatchupScenario.actions.keys, faults.map { it.keys.single() }.toSet())
-        check(faults.first().fields("PAUSE_CONSUMER")["role"] == "recalculation")
+        check(steps.pause["role"] == "recalculation")
         val late = prepare(this, command)
         val outbox = PostgresOutboxStore()
         val sent = now
         app.unitOfWork.execute(scope) { tx -> late.forEach { outbox.markSent(tx, tenant, it.eventId, sent) } }
-        advance(Duration.parse(faults[1].fields("ADVANCE_CLOCK")["duration"] as String))
+        advance(Duration.parse(steps.clock["duration"] as String))
         val cutoff = now.minus(Duration.ofDays(days))
         check(cutoff > sent)
         if (purge) {
-            check(faults[2].fields("PURGE_OUTBOX")["sentUntil"] == "beforeRetention")
+            check(steps.purge["sentUntil"] == "beforeRetention")
             app.unitOfWork.execute(scope) { tx -> outbox.purgeSent(tx, tenant, cutoff, 100) }
         }
         late.forEach { assertEquals(!purge, present(it)) }
-        val work = BackgroundWork.valueOf(faults[3].fields("RUN_WORK")["work"] as String)
+        val work = BackgroundWork.valueOf(steps.work["work"] as String)
         app.recalculationCatchup.runDue(work, WorkScope.Tenant(tenant))
-        check(faults.last().fields("RESUME_CONSUMER")["role"] == "recalculation")
+        check(steps.resume["role"] == "recalculation")
         return late
     }
 

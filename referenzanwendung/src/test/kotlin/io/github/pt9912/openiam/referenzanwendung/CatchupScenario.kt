@@ -52,3 +52,32 @@ object CatchupScenario {
         }
     }
 }
+
+/** Eine Variante ändert eine Eingabe. Das Nachholen muss sowohl mit als auch ohne Outbox-Zeile gelingen. */
+data class CatchupCase(val command: ScenarioFields, val purge: Boolean)
+
+/** Die beiden Befehle sind alternative Auslöser zwischen derselben Pause und demselben Wiederanlauf. */
+class CatchupSteps(steps: List<ScenarioFields>) {
+    init {
+        val sequence = steps.map { step ->
+            if ("command" in step) step.fields("command")["operation"] else step.fields("fault").keys.single()
+        }
+        val required = listOf(
+            "PAUSE_CONSUMER", "update", "deleteRelation", "ADVANCE_CLOCK", "PURGE_OUTBOX", "RUN_WORK", "RESUME_CONSUMER",
+        )
+        require(sequence == required) { "E2E-042: Schrittfolge $sequence statt $required" }
+    }
+
+    val pause = steps[0].fields("fault").fields("PAUSE_CONSUMER")
+    val update = steps[1].fields("command")
+    private val unlink = steps[2].fields("command")
+    val clock = steps[3].fields("fault").fields("ADVANCE_CLOCK")
+    val purge = steps[4].fields("fault").fields("PURGE_OUTBOX")
+    val work = steps[5].fields("fault").fields("RUN_WORK")
+    val resume = steps[6].fields("fault").fields("RESUME_CONSUMER")
+
+    val cases = listOf(
+        CatchupCase(update, false), CatchupCase(update, true),
+        CatchupCase(unlink, false), CatchupCase(unlink, true),
+    )
+}

@@ -3,7 +3,8 @@
 ## Vertrag
 
 `CatchupScenarioDurchstichTest` fährt E2E-042 aus dem Fixture mit PostgreSQL und Broker-Double. Er prüft
-Wertänderung und Relationsentzug bei verspäteter Zustellung mit und ohne gespeicherte Zeile, das Leserecht,
+je einen Befehl pro Lauf zwischen Pause und Wiederaufnahme. Er belegt Wertänderung und Relationsentzug
+mit und ohne gespeicherte Zeile, das Leserecht,
 Prozessstarts und die Gegenprobe innerhalb der Frist. Der verteilte Lauf gehört zu slice-512.
 
 Die Closure dokumentiert Rechnerprofil, Limits, parallele Targets und Laufzeit je Lauf. Vor Parallelbetrieb gilt
