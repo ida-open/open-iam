@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-242` (`PSEUDO-E2E-004`, `-016`) · `SPEC-057` (`SEC-29`, `SEC-73`) · `SPEC-085` (`E2E-010`, `E2E-039`) — im Slice
 nicht geändert; der Text zu `SPEC-025` geht vorher auf `main` (§4).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-797)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
@@ -254,8 +254,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-api`, `blf-engine`,
 `blf-testing` und die Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-25, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/eingabepruefung-vor-berechtigung`,
+**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-25, gegen das
+[Register](../observations/README.md) auf `0f8f94feb` geprüft: `BEO-ALL/eingabepruefung-vor-berechtigung`,
 `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`.
 
 Alle berührten Sub-Areas GF.
