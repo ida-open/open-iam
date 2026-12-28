@@ -3,12 +3,20 @@
 **Review-Art:** Code gegen Plan, Entscheidungen und Konventionen.
 
 **Gegenstand:** Zweig `slice-644`, Diff ab Merge-Basis mit `main` bis einschließlich der Teststempel zur vollständigen
-Feldauswertung. Der geprüfte Stand umfasst die beiden Kotlin-Dateien, Matrix, Sensorbeschreibung, Sensorzeile und Stempel.
+Feldauswertung. Der geprüfte Stand umfasst die beiden Kotlin-Dateien, Matrix, Sensorbeschreibung, Sensorzeile und
+Stempel.
 
 **Skill:** `.harness/skills/reviewer.md` @ Version 18 · **Modell:** GPT-6 Codex · **Datum:** 2026-12-28
 
-**Eingangs-Kontext:** slice-644 §§1–3 und Planreview, Code-Review slice-566, LH-FA-04, LH-FA-06, LH-FA-50 g),
-ARC-004, ARC-086, ARC-087, ADR-0102, ADR-0111, ADR-0112, ADR-0125 und ADR-0151, AGENTS.md §§3–6.
+**Eingangs-Kontext:** slice-644 §§1–3 und Planreview, Code-Review slice-566,
+[LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
+[LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+[LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g),
+ARC-004, ARC-086, ARC-087, [ADR-0102](../plan/adr/0102-teststufen-unit-integration-e2e.md),
+[ADR-0111](../plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md),
+[ADR-0112](../plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md),
+[ADR-0125](../plan/adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und
+[ADR-0151](../plan/adr/0151-aufrufgebundene-standursachen-der-prozessauswertung.md), AGENTS.md §§3–6.
 Suche nach `Hindernis`, `SEC-53`, `BRANCH` und `WAIT_FOR_EVENT` in der Spezifikation. Abgeglichen sind SPEC-057
 (n) bis (p) mit SPEC-402 Nr. 7 e) und f) und der Abgrenzung zum Ergebnis im Feld in slice-312 R-2.
 
