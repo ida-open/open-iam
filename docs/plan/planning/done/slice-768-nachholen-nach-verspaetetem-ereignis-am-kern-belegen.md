@@ -64,35 +64,35 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Fall:** Ein Fall in `make e2e-embedded` führt mit gebundenem Broker, aktivem Modell und einem Prozess auf
+- [x] **Fall:** Ein Fall in `make e2e-embedded` führt mit gebundenem Broker, aktivem Modell und einem Prozess auf
       `ObjectChanged.v2` beide Ausgangszustände aus: Outbox-Zeile vorhanden und vorher entfernt. Er belegt je Ursache
       genau eine Aufgabe, den neuen Wert, den Wegfall des Rechts, `CAUSES_MISSING` für die späten Ereignisse ohne
       Prozessinstanz aus ihnen.
-- [ ] **Fixture:** `tests/e2e/` führt Schema und Fixture E2E-042 nach `SPEC-083`. Ein Fall in `make test` prüft das
+- [x] **Fixture:** `tests/e2e/` führt Schema und Fixture E2E-042 nach `SPEC-083`. Ein Fall in `make test` prüft das
       Fixture gegen das Schema, und der Fall oben liest Schritte und Orakel aus dem Fixture. Typen stammen aus der
       Beispieldomäne; das Recht hängt an `call.permissions` und einer Bedingung über das berechnete Attribut, nicht an
       einer Rolle.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
       Der Fall trägt `@spec SPEC-085 E2E-042, Teil am Kern mit Broker-Double; Lauf distributed: slice-512`.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
+- [x] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
       alle E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -189,7 +189,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Das Schema entsteht an einem Szenario; der Runner aus slice-512 kann Felder brauchen, die hier fehlen. — **Ausgang:**
-  bei der Closure.
+  weiter offen. [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md)
+  §2 übernimmt das Format für den verteilten Lauf und ergänzt Schema und Prüfung gemeinsam, falls ein weiteres
+  Szenario zusätzliche Felder braucht.
 
 ## 7. Closure-Notiz
 
@@ -205,7 +207,43 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**2026-12-28** · Bei einer Wertänderung und beim Entfernen einer Relation holt der Kern die Berechnung je Ursache
+genau einmal nach. Mit und ohne Outbox-Zeile entfällt dadurch das Leserecht. Die verspäteten Ereignisse starten
+keinen Prozess. Der rechtzeitige Auslöser startet genau eine Instanz. Das Fixture und sein Schema liegen unter
+`tests/e2e/`. Den verteilten Lauf und den Abgleich beider Kompositionen übernimmt
+[slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+
+**Prüfung.** Der [Erstbericht](../../../reviews/2026-12-28-slice-768.md) nennt F-1.
+Die [Nachschau](../../../reviews/2026-12-28-slice-768-nachschau.md) bestätigt die Korrektur.
+Die [Verifikation](../../../reviews/2026-12-28-slice-768-verifikation.md) belegt die Gegenproben und die Stempel.
+Die [Validierung](../../../reviews/2026-12-28-slice-768-validierung.md) bestätigt den Entzug am Kern.
+Die persönliche Betreiberabnahme steht aus.
+
+**Läufe.** Beide Abschlussläufe liefen nacheinander auf dem Lieferstand. Der Rechner hat 20 logische CPUs und
+31 GiB RAM. Die Reserve beträgt zwei CPUs und 2 GiB. Jeder Lauf erhielt 300 % CPU, 3 GiB RAM, keinen Swap und
+3600 Sekunden. PostgreSQL hat 200 % und 1 GiB, jedes der vier möglichen Archive 100 % und 512 MiB,
+Keycloak zusätzlich 200 % und 1,5 GiB.
+
+| Ziel | Commit | Exit | Laufzeit |
+|---|---|---:|---|
+| `make stempel-check` laut Verifikation | `67d3e20d1` | 0 | alle Integrations- und Generatoreinheiten gültig |
+| `make e2e-embedded` | `557a5aba2` | 0 | 20:27:55 bis 20:49:44, 1309 s, 370 Fälle |
+| `make keycloak-e2e-embedded` | `557a5aba2` | 0 | 20:50:10 bis 20:53:13, 183 s, 15 Fälle |
+| `make gates` auf `main` | `557a5aba2` | 0 | alle Stempel gültig |
+
+Zeitweise liefen neben dem ersten Lauf einzelne Embedded-Proben von 737 und 644, jeweils im eigenen Arbeitsbaum
+mit 300 % und 3 GiB. Weitere Prüfungen umfassten Tests und Gates aus 635. Beim gemeinsamen Start von 737 und
+den Gates von 635 um 20:35 Uhr überschritt die Summe der Profile das CPU-Budget von 18 CPUs. Die Koordination
+begrenzte den Gate-Lauf auf 50 %. Der Keycloak-Lauf war der einzige E2E-Lauf im zweiten Zeitfenster.
+Gleichzeitig lief `make test` von 635 mit 300 % und 4 GiB.
+
+**Steering-Loop-Eintrag.** Vor dem Aufteilen eines Szenarios in Varianten die vollständige Schrittfolge prüfen.
+Eine Gegenprobe verschiebt die Eingaben vor die Pause, eine zweite wiederholt den letzten Schritt.
+Beide verändern den Ablauf bei gleicher Menge von Aktionsarten.
+
+**Register.**
+[Schrittfolge](../observations/BEO-ALL/schrittfolge-durch-getrennte-filter-verloren/evidence/slice-768.md).
+Die Wellen-Closure prüft die drei Paarungen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
