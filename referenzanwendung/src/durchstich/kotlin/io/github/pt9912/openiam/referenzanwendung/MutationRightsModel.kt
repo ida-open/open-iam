@@ -289,11 +289,13 @@ internal object MutationRightsModel {
              "properties":{"x_department":{"op":"literal","type":"TEXT","value":"$TEAM_VALUE"}}}}]}]}
     """.trimIndent().toByteArray()
 
-    /**
-     * Zwei Prozesse, verbunden allein über [DECLARED_EVENT]: [EMIT_PROCESS] erzeugt es bei der Änderung einer Identität,
-     * [EMITTED_LINK_PROCESS] wartet ab der Änderung eines Objekts des Prüftyps darauf und legt danach [LINK] von [probe]
-     * zu [target] an. Beide Kennungen sind Literale; kein Schritt liest einen Wert eines Objekts.
-     */
+    fun benefitCalculation(): ByteArray = """
+        {"formatVersion":"1","packageId":"zusammenfassung","version":"1","schemaRefs":["$TYPE","identity"],
+         "rules":[{"ruleId":"summary","typeId":"$TYPE","effect":{
+           "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"summary",
+           "value":{"op":"attr","source":"resource","name":"x_department","path":["$LINK"]}}}]}
+    """.trimIndent().toByteArray()
+
     /** START ist die Änderung der Identität, WAIT nimmt sie nach dem Warten auf, COMMAND erzeugt sie. */
     enum class PathToLink { START, RECALCULATE, WAIT, COMMAND }
 
@@ -312,15 +314,10 @@ internal object MutationRightsModel {
             {"stepId":"warten","type":"WAIT_FOR_EVENT","eventType":"ObjectChanged.v2",
              "change":"UPDATED","timeoutSeconds":"3600"},
         """ else ""
-        val rule = if (path == PathToLink.RECALCULATE) """
-            {"ruleId":"summary","typeId":"$TYPE","effect":{
-              "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"summary",
-              "value":{"op":"attr","source":"resource","name":"x_department","path":["$LINK"]}}}
-        """ else ""
         val start = if (path == PathToLink.WAIT || path == PathToLink.RECALCULATE) probeChange else identityChange
         return """
             {"formatVersion":"1","packageId":"vorteil","version":"1","schemaRefs":["$TYPE","identity"],
-             "rules":[$rule],"processes":[$first
+             "rules":[],"processes":[$first
                {"id":"vorteil","trigger":$start,"steps":[$wait
                  {"stepId":"link","type":"APPLY_COMMAND","commandType":"CREATE_RELATION","fields":{
                    "relationTypeId":{"op":"literal","type":"TEXT","value":"$LINK"},
@@ -332,6 +329,11 @@ internal object MutationRightsModel {
         """.trimIndent().toByteArray()
     }
 
+    /**
+     * Zwei Prozesse, verbunden allein über [DECLARED_EVENT]: [EMIT_PROCESS] erzeugt es bei der Änderung einer Identität,
+     * [EMITTED_LINK_PROCESS] wartet ab der Änderung eines Objekts des Prüftyps darauf und legt danach [LINK] von [probe]
+     * zu [target] an. Beide Kennungen sind Literale; kein Schritt liest einen Wert eines Objekts.
+     */
     fun emittedLinkRules(probe: UUID, target: UUID): ByteArray = """
         {"formatVersion":"1","packageId":"emitted-link","version":"1","schemaRefs":["$TYPE","identity"],"rules":[],
          "processes":[{"id":"$EMIT_PROCESS",

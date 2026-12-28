@@ -516,6 +516,11 @@ internal class MutationRightsFixture(
         val link = EmittedLink(probe = seedProbe(TEAM_VALUE), trigger = seedProbe("start"), subject = ids.employee)
         if (path == MutationRightsModel.PathToLink.RECALCULATE) seedRelation(LINK, link.trigger, link.subject)
         activateBytes(MutationRightsModel.background("name", probeUpdate = true))
+        if (path == MutationRightsModel.PathToLink.RECALCULATE) {
+            activateBytes(MutationRightsModel.benefitCalculation())
+            drainActivations()
+            drainCalculations()
+        }
         activateBytes(MutationRightsModel.benefitRules(path, link.probe, ids.other, link.subject))
         drainActivations()
         drainCalculations()
@@ -524,7 +529,7 @@ internal class MutationRightsFixture(
 
     /** Die Leseregel auf dem Namen und das Löschrecht über die berechnete Abteilung sind beide aktiv. */
     fun prepareBenefitCalculation() {
-        seedTeamBackground()
+        seedTeamBackground(listOf(ids.other))
         activateBytes(MutationRightsModel.background("name", ownName = true))
         activateBytes(MutationRightsModel.nameCalculation("1", "x_department"))
         drainActivations()
@@ -672,14 +677,14 @@ internal class MutationRightsFixture(
             "AND subject_id::text = ? ORDER BY status", subject.toString(),
     ) { it.getString(1) }
 
-    /** Rolle [TEAM_ROLE], dem Handelnden und der zweiten Identität aktiv zugewiesen, und [OTHER_PRINCIPAL]. */
-    private fun seedTeamBackground() {
+    /** Aktive Rolle [TEAM_ROLE] für [holders] und Zuordnung der zweiten Identität zu [OTHER_PRINCIPAL]. */
+    private fun seedTeamBackground(holders: List<UUID> = listOf(ids.identity, ids.other)) {
         app.unitOfWork.execute(scope) { tx ->
             insertTeamRole(tx)
             seedLink(tx, Actor(principal.issuer, OTHER_PRINCIPAL), ids.other)
             val actor = ActorRecord(principal.issuer, principal.principalId)
             val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(actor))
-            for (identity in listOf(ids.identity, ids.other)) {
+            for (identity in holders) {
                 records.insert(tx, tenant, "iam_role_assignment", Record(mapOf(
                     "assignment_id" to text(UUID.randomUUID().toString()), "identity_id" to text(identity.toString()),
                     "role_id" to text(TEAM_ROLE.toString()), "valid_from" to text(now.minusSeconds(1).toString()),

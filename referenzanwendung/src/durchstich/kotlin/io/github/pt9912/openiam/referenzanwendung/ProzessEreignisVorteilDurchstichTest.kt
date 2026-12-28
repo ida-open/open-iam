@@ -112,25 +112,23 @@ internal class ProzessEreignisVorteilDurchstichTest {
      * @spec SPEC-386 Nr. 9 b)
      */
     @Test
-    fun `der berechnete Anzeigename verschafft das Löschrecht nur einer anderen Identität`() {
+    fun `der Befehl für den eigenen berechneten Vorteil scheitert und für eine andere Person wirkt`() {
         fixture("berechnung-befehl").use { test ->
             test.prepareBenefitCalculation()
-            val own = test.actorIdentity
-            val before = test.versionOf("identity", own)
-            val audit = test.updateAudits(own)
+            val holder = test.otherIdentity
+            val before = checkNotNull(test.versionOf("identity", holder))
+            val audit = test.updateAudits(holder)
             val error = assertThrows<BlfException> {
-                test.updateIdentity(own, "x_department", TEAM_VALUE, "vorteil-eigen", test.context)
+                test.updateIdentity(holder, "x_department", TEAM_VALUE, "vorteil-eigen", test.contextOf(OTHER_PRINCIPAL))
             }
             assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED, error.code)
-            assertEquals(before, test.versionOf("identity", own))
-            assertEquals(listOf("REJECTED" to "OWN_ADVANTAGE_REJECTED"), test.updateAudits(own).drop(audit.size))
+            assertEquals(before, test.versionOf("identity", holder))
+            assertEquals(listOf("REJECTED" to "OWN_ADVANTAGE_REJECTED"), test.updateAudits(holder).drop(audit.size))
 
-            val other = test.otherIdentity
-            val old = checkNotNull(test.versionOf("identity", other))
-            test.updateIdentity(other, "x_department", TEAM_VALUE, "vorteil-anderer", test.context)
-            assertEquals(old + 1, test.versionOf("identity", other))
+            test.updateIdentity(holder, "x_department", TEAM_VALUE, "vorteil-anderer", test.context)
+            assertEquals(before + 1, test.versionOf("identity", holder))
             test.drainCalculations()
-            assertEquals(TypedValue.Text(TEAM_VALUE) to false, test.calculated("identity", other, "x_display_name"))
+            assertEquals(TypedValue.Text(TEAM_VALUE) to false, test.calculated("identity", holder, "x_display_name"))
         }
     }
 

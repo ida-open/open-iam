@@ -93,6 +93,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 Zielidentität. Der Prozess schreibt beide Kennungen als Literale. Ein weiterer Befehl hinter der Beziehung zeigt,
 ob der Prozess bei Abweisung endet. P4 korreliert zwei Objektänderungen, P7 prüft den geänderten Stand des
 Zwischenobjekts. P2 vergleicht den Stand vor und nach dem Rückschreiben des Prüftyps über eine Beziehung zur Eingabe.
+Die Berechnung in P2 ist vor dem Prozess aktiv. Die Rückschreibungen zur Aktivierung enden vor der Registrierung des
+Auslösers. In P5 trägt nur die zweite Identität die Rolle mit dem Löschrecht. Beide Personen ändern dasselbe Objekt.
 P5 verwendet die Regel für das Löschrecht an der Identität, die deren berechneten Anzeigenamen liest. P6 führt den
 Befehl mit einer kalten Komposition bei beschädigtem Berechtigungsmodell aus und stellt den Inhalt vor der Wiederholung
 wieder her. Für die Gruppe P1 bis P7 genügen die bestehenden Rechte- und Archivfixtures ohne Änderung am Hauptcode.
