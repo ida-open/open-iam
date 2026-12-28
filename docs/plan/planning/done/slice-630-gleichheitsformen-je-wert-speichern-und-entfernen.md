@@ -182,7 +182,7 @@ Transaktion; den Inhalt der Zeilen lesen die Integrationsfälle mit SQL.
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function: `removeForms` nur am geltenden Stand; Zeilen beim Löschen stehen lassen; frühere Zeilen beim Setzen entfernen | S6, S7, S3; als Vertragsfall mit [slice-631](../done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile a-check (`make architecture-check`) und Test des Starts (`make test`) | Ausnahme: [slice-634](../done/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) |
 | dieselbe, Test an der gebauten Komposition; Engine-Tests Werte, Sicht und Ausfall (`make test`) | Ausnahme: [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); der gesetzte Wert mit [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) |
-| dieselbe, Engine-Tests, frühere Version (`make test`) | Ausnahme: [slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
+| dieselbe, Engine-Tests, frühere Version (`make test`) | Ausnahme: [slice-635](../in-progress/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | dieselbe, Prozesskern-Tests, Ausfall (`make test`) | Ausnahme: [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) |
 | dieselbe, E2E (`PSEUDO-E2E-011`, `-014`, `-023`) | Ausnahme: [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | DoD Schreiben / Entfernen / Schema | S2 bis S5, S8, S9 / S6, S7 / S1 |

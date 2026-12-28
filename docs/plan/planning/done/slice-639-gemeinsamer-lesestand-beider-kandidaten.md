@@ -131,7 +131,7 @@ Mit [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreib
 Kotlin-Datei; Matrix, Sensor-Beschreibungen und Stempel entstehen nach dem letzten Merge von `main` neu.
 
 **Gemeinsame Dateien mit späteren Slices:** `ProcessStepEvaluation.kt` mit
-[slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
+[slice-635](../in-progress/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
 [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
 [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md); `ProcessStandwahl.kt` mit
 [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Alle folgen diesem
@@ -166,7 +166,7 @@ gleichen beim Merge ab.
 | ebenda: direkte Lesungen am auslösenden Objekt, `inputObjectVersion`, überlagertes Entfernen | unverändert, bestehende Fälle bleiben grün |
 | `SPEC-457` Nr. 5 b): Fehler und Auswertungsgrenzen wie bei Nr. 1 | L7, L9 |
 | `SPEC-402` Nr. 7 d): Mengen aus dem neuesten Stand ihres Trägers | L3, L5; der erste gelesene Stand des Schritts gilt nach `SPEC-457` Nr. 5 a) für beide Kandidaten |
-| `SPEC-457` Nr. 5 a): Vergleich pseudonymisierter Werte | Ausnahme: [slice-635](../next/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
+| `SPEC-457` Nr. 5 a): Vergleich pseudonymisierter Werte | Ausnahme: [slice-635](../in-progress/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Zielobjekt wird zwischen den Auswertungen von O und N geändert“ (`make test`, `make integration-test`) | L1 bis L3 in `make test`; L4a in `make integration-test`, L4 in `make e2e-embedded` (Absatz „Teststufe von L4“) |
 | ebenda, übrige Zeilen | Ausnahme: Träger in §1 von [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
 | DoD Lesestand | L1 bis L11 |
