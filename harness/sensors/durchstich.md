@@ -2,6 +2,10 @@
 
 ## Vertrag
 
+`CatchupScenarioDurchstichTest` fährt E2E-042 aus dem Fixture mit PostgreSQL und Broker-Double. Er prüft
+je einen Befehl pro Lauf zwischen Pause und Wiederaufnahme. Er belegt Wertänderung und Relationsentzug
+mit und ohne gespeicherte Zeile, das Leserecht,
+Prozessstarts und die Gegenprobe innerhalb der Frist. Der verteilte Lauf gehört zu slice-512.
 
 Die Closure dokumentiert Rechnerprofil, Limits, parallele Targets und Laufzeit je Lauf. Vor Parallelbetrieb gilt
 [ADR-0239](../../docs/plan/adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md). Ohne Nachweis seriell ausführen.
@@ -69,6 +73,11 @@ Textlänge und das ungesetzte berechnete Attribut bei fehlendem Eingabewert (`SP
 Textlisten speichern U+0000-haltige Elemente als JSON-Objekt mit Textstücken. Gewöhnliche Elemente bleiben JSON-Strings.
 Der Registry-Speicher liest beide Formen als unveränderte Textliste zurück. Der Fachwert und seine Gleichheit sind
 über Live-Werte, Zustandshistorie und COLUMN-Auswahl beobachtbar.
+`AusdruckAbweisungDurchstichTest` prüft den Ausdruckspfad abgewiesener Pakete und die wirksame Tiefengrenze
+(`REG-E2E-003`). `AusdruckWerteDurchstichTest` liest Zahlen, Text und Datum nach der Neuberechnung und beobachtet bei
+Grenzüberschreitung Auftrag, Objektversion und Outbox sowie Fehler am Objektbefehl (`REG-E2E-004`).
+`RegelpaketeDurchstichTest` hält für gleichzeitige Aktivierungen den Rechtezähler, bis beide Replikate warten.
+Er prüft den gemeinsamen Graphen und trennt im Audit die Änderung von den Rückschreibungen (`REG-E2E-007`).
 REG-E2E-016 liest sortierte Mehrfachpfade bei umgekehrter Kennungsvergabe, einschließlich leerer Listen und
 mehrfach erreichter Ziele; exakte JSON-Strings je Element und die Abweisung nichtkanonischer Werte im Speicher prüft
 die Integrationseinheit der Persistenz. Sie vergleicht Objektspalte und Historie vor und nach Neuberechnung.
@@ -471,6 +480,12 @@ Prüfpunkts, auch von zwei Instanzen zugleich und mit einem Zeitpunkt in Nanosek
 Kennung mit und ohne Kettenkopf. Die Schlüssel entstehen im Lauf. · seit slice-578
 
 ## Urheber gelesener Stände
+
+`ProzessHindernisDurchstichTest` prüft die Rolle für U nach einem ersten Schritt. U ermöglicht die Division durch einen
+Wertwechsel oder gibt den Platz für eine Beziehung frei, jeweils vor dem ersten Versuch und nach einem gezählten
+Fehlversuch. Die Zuweisung gelingt mit den Urhebern des Auslösers und der gelesenen Werte. Verwendet ein Zweig das
+Divisionsergebnis oder liest der Rollenbefehl die Beziehung, scheitert die Zuweisung am eigenen Vorteil. Dasselbe gilt,
+wenn U ein Ereignis mit passender Korrelation zum Warteschritt beiträgt. Bei einem Ereignis von X gelingt sie.
 
 `ProzessUrheberDurchstichTest` fährt Prozesse, deren begünstigte Person einen gelesenen oder geprüften Stand selbst
 geschrieben hat, während eine andere sie auslöst: Beziehung und Zielobjekt eines Pfads, fremd überschriebene und
