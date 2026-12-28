@@ -117,22 +117,27 @@ class DependencyAnalysisPostgresTest {
                 fails(ErrorCode.TENANT_CONTEXT_MISSING) {
                     query.analyzeDependencies(caller.copy(tenantId = null), input)
                 }
-                for (bad in listOf(input.copy(rulePackageVersion = "1"), input.copy(packageId = "!nicht_loggen"),
-                    input.copy(correlationId = "!nicht_loggen"))) {
-                    fails(ErrorCode.SCHEMA_VALIDATION_FAILED) { query.analyzeDependencies(caller, bad) }
+                val logs = recordOutputs {
+                    for (bad in listOf(input.copy(rulePackageVersion = "1"), input.copy(packageId = "!nicht_loggen"),
+                        input.copy(correlationId = "!nicht_loggen"))) {
+                        fails(ErrorCode.SCHEMA_VALIDATION_FAILED) { query.analyzeDependencies(caller, bad) }
+                    }
                 }
+                assertTrue(logs.none { "!nicht_loggen" in it })
                 assertTrue(sql.isEmpty(), sql.joinToString())
+                sql.clear()
                 fails(ErrorCode.TENANT_UNKNOWN) {
                     query.analyzeDependencies(caller.copy(tenantId = foreign.value), input.copy(tenantId = foreign))
                 }
-                assertTrue(sql.none { "rule_package" in it || "obj_" in it })
+                assertTenantOnly(sql)
                 for (q in listOf(input, input.copy(packageId = "absent", rulePackageVersion = "1"))) {
                     fails(ErrorCode.ACCESS_DENIED) { query.analyzeDependencies(nobody, q) }
                 }
                 assertTrue(sql.none { "rule_package" in it || "obj_" in it })
                 suspendTenant(test, input.tenantId)
+                sql.clear()
                 fails(ErrorCode.TENANT_SUSPENDED) { query.analyzeDependencies(caller, input) }
-                assertTrue(sql.none { "rule_package" in it || "obj_" in it })
+                assertTenantOnly(sql)
                 assertEquals(log, test.auditRows())
             }
         }
@@ -174,6 +179,14 @@ class DependencyAnalysisPostgresTest {
         }
     }
 
+    /** Jede der beiden Ablehnungen nach SPEC-300 Nr. 3 b) endet beim Registry-Zugriff. */
+    private fun assertTenantOnly(sql: List<String>) {
+        assertEquals("SELECT pg_advisory_xact_lock_shared(?)", sql.first())
+        val query = sql.drop(1).single()
+        assertTrue(query.startsWith("SELECT "))
+        assertEquals("blf_tenant WHERE tenant_id = ? FOR SHARE", query.substringAfter(" FROM "))
+    }
+
     private fun suspendTenant(test: MutationRightsFixture, tenant: TenantId) =
         test.app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
             val current = checkNotNull(test.app.tenants.find(tx, tenant, LockMode.EXCLUSIVE))
@@ -195,7 +208,7 @@ class DependencyAnalysisPostgresTest {
         return listOf(
             RuleDependencies(id, version, "calculate", paths, AttributeWrite(TYPE, "summary")),
             RuleDependencies(id, version, "decide", paths),
-            RuleDependencies(id, version, "reject", paths),
+            RuleDependencies(id, version, "reject", listOf(AttributeRead(TYPE, "name", emptyList()))),
         )
     }
 
@@ -205,7 +218,8 @@ class DependencyAnalysisPostgresTest {
         }
         return """
             {"formatVersion":"1","packageId":"$id","version":"$version","schemaRefs":["$TYPE","identity"],"rules":[
-              {"ruleId":"reject","typeId":"$TYPE","when":{"op":"eq","args":[$inputs]},
+              {"ruleId":"reject","typeId":"$TYPE","when":{"op":"eq","args":[
+                {"op":"attr","source":"resource","name":"name"},{"op":"literal","type":"TEXT","value":"geheim"}]},
                "effect":{"kind":"REJECT","code":"EQUAL"}},
               {"ruleId":"decide","typeId":"$TYPE","when":{"op":"eq","args":[$inputs]},
                "effect":{"kind":"DECIDE","decision":"EQUAL","explanation":"gleich"}},

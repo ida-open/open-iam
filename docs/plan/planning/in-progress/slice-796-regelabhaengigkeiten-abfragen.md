@@ -107,6 +107,7 @@ Aussagen-Berührung steht hier gar nicht.
 | neue Klasse in `blf-engine`, `src/test/` | neu | Zellen der Stufe Unit; `BLR-SC-09` über einen Testaufbau, der allein diese Operation durchreicht |
 | `referenzanwendung/src/test/` (Vertragsaufbau) | neu | Abfrage durch die Engine im Laufzeitvertrag |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Klasse) | neu | Zellen der Stufe E2E |
+| `ProtectedValuesDurchstichTest.kt` | update | vorhandene Aufzeichnung von Log und Ausgaben gemeinsam nutzen |
 | `MutationRightsFixture.kt` in der Referenzanwendung | update | Leserecht am Aufbau und SQL-Beobachtung |
 | `harness/sensors/test.md` | update | Umfang des Vertragsaufbaus |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen, falls der Lauf sie nennt; das Delta wird vorher gelesen |

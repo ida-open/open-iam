@@ -161,12 +161,13 @@ internal class DependencyAnalysisTest : RecalculationFixture() {
     )) = listOf(
         RuleDependencies(id, version, "calculate", reads, AttributeWrite("identity", "display_name")),
         RuleDependencies(id, version, "decide", reads),
-        RuleDependencies(id, version, "reject", reads),
+        RuleDependencies(id, version, "reject", listOf(AttributeRead("identity", "email", emptyList()))),
     )
 
     private fun packageText(id: String, version: String, inputs: String = DIRECT) = """
         {"formatVersion":"1","packageId":"$id","version":"$version","schemaRefs":["identity"],"rules":[
-          {"ruleId":"reject","typeId":"identity","when":{"op":"eq","args":[$inputs]},
+          {"ruleId":"reject","typeId":"identity","when":{"op":"eq","args":[
+            {"op":"attr","source":"resource","name":"email"},{"op":"literal","type":"TEXT","value":"probe"}]},
            "effect":{"kind":"REJECT","code":"EQUAL"}},
           {"ruleId":"decide","typeId":"identity","when":{"op":"eq","args":[$inputs]},
            "effect":{"kind":"DECIDE","decision":"EQUAL","explanation":"gleich"}},
