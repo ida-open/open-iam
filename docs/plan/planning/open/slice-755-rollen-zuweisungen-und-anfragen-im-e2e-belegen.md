@@ -46,6 +46,10 @@ Plan.
 [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) bauen Rollenpflege und Anfragen mit
 je drei Liefer-Punkten; mit den Szenarien wären sie für ein Review zu groß.
 
+**Anschluss:** Die Prüffälle zu Antrag, Genehmigung und Befristung behalten hier ihren Träger.
+[slice-814](slice-814-befristete-rolle-am-laufenden-dienst-belegen.md) nutzt diese Prüfungen für den Betreiberweg.
+Der Dienstlauf ergänzt den Nachweis. Die Fachfälle warten beim Bau auf keinen REST-Adapter.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.

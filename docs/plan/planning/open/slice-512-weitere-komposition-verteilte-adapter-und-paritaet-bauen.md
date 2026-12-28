@@ -84,6 +84,12 @@ ordnet diesem Slice die Positionen in **Bezug** zu (Klasse Produkt nach
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4); dort steht je Position der
 Grund.
 
+**Gemeinsamer REST-Adapter:** Für den Rollenfall bindet die weitere Komposition den Adapter aus
+[slice-813](slice-813-rest-adapter-der-basiskomposition-am-laufenden-dienst-pruefen.md). Sie übernimmt
+dessen Vertragstests am verteilten Dienst. Die übrigen REST-Pfade und der Ergebnisvergleich bleiben hier.
+Die Fälle zum Betrieb des ersten Dienstes in
+[slice-814](slice-814-befristete-rolle-am-laufenden-dienst-belegen.md) ersetzen keinen Paritätsbeleg.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Release-Gates über die Läufe — sie trägt slice-513.
@@ -300,6 +306,10 @@ Merkmal an und entfernt es (Nr. 7 a), d) und e)), bindet Verbraucher neben dem M
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Vor der verteilten Bindung:** Die erste REST-Strecke aus
+[slice-813](slice-813-rest-adapter-der-basiskomposition-am-laufenden-dienst-pruefen.md)
+liegt in `done/`. Bei der Zerlegung geht diese Bedingung allein an den Teil mit dem REST-Adapter.
 
 **Start** (`next` → `in-progress`): [wave-007-kompositionen](../in-progress/roadmap.md#nächste-wellen) ist eröffnet,
 [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) (`PolicyQueryPort` für

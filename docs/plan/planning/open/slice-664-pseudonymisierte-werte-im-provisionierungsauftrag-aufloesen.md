@@ -33,7 +33,8 @@ verweigert oder dauerhaft nicht möglich, wirken allein die Entzüge.
 
 **Herkunft:** Beim Zuteilen von `PSEUDO-E2E-018` und `PSEUDO-E2E-019` am 2026-12-23 gefunden: `open-iam-provisioning`
 löst keine pseudonymisierten Werte auf, und kein Slice trug das.
-[slice-279](slice-279-produktive-rueckfuehrung-anbinden.md) baut die Rückführung für einen anfordernden Principal,
+[slice-279](../in-progress/slice-279-produktive-rueckfuehrung-anbinden.md)
+  baut die Rückführung für einen anfordernden Principal,
 nicht die im Auftrag.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -43,7 +44,7 @@ nicht die im Auftrag.
 - Ausfall des Tresors oder nicht auswertbare Policy —
   [slice-665](slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md), der auf der Auflösung hier aufbaut.
 - Anforderung, Freigabe und Ausführung einer Rückführung durch einen Principal —
-  [slice-279](slice-279-produktive-rueckfuehrung-anbinden.md).
+  [slice-279](../in-progress/slice-279-produktive-rueckfuehrung-anbinden.md).
 - Schreiben pseudonymisierter Werte im Objekt — slice-317.
 
 ## 2. Definition of Done
@@ -139,7 +140,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet.
 [slice-669](slice-669-werte-eines-auftrags-je-versuch-in-der-bibliothek.md),
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md),
-[slice-279](slice-279-produktive-rueckfuehrung-anbinden.md),
+[slice-279](../in-progress/slice-279-produktive-rueckfuehrung-anbinden.md),
 [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md) und
 [slice-247](slice-247-connector-mapping-und-sichtbarkeitsfenster.md) liegen in `done/`, und kein Slice in
 `in-progress/` ändert `open-iam-provisioning`.
