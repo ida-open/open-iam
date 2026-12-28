@@ -4,10 +4,12 @@ import io.github.pt9912.openiam.blf.api.AddressUse
 import io.github.pt9912.openiam.blf.api.AttributeQuery
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.Decimal
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectPage
@@ -61,8 +63,10 @@ internal class AttributeSelectionTest : RecalculationFixture() {
         rights, audit, SharedCounter, clock, { true }, forms = lookup,
     )
 
-    private fun fails(code: ErrorCode, request: AttributeQuery, actor: SecurityContext = reader) {
-        val exception = assertThrows<BlfException> { selection().findByAttribute(actor, request) }
+    private fun fails(
+        code: ErrorCode, request: AttributeQuery, actor: SecurityContext = reader, rights: AuthorizationStep = policy,
+    ) {
+        val exception = assertThrows<BlfException> { selection(rights = rights).findByAttribute(actor, request) }
         assertEquals(code, exception.code)
     }
 
@@ -78,13 +82,18 @@ internal class AttributeSelectionTest : RecalculationFixture() {
         assertTrue(state.audit.isEmpty())
     }
 
-    /** @spec SPEC-238 Nr. 3 e) fehlender oder mehrdeutiger Kontext ohne Audit */
+    /** @spec SPEC-238 Nr. 3 e) Fehlende, mehrdeutige, unbekannte und gesperrte Mandanten ohne Audit */
     @Test
-    fun `fehlender widerspruechlicher und unbekannter Mandant erhalten kein Audit`() {
+    fun `nur ein zugelassener Mandant erreicht das Audit der Auswahl`() {
         fails(ErrorCode.TENANT_CONTEXT_MISSING, protected, reader.copy(tenantId = null))
         fails(ErrorCode.TENANT_CONTEXT_AMBIGUOUS, protected.copy(tenantId = b))
         val unknown = TenantId("missing")
         fails(ErrorCode.TENANT_UNKNOWN, protected.copy(tenantId = unknown), reader.copy(tenantId = unknown.value))
+        val suspended = object : AuthorizationStep by policy {
+            override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller =
+                throw BlfException(ErrorCode.TENANT_SUSPENDED)
+        }
+        fails(ErrorCode.TENANT_SUSPENDED, protected, rights = suspended)
         assertTrue(state.audit.isEmpty())
         assertTrue(policy.questions.isEmpty())
     }
