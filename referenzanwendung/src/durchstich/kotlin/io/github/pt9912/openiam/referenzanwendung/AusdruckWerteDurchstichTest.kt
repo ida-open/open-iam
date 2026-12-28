@@ -79,8 +79,8 @@ class AusdruckWerteDurchstichTest {
         assertAll(
             { boundary(url, "integer", "second", call("add", attr("amount"), integer(1)),
                 "amount" to TypedValue.Integer(Long.MAX_VALUE - 1), TypedValue.Integer(Long.MAX_VALUE), TypedValue.Integer(Long.MAX_VALUE)) },
-            { boundary(url, "decimal", "maximum", call("add", attr("wide"), integer(1)),
-                "wide" to decimal(max.dropLast(1) + "8"), decimal(max), decimal(max)) },
+            { boundary(url, "decimal", "maximum", call("add", attr("wide"), integer(2)),
+                "wide" to decimal(max.dropLast(1) + "7"), decimal(max), decimal(max)) },
             { boundary(url, "scale", "scaled", attr("input"), "input" to decimal("1.23"), decimal("1.231"), decimal("1.23")) },
         )
     }
