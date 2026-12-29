@@ -23,6 +23,7 @@ die übrigen Träger der Welle (etwa
 [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) ·
 [LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) ·
 [LH-QA-03](../../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) ·
+[ADR-0149](../../adr/0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md) ·
 [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) ·
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5).
@@ -56,7 +57,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Gegenstand:** Nr. 2, 4, 14, 15 und 18. `Resource` prüft `typeId` und `objectId` beim Bilden. Die Fälle und
 Tags der Port-Module gelten den Festlegungen aus §3. Die vier Fälle aus Nr. 13 tragen keinen Tag und nennen in
-ihren KDocs den Grund (F62). Kein Fall entfällt.
+ihren KDocs den Grund (F62). Kein Fall entfällt. Zu Nr. 2 gehören auch die beiden Zuordnungen der Ressourcenarten
+im gebauten Hauptartefakt (F-1 im [Review](../../../reviews/2026-12-29-slice-448.md)).
 
 **Ziel:** Die Festlegungen aus slice-558 binden Abweichungen zwischen den Fällen und der Spezifikation an
 prüfbare Aussagen. Die Liste enthält auch die Entscheidungen der anderen Modulgruppen, auf die der Schnitt
@@ -337,8 +339,9 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `Authorization.kt` (`blf-api`) | update | N2: Prüfung und KDoc an `Resource` |
-| `tools/repo/process-proof/soll.tsv` | update | N2: Hauptkonstruktor von `Resource` nach Abgleich der Typ- und Objektprüfung auf beiden JDKs |
-| `harness/sensors/process-proof-check.md` | update | N2: gehaltene JVM-Form des Konstruktors |
+| `tools/repo/process-proof/ExpressionProofPolicy.java` | update | N2: Initialisierung der typgebundenen Arten und Zuordnung der Arten zu den Zweigen der Objektprüfung |
+| `tools/repo/process-proof/soll.tsv` | update | N2: Hauptkonstruktor von `Resource`, Initialisierung von `TYPED_KINDS` und Hilfsklasse `Resource$WhenMappings` auf beiden JDKs |
+| `harness/sensors/process-proof-check.md` | update | N2: Konstruktor und beide Zuordnungen der Arten |
 | `ResourceTest`, `EntryTypesTest`, `CauseSetTest`, `ErrorCodeTest`, `RecalculationJobTest`, `AuditIdentityChangesTest`, `AuditSourceAndTargetChangesTest` (`blf-api`) | update | N2 bis N15c |
 | `JavaCallersTest.java`, `JavaFremdeSignaturen.kt` (`open-iam-api`, Testquellsatz) | update | P1; Prüfung der Voreinstellungen über den Bestand der Interfaces im Hauptquellsatz |
 | `docs/user/autorisierung-einrichten.md` | update | N2: zulässige Felder am API-Typ der Policy |
@@ -355,10 +358,10 @@ früheren JVM-Konstruktoren in Nr. 13 tragen keine Festlegung. P1 nutzt die Klas
 Mandanten bleiben außerhalb des Schnitts. Gelesen wurden auch `SPEC-301` Nr. 3 c) und 8, `SPEC-463` Nr. 1 a)
 sowie `SPEC-542` Anmerkung 10 Nr. 6 und 7.
 
-**Konstruktorform zu N2.** `make process-proof-check` meldet mit dem bisherigen Eintrag auf beiden JDKs allein
-`FORM` für den Hauptkonstruktor von `Resource`. Auf die Typprüfung folgt die Verzweigung nach Ressourcenart.
-Der erste Zweig verlangt die Objektkennung, der zweite lässt beide Formen zu, die übrigen weisen die Kennung ab.
-Die Deskriptoren und die Konstruktorbrücke bleiben gleich. Die geänderte Sollform gilt allein diesem Körper.
+**Konstruktorform zu N2.** `make process-proof-check` prüft auf beiden JDKs den Hauptkonstruktor von `Resource`.
+`Resource.<clinit>` belegt die Menge der Arten mit Typ. Der Konstruktor liest für die Objektprüfung die Tabelle
+aus `Resource$WhenMappings`. Ihr Initialisierer bindet `OBJECT` an die Pflicht, `NEW` an die Wahl und die übrigen
+Arten an das Verbot. Die Deskriptoren und die Konstruktorbrücke bleiben gleich.
 Das unabhängige Review prüft die Bindung an die Ressourcenarten mit den Fällen aus N2.
 
 **Bestand der Testquellen.** `git ls-files` über die Testquellsätze beider Module. Die Zahlen nennen die
@@ -383,6 +386,7 @@ Die letzte Spalte nennt die von diesem Slice geprüften Festlegungen.
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | N2 | `Resource` je Art: `typeId` und `objectId` je vorhanden und fehlend, 24 Formen; Tag `SPEC-382` Nr. 1 h) an beiden Fällen, `SPEC-383` entfällt | bilden lassen sich allein `OBJECT` mit beiden, `NEW` mit Typ und mit oder ohne Objekt, `ALL_OF_TYPE` und `ANY_OF_TYPE` allein mit Typ, `TENANT` und `RECORD` ohne beide; sonst `IllegalArgumentException` | Unit | Prüfung von `objectId` bei `ALL_OF_TYPE` entfernt; Pflicht bei `OBJECT` entfernt; bei `NEW` verlangt |
+| N2 Form | Zuordnungen der Ressourcenarten nach `SPEC-382` Nr. 1 h) im Nachweis nach `SPEC-460` Nr. 12 | Beide Initialisierer stimmen mit der Sollform überein | `make process-proof-check` | Bei gleichem Konstruktor `OBJECT` und `RECORD` in der Verzweigung vertauschen bzw. `NEW` in `TYPED_KINDS` durch `RECORD` ersetzen. Jeweils `FORM` am betroffenen Initialisierer auf beiden JDKs. |
 | N4 | Textform von `ValidationRequest`, `EvaluationRequest` mit `change`, `AttributeQuery`, `UndeterminedPreview` mit gesetztem Wert und Digest; Tag `SPEC-128` | weder Wert noch `previewDigest` | Unit | je Typ die Textform der Datenklasse; bei `EvaluationRequest` die von `ProposedChange` |
 | N14a | `CauseSet` in anderer Reihenfolge, mit anderem `unknown`; Tag `SPEC-402` Nr. 1 | gleich; ungleich | Unit | Vergleich als Liste; `unknown` nicht verglichen |
 | N14b | jeder Name von `ErrorCode` gegen genau `[A-Z][A-Z0-9_]*`, dazu Proben `X1`, `X_` und `1X`, `x`, `X-`; Meldung einer `BlfException` ohne eigene; Tag `SPEC-204` Nr. 2 | jeder Name passt; Proben passen bzw. passen nicht; Meldung ist der Name | Unit | Muster des Falls auf `[A-Z][A-Z_]*[A-Z]` zurückgesetzt; Meldung leer |
@@ -396,7 +400,7 @@ Die letzte Spalte nennt die von diesem Slice geprüften Festlegungen.
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-382` Nr. 1 h): Form je Art | N2, Konstruktorform mit `make process-proof-check`; `PolicyRequest` gebaut (`PolicyRequestTest`) |
+| `SPEC-382` Nr. 1 h): Form je Art | N2, Konstruktor und beide Zuordnungen mit `make process-proof-check`; `PolicyRequest` gebaut (`PolicyRequestTest`) |
 | `SPEC-128`: Textform der vier Typen | N4 |
 | `SPEC-402` Nr. 1 / `SPEC-204` Nr. 2 / `SPEC-004` i) | N14a / N14b / N14c |
 | `SPEC-204` Nr. 2: Fehlerkatalog | Die Prüfung der Hinweise und Fehlerstellen liegt außerhalb von N14b. |
