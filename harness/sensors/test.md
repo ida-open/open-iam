@@ -648,9 +648,11 @@ mit produktiver Kandidatenprüfung. · seit slice-469
 
 ## Prüfungen der Port-Module
 
-In `blf-api` prüfen die Fälle die Kombinationen aus Typ und Objekt je Ressourcenart, Textformen der
-Laufzeiteingaben und der Vorschau, die Gleichheit von `CauseSet`, die Namen und Standardmeldungen der
-Fehlercodes und die Paketbindung eines Auftrags aus einer Aktivierung. Die Audit-Fälle prüfen Freigabekennungen
+In `blf-api` prüfen die Fälle die Kombinationen aus Typ und Objekt je Ressourcenart. Die Textformen der
+Laufzeiteingaben samt Änderung und der Vorschau enthalten allein Kennungen (`SPEC-128`). Die Fälle vergleichen
+den ganzen Text bei Auswertung mit und ohne Simulation und bei jeder Verwendung der Anfrageadresse. Sie prüfen
+auch die Gleichheit von `CauseSet`, die Namen und Standardmeldungen der Fehlercodes und die Paketbindung
+eines Auftrags aus einer Aktivierung. Die Audit-Fälle prüfen Freigabekennungen
 je Rückführungsphase, Systemakteure bei Verweisentfernung und Kontofreigabe, die Kopien des Suchwerts und
 die zulässigen Ausgänge der Quellen-, Bestands- und Zielaktionen.
 

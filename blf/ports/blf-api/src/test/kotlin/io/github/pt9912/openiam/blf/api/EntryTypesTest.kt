@@ -49,9 +49,9 @@ class EntryTypesTest {
     }
 
     /**
-     * Die positive Probe hält die Attributkennung aus `UndeterminedPreview.toString` fest.
+     * Die geprüfte Auswahl und Reihenfolge der Kennungen entspricht `UndeterminedPreview.toString`.
      *
-     * @spec SPEC-128 Die Vorschau gibt weder den Attributwert noch den Digest aus.
+     * @spec SPEC-128 Die Vorschau nennt allein Kennungen, weder Attributwert noch Digest.
      */
     @Test
     fun `die Textform der Vorschau nennt weder Wert noch previewDigest`() {
@@ -64,33 +64,42 @@ class EntryTypesTest {
 
         assertFalse(text.contains("geheimer-wert-4711"), text)
         assertFalse(text.contains("preview-digest-4711"), text)
-        assertTrue(text.contains("score"), text)
+        assertEquals("UndeterminedPreview(objectId=${preview.objectId}, attributeId=score)", text)
     }
 
     /**
-     * Die positiven Proben gelten `attributeId` in `AttributeQuery.toString` und `typeId` in
-     * `ValidationRequest.toString`.
+     * Auswahl und Reihenfolge der Kennungen folgen der jeweiligen `toString`-Methode in `Runtime.kt`.
      *
-     * @spec SPEC-128 Attributabfrage, Validierung und Auswertung samt Änderung ohne Attributwert im Text
+     * @spec SPEC-128 Attributabfrage, Validierung und Auswertung samt Änderung nennen allein Kennungen.
      */
     @Test
     fun `die Textform der Eingaben der Laufzeit nennt keinen Wert`() {
         val secret = TypedValue.Text("geheimer-wert-4711")
         val query = AttributeQuery(
-            TenantId("t"), "person", "mail", secret, AddressUse.NONE, null, null, "1", "corr",
+            TenantId("t"), "person", "mail", secret, AddressUse.NONE, "cursor", 25, "schema", "corr",
         )
         val validation = ValidationRequest(
-            TenantId("t"), "corr", "person", null, null, mapOf("mail" to secret), emptyList(), emptyList(),
+            TenantId("t"), "corr", "person", null, "schema", mapOf("mail" to secret), emptyList(), emptyList(),
         )
         val change = ProposedChange(mapOf("mail" to secret), emptyList(), emptyList())
 
         val evaluation = EvaluationRequest(
-            TenantId("t"), "corr", "pkg", "1", "score", "1", "person", UUID(0, 1),
+            TenantId("t"), "corr", "pkg", "version", "score", "schema", "person", UUID(0, 1),
             simulate = true, change = change,
         )
         for (input in listOf(query, validation, evaluation, change)) {
             assertFalse(input.toString().contains("geheimer-wert-4711"), input.javaClass.simpleName)
         }
-        assertTrue(query.toString().contains("mail") && validation.toString().contains("person"))
+        assertEquals("ValidationRequest(typeId=person, objectId=null, correlationId=corr)", validation.toString())
+        assertEquals("ProposedChange(properties=[mail])", change.toString())
+        val evaluationText = "EvaluationRequest(typeId=person, objectId=${evaluation.objectId}, correlationId=corr)"
+        assertEquals(evaluationText, evaluation.toString())
+        assertEquals(evaluationText, evaluation.copy(simulate = false, change = null).toString())
+        for (use in AddressUse.entries) {
+            assertEquals(
+                "AttributeQuery(typeId=person, attributeId=mail, correlationId=corr)",
+                query.copy(addressUse = use).toString(),
+            )
+        }
     }
 }
