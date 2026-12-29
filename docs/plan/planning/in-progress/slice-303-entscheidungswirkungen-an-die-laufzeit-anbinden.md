@@ -20,8 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-123` („Ausgewertete Regeln“) · `SPEC-340` Nr. 3 d) (3) ·
 `SPEC-401` Nr. 3 · `SPEC-456` · `SPEC-461` Nr. 1, 4 und
-5 · `SPEC-462` Nr. 3 · `SPEC-466` (`REG-E2E-013`) — im Slice nicht geändert; den Satz zu `SPEC-401` Nr. 3 legt der
-Architect vorher fest (§4).
+5 · `SPEC-462` Nr. 3 · `SPEC-466` (`REG-E2E-013`) · `SPEC-457` Nr. 1, 5 und 6. Die Spezifikation bleibt unverändert.
 
 **Verantwortlich:** Codex (slice-303)
 
@@ -114,14 +113,29 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `Basiskomposition.kt`, `ProcessStepEvaluation.kt`, `RelationExpressionReads.kt` | Bindung und Auswertung, Pfadlesung prüfen | R3a mit `identity?.dormancy` für unmittelbar gelesene Beziehungen; beide Lesungen berücksichtigen |
+| `Basiskomposition.kt`, `ProcessStepEvaluation.kt`, `RelationExpressionReads.kt`, `ValidationReads.kt` | Bindung und Auswertung, Pfadlesung prüfen | R3a mit `identity?.dormancy` für unmittelbar gelesene Beziehungen; beide Lesungen berücksichtigen |
 | `RulePackage.kt` (`blf-model`), `RuleChecker.kt` (`blf-rules`), `ProcessStepEvaluation.kt` (`blf-engine`) | update | R1 bis R3 |
 | `Process.kt` (`blf-api`), `tools/repo/ports/signaturstand.txt` | update | Feld an `ProcessCommandContext`, ohne Vorgabewert; dazu die Testdateien, die ihn bilden |
 | `ProcessKernel.kt`, `ProcessCommandStep.kt` (`blf-process`) | update | Einträge aus den Resultaten der Instanz bzw. des Kandidaten |
-| `ProcessCommandChecks.kt`, `ObjectTransactions.kt` (`blf-engine`), `AssignmentGate.kt` (`open-iam-access`) | update | Einträge in jedes Ereignis |
-| Einheitsfälle dieser Module; neue Durchstichklasse | update / neu | R1 bis R3, D1 bis D4 |
+| `ProcessCommandChecks.kt`, `EvaluatedStands.kt` (`blf-engine`), `AssignmentGate.kt` (`open-iam-access`) | update | Einträge in jedes Ereignis |
+| Einheitsfälle der Handler, in `blf-catalog`, `blf-testing` und `blf-process`, Durchstich in der Referenzanwendung | update / neu | R1 bis R3, D1 bis D4 |
 | `docs/user/regelpakete.md`, `docs/user/betrieb-audit.md` | update | `REQUEST_ACTION`; was `evaluations` bei einem Prozess nennt |
 | `tools/repo/process-proof/soll.tsv`, `harness/sensors/`, `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Sollform, Beschreibung der neuen Fälle, Matrix, Stempel |
+
+**Abgleich vor dem Bau am 2026-12-29.** Gelesen wurden auch `SPEC-238` Nr. 1, `SPEC-402` Nr. 7,
+`SPEC-463` und die Grenzen von slice-302, slice-566, slice-635 und slice-696. R1 und R2 laufen über die Übergabe an
+den Katalog. R3 und D1 bis D3 teilen die Prozessumgebung in `blf-testing`. Die Handler halten D1 und D2 auch
+einzeln. Die Auswertung schreibt keine Fachdaten. Bei der Übernahme in die Instanz ändern sich Schritt und Resultate.
+Für den Befehl ohne Standwahl liefert `ProcessStandwahl.taken` den durchlaufenen Weg, bei der Wahl
+`CheckedProcessCandidate.results` die Resultate des Kandidaten. `EvaluatedStands.entries` ordnet die Einträge
+mit Modell und Validierungen auch bei einer Abweisung. `ObjectRejectionTarget.of` übernimmt sie schon.
+
+**Benannt statt gebaut.** Von den Grenzfällen zu [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
+prüft D4 den früheren Paketstand. Nicht zugesagt sind der Wechsel während einer laufenden Auswertung, Entzug
+und Zurückschreiben trotz Validierung, das Verbot berechneter Attribute in Validierungen oder von Kundencode
+und Adapterlogik. Von [LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+stehen API-Kompatibilität, unzulässige Abhängigkeiten, Initialisierung und Restore außerhalb der Lieferpunkte.
+Der geänderte Kontext ist der interne Handlervertrag nach `SPEC-401` Nr. 3 b).
 
 **Gemeinsame Datei mit slice-787.** In `ProcessStepEvaluation.kt` ändert slice-303 die Zulassung der
 Regelwirkung im Zweig `Step.EvaluateRule` von `inputs` und die Behandlung des Treffers in `decided`.
@@ -133,6 +147,8 @@ erhalten: slice-303 übergibt die Ruhenssicht, slice-787 die Quelle für den Ver
 `CandidateSubject` in `ProcessCandidates.kt` und `RecordedFieldInputs` in `ProcessReadCauses.kt` gehören slice-787.
 Dieser führt die Herkunft auch an den Aufrufstellen in `ProcessStandwahl.kt` nach. In `Basiskomposition.kt`
 bindet slice-787 den Vergleich, slice-740 den Tresorlauf. `ProcessCommandStep.kt` bleibt bei slice-303.
+In `ProcessKernel.kt` ändert slice-303 allein die Kontextbildung. `StandwahlPorts` und die private Funktion
+`bind` am Dateiende gehören slice-787.
 Slice-787 bindet den Vergleich für `OriginalStateRecording` über `ProcessStandwahl`. Für N und `previousN`
 bleibt `evaluatedAttributes` leer, Eingaben über Pfade stammen aus dem gespeicherten Stand.
 
@@ -152,11 +168,11 @@ oder behandeln den Ausfall als Ungleichheit.
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | R3a | `REQUEST_ACTION` erreicht eine ruhende Beziehung. Die Bedingung trifft mit und ohne die ruhende Beziehung zu, allein in einer der beiden Sichten oder in keiner. | Treffer allein bei Zustimmung beider Sichten | Unit | die Auswertung einer Sicht genügt |
-| R1 | Paket mit `REQUEST_ACTION`: gültig, mit und ohne `when`; `action` leer, mit 65 Zeichen, mit unzulässigem Zeichen; Feld `decision` daneben; `when` nicht `BOOLEAN`; `when` mit unzulässig verwendetem pseudonymisiertem Attribut | gültig gelesen; sonst `RULE_PACKAGE_REJECTED` mit Regel und Feldpfad | Unit | Form ungeprüft; `when` ohne Typprüfung |
+| R1 | Paket mit `REQUEST_ACTION`: gültig, mit und ohne `when`; `action` mit 1 und 64 Zeichen, fehlend, leer, mit 65 Zeichen, mit unzulässigem Zeichen; Feld `decision` daneben; `when` nicht `BOOLEAN`; `when` mit unzulässig verwendetem pseudonymisiertem Attribut | gültig gelesen; sonst `RULE_PACKAGE_REJECTED` mit Regel und Feldpfad | Unit | Form ungeprüft; `when` ohne Typprüfung |
 | R2 | `EVALUATE_RULE` nennt `REQUEST_ACTION`; nennt `REJECT` bzw. `SET_CALCULATED_ATTRIBUTE`; Regel eines anderen Typs | zulässig; je `PROCESS_DEFINITION_INVALID` | Unit | jede Wirkung zulässig |
 | R3 | `REQUEST_ACTION` mit `when` wahr, falsch, ohne Wert, ohne `when`; danach `BRANCH` | trifft zu, nicht, nicht, zu; der Weg folgt; `decisionId` an der Instanz; keine Version, keine Zeile der Outbox, kein Auftrag, kein Audit aus der Auswertung | Unit, E2E | fehlender Wert trifft zu; Auswertung erzeugt eine Wirkung |
 | D1 | zwei `EVALUATE_RULE`, eine zutreffend, danach je Befehlsart mit gebautem Handler: Objekt, Relation, `REPLACE_RELATION`, `ASSIGN_ROLE`, `END_ASSIGNMENT`; ein dritter Regelschritt hinter dem Befehl, ein vierter auf dem nicht genommenen Zweig | zwei Einträge mit Paket, Version und eigener `decisionId`; `matchedRuleIds` nennt die zutreffende, sonst leer; dritter und vierter fehlen; untereinander in der Reihenfolge der Schritte, im Ereignis nach `SPEC-123` | Unit | nur der letzte Schritt; nur zutreffende; Rollenbefehle ohne Einträge |
-| D2 | derselbe Befehl wird abgewiesen: Validierung, eigener Vorteil, Wächter mit eigener Aktion; je zwei Versuche | jedes Ereignis `REJECTED` nennt dieselben Einträge | Unit | Einträge allein bei `EXECUTED` |
+| D2 | derselbe Befehl wird abgewiesen: Validierung, eigener Vorteil, Wächter mit eigener Aktion. Je zwei Aufrufe am Handler. Im Kern zwei Versuche bei Validierung, bei eigenem Vorteil sofort `FAILED` nach `SPEC-401` Nr. 3 e) (3) | jedes Ereignis `REJECTED` nennt dieselben Einträge | Unit | Einträge allein bei `EXECUTED` |
 | D3 | Standwahl: N wirkt; Rückgriff auf O; Wegwechsel, danach ein Befehl auf dem neuen Weg; im Zweifel festgehaltenes Resultat, danach der Entzug | die Einträge gehören zum gewählten Kandidaten und gleichen den Resultaten der Instanz; ohne neue Auswertung ein Eintrag ohne `decisionId`, `matchedRuleIds` leer | Unit | Resultate des gelaufenen Wegs; Resultate von N nach dem Rückgriff; Resultat im Zweifel als Treffer genannt |
 | D4 | `REG-E2E-013`, Prozessteil: Befehl nach `EVALUATE_RULE` unter zwei Validierungspaketen und einem Modell; danach ein neuer Stand des Prozesspakets | das Ereignis nennt alle Stände und die `decisionId`; das frühere nennt weiter den früheren Stand; kein Attributwert | E2E | `evaluations` ohne den Regelschritt; Stand zur Lesezeit bestimmt |
 
@@ -175,7 +191,7 @@ oder behandeln den Ausfall als Ungleichheit.
 | ebenda: Funktionstrennungsregeln | Ausnahme: [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) |
 | ebenda b), c) | D1, D2 |
 | `REG-E2E-013` | Prozessteil D4; Objektteil gebaut (`ValidierungDurchstichTest`) |
-| DoD Wirkung / Audit | R1 bis R3 / D1 bis D4 |
+| DoD Wirkung / Audit | R1 bis R3a / D1 bis D4 |
 
 ## 4. Trigger
 
@@ -279,10 +295,9 @@ ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-model`, `blf-rules`,
-`blf-engine`, `blf-process`, `blf-api`, `open-iam-access` und die Durchstiche der Referenzanwendung.
+`blf-engine`, `blf-process`, `blf-api`, `blf-catalog`, `blf-testing`, `open-iam-access` und die Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-25, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/tragende-stelle-ohne-fall` und
+**Vorgelagert — offene Beobachtungen sichten:** Am 2026-12-29 im [Register](../observations/README.md) geprüft: `BEO-ALL/tragende-stelle-ohne-fall` und
 `BEO-ALL/szenario-der-nachweisliste-ohne-fall`.
 
 Alle berührten Sub-Areas GF.
