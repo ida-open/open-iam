@@ -579,7 +579,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-082](../../spec/specification.md#spec-082--negative-architecture-fixtures) | 4 | 0 | 0 | 0 |
 | [SPEC-083](../../spec/specification.md#spec-083--e2e-szenarioformat) | 3 | 0 | 0 | 1 |
 | [SPEC-085](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 0 | 0 | 4 |
-| [SPEC-087](../../spec/specification.md#spec-087--asynchronität-fehler-und-recovery) | 17 | 0 | 0 | 0 |
+| [SPEC-087](../../spec/specification.md#spec-087--asynchronität-fehler-und-recovery) | 23 | 0 | 0 | 0 |
 | [SPEC-094](../../spec/specification.md#spec-094--outbox-wiederholung-und-konvergenz) | 3 | 0 | 0 | 2 |
 | [SPEC-095](../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen) | 9 | 0 | 0 | 0 |
 | [SPEC-101](../../spec/specification.md#spec-101--bootstrap-in-der-jvm-der-anwendung) | 4 | 0 | 0 | 0 |
@@ -648,7 +648,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-291](../../spec/specification.md#6-externe-verträge) | 1 | 0 | 0 | 0 |
 | [SPEC-292](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-293](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
-| [SPEC-299](../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | 55 | 0 | 0 | 0 |
+| [SPEC-299](../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | 57 | 0 | 0 | 0 |
 | [SPEC-300](../../spec/specification.md#spec-300--mandantenkontext-und-isolation) | 79 | 0 | 6 | 4 |
 | [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) | 16 | 0 | 0 | 4 |
 | [SPEC-302](../../spec/specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung) | 3 | 0 | 0 | 1 |
@@ -774,7 +774,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [TGT-CT-03](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 0 | 1 | 0 | 0 |
 | [TGT-CT-04](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 0 | 1 | 0 | 0 |
 | [TGT-CT-05](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 0 | 1 | 0 | 0 |
-| [TGT-CT-06](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 0 | 1 | 0 | 0 |
+| [TGT-CT-06](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 1 | 1 | 0 | 0 |
 | [TGT-CT-11](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 0 | 1 | 0 | 0 |
 | [TGT-CT-12](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 4 | 1 | 0 | 0 |
 | [TGT-CT-14](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 22 | 1 | 0 | 0 |
