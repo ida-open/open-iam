@@ -123,7 +123,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `tools/repo/ports/driving.tsv` und Signaturstand | update | `make port-signaturen-schreiben` |
 | `PseudonymizationRunScenarios.kt`, `BackgroundWorkScenarios.kt`, `MemoryPseudonymizationRuns.kt` (`blf-testing`) | update | neue Felder; Fixture des Abgleichs für `BGW-SC-04` |
 | `blf/core/blf-security/src/test/`, `blf/testing/blf-testing/src/test/` | neu | Unit-Zellen und Bindung der Szenarien an den Kern, darunter B7a und B19 in `PurgeGroupsTest.kt` |
-| `komposition/Basiskomposition.kt` (`referenzanwendung`) | update | Port und Laufpfad binden |
+| `komposition/Basiskomposition.kt` (`referenzanwendung`) | update | Port und Laufpfad binden. `requirePseudonymizationStart` prüft Providerpflicht, Abstand und Gruppengröße vor der ersten Verbindung. |
 | `referenzanwendung/src/durchstich/` | neu | E2E-Zellen |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` | update | B16a neben den Fällen der Übernahme aus slice-632 |
 | `tools/repo/process-proof/soll.tsv` | update | abgeleiteter Stand nach geänderter Komposition |
