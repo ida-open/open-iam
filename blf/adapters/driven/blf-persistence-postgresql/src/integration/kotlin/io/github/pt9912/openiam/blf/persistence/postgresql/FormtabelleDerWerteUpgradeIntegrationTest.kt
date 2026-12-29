@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.FORMTABELLEN_VORHER
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.hinweg
@@ -335,6 +337,34 @@ class FormtabelleDerWerteUpgradeIntegrationTest {
     }
 
     /** Ein Objekt mit einem früheren und einem geltenden Wert von `email`. */
+    /**
+     * @spec SPEC-256 Nr. 9 e), f)
+     * @spec SPEC-241 Nr. 2 a)
+     */
+    @Test
+    fun `Erst nach Übernahme der früheren Formen bestätigt der Speicher die leere Gruppe`() {
+        history()
+        current(EMAIL, id, "b2")
+        val objects = PostgresRegisteredObjectStore(DdlFixtureQuellen.registryStoreTypes)
+        val unit = PostgresUnitOfWork { DriverManager.getConnection(url) }
+        fun remove(limit: Int) = unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            objects.removeForms(tx, tenant, "contract_object", EMAIL, "k1", limit)
+        }
+        fun remaining() = rows("SELECT id, key_id, form FROM pfm_$EMAIL_HEX WHERE tenant_id = ?")
+
+        assertThrows<TransactionFailed> { remove(2) }
+        assertEquals(setOf("1 k1 b1", "1 k2 b2"), remaining())
+        assertEquals(1, remove(1))
+        assertThrows<TransactionFailed> { remove(1) }
+        assertEquals(setOf("1 k2 b2"), remaining())
+        install()
+        assertEquals(setOf("1 a1 k1 a1", "1 b1 k2 b2"), values(EMAIL))
+        assertEquals(1, remove(1))
+        assertEquals(0, remove(1))
+        assertEquals(setOf("1 b1 k2 b2"), values(EMAIL))
+        assertEquals(setOf("1 k2 b2"), remaining())
+    }
+
     private fun history() {
         store(id, mapOf(EMAIL to "a1"), mapOf(EMAIL to "b1"))
         current(EMAIL, id, "b1")

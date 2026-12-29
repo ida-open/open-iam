@@ -197,7 +197,7 @@ DATA_SUBJECT_REQUEST, SECURITY_INCIDENT, LEGAL_OBLIGATION, OPERATIONAL_SUPPORT, 
 data class AuditReidentification( val phase: AuditReidentificationPhase, val purpose: AuditReidentificationPurpose, val attributeIds: List<String>, val grantId: UUID? = null, val objectCount: Long? = null, ) {
 init {}
 }
-data class AuditPseudonymizationRun(val runId: UUID, val processed: Long, val total: Long) {
+data class AuditPseudonymizationRun(val runId: UUID, val processed: Long, val total: Long?) {
 init {}
 }
 data class AuditRightsChange(val attributeIds: List<String>, val relationTypeIds: List<String>)
@@ -1482,7 +1482,7 @@ fun execute(context: SecurityContext, grantId: UUID): ReidentifiedValues
 }
 enum class PseudonymizationRunKind { REKEY_VAULT, PURGE_KEY_FORMS }
 enum class PseudonymizationRunStatus { PENDING, RUNNING, COMPLETED, QUARANTINED }
-data class PseudonymizationRunView( val runId: UUID, val kind: PseudonymizationRunKind, val typeId: String, val attributeId: String, val sealKeyId: String?, val status: PseudonymizationRunStatus, val processed: Long, val total: Long, val startedAt: Instant, )
+data class PseudonymizationRunView( val runId: UUID, val kind: PseudonymizationRunKind, val typeId: String, val attributeId: String, val sealKeyId: String?, val status: PseudonymizationRunStatus, val processed: Long, val total: Long?, val startedAt: Instant, val destroyedKeyId: String? = null, val unreadable: Long? = null, )
 data class PseudonymizationRunPage(val items: List<PseudonymizationRunView>, val nextCursor: String?)
 interface PseudonymizationRunPort {
 fun list(context: SecurityContext, cursor: String?, limit: Int?): PseudonymizationRunPage

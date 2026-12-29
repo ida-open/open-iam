@@ -212,6 +212,12 @@ Die Schlüsselbestandsprobe prüft die Wartekante konkurrierender Siegelbindunge
 wartenden Schreiber. Das neutrale d-migrate-Upgrade fügt die beiden Zustandstabellen hinzu
 und erhält vorhandene Betreiberbindungen.
 
+`PseudonymPurgeDurchstichTest` fährt die Bereinigung der Suchformen an der Komposition nach einer Wiederherstellung,
+bei Ausfall des Schlüsselanbieters und bei fehlender Formtabelle bis zur Übernahme und Wiederaufnahme. Nach Ablauf der
+Lease zählt der Fall je Lauf ein Start- und ein Abschlussereignis. Die Suche nach einem bekannten Wert findet vor
+der Vernichtung beide Objekte. Danach nutzt sie noch vor der Bereinigung nur den verbliebenen Schlüssel und findet
+allein das Objekt mit dessen Form. · seit slice-739
+
 `PseudonymSchluesselabgleichDurchstichTest` fährt den Abgleich des Schlüsselbestands der Basiskomposition: zwei
 gleichzeitige Abgleiche, Abbruch nach jedem Schreiben und vor dem Commit, den Beginn des Löschlaufs während eines
 offenen Abgleichs, Widerruf und Kompromittierung eines Schlüssels samt Sichten, unter denen keine Mutation eine Form
