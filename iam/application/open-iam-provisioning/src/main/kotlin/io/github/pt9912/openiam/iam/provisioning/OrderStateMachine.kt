@@ -83,20 +83,17 @@ object OrderStateMachine {
     /** Eine Sperre ab Beginn und vor Ende der Lease unterbricht auch den letzten Versuch (SPEC-301 Nr. 6 a)). */
     internal fun claim(order: ProvisioningOrder, now: Instant, locks: List<TenantLock>): ProvisioningOrder {
         require(isDue(order, now)) { "Auftrag ist nicht fällig" }
-        val expired = order.state == OrderState.IN_PROGRESS
-        val until = order.leaseUntil
-        val interrupted = until != null &&
-            locks.any { it.from >= until.minus(ProvisioningLimits.LEASE) && it.from < until }
-        val sent = expired && order.outcomeUnknown
+        val inProgress = order.state == OrderState.IN_PROGRESS
+        val interrupted = wasInterrupted(order.leaseUntil, locks)
+        val sent = inProgress && order.outcomeUnknown
         val retryLast = sent && interrupted && order.attempts >= ProvisioningLimits.MAX_ATTEMPTS
-        val readLease = expired || order.state == OrderState.RECONCILING && until != null
-        val counts = readLease && !sent && !interrupted
+        val counts = !interrupted && !sent && hadLease(order)
         val readRetries = if (counts) order.readRetries + 1 else order.readRetries
         if (readRetries > ProvisioningLimits.MAX_READ_RETRIES) {
             return quarantine(order, RETRIES_EXHAUSTED, null).copy(readRetries = readRetries)
         }
         val state = when {
-            expired || order.outcomeUnknown || order.state == OrderState.RECONCILING -> OrderState.RECONCILING
+            inProgress || order.outcomeUnknown || order.state == OrderState.RECONCILING -> OrderState.RECONCILING
             else -> OrderState.IN_PROGRESS
         }
         val leaseUntil = now.plus(ProvisioningLimits.LEASE)
@@ -110,6 +107,12 @@ object OrderStateMachine {
             version = order.version + 1,
         )
     }
+
+    private fun wasInterrupted(until: Instant?, locks: List<TenantLock>): Boolean =
+        until != null && locks.any { it.from >= until.minus(ProvisioningLimits.LEASE) && it.from < until }
+
+    private fun hadLease(order: ProvisioningOrder): Boolean =
+        order.state == OrderState.IN_PROGRESS || order.state == OrderState.RECONCILING && order.leaseUntil != null
 
     /** Überholt (SPEC-225 Nr. 3 b)): ohne weitere Zielwirkung nach `DISCARDED`. */
     fun discard(order: ProvisioningOrder): ProvisioningOrder =
