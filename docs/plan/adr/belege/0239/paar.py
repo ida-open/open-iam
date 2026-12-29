@@ -10,11 +10,12 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from budget import GIB, EMBEDDED, KEYCLOAK, capacity, demand, reserve
+from vergleich import TASKS, groups
 
 root = Path.cwd()
 out = Path(sys.argv[1]).resolve()
 out.mkdir(mode=0o700, parents=True, exist_ok=True)
-trees = [root.parent / ("adr239-" + letter) for letter in "ab"]
+trees = [root.parent / ("adr239-mix-" + letter) for letter in "ab"]
 targets = {"e": ("e2e-embedded", EMBEDDED), "k": ("keycloak-e2e-embedded", KEYCLOAK)}
 host = Path("/sys/fs/cgroup")
 state = Path(os.environ["XDG_RUNTIME_DIR"]) / "adr239-host"
@@ -71,16 +72,20 @@ def metrics(path):
 
 def results(tree, label, project):
     cases = []
+    run_ids = set()
     for report in sorted((tree / "build/e2e/embedded").glob("*/lauf.tsv")):
         fields = dict(line.split("\t", 1) for line in report.read_text().splitlines())
         if fields["target"] != targets[label[0]][0]:
             continue
         assert fields["commit"] == commit and fields["sauber"] in ("ja", "yes")
         assert fields["exit"] == "0" and fields["runId"] in project
+        run_ids.add(fields["runId"])
         for xml in report.parent.glob("junit/TEST-*.xml"):
             for case in ET.parse(xml).iter("testcase"):
                 outcome = [e.tag for e in case if e.tag in ("failure", "error", "skipped")]
                 cases.append([report.parent.name, case.attrib["classname"], case.attrib["name"], outcome])
+    tasks = {row[0] for row in cases}
+    assert tasks == TASKS[label[0]] and len(run_ids) == len(tasks)
     assert cases and not any(row[-1] for row in cases)
     data = json.dumps(sorted(cases), ensure_ascii=False).encode()
     (out / (label + ".json")).write_bytes(data)
@@ -98,6 +103,7 @@ class Run:
         self.projects = set()
         self.resources = set()
         self.samples = {}
+        self.live = set()
         self.finished = False
         self.aborted = False
         self.path = None
@@ -124,6 +130,7 @@ class Run:
             if not cg:
                 return
             self.path = host / cg.lstrip("/")
+            assert int((self.path / "memory.swap.max").read_text()) == 0
             assert int((self.path / "memory.max").read_text()) == self.parts[0][1]
             quota, period = map(int, (self.path / "cpu.max").read_text().split())
             assert quota * 100 == period * self.parts[0][0]
@@ -143,6 +150,7 @@ class Run:
             raise RuntimeError("Kein Laufbeleg")
         if not self.base:
             return
+        self.live.clear()
         names = call("docker", "ps", "-a", "--format", "{{.ID}} {{.Names}}").splitlines()
         total = [*self.parts[0]]
         for row in names:
@@ -157,14 +165,26 @@ class Run:
                 continue
             assert oom == "false" and int(nano) > 0 and int(mem) > 0
             self.projects.add(project)
+            limits = (int(nano) // 10000000, int(mem))
+            assert limits in self.parts[1:], (name, limits)
             if ident not in self.resources:
                 self.resources.add(ident)
                 log(self.label, "Container", name, nano, mem)
             total[0] += int(nano) // 10000000
             total[1] += int(mem)
             self.resources.add("container:" + ident)
+            info = json.loads(call("docker", "inspect", "-f",
+                "[{{json .Mounts}},{{json .NetworkSettings.Networks}},{{json .NetworkSettings.Ports}}]", cid))
+            mounts, networks, bindings = info
+            current = {"mount:" + m["Source"] for m in mounts if m["RW"] and m["Source"]}
+            current.update("net:" + n["NetworkID"] for n in networks.values() if n["NetworkID"])
+            current.update("port:" + b["HostPort"] for items in bindings.values() for b in items or [])
+            if current - self.resources:
+                log(self.label, "Isolation", name, sorted(current))
+            self.resources.update(current)
             if pid == "0":
                 continue
+            self.live.add(name.rsplit("-", 2)[-2])
             path = host / Path("/proc", pid, "cgroup").read_text().strip().split("::")[1].lstrip("/")
             assert self.path not in path.parents
             if (path / "memory.peak").exists():
@@ -206,20 +226,13 @@ class Run:
 def run(labels):
     active = []
     running = sp.run(["pgrep", "-ax", "make"], capture_output=True, text=True)
-    other = []
-    for row in running.stdout.splitlines():
-        pid, cmd = row.split(" ", 1)
-        if cmd != "make e2e-embedded" or Path("/proc", pid, "cwd").resolve() != root.parent / "open-iam-739":
-            raise RuntimeError("Anderer Lauf aktiv: " + row)
-        group = Path("/proc", pid, "cgroup").read_text().strip().split("::")[1]
-        limit = int((host / group.lstrip("/") / "memory.max").read_text())
-        other.extend([(300, limit)] + EMBEDDED[1:])
-        log("Begleitlauf", pid, demand(other))
+    if running.stdout.strip():
+        raise RuntimeError("Aktive fremde Prüfung: " + running.stdout)
     if running.returncode not in (0, 1):
         raise RuntimeError("Prozessprüfung fehlgeschlagen")
     pair = [part for label in labels for part in targets[label[0]][1]]
     cpu, ram, available = capacity()
-    if not admit_pair(pair + other, cpu, ram, available):
+    if not admit_pair(pair, cpu, ram, available):
         log("WARTEN", demand(pair), "verfügbar", cpu, ram, available)
         raise SystemExit(75)
     try:
@@ -241,9 +254,14 @@ def run(labels):
                 left, right = active
                 independent(left.resources, right.resources)
                 if right.label.endswith("abort") and not right.aborted and not left.finished:
-                    if all(j.ports and any(s.startswith("volume:") for s in j.resources) for j in active):
+                    if (all(j.ports and any(s.startswith("volume:") for s in j.resources) for j in active)
+                            and all("postgres" in j.live and "archive" in j.live for j in active)
+                            and all("keycloak" in j.live for j in active if j.label.startswith("k"))
+                            and time.monotonic() - right.started > 55):
                         log("Abbruch bei getrennten Ports, Netzen und Volumes", left.resources, right.resources)
                         right.stop()
+        if len(active) != len(labels) or (labels[-1].endswith("abort") and not active[-1].aborted):
+            raise RuntimeError("Unvollständige Paarprobe")
     finally:
         for job in active:
             if not job.finished and job.proc.poll() is None:
@@ -264,5 +282,8 @@ if __name__ == "__main__":
     negative()
     for sub in ("", ".cache-gradle", "build"):
         check_paths([p / sub for p in trees])
-    for group in sys.argv[2:]:
-        run(group.split(","))
+    plan = tuple(tuple(group.split(",")) for group in sys.argv[2:])
+    if plan not in (groups("embedded"), groups("mix")):
+        raise SystemExit("Unvollständige oder unbekannte Messfolge")
+    for group in plan:
+        run(group)

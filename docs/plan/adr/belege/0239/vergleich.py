@@ -1,27 +1,39 @@
-"""Fallgenauer Vergleich der fertigen Läufe des Embedded-Paars."""
+"""Vergleiche vollständige JUnit-Falllisten mit der seriellen Kontrolle ihres Targets."""
 import hashlib
 import json
 import sys
-import time
 from pathlib import Path
 
-directory = Path(sys.argv[1])
-reference = None
-for name in ["econtrol", "epaira", "epairb", "esurvivor"]:
-    report = directory / (name + ".json")
-    deadline = time.monotonic() + 3900
-    while not report.exists() and time.monotonic() < deadline:
-        time.sleep(5)
-    raw = report.read_bytes()
-    rows = json.loads(raw)
-    if not rows or any(row[-1] for row in rows):
-        raise SystemExit("Fehler oder ausgelassene Tests: " + name)
-    if reference is None:
-        reference = sorted(rows)
-    if sorted(rows) != reference:
-        raise SystemExit("Abweichende Fallmenge: " + name)
-    print(name, len(rows), hashlib.sha256(raw).hexdigest(), "PASS", flush=True)
-protocol = directory.with_suffix(".log").read_text()
-if "Abbruch bei getrennten Ports" not in protocol or "eabort Exit 0" in protocol or "eabort Exit " not in protocol:
-    raise SystemExit("Abbruch nicht belegt")
-print("Ist-Abgleich einschließlich weitergelaufenem Partner bestanden.")
+EMBEDDED = (("econtrol",), ("epaira", "epairb"), ("esurvivor", "eabort"))
+MIXED = (("epair", "kpair"), ("kcontrol",), ("econtrol",),
+         ("ksurvivor", "eabort"), ("esurvivor", "kabort"))
+TASKS = {"e": {"durchstichTest"}, "k": {"keycloakTest", "ganzerWegTest"}}
+
+
+def groups(profile):
+    return {"embedded": EMBEDDED, "mix": MIXED}[profile]
+
+
+def compare(directory, plan):
+    references = {}
+    for group in sorted(plan, key=len):
+        for label in group:
+            report = directory / (label + ".json")
+            if label.endswith("abort"):
+                if report.exists():
+                    raise ValueError("Fallliste für abgebrochenen Lauf: " + label)
+                continue
+            raw = report.read_bytes()
+            rows = json.loads(raw)
+            target = label[0]
+            if {row[0] for row in rows} != TASKS[target] or any(row[-1] != [] for row in rows):
+                raise ValueError("Fehlender Task, Fehler oder ausgelassene Tests: " + label)
+            if label.endswith("control"):
+                references[target] = sorted(rows)
+            if references[target] != sorted(rows):
+                raise ValueError("Abweichende Fallmenge: " + label)
+            print(label, len(rows), hashlib.sha256(raw).hexdigest())
+
+
+if __name__ == "__main__":
+    compare(Path(sys.argv[1]), groups(sys.argv[2]))

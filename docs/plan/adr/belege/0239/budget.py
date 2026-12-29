@@ -7,7 +7,8 @@ from pathlib import Path
 GIB = 1024 ** 3
 # Scope, PostgreSQL, Archiv der Anwendung und drei eigenständige Archiv-Fixtures.
 EMBEDDED = [(300, 3 * GIB), (200, GIB)] + [(100, GIB // 2)] * 4
-KEYCLOAK = EMBEDDED + [(200, 3 * GIB // 2)]
+# Keycloak nutzt zwei Archivplätze und einen eigenen Dienst.
+KEYCLOAK = EMBEDDED[:4] + [(200, 3 * GIB // 2)]
 
 
 def capacity():
@@ -61,17 +62,17 @@ def reserve(directory, name, parts, budget, free, release=False):
         return True
 
 
-def controls():
+def controls(parts):
     import multiprocessing
     mp = multiprocessing.get_context("fork")
     import tempfile
-    budget = demand(EMBEDDED)
+    budget = demand(parts)
     for cpu, ram in [(budget[0] + 1, 1), (100, budget[1] + 1)]:
         assert not admit([], [(cpu, ram)], budget, budget[1])
     for extra in [(1, 1), (1, GIB)]:
         limit = [budget[0], budget[1] + GIB] if extra[1] == 1 else [budget[0] + extra[0], budget[1]]
-        assert not admit([], EMBEDDED + [extra], limit, limit[1])
-    assert not admit([], EMBEDDED, budget, budget[1] - 1)
+        assert not admit([], parts + [extra], limit, limit[1])
+    assert not admit([], parts, budget, budget[1] - 1)
     for row in [(0, GIB), (100, 0)]:
         try:
             demand([row])
@@ -84,7 +85,7 @@ def controls():
         barrier = mp.Barrier(2)
         def contender(name):
             barrier.wait(timeout=10)
-            return reserve(root, name, EMBEDDED, budget, budget[1])
+            return reserve(root, name, parts, budget, budget[1])
         def run(name):
             raise SystemExit(0 if contender(name) else 1)
         jobs = [mp.Process(target=run, args=(name,)) for name in ("a", "b")]
@@ -93,10 +94,12 @@ def controls():
         for job in jobs:
             job.join(15)
         assert sorted(job.exitcode for job in jobs) == [0, 1]
-        assert not reserve(root, "orphan", EMBEDDED, budget, budget[1])
+        assert not reserve(root, "orphan", parts, budget, budget[1])
         print("PASS letzter Platz: 1 zugelassen, 1 wartet; Reservierung bleibt nach Prozessende")
 
 
 if __name__ == "__main__":
     print("CPU %, RAM Bytes, verfügbar", capacity())
-    controls()
+    for parts in (EMBEDDED, EMBEDDED + KEYCLOAK):
+        print("Bedarf", demand(parts))
+        controls(parts)
