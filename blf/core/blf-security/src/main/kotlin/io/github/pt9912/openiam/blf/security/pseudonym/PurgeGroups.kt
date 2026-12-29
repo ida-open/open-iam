@@ -108,6 +108,7 @@ internal class PurgeGroups(
             if (quarantine(tx, tenant, claim, ErrorCode.PERSISTENCE_UNAVAILABLE.name) == null) 0 else 1
         } else {
             val changes = mapOf(
+                "status" to TypedValue.Text(PseudonymizationRunStatus.PENDING.name),
                 "lease_until" to null,
                 "next_run_at" to RecordValue.DateTime(clock.now().plusMillis(backoff(attempts))),
             )

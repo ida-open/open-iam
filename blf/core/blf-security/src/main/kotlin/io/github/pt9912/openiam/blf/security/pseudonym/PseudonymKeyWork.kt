@@ -96,14 +96,15 @@ class PseudonymKeyWork(
     }
 
     private fun process(tenant: Tenant): WorkResult {
-        val checked = reconcileDue(tenant)
-        if (tenant.state != TenantState.ACTIVE || groups == null) return WorkResult(if (checked) 1 else 0, false)
+        val reconciled = if (reconcileDue(tenant)) 1 else 0
+        if (tenant.state != TenantState.ACTIVE || groups == null) return WorkResult(reconciled, false)
+        if (Thread.currentThread().isInterrupted) return WorkResult(reconciled, true)
         val work = try {
             groups.run(tenant.tenantId)
         } catch (failure: TransactionFailed) {
             throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE).also { it.initCause(failure) }
         }
-        return WorkResult(work.processed + if (checked) 1 else 0, work.more)
+        return WorkResult(reconciled + work.processed, work.more)
     }
 
     private fun allTenants(): WorkResult {

@@ -1,12 +1,18 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
+import io.github.pt9912.openiam.blf.api.PseudonymKeyState
+import io.github.pt9912.openiam.blf.api.PseudonymizationRunStatus
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -15,7 +21,11 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.CorrelationIdForm
+import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
+import io.github.pt9912.openiam.blf.security.pseudonym.DefaultPseudonymizationRuns
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyWork
+import io.github.pt9912.openiam.blf.testing.memory.MemoryCommandStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -233,6 +243,84 @@ class PurgeGroupsTest {
         assertSame(problem, assertThrows<OutOfMemoryError> { all() })
         assertEquals(1, steps.size)
         assertEquals(TypedValue.Integer(0), source.runs(b).single()["attempts"])
+    }
+
+    /** @spec SPEC-486 Nr. 1 b), SPEC-241 Nr. 2 a) */
+    @Test
+    fun `TENANT übernimmt nach Unterbrechung im Abgleich keine Gruppe`() {
+        interruptedReconciliation(WorkScope.Tenant(a))
+    }
+
+    /** @spec SPEC-486 Nr. 1 b), SPEC-241 Nr. 2 a) */
+    @Test
+    fun `ALL_TENANTS übernimmt nach Unterbrechung im Abgleich keine Gruppe`() {
+        interruptedReconciliation(WorkScope.AllTenants)
+    }
+
+    private fun interruptedReconciliation(scope: WorkScope) {
+        source.tenant(a)
+        seed()
+        val provider = object : PseudonymKeyProvider by GestellteSicht() {
+            override fun keys(tenantId: TenantId): List<PseudonymKeyState> = throw InterruptedException()
+        }
+        val port = PseudonymKeyWork(
+            world.unit, world.tenants, world.counters, world.records, emptyList(), provider, world.writer,
+            { source.now }, { true }, objects = removal,
+        )
+        val before = source.runs(a)
+        val result = try {
+            port.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, scope)
+        } finally {
+            assertTrue(Thread.interrupted())
+        }
+        assertEquals(before, source.runs(a))
+        assertTrue(steps.isEmpty())
+        assertTrue(source.events(a).isEmpty())
+        assertEquals(WorkResult(1, true), result)
+        assertEquals(WorkResult(1, false), port.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, scope))
+        assertEquals(listOf("expired"), steps)
+    }
+
+    /** @spec SPEC-004 d), SPEC-241 Nr. 2 a), SPEC-484 Nr. 3, SPEC-213 */
+    @Test
+    fun `nach Transaktionsfehler bleibt der Lauf bis zur nächsten Fälligkeit in PENDING`() {
+        pendingDuringBackoff(TransactionFailed(TransactionFailed.Kind.UNAVAILABLE))
+    }
+
+    /** @spec SPEC-004 d), SPEC-241 Nr. 2 a), SPEC-484 Nr. 3, SPEC-213 */
+    @Test
+    fun `nach PERSISTENCE_UNAVAILABLE bleibt der Lauf bis zur nächsten Fälligkeit in PENDING`() {
+        pendingDuringBackoff(BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE))
+    }
+
+    private fun pendingDuringBackoff(failure: RuntimeException) {
+        create()
+        seed()
+        effect = { _, _, _ -> throw failure }
+        assertEquals(WorkResult(1, false), group())
+        val clock = Clock { source.now }
+        val port = DefaultPseudonymizationRuns(
+            world.unit, PermissionAuthorization(setOf(a)), world.counters, world.writer, clock,
+            DefaultCommandLedger(MemoryCommandStore(null), clock), world.records, { true }, CorrelationIdForm("128"),
+        )
+        val user = SecurityContext(
+            "operator", "USER", "issuer", a.value, null, setOf("pseudonymization.run.read"), source.now, "corr",
+        )
+        val run = port.list(user, null, null).items.single()
+        assertEquals(PseudonymizationRunStatus.PENDING, run.status)
+        assertEquals(run, port.read(user, run.runId))
+        val row = source.runs(a).single()
+        assertEquals(TypedValue.Integer(1), row["attempts"])
+        assertNull(row["lease_until"])
+        val due = (row.getValue("next_run_at") as RecordValue.DateTime).value
+        assertTrue(due > source.now)
+        source.now = due.minusNanos(1)
+        assertEquals(WorkResult(0, false), group())
+        assertEquals(run, port.read(user, run.runId))
+        source.now = due
+        effect = { _, _, _ -> 0 }
+        assertEquals(WorkResult(1, false), group())
+        assertEquals(PseudonymizationRunStatus.COMPLETED, port.read(user, run.runId).status)
     }
 
     private fun all() = worker.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, WorkScope.AllTenants)

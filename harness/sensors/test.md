@@ -493,6 +493,13 @@ Fälligkeit, Grenzen des Abstands, gleichzeitige Aufrufe und Unterbrechen. `Pseu
 `blf-security` hält den Faden: Arbeit und Geltungsraum, Leerlauf, Fortsetzen nach einem Ausfall und Ende.
 · seit slice-280
 
+`PurgeGroupsTest` prüft die Löschgruppen je Mandant und Schlüssel, Fortschritt, Gruppengrenze, Wiederholung,
+Quarantäne und den Abbruch vor der Übernahme bei unterbrochenem Schlüsselabgleich. Während des Backoffs müssen
+`list` und `read` den Lauf als `PENDING` zeigen. `PseudonymizationRunPortTest` prüft die Seitenfolge, Cursorbindung,
+Laufarten und das Audit bei Wiederholung nach Rechteentzug. `PseudonymizationWorkContractTest` vergleicht
+Formenlöschungen und abgeschlossene Läufe. `PseudonymLaufanlageTest` prüft die erneute Erfassung nach dem Restore
+und die Fortsetzung offener Läufe. · seit slice-739
+
 `TenantRunTest` in `blf-model-tests` fährt den Lauf über die Mandanten an gestelltem Adapter und gestellter Uhr:
 Scheitern mit und ohne Code, Ursache, Fehler des Aufrufs, `Error`, Abbruch des Fadens, Zähler, Frist der Logeinträge und
 werfender Adapter. `ProcessUnavailableStandTest` in `blf-testing` fährt den Prozesskern mit nicht ladbaren Instanzen je
