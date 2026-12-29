@@ -146,7 +146,7 @@ class PseudonymRekeyDurchstichTest {
      * C1 · Während die erste Transaktion den Eintrag hält, blockiert die zweite an derselben Bindung.
      * @spec SPEC-236 Nr. 8 j)
      * @spec SPEC-241 Nr. 2 b)
-     * @spec LH-FA-33.c Umstellung des Zusatzwissens bei konkurrierender Anlage desselben Werts
+     * @spec LH-FA-33 c) Umstellung des Zusatzwissens bei konkurrierender Anlage desselben Werts
      */
     @Test
     fun `Gruppe und Anlage warten in beiden Reihenfolgen auf den gebundenen Eintrag`() {
@@ -576,7 +576,7 @@ class PseudonymRekeyDurchstichTest {
      * @spec SPEC-240 Nr. 3
      * @spec SPEC-241 Nr. 2 f)
      * @spec SPEC-484 Nr. 3
-     * @spec LH-FA-33.a Keine Rückführung unter dem nach Sicherung vernichteten Siegelschlüssel
+     * @spec LH-FA-33 a) Keine Rückführung unter dem nach Sicherung vernichteten Siegelschlüssel
      */
     @Test
     fun `der Restore zählt unlesbare Objekte und die übrigen bleiben rückführbar`() {
