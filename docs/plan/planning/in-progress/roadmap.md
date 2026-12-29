@@ -20,7 +20,6 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
 In Arbeit sind
-[slice-168](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md),
 [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md),
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
 [slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) und
