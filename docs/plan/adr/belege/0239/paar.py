@@ -3,6 +3,7 @@ import hashlib
 import signal
 import json
 import os
+import re
 import subprocess as sp
 import sys
 import time
@@ -118,6 +119,7 @@ class Run:
         self.samples = {}
         self.live = set()
         self.finished = False
+        self.finishing = False
         self.aborted = False
         self.path = None
         self.base = ""
@@ -152,6 +154,9 @@ class Run:
         if (self.path / "memory.peak").exists():
             self.samples["scope"] = metrics(self.path)
         for current in reported_ids(self.tree, self.target) - self.previous - self.seen:
+            prefix = "openiam-keycloak" if self.label.startswith("k") else "openiam-durchstich"
+            if not re.fullmatch(prefix + r"-[0-9]+-[0-9]+", current):
+                raise ValueError("Ungültige Laufkennung")
             self.seen.add(current)
             self.base = current
             self.projects.add(current)
@@ -164,7 +169,7 @@ class Run:
         total = [*self.parts[0]]
         for row in names:
             cid, name = row.split()
-            if not any(name.startswith(p + "-") for p in self.projects):
+            if not any(name.startswith(p + "-") for p in self.seen):
                 continue
             fmt = ('{{.Id}} {{.State.Pid}} {{.HostConfig.NanoCpus}} {{.HostConfig.Memory}} '
                    '{{index .Config.Labels "com.docker.compose.project"}} {{.State.OOMKilled}} '
@@ -177,6 +182,8 @@ class Run:
                 continue
             ident, pid, nano, mem, project, oom, resources = details.split(maxsplit=6)
             assert oom == "false" and int(nano) > 0 and int(mem) > 0
+            if project not in self.seen and not self.archive_project(project):
+                continue
             self.projects.add(project)
             limits = (int(nano) // 10000000, int(mem))
             assert limits in self.parts[1:], (name, limits)
@@ -209,14 +216,42 @@ class Run:
                 self.ports.update(s.split("->")[0] for s in line.split() if "->" in s)
         self.resources.update("port:" + p for p in self.ports)
 
+    def cleanup_archives(self):
+        commands = {"container": ("ps", "-a"), "network": ("network", "ls"), "volume": ("volume", "ls")}
+        for kind, args in commands.items():
+            fmt = '{{.Label "com.docker.compose.project"}}' if kind == "container" else '{{.Name}}'
+            rows = call("docker", *args, "--filter", "label=com.docker.compose.project", "--format", fmt)
+            for row in rows.splitlines():
+                project = row.split("_", 1)[0]
+                if self.archive_project(project) and objects(kind, project):
+                    self.projects.add(project)
+        for project in sorted(self.projects):
+            if not self.archive_project(project):
+                continue
+            if not any(objects(kind, project) for kind in commands):
+                continue
+            log(self.label, "Fixture-Abbau", project)
+            sp.run(["docker", "compose", "-p", project, "-f", "referenzanwendung/compose.yaml",
+                    "-f", "referenzanwendung/compose-archive.yaml", "down", "-v"], cwd=self.tree,
+                   env=dict(os.environ, OPENIAM_ARCHIVE_DIR=str(self.tmp)), timeout=45, check=True)
+
+    def archive_project(self, project):
+        base, _, suffix = project.rpartition("-iam-")
+        return base in self.seen and base not in self.previous and re.fullmatch("[0-9a-f]{8}", suffix) is not None
+
     def stop(self):
         self.aborted = True
         # Nur die eigene Aufrufkette abbrechen. Die EXIT-Falle räumt das Compose-Projekt auf.
         os.killpg(self.proc.pid, signal.SIGINT)
 
     def finish(self):
+        if self.finishing or self.finished:
+            return
+        self.finishing = True
         code = self.proc.wait(timeout=45)
         self.file.close()
+        if self.aborted:
+            self.cleanup_archives()
         log(self.label, "Exit", code, "Sekunden", round(time.monotonic() - self.started),
             "Abbruch", self.aborted, "Timeout", code == 124, "Projekte", sorted(self.projects))
         log(self.label, "Messung", self.samples)

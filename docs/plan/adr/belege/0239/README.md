@@ -56,6 +56,12 @@ pro Target nur neue Laufkennungen aus dem jeweiligen Arbeitsbaum. In einem zweit
 Ein Exit ungleich null des Treibers sperrt die Freigabe. Nach einem Abbruch die Labels der eigenen Compose-Projekte
 auf verbliebene Container, Netze und Volumes prüfen. Eine verwaiste Reservierung erst nach belegtem Abbau lösen.
 
+Der kontrollierte Abbruch setzt ein SIGINT an die eigene Prozessgruppe. Nach dem Prozessende sucht der Treiber
+verbliebene Archiv-Fixtures des abgebrochenen Laufs. Er akzeptiert nur eine seit dem Start neue Laufkennung
+aus dem eigenen Arbeitsbaum mit dem Zusatz `-iam-` und acht kleinen Hexadezimalstellen. Für den gezielten Abbau
+mit `docker compose down -v` muss das Compose-Projektlabel genau übereinstimmen. Bei Fehler oder Restbeständen
+bleibt der Platz gesperrt. Der Nachweis betrifft diesen kontrollierten Abbruch im Versuchstreiber.
+
 `vergleich.py <Ausgabeordner> <Profil>` gleicht die sortierten JUnit-Fälle einschließlich Klassen, Namen und Status ab.
 Anschließend prüft `beleg.py <Ausgabeordner> <Profil>` Zeitfenster, Messwerte, Fallzahlen und SHA-256
 der JSON-Dateien gegen das Treiberprotokoll. Die Namen geben an,
