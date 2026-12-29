@@ -230,6 +230,16 @@ M1 und M2 stammen aus dem ungeteilten slice-280. M1 trägt die Vorbedingung aus 
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): E2E-031 bis -034 | Ausnahme: anderer Gegenstand |
 | DoD Umstellung / Versuche, Fortschritt und Audit / Betrieb | C1 bis C5, C16 bis C18 / C6, C7, C12 bis C15, C20, M1, M2 / C8 bis C11, C19, C21 |
 
+### Fall → Ziel
+
+Der Fall zur Trennung zweier Löschläufe prüft weiter denselben Ablauf und denselben Rest.
+Der dritte Lauf ist erst nach dem Aufruf fällig. Für bereits fällige Tresorläufe gilt die Ausführung nach
+`SPEC-241` Nr. 2, die C12 über mehrere Gruppen prüft.
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `PurgeGroupsTest` „zwei Schlüssel bleiben getrennt, allein der nächste löschbare Lauf ist Rest“ | `PurgeGroupsTest` „zwei Schlüssel bleiben getrennt, der erst später fällige Tresorlauf ist kein Rest“ | `RekeyProgressTest` „fünf Objekte mit drei Werten haben getrennte Zähler und genau ein Migrationsereignis“ |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
