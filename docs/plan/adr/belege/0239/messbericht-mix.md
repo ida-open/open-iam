@@ -141,3 +141,22 @@ Der Labelvergleich trennte am letzten Gleichheitszeichen.
 Die Auswertung `verified` vereint die acht ausgewählten Läufe aus den drei Rohprotokollen.
 `beleg.py` endete mit Exit 0. Die lokale Ausgabe liegt in `verified-beleg.txt` unter `/tmp/adr239-mixed-proof`.
 Beide Begleitbeobachter endeten mit Exit 0. Auf dem Nachweisstand `c5f0ddbe7` bestand `make gates` mit Exit 0.
+
+## Zusammenstellung der geprüften Rohdaten
+
+Für die Auswertung sind die folgenden Gruppen in dieser Reihenfolge vollständig in die gemeinsame
+Treiberdatei `verified.log` eingegangen. Die ersten drei Gruppen waren vor dem Docker-Abfragefehler beendet.
+Der Fehler betraf das Fixture der anschließenden Embedded-Kontrolle. Der spätere Abbaufehler betraf das erste
+Abbruchpaar. Die bereits beendeten Gruppen hatten ihre Ressourcen freigegeben. Liefercommit, Host und Profile
+blieben über beide Wiederholungen gleich.
+
+| Quelle | Übernommene Gruppen | Verworfen |
+|---|---|---|
+| `data.log` | `epair,kpair`, danach `kcontrol` | Erste unvollständige Kontrolle `econtrol` |
+| `repeat.log` | `econtrol` | Erstes Abbruchpaar `ksurvivor,eabort` samt doppeltem Laufende |
+| `interrupts.log` | `ksurvivor,eabort`, danach `esurvivor,kabort` | Keine Gruppe |
+
+Je Gruppe alle zugehörigen Protokollzeilen einschließlich der Abbruchmarker in Originalreihenfolge übernehmen.
+Aus den zugehörigen Ausgabeordnern die sechs vollständigen JSON-Falllisten unter ihrem Laufnamen nach
+`verified/` kopieren. Für die beiden gezielten Abbrüche gibt es ausschließlich Protokoll- und Messdaten.
+Mit dem Modulpfad aus der [Anleitung](README.md) die Auswertung als `beleg.py verified mix` starten.

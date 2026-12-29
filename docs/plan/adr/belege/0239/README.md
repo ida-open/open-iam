@@ -53,8 +53,14 @@ Die Standardausgabe und den Fehlerstrom nach `<Ausgabeordner>.log` umleiten. Der
 die Container, Netze, Volumes, veröffentlichten Ports und beschreibbaren Mounts beider Läufe. Dabei zählen
 pro Target nur neue Laufkennungen aus dem jeweiligen Arbeitsbaum. In einem zweiten begrenzten Scope zusätzlich
 `trennung.py <Ausgabeordner> <PID-des-Treibers>` aufrufen. Der Beobachter protokolliert nur Ressourcenkennungen.
-Ein Exit ungleich null des Treibers sperrt die Freigabe. Nach einem Abbruch die Labels der eigenen Compose-Projekte
-auf verbliebene Container, Netze und Volumes prüfen. Eine verwaiste Reservierung erst nach belegtem Abbau lösen.
+Ein Exit ungleich null des Treibers sperrt die Freigabe. Die Sperre gilt bis zur Fehleranalyse, zum belegten
+Ressourcenabbau und zur erfolgreichen Wiederholung der betroffenen und aller folgenden Gruppen. Nach einem Abbruch
+die Labels der eigenen Compose-Projekte auf verbliebene Container, Netze und Volumes prüfen. Eine verwaiste
+Reservierung erst nach belegtem Abbau lösen.
+
+Eine frühere Gruppe darf nur zählen, wenn sie vor dem Fehler isoliert mit Exit 0 abgeschlossen wurde und der Fehler
+sie nachweislich nicht betrifft. Commit, Rechner und Limits müssen übereinstimmen, die Falllisten vollständig und
+der Abbau geprüft sein. Bei jeder Unklarheit die gesamte Messreihe wiederholen.
 
 Der kontrollierte Abbruch setzt ein SIGINT an die eigene Prozessgruppe. Nach dem Prozessende sucht der Treiber
 verbliebene Archiv-Fixtures des abgebrochenen Laufs. Er akzeptiert nur eine seit dem Start neue Laufkennung
@@ -67,7 +73,7 @@ Anschließend prüft `beleg.py <Ausgabeordner> <Profil>` Zeitfenster, Messwerte,
 der JSON-Dateien gegen das Treiberprotokoll. Die Namen geben an,
 welcher Lauf abgebrochen wird. In jeder Abbruchprobe muss der linke Lauf nach dem Abbruch des rechten weiterarbeiten.
 Für Keycloak zählen nur vollständige Falllisten von `keycloakTest` und `ganzerWegTest` gemeinsam.
-Jedes Target hat seine eigene serielle Referenz. Die Auswertung setzt den abgeschlossenen Treiberlauf voraus.
+Jedes Target hat seine eigene serielle Referenz. Die Auswertung setzt alle abgeschlossenen Gruppen voraus.
 Der Modulpfad für `beleg.py` und `vergleich.py` wird wie beim Treiber gesetzt, jeweils mit dem Modulnamen
 `beleg` oder `vergleich` und dem Profil als letztem Argument. Ein Exit ungleich null der Begleitmessung
 oder der Auswertung sperrt ebenfalls die Freigabe.
