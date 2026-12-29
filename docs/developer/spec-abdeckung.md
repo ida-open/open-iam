@@ -717,8 +717,8 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-434](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 101 | 0 | 0 | 7 |
 | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 346 | 0 | 120 | 28 |
-| [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 13 | 0 | 0 | 4 |
-| [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 20 | 0 | 1 | 9 |
+| [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 14 | 0 | 0 | 4 |
+| [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 21 | 0 | 1 | 9 |
 | [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-445](../../spec/specification.md#3-defaults-und-konstanten) | 16 | 0 | 0 | 0 |
 | [SPEC-446](../../spec/specification.md#spec-446--datensätze-und-recordstore) | 51 | 0 | 22 | 1 |
@@ -742,7 +742,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-480](../../spec/specification.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext) | 6 | 0 | 0 | 0 |
 | [SPEC-482](../../spec/specification.md#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits) | 9 | 0 | 0 | 3 |
 | [SPEC-483](../../spec/specification.md#spec-483--port-der-provisionierungsaufträge) | 1 | 0 | 0 | 0 |
-| [SPEC-484](../../spec/specification.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung) | 9 | 0 | 0 | 2 |
+| [SPEC-484](../../spec/specification.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung) | 10 | 0 | 0 | 2 |
 | [SPEC-486](../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) | 88 | 0 | 0 | 2 |
 | [SPEC-491](../../spec/specification.md#spec-491--port-zum-lesen-der-prozessinstanzen) | 11 | 0 | 0 | 1 |
 | [SPEC-492](../../spec/specification.md#spec-492--zustellung-ohne-messaging-adapter) | 19 | 0 | 1 | 12 |
