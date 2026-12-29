@@ -16,7 +16,7 @@ import java.util.UUID
 
 /** Optionales Leserecht an einem einzelnen Objekt anstelle des uneingeschränkten Leserechts. */
 interface ReidentificationObjectRights {
-    /** Derselbe Principal mit denselben Aktionsrechten, der allein die Attribute von [target] lesen darf. */
+    /** Ersetzt das bisherige Leserecht durch das an [target]. Principal und Aktionsrechte bleiben gleich. */
     fun readOnlyAt(principal: SecurityContext, target: GrantObject): SecurityContext
 }
 
@@ -153,16 +153,11 @@ internal object ReidentificationRepetitionScenarios {
         val first = requestAs(requester, "del.id")
         val approved = request()
         decideAs(approver, approved, "del.d")
-        subject.fixture.deleteObject(objectRef)
         val rights = subject.fixture as? ReidentificationObjectRights
-        if (rights != null) {
-            val other = subject.fixture.tokenizedObject(tenantId, plain)
-            oracle(other.typeId == objectRef.typeId && other.id != objectRef.id) { "anderes Objekt des Typs fehlt" }
-            val limited = rights.readOnlyAt(requester, other)
-            subject.port.request(limited, other.typeId, other.id, attributes, purpose, "del.other")
-            expectCode(ErrorCode.ACCESS_DENIED, "Wiederholung mit Leserecht allein am anderen Objekt") {
-                requestAs(limited, "del.id")
-            }
+        val restricted = if (rights == null) emptyMap() else switchReadRight(rights, first)
+        subject.fixture.deleteObject(objectRef)
+        for ((target, limited) in restricted) {
+            denyRequestAndRepeat(limited, "deleted-$target")
         }
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "neues request mit Leserecht auf Typebene nach dem Löschen") {
             requestAs(requester, "del.fresh")
@@ -184,6 +179,28 @@ internal object ReidentificationRepetitionScenarios {
         oracle(status(approved) == GrantStatus.APPROVED) { "die Wiederholung von decide nach dem Löschen wirkt" }
         expectCode(ErrorCode.ACCESS_DENIED, "Wiederholung von decide ohne Berechtigung nach dem Löschen") {
             decideAs(principal("approver", emptySet()), approved, "del.d")
+        }
+    }
+
+    /** Das erste Recht gilt am vorhandenen Objekt. Mit dem Wechsel gilt allein das zweite. */
+    private fun Actors.switchReadRight(rights: ReidentificationObjectRights, first: UUID): Map<String, SecurityContext> {
+        val other = subject.fixture.tokenizedObject(tenantId, plain)
+        oracle(other.typeId == objectRef.typeId && other.id != objectRef.id) { "anderes Objekt des Typs fehlt" }
+        val original = rights.readOnlyAt(requester, objectRef)
+        val switched = rights.readOnlyAt(original, other)
+        requestAs(original, "del.limited")
+        oracle(requestAs(original, "del.id") == first) { "Wiederholung mit Leserecht am vorhandenen Objekt" }
+        subject.port.request(switched, other.typeId, other.id, attributes, purpose, "del.other")
+        denyRequestAndRepeat(switched, "switched")
+        return mapOf("original" to original, "other" to switched)
+    }
+
+    private fun Actors.denyRequestAndRepeat(limited: SecurityContext, label: String) {
+        expectCode(ErrorCode.ACCESS_DENIED, "Wiederholung mit Objektleserecht ($label)") {
+            requestAs(limited, "del.id")
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "neues request mit Objektleserecht ($label)") {
+            requestAs(limited, "del.fresh-$label")
         }
     }
 }

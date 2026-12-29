@@ -53,10 +53,10 @@ internal class ReidentificationKernelFixture : ReidentificationUnboundAssignment
     private var ready = true
     private var now = Instant.parse("2030-01-01T00:00:00Z")
     private val clock = Clock { now }
-    private val world = SatzWelt(clock = clock)
+    val world = SatzWelt(clock = clock)
     private val ledger = DefaultCommandLedger(MemoryCommandStore(null), clock)
     private val objects = MemoryObjectStore(null)
-    private val pseudo = ObjectPortKernelPseudonyms(world.database, world.unit)
+    val pseudo = ObjectPortKernelPseudonyms(world.database, world.unit)
     private val tenants = setOf(ContractTenants.A, ContractTenants.B)
     private val states = mutableMapOf<TenantId, TenantState>()
     private val owners = mutableMapOf<GrantObject, TenantId>()
@@ -94,7 +94,7 @@ internal class ReidentificationKernelFixture : ReidentificationUnboundAssignment
             questions.map { question ->
                 val resource = question.resource
                 val limited = question.action == READ && resource.kind == ResourceKind.OBJECT &&
-                    "$READ:${resource.objectId}" in caller.call.permissions
+                    "$READ:${resource.typeId}:${resource.objectId}" in caller.call.permissions
                 if (limited) PolicyDecision(PolicyDecision.Outcome.ALLOW)
                 else access.authorize(tx, caller, listOf(question)).single()
             }
@@ -139,7 +139,9 @@ internal class ReidentificationKernelFixture : ReidentificationUnboundAssignment
     )
 
     override fun readOnlyAt(principal: SecurityContext, target: GrantObject) =
-        principal.copy(permissions = principal.permissions - READ + "$READ:${target.id}")
+        principal.copy(permissions = principal.permissions.filterNotTo(mutableSetOf()) {
+            it == READ || it.startsWith("$READ:")
+        } + "$READ:${target.typeId}:${target.id}")
 
     override fun setTenantState(tenantId: TenantId, state: TenantState) {
         states[tenantId] = state
@@ -193,12 +195,10 @@ internal class ReidentificationKernelFixture : ReidentificationUnboundAssignment
         }
     }
 
-    override fun resolutionCallCount(backend: ResolutionOutage) = pseudo.calls.count {
-        when (backend) {
-            ResolutionOutage.KEY_PROVIDER -> ' ' !in it
-            ResolutionOutage.VAULT -> ' ' in it
-        }
-    }.toLong()
+    override fun resolutionCallCount(backend: ResolutionOutage) = when (backend) {
+        ResolutionOutage.KEY_PROVIDER -> pseudo.keys.callCount
+        ResolutionOutage.VAULT -> pseudo.vault.callCount
+    }
 
     override fun failResolution(outage: ResolutionOutage?) {
         val tenant = ContractTenants.A

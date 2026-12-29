@@ -259,10 +259,13 @@ class MemoryReidentification(
     }
 
     override fun readOnlyAt(principal: SecurityContext, target: GrantObject) =
-        principal.copy(permissions = principal.permissions - READ + "$READ:${target.id}")
+        principal.copy(permissions = principal.permissions.filterNotTo(mutableSetOf()) {
+            it == READ || it.startsWith("$READ:")
+        } + "$READ:${target.typeId}:${target.id}")
 
-    private fun requireRead(context: SecurityContext, id: UUID) {
-        if ("$READ:$id" in context.permissions) return
+    private fun requireRead(context: SecurityContext, target: GrantObject) {
+        val limited = "$READ:${target.typeId}:${target.id}" in context.permissions
+        if (limited && !objects.isGone(tenantOf(context), target)) return
         if (defect != PseudonymDefect.REID_READ_NOT_REQUIRED) require(context, READ)
     }
 
@@ -420,7 +423,7 @@ class MemoryReidentification(
                 afterDelete(RepetitionDefect.REPEAT_AFTER_DELETE_SKIPS_READ, gone)
             val anyObject = afterDelete(RepetitionDefect.REPEAT_AFTER_DELETE_OBJECT_LEVEL, gone) &&
                 context.permissions.any { it.startsWith("$READ:") }
-            if (!skipsRead && !anyObject) requireRead(context, objectId)
+            if (!skipsRead && !anyObject) requireRead(context, GrantObject(typeId, objectId))
             if (afterDelete(RepetitionDefect.REQUEST_REPEAT_NEEDS_OBJECT, gone)) denied(ErrorCode.ACCESS_DENIED)
         }
         return idempotent(context, "request", commandId, "$typeId|$objectId|$attributeIds|$purpose", recheck) {
@@ -436,7 +439,7 @@ class MemoryReidentification(
         purpose: ReidentificationPurpose,
     ): UUID {
         if (defect != PseudonymDefect.REID_REQUEST_WITHOUT_PERMISSION) require(context, REQUEST)
-        requireRead(context, objectId)
+        requireRead(context, GrantObject(typeId, objectId))
         if (defect == PseudonymDefect.REID_IDENTITY_ON_REQUEST) requireIdentity(context)
         val tenantId = tenantOf(context)
         val ignoreTenant = defect == PseudonymDefect.REID_OBJECT_TENANT_IGNORED
@@ -580,7 +583,7 @@ class MemoryReidentification(
 
         fun permission() {
             require(context, REQUEST)
-            requireRead(context, found.objectRef.id)
+            requireRead(context, found.objectRef)
             if (defect == PseudonymDefect.REID_IDENTITY_ON_EXECUTE) requireIdentity(context)
         }
 

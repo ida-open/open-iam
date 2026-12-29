@@ -377,8 +377,9 @@ Bei derselben Kennung ordnen `CLEAR` vor `SET` und bei gleicher Operation der Nu
 Für `ReidentificationPort` führt der Bericht die Adapter `memory` und `core`. Die Fixture stellt zwei Objekte
 desselben Typs mit unterschiedlichen Werten für `email` und `phone` bereit. Das stabile Attribut heißt `nationalId`.
 Mit `ReidentificationUnboundAssignments` bereitet sie über `assign` die Zuordnungen vor der Einbindung vor.
-Mit `ReidentificationObjectRights.readOnlyAt` beschränkt sie das Leserecht bei der Wiederholung auf ein anderes
-Objekt. Beide Schnittstellen sind optional. Fehlt eine, nennt der Bericht den ausgelassenen Teil.
+Mit `ReidentificationObjectRights.readOnlyAt` ersetzt sie das Leserecht durch das am gewählten Objekt.
+Nach dem Löschen genügt weder das frühere Recht noch das an einem anderen Objekt für eine neue oder wiederholte
+Anforderung. Beide Schnittstellen sind optional. Fehlt eine, nennt der Bericht den ausgelassenen Teil.
 
 Die Rückführungsfälle stellen die Uhr mit `ReidentificationFixture.advance` auch zurück. Sie beobachten, dass
 vor der Fristprüfung abgewiesene Aufrufe den Ablauf nicht feststellen. Ein berechtigt festgestelltes
