@@ -22,7 +22,8 @@ und Mandant sowie die eigene Fabrik- und Wirkungsortbindung des begrenzten Erasu
 bindet dieselbe gemeinsame Standursacheninstanz an die Zuweisungsschranke, den Katalog zur Bestimmung des
 Quelltyps an den Identitätswächter und den Objektspeicher an den Teilnehmer für Zugriffe.
 Die Auswahl hält auch `WorkAndRestoreSettings.validate` mit der Prüfung der Worker- und Restore-Einstellungen,
-die der Konstruktor der Basiskomposition vor dem Aufbau des Verbindungsvorrats aufruft.
+die der Konstruktor der Basiskomposition nach `requirePseudonymizationStart` und vor dem Aufbau des
+Verbindungsvorrats aufruft.
 Die Sollform hält die Übergabe der möglichen Felder und offenen Positionen an die Eintragsbildung und die
 Anlage der Folgeinstanz im Fehlerabschluss fest.
 
