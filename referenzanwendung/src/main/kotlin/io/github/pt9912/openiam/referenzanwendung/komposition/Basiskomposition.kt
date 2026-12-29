@@ -315,18 +315,10 @@ class Basiskomposition(
         if (pseudonymized && pseudonymKeys == null) {
             throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "PseudonymKeyProvider")
         }
-        PseudonymKeyWork.validateInterval(pseudonymKeyCheckInterval)
-        ProcessWorker.validateThreads(processWorkerThreads)
-        RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
-        if (eventRetentionDays <= 0) {
-            throw InitializationFailed(ErrorCode.EVENT_CONFIGURATION_INVALID, parameter = "EVENT_CAUSES_RETENTION")
-        }
-        if (restore != null && auditKeys == null) {
-            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "AuditKeyProvider")
-        }
-        if (eventCausesCleanupInterval < Duration.ofSeconds(1)) {
-            throw BlfException(ErrorCode.EVENT_CONFIGURATION_INVALID, "EVENT_CAUSES_CLEANUP_INTERVAL")
-        }
+        requireWorkAndRestoreSettings(
+            pseudonymKeyCheckInterval, processWorkerThreads, eventCausesCleanupBatchSize, eventRetentionDays,
+            restore, auditKeys, eventCausesCleanupInterval,
+        )
     }
 
     private val correlationIds = CorrelationIdForm(correlationIdTokenMaxLength)
@@ -1221,5 +1213,28 @@ private fun requireProvisioningStart(registered: Set<String>, provisioningEnable
     }
     if (!provisioningEnabled && "account" in registered && !assignmentBound) {
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DesiredStateParticipant")
+    }
+}
+
+private fun requireWorkAndRestoreSettings(
+    pseudonymKeyCheckInterval: Duration,
+    processWorkerThreads: Int,
+    eventCausesCleanupBatchSize: Int,
+    eventRetentionDays: Int,
+    restore: RestoreNotice?,
+    auditKeys: AuditKeyProvider?,
+    eventCausesCleanupInterval: Duration,
+) {
+    PseudonymKeyWork.validateInterval(pseudonymKeyCheckInterval)
+    ProcessWorker.validateThreads(processWorkerThreads)
+    RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
+    if (eventRetentionDays <= 0) {
+        throw InitializationFailed(ErrorCode.EVENT_CONFIGURATION_INVALID, parameter = "EVENT_CAUSES_RETENTION")
+    }
+    if (restore != null && auditKeys == null) {
+        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "AuditKeyProvider")
+    }
+    if (eventCausesCleanupInterval < Duration.ofSeconds(1)) {
+        throw BlfException(ErrorCode.EVENT_CONFIGURATION_INVALID, "EVENT_CAUSES_CLEANUP_INTERVAL")
     }
 }

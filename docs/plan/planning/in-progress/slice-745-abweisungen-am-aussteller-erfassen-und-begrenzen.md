@@ -136,7 +136,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/testFixtures/` (`MemoryIssuerAudit.kt`) | update | Sammelereignis des Doubles mit `rejectionSummary` |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (Fixtures unter `ddl/`, Fälle, die Tabellen aufzählen) | update | Neutrales Schema und DDL mit `make integration-ddl-schreiben-blf-persistence-postgresql` |
 | `DdlFixtureQuellen.kt`, Migrationspaar, `NeutralesUpgradeIntegrationTest.kt`, `docs/referenzanwendung/registry-text-upgrade.md` | update | Tabelle im Bestand nachrüsten, Form wie in slice-280. Ist im Bestand ein Nachweis der Modultabellen eingerichtet, spielt der Betreiber das Paar mit `make module-origin-migrate` ein |
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Port, Worker, Werte und Metrik binden |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Port, Worker, Werte und Metrik binden, Startprüfung für Hintergrundarbeit und Restore in eine private Funktion auslagern |
 | `referenzanwendung/src/test/` (`ReferenzschemaTest.kt`, `Hintergrundarbeit.kt`) | update | Tabelle im Sollbestand, Worker im Beispiel |
 | `referenzanwendung/src/durchstich/` | neu | Fälle mit PostgreSQL |
 | `docs/user/komposition.md` | update | „Den Mandanten eines Aufrufs bestimmen“: Port und Worker binden, mit Beispiel nach der Form aus [slice-742](../done/slice-742-code-beispiele-in-der-anleitung-zur-komposition.md); das Beispiel zur Bindung selbst kommt aus [slice-805](../done/slice-805-weitere-beispiele-und-schaubilder-in-der-anleitung-zur-komposition.md) |
