@@ -74,11 +74,18 @@ oder der Auswertung sperrt ebenfalls die Freigabe.
 Die Rohdaten enthalten temporäre Pfade und Laufkennungen. Ins Repository kommen die Auswertung und die Prüfbelege
 ohne Zugangsdaten. Von der Probe erzeugte Gradle-Caches, Testberichte und Konsolenprotokolle verbleiben lokal.
 
-## Gemessenes Paar
+## Gemessene Paare
+
+[Embedded × Keycloak](messbericht-mix.md) ist auf dem gemessenen Rechner unter den dokumentierten Profilen
+mit gemeinsamer Startprüfung, kontrolliertem Abbruch und geprüftem Abbau freigegeben. Bei Änderungen an Host,
+Diensten oder Limits setzt die Freigabe einen neuen Nachweis voraus. Andere Kombinationen bleiben seriell,
+bis ihr eigener Nachweis vorliegt.
+
+### Embedded × Embedded
 
 [Messbericht](messbericht-embedded.md) für Embedded × Embedded.
 PostgreSQL und die Archivinstanzen verwenden dasselbe Image aus `referenzanwendung/compose.yaml` und
-`compose-archive.yaml`, jeweils im gemessenen Worktree. Der Keycloak-Versuch ist nicht freigegeben.
+`compose-archive.yaml`, jeweils im gemessenen Worktree.
 Laufbelege, Scope-Protokolle, JUnit-Daten und Docker-Ereignisse liegen lokal unter `/tmp/adr239p4` und
 `/tmp/adr239p4.log`. Die Auswertung nennt keine zufälligen Geheimnisse.
 
