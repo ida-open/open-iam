@@ -292,9 +292,9 @@ unter `docs/plan/` und `docs/reviews/`
 
 Der Rechner hatte 20 logische CPUs und rund 31 GiB RAM. Nach 2 GiB Reserve blieben 31 215 067 136 Byte
 für gemeinsame Buchungen. Je Scope galten 300 % CPU, 3 GiB RAM, kein Swap und ein Zeitlimit von 3600 s.
-PostgreSQL erhielt 200 %
-Die Reservierung betrug
-6 GiB für Embedded und 6,5 GiB für Keycloak. Die [Paarversuche](../../adr/belege/0239/README.md)
+PostgreSQL erhielt 200 % und 1 GiB, jeder Archivdienst 100 % und 512 MiB, Keycloak 200 % und 1,5 GiB.
+Die Reservierung betrug 6 GiB für Embedded und 6,5 GiB für Keycloak.
+Die [Paarversuche](../../adr/belege/0239/README.md)
 belegen die Isolation nach [ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md).
 Die CPU-Limits galten je Scope und Dienst nach
 [ADR-0240](../../adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
