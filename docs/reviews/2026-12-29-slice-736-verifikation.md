@@ -1,7 +1,10 @@
 # Verifikation von Slice 736 · erste Runde am 29.12.2026
 
 **Ergebnis offen.** Geprüft ist der Lieferstand auf dem Zweig slice-736 nach dem
-[Review](2026-12-29-slice-736-review.md). Die drei Lieferpunkte betreffen LH-FA-04, LH-FA-14 und ADR-0021.
+[Review](2026-12-29-slice-736-review.md). Die drei Lieferpunkte betreffen
+[LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
+[LH-FA-14](../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) und
+[ADR-0021](../plan/adr/0021-workflow-engine.md).
 Der Abgleich mit §2 und §3 ergibt Lücken im Nachweis für Beginn und Kreisprüfung.
 
 ## Plan und Lieferung
@@ -45,6 +48,7 @@ und null Befunde. 736final-gates.log belegt zweimal 3955 Formen ohne Befund, die
 und gültige Stempel. Der Signaturvergleich ist in repo.mk an das Gate gebunden. Die eigene Stempelprüfung
 steht wegen der laufenden Durchstiche aus. Das unabhängige Review ist bestanden.
 
-Der Implementer erhält die offenen Zellen zur Nacharbeit. Die Closure trägt die E2E-Ergebnisse nach ADR-0112,
+Der Implementer erhält die offenen Zellen zur Nacharbeit. Die Closure trägt die E2E-Ergebnisse nach
+[ADR-0112](../plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md),
 Gates und Stempel auf dem Lieferstand, Lerneintrag, Register und Risikoausgänge nach. Die drei Paarungen
 prüft die Wellen-Closure.
