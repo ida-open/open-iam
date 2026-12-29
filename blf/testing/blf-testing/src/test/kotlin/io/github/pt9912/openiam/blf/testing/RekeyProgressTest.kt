@@ -141,6 +141,7 @@ class RekeyProgressTest {
             group()
             assertEquals(if (committed) 5L else 6L, current().total)
             assertEquals(if (committed) 4L else 2L, current().processed)
+            assertEquals(1L, current().unreadable)
             if (!committed) group()
             group()
             assertEquals(6L, current().processed)
