@@ -26,7 +26,10 @@ data class PseudonymKeyRecord(
         get() = listOf(retiredAt, revokedAt, compromisedFrom, destroyedAt).all { it == null }
 
     internal val requiredMac: Boolean
-        get() = purpose == KeyPurpose.MAC && destroyedAt == null &&
+        get() = purpose == KeyPurpose.MAC && required
+
+    internal val required: Boolean
+        get() = destroyedAt == null &&
             listOf(activatedAt, retiredAt, revokedAt, compromisedFrom).any { it != null }
 }
 

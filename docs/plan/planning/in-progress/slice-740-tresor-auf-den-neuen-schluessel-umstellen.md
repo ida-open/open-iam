@@ -42,15 +42,16 @@ entfernt die Grenze, die [slice-280](../done/slice-280-produktive-pseudonymisier
 [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
 in der Anwenderdokumentation
 gesetzt haben. Die Gleichheitsauswahl aus [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md)
-gehört bei der Umstellung zu C8, C10 und M1. Die Rückführung über den Port liegt bei slice-795.
+gehört bei der Umstellung zu C8, C10 und M1. Die vollständige Folge von Rückführungen am Port liegt bei slice-795.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Nicht die Regel `eq` aus `PSEUDO-E2E-014` —
   [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
-- Nicht die Rückführung über `ReidentificationPort` nach dem Lauf (`PSEUDO-E2E-009`, `-020`) —
+- Nicht die vollständige Folge von Rückführungen über `ReidentificationPort` in `PSEUDO-E2E-009` —
   [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) folgt auf
   [slice-168](../done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) und auf diesen Slice.
+  C11, C19 und C21 prüfen nach Umstellung und Vernichtung am Port aus slice-279.
   Die Rückführung aus slice-279 prüft in `GrantVault.recoverOne` den Schlüssel auf Widerruf und
   Kompromittierung. Der Lauf öffnet über denselben Provider mit eigener Schlüsselprüfung nach `SPEC-241` Nr. 2 b).
 - Nicht der Lauf über 501 Objekte (`PSEUDO-E2E-009`) —
@@ -127,8 +128,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `AuditIdentitySupplement.kt` (`blf-model`) | update | `unreadable` schreiben und lesen; frühere Ereignisse ohne das Feld bleiben lesbar |
 | Signaturstand des API-Moduls | update | `make port-signaturen-schreiben` |
 | `PseudonymizationRunScenarios.kt`, `MemoryPseudonymizationRuns.kt` (`blf-testing`), `AuditSupplementVectors.kt` (`blf-persistence-postgresql`, Integration) | update | Sicht behält den Zähler beim Fortsetzen, Ereignis mit und ohne das neue Feld |
-| `blf/core/blf-security/src/test/`, `blf/testing/blf-testing/src/test/` | neu | Unit-Zellen |
-| `referenzanwendung/src/durchstich/` | neu | E2E-Zellen mit zwei Instanzen und gesteuertem Provider |
+| `blf/testing/blf-testing/src/test/` | neu und update | `RekeyWorld`, `RekeyEntriesTest`, `RekeyProgressTest`, `RekeyAttemptTest`, Fälligkeit im `PurgeGroupsTest` und Gegenprobe im `PseudonymViolationTest` |
+| `blf/testing/blf-testing/src/testFixtures/`, `PseudonymDefect.kt` | update | Verlust von `unreadable` als Gegenprobe |
+| `referenzanwendung/src/durchstich/` | neu und update | `PseudonymRekeyDurchstichTest`, `ProtectedValuesFixture`, Halt nach Abgleich und eigene Fälligkeit im `PseudonymSchluesselabgleichDurchstichTest` und `PseudonymPurgeDurchstichTest` |
 | `komposition/Basiskomposition.kt` (`referenzanwendung`) | update | Tresor und Provider am Laufpfad binden |
 | `tools/repo/process-proof/soll.tsv` | update | abgeleiteter Stand, falls sich die Komposition ändert |
 | `docs/user/pseudonymisierung.md` | update | Grenze entfernen; `total`, `unreadable` und ihre Folge |
@@ -136,9 +138,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
-**Abgleich mit dem Bestand.** `PseudonymizationJobs.ready` lässt allein die Löschung von Formen zu.
-`PurgeGroups.claim` zählt den Versuch bei der Übernahme. Die Rückgabe bei abweichendem aktivem Schlüssel
-kann dieselbe Zeile per Versionsvergleich zurückstellen. `processed` enthält auch Objekte ohne Wert, und
+**Abgleich mit dem Bestand.** `PseudonymizationJobs.ready` prüft die Fälligkeit beider Laufarten.
+`PseudonymizationGroups.claim` zählt den Versuch bei der Übernahme. `release` stellt bei abweichendem aktivem
+Schlüssel dieselbe Zeile per Versionsvergleich zurück. `processed` enthält auch Objekte ohne Wert, und
 ein Objekt kann zugleich lesbare und unlesbare Einträge haben. Die Gruppe schreibt daher zusätzlich
 `opened_count` für die seit dem Start oder der letzten Wiederaufnahme geöffneten Objekte mit dem Cursor fest.
 Nur dieser Zähler beginnt bei Wiederaufnahme erneut bei null. C3 und C7 prüfen die Grenze über Instanzwechsel
@@ -146,17 +148,16 @@ und Wiederaufnahme hinweg. Die Nachrüstung prüft die Integration an einer vorh
 Fortschritt behält und noch keinen Zähler hat.
 
 **Benannt statt gebaut.** Die Grenze des Workers aus slice-739 entfällt mit allen drei Lieferpunkten.
-Die ausgeschlossenen Teile aus §1 (Regel, Freigabe über den Port, große Gruppe und REST) gehören keinem
+Die ausgeschlossenen Teile aus §1 (Regel, vollständige Folge über 501 Objekte und REST) gehören keinem
 Lieferpunkt an. Den Wechsel stabiler Schlüssel belegt C8, den rückführbaren C3, C7 und C9 bis C11, die
 gleichzeitige Anlage C8 und C9, die Vernichtung nach dem Wechsel C11 und C19 sowie den fehlenden Schlüssel
 C10 und M1. Die Vertraulichkeit im Lauf belegen C7, C10 und C21.
 
 **Matrix nach Klassen.** Die Zellen sind im
 [Planreview](../../../reviews/2026-12-24-slice-739-740-plan-review.md) gelesen, C12 bis C20 im
-[Spec-Review](../../../reviews/2026-12-24-pseudonymisierungslaeufe-spec-review-2.md), gefahren ist noch
-keine. Die Nachschau im Planreview
+[Spec-Review](../../../reviews/2026-12-24-pseudonymisierungslaeufe-spec-review-2.md). Die Nachschau im Planreview
 hat die späteren Ergänzungen gelesen. Unit läuft in `make test`, Integration in der
-PostgreSQL-Einheit, E2E in `make e2e-embedded`.
+PostgreSQL-Einheit nach `make test` (Eingangsstand für die Integration), E2E in `make e2e-embedded`.
 
 M1 und M2 stammen aus dem ungeteilten slice-280. M1 trägt die Vorbedingung aus F-5. Die Auswahl nach K läuft
 über `findByAttribute` aus slice-797. Jede der drei Teilproben hat eine eigene Gegenprobe.

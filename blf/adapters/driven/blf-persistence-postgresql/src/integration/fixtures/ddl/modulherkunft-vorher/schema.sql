@@ -366,6 +366,7 @@ CREATE TABLE "blf_pseudonymization_run" (
     "lease_until" TIMESTAMP WITH TIME ZONE,
     "lease_version" BIGINT NOT NULL,
     "next_run_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "opened_count" BIGINT,
     "processed" BIGINT NOT NULL,
     "run_id" UUID NOT NULL,
     "seal_key_id" VARCHAR(64),

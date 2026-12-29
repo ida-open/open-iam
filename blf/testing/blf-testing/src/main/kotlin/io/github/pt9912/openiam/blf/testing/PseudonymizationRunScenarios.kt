@@ -195,9 +195,9 @@ object PseudonymizationRunScenarios {
         }
     }
 
-    /** `resume` setzt `QUARANTINED` auf `PENDING` und lässt `processed`; jeder andere Zustand ist ungültig. */
+    /** `resume` setzt `QUARANTINED` auf `PENDING` und bewahrt `processed`, `total` und `unreadable`. */
     private fun resumesAQuarantinedRun(subject: PseudonymizationRunSubject) = with(subject) {
-        val quarantined = run(1, PseudonymizationRunStatus.QUARANTINED)
+        val quarantined = run(1, PseudonymizationRunStatus.QUARANTINED).copy(unreadable = 2)
         seed(
             A, quarantined, run(2, PseudonymizationRunStatus.RUNNING), run(3, PseudonymizationRunStatus.COMPLETED),
             run(4, PseudonymizationRunStatus.PENDING),

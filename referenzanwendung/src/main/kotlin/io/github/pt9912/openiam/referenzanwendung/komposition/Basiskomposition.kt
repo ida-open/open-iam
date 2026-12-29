@@ -866,6 +866,7 @@ class Basiskomposition(
         PseudonymKeyWork(
             unitOfWork, tenants, counters, securityRecords, typeRegistry.snapshots, keys, audit, clock,
             initialized, pseudonymKeyCheckInterval, objects = objectStore, batchSize = pseudonymRekeyBatchSize,
+            vault = pseudonymVault,
             observability = engineObservability,
         )
     }

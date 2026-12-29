@@ -197,7 +197,7 @@ DATA_SUBJECT_REQUEST, SECURITY_INCIDENT, LEGAL_OBLIGATION, OPERATIONAL_SUPPORT, 
 data class AuditReidentification( val phase: AuditReidentificationPhase, val purpose: AuditReidentificationPurpose, val attributeIds: List<String>, val grantId: UUID? = null, val objectCount: Long? = null, ) {
 init {}
 }
-data class AuditPseudonymizationRun(val runId: UUID, val processed: Long, val total: Long?) {
+data class AuditPseudonymizationRun( val runId: UUID, val processed: Long, val total: Long?, val unreadable: Long? = null, ) {
 init {}
 }
 data class AuditRightsChange(val attributeIds: List<String>, val relationTypeIds: List<String>)

@@ -630,3 +630,9 @@ Für eine eingefügte Zeile mit fremder Installationskennung meldet die Operator
 
 Die Operator-Prüfung meldet Audit-Daten ohne Mandantensatz. Ein gleichzeitig angelegter Mandant bleibt im Lesebild
 seiner Kette zugeordnet.
+
+## Tresor beim Schlüsselwechsel
+
+`PseudonymRekeyDurchstichTest` bindet die Basiskomposition an PostgreSQL. Die Fälle prüfen den Eintragszugriff
+bei konkurrierenden Änderungen, Übernahmen, Auswahl, Eindeutigkeit, unvollständige Schlüsselsichten und den
+Schlüsselstand je Lauf bis zur Vernichtung einschließlich Wiederherstellung und Rückführung. · seit slice-740

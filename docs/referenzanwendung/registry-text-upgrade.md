@@ -349,13 +349,26 @@ Fehlt `blf_installation_issuer_rejection`, halten Sie die Replikate und Worker a
 Ergänzen Sie bei Bedarf zuerst die [Freigabetabelle](#freigaben-zur-rückführung-nachrüsten).
 Erzeugen Sie den Hinweg vom
 [Schema mit Freigabetabelle](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/issuer-rejection-upgrade-before.yaml)
-zur
-[Sicherheitsressource](../../blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml)
+zum
+[Schema mit Abweisungszähler](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/rekey-count-upgrade-before.yaml)
 wie bei den [Prozesswartezeiten](#prozesswartezeiten-und-aufträge-nachrüsten). Führen Sie ihn in einer Transaktion aus.
 Bei eingerichtetem [Nachweis der Modultabellen](#nachweis-der-modultabellen) verwenden Sie
 `make module-origin-migrate`. Die Tabelle ist anfangs leer und hat einen Index über `summary_due_at`.
 Sie hält je Fenster Beginn, Ende und Höchstzahl in `window_start`, `window_end` und `window_limit` fest.
 Nach der ersten Abweisung löscht der Rückweg den Zählerstand und damit auch den Inhalt ausstehender Sammelereignisse.
+
+## Zähler der geöffneten Objekte nachrüsten
+
+Fehlt an `blf_pseudonymization_run` die Spalte `opened_count`, halten Sie Replikate und Worker an und sichern Sie die
+Datenbank. Ergänzen Sie bei Bedarf zuerst den [Abweisungszähler](#zähler-der-abweisungen-am-aussteller-nachrüsten).
+Erzeugen Sie den Hinweg vom
+[Schema mit Abweisungszähler](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/rekey-count-upgrade-before.yaml)
+zur
+[Sicherheitsressource](../../blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml)
+wie bei den [Prozesswartezeiten](#prozesswartezeiten-und-aufträge-nachrüsten). Führen Sie ihn in einer Transaktion aus.
+Bei bestehendem [Nachweis der Modultabellen](#nachweis-der-modultabellen) bleibt die Zuordnung unverändert.
+Läufe behalten ihren Stand. Die neue Spalte beginnt mit SQL-NULL. Nach der ersten Gruppe einer Umstellung würde
+der Rückweg die Zahl für das Migrationsereignis verlieren.
 
 ## Prozessaktivierung im Entwicklungsaltbestand
 

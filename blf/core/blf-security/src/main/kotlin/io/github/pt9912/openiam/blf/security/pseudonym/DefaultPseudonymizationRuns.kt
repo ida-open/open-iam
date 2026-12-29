@@ -115,7 +115,8 @@ class DefaultPseudonymizationRuns(
         }
         val changes = mapOf(
             "status" to TypedValue.Text(PseudonymizationRunStatus.PENDING.name),
-            "attempts" to TypedValue.Integer(0), "next_run_at" to RecordValue.DateTime(clock.now()),
+            "opened_count" to null, "attempts" to TypedValue.Integer(0),
+            "next_run_at" to RecordValue.DateTime(clock.now()),
         )
         if (!jobs.update(tx, tenant, row, changes)) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
     }

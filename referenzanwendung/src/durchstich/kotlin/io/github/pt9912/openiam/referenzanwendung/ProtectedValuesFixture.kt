@@ -119,10 +119,30 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
         return try { work() } finally { hook.remove() }
     }
 
+    /** Unterbricht einen fälligen Mandantenaufruf nach Mandantenlesung und Commit des Abgleichs (SPEC-087). */
+    private val reconciliation = ThreadLocal<Int>()
+
+    fun <T> beforeClaim(work: () -> T): T {
+        reconciliation.set(0)
+        return try {
+            work()
+        } finally {
+            if (reconciliation.get() == 2) Thread.interrupted()
+            reconciliation.remove()
+        }
+    }
+
     private fun observe(connection: Connection): Connection = object : Connection by connection {
         override fun prepareStatement(sql: String) = event("prepare", sql).let { connection.prepareStatement(sql) }
 
-        override fun commit() = event("commit", "").let { connection.commit() }
+        override fun commit() {
+            event("commit", "")
+            connection.commit()
+            reconciliation.get()?.let {
+                reconciliation.set(it + 1)
+                if (it == 1) Thread.currentThread().interrupt()
+            }
+        }
 
         override fun rollback() = connection.rollback().also { event("rollback", "") }
     }
@@ -132,13 +152,13 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
     }
 
     /** Hält [first] vor dem Commit an, führt [during] aus und lässt [first] danach festschreiben. */
-    fun <A, B> heldAtCommit(first: () -> A, during: () -> B): Pair<A, B> {
+    fun <A, B> heldAtCommit(first: () -> A, write: Regex = WRITE, during: () -> B): Pair<A, B> {
         val paused = CountDownLatch(1)
         val release = CountDownLatch(1)
         val holder = concurrently {
             var written = false
             observed({ kind, sql ->
-                written = written || WRITE.containsMatchIn(sql)
+                written = written || write.containsMatchIn(sql)
                 if (kind == "commit" && written) {
                     paused.countDown()
                     check(release.await(WAIT_SECONDS, TimeUnit.SECONDS)) { "Halter nicht freigegeben" }

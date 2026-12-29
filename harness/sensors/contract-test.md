@@ -150,7 +150,8 @@ dass ein leeres Layout ohne Nachweis seiner Herkunft und ein nicht lesbares kein
 Der Audit-Kettenspeicher liefert die Kennungen in Bytefolge. Die Installationsprüfung erkennt eine Kette ohne
 Mandantensatz.
 
-Der Kern durchläuft die Szenarien von `PseudonymizationRunPort` mit der Sicht aus dem Datensatzspeicher sowie die von
+Der Kern durchläuft die Szenarien von `PseudonymizationRunPort` mit der Sicht aus dem Datensatzspeicher,
+einschließlich des Erhalts von `unreadable` bei `resume`, sowie die von
 `BackgroundWorkPort` für `PSEUDONYMIZATION_RUN`. Die Fixture misst entfernte Gruppen und Abgleiche getrennt und hält
 die erste Gruppe nach der Übernahme an. Je Szenario zählt der Bericht des Kerns die Übernahmen am Formenspeicher gegen
 die abgeschlossenen Läufe im Datensatzspeicher. · seit slice-739
