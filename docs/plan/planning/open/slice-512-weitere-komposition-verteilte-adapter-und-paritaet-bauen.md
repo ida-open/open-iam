@@ -229,7 +229,7 @@ Voraussetzungen: für A-9 slice-315 in `done/`, für M
 Gruppenklasse aus slice-501, slice-502 oder slice-503 in `done/`.
 
 **Rückführung über die Schnittstelle** (`SPEC-252`, Stufe E2E); Voraussetzung:
-[slice-168](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) in `done/`:
+[slice-168](../next/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) in `done/`:
 
 | Zelle | Aufbau | Erwartung | Rote Mutation |
 |---|---|---|---|

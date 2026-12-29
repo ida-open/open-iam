@@ -45,14 +45,14 @@ gelieferte Umfang (S8, S9).
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Nicht `SEC-24` (e), der Auftrag —
-  [slice-664](slice-664-pseudonymisierte-werte-im-provisionierungsauftrag-aufloesen.md): Der Port der Rückführung kennt
+  [slice-664](../open/slice-664-pseudonymisierte-werte-im-provisionierungsauftrag-aufloesen.md): Der Port der Rückführung kennt
   keine Aufträge.
 - Nicht die Läufe `REKEY_VAULT` und `PURGE_KEY_FORMS` und nicht `PSEUDO-E2E-009` —
-  [slice-795](slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md): Sie brauchen
+  [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md): Sie brauchen
   [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
-  [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), die Rückführung nicht.
+  [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), die Rückführung nicht.
 - Nicht die weitere Komposition und nicht der Teil von `SEC-24` (d) über die Schnittstelle nach `SPEC-252` —
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Keine eigenen Kernfälle zu Berechtigung, Frist, Schlüsselzustand und Wiederholung —
   [slice-279](../done/slice-279-produktive-rueckfuehrung-anbinden.md)
   belegt sie (G2 bis G10).
@@ -135,10 +135,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `PSEUDO-E2E-006.1` bis `.24` | S1; `.1` auch S8, `.19` S3, `.22` S2, `.23` und `.24` auch S7 |
 | `SEC-24` (a), (b), (c), (f) | S5 |
 | `SEC-24` (d): Port | S9 |
-| `SEC-24` (d): Schnittstelle nach `SPEC-252` | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), Zelle RF-1 |
+| `SEC-24` (d): Schnittstelle nach `SPEC-252` | Ausnahme: [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), Zelle RF-1 |
 | `SPEC-239` Nr. 3 b): Objekt, Attribute und Zweck stehen fest; `execute` liefert genau sie | S8, S9 |
-| `SEC-24` (e) | Ausnahme: [slice-664](slice-664-pseudonymisierte-werte-im-provisionierungsauftrag-aufloesen.md) |
-| `SEC-24`, Spalte „beide“: weitere Komposition | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| `SEC-24` (e) | Ausnahme: [slice-664](../open/slice-664-pseudonymisierte-werte-im-provisionierungsauftrag-aufloesen.md) |
+| `SEC-24`, Spalte „beide“: weitere Komposition | Ausnahme: [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | `SPEC-239` Nr. 5: ein Ereignis je Versuch | S5 |
 | `SPEC-239` Nr. 3 g): gespeicherter Ablauf | S7 |
 | `SPEC-242`: Scanner, gesteuerte Uhr | S6; S5, S7 |
@@ -163,7 +163,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
-[slice-795](slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) wartet auf diesen Slice.
+[slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) wartet auf diesen Slice.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
