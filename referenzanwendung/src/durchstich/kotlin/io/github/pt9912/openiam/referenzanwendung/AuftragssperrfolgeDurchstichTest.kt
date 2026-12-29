@@ -49,9 +49,10 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 
 /**
- * Bearbeitung der Aufträge neben Änderungen, Zuweisungen und Sperren des Mandanten an PostgreSQL (SPEC-386 Nr. 6). Jeder
- * Fall hält allein die erste Seite an ([Sperrhalt]) und gibt sie frei, sobald `pg_blocking_pids` die zweite wartend
- * meldet. Das Ziel ist [Speicherziel]. Jeder Fall führt eigene Mandanten.
+ * Bearbeitung der Aufträge neben Änderungen, Zuweisungen und Sperren des Mandanten an PostgreSQL (SPEC-386 Nr. 6).
+ * [Sperrhalt] kann eine Verbindung anhalten. [awaitBlocked] prüft mit `pg_blocking_pids`, wer auf wen wartet.
+ * Bei der Sperre vor dem ersten Schreiben und während einer Anlage löst [Speicherziel] die Sperre im Zielaufruf aus.
+ * Gleichzeitige Anlage und Entzug stimmen sich über Signale im Speicher ab. Jeder Fall führt eigene Mandanten.
  */
 class AuftragssperrfolgeDurchstichTest {
     private val url = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl"))
