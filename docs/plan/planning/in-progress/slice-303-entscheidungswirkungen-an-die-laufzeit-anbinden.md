@@ -135,12 +135,15 @@ mit Modell und Validierungen auch bei einer Abweisung. `ObjectRejectionTarget.of
 
 **JVM-Form.** Die Kontextbildung erhält `ContinueProcess` direkt. Der Zugang zu `insertInstance` für
 den Befehlsschritt ist in beiden JDKs `ProcessKernel$commands$3`. `AuthorityRules` verlangt genau diese
-Kante genau einmal.
+Kante genau einmal. `missingProvisioning` steht bei `requireProvisioningStart` außerhalb der Klasse,
+damit die Bindung der zweiten Sicht in `Basiskomposition` die Klassengrenze einhält.
 
-**Benannt statt gebaut.** Von den Grenzfällen zu [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
+**Benannt statt gebaut.** Von den Grenzfällen zu
+[LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
 prüft D4 den früheren Paketstand. Nicht zugesagt sind der Wechsel während einer laufenden Auswertung, Entzug
 und Zurückschreiben trotz Validierung, das Verbot berechneter Attribute in Validierungen oder von Kundencode
-und Adapterlogik. Von [LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+und Adapterlogik. Von
+[LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
 stehen API-Kompatibilität, unzulässige Abhängigkeiten, Initialisierung und Restore außerhalb der Lieferpunkte.
 Der geänderte Kontext ist der interne Handlervertrag nach `SPEC-401` Nr. 3 b).
 
@@ -304,7 +307,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-model`, `blf-rules`,
 `blf-engine`, `blf-process`, `blf-api`, `blf-catalog`, `blf-testing`, `open-iam-access` und die Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Am 2026-12-29 im [Register](../observations/README.md) geprüft: `BEO-ALL/tragende-stelle-ohne-fall` und
+**Vorgelagert — offene Beobachtungen sichten:** Am 2026-12-29 im [Register](../observations/README.md) geprüft.
+`BEO-ALL/tragende-stelle-ohne-fall` und
 `BEO-ALL/szenario-der-nachweisliste-ohne-fall`.
 
 Alle berührten Sub-Areas GF.

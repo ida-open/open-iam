@@ -248,6 +248,16 @@ class ProcessStepEvaluation(
         return Bound(stand.rules, definition, definition.step(step.stepId), stand.decimalChoices)
     }
 
+    /** Beide Sichten der Regel verwenden denselben Lesestand, die Kandidaten teilen ihn in der Transaktion. */
+    private fun paths(tx: Transaction, candidate: CandidateSubject?, step: Step): RelationExpressionReads {
+        val read = when {
+            candidate != null -> candidateReads.of(tx)
+            step is Step.EvaluateRule && restricted != null -> sources.remembering()
+            else -> sources
+        }
+        return RelationExpressionReads(tx, stands, read.objects, read.relations)
+    }
+
     private fun inputs(
         tx: Transaction,
         bound: Bound,
@@ -259,13 +269,8 @@ class ProcessStepEvaluation(
     ): CandidateStepInputs {
         val equality = subject?.let { views.equality(tx, it.tenantId) }
         val uuidAttributes = subject?.let { stands.uuidAttributes(it.typeId) }.orEmpty()
-        val read = when {
-            candidate != null -> candidateReads.of(tx)
-            bound.step is Step.EvaluateRule && restricted != null -> sources.remembering()
-            else -> sources
-        }
         val budget = stands.limits.budget()
-        val paths = RelationExpressionReads(tx, stands, read.objects, read.relations)
+        val paths = paths(tx, candidate, bound.step)
         if (bound.readsSubject) reads?.subject = subject
         val ruleReads = linkedSetOf<StandKey>()
         fun evaluate(expr: Expr, field: String?, view: RelationExpressionReads): InputValue {
@@ -290,18 +295,10 @@ class ProcessStepEvaluation(
         return when (val current = bound.step) {
             is Step.EvaluateRule -> {
                 val rule = bound.rules.single { it.ruleId == current.ruleId }
-                check(rule.effect is Effect.Decision) { "EVALUATE_RULE ohne Entscheidungsregel" }
-                if (rule.condition == null) {
-                    observations?.record(null, emptyList())
-                    reads?.record(null, emptySet())
+                val tenant = checkNotNull(subject).tenantId
+                val results = conditions(rule, tenant, paths, observations, reads) { expr, view ->
+                    evaluate(expr, null, view)
                 }
-                val results = rule.condition?.let { condition ->
-                    val all = evaluate(condition, null, paths)
-                    val without = if (rule.effect is Effect.RequestAction) {
-                        paths.withoutDormant(checkNotNull(subject).tenantId, restricted)
-                    } else null
-                    listOfNotNull(all, without?.let { evaluate(condition, null, it) })
-                }.orEmpty()
                 decided(results, candidate != null)
             }
             is Step.ApplyCommand -> commanded(step, current, candidate != null) { expr, field ->
@@ -310,6 +307,28 @@ class ProcessStepEvaluation(
             is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer, is Step.EmitEvent ->
                 error("Der Schritt benötigt keine Auswertung (SPEC-457 Nr. 1)")
         }
+    }
+
+    /** Eine Anforderung muss auch ohne die aus dem Pfad gelesenen ruhenden Beziehungen zutreffen. */
+    private fun conditions(
+        rule: Rule,
+        tenantId: TenantId,
+        paths: RelationExpressionReads,
+        observations: PositionObservations?,
+        reads: StandReads?,
+        evaluate: (Expr, RelationExpressionReads) -> InputValue,
+    ): List<InputValue> {
+        check(rule.effect is Effect.Decision) { "EVALUATE_RULE ohne Entscheidungsregel" }
+        val condition = rule.condition
+        if (condition == null) {
+            observations?.record(null, emptyList())
+            reads?.record(null, emptySet())
+            return emptyList()
+        }
+        val all = evaluate(condition, paths)
+        if (rule.effect !is Effect.RequestAction) return listOf(all)
+        val without = paths.withoutDormant(tenantId, restricted) ?: return listOf(all)
+        return listOf(all, evaluate(condition, without))
     }
 
     /** Ohne Bedingung ist die Liste leer und die Regel trifft zu (SPEC-461 Nr. 1). */

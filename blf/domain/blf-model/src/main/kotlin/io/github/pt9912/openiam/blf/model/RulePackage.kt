@@ -260,15 +260,10 @@ object RulePackageReader {
         val kind = str(effect, "kind", effectPath)
         if (kind == "DECIDE") return decideRule(fields, effect, ruleId, typeId, path)
         if (kind == "REJECT") return rejectRule(fields, effect, ruleId, typeId, path)
-        if (kind == "REQUEST_ACTION") {
-            try {
-                known(effect, setOf("kind", "action"), effectPath)
-                val action = str(effect, "action", effectPath)
-                matches(action, CONSTANT, "$effectPath.action")
-                return Rule(ruleId, typeId, Effect.RequestAction(action), condition(fields, path))
-            } catch (failure: PackageFormatException) {
-                throw PackageFormatException(failure.path, "$ruleId: ${failure.reason}", operation = failure.operation)
-            }
+        if (kind == "REQUEST_ACTION") return namedRule(ruleId) {
+            known(effect, setOf("kind", "action"), effectPath)
+            val action = str(effect, "action", effectPath).also { matches(it, CONSTANT, "$effectPath.action") }
+            Rule(ruleId, typeId, Effect.RequestAction(action), condition(fields, path))
         }
         if (kind != "SET_CALCULATED_ATTRIBUTE") throw PackageFormatException("$effectPath.kind", "unbekannte Wirkung")
         if ("when" in fields) throw PackageFormatException("$path.when", "bei SET_CALCULATED_ATTRIBUTE")
@@ -827,6 +822,13 @@ object RulePackageReader {
     private fun matches(value: String, form: Regex, path: String) {
         if (!form.matches(value)) throw PackageFormatException(path, "hat nicht die verlangte Form")
     }
+}
+
+/** Eine abgewiesene Regel nennt neben dem Feldpfad auch ihre Kennung. */
+private inline fun namedRule(ruleId: String, read: () -> Rule): Rule = try {
+    read()
+} catch (failure: PackageFormatException) {
+    throw PackageFormatException(failure.path, "$ruleId: ${failure.reason}", operation = failure.operation)
 }
 
 /** Ein Verstoß in [block] liegt in einer Prozessdefinition. */
