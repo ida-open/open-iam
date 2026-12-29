@@ -676,7 +676,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-348](../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) | 25 | 0 | 0 | 3 |
 | [SPEC-349](../../spec/specification.md#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze) | 5 | 0 | 1 | 0 |
 | [SPEC-350](../../spec/specification.md#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften) | 2 | 0 | 0 | 0 |
-| [SPEC-352](../../spec/specification.md#spec-352--audit-der-installation) | 23 | 0 | 2 | 3 |
+| [SPEC-352](../../spec/specification.md#spec-352--audit-der-installation) | 27 | 0 | 2 | 4 |
 | [SPEC-354](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
 | [SPEC-356](../../spec/specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe) | 12 | 0 | 0 | 2 |
 | [SPEC-357](../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) | 57 | 0 | 0 | 8 |
@@ -692,7 +692,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-383](../../spec/specification.md#spec-383--aktionen) | 13 | 0 | 0 | 0 |
 | [SPEC-384](../../spec/specification.md#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung) | 97 | 0 | 0 | 7 |
 | [SPEC-385](../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) | 116 | 0 | 0 | 7 |
-| [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 294 | 0 | 0 | 35 |
+| [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 295 | 0 | 0 | 35 |
 | [SPEC-387](../../spec/specification.md#spec-387--berechtigungsabfragen) | 120 | 0 | 0 | 0 |
 | [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 219 | 0 | 2 | 2 |
 | [SPEC-389](../../spec/specification.md#spec-389--fehlercodes-der-autorisierung) | 4 | 0 | 0 | 0 |
@@ -717,12 +717,12 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 24 | 0 | 0 | 6 |
 | [SPEC-434](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 101 | 0 | 0 | 7 |
-| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 346 | 0 | 120 | 28 |
+| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 348 | 0 | 120 | 28 |
 | [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 14 | 0 | 0 | 4 |
 | [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 20 | 0 | 1 | 9 |
 | [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-445](../../spec/specification.md#3-defaults-und-konstanten) | 17 | 0 | 0 | 0 |
-| [SPEC-446](../../spec/specification.md#spec-446--datensätze-und-recordstore) | 52 | 0 | 23 | 1 |
+| [SPEC-446](../../spec/specification.md#spec-446--datensätze-und-recordstore) | 54 | 0 | 23 | 1 |
 | [SPEC-450](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 50 | 0 | 0 | 0 |
 | [SPEC-451](../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) | 13 | 0 | 2 | 0 |
 | [SPEC-452](../../spec/specification.md#spec-452--abbildung-eines-ziels-schema) | 8 | 0 | 0 | 0 |
@@ -744,13 +744,14 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-482](../../spec/specification.md#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits) | 9 | 0 | 0 | 3 |
 | [SPEC-483](../../spec/specification.md#spec-483--port-der-provisionierungsaufträge) | 1 | 0 | 0 | 0 |
 | [SPEC-484](../../spec/specification.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung) | 6 | 0 | 0 | 2 |
-| [SPEC-486](../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) | 104 | 0 | 0 | 2 |
+| [SPEC-486](../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) | 106 | 0 | 0 | 2 |
 | [SPEC-491](../../spec/specification.md#spec-491--port-zum-lesen-der-prozessinstanzen) | 11 | 0 | 0 | 1 |
 | [SPEC-492](../../spec/specification.md#spec-492--zustellung-ohne-messaging-adapter) | 19 | 0 | 1 | 12 |
 | [SPEC-493](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-494](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-495](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 3 |
 | [SPEC-497](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
+| [SPEC-500](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 2 | 0 | 0 | 1 |
 | [SPEC-501](../../spec/specification.md#spec-501--ldap-verweise-auf-ehemalige-konten-finden-und-entfernen) | 2 | 0 | 0 | 0 |
 | [SPEC-506](../../spec/specification.md#spec-506--quell-adapter-für-sap-successfactors) | 1 | 0 | 0 | 0 |
 | [SPEC-509](../../spec/specification.md#spec-509--kein-kreislauf-zwischen-führender-quelle-und-ziel) | 15 | 0 | 0 | 0 |
@@ -1300,7 +1301,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-496](../../spec/specification.md#6-externe-verträge) |
 | [SPEC-498](../../spec/specification.md#spec-498--nachweis-von-genehmigungen) |
 | [SPEC-499](../../spec/specification.md#3-defaults-und-konstanten) |
-| [SPEC-500](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) |
 | [SPEC-502](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-503](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-505](../../spec/specification.md#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen) |
