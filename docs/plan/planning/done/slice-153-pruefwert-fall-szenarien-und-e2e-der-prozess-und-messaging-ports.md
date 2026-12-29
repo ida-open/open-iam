@@ -306,7 +306,7 @@ ADR, E2E“).
     (`PRC-CT-06`) stehen allein im Testkit (`ProcessEngineFixture.restart`, `setReachable` in
     `ProcessExecutionContract.kt`); Nr. 12 nennt den Ersatz von `ProcessStepPort` mit Aufrufjournal und a) die
     Wartezeit. Dieser Slice führt keinen `PRC-CT`-Fall und hat die Lücke nicht geschlossen. Träger:
-    [slice-446](../next/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)
+    [slice-446](../in-progress/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)
     Nr. 10 (Architect), eingetragen in Ziel, DoD, §3 und Closure-Trigger dort; Register
     `BEO-ALL/mittel-des-aufrufers-der-faelle-ohne-spezifikation`. Kein eigener Slice: Der Schnitt hat keine eigene
     Zusage, und slice-446 entscheidet in derselben Welle schon `SPEC-429` Nr. 11 i) und `SPEC-455` Nr. 7, die
@@ -339,7 +339,7 @@ ADR, E2E“).
   [slice-289](../done/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
   (`ABORTED` über die
   Abbruchanforderung) und
-  [slice-446](../next/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) Nr. 10
+  [slice-446](../in-progress/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) Nr. 10
   (Mittel von `ProcessExecution`).
 - **Risiken aus §6:**
   - Aufbau von `MSG-CT-15` über keine Operation des Ports herstellbar: *entfallen*. Der Aufbau läuft über das Mittel
@@ -349,7 +349,7 @@ ADR, E2E“).
     `done/` und liefern alle drei Umsetzungen; der Lauf brauchte keine weitere.
   - Mittel des Aufrufers von `ProcessExecution` nicht in `SPEC-454` Nr. 12: *eingetreten*. Der Architect hat sie vor
     dem Start nicht festgelegt, und dieser Slice baut keinen `PRC-CT`-Fall. Folge-Slice
-    [slice-446](../next/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)
+    [slice-446](../in-progress/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)
     Nr. 10; Register `BEO-ALL/mittel-des-aufrufers-der-faelle-ohne-spezifikation`.
   - `REG-E2E-018` und `SEC-95` äquivalent: *entfallen*. Sie teilen die vier Wartezustände, die Fälle tragen dort beide
     Kennungen; der Lease-Fall trägt allein `REG-E2E-018`, Bestand, gesperrter Mandant und `wake`/`cancel` allein
