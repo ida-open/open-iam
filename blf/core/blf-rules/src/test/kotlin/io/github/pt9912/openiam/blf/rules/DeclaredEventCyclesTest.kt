@@ -1,7 +1,10 @@
 package io.github.pt9912.openiam.blf.rules
 
+import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.RulePackage
 import io.github.pt9912.openiam.blf.model.Step
@@ -16,6 +19,20 @@ class DeclaredEventCyclesTest {
     private fun edge(from: String, to: String, filter: String? = null) =
         ProcessDefinition(from, Trigger(from, filter, null), listOf(Step.EmitEvent("melden", null, to)), null, null)
 
+    /** @spec SPEC-005 Nr. 5 d) */
+    @Test
+    fun `Objektänderungen durch Befehle zweier Prozesse schließen keinen Kreis deklarierter Ereignisse`() {
+        fun writer(name: String, field: String) = ProcessDefinition(
+            name, Trigger("ObjectChanged.v2", "ticket", "UPDATED"),
+            listOf(Step.ApplyCommand("schreiben", null, "UPDATE_OBJECT", mapOf(
+                "typeId" to Expr.Literal(AttributeType.TEXT, TypedValue.Text("ticket")),
+                "objectId" to Expr.Attr(Expr.Attr.ID),
+                "properties.$field" to Expr.Attr("eingabe"),
+            ))), null, null,
+        )
+        DeclaredEventCycles.check(pack(writer("links", "status")), listOf(pack(writer("rechts", "name"))))
+    }
+
     private fun pack(vararg definitions: ProcessDefinition) =
         RulePackage("paket", "1", emptyMap(), emptyList(), emptyList(), definitions.toList())
 
@@ -23,6 +40,15 @@ class DeclaredEventCyclesTest {
         val problem = assertThrows<BlfException> { DeclaredEventCycles.check(candidate, active.toList()) }
         assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, problem.code)
         assertTrue(problem.message.orEmpty().contains("$.processes[0].steps[0].eventType"))
+    }
+
+    /** @spec SPEC-005 Nr. 5 d) */
+    @Test
+    fun `Warten auf B löst keinen Beginn durch B aus`() {
+        val wait = Step.WaitForEvent("warten", null, "B", null, 60)
+        val process = ProcessDefinition("wartend", Trigger("ObjectChanged.v2", "ticket", null),
+            listOf(wait, Step.EmitEvent("melden", null, "A")), null, null)
+        DeclaredEventCycles.check(pack(process), listOf(pack(edge("A", "B", "ticket"))))
     }
 
     /** @spec SPEC-005 Nr. 5 d) */

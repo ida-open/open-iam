@@ -22,6 +22,7 @@ import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.catalog.snapshot.SnapshotForm
@@ -47,16 +48,22 @@ class RulePackageCatalogTest {
     fun `der abgelöste Stand liefert keine Kante mehr und die Abweisung lässt das Paket im Entwurf`() {
         val declared = listOf("A.v1", "B.v1").map { EventTypeDeclaration(it, true) }
         val bound = fixture.catalog(declarations = ProcessDeclarations(emptyList(), declared))
-        fun draft(name: String, from: String, to: String): RuleStand {
+        fun draft(name: String, from: String, to: String, owner: TenantId = tenant): RuleStand {
             val file = """{"formatVersion":"1","packageId":"$name","version":"1","processes":[
                 {"id":"$name","trigger":{"eventType":"$from"},
                  "steps":[{"type":"EMIT_EVENT","stepId":"s","eventType":"$to"}]}]}""".toByteArray()
-            return bound.submit(context(), file, fixture.approval(file)).stand
+            val approval = fixture.approval(file, scope = TransactionScope.Tenant(owner))
+            return bound.submit(context().copy(tenantId = owner.value), file, approval).stand
         }
         val first = draft("eins", "A.v1", "B.v1")
         val second = draft("zwei", "B.v1", "A.v1")
         fun publish(stand: RuleStand) = bound.activate(context(), stand.packageId, stand.version, stand.digest)
         publish(first)
+        val other = TenantId("b")
+        fixture.tenantStates += other to TenantState.ACTIVE
+        val foreign = draft("zwei", "B.v1", "A.v1", other)
+        bound.activate(context().copy(tenantId = other.value), foreign.packageId, foreign.version, foreign.digest)
+        fixture.read(TransactionScope.Tenant(other)) { tx -> assertEquals(listOf(foreign), bound.activeStands(tx, other)) }
         assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { publish(second) })
         assertEquals("PROCESS_DEFINITION_INVALID", fixture.audit.last().reasonCode)
         fixture.read { tx -> assertEquals(listOf(first), bound.activeStands(tx, tenant)) }
