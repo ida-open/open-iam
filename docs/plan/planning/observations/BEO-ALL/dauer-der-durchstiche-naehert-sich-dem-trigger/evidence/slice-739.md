@@ -3,5 +3,5 @@
   Exit 0. Die Gesamtdauer von 1730 Sekunden überschreitet die Schwelle von 1200 Sekunden für T3 aus
   [ADR-0101](../../../../../adr/0101-abdeckungsziel-allein-an-make-test.md).
 **Quelle:** siehe
-  [Slice-Plan](../../../../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
+  [Slice-Plan](../../../../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
   §7.
