@@ -245,6 +245,7 @@ CREATE TABLE IF NOT EXISTS obj_account (
     state           text,
     service_account boolean,
     stable_id       text,
+    activation_pending boolean,
     PRIMARY KEY (tenant_id, id)
 );
 
@@ -258,6 +259,7 @@ CREATE TABLE IF NOT EXISTS obj_account_history (
     state           text,
     service_account boolean,
     stable_id       text,
+    activation_pending boolean,
     PRIMARY KEY (tenant_id, id, version)
 );
 

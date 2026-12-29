@@ -42,6 +42,15 @@ internal class Speicherziel : ProvisioningTarget {
     val users = ConcurrentHashMap<String, User>()
     private val called = AtomicInteger()
     private val written = AtomicInteger()
+    private val halted = AtomicInteger()
+
+    val stops get() = halted.get()
+
+    private fun stopped(session: ApplySession): Boolean {
+        if (session.beforeWrite() == WriteDecision.PROCEED) return false
+        halted.incrementAndGet()
+        return true
+    }
 
     /** Zahl der Aufrufe von `readState` und `apply`. */
     val calls get() = called.get()
@@ -84,7 +93,7 @@ internal class Speicherziel : ProvisioningTarget {
         val revoked = afterRevocation
         if (revoked != null) {
             for (grant in user.grants - wanted.toSet()) {
-                if (session.beforeWrite() == WriteDecision.STOP) return STOPPED
+                if (stopped(session)) return STOPPED
                 check(user.grants.remove(grant))
                 written.incrementAndGet()
                 revoked()
@@ -92,7 +101,7 @@ internal class Speicherziel : ProvisioningTarget {
         }
         for (change in listOf({ user.grants.retainAll(wanted.toSet()) }, { user.grants.addAll(wanted) })) {
             if (wanted.toSet() == user.grants) break
-            if (session.beforeWrite() == WriteDecision.STOP) return STOPPED
+            if (stopped(session)) return STOPPED
             if (change()) written.incrementAndGet()
         }
         return ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, user.id)
@@ -101,7 +110,7 @@ internal class Speicherziel : ProvisioningTarget {
     private fun create(obj: TargetObject, session: ApplySession): User? {
         val marker = if (withMarker) obj.creation.firstOrNull()?.marker ?: UUID.randomUUID().toString() else null
         if (marker != null && obj.creation.isEmpty()) session.recordCreation(CreationProof(marker))
-        if (session.beforeWrite() == WriteDecision.STOP) return null
+        if (stopped(session)) return null
         check(named(obj) == null) { "Der Name ist im Ziel vergeben" }
         val user = User(UUID.randomUUID().toString(), checkNotNull(name(obj)), marker)
         users[user.id] = user

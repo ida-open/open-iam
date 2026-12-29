@@ -660,6 +660,16 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     val calls = mutableListOf<String>()
     val decisions = mutableListOf<WriteDecision>()
 
+    /** Zwischen einer abgelehnten Freigabe und der Rückgabe von STOPPED. */
+    var afterStop: () -> Unit = {}
+
+    private fun stopped(session: ApplySession): Boolean {
+        val decision = session.beforeWrite()
+        decisions += decision
+        if (decision == WriteDecision.STOP) afterStop()
+        return decision == WriteDecision.STOP
+    }
+
     /** Der letzte lesende Aufruf liegt nach dem letzten schreibenden, und es gab einen schreibenden. */
     fun lastCallIsRead(): Boolean = calls.lastOrNull() == "read" && calls.any { it != "read" }
 
@@ -880,7 +890,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     private fun create(obj: TargetObject, session: ApplySession): Any {
         val marker = if (ignoresMarker) null else obj.creation.firstOrNull()?.marker ?: UUID.randomUUID().toString()
         if (marker != null && obj.creation.isEmpty()) session.recordCreation(CreationProof(marker))
-        if (session.beforeWrite().also { decisions += it } == WriteDecision.STOP) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED)
+        if (stopped(session)) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED)
         calls += "create"
         val username = (obj.matchValue as TypedValue.Text).value
         user(username)?.let { return ProvisioningResult(ProvisioningResult.Outcome.ALREADY_PRESENT) }
@@ -910,7 +920,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         user: User,
         failures: MutableList<ConnectorFailure>,
     ): ProvisioningResult? {
-        if (session.beforeWrite().also { decisions += it } == WriteDecision.STOP) {
+        if (stopped(session)) {
             return ProvisioningResult(ProvisioningResult.Outcome.STOPPED, user.id, firstUnknown(failures).takeIf { stoppedNamesUnknown })
         }
         calls += "write:$key"

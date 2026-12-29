@@ -378,6 +378,7 @@ class AuftragssperrfolgeDurchstichTest {
     @ParameterizedTest
     @EnumSource(TenantState::class, names = ["SUSPENDED", "DELETION_PENDING"])
     fun `der erste Schreibaufruf wartet auf das Aufheben`(state: TenantState) {
+        ziel.withMarker = false
         identity(tenant)
         lateinit var before: List<String>
         ziel.onApply = {
@@ -390,6 +391,7 @@ class AuftragssperrfolgeDurchstichTest {
         assertEquals(before, rows(tenant))
         assertEquals(0, ziel.writes)
         assertEquals(2, ziel.calls)
+        assertEquals(1, ziel.stops)
         assertEquals(0, accounts())
         ziel.onApply = {}
         change(setup, tenant, TenantState.ACTIVE)
@@ -412,6 +414,8 @@ class AuftragssperrfolgeDurchstichTest {
     /**
      * @spec LH-FA-37 Boundary Sperre während einer Anlage und eines Entzugs
      * @spec SEC-31 (c) die zweite Zuordnung besteht während der Sperre fort
+     * @spec SPEC-253 Nr. 10 b) Merkmal der Aktivierung nach der Verifikation am Konto
+     * @spec SPEC-319 Nr. 6 Das Merkmal bleibt über die erste Anlage hinaus gesetzt
      * @spec SPEC-301 Nr. 6 a) (2) Active Directory hält auch das ausstehende Aktivieren am Paar fest
      */
     @ParameterizedTest
@@ -456,6 +460,7 @@ class AuftragssperrfolgeDurchstichTest {
         assertEquals(2, states(tenant).count { it == "IN_PROGRESS" })
         assertEquals(before, rows(tenant))
         assertEquals(calls, ziel.calls)
+        assertEquals(1, ziel.stops)
         assertEquals(1, existing.grants.size)
         assertEquals(1, accounts())
         val id = ziel.users.keys.single { it != existing.id }
@@ -475,6 +480,11 @@ class AuftragssperrfolgeDurchstichTest {
         assertEquals(writes + 1, ziel.writes)
         assertEquals(setOf(existing.id, id), ziel.users.keys)
         assertEquals(2, accounts())
+        val pending = if (ad) "true" else "fehlt"
+        assertEquals(List(2) { pending }, query(
+            "SELECT coalesce(activation_pending::text, 'fehlt') FROM $ACCOUNTS WHERE tenant_id = ?",
+            tenant.value,
+        ))
         assertEquals(listOf(id), query(
             "SELECT external_id FROM iam_target_pair WHERE tenant_id = ? AND subject_id = ?",
             tenant.value, created.toString(),

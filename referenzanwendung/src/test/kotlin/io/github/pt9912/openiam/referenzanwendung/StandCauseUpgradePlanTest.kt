@@ -74,16 +74,21 @@ class StandCauseUpgradePlanTest {
     /** @spec SPEC-402 Nr. 7 h) Der historische Einrichtungssatz hält alte Namen und fachliche Aliaspositionen. */
     @Test
     fun `Legacyprofil liest die vollstaendige historische Positionen und Relationsinventur`() {
-        val source = checkNotNull(javaClass.getResourceAsStream("/durchstich/schema/stand-cause-legacy-layouts.yaml"))
-            .use { tableMap(it.readAllBytes()) }
+        val layouts = checkNotNull(javaClass.getResourceAsStream("/durchstich/schema/stand-cause-legacy-layouts.yaml"))
+            .use { it.readAllBytes().decodeToString() }
+        val source = tableMap(layouts.encodeToByteArray())
         val inventory = PostgresReplayInventory.layouts(setOf("identity", "role", "account"),
             setOf("identity_responsible", "role_assignment", "account_of"))
         val types = LegacyStandCauseSetup.types(source, inventory.manifest, "legacy-v1")
         assertEquals(inventory.manifest, LegacyStandCauseSetup.inventory().manifest)
         assertEquals(listOf("account", "identity", "role"), types.map { it.typeId })
         assertTrue(types.all { it.version == "legacy-v1" })
-        assertEquals(setOf("target_id", "targetId", "external_id", "externalId", "state", "service_account",
-            "serviceAccount", "stable_id", "stableId", "account_of"), types[0].members)
+        val account = setOf("target_id", "targetId", "external_id", "externalId", "state", "service_account",
+            "serviceAccount", "stable_id", "stableId", "account_of")
+        assertEquals(account + setOf("activation_pending", "activationPending"), types[0].members)
+        val earlier = layouts.lines().filterNot { "activation_pending:" in it }.joinToString("\n")
+        val previous = LegacyStandCauseSetup.types(tableMap(earlier.encodeToByteArray()), inventory.manifest, "legacy")
+        assertEquals(account, previous[0].members)
         assertEquals(setOf("x_given_name", "x_family_name", "x_email", "x_department", "x_display_name",
             "identity_responsible"), types[1].members)
         assertEquals(setOf("name", "permissions", "approval_required", "approvalRequired", "role_assignment"),

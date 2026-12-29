@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.TargetObjectState
@@ -159,6 +160,37 @@ class AuftragsunterbrechungTest : ProvisioningFixture() {
         for (state in listOf(TenantState.SUSPENDED, TenantState.DELETION_PENDING)) {
             AuftragsunterbrechungTest().interrupted(point, state, revoke = false)
         }
+    }
+
+    /**
+     * @spec SPEC-301 Nr. 6 a) (1) die Sperre beendet den Versuch auch in der Wiederholung nach CONFLICT
+     * @spec SEC-31 (c) Aufheben vor Rückgabe von STOPPED lässt den Auftrag unverändert
+     */
+    @Test
+    fun `nach einem Konflikt beendet die Sperre den Versuch auch bei sofortigem Aufheben`() {
+        prepare(revoke = true)
+        lateinit var before: ProvisioningOrder
+        target.onApply = {
+            before = current()
+            records.failUpdateWhen = {
+                records.failUpdateWhen = { null }
+                change(TenantState.SUSPENDED)
+                TransactionFailed(TransactionFailed.Kind.CONFLICT)
+            }
+        }
+        target.afterStop = { change(TenantState.ACTIVE) }
+
+        run.runProvisioning(tenant)
+
+        assertEquals(listOf(WriteDecision.STOP), target.decisions)
+        assertTrue(tenantsActive())
+        assertEquals(before, current())
+        assertEquals(listOf("read"), target.calls)
+        assertTrue(audit.events.isEmpty())
+        target.onApply = {}
+        clock.advance(ProvisioningLimits.LEASE)
+        run.runProvisioning(tenant)
+        assertEquals(OrderState.VERIFIED, current().state)
     }
 
     private fun delivered(state: TenantState, ad: Boolean) {

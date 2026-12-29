@@ -12,6 +12,7 @@ internal object LegacyStandCauseSetup {
     private val aliases = mapOf(
         "approval_required" to "approvalRequired", "target_id" to "targetId", "external_id" to "externalId",
         "service_account" to "serviceAccount", "stable_id" to "stableId",
+        "activation_pending" to "activationPending",
     )
     private val relationSources = mapOf(
         "identity_responsible" to "identity", "role_assignment" to "role", "account_of" to "account",
@@ -24,9 +25,12 @@ internal object LegacyStandCauseSetup {
         val expected = inventory().manifest.lineSequence().toSet()
         require(layoutManifest.lineSequence().toSet() == expected) { "Abweichende historische Layoutinventur" }
         relationSources.forEach { (relation, type) -> requireSource(source, relation, type) }
-        return attributes.map { (type, fields) ->
+        return attributes.map { (type, required) ->
             val declaration = source.getValue("obj_$type") as Map<*, *>
             val columns = declaration["columns"] as Map<*, *>
+            val fields = if (type == "account" && "activation_pending" in columns) {
+                required + "activation_pending"
+            } else required
             require(columns.keys == framework + fields) { "Abweichende historische Attributzuordnung" }
             val members = fields + fields.mapNotNull(aliases::get) + relationSources.filterValues { it == type }.keys
             StandCauseSetupType(type, revision, members)

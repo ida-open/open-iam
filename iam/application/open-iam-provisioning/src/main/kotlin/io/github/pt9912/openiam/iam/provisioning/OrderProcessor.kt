@@ -889,16 +889,18 @@ class OrderProcessor(
         }
 
         private fun writeTransition(transition: Transition, alongside: (Transaction) -> Unit = {}): Boolean {
-            var held = false
-            val written = transactions.changing(current.tenantId) { tx, now, _ ->
-                held = true
-                transition.next(current, now)?.takeIf { next ->
-                    held = orders.write(tx, next.tenantId, current, next) { alongside(tx) }
-                    held
-                }
+            var written: ProvisioningOrder? = null
+            val held = transactions.changing(current.tenantId) { tx, now, _ ->
+                val next = transition.next(current, now)
+                written = next
+                next == null || orders.write(tx, next.tenantId, current, next) { alongside(tx) }
             }
-            if (written != null) current = written else if (!held) lost = true
-            return written != null
+            if (held != true) {
+                lost = true
+                return false
+            }
+            current = written ?: return false
+            return true
         }
 
         /**

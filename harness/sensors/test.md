@@ -121,8 +121,10 @@ nach der Auswahl gesperrten Mandanten, die Lease nach einer Wartezeit und das Ü
 den Objektport und beim Anwenden des Löschprotokolls (`SPEC-386`, `SPEC-441`, `SPEC-301`). · seit slice-785
 
 `AuftragsunterbrechungTest` prüft Entzüge und Erweiterungen bei einer Sperre oder Löschvormerkung während der
-Bearbeitung. Er vergleicht Aufträge, Paar, Konto, Audit und Zielaufrufe und prüft das Fortsetzen nach Ablauf der
-Lease einschließlich der Zählergrenzen sowie die Kennung der Anlage und das ausstehende Aktivieren.
+Bearbeitung, auch bei einer wiederholten Transaktion nach `CONFLICT`. Er vergleicht Aufträge, Paar, Konto, Audit und
+Zielaufrufe und prüft das Fortsetzen nach Ablauf der Lease einschließlich der Zählergrenzen sowie die Kennung der
+Anlage und das ausstehende Aktivieren. `StandCauseUpgradePlanTest` vergleicht die historischen Kontopositionen
+mit und ohne das Merkmal der Aktivierung.
 · seit slice-788
 
 ## Testbindung des Transaktionsbudgets
