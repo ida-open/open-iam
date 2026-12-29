@@ -40,7 +40,7 @@ abstract class ProvisioningFixture {
     protected val relations = MemoryRelationStore(objects.standCauses)
     protected val audit = RecordingAuditWriter()
     protected val counters = MemoryCounters()
-    protected val uow = MemoryUnitOfWork(listOf(records, relations, objects, audit))
+    protected val uow = MemoryUnitOfWork(listOf(records, relations, objects, audit, counters))
     protected val target = FakeTarget { clock.now }
     protected val role = UUID.fromString("00000000-0000-0000-0000-00000000000a")
     protected val identity = UUID.fromString("00000000-0000-0000-0000-000000000001")

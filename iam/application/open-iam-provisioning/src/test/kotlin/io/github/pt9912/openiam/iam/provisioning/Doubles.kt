@@ -134,9 +134,14 @@ class MemoryUnitOfWork(private val stores: List<Snapshottable>) : UnitOfWork {
  * Rechtezähler des Falls: `ADVANCE` erhöht den Stand des Mandanten. [onLock] läuft bei jeder Anforderung mit ihrer Art,
  * vor der Wirkung, etwa um eine Wartezeit an der Sperre zu stellen.
  */
-class MemoryCounters : CounterStore {
+class MemoryCounters : CounterStore, Snapshottable {
     var onLock: (CounterMode) -> Unit = {}
-    private val rights = mutableMapOf<TenantId, Long>()
+    private var rights = mutableMapOf<TenantId, Long>()
+
+    override fun snapshot(): () -> Unit {
+        val copy = rights.toMutableMap()
+        return { rights = copy }
+    }
 
     override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?): Long {
         check(tx.scope == TransactionScope.Tenant(tenantId) && counter == CounterKey.Rights && expected == null)
@@ -653,6 +658,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
 
     /** Jeder lesende Aufruf (`read`) und jeder gesendete schreibende (`write:<Schlüssel>`, `create`) in der Reihenfolge der Aufrufe. */
     val calls = mutableListOf<String>()
+    val decisions = mutableListOf<WriteDecision>()
 
     /** Der letzte lesende Aufruf liegt nach dem letzten schreibenden, und es gab einen schreibenden. */
     fun lastCallIsRead(): Boolean = calls.lastOrNull() == "read" && calls.any { it != "read" }
@@ -874,7 +880,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     private fun create(obj: TargetObject, session: ApplySession): Any {
         val marker = if (ignoresMarker) null else obj.creation.firstOrNull()?.marker ?: UUID.randomUUID().toString()
         if (marker != null && obj.creation.isEmpty()) session.recordCreation(CreationProof(marker))
-        if (session.beforeWrite() == WriteDecision.STOP) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED)
+        if (session.beforeWrite().also { decisions += it } == WriteDecision.STOP) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED)
         calls += "create"
         val username = (obj.matchValue as TypedValue.Text).value
         user(username)?.let { return ProvisioningResult(ProvisioningResult.Outcome.ALREADY_PRESENT) }
@@ -904,7 +910,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         user: User,
         failures: MutableList<ConnectorFailure>,
     ): ProvisioningResult? {
-        if (session.beforeWrite() == WriteDecision.STOP) {
+        if (session.beforeWrite().also { decisions += it } == WriteDecision.STOP) {
             return ProvisioningResult(ProvisioningResult.Outcome.STOPPED, user.id, firstUnknown(failures).takeIf { stoppedNamesUnknown })
         }
         calls += "write:$key"

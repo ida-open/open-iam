@@ -29,11 +29,16 @@ import java.util.concurrent.atomic.AtomicInteger
  * über seine Kennung gefundener Benutzer behält seinen Namen.
  */
 internal class Speicherziel : ProvisioningTarget {
-    class User(val id: String, val username: String, val marker: String) {
+    class User(val id: String, val username: String, val marker: String?) {
         val grants: MutableSet<TargetGrant> = ConcurrentHashMap.newKeySet()
     }
 
-    override val targetType = "keycloak"
+    override var targetType = "keycloak"
+    var withMarker = true
+
+    /** Falls gesetzt, erhält jeder Entzug seine eigene Freigabe und meldet anschließend die Wirkung. */
+    @Volatile
+    var afterRevocation: (() -> Unit)? = null
     val users = ConcurrentHashMap<String, User>()
     private val called = AtomicInteger()
     private val written = AtomicInteger()
@@ -76,6 +81,15 @@ internal class Speicherziel : ProvisioningTarget {
         val obj = command.obj
         val user = obj.externalId?.let(users::get) ?: create(obj, session) ?: return STOPPED
         val wanted = obj.assignments ?: user.grants.toList()
+        val revoked = afterRevocation
+        if (revoked != null) {
+            for (grant in user.grants - wanted.toSet()) {
+                if (session.beforeWrite() == WriteDecision.STOP) return STOPPED
+                check(user.grants.remove(grant))
+                written.incrementAndGet()
+                revoked()
+            }
+        }
         for (change in listOf({ user.grants.retainAll(wanted.toSet()) }, { user.grants.addAll(wanted) })) {
             if (wanted.toSet() == user.grants) break
             if (session.beforeWrite() == WriteDecision.STOP) return STOPPED
@@ -85,8 +99,8 @@ internal class Speicherziel : ProvisioningTarget {
     }
 
     private fun create(obj: TargetObject, session: ApplySession): User? {
-        val marker = obj.creation.firstOrNull()?.marker ?: UUID.randomUUID().toString()
-        if (obj.creation.isEmpty()) session.recordCreation(CreationProof(marker))
+        val marker = if (withMarker) obj.creation.firstOrNull()?.marker ?: UUID.randomUUID().toString() else null
+        if (marker != null && obj.creation.isEmpty()) session.recordCreation(CreationProof(marker))
         if (session.beforeWrite() == WriteDecision.STOP) return null
         check(named(obj) == null) { "Der Name ist im Ziel vergeben" }
         val user = User(UUID.randomUUID().toString(), checkNotNull(name(obj)), marker)

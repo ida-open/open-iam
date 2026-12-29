@@ -504,6 +504,11 @@ Zuweisung, Aktivierung und Überholen fest, und keine dabei offene Transaktion d
 hält eine offen. Ein nach der Auswahl gesperrter Mandant behält seinen Auftrag unverändert; der Mandant dahinter läuft.
 · seit slice-785
 
+Bei Sperre oder Löschvormerkung prüft `AuftragssperrfolgeDurchstichTest` die erste Schreibfreigabe und zwei
+gleichzeitig laufende Aufträge. Der zweite Entzug wartet, die Antwort auf eine Anlage erreicht den Nachweis, und
+nach dem Aufheben führt der Worker beide Aufträge am Speicherziel zu Ende. Der Zieltyp Active Directory prüft
+hier das ausstehende Aktivieren am Paar. · seit slice-788
+
 ## Start mit Restore-Angabe
 
 `RestoreAngabePostgresTest` stellt die Datenhaltung als Kopie der Datenbank wieder her, während die Ablage ihren Stand

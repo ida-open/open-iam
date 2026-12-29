@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -27,6 +28,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.IamBackgroundWork
+import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningRecords
 import java.sql.DriverManager
 import java.time.Duration
@@ -368,6 +370,117 @@ class AuftragssperrfolgeDurchstichTest {
         assertEquals(listOf("VERIFIED"), drained())
     }
 
+    /**
+     * @spec SEC-31 (c) Sperre nach dem Lesen und vor der ersten Schreibfreigabe
+     * @spec SPEC-301 Nr. 6 a) (1) der Auftrag wartet und liest bei der Fortsetzung
+     * @spec LH-FA-37 Boundary der Mandant ruht während der Sperre
+     */
+    @ParameterizedTest
+    @EnumSource(TenantState::class, names = ["SUSPENDED", "DELETION_PENDING"])
+    fun `der erste Schreibaufruf wartet auf das Aufheben`(state: TenantState) {
+        identity(tenant)
+        lateinit var before: List<String>
+        ziel.onApply = {
+            before = rows(tenant)
+            change(setup, tenant, state)
+        }
+
+        assertEquals(1, work(setup).get(LIMIT, TimeUnit.SECONDS).processed)
+
+        assertEquals(before, rows(tenant))
+        assertEquals(0, ziel.writes)
+        assertEquals(2, ziel.calls)
+        assertEquals(0, accounts())
+        ziel.onApply = {}
+        change(setup, tenant, TenantState.ACTIVE)
+        assertEquals(listOf("VERIFIED"), drained())
+        assertEquals(1, ziel.users.size)
+    }
+
+    /**
+     * @spec LH-FA-37 Boundary Sperre während einer Anlage ohne Kennzeichen und eines Entzugs
+     * @spec SEC-31 (c) die zweite Zuordnung besteht während der Sperre fort
+     * @spec SPEC-301 Nr. 6 a) (1) und (2) Aufträge unverändert und gelieferte Kennung am Nachweis
+     */
+    @ParameterizedTest
+    @EnumSource(TenantState::class, names = ["SUSPENDED", "DELETION_PENDING"])
+    fun `die Antwort ohne Kennzeichen belegt die Anlage und der zweite Entzug wartet`(state: TenantState) {
+        ziel.withMarker = false
+        interruptBoth(state, ad = false)
+    }
+
+    /**
+     * @spec LH-FA-37 Boundary Sperre während einer Anlage und eines Entzugs
+     * @spec SEC-31 (c) die zweite Zuordnung besteht während der Sperre fort
+     * @spec SPEC-301 Nr. 6 a) (2) Active Directory hält auch das ausstehende Aktivieren am Paar fest
+     */
+    @ParameterizedTest
+    @EnumSource(TenantState::class, names = ["SUSPENDED", "DELETION_PENDING"])
+    fun `das Speicherziel mit Active Directory hält die ausstehende Aktivierung für die Fortsetzung fest`(
+        state: TenantState,
+    ) {
+        ziel.targetType = "active-directory"
+        interruptBoth(state, ad = true)
+    }
+
+    /** Der erste Worker wartet nach einem Entzug am Ziel, der zweite erhält die Antwort erst während der Sperre. */
+    private fun interruptBoth(state: TenantState, ad: Boolean) {
+        val subject = identity(tenant)
+        assertEquals(listOf("VERIFIED"), drained())
+        val existing = ziel.users.values.single()
+        existing.grants += TargetGrant("REALM_ROLE", "viewer")
+        existing.grants += TargetGrant("GROUP", "/berichte")
+        rename(setup, subject)
+        val first = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        ziel.afterRevocation = {
+            first.countDown()
+            check(release.await(LIMIT * 3, TimeUnit.SECONDS))
+        }
+        val revocation = work(app(WORKER))
+        assertTrue(first.await(LIMIT, TimeUnit.SECONDS))
+        val created = createIdentity(tenant, "zweite-anlage", "grace-$run@example.org")
+        lateinit var before: List<String>
+        var calls = 0
+        ziel.afterCreate = {
+            before = rows(tenant)
+            calls = ziel.calls
+            change(setup, tenant, state)
+        }
+        try {
+            assertEquals(1, work(setup).get(LIMIT, TimeUnit.SECONDS).processed)
+        } finally {
+            release.countDown()
+        }
+        assertEquals(1, revocation.get(LIMIT, TimeUnit.SECONDS).processed)
+        assertEquals(2, states(tenant).count { it == "IN_PROGRESS" })
+        assertEquals(before, rows(tenant))
+        assertEquals(calls, ziel.calls)
+        assertEquals(1, existing.grants.size)
+        assertEquals(1, accounts())
+        val id = ziel.users.keys.single { it != existing.id }
+        assertEquals(listOf(id), query(
+            "SELECT delivered_id FROM iam_account_creation WHERE tenant_id = ? AND object_id = ?",
+            tenant.value, created.toString(),
+        ))
+        assertEquals(listOf(ad.toString()), query(
+            "SELECT activation_pending::text FROM iam_target_pair WHERE tenant_id = ? AND subject_id = ?",
+            tenant.value, created.toString(),
+        ))
+        val writes = ziel.writes
+        ziel.afterCreate = {}
+        change(setup, tenant, TenantState.ACTIVE)
+        assertEquals(List(3) { "VERIFIED" }, drained())
+        assertTrue(existing.grants.isEmpty())
+        assertEquals(writes + 1, ziel.writes)
+        assertEquals(setOf(existing.id, id), ziel.users.keys)
+        assertEquals(2, accounts())
+        assertEquals(listOf(id), query(
+            "SELECT external_id FROM iam_target_pair WHERE tenant_id = ? AND subject_id = ?",
+            tenant.value, created.toString(),
+        ))
+    }
+
     enum class Zielpunkt { LESEN, SCHREIBEN, ANTWORT }
 
     private fun app(name: String, probe: Sperrhalt? = null): Basiskomposition = Basiskomposition(
@@ -392,7 +505,7 @@ class AuftragssperrfolgeDurchstichTest {
     private fun bind(app: Basiskomposition, id: TenantId) {
         val secret = SecretRef("referenzanwendung", targetId(id))
         val binding = Basiskomposition.keycloakOperatorBinding(id, endpoint, secret, targetId(id))
-        app.operatorBindings.apply(id, listOf(binding), emptyList())
+        app.operatorBindings.apply(id, listOf(binding.copy(adapterType = ziel.targetType)), emptyList())
     }
 
     private fun targetId(id: TenantId) = "ziel-${id.value}"
@@ -414,13 +527,17 @@ class AuftragssperrfolgeDurchstichTest {
         setup.unitOfWork.execute(TransactionScope.Tenant(id)) { tx ->
             insertLegacyRole(tx, id, Basiskomposition.ROLLE_BERICHTE, "berichte", Basiskomposition.REPORTS_READ, false)
         }
-        val values = mapOf(
-            "x_given_name" to TypedValue.Text("Ada"), "x_family_name" to TypedValue.Text("Lovelace"),
-            "x_email" to TypedValue.Text(mail(id)),
-        )
-        val created = setup.commands.create(context(id), ObjectCreation("anlage", "identity", values)).objectId
+        val created = createIdentity(id, "anlage", mail(id))
         assertEquals(listOf("PENDING"), states(id))
         return created
+    }
+
+    private fun createIdentity(id: TenantId, command: String, email: String): UUID {
+        val values = mapOf(
+            "x_given_name" to TypedValue.Text("Ada"), "x_family_name" to TypedValue.Text("Lovelace"),
+            "x_email" to TypedValue.Text(email),
+        )
+        return setup.commands.create(context(id), ObjectCreation(command, "identity", values)).objectId
     }
 
     /** Überholt den Auftrag: Das Abgleichsmerkmal der Identität erhält einen neuen Wert. */
@@ -458,7 +575,12 @@ class AuftragssperrfolgeDurchstichTest {
     private fun change(app: Basiskomposition, id: TenantId, state: TenantState) =
         app.unitOfWork.execute(TransactionScope.Tenant(id)) { tx ->
             val previous = checkNotNull(app.tenants.find(tx, id, LockMode.EXCLUSIVE))
-            check(app.tenants.update(tx, previous.copy(state = state, version = previous.version + 1), previous.version))
+            val locks = if (state == TenantState.ACTIVE)
+                previous.locks.dropLast(1) + previous.locks.last().copy(until = now)
+                else previous.locks + TenantLock(now)
+            check(app.tenants.update(tx, previous.copy(
+                state = state, version = previous.version + 1, since = now, locks = locks,
+            ), previous.version))
         }
 
     private fun accountThenPair(app: Basiskomposition, identity: UUID) =

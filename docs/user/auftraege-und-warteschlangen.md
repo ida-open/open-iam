@@ -156,6 +156,16 @@ eine der Neuberechnungen, die daraus entstanden sind, gilt der Abschnitt [Neuber
 
 Ein Provisionierungsauftrag bringt ein Zielsystem auf den Sollzustand für ein Quellobjekt.
 
+**Bei einer [Mandantensperre](mandanten-verwalten.md#einen-mandanten-sperren) oder Löschvormerkung** ruht auch
+ein begonnener Auftrag. Er behält Zustand, Zähler und Fehlercodes. Es entsteht kein Auftragsereignis. Ein bereits
+freigegebener Aufruf kann noch wirken, auch ein zugehöriges Lesen der Kennung. Bestätigt das Ziel eine Anlage,
+hält das Framework die Kennung am Nachweis fest und bei Active Directory am Paar, dass das Aktivieren aussteht.
+
+Nach dem Aufheben und Ablauf der Lease liest der Worker zuerst den Istzustand. Das belegte Konto erkennt er als
+eigenes und holt ausstehende Änderungen nach. Begann die Sperre während der Lease, zählt deren Ablauf nicht als
+lesende Wiederholung. Auch nach einer Unterbrechung im letzten zulässigen Versuch darf der Worker einen weiteren
+beginnen.
+
 **Zustände:** `PENDING`, `IN_PROGRESS`, `RETRYABLE`, `RECONCILING`, `VERIFIED`,
 `QUARANTINED`, `DISCARDED` und, nach einem Restore zurückgehalten, `HELD`. Welche selbsttätig weiterlaufen und was sie
 bedeuten, steht im Absatz „Zustände“ von [Provisionierungsaufträge überwachen und

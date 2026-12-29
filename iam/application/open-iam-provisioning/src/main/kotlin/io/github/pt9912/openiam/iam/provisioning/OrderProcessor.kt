@@ -56,8 +56,8 @@ import kotlin.random.Random
  * `apply` mit derselben Command-ID, danach erneut lesen; `VERIFIED` erst nach dem Lesen ohne Differenz. Jeder Übergang
  * wird per Compare-and-Set auf `leaseVersion` und `version` geschrieben; scheitert er, verwirft der Lauf sein Ergebnis.
  * Aufrufe des Ziels liegen außerhalb jeder Transaktion. Jede ändernde Transaktion läuft über [OrderTransactions] und
- * sperrt nach dem Rechtezähler das `account`, das Paar, den Auftrag und den Nachweis der Anlage in dieser Folge, die
- * Übernahme davor den Mandantensatz (SPEC-386 Nr. 6). Aufträge eines Paars laufen in der Reihenfolge ihrer
+ * sperrt nach dem Rechtezähler den Mandantensatz, das `account`, das Paar, den Auftrag und den Nachweis der Anlage
+ * in dieser Folge (SPEC-386 Nr. 6, SPEC-301 Nr. 6 a)). Aufträge eines Paars laufen in der Reihenfolge ihrer
  * `desiredVersion`; ein überholter Auftrag geht ohne weiteren schreibenden Aufruf nach `DISCARDED`. Ein Aufruf von
  * `runDue` bearbeitet höchstens [groupSize] Aufträge (SPEC-531 Nr. 1); vor jedem schreibenden Aufruf gilt die Lease
  * noch mindestens das Schreibbudget aus den Zeitgrenzen der Bindung und wird verlängert (SPEC-119 Nr. 3). Mit
@@ -112,7 +112,7 @@ class OrderProcessor(
         ids, TRANSACTION_MAX_ATTEMPTS, standCauses, lookupKeys, observability)
 
     private val bindings = bindings.associateBy { it.tenantId to it.targetId }
-    private val transactions = OrderTransactions(unitOfWork, counters, clock, transactionAttempts)
+    private val transactions = OrderTransactions(unitOfWork, counters, tenants, clock, transactionAttempts)
     private val orders = OrderWriter(records, audit, clock, ids)
     private val accounts = Accounts(objects, relations, records, clock, standCauses)
     private val exemptions = ExemptionGuard(unitOfWork, records, lookupKeys)
@@ -209,7 +209,7 @@ class OrderProcessor(
             "Auftrag ${order.orderId} im Mandanten ${order.tenantId.value}: Ziel ${order.targetId} ist nicht gebunden",
         )
         try {
-            transactions.changing(order.tenantId) { tx, now ->
+            transactions.changing(order.tenantId) { tx, now, _ ->
                 val failure = ConnectorFailure(ErrorClass.RETRYABLE)
                 orders.write(tx, order.tenantId, order, OrderStateMachine.readFailed(order, failure, now, random))
             }
@@ -224,9 +224,8 @@ class OrderProcessor(
      * Sperre des Mandanten auf, bis die Übernahme festgeschrieben ist.
      */
     private fun claim(candidate: ProvisioningOrder): Claimed? =
-        transactions.changing(candidate.tenantId) { tx, now ->
+        transactions.changing(candidate.tenantId) { tx, now, tenant ->
             val tenantId = candidate.tenantId
-            if (tenants.find(tx, tenantId, LockMode.SHARED)?.state != TenantState.ACTIVE) return@changing null
             val locked = records.get(
                 tx,
                 tenantId,
@@ -255,7 +254,7 @@ class OrderProcessor(
                 return@changing null
             }
             if (earlierOpen(tx, order)) return@changing null
-            val next = OrderStateMachine.claim(order, now)
+            val next = OrderStateMachine.claim(order, now, tenant.locks)
             if (!orders.write(tx, tenantId, order, next)) return@changing null
             if (next.state == OrderState.QUARANTINED) {
                 null
@@ -340,8 +339,7 @@ class OrderProcessor(
 
         fun run() {
             refreshEvidence()
-            val state = read(desired)
-            if (lost) return
+            val state = read(desired) ?: return
             val failure = state.failure
             if (failure != null) return finish(readFailed(failure))
             val match = state.matches.singleOrNull()
@@ -459,6 +457,7 @@ class OrderProcessor(
          * danach endet der Auftrag mit ihm.
          */
         private fun execute(goal: TargetObject, match: ObservedObject?, blocked: Blocked?) {
+            if (current.attempts >= ProvisioningLimits.MAX_ATTEMPTS) return finish(mismatch(readable = true))
             writing = Writing(match, revocationsOnly = blocked != null)
             val command = ProvisioningCommand(
                 current.commandId,
@@ -535,7 +534,7 @@ class OrderProcessor(
             rejection: ConnectorFailure,
             rejected: List<RejectedRevocation>?,
         ) {
-            val state = read(goal)
+            val state = read(goal) ?: return
             val failure = state.failure
             val match = state.matches.singleOrNull()
             finish(
@@ -580,7 +579,8 @@ class OrderProcessor(
          * nächste Lauf es mit seiner Kennung, sonst endet der Auftrag mit `SCOPE_VIOLATION` (SPEC-365 Nr. 2).
          */
         private fun alreadyPresent(goal: TargetObject) {
-            val match = read(goal.copy(creation = creations)).matches.singleOrNull()
+            val state = read(goal.copy(creation = creations)) ?: return
+            val match = state.matches.singleOrNull()
             if (match != null && !holdActivation(match)) return
             if (match != null && managed(match)) {
                 finish(mismatch(readable = true))
@@ -597,6 +597,7 @@ class OrderProcessor(
         private fun verify(goal: TargetObject, blocked: Blocked?) {
             val state =
                 read(if (blocked?.byExemption == true) desired.copy(externalId = goal.externalId) else goal)
+                    ?: return
             val match = state.matches.singleOrNull()
             val failure = state.failure
             when {
@@ -671,10 +672,10 @@ class OrderProcessor(
          * und ohne Wirkung, wenn sie fehlt. [write] erhält das gesperrte Paar.
          */
         private fun whileLeased(write: (Transaction, TargetPair?) -> Unit): Boolean {
-            val held = !lost && transactions.changing(current.tenantId) { tx, _ ->
+            val held = !lost && transactions.changing(current.tenantId) { tx, _, _ ->
                 val pair = accounts.lockPair(tx, current)
                 (orders.leased(tx, current) != null).also { if (it) write(tx, pair) }
-            }
+            } == true
             if (!held) lost = true
             return held
         }
@@ -732,7 +733,13 @@ class OrderProcessor(
         private fun permitted(obj: TargetObject = desired): TargetObject =
             obj.copy(assignments = obj.assignments?.filter(::inPositiveList))
 
-        private fun read(obj: TargetObject): TargetState = try {
+        /** Ohne aktiven Mandanten endet der Versuch vor dem Zielaufruf (SPEC-301 Nr. 6 a)). */
+        private fun read(obj: TargetObject): TargetState? {
+            if (!transactions.permitsRead(current.tenantId)) return null
+            return readTarget(obj)
+        }
+
+        private fun readTarget(obj: TargetObject): TargetState = try {
             binding.target.readState(
                 ref,
                 permitted(obj).copy(externalId = obj.externalId ?: known, creation = creations,
@@ -814,15 +821,19 @@ class OrderProcessor(
         }
 
         /**
-         * Speichert die gelieferte Kennung am Paar in eigener Transaktion, auch nach einer Übernahme, nicht nach dem
-         * Löschen des Quellobjekts (SPEC-365 Nr. 3 a)); danach am Auftrag, solange dieser Lauf ihn führt. Die Lease
+         * Speichert die gelieferte Kennung am Nachweis in eigener Transaktion, auch nach einer Übernahme oder Sperre,
+         * solange das Paar besteht (SPEC-365 Nr. 3 a)). Nur im aktiven Mandanten folgt der Auftrag. Die Lease
          * gilt hier bis zur Übernahme, auch nach ihrem Ablauf.
          */
         override fun recordDelivered(externalId: String) {
-            transactions.changing(current.tenantId) { tx, _ ->
+            val active = transactions.delivered(current.tenantId) { tx ->
                 val pair = accounts.lockPair(tx, current)
                 val leased = orders.leased(tx, current) != null
                 accounts.delivered(tx, current, pair, externalId, deliveredBefore, leased)
+            }
+            if (!active) {
+                lost = true
+                return
             }
             refreshEvidence()
             store(Transition { order, _ -> order.copy(externalId = externalId, version = order.version + 1) })
@@ -878,8 +889,9 @@ class OrderProcessor(
         }
 
         private fun writeTransition(transition: Transition, alongside: (Transaction) -> Unit = {}): Boolean {
-            var held = true
-            val written = transactions.changing(current.tenantId) { tx, now ->
+            var held = false
+            val written = transactions.changing(current.tenantId) { tx, now, _ ->
+                held = true
                 transition.next(current, now)?.takeIf { next ->
                     held = orders.write(tx, next.tenantId, current, next) { alongside(tx) }
                     held
@@ -911,11 +923,13 @@ class OrderProcessor(
         }
 
         /**
-         * Sperrt Rechtezähler, `account`, Paar, Auftrag und Nachweis in dieser Folge und schreibt; `null` ohne
+         * Sperrt Rechtezähler, Mandant, `account`, Paar, Auftrag und Nachweis in dieser Folge. `null` ohne
          * Schreiben, wenn der gesperrte Stand ohne [advance] das Konto ändert oder es ohne [reference] ersetzt.
          */
         private fun verifiedUnder(next: ProvisioningOrder, advance: Boolean, reference: AccountReference?): Boolean? =
-            transactions.once(next.tenantId, if (advance) CounterMode.ADVANCE else CounterMode.SHARED) { tx, _ ->
+            transactions.once(
+                next.tenantId, if (advance) CounterMode.ADVANCE else CounterMode.SHARED, inactive = false,
+            ) { tx, _, _ ->
                 val change = accounts.change(tx, next, forUpdate = true)
                 val unprepared = change != null &&
                     (change.changesAccount && !advance || change.replaced && reference == null)

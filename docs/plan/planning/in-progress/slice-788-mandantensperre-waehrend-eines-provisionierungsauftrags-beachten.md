@@ -40,19 +40,16 @@ System danach als eigenes.
 [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md), der den
 gemeinsamen Eingang für ändernde Transaktionen baut. Dieser Slice ergänzt ihn um die Prüfung des Mandanten.
 
-**Ist, gelesen am 2026-12-25:**
+**Stand der Bearbeitung:**
 
-- **Verlangt:** `SPEC-301` Nr. 6 a) sagt ohne Ausnahme „kein Zielaufruf findet statt“ und „Aufträge … bleiben
-  unverändert“; `SEC-31` (c) prüft beides, und
-  [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) b) lässt Aufträge ruhen, auch Entzüge.
-  Das gilt also auch für einen begonnenen Versuch; ausgeführt ist es nirgends. `SPEC-450` Nr. 6 b) und `SPEC-119` Nr. 3
-  zählen auf, was `beforeWrite` prüft, und nennen den Mandanten nicht.
-- **Code:** `OrderProcessor` liest den Mandanten bei der Auswahl fälliger Aufträge (`runTenant`) und unter geteilter
-  Sperre bei jeder Übernahme (`claim`). Ein weiterer Auftrag der Gruppe beginnt nach einer Sperre also nicht. Ein schon
-  übernommener läuft weiter: `beforeWrite` prüft vor jedem schreibenden Aufruf Ausnehmung, Überholung und Lease, nicht
-  den Mandanten.
-- **Günstig:** `beforeWrite` öffnet unmittelbar vor jedem schreibenden Aufruf schon eine Transaktion, die die Lease
-  verlängert. Dort steht die Prüfung ohne zusätzliche Transaktion.
+- `OrderProcessor.runTenant` prüft den Mandanten bei der Auswahl der Gruppe. `OrderTransactions` liest ihn unter
+  geteilter Sperre nach dem Rechtezähler und vor jeder Änderung, auch bei der Übernahme und bei `VERIFIED`.
+  Vor dem Aufruf von `readState` endet eine eigene Transaktion mit der Prüfung.
+- `OrderProcessor.recordDelivered` hält die gelieferte Kennung am Nachweis und bei Active Directory
+  `activationPending` am Paar fest. Auch die getrennte Änderung am Auftrag selbst verlangt einen aktiven Mandanten.
+- Beim Ablauf der Lease gilt für `OrderStateMachine.claim` das halboffene Fenster vom Beginn der Lease einschließlich
+  bis zu ihrem Ende ausschließlich. Eine darin begonnene Sperre lässt die letzte Schreibmöglichkeit für die Fortsetzung
+  frei. Bei ausgeschöpften Versuchen prüft der Worker das Ziel, bevor er eine verbleibende Differenz meldet.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -119,7 +116,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `OrderTransactions.kt` · gemeinsamer Eingang für ändernde Transaktionen; `OrderProcessor.kt` · `read`, `recordDelivered` | update | sperrt nach dem Rechtezähler den Mandantensatz geteilt und schreibt bei jedem Zustand außer `ACTIVE` nichts (Ausnahme: `recordDelivered`, allein Nachweis und Paar); dieselbe Prüfung in eigener kurzer Transaktion am Anfang von `read` |
 | `OrderStateMachine.kt` · `claim` | update | Ablauf der Lease nach einer Sperre zählt nicht als lesende Wiederholung; war der unterbrochene Versuch der letzte zulässige, ist einer mehr erlaubt |
-| Fälle in `open-iam-provisioning/src/test/`, Fälle in `referenzanwendung/src/durchstich/` | neu | Zellen der Matrix |
+| Fälle in `open-iam-provisioning/src/test/`, Fälle in `referenzanwendung/src/durchstich/` | neu und update | Zellen der Matrix und Sperrprotokoll der ändernden Transaktionen |
 | `docs/user/` (Mandant sperren, Provisionierung) | update | was während der Sperre mit laufenden Aufträgen geschieht, samt Grenze |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -235,8 +232,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `open-iam-provisioning` und
 die Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-25, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/uebergebener-befund-ohne-traeger` und
+**Vorgelagert — offene Beobachtungen sichten:** Am 2026-12-29 gegen das
+[Register](../observations/README.md) geprüft: `BEO-ALL/uebergebener-befund-ohne-traeger` und
 `BEO-ALL/tragende-stelle-ohne-fall`.
 
 Alle berührten Sub-Areas GF.

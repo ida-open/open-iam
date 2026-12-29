@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import java.time.Duration
@@ -77,10 +78,18 @@ object OrderStateMachine {
      * unbekanntem Ausgang und eine abgelaufene Lease in `IN_PROGRESS` lesen zuerst (`RECONCILING`); eine abgelaufene
      * Lease ohne gesendeten Aufruf zählt als lesende Wiederholung (SPEC-119 Nr. 3 a)).
      */
-    fun claim(order: ProvisioningOrder, now: Instant): ProvisioningOrder {
+    fun claim(order: ProvisioningOrder, now: Instant): ProvisioningOrder = claim(order, now, emptyList())
+
+    /** Eine Sperre ab Beginn und vor Ende der Lease unterbricht auch den letzten Versuch (SPEC-301 Nr. 6 a)). */
+    internal fun claim(order: ProvisioningOrder, now: Instant, locks: List<TenantLock>): ProvisioningOrder {
         require(isDue(order, now)) { "Auftrag ist nicht fällig" }
         val expired = order.state == OrderState.IN_PROGRESS
-        val readRetries = if (expired && !order.outcomeUnknown) order.readRetries + 1 else order.readRetries
+        val until = order.leaseUntil
+        val interrupted = expired && until != null &&
+            locks.any { it.from >= until.minus(ProvisioningLimits.LEASE) && it.from < until }
+        val retryLast = interrupted && order.outcomeUnknown && order.attempts == ProvisioningLimits.MAX_ATTEMPTS
+        val counts = expired && !interrupted && !order.outcomeUnknown
+        val readRetries = if (counts) order.readRetries + 1 else order.readRetries
         if (readRetries > ProvisioningLimits.MAX_READ_RETRIES) {
             return quarantine(order, RETRIES_EXHAUSTED, null).copy(readRetries = readRetries)
         }
@@ -91,6 +100,7 @@ object OrderStateMachine {
         val leaseUntil = now.plus(ProvisioningLimits.LEASE)
         return order.copy(
             state = state,
+            attempts = if (retryLast) order.attempts - 1 else order.attempts,
             readRetries = readRetries,
             leaseVersion = order.leaseVersion + 1,
             leaseUntil = leaseUntil,
