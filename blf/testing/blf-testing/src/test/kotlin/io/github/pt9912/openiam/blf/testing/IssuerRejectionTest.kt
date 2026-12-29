@@ -52,8 +52,7 @@ class IssuerRejectionTest {
     @Test
     fun `Sammelarbeit erfüllt die Vertragsfälle der Installation`() {
         assertInstallationCoverage(BackgroundWorkScenarios.run("blf-security-summaries") {
-            val fixture = IssuerRejectionWorld()
-            BackgroundWorkSubject(fixture.port, fixture)
+            IssuerRejectionWorld().backgroundSubject()
         })
     }
 

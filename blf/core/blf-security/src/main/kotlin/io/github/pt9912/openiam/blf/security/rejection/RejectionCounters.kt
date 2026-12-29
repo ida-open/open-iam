@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import java.time.Duration
 import java.time.Instant
 import java.time.format.DateTimeFormatterBuilder
+import java.util.Arrays
 
 /** Ein festes Fenster. [total] bleibt auch nach dem Sammelereignis bis zur nächsten Abweisung stehen. */
 internal data class RejectionCounter(
@@ -31,23 +32,59 @@ internal data class RejectionCounter(
 internal class RejectionCounters(private val store: RecordStore) {
     fun due(tx: Transaction, now: Instant, limit: Int): List<String> {
         val query = RecordQuery(index = DUE_INDEX, to = Bound(time(now), inclusive = true), limit = limit)
-        return store.find(tx, null, TABLE, query).records.map {
-            (it.fields.getValue("issuer") as TypedValue.Text).value
+        val page = store.find(tx, null, TABLE, query)
+        check(page.records.size <= limit)
+        val issuers = linkedSetOf<String>()
+        var previous: DueKey? = null
+        for (record in page.records) {
+            val issuer = (record.fields["issuer"] as TypedValue.Text).value
+            val due = checkNotNull(decode(record).due)
+            check(due <= now && issuers.add(issuer))
+            val current = DueKey(due, issuer)
+            check(previous == null || previous < current)
+            previous = current
         }
+        page.next?.let { cursor ->
+            val last = checkNotNull(previous)
+            check(cursor.position == listOf(time(last.due), TypedValue.Text(last.issuer)))
+        }
+        return issuers.toList()
+    }
+
+    /** Die Textspalte ordnet bei gleicher Fälligkeit nach Unicode-Codepunkten. */
+    private data class DueKey(val due: Instant, val issuer: String) : Comparable<DueKey> {
+        override fun compareTo(other: DueKey): Int = if (due == other.due) {
+            Arrays.compareUnsigned(issuer.toByteArray(), other.issuer.toByteArray())
+        } else due.compareTo(other.due)
     }
 
     /** Die Sperre gilt bis zum Transaktionsende auch bei fehlender Zeile. */
     fun lock(tx: Transaction, issuer: String): RejectionCounter? {
-        val key = listOf(TypedValue.Text(issuer))
-        val row = store.get(tx, null, TABLE, key, LockMode.EXCLUSIVE)?.fields ?: return null
-        fun number(name: String) = (row.getValue(name) as TypedValue.Integer).value
-        fun instant(name: String) = Instant.parse((row.getValue(name) as TypedValue.Text).value)
+        val key = TypedValue.Text(issuer)
+        val record = store.get(tx, null, TABLE, listOf(key), LockMode.EXCLUSIVE) ?: return null
+        check(record.fields["issuer"] == key)
+        return decode(record)
+    }
+
+    private fun decode(record: Record): RejectionCounter {
+        val row = record.fields
+        fun number(name: String) = (row[name] as TypedValue.Integer).value
+        fun instant(name: String): Instant {
+            val text = row[name] as TypedValue.Text
+            return Instant.parse(text.value).also { check(time(it) == text) }
+        }
         val count = number("over_count")
         val start = instant("window_start")
         val total = number("total")
-        if (count == 0L) return RejectionCounter(start, total)
+        check(count >= 0 && count < total)
+        if (count == 0L) {
+            check(row["over_from"] == null && row["over_to"] == null && row["summary_due_at"] == null)
+            return RejectionCounter(start, total)
+        }
         val summary = IssuerRejectionSummary(count, instant("over_from"), instant("over_to"))
-        return RejectionCounter(start, total, summary, instant("summary_due_at"))
+        val due = instant("summary_due_at")
+        check(start < due && summary.from <= summary.to && summary.to < due)
+        return RejectionCounter(start, total, summary, due)
     }
 
     fun save(tx: Transaction, issuer: String, counter: RejectionCounter, insert: Boolean) {

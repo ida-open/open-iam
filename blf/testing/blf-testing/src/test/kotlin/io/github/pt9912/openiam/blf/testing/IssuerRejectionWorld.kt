@@ -3,6 +3,8 @@ package io.github.pt9912.openiam.blf.testing
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.IssuerRejectionPort
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
@@ -37,10 +39,11 @@ internal class IssuerRejectionWorld : IssuerRejectionFixture,
     fun core(
         limits: RejectionLimits = RejectionLimits(3), id: String? = db.installation,
         store: RecordStore = db.records, unit: UnitOfWork = db.unit, signals: ObservabilityPort? = metrics,
-        groupSize: Int = GROUP_SIZE,
+        groupSize: Int = GROUP_SIZE, beforeAppend: () -> Unit = {},
     ) = IssuerRejections(
         unit, store, object : AuditWriter by db.writer {
             override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
+                beforeAppend()
                 db.writer.append(tx, scope, events)
                 check(events.none(rejectEvent))
             }
@@ -54,6 +57,26 @@ internal class IssuerRejectionWorld : IssuerRejectionFixture,
         override fun record(issuer: String, principalId: String, tenantId: TenantId?, correlationId: String) =
             port.record(issuer, principalId, tenantId, correlationId)
     }, this)
+
+    /** BGW-SC-05 und BGW-SC-08 vergleichen am Kern nach jedem abgewiesenen Aufruf sämtliche Spalten. */
+    fun backgroundSubject(target: BackgroundWorkPort = port): BackgroundWorkSubject {
+        val observed = BackgroundWorkPort { work, scope ->
+            val before = counters()
+            try {
+                target.runDue(work, scope)
+            } catch (failure: BlfException) {
+                oracle(counters() == before) { "abgewiesener Aufruf verändert die Zählerzeile" }
+                throw failure
+            }
+        }
+        return BackgroundWorkSubject(observed, this)
+    }
+
+    fun counters() = db.unit.execute(TransactionScope.Installation) { tx ->
+        val page = db.records.find(tx, null, TABLE, RecordQuery(limit = 100))
+        check(page.next == null)
+        page.records.map { it.fields.toMap() }
+    }
 
     override fun configure(installationId: String?, limit: Int, window: Duration) {
         port = core(RejectionLimits(limit, window), installationId)
