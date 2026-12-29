@@ -642,11 +642,11 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-227](../../spec/specification.md#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus) | 2 | 0 | 0 | 0 |
 | [SPEC-235](../../spec/specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge) | 27 | 0 | 5 | 6 |
 | [SPEC-236](../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) | 124 | 0 | 6 | 22 |
-| [SPEC-237](../../spec/specification.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym) | 30 | 0 | 1 | 3 |
+| [SPEC-237](../../spec/specification.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym) | 31 | 0 | 1 | 3 |
 | [SPEC-238](../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) | 49 | 0 | 0 | 10 |
 | [SPEC-239](../../spec/specification.md#spec-239--rückführung) | 28 | 0 | 1 | 9 |
 | [SPEC-240](../../spec/specification.md#spec-240--löschen-vernichten-und-restore) | 13 | 0 | 2 | 7 |
-| [SPEC-241](../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) | 40 | 0 | 3 | 15 |
+| [SPEC-241](../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) | 41 | 0 | 3 | 15 |
 | [SPEC-242](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 4 |
 | [SPEC-244](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-246](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 1 |
@@ -760,7 +760,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-482](../../spec/specification.md#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits) | 9 | 0 | 0 | 3 |
 | [SPEC-483](../../spec/specification.md#spec-483--port-der-provisionierungsaufträge) | 1 | 0 | 0 | 0 |
 | [SPEC-484](../../spec/specification.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung) | 15 | 0 | 0 | 5 |
-| [SPEC-486](../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) | 113 | 0 | 0 | 2 |
+| [SPEC-486](../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) | 114 | 0 | 0 | 2 |
 | [SPEC-491](../../spec/specification.md#spec-491--port-zum-lesen-der-prozessinstanzen) | 11 | 0 | 0 | 1 |
 | [SPEC-492](../../spec/specification.md#spec-492--zustellung-ohne-messaging-adapter) | 19 | 0 | 1 | 13 |
 | [SPEC-493](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
@@ -1477,9 +1477,9 @@ Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von
 
 | Integrationseinheit | Status | Beleg oder Hinweis |
 |---|---|---|
-| `integration-blf-archive-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
-| `integration-blf-persistence-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
-| `integration-open-iam-connector-keycloak-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-blf-archive-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-archive-postgresql-jdk21) |
+| `integration-blf-persistence-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-persistence-postgresql-jdk21) |
+| `integration-open-iam-connector-keycloak-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-open-iam-connector-keycloak-jdk21) |
 
 ## Festlegungen eines Werkzeugs
 

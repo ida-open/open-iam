@@ -74,8 +74,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       verlieren und ohne den Objektzustand zu ändern; einen Eintrag unter einem vernichteten Schlüssel lässt er liegen
       und zählt ihn (C1 bis C5, C16 bis C18).
 - [ ] **Versuche, Fortschritt und Audit:** Gezählte und nicht gezählte Versuche sind getrennt; Laufereignis und Ereignis
-      `MIGRATION` nennen Ausgang und Zahl ohne Werte; die Sicht nennt `processed`, `total` und `unreadable` (C6, C6a, C7, C12
-      bis C15, C20, M1, M2).
+      `MIGRATION` nennen Ausgang und Zahl ohne Werte; die Sicht nennt `processed`, `total` und `unreadable`
+      (C6, C6a, C7, C12 bis C15, C20, M1, M2).
 - [ ] **Betrieb:** `PSEUDO-E2E-014` mit Auswahl, ohne Regel und `PSEUDO-E2E-020` laufen in der Basiskomposition; `make
       e2e-embedded` belegt `SEC-25`, `SEC-116` und aus `PSEUDO-E2E-012` den Teil „vernichteter `VAULT`-Schlüssel“ (C8
       bis C11, C19, C21).
