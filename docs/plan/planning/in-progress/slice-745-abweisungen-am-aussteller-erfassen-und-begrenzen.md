@@ -142,6 +142,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/user/komposition.md` | update | „Den Mandanten eines Aufrufs bestimmen“: Port und Worker binden, mit Beispiel nach der Form aus [slice-742](../done/slice-742-code-beispiele-in-der-anleitung-zur-komposition.md); das Beispiel zur Bindung selbst kommt aus [slice-805](../done/slice-805-weitere-beispiele-und-schaubilder-in-der-anleitung-zur-komposition.md) |
 | `ModultabellenNachweisIntegrationTest.kt` | update | Fall je nachgerüsteter Tabelle: Der Nachweis der Modultabellen führt sie nach dem Paar (R20) |
 | `tools/repo/process-proof/JvmProofPolicy.java`, `tools/repo/process-proof/soll.tsv` | update | Beide Konstruktoren der Basiskomposition und die ausgelagerte Startprüfung je JDK halten und die Differenz vor dem Fortschreiben prüfen |
+| [Nachschau der JVM-Sollformen](../../../reviews/2026-12-29-slice-745-nachschau-jvm-sollformen.md) | neu | Unabhängiger Abgleich vor dem Fortschreiben der beiden Konstruktoren und der Startprüfung (R21) |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Gelesen wurde** `SPEC-123`.
