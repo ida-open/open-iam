@@ -246,6 +246,25 @@ Aussagen-Berührung steht hier gar nicht.
 | Aufbauten der Vertragsfälle mit Keycloak und mit dem Broker | update | Nr. 4: setzen `ContractEnvironment` um |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
+### Satz, Teststufe und rote Mutation
+
+| Nr. und Zusage | Teststufe und Fall | Rote Mutation |
+|---|---|---|
+| 1 · Entzug nach `subjects` im Mandanten | Unit · Altbestand ohne Wert und dieselbe Kennung im zweiten Mandanten | Inhalt durchsuchen oder Mandantenfilter entfernen |
+| 2 · Quellbindung braucht ein passendes Profil | Unit · `ghost` ohne Profil und Connector-Kennung mit Profil | Profilprüfung entfernen |
+| 3 · Ein neuer Aufruf nutzt den aktuellen Stand, jede Unterschrift ihre Version | Unit · beide Ziele der folgenden Tabelle | Stand wiederverwenden oder beide Unterschriften gegen die erste Liste prüfen |
+| 4 · Ausfall, Adapterfehler und Probe vor und nach dem Fall | Unit · sechs Berichtsfälle aus slice-558 §3 F72, Integration · Keycloak und Broker | fünf Mutationen aus F72 |
+| 5 · Historisches Token ohne Tresor sperrt das Löschen, die Historie bleibt | Unit · Löschung ohne gebundenen Tresor | historische Tokenreferenz überspringen |
+| 6 · Sperre bis zur Anbindung von `removing` | Unit · teilnehmerpflichtiger Typ | Sperre entfernen |
+| 7 · Kein wartender Aufrufer nach Fallende | Unit · voller Puffer | bei vollem Puffer warten |
+| 8 · Ganze Zeile und nicht ausführbarer Fall ohne `teil` | Unit · Bericht des Doubles | `teil` bei `ERROR` setzen |
+| 9 · Prüfzeitpunkt und Grenze des vorgemerkten Zugriffs | Unit · Guard, Quelle und `PRS-CT-01`, E2E · Durchstiche aus der Dateitabelle | Zeitvergleich entfernen oder bei Gleichheit liefern |
+| 10 · Pflichtmittel der Engine, Ausnahme eines Mittels ergibt `ERROR` | Unit · `PRC-CT-04` mit werfendem `restart()` | Ausnahme als `FAIL` werten |
+
+Die Fitness Function von [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) prüft
+die Form und Mutationen am Werkzeug mit `make spec-abdeckung-selbsttest`, den Bestand mit `make spec-abdeckung`.
+Das Review hält jeden Tag gegen den Fall. Die Gate- und Closure-Belege aus §2 nennen Lauf und Ergebnis in §7.
+
 ### Fall → Ziel
 
 | Fall | Ziel | Rest gehalten von |
