@@ -136,7 +136,7 @@ Aussagen-Berührung steht hier gar nicht.
   behalten seine Schutzlagen an `checks.guarded` und der Relationsbefehl seine Sperre am Quelltyp. Hier ändert sich
   die Übergabe an `validation.read`. `ProcessCommandChecks.kt` bleibt bei slice-563. In beiden Fixtures bleiben
   `resourceType`, der Vorgabewert `article` und die Fälle für `identity` erhalten.
-- [slice-738](../in-progress/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) prüft in
+- [slice-738](../done/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) prüft in
   `RuleChecker.kt` die Prozessauslöser, dieser Slice die Ausdrücke von `REJECT` (`Use.VALIDATION`).
 - In `Basiskomposition.kt` bindet dieser Slice allein die Quelle der Validierungen. Quelltyp am Identitätswächter und
   Objektspeicher am Zugriffsteilnehmer gehören zu slice-563, `PROZESS_DEKLARATIONEN` zu slice-738 und die Erfassung

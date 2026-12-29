@@ -178,7 +178,7 @@ nach Angabe des Koordinators am 2026-12-25 freigegeben.
 [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
 [slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
 [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
-[slice-738](../in-progress/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md)
+[slice-738](../done/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md)
 ändern `RuleChecker.kt`;
 keiner läuft
 daneben. [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) ändert `RuleChecker.kt` und
