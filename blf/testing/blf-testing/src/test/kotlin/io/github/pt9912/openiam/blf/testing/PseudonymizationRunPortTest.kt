@@ -1,9 +1,14 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.PseudonymizationRunKind
@@ -15,6 +20,7 @@ import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
@@ -25,12 +31,39 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /** @spec SPEC-484 Nr. 3 bis 5, Nr. 8 */
 class PseudonymizationRunPortTest {
+    /**
+     * @spec SPEC-484 Nr. 4
+     * @spec SPEC-443 Nr. 4
+     * @spec SPEC-442 Nr. 1 und 3
+     */
+    @Test
+    fun `nach Rechteentzug schreibt auch die Wiederholung ihre Abweisung in eigener Transaktion`() {
+        val fixture = RunFixture()
+        val tenant = TenantId("first")
+        val user = fixture.principal(tenant, "operator", setOf("pseudonymization.run.resume"))
+        val run = PseudonymizationRunScenarios.run(1, PseudonymizationRunStatus.QUARANTINED)
+        fixture.seed(tenant, run)
+        val port = fixture.subject().port
+        port.resume(user, run.runId, "restart")
+        val revoked = user.copy(permissions = emptySet())
+        for (command in listOf("restart", "other")) {
+            val denied = assertThrows<BlfException> { port.resume(revoked, run.runId, command) }
+            assertEquals(ErrorCode.ACCESS_DENIED, denied.code)
+        }
+        assertEquals(listOf("RESUMED", "REJECTED", "REJECTED"), fixture.events.map { it.outcome })
+        fixture.failure = true
+        val error = assertThrows<BlfException> { port.resume(revoked, run.runId, "restart") }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, error.code)
+    }
+
     /**
      * @spec SPEC-484 Nr. 3
      * @spec SPEC-241 Nr. 2
@@ -92,6 +125,7 @@ private class RunFixture : PseudonymizationRunFixture {
     private val permissions = PermissionAuthorization(tenants)
     private val step = object : AuthorizationStep by permissions {
         override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller {
+            authorization = tx
             val caller = permissions.resolve(tx, context, lock)
             when (states[caller.tenantId]) {
                 TenantState.DELETED -> throw BlfException(ErrorCode.TENANT_UNKNOWN)
@@ -103,9 +137,34 @@ private class RunFixture : PseudonymizationRunFixture {
 
     override val commandIdRetention: Duration = Duration.ofDays(7)
 
+    private var authorization: Transaction? = null
+    private var shared: Transaction? = null
+    private val counters = object : CounterStore by world.counters {
+        override fun lock(
+            tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?,
+        ): Long {
+            if (counter == CounterKey.Rights && mode == CounterMode.SHARED) shared = tx
+            return world.counters.lock(tx, tenantId, counter, mode, expected)
+        }
+    }
+
+    var failure = false
+    val events = mutableListOf<AuditEventDraft>()
+    private val writer = object : AuditWriter {
+        override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
+            if (events.any { it.outcome == "REJECTED" }) {
+                assertNotSame(authorization, tx)
+                assertSame(shared, tx)
+            }
+            if (failure) throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+            world.writer.append(tx, scope, events)
+            this@RunFixture.events.addAll(events)
+        }
+    }
+
     fun subject() = PseudonymizationRunSubject(
         DefaultPseudonymizationRuns(
-            world.unit, step, world.counters, world.writer, clock,
+            world.unit, step, counters, writer, clock,
             DefaultCommandLedger(MemoryCommandStore(null), clock), world.records, { ready }, CorrelationIdForm("128"),
         ), this,
     )
