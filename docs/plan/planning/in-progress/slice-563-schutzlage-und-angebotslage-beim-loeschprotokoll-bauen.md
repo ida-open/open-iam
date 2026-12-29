@@ -77,9 +77,11 @@ danach das Merkmal an ihrer eigenen Identität.
 - Die Pflicht, beim Entfernen eines Ziels den Handelnden zu nennen —
   [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md).
 - Kein Schreibweg der Schutzlage und kein `CAU-E2E-21` e) —
-  [slice-786](../open/slice-786-ende-des-schutzes-eines-merkmals-festhalten.md): Abbildungen lassen sich vorher nicht ändern,
+  [slice-786](../open/slice-786-ende-des-schutzes-eines-merkmals-festhalten.md):
+  Abbildungen lassen sich vorher nicht ändern,
   und kein Modul schützt ein Merkmal. Bis dahin schreibt kein Weg `Protection`.
-- Kein `SEC-53` (l) im E2E — [slice-750](../open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) baut die
+- Kein `SEC-53` (l) im E2E —
+  [slice-750](../open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) baut die
   Zugriffsschranke, die die Angebotslage liest.
 - Der Weg „Entfernen eines Ziels“ mit `CAU-E2E-21` a) bis d) —
   [slice-603](../open/slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md), nach
@@ -232,7 +234,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bis [slice-786](../open/slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) schreibt kein Weg `Protection`. Noch schützt
+- Bis [slice-786](../open/slice-786-ende-des-schutzes-eines-merkmals-festhalten.md)
+  schreibt kein Weg `Protection`. Noch schützt
   kein Modul ein Merkmal, also endet auch kein Schutz. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz

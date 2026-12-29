@@ -39,7 +39,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `Protection`. Danach schreibt kein Prozess das Merkmal an der Identität dessen, der den Schutz beendet hat.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-563-plan-review.md), F-1, F-2 und F-4):
-aus [slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md). Vorher steht die Abbildung fest in
+aus [slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md).
+Vorher steht die Abbildung fest in
 der Komposition mit Version 1, und kein Modul schützt ein Merkmal.
 
 **Offene Frage an den Architect** (F-2): Woher nimmt `open-iam-provisioning` bei der Initialisierung den Beitrag vorher?
@@ -162,7 +163,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Einplanung** (`open` → `next`): Die Spezifikation nennt auf `main`, woher `open-iam-provisioning` bei der
 Initialisierung den Beitrag vorher nimmt (F-2), und §3 führt I1 danach.
 
-**Start** (`next` → `in-progress`): [slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md),
+**Start** (`next` → `in-progress`):
+[slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md),
 [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md),
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) und
 [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md) liegen in `done/`. Ein Planreview
