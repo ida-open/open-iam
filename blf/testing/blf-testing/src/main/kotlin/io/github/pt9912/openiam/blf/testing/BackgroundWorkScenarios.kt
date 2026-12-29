@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.BackgroundWork.RECALCULATION
 import io.github.pt9912.openiam.blf.api.BackgroundWork.RECALCULATION_CATCHUP
 import io.github.pt9912.openiam.blf.api.BackgroundWork.RULE_ACTIVATION
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -69,6 +70,9 @@ interface BackgroundWorkFixture {
 
     /** Macht die Datenhaltung des Mandanten nicht erreichbar oder wieder erreichbar (SPEC-087: Fehlerinjektion). */
     fun setUnavailable(tenantId: TenantId, unavailable: Boolean)
+
+    /** Scheitert in der fälligen Gruppe dieses Mandanten mit [failure] (SPEC-486 Nr. 4). */
+    fun failGroup(tenantId: TenantId, failure: RuntimeException)
 }
 
 /**
@@ -463,6 +467,28 @@ object BackgroundWorkScenarios {
         val owners = fixture.processed(work).map { it.ownerTenantId }
         oracle(owners == listOf(A, C)) { "ALL_TENANTS bearbeitet bei Ausfall von B nicht A und C: $owners" }
         oracle(fixture.due(work, B) == 1) { "die Einheit des ausgefallenen Mandanten ist nicht geblieben" }
+        failureCodes(work)
+    }
+
+    /** Je Fehler endet jeder der beiden Bereiche mit dem Code des Ports (SPEC-486 Nr. 4). */
+    private fun BackgroundWorkSubject.failureCodes(work: BackgroundWork) {
+        val failures = listOf(
+            BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE),
+            BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE),
+            IllegalStateException("Fehler in der Gruppe"),
+        )
+        for (failure in failures) {
+            fixture.failGroup(B, failure)
+            listOf(A, C).forEach { fixture.makeDue(work, it, 1) }
+            for (scope in listOf(WorkScope.Tenant(B), WorkScope.AllTenants)) {
+                expectCode(ErrorCode.PERSISTENCE_UNAVAILABLE, "$work bei $scope und $failure") {
+                    port.runDue(work, scope)
+                }
+                val due = listOf(A, B, C).map { fixture.due(work, it) }
+                val rest = if (scope == WorkScope.AllTenants) 0 else 1
+                oracle(due == listOf(rest, 1, rest)) { "$work bei $scope lässt $due Einheiten" }
+            }
+        }
     }
 
     /** Vor `READY` ist jeder Aufruf `NOT_INITIALIZED`, vor Mandant und Arbeit geprüft (SPEC-428 Nr. 2). */

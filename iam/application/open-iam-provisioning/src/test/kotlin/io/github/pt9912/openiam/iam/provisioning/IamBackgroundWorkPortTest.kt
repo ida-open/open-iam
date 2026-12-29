@@ -3,10 +3,17 @@ package io.github.pt9912.openiam.iam.provisioning
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.LogEntry
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.Registration
+import io.github.pt9912.openiam.blf.api.Sample
+import io.github.pt9912.openiam.blf.api.Span
+import io.github.pt9912.openiam.blf.api.SpanStart
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TraceContext
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -15,13 +22,16 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.iam.api.IamBackgroundWork
+import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
+import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
 import io.github.pt9912.openiam.iam.api.TargetObject
+import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import java.time.Instant
-import java.util.UUID
 
 /**
  * Contract-Szenarien des Driving Ports `IamBackgroundWorkPort` für die Arbeit von `open-iam-provisioning`: Bereich
@@ -32,6 +42,23 @@ import java.util.UUID
  * ohne Bindung enden ohne Zielwirkung `RETRYABLE`; die Fälle zählen, wessen Auftrag der Aufruf anfasst.
  */
 class IamBackgroundWorkPortTest : ProvisioningFixture() {
+
+    /** @spec SPEC-486 Nr. 1 b) Weder Ursache noch Ausnahmetext stehen im Log des Adapters. */
+    @Test
+    fun `der Worker behält die Ursache und meldet allein Arbeit und Code`() {
+        val log = RecordingLogger()
+        val failure = BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE, "intern").apply {
+            initCause(IllegalStateException("geheim"))
+        }
+        val port = IamBackgroundWorkPort { _, _ -> throw failure }
+        val worker = ProvisioningWorker(port, log = log)
+        assertEquals(0, worker.runOnce())
+        assertSame(failure, worker.lastFailure.get())
+        val entry = log.entries.single()
+        assertEquals("operation=PROVISIONING_ORDER code=PERSISTENCE_UNAVAILABLE", entry.message)
+        assertEquals(null, entry.thrown)
+    }
+
     private val active = TenantId("t-2")
     private val suspended = TenantId("t-3")
     private val deleted = TenantId("t-4")
@@ -67,11 +94,48 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         groupSize: Int = 10,
         failing: TransactionScope = TransactionScope.Tenant(unavailable),
         tenants: TenantRegistry = registry,
+        observability: ObservabilityPort? = null,
     ) = OrderProcessor(
         UnavailableFor(uow, failing), records, objects, relations, listOf(binding), clock, audit, tenants, counters,
         groupSize = groupSize, random = NO_JITTER,
-        standCauses = objects.standCauses,
+        standCauses = objects.standCauses, observability = observability,
     )
+
+    private class WorkSignals : ObservabilityPort {
+        override fun startSpan(span: SpanStart): Span = error("nicht erwartet")
+        override fun record(name: String, value: Double, attributes: Map<String, String>) = error("nicht erwartet")
+        override fun gauge(name: String, read: () -> List<Sample>): Registration = error("nicht erwartet")
+        override fun currentTraceContext(): TraceContext? = null
+
+        val reported = mutableListOf<Map<String, String>>()
+        val counted = mutableListOf<Pair<String, Map<String, String>>>()
+
+        override fun count(name: String, delta: Long, attributes: Map<String, String>) {
+            assertEquals(1L, delta)
+            counted += name to attributes
+        }
+
+        override fun log(entry: LogEntry) {
+            reported += entry.fields
+        }
+    }
+
+    /** @spec SPEC-531 Nr. 1 Ein fremder Fehler in einem Mandanten lässt spätere Aufträge zu. */
+    @Test
+    fun `ein Fehler ohne Code in t-0 hält t-2 nicht auf`() {
+        registry.insert(installation, Tenant(unavailable, TenantState.ACTIVE, 1, Instant.EPOCH))
+        seed(active)
+        val log = WorkSignals()
+        val failing = FindFails(registry, unavailable, IllegalStateException("geheim"))
+        val worker = port(tenants = failing, failing = TransactionScope.Tenant(deleted), observability = log)
+        val failure = assertThrows<BlfException> {
+            worker.runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.AllTenants)
+        }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals(listOf("iam.work.tenant.failed" to mapOf("work" to "PROVISIONING_ORDER")), log.counted)
+        assertEquals(listOf(mapOf("operation" to "PROVISIONING_ORDER", "tenant_id" to unavailable.value)), log.reported)
+        assertTrue(states(active).none { it == OrderState.PENDING })
+    }
 
     private val installation = object : Transaction {
         override val scope = TransactionScope.Installation
@@ -260,15 +324,33 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
     }
 
     @Test
-    fun `ein anderer Fehler als PERSISTENCE_UNAVAILABLE bei einem Mandanten endet ALL_TENANTS mit diesem Fehler`() {
+    fun `ALL_TENANTS meldet den anderen Fehlercode des Mandanten und endet mit PERSISTENCE_UNAVAILABLE`() {
+        assertSchemaFailure(WorkScope.AllTenants)
+    }
+
+    /** @spec SPEC-486 Nr. 1 b) Der Einzelaufruf meldet die Ursache und setzt den Portcode um. */
+    @Test
+    fun `der Einzelaufruf meldet den Schemafehler und endet mit PERSISTENCE_UNAVAILABLE`() {
+        assertSchemaFailure(WorkScope.Tenant(broken))
+    }
+
+    private fun assertSchemaFailure(scope: WorkScope) {
         registry.insert(installation, Tenant(broken, TenantState.ACTIVE, 1, Instant.EPOCH))
+        val log = WorkSignals()
         val tenants = FindFails(registry, broken, BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED))
 
         val failure = assertThrows<BlfException> {
-            port(tenants = tenants).runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.AllTenants)
+            port(tenants = tenants, failing = TransactionScope.Tenant(deleted), observability = log)
+                .runDue(IamBackgroundWork.PROVISIONING_ORDER, scope)
         }
 
-        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, failure.code)
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals(ErrorCode.SCHEMA_VALIDATION_FAILED, (failure.cause as BlfException).code)
+        val work = IamBackgroundWork.PROVISIONING_ORDER.name
+        val code = ErrorCode.SCHEMA_VALIDATION_FAILED.name
+        assertEquals(listOf("iam.work.tenant.failed" to mapOf("work" to work, "code" to code)), log.counted)
+        val fields = mapOf("operation" to work, "tenant_id" to broken.value, "code" to code)
+        assertEquals(listOf(fields), log.reported)
     }
 
     /**

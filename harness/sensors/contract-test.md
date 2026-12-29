@@ -68,6 +68,10 @@ liest Stand und Ereignisse aus Satzspeicher und Kette. · seit slice-743
 Ziel und Zugangsdaten, und liest den bekannten, den fehlenden und den nicht bestimmbaren Abgleichswert.
 Die [Build- und Testanleitung](../../docs/developer/bauen-und-testen.md#tests) beschreibt den Testaufbau.
 
+Der Fall `BGW-SC-07` von `background-work` stört einen Mandanten mit `PERSISTENCE_UNAVAILABLE`, einem anderen Code und
+ohne Code. Er prüft für den einzelnen und für alle Mandanten das Ergebnis und ob fällige Einheiten liegen bleiben.
+Bei `ALL_TENANTS` müssen die übrigen Mandanten weiterarbeiten.
+
 ## Grenze — was das Grün nicht abdeckt
 
 Die Vertragsberichte gelten für die angegebenen Umsetzungen. Der Modelllauf verwendet `TenantModelPolicy` mit einem

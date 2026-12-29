@@ -143,9 +143,12 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
 
     fun runner(claimSize: Int, rights: RecalculationRightsSource = { _, _ -> RecalculationRights(null, emptyMap()) },
         guard: RightsChangeGuard? = null,
+        checks: TenantFailureChecks? = null,
     ): RecalculationRunner = RecalculationRunner(
-        world.memoryUnitOfWork, world.tenants, world.jobs, world.objects, stands, component, clock, world.counters,
+        world.memoryUnitOfWork, checks?.failing(world.tenants) ?: world.tenants,
+        world.jobs, world.objects, stands, component, clock, world.counters,
         rights, claimSize = claimSize, leaseDuration = LEASE, guard = guard,
+        observability = checks,
     )
 
     companion object {

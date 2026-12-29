@@ -127,6 +127,18 @@ Aussagen-Berührung steht hier gar nicht.
 | `ProtectedValuesFixture.kt` unter `referenzanwendung/src/durchstich/` | update | Frist in `heldAtCommit`, siehe unten |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `tools/repo/process-proof/soll.tsv`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Sollform, Stempel aus den Läufen |
 
+**Ergänzung der betroffenen Dateien:** In §3 gehören auch die gemeinsame Laufsteuerung in `RetryPace.kt`,
+`WorkBackoff.kt` im Modell, `ProvisioningWorker` samt `IamBackgroundWorkPortTest` und
+`TenantFailureChecks.kt` in `blf-testing` dazu. Die Fälle der Arbeitsschleifen verwenden die vorhandenen
+Aufbauten zur Einspielung und beobachten die Meldungen über den echten Port. `EntryDefect` benennt die
+Verletzungen zu `BGW-SC-07`. `AuditTest`, `FehlerwegeKontoTest` und `PseudonymLaufanlageTest` prüfen die Fehlerkette.
+
+**Ergänzung der betroffenen Dateien:** In §3 gehören auch die gemeinsame Laufsteuerung in `RetryPace.kt`,
+`WorkBackoff.kt` im Modell, `ProvisioningWorker` samt `IamBackgroundWorkPortTest` und
+`TenantFailureChecks.kt` in `blf-testing` dazu. Die Fälle der Arbeitsschleifen verwenden die vorhandenen
+Aufbauten zur Einspielung und beobachten die Meldungen über den echten Port. `EntryDefect` benennt die
+Verletzungen zu `BGW-SC-07`. `AuditTest`, `FehlerwegeKontoTest` und `PseudonymLaufanlageTest` prüfen die Fehlerkette.
+
 **Größe:** etwa 12 Kotlin-Dateien im Hauptquelltext, dazu zwei im Testkit (Schätzung).
 
 **Matrix nach Klassen** (Mandanten A, B und C in `ACTIVE`, aufsteigend nach Kennung, je mit einer fälligen Einheit; die
@@ -145,6 +157,10 @@ Nummern sind die aus [slice-775](../done/slice-775-gestoerten-mandanten-im-proze
 M8 gilt je Lauf: `RECALCULATION`, `RECALCULATION_CATCHUP`, `RULE_ACTIVATION`, `EVENT_PROCESSING`,
 `PSEUDONYMIZATION_RUN` und `PROVISIONING_ORDER`. Fehlt bei M8 (Code) der Stand, ist der Code
 `RULE_SNAPSHOT_UNAVAILABLE`. Drossel, Ursache und Abbruch belegt slice-775 an `TenantRun`.
+
+M15 bindet zwei Fäden im selben Worker. Während der erste eine Gruppe bearbeitet, scheitert die Aktivierung auf dem
+zweiten. Der zweite bleibt in der Neuberechnung gebunden. Der erste hat Restarbeit und muss die Frist der
+gescheiterten Aktivierung bis zum erneuten Aufruf einhalten.
 
 **Satztabelle:**
 
@@ -180,6 +196,26 @@ die Schleife ohne Frist. Vor die Schleife kommt
 
 Die Datei ist eine Testquelle der Stufe E2E und damit ein Auslöser der E2E-Targets. Das ändert hier nichts: Der Slice
 ändert mit der Komposition ohnehin einen.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `IamBackgroundWorkPortTest` „ein anderer Fehler als PERSISTENCE_UNAVAILABLE bei einem Mandanten endet ALL_TENANTS mit diesem Fehler“ | `IamBackgroundWorkPortTest` „ALL_TENANTS meldet den anderen Fehlercode des Mandanten und endet mit PERSISTENCE_UNAVAILABLE“ | Ziel hält alles |
+
+Der Fall prüft den Code des Mandanten an der Ursache und am Signal und den Code des Aufrufs getrennt.
+Die bisherigen Fälle zum fehlgeschlagenen Audit, zum fehlerhaften Übergang und zur Run-Anlage prüfen den
+ursprünglichen Fehler als Ursache des Portfehlers, ihre übrigen Aussagen bleiben.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `IamBackgroundWorkPortTest` „ein anderer Fehler als PERSISTENCE_UNAVAILABLE bei einem Mandanten endet ALL_TENANTS mit diesem Fehler“ | `IamBackgroundWorkPortTest` „ALL_TENANTS meldet den anderen Fehlercode des Mandanten und endet mit PERSISTENCE_UNAVAILABLE“ | Ziel hält alles |
+
+Der Fall prüft den Code des Mandanten an der Ursache und am Signal und den Code des Aufrufs getrennt.
+Die bisherigen Fälle zum fehlgeschlagenen Audit, zum fehlerhaften Übergang und zur Run-Anlage prüfen den
+ursprünglichen Fehler als Ursache des Portfehlers, ihre übrigen Aussagen bleiben.
 
 ## 4. Trigger
 

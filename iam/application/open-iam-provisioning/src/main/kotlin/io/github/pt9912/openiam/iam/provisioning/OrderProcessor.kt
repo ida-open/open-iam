@@ -1,7 +1,5 @@
 package io.github.pt9912.openiam.iam.provisioning
 
-import io.github.pt9912.openiam.blf.api.StandCauseStore
-import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Bound
@@ -12,9 +10,12 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -25,6 +26,8 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.FrameworkLog
+import io.github.pt9912.openiam.blf.model.TenantRun
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
@@ -91,7 +94,12 @@ class OrderProcessor(
     transactionAttempts: Int,
     standCauses: StandCauseStore? = null,
     lookupKeys: LookupKeyProvider? = null,
+    observability: ObservabilityPort? = null,
 ) : IamBackgroundWorkPort {
+    private val tenantRun = TenantRun(
+        FrameworkLog(observability, clock, OrderProcessor::class.java.name), clock, "iam.work.tenant.failed",
+    )
+
     /** Verwendet die Standardanzahl lokaler Transaktionsausführungen nach SPEC-445. */
     constructor(
         unitOfWork: UnitOfWork, records: RecordStore, objects: ObjectStore, relations: RelationStore,
@@ -99,8 +107,9 @@ class OrderProcessor(
         counters: CounterStore, groupSize: Int = EVENT_CAUSES_CLEANUP_BATCH_SIZE, random: Random = Random.Default,
         log: System.Logger = System.getLogger("open-iam.provisioning"), ids: () -> UUID = UUID::randomUUID,
         standCauses: StandCauseStore? = null, lookupKeys: LookupKeyProvider? = null,
+        observability: ObservabilityPort? = null,
     ) : this(unitOfWork, records, objects, relations, bindings, clock, audit, tenants, counters, groupSize, random, log,
-        ids, TRANSACTION_MAX_ATTEMPTS, standCauses, lookupKeys)
+        ids, TRANSACTION_MAX_ATTEMPTS, standCauses, lookupKeys, observability)
 
     private val bindings = bindings.associateBy { it.tenantId to it.targetId }
     private val transactions = OrderTransactions(unitOfWork, counters, clock, transactionAttempts)
@@ -125,7 +134,9 @@ class OrderProcessor(
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
         }
         return when (scope) {
-            is WorkScope.Tenant -> runTenant(scope.tenantId, unknownIsError = true)
+            is WorkScope.Tenant -> tenantRun.one("PROVISIONING_ORDER", scope.tenantId) {
+                runTenant(it, unknownIsError = true)
+            }
             WorkScope.AllTenants -> allTenants()
             WorkScope.Installation ->
                 throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")
@@ -137,21 +148,9 @@ class OrderProcessor(
         val listed = persistence {
             unitOfWork.execute(TransactionScope.Installation) { tx -> tenants.list(tx, TenantState.ACTIVE) }
         }
-        var processed = 0
-        var more = false
-        var failed = false
-        listed.forEach { tenant ->
-            try {
-                val result = runTenant(tenant.tenantId, unknownIsError = false)
-                processed += result.processed
-                more = more || result.more
-            } catch (failure: BlfException) {
-                if (failure.code != ErrorCode.PERSISTENCE_UNAVAILABLE) throw failure
-                failed = true
-            }
+        return tenantRun.all("PROVISIONING_ORDER", listed.map { it.tenantId }) { tenantId ->
+            runTenant(tenantId, unknownIsError = false)
         }
-        if (failed) throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
-        return WorkResult(processed, more)
     }
 
     private fun runTenant(tenantId: TenantId, unknownIsError: Boolean): WorkResult {

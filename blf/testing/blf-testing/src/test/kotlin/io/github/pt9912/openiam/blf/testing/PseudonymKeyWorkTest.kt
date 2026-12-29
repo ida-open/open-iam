@@ -43,6 +43,14 @@ class PseudonymKeyWorkTest {
     private val a = TenantId("work-a").also(welt::tenant)
     private val sicht = GestellteSicht().apply { keys = listOf(key("k-1")) }
 
+    /** @spec SPEC-486 Nr. 1 b) und c) */
+    @Test
+    fun `PSEUDONYMIZATION_RUN meldet den ausgefallenen Mandanten und erreicht die übrigen`() {
+        val b = TenantId("work-b").also(welt::tenant)
+        val checks = TenantFailureChecks(a, b)
+        checks.exercise(BackgroundWork.PSEUDONYMIZATION_RUN) { welt.work(sicht, checks = checks) }
+    }
+
     /**
      * Fällig ist der Abgleich beim ersten Aufruf und wieder nach 60 s, eine Nanosekunde davor nicht; ein bearbeiteter
      * zählt als eine Einheit, ein nicht fälliger als keine. Steht die Uhr vor dem letzten Abgleich, ist er fällig.

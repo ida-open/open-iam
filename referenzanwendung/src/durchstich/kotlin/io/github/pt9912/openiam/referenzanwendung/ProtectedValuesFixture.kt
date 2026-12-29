@@ -144,9 +144,13 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
             }, first)
         }
         val result = try {
-            while (!paused.await(20, TimeUnit.MILLISECONDS)) if (holder.isDone) {
-                holder.join()
-                error("Halter endete ohne Schreibung")
+            val limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS)
+            while (!paused.await(20, TimeUnit.MILLISECONDS)) {
+                if (holder.isDone) {
+                    holder.join()
+                    error("Halter endete ohne Schreibung")
+                }
+                check(System.nanoTime() < limit) { "Halter erreicht keinen Commit" }
             }
             during()
         } finally {

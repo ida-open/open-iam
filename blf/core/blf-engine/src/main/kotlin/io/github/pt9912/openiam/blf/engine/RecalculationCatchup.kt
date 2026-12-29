@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.RecalculationStore
@@ -22,6 +23,8 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.FrameworkLog
+import io.github.pt9912.openiam.blf.model.TenantRun
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -40,7 +43,12 @@ class RecalculationCatchup(
     private val retention: Duration,
     private val groupSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
     private val objectType: (Transaction, TenantId, UUID) -> String? = objects::typeOf,
+    observability: ObservabilityPort? = null,
 ) : BackgroundWorkPort {
+    private val tenantRun = TenantRun(
+        FrameworkLog(observability, clock, RecalculationCatchup::class.java.name), clock, "blf.work.tenant.failed",
+    )
+
     private val jobs = jobs.checked()
     private val objects = objects.checked()
 
@@ -54,7 +62,9 @@ class RecalculationCatchup(
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
         }
         return when (scope) {
-            is WorkScope.Tenant -> runTenant(scope.tenantId, unknownIsError = true)
+            is WorkScope.Tenant -> tenantRun.one("RECALCULATION_CATCHUP", scope.tenantId) {
+                runTenant(it, unknownIsError = true)
+            }
             WorkScope.AllTenants -> allTenants()
             WorkScope.Installation ->
                 throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")
@@ -63,21 +73,9 @@ class RecalculationCatchup(
 
     private fun allTenants(): WorkResult {
         val listed = execute(TransactionScope.Installation) { tenants.list(it, TenantState.ACTIVE) }
-        var processed = 0
-        var more = false
-        var failed = false
-        for (tenant in listed.sortedBy { it.tenantId.value }) {
-            try {
-                val result = runTenant(tenant.tenantId, unknownIsError = false)
-                processed += result.processed
-                more = more || result.more
-            } catch (failure: BlfException) {
-                if (failure.code != ErrorCode.PERSISTENCE_UNAVAILABLE) throw failure
-                failed = true
-            }
+        return tenantRun.all("RECALCULATION_CATCHUP", listed.map { it.tenantId }) { tenantId ->
+            runTenant(tenantId, unknownIsError = false)
         }
-        if (failed) throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
-        return WorkResult(processed, more)
     }
 
     private fun runTenant(tenantId: TenantId, unknownIsError: Boolean): WorkResult =

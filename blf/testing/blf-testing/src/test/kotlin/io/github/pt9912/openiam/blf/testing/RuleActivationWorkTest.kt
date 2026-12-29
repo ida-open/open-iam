@@ -47,14 +47,38 @@ internal class RuleActivationWorkTest {
         load: (Transaction, TenantId, String, Long) -> RuleStand? = ::readStand,
         objects: ObjectStoreReads = world.objects,
         jobs: RecalculationStore = world.jobs,
+        checks: TenantFailureChecks? = null,
+        observer: TenantFailureChecks? = checks,
     ) = RuleActivationWork(
-        world.memoryUnitOfWork, world.tenants, jobs, objects, load, fixture.clock, world.counters,
+        world.memoryUnitOfWork, checks?.failing(world.tenants) ?: world.tenants,
+        jobs, objects, load, fixture.clock, world.counters,
         { initialized }, world.audit, groupSize,
+        observability = observer,
     )
 
     private fun readStand(tx: Transaction, tenantId: TenantId, packageId: String, sequence: Long): RuleStand? {
         check(tx.scope == TransactionScope.Tenant(tenantId))
         return verifiedStands[Triple(tenantId, packageId, sequence)]
+    }
+
+    /** @spec SPEC-486 Nr. 1 b) und c) Ein Auftrag bleibt offen, der nachfolgende ist verarbeitet. */
+    @Test
+    fun `Ausnahme ohne Code hält nur die betroffene Aktivierung an`() {
+        fixture.storeObject(tenant, 1)
+        fixture.storeObject(other, 2)
+        val (_, pending) = activate()
+        activate(other)
+        val checks = TenantFailureChecks(tenant, other)
+        val failing = worker(observer = checks, load = { tx, tenantId, packageId, sequence ->
+            if (tenantId == tenant) error("ohne Fehlercode")
+            readStand(tx, tenantId, packageId, sequence)
+        })
+        val failure = assertThrows<BlfException> {
+            failing.runDue(BackgroundWork.RULE_ACTIVATION, WorkScope.AllTenants)
+        }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals(listOf(pending), open())
+        assertTrue(open(other).isEmpty())
     }
 
     /** Der Eingang hält einen veröffentlichten Stand und seinen festgeschriebenen Aktivierungsauftrag. */
@@ -75,6 +99,20 @@ internal class RuleActivationWorkTest {
 
     private fun open(tenantId: TenantId = tenant) =
         fixture.inTenant(tenantId) { tx -> world.jobs.openActivations(tx, tenantId) }
+
+    /** @spec SPEC-486 Nr. 1 b) und c) */
+    @Test
+    fun `RECALCULATION meldet den ausgefallenen Mandanten und erreicht die übrigen`() {
+        val checks = TenantFailureChecks(tenant, other)
+        checks.exercise(BackgroundWork.RECALCULATION, fixture.runner(1, checks = checks))
+    }
+
+    /** @spec SPEC-486 Nr. 1 b) und c) */
+    @Test
+    fun `RULE_ACTIVATION meldet den ausgefallenen Mandanten und erreicht die übrigen`() {
+        val checks = TenantFailureChecks(tenant, other)
+        checks.exercise(BackgroundWork.RULE_ACTIVATION, worker(checks = checks))
+    }
 
     /**
      * Die erste Gruppe erhält den Cursor ihres letzten Objekts. Der nächste Worker setzt dahinter fort; der fremde
@@ -191,10 +229,12 @@ internal class RuleActivationWorkTest {
         fixture.storeObject(tenant, 1)
         val (stand, activation) = activate()
         for (unavailable in listOf(null, stand.copy(packageId = "anderes-paket"), stand.copy(sequence = stand.sequence + 1))) {
-            val failing = worker(load = { _, _, _, _ -> unavailable })
+            val checks = TenantFailureChecks(tenant, other)
+            val failing = worker(load = { _, _, _, _ -> unavailable }, observer = checks)
             assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> {
                 failing.runDue(BackgroundWork.RULE_ACTIVATION, scope)
             }.code)
+            checks.activationFailure(tenant, ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
             assertEquals(listOf(activation), open())
             assertTrue(fixture.jobs(tenant).isEmpty())
         }
@@ -213,7 +253,8 @@ internal class RuleActivationWorkTest {
         val otherId = fixture.storeObject(other, 2)
         val (stand, activation) = activate()
         activate(other)
-        val failing = worker(load = { tx, tenantId, packageId, sequence ->
+        val checks = TenantFailureChecks(tenant, other)
+        val failing = worker(observer = checks, load = { tx, tenantId, packageId, sequence ->
             if (tenantId == tenant) throw RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
             readStand(tx, tenantId, packageId, sequence)
         })
@@ -221,6 +262,7 @@ internal class RuleActivationWorkTest {
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> {
             failing.runDue(BackgroundWork.RULE_ACTIVATION, WorkScope.AllTenants)
         }.code)
+        checks.activationFailure(tenant, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
         assertEquals(listOf(activation), open())
         assertTrue(fixture.jobs(tenant).isEmpty())
         assertEquals(otherId, fixture.jobs(other).single().objectId)
@@ -253,9 +295,9 @@ internal class RuleActivationWorkTest {
                 throw foreign
         }
 
-        assertSame(foreign, assertThrows<RejectedRulePackageLoad> {
+        assertSame(foreign, assertThrows<BlfException> {
             worker(objects = failingReads).runDue(BackgroundWork.RULE_ACTIVATION, scope)
-        })
+        }.cause)
         assertEquals(listOf(activation), open())
         assertTrue(fixture.jobs(tenant).isEmpty())
         assertTrue(world.state.audit.isEmpty())

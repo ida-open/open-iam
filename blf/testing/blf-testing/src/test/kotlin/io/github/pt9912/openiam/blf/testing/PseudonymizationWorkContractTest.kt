@@ -46,7 +46,7 @@ private class WorkFixture : PseudonymRunCompletionFixture {
     private val world = SatzWelt()
     private var ready = true
     private var now = Instant.parse("2030-07-12T10:00:00Z")
-    private val unavailable = mutableSetOf<TenantId>()
+    private val failures = mutableMapOf<TenantId, RuntimeException>()
     private val reconciled = mutableMapOf<TenantId, Int>()
     private val planned = mutableSetOf<TenantId>()
     private val done = mutableListOf<ProcessedUnit>()
@@ -62,7 +62,7 @@ private class WorkFixture : PseudonymRunCompletionFixture {
 
     private val records = object : RecordStore by world.records {
         override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
-            if (tenantId in unavailable) throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+            failures[tenantId]?.let { throw it }
             return world.records.find(tx, tenantId, table, query)
         }
     }
@@ -142,7 +142,12 @@ private class WorkFixture : PseudonymRunCompletionFixture {
     }
 
     override fun setUnavailable(tenantId: TenantId, unavailable: Boolean) {
-        if (unavailable) this.unavailable.add(tenantId) else this.unavailable.remove(tenantId)
+        if (unavailable) failGroup(tenantId, TransactionFailed(TransactionFailed.Kind.UNAVAILABLE))
+        else failures.remove(tenantId)
+    }
+
+    override fun failGroup(tenantId: TenantId, failure: RuntimeException) {
+        failures[tenantId] = failure
     }
 
     override fun makeKeyReconciliationDue(tenantId: TenantId) {

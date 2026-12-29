@@ -435,6 +435,7 @@ class Basiskomposition(
     val ruleActivation = RuleActivationWork(
         unitOfWork, tenants, jobs, objectStore, catalog::activationStand, clock, counters, initialized, audit,
         groupSize = eventCausesCleanupBatchSize,
+        observability = engineObservability,
     )
     private val stands = RuleStands(
         workerCatalog(catalog), prozessDeklarationen, engineLimits, engineObservability, clock,
@@ -561,14 +562,17 @@ class Basiskomposition(
         unitOfWork, tenants, counters, jobs, outbox, objectStore, scheduler, clock, initialized,
         Duration.ofDays(eventRetentionDays.toLong()),
         eventCausesCleanupBatchSize,
-    ) { tx, tenantId, objectId ->
-        if (registry != null) objectStore.typeOf(tx, tenantId, objectId)
-        else objectStore.find(tx, tenantId, IDENTITY.typeId, objectId, forUpdate = false)?.typeId
-    }
+        observability = engineObservability,
+        objectType = { tx, tenantId, objectId ->
+            if (registry != null) objectStore.typeOf(tx, tenantId, objectId)
+            else objectStore.find(tx, tenantId, IDENTITY.typeId, objectId, forUpdate = false)?.typeId
+        },
+    )
     /** Fortsetzung wartender Prozessinstanzen nach dem Commit; mit Messaging-Adapter ohne Wirkung (SPEC-492 Nr. 6). */
     val eventProcessing: BackgroundWorkPort = EventProcessing(
         unitOfWork, tenants, counters, outbox, audit, clock, initialized, brokerBound = calculationMessaging != null,
         waiting = { tx, tenantId, entry -> processes.process(tx, tenantId, entry) }, groupSize = eventCausesCleanupBatchSize,
+        observability = engineObservability,
     )
     private val brokerReception = calculationMessaging?.let { messaging ->
         val roles = buildMap {
@@ -799,6 +803,7 @@ class Basiskomposition(
         modelRights, claimSize, leaseDuration, relations = relations,
         guard = protectedMutations?.guardForRecalculation,
         evaluation = policySources.evaluation,
+        observability = engineObservability,
     )
 
     /** [close] mit der Frist [ProcessWorker.SHUTDOWN_TIMEOUT]. */
@@ -862,6 +867,7 @@ class Basiskomposition(
         PseudonymKeyWork(
             unitOfWork, tenants, counters, securityRecords, typeRegistry.snapshots, keys, audit, clock,
             initialized, pseudonymKeyCheckInterval, objects = objectStore, batchSize = pseudonymRekeyBatchSize,
+            observability = engineObservability,
         )
     }
 
@@ -919,7 +925,7 @@ class Basiskomposition(
     /** Umsetzung von `IamBackgroundWorkPort` für `PROVISIONING_ORDER` (SPEC-531). */
     private val orderProcessor = provisioningRecords?.let { records ->
         OrderProcessor(unitOfWork, records, objectStore, relations, targetBindings, clock, audit, tenants,
-            counters, standCauses = standCauses, lookupKeys = identityLookupKeys)
+            counters, standCauses = standCauses, lookupKeys = identityLookupKeys, observability = engineObservability)
     }
     val provisioningWork: IamBackgroundWorkPort get() =
         orderProcessor?.admittedWhen(initialized) ?: missingProvisioning()

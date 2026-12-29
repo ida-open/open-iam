@@ -11,6 +11,8 @@ import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -24,7 +26,8 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
-import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.model.FrameworkLog
+import io.github.pt9912.openiam.blf.model.TenantRun
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
@@ -50,12 +53,16 @@ class PseudonymKeyWork(
     private val clock: Clock,
     private val initialized: () -> Boolean,
     private val interval: Duration = PSEUDONYM_KEY_CHECK_INTERVAL,
+    observability: ObservabilityPort? = null,
     objects: ObjectStore? = null,
     batchSize: Int = 500,
 ) : BackgroundWorkPort {
     private val groups = objects?.let {
         PurgeGroups(unitOfWork, tenants, counters, records, it, RunEvents(audit, clock), clock, batchSize)
     }
+    private val tenantRun = TenantRun(
+        FrameworkLog(observability, clock, PseudonymKeyWork::class.java.name), clock, "blf.work.tenant.failed",
+    )
 
     private val reconciliation = PseudonymKeyReconciliation(
         RecordPseudonymKeyStore(records), PseudonymizationRunRecords(records, types, clock), audit, clock,
@@ -73,7 +80,9 @@ class PseudonymKeyWork(
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
         }
         return when (scope) {
-            is WorkScope.Tenant -> single(scope.tenantId)
+            is WorkScope.Tenant -> tenantRun.one("PSEUDONYMIZATION_RUN", scope.tenantId) {
+                single(it)
+            }
             WorkScope.AllTenants -> allTenants()
             WorkScope.Installation ->
                 throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")
@@ -99,28 +108,28 @@ class PseudonymKeyWork(
 
     private fun allTenants(): WorkResult {
         val open = execute(TransactionScope.Installation) { tenants.list(it, null) }.filter { it.reconcilable() }
-        reconciledAt.keys.retainAll(open.mapTo(HashSet(), Tenant::tenantId))
-        var processed = 0
-        var more = false
-        var failed: Throwable? = null
-        for (tenant in open) {
-            if (Thread.currentThread().isInterrupted) break
-            try {
-                val work = process(tenant)
-                processed += work.processed
-                more = more || work.more
-            } catch (fatal: VirtualMachineError) {
-                throw fatal
-            } catch (failure: Error) {
-                if (failed !is Error) failed = failure
-            } catch (failure: Exception) {
-                if (failure is InterruptedException || Thread.currentThread().isInterrupted) throw failure
-                if (failed == null) failed = failure
+        val byId = open.associateBy(Tenant::tenantId)
+        reconciledAt.keys.retainAll(byId.keys)
+        // Der erste Error einer Einheit hat Vorrang vor den von TenantRun gemeldeten Ausfällen (SPEC-486 Nr. 1 b)).
+        var firstError: Error? = null
+        val result = try {
+            tenantRun.all("PSEUDONYMIZATION_RUN", byId.keys.toList()) { tenantId ->
+                val tenant = byId.getValue(tenantId)
+                try {
+                    process(tenant)
+                } catch (fatal: VirtualMachineError) {
+                    throw fatal
+                } catch (failure: Error) {
+                    firstError = firstError ?: failure
+                    WorkResult(0, false)
+                }
             }
+        } catch (failure: BlfException) {
+            if (failure.code != ErrorCode.PERSISTENCE_UNAVAILABLE || Thread.currentThread().isInterrupted) throw failure
+            throw firstError ?: failure
         }
-        if (failed is Error) throw failed
-        if (failed != null) throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE).also { it.initCause(failed) }
-        return WorkResult(processed, more)
+        firstError?.let { throw it }
+        return result
     }
 
     /**
