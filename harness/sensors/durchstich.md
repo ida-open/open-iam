@@ -7,8 +7,12 @@ je einen Befehl pro Lauf zwischen Pause und Wiederaufnahme. Er belegt Wertänder
 mit und ohne gespeicherte Zeile, das Leserecht,
 Prozessstarts und die Gegenprobe innerhalb der Frist. Der verteilte Lauf gehört zu slice-512.
 
-Die Closure dokumentiert Rechnerprofil, Limits, parallele Targets und Laufzeit je Lauf. Vor Parallelbetrieb gilt
-[ADR-0239](../../docs/plan/adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md). Ohne Nachweis seriell ausführen.
+Die Closure dokumentiert Rechnerprofil, Limits, parallele Targets, Wartezeit ab erster Anfrage und Laufzeit.
+Vor Parallelbetrieb gilt der Nachweis nach
+[ADR-0239](../../docs/plan/adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md)
+mit gemeinsamer RAM-Reservierung und CPU-Einzelgrenzen nach
+[ADR-0240](../../docs/plan/adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
+Ohne Nachweis seriell ausführen.
 
 `DependencyAnalysisPostgresTest` prüft `REG-E2E-017` über die Basiskomposition. Er vergleicht aktive und frühere
 Regelstände zweier Mandanten, liest zwei Wege zum selben Attribut und prüft das Ladeaudit nach einer Beschädigung.
@@ -207,6 +211,12 @@ Die Abfrage ruft den lokalen Driving Port mit einem typisierten Objektwert auf.
 Die Schlüsselbestandsprobe prüft die Wartekante konkurrierender Siegelbindungen und den Abgleich hinter einem
 wartenden Schreiber. Das neutrale d-migrate-Upgrade fügt die beiden Zustandstabellen hinzu
 und erhält vorhandene Betreiberbindungen.
+
+`PseudonymPurgeDurchstichTest` fährt die Bereinigung der Suchformen an der Komposition nach einer Wiederherstellung,
+bei Ausfall des Schlüsselanbieters und bei fehlender Formtabelle bis zur Übernahme und Wiederaufnahme. Nach Ablauf der
+Lease zählt der Fall je Lauf ein Start- und ein Abschlussereignis. Die Suche nach einem bekannten Wert findet vor
+der Vernichtung beide Objekte. Danach nutzt sie noch vor der Bereinigung nur den verbliebenen Schlüssel und findet
+allein das Objekt mit dessen Form. · seit slice-739
 
 `PseudonymSchluesselabgleichDurchstichTest` fährt den Abgleich des Schlüsselbestands der Basiskomposition: zwei
 gleichzeitige Abgleiche, Abbruch nach jedem Schreiben und vor dem Commit, den Beginn des Löschlaufs während eines
@@ -517,6 +527,16 @@ Ruheeinträge, Zuweisungsschranke ohne Wirkung, eine nebenläufig festgeschriebe
 einer späteren Schemaversion belegt `make test`.
 
 ## Deklarierte Ereignisse aus einem Prozess
+
+`REG-E2E-020` in `ProzessEreignisDurchstichTest` prüft die Ablehnung von Schleifen über Paketgrenzen, die konkurrierende
+Aktivierung und die Trennung nach Mandant. Die Kette von drei Definitionen prüft den gemeinsamen Commit jeder Anlage
+mit dem erzeugenden Schritt und die erneute Zustellung über die Ereignisverarbeitung. Beim Überschneiden von
+`EVENT_PROCESSING` und `EMIT_EVENT` prüft der Fall die Sperrfolge, die einzige Instanz je Definition und die
+Vormerkung beim Sender. Beide Seiten zählen `40P01` vor einer Wiederholung durch den Kern.
+Der Durchstich prüft offene und feste Filter am selben Ereignis. Die Brokerrolle beginnt die Definition beim ersten
+Empfang und lässt die Kennung bei erneuter Zustellung bestehen.
+Der Durchstich liest aktive und eingereichte Stände nach einer Ablehnung und aktiviert die Gegenrichtung für einen
+anderen Objekttyp. Ein abweichender Typfilter verhindert den Beginn bei einem typisierten Ereignis.
 
 `ProzessEreignisDurchstichTest` erzeugt Ereignisse deklarierter Typen über Regelschritt und `BRANCH` in zwei Mandanten
 und liest Umschlag und schreibende Transaktion je Zeile der Outbox. Ein gestellter Fehler am Schrittausgang nimmt die

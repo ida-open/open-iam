@@ -260,6 +260,16 @@ Nr. 3, `SPEC-401` Nr. 3 b), e) und Nr. 4 d), `SPEC-402` Nr. 7). · seit slice-69
 
 ## Testbindung deklarierter Ereignisse
 
+`DeclaredEventCyclesTest` verfolgt den Objekttyp über offene Auslöser bis zum schließenden Sendeschritt.
+Die Prüfung lässt wartende Schritte und Objektänderungen durch Befehle zu. `RulePackageCatalogTest` belegt die
+Übergabe ohne Teilnehmer, die Trennung der Mandanten und die Ablösung des eigenen Stands.
+`ProcessEmitEventTest` prüft die Rücknahme der hörenden Instanzen bei einem Fehler nach dem Anhängen.
+Er beginnt mit und ohne Objekt, an der Zeitgrenze und nach erneuter Zustellung.
+Nach der Löschung bleibt die Objektkennung bis zum ersten Leseversuch erhalten. Ein fremder Typfilter schließt eine
+Definition aus. Drei Zeitpunkte vor, am und nach dem Wirkbeginn erreichen den Brokerweg je zweimal.
+Für unlesbare Inhalte prüfen `ProcessEmitEventTest` und `ProcessBrokerIntakeTest` die Rücknahme beim
+Schreiben sowie die Quittung und den Abweisungszähler des Brokereingangs.
+
 `EmitEventStepTest` liest den Schritt `EMIT_EVENT` mit und ohne Deklarationen und weist Typ, Feld und Sprung mit Pfad
 ab; `DeklarierteEreignistypenTest` weist unzulässige, doppelte und vergebene Namen beim Bau ab.
 `EmitEventCreationPathTest` hält die Anlage hinter ihm am Ziel eines `BRANCH` fern. `ProcessEmitEventTest` führt den
@@ -515,6 +525,16 @@ fehlerhafte Sichten, Wechsel der Siegelzeile, Läufe je Anlass, Zustand des Mand
 Fälligkeit, Grenzen des Abstands, gleichzeitige Aufrufe und Unterbrechen. `PseudonymizationRunWorkerTest` in
 `blf-security` hält den Faden: Arbeit und Geltungsraum, Leerlauf, Fortsetzen nach einem Ausfall und Ende.
 · seit slice-280
+
+`PurgeGroupsTest` prüft die Löschgruppen je Mandant und Schlüssel, Fortschritt, Gruppengrenze, Wiederholung,
+Quarantäne und den Abbruch vor der Übernahme bei unterbrochenem Schlüsselabgleich. Der letzte Versuch bestimmt den
+Fehlercode, auch beim Wechsel zwischen Leaseablauf und Datenhaltungsfehler. Während des Backoffs zeigen `list` und
+`read` den Lauf als `PENDING`. Die erneute Übernahme bewahrt den Anlagezeitpunkt. `PseudonymizationRunPortTest`
+prüft Seitenfolge, Cursorbindung, Laufarten und das Audit bei Wiederholung nach Rechteentzug. Vor der ersten Gruppe
+fehlt dem Tresorlauf die Gesamtzahl. `resume` bewahrt den Anlagezeitpunkt und setzt die gespeicherten Versuche
+auf null. `PseudonymizationWorkContractTest` vergleicht
+Formenlöschungen und abgeschlossene Läufe. `PseudonymLaufanlageTest` prüft die erneute Erfassung nach dem Restore
+und die Fortsetzung offener Läufe. · seit slice-739
 
 `TenantRunTest` in `blf-model-tests` fährt den Lauf über die Mandanten an gestelltem Adapter und gestellter Uhr:
 Scheitern mit und ohne Code, Ursache, Fehler des Aufrufs, `Error`, Abbruch des Fadens, Zähler, Frist der Logeinträge und

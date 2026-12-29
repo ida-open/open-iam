@@ -262,6 +262,10 @@ Vertragsfälle des Auftragsspeichers. Am Grundschema nach dem Rückweg von `verm
 Hinweg: Ein vorhandener Vermerk behält jedes Feld und führt keinen Auftrag, eine Wiederholung ändert nichts. Zwei
 gleichzeitige Übergänge warten auf einen offenen Schreiber, und genau einer richtet die Spalte ein.
 
+Die Löschung von Gleichheitsformen darf vor der Übernahme eine volle Gruppe aus der Formtabelle des geltenden Stands
+entfernen. Reicht diese Tabelle allein nicht, scheitert die Gruppe atomar. Nach der Übernahme erreicht sie die leere
+Gruppe über beide Ablagen hinweg und erhält die Formen des anderen Schlüssels. · seit slice-739
+
 Auf `formtabellen-vorher` übernimmt die Einheit den Bestand mit den Hinwegen `formtabelle-*` in die Formtabellen der
 Werte. Sie liest die Zeilen geltender und früherer Werte je Objekt, Attribut und Mandant und hält Klartext, Token und
 fremde Schreibungen heraus. Laufende Prozessinstanzen, offene Ereignisse, geltende Formen ohne ihr Attribut in der

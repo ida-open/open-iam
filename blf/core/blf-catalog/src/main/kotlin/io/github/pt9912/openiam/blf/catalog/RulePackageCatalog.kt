@@ -75,6 +75,7 @@ import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.loadRejection
 import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
+import io.github.pt9912.openiam.blf.rules.DeclaredEventCycles
 import io.github.pt9912.openiam.blf.rules.RuleChecker
 import java.time.Instant
 import java.util.UUID
@@ -490,6 +491,7 @@ class RulePackageCatalog private constructor(
             val read = content.regular(tx, tenantId, stand, receipt, activating = true, declared = declared)
             RuleChecker.checkCreationPaths(read.content)
             CatalogPublicationProof.checkDefinitions(read, others, declared)
+            DeclaredEventCycles.check(read.content, others)
             val witnesses = regularStands.abortWitnesses(tx, tenantId, stand, read.content.processAborts)
             val proof = CatalogPublicationProof.checked(stand, read, others, declared, witnesses)
             val graph = others.flatMap { RuleChecker.check(it, ::snapshot, declared) }

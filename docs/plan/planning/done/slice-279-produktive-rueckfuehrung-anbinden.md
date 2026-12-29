@@ -51,7 +51,7 @@ eingebundene Identitätsverwaltung nutzbar.
 - Der Schlüsselabgleich gehört zu `slice-280`, die Läufe zu `slice-739` und `slice-740`, da dieser Port einzelne
   Freigaben trägt.
 - Die breite Kern-Fixture, der Scanner und die vollständigen E2E-Fälle gehören zu
-  [`slice-168`](../open/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md). Dieser Slice belegt
+  [`slice-168`](../in-progress/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md). Dieser Slice belegt
   die Zustandsübergänge und die einmalige Ausgabe am realen Einstieg.
 - Transportabbildung und produktive Zusammenstellung weiterer Kompositionen folgen der bestehenden Aufteilung;
   der Lieferwert ist der aufrufbare BLF-Kernport in der Basiskomposition.
@@ -159,11 +159,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-239` Nr. 3 c); `SPEC-348`: Vier-Augen-Regel, entscheidende Handlung | G3 |
 | `SPEC-239` Nr. 3 d), e): einmal, Klartext allein in der Antwort | G1, G5, G6, G8, G12 |
 | `SPEC-239` Nr. 4: Abweisungen, Reihenfolge | G2, G7, G9, G10 |
-| `SPEC-239` Nr. 5: Audit | G1, G2; Scanner und ein Ereignis je Versuch: Ausnahme, [slice-168](../open/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) |
+| `SPEC-239` Nr. 5: Audit | G1, G2; Scanner und ein Ereignis je Versuch: Ausnahme, [slice-168](../in-progress/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) |
 | `SPEC-239` Nr. 6: Metrik | G12 |
 | `SPEC-236` Nr. 3 b), Nr. 5 und Nr. 8; `SPEC-237` Nr. 5 | G9, R1, R2 |
 | `SPEC-484` Nr. 2, 5 und 8 | G8, G7 |
-| `SPEC-484` Nr. 3 und 4: Läufe | Ausnahme: [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) |
+| `SPEC-484` Nr. 3 und 4: Läufe | Ausnahme: [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) |
 | `SPEC-441` Nr. 6: Tabelle; Löschen des Mandanten | G13 |
 | [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Happy | G1 |
 | `SPEC-237` Nr. 5: widerrufener und kompromittierter Schlüssel | G9; Lauf `REKEY_VAULT`: Ausnahme, [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) (C4); Auftrag: Ausnahme, [slice-665](../open/slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md) (T19) |
@@ -203,7 +203,7 @@ Koordinators am 2026-12-25 freigegeben. Das [Planreview](../../../reviews/2026-1
 eingearbeitet.
 
 **Berührungen:**
-[slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
+[slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
 [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern ebenfalls `blf-security`; mit
 [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) gemeinsam ist allein das Öffnen eines
 Tresoreintrags, wer zuerst baut, legt es an.
@@ -228,7 +228,7 @@ Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Der Kernport ist in der Basiskomposition gebunden und seine gezielten realen Gegenproben sind grün. Unabhängiger
 Review und Verifikation benennen den geprüften Stand. Die Closure-Notiz hält den Lerneintrag und die Übergabe an
-[`slice-168`](../open/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) fest.
+[`slice-168`](../in-progress/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) fest.
 
 ## 6. Risiken und offene Punkte
 
@@ -298,7 +298,7 @@ Die Sperre vor dem Schreiben kann die fehlende Bedingung im Rennen verdecken.
 Die nächste Wellen-Closure prüft die drei Paarungen.
 
 **Übergabe.**
-[`slice-168`](../open/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md)
+[`slice-168`](../in-progress/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md)
 übernimmt die breite Vertragsprobe, den Scanner und die Szenarien am gebundenen Port.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

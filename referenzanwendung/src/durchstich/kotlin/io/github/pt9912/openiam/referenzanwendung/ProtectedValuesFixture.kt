@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.Indexed
 import io.github.pt9912.openiam.blf.api.KeyPurpose
+import io.github.pt9912.openiam.blf.api.RestoreNotice
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.LogEntry
 import io.github.pt9912.openiam.blf.api.ObjectCreation
@@ -98,14 +99,16 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
     /** Eine weitere Instanz der Anwendung mit dem Schlüsselbestand [provider] und dem Abstand [interval]. */
     fun replica(
         provider: PseudonymKeyProvider, interval: Duration = PseudonymKeyWork.PSEUDONYM_KEY_CHECK_INTERVAL,
-        policy: PolicyPort? = null,
+        policy: PolicyPort? = null, batchSize: Int = 500, destination: String = url, notice: RestoreNotice? = null,
     ) = Basiskomposition(
-        { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") },
+        { DriverManager.getConnection(destination.substringBefore('?'), RUNTIME_ROLE, "") },
         customPolicy = policy, archiveObservability = events, engineObservability = events,
+        restore = notice, auditKeys = notice?.let { FixturePublicAuditKeys() },
         grants = GRANTS, registry = registry, clock = Clock { now.also { clockReads.incrementAndGet() } },
         identityLookupKeys = ReferenzStartarchiv.keys,
         identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
-        pseudonymKeys = provider, pseudonymKeyCheckInterval = interval, lease = { take -> { observe(take()) } },
+        pseudonymKeys = provider, pseudonymKeyCheckInterval = interval, pseudonymRekeyBatchSize = batchSize,
+        lease = { take -> { observe(take()) } },
     )
 
     /** Führt [work] aus; [events] erhält je Anweisung `prepare` mit ihrem Text, dazu `commit` und `rollback`. */
@@ -255,6 +258,9 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
     fun searchAudit() = query("SELECT concat_ws(' ', outcome, reason_code) FROM blf_audit " +
         "WHERE tenant_id = '${tenant.value}' AND action = 'PSEUDONYM_QUERY' ORDER BY sequence")
 
+    fun runEvents() = query("SELECT object_id FROM blf_audit WHERE tenant_id = '${tenant.value}' " +
+        "AND action = 'PSEUDONYMIZATION_RUN' AND outcome = 'EXECUTED' ORDER BY sequence")
+
     private fun query(sql: String): List<String> = DriverManager.getConnection(url).use { admin ->
         admin.createStatement().use { statement ->
             statement.executeQuery(sql).use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
@@ -277,7 +283,9 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
         val registry = TypeRegistry.register("referenzanwendung", listOf(ProtectedProbeTypes))
         private val GRANTS = listOf("object.create", "object.update", "object.read", "object.delete",
             "relation.create", "relation.read").map { Grant("write", it, TYPE) } + Grant("write", "schema.read", typeId = null) +
-            Grant("query", "pseudonym.query", TYPE)
+            Grant("query", "pseudonym.query", TYPE) +
+            Grant("runs", "pseudonymization.run.read", typeId = null) +
+            Grant("runs", "pseudonymization.run.resume", typeId = null)
 
         fun texts(vararg values: Pair<String, String>) = values.associate { (id, value) -> id to TypedValue.Text(value) }
 

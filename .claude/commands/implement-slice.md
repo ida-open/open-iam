@@ -205,7 +205,11 @@ Die Regeln halten den Speicher des Rechners, nicht die Zahl der Agenten.
   mit eigenem gepinntem Gradle-Verzeichnis laufen.
 - **E2E-Targets** laufen an der Closure eines Slice mit Auslöser, je Slice nacheinander. Parallelität zwischen
   Slices setzt den Nachweis nach [ADR-0239](../../docs/plan/adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) voraus.
-  Bis dahin laufen die Targets seriell. Ändert der
+  Bis dahin laufen die Targets seriell. Nach
+  [ADR-0240](../../docs/plan/adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md)
+  RAM einschließlich der Dienste gemeinsam reservieren und die verfügbare Menge nach Reserve prüfen.
+  CPU je Scope und Dienst begrenzen. Die Summe der CPU-Limits sperrt keinen Start. CPU-Zeit und Drosselung
+  beobachten, Wartezeit ab der ersten Anfrage und Laufzeit getrennt festhalten. Ändert der
   Diff den Start oder die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal zusätzlich vor
   dem Review (Schritt 18).
 

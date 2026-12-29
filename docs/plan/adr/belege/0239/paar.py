@@ -10,7 +10,7 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from budget import GIB, EMBEDDED, KEYCLOAK, capacity, demand, reserve
+from budget import GIB, EMBEDDED, KEYCLOAK, admit, capacity, demand, reserve
 from vergleich import TASKS, groups
 
 root = Path.cwd()
@@ -21,7 +21,7 @@ targets = {"e": ("e2e-embedded", EMBEDDED), "k": ("keycloak-e2e-embedded", KEYCL
 host = Path("/sys/fs/cgroup")
 state = Path(os.environ["XDG_RUNTIME_DIR"]) / "adr239-host"
 state.mkdir(mode=0o700, exist_ok=True)
-reserve_cpu = 200
+host_cpu = 200
 reserve_ram = 2 * GIB
 
 
@@ -44,6 +44,13 @@ def independent(left, right):
 
 
 def negative():
+    for parts in (EMBEDDED * 2, EMBEDDED + KEYCLOAK):
+        ram = demand(parts)[1] + reserve_ram
+        assert admit_pair(parts, 100, ram, ram)
+        assert not admit_pair(parts, 3000, ram - 1, ram)
+        assert not admit_pair(parts, 3000, ram, ram - 1)
+        assert not admit_pair(parts + [(100, 1)], 3000, ram, ram)
+    log("PASS Paarvorprüfung: CPU-Überbuchung, RAM-Budget, verfügbarer RAM und zusätzlicher Dienst")
     for kind in ("volume", "network", "port", "container"):
         try:
             independent({kind + ":1"}, {kind + ":1"})
@@ -107,12 +114,13 @@ def results(tree, label, project):
 
 
 class Run:
-    def __init__(self, label, tree):
+    def __init__(self, label, tree, requested=None):
+        if requested is None:
+            requested = time.monotonic()
         self.label = label
         self.tree = tree
         self.target, self.parts = targets[label[0]]
         self.unit = "adr239-" + label + "-" + str(os.getpid())
-        self.started = time.monotonic()
         self.ports = set()
         self.projects = set()
         self.resources = set()
@@ -130,11 +138,14 @@ class Run:
         assert call("git", "rev-parse", "HEAD", cwd=tree) == commit
         assert not call("git", "status", "--porcelain", "--", ".", ":(exclude)stempel", cwd=tree)
         cpu, ram, available = capacity()
-        budget = (cpu - reserve_cpu, ram - reserve_ram)
-        log(label, "Kapazität", cpu, ram, available, "Budget", budget, "Bedarf", demand(self.parts))
+        budget = (cpu, ram - reserve_ram)
+        log(label, "CPU %", cpu, "Hostreserve %", host_cpu, "CPU-Limits %", [c for c, _ in self.parts],
+            "RAM-Budget", budget[1], "verfügbar", available - reserve_ram, "Bedarf", demand(self.parts)[1])
         if not reserve(state, self.unit, self.parts, budget, available - reserve_ram):
             raise RuntimeError("Budget belegt")
         self.file = (out / (label + ".log")).open("w")
+        self.started = time.monotonic()
+        log(label, "Wartezeit_s", round(self.started - requested, 3))
         self.proc = sp.Popen(["systemd-run", "--user", "--scope", "-q", "--unit=" + self.unit,
                               "-p", "CPUQuota=300%", "-p", "MemoryMax=3G", "-p", "MemorySwapMax=0",
                               "timeout", "-k", "30s", "3600", "make", self.target], cwd=tree,
@@ -270,6 +281,7 @@ class Run:
 
 
 def run(labels):
+    requested = time.monotonic()
     active = []
     running = sp.run(["pgrep", "-ax", "make"], capture_output=True, text=True)
     if running.stdout.strip():
@@ -279,11 +291,11 @@ def run(labels):
     pair = [part for label in labels for part in targets[label[0]][1]]
     cpu, ram, available = capacity()
     if not admit_pair(pair, cpu, ram, available):
-        log("WARTEN", demand(pair), "verfügbar", cpu, ram, available)
+        log("WARTEN", "RAM-Bedarf", demand(pair)[1], "Budget", ram - reserve_ram, "frei", available - reserve_ram)
         raise SystemExit(75)
     try:
         for i, label in enumerate(labels):
-            active.append(Run(label, trees[i]))
+            active.append(Run(label, trees[i], requested))
         while not all(job.finished for job in active):
             time.sleep(3)
             for job in active:
@@ -318,8 +330,7 @@ def run(labels):
 
 
 def admit_pair(parts, cpu, ram, available):
-    need_cpu, need_ram = demand(parts)
-    return need_cpu <= cpu - reserve_cpu and need_ram <= min(ram, available) - reserve_ram
+    return admit([], parts, (cpu, ram - reserve_ram), available - reserve_ram)
 
 
 if __name__ == "__main__":

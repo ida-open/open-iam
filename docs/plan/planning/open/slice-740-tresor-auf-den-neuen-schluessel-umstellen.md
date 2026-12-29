@@ -39,7 +39,7 @@ die Objekte mit endgültig unlesbaren Einträgen und wann er den alten Schlüsse
 **Zusage:** Mit diesem Teil ist der Migrationsauftrag aus
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) c) gebaut. Der Slice
 entfernt die Grenze, die [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und
-[slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
+[slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
   in der Anwenderdokumentation
 gesetzt haben. Zwei Teile belegen andere: die Gleichheitsauswahl und die Rückführung über ihren Port (unten).
 
@@ -51,7 +51,8 @@ gesetzt haben. Zwei Teile belegen andere: die Gleichheitsauswahl und die Rückf�
   [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - Nicht die Rückführung über `ReidentificationPort` nach dem Lauf (`PSEUDO-E2E-009`, `-020`) —
   [slice-795](slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) folgt auf
-  [slice-168](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) und auf diesen Slice. Hier öffnet
+  [slice-168](../in-progress/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) und auf diesen Slice.
+  Hier öffnet
   `Pseudonymizer.reidentify` den Eintrag; wer von slice-279 und diesem Slice zuerst baut, legt die Funktion an.
 - Nicht der Lauf über 501 Objekte (`PSEUDO-E2E-009`) —
   [slice-795](slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md). Der Typ seiner Fixture führt
@@ -218,7 +219,7 @@ slice-740.
 
 **Start** (`next` → `in-progress`), beide:
 
-1. [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
+1. [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
    liegt in `done/`.
 2. Die Lauftabelle aus [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) führt auf
    `main` die nullbare Spalte `unreadable` (`META-INF/open-iam/schema/blf-security.yaml`). Dieser Slice schreibt sie

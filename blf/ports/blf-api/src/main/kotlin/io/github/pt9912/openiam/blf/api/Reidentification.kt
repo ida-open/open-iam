@@ -97,8 +97,10 @@ data class PseudonymizationRunView(
     val sealKeyId: String?,
     val status: PseudonymizationRunStatus,
     val processed: Long,
-    val total: Long,
+    val total: Long?,
     val startedAt: Instant,
+    val destroyedKeyId: String? = null,
+    val unreadable: Long? = null,
 )
 
 data class PseudonymizationRunPage(val items: List<PseudonymizationRunView>, val nextCursor: String?)

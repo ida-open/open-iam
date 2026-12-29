@@ -88,7 +88,9 @@ class ProzessBrokerDurchstichTest {
                 {"id":"sender",$trigger,"steps":[{"stepId":"melden","type":"EMIT_EVENT","eventType":"$declared"}]},
                 {"id":"empfaenger",$trigger,"steps":[
                   {"stepId":"warten","type":"WAIT_FOR_EVENT","eventType":"$declared","timeoutSeconds":"3600"},
-                  {"stepId":"danach","type":"WAIT_FOR_TIMER","durationSeconds":"3600"}]}]}""".toByteArray())
+                  {"stepId":"danach","type":"WAIT_FOR_TIMER","durationSeconds":"3600"}]},
+                {"id":"start","trigger":{"eventType":"$declared"},"steps":[
+                  {"stepId":"ruhen","type":"WAIT_FOR_TIMER","durationSeconds":"3600"}]}]}""".toByteArray())
             graph.change(3, "Auslöser", "prozess")
             val change = graph.deliveries(id(3)).single()
             assertEquals(IntakeResult.ACKNOWLEDGE, graph.deliver(change, subscription = PROCESS_SUBSCRIPTION))
@@ -105,14 +107,18 @@ class ProzessBrokerDurchstichTest {
             assertEquals("warten", receiver().currentStep)
 
             val event = graph.deliveries(id(3)).single { it.type == declared }
+            assertTrue(graph.processes(definitionId = "start").isEmpty())
             assertEquals(IntakeResult.ACKNOWLEDGE, graph.deliver(event, subscription = PROCESS_SUBSCRIPTION))
             run()
+            val begun = graph.processes(definitionId = "start").single()
+            assertEquals(id(3), begun.subjectId)
             val woken = receiver()
             assertEquals("danach", woken.currentStep)
             assertEquals(IntakeResult.ACKNOWLEDGE,
                 graph.deliver(event, sent = false, subscription = PROCESS_SUBSCRIPTION))
             run()
             assertEquals(woken, receiver())
+            assertEquals(begun, graph.processes(definitionId = "start").single())
         }
     }
 

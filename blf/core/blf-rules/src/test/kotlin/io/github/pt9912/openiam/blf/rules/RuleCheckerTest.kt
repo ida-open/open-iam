@@ -382,6 +382,30 @@ class RuleCheckerTest {
         assertTrue(error.message.orEmpty().contains("trigger.eventType"))
     }
 
+    /** @spec SPEC-462 Nr. 2 b) und Nr. 3 */
+    @Test
+    fun `deklarierte Ereignisse geben der Regel nur mit passendem Filter eine feste Grundlage`() {
+        val bound = declarations.copy(eventTypes = listOf(EventTypeDeclaration("Signal.v1", declared = true)))
+        fun read(trigger: String) = process("berichte", attr("${'$'}id"), bound, trigger)
+        val valid = read("""{"eventType":"Signal.v1","typeId":"identity"}""")
+        assertEquals(1, RuleChecker.check(valid, snapshots, bound).size)
+        val other = identity.copy(typeId = "fremd")
+        val registered = mapOf(identity.typeId to identity, other.typeId to other)
+        fun rejected(pkg: RulePackage, field: String) {
+            val failure = assertThrows<BlfException> { RuleChecker.check(pkg, registered::get, bound) }
+            assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, failure.code)
+            assertTrue(failure.message.orEmpty().contains("$.processes[0].steps[0].$field"), failure.message)
+        }
+        val foreign = read("""{"eventType":"Signal.v1","typeId":"fremd"}""")
+        rejected(foreign.copy(schemaRefs = listOf(identity.typeId, other.typeId)), "ruleId")
+        val open = read("""{"eventType":"Signal.v1"}""")
+        val definition = open.processes.single()
+        val rule = definition.copy(steps = definition.steps.take(1))
+        val command = definition.copy(steps = definition.steps.takeLast(1))
+        rejected(open.copy(processes = listOf(rule)), "ruleId")
+        rejected(open.copy(processes = listOf(command)), "fields.identityId")
+    }
+
     private fun declaring(identityId: AttributeType, roleId: AttributeType) = ProcessDeclarations(
         listOf(
             CommandDeclaration(

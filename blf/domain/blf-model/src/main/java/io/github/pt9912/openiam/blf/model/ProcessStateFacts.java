@@ -238,7 +238,7 @@ public final class ProcessStateFacts {
             String change, Instant occurredAt, Instant effectiveFrom) {
         return active.equals(bound)
                 && trigger.getEventType().equals(eventType)
-                && Objects.equals(trigger.getTypeId(), typeId)
+                && (trigger.getTypeId() == null || trigger.getTypeId().equals(typeId))
                 && (trigger.getRelationTypeId() == null || trigger.getRelationTypeId().equals(relationTypeId))
                 && (trigger.getChange() == null || trigger.getChange().equals(change))
                 && !occurredAt.isBefore(effectiveFrom);

@@ -229,7 +229,7 @@ Voraussetzungen: für A-9 slice-315 in `done/`, für M
 Gruppenklasse aus slice-501, slice-502 oder slice-503 in `done/`.
 
 **Rückführung über die Schnittstelle** (`SPEC-252`, Stufe E2E); Voraussetzung:
-[slice-168](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) in `done/`:
+[slice-168](../in-progress/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) in `done/`:
 
 | Zelle | Aufbau | Erwartung | Rote Mutation |
 |---|---|---|---|
@@ -281,7 +281,7 @@ Dazu kommen: `E2E-001`, `-006`, `-021` und `-036`
 `PROV-E2E-001` und `PROV-E2E-020` ([slice-710](slice-710-policy-und-provisionierung-im-e2e-belegen.md)), `POL-E2E-012`
 und `-013` ([slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md)), `SUBJ-E2E-001`
 ([slice-713](slice-713-zielobjekte-aus-anwendungstypen-bauen.md)), `REG-E2E-020`
-([slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)) und `POL-E2E-033`
+([slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)) und `POL-E2E-033`
 ([slice-737](../done/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md), P3 in slice-296).
 
 Außerdem wiederholt dieser Slice die Szenarien aus
