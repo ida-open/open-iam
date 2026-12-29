@@ -210,7 +210,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ContractCases.kt` (`runCases`, neu `ContractEnvironment`), Integrationsaufbauten mit eigener Testinstanz außer der Datenbank | update | Nr. 4: Probe der Testinstanz vor und nach dem Fall, das Kriterium `IOException` entfällt (slice-558 §3, F72) |
 | `GuardFixture.kt`, `UnknownCausesGuardTest.kt`, `ModelRightsGuardWorld.kt`, `PendingValueRightsTest.kt`, `AccessReadDurchstichTest.kt` | update | Nr. 9: Umsetzungen und Aufrufer von `planned` mit `at` |
 | `PseudonymKeyContract.kt` | update | Nr. 4: nutzt dieselbe Einstufung; ein vom Fall erwarteter Ausfall bleibt erwartet |
-| `ProvisioningTargetContract.kt`, `KeycloakZiel.kt`, `MessagingContract.kt`, `MemoryBroker.kt` | update | Nr. 4: setzen `ContractEnvironment` um |
+| `ProvisioningTargetContract.kt`, `IdentitySourceContract.kt`, `KeycloakZiel.kt`, `MessagingContract.kt`, `MemoryBroker.kt` | update | Nr. 4: setzen `ContractEnvironment` um |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 | `referenzanwendung/` (`Basiskomposition.kt`) | update | Bei Nr. 9 entfällt die Uhr am Konstruktor von `RecordPlannedAccess`. Vor dem Review läuft zusätzlich `make e2e-embedded`. |
 | `ContractReport.kt`, Aufbauten und Ausfallfälle von Schlüssel-, Tresor-, Rollen-, Archiv-, Prozess- und Observability-Ports | update | Nr. 4 und 8, Ausfall vor Nachprobe aufheben, Fehler des Aufbaus trennen, `ERROR` ohne `teil` |
@@ -252,7 +252,7 @@ bleiben bei den in §1 benannten Trägern.
 | 1 · Entzug nach `subjects` im Mandanten | Unit · Altbestand ohne Wert und dieselbe Kennung im zweiten Mandanten | Inhalt durchsuchen oder Mandantenfilter entfernen |
 | 2 · Quellbindung braucht ein passendes Profil | Unit · `ghost` ohne Profil und Connector-Kennung mit Profil | Profilprüfung entfernen |
 | 3 · Ein neuer Aufruf nutzt den aktuellen Stand, jede Unterschrift ihre Version | Unit · beide Ziele der folgenden Tabelle | Stand wiederverwenden oder beide Unterschriften gegen die erste Liste prüfen |
-| 4 · Ausfall, Adapterfehler und Probe vor und nach dem Fall | Unit · sechs Berichtsfälle aus slice-558 §3 F72, Integration · Keycloak, Unit · Broker | fünf Mutationen aus F72 |
+| 4 · Ausfall, Adapterfehler und Probe vor und nach dem Fall | Unit · sechs Berichtsfälle aus slice-558 §3 F72, Integration · Keycloak, Unit · Broker, Fälle zu Vorprobe, Nachprobe und Vertragsbruch getrennt | fünf Mutationen aus F72 |
 | 5 · Historisches Token ohne Tresor sperrt das Löschen, die Historie bleibt | Unit · Löschung ohne gebundenen Tresor | historische Tokenreferenz überspringen |
 | 6 · Sperre bis zur Anbindung von `removing` | Unit · teilnehmerpflichtiger Typ | Sperre entfernen |
 | 7 · Kein wartender Aufrufer nach Fallende | Unit · voller Puffer | bei vollem Puffer warten |

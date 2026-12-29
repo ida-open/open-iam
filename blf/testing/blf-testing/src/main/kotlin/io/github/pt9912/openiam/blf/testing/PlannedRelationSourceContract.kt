@@ -63,13 +63,15 @@ object PlannedRelationSourceContract {
         unitOfWork.read(tenantId) { tx -> source.planned(tx, tenantId, identityId, excluded, at) }
 
     private fun isolation(subject: PlannedRelationSubject) = with(subject) {
-        access.reserve(A, inBoth, both)
-        access.request(A, inBoth, SHARED_REQUEST, requestedInA)
-        access.request(B, inBoth, REQUEST_IN_B, both)
-        access.reserve(B, inBoth, both)
-        access.reserve(B, inBoth, onlyReservedInB)
-        access.request(B, inBoth, SHARED_REQUEST, onlyRequestedInB)
-        access.reserve(B, onlyInB, reservedForIdentityInB)
+        fixtureCall {
+            access.reserve(A, inBoth, both)
+            access.request(A, inBoth, SHARED_REQUEST, requestedInA)
+            access.request(B, inBoth, REQUEST_IN_B, both)
+            access.reserve(B, inBoth, both)
+            access.reserve(B, inBoth, onlyReservedInB)
+            access.request(B, inBoth, SHARED_REQUEST, onlyRequestedInB)
+            access.reserve(B, onlyInB, reservedForIdentityInB)
+        }
         sameEntries("planned unter A", planned(A, inBoth), setOf(both, requestedInA))
         sameEntries("planned unter B", planned(B, inBoth), setOf(both, onlyReservedInB, onlyRequestedInB))
         sameEntries("planned ohne die gemeinsame Anfrage unter A", planned(A, inBoth, SHARED_REQUEST), setOf(both))
@@ -98,13 +100,15 @@ object PlannedRelationSourceContract {
      * Mandanten vor ihrem Ende.
      */
     private fun accessState(subject: PlannedRelationSubject) = with(subject) {
-        access.reserve(A, inBoth, scheduled)
-        access.reserve(A, inBoth, atEnd)
-        access.reserveExisting(A, inBoth, existing)
-        access.reserveEnded(A, inBoth, ended)
-        access.reserveExisting(B, inBoth, scheduled)
-        access.reserve(B, inBoth, existing)
-        access.reserve(B, inBoth, ended)
+        fixtureCall {
+            access.reserve(A, inBoth, scheduled)
+            access.reserve(A, inBoth, atEnd)
+            access.reserveExisting(A, inBoth, existing)
+            access.reserveEnded(A, inBoth, ended)
+            access.reserveExisting(B, inBoth, scheduled)
+            access.reserve(B, inBoth, existing)
+            access.reserve(B, inBoth, ended)
+        }
         sameEntries("planned unter A ohne bestehende und beendete Zugriffe", planned(A, inBoth), setOf(scheduled))
         val beforeEnd = unitOfWork.read(A) { tx -> source.planned(tx, A, inBoth, null, at.minusSeconds(1)) }
         sameEntries("planned vor dem Ende", beforeEnd, setOf(scheduled, atEnd))

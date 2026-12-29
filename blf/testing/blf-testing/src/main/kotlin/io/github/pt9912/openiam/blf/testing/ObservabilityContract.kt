@@ -92,7 +92,7 @@ object ObservabilityContract {
 
     private fun ObservabilitySubject.exported(): List<ReceivedSignal> {
         export()
-        return receiver.received()
+        return fixtureCall { receiver.received() }
     }
 
     /**

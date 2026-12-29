@@ -101,7 +101,7 @@ class MatchComparison(
  */
 class ProvisioningTargetSubject(
     val target: ProvisioningTarget,
-    val fixture: TargetFixture,
+    fixture: TargetFixture,
     val ref: TargetRef,
     val comparison: MatchComparison,
     val reportsRejectedRevocations: Boolean = true,
@@ -112,9 +112,27 @@ class ProvisioningTargetSubject(
     val uniqueMatchKey: Boolean = false,
     val targetDerivedReasonCode: Boolean = false,
 ) : ContractEnvironment {
-    override fun reachable(): Boolean = (fixture as? ContractEnvironment)?.reachable() ?: true
+    private val environment = fixture as? ContractEnvironment
+    override fun reachable(): Boolean = environment?.reachable() ?: true
+    val fixture: TargetFixture = TargetControls(fixture)
 
     internal var beforeWriteCalledTwice: Boolean? = null
+}
+
+/** Hält Ausnahmen der Mittel des Aufrufers von den Antworten des Connectors getrennt. */
+private class TargetControls(private val target: TargetFixture) : TargetFixture {
+    override fun seed(objects: List<TargetObjectSeed>) = fixtureCall { target.seed(objects) }
+    override fun objects() = fixtureCall { target.objects() }
+    override fun writes() = fixtureCall { target.writes() }
+    override fun failReads() = fixtureCall { target.failReads() }
+    override fun failWrite(action: TargetAction, failure: ConnectorFailure) =
+        fixtureCall { target.failWrite(action, failure) }
+    override fun rejectRevocation(grant: TargetGrant, reasonCode: String) =
+        fixtureCall { target.rejectRevocation(grant, reasonCode) }
+    override fun loseNextCreationResponse() = fixtureCall { target.loseNextCreationResponse() }
+    override fun loseMatchValue(externalId: String, readable: Boolean) =
+        fixtureCall { target.loseMatchValue(externalId, readable) }
+    override fun accesses() = fixtureCall { target.accesses() }
 }
 
 /**

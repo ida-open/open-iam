@@ -5,6 +5,8 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.testing.ContractCase
+import io.github.pt9912.openiam.blf.testing.ContractEnvironment
+import io.github.pt9912.openiam.blf.testing.ContractError
 import io.github.pt9912.openiam.blf.testing.ContractReport
 import io.github.pt9912.openiam.blf.testing.oracle
 import io.github.pt9912.openiam.blf.testing.runCases
@@ -60,7 +62,15 @@ class IdentitySourceSubject(
     val tenantId: TenantId,
     val binding: OperatorBinding,
     val sameAs: (FieldKey, FieldKey) -> Boolean = FieldKey::sameAs,
-)
+) : ContractEnvironment {
+    override fun reachable(): Boolean = (fixture as? ContractEnvironment)?.reachable() ?: true
+}
+
+internal fun <R> fixtureCall(call: () -> R): R = try {
+    call()
+} catch (failure: Throwable) {
+    throw ContractError("Mittel des Aufrufers: ${failure::class.java.simpleName}: ${failure.message}", failure)
+}
 
 /** Fälle des Driven Ports `IdentitySource` (`portId` [PORT_ID]) nach SPEC-500 und SPEC-509 Nr. 1. */
 object IdentitySourceContract {
@@ -115,7 +125,7 @@ object IdentitySourceContract {
      * verschieden.
      */
     private fun readsTheWholeContent(subject: IdentitySourceSubject) = with(subject) {
-        fixture.setContent(columns, records)
+        fixtureCall { fixture.setContent(columns, records) }
         val first = read()
         val second = read()
         for ((step, content) in listOf("erstes" to first, "zweites" to second)) {
@@ -132,7 +142,7 @@ object IdentitySourceContract {
             "digest bei gleichem Inhalt: '${first.digest}' und '${second.digest}', erwartet gleich"
         }
         val changed = records.mapIndexed { index, row -> if (index == 1) row + ("name" to "Bobby") else row }
-        fixture.setContent(columns, changed)
+        fixtureCall { fixture.setContent(columns, changed) }
         val third = read()
         oracle(third.records.map { it.fields } == changed && third.positionsAreOneToN()) {
             "Lesen nach der Änderung: ${third.records.map { it.fields }} mit position " +
@@ -146,7 +156,7 @@ object IdentitySourceContract {
      * `SOURCE_UNAVAILABLE` (SPEC-506 Nr. 3).
      */
     private fun readsAnEmptySource(subject: IdentitySourceSubject) = with(subject) {
-        fixture.setContent(columns, emptyList())
+        fixtureCall { fixture.setContent(columns, emptyList()) }
         if (source.adapterType == "successfactors") {
             expectCode(ErrorCode.SOURCE_UNAVAILABLE, "leere Grundmenge") { read() }
         } else {
@@ -163,7 +173,7 @@ object IdentitySourceContract {
      */
     private fun reportsFailuresAsCodes(subject: IdentitySourceSubject) = with(subject) {
         val unique = listOf("a", "b", "c").map { "Zq-Wert-4711-$it" }.map { mapOf("id" to it, "name" to it) }
-        val secrets = unique.flatMap { it.values } + fixture.location
+        val secrets = unique.flatMap { it.values } + fixtureCall { fixture.location }
         val setups = listOf<Triple<String, () -> Unit, ErrorCode>>(
             Triple("Quelle nicht erreichbar", fixture::makeUnreachable, ErrorCode.SOURCE_UNAVAILABLE),
             Triple("Inhalt unlesbar", fixture::makeUnreadable, ErrorCode.SOURCE_FORMAT_INVALID),
@@ -171,9 +181,12 @@ object IdentitySourceContract {
             Triple("Abbruch während des Lesens", { fixture.abortAfter(1) }, ErrorCode.SOURCE_UNAVAILABLE),
         )
         for ((what, setup, code) in setups) {
-            fixture.setContent(listOf("id", "name"), unique)
-            setup()
-            val failure = runCatching { read() }.let { attempt ->
+            fixtureCall { fixture.setContent(listOf("id", "name"), unique) }
+            val reset = AutoCloseable { fixtureCall { fixture.setContent(columns, records) } }
+            val failure = reset.use {
+                fixtureCall(setup)
+                runCatching { read() }
+            }.let { attempt ->
                 attempt.exceptionOrNull() ?: throw io.github.pt9912.openiam.blf.testing.ContractViolation(
                     "$what: ein Lesen ohne Ausnahme mit ${attempt.getOrThrow().records.size} Datensätzen, erwartet " +
                         "einen Code",
@@ -194,33 +207,35 @@ object IdentitySourceContract {
      * reiht sich in 1 bis n ein.
      */
     private fun isPureAndIgnoresTheClock(subject: IdentitySourceSubject) = with(subject) {
-        fixture.setContent(columns, records)
+        fixtureCall { fixture.setContent(columns, records) }
         val with = read()
         val without = read(SourceRequest(columns, null, runDate))
         val others = columns - "exit"
         oracle(with.fieldsOf(others) == without.fieldsOf(others) && with.records.size == without.records.size) {
             "open ohne exitDateColumn liest andere Werte als mit"
         }
-        fixture.shiftSystemClock(1)
+        fixtureCall { fixture.shiftSystemClock(1) }
         try {
             val shifted = read()
             oracle(shifted.digest == with.digest && shifted.records == with.records) {
                 "open mit gleichem runDate bei verschobener Systemuhr liefert ein anderes Ergebnis"
             }
         } finally {
-            fixture.restoreSystemClock()
+            fixtureCall { fixture.restoreSystemClock() }
         }
-        fixture.makeUnreachable()
-        val keys = runCatching { source.fieldKeys(columns) }
-        oracle(keys.isSuccess && keys.getOrNull() == source.fieldKeys(columns)) {
-            "fieldKeys ohne Verbindung: ${keys.exceptionOrNull() ?: "verschiedene Ergebnisse bei gleichen Spalten"}"
+        AutoCloseable { fixtureCall { fixture.setContent(columns, records) } }.use {
+            fixtureCall { fixture.makeUnreachable() }
+            val keys = runCatching { source.fieldKeys(columns) }
+            oracle(keys.isSuccess && keys.getOrNull() == source.fieldKeys(columns)) {
+                "fieldKeys ohne Verbindung: ${keys.exceptionOrNull() ?: "verschiedene Ergebnisse bei gleichen Spalten"}"
+            }
         }
-        if (fixture.supportsAmbiguousValue) readsAnAmbiguousRecord(subject)
+        if (fixtureCall { fixture.supportsAmbiguousValue }) readsAnAmbiguousRecord(subject)
     }
 
     private fun readsAnAmbiguousRecord(subject: IdentitySourceSubject) = with(subject) {
-        fixture.setContent(columns, records)
-        fixture.makeValueAmbiguous(1, "name")
+        fixtureCall { fixture.setContent(columns, records) }
+        fixtureCall { fixture.makeValueAmbiguous(1, "name") }
         val read = read().records
         val flagged = read.filter { it.defect }
         oracle(read.map { it.position } == (1L..read.size).toList()) {

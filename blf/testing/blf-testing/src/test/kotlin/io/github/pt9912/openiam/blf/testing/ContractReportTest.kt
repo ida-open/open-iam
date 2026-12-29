@@ -118,18 +118,33 @@ class ContractReportTest {
      * @spec SPEC-299 Nr. 2 d) (1)
      */
     @Test
-    fun `die Probe begrenzt den Fall vor dem Schliessen und erhaelt den Vertragsbruch`() {
+    fun `eine fehlgeschlagene Vorprobe verhindert den Fall und schliesst den Aufbau`() {
         for (throws in listOf(false, true)) {
             val before = Probe(false, throws)
             val skipped = run(before) { error("darf nicht laufen") }
             assertEquals(Verdict.ERROR, skipped.verdict)
             assertEquals(listOf("Probe", "Schließen"), before.events)
+        }
+    }
 
+    /**
+     * @spec SPEC-087
+     * @spec SPEC-299 Nr. 2 d) (1)
+     */
+    @Test
+    fun `eine ausgefallene Testinstanz ersetzt PASS vor dem Schliessen durch ERROR`() {
+        for (throws in listOf(false, true)) {
             val after = Probe(true, throws)
             val result = run(after) { after.available = false }
             assertEquals(Verdict.ERROR, result.verdict)
             assertEquals(listOf("Probe", "Fall", "Probe", "Schließen"), after.events)
+        }
+    }
 
+    /** @spec SPEC-087 */
+    @Test
+    fun `eine gescheiterte Nachprobe laesst FAIL stehen und nennt die Testinstanz`() {
+        for (throws in listOf(false, true)) {
             for (exception in listOf(ContractViolation("Orakel"), IllegalStateException("kaputt"))) {
                 val damaged = Probe(true, throws)
                 val failed = run(damaged) {

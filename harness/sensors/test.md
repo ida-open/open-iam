@@ -7,6 +7,7 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 ## Vertrag
 
+Getrennte Fälle prüfen Vorprobe, Nachprobe und Vertragsbruch beim Ausfall der Testinstanz.
 Die Berichtsproben trennen Ausfälle der Testinstanz vom Fehler des Adapters. Sie prüfen den Ausfall vor und
 nach dem Fall, die Reihenfolge bis zum Schließen und den Erhalt eines Vertragsbruchs bei negativer Nachprobe.
 Die Prozessfälle melden ein werfendes Mittel als `ERROR`, der Bericht führt dann keinen Teilvermerk.

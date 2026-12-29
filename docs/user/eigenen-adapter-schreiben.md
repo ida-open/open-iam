@@ -275,7 +275,7 @@ und Entfernen einzelner Knoten.
    Für Prozessfälle braucht `ProcessEngineFixture` sowohl `restart()` für Engine und Worker als auch
    `setReachable(Boolean)` für den simulierten Ausfall. Stellt Ihre Fixture eine Testinstanz, können Sie
    `ContractEnvironment` mit `reachable(): Boolean` umsetzen. Die Aufbauten für Broker, Prozess-Engine,
-   Empfänger, Ziel, Verwahrung, Rollenquelle und Archiv reichen die Probe ihrer Fixture durch.
+   Empfänger, Quelle, Ziel, Verwahrung, Rollenquelle und Archiv reichen die Probe ihrer Fixture durch.
    Prüfen Sie direkt an der Testinstanz, ob sie erreichbar ist. Die Probe läuft vor dem Fall und danach
    vor dem Schließen des Aufbaus. Einen absichtlich ausgelösten Ausfall hebt der Fall zuvor auf.
 3. Rufen Sie auf dem zurückgegebenen `ContractReport` die Methode `assertPassed()` auf. Sie lässt Ihren Test bei
