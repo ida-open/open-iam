@@ -45,6 +45,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** `open-iam-governance` setzt Zugriffsanfragen mit Genehmigung, Zugriffsangebote und befristete Zuweisungen
 produktiv um, gebunden in der Referenzanwendung.
+Die E2E-Fälle der produktiven Schreiber prüfen je Ereignis den Prozessbeginn im selben Commit
+(`SPEC-465` Nr. 4, slice-738). Bei `AccessRequestChanged.v1` ist das Objekt `identityId`, bei
+`DeputyshipChanged.v1` ist es `representedIdentityId` und bei `AccessOfferChanged.v1` ist es `offerId`.
 
 **Herkunft:**
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
