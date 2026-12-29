@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.OutboxEntry
+import io.github.pt9912.openiam.blf.model.FrameworkEvent
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.UnreadableEvent
 import java.nio.charset.CharacterCodingException
@@ -28,13 +29,12 @@ internal data class EventTrigger(
     val relationTypeId: String? = null,
     val declared: Boolean = false,
 ) {
+    val canStart: Boolean
+        get() = subjectId != null || declared || FrameworkEvent.of(type)?.let { it.field == null } == true
+
     companion object {
         const val OBJECT_CHANGED = "ObjectChanged.v2"
         const val RELATION_CHANGED = "RelationChanged.v2"
-        const val ROLE_ASSIGNMENT_CHANGED = "RoleAssignmentChanged.v1"
-
-        /** Objekttyp der Ereignisse `RoleAssignmentChanged.v1` (SPEC-465 Nr. 4: Objekt ist `identityId`). */
-        const val IDENTITY = "identity"
 
         /**
          * Liest [entry] nach SPEC-465: Umschlag aus der Zeile, `correlationId` und `payload` aus dem Inhalt.
@@ -43,7 +43,7 @@ internal data class EventTrigger(
          * Fehlt ein Feld, das der Kern liest, oder verletzt es seine Form, wirft das Lesen [UnreadableEvent]: kein
          * UTF-8-JSON-Objekt, `correlationId` kein Text, `payload` kein Objekt; bei `ObjectChanged.v2` `aggregateId`
          * keine UUID, `aggregateVersion` keine Ganzzahl ab 1, `typeId` kein Text, `change` außerhalb von `CREATED`,
-         * `UPDATED`, `DELETED`; bei `RoleAssignmentChanged.v1` `identityId` keine UUID; bei `RelationChanged.v2`
+         * `UPDATED`, `DELETED`; bei [FrameworkEvent] das Objektfeld keine UUID; bei `RelationChanged.v2`
          * `sourceId` keine UUID, `relationTypeId` kein Text, `change` außerhalb von `CREATED`, `DELETED`. Eine UUID
          * gilt allein in ihrer kanonischen Schreibweise.
          */
@@ -64,6 +64,10 @@ internal data class EventTrigger(
                 eventId, type, typeId, change, subjectId, occurredAt, correlationId, causes, version, relation,
                 declared,
             )
+            FrameworkEvent.of(type)?.let { event ->
+                val subject = event.field?.let { uuid(payload[it], it) }
+                return trigger(event.subjectType, null, subject)
+            }
             return when (type) {
                 OBJECT_CHANGED -> trigger(
                     payload["typeId"] as? String ?: throw UnreadableEvent("typeId"),
@@ -71,7 +75,6 @@ internal data class EventTrigger(
                     aggregateId ?: uuid(envelope["aggregateId"], "aggregateId"),
                     version(envelope),
                 )
-                ROLE_ASSIGNMENT_CHANGED -> trigger(IDENTITY, null, uuid(payload["identityId"], "identityId"))
                 RELATION_CHANGED -> trigger(
                     null, change(payload, setOf("CREATED", "DELETED")), uuid(payload["sourceId"], "sourceId"),
                     relation = payload["relationTypeId"] as? String ?: throw UnreadableEvent("relationTypeId"),

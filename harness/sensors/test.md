@@ -7,6 +7,24 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 ## Vertrag
 
+`IssuerRejectionTest` prüft die Grenze je Aussteller, die Sammelarbeit, die Sperre vor der Uhr,
+die Fälligkeit unter der Sperre, Gruppengröße, Rückrollen, Konfliktgrenze, Fehlerlog und Metrik nach dem Commit.
+`IssuerRejectionWindowTest` prüft Rücksprünge vor den Fensterbeginn, innere Extremwerte des Überhangs und die
+Bindung der Einstellungen bis zum Fensterwechsel. Er prüft Werte oberhalb von `Int.MAX_VALUE` nach erneutem
+Öffnen und die Rücknahme beim Überlauf des Gesamtzählers.
+`IssuerRejectionPersistenceTest` prüft falsche Schlüssel und Seiten, die Sperrfolge bis zum Audit und
+bei abgewiesenen Aufrufen der Sammelarbeit in `BGW-SC-05` und `BGW-SC-08` alle Spalten der Zählerzeile.
+`IssuerRejectionWorkerTest` prüft Abstand, Fortsetzung, Ende und
+Konfigurationsgrenzen. Die Vertragsfälle zur Erfassung und zur Installationsarbeit laufen auch am Kern.
+
+`ContractGateTest` führt die Rückführung am Double und an `DefaultReidentification` mit gemeinsamem Katalog aus.
+Die Fälle unterscheiden den Umfang zweier Freigaben, Personen vor und nach Einbindung der Identitätsverwaltung
+und den Wechsel des Leserechts bei neuer und wiederholter Anforderung vor und nach dem Löschen.
+`PseudonymViolationTest` prüft die Verletzungen am Double. `ReidentificationKernelContractTest` zählt bei
+gesperrtem Mandanten die gespeicherten Freigaben und prüft die Zähler von Provider und Tresor auch bei
+Schlüsselzustand, Zufallsbytes und Mandantenoperationen. `ObjectPseudonymWriteTest` prüft bei Wiederholung
+des Objektbefehls die genaue Folge der Aufrufe für die geschützten Attribute. · seit slice-168
+
 Prozessbefehle prüfen die Schutzlage bei Anlage, Änderung und Entzug, bei unveränderten Werten und Kanten und
 erneut nach den Wächtern. Bei Anlage tragen die Positionen auch die Ersatzmenge der Schutzlage.
 Der Identitätswächter nennt die Verknüpfungslage der Quelle auch bei einer verlangten Beziehung ohne
@@ -45,6 +63,15 @@ Eigen- und Fremdpositionen auch bei gleicher Pseudonymform.
 Aufnahme, Berichte und Wiederverwendung regeln `SPEC-024`, `SPEC-542` Anm. 10 und `SPEC-513`.
 Die Messdateien für [Coverage](coverage-check.md) und die Herkunft für [Spec-Abdeckung](spec-abdeckung.md)
 entstehen im selben Lauf. Die Referenzanwendung übersetzt auch den getrennten Statusdienst des Messarchivs.
+
+## Ereignistypen des Frameworks
+
+Die Unit-Fälle in `blf-model-tests`, `blf-rules` und `blf-testing` prüfen Erzeugerbindung, Typfilter,
+`schemaRefs`, Zugriffe auf das auslösende Objekt, dessen Ableitung aus der Outbox und fehlerhafte Kennungen.
+Bei Ereignissen ohne Objekt prüfen sie den Literalbefehl und das gesendete Ereignis.
+`FrameworkEventTableTest` vergleicht die Namen aus `SPEC-465` Nr. 4 mit Reader, Deklarationsprüfung und
+den IAM-Ereignissen der Basiskomposition. Er läuft für jede Test-JDK im eigenen Gradle-Task der
+Referenzanwendung mit der Spezifikation als Eingang, auch wenn die Testeinheit einen gültigen Stempel hat.
 
 ## Vollständige Einzelschreiberprüfung
 
@@ -245,6 +272,18 @@ Grenzen und die Wirkung beim Neustart. Das JDBC-Doppel prüft die Verdrahtung de
 Modell. · seit slice-615
 
 ## Testbindung der Validierungsregeln
+
+`PseudonymizedAttributeUseTest` prüft die erlaubten Einzelpfade in `REJECT` mit beiden Arten der Pseudonymisierung
+und die Abweisung anderer Verwendungen mit Regel und Ausdruckspfad (`SPEC-238` Nr. 1).
+`ProtectedValidationTest` prüft die gespeicherten Werte, den gemeinsamen Leseweg bei ruhender Beziehung, den Ausfall
+der Quelle, die öffentliche Löschung einer Beziehung und die Reihenfolge der Fehler in den Prozessbefehlen.
+An einem Objekt- und einem Relationsbefehl stammt die Person mit eigenem Vorteil allein aus der Schutzlage.
+Die Abweisung des Wächters geht dem Ausfall der Formenquelle vor. Ohne Wächter geht der Ausfall dem Vorteil vor,
+der eigene Vorteil dem Auswertungsfehler. Mit einem anderen Urheber der Schutzlage bleibt der Auswertungsfehler.
+`ProtectedValidationWriteTest` vergleicht neue Formen bei der Anlage und Änderung eines Objekts am Port und am
+Prozessbefehl. `ProcessValidationStepTest` prüft die Sicht beider Kandidaten und den Rückgriff am Prozesskern.
+`GeschuetzteBerechnungTest` bindet Validierungen mit und ohne Modell und prüft lesbare, vernichtete und tokenisierte
+Werte am Handler der gebauten Komposition.
 
 `blf-model-tests` und `blf-rules` prüfen Form, Typen und Lesewege einer Regel `REJECT`, `blf-catalog` ihre Übergabe und
 Aktivierung. `blf-engine` prüft die Auswertung am geladenen Stand mit und ohne ruhende Beziehungen, die Reihenfolge der

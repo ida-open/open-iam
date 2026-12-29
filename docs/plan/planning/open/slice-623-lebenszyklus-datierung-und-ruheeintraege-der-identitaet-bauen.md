@@ -41,6 +41,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Eine Identität tritt ein, wird gesperrt, tritt aus und kehrt zurück, von Hand oder zu einem Datum. Nach einem
 Austritt ruhen ihre Beziehungen, bis eine andere Person sie bestätigt.
+Der E2E-Fall zum Austritt prüft mit dem produktiven Schreiber von `IdentityLifecycleChanged.v1` den
+Prozessbeginn an `identityId` im selben Commit (`SPEC-465` Nr. 4, slice-738).
 
 **Herkunft:** Teilung von [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)
 am 2026-12-23; er war mit fünf Gegenständen zu groß. Er behält Mandantenverwaltung, Quellenlauf und Bestandsaufnahme.

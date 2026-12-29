@@ -189,7 +189,7 @@ Pläne dort).
 
 - [slice-589](../open/slice-589-uebergaben-zu-fehlerhaften-vermerken-anwenden.md) ändert ebenfalls `Audit.kt`; nicht
   nebeneinander.
-- [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
+- [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
   [slice-648](../open/slice-648-entzug-im-zweifel.md) und
   [slice-789](../open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) ändern
   `docs/user/betrieb-audit.md`
@@ -201,7 +201,7 @@ Pläne dort).
   seiner Hülle
   aus, damit eine fremde Zeile gemeldet wird; das bleibt so.
 - [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md),
-  [slice-745](../in-progress/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) und
+  [slice-745](../done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) und
   [slice-806](../done/slice-806-decideforauthorization-in-process-proof-check-halten.md) teilen keine Datei des
   Hauptcodes;
   `soll.tsv` nennt keine Klasse der Audit-Kette.

@@ -268,6 +268,7 @@ class RulePackageReaderTest {
         )
     }
 
+    /** @spec SPEC-462 Nr. 2 a) */
     @Test
     fun `die Rollenzuweisung hat mit und ohne Typangabe den festen Objekttyp identity`() {
         val roleEvent = EventTypeDeclaration("RoleAssignmentChanged.v1", declared = false)
@@ -275,7 +276,7 @@ class RulePackageReaderTest {
         val expected = Trigger(roleEvent.type, "identity", change = null)
         for (fields in listOf("", """, "typeId": "identity"""")) {
             val read = RulePackageReader.read(withTrigger(roleEvent.type, fields), bound)
-            assertEquals(expected, read.content.processes.single().trigger)
+            assertEquals(expected.copy(implicitType = fields.isEmpty()), read.content.processes.single().trigger)
         }
     }
 
@@ -321,11 +322,12 @@ class RulePackageReaderTest {
         return decide.replace(before, """{"eventType": "$eventType"$fields}""").toByteArray()
     }
 
+    /** @spec SPEC-462 Nr. 2 a) */
     @Test
     fun `ohne Prozesskern bleibt die Struktur des Ausloesers und der Schrittfolge geprueft`() {
         val roleEvent = "RoleAssignmentChanged.v1"
         val read = RulePackageReader.read(withTrigger(roleEvent), declarations = null)
-        assertEquals(Trigger(roleEvent, "identity", change = null), read.content.processes.single().trigger)
+        assertEquals(Trigger(roleEvent, "identity", change = null, implicitType = true), read.content.processes.single().trigger)
         assertInvalidTrigger(withTrigger(roleEvent, """, "typeId": "role""""), null, "typeId")
     }
 

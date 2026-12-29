@@ -68,6 +68,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Mandantenverwaltung mit Löschfrist (`TenantAdministrationPort`, `ARC-073`), Quellenlauf mit
 `open-iam-source-csv` und Bestandsaufnahme der Ziele laufen produktiv in der Referenzanwendung. Den Löschlauf der
 Mandanten führt die Zeitsteuerung `ARC-060` aus.
+Der E2E-Fall zum Quellenlauf prüft mit dem produktiven Schreiber von `SourceRunHeld.v1` den Prozessbeginn
+ohne Objekt im selben Commit (`SPEC-465` Nr. 4, slice-738).
 
 **Schnitt vom 2026-12-23:** Lebenszyklus, Datierung, Austritt und Ruheeinträge der Identität trägt
 [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md), samt dem Grundlauf der
@@ -291,7 +293,7 @@ der produktive Weg. Beide Zellen laufen in `make test`, T-1 zusätzlich in `make
 ### Abgewiesene Aktionen ohne vorhandenen Mandanten
 
 Weg nach `SPEC-440` Nr. 6 n), mit dem Zähler aus
-[slice-745](../in-progress/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md).
+[slice-745](../done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md).
 Alle Zellen laufen in `make test`.
 
 | Zelle | Aufbau | Erwartung | Rote Mutation |
@@ -496,7 +498,7 @@ Vertrag `TenantErasureParticipant` an, den die Spezifikation festlegt
 Installation ist jede Aktion der Mandantenverwaltung verweigert (`SPEC-384` Nr. 8). Dieser Teil belegt auch
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Negative (Mandantenverwaltung).
 Er zählt abgewiesene Aktionen ohne vorhandenen Mandanten im Zähler aus
-[slice-745](../in-progress/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) (`SPEC-301` Nr. 4, `SPEC-352`
+[slice-745](../done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) (`SPEC-301` Nr. 4, `SPEC-352`
 Nr. 7, `path` `TENANT_ADMINISTRATION`). slice-745 liegt dafür in `done/`; der Weg ist
 `TenantRejectionRecorder` (`SPEC-440` Nr. 6 n)), Zellen Z-1 bis Z-9 aus §3.
 Der Teil mit der Bestandsaufnahme belegt am Port, was

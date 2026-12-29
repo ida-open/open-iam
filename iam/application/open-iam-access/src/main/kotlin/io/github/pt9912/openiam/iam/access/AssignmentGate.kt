@@ -732,10 +732,12 @@ class AssignmentGate(
         private val ASSIGN_ROLE_DECLARATION = CommandDeclaration("ASSIGN_ROLE", FIELDS, candidate = true)
         private val END_ASSIGNMENT_DECLARATION = CommandDeclaration("END_ASSIGNMENT", FIELDS, candidate = true)
 
-        /** Die Befehle von [assign] und [end] mit ihren Feldern; Katalog und Typprüfung der Komposition lesen sie. */
+        /** Die Befehle von [assign] und [end] sowie die Ereignistypen des Moduls (SPEC-465 Nr. 4). */
         val DECLARATIONS = ProcessDeclarations(
             listOf(ASSIGN_ROLE_DECLARATION, END_ASSIGNMENT_DECLARATION),
-            eventTypes = listOf(EventTypeDeclaration(ROLE_ASSIGNMENT_CHANGED, declared = false)),
+            eventTypes = listOf(
+                ROLE_ASSIGNMENT_CHANGED, "RoleChanged.v1", "AccessOfferChanged.v1", "AccessGrantChanged.v1",
+            ).map { EventTypeDeclaration(it, declared = false) },
         )
 
         const val TABLE = "iam_role_assignment"

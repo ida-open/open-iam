@@ -2,6 +2,16 @@
 
 ## Vertrag
 
+`ArchivwiederanwendungPostgresTest` prüft den Beginn auf `AccessGrantChanged.v1` bei der Wiederanwendung des
+Löscharchivs. Er vergleicht Identität, Urheber und Transaktion der Instanz mit der Outbox-Zeile und prüft nach
+dem Start den Entzug der Beziehungen durch `DELETE_RELATION` und den Abschluss.
+Ohne Governance weist die Übergabe den Auslöser und das Warten
+auf `AccessRequestChanged.v1` ab. Die Broker-Fälle prüfen das Abonnement des Prozesskerns.
+
+`IssuerRejectionPostgresTest` prüft die Abweisungen in zwei Instanzen, die Konkurrenz mit Sammelarbeit und
+Kettenzugriff, die Kettenprüfung und den Worker nach Nachrüstung und Neustart. Bei abweichenden Uhren und
+Einstellungen prüft er den Zeitbereich und die erste Abweisung nach dem Sammelereignis.
+
 `GuardStandPostgresTest` prüft den eigenen Vorteil aus der Schutzlage an einer bestehenden Identität und
 die Urheber der ersten Position einer neuen Identität.
 `RelationStandPostgresTest` hält den Quellstand beim Relationsbefehl und beim Entknüpfen in beiden Reihenfolgen.
@@ -68,6 +78,10 @@ prüft der Fall das berechnete Attribut ohne Ersatz, mit Ersatz und mit einem fe
 von `if` (`REG-E2E-005`). Die Übergabe einer Validierung für `role` scheitert mit der Regelkennung. Zusammen mit den
 beiden Validierungen und dem Relationsbefehl unten belegt das `REG-E2E-006` bis auf das Löschen des Ziels der
 Vorgesetztenbeziehung. · seit slice-646
+
+Bei pseudonymisierten Werten vergleicht `ValidierungDurchstichTest` eine Quelle mit ihrem Ziel über einen
+Schlüsselwechsel. Anlage, Änderung, Beziehungen und ein Prozessbefehl prüfen den geplanten Stand. Nach der Vernichtung
+des gemeinsamen Schlüssels scheitert der Vergleich auch am unveränderten Wert mit sich selbst (`SPEC-238` Nr. 1).
 
 Der Validierungsfall führt zwei Pakete mit Validierungen, eines mit einem berechneten Attribut und ein
 Berechtigungsmodell am Objektport. Er prüft je Ereignis die ausgewerteten Stände, nach jeder Abweisung jede Zeile
@@ -217,6 +231,12 @@ Die Abfrage ruft den lokalen Driving Port mit einem typisierten Objektwert auf.
 Die Schlüsselbestandsprobe prüft die Wartekante konkurrierender Siegelbindungen und den Abgleich hinter einem
 wartenden Schreiber. Das neutrale d-migrate-Upgrade fügt die beiden Zustandstabellen hinzu
 und erhält vorhandene Betreiberbindungen.
+
+`ReidentificationDurchstichTest` führt `PSEUDO-E2E-006` am Port der Basiskomposition gegen PostgreSQL aus.
+Er prüft die Freigabe für ein Attribut neben einer zweiten Freigabe, die Abweisungen und je Phase ein Ereignis.
+Der Ablauf wird über eine neue Verbindung gelesen. Der Scanner prüft den Tabellenexport, den Tresor, die
+Fehlerantworten sowie Logs und Telemetrie, auch bei einem Abbruch vor dem Commit. In Audit, Fehlerantworten,
+Logs und Telemetrie sucht er auch das Token ohne sein Präfix. · seit slice-168
 
 `PseudonymPurgeDurchstichTest` fährt die Bereinigung der Suchformen an der Komposition nach einer Wiederherstellung,
 bei Ausfall des Schlüsselanbieters und bei fehlender Formtabelle bis zur Übernahme und Wiederaufnahme. Nach Ablauf der

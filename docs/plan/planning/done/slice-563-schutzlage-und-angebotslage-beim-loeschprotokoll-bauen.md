@@ -229,7 +229,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md). Kein Slice in
 `in-progress/` nennt in §3 `ObjectProcessObjectCommands.kt` oder `ObjectProcessRelationCommands.kt` (Ort: Pläne in
 `in-progress/`). Ausgenommen ist allein die Übergabe an die Validierung aus
-[slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) §§3 und 4.
+[slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) §§3 und 4.
 Wer später integriert,
 belegt die dort genannten gemeinsamen Prüfungen vor dem Merge in §7.
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben. Das

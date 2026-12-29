@@ -38,6 +38,22 @@ class NeutralesUpgradeIntegrationTest {
     private val scope = TransactionScope.Tenant(tenant)
     private val vorher = DdlFixtureQuellen.modulKopien("upgrade-vorher")
     private val nachher = DdlFixtureQuellen.modulKopien("referenzschema")
+    /**
+     * @spec SPEC-352 Nr. 7 d)
+     * @spec SPEC-446 Nr. 5
+     */
+    @Test
+    fun `Nachrüstung der Abweisungen hat den Fälligkeitsindex der Neuinstallation`() {
+        val table = "blf_installation_issuer_rejection"
+        val url = umgebung.datenbank(UPGRADE_VORHER)
+        upgrade(url, "pseudonym-state-upgrade", "pseudonymization-run-upgrade", "reidentification-grant-upgrade")
+        upgrade(url, "issuer-rejection-upgrade")
+        assertEquals(0L, count(url, table))
+        val catalog = katalog(url, listOf(table))
+        assertEquals(katalog(umgebung.datenbank(REFERENZSCHEMA), listOf(table)), catalog)
+        assertEquals(1, catalog.count { "blf_installation_issuer_rejection_due" in it && "(summary_due_at)" in it })
+    }
+
 
     @BeforeAll
     fun prepare(umgebung: PersistenzTestumgebung) {

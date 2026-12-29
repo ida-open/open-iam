@@ -50,7 +50,7 @@ läuft. Prozessfelder und Entscheidungsregeln dürfen den Vergleich über Relati
   hier prüft ein Fall den Code bis zum Prozesskern.
 - Kein `result` und keine Eingaben daraus —
   [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md). Keine
-  Wirkung `REQUEST_ACTION` — [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+  Wirkung `REQUEST_ACTION` — [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 
 ## 2. Definition of Done
 
@@ -128,7 +128,7 @@ wechseln den Digest. Auswahl, Prüfschlüssel und JDK-Ergänzungen bleiben gebun
 Nach dem Abgleich prüft `make process-proof-check` jede der 3955 Formen je JDK ohne Befund.
 
 **Größe:** etwa 13 Kotlin-Dateien, davon rund 6 mit einer Zeile. **Gemeinsame Dateien:** `ProcessStepEvaluation.kt`
-und `RuleChecker.kt` mit [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
+und `RuleChecker.kt` mit [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
 [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md), die danach folgen.
 
 **Matrix nach Klassen:**
@@ -154,8 +154,8 @@ und `RuleChecker.kt` mit [slice-303](../open/slice-303-entscheidungswirkungen-an
 |---|---|
 | `SPEC-238` Nr. 1 vor a): jede Auswertung der Engine, auch im Prozessschritt | P3, P9 |
 | a) Dekorator in der Komposition | C1 |
-| c) Satz 1 und 2: gesetzter und vorgegebener Wert | Ausnahme: [slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
-| c) Satz 3: Wert auf der Ereignisgrundlage | Ausnahme: [slice-787](../open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O6, O14); bis dahin ist ein solches Feld `EVALUATION_ERROR` und die Position offen, nie „ungleich“ |
+| c) Satz 1 und 2: gesetzter und vorgegebener Wert | Ausnahme: [slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
+| c) Satz 3: Wert auf der Ereignisgrundlage | Ausnahme: [slice-787](../in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O6, O14); bis dahin ist ein solches Feld `EVALUATION_ERROR` und die Position offen, nie „ungleich“ |
 | `SPEC-238` Nr. 1: gilt auch im Prozessschritt; Zulässigkeit mit `PROCESS_DEFINITION_INVALID` | T1, T2, P3 |
 | d) Satz 2: frühere Version und Position eines Kandidaten | P1, P3 |
 | d) Satz 3: Zwischenänderung macht den Vergleich weder anders noch unentscheidbar | P1 |
@@ -190,11 +190,11 @@ erfüllt. [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objekt
 auf `main`. Kein Slice in `in-progress/` nennt in §3 `ProcessStepEvaluation.kt` oder `Evaluator.kt` (Ort: Pläne in
 `in-progress/`), namentlich [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
 [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md) und
-[slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md). Das
+[slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md). Das
 [Planreview](../../../reviews/2026-12-25-slice-635-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau nach Angabe
 des Koordinators am 2026-12-25 freigegeben, nach slice-615 und slice-434.
 
-**[slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) darf daneben laufen:**
+**[slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) darf daneben laufen:**
 Beide geben in
 `RuleChecker.kt` je eine eigene Art von Ausdruck frei und reichen in `Basiskomposition.kt` dieselbe Quelle an
 verschiedene Klassen. Wer als Zweiter auf `main` geht, gleicht beide Stellen ab und erzeugt die Sollform neu.

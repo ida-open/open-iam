@@ -373,6 +373,14 @@ die fachliche Abweisung weiterhin ihrem eigenen Orakel.
 Die Archiv-Portfälle in `make contract-test` prüfen UUID-Text des Löschprotokolls und die UTF-8-Ordnung der
 Vermerke, jeweils auch über Cursor-Grenzen. Bei Vermerken bleiben kanonisch äquivalente Schreibungen getrennt.
 Bei derselben Kennung ordnen `CLEAR` vor `SET` und bei gleicher Operation der Nutzlast-Digest.
+
+Für `ReidentificationPort` führt der Bericht die Adapter `memory` und `core`. Die Fixture stellt zwei Objekte
+desselben Typs mit unterschiedlichen Werten für `email` und `phone` bereit. Das stabile Attribut heißt `nationalId`.
+Mit `ReidentificationUnboundAssignments` bereitet sie über `assign` die Zuordnungen vor der Einbindung vor.
+Mit `ReidentificationObjectRights.readOnlyAt` ersetzt sie das Leserecht durch das am gewählten Objekt.
+Nach dem Löschen genügt weder das frühere Recht noch das an einem anderen Objekt für eine neue oder wiederholte
+Anforderung. Beide Schnittstellen sind optional. Fehlt eine, nennt der Bericht den ausgelassenen Teil.
+
 Die Rückführungsfälle stellen die Uhr mit `ReidentificationFixture.advance` auch zurück. Sie beobachten, dass
 vor der Fristprüfung abgewiesene Aufrufe den Ablauf nicht feststellen. Ein berechtigt festgestelltes
 `EXPIRED` bleibt beim Zurückstellen der Uhr bestehen.
