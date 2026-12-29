@@ -264,8 +264,6 @@ class OrderProcessor(
                     pair.externalId,
                     pair.stableId,
                     accounts.evidence(tx, tenantId, order.targetId, order.subjectId),
-                    retryLast = order.outcomeUnknown && order.attempts == ProvisioningLimits.MAX_ATTEMPTS &&
-                        OrderStateMachine.interrupted(order, tenant.locks),
                 )
             }
         }
@@ -294,7 +292,6 @@ class OrderProcessor(
         val pairExternalId: String?,
         val pairStableId: String?,
         val evidence: CreationEvidence,
-        val retryLast: Boolean,
     )
 
     /** Der Grund, aus dem ein Auftrag allein seine Entzüge ausführt; [byExemption] nach SPEC-365 Nr. 2 h). */
@@ -460,7 +457,7 @@ class OrderProcessor(
          * danach endet der Auftrag mit ihm.
          */
         private fun execute(goal: TargetObject, match: ObservedObject?, blocked: Blocked?) {
-            if (current.attempts >= ProvisioningLimits.MAX_ATTEMPTS && !claimed.retryLast) {
+            if (current.attempts >= ProvisioningLimits.MAX_ATTEMPTS && !current.retryAfterSuspension) {
                 return finish(mismatch(readable = true))
             }
             writing = Writing(match, revocationsOnly = blocked != null)
@@ -805,7 +802,7 @@ class OrderProcessor(
             if (exempted() || superseded()) return WriteDecision.STOP
             val creates = !writeSent && writing?.match == null
             val renewal = Transition { order, now ->
-                val started = if (writeSent) order else OrderStateMachine.writeStarted(order, claimed.retryLast)
+                val started = if (writeSent) order else OrderStateMachine.writeStarted(order)
                 OrderStateMachine.renewed(started, now)
                     .takeUnless { leaseUntil.isBefore(now.plus(binding.timeouts.writeBudget)) }
             }

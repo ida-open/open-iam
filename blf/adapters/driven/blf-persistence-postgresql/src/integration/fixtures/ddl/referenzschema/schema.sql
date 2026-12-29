@@ -692,6 +692,7 @@ CREATE TABLE "iam_provisioning_order" (
     "order_id" TEXT NOT NULL,
     "outcome_unknown" BOOLEAN NOT NULL,
     "read_retries" BIGINT NOT NULL,
+    "retry_after_suspension" BOOLEAN,
     "state" TEXT NOT NULL,
     "subject_id" TEXT NOT NULL,
     "subject_person_ids" JSONB NOT NULL,

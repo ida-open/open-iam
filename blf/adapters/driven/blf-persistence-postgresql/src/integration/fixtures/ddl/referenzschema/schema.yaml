@@ -710,6 +710,7 @@ tables:
       order_id: { required: true, type: text }
       outcome_unknown: { required: true, type: boolean }
       read_retries: { required: true, type: biginteger }
+      retry_after_suspension: { type: boolean }
       state: { required: true, type: text }
       subject_id: { required: true, type: text }
       subject_person_ids: { required: true, type: json }

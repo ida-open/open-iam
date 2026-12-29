@@ -283,8 +283,107 @@ class AuftragsunterbrechungTest : ProvisioningFixture() {
         run.runProvisioning(tenant)
         assertEquals(OrderState.VERIFIED, current().state)
         assertEquals(last, current().attempts)
+        assertEquals(false, current().retryAfterSuspension)
         assertEquals(listOf(last), claimed)
         assertEquals(2, target.writes)
+    }
+
+    /**
+     * @spec SPEC-119 Nr. 3 a) der erste Schreibaufruf nach dem Lesefehler verbraucht den weiteren Versuch
+     * @spec SPEC-210 das vorübergehend nicht erreichbare Ziel kostet nur eine lesende Wiederholung
+     * @spec SPEC-451 Nr. 5 die Freigabe überdauert die Übergabe an den nächsten Worker
+     */
+    @Test
+    fun `der weitere Versuch bleibt nach einem Lesefehler bis zum zweiten Entzug verfügbar`() {
+        prepare(revoke = true)
+        val last = ProvisioningLimits.MAX_ATTEMPTS
+        budget(last - 1, 0)
+        target.afterWrite = { change(TenantState.DELETION_PENDING) }
+        run.runProvisioning(tenant)
+        target.afterWrite = {}
+        resume()
+        target.unavailable = true
+        run.runProvisioning(tenant)
+        assertTrue(current().retryAfterSuspension)
+        assertEquals(last, current().attempts)
+        assertEquals(1, current().readRetries)
+        target.unavailable = false
+        clock.advance(ProvisioningLimits.LEASE)
+        lateinit var sent: ProvisioningOrder
+        target.afterWrite = { sent = current() }
+        run.runProvisioning(tenant)
+        assertEquals(last + 1, sent.attempts)
+        assertEquals(false, sent.retryAfterSuspension)
+        assertEquals(OrderState.VERIFIED, current().state)
+        assertEquals(last + 1, current().attempts)
+        assertEquals(2, target.writes)
+    }
+
+    /**
+     * @spec SPEC-301 Nr. 6 a) (1) mehrere Sperren einer Lease berechtigen zu genau einem weiteren Versuch
+     * @spec SPEC-165 die erneute Unterbrechung eines weiteren Versuchs berechtigt erneut
+     * @spec SPEC-119 Nr. 3 c) ein gewöhnliches Scheitern des zusätzlichen Versuchs führt zur Quarantäne
+     */
+    @Test
+    fun `jede unterbrochene schreibende Lease erlaubt genau einen weiteren Versuch`() {
+        prepare(revoke = true)
+        val last = ProvisioningLimits.MAX_ATTEMPTS
+        val order = current().copy(attempts = last - 1)
+        val start = clock.now
+        val end = start.plus(ProvisioningLimits.LEASE)
+        val locks = listOf(TenantLock(start, start.plusSeconds(1)), TenantLock(start.plusSeconds(2), end))
+        val eighth = OrderStateMachine.renewed(OrderStateMachine.writeStarted(order), start)
+        val ninth = OrderStateMachine.claim(eighth, end, locks)
+        assertTrue(ninth.retryAfterSuspension)
+        val writing = OrderStateMachine.writeStarted(ninth)
+        assertEquals(last + 1, writing.attempts)
+        assertEquals(false, writing.retryAfterSuspension)
+        val failed = OrderStateMachine.mismatch(writing, true, end, NO_JITTER)
+        assertEquals(OrderState.QUARANTINED, failed.state)
+        assertEquals(OrderStateMachine.VERIFICATION_MISMATCH, failed.lastReasonCode)
+        val secondEnd = end.plus(ProvisioningLimits.LEASE)
+        val second = locks + TenantLock(end.plusSeconds(1), secondEnd)
+        val tenth = OrderStateMachine.claim(writing, secondEnd, second)
+        assertTrue(tenth.retryAfterSuspension)
+        assertEquals(last + 2, OrderStateMachine.writeStarted(tenth).attempts)
+        assertEquals(false, OrderStateMachine.discard(tenth).retryAfterSuspension)
+    }
+
+    /**
+     * @spec SPEC-210 Absturz beim erneuten Lesen zählt auch bei unbekanntem Ausgang des vorigen Versuchs
+     * @spec SPEC-301 Nr. 6 a) (1) Unterbrechung beim bloßen Lesen erzeugt keine weitere Schreibfreigabe
+     */
+    @Test
+    fun `eine abgelaufene Leselease wahrt den weiteren Versuch bis zur Lesegrenze`() {
+        prepare(revoke = true)
+        val last = ProvisioningLimits.MAX_ATTEMPTS
+        val start = clock.now
+        val end = start.plus(ProvisioningLimits.LEASE)
+        val locks = listOf(TenantLock(start.plusSeconds(1), end))
+        val reading = current().copy(state = OrderState.RECONCILING, attempts = last, outcomeUnknown = true,
+            leaseUntil = end, nextRunAt = end, readRetries = ProvisioningLimits.MAX_READ_RETRIES - 1)
+        val interrupted = OrderStateMachine.claim(reading, end, locks)
+        assertEquals(false, interrupted.retryAfterSuspension)
+        assertEquals(reading.readRetries, interrupted.readRetries)
+        val resumed = OrderStateMachine.claim(reading.copy(retryAfterSuspension = true), end)
+        assertTrue(resumed.retryAfterSuspension)
+        assertEquals(ProvisioningLimits.MAX_READ_RETRIES, resumed.readRetries)
+        val failed = OrderStateMachine.claim(resumed, resumed.nextRunAt)
+        assertEquals(OrderState.QUARANTINED, failed.state)
+        assertEquals(OrderStateMachine.RETRIES_EXHAUSTED, failed.lastReasonCode)
+        assertEquals(false, failed.retryAfterSuspension)
+    }
+
+    /** @spec SPEC-451 Nr. 5 und Nr. 7 leeres und fehlendes Merkmal am Bestand gelten als falsch */
+    @Test
+    fun `der Satz eines Auftrags führt die Möglichkeit zum weiteren Versuch`() {
+        prepare(revoke = true)
+        val original = current()
+        val fields = ProvisioningRecords.record(original.copy(retryAfterSuspension = true)).fields
+        assertTrue(ProvisioningRecords.order(tenant, Record(fields)).retryAfterSuspension)
+        val missing = fields - "retry_after_suspension"
+        assertEquals(original, ProvisioningRecords.order(tenant, Record(missing)))
+        assertEquals(original, ProvisioningRecords.order(tenant, Record(missing + ("retry_after_suspension" to null))))
     }
 
     /** @spec SPEC-301 Nr. 6 a) (1) letzter Versuch mit noch ausstehendem zweitem Entzug */
@@ -301,6 +400,7 @@ class AuftragsunterbrechungTest : ProvisioningFixture() {
         run.runProvisioning(tenant)
         assertEquals(OrderState.VERIFIED, current().state)
         assertTrue(roles().isEmpty())
+        assertEquals(ProvisioningLimits.MAX_ATTEMPTS + 1, current().attempts)
         assertEquals(2, target.writes)
     }
 

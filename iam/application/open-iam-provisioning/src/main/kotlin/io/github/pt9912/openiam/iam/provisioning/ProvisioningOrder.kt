@@ -77,6 +77,7 @@ data class ProvisioningOrder(
     val correlationId: String,
     val createdAt: Instant,
     val version: Long,
+    val retryAfterSuspension: Boolean = false,
 ) {
     companion object {
         const val SUBJECT_TYPE_ID = "identity"
@@ -149,6 +150,7 @@ object ProvisioningRecords {
         "state" to text(order.state.name),
         "attempts" to TypedValue.Integer(order.attempts.toLong()),
         "read_retries" to TypedValue.Integer(order.readRetries.toLong()),
+        "retry_after_suspension" to TypedValue.Bool(order.retryAfterSuspension),
         "next_run_at" to RecordValue.DateTime(order.nextRunAt),
         "lease_version" to TypedValue.Integer(order.leaseVersion),
         "lease_until" to order.leaseUntil?.let { RecordValue.DateTime(it) },
@@ -180,8 +182,9 @@ object ProvisioningRecords {
             desired = f.textOrNull("desired")?.let(TargetObjectJson::read),
             causes = CauseSetCodec.read(f.text("causes")),
             state = OrderState.valueOf(f.text("state")),
-            attempts = f.long("attempts").toInt(),
+            attempts = Math.toIntExact(f.long("attempts")),
             readRetries = f.long("read_retries").toInt(),
+            retryAfterSuspension = (f["retry_after_suspension"] as TypedValue.Bool?)?.value == true,
             nextRunAt = f.instant("next_run_at"),
             leaseVersion = f.long("lease_version"),
             leaseUntil = f.instantOrNull("lease_until"),

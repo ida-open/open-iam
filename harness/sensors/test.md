@@ -124,7 +124,8 @@ den Objektport und beim Anwenden des Löschprotokolls (`SPEC-386`, `SPEC-441`, `
 Bearbeitung, auch bei einer wiederholten Transaktion nach `CONFLICT`. Er vergleicht Aufträge, Paar, Konto, Audit und
 Zielaufrufe und prüft das Fortsetzen nach Ablauf der Lease einschließlich der Zählergrenzen sowie die Kennung der
 Anlage und das ausstehende Aktivieren. Wirkt der letzte Versuch schon vollständig, bleibt er bei der Übernahme und
-nach der Verifikation gezählt. `StandCauseUpgradePlanTest` vergleicht die historischen
+nach der Verifikation gezählt. Weitere Fälle prüfen die Schreibfreigabe nach erneutem Lesen und weiteren Sperren,
+das Löschen der Freigabe und das Lesen älterer Sätze. `StandCauseUpgradePlanTest` vergleicht die historischen
 Kontopositionen mit und ohne das Merkmal der Aktivierung.
 · seit slice-788
 

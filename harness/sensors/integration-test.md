@@ -6,6 +6,10 @@ Die Gegenproben unterbrechen die Bindungssitzung und prüfen die Frist der Best�
 
 ## Vertrag
 
+Das Migrationspaar `order-suspension-upgrade` ergänzt nach der Kontoanlage die Spalte für einen weiteren Versuch.
+`PostgresRecordMigrationIntegrationTest` vergleicht Werte und Katalog der aufgerüsteten Tabelle mit dem Bestand
+und dem Neuaufbau. · seit slice-788
+
 Das Migrationspaar `issuer-rejection-upgrade` ergänzt den Zähler der Aussteller samt Fensterende und Höchstzahl.
 PostgreSQL vergleicht den Katalog samt Fälligkeitsindex mit der Neuinstallation und prüft die Fortschreibung
 des Modulnachweises.
@@ -46,7 +50,7 @@ aus der ausgelieferten Ressource, bei der Persistenz aus dem Task `ddlAbleitung`
 aus dem Snapshot und den Modulkopien im Testquelltext ableitet (Paare `auftrag-aktuell`, `auftrag-historisch`,
 `berechnungsstand`, `berechnungsstand-vorher`, `formtabellen-vorher`, `grundschema`, `listenobjekt`, `policydaten`,
 `referenzschema`, `satztabellen`, `schemaableitung`, `upgrade-vorher`, `urheberstaende`, `urheberstaende-vorher`;
-Migrationspaare `access-read-upgrade`, `account-creation-upgrade`, `auftrag-praezision`,
+Migrationspaare `access-read-upgrade`, `account-creation-upgrade`, `order-suspension-upgrade`, `auftrag-praezision`,
 `auftrag-upgrade`, `formtabelle-code`, `formtabelle-email`, `formtabelle-mobilephone`, `identity-revision-upgrade`,
 `process-original-state-upgrade`, `process-start-key-upgrade`, `process-step-deferrals-upgrade`,
 `process-waiting-upgrade`, `pseudonym-state-upgrade`, `pseudonymization-run-upgrade`,

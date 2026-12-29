@@ -164,7 +164,10 @@ hält das Framework die Kennung am Nachweis fest und bei Active Directory am Paa
 Nach dem Aufheben und Ablauf der Lease liest der Worker zuerst den Istzustand. Das belegte Konto erkennt er als
 eigenes und holt ausstehende Änderungen nach. Begann die Sperre während der Lease, zählt deren Ablauf nicht als
 lesende Wiederholung. Auch nach einer Unterbrechung im letzten zulässigen Versuch darf der Worker einen weiteren
-beginnen.
+beginnen. Eine rein lesende Bestätigung belässt den Zähler beim letzten Versuch. Ist nach dem achten Versuch
+noch eine Änderung nötig, zählt der erste weitere Schreibaufruf als neunter Versuch. Ein vorübergehender
+Lesefehler verbraucht diese Möglichkeit nicht. Die Grenze für lesende Wiederholungen gilt weiter.
+Eine neue Sperre während des neunten Schreibversuchs ermöglicht einen zehnten.
 
 **Zustände:** `PENDING`, `IN_PROGRESS`, `RETRYABLE`, `RECONCILING`, `VERIFIED`,
 `QUARANTINED`, `DISCARDED` und, nach einem Restore zurückgehalten, `HELD`. Welche selbsttätig weiterlaufen und was sie

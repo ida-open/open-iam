@@ -263,8 +263,8 @@ den Startschlüssel des Bestands und die Eindeutigkeit, dazu Paar 3 allein an ei
 Paar 4 allein an einem Bestand mit Belegfeldern.
 Der resultierende Katalog
 entspricht dem Neuaufbau für Prozessinstanzen, Korrelationssperren, erwartete Ereignisse und
-die übrigen Tabellen des Vorschritts; die Tabellen der Kontoanlagen und der Provisionierungsaufträge bringt erst das
-[Paar der Kontoanlage](#kontoanlage-und-ausnehmungen-nachrüsten) auf den Stand des Neuaufbaus.
+die übrigen Tabellen des Vorschritts. Für Kontoanlagen und Provisionierungsaufträge folgen die
+[beiden Schemapaare der Provisionierung](#kontoanlage-und-ausnehmungen-nachrüsten).
 Starten Sie die neue Anwendung erst, wenn alle Paare und Nachschritte aus der Tabelle bestätigt festgeschrieben sind.
 
 ### Kontoanlage und Ausnehmungen nachrüsten
@@ -273,12 +273,21 @@ Führt Ihr Bestand noch keine Tabelle `iam_account_exemption`, ergänzen Sie sie
 den Spalten für die vom Ziel gelieferte Kennung und das ausstehende erste Aktivieren. Dabei wird die Zielvorgabe der
 Provisionierungsaufträge optional, weil das Löschen einer Identität sie entfernt. Das Paar führt vom
 [Ausgangsschema](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/account-creation-upgrade-before.yaml)
-zur aktuellen
-[Ressource der Provisionierung](../../iam/application/open-iam-provisioning/src/main/resources/META-INF/open-iam/schema/open-iam-provisioning.yaml).
-Erzeugen Sie das Vorwärtsskript wie oben und spielen Sie es in einer Transaktion ein. Bestehende Aufträge,
-Anlagenachweise und Zielpaare behalten ihre Werte, die neuen Spalten beginnen mit SQL-NULL; ein leeres ausstehendes
-Aktivieren gilt als nicht ausstehend. `make integration-test-blf-persistence-postgresql` belegt das und den Katalog der
-Neuinstallation.
+zum
+[Stand mit Ausnehmungen](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/order-suspension-upgrade-before.yaml).
+Erzeugen Sie das Vorwärtsskript wie oben und spielen Sie es in einer Transaktion ein. Bei eingerichtetem
+[Modulnachweis](#nachweis-der-modultabellen) verwenden Sie für diese neue Tabelle `make module-origin-migrate`.
+Bestehende Aufträge, Anlagenachweise und Zielpaare behalten ihre Werte. Leeres `activation_pending` bedeutet,
+dass keine Aktivierung aussteht.
+
+**Weiterer Versuch nach Mandantensperre.** Hat der Bestand bereits Ausnehmungen und fehlt
+`iam_provisioning_order.retry_after_suspension`, beginnen Sie hier. Erzeugen Sie aus dem Stand mit Ausnehmungen
+und der aktuellen
+[Ressource der Provisionierung](../../iam/application/open-iam-provisioning/src/main/resources/META-INF/open-iam/schema/open-iam-provisioning.yaml)
+das nächste Vorwärtsskript. Spielen Sie es bei angehaltener Anwendung in einer eigenen Transaktion ein.
+Die neue Spalte ist im Bestand leer. Das gilt als falsch. Ein Rückweg nach einer Unterbrechung kann die
+Berechtigung zu einem weiteren Versuch verlieren. `make integration-test-blf-persistence-postgresql` prüft
+die Werte des Bestands und den Katalog beider Schritte gegen den Neuaufbau.
 
 ### Folgeschlüssel der Folgeinstanzen
 

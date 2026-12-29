@@ -12,12 +12,15 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:** [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) b) ·
-[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung)
+[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
+[LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) (Abgrenzung)
 
 **Berührte Spec-Stellen:** `SPEC-301` Nr. 1 f) und Nr. 6 a) · `SPEC-210` · `SPEC-119` Nr. 3 · `SPEC-057` (`SEC-31` (c))
-· `SPEC-483` (`attempts`)
+· `SPEC-483` (`attempts`) · `SPEC-165` · `SPEC-451` Nr. 5 und Nr. 7 · `SPEC-542` Anm. 10 Nr. 8
 · `SPEC-253` Nr. 10 b) · `SPEC-319` Nr. 6 · `SPEC-386` Nr. 6 · `SPEC-402` Nr. 7 h) · `SPEC-542` Anm. 10 Nr. 7
-— gelesen, nicht geändert.
+· `SPEC-674` Nr. 3 · `SPEC-677` Nr. 2 h) (2) · `SPEC-679` Nr. 3.
+Der Architect präzisiert die Zählung und die Abgrenzung zu Fachrückfragen nach dem Review in `SPEC-301`,
+`SPEC-119`, `SPEC-165`, `SPEC-451`, `SPEC-674`, `SPEC-677` und `SPEC-679`.
 
 **Verantwortlich:** Codex (slice-788)
 
@@ -51,7 +54,10 @@ gemeinsamen Eingang für ändernde Transaktionen baut. Dieser Slice ergänzt ihn
   `activationPending` am Paar fest. Auch die getrennte Änderung am Auftrag selbst verlangt einen aktiven Mandanten.
 - Beim Ablauf der Lease gilt für `OrderStateMachine.claim` das halboffene Fenster vom Beginn der Lease einschließlich
   bis zu ihrem Ende ausschließlich. Eine darin begonnene Sperre lässt die letzte Schreibmöglichkeit für die Fortsetzung
-  frei. Bei ausgeschöpften Versuchen prüft der Worker das Ziel, bevor er eine verbleibende Differenz meldet.
+  frei. Die Übernahme führt dafür `retryAfterSuspension` am Auftrag. Der erste freigegebene Schreibaufruf
+  verbraucht die Möglichkeit. Ein bloßer Abgleich lässt den gezählten Versuch bestehen.
+  Erst der nächste Schreibversuch erhöht den Zähler, auch über die reguläre Grenze hinaus.
+  Bei ausgeschöpften Versuchen prüft der Worker das Ziel, bevor er eine verbleibende Differenz meldet.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -116,8 +122,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
+| `spec/specification.md` | update | Die Klarstellung des Architect trennt die Sperre während des letzten Versuchs von der ausbleibenden Fachantwort außerhalb von IAM. |
 | `OrderTransactions.kt` · gemeinsamer Eingang für ändernde Transaktionen; `OrderProcessor.kt` · `read`, `recordDelivered`, `writeTransition` | update | sperrt nach dem Rechtezähler den Mandantensatz geteilt und schreibt bei jedem Zustand außer `ACTIVE` nichts (Ausnahme: `recordDelivered`, allein Nachweis und Paar); dieselbe Prüfung in eigener kurzer Transaktion am Anfang von `read` |
-| `OrderStateMachine.kt` · `claim` | update | Ablauf der Lease nach einer Sperre zählt nicht als lesende Wiederholung; war der unterbrochene Versuch der letzte zulässige, ist einer mehr erlaubt |
+| `ProvisioningOrder.kt`, `OrderWriter.kt`, `open-iam-provisioning.yaml` | update | `retryAfterSuspension` bleibt über erneute Übernahmen erhalten. Historische Datensätze ohne Wert gelten als `false`. |
+| `blf-persistence-postgresql` · `DdlFixtureQuellen.kt`, `Provisionierungsauftrag.kt`, `PostgresRecordMigrationIntegrationTest.kt`, `src/integration/fixtures/ddl/` | neu und update | Modulkopie, Generator und Migrationspaar `order-suspension-upgrade` nach `account-creation-upgrade`, Bestand und Katalog gegen Neuinstallation |
+| `docs/referenzanwendung/registry-text-upgrade.md` | update | Reihenfolge der beiden Schritte und Lesart für den Bestand |
+| `OrderStateMachine.kt` · `claim`, `writeStarted`, `verified`, `quarantine`, `discard` | update | Ablauf der Lease nach einer Sperre zählt nicht als lesende Wiederholung; war der unterbrochene Versuch der letzte zulässige, ist einer mehr erlaubt |
 | Fälle in `open-iam-provisioning/src/test/`, Fälle in `referenzanwendung/src/durchstich/` | neu und update | Zellen der Matrix und Sperrprotokoll der ändernden Transaktionen |
 | `durchstich.sql`, `stand-cause-legacy-layouts.yaml`, `LegacyStandCauseSetup.kt`, `StandCauseUpgradePlanTest.kt` | update | P12 braucht `activation_pending` im Konto, seiner Historie und der Deklaration. Die Ergänzung folgt der unveränderten Altform. Der Einrichtungssatz liest auch das historische Profil ohne diese Spalte. Die AD-Probe scheitert sonst beim ersten Schreiben des Kontos in `Accounts.writeAccount`. |
 | `docs/user/` (Mandant sperren, Provisionierung) | update | was während der Sperre mit laufenden Aufträgen geschieht, samt Grenze |
@@ -131,6 +141,8 @@ Aussagen-Berührung steht hier gar nicht.
 | P11 | **laufender Versuch:** Sperre je (a) vor dem ersten Lesen, (b) nach dem Lesen, vor dem ersten schreibenden Aufruf, (c) zwischen zwei schreibenden Aufrufen, (d) nach dem letzten, vor dem Lesen danach, (e) nach diesem Lesen, vor dem Ergebnis; je `SUSPENDED` und `DELETION_PENDING`; auch (b) nach `CONFLICT` mit Aufheben noch vor der Rückgabe von `STOPPED`; dazu ein zweiter Auftrag derselben Gruppe; ein Entzug und eine Erweiterung | kein Zielaufruf, der nach dem Commit der Sperre freigegeben ist, `beforeWrite` ist `STOP`; Auftrag samt Zählern, Paar und Konto wie vor der Sperre, kein Ereignis; der zweite Auftrag wird nicht übernommen; nach dem Aufheben und Ablauf der Lease liest ein Worker zuerst, der Auftrag wird `VERIFIED`, jede Wirkung entsteht einmal | Unit; (b) und (c) E2E | je Stelle: Prüfung entfällt; Prüfung allein vor dem ersten schreibenden Aufruf; Ergebnis trotz Sperre geschrieben; die abgebrochene Freigabe bleibt nach `CONFLICT` maßgeblich |
 | P12 | Sperre, während die Antwort auf eine Anlage aussteht, an einem Ziel ohne Kennzeichen; dasselbe mit Active Directory | Kennung und `activationPending` stehen an Nachweis und Paar, der Auftrag ist unverändert; nach dem Aufheben genau ein Konto, als eigenes erkannt | Unit, E2E | Kennung verworfen; Auftrag mitgeschrieben |
 | P13 | `readRetries` auf der Höchstzahl, Sperre während der Lease vor dem ersten schreibenden Aufruf, Aufheben; eigener Lauf: `attempts` auf der Höchstzahl, Sperre zwischen zwei schreibenden Aufrufen eines Entzugs; Sperre bei vollständig wirksamem letztem Versuch vor dem Lesen oder vor dessen Commit; Gegenlauf: Sperre begann und endete vor der Übernahme, dann Absturz | der Auftrag läuft weiter, `readRetries` unverändert; der Entzug wird danach `VERIFIED`, der zweite Entzug wirkt einmal; nach zwei wirksamen Entzügen bleibt der Versuch auch ohne weiteres Schreiben gezählt; im Gegenlauf `QUARANTINED` mit `RETRIES_EXHAUSTED` | Unit | Ablauf zählt; der weitere Versuch entfällt; Zähler bei der Übernahme gesenkt; jede Sperre in `locks` zählt |
+| P13 a | Erneute Sperre beim weiteren Schreiben, mehrere Sperren einer Lease, reine Lesefehler, Absturz ohne Schreiben, Erschöpfung der Lesegrenze und regulärer Misserfolg | Weiterer Versuch genau bis zum ersten `PROCEED`, genau einmal gezählt, kein Ansparen bei bloßen Lesungen, Möglichkeit erlischt bei Abschluss und Quarantäne | Unit | Möglichkeit geht beim Lesen verloren, überlebt den ersten Aufruf oder entsteht beim bloßen Lesen |
+| P13 b | Übernahme eines Satzes ohne Wert und Aufrüstung beider Vorgängerstände | SQL-NULL gilt als falsch, frühere Werte erhalten, Katalog wie beim Neuaufbau | Unit, Integration | Bestand gilt als freigegeben oder Migration fehlt |
 
 **Grenze, unvermeidbar:** Zwischen dem Commit von `beforeWrite` und dem Senden kann die Sperre festschreiben. Der Aufruf
 geht dann noch hinaus, regulär längstens Verbindungs- plus Anfragezeitgrenze nach der Freigabe; wie lange er wirken
@@ -147,6 +159,8 @@ P11 prüft deshalb Aufrufe, die nach dem Commit der Sperre freigegeben würden, 
 | `SPEC-301` Nr. 6 a) (2): Beleg einer Anlage | P12 |
 | `SPEC-253` Nr. 10 b), `SPEC-319` Nr. 6: `activationPending` am verifizierten Konto | P12 |
 | `SPEC-119` Nr. 3 a), `SPEC-483`: Versuchszähler des erfolgreich abgeschlossenen Auftrags | P13 |
+| `SPEC-301` Nr. 6 a) (1), `SPEC-119` Nr. 3 a), `SPEC-165`: weiterer Versuch, Lesefehler und Grenzen | P13 a |
+| `SPEC-451` Nr. 5 und Nr. 7: `retryAfterSuspension` und Altbestand | P13 a und b |
 | `SPEC-386` Nr. 6: Rechtezähler vor der Prüfung des Mandanten | P11 |
 | `SPEC-402` Nr. 7 h): historische Kontopositionen im Einrichtungsstand | `StandCauseUpgradePlanTest` |
 | `SPEC-301` Nr. 6 a) (3): Grenze | Ausnahme: hingenommen, unter der Matrix |
@@ -165,7 +179,7 @@ Je Mutation scheitert die zugehörige Prüfung.
 | P11 | Mandant ohne geteilte Sperre, Prüfung vor dem Lesen oder ersten Schreiben entfällt, nur der erste Schreibaufruf prüft, Ergebnis trotz Sperre | Sperrprotokoll, zusätzliche Zielaufrufe oder geänderter Auftrag |
 | P11 | Freigabe der zurückgerollten Transaktion gilt nach dem Konflikt weiter | Der Auftrag ändert sich nach sofortigem Aufheben |
 | P12 | Kennung oder ausstehende Aktivierung entfällt, Auftrag erhält die Kennung während der Sperre | Nachweis oder Paar unvollständig, Auftrag verändert |
-| P13 | Ablauf zählt, letzte Schreibmöglichkeit fehlt, Sperre vor der Übernahme oder ab Leaseende zählt, Sperre zu Leasebeginn entfällt | Zustand, Zähler oder Zahl der Entzüge weicht ab |
+| P13 | Ablauf zählt, Zähler sinkt nach wirksamem letzten Versuch, letzte Schreibmöglichkeit fehlt, Sperre vor der Übernahme oder ab Leaseende zählt, Sperre zu Leasebeginn entfällt | Zustand, Zähler oder Zahl der Entzüge weicht ab |
 
 Die PostgreSQL-Probe ordnet die Eingriffe dem jeweiligen Testmandanten zu. Die übrigen Mandanten derselben
 Testklasse bleiben ohne Eingriff. Es handelt sich um eine auf diese Klasse begrenzte Probe vor dem Review.
