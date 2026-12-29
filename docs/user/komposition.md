@@ -785,7 +785,7 @@ Setzen Sie `issuerRejectionLimits` beim Bau der Komposition auf ein `RejectionLi
 (`Duration`). Fehlt die Installationskennung, meldet der Port `INSTALLATION_CONFIGURATION_INVALID`. Lassen sich
 Zähler oder Ereignis nicht festschreiben, geben Sie `PERSISTENCE_UNAVAILABLE` weiter. Schlägt die Sammelarbeit
 fehl, bleibt die betroffene Zeile fällig. Für bestehende Datenbanken gilt die
-[Anleitung zur Nachrüstung](../referenzanwendung/registry-text-upgrade.md#zähler-der-abweisungen-am-aussteller-nachrüsten).
+[Nachrüstung](../referenzanwendung/registry-text-upgrade.md#zähler-der-abweisungen-am-aussteller-nachrüsten).
 
 **Grenze:** Ein Aufruf ohne Mandanten unterliegt der Bindung der Aussteller nicht, außer der Liste der Mandanten: Ihr
 Adapter übergibt ihr die Mandanten des Ausstellers (beim OIDC-Adapter `permittedTenants(issuer)`), und sie nennt allein
