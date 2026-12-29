@@ -27,10 +27,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Ein `trigger` nennt jedes Ereignis, das ein eingebundenes Modul nach `SPEC-465` Nr. 4 erzeugt. Die Instanz
 beginnt an dem Objekt, das die Tabelle dort nennt, oder ohne Objekt, wo sie keines nennt.
 
-**Befund:** Von den Framework-Ereignissen nimmt der Reader `ObjectChanged.v2`, `RelationChanged.v2` und
-`RoleAssignmentChanged.v1` an. Er weist die elf übrigen Framework-Typen ab. `EventTrigger` nennt für sie kein Objekt.
-Die Referenzanwendung führt für `open-iam-access` allein `RoleAssignmentChanged.v1` als erzeugten Typ, obwohl das
-Modul auch `AccessGrantChanged.v1` schreibt.
 
 **Herkunft:** aus [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)
   geschnitten; der Auftrag
@@ -91,17 +87,37 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt` | update | `trigger` je Typ der Tabelle, fester Typ des Objekts |
+| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt`, `FrameworkEvent.kt` | update | `trigger` je Typ der Tabelle, fester Typ des Objekts |
 | `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Prüfung je Typ statt allein für `RoleAssignmentChanged.v1`; Ereignis ohne Objekt |
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/EventTrigger.kt` | update | Objekt und Objekttyp je Ereignis aus einer Tabelle |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/EventTrigger.kt`, `ProcessKernel.kt`, `ProcessExecutionAuthority.kt` | update | Objekt und Objekttyp je Ereignis aus einer Tabelle |
 | `iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/AssignmentGate.kt` | update | Ereignistypen des Moduls |
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` prüfen, `tools/repo/process-proof/soll.tsv` | update | Deklarationen der gebundenen Module |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `tools/repo/process-proof/soll.tsv` | update | Deklarationen der gebundenen Module |
 | `blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/`, `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/`, `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` | neu | F1 bis F7 |
-| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/`, `referenzanwendung/build.gradle.kts` | neu bzw. update | F9; dort liegt `DeklarierteEreignistypen.kt` seit slice-296. Der Build erklärt die Spezifikation als Eingang des Test-Tasks |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | F2 und F8 in E2E |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/`, `referenzanwendung/build.gradle.kts` | neu bzw. update | F9 und Abonnement des Prozesskerns |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | update | F2 und F8 in E2E sowie Abonnements bei der Zustellung |
 | `docs/user/regelpakete.md`, `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Tabelle der Ereignisse, Target-Zeilen, Matrix, Stempel aus den Läufen |
 
-**Größe:** etwa 5 Kotlin-Dateien im Hauptcode, keine Tabelle, keine DDL, kein neuer Port.
+**Größe:** acht Kotlin-Dateien im Hauptcode, keine Datenbanktabelle, keine DDL, kein neuer Port.
+
+**Abgleich mit dem Bestand nach slice-736.** `ProcessKernel.create` und `ProcessStart.NewStart.matching` in
+`ProcessExecutionAuthority.kt` lassen den Beginn ohne Objekt für deklarierte Typen zu. F6 erweitert beide Prüfungen
+um die objektlosen Tabellenzeilen. `RulePackageReader` unterscheidet den genannten vom abgeleiteten Typ (F1).
+`Basiskomposition.PROZESS_DEKLARATIONEN` bindet die Ereignisse von Identity und Access. Die Broker-Fälle
+`KompositionsStartTest`, `ProzessBrokerDurchstichTest` und `CalculationMessagingDurchstichTest` prüfen das Abonnement.
+`ArchivwiederanwendungPostgresTest` trägt den Beginn aus der Wiederanwendung (F8).
+
+**Gelesen wurden** auch `SPEC-513` Anm. 6 Nr. 3 und
+[ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 4. Beide schließen den Pfad `spec/` aus
+dem Stempel aus. F9 läuft deshalb wie der Strukturtest der Typmodule in der JVM-Matrix stets mit dem aktuellen
+Dokument, auch bei gültigen Stempeln der Testeinheiten. Die Probe ändert die Tabelle bei gültigem Stempel.
+
+**Benannt statt gebaut** zu den Grenzen und Gegenfällen von
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse):
+F2 hält den unbekannten Ereignistyp. Unbekannte Schritte, unerlaubte Aktionen, Freigabe, Wiederanlauf, Abbruch,
+Kreis und Zeitgrenze der Aktivierung liegen außerhalb der Erweiterung der Ereignismenge. Das gilt auch für
+Nachrichteninhalt und Echtheit, Aufbewahrung, Sperre sowie Dauerhaftigkeit, Erreichbarkeit und Knotenausfall
+des Brokers. Die DoD betrifft Lesen, Beginn und Verdrahtung der Tabellenzeilen.
+
 
 **Objekt und Typ je Ereignis** (`SPEC-465` Nr. 4, Spalte „Objekt“):
 
@@ -118,8 +134,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 Objekt (eines, keines) × Definition (liest das Objekt, liest es nicht) × Zeile (lesbar, nicht lesbar).
 
 „E2E“ läuft in `make e2e-embedded`, „Unit“ in `make test`. „Je Typ“ meint einen Fall mit einer Zeile je Ereignis. Die
-Zellen F1 bis F8 sind im Planreview gelesen ([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md));
-gefahren ist noch keine. F9 stammt aus dem Code-Review von slice-296 (F-3) und ist noch nicht gelesen.
+Zellen F1 bis F8 sind im Planreview gelesen ([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)).
+F9 folgt dem Code-Review von slice-296 (F-3).
 
 | Zelle | Lage | Erwartung (Stelle) | Teststufe | Rote Mutation |
 |---|---|---|---|---|
@@ -131,7 +147,7 @@ gefahren ist noch keine. F9 stammt aus dem Code-Review von slice-296 (F-3) und i
 | F6 | je Typ ohne Objekt; Befehl mit Literalen, danach `EMIT_EVENT` | Instanz ohne Objekt, der Befehl wirkt einmal; das erzeugte Ereignis trägt `instanceId` als `aggregateId` und kein `typeId` | Unit | Beginn verlangt ein Objekt |
 | F7 | je Typ mit Objekt: Feld des Objekts fehlt, keine UUID, nicht kanonisch geschrieben | nicht lesbar, Ausnahme an den Schreiber, keine Instanz (`SPEC-440` Nr. 6 h)) | Unit | das Feld gilt als fehlendes Objekt |
 | F8 | Die erneute Anwendung des Löscharchivs beendet beim Start der Referenzanwendung den Zugriff einer Identität auf ein gelöschtes Zielobjekt; aktiver Prozess auf `AccessGrantChanged.v1`, sein Befehl begünstigt niemanden | im selben Commit eine Instanz an der Identität, ihre `causes` sind die der Zeile (`unknown`); nach `READY` läuft sie bis `COMPLETED` | E2E | Modul nennt den Typ nicht; `unknown` geht an der Instanz verloren |
-| F9 | die Menge `FRAMEWORK` in `DeklarierteEreignistypen.kt` und die Tabelle, aus der Reader und Beginn lesen, gegen die Ereignisnamen der Tabelle in `spec/specification.md`, in beide Richtungen | gleiche Menge; ein Name, der auf einer Seite fehlt, wird genannt | Unit; die Spezifikation ist Eingang des Test-Tasks, damit eine Änderung den Stempel ungültig macht | Name in der Menge gelöscht; Name in der Tabelle ergänzt; Spezifikation nicht als Eingang erklärt |
+| F9 | die Menge `FRAMEWORK` in `DeklarierteEreignistypen.kt` und die Tabelle, aus der Reader und Beginn lesen, gegen die Ereignisnamen der Tabelle in `spec/specification.md`, in beide Richtungen | gleiche Menge; ein Name, der auf einer Seite fehlt, wird genannt | Prüfung unter `make test` mit der Spezifikation als Eingang, unabhängig von Stempeln | Name in der Menge gelöscht; Name in der Tabelle ergänzt; Spezifikation nicht als Eingang erklärt |
 
 **Satztabelle:**
 
