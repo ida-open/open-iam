@@ -151,7 +151,7 @@ internal class ProcessPseudonymWorld(val world: ObjectPseudonymWorld = ObjectPse
         private val TRIGGER = ActorRecord("https://idp.example", "ausloesend", UUID(0, 1), UUID(0, 101))
         private val CONTEXT = ProcessCommandContext(
             TENANT, ProcessRef("paket", "pflegen", "1.2.0"), UUID(0, 50), "pflege", "${UUID(0, 50)}:pflege:0",
-            UUID(0, 99), CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(TRIGGER)), "korrelation",
+            UUID(0, 99), CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(TRIGGER)), "korrelation", emptyList(),
         )
 
         fun PlannedObjectChange.form(attribute: String): String? =

@@ -207,7 +207,7 @@ internal abstract class ObjectCommandsFixture {
 
     protected fun context(with: CauseSet = causes) = ProcessCommandContext(
         tenant, ProcessRef("paket", "pflegen", "1.2.0"), UUID(0, 50), "pflege", "${UUID(0, 50)}:pflege:0", decision,
-        with, "korrelation",
+        with, "korrelation", emptyList(),
     )
 
     protected fun create(vararg properties: Pair<String, ObjectValue>, typeId: String = "note") =

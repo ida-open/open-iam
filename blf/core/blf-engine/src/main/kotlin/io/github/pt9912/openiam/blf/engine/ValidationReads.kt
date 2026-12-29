@@ -2,11 +2,9 @@ package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
-import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
 import io.github.pt9912.openiam.blf.api.StandKey
-import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.model.Rule
 
@@ -30,9 +28,8 @@ internal class ValidationReads(
         if (paths.isEmpty()) return ValidationViews(emptyMap(), equality = equality)
         val reads = RelationExpressionReads(tx, stands, objects, relations)
         val all = reads.resolve(resource, paths)
-        val dormant = dormant(resource.tenantId, reads.pathRelations.toList())
-        if (dormant.isEmpty()) return ValidationViews(all, equality = equality)
-        val without = RelationExpressionReads(tx, stands, objects, relations, excluded = dormant)
+        val without = reads.withoutDormant(resource.tenantId, restricted)
+            ?: return ValidationViews(all, equality = equality)
         return ValidationViews(all, without.resolve(resource, paths), equality)
     }
 
@@ -50,11 +47,4 @@ internal class ValidationReads(
                 }
             }
         }
-
-    private fun dormant(tenantId: TenantId, followed: List<RelationRef>): Set<RelationRef> {
-        if (restricted == null || followed.isEmpty()) return emptySet()
-        val flags = restricted.restricted(tx, tenantId, followed)
-        check(flags.size == followed.size)
-        return followed.filterIndexedTo(mutableSetOf()) { index, _ -> flags[index] }
-    }
 }

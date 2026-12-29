@@ -492,7 +492,9 @@ class Basiskomposition(
         standCauses = standCauses,
     )
 
-    private val evaluation = ProcessStepEvaluation(stands, objectStore, relations, standCauses, policySources.evaluation)
+    private val evaluation = ProcessStepEvaluation(
+        stands, objectStore, relations, standCauses, policySources.evaluation, restricted = identity?.dormancy,
+    )
     /**
      * Prozesskern für Instanzanlage und Hintergrundarbeit im lokalen und im Brokerbetrieb, mit den Befehlen der
      * Zuweisungsschranke und der Objektkomponente (SPEC-401 Nr. 3 b)) und mit der Standwahl über die Versionsherkunft
@@ -705,7 +707,7 @@ class Basiskomposition(
         readUnitOfWork = rightsReads,
         modelAttributeChecks = modelPolicyBound,
         rightsMutation = protectedMutations,
-        validations = evaluation.validations(identity?.dormancy),
+        validations = evaluation.validations(),
     )
 
     private val archiveDeletionReplay = ArchiveDeletionReplay(checkNotNull(identityDeletionArchive), objects,

@@ -196,7 +196,10 @@ erschließen soll, aus Validierungen fern, die Ändernde ohne Leserecht auslöse
 2. `evaluations` führt je Auswertung einen Eintrag mit Paket und Version, wo vorhanden der `decisionId`, und den Regeln,
    die das Ergebnis bestimmt haben (`matchedRuleIds`). Jede Validierung ist eine eigene Auswertung: Ein Paket mit zwei
    Validierungen erscheint zweimal mit derselben Version. Das Berechtigungsmodell steht je Stand einmal.
-3. Lesen Sie die Regeln, Codes und Erklärungstexte in der Paketdatei dieser Version; ihr Digest steht im Audit der
+3. Bei einem Prozessbefehl finden Sie auch für jeden vorangegangenen Regelschritt des gewählten Wegs einen Eintrag,
+   selbst wenn der Befehl abgewiesen wurde. `decisionId` ordnet den Eintrag dem Ergebnis an der Instanz zu.
+   Bei einem Treffer enthält `matchedRuleIds` die Regelkennung. Sonst bleibt die Liste leer.
+4. Lesen Sie die Regeln, Codes und Erklärungstexte in der Paketdatei dieser Version; ihr Digest steht im Audit der
    Aktivierung.
 
 **Erfolg:** Sie haben zu jeder Auswertung den Stand und die Regeln.
@@ -233,7 +236,7 @@ treffen nicht zu.
 | `SET_CALCULATED_ATTRIBUTE` | `attributeId`, `value` | setzt ein `@Calculated`-Attribut; ohne `when`; je Attribut höchstens eine Regel in allen aktiven Ständen |
 | `REJECT` | `code` | Validierung: weist Anlegen und Ändern ab, wenn `when` wahr ist oder kein Ergebnis hat (`VALIDATION_RULE_REJECTED`); sie liest kein `@Calculated`-Attribut |
 | `DECIDE` | `decision`, `explanation` | wird nur auf Anforderung ausgewertet; schreibt nichts |
-| `REQUEST_ACTION` | `action` | wird nur auf Anforderung ausgewertet; führt nichts aus |
+| `REQUEST_ACTION` | `action` | bezeichnet die Aktion mit `[A-Za-z][A-Za-z0-9_]{0,63}`. Die Auswertung führt sie nicht aus. |
 
 Eine `REJECT`-Regel ist für verwaltete Typen (`role`, `account`, `org_unit`, `access_offer`) nicht zulässig.
 
@@ -315,8 +318,9 @@ Attributs und in den Feldern eines Befehls samt `properties`:
 Alles andere wird bei Übergabe und Aktivierung abgewiesen: jede andere Funktion, der Vergleich mit einem Literal oder
 einem anderen Attribut, die Weitergabe des Werts durch `if` oder `coalesce` und der Wert selbst als Ergebnis. Der
 Fehlercode ist in einer Regel `RULE_PACKAGE_REJECTED`, in einem Prozess `PROCESS_DEFINITION_INVALID`; die Meldung nennt
-die Stelle im Ausdruck. Der aktive Stand bleibt. In `SET_CALCULATED_ATTRIBUTE`, im `when` von `DECIDE` oder `REJECT` und
-in Feldern von `APPLY_COMMAND` samt `properties` darf der Ausdruck über eine Relation auf das Attribut zugreifen. Jeder
+die Stelle im Ausdruck. Der aktive Stand bleibt. In `SET_CALCULATED_ATTRIBUTE`, im `when` von `DECIDE`,
+`REQUEST_ACTION` oder `REJECT` und in Feldern von `APPLY_COMMAND` samt `properties` darf der Ausdruck über eine
+Relation auf das Attribut zugreifen. Jeder
 Schritt des Pfads darf dabei höchstens ein Ziel haben. Eine Sammlung bleibt für diese Werte gesperrt.
 
 `eq` und `ne` vergleichen stabile Pseudonyme auch nach einem Schlüsselwechsel. Sie benötigen einen gemeinsamen
@@ -392,6 +396,12 @@ steht ihre Instanzkennung in `aggregateId` und im Inhalt fehlt `typeId`.
 | `WAIT_FOR_EVENT` | `eventType`, `change?`, `timeoutSeconds` |
 | `WAIT_FOR_TIMER` | `durationSeconds` |
 | `INVOKE_ACTIVITY` | `activityId`, `parameters?` |
+
+Mit `EVALUATE_RULE` prüft der Prozess die Bedingung der Regel und hält Treffer und `decisionId` fest. Geben Sie
+in `BRANCH.on` die `stepId` dieser Auswertung an. Bei einem Treffer geht es mit `then` weiter, sonst mit
+`otherwise`. Liest eine Regel `REQUEST_ACTION` über einen Pfad eine ruhende Beziehung, muss die Bedingung
+mit und ohne diese Beziehung zutreffen. Bei einem berechneten Attribut zählt der gespeicherte Wert.
+Eine Aktion, die Daten ändern soll, braucht einen eigenen Befehl in `APPLY_COMMAND`.
 
 Ohne `next` folgt der nächste Schritt, nach dem letzten `END`. `next`, `then` und `otherwise` nennen einen **späteren**
 Schritt oder `END`. Fristen und Zahlen stehen als Text. Eine Prozessinstanz wertet den Stand aus, an den sie gebunden

@@ -241,7 +241,7 @@ internal abstract class RelationCommandsFixture {
 
     protected fun context(with: CauseSet = causes, occurrence: Int = 0) = ProcessCommandContext(
         tenant, ProcessRef("paket", "verknuepfen", "1.2.0"), UUID(0, 50), "link", "${UUID(0, 50)}:link:$occurrence", decision,
-        with, "korrelation",
+        with, "korrelation", emptyList(),
     )
 
     protected fun fields(type: String, source: UUID, target: UUID, previous: UUID? = null) = buildMap {

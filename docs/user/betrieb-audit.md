@@ -172,7 +172,9 @@ nicht lesen dürfen. Der Port ist `AuditQueryPort`.
 **Erfolg:** Die Ereignisse des Mandanten, ohne die schon entfernten. Ein Ereignis nennt Kennungen und codierte
 Angaben, keine Attributwerte; bei Änderungen nennt es auch
 [die ausgewerteten Regelstände](regelpakete.md#nachvollziehen-welche-regeln-eine-änderung-ausgewertet-hat). Auch eine
-von einer Validierung abgewiesene Änderung steht im Audit.
+von einer Validierung abgewiesene Änderung steht im Audit. Bei Prozessbefehlen führt `evaluations` die Ergebnisse
+der vorangegangenen Regelschritte des gewählten Wegs auf. Über `decisionId` finden Sie die Entscheidung an der
+Instanz. Eine leere Liste `matchedRuleIds` kennzeichnet einen Regelschritt ohne Treffer.
 
 **Wenn es scheitert:** `ACCESS_DENIED`; `SCHEMA_VALIDATION_FAILED` (`limit` außerhalb des Bereichs oder ein `cursor`,
 den die Kette nicht führt); `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS`, `TENANT_UNKNOWN`, `TENANT_SUSPENDED`;

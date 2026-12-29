@@ -14,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.RuleRejection
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValidationRulesRejected
+import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
 import io.github.pt9912.openiam.blf.process.StepOutcome
@@ -289,6 +290,84 @@ class ValidierungDurchstichTest {
                     listOf(entry("check-required", "1", "required"), entry("mutation-policy", "1")), write)
             }
         }
+    }
+
+    /**
+     * @spec REG-E2E-013 Prozessbefehl nach Regelschritt unter Modell und zwei Validierungspaketen
+     * @spec SPEC-123 Ausgewertete Regeln a) bis c) wirksame Entscheidung und früherer Stand
+     * @spec SPEC-461 Nr. 1 und 4 REQUEST_ACTION mit und ohne Bedingung, fehlender Wert
+     * @spec SPEC-462 Nr. 3 BRANCH nach dem Regelschritt
+     */
+    @Test
+    fun `eine angeforderte Aktion bestimmt den Zweig und steht mit den Pruefungen des Befehls im Audit`() {
+        val cases = listOf("x_department" to true, "x_given_name" to false, "x_family_name" to false, null to true)
+        for ((index, case) in cases.withIndex()) {
+            val (attribute, hit) = case
+            MutationRightsFixture(url, "request-action-$index", archive.archive()).use { test ->
+                test.activateBytes(MutationRightsModel.background(teamAttribute = "name"))
+                val probe = test.seedProbe("vorher")
+                test.activateBytes(nameRule("1", "verboten"))
+                test.activateBytes(OTHER_LINK_RULE)
+                test.activateBytes(requestAction("1", probe, attribute))
+                test.updateIdentity(test.otherIdentity, "x_department", "einkauf", "trigger", test.context)
+                val step = test.app.processes.claim(test.tenant).single()
+                fun holdings() = test.rowsOutsideAudit().filterKeys { it != "blf_process_instance" }
+                val rows = holdings()
+                val audit = test.auditRows()
+                assertEquals(StepOutcome.STEPPED, test.app.processes.step(step))
+                assertEquals(rows, holdings())
+                assertEquals(audit, test.auditRows())
+                test.requestDecision(hit)
+                if (hit) {
+                    assertEquals("setzen", test.progress("auftrag").single().second)
+                    test.drainProcesses()
+                    val decision = test.requestDecision(true)
+                    val event = test.auditDrafts().single { it.actor.principalId == "process" }
+                    assertEquals("OBJECT_UPDATE", event.action)
+                    assertEquals("EXECUTED", event.outcome)
+                    assertEquals(decision, event.decisionId)
+                    assertEquals(listOf(entry("background-policy", "1"), entry("check-link", "1"),
+                        entry("check-name", "1"), entry("check-name", "1"),
+                        AuditEvaluation("process-request", "1", decision, listOf("senden"))), event.evaluations)
+                    assertTrue(test.auditRows().none { "einkauf" in it || "geändert" in it })
+                    val previous = test.auditRows()
+                    test.activateBytes(requestAction("2", probe, attribute))
+                    assertTrue(test.auditRows().containsAll(previous))
+                    assertEquals(event, test.auditDrafts().single { it.actor.principalId == "process" })
+                } else {
+                    assertEquals("COMPLETED", test.progress("auftrag").single().first)
+                    assertEquals(1L, test.versionOf(TYPE, probe))
+                }
+            }
+        }
+    }
+
+    private fun MutationRightsFixture.requestDecision(hit: Boolean): UUID = connect().use { db ->
+        db.prepareStatement("SELECT results FROM blf_process_instance WHERE tenant_id = ? AND definition_id = ?").use {
+            it.setString(1, tenant.value)
+            it.setString(2, "auftrag")
+            it.executeQuery().use { rows ->
+                check(rows.next())
+                val result = (JsonReader.read(rows.getString(1)) as List<*>).single() as Map<*, *>
+                assertEquals(hit, result["matched"])
+                UUID.fromString(result["decisionId"] as String)
+            }
+        }
+    }
+
+    private fun requestAction(version: String, probe: UUID, attribute: String?): ByteArray {
+        val condition = if (attribute == null) "" else """
+            "when":{"op":"eq","args":[{"op":"attr","source":"resource","name":"$attribute"},${text("einkauf")}]},
+        """.trimIndent()
+        return """
+            {"formatVersion":"1","packageId":"process-request","version":"$version","schemaRefs":["$TYPE","identity"],
+             "rules":[{"ruleId":"senden","typeId":"identity",$condition"effect":{"kind":"REQUEST_ACTION","action":"Send"}}],
+             "processes":[{"id":"auftrag","trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"UPDATED"},
+               "steps":[{"stepId":"lesen","type":"EVALUATE_RULE","ruleId":"senden"},
+                 {"stepId":"weg","type":"BRANCH","on":"lesen","then":"setzen","otherwise":"END"},
+                 {"stepId":"setzen","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+                   "objectId":${uuid(probe)},${name("geändert")}}}]}]}
+        """.trimIndent().toByteArray()
     }
 
     /**

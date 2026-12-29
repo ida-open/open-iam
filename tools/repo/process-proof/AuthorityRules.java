@@ -68,7 +68,7 @@ final class AuthorityRules {
             edge(KERNEL, "applyStep", INSTANCES, "write"), edge(KERNEL, "fail", INSTANCES, "write"),
             edge(KERNEL, "finishExpiredLease", INSTANCES, "write"), edge(KERNEL, "enqueueCancellation", INSTANCES, "write"),
             edge(ABORTS, "finishAbort", INSTANCES, "write"), edge(WAITING, "markOne", INSTANCES, "write"),
-            edge(EVENTS, "create", EVENTS, "insertInstance"), edge(KERNEL + "$commands$4", "insert", EVENTS, "insertInstance"),
+            edge(EVENTS, "create", EVENTS, "insertInstance"), edge(KERNEL + "$commands$3", "insert", EVENTS, "insertInstance"),
             edge(PG + "PostgresProcessActivationUpgrade", "install", PG + "PostgresProcessActivationUpgrade", "installFromModule"),
             edge(PG + "PostgresProcessActivationUpgrade", "installFromModule", PG + "CreateOnlyProcessSchema", "checked"),
             edge(PG + "PostgresProcessActivationUpgrade", "installFromModule", PG + "ProcessActivationInstallation", "install"),

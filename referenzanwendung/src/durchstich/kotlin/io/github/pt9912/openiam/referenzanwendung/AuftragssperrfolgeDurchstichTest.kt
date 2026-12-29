@@ -443,7 +443,7 @@ class AuftragssperrfolgeDurchstichTest {
         val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "zuweisung")))
         val step = ProcessCommandContext(
             tenant, ProcessRef("anzeigename", "rolle_bei_anlage", "1.1.0"), UUID.randomUUID(), "assign", "zuweisung", null,
-            causes, UUID.randomUUID().toString(),
+            causes, UUID.randomUUID().toString(), emptyList(),
         )
         val fields = mapOf(
             "identityId" to TypedValue.Text(identity.toString()),

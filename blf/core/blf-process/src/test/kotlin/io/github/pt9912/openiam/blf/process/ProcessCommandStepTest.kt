@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditProcessSelection
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -27,7 +28,6 @@ import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
-import io.github.pt9912.openiam.blf.api.ProcessRef
 import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RejectedStand
@@ -53,6 +53,7 @@ class ProcessCommandStepTest {
     private val tx = object : Transaction {
         override val scope = TransactionScope.Tenant(tenant)
     }
+    private val contexts = mutableListOf<ProcessCommandContext>()
     private val executed = mutableListOf<Map<String, ObjectValue>>()
     private val recorded = mutableListOf<CommandKey>()
     private var thrown: RuntimeException? = null
@@ -72,6 +73,7 @@ class ProcessCommandStepTest {
 
         override fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>):
             CommandResult {
+            contexts += context
             executed += fields
             thrown?.let { throw it }
             return CommandResult(outcome)
@@ -115,10 +117,15 @@ class ProcessCommandStepTest {
      * Definition `a` mit dem Schritt `apply` der Art [command], gelesen mit fremden Deklarationen: `ASSIGN_ROLE` und
      * `END_ASSIGNMENT` sind `candidate`.
      */
-    private fun definition(trigger: String, command: String = "ASSIGN_ROLE"): LoadedProcessDefinition {
+    private fun definition(
+        trigger: String, command: String = "ASSIGN_ROLE", withRule: Boolean = false,
+    ): LoadedProcessDefinition {
+        val rule = if (withRule) """{"ruleId":"test","typeId":"identity",
+            "effect":{"kind":"REQUEST_ACTION","action":"Send"}}""" else ""
+        val check = if (withRule) """{"stepId":"check","type":"EVALUATE_RULE","ruleId":"test"},""" else ""
         val stored = """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"],
-            "rules": [], "processes": [{"id": "a", "trigger": $trigger,
-            "steps": [{"stepId": "apply", "type": "APPLY_COMMAND", "commandType": "$command", "fields": {
+            "rules": [$rule], "processes": [{"id": "a", "trigger": $trigger,
+            "steps": [$check{"stepId": "apply", "type": "APPLY_COMMAND", "commandType": "$command", "fields": {
               "identityId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000001"},
               "roleId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000002"}}}]}]}"""
         val foreign = ProcessDeclarations(listOf(CommandDeclaration("ASSIGN_ROLE", fields, candidate = true),
@@ -142,10 +149,6 @@ class ProcessCommandStepTest {
             ProcessAwaiting(records, clock, Duration.ofDays(30), 1), records, untouched<AuditWriter>(), clock,
             { _, _, definition, step ->
                 BoundStepInputs(evaluate(), ReadBinding(definition, step, subjectReads(step)))
-            },
-            { instance, step ->
-                ProcessCommandContext(tenant, ProcessRef("p", "a", "1"), instance.instanceId, step.stepId,
-                    "${instance.instanceId}:${step.stepId}:0", null, instance.causes, instance.correlationId)
             },
             { error("keine Folgeinstanz erwartet") },
         )
@@ -180,6 +183,19 @@ class ProcessCommandStepTest {
         val hold = ProcessAuthority.Package(PackageLockAuthority.shared(counters, tx, tenant, bound.packageId))
         val continuation = ContinueProcess.checked(activation, hold, bound, definition)
         return execute(continuation, key, null, held)?.results
+    }
+
+    /** @spec SPEC-123 Ausgewertete Regeln a) ein festgehaltenes Resultat ohne Entscheidung im Befehlskontext */
+    @Test
+    fun `der Entzug nennt fuer ein Resultat ohne Entscheidung weder Kennung noch Treffer`() {
+        val role = definition("""{"eventType":"$ROLE_EVENT"}""", "END_ASSIGNMENT", withRule = true)
+        val held = ProcessInstance.StepResult("check", true, null)
+
+        commands().run(role, instance.copy(triggerObjectVersion = null, results = listOf(held)), CounterMode.ADVANCE)
+
+        val context = contexts.single()
+        assertEquals(null, context.decisionId)
+        assertEquals(listOf(AuditEvaluation("p", "1", matchedRuleIds = emptyList())), context.evaluations)
     }
 
     /** @spec SPEC-457 Nr. 2 Der Zeitabbruch beendet den Auswertungsschritt vor Handler und Befehlsbuch. */

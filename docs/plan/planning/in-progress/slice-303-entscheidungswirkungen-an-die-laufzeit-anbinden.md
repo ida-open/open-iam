@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md)
 
 **Berührte Spec-Stellen:** `SPEC-123` („Ausgewertete Regeln“) · `SPEC-340` Nr. 3 d) (3) ·
-`SPEC-401` Nr. 3 · `SPEC-456` · `SPEC-461` Nr. 1, 4 und
+`SPEC-401` Nr. 3 und 4 · `SPEC-456` · `SPEC-461` Nr. 1, 4 und
 5 · `SPEC-462` Nr. 3 · `SPEC-466` (`REG-E2E-013`) · `SPEC-457` Nr. 1, 5 und 6. Die Spezifikation bleibt unverändert.
 
 **Verantwortlich:** Codex (slice-303)
@@ -41,8 +41,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Audit jedes Befehls, den ein Prozess ausführt, nennt die Regeln, die er davor ausgewertet hat, mit ihrer
 `decisionId`.
 
-**Ist:** `DECIDE` ist angebunden. `REQUEST_ACTION` weist das Lesen des Pakets ab. `evaluations` nennt an einem
-Prozessbefehl allein Validierungen und Berechtigungsmodell, an `ASSIGN_ROLE` und `END_ASSIGNMENT` nichts.
+**Ist:** `RulePackageReader.rule` liest `REQUEST_ACTION` und `ProcessStepEvaluation.inputs` wertet die Regel aus.
+`commandContext` in `ProcessKernel.kt` bildet die Einträge für `evaluations` aus den Resultaten des gewählten
+Wegs. `ProcessCommandChecks` und `AssignmentGate` übernehmen sie ins Audit.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-303-plan-review.md), F-2): Die Stände
 der Vorschau und das Modell an `END_ASSIGNMENT` trägt
@@ -118,9 +119,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `Process.kt` (`blf-api`), `tools/repo/ports/signaturstand.txt` | update | Feld an `ProcessCommandContext`, ohne Vorgabewert; dazu die Testdateien, die ihn bilden |
 | `ProcessKernel.kt`, `ProcessCommandStep.kt` (`blf-process`) | update | Einträge aus den Resultaten der Instanz bzw. des Kandidaten |
 | `ProcessCommandChecks.kt`, `EvaluatedStands.kt` (`blf-engine`), `AssignmentGate.kt` (`open-iam-access`) | update | Einträge in jedes Ereignis |
-| Einheitsfälle der Handler, in `blf-catalog`, `blf-testing` und `blf-process`, Durchstich in der Referenzanwendung | update / neu | R1 bis R3, D1 bis D4 |
+| `RequestedActionTest`, `ProcessStepReadCausesTest`, `ProcessRuleAuditTest`, `ProcessValidationKernelWorld` | update / neu | R1 bis R3a und D1 bis D3 im Kern |
+| `ProcessCommandAuditTest`, `ProcessValidationFixture`, `ObjectProcessRelationCommandsTest`, `AssignmentGateTest`, `ProcessCommandStepTest` | update / neu | D1 bis D3 an Handlern und Kontext, auch ein vorgegebenes Resultat ohne Entscheidung |
+| `ValidierungDurchstichTest` | update | R3 und D4 in der Referenzanwendung |
 | `docs/user/regelpakete.md`, `docs/user/betrieb-audit.md` | update | `REQUEST_ACTION`; was `evaluations` bei einem Prozess nennt |
-| `tools/repo/process-proof/soll.tsv`, `harness/sensors/`, `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Sollform, Beschreibung der neuen Fälle, Matrix, Stempel |
+| `tools/repo/process-proof/soll.tsv`, `AuthorityRules.java`, `harness/sensors/`, `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Sollform, Beschreibung der neuen Fälle, Matrix, Stempel |
 
 **Abgleich vor dem Bau am 2026-12-29.** Gelesen wurden auch `SPEC-238` Nr. 1, `SPEC-402` Nr. 7,
 `SPEC-463` und die Grenzen von slice-302, slice-566, slice-635 und slice-696. R1 und R2 laufen über die Übergabe an
@@ -129,6 +132,10 @@ einzeln. Die Auswertung schreibt keine Fachdaten. Bei der Übernahme in die Inst
 Für den Befehl ohne Standwahl liefert `ProcessStandwahl.taken` den durchlaufenen Weg, bei der Wahl
 `CheckedProcessCandidate.results` die Resultate des Kandidaten. `EvaluatedStands.entries` ordnet die Einträge
 mit Modell und Validierungen auch bei einer Abweisung. `ObjectRejectionTarget.of` übernimmt sie schon.
+
+**JVM-Form.** Die Kontextbildung erhält `ContinueProcess` direkt. Der Zugang zu `insertInstance` für
+den Befehlsschritt ist in beiden JDKs `ProcessKernel$commands$3`. `AuthorityRules` verlangt genau diese
+Kante genau einmal.
 
 **Benannt statt gebaut.** Von den Grenzfällen zu [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
 prüft D4 den früheren Paketstand. Nicht zugesagt sind der Wechsel während einer laufenden Auswertung, Entzug

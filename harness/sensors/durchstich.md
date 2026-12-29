@@ -90,6 +90,11 @@ ruhende Beziehung aus der Identitätsverwaltung. Eine neue Beziehung zu einer au
 Änderung und `createRelation` als ruhend (`SPEC-461` Nr. 3, `SPEC-340` Nr. 3 d), `SPEC-123`; Objektteil von
 `REG-E2E-013`). · seit slice-302
 
+Der Prozessteil von `REG-E2E-013` prüft die Verzweigung nach `REQUEST_ACTION` bei wahrer und falscher Bedingung,
+fehlendem Wert und fehlender Bedingung. Die Auswertung ändert allein die Instanz. Ein folgender Objektbefehl nennt
+die Entscheidung der Instanz, die Validierungen und das Modell auch nach Wechsel des Prozesspakets.
+· seit slice-303
+
 Je Befehlsart eines Prozesses endet die Instanz ohne Wirkung in `FAILED`, wenn eine Validierung den Stand nach dem
 Befehl verbietet, und wirkt, wenn sie allein den Stand davor verbietet; das Audit nennt je Befehl die ausgewerteten
 Regeln. Ein nicht ladbarer Stand lässt keinen Befehl wirken. Mit Objekt- und Relationsbefehl führt eine verletzte

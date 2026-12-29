@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -76,7 +77,7 @@ class AssignmentGateTest {
     }
     private val context = ProcessCommandContext(
         tenant, ProcessRef("pkg", "def", "1.0.0"), UUID.randomUUID(), "assign", "cmd", null,
-        CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "p"))), "corr",
+        CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "p"))), "corr", emptyList(),
     )
     private val fields = mapOf(
         "identityId" to TypedValue.Text(identity.toString()),
@@ -391,6 +392,38 @@ class AssignmentGateTest {
         assertThrows(CommandRejected::class.java) { gate.assign.execute(tx, command, fields) }.reasonCode
 
     private fun by(vararg actors: ActorRecord) = context.copy(causes = CauseSet.of(setOf(CauseOrigin.COMMAND), actors.toSet()))
+
+    /**
+     * @spec SPEC-401 Nr. 3 a), e) Ergebnisse des Wegs bei Zuweisung und Entzug
+     * @spec SPEC-123 Ausgewertete Regeln a) bis c) auch beim abgewiesenen Befehl
+     */
+    @Test
+    fun `Zuweisung und Entzug nennen auch bei Abweisung beide Regelschritte`() {
+        guarded = true
+        val evaluations = listOf(
+            AuditEvaluation("pkg", "1.0.0", UUID(0, 98), listOf("pruefen")),
+            AuditEvaluation("pkg", "1.0.0", UUID(0, 99), emptyList()),
+        )
+        val step = context.copy(decisionId = UUID(0, 99), evaluations = evaluations)
+        fun check(event: AuditEventDraft?, outcome: String) {
+            assertEquals(outcome, event?.outcome)
+            assertEquals(step.decisionId, event?.decisionId)
+            assertEquals(evaluations, event?.evaluations)
+        }
+        identityExists = false
+        check(assertThrows(CommandRejected::class.java) { gate.assign.execute(tx, step, fields) }.event, "REJECTED")
+        identityExists = true
+        gate.assign.execute(tx, step, fields)
+        check(events.single(), "EXECUTED")
+        val allowed = verdict
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        val ending = step.copy(stepId = "end", commandId = "end")
+        check(assertThrows(CommandRejected::class.java) { gate.end.execute(tx, ending, fields) }.event, "REJECTED")
+        verdict = allowed
+        gate.end.execute(tx, ending, fields)
+        check(events.last(), "EXECUTED")
+        assertEquals(listOf("CREATE", "END"), transitions())
+    }
 
     private fun transitions() = events.map { it.governance?.transition }
 

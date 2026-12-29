@@ -450,7 +450,7 @@ class ProzessTest {
         drain(tenant)
         val context = ProcessCommandContext(
             tenant, ProcessRef("anzeigename", "rolle_bei_anlage", "1.1.0"), UUID.randomUUID(), "assign", "wiederholung", null, CAUSES,
-            UUID.randomUUID().toString(),
+            UUID.randomUUID().toString(), emptyList(),
         )
         val fields = mapOf("identityId" to TypedValue.Text(identity.toString()), "roleId" to TypedValue.Text(Basiskomposition.ROLLE_BERICHTE.toString()))
 

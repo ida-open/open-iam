@@ -66,6 +66,7 @@ internal abstract class ProcessValidationFixture(
         stands, { _, _ -> model }, { _, _ -> RecalculationRights(null, emptyMap()) }, guard,
     ) { _, _, relations -> relations.map { false } })
     private val decisionId = UUID(0, 99)
+    protected var decisions = emptyList<AuditEvaluation>()
 
     protected fun causes(vararg actors: ActorRecord, unknown: Boolean = false) =
         CauseSet.of(setOf(CauseOrigin.COMMAND), actors.toSet(), unknown)
@@ -111,7 +112,7 @@ internal abstract class ProcessValidationFixture(
                 commands.objects.handlers(null) + commands.relations.handlers(null)
             handlers.single { it.commandType == command.type }.execute(tx, ProcessCommandContext(
                 tenant, ProcessRef("paket", "pflegen", "1.2.0"), UUID(0, 50), "schritt", "${UUID(0, 50)}:schritt:0",
-                decisionId, causes(P), "korrelation",
+                decisionId, causes(P), "korrelation", decisions,
             ), command.fields)
         }
 

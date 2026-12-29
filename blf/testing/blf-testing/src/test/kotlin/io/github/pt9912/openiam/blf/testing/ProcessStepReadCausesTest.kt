@@ -31,6 +31,7 @@ import io.github.pt9912.openiam.blf.engine.EvaluationBudgetExceeded
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import java.util.UUID
+import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -237,11 +238,41 @@ internal class ProcessStepReadCausesTest {
         }
     }
 
+    /**
+     * @spec SPEC-340 Nr. 3 d) (3) Die unmittelbare Beziehung ruht, die Entscheidung braucht beide Sichten.
+     * @spec SPEC-402 Nr. 7 e) Der Beitrag des Ziels bleibt auch beim Ausschluss der Kante in der zweiten Sicht.
+     */
+    @Test
+    fun `nur in beiden Sichten zutreffende Aktionen gelten am Objekt und am Kandidaten`() {
+        connect(MEMBER, person, department, "member")
+        val present = exists(attr("name", MEMBER))
+        val absent = """{"op":"isNull","args":[${attr("name", MEMBER)}]}"""
+        val cases = listOf(present to false, absent to false, """{"op":"or","args":[$absent,$present]}""" to true,
+            """{"op":"and","args":[$absent,$present]}""" to false)
+        val resting = RestrictedRelationSource { _, tenant, edges ->
+            assertEquals(TENANT, tenant)
+            edges.map { it.sourceId == person && it.targetId == department }
+        }
+        for ((condition, matched) in cases) {
+            val content = rule(condition, """"kind":"REQUEST_ACTION","action":"Send"""")
+            both(content, restricted = resting) { result, read ->
+                assertEquals(matched, result.matched, condition)
+                assertEquals(Causes(causes("person-id", "member", "dept-id", "dept-name")),
+                    checkNotNull(read.rule).stands)
+            }
+        }
+        both(rule(present, """"kind":"REQUEST_ACTION","action":"Send""""),
+            restricted = RestrictedRelationSource { _, _, edges -> edges.map { false } }) { result, _ ->
+            assertEquals(true, result.matched)
+        }
+    }
+
     /** Wertet den Schritt `step` aus [content] am gespeicherten Objekt und als Kandidat aus. */
     private fun both(
         content: Pair<String, String>, relations: RelationStore = world.relations,
         trigger: String = """{"eventType":"ObjectChanged.v2","typeId":"$PERSON"}""",
         limits: EngineLimits = EngineLimits(),
+        restricted: RestrictedRelationSource? = null,
         check: (StepInputs, StepReadCauses) -> Unit,
     ) {
         val catalog = PackageCatalog(SNAPSHOTS, DECLARATIONS)
@@ -250,7 +281,7 @@ internal class ProcessStepReadCausesTest {
             "schemaRefs":["$PERSON","$DEPARTMENT"],"rules":[$rules],
             "processes":[{"id":"lesen","trigger":$trigger,"steps":[$step]}]}""")
         val engine = ProcessStepEvaluation(
-            RuleStands(catalog, DECLARATIONS, limits), world.objects, relations, world.standCauses,
+            RuleStands(catalog, DECLARATIONS, limits), world.objects, relations, world.standCauses, restricted = restricted,
         )
         val ref = StepRef(stand.packageId, stand.version, stand.digest, "lesen", "step")
         in_ { tx ->
@@ -318,11 +349,13 @@ internal class ProcessStepReadCausesTest {
 
         fun exists(value: String) = """{"op":"exists","args":[$value]}"""
 
-        /** Regel `DECIDE` mit [condition] und ihr Schritt. */
-        fun rule(condition: String?): Pair<String, String> {
+        /** Regel mit [condition] und ihr Schritt. */
+        fun rule(
+            condition: String?, effect: String = """"kind":"DECIDE","decision":"JA","explanation":"geprüft"""",
+        ): Pair<String, String> {
             val whenPart = condition?.let { "\"when\":$it," }.orEmpty()
             return """{"ruleId":"r","typeId":"$PERSON",$whenPart
-                "effect":{"kind":"DECIDE","decision":"JA","explanation":"geprüft"}}""" to
+                "effect":{$effect}}""" to
                 """{"stepId":"step","type":"EVALUATE_RULE","ruleId":"r"}"""
         }
 

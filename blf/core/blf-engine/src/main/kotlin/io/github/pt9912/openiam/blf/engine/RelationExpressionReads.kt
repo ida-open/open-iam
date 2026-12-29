@@ -8,7 +8,9 @@ import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -58,6 +60,17 @@ internal class RelationExpressionReads(
             val used = prefetch.used()
             resolveOne(start, path, prefetch).also { if (it.failure != null) prefetch.restore(used) }
         }
+    }
+
+    /** Zweite Lesesicht, wenn eine der bisher gelesenen Beziehungen ruht (SPEC-340 Nr. 3 d)). */
+    fun withoutDormant(tenantId: TenantId, restricted: RestrictedRelationSource?): RelationExpressionReads? {
+        if (restricted == null || followed.isEmpty()) return null
+        val edges = followed.toList()
+        val flags = restricted.restricted(tx, tenantId, edges)
+        check(flags.size == edges.size)
+        val dormant = edges.filterIndexedTo(mutableSetOf()) { index, _ -> flags[index] }
+        if (dormant.isEmpty()) return null
+        return RelationExpressionReads(tx, stands, objects, relations, excluded = dormant)
     }
 
     private fun resolveOne(

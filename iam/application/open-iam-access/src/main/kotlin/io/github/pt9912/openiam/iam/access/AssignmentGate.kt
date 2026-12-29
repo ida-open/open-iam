@@ -710,6 +710,8 @@ class AssignmentGate(
         reasonCode = reasonCode,
         rulePackageId = context.process.packageId,
         rulePackageVersion = context.process.definitionVersion,
+        decisionId = context.decisionId,
+        evaluations = context.evaluations.takeIf { it.isNotEmpty() },
         governance = governance,
     )
 

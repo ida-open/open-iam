@@ -53,7 +53,9 @@ import java.util.UUID
  * `RULE_SNAPSHOT_UNAVAILABLE`; ein anderer Digest `RULE_PACKAGE_INTEGRITY_FAILED`) und das auslösende Objekt im Stand
  * beim Schritt, ohne Sperre (SPEC-462 Nr. 2 c)); fehlt es und liest der Schritt es, ist das `EVALUATION_ERROR`. Sein
  * Typ ist der des Auslösers, bei `relationTypeId` der Quelltyp der Relationsart (SPEC-462 Nr. 2 b)). `EVALUATE_RULE`
- * trifft zu, wenn `when` wahr ist oder fehlt (SPEC-461 Nr. 1 und 4), und vergibt eine neue `decisionId`. Ein
+ * trifft zu, wenn die Bedingung wahr oder nicht angegeben ist, und vergibt eine neue `decisionId` (SPEC-461
+ * Nr. 1 und 4). Bei `REQUEST_ACTION` und unmittelbar erreichten ruhenden Beziehungen muss die Bedingung mit
+ * und ohne diese Beziehungen zutreffen (SPEC-340 Nr. 3 d) (3)). Ein
  * unbestimmtes Ergebnis ist `EVALUATION_BASIS_DORMANT` (SPEC-340 Nr. 7 a)). Bei `APPLY_COMMAND` hat jedes Feld einen
  * Wert, sonst `EVALUATION_ERROR` (SPEC-462 Nr. 4). Ein Feld `properties.<attributeId>` trägt den Wert des Attributs in
  * der Form nach SPEC-001, auch unbestimmt oder pseudonymisiert; jedes andere Feld trägt ein `TypedValue`, ein
@@ -81,9 +83,10 @@ import java.util.UUID
  * ergab. `evaluateRecorded` wertet ein Feld auf solchen gespeicherten Eingaben aus (SPEC-401 Nr. 4 a) (2)); ein
  * Objekt eines anderen Mandanten darin ist `EVALUATION_ERROR` vor dem ersten Zugriff.
  *
- * Grenze: Die direkte Auswertung wertet jedes Argument aus. `resultSteps` bleibt leer, solange `result` nicht
- * produktiv angebunden ist (slice-312). `evaluateRecorded` bildet keine Form eines pseudonymisierten Attributs; ein
- * solches Feld ist dort `EVALUATION_ERROR` (slice-641).
+ * Grenze: Mittelbar über berechnete Attribute erreichte ruhende Beziehungen führen hier zu keiner Neuberechnung
+ * der Eingaben (slice-643). Die direkte Auswertung wertet jedes Argument aus. `resultSteps` bleibt leer,
+ * solange `result` nicht produktiv angebunden ist (slice-312). `evaluateRecorded` bildet keine Form eines
+ * pseudonymisierten Attributs; ein solches Feld ist dort `EVALUATION_ERROR` (slice-641).
  */
 class ProcessStepEvaluation(
     private val stands: RuleStands,
@@ -91,6 +94,7 @@ class ProcessStepEvaluation(
     relations: RelationStore,
     standCauses: StandCauseStore,
     evaluation: PolicyDataSource? = null,
+    private val restricted: RestrictedRelationSource? = null,
     private val ids: () -> UUID = UUID::randomUUID,
 ) : StepCauseEvaluation, ProcessCandidateCauseEvaluation, ObservedProcessCandidateEvaluation {
     private val objects: ObjectStoreReads = objects.checked()
@@ -99,7 +103,8 @@ class ProcessStepEvaluation(
     private val views = ProcessEqualityViews(stands, evaluation)
 
     /** Felder und Validierungen der Prozessbefehle lesen in derselben Sicht (SPEC-238 Nr. 1 a)). */
-    fun validations(restricted: RestrictedRelationSource? = null) = ObjectValidations(stands, restricted, views)
+    fun validations(restricted: RestrictedRelationSource? = this.restricted) =
+        ObjectValidations(stands, restricted, views)
 
     /** Bindet die Sicht aller Kandidaten und Felder an genau einen Aufruf von work (SPEC-238 Nr. 1 a)). */
     fun withViews(source: UnitOfWork): UnitOfWork = views.bind(source)
@@ -254,13 +259,18 @@ class ProcessStepEvaluation(
     ): CandidateStepInputs {
         val equality = subject?.let { views.equality(tx, it.tenantId) }
         val uuidAttributes = subject?.let { stands.uuidAttributes(it.typeId) }.orEmpty()
-        val read = if (candidate == null) sources else candidateReads.of(tx)
+        val read = when {
+            candidate != null -> candidateReads.of(tx)
+            bound.step is Step.EvaluateRule && restricted != null -> sources.remembering()
+            else -> sources
+        }
         val budget = stands.limits.budget()
         val paths = RelationExpressionReads(tx, stands, read.objects, read.relations)
         if (bound.readsSubject) reads?.subject = subject
-        fun evaluate(expr: Expr, field: String?): InputValue {
-            val related = subject?.let { paths.resolve(it, expr.paths()) }.orEmpty()
-            val read = linkedSetOf<StandKey>()
+        val ruleReads = linkedSetOf<StandKey>()
+        fun evaluate(expr: Expr, field: String?, view: RelationExpressionReads): InputValue {
+            val related = subject?.let { view.resolve(it, expr.paths()) }.orEmpty()
+            val read = if (field == null) ruleReads else linkedSetOf()
             reads?.record(field, read)
             if (candidate == null) {
                 return InputValue(
@@ -280,30 +290,37 @@ class ProcessStepEvaluation(
         return when (val current = bound.step) {
             is Step.EvaluateRule -> {
                 val rule = bound.rules.single { it.ruleId == current.ruleId }
-                check(rule.effect is Effect.Decide) { "EVALUATE_RULE ohne Regel DECIDE" }
+                check(rule.effect is Effect.Decision) { "EVALUATE_RULE ohne Entscheidungsregel" }
                 if (rule.condition == null) {
                     observations?.record(null, emptyList())
                     reads?.record(null, emptySet())
                 }
-                decided(rule.condition?.let { evaluate(it, null) }, candidate != null)
+                val results = rule.condition?.let { condition ->
+                    val all = evaluate(condition, null, paths)
+                    val without = if (rule.effect is Effect.RequestAction) {
+                        paths.withoutDormant(checkNotNull(subject).tenantId, restricted)
+                    } else null
+                    listOfNotNull(all, without?.let { evaluate(condition, null, it) })
+                }.orEmpty()
+                decided(results, candidate != null)
             }
-            is Step.ApplyCommand -> commanded(step, current, candidate != null, ::evaluate)
+            is Step.ApplyCommand -> commanded(step, current, candidate != null) { expr, field ->
+                evaluate(expr, field, paths)
+            }
             is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer, is Step.EmitEvent ->
                 error("Der Schritt benötigt keine Auswertung (SPEC-457 Nr. 1)")
         }
     }
 
-    /** Eingang einer Regel `DECIDE`; ohne [result] führt sie kein `when` und ist wahr (SPEC-461 Nr. 1). */
-    private fun decided(result: InputValue?, chosen: Boolean): CandidateStepInputs {
-        if (result?.value == UndeterminedValue) {
-            throw UndeterminedAttributeRead(
-                ErrorCode.EVALUATION_BASIS_DORMANT, reads = result.dependencies?.reads.orEmpty(),
-            )
+    /** Ohne Bedingung ist die Liste leer und die Regel trifft zu (SPEC-461 Nr. 1). */
+    private fun decided(results: List<InputValue>, chosen: Boolean): CandidateStepInputs {
+        val dependencies = results.flatMap { it.dependencies?.reads.orEmpty() }.distinct()
+        if (results.any { it.value == UndeterminedValue }) {
+            throw UndeterminedAttributeRead(ErrorCode.EVALUATION_BASIS_DORMANT, reads = dependencies)
         }
         return CandidateStepInputs(
-            StepInputs(result == null || result.value == TypedValue.Bool(true), ids(), emptyMap()),
-            ruleDependencies = if (result != null) result.dependencies
-            else CandidateDependencies(emptyList()).takeIf { chosen },
+            StepInputs(results.all { it.value == TypedValue.Bool(true) }, ids(), emptyMap()),
+            ruleDependencies = if (chosen) CandidateDependencies(dependencies) else null,
         )
     }
 
@@ -383,7 +400,7 @@ private class PositionObservations {
     private val fields = linkedMapOf<String, List<String>>()
 
     fun record(field: String?, positions: List<String>) {
-        if (field == null) rule = positions else fields[field] = positions
+        if (field == null) rule = (rule.orEmpty() + positions).distinct() else fields[field] = positions
     }
 
     fun snapshot(inputs: CandidateStepInputs, subject: CandidateSubject): ObservedCandidateStepInputs =
