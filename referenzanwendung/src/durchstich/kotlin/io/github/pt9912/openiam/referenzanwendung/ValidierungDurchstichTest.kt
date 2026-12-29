@@ -14,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.RuleRejection
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValidationRulesRejected
+import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
 import io.github.pt9912.openiam.blf.process.StepOutcome
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LINK
@@ -79,7 +80,12 @@ class ValidierungDurchstichTest {
             test.unchanged(check) { commands.createRelation(test.caller, connect(rotated)) }
             val edge = commands.createRelation(test.caller, connect(free))
             val remove = RelationDeletion("remove", link, edge.relationId, 1)
-            test.unchanged(check) { commands.deleteRelation(test.caller, remove) }
+            val deletion = listOf("object.update", "object.read", "relation.delete").map {
+                Grant("write", it, ProtectedValuesFixture.TYPE)
+            }
+            test.replica(test.keys, policy = GrantPolicy(deletion)).use { permitted ->
+                test.unchanged(check) { permitted.commands.deleteRelation(test.caller, remove) }
+            }
 
             fun create(value: String) = commands.create(test.caller, test.creation("nick" to value)
                 .copy(relations = listOf(RelationAddition(link, target)))).objectId
