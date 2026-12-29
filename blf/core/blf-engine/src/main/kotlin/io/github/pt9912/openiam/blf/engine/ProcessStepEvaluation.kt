@@ -23,6 +23,7 @@ import io.github.pt9912.openiam.blf.api.RecordedFieldInputs
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
 import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.StandReadContribution
@@ -96,6 +97,9 @@ class ProcessStepEvaluation(
     private val sources = EvaluationSources(this.objects, relations.checked(), standCauses)
     private val candidateReads = CandidateReads(sources)
     private val views = ProcessEqualityViews(stands, evaluation)
+
+    /** Felder und Validierungen der Prozessbefehle lesen in derselben Sicht (SPEC-238 Nr. 1 a)). */
+    fun validations(restricted: RestrictedRelationSource? = null) = ObjectValidations(stands, restricted, views)
 
     /** Bindet die Sicht aller Kandidaten und Felder an genau einen Aufruf von work (SPEC-238 Nr. 1 a)). */
     fun withViews(source: UnitOfWork): UnitOfWork = views.bind(source)

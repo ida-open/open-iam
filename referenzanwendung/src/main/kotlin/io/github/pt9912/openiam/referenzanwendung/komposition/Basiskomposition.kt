@@ -90,7 +90,6 @@ import io.github.pt9912.openiam.blf.engine.ObjectMutationModelSource
 import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
 import io.github.pt9912.openiam.blf.engine.ObjectProcessObjectCommands
 import io.github.pt9912.openiam.blf.engine.ObjectProcessRelationCommands
-import io.github.pt9912.openiam.blf.engine.ObjectValidations
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.PseudonymVersionForms
@@ -486,13 +485,16 @@ class Basiskomposition(
         standCauses = standCauses,
     )
 
+    private val evaluation = ProcessStepEvaluation(
+        stands, objectStore, relations, standCauses, policySources.evaluation,
+    )
+
     /**
      * Prozesskern für Instanzanlage und Hintergrundarbeit im lokalen und im Brokerbetrieb, mit den Befehlen der
      * Zuweisungsschranke und der Objektkomponente (SPEC-401 Nr. 3 b)) und mit der Standwahl über die Versionsherkunft
      * der Objektpersistenz (Nr. 4); er entsteht beim ersten Zugriff, weil die Objektkomponente nach ihm steht.
      */
     val processes: ProcessKernel by lazy {
-        val evaluation = ProcessStepEvaluation(stands, objectStore, relations, standCauses, policySources.evaluation)
         ProcessKernel(
             evaluation.withViews(unitOfWork), tenants, processRecords, catalog, evaluation,
             listOf(access.assign, access.end) + objectCommands(),
@@ -699,7 +701,7 @@ class Basiskomposition(
         readUnitOfWork = rightsReads,
         modelAttributeChecks = modelPolicyBound,
         rightsMutation = protectedMutations,
-        validations = ObjectValidations(stands, identity?.dormancy),
+        validations = evaluation.validations(identity?.dormancy),
     )
 
     private val archiveDeletionReplay = ArchiveDeletionReplay(checkNotNull(identityDeletionArchive), objects,

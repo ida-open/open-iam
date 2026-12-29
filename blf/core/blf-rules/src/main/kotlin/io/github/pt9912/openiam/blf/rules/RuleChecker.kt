@@ -57,8 +57,8 @@ class CheckedPackage(
  * hat einen nicht verwalteten Typ und liest keine berechneten Attribute (SPEC-461 Nr. 3 und Nr. 3 f)).
  *
  * Der Wert eines Attributs mit `pseudonymization` ungleich `NONE` steht in jedem Ausdruck allein in `exists`, `isNull`
- * und in `eq` bzw. `ne` mit demselben Attribut (SPEC-238 Nr. 1, SPEC-186 Nr. 5); über einen einfachen Relationspfad
- * allein im Wert eines berechneten Attributs.
+ * und in `eq` bzw. `ne` mit demselben Attribut (SPEC-238 Nr. 1, SPEC-186 Nr. 5). Jeder Schritt eines Pfads zum
+ * geschützten Attribut hat höchstens ein Ziel.
  *
  * Prozessdefinitionen (SPEC-462 Nr. 2 bis 4, SPEC-005 Nr. 2): Der Typ des Auslösers ist registriert und in
  * `schemaRefs`; bei `RelationChanged.v2` ist er der Quelltyp der Relationsart. Steht er nicht fest, führt die
@@ -491,10 +491,6 @@ object RuleChecker {
         val declaration = end.propertyDefinitions.firstOrNull { it.attributeId == expr.name }
             ?: fail("", "kein Attribut des Typs")
         if (use == Use.VALIDATION && declaration.calculated) fail(".name", "berechnetes Attribut in einer Validierung")
-        val protectedPath = expr.path.isNotEmpty() && declaration.pseudonymization != Pseudonymization.NONE
-        if (protectedPath && use == Use.VALIDATION) {
-            fail(".name", "pseudonymisiertes Relationsattribut benötigt eine geschützte Auswertung")
-        }
         val plain = propertyType(end.typeId, declaration)
         return if (declaration.pseudonymization == Pseudonymization.NONE) plain
         else plain.copy(protectedAttribute = AttributeRef(end.typeId, declaration.attributeId))

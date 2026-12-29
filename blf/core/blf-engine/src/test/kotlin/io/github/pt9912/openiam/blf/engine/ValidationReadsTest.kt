@@ -90,7 +90,8 @@ class ValidationReadsTest {
         val objects = InMemoryObjects(state)
         return InMemoryUnitOfWork(state).execute(TransactionScope.Tenant(tenant)) { tx ->
             stored.forEach { objects.insertFixture(tx, tenant, it) }
-            val reads = ValidationReads(tx, stands, objects, relations, restricted)
+            val equality = ProcessEqualityViews(stands, null).equality(tx, tenant)
+            val reads = ValidationReads(tx, stands, objects, relations, restricted, equality)
             val views = { stand: LoadedStand, rule: Rule -> reads.views(stand, rule, article) }
             ValidationRules.evaluate(stands.active(tx, tenant), article, emptySet(), views, {})
         }

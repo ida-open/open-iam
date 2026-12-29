@@ -40,14 +40,9 @@ Schlüsselwechsel und mit dem Wert, den die Änderung gerade setzt. Eine Regel w
 mit gleicher Personalnummer ist unzulässig“ wird damit angenommen und wirkt, am Objektbefehl und am Befehl eines
 Prozesses.
 
-**Ist nach [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md):**
-
-- Eine Validierung, die ein pseudonymisiertes Attribut über einen Relationspfad liest, weist die Übergabe des Pakets mit
-  `RULE_PACKAGE_REJECTED` ab. `SPEC-238` Nr. 1 lässt sie zu.
-- Ohne Pfad vergleicht eine Validierung einen Wert allein mit sich selbst. Das Ergebnis stimmt, solange eine Form unter
-  einem lesbaren Schlüssel vorliegt. Danach, bei nicht lesbarem `keys` und bei beschädigter Form gilt `eq(a, a)`
-  weiter als wahr und `ne(a, a)` als falsch, statt mit einem Fehler zu enden. `REJECT` mit `ne(a, a)` lässt die Änderung
-  dann zu, obwohl `SPEC-238` Nr. 1 e) und f) sie ohne Mutation enden lassen.
+**Bindung:** Der Regelprüfer lässt die einfachen Pfade für die erlaubten Verwendungen zu. Die Validierung prüft
+auch beim Vergleich eines stabilen Pseudonyms mit sich selbst, ob es einen lesbaren Schlüssel gibt. Der Vergleich
+nutzt die Formen der geplanten Änderung oder liest die gespeicherten Formen mit der Sicht der Auswertung.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -287,9 +282,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bis zu diesem Slice endet eine Validierung mit `ne(a, a)` nach der Vernichtung eines Schlüssels nicht mit einem Fehler
-  und lässt die Änderung zu (§1). Die Regel hat keinen fachlichen Zweck, und es gibt kein Release — **Ausgang:** bei der
-  Closure.
+- Eine Vernichtung nach der Bildung eines Werts kann die nächste Änderung bei einem Selbstvergleich mit
+  `EVALUATION_ERROR` beenden. R3 belegt diesen Ausgang ohne Schreibwirkung. **Ausgang:** bei der Closure.
 - Eine zusätzliche Lesung der Formen je verglichenem Objekt kann das Schreiben verlangsamen — **Ausgang:** bei der
   Closure.
 

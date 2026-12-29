@@ -3,9 +3,11 @@ package io.github.pt9912.openiam.blf.engine
 import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
+import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
@@ -20,10 +22,16 @@ import java.util.UUID
  * Validierungen des Schreibpfads am vorgesehenen Stand (SPEC-461 Nr. 3, SPEC-440 Nr. 5 j)). [restricted] nennt die
  * ruhenden Beziehungen, auch unter denen, die die Änderung anlegt; ohne ihn ruht keine.
  */
-class ObjectValidations(
+class ObjectValidations internal constructor(
     private val stands: RuleStands,
-    private val restricted: RestrictedRelationSource? = null,
+    private val restricted: RestrictedRelationSource?,
+    private val views: ProcessEqualityViews,
 ) {
+    /** Ohne Prozessbindung. Bei Prozessbefehlen teilt [ProcessStepEvaluation.validations] die Sicht aller Felder. */
+    constructor(
+        stands: RuleStands, restricted: RestrictedRelationSource? = null, evaluation: PolicyDataSource? = null,
+    ) : this(stands, restricted, ProcessEqualityViews(stands, evaluation))
+
     /**
      * Wertet alle aktiven Validierungen des Typs von [resource] aus, mit den Beziehungen nach [plan]. [evaluated]
      * erhält jede Auswertung, auch vor einem Fehler. Weist mindestens eine ab, endet der Aufruf mit
@@ -31,9 +39,9 @@ class ObjectValidations(
      */
     internal fun check(
         tx: Transaction, resource: ObjectInstance, plan: RelationPlan, objects: ObjectStoreReads,
-        relations: RelationStore?, evaluated: EvaluatedStands,
+        relations: RelationStore?, evaluated: EvaluatedStands, forms: Map<String, List<EqualityForm>>,
     ) {
-        val reads = reads(tx, resource, plan, objects, relations)
+        val reads = reads(tx, resource, plan, objects, relations, forms)
         evaluate(stands.active(tx, resource.tenantId), resource, evaluated::validation) { stand, rule ->
             reads.views(stand, rule, resource)
         }
@@ -46,9 +54,9 @@ class ObjectValidations(
      */
     internal fun read(
         tx: Transaction, resource: ObjectInstance, plan: RelationPlan, objects: ObjectStoreReads,
-        relations: RelationStore?,
+        relations: RelationStore?, forms: Map<String, List<EqualityForm>>,
     ): ReadValidations {
-        val reads = reads(tx, resource, plan, objects, relations)
+        val reads = reads(tx, resource, plan, objects, relations, forms)
         val active = stands.active(tx, resource.tenantId)
         val read = linkedSetOf<StandKey>()
         val evaluations = mutableListOf<AuditEvaluation>()
@@ -78,9 +86,10 @@ class ObjectValidations(
 
     private fun reads(
         tx: Transaction, resource: ObjectInstance, plan: RelationPlan, objects: ObjectStoreReads,
-        relations: RelationStore?,
+        relations: RelationStore?, forms: Map<String, List<EqualityForm>>,
     ) = ValidationReads(tx, stands, PlannedObject(objects, resource),
-        relations?.let { PlannedRelations(it, resource, plan) }, restricted)
+        relations?.let { PlannedRelations(it, resource, plan) }, restricted,
+        views.equality(tx, resource.tenantId).planned(resource, forms))
 }
 
 /** Gerechnete, noch nicht gemeldete Validierungen am vorgesehenen [resource]; [failure] ist auch ihre Abweisung. */
@@ -127,9 +136,12 @@ internal class CommandValidation(
      * Weist mit [ValidationRulesRejected] und dem Ereignis des Befehls ab (SPEC-123, „Ausgewertete Regeln“ c)); ohne
      * Bindung bei aktiven Regelständen mit `PORT_NOT_CONFIGURED`.
      */
-    fun check(tx: Transaction, resource: ObjectInstance, plan: RelationPlan, rejection: ObjectRejectionTarget) {
+    fun check(
+        tx: Transaction, resource: ObjectInstance, plan: RelationPlan, rejection: ObjectRejectionTarget,
+        forms: Map<String, List<EqualityForm>> = emptyMap(),
+    ) {
         if (validations == null) return requireNoStands(tx, resource.tenantId)
-        rejecting(rejection) { validations.check(tx, resource, plan, objects, relations, rejection.evaluated) }
+        rejecting(rejection) { validations.check(tx, resource, plan, objects, relations, rejection.evaluated, forms) }
     }
 
     /**
@@ -137,8 +149,11 @@ internal class CommandValidation(
      * Ergebnis danach (SPEC-401 Nr. 4 d)). Ohne Bindung meldet der Befehl
      * den aktiven Regelstand nach den Wächtern, ohne Regelstand gibt es dann kein Ergebnis.
      */
-    fun read(tx: Transaction, resource: ObjectInstance, plan: RelationPlan): ReadValidations? {
-        if (validations != null) return validations.read(tx, resource, plan, objects, relations)
+    fun read(
+        tx: Transaction, resource: ObjectInstance, plan: RelationPlan,
+        forms: Map<String, List<EqualityForm>> = emptyMap(),
+    ): ReadValidations? {
+        if (validations != null) return validations.read(tx, resource, plan, objects, relations, forms)
         if (catalog.activeStands(tx, resource.tenantId).isEmpty()) return null
         return ReadValidations(resource, emptySet(), emptyList(), missingPort())
     }

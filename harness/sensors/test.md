@@ -216,6 +216,9 @@ Modell. · seit slice-615
 
 ## Testbindung der Validierungsregeln
 
+`PseudonymizedAttributeUseTest` prüft die erlaubten Einzelpfade in `REJECT` mit beiden Arten der Pseudonymisierung
+und die Abweisung anderer Verwendungen mit Regel und Ausdruckspfad (`SPEC-238` Nr. 1).
+
 `blf-model-tests` und `blf-rules` prüfen Form, Typen und Lesewege einer Regel `REJECT`, `blf-catalog` ihre Übergabe und
 Aktivierung. `blf-engine` prüft die Auswertung am geladenen Stand mit und ohne ruhende Beziehungen, die Reihenfolge der
 Abweisungen und die Auditangaben je Auswertung (`SPEC-461` Nr. 3, `SPEC-340` Nr. 3 d)).

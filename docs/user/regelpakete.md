@@ -315,7 +315,7 @@ Attributs und in den Feldern eines Befehls samt `properties`:
 Alles andere wird bei Übergabe und Aktivierung abgewiesen: jede andere Funktion, der Vergleich mit einem Literal oder
 einem anderen Attribut, die Weitergabe des Werts durch `if` oder `coalesce` und der Wert selbst als Ergebnis. Der
 Fehlercode ist in einer Regel `RULE_PACKAGE_REJECTED`, in einem Prozess `PROCESS_DEFINITION_INVALID`; die Meldung nennt
-die Stelle im Ausdruck. Der aktive Stand bleibt. In `SET_CALCULATED_ATTRIBUTE`, im `when` von `DECIDE` und in
+die Stelle im Ausdruck. Der aktive Stand bleibt. In `SET_CALCULATED_ATTRIBUTE`, im `when` von `DECIDE` oder `REJECT` und in
 Feldern von `APPLY_COMMAND` samt `properties` darf der Ausdruck über eine Relation auf das Attribut zugreifen. Jeder
 Schritt des Pfads darf dabei höchstens ein Ziel haben. Eine Sammlung bleibt für diese Werte gesperrt.
 
@@ -324,6 +324,11 @@ lesbaren Schlüssel. Fehlt er, endet die Auswertung mit `EVALUATION_ERROR`. Ein 
 gleiche Werte also nicht verschieden. Bei einem Ausfall des Schlüsselbestands meldet die Auswertung
 `PSEUDONYMIZATION_UNAVAILABLE`. Sie schreibt in beiden Fällen keinen berechneten Wert. Das gilt auch beim Vergleich
 eines stabilen Pseudonyms mit sich selbst. Zwei Token vergleicht die Regel direkt.
+
+Eine Validierung prüft den vorgesehenen Stand. Setzt die Änderung einen neuen Wert, zählt er auch dann, wenn
+der Pfad zum geänderten Objekt zurückführt. Ein Vergleich ohne gemeinsamen lesbaren Schlüssel, etwa nach dessen
+Vernichtung, und ein Ausfall des Schlüsselbestands lassen die Änderung scheitern. Fehlt ein Wert, liefert der Vergleich
+kein Ergebnis. Steht er selbst als `when` der Validierung, weist sie die Änderung mit `VALIDATION_RULE_REJECTED` ab.
 
 Im Prozess gilt die gelesene Form. Vergleicht ein Schritt die Ereignisversion mit einem Objekt am Ende eines
 Relationspfads, bleibt der Wert aus dem Ereignis auch nach einer Zwischenänderung für diese Version maßgeblich. Bei der
