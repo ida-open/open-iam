@@ -335,7 +335,7 @@ Endnutzer.
   Ausführungen 5 bis 7, Satztabelle mit Bezeichnern, Aufbau nach `jobIdentity` in `cfe337fc4`.
 - Spec-Review F-4 (zweite `relationId` im Double): behoben, `UNIQUENESS_VIOLATED` nach `SPEC-441` Nr. 4 c).
 - Spec-Review F-5 (jeder `23505` ist `CONFLICT`): außerhalb von §1; Träger
-  [slice-448](../next/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  [slice-448](../in-progress/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   Nr. 17, dessen Festlegung die Einstufung von `23505` nach `SPEC-441` Nr. 2 h) (5) samt Fall schon nennt.
 - Spec-Review F-6 (Abbruch allein nach `SQLException`): behoben, `Transaction.aborting` für selbst gemeldetes
   `CONFLICT`.
