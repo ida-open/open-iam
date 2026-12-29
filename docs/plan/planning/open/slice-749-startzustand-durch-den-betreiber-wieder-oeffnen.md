@@ -40,7 +40,7 @@ wieder. Solange die Öffnung wirkt, gelingen direkte Änderungen der Zuordnungen
 **Herkunft:** [slice-746](slice-746-zuordnungen-der-principals-aendern-und-aenderungen-zustimmen.md) schließt das
 Wiederöffnen aus. Geprüft am 2026-12-24 in `open/`, `next/`, `in-progress/` und `done/`: Kein Slice baut den Port.
 [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) führte `SPEC-347` allein als zugeordnete Stelle,
-[slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+[slice-448](../next/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
 entscheidet nur eine Lesart zu seiner Signatur.
 
 **Ist, geprüft am Code von `main` am 2026-12-24:** Port und Typen stehen in `open-iam-api`, die Audit-Form

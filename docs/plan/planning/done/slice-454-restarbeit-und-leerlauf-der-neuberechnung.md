@@ -335,7 +335,7 @@ Spezifikation, zwei Sensor-Beschreibungen, Plan, Berichte, Register und `stempel
 
 **Weitere Befunde.** Review 2 F-6 (die Zeile `PERS-CT-12` des Pflichtfall-Katalogs in `SPEC-441` nennt `due` nicht;
 die Fälle zu `due` laufen als „Teil von `PERS-CT-12`“): *weiter offen*, Träger
-[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+[slice-448](../next/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
 Nr. 20, Architect; eingetragen in Ziel, DoD, §3 und Closure-Trigger dort. Kein eigener Slice: Der Schnitt hat keine
 eigene Zusage, und slice-448 entscheidet schon Zeilen von `SPEC-441` in derselben Welle. Verifikation 2 F-6 und N-1
 (Gate-Nachweis an einem Zwischenstand): mit dem Lauf oben geschlossen. Hinweis der Nachverifikation ohne Aktion: Der
@@ -352,7 +352,7 @@ tragend ist `SPEC-510`, die der Fall ebenfalls nennt.
   Architect hat beides in `79cd4da8e` und `1e3405962` festgelegt, Review 2 hat beide Commits gelesen.
 - *Benannte Spec-Lücke mit Träger:* Der Pflichtfall-Katalog führt die Vertragsfälle zu `due` unter keiner Zeile.
   Träger:
-  [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  [slice-448](../next/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   Nr. 20.
 - *Wiederkehr, gezählt:* `BEO-ALL/korrektur-erzeugt-neue-luecke`. Die Korrektur von V-1 leitete eine zugesagte
   Höchstzahl aus der Lesegrenze eines Ports ab und setzte damit eine Lieferform voraus, die kein Vertragsfall hielt.
@@ -366,7 +366,7 @@ neue Klasse; keine erreicht mit diesem Slice 3×. Ohne Eintrag: Review 2 F-6 (Sp
 Verifikation 2 F-6 (Zwischenstand, erwartet vor der Closure).
 
 **Folge-Slice:** keiner neu; Review 2 F-6 geht an
-[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md).
+[slice-448](../next/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
