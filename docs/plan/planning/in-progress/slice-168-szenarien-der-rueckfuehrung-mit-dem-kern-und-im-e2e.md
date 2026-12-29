@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-33](../../../../spec/lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e) ·
 [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)
 
-**Berührte Spec-Stellen:** `SPEC-299` Nr. 2 b) bis d) (Driving-Port-Szenarien und Bericht) ·
+**Berührte Spec-Stellen:** `SPEC-081` (Bericht) · `SPEC-299` Nr. 2 b) bis d) (Driving-Port-Szenarien) ·
 `SPEC-242` (`PSEUDO-E2E-006`) · `SPEC-057` (`SEC-24`) · `SPEC-239` Nr. 3 bis Nr. 5 ·
 `SPEC-484` · `SPEC-441` Nr. 6 · `SPEC-443` Nr. 4 und 5 · `SPEC-300` Nr. 3 d) · `SPEC-346` Nr. 3 f) —
 gelesen, nicht geändert.
@@ -104,13 +104,23 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/test`: `ReidentificationKernelContractTest.kt`, `ReidentificationKernelFixture.kt` | neu | S1 bis S4 und S8, je Fall ein frischer Aufbau |
 | ebenda, `ContractGateTest.kt` | update | S1, S2 und S3. Ein `GateCatalog` für die Rückführung mit zusätzlichem Adapter `core`. Adaptermenge, Kennungen je Adapter und Teil-Vermerke prüfen, auch mit der bisherigen Fixture |
 | `blf/testing/blf-testing/src/main`: `ReidentificationPersonScenarios.kt`, `ReidentificationRepetitionScenarios.kt` | update | S2, S3; das Leserecht je Objekt als eigenes, zusätzliches Mittel, damit bestehende Fixtures weiter laufen (`SPEC-299` Nr. 2 c)) |
-| `blf/testing/blf-testing/src/main`: `ReidentificationScenarios.kt` | update | S8 im Fall `.1`, mit derselben Fixture; die Teilnummern 1 bis 24 bleiben |
+| `blf/testing/blf-testing/src/main`: `ReidentificationScenarios.kt` | update | S8 im Fall `.1` und gültige Attributkennung `nationalId` statt `national-id` in `.6` (Formprüfung vor der Stabilität). Die Teilnummern bleiben |
 | `blf/testing/blf-testing/src/testFixtures` und `src/test`: `MemoryReidentification.kt`, `RepetitionDefect.kt`, `RepetitionViolations.kt` | update | Verletzungen zu S2 und S3 |
 | ebenda, `ReidentificationPersonDefect.kt`, `ReidentificationPeople.kt`, `PseudonymDefect.kt`, `PseudonymViolationTest.kt` | update | Verletzung zu S3 und drei Verletzungen zu S8 |
 | `referenzanwendung/src/durchstich/`: `ReidentificationDurchstichTest.kt`, `ReidentificationScanner.kt` | neu | S5 bis S7 und S9 in der Beispieldomäne ohne IAM-Bezug (`SPEC-242`). Die Gegenproben in `ReidentificationPostgresTest.kt` bleiben erhalten |
 | ebenda, `ProtectedValuesFixture.kt` | update | `protected_probe` mit `phone` und `pin` (rückführbar) sowie `mail` (stabil), Leserecht je Attribut, steuerbare Uhr, Testschlüssel, steuerbarer Zufallsstrom und Beobachtung der Ausgaben |
 | `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/durchstich.md`, `harness/sensors/contract-test.md` | update | neue Fälle der Targets |
+| `docs/developer/bauen-und-testen.md` | update | optionale Zugriffsmöglichkeiten der Fixture für `.19` und `.22` |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix; Stempel schreibt allein der Lauf |
+
+**Gelesen wurden** ferner `SPEC-126` (Leserecht am Typ), `SPEC-348` (Person), `SPEC-542` (Teststufen),
+die Übergaben aus slice-279 und slice-739 sowie die Kriterien der drei Anforderungen im Bezug.
+
+**Benannt statt gebaut:** Die Lieferpunkte betreffen die Rückführung auf Anforderung. Die übrigen Grenzen und
+Verbote aus dem Bezug (Validierung, Regeln, Abfragen und Policy, Abbildungen und Provisionierung, Schlüsselwechsel
+und Ausfälle bei der Anlage, Umstellung, Löschen, Mandantentrennung und Restore) gehören zu den anderen Szenarien
+von `SPEC-242`. §1 grenzt die Aufträge und die weitere Komposition ab. Die Prüfung des Release-Runners
+und der Vergleich zwischen Kompositionen gehören zum Release-Gate.
 
 **Größe:** etwa 16 Kotlin-Dateien (Schätzung).
 
@@ -120,7 +130,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|---|---|
 | S1 | `ReidentificationScenarios` am Double und am Kern mit `ReidentificationIdentityObservations` und `ReidentificationResolutionObservations`, daneben die bisherige Fixture | Je Adapter alle 24 `PASS` im Bericht. Die Hinweise auf fehlende Beobachtung bei `.16` und `.20` stehen allein bei der bisherigen Fixture. Die Grenzen der Portprüfung bleiben benannt | Unit (`make test`, Bericht `make contract-test`) | Person beim `APPROVE` nicht verglichen (`.19`), Frist mit `<=` (`.3`), zusätzlicher Adapter fehlt im Bericht |
 | S2 | `G-219-1` in `.22`. A fordert O1 erfolgreich an und erhält die `grantId`. Nach Löschen von O1 hat A das Anforderungsrecht für den Typ und das Leserecht allein an O2 desselben Typs. A wiederholt die Anforderung für O1 mit identischer `commandId` und identischem Inhalt | `ACCESS_DENIED`. Bei uneingeschränktem Leserecht für den Typ liefert die Wiederholung die alte `grantId`. Der Teil-Vermerk zum fehlenden Leserecht je Objekt steht nur bei der bisherigen Fixture | Unit (`make test`, Bericht `make contract-test`) | Leserecht am anderen Objekt genügt nach dem Löschen. Am Double `REPEAT_AFTER_DELETE_OBJECT_LEVEL` |
-| S3 | `G-217-2`: Zuordnung von A und B zu derselben Person, Identitätsverwaltung nicht eingebunden; B gibt frei | `APPROVED`, Fall in `.19`. Lässt der Kern eine Zuordnung vor der Einbindung nicht zu, bleibt der Vermerk mit diesem Grund, und S3 entfällt | Unit (`make test`, Bericht `make contract-test`) | Person auch ohne Einbindung verglichen (`PERSON_CHECKED_UNBOUND`) |
+| S3 | `G-217-2`: Zuordnung von A und B zu derselben Person, Identitätsverwaltung nicht eingebunden; B gibt frei | `APPROVED`, Fall in `.19`. Die Fixture bereitet die Zuordnung vor, der Kern erhält den Identitätsport erst mit der Einbindung. Fehlt der Fixture das Mittel zur Vorbereitung, steht ein Teil-Vermerk | Unit (`make test`, Bericht `make contract-test`) | Person auch ohne Einbindung verglichen (`PERSON_CHECKED_UNBOUND`) |
 | S4 | `G-219-2` am Kern. Frisches `request` je in `SUSPENDED` und `DELETION_PENDING` | `TENANT_SUSPENDED`, Zahl der Zeilen in `blf_reidentification_grant` unverändert | Unit (`make test`) | Trotz Abweisung bleibt eine Freigabe gespeichert |
 | S5 | `PSEUDO-E2E-006`: Anforderung, Freigabe, Ausführung; Selbstfreigabe; zweite Ausführung; C ruft `request`, `decide` und `execute`; stabiles Attribut; Ausführung nach `expiresAt` | Codes nach `SPEC-242`; je Versuch von `request`, `decide` und `execute` genau ein Ereignis `REIDENTIFICATION` mit Phase und Ergebnis, abgewiesene mit `REJECTED` und Code; Klartext genau einmal, in der Antwort der Ausführung | E2E | abgewiesener Aufruf ohne Ereignis; zweites Ereignis bei der Ausführung |
 | S6 | Scanner nach S5, S7 und S9 sowie nach einer mit `PERSISTENCE_UNAVAILABLE` gescheiterten Ausführung | Der Canary fehlt in Objektspeicher, Historie, Outbox, Aufträgen, Exporten, Audit, Logs, Spans, Metriken, Decision Traces, Berichten und Fehlerantworten. Im Tresor liegt er allein versiegelt. `D1` und `T1` fehlen in Audit, Logs, Spans, Metriken, Decision Traces und Fehlerantworten | E2E | Klartext im Ereignis oder in der Fehlermeldung, Token im Ereignis |
