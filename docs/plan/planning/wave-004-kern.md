@@ -106,7 +106,7 @@ vergessen wird.
 | [slice-635](done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) | Pseudonymisierte Werte im Prozessschritt vergleichen | SPEC-238, SPEC-401, SPEC-457 |
 | [slice-704](open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) | Validierungen über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-461, SPEC-235 |
 | [slice-740](open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) | Tresor auf den neuen Schlüssel umstellen | SPEC-239, SPEC-241 |
-| [slice-738](next/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) | Prozess durch weitere Ereignisse des Frameworks beginnen | SPEC-465, SPEC-462 |
+| [slice-738](in-progress/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) | Prozess durch weitere Ereignisse des Frameworks beginnen | SPEC-465, SPEC-462 |
 | [slice-563](in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) | Schutzlage und Angebotslage beim Löschprotokoll bauen | SPEC-402, SPEC-365, [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 und 2 |
 | [slice-290](done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) | Grenzen der Auswertung einstellen und überall durchsetzen | SPEC-043, SPEC-047, SPEC-127, SPEC-460 |
 | [slice-796](done/slice-796-regelabhaengigkeiten-abfragen.md) | Regelabhängigkeiten abfragen | SPEC-456, SPEC-027 |
@@ -760,7 +760,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-735](done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md) →
     [slice-296](done/slice-296-deklarierte-prozessereignisse-erzeugen.md) →
     [slice-736](done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) →
-    [slice-738](next/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md); slice-296 →
+    [slice-738](in-progress/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md); slice-296 →
     [slice-737](done/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md),
     unabhängig von slice-736. Die Slices 735, 296, 736 und 737 sind abgeschlossen. Der Beginn durch weitere
     Framework-Ereignisse bleibt bei slice-738. slice-634 geht slice-735 und slice-296 voraus.
