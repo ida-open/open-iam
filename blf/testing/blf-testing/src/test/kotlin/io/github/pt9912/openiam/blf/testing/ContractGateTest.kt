@@ -299,7 +299,7 @@ class ContractGateTest {
         val keys = Regex("<testcase classname=\"([^\"]*)\" name=\"([^\"]*)\"").findAll(xml).map { it.value }.toList()
         assertEquals(report.cases.size, keys.size)
         assertEquals(keys.size, keys.toSet().size, "doppelte testcase-Kombination")
-        assertEquals(setOf("memory", "blf-policy"), report.cases.map { it.adapterId }.toSet())
+        assertEquals(setOf("memory", "core", "blf-policy"), report.cases.map { it.adapterId }.toSet())
     }
 
     /** @spec SPEC-299 Nr. 2 c) */
