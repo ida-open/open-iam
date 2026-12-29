@@ -1,11 +1,11 @@
 format 1
 einheit test-referenzanwendung-jdk21
-hash a9c4324b0db234e7d5e0085701c1435adeb401d9b1c0a01f57c7e1f9a7c00dbf
+hash d3c18d788961b5b297d22be7cde6296bf1a9405928e934b7aebea958c7778389
 klasse 7c4b09db43e1a577 io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000101010101111111111000000000000000
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000001100011
 klasse 07f5c6115bfb6769 io/github/pt9912/openiam/blf/api/ActorIdentities 1111000000000000000
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111111010101111111110000000101011111111101101010101011000000001
-klasse d01468feec6423b4 io/github/pt9912/openiam/blf/api/AddressUse 100011
+klasse 7255a34ef6171a0a io/github/pt9912/openiam/blf/api/AddressUse 100011
 klasse 332fdbefb2d67693 io/github/pt9912/openiam/blf/api/AllowlistChange 111110000000000000000000
 klasse 4f444c00493da464 io/github/pt9912/openiam/blf/api/AllowlistEntry 110111111111000000000000000000000000000000000000000
 klasse abd9f592c79bcef0 io/github/pt9912/openiam/blf/api/AllowlistPort 0011
@@ -16,10 +16,10 @@ klasse 5eec0eb8b9d40aee io/github/pt9912/openiam/blf/api/ArchivePage 11110000000
 klasse 2cd329edaa18dc2b io/github/pt9912/openiam/blf/api/ArchiveReport$Enabled 1000000000000
 klasse 63628649a0b689a3 io/github/pt9912/openiam/blf/api/AttributeContext 111110000000000001000001
 klasse 86c7c528f550dce9 io/github/pt9912/openiam/blf/api/AttributeDeclaration 11110001011111100000000000000000000000
-klasse fcea77f30b40cd0c io/github/pt9912/openiam/blf/api/AttributeQuery 1110111110000000000000000000000000000000000000000000000000
-klasse f0f85280af568942 io/github/pt9912/openiam/blf/api/AttributeRead 111110001110111111000001
+klasse f04fcb533d8db46f io/github/pt9912/openiam/blf/api/AttributeQuery 1110111110000000000000000000000000000000000000000000000000
+klasse 1433e1df1d04669f io/github/pt9912/openiam/blf/api/AttributeRead 111110001110111111000001
 klasse 55e5bbec362c6039 io/github/pt9912/openiam/blf/api/AttributeType 100111
-klasse 40dadbceac78cafe io/github/pt9912/openiam/blf/api/AttributeWrite 1100001100111000001
+klasse 5ce3b3ff6c79d41d io/github/pt9912/openiam/blf/api/AttributeWrite 1100001100111000001
 klasse 4c678b46ebf8368a io/github/pt9912/openiam/blf/api/AuditAccountSearchValue 1100011000000
 klasse c15988ea25173dca io/github/pt9912/openiam/blf/api/AuditApprovalSigner 111110000000000000000000
 klasse f6831c2182de1547 io/github/pt9912/openiam/blf/api/AuditBindingChange 111010111011111011010010000111100000000000000000000000
@@ -101,8 +101,8 @@ klasse b3e35fa95785835c io/github/pt9912/openiam/blf/api/DataType 111111
 klasse ad31c39c0aee6ebd io/github/pt9912/openiam/blf/api/DecimalDefinition 111000000000000001
 klasse d75caa1478473fdd io/github/pt9912/openiam/blf/api/DeletionDeclarations 1110000000000000000
 klasse a576fd4b78be4800 io/github/pt9912/openiam/blf/api/DeletionEntry 11111000101100110000100000
-klasse 1cd4fb143d5cee2f io/github/pt9912/openiam/blf/api/DependencyGraph 11100000100000
-klasse 97a5db397884993a io/github/pt9912/openiam/blf/api/DependencyRequest 11000001111000000000000000000000000000
+klasse 68f31aecc994924b io/github/pt9912/openiam/blf/api/DependencyGraph 11100000100000
+klasse 4298f994729b8046 io/github/pt9912/openiam/blf/api/DependencyRequest 11000001111000000000000000000000000000
 klasse 6fa171c987e50177 io/github/pt9912/openiam/blf/api/DirectoryFacts 111100111
 klasse c50c7688ef8ce26c io/github/pt9912/openiam/blf/api/Drift 11101001100111111111000000000000000000000000000000000000000000000
 klasse 19f2669900cb0d88 io/github/pt9912/openiam/blf/api/Durability 100011
@@ -113,7 +113,7 @@ klasse 4ab8d509c2650dda io/github/pt9912/openiam/blf/api/EmptyModuleProof$Compan
 klasse 7fb68bc078b7a354 io/github/pt9912/openiam/blf/api/Endpoint 111110001111111100000001
 klasse 6dfe45e04311dc05 io/github/pt9912/openiam/blf/api/EqualityForm 1111000000000010000
 klasse 81119001a4800a7c io/github/pt9912/openiam/blf/api/ErrorCode 1101111111111111111111111111111111111111111111111111111111111111111111111111111111111111
-klasse 3f1e2354b84a1134 io/github/pt9912/openiam/blf/api/EvaluationRequest 110000010110101110000000000000000000000000000000000000000000000000000000
+klasse de193649ec1274bc io/github/pt9912/openiam/blf/api/EvaluationRequest 110000010110101110000000000000000000000000000000000000000000000000000000
 klasse 0a857c29f4a2d882 io/github/pt9912/openiam/blf/api/EventDraft 11111111111
 klasse f9915f9ca8711116 io/github/pt9912/openiam/blf/api/EventRightsHold 11111
 klasse f3eab1801af7f009 io/github/pt9912/openiam/blf/api/EventRightsHold$Companion 110111
@@ -168,8 +168,8 @@ klasse d9d548e16894a060 io/github/pt9912/openiam/blf/api/ObjectCreation 11010111
 klasse 013245272c1f0add io/github/pt9912/openiam/blf/api/ObjectDeletion 11111100000000000000000000000
 klasse a57feb4d6ecf09b0 io/github/pt9912/openiam/blf/api/ObjectEntry 1110000000000000000
 klasse e59c5233974801e1 io/github/pt9912/openiam/blf/api/ObjectInstance 111111110000001010101111110100110000101
-klasse e09bc968f1560f2b io/github/pt9912/openiam/blf/api/ObjectPage 110001100000000000000001
-klasse 363df51134fc7222 io/github/pt9912/openiam/blf/api/ObjectPageItem 1100000000000000001
+klasse 6dfe71a35c4e351d io/github/pt9912/openiam/blf/api/ObjectPage 110001100000000000000001
+klasse b4a85240f8733097 io/github/pt9912/openiam/blf/api/ObjectPageItem 1100000000000000001
 klasse 5b30ed7092283abb io/github/pt9912/openiam/blf/api/ObjectRef 111111000010101011011000000000001
 klasse 5b41aed7bfc65370 io/github/pt9912/openiam/blf/api/ObjectUpdate 110101101111111111100000000000000000000000000000000000000000
 klasse ce045cbb1d196917 io/github/pt9912/openiam/blf/api/ObjectValue$DateTime 11100000000000
@@ -265,7 +265,7 @@ klasse 0080ccdb5cbaa194 io/github/pt9912/openiam/blf/api/RightsRelevant 11000000
 klasse 9833ccefebd63872 io/github/pt9912/openiam/blf/api/RoleGrant 110000000000000000000000
 klasse f90484eb83fbbdfe io/github/pt9912/openiam/blf/api/RuleApprovalChange 110001000101011111110000000000000000000000000000000
 klasse 5fc5edb26c675033 io/github/pt9912/openiam/blf/api/RuleApprovalTransition 100011
-klasse d9dd54587d079aa0 io/github/pt9912/openiam/blf/api/RuleDependencies 110000001100000101010110101100000000001
+klasse 794896a2beee4b11 io/github/pt9912/openiam/blf/api/RuleDependencies 110000001100000101010110101100000000001
 klasse 291fb3631507456f io/github/pt9912/openiam/blf/api/RuleStand 11111111110000000000001000001
 klasse 37175d94a1417fc0 io/github/pt9912/openiam/blf/api/RuleStandContent 1111000000000000000
 klasse 354f0f60caedab59 io/github/pt9912/openiam/blf/api/RuleVersion 1111000000000000000
@@ -774,7 +774,7 @@ klasse a96b873bfe583052 io/github/pt9912/openiam/blf/persistence/postgresql/Jdbc
 klasse ec252f47e83b1d8e io/github/pt9912/openiam/blf/persistence/postgresql/JdbcAuditStoreAccess 11111111111001001110001111111111111111111111111110010011011101011111111111111111001001111111110111110010011111111111111111111101111100100000000000000000000000000000000000000000000000
 klasse db0d66e440e75d1c io/github/pt9912/openiam/blf/persistence/postgresql/JdbcCounterErasure 1100000000000000000
 klasse cf1003990b421a7e io/github/pt9912/openiam/blf/persistence/postgresql/JdbcLegacyObjectAccess 1111111100111100001111100100111011101
-klasse e320d48fa38d80d6 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcObjectDeletionLogAccess 111111111010010011111111111111100100111
+klasse e320d48fa38d80d6 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcObjectDeletionLogAccess 111111111010010011111111111111100111111
 klasse a8915f7ddfe7acc7 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcObjectDeletionLogWrites 11111111111001111111001
 klasse 8352eaee85ac988c io/github/pt9912/openiam/blf/persistence/postgresql/JdbcRecalculationAccess 11110000000000000000000
 klasse 38fbf92a425f8ab6 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcRecalculationStandAccess 11111111111010010011

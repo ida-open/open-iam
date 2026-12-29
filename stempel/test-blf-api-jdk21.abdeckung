@@ -1,12 +1,12 @@
 format 1
 einheit test-blf-api-jdk21
-hash c00efd53b8938821d1eeac0567de24696fa906605be92dd9950f644d5b12c710
+hash 27b88c11acadb454d042e2126ca6704a8a0ccb606d34054d722ae371f7f0adc8
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000010111
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000101010101101111101111111110000000001
-klasse d01468feec6423b4 io/github/pt9912/openiam/blf/api/AddressUse 100011
+klasse 7255a34ef6171a0a io/github/pt9912/openiam/blf/api/AddressUse 100111
 klasse 332fdbefb2d67693 io/github/pt9912/openiam/blf/api/AllowlistChange 110000000000000000100000
 klasse 2cd329edaa18dc2b io/github/pt9912/openiam/blf/api/ArchiveReport$Enabled 1000000000000
-klasse fcea77f30b40cd0c io/github/pt9912/openiam/blf/api/AttributeQuery 1100000000010000000000000000000000000000000000000000000000
+klasse f04fcb533d8db46f io/github/pt9912/openiam/blf/api/AttributeQuery 1100000000010000000001010101011001010101100000000000000000
 klasse 55e5bbec362c6039 io/github/pt9912/openiam/blf/api/AttributeType 100011
 klasse cf26f43d5a3957f7 io/github/pt9912/openiam/blf/api/AuditAccountRelease 11100000000000
 klasse 4c678b46ebf8368a io/github/pt9912/openiam/blf/api/AuditAccountSearchValue 1111111001011
@@ -96,7 +96,7 @@ klasse 156dc9417f6c5dca io/github/pt9912/openiam/blf/api/CommandRejected 1101111
 klasse 4f2da64b1a25a72f io/github/pt9912/openiam/blf/api/DecisionTrace 11000111111110111101010101010110011000000000101010101010111011110000000000000001
 klasse 81119001a4800a7c io/github/pt9912/openiam/blf/api/ErrorCode 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
 klasse cff0a04779ff9b91 io/github/pt9912/openiam/blf/api/EvaluatedStand 110000000000000000000000
-klasse 3f1e2354b84a1134 io/github/pt9912/openiam/blf/api/EvaluationRequest 110000000000000000000000000000000000000000000000010000000000000000000000
+klasse de193649ec1274bc io/github/pt9912/openiam/blf/api/EvaluationRequest 110000000000001001000000000010101010101010101101010000000000000000000000
 klasse 3f2a2bd0253d147e io/github/pt9912/openiam/blf/api/ExemptAt 11111100000000000000010000001
 klasse ce984aacd2411012 io/github/pt9912/openiam/blf/api/FieldDeclaration 110000000000000000100000
 klasse 4ebaebacd45efe80 io/github/pt9912/openiam/blf/api/Finding 1101110101011000000100000000000000000000000000000000000000000
@@ -159,12 +159,12 @@ klasse 7caa79322881beb1 io/github/pt9912/openiam/blf/api/SimulationResult 111100
 klasse 0d7cc94ea5354141 io/github/pt9912/openiam/blf/api/Subject 110101101100000000000000000000000000000000000000
 klasse a787921fa3a1f51a io/github/pt9912/openiam/blf/api/TenantChange 11000011000101100110000000000
 klasse 3488937d88da94f2 io/github/pt9912/openiam/blf/api/TenantChangeTransition 100011
-klasse f5d536969a68079d io/github/pt9912/openiam/blf/api/TenantId 11001100101010011
+klasse f5d536969a68079d io/github/pt9912/openiam/blf/api/TenantId 11001100101000011
 klasse 1113e0dfa58656a8 io/github/pt9912/openiam/blf/api/TenantId$Companion 1001
 klasse d99917a3376851f9 io/github/pt9912/openiam/blf/api/TenantState 100011
 klasse 3a4d72b9915d653d io/github/pt9912/openiam/blf/api/TestExpectation 100111
 klasse e1d519bc15745022 io/github/pt9912/openiam/blf/api/TestOutcome 100111
 klasse 66e6ffa88871ac4a io/github/pt9912/openiam/blf/api/TypedValue$Text 11000000000000
-klasse b8480a288d33a45f io/github/pt9912/openiam/blf/api/UndeterminedPreview 11000000100000000000000000000000000000000
+klasse b8480a288d33a45f io/github/pt9912/openiam/blf/api/UndeterminedPreview 11100000100000000000000000000000000000000
 klasse cb13b5b07216ef5c io/github/pt9912/openiam/blf/api/ValidationRequest 11000000001000000000000000000000000000000000000000000
 klasse 019ec008796d05f3 io/github/pt9912/openiam/blf/api/VerificationResult 100011
