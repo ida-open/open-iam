@@ -8,7 +8,7 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 ## Vertrag
 
 `IssuerRejectionTest` prüft die Grenze je Aussteller, die Sammelarbeit, die Sperre vor der Uhr,
-die Fälligkeit unter der Sperre, Rückrollen, Konfliktgrenze, Fehlerlog und Metrik nach dem Commit.
+die Fälligkeit unter der Sperre, Gruppengröße, Rückrollen, Konfliktgrenze, Fehlerlog und Metrik nach dem Commit.
 `IssuerRejectionWorkerTest` prüft Abstand, Fortsetzung, Ende und
 Konfigurationsgrenzen. Die Vertragsfälle zur Erfassung und zur Installationsarbeit laufen auch am Kern.
 

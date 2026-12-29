@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0093](../../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md)
 
 **Berührte Spec-Stellen:** `SPEC-300` Nr. 2 e) (`IssuerRejectionPort`, `IRP-SC-01` bis `IRP-SC-03`) · `SPEC-352` Nr. 7 ·
-`SPEC-128` · `SPEC-256` Nr. 1 · `SPEC-441` Nr. 2 e) · `SPEC-442` Nr. 3 · `SPEC-445` · `SPEC-446` Nr. 3 d), Nr. 5 ·
+`SPEC-128` · `SPEC-256` Nr. 1 · `SPEC-420` · `SPEC-441` Nr. 2 e) · `SPEC-442` Nr. 3 · `SPEC-445` · `SPEC-446` Nr. 3 d), Nr. 5 ·
 `SPEC-455` Nr. 4 und 5 · `SPEC-486` Nr. 1 bis Nr. 4 · `SPEC-533` bis `SPEC-536` · `SEC-112` bis `SEC-114` · `E2E-056` —
 gelesen, nicht geändert.
 
@@ -142,7 +142,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `ModultabellenNachweisIntegrationTest.kt` | update | Fall je nachgerüsteter Tabelle: Der Nachweis der Modultabellen führt sie nach dem Paar (R20) |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Gelesen wurden** `SPEC-123` und `SPEC-420`.
+**Gelesen wurde** `SPEC-123`.
 
 **Abgleich vor Code.** `PostgresRecordStore.get` ruft `RecordLocks.acquire` vor dem Lesen auch bei fehlender Zeile.
 `SatzWelt` und `MemoryPersistence` laden die Tabellen des Klassenpfads über `RecordDeclarations.load`. Bei R20 bleibt
@@ -168,7 +168,7 @@ Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
 | R6 | Fenster zu Ende, `over_count` 2, die Arbeit lief nicht; nächste Abweisung | zuerst das Sammelereignis, dann das Ereignis der Abweisung, in einer Transaktion; bei `over_count` 0 kein Sammelereignis; das Ereignis der Abweisung trägt die `correlationId` des Aufrufs, das Sammelereignis eine andere | Unit; Reihenfolge auch Vertrag | Reihenfolge vertauscht; Sammelereignis mit `count` 0; Sammelereignis übernimmt die `correlationId` der auslösenden Abweisung |
 | R7 | Inhalt des Sammelereignisses aus R6 und aus der Arbeit | `actor` `system` und `issuer-rejection-summary`, `objectRef` `ISSUER` ohne `version`, `REJECTED` ohne `reasonCode`, `count` 2, `from`, `to`; kein Principal, Mandant oder Weg; danach `over_count` 0 und `over_from`, `over_to`, `summary_due_at` leer; `correlationId` ist eine UUID und je Sammelereignis neu | Unit | `count` gleich `total`; Zeile nicht zurückgesetzt; Grund gesetzt; feste `correlationId` |
 | R8 | Arbeit 1 s vor dem Ende; am Ende; ein zweites Mal; nach einem Ausfall über mehrere Fenster; Fensterwechsel zwischen Auswahl und Sperre | (0, falsch) ohne Ereignis; ein Sammelereignis; keines; das ausstehende genau einmal; neues Fenster unberührt | Unit | Fälligkeit zu früh; zweites Ereignis; keine Prüfung nach Sperre |
-| R9 | fällige Zeilen gleich der Gruppengröße; eine mehr; verschiedene Fälligkeiten | `more` falsch; wahr, der nächste Aufruf bearbeitet den Rest; aufsteigend nach `summary_due_at` | Unit; Gruppen auch Vertrag | `more` immer falsch; Gruppe ohne Grenze; unsortiert |
+| R9 | Gruppengröße −1, 0, 1; fällige Zeilen gleich der Gruppengröße; eine mehr; verschiedene Fälligkeiten | unter 1 `EVENT_CONFIGURATION_INVALID` mit Parameter, ab 1 zulässig; `more` falsch; wahr, der nächste Aufruf bearbeitet den Rest; aufsteigend nach `summary_due_at` | Unit; Gruppen auch Vertrag | `more` immer falsch; Gruppe ohne Grenze; unsortiert; 0 zulässig; Parameter fehlt |
 | R10 | `runDue` vor der Initialisierung; mit `TENANT` oder `ALL_TENANTS`; mit fremder Arbeit | `NOT_INITIALIZED`; `SCHEMA_VALIDATION_FAILED` | Unit | Geltungsraum nicht geprüft |
 | R11 | Erfassen scheitert unter der Zahl; Zähler scheitert über der Zahl; Commit scheitert | je `PERSISTENCE_UNAVAILABLE`; Kette, Zeile und Metrik unverändert, Code im Log der Installation; der Platz unter der Zahl bleibt frei | Unit; unter der Zahl auch Vertrag | Fehler über der Zahl verschluckt; Metrik vor dem Commit; Fehlercode fehlt |
 | R12 | Sammelereignis der Arbeit scheitert, danach nicht mehr; andere Zeilen derselben Gruppe | `PERSISTENCE_UNAVAILABLE`, Zeile unverändert; der nächste Lauf fügt genau eines an; schon festgeschriebene Zeilen bleiben | Unit | Zeile trotz Fehler zurückgesetzt; eine Transaktion für die ganze Gruppe |
@@ -195,7 +195,7 @@ Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
 | Nr. 7 d), `SPEC-446` Nr. 5: Tabelle und Index | R3; Sollbestand in `ReferenzschemaTest`; Bestand nachrüsten: R20 |
 | Nr. 7 e), `SPEC-446` Nr. 3 d): Reihenfolge der Schritte und Sperren | R2, R3, R5, R6, R16 |
 | Nr. 7 f): Sammelereignis | R6, R7 |
-| Nr. 7 g), `SPEC-486` Nr. 1 bis 3, `SPEC-536` | R8, R9, R10, R12, R16, R17, R18, R19. Nr. 1 a) bis c) betreffen nur Mandantenarbeit, die Sammelarbeit läuft allein mit `INSTALLATION`. |
+| Nr. 7 g), `SPEC-420`, `SPEC-486` Nr. 1 bis 3, `SPEC-536` | R8, R9, R10, R12, R16, R17, R18, R19. Nr. 1 a) bis c) betreffen nur Mandantenarbeit, die Sammelarbeit läuft allein mit `INSTALLATION`. |
 | `SPEC-486` Nr. 4 | R19, gleichzeitige Aufrufe am Zähler zusätzlich in R16. Die Fälle für Mandantenarbeit einschließlich Nr. 4 a) laufen weiter an deren Umsetzungen. |
 | Nr. 7 h), `SPEC-128`, `SPEC-441` Nr. 2 e), `SPEC-442` Nr. 3 und `SPEC-445`: Ausfall bei der Abweisung | R11, R13; Abbruch des Prozesses vor der Erfassung: Ausnahme, [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md) mit `SEC-114` (e) |
 | Nr. 7 i), `SPEC-455` Nr. 4 und 5 und `SPEC-535`: Metrik | R14; `path` `TENANT_ADMINISTRATION`: Ausnahme, [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |

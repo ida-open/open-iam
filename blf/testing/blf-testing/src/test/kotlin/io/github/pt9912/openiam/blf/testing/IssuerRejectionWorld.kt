@@ -37,13 +37,14 @@ internal class IssuerRejectionWorld : IssuerRejectionFixture,
     fun core(
         limits: RejectionLimits = RejectionLimits(3), id: String? = db.installation,
         store: RecordStore = db.records, unit: UnitOfWork = db.unit, signals: ObservabilityPort? = metrics,
+        groupSize: Int = GROUP_SIZE,
     ) = IssuerRejections(
         unit, store, object : AuditWriter by db.writer {
             override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
                 db.writer.append(tx, scope, events)
                 check(events.none(rejectEvent))
             }
-        }, id, db.clock, { initialized }, limits, GROUP_SIZE, signals,
+        }, id, db.clock, { initialized }, limits, groupSize, signals,
     )
 
     var port = core()

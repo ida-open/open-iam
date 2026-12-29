@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.IssuerRejectionSummary
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
@@ -324,6 +325,23 @@ class IssuerRejectionTest {
         w.metrics.export()
         val log = w.metrics.received().filterIsInstance<ReceivedSignal.Log>().single()
         assertEquals(mapOf("scope" to "installation", "code" to "PERSISTENCE_UNAVAILABLE"), log.fields)
+    }
+
+    /**
+     * @spec SPEC-420
+     * @spec SPEC-486 Nr. 1
+     */
+    @Test
+    fun `eine Gruppe muss mindestens eine fällige Zeile aufnehmen können`() {
+        for (invalid in listOf(0, -1)) {
+            val failure = assertThrows<InitializationFailed> { w.core(groupSize = invalid) }
+            assertEquals(ErrorCode.EVENT_CONFIGURATION_INVALID, failure.code)
+            assertEquals("EVENT_CAUSES_CLEANUP_BATCH_SIZE", failure.parameter)
+        }
+        w.makeIssuerSummariesDue(2)
+        val collector = w.core(groupSize = 1)
+        assertEquals(WorkResult(1, true), collector.runDue(work, WorkScope.Installation))
+        assertEquals(one, collector.runDue(work, WorkScope.Installation))
     }
 
     private fun summary(draft: AuditEventDraft, count: Long, from: Instant, to: Instant) {
