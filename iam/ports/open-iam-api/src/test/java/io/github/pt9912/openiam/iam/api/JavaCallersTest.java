@@ -529,6 +529,16 @@ class JavaCallersTest {
     @Test
     void diePruefungErkenntEineVoreinstellung() {
         assertEquals(Set.of("take$default"), defaultMethods(GestellteVoreinstellung.class));
+        assertEquals(Set.of("direct$default", "helper$default"), defaultMethods(GestellteTraeger.class));
+    }
+
+    /** Verschiedene Namen machen beide Fundorte unabhängig vom Ausgabeformat des Kotlin-Compilers sichtbar. */
+    private interface GestellteTraeger {
+        static int direct$default() { return 1; }
+
+        final class DefaultImpls {
+            static int helper$default() { return 2; }
+        }
     }
 
     private static Set<String> defaultMethods(Class<?> port) {

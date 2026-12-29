@@ -663,7 +663,8 @@ Testquellsatzes geben je Zweig der Prüfung eine Gegenprobe. · seit slice-440
 
 Die Prüfung der Voreinstellungen liest für dieselben Interfaces die Hilfsmethoden mit dem Suffix `$default`
 am Interface und in `DefaultImpls`, soweit vorhanden. Eine Operation mit voreingestelltem Parameter im
-Testquellsatz belegt die Erkennung (`SPEC-341` Nr. 10).
+Testquellsatz belegt die Erkennung (`SPEC-341` Nr. 10). Der Java-Fall unterscheidet die beiden Fundorte mit
+eigenen Methodennamen. Gibt Kotlin dieselbe Hilfsmethode an beiden Orten aus, zählt ihr Name einmal.
 
 ## Grenze
 

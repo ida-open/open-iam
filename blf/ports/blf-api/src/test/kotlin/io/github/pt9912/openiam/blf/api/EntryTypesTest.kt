@@ -49,6 +49,8 @@ class EntryTypesTest {
     }
 
     /**
+     * Die positive Probe hält die Attributkennung aus `UndeterminedPreview.toString` fest.
+     *
      * @spec SPEC-128 Die Vorschau gibt weder den Attributwert noch den Digest aus.
      */
     @Test
@@ -66,6 +68,9 @@ class EntryTypesTest {
     }
 
     /**
+     * Die positiven Proben gelten `attributeId` in `AttributeQuery.toString` und `typeId` in
+     * `ValidationRequest.toString`.
+     *
      * @spec SPEC-128 Attributabfrage, Validierung und Auswertung samt Änderung ohne Attributwert im Text
      */
     @Test

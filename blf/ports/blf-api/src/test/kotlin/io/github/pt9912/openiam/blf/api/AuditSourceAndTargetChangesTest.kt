@@ -350,7 +350,7 @@ class AuditSourceAndTargetChangesTest {
     /**
      * Die Freigabe durch den Systemakteur lässt sich allein als Abweisung erfassen.
      *
-     * @spec SPEC-483 Nr. 9 b) und d)
+     * @spec SPEC-483 Nr. 9 d) Ziele und Akteur bei EXECUTED und REJECTED
      */
     @Test
     fun `Kontofreigabe unterscheidet bestätigte Ziele und Abweisung`() {

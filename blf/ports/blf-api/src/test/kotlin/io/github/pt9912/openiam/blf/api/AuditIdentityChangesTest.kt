@@ -286,7 +286,7 @@ class AuditIdentityChangesTest {
     /**
      * Die Abweisung hält den Systemakteur fest. Beginn und Abschluss schließen ihn aus.
      *
-     * @spec SPEC-501 Nr. 7 a), b), d) und e)
+     * @spec SPEC-501 Nr. 7 a), b) und d) Akteur, Anzahl und Abweisung ohne Suchwerte
      */
     @Test
     fun `Verweisentfernung unterscheidet Abschluss und Abweisung ohne Suchwerte`() {

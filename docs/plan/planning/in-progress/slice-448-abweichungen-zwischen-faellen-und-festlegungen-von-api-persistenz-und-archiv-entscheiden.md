@@ -221,7 +221,8 @@ Nr. 9 bis 12 aus slice-445, Nr. 13 bis 17 aus slice-449.
 18. **Voreinstellungen an den Ports und Verträgen** (slice-558 §3, F49). `JavaCallersTest` prüft die im
     Modul `open-iam-api` deklarierten Operationen aller öffentlichen Interfaces mit `publicInterfaces()`.
     Jede Operation der Ports und Verträge ist ohne Voreinstellung eines Parameters, auch wenn ihre Signatur
-    allein Typen und Kennungen nach `SPEC-341` Nr. 10 nennt. Ein gestelltes Interface belegt die Erkennung.
+    allein Typen und Kennungen nach `SPEC-341` Nr. 10 nennt. Ein gestelltes Kotlin-Interface belegt die Erkennung.
+    Eine Java-Probe unterscheidet die Fundorte am Interface und an der Hilfsklasse.
 
 19. **Doppelter Relationsschlüssel auf der Altform:** `ObjektUndRelationsspeicherIntegrationTest` „ein doppelter
 Schluessel der Relation ist keine RELATION_INVALID“ ruft `RelationStore.insert` zweimal mit derselben Relation auf
@@ -349,6 +350,23 @@ früheren JVM-Konstruktoren in Nr. 13 tragen keine Festlegung. P1 nutzt die Klas
 Mandanten bleiben außerhalb des Schnitts. Gelesen wurden auch `SPEC-301` Nr. 3 c) und 8, `SPEC-463` Nr. 1 a)
 sowie `SPEC-542` Anmerkung 10 Nr. 6 und 7.
 
+**Bestand der Testquellen.** `git ls-files` über die Testquellsätze beider Module. Die Zahlen nennen die
+`@Test`-Methoden und die verschiedenen Kennungen hinter `@spec` je Datei im Stand des Anspruchs und am Ziel.
+Die letzte Spalte nennt die von diesem Slice geprüften Festlegungen.
+
+| Datei | Fälle | Kennungen | Festlegungen |
+|---|---|---|---|
+| `ResourceTest.kt` | 2 | 2 → 1 | N2, `SPEC-382` Nr. 1 h) |
+| `EntryTypesTest.kt` | 6 | 2 | N4, `SPEC-128` zur Textform ersetzt `SPEC-403` Nr. 3 |
+| `CauseSetTest.kt` | 10 | 4 | N14a, `SPEC-402` Nr. 1 |
+| `ErrorCodeTest.kt` | 9 | 11 → 12 | N14b, `SPEC-204` Nr. 2 |
+| `RecalculationJobTest.kt` | 2 | 1 → 2 | N14c, `SPEC-004` i) |
+| `AuditIdentityChangesTest.kt` | 13 | 9 | N15a und N15b, `SPEC-239` Nr. 5 und `SPEC-501` Nr. 7 a) sowie F62 ohne Tag |
+| `AuditSourceAndTargetChangesTest.kt` | 15 | 8 | N15b und N15c, `SPEC-483` Nr. 9 d) und `SPEC-366` Nr. 3 e) und c) sowie F62 ohne Tag |
+| `AuditEventDraftTest.kt` | 13 | 15 | F62 ohne Tag, geprüft und unverändert |
+| `JavaCallersTest.java` | 33 → 34 | 9 | P1, `SPEC-341` Nr. 10 |
+| `JavaFremdeSignaturen.kt` | 0 | 0 | Testdaten für P1 |
+
 **Matrix nach Klassen:**
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
@@ -361,7 +379,7 @@ sowie `SPEC-542` Anmerkung 10 Nr. 6 und 7.
 | N15a | `grantId` bei `TARGET_APPLY`, `MIGRATION` und bei den vier übrigen Phasen; Tag `SPEC-239` Nr. 5 | wirft; bildet sich | Unit | Bedingung entfernt; `grantId` überall abgewiesen |
 | N15b | Verweisentfernung mit Systemakteur bei `STARTED`, `COMPLETED` und `REJECTED`; Kontofreigabe bei `EXECUTED` und `REJECTED`; Tags `SPEC-501` Nr. 7 a), `SPEC-483` Nr. 9 d) | wirft bei `STARTED`, `COMPLETED` und `EXECUTED`; `REJECTED` trägt ihn | Unit | allein `STARTED` geprüft; Systemakteur auch bei `REJECTED` verboten |
 | N15c | Suchwert nach Änderung des Eingabe- und des Ausgabepuffers; Ausgang außerhalb von `EXECUTED` und `REJECTED`; Tags `SPEC-366` Nr. 3 e) und c) | unverändert; wirft | Unit | Kopie entfernt; Ausgang ungeprüft |
-| P1 | jedes Interface aus `publicInterfaces()`; Gegenprobe: ein gestelltes Interface des Testquellsatzes mit Voreinstellung; Tag `SPEC-341` Nr. 10 | kein Befund; Gegenprobe genau ein Befund | Unit | Voreinstellung an einem Parameter von `SourcePortRuns`; Prüfung liest `DefaultImpls` nicht |
+| P1 | jedes Interface aus `publicInterfaces()`; Gegenprobe: Kotlin-Interface mit Voreinstellung und Java-Probe mit verschiedenen Namen an beiden Fundorten im Testquellsatz; Tag `SPEC-341` Nr. 10 | kein Befund im Hauptquellsatz; in der Kotlin-Probe genau ein Name, in der Java-Probe beide Namen | Unit | Voreinstellung an einem Parameter von `SourcePortRuns`; Prüfung überspringt `DefaultImpls` oder das Interface |
 
 **Satztabelle:**
 
