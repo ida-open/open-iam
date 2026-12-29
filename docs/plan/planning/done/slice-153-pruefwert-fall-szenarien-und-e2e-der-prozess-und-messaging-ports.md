@@ -339,7 +339,8 @@ ADR, E2E“).
   [slice-289](../done/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
   (`ABORTED` über die
   Abbruchanforderung) und
-  [slice-446](../in-progress/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) Nr. 10
+  [slice-446](../in-progress/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)
+  Nr. 10
   (Mittel von `ProcessExecution`).
 - **Risiken aus §6:**
   - Aufbau von `MSG-CT-15` über keine Operation des Ports herstellbar: *entfallen*. Der Aufbau läuft über das Mittel
