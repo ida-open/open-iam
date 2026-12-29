@@ -228,6 +228,19 @@ Fälle auch den abweichenden Adapter und die gestörte Testinstanz. Die Signatur
 | F-2 · `MessagingContract.kt`, `MemoryBroker.kt`, `EngineContractsTest.kt` | `SPEC-299` Nr. 2 d) (1), `SPEC-429` Nr. 11 · vor der Nachprobe laufen die angehaltenen Knoten und Verbraucher, die Ziele sind lesbar und wiederhergestellt. Der dauerhaft entfernte Knoten bleibt entfernt. | Knoten, Verbraucher, Leserecht oder Ziel nicht wiederherstellen |
 | F-3 · `ContractCases.kt`, `EngineContractsTest.kt` | `SPEC-299` Nr. 2 c), `SPEC-429` Nr. 14 b) · bei fehlerhafter Annahme von `REQUIRED` ist `MSG-CT-10` ein `FAIL` mit dynamischem Teilvermerk | dynamischen Vermerk auf bestandene Fälle beschränken |
 
+**Nacharbeit zur [Nachschau](../../../reviews/2026-12-29-slice-446-nachschau.md) F-2.** Wirft das Mittel nach der
+Zustandsänderung, meldet der Fall `ERROR` mit der Ursache (`SPEC-087`). `duringOutage` in `ContractCases.kt` schützt
+bereits den Aufruf des Mittels. Auch `refusesPublish` in `MessagingContract.kt` nutzt diesen Ablauf.
+`EngineContractsTest.kt` prüft die Wiederherstellung vor der Nachprobe (`SPEC-299` Nr. 2 d) (1)).
+
+| Störung mit anschließender Ausnahme | Erwartung an die Nachprobe | Rote Mutation |
+|---|---|---|
+| `MSG-CT-02` · Speicher voll | Speicher frei | Speicher vor dem geschützten Block sperren |
+| `MSG-CT-02`, `MSG-CT-12` · Broker unerreichbar | Broker erreichbar | Verbindung vor dem Block trennen |
+| `MSG-CT-06`, `MSG-CT-07`, `MSG-CT-14` · Verbraucher angehalten | Verbraucher laufen | Verbraucher vor dem Block anhalten |
+| `MSG-CT-10` · Leserecht entzogen | Ziele lesbar | Leserecht vor dem Block entziehen |
+| `MSG-CT-13` · zweiter Knoten angehalten | Beide angehaltenen Knoten laufen | Knoten vor dem Block anhalten |
+
 **Bestandsabgleich vor Code.** `AccessSourcesContractDurchstichTest` führt den Katalog der Verantwortungsquelle.
 Der einzige direkte Durchstich von `planned` ist in `AccessReadDurchstichTest`. `MessagingContract.run` wird im
 Bestand mit `MemoryBroker` aufgerufen. Die Integration mit realem Ziel läuft über `KeycloakZiel`.
