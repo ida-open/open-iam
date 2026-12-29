@@ -13216,7 +13216,10 @@ Anm. 10: Teststufen.
      und nacheinander auf dem Stand, der nach `main` geht: nach dem letzten Merge von `main` in den Zweig und vor dem
      Merge nach `main`, nie gestempelt. Beleg ist Exit 0 je Target mit Commit in der Closure-Notiz. Ändert sich danach
      bis zum Merge nach `main` eine Datei außerhalb der Ausnahme, laufen sie erneut. Ein Diff ohne Auslöser fährt
-     keines.
+     keines. Die Reihenfolge gilt je Slice. E2E-Läufe verschiedener Slices dürfen sich bei nachgewiesener
+     Isolation und gemeinsam reserviertem CPU- und RAM-Budget des jeweiligen Rechners einschließlich der Testdienste
+     überschneiden. Fehlt der Nachweis, laufen sie nacheinander. Der Beleg nennt Rechnerprofil, Limits, gleichzeitig
+     laufende Targets und Laufzeit.
    - c) **Welle-Closure:** alle E2E-Targets auf einem frischen Klon des Closure-Stands und, wenn es eine Einheit nach
      Nr. 2 oder Nr. 8 b) gibt, `make integration-test`.
    - d) **Release:** Das Release-Gate fährt die Einheiten nach Nr. 2 und Nr. 8 b) ohne Stempel und jedes Target der
@@ -37709,3 +37712,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-26 | Zeiten eines Auftrags außer für `iam`: Entstehung, erster Aufruf des Connectors, Ende und Summe der Zeit im Connector, mit Angabe, ob sie vollständig sind; `orders` nennt je Ressource auch die abgeschlossenen Aufträge (SPEC-674 Nr. 3, SPEC-675 Nr. 5, SPEC-679 Nr. 3 und Nr. 4 b), Prüffall `PRV-CT-228`) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)) |
 | 2026-12-26 | Prüfung des Audits der Installation meldet Ereignisse, Prüfpunkte und Kettenköpfe unter einer Kennung ohne Mandantensatz als `TENANT_RECORD_MISSING` (`MANIPULATION`); `Finding` trägt dafür `tenantId`, `AuditChainStore` erhält `chainTenantIds`, `AVR-SC-04` neu, `PERS-CT-16`, `PERS-CT-18` und `SEC-13` ergänzt (SPEC-222 Nr. 4 e), g) und i), Anm. 1 zu `THR-003`, SPEC-300 Nr. 6 b), SPEC-352 Nr. 4, SPEC-441 Nr. 7, SPEC-482 Nr. 1 und Nr. 9) ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-13](lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität)) |
 | 2026-12-27 | Referenzanwendung: regulärer Start der Basiskomposition in eigener JVM, REST-Adapter für beide Kompositionen und externe Abnahme am Dienst. Portfälle ohne REST-Vertrag bleiben erhalten. |
+| 2026-12-28 | E2E-Läufe verschiedener Slices bei belegter Isolation und reserviertem Rechnerbudget zulassen (SPEC-542 Anm. 10 Nr. 6 b)). |

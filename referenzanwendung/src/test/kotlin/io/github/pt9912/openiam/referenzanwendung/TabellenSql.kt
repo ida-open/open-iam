@@ -74,6 +74,12 @@ internal class SqlAusdruecke(private val words: SqlWorte, private val table: Tab
         val left = operand()
         if (words.take("IS", "NOT", "NULL")) return Ausdruck("bool") { left.eval(it) != null }
         if (words.take("IS", "NULL")) return Ausdruck("bool") { left.eval(it) == null }
+        if (words.take("BETWEEN")) {
+            val low = operand()
+            words.require("AND")
+            val high = operand()
+            return logic(compare(left, low) { it >= 0 }, compare(left, high) { it <= 0 }, absorbing = false)
+        }
         if (words.take("IN", "(")) {
             val values = words.list(::operand)
             words.require(")")
@@ -93,7 +99,10 @@ internal class SqlAusdruecke(private val words: SqlWorte, private val table: Tab
         }
         if (words.peek() !in COMPARISONS) return left
         val comparison = COMPARISONS.getValue(words.next())
-        val right = operand()
+        return compare(left, operand(), comparison)
+    }
+
+    private fun compare(left: Ausdruck, right: Ausdruck, comparison: (Int) -> Boolean): Ausdruck {
         return Ausdruck("bool") { state ->
             val a = left.eval(state)
             val b = right.eval(state)

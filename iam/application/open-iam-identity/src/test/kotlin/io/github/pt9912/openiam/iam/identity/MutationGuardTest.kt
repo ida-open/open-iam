@@ -15,18 +15,19 @@ import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WriteContext
 import io.github.pt9912.openiam.blf.api.WritePath
 import io.github.pt9912.openiam.blf.api.WriteValidations
-import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.util.UUID
 
 /**
  * [IdentityMutationGuard] über die gebundenen Doubles ([IdentityWelt]). Eine verknüpfte Identität führt eine Quelle in
@@ -231,5 +232,18 @@ class MutationGuardTest {
         assertFalse(managed("identity", "costCenter"))
         assertFalse(managed("account", "mail"))
         assertFalse(managed("identity", "mail", UUID.randomUUID()))
+    }
+
+    /** @spec SPEC-366 Nr. 1 a) Geforderte Attribute an einer Identität, vor und ohne Verknüpfung */
+    @Test
+    fun `nur bestehende Identitaeten mit angeforderten Attributen nennen ihre Verknuepfungslage`() {
+        val existing = UUID.randomUUID()
+        val key = MutationObjectReference("identity", existing)
+        val unchanged = update(existing, stored, stored)
+        val named = unchanged.copy(requestedAttributes = mapOf(key to setOf("displayName")))
+        assertEquals(listOf(StandKey.Link(existing)), guard.stands(welt.tenant, named))
+        assertEquals(emptyList<StandKey>(), guard.stands(welt.tenant, unchanged))
+        val created = PlannedObjectChange(null, instance("identity", existing, stored), emptyMap())
+        assertEquals(emptyList<StandKey>(), guard.stands(welt.tenant, named.copy(objects = listOf(created))))
     }
 }

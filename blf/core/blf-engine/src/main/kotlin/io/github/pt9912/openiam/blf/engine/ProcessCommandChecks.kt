@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.OnlyBy
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
@@ -16,6 +17,8 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.WriteContext
+import io.github.pt9912.openiam.blf.api.WritePath
+import io.github.pt9912.openiam.blf.api.WriteValidations
 import io.github.pt9912.openiam.blf.model.loadRejection
 import java.util.UUID
 
@@ -62,6 +65,28 @@ internal class ProcessCommandChecks(
         val read = store.read(tx, context.tenantId, stand)
         CauseSet.of(causes.origins + read.origins, causes.actors + read.actors, causes.unknown || read.unknown)
     })
+
+    /** Erste Lesung der Wächterstände und gemeinsame Auslöser vor dem ersten check (SPEC-366 Nr. 1 a)). */
+    fun guarded(
+        tx: Transaction, context: ProcessCommandContext, store: StandCauseStore, hooks: ObjectMutationHooks,
+        change: MutationChange, validation: List<StandKey>, persons: ActorPersons?, rejection: ObjectRejectionTarget,
+        withdrawing: Boolean = false,
+    ): Pair<ProcessCommandContext, WriteContext> {
+        val keys = hooks.declared(context.tenantId, change)
+        val initial = keys.associateWith { key -> store.read(tx, context.tenantId, key) }
+        val checked = reading(tx, context, store, validation.filterNot { it in initial })
+        val causes = initial.values.fold(checked.causes) { causes, next ->
+            CauseSet.of(causes.origins + next.origins, causes.actors + next.actors, causes.unknown || next.unknown)
+        }
+        if (causes.unknown && !withdrawing) throw rejection.of(ErrorCode.CAUSES_MISSING)
+        val judged = checked.copy(causes = causes)
+        val write = WriteContext(
+            context.tenantId, causes, triggering(tx, judged, persons), context.correlationId,
+            WritePath.OBJECT_COMMAND, WriteValidations.APPLY,
+        )
+        hooks.processRejection(tx, write, change, store, initial)?.let { throw rejection.of(it) }
+        return judged to write
+    }
 
     /** [write] mit den Urhebern und den auslösenden Einträgen von [context]. */
     fun judging(

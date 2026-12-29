@@ -1,26 +1,26 @@
 package io.github.pt9912.openiam.blf.testing
 
-import io.github.pt9912.openiam.blf.api.StandCauses
-import io.github.pt9912.openiam.blf.api.PseudonymizedValue
-import java.math.BigDecimal
-import io.github.pt9912.openiam.blf.api.UndeterminedValue
-import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.StandCauseStore
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
+import java.math.BigDecimal
 
 /** Der Aufbau verwendet denselben Objekt-, Relations- und Ursachenspeicher in der [unitOfWork]. */
 class StandCauseStoreSubject(
@@ -54,8 +54,7 @@ object StandCauseStoreContract {
 
     private val cases = listOf(
         ContractCase("PERS-CT-29", ::baseCases).partial(
-            "ohne Offers (561), Protection (563), " +
-                "Bestätigung (562)",
+            "ohne Protection (563), Bestätigung (562)",
         ),
         ContractCase("PERS-CT-18", ::scopeIsChecked),
         ContractCase("ISO-01", ::readsStayInTenant),
@@ -119,6 +118,7 @@ object StandCauseStoreContract {
         creation(subject)
         objectUpdate(subject)
         relationWrites(subject)
+        offerCases(subject)
     }
 
     private fun concurrentUnion(subject: StandCauseStoreSubject) = with(subject) {
@@ -137,6 +137,57 @@ object StandCauseStoreContract {
         }
         other.result()
         oracle(read(A, position) == union(union(union(unknown, first), second), additional)) {
+            "die beiden festgeschriebenen Transaktionen haben einen Urheber verloren"
+        }
+    }
+
+    /** PERS-CT-29 Angebotslage pro Art und Mandant, auch ohne Träger und nach Objektlöschung */
+    private fun offerCases(subject: StandCauseStoreSubject) = with(subject) {
+        val offers = StandKey.Offers(TYPE)
+        val other = StandKey.Offers(OTHER_OBJECT_TYPE)
+        oracle(read(A, offers) == operation && read(B, offers) == operation) { "Ersatzmenge ohne Träger" }
+        seedLegacy(A, 77)
+        setup(A)
+        oracle(read(A, offers) == operation) { "Einrichtung überträgt keinen Objektstand auf die Angebotslage" }
+        unite(A, offers, first)
+        oracle(read(A, other) == operation) { "Erste Vereinigung gilt nur für ihre Relationsart" }
+        oracle(read(B, offers) == operation) { "Erste Vereinigung gilt nur für ihren Mandanten" }
+        unite(A, offers, unknown)
+        unite(A, other, second)
+        unite(B, offers, second)
+        unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx ->
+            store.unite(tx, A, offers, second)
+            oracle(store.read(tx, A, offers) == union(union(first, unknown), second)) { "eigene Vereinigung" }
+        }
+        oracle(read(A, offers) == union(first, unknown)) { "Vereinigung, unknown und Abbruch" }
+        oracle(read(A, other) == union(operation, second)) { "andere Art" }
+        oracle(read(B, offers) == union(operation, second)) { "anderer Mandant" }
+        unitOfWork.inTenant(A) { tx ->
+            oracle(objects.delete(tx, A, TYPE, contractId(77), 1)) { "Objekt mit der Kennung der Art löschen" }
+        }
+        oracle(read(A, offers) == union(first, unknown)) { "Angebotslage bleibt beim Löschen erhalten" }
+        unitOfWork.inTenant(A) { tx -> store.eraseTenant(tx, A, 20) }
+        oracle(read(A, offers) == operation && read(B, offers) == union(operation, second)) { "Tilgung je Mandant" }
+        concurrentOffers(subject)
+    }
+
+    private fun concurrentOffers(subject: StandCauseStoreSubject) = with(subject) {
+        val offers = StandKey.Offers(RELATION_MANY)
+        val additional = CauseSet.of(setOf(CauseOrigin.SOURCE_RUN),
+            setOf(ActorRecord("https://example.invalid/contract", "source")))
+        lateinit var other: Background<Unit>
+        unitOfWork.inTenant(A) { tx ->
+            store.unite(tx, A, offers, second)
+            other = Background(timing) { arrival ->
+                unitOfWork.inTenant(A) { otherTx ->
+                    arrival.reached()
+                    store.unite(otherTx, A, offers, additional)
+                }
+            }
+            oracle(other.stillWaiting()) { "zweite Vereinigung wartet nicht auf den festgeschriebenen Stand" }
+        }
+        other.result()
+        oracle(read(A, offers) == union(union(operation, second), additional)) {
             "die beiden festgeschriebenen Transaktionen haben einen Urheber verloren"
         }
     }

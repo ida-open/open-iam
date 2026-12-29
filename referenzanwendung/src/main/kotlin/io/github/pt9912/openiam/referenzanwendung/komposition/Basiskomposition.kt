@@ -49,6 +49,7 @@ import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
 import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.ReidentificationPort
 import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.Responsible
@@ -140,6 +141,8 @@ import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
 import io.github.pt9912.openiam.blf.security.StoredAuditRecovery
 import io.github.pt9912.openiam.blf.security.StoredAuditVerifier
 import io.github.pt9912.openiam.blf.security.adapter.driving.PseudonymizationRunWorker
+import io.github.pt9912.openiam.blf.security.pseudonym.DefaultReidentification
+import io.github.pt9912.openiam.blf.security.pseudonym.GrantLifetime
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymEqualityForms
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyWork
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteForms
@@ -292,6 +295,7 @@ class Basiskomposition(
     private val processWorkerThreads: Int = ProcessWorker.PROCESS_WORKER_THREADS,
     val engineLimits: EngineLimits = EngineLimits(),
     engineObservability: ObservabilityPort? = archiveObservability,
+    reidentificationGrantTtl: Duration = GrantLifetime.DEFAULT,
     customPolicy: PolicyPort? = null,
 ) : AutoCloseable {
     private val prozessDeklarationen = prozessDeklarationen(declaredEventTypes)
@@ -491,9 +495,9 @@ class Basiskomposition(
      * der Objektpersistenz (Nr. 4); er entsteht beim ersten Zugriff, weil die Objektkomponente nach ihm steht.
      */
     val processes: ProcessKernel by lazy {
-        val evaluation = ProcessStepEvaluation(stands, objectStore, relations, standCauses)
+        val evaluation = ProcessStepEvaluation(stands, objectStore, relations, standCauses, policySources.evaluation)
         ProcessKernel(
-            unitOfWork, tenants, processRecords, catalog, evaluation,
+            evaluation.withViews(unitOfWork), tenants, processRecords, catalog, evaluation,
             listOf(access.assign, access.end) + objectCommands(),
             processAudit, clock, claimSize = eventCausesCleanupBatchSize,
             transactionAttempts = processTransactionAttempts, ledger = ledger, counters = counters,
@@ -512,7 +516,7 @@ class Basiskomposition(
     }
 
     /** Relations- und Objektbefehle der Objektkomponente; die Personen vergleicht die Identitätsbindung. */
-    private fun objectCommands(): List<ProcessCommandHandler> {
+    internal fun objectCommands(): List<ProcessCommandHandler> {
         val persons = identity?.let { ActorPersons(it.principals::samePerson) }
         val commands = objects.processCommands
         return commands.relations.handlers(persons) + commands.objects.handlers(persons)
@@ -711,6 +715,13 @@ class Basiskomposition(
         organisationRoot?.let { root -> OrganisationRootCommands(root::create) }
     val personCreation: PersonCreationCommands? =
         identityPerson?.let { person -> PersonCreationCommands(person::create) }
+    /** Die Ausführung verwendet die beim Start gebundene Policy und die Tresorformen des Objektspeichers. */
+    val reidentification: ReidentificationPort = DefaultReidentification(
+        unitOfWork, authorization, objectStore, identity?.principals, counters, audit, clock, ledger, securityRecords,
+        catalog, pseudonymVault, pseudonymKeys, initialized, correlationIds, engineObservability,
+        reidentificationGrantTtl,
+    )
+
     val queries: ObjectQueryPort = object : ObjectQueryPort by objects {}
     val rules: RuleCatalogPort = catalog
 

@@ -1,17 +1,19 @@
 package io.github.pt9912.openiam.iam.identity
 
-import io.github.pt9912.openiam.iam.identity.sourcelink.RecordSourceAttributes
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.ErrorCode
-import io.github.pt9912.openiam.blf.api.PseudonymizedValue
-import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.MutationGuard
 import io.github.pt9912.openiam.blf.api.MutationObjectReference
 import io.github.pt9912.openiam.blf.api.MutationVerdict
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.WriteContext
 import io.github.pt9912.openiam.blf.api.WritePath
+import io.github.pt9912.openiam.iam.identity.sourcelink.RecordSourceAttributes
 import java.util.UUID
 
 /** Schützt Organisation und Verantwortlichkeit auf der direkten Objekt- und Relationsschnittstelle. */
@@ -23,6 +25,15 @@ class IdentityMutationGuard(records: RecordStore) : MutationGuard {
         requireIdentityScope(tx, attribute.tenantId)
         return attribute.typeId == "identity" && attribute.attributeId in sources.led(tx, attribute.tenantId, objectId)
     }
+
+    override fun stands(tenantId: TenantId, change: MutationChange): List<StandKey> =
+        change.objects.mapNotNull { item ->
+            val identity = item.before ?: return@mapNotNull null
+            val key = MutationObjectReference(identity.typeId, identity.id)
+            if (identity.typeId == "identity" && !change.requestedAttributes[key].isNullOrEmpty()) {
+                StandKey.Link(identity.id)
+            } else null
+        }
 
     override fun check(tx: Transaction, context: WriteContext, change: MutationChange): MutationVerdict {
         requireIdentityScope(tx, context.tenantId)

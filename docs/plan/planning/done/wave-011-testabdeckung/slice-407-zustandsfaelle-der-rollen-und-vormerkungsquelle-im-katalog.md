@@ -6,4 +6,4 @@
 **Welle:** [wave-011-testabdeckung](wave-011-testabdeckung.md)
 **Archiviert mit:** wave-011-testabdeckung · **Geschlossen:** 2026-12-17
 **Hervorgegangen:** [`BEO-ALL/uebergebener-befund-ohne-traeger`](../../observations/BEO-ALL/uebergebener-befund-ohne-traeger/observation.md),
-[slice-446](../../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)
+[slice-446](../../next/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)

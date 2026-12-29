@@ -420,6 +420,7 @@ class ProvisioningStandCauses : StandCauseStore, Snapshottable {
             is StandKey.Position -> StandKey.Position(stand.typeId, stand.objectId)
             is StandKey.Edges -> StandKey.Position(stand.typeId, stand.sourceId)
             is StandKey.Assignments -> StandKey.Position("identity", stand.identityId)
+            is StandKey.Offers -> return standCauses[tenantId to stand] ?: fixtureOperationCauses
             is StandKey.Link -> StandKey.Position("identity", stand.identityId)
         }
         return standCauses[tenantId to stand] ?: standCauses[tenantId to anchor] ?: fixtureOperationCauses

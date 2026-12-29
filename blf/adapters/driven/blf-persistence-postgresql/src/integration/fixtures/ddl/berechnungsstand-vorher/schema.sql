@@ -409,6 +409,23 @@ CREATE TABLE "blf_recalculation_job" (
     PRIMARY KEY ("tenant_id", "job_id")
 );
 
+CREATE TABLE "blf_reidentification_grant" (
+    "approved_at" TIMESTAMP WITH TIME ZONE,
+    "approved_by" TEXT,
+    "attribute_ids" TEXT NOT NULL,
+    "expires_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "grant_id" UUID NOT NULL,
+    "object_id" UUID NOT NULL,
+    "purpose" TEXT NOT NULL,
+    "requested_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "requested_by" TEXT NOT NULL,
+    "status" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "type_id" TEXT NOT NULL,
+    "used_at" TIMESTAMP WITH TIME ZONE,
+    PRIMARY KEY ("tenant_id", "grant_id")
+);
+
 CREATE TABLE "blf_rule_package_lifecycle" (
     "digest" TEXT NOT NULL,
     "package_id" TEXT NOT NULL,
@@ -451,8 +468,8 @@ CREATE TABLE "blf_rule_package_state" (
 
 CREATE TABLE "blf_stand_cause" (
     "causes" TEXT NOT NULL,
-    "object_id" UUID NOT NULL,
-    "object_type_id" TEXT NOT NULL,
+    "object_id" UUID,
+    "object_type_id" TEXT,
     "related_object_id" UUID,
     "setup" BOOLEAN NOT NULL,
     "stand_key" TEXT NOT NULL,
@@ -924,6 +941,8 @@ CREATE INDEX "ix_blf_recalculation_due" ON "blf_recalculation_job" ("tenant_id",
 CREATE UNIQUE INDEX "ux_blf_recalculation_activation_cause" ON "blf_recalculation_job" ("tenant_id", "object_id", "rule_package_id", "rule_package_version", "activation_cause_package_id", "cause_version");
 
 CREATE UNIQUE INDEX "ux_blf_recalculation_cause" ON "blf_recalculation_job" ("tenant_id", "object_id", "rule_package_id", "rule_package_version", "cause_id", "cause_version");
+
+CREATE INDEX "blf_reidentification_grant_expiry" ON "blf_reidentification_grant" ("tenant_id", "status", "expires_at");
 
 CREATE UNIQUE INDEX "ux_blf_rule_package_receipt_sequence" ON "blf_rule_package_receipt" ("tenant_id", "sequence");
 

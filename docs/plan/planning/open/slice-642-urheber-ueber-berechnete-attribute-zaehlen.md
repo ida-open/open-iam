@@ -154,7 +154,7 @@ in `done/` (erfüllt). Dazu liegen dort
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md). Kein Slice in
 `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt` oder
 `RecalculationRunner.kt` oder ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`); das
-betrifft [slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md),
+betrifft [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md),
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md),
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),

@@ -177,7 +177,7 @@ in `in-progress/` nennt in §3 `RulePackage.kt`, `ProcessKernel.kt` oder `RulePa
 
 **Bindung nach außen:** in `done/`, bevor [wave-004-kern](../wave-004-kern.md) schließt und bevor
 [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) startet.
-[slice-737](../open/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) läuft unabhängig davon.
+[slice-737](../done/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) läuft unabhängig davon.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

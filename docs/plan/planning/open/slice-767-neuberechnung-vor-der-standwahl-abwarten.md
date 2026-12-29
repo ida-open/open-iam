@@ -226,7 +226,7 @@ Fassung vom 2026-12-25 auf `main`.
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`. Kein Slice in
 `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` oder ändert den
 Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`); das betrifft
-[slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md),
+[slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md),
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md),
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),

@@ -39,7 +39,7 @@ Identität und Ziel den Sollzustand vor und nach einer Änderung auf allen Wegen
 einen Gewinn an Konto oder Zuordnung ab. Die Basiskomposition bindet ihn statt `PORT_NOT_CONFIGURED`.
 Vorgemerkte Zugriffe liest er über `planned` mit dem Prüfzeitpunkt, den `check` einmal je Aufruf aus `Clock` liest
 (`SPEC-404` Nr. 3 a), `SPEC-388` Nr. 1 e) (2)); die Signatur mit `at` baut
-[slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) Nr. 9.
+[slice-446](../next/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) Nr. 9.
 
 **Herkunft:**
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)

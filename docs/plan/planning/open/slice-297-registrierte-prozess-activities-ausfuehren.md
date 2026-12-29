@@ -295,7 +295,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) liegen in `done/`. Kein Slice in `in-progress/` nennt
 in §3 `ProcessKernel.kt`, `ProcessStandwahl.kt`, `ProcessWorker.kt` oder `RulePackage.kt` oder ändert den Hauptquelltext
 von `blf-engine` oder `blf-rules` (Ort: die Pläne in `in-progress/`); das betrifft
-[slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md),
+[slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md),
 [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),
 [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md),
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
@@ -304,7 +304,8 @@ von `blf-engine` oder `blf-rules` (Ort: die Pläne in `in-progress/`); das betri
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
 [slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md),
 [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md) und
-[slice-777](slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md). `SPEC-462` Nr. 5 g) und `SPEC-386`
+[slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md).
+`SPEC-462` Nr. 5 g) und `SPEC-386`
 Nr. 6 nennen auf `main`, dass der Abschluss den Rechtezähler vorab sperrt, bestimmt aus allen Befehlen, und die übrigen
 Sperren je Befehl (F-2); erfüllt am 2026-12-25. Das [erste](../../../reviews/2026-12-25-slice-297-plan-review.md) und
 das [zweite Planreview](../../../reviews/2026-12-25-slice-297-plan-review-2.md) und die [Nachschau zur

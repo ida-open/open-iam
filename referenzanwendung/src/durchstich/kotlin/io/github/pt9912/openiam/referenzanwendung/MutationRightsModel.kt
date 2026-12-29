@@ -68,13 +68,14 @@ internal object MutationRightsModel {
      */
     fun bytes(
         version: String, readAllowedAfter: Boolean?, plainRead: Boolean = false, group: Boolean = false,
-        prohibitions: Boolean = false,
+        prohibitions: Boolean = false, catchupPermission: String? = null,
     ): ByteArray {
         val rules = buildList {
             add(rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"))
             add(rule("write", listOf("object.create", "object.update", "object.delete", "attribute.write"), resource()))
             add(rule("link", listOf("relation.create", "relation.delete"), resource()) + mapOf("target" to "ANY"))
             add(rule("target", listOf("object.read"), mapOf("typeId" to "identity")))
+            if (catchupPermission != null) add(rule("input", listOf("object.update", "attribute.write"), mapOf("typeId" to "identity")))
             if (plainRead) add(rule("plain", listOf("object.read"), resource()) + mapOf(
                 "permission" to PERMISSION, "path" to listOf(step(LINK, "FORWARD")),
             ))
@@ -91,14 +92,22 @@ internal object MutationRightsModel {
             }
             if (readAllowedAfter != null) {
                 val expected = if (readAllowedAfter) "nachher" else "niemals"
-                add(rule("read", listOf("object.read"), resource()) + mapOf(
-                    "permission" to PERMISSION,
-                    "path" to listOf(mapOf("relation" to LINK, "direction" to "FORWARD", "repeat" to "ONCE")),
-                    "condition" to mapOf("op" to "eq", "args" to listOf(
-                        mapOf("op" to "attr", "source" to "resource", "name" to "summary"),
-                        mapOf("op" to "literal", "type" to "TEXT", "value" to expected),
-                    )),
+                val condition = mapOf("op" to "eq", "args" to listOf(
+                    mapOf("op" to "attr", "source" to "resource", "name" to "summary"),
+                    mapOf("op" to "literal", "type" to "TEXT", "value" to expected),
                 ))
+                val read = rule("read", listOf("object.read"), resource())
+                if (catchupPermission == null) {
+                    add(read + mapOf(
+                        "permission" to PERMISSION, "path" to listOf(step(LINK, "FORWARD")), "condition" to condition,
+                    ))
+                } else {
+                    val supplied = mapOf("op" to "containsItem", "args" to listOf(
+                        mapOf("op" to "attr", "source" to "call", "name" to "permissions"),
+                        mapOf("op" to "literal", "type" to "TEXT", "value" to catchupPermission),
+                    ))
+                    add(read + ("condition" to mapOf("op" to "and", "args" to listOf(supplied, condition))))
+                }
             }
         }
         val model = mapOf("rules" to rules, "testCases" to listOf(writeCase()), "protectedAttributes" to emptyList<String>())
@@ -277,6 +286,54 @@ internal object MutationRightsModel {
                "objectId":{"op":"literal","type":"UUID","value":"$probe"},
                "properties":{"name":{"op":"literal","type":"TEXT","value":"$TEAM_VALUE"}}}}]}]}
     """.trimIndent().toByteArray()
+
+    /** Jede Änderung einer Identität setzt beim Rolleninhaber [holder] die Abteilung auf [TEAM_VALUE]. */
+    fun linkCommand(holder: UUID): ByteArray = """
+        {"formatVersion":"1","packageId":"abteilung","version":"1","schemaRefs":["identity"],
+         "rules":[],"processes":[{"id":"abteilung_setzen",
+           "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"UPDATED"},
+           "steps":[{"stepId":"setzen","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+             "typeId":{"op":"literal","type":"TEXT","value":"identity"},
+             "objectId":{"op":"literal","type":"UUID","value":"$holder"},
+             "properties":{"x_department":{"op":"literal","type":"TEXT","value":"$TEAM_VALUE"}}}}]}]}
+    """.trimIndent().toByteArray()
+
+    enum class PathToLink { START, RECALCULATE, WAIT, COMMAND }
+
+    /** Die Quelle und das Ziel des Befehls sind Literale. Die Urheber erreichen ihn allein über den Auslöser. */
+    fun benefitRules(path: PathToLink, link: UUID, recipient: UUID, person: UUID): ByteArray {
+        val probeChange = """{"eventType":"ObjectChanged.v2","typeId":"$TYPE","change":"UPDATED"}"""
+        val identityChange = """{"eventType":"ObjectChanged.v2","typeId":"identity","change":"UPDATED"}"""
+        val first = if (path == PathToLink.COMMAND) """
+            {"id":"abteilung_setzen","trigger":$probeChange,"steps":[{
+             "stepId":"setzen","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+               "typeId":{"op":"literal","type":"TEXT","value":"identity"},
+               "objectId":{"op":"literal","type":"UUID","value":"$person"},
+               "properties":{"x_department":{"op":"literal","type":"TEXT","value":"$TEAM_VALUE"}}}}]},
+        """ else ""
+        val wait = if (path == PathToLink.WAIT) """
+            {"stepId":"warten","type":"WAIT_FOR_EVENT","eventType":"ObjectChanged.v2",
+             "change":"UPDATED","timeoutSeconds":"3600"},
+        """ else ""
+        val rule = if (path == PathToLink.RECALCULATE) """
+            {"ruleId":"summary","typeId":"$TYPE","effect":{
+              "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"summary",
+              "value":{"op":"attr","source":"resource","name":"x_department","path":["$LINK"]}}}
+        """ else ""
+        val start = if (path == PathToLink.WAIT || path == PathToLink.RECALCULATE) probeChange else identityChange
+        return """
+            {"formatVersion":"1","packageId":"vorteil","version":"1","schemaRefs":["$TYPE","identity"],
+             "rules":[$rule],"processes":[$first
+               {"id":"vorteil","trigger":$start,"steps":[$wait
+                 {"stepId":"link","type":"APPLY_COMMAND","commandType":"CREATE_RELATION","fields":{
+                   "relationTypeId":{"op":"literal","type":"TEXT","value":"$LINK"},
+                   "sourceId":{"op":"literal","type":"UUID","value":"$link"},
+                   "targetId":{"op":"literal","type":"UUID","value":"$recipient"}}},
+                 {"stepId":"danach","type":"APPLY_COMMAND","commandType":"CREATE_OBJECT","fields":{
+                   "typeId":{"op":"literal","type":"TEXT","value":"$TYPE"},
+                   "properties":{"name":{"op":"literal","type":"TEXT","value":"$CREATED_NAME"}}}}]}]}
+        """.trimIndent().toByteArray()
+    }
 
     /**
      * Zwei Prozesse, verbunden allein über [DECLARED_EVENT]: [EMIT_PROCESS] erzeugt es bei der Änderung einer Identität,

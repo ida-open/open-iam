@@ -127,10 +127,11 @@ class NeutralesUpgradeIntegrationTest {
     }
 
     /**
-     * Eine Datenbank mit erfasstem Schlüsselstand und Siegelzeile erhält über den Hinweg `pseudonymization-run-upgrade`
-     * die leere Lauftabelle: Schlüsselstand und Zeile bleiben gleich, der Katalog der drei Tabellen gleicht dem der
+     * Eine Datenbank mit erfasstem Schlüsselstand und Siegelzeile erhält über den Hinweg `reidentification-grant-upgrade`
+     * die leere Lauf- und Freigabetabelle: Schlüsselstand und Zeile bleiben gleich, der Katalog der vier Tabellen gleicht dem der
      * Neuinstallation, und beide Laufarten sind ohne `total`, `unreadable` und `cursor` les- und schreibbar.
      *
+     * @spec SPEC-441 Nr. 6 · Freigaben erhalten eine eigene Tabelle je Mandantenschlüssel.
      * @spec SPEC-241 Nr. 2
      */
     @Test
@@ -155,7 +156,9 @@ class NeutralesUpgradeIntegrationTest {
         assertEquals("k1", (former.first?.fields?.get("key_id") as? TypedValue.Text)?.value)
         upgrade(url, "pseudonymization-run-upgrade")
         assertEquals(0L, count(url, RUN))
-        val tables = listOf(KEY, SEAL, RUN)
+        upgrade(url, "reidentification-grant-upgrade")
+        assertEquals(0L, count(url, GRANT))
+        val tables = listOf(KEY, SEAL, RUN, GRANT)
         assertEquals(katalog(umgebung.datenbank(REFERENZSCHEMA), tables), katalog(url, tables))
         val current = PostgresRecordStore(nachher, listOf("blf-security"))
         val runs = mapOf("REKEY_VAULT" to "seal_key_id", "PURGE_KEY_FORMS" to "destroyed_key_id")
@@ -174,6 +177,29 @@ class NeutralesUpgradeIntegrationTest {
                 assertEquals(fields, read.filterValues { it != null } - "run_id")
                 for (column in listOf("total", "unreadable", "cursor")) assertNull(read[column], column)
             }
+        }
+        freigaben(unit, current)
+    }
+
+    private fun freigaben(unit: PostgresUnitOfWork, current: PostgresRecordStore) {
+        val id = RecordValue.Uuid(UUID.randomUUID())
+        val grant = Record(mapOf(
+            "grant_id" to id, "object_id" to RecordValue.Uuid(UUID.randomUUID()), "attribute_ids" to text("[\"contact\"]"),
+            "purpose" to text("SECURITY_INCIDENT"), "requested_by" to text("{}"), "type_id" to text("person"),
+            "requested_at" to RecordValue.DateTime(Instant.EPOCH), "status" to text("REQUESTED"),
+            "expires_at" to RecordValue.DateTime(Instant.EPOCH.plusSeconds(60)),
+        ))
+        for (owner in listOf(tenant, ContractTenants.B)) {
+            unit.execute(TransactionScope.Tenant(owner)) { tx -> current.insert(tx, owner, GRANT, grant) }
+        }
+
+        unit.execute(scope) { tx ->
+            assertEquals(5, current.eraseTenant(tx, tenant, 10))
+            assertNull(current.get(tx, tenant, GRANT, listOf(id), LockMode.NONE))
+        }
+        unit.execute(TransactionScope.Tenant(ContractTenants.B)) { tx ->
+            val saved = current.get(tx, ContractTenants.B, GRANT, listOf(id), LockMode.NONE)
+            assertEquals(grant.fields, checkNotNull(saved).fields.filterValues { it != null })
         }
     }
 
@@ -605,6 +631,7 @@ class NeutralesUpgradeIntegrationTest {
         const val CLAIM = "blf_installation_binding_claim"
         const val SEAL = "blf_pseudonym_seal_state"
         const val KEY = "blf_pseudonym_key"
+        const val GRANT = "blf_reidentification_grant"
         const val RUN = "blf_pseudonymization_run"
         const val PROCESS = "blf_process_instance"
         val BELEGFELDER = listOf("original_state", "own_writes", "start_revision", "block_waits")

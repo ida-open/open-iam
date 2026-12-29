@@ -1,5 +1,10 @@
 # `make test` — übersetzt die Projekte und fährt ihre Unit-Testeinheiten auf der JVM-Matrix
 
+Der Fall `CatchupScenarioTest` prüft das Fixture E2E-042 gegen sein Schema, einschließlich der Pflichtfelder,
+begründeter Ausnahmen, Aktionsnamen und fremder Felder.
+Er prüft die vollständige Schrittfolge vor dem Aufteilen in Varianten
+und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
+
 ## Vertrag
 
 Schreiber und Nachberechnung prüfen den Herkunftsport vor der ersten Versionswirkung. Die Standwahl prüft
@@ -86,7 +91,8 @@ Die Typgegenproben unterscheiden Identität und Relationsziel anhand des Objektt
 prüft die Form von Relationsfragen und die zulässigen Aktionen für `explicit`. Die Fälle in `blf-engine`,
 `blf-model-tests`
 und `blf-policy` unterscheiden gelesene oder durchgereichte Dezimalwerte von berechneten Ergebnissen an der
-Stellengrenze.
+Stellengrenze. Für ein berechnetes Einzelattribut mit zwei Nachkommastellen akzeptiert die Engine `1.23`
+und liefert für `1.231` den Fehlercode `EVALUATION_ERROR`.
 
 `blf-testing` prüft das Entfernen einer Relation über `deleteRelation` und `update` mit `removeRelations` am Objektport
 mit `DefaultAuthorizationStep` und `TenantModelPolicy`. Die Fälle beobachten die Typ-Leseberechtigung bei fehlender
@@ -474,6 +480,10 @@ auf die Ereignisgrundlage auch bei vergebenem Wert.
 `StepConflictsTest` in `blf-process` hält den Code nach dem zweiten Konflikt. Die Validierung zwischen zwei Objekten
 ist dabei ein gestellter Wächter.
 · seit slice-650
+
+`ProcessEqualityTest` vergleicht im gespeicherten Stand, an Kandidaten und auf gespeicherten Eingaben.
+`ProcessEqualityKernelTest` prüft den Ausfall und die erneute Wahl am Prozesskern. `GeschuetzteBerechnungTest` bindet
+den Schritt mit und ohne das ausgelieferte Berechtigungsmodell. · seit slice-635
 
 `ProcessStepDeferralTest` in `blf-testing` hält die Durchläufe ohne Versuch bei `PSEUDONYMIZATION_UNAVAILABLE` und den
 beiden Codes der Policy: Zähler und Wartezeit bis zur Grenze, die eine Wirkung des Entzugs nach der Behebung, das

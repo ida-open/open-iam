@@ -126,7 +126,7 @@ object RuleChecker {
                     }
                     val reads = mutableSetOf<AttributeRead>()
                     val type = resultType(
-                        effect.value, snapshot, snapshots, reads, choices, Use.CALCULATION,
+                        effect.value, snapshot, snapshots, reads, choices,
                     ) { at, why ->
                         reject(pkg, rule.ruleId, "$path.effect.value$at", why)
                     }
@@ -389,7 +389,7 @@ object RuleChecker {
         graph.sortedWith(compareBy({ it.packageId }, { it.ruleId })).forEach(::visit)
     }
 
-    private enum class Use { GENERAL, VALIDATION, CALCULATION }
+    private enum class Use { GENERAL, VALIDATION }
 
     /** Typ eines ganzen Ausdrucks wie [typeOf]; sein Ergebnis ist nie der Wert eines pseudonymisierten Attributs. */
     private fun resultType(
@@ -492,7 +492,7 @@ object RuleChecker {
             ?: fail("", "kein Attribut des Typs")
         if (use == Use.VALIDATION && declaration.calculated) fail(".name", "berechnetes Attribut in einer Validierung")
         val protectedPath = expr.path.isNotEmpty() && declaration.pseudonymization != Pseudonymization.NONE
-        if (protectedPath && use != Use.CALCULATION) {
+        if (protectedPath && use == Use.VALIDATION) {
             fail(".name", "pseudonymisiertes Relationsattribut benötigt eine geschützte Auswertung")
         }
         val plain = propertyType(end.typeId, declaration)

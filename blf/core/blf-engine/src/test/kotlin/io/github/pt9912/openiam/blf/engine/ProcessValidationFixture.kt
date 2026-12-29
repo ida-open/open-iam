@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ModelStand
+import io.github.pt9912.openiam.blf.api.MutationGuard
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
@@ -25,9 +26,9 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
-import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.assertThrows
+import java.util.UUID
 
 /**
  * Objekt- und Relationsbefehle eines Prozesses über dem Bestand aus [ObjectValidationFixture], mit gebundenen
@@ -56,7 +57,9 @@ internal abstract class ProcessValidationFixture : ObjectValidationFixture() {
         setOf("department", "reviewers"))
 
     /** Der Objektport mit den Prozessbefehlen dieser Fälle. */
-    protected val process = component(rights = ObjectMutationRights(
+    protected val process = withGuards(emptyList())
+
+    protected fun withGuards(guards: List<MutationGuard>) = component(guards = guards, rights = ObjectMutationRights(
         stands, { _, _ -> model }, { _, _ -> RecalculationRights(null, emptyMap()) }, guard,
     ) { _, _, relations -> relations.map { false } })
     private val decisionId = UUID(0, 99)
