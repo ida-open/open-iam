@@ -330,7 +330,8 @@ gegen diesen Stand wiederholt. Fachliche Vorgänger, erfüllt:
 [slice-634](../done/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) liegen in `done/`.
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) muss nicht fertig sein: Die
 Fälle schreiben Objekte mit Formen am Objektspeicher.
-[slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet `REJECT` erst nach diesem
+[slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet `REJECT`
+erst nach diesem
 Slice an; [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) ist kein
 Vorgänger.
 

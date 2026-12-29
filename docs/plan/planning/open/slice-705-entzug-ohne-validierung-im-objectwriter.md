@@ -170,7 +170,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet; damit liegen
 [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
 [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) und
-[slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) in `done/`, die dieselben Dateien ändern.
+[slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) in `done/`,
+die dieselben Dateien ändern.
 [slice-770](slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md) liegt ebenfalls in `done/`; er geht
 unmittelbar voraus. Der Planner liest §3 dann gegen den Stand auf `main`.
 
