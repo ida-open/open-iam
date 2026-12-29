@@ -38,7 +38,7 @@ internal data class EventTrigger(
 
         /**
          * Liest [entry] nach SPEC-465: Umschlag aus der Zeile, `correlationId` und `payload` aus dem Inhalt.
-         * `ObjectChanged.v2` hat `aggregateId` als Objekt, `RelationChanged.v2` die Quelle `payload.sourceId`,
+         * `ObjectChanged.v2` hat `aggregateId` als Objekt, `RelationChanged.v2` die Quelle `payload.sourceId`.
          * Bei deklarierten Typen unterscheidet die Kennung der Instanz ein fehlendes Objekt von einem gelöschten.
          * Fehlt ein Feld, das der Kern liest, oder verletzt es seine Form, wirft das Lesen [UnreadableEvent]: kein
          * UTF-8-JSON-Objekt, `correlationId` kein Text, `payload` kein Objekt; bei `ObjectChanged.v2` `aggregateId`

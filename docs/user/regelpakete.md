@@ -381,8 +381,10 @@ dann ein weiteres Ereignis mit eigener `eventId`. Empfänger dürfen je Instanz 
 
 **Beginn durch ein deklariertes Ereignis:** Tragen Sie den deklarierten Namen in `trigger.eventType` ein. Mit
 `typeId` beginnt der Prozess nur bei genau diesem Objekttyp. Ohne Filter beginnt er auch ohne Objekt oder bei einem
-gelöschten Objekt. Ein Schritt, der ein fehlendes Objekt liest, scheitert mit `EVALUATION_ERROR`. Ein Beispiel
-für einen Auslöser mit Filter ist `{"eventType":"Gemeldet.v1","typeId":"identity"}`.
+gelöschten Objekt. Für `EVALUATE_RULE` und Zugriffe auf `resource` ist eine feste `typeId` erforderlich. Fehlt sie,
+weist der Katalog das Paket bei der Übergabe mit `PROCESS_DEFINITION_INVALID` ab. Liest ein zugelassener Schritt
+ein inzwischen gelöschtes Objekt, scheitert er mit `EVALUATION_ERROR`. Ein Beispiel für einen Auslöser mit Filter
+ist `{"eventType":"Gemeldet.v1","typeId":"identity"}`.
 
 Bei der Übergabe prüft der Katalog das Paket, bei der Aktivierung zusätzlich die übrigen aktiven Pakete des Mandanten.
 Sendet ein Prozess ein Ereignis, das über weitere Sendeschritte wieder zu seinem eigenen Auslöser führen kann,
