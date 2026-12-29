@@ -54,23 +54,23 @@ Sammelereignis.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Adapter, der den Port aufruft: Der OIDC-Adapter hat noch keinen Hauptcode.
-  [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) baut ihn mit `ISO-09`, `SEC-112` und `SEC-114` in der
+  [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md) baut ihn mit `ISO-09`, `SEC-112` und `SEC-114` in der
   Basiskomposition.
 - Kein Zählen der Mandantenverwaltung (`path` `TENANT_ADMINISTRATION`):
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) baut sie. Der Weg ist
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) baut sie. Der Weg ist
   `TenantRejectionRecorder` (`SPEC-440` Nr. 6 n)); Vertrag, Umsetzung und Aufruf baut slice-510. Hier entsteht die
   Erfassung so, dass sie Ereignis und `path` als Eingabe nimmt.
 - `SEC-113` und `E2E-056` und die Läufe der weiteren Komposition: Sie brauchen beide Wege,
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) trägt sie.
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) trägt sie.
 - Keine Festlegung zu Zeichen in `principalId`, die ein Audit-Ereignis nicht führen kann —
-  [slice-747](slice-747-texte-von-aussen-im-audit-ereignis-je-vertrag-festlegen.md); bis dahin endet `record` mit
+  [slice-747](../open/slice-747-texte-von-aussen-im-audit-ereignis-je-vertrag-festlegen.md); bis dahin endet `record` mit
   `PERSISTENCE_UNAVAILABLE`.
 - Keine Behandlung von `java.lang.Error` im Worker —
-  [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md). Wer als Zweiter auf `main` geht, bindet
+  [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md). Wer als Zweiter auf `main` geht, bindet
   den Worker an die Behandlung.
 - Kein Einlesen der Werte aus Text (`E2E-056` (e): 1,5 und eine Dauer ohne Einheit) und kein `FrameworkLifecycle`: Der
   Kern nimmt Zahl und Dauer typisiert und prüft ihren Bereich; den Zustand trägt
-  [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
+  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
 
 ## 2. Definition of Done
 
@@ -169,23 +169,23 @@ Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-300` Nr. 2 e): Pflicht des Adapters, `ACCESS_DENIED` vor jedem Zugriff, `ISO-09` | Ausnahme: [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) |
+| `SPEC-300` Nr. 2 e): Pflicht des Adapters, `ACCESS_DENIED` vor jedem Zugriff, `ISO-09` | Ausnahme: [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md) |
 | `SPEC-300` Nr. 2 e): `record` ohne Sicherheitskontext; Felder des Ereignisses; `id` leer | R2 |
 | `SPEC-300` Nr. 2 e): Fehler des Ports | R1, R11 |
 | `IRP-SC-01` bis `IRP-SC-03` | Vertragszellen in R1 bis R6 und R11; der Teil-Vermerk an `IRP-SC-02` bleibt, die Nutzlast belegt R7 |
-| `SPEC-352` Nr. 7 a): Schlüssel ist der Aussteller | R4; Weg der Verwaltung: Ausnahme, [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
-| Nr. 7 b): Werte | R15; Form im Text der Konfiguration: Ausnahme, [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) mit `E2E-056` (e) |
+| `SPEC-352` Nr. 7 a): Schlüssel ist der Aussteller | R4; Weg der Verwaltung: Ausnahme, [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
+| Nr. 7 b): Werte | R15; Form im Text der Konfiguration: Ausnahme, [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) mit `E2E-056` (e) |
 | Nr. 7 c): Fenster | R5 |
 | Nr. 7 d), `SPEC-446` Nr. 5: Tabelle und Index | R3; Sollbestand in `ReferenzschemaTest`; Bestand nachrüsten: R20 |
 | Nr. 7 e): Reihenfolge der Schritte und Sperren | R2, R3, R5, R6, R16 |
 | Nr. 7 f): Sammelereignis | R6, R7 |
 | Nr. 7 g), `SPEC-486`, `SPEC-536`: Hintergrundarbeit | R8, R9, R10, R12, R17, R18, R19 |
-| Nr. 7 h): Ausfall bei der Abweisung | R11, R13; Abbruch des Prozesses vor der Erfassung: Ausnahme, [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) mit `SEC-114` (e) |
-| Nr. 7 i), `SPEC-535`: Metrik | R14; `path` `TENANT_ADMINISTRATION`: Ausnahme, [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
+| Nr. 7 h): Ausfall bei der Abweisung | R11, R13; Abbruch des Prozesses vor der Erfassung: Ausnahme, [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md) mit `SEC-114` (e) |
+| Nr. 7 i), `SPEC-535`: Metrik | R14; `path` `TENANT_ADMINISTRATION`: Ausnahme, [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
 | Nr. 7 j): Zugehörigkeit | R2, R7, R16 |
 | Nr. 7 k): Grenze | Ausnahme: beschreibt eine Hinnahme, keine Wirkung |
-| Nr. 7 l): Nachweis | `SEC-112` (a) bis (f): Kern in R2, R3, R5 bis R8, R16; über den Adapter [slice-511](slice-511-providerneutrale-authentisierung-bauen.md). `SEC-114` (a) bis (d): Kern in R11, R12, R17; über den Adapter [slice-511](slice-511-providerneutrale-authentisierung-bauen.md). `SEC-113`, `E2E-056`: Ausnahme, [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
-| [ADR-0093](../../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md) Fitness Function (`make test`, `make contract-test`) | Kern in `make test` mit R2 bis R15; `ISO-09`, `SEC-112` und `SEC-114` vollständig in [slice-511](slice-511-providerneutrale-authentisierung-bauen.md), `SEC-113` und `E2E-056` in [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| Nr. 7 l): Nachweis | `SEC-112` (a) bis (f): Kern in R2, R3, R5 bis R8, R16; über den Adapter [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md). `SEC-114` (a) bis (d): Kern in R11, R12, R17; über den Adapter [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md). `SEC-113`, `E2E-056`: Ausnahme, [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| [ADR-0093](../../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md) Fitness Function (`make test`, `make contract-test`) | Kern in `make test` mit R2 bis R15; `ISO-09`, `SEC-112` und `SEC-114` vollständig in [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md), `SEC-113` und `E2E-056` in [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | DoD Erfassung / Sammelereignis / Komposition | R1 bis R6, R11, R13, R16 / R6 bis R10, R12, R19 / R14, R15, R17, R18, R20 |
 
 ## 4. Trigger
@@ -201,9 +201,9 @@ eingearbeitet. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25
 bestätigt, dass vorhandene Datenbanken die Tabelle nachgerüstet bekommen (F-4).
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-511](slice-511-providerneutrale-authentisierung-bauen.md) und der Teil von
-[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit der Mandantenverwaltung
-beginnen. [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) wartet nicht auf ihn: Wer als
+[slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md) und der Teil von
+[slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit der Mandantenverwaltung
+beginnen. [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) wartet nicht auf ihn: Wer als
 Zweiter auf `main` geht, bindet den neuen Worker an die Behandlung.
 
 **Berührungen — sie halten den Start nicht an; wer als Zweiter auf `main` geht, zieht nach:**
@@ -211,15 +211,15 @@ Zweiter auf `main` geht, bindet den neuen Worker an die Behandlung.
 - [slice-743](../done/slice-743-freigabeschluessel-der-installation-uebernehmen.md) und jeder andere Slice, der
   eine Tabelle hinzufügt, schreibt dieselben Schema-Fixtures neu; sie werden neu erzeugt, nicht von Hand gemischt.
 - [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
-  [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern `blf-security.yaml` und den Worker aus
-  slice-280; [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) bringt mit
+  [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern `blf-security.yaml` und den Worker aus
+  slice-280; [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) bringt mit
   `AUDIT_CHECKPOINT` eine weitere Arbeit in das Modul.
 - [slice-777](../done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
 ändert `BGW-SC-07` und die
   Fixture der Szenarien; [slice-279](../done/slice-279-produktive-rueckfuehrung-anbinden.md)
   ändert `blf-security.yaml` und die
   Basiskomposition. Wer als Zweiter auf `main` geht, gleicht an.
-- [slice-715](slice-715-hoechstzahl-der-transaktionsversuche-je-installation-einstellen.md) macht die Höchstzahl der
+- [slice-715](../open/slice-715-hoechstzahl-der-transaktionsversuche-je-installation-einstellen.md) macht die Höchstzahl der
   Versuche einstellbar, nach dieser Welle.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -250,7 +250,7 @@ dasteht.
 - **`correlationId` des Sammelereignisses:** `SPEC-352` Nr. 7 f) sagt „bildet der Lauf, der es anfügt“. Ob das bei der
   nächsten Abweisung deren `correlationId` ist oder eine neue, war offen. — **Ausgang:** entfallen, festgelegt in
   `SPEC-352` Nr. 7 f).
-- **Port ohne Aufrufer:** Bis [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) ruft kein Adapter des
+- **Port ohne Aufrufer:** Bis [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md) ruft kein Adapter des
   Frameworks den Port; ein eigener Adapter der Anwendung kann ihn nutzen. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz

@@ -290,7 +290,7 @@ der produktive Weg. Beide Zellen laufen in `make test`, T-1 zusätzlich in `make
 ### Abgewiesene Aktionen ohne vorhandenen Mandanten
 
 Weg nach `SPEC-440` Nr. 6 n), mit dem Zähler aus
-[slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md). Alle Zellen laufen in `make test`.
+[slice-745](../next/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md). Alle Zellen laufen in `make test`.
 
 | Zelle | Aufbau | Erwartung | Rote Mutation |
 |---|---|---|---|
@@ -494,7 +494,7 @@ Vertrag `TenantErasureParticipant` an, den die Spezifikation festlegt
 Installation ist jede Aktion der Mandantenverwaltung verweigert (`SPEC-384` Nr. 8). Dieser Teil belegt auch
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Negative (Mandantenverwaltung).
 Er zählt abgewiesene Aktionen ohne vorhandenen Mandanten im Zähler aus
-[slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) (`SPEC-301` Nr. 4, `SPEC-352`
+[slice-745](../next/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) (`SPEC-301` Nr. 4, `SPEC-352`
 Nr. 7, `path` `TENANT_ADMINISTRATION`). slice-745 liegt dafür in `done/`; der Weg ist
 `TenantRejectionRecorder` (`SPEC-440` Nr. 6 n)), Zellen Z-1 bis Z-9 aus §3.
 Der Teil mit der Bestandsaufnahme belegt am Port, was
