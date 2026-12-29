@@ -125,18 +125,28 @@ class PseudonymRekeyDurchstichTest {
 
     private fun ProtectedValuesFixture.pin() = runsOf().single { it.attributeId == "pin" }
 
-    private fun ProtectedValuesFixture.attempts() = DriverManager.getConnection(url).use { db ->
-        db.prepareStatement("SELECT attempts FROM blf_pseudonymization_run WHERE tenant_id = ? AND attribute_id = 'pin'").use {
+    private fun ProtectedValuesFixture.attempts() = position().first
+
+    private fun ProtectedValuesFixture.position() = DriverManager.getConnection(url).use { db ->
+        val sql = "SELECT attempts, cursor FROM blf_pseudonymization_run WHERE tenant_id = ? AND attribute_id = 'pin'"
+        db.prepareStatement(sql).use {
             it.setString(1, tenant.value)
-            it.executeQuery().use { rows -> check(rows.next()); rows.getInt(1) }
+            it.executeQuery().use { rows ->
+                check(rows.next())
+                val position = rows.getInt(1) to rows.getString(2)
+                check(!rows.next())
+                position
+            }
         }
     }
+
+    private fun ProtectedValuesFixture.vaultRows() = rows().filterKeys { it.startsWith("blf_vault.") }
 
     /**
      * C1 · Während die erste Transaktion den Eintrag hält, blockiert die zweite an derselben Bindung.
      * @spec SPEC-236 Nr. 8 j)
      * @spec SPEC-241 Nr. 2 b)
-     * @spec LH-FA-33 Boundary (gleichzeitige Anlage beim Schlüsselwechsel, rückführbar)
+     * @spec LH-FA-33.c Umstellung des Zusatzwissens bei konkurrierender Anlage desselben Werts
      */
     @Test
     fun `Gruppe und Anlage warten in beiden Reihenfolgen auf den gebundenen Eintrag`() {
@@ -240,7 +250,7 @@ class PseudonymRekeyDurchstichTest {
      * C8 · Die eindeutige und die nicht eindeutige Spalte werden getrennt geprüft.
      * @spec PSEUDO-E2E-014 stabil, Auswahl und Eindeutigkeit
      * @spec SPEC-241 Nr. 3
-     * @spec LH-FA-33 Boundary (Wechsel des Schlüssels, stabil)
+     * @spec LH-FA-33 Boundary (Wechsel des Schlüssels, stabil) · Auswahl und Eindeutigkeit vor und nach Vernichtung
      */
     @Test
     fun `mit dem alten Suchschlüssel endet die frühere Auswahl und Eindeutigkeit`() = scenario("rekey-stable") {
@@ -305,11 +315,22 @@ class PseudonymRekeyDurchstichTest {
         return successes
     }
 
+    private fun ProtectedValuesFixture.concurrentWrites(text: String, a: Basiskomposition, b: Basiskomposition) {
+        val (one, pending) = heldAtCommit({ create("pin" to text, on = a) }) {
+            concurrently { create("pin" to text, on = b) }.also { awaitBlocked() }
+        }
+        val two = pending.get(30, TimeUnit.SECONDS)
+        assertEquals(form(one, "pin"), form(two, "pin"))
+        assertEquals(2L, entry(one, "pin")?.refCount)
+        race("phone", text, a, b, 1)
+    }
+
     /**
-     * C9 · Eine Instanz nennt noch den alten MAC-Schlüssel als aktiven, beide kennen beide Schlüssel.
-     * @spec PSEUDO-E2E-014 rückführbar
+     * C9 · Vor und während des Laufs legen beide Instanzen gleichzeitig denselben neuen Wert an.
+     * Die Instanz mit dem früheren aktiven MAC-Schlüssel schreibt während des Laufs auch den bekannten Wert.
+     * @spec PSEUDO-E2E-014 rückführbar, gleicher und neuer Wert
      * @spec SPEC-241 Nr. 3
-     * @spec LH-FA-33 Boundary (gleichzeitige Anlage beim Schlüsselwechsel, rückführbar)
+     * @spec LH-FA-33 Boundary (gleichzeitige Anlage beim Schlüsselwechsel, rückführbar) · MAC mit und ohne Eindeutigkeit
      */
     @Test
     fun `die Anlagen unter beiden aktiven Schlüsseln teilen ein Token auch während des Laufs`() {
@@ -324,19 +345,13 @@ class PseudonymRekeyDurchstichTest {
                 assertEquals(ErrorCode.UNIQUENESS_VIOLATED, code { create("phone" to marker, on = a) })
                 val next = create("pin" to marker, on = a)
                 assertEquals(form(first, "pin"), form(next, "pin"))
-                val fresh = "fresh-$marker"
-                val (one, pending) = heldAtCommit({ create("pin" to fresh, on = a) }) {
-                    concurrently { create("pin" to fresh, on = b) }.also { awaitBlocked() }
-                }
-                val two = pending.get(30, TimeUnit.SECONDS)
-                assertEquals(form(one, "pin"), form(two, "pin"))
-                assertEquals(2L, entry(one, "pin")?.refCount)
-                race("phone", fresh, a, b, 1)
+                concurrentWrites("fresh-$marker", a, b)
                 reconcile()
                 replica(keys, batchSize = 1).use { small ->
                     pinFirst()
                     step(small)
                     assertEquals(PseudonymizationRunStatus.RUNNING, pin().status)
+                    concurrentWrites("running-$marker", a, b)
                     val during = create("pin" to marker, on = other)
                     assertEquals(form(first, "pin"), form(during, "pin"))
                     assertEquals(ErrorCode.UNIQUENESS_VIOLATED, code { create("phone" to marker, on = other) })
@@ -361,6 +376,35 @@ class PseudonymRekeyDurchstichTest {
         return copy
     }
 
+    private fun ProtectedValuesFixture.checkResumed(
+        purpose: KeyPurpose, first: UUID, second: UUID, stable: UUID, copy: UUID,
+    ) {
+        assertEquals(0, attempts())
+        assertNull(position().second)
+        assertEquals(PENDING, pin().status)
+        finish()
+        val ids = listOf(first, second, stable, copy)
+        val completed = pin()
+        assertEquals(COMPLETED, completed.status)
+        assertEquals(ids.size.toLong(), completed.processed)
+        assertEquals(completed.processed, completed.total)
+        assertEquals(0L, completed.unreadable)
+        assertEquals(ids.maxOf { it.toString() }, position().second)
+        assertEquals(form(first, "pin"), form(copy, "pin"))
+        val seal = if (purpose == VAULT) "vault-2" else "vault-1"
+        val macs = if (purpose == MAC) listOf("mac-1", "mac-2") else listOf("mac-1")
+        for ((id, text) in listOf(first to marker, second to "earlier", copy to marker)) {
+            val current = checkNotNull(entry(id, "pin"))
+            assertEquals(seal, current.sealKeyId)
+            assertEquals(macs, current.lookups.map { it.keyId }.sorted())
+            assertEquals(if (id == second) 1L else 2L, current.refCount)
+            assertEquals(ClearValue(text), recover(id, "pin"))
+        }
+        val after = vaultRows()
+        assertEquals(2, after.getValue("blf_vault.blf_vault_entry").size)
+        assertEquals(2 * macs.size, after.getValue("blf_vault.blf_vault_lookup").size)
+    }
+
     /**
      * C10 und M1 · Der Abgleich auf B erkennt den Wechsel, A sieht ihn nicht und kann keine Gruppe abschließen.
      * @spec PSEUDO-E2E-014 Einführung, Auswahl und Gruppe bei fehlendem Schlüssel
@@ -382,32 +426,34 @@ class PseudonymRekeyDurchstichTest {
                 reconcile(a)
                 assertNull(recorded().single { it.keyId == next }.activatedAt)
                 view.shown = { it.takeIf { key -> key.keyId != next } }
-                create("nick" to "earlier", "pin" to "earlier", on = a)
+                val second = create("nick" to "earlier", "pin" to "earlier", on = a)
                 reconcile()
                 assertTrue(recorded().single { it.keyId == next }.activatedAt != null)
                 pinFirst()
                 val stable = create("nick" to marker)
                 val original = pin()
-                val earlier = checkNotNull(entry(first, "pin"))
+                val cursor = position().second
+                assertNull(cursor)
+                val before = vaultRows()
+                assertEquals(2, before.getValue("blf_vault.blf_vault_entry").size)
+                assertTrue(before.getValue("blf_vault.blf_vault_lookup").size >= 2)
                 assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, code { create("pin" to marker, on = a) })
                 if (purpose == MAC) {
                     assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, code { select("nick", a) })
                     assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, code { select("pin", a) })
                     view.shown = { it }
                     step(a)
-                    assertEquals(0, attempts())
+                    assertEquals(0 to cursor, position())
+                    assertEquals(before, vaultRows())
                     assertEquals(original, pin())
                     now = now.plusSeconds(60)
                     view.shown = { it.takeIf { key -> key.keyId != next } }
                 }
                 repeat(8) { i ->
                     step(a)
-                    assertEquals(i + 1, attempts())
+                    assertEquals(i + 1 to cursor, position())
                     assertEquals(original.copy(status = if (i == 7) QUARANTINED else PENDING), pin())
-                    val entry = checkNotNull(entry(first, "pin"))
-                    assertTrue(earlier.sealed.contentEquals(entry.sealed))
-                    assertEquals(earlier.refCount, entry.refCount)
-                    assertEquals(earlier.lookups.map { it.keyId }, entry.lookups.map { it.keyId })
+                    assertEquals(before, vaultRows())
                     now = now.plusSeconds(301)
                 }
                 val last = app.unitOfWork.execute(scope) { tx ->
@@ -417,15 +463,14 @@ class PseudonymRekeyDurchstichTest {
                 assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE.name, last.reasonCode)
                 val copy = checkSelectionOnB(first, stable, purpose)
                 app.pseudonymizationRuns.resume(caller.copy(permissions = setOf("runs")), original.runId, "reopen")
-                finish()
-                assertEquals(COMPLETED, pin().status)
-                assertTrue(checkNotNull(entry(copy, "pin")).lookups.any { it.keyId == "mac-1" })
+                checkResumed(purpose, first, second, stable, copy)
             }
         }
     }
 
     /**
      * C10 · Eine Instanz sieht den Wechsel der Siegelzeile, der aktive Suchschlüssel fehlt ihr weiterhin.
+     * @spec LH-FA-33 Negative (neuer Schlüssel fehlt einer Instanz) · Versuch zählt beim Wechsel der Siegelzeile
      * @spec PSEUDO-E2E-014 Gruppe aus dem Wechsel des Tresorschlüssels
      * @spec SPEC-241 Nr. 2 b)
      */
@@ -456,7 +501,7 @@ class PseudonymRekeyDurchstichTest {
      * @spec SEC-116
      * @spec SPEC-241 Nr. 3
      * @spec SPEC-484 Nr. 3
-     * @spec LH-FA-33 Boundary (Vernichtung nach dem Wechsel)
+     * @spec LH-FA-33 Boundary (Vernichtung nach dem Wechsel) · veraltete Anlage abgewiesen, Bestand rückführbar
      */
     @Test
     fun `die Laufansicht weist den frühesten abgeschlossenen Wechsel je Tresorschlüssel aus`() = scenario("rekey-line") {
@@ -531,7 +576,7 @@ class PseudonymRekeyDurchstichTest {
      * @spec SPEC-240 Nr. 3
      * @spec SPEC-241 Nr. 2 f)
      * @spec SPEC-484 Nr. 3
-     * @spec LH-FA-33 Boundary (Vernichtung nach dem Wechsel) · Sicherung mit verlorenem Schlüssel
+     * @spec LH-FA-33.a Keine Rückführung unter dem nach Sicherung vernichteten Siegelschlüssel
      */
     @Test
     fun `der Restore zählt unlesbare Objekte und die übrigen bleiben rückführbar`() {

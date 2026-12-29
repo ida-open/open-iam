@@ -635,4 +635,7 @@ seiner Kette zugeordnet.
 
 `PseudonymRekeyDurchstichTest` bindet die Basiskomposition an PostgreSQL. Die Fälle prüfen den Eintragszugriff
 bei konkurrierenden Änderungen, Übernahmen, Auswahl, Eindeutigkeit, unvollständige Schlüsselsichten und den
-Schlüsselstand je Lauf bis zur Vernichtung einschließlich Wiederherstellung und Rückführung. · seit slice-740
+Schlüsselstand je Lauf bis zur Vernichtung einschließlich Wiederherstellung und Rückführung. Zwei Instanzen
+legen mit verschiedenen aktiven MAC-Schlüsseln gleichzeitig neue Werte vor und während des Laufs an.
+Bei fehlendem Schlüssel bleiben Cursor und beide Tresortabellen bis zur Quarantäne unverändert. Nach
+Wiederaufnahme prüft der Fall den letzten Cursor, den Fortschritt und die Rückführung. · seit slice-740
