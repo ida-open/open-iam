@@ -109,9 +109,9 @@ class ProzessBrokerDurchstichTest {
             val event = graph.deliveries(id(3)).single { it.type == declared }
             assertTrue(graph.processes(definitionId = "start").isEmpty())
             assertEquals(IntakeResult.ACKNOWLEDGE, graph.deliver(event, subscription = PROCESS_SUBSCRIPTION))
+            run()
             val begun = graph.processes(definitionId = "start").single()
             assertEquals(id(3), begun.subjectId)
-            run()
             val woken = receiver()
             assertEquals("danach", woken.currentStep)
             assertEquals(IntakeResult.ACKNOWLEDGE,

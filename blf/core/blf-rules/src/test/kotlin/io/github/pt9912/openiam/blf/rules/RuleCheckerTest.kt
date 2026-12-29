@@ -389,19 +389,21 @@ class RuleCheckerTest {
         fun read(trigger: String) = process("berichte", attr("${'$'}id"), bound, trigger)
         val valid = read("""{"eventType":"Signal.v1","typeId":"identity"}""")
         assertEquals(1, RuleChecker.check(valid, snapshots, bound).size)
-        for (trigger in listOf("""{"eventType":"Signal.v1"}""", """{"eventType":"Signal.v1","typeId":"fremd"}""")) {
-            assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code {
-                RuleChecker.check(read(trigger), snapshots, bound)
-            })
+        val other = identity.copy(typeId = "fremd")
+        val registered = mapOf(identity.typeId to identity, other.typeId to other)
+        fun rejected(pkg: RulePackage, field: String) {
+            val failure = assertThrows<BlfException> { RuleChecker.check(pkg, registered::get, bound) }
+            assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, failure.code)
+            assertTrue(failure.message.orEmpty().contains("$.processes[0].steps[0].$field"), failure.message)
         }
+        val foreign = read("""{"eventType":"Signal.v1","typeId":"fremd"}""")
+        rejected(foreign.copy(schemaRefs = listOf(identity.typeId, other.typeId)), "ruleId")
         val open = read("""{"eventType":"Signal.v1"}""")
         val definition = open.processes.single()
+        val rule = definition.copy(steps = definition.steps.take(1))
         val command = definition.copy(steps = definition.steps.takeLast(1))
-        val failure = assertThrows<BlfException> {
-            RuleChecker.check(open.copy(processes = listOf(command)), snapshots, bound)
-        }
-        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, failure.code)
-        assertTrue(failure.message.orEmpty().contains("$.processes[0].steps[0].fields.identityId"))
+        rejected(open.copy(processes = listOf(rule)), "ruleId")
+        rejected(open.copy(processes = listOf(command)), "fields.identityId")
     }
 
     private fun declaring(identityId: AttributeType, roleId: AttributeType) = ProcessDeclarations(
