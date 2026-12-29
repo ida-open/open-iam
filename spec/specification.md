@@ -13216,10 +13216,14 @@ Anm. 10: Teststufen.
      und nacheinander auf dem Stand, der nach `main` geht: nach dem letzten Merge von `main` in den Zweig und vor dem
      Merge nach `main`, nie gestempelt. Beleg ist Exit 0 je Target mit Commit in der Closure-Notiz. Ändert sich danach
      bis zum Merge nach `main` eine Datei außerhalb der Ausnahme, laufen sie erneut. Ein Diff ohne Auslöser fährt
-     keines. Die Reihenfolge gilt je Slice. E2E-Läufe verschiedener Slices dürfen sich bei nachgewiesener
-     Isolation und gemeinsam reserviertem CPU- und RAM-Budget des jeweiligen Rechners einschließlich der Testdienste
-     überschneiden. Fehlt der Nachweis, laufen sie nacheinander. Der Beleg nennt Rechnerprofil, Limits, gleichzeitig
-     laufende Targets und Laufzeit.
+     keines. Die Reihenfolge gilt je Slice. E2E-Läufe verschiedener Slices dürfen sich überschneiden, wenn die
+     Isolation und der Parallelbetrieb je Target-Paar auf dem jeweiligen Rechner nachgewiesen sind. Fehlt der
+     Nachweis, laufen sie nacheinander. Der Runner reserviert den RAM einschließlich der Testdienste gemeinsam
+     im Budget des Rechners und prüft zusätzlich, ob nach Abzug der Reserve genug RAM verfügbar ist. Er setzt
+     und prüft CPU-Limits je Scope und Dienst. CPU-Überbuchung ist zulässig. Der Runner summiert die CPU-Limits
+     weder zur Reservierung noch als Startbedingung. Er beobachtet die tatsächliche CPU-Nutzung und Drosselung
+     je Scope und Dienst. Bei Engpässen passt der Betreiber die CPU-Limits oder die Parallelität an. Der Beleg
+     nennt Rechnerprofil, Limits, gleichzeitig laufende Targets, Wartezeit bis zum Start und Laufzeit.
    - c) **Welle-Closure:** alle E2E-Targets auf einem frischen Klon des Closure-Stands und, wenn es eine Einheit nach
      Nr. 2 oder Nr. 8 b) gibt, `make integration-test`.
    - d) **Release:** Das Release-Gate fährt die Einheiten nach Nr. 2 und Nr. 8 b) ohne Stempel und jedes Target der
