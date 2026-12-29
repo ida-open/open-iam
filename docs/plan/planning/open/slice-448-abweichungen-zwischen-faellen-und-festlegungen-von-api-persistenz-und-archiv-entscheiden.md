@@ -341,7 +341,8 @@ vollständig, weil beide Folge-Slices auf sie zeigen.
 - Keine Änderung des Lastenhefts — keine dieser Reaktionen steht dort; ein Widerspruch wäre ein Change Request.
 - Keine Entscheidung zu den Sätzen anderer Module außer `blf-security` (Nr. 9 bis 12) und `open-iam-api` (Nr. 18) —
   `blf-testing` trägt
-  [slice-446](../in-progress/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md), die
+  [slice-446](../in-progress/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md),
+    die
   Typregistrierung und den Katalog
   [slice-444](../done/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md),
   die Keycloak-Anbindung und das Testkit
