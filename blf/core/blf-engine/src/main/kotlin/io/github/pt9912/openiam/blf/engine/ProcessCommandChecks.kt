@@ -66,13 +66,13 @@ internal class ProcessCommandChecks(
         CauseSet.of(causes.origins + read.origins, causes.actors + read.actors, causes.unknown || read.unknown)
     })
 
-    /** Erste Lesung der Wächterstände und gemeinsame Auslöser vor dem ersten check (SPEC-366 Nr. 1 a)). */
+    /** Schutzlage und Wächterstände vor der ersten Prüfung (SPEC-366 Nr. 1 a)). */
     fun guarded(
         tx: Transaction, context: ProcessCommandContext, store: StandCauseStore, hooks: ObjectMutationHooks,
         change: MutationChange, validation: List<StandKey>, persons: ActorPersons?, rejection: ObjectRejectionTarget,
-        withdrawing: Boolean = false,
+        protection: List<StandKey.Protection>, withdrawing: Boolean = false,
     ): Pair<ProcessCommandContext, WriteContext> {
-        val keys = hooks.declared(context.tenantId, change)
+        val keys = (protection + hooks.declared(context.tenantId, change)).distinct()
         val initial = keys.associateWith { key -> store.read(tx, context.tenantId, key) }
         val checked = reading(tx, context, store, validation.filterNot { it in initial })
         val causes = initial.values.fold(checked.causes) { causes, next ->

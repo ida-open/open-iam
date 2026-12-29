@@ -122,7 +122,7 @@ class ReadPackage(val content: RulePackage, val canonical: String, val digest: S
  *
  * Grenze: `segregationRules` und `policyModel`, die Wirkung `REQUEST_ACTION`, `when` außer bei `DECIDE` und `REJECT`,
  * Literaltypen außerhalb der geschlossenen Menge, die Funktionen außer [OPERATIONS], Auslöser außer `ObjectChanged.v2`,
- * `RelationChanged.v2` und `RoleAssignmentChanged.v1`, auch ein deklarierter Typ, der Schritt `INVOKE_ACTIVITY` sowie
+ * `RelationChanged.v2` und `RoleAssignmentChanged.v1` sowie deklarierten Typen, der Schritt `INVOKE_ACTIVITY` sowie
  * Befehle außerhalb der Deklarationen oder mit `validFrom` oder `validTo` weisen das Lesen ab,
  * unter einem Auslöser `ObjectChanged.v2` auch ein Befehl, dessen Deklaration nicht `candidate` ist (SPEC-401 Nr. 3
  * b)).
@@ -157,9 +157,7 @@ object RulePackageReader {
         CollectionExpressions.operations + DateExpressions.operations
 
     /** Die übrigen Operatoren und Funktionen der geschlossenen Menge (SPEC-186 Nr. 2 und 3). */
-    private val NOT_SUPPORTED = setOf(
-        "result",
-    )
+    private val NOT_SUPPORTED = setOf("result")
 
     private val POLICY_OPERATIONS = OPERATIONS
 
@@ -617,11 +615,12 @@ object RulePackageReader {
     private fun trigger(fields: Map<String, JsonValue>, path: String, declarations: ProcessDeclarations?): Trigger {
         val triggerPath = "$path.trigger"
         val trigger = obj(fields["trigger"] ?: throw PackageFormatException(triggerPath, "fehlt"), triggerPath)
-        return when (str(trigger, "eventType", triggerPath)) {
+        return when (val type = str(trigger, "eventType", triggerPath)) {
             OBJECT_CHANGED -> objectChangedTrigger(trigger, triggerPath)
             RELATION_CHANGED -> relationChangedTrigger(trigger, triggerPath)
             ROLE_ASSIGNMENT_CHANGED -> roleAssignmentTrigger(trigger, triggerPath, declarations)
-            else -> throw PackageFormatException("$triggerPath.eventType", "unbekannter Ereignistyp auf diesem Weg")
+            else -> declaredTrigger(trigger, triggerPath, type, declarations,
+                trigger["typeId"]?.let { strValue(it, "$triggerPath.typeId") })
         }
     }
 
@@ -832,7 +831,22 @@ private fun <T> invalidProcess(block: () -> T): T = try {
     )
 }
 
+
 private fun known(fields: Map<String, JsonValue>, allowed: Set<String>, path: String) {
     fields.keys.firstOrNull { it !in allowed }
         ?.let { throw PackageFormatException("$path.$it", "unbekanntes Feld") }
+}
+
+private fun declaredTrigger(
+    fields: Map<String, JsonValue>, path: String, type: String, declarations: ProcessDeclarations?,
+    filter: String?,
+): Trigger {
+    known(fields, setOf("eventType", "typeId"), path)
+    if (type.isBlank() || declarations?.eventTypes?.none { it.type == type && it.declared } == true) {
+        throw PackageFormatException("$path.eventType", "kein deklarierter Ereignistyp")
+    }
+    if (filter != null && !RulePackageReader.IDENTIFIER.matches(filter)) {
+        throw PackageFormatException("$path.typeId", "hat nicht die verlangte Form")
+    }
+    return Trigger(type, filter, change = null)
 }

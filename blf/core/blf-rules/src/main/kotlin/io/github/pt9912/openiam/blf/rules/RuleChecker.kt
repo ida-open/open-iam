@@ -148,6 +148,7 @@ object RuleChecker {
             }
         }
         checkTogether(graph)
+        DeclaredEventCycles.check(pkg, emptyList())
         return CheckedPackage(graph, choices, validationReads.toMap(), decisionReads.toMap())
     }
 
@@ -602,4 +603,45 @@ object RuleChecker {
 
     private fun reject(pkg: RulePackage, ruleId: String?, path: String, reason: String): Nothing =
         throw BlfException(ErrorCode.RULE_PACKAGE_REJECTED, "${pkg.packageId}/${ruleId ?: "-"} $path: $reason")
+}
+
+/**
+ * SPEC-005 Nr. 5 d): Eine Kette behält ihr Objekt. Die Suche trägt den ersten festen Typ auch über
+ * Definitionen ohne Filter hinweg. An einem gültigen Bestand nimmt jeder neue Kreis eine Kante des Kandidaten.
+ */
+object DeclaredEventCycles {
+    fun check(candidate: RulePackage, others: List<RulePackage>) {
+        val listeners = (others.flatMap { it.processes } + candidate.processes).groupBy { it.trigger.eventType }
+        candidate.processes.forEachIndexed { index, definition ->
+            definition.steps.forEachIndexed { position, step ->
+                if (step is Step.EmitEvent && closes(definition.trigger, step.eventType, listeners)) {
+                    throw BlfException(
+                        ErrorCode.PROCESS_DEFINITION_INVALID,
+                        "${candidate.packageId}/${definition.id} $.processes[$index].steps[$position].eventType: " +
+                            "Kreis über deklarierte Ereignisse",
+                    )
+                }
+            }
+        }
+    }
+
+    private fun closes(source: Trigger, start: String, listeners: Map<String, List<ProcessDefinition>>): Boolean {
+        val pending = ArrayDeque<Pair<String, String?>>()
+        val seen = mutableSetOf<Pair<String, String?>>()
+        pending.add(start to source.typeId)
+        while (pending.isNotEmpty()) {
+            val state = pending.removeFirst()
+            if (!seen.add(state)) continue
+            val (event, fixed) = state
+            if (event == source.eventType) return true
+            for (target in listeners[event].orEmpty()) {
+                val filter = target.trigger.typeId
+                if (fixed != null && filter != null && fixed != filter) continue
+                for (step in target.steps) {
+                    if (step is Step.EmitEvent) pending.add(step.eventType to (fixed ?: filter))
+                }
+            }
+        }
+        return false
+    }
 }

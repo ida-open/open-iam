@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.MessagePublisher
 import io.github.pt9912.openiam.blf.api.OutboundMessage
 import io.github.pt9912.openiam.blf.testing.BrokerFixture
 import io.github.pt9912.openiam.blf.testing.ContractClock
+import io.github.pt9912.openiam.blf.testing.ContractEnvironment
 import io.github.pt9912.openiam.blf.testing.MessagingContract
 import io.github.pt9912.openiam.blf.testing.StoredMessage
 import io.github.pt9912.openiam.blf.testing.TargetViolation
@@ -36,6 +37,7 @@ class MemoryBroker(
     private val clock: ContractClock = ContractClock.wall(),
 ) : MessagePublisher,
     BrokerFixture,
+    ContractEnvironment,
     AutoCloseable {
     private class Held(val message: OutboundMessage, val key: String, val nodes: MutableSet<Int>)
 
@@ -171,6 +173,10 @@ class MemoryBroker(
     override fun restoreTargets() {
         violated = null
     }
+
+    @Synchronized
+    override fun reachable(): Boolean = reachable && !full && readRight && consumers && violated == null &&
+        running.indices.all { removed[it] || running[it] }
 
     @Synchronized
     override fun setReachable(reachable: Boolean) {

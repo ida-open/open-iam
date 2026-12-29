@@ -13,10 +13,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [LH-QA-33](../../../../spec/lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e) ·
-[LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) ·
-[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) (Driving-Port-Szenarien je Umsetzung)
+[LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)
 
-**Berührte Spec-Stellen:** `SPEC-242` (`PSEUDO-E2E-009`, `-020`) · `SPEC-239` Nr. 7 b) · `SPEC-241` Nr. 2 und Nr. 3 ·
+**Berührte Spec-Stellen:** `SPEC-299` Nr. 2 b) bis d) (Driving-Port-Szenarien und Bericht) ·
+`SPEC-242` (`PSEUDO-E2E-009`, `-020`) · `SPEC-239` Nr. 7 b) · `SPEC-241` Nr. 2 und Nr. 3 ·
 `SPEC-484` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
@@ -41,9 +41,10 @@ gelingt nach jeder Vernichtung, und die Szenarien von `PseudonymizationRunPort` 
 
 - Nicht die übrigen Schritte von `PSEUDO-E2E-020` und nicht die Fälle mit kleiner Gruppengröße —
   [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) (C11 bis C15).
-- Nicht die Szenarien der Rückführung — [slice-168](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md).
+- Nicht die Szenarien der Rückführung —
+  [slice-168](../in-progress/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md).
 - Nicht `BGW-SC` mit dem Kern und nicht `list`, `read` und `resume` als eigene Kernfälle —
-  [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
+  [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
    (B10 bis B12, B15).
 - Nicht die weitere Komposition — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Keine Änderung am Hauptcode; ein Befund geht an den Slice, der die Stelle gebaut hat.
@@ -57,8 +58,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Port:** `PSEUDO-E2E-009.1` bis `.11` laufen in `make contract-test` gegen den Kern (L1).
-- [ ] **E2E:** `PSEUDO-E2E-009` läuft vollständig, `-020` endet mit der Rückführung über den Port (L2 bis L5).
+- [ ] **Port:** `make contract-test` weist die in `make test` ausgeführten Fälle `PSEUDO-E2E-009.1` bis `.11`
+      für Double und Kern aus (L1).
+- [ ] **E2E:** `PSEUDO-E2E-009` läuft vollständig, `-020` endet mit der Rückführung über den Port (L2 bis L6).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -68,8 +70,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Der Diff ändert `referenzanwendung/`: Die Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`;
-      §7 nennt je Target Exit und Commit (`SPEC-542` Anm. 10 Nr. 6 b)).
+- [ ] Der Diff ändert `referenzanwendung/` (`SPEC-542` Anm. 10 Nr. 7). Nach Nr. 6 b) laufen alle E2E-Targets
+      nacheinander auf dem Stand für `main`. §7 nennt je Target Exit, Commit, Rechnerprofil, Limits, gleichzeitig
+      laufende Targets, Wartezeit bis zum Start und Laufzeit.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -88,11 +91,11 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/test`: `PseudonymizationRunKernelContractTest.kt`, `PseudonymizationRunKernelFixture.kt` | neu | L1 |
+| `blf/testing/blf-testing/src/test`: `PseudonymizationRunPortTest.kt`, `ContractGateTest.kt` | update | L1. Den bestehenden Lauf mit `RunFixture` für den zusätzlichen Adapter `core` des `GateCatalog` nutzen. Der Port bleibt einmal registriert |
 | `referenzanwendung/src/durchstich/`: `TresorumstellungDurchstichTest.kt` | neu | L2 bis L4, L6; eigener Mandant, dessen Typ genau 501 Objekte führt |
 | ebenda, die Klasse aus [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) zu `PSEUDO-E2E-020` | update | L5 |
 | ebenda, `ProtectedValuesDurchstichTest.kt`, `ProtectedValuesFixture.kt` | update | Tag; Haltepunkte über die Beobachtung von `commit` |
-| `harness/README.md`, `harness/sensors/durchstich.md`, `harness/sensors/contract-test.md` | update | neue Fälle der Targets |
+| `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/durchstich.md`, `harness/sensors/contract-test.md` | update | neue Fälle der Targets |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix; Stempel schreibt allein der Lauf |
 
 **Größe:** etwa 6 Kotlin-Dateien (Schätzung).
@@ -101,12 +104,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| L1 | `PseudonymizationRunScenarios` gegen den Kern, mit `setReady`, `principal` samt Aussteller, `setTenantState`, `advance`, `commandIdRetention` | alle 11 `PASS` | Unit (`make contract-test`) | Kennungen vorzeichenbehaftet geordnet (`.6`); `resume` ohne Recht (`.3`) |
-| L2 | 501 Objekte, je eigener Klartext, Gruppengröße 500; Worker angehalten vor der Übernahme und nach dem Commit der ersten Gruppe; danach zu Ende, alter Schlüssel vernichtet | `read`: `PENDING` ohne `total` und `unreadable`; `RUNNING` mit 500 und 501; `COMPLETED` mit 501, 501 und 0. Objektzustand unverändert. Rückführung über den Port vor dem Lauf, an beiden Haltepunkten und nach `COMPLETED` am ersten, 500. und 501. Objekt gleich; nach der Vernichtung an jedem Objekt. Genau ein Ereignis `MIGRATION` mit `objectCount` 501 | E2E | zweite Gruppe entfällt; Suche allein unter dem neuen Schlüssel während des Laufs; `total` schon bei der Anlage |
+| L1 | `PseudonymizationRunScenarios` am Kern mit der `RunFixture` aus `PseudonymizationRunPortTest` und am Double | Je Adapter alle 11 `PASS` im Bericht, mit Teil-Vermerk zu Gruppen und Ereignis | Unit (`make test`, Bericht `make contract-test`) | Kennungen vorzeichenbehaftet geordnet (`.6`), `resume` ohne Recht (`.3`), zusätzlicher Adapter fehlt im Bericht |
+| L2 | 501 Objekte, je eigener Klartext, Gruppengröße 500; Worker angehalten vor der Übernahme und nach dem Commit der ersten Gruppe; danach zu Ende, alter Schlüssel vernichtet | `read`: `PENDING` ohne `total` und `unreadable`; `RUNNING` mit 500 und 501; `COMPLETED` mit 501, 501 und 0. Objektzustand unverändert. Gleichheitsabfrage und Rückführung über den Port vor dem Lauf, an beiden Haltepunkten und nach `COMPLETED` am ersten, 500. und 501. Objekt gleich; nach der Vernichtung an jedem Objekt. Genau ein Ereignis `MIGRATION` mit `objectCount` 501 | E2E | zweite Gruppe entfällt; Suche allein unter dem neuen Schlüssel während des Laufs; `total` schon bei der Anlage |
 | L3 | Tresor fällt aus bis `QUARANTINED`; `resume` ohne und mit `pseudonymization.run.resume` | ohne Recht `ACCESS_DENIED`, der Lauf bleibt `QUARANTINED`; mit Recht `COMPLETED` | E2E | Recht nicht geprüft |
 | L4 | Ausfall nach dem Commit der ersten Gruppe bis `QUARANTINED`, danach `resume` | `COMPLETED`; genau zwei Ereignisse `MIGRATION` mit 500 und 1 | E2E | Wiederaufnahme beginnt von vorn |
 | L5 | Ende von `PSEUDO-E2E-020` nach der Vernichtung von V0 und V1 | `execute` liefert je Objekt den Klartext | E2E | Eintrag bleibt unter V0 gesiegelt |
-| L6 | Scanner nach L2 bis L5 | Canary und Formen an keinem Ort nach `SPEC-242`, im Tresor allein versiegelt | E2E | Klartext im Laufereignis |
+| L6 | Scanner nach L2 bis L5 | Canary und Formen fehlen an den jeweils für sie genannten Orten nach `SPEC-242`, der Klartext liegt im Tresor allein versiegelt | E2E | Klartext im Laufereignis |
 
 **Satztabelle:**
 
@@ -119,7 +122,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-241` Nr. 3: gleiche Ergebnisse vor, während und nach dem Lauf | L2 |
 | `SPEC-239` Nr. 7 b) | L2, L4 |
 | `SPEC-242`: Scanner | L6 |
-| [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): Driving-Port-Szenarien je Umsetzung | L1 |
+| `SPEC-299` Nr. 2 b) bis d) und `SPEC-081` (Fallkatalog, Bericht je Umsetzung, Teil-Vermerke) | L1 |
 | DoD Port / E2E | L1 / L2 bis L6 |
 
 ## 4. Trigger
@@ -127,11 +130,12 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-168](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md),
-[slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
+**Start** (`next` → `in-progress`):
+[slice-168](../in-progress/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md),
+[slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
 [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) liegen in `done/`: L2 bis L5 führen über den Port
 der Rückführung zurück,
-[slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
+[slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
   baut
 den Laufpfad, [slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) `REKEY_VAULT` und die Klasse zu
 `PSEUDO-E2E-020`. Kein anderer Slice wartet auf diesen.
@@ -195,8 +199,9 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert Tests von `blf-testing` und
 der Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-25, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/szenario-der-nachweisliste-ohne-fall`,
-`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`.
+**Vorgelagert — offene Beobachtungen sichten:** Am 2026-12-29 im [Register](../observations/README.md)
+gesichtet. Die Matrix berücksichtigt `BEO-ALL/szenario-der-nachweisliste-ohne-fall` und
+`BEO-ALL/falltabelle-beschreibt-anderen-ablauf`. Für die Laufbelege gilt
+`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`. Beim Start die Sichtung wiederholen.
 
 Alle berührten Sub-Areas GF.

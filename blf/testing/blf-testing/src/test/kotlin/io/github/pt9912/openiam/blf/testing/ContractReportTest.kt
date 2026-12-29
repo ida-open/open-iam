@@ -79,8 +79,7 @@ class ContractReportTest {
     }
 
     /**
-     * Eine gewöhnliche Ausnahme des Adapters ist `FAIL`, ein `Error` nach `SPEC-087` `ERROR`; der Fall hält die
-     * Ausnahme als `FAIL` fest.
+     * Die unerwartete Ausnahme des Adapters erscheint mit Klassennamen und Meldung im Bericht.
      *
      * @spec SPEC-087
      */
@@ -105,11 +104,105 @@ class ContractReportTest {
                 ContractCase("X-03") { throw RuntimeException("Hülle", java.io.IOException("Verbindung")) },
                 ContractCase("X-04") { throw TransactionFailed(TransactionFailed.Kind.CONFLICT) },
                 ContractCase("X-05") { throw ContractViolation("Orakel") },
+                ContractCase("X-06") { throw TransactionFailed(TransactionFailed.Kind.OUTCOME_UNKNOWN) },
             ),
         )
         assertEquals(
-            listOf(Verdict.ERROR, Verdict.ERROR, Verdict.ERROR, Verdict.FAIL, Verdict.FAIL),
+            listOf(Verdict.ERROR, Verdict.ERROR, Verdict.FAIL, Verdict.FAIL, Verdict.FAIL, Verdict.ERROR),
             report.cases.map { it.verdict },
         )
+    }
+
+    /**
+     * @spec SPEC-087
+     * @spec SPEC-299 Nr. 2 d) (1)
+     */
+    @Test
+    fun `eine fehlgeschlagene Vorprobe verhindert den Fall und schliesst den Aufbau`() {
+        for (throws in listOf(false, true)) {
+            val before = Probe(false, throws)
+            val skipped = run(before) { error("darf nicht laufen") }
+            assertEquals(Verdict.ERROR, skipped.verdict)
+            assertEquals(listOf("Probe", "Schließen"), before.events)
+        }
+    }
+
+    /**
+     * @spec SPEC-087
+     * @spec SPEC-299 Nr. 2 d) (1)
+     */
+    @Test
+    fun `eine ausgefallene Testinstanz ersetzt PASS vor dem Schliessen durch ERROR`() {
+        for (throws in listOf(false, true)) {
+            val after = Probe(true, throws)
+            val result = run(after) { after.available = false }
+            assertEquals(Verdict.ERROR, result.verdict)
+            assertEquals(listOf("Probe", "Fall", "Probe", "Schließen"), after.events)
+        }
+    }
+
+    /** @spec SPEC-087 */
+    @Test
+    fun `eine gescheiterte Nachprobe laesst FAIL stehen und nennt die Testinstanz`() {
+        for (throws in listOf(false, true)) {
+            for (exception in listOf(ContractViolation("Orakel"), IllegalStateException("kaputt"))) {
+                val damaged = Probe(true, throws)
+                val failed = run(damaged) {
+                    damaged.available = false
+                    throw exception
+                }
+                assertEquals(Verdict.FAIL, failed.verdict)
+                assertTrue(failed.detail.orEmpty().contains(exception.message!!))
+                assertTrue(failed.detail.orEmpty().contains("Testinstanz"))
+            }
+        }
+    }
+
+    /** @spec SPEC-087 */
+    @Test
+    fun `eine unerwartete ConnectException des Adapters ist bei erreichbarer Testinstanz FAIL`() {
+        val result = run(Probe(true, false)) { throw java.net.ConnectException("Verbindung") }
+        assertEquals(Verdict.FAIL, result.verdict)
+        assertEquals("ConnectException: Verbindung", result.detail)
+    }
+
+    /**
+     * @spec SPEC-087
+     * @spec SPEC-299 Nr. 2 c)
+     */
+    @Test
+    fun `eine fehlerhafte Fabrik und eine gescheiterte Transaktion sind ERROR ohne Teilvermerk`() {
+        val cases = listOf(ContractCase<Unit>("Teil") {
+            throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+        }.partial("ungetesteter Teil"))
+        val failed = runCases("p", "a", { error("Fabrik") }, cases).cases.single()
+        assertEquals(Verdict.ERROR, failed.verdict)
+        assertTrue(failed.detail.orEmpty().contains("Fabrik"))
+        val aborted = runCases("p", "a", { Unit }, cases).cases.single()
+        assertEquals(Verdict.ERROR, aborted.verdict)
+        assertEquals(null, aborted.partial)
+        assertEquals(null, failed.partial)
+    }
+
+    private fun run(probe: Probe, body: () -> Unit): CaseResult {
+        val case = ContractCase<Probe>("Probe") {
+            it.events += "Fall"
+            body()
+        }
+        return runCases("p", "a", { probe }, listOf(case)).cases.single()
+    }
+
+    private class Probe(var available: Boolean, val throws: Boolean) : ContractEnvironment, AutoCloseable {
+        val events = mutableListOf<String>()
+
+        override fun reachable(): Boolean {
+            events += "Probe"
+            if (!available && throws) error("Probe gescheitert")
+            return available
+        }
+
+        override fun close() {
+            events += "Schließen"
+        }
     }
 }

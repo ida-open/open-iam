@@ -78,7 +78,7 @@ class MemoryStandCauseStore : StandCauseStore {
                 is StandKey.Edges -> stand.typeId == typeId && stand.sourceId == id
                 is StandKey.Assignments -> (typeId == "identity" && stand.identityId == id) ||
                     (typeId == "role" && stand.roleId == id)
-                is StandKey.Offers -> false
+                is StandKey.Offers, is StandKey.Protection -> false
                 is StandKey.Link -> typeId == "identity" && stand.identityId == id
             }
         }
@@ -103,7 +103,7 @@ class MemoryStandCauseStore : StandCauseStore {
             else inherited(tx, tenantId, StandKey.Position(stand.typeId, stand.objectId), stand.attributeId)
         is StandKey.Edges -> inherited(tx, tenantId, StandKey.Position(stand.typeId, stand.sourceId), stand.relationTypeId)
         is StandKey.Assignments -> inherited(tx, tenantId, StandKey.Position("identity", stand.identityId), null)
-        is StandKey.Offers -> OPERATION
+        is StandKey.Offers, is StandKey.Protection -> OPERATION
         is StandKey.Link -> inherited(tx, tenantId, StandKey.Position("identity", stand.identityId), null)
     }
 

@@ -1,7 +1,10 @@
 package io.github.pt9912.openiam.iam.testing
 
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.testing.ContractCase
+import io.github.pt9912.openiam.blf.testing.ContractEnvironment
+import io.github.pt9912.openiam.blf.testing.ContractError
 import io.github.pt9912.openiam.blf.testing.ContractReport
 import io.github.pt9912.openiam.blf.testing.oracle
 import io.github.pt9912.openiam.blf.testing.runCases
@@ -100,7 +103,7 @@ class MatchComparison(
  */
 class ProvisioningTargetSubject(
     val target: ProvisioningTarget,
-    val fixture: TargetFixture,
+    fixture: TargetFixture,
     val ref: TargetRef,
     val comparison: MatchComparison,
     val reportsRejectedRevocations: Boolean = true,
@@ -110,8 +113,28 @@ class ProvisioningTargetSubject(
     val foreign: TargetGrant = TargetGrant("group", "g-foreign"),
     val uniqueMatchKey: Boolean = false,
     val targetDerivedReasonCode: Boolean = false,
-) {
+) : ContractEnvironment {
+    private val environment = fixture as? ContractEnvironment
+    override fun reachable(): Boolean = environment?.reachable() ?: true
+    val fixture: TargetFixture = TargetControls(fixture)
+
     internal var beforeWriteCalledTwice: Boolean? = null
+}
+
+/** Hält Ausnahmen der Mittel des Aufrufers von den Antworten des Connectors getrennt. */
+private class TargetControls(private val target: TargetFixture) : TargetFixture {
+    override fun seed(objects: List<TargetObjectSeed>) = fixtureCall { target.seed(objects) }
+    override fun objects() = fixtureCall { target.objects() }
+    override fun writes() = fixtureCall { target.writes() }
+    override fun failReads() = fixtureCall { target.failReads() }
+    override fun failWrite(action: TargetAction, failure: ConnectorFailure) =
+        fixtureCall { target.failWrite(action, failure) }
+    override fun rejectRevocation(grant: TargetGrant, reasonCode: String) =
+        fixtureCall { target.rejectRevocation(grant, reasonCode) }
+    override fun loseNextCreationResponse() = fixtureCall { target.loseNextCreationResponse() }
+    override fun loseMatchValue(externalId: String, readable: Boolean) =
+        fixtureCall { target.loseMatchValue(externalId, readable) }
+    override fun accesses() = fixtureCall { target.accesses() }
 }
 
 /**
@@ -257,12 +280,15 @@ object ProvisioningTargetContract {
             oracle(two.failure == null) { "zwei Treffer: failure ${two.failure}, erwartet keinen (die Mehrdeutigkeit " +
                 "bildet das Framework aus der Zahl der Treffer)" }
         }
-        fixture.failReads()
-        val failed = target.readState(ref, vorgabe())
-        oracle(failed.failure != null && failed.matches.isEmpty()) {
-            "Seitenfehler: failure ${failed.failure} mit ${failed.matches.size} Treffern, erwartet failure ohne Treffer"
+        AutoCloseable { seed() }.use {
+            fixture.failReads()
+            val failed = target.readState(ref, vorgabe())
+            oracle(failed.failure != null && failed.matches.isEmpty()) {
+                "Seitenfehler: failure ${failed.failure} mit ${failed.matches.size} Treffern, " +
+                    "erwartet failure ohne Treffer"
+            }
+            oracle(fixture.writes().isEmpty()) { "readState schreibt: ${fixture.writes()}" }
         }
-        oracle(fixture.writes().isEmpty()) { "readState schreibt: ${fixture.writes()}" }
     }
 
     /** `apply` zweimal mit derselben Zielvorgabe: genau eine Wirkung; danach keine Differenz. */
@@ -351,8 +377,14 @@ object ProvisioningTargetContract {
         fixture.loseNextCreationResponse()
         val wanted = vorgabe(null, TargetObjectState.ACTIVE, listOf(grantA))
         val first = session()
-        val lost = runCatching { applyTo(wanted, first) }
-        val result = lost.getOrNull()
+        val result = try {
+            applyTo(wanted, first)
+        } catch (failure: Exception) {
+            // Fehler der Sitzung oder ihrer Transaktion sind keine verlorene Antwort des Ziels.
+            val causes = generateSequence<Throwable>(failure) { it.cause }.take(16)
+            if (causes.any { it is ContractError || it is TransactionFailed }) throw failure
+            null
+        }
         oracle(result == null || result.outcome == ProvisioningResult.Outcome.FAILED &&
             result.failure?.errorClass == ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN) {
             "Anlage mit verlorener Antwort: ${result?.outcome} (${result?.failure}), " +

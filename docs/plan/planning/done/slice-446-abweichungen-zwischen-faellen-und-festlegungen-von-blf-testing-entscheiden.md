@@ -24,8 +24,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-443` Nr. 7 · `SPEC-357` Nr. 2 · `SPEC-336` Nr. 4 · `SPEC-087` · `SPEC-236` Nr. 5 mit
 der Zeile `PSEUDONYMIZATION_UNAVAILABLE` in `SPEC-120` und `SPEC-235` Nr. 4 · `SPEC-440` Nr. 6 i) · `SPEC-455` Nr. 7 ·
-`SPEC-429` Nr. 11 i) mit `SPEC-299` Nr. 2 c) · `SPEC-388` Nr. 1 e) (2) mit `SPEC-424` Nr. 4 und `SPEC-315` Nr. 6 ·
-`SPEC-454` Nr. 12.
+`SPEC-429` Nr. 11 und 14 b) · `SPEC-299` Nr. 2 c) und d) · `SPEC-450` Nr. 10 ·
+`SPEC-388` Nr. 1 e) (2) mit `SPEC-424` Nr. 4 und `SPEC-315` Nr. 6 ·
+`SPEC-454` Nr. 12 f) · `SPEC-304` Nr. 1 · `SPEC-386` Nr. 4 c) · `SPEC-081` · `SPEC-542` Anm. 10 · `SPEC-041` d).
 
 **Verantwortlich:** Codex (slice-446)
 
@@ -55,22 +56,18 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Fälle und Tags an sie an: Der Fall prüft, was die festgelegte Stelle sagt. Die Stellen sind beim Review und der
 Verifikation von slice-420 (Nr. 1 bis 4: Abweichungen 1 bis 3, V-5), von slice-447 (Nr. 5 bis 8: Abweichungen 1 bis 4
 des Reviews, V-3), von slice-407 (Nr. 9) und von slice-153 (Nr. 10: §6, drittes Risiko) aufgefallen; dort bekam keine
-eine Entscheidung, weil keiner dieser Slices die Spezifikation entscheidet. Die KDocs der Fälle nennen die Festlegung
-und das Ist („die Spezifikation nennt … nicht; der Fall hält … fest“) ohne Nummer des Trägers; die Angleichung löst sie
-auf (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
+eine Entscheidung, weil keiner dieser Slices die Spezifikation entscheidet.
 
 1. **Altbestand mit `subjects` beim Löschen:** `ObjectPortDeletionReplayTest` „ein Altbestand mit Objekt-Subject wird
    auch bei unbekanntem Wertanteil entzogen“ legt ein `ObjectUpdate` mit leerer Wertemenge und einem Altbefehl mit
-   `subjects=[id]` an und erwartet den Entzug des Digests. `SPEC-443` Nr. 7: „Das Löschen eines Objekts entfernt den
-   Digest jeder Aufzeichnung, in deren Inhalt Werte des Objekts eingegangen sind.“
+   `subjects=[id]` an und erwartet den Entzug des Digests.
    **Festgelegt** (slice-558 §3, F70, 2026-12-18) in `SPEC-443` Nr. 7: Maßgeblich ist `subjects` (`SPEC-440` Nr. 6
    e)). Das Löschen entzieht den Digest jeder Aufzeichnung des Mandanten, deren `subjects` das Objekt nennen, auch eines
    Altbestands ohne Wert des Objekts im Inhalt; eine Aufzeichnung eines anderen Mandanten mit derselben `objectId`
-   behält ihren Digest. Der Fall trägt diese Stelle und bekommt den Gegenfall im anderen Mandanten.
+   behält ihren Digest. Der Fall prüft beide Mandanten.
 2. **Quelltyp ohne Profil:** `OperatorBindingAdoptionTest` „unbekannte Quellprofile werden abgewiesen, bevor sie einen
    Wert belegen“ erwartet `OPERATOR_BINDING_INVALID` für eine Quellbindung mit unbekanntem `adapterType` (`ghost`).
-   `SPEC-357` Nr. 2 nennt ein Quellprofil unter `csv`, `successfactors` oder einer anderen Kennung als Programmfehler
-   der Komposition, weder diesen Fall noch den Code. Dieselbe Nummer entscheidet
+   Den Fall der Connector-Kennung führt auch
    [slice-412](../open/slice-412-offene-fragen-der-betreiberbindung-entscheiden.md)
    (Q1, Quellprofil unter der Kennung eines
    ausgelieferten Connectors); beide Entscheidungen fallen zusammen.
@@ -78,36 +75,24 @@ auf (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
    `adapterType` weder `csv` noch `successfactors` ist und unter dem die Komposition kein Quellprofil übergibt, ist
    ungültig (`OPERATOR_BINDING_INVALID`); der Fall trägt den Tag. Q1: Ein Quellprofil unter der Kennung eines
    Connectors bleibt zulässig, weil eine Quellbindung nie einen Connector wählt.
-3. **Zahl der Lesungen der Schlüsselhistorie:** `TenantAllowlistCatalogTest` (zwei Fälle: „warmer Paketladeaufruf …“,
-   „verschiedene historische Versionen …“) hält fest, dass ein Ladeaufruf die Historie einer Version einmal liest,
-   jeder Folgeaufruf neu liest und nach einer früh gescheiterten Unterschrift keine spätere Version gelesen wird.
-   `SPEC-336` Nr. 4 nennt die Schlüsselhistorie („Entfernte Schlüssel bleiben in der Schlüsselhistorie“), keine Zahl der
-   Lesungen.
+3. **Schlüsselhistorie:** Die zwei Fälle in `TenantAllowlistCatalogTest` stehen in §3 unter „Fall → Ziel“.
    **Festgelegt** (slice-558, 2026-12-18) in `SPEC-336` Nr. 4. Jeder Lade- oder Aktivierungsaufruf liest den
    übernommenen Stand in eigener Transaktion, die Zahl der Lesungen ist offen. Die Fälle prüfen das Ergebnis und dass
    ein im Stand entfernter Schlüssel beim nächsten Aufruf wirkt, nicht die Zahl.
 4. **Gewöhnliche Ausnahme des Adapters im Vertragsbericht:** `ContractReportTest` „ein Fall mit Ausnahme des Adapters
-   ist FAIL mit dem Namen der Ausnahme“ trägt `@spec SPEC-087`. `SPEC-087` nennt `java.lang.Error` am Aufruf als
-   `ERROR`, eine verletzte Testaussage als `FAIL` und sagt, jeder Fall prüfe die fachliche Abweisung, sobald der
-   Adapter eine `Exception` liefert; die Einstufung einer gewöhnlichen Ausnahme als `FAIL` mit dem Namen der Ausnahme
-   steht dort nicht.
+   ist FAIL mit dem Namen der Ausnahme“ trägt `@spec SPEC-087`.
    **Festgelegt** (slice-558 §3, F72, 2026-12-18) in `SPEC-087` und `SPEC-299` Nr. 2 d) (1): Nicht
    erreichbare Infrastruktur zeigen allein `TransactionFailed` mit `UNAVAILABLE` oder `OUTCOME_UNKNOWN`, eine Ausnahme
    aus Fabrik oder Mittel des Aufrufers, das Ende einer Frist und die Probe der Testinstanz an (`ERROR`, die Probe auch
    statt `PASS`). Die Probe ist `ContractEnvironment.reachable()` am Aufbau; das Testkit ruft sie vor und nach dem Fall,
    ein Fall hebt einen selbst hergestellten Ausfall vor seinem Ende auf. Jede andere `Exception` des Adapters, die das
-   Orakel nicht erwartet, ist `FAIL`, und das Detail nennt einfachen Klassennamen und Meldung; das heutige Kriterium
-   `IOException` in der Ursachenkette entfällt. Ein `FAIL` bleibt `FAIL`, wenn die Probe danach `false` liefert;
+   Orakel nicht erwartet, ist `FAIL`, und das Detail nennt einfachen Klassennamen und Meldung.
+   Das gilt auch für `IOException`. Ein `FAIL` bleibt `FAIL`, wenn die Probe danach `false` liefert;
    das Detail nennt dann die Testinstanz. Die Integrationsaufbauten dieses Repos mit einer Testinstanz außer der
    Datenbank setzen die Probe um.
 5. **Ungebundener Tresor beim Löschen:** `ObjectPortMutationBoundaryTest` „eine historische Tokenreferenz braucht beim
    Löschen einen gebundenen Tresor“ löscht ein Objekt, dessen frühere Version ein Token trägt, ohne gebundenen Tresor
-   und erwartet `PSEUDONYMIZATION_UNAVAILABLE` bei unveränderter Historie; der Fall trägt keinen Tag. `SPEC-236` Nr. 5:
-   „ist ein Aufruf des Providers oder des Tresors fehlgeschlagen … endet die Operation mit
-   `PSEUDONYMIZATION_UNAVAILABLE`“; `SPEC-240` Nr. 1 verlangt `release` je Token jeder Version (den Erfolgsweg prüft
-   der Fall nicht). Näher am Fall stehen die Zeile `PSEUDONYMIZATION_UNAVAILABLE` in `SPEC-120` („Schlüssel oder Tresor
-   nicht verfügbar“) und `SPEC-235` Nr. 4 („Ist die Pseudonymisierung nicht möglich, scheitert die Mutation …“); keine
-   der Stellen nennt den ungebundenen Tresor.
+   und erwartet `PSEUDONYMIZATION_UNAVAILABLE` bei unveränderter Historie.
    **Festgelegt** (slice-558, 2026-12-18) in `SPEC-236` Nr. 5. Ein ungebundener Tresor, wo die Operation
    einen braucht, ist ein fehlgeschlagener Aufruf: `PSEUDONYMIZATION_UNAVAILABLE`, Historie unverändert. Der Fall trägt
    den Tag `SPEC-236`.
@@ -117,14 +102,8 @@ auf (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
    Tresor in den Objektpfaden der Engine); beide Entscheidungen fallen zusammen.
 6. **Pflichtteilnehmer und Löschung:** `ObjectPortMutationBoundaryTest` „pflichtiger Modulteilnehmer lässt die
    Objektlöschung bis zur Löschanbindung offen“ erwartet für einen Typ mit `participantRequired`
-   `POLICY_UNAVAILABLE` beim Löschen, bis die Markierung fehlt; der Fall trägt keinen Tag. `SPEC-440` Nr. 6 i) nennt
-   `participantRequired` als Markierung des Zieltyps, `SPEC-253` Nr. 12 d) `@ParticipantRequired` für `identity`; eine
-   Folge der Markierung für die Löschung nennt kein Satz (gesucht: `participantRequired`, Löschanbindung,
-   Modulteilnehmer in `SPEC-440`, `SPEC-253`, `SPEC-341`, `SPEC-125`; `SPEC-253` Nr. 10 d) und `SPEC-341` Nr. 1 nennen
-   die Kennzeichnung `teilnehmerpflichtig` und die Initialisierung ohne Teilnehmer, nicht die Löschung). Die Zeile von
-   `wave-005-iam` der Roadmap führt das Löschen teilnehmerpflichtiger Typen mit `POLICY_UNAVAILABLE` bei aktivem Modell
-   als Bau-Aufgabe (Trigger: Start des Slice, der das Löschen einer Identität über ihr IAM-Modul baut); die Entscheidung
-   gehört vor diesen Bau. **Festgelegt** (slice-558 §3, F47, 2026-12-18) in `SPEC-440` Nr. 6 i). Die Markierung weist
+   `POLICY_UNAVAILABLE` beim Löschen, bis die Markierung fehlt.
+   **Festgelegt** (slice-558 §3, F47, 2026-12-18) in `SPEC-440` Nr. 6 i). Die Markierung weist
    keine Löschung ab; das Modul des Typs führt vor der Prüfung der Referenzen die Folgen nach `SPEC-125` h) und i) aus,
    über `MutationParticipant.removing` (`SPEC-341` Nr. 1 c), `SPEC-440` Nr. 5 g)); Handelnde, Audit und Rückfluss in die
    Prüfung auf eigene Vorteile legt
@@ -135,9 +114,8 @@ auf (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
    die Markierung allein weist nach SPEC-440 Nr. 6 i) keine Löschung ab.“ Der Bau-Slice entfernt Sperre und Fall
    zusammen; das ist [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) (LO-3).
 7. **Aufrufer nach dem vollen Puffer:** `EngineContractsTest` „nach dem Fall haelt ein voller Puffer keinen Aufrufer
-   des Testdoubles mehr“ trägt `SPEC-299` Nr. 2 c) und `SPEC-455` Nr. 7 für den ersten Teil (`OBS-CT-03` schlägt bei
-   der Verletzung als einziger fehl; „keine Ausnahme, keine Blockade“); dass danach kein Aufrufer gehalten wird
-   (`held == 0`), nennt kein Satz. Denselben Fall macht
+   des Testdoubles mehr“ trägt `SPEC-299` Nr. 2 c) und `SPEC-455` Nr. 7.
+   Denselben Fall macht
    [slice-414](../done/wave-011-testabdeckung/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md)
    unter Last stabil, ohne die Zusicherung zu
    ändern; die Entscheidung gilt für den Fall in der Form nach slice-414.
@@ -145,38 +123,26 @@ auf (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
    des Ports wartet auf Empfänger oder Puffer, auch nicht nach dem Ende des Falls.
 8. **Teil-Vermerk des Doubles:** `EngineContractsTest` „ohne Mittel fuehrt der Bericht MSG-CT-15 als nicht ausfuehrbar
    und gegen das Double keinen Teil-Vermerk“ trägt `SPEC-429` Nr. 11 i) („nicht ausführbar, gilt im Bericht nicht als
-   bestanden“) für den ersten Teil; „kein `teil` beim Double“ steht in keinem Satz, `SPEC-299` Nr. 2 c) erklärt nur,
-   wann ein `teil` steht.
+   bestanden“) und `SPEC-299` Nr. 2 c) für den Teilvermerk.
    **Festgelegt** (slice-558 §3, F74, 2026-12-18) in `SPEC-299` Nr. 2 c): `teil` steht allein in den zwei
    genannten Bedingungen; ein Fall, der seine ganze Zeile prüft, und ein nicht ausführbarer Fall führen keines.
-9. **Ende der Vormerkung in `planned`:** `AccessSourcesContractTest` (`open-iam-access`) „Vormerkungsquelle
-   liefert allein geplante Vormerkungen vor ihrem Ende“ hält fest, dass `planned` eine `SCHEDULED`-Vormerkung
-   mit `validTo` ≤ `now` nicht liefert, eine mit `validTo` > `now` und eine ohne Ende schon. `SPEC-388` Nr. 1 e) (2)
-   nennt kein Ende der Vormerkung und keinen Zeitpunkt (`planned` hat kein `at`). `SPEC-424` Nr. 4 sagt, Berichte,
-   Katalog und Prüfungen behandelten einen Datensatz mit `validTo` ≤ `now` als beendet; `SPEC-315` Nr. 6 nennt
-   Berichte, Prüfungen der Schranke und die Sollzustandsberechnung. `planned` nennt keine der Stellen (Suche in
-   `spec/specification.md` nach `planned`, `PlannedRelationSource`, `vorgemerkt`, `validTo`, `beendet`, `Vormerk`).
-   Der Katalogfall `PRS-CT-01` prüft allein den Zustand und entscheidet das nicht.
+   Ein teilweise geprüfter Fall nennt auch bei einem Vertragsbruch den ausgelassenen Teil.
+9. **Ende der Vormerkung in `planned`:** `AccessSourcesContractTest` (`open-iam-access`) prüft die
+   Vormerkungsquelle zu einem übergebenen Zeitpunkt. `PRS-CT-01` prüft Zustand und Ende im selben Mandanten.
    **Festgelegt** (slice-558 §3, F48, 2026-12-18) in `SPEC-388` Nr. 1 e) (2). `planned` nimmt `at`; es rufen allein
    die Prüfung auf eigene Vorteile mit `RightsChange.at` (`SPEC-386` Nr. 4 c)) und die Prüfung eigener Vorteile in
    Zielen mit dem Prüfzeitpunkt, den `DerivedEffectGuard.check` einmal je Aufruf aus `Clock` liest (`SPEC-404` Nr. 3
    a)). Eine Entscheidung liest keinen vorgemerkten Zugriff
    ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) b)). Ein vorgemerkter Zugriff mit `validTo`
-   ≤ `at` trägt nicht bei. `PRS-CT-01` führt die Grenze `validTo` gleich `at`; `RecordPlannedAccess` und der Fall der
-   Quelle folgen.
+   ≤ `at` trägt nicht bei. `PRS-CT-01` führt die Grenze `validTo` gleich `at`; `RecordPlannedAccess.planned` nutzt den
+   übergebenen Zeitpunkt für den Vergleich.
 10. **Mittel des Aufrufers der Fälle von `ProcessExecution`:** `ProcessExecutionContract.kt` (`blf-testing`,
     `src/main`) verlangt vom Aufrufer `ProcessEngineFixture` mit `restart()` (`PRC-CT-04`, Neustart von Engine und
-    Worker) und `setReachable(Boolean)` (`PRC-CT-06`, Engine nicht erreichbar). `SPEC-454` Nr. 12 nennt den Ersatz von
-    `ProcessStepPort` mit vorgegebenen Antworten und Aufrufjournal, „der Aufrufer die Engine“, und in a) die
-    Wartezeit; Neustart und Erreichbarkeit nennt kein Satz. `SPEC-429` Nr. 11 e) und `SPEC-455` Nr. 7 führen die
-    Mittel ihrer Fälle.
+    Worker) und `setReachable(Boolean)` (`PRC-CT-06`, Engine nicht erreichbar).
     Register: `BEO-ALL/mittel-des-aufrufers-der-faelle-ohne-spezifikation`.
     **Festgelegt** (slice-558 §3, F75, 2026-12-18) in dem neuen `SPEC-454` Nr. 12 f): Der Einstieg der Fälle
     verlangt `ProcessEngineFixture` mit `restart()` und `setReachable(erreichbar)`; ohne sie lässt er sich nicht rufen,
     die Signatur bleibt. Wirft ein Mittel, ist der Fall `ERROR` (nicht ausführbar, `SPEC-081`).
-Die KDocs von Nr. 5 bis 8 nennen das Ist ohne Nummer dieses Slice (der Fall von Nr. 9 trägt keinen Tag);
-die Angleichung löst sie auf (Regel 7 des Eintrags „seit slice-424“ in
-`wave-011-testabdeckung` §5).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -193,7 +159,7 @@ die Angleichung löst sie auf (Regel 7 des Eintrags „seit slice-424“ in
   [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md)
   mit der Signatur aus diesem
   Slice.
-- Keine Fälle anderer Module und keine Fälle ohne Tag aus dem Bestand von `blf-testing` — die trägt
+- Über Nr. 9 hinaus keine Fälle anderer Module und keine Fälle ohne Tag aus dem Bestand von `blf-testing` — die trägt
   [slice-447](../done/wave-011-testabdeckung/slice-447-bestandsfaelle-ohne-kennung-von-blf-testing-taggen.md).
 - Keine Änderung der Fragen von slice-412 über Nr. 2 hinaus (Q2, Reaktivierung des Mandanten) — der Slice entscheidet
   allein den Fall des unbekannten `adapterType`.
@@ -210,19 +176,19 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
   Spezifikation die Reaktion nennt, steht sie in `spec/specification.md` (`SPEC-443`, `SPEC-357`, `SPEC-336`,
   `SPEC-087`, `SPEC-236`, `SPEC-120`, `SPEC-235`, `SPEC-440`, `SPEC-455`, `SPEC-429`, `SPEC-299`, `SPEC-388`,
   `SPEC-454`), ohne ADR und Slice im Text.
-- [ ] Angleichung: Hauptcode und Fälle stimmen mit der Festlegung je Nummer überein; je Nummer trägt der Fall den Tag
-      der festgelegten Stelle. Eine Mutation je geänderter
+- [x] Angleichung: Hauptcode und Fälle stimmen mit der Festlegung je Nummer überein; je Nummer trägt der Fall den Tag
+      der geprüften Stelle. Nr. 6 hält den in §1 beschriebenen Zwischenstand im KDoc. Eine Mutation je geänderter
       Reaktion wird in einem eigenen Arbeitsbaum rot gesehen.
-- [ ] Nr. 9 ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt alle
+- [x] Nr. 9 ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt alle
   E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit.
-- [ ] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -235,19 +201,89 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` | keine | die Festlegungen stehen dort (slice-558) |
-| `blf/testing/blf-testing/src/test/` (`ObjectPortDeletionReplayTest`, `OperatorBindingAdoptionTest`, `TenantAllowlistCatalogTest`, `ContractReportTest`, `ObjectPortMutationBoundaryTest`, `EngineContractsTest`) | update | die Fälle der Nummern 1 bis 8, ihre KDocs und Tags |
+| `blf/testing/blf-testing/src/test/` (`ObjectPortDeletionReplayTest`, `OperatorBindingAdoptionTest`, `TenantAllowlistCatalogTest`, `ContractReportTest`, `ObjectPortMutationBoundaryTest`, `EngineContractsTest`) | update | die Fälle der Nummern 1 bis 8 und 10, ihre KDocs und Tags |
 | `blf/core/blf-security/src/main/`, `blf/core/blf-engine/src/main/` | read | Nr. 1, 2 und 5 bestätigen das Ist (F70, F46, `SPEC-236` Nr. 5); ein roter Fall ist eine Planänderung |
-| `blf/testing/blf-testing/src/testFixtures/` (Doubles, `MemoryAccessSources`) | update | Nr. 1 Gegenfall im anderen Mandanten, Nr. 7 kein gehaltener Aufrufer nach dem Fall, Nr. 8 kein `teil`, Nr. 9 `planned` mit `at` |
+| `blf/testing/blf-testing/src/testFixtures/` (Doubles, `MemoryAccessSources`) | update | Nr. 4 Brokerprobe, Nr. 9 `planned` mit `at` |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProcessExecutionContract.kt` | update | Nr. 10: KDoc von `ProcessEngineFixture` nennt Pflicht und Wirkung der Mittel nach `SPEC-454` Nr. 12 f); die Signatur bleibt |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AccessSources.kt`, `tools/repo/ports/signaturstand.txt` | update | Nr. 9: `planned` nimmt `at` (`SPEC-388` Nr. 1 e) (2)); Signaturstand mit `make port-signaturen-schreiben` |
 | `blf/core/blf-policy/src/main/` (`ModelRightsChangeGuard`) | update | Nr. 9: ruft `planned` mit `RightsChange.at` (`SPEC-386` Nr. 4 c)) |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/PlannedRelationSourceContract.kt` | update | Nr. 9: `PRS-CT-01` mit `validTo` gleich `at` (nicht geliefert) und nach `at` (geliefert) |
 | `iam/application/open-iam-access/src/test/` (`AccessSourcesContractTest`), `iam/application/open-iam-access/src/main/` (`RecordPlannedAccess`) | update | Nr. 9: `RecordPlannedAccess` mit `at`, der Fall der Quelle mit Tag `SPEC-388` |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ContractCases.kt` (`runCases`, neu `ContractEnvironment`), Integrationsaufbauten mit eigener Testinstanz außer der Datenbank | update | Nr. 4: Probe der Testinstanz vor und nach dem Fall, das Kriterium `IOException` entfällt (slice-558 §3, F72) |
-| `GuardFixture.kt`, `ModelRightsGuardWorld.kt`, `AccessReadDurchstichTest.kt`, `AccessSourcesContractDurchstichTest.kt` | update | Nr. 9: Umsetzungen und Aufrufer von `planned` mit `at` |
+| `GuardFixture.kt`, `UnknownCausesGuardTest.kt`, `ModelRightsGuardWorld.kt`, `PendingValueRightsTest.kt`, `AccessReadDurchstichTest.kt` | update | Nr. 9: Umsetzungen und Aufrufer von `planned` mit `at` |
 | `PseudonymKeyContract.kt` | update | Nr. 4: nutzt dieselbe Einstufung; ein vom Fall erwarteter Ausfall bleibt erwartet |
-| Aufbauten der Vertragsfälle mit Keycloak und mit dem Broker | update | Nr. 4: setzen `ContractEnvironment` um |
+| `ProvisioningTargetContract.kt`, `IdentitySourceContract.kt`, `KeycloakZiel.kt`, `MessagingContract.kt`, `MessagingFixtures.kt`, `MemoryBroker.kt` | update | Nr. 4: Probe der Testinstanz und Abgrenzung von Fehlern der Mittel |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| `referenzanwendung/` (`Basiskomposition.kt`) | update | Bei Nr. 9 entfällt die Uhr am Konstruktor von `RecordPlannedAccess`. Vor dem Review läuft zusätzlich `make e2e-embedded`. |
+| `ContractReport.kt`, Aufbauten und Ausfallfälle von Schlüssel-, Tresor-, Rollen-, Archiv-, Prozess- und Observability-Ports | update | Nr. 4 und 8, Ausfall vor Nachprobe aufheben, Fehler des Aufbaus trennen, `ERROR` ohne `teil` |
+| `docs/user/eigenen-adapter-schreiben.md`, `harness/README.md`, `harness/sensors/` | update | Öffentliche Verträge und Läufe nachziehen |
+
+**Nacharbeit zum [Review](../../../reviews/2026-12-29-slice-446.md) vom 2026-12-29.** Für Nr. 4 und 8 prüfen die
+Fälle auch den abweichenden Adapter und die gestörte Testinstanz. Die Signaturen bleiben gleich.
+
+| Befund und Dateien | Erwartung im Unit-Test | Rote Mutation |
+|---|---|---|
+| F-1 · `ObservabilityContract.kt`, `EngineContractsTest.kt` | `SPEC-087`, `SPEC-455` Nr. 7 · Export im Fall und im Hintergrund sowie Kontextmittel ergeben bei Ausnahme `ERROR`, der Fehler im Adapterblock ergibt `FAIL` | Export oder Kontextmittel ungeschützt, Exportfehler zum Orakelbruch machen, Block als Mittel einstufen |
+| F-2 · `ProvisioningTargetContract.kt`, `MemoryProvisioningTarget.kt`, `ProvisioningTargetCapabilityTest.kt` | `SPEC-299` Nr. 2 d) (1) · Ziel nach `TGT-CT-01` wieder lesbar, auch nach Orakelbruch | Lesefehler bestehen lassen |
+| F-2 · `MessagingContract.kt`, `MemoryBroker.kt`, `EngineContractsTest.kt` | `SPEC-299` Nr. 2 d) (1), `SPEC-429` Nr. 11 · vor der Nachprobe laufen die angehaltenen Knoten und Verbraucher, die Ziele sind lesbar und wiederhergestellt. Der dauerhaft entfernte Knoten bleibt entfernt. | Knoten, Verbraucher, Leserecht oder Ziel nicht wiederherstellen |
+| F-3 · `ContractCases.kt`, `EngineContractsTest.kt` | `SPEC-299` Nr. 2 c), `SPEC-429` Nr. 14 b) · bei fehlerhafter Annahme von `REQUIRED` ist `MSG-CT-10` ein `FAIL` mit dynamischem Teilvermerk | dynamischen Vermerk auf bestandene Fälle beschränken |
+
+**Nacharbeit zur [Nachschau](../../../reviews/2026-12-29-slice-446-nachschau.md) F-2.** Wirft das Mittel nach der
+Zustandsänderung, meldet der Fall `ERROR` mit der Ursache (`SPEC-087`). `duringOutage` in `ContractCases.kt` schützt
+bereits den Aufruf des Mittels. Auch `refusesPublish` in `MessagingContract.kt` nutzt diesen Ablauf.
+`EngineContractsTest.kt` prüft die Wiederherstellung vor der Nachprobe (`SPEC-299` Nr. 2 d) (1)).
+
+| Störung mit anschließender Ausnahme | Erwartung an die Nachprobe | Rote Mutation |
+|---|---|---|
+| `MSG-CT-02` · Speicher voll | Speicher frei | Speicher vor dem geschützten Block sperren |
+| `MSG-CT-02`, `MSG-CT-12` · Broker unerreichbar | Broker erreichbar | Verbindung vor dem Block trennen |
+| `MSG-CT-06`, `MSG-CT-07`, `MSG-CT-14` · Verbraucher angehalten | Verbraucher laufen | Verbraucher vor dem Block anhalten |
+| `MSG-CT-10` · Leserecht entzogen | Ziele lesbar | Leserecht vor dem Block entziehen |
+| `MSG-CT-13` · zweiter Knoten angehalten | Beide angehaltenen Knoten laufen | Knoten vor dem Block anhalten |
+
+**Nacharbeit zur [Verifikation](../../../reviews/2026-12-29-slice-446-verifikation.md) V-1.** Nr. 4 und 8 prüfen
+die Einstufung am öffentlichen Einstieg der betroffenen Kataloge. Nach `SPEC-087` erhält eine unerwartete
+Adapterausnahme `FAIL` mit Klasse und Meldung. Eine gescheiterte Transaktion mit `UNAVAILABLE` oder
+`OUTCOME_UNKNOWN` und ein Fehler des Mittels ergeben `ERROR` ohne Teilvermerk (`SPEC-299` Nr. 2 c)).
+Die Unit-Fälle in `EngineContractsTest.kt` und `AdapterFailureTest.kt` laufen zur Gegenprobe mit den bisherigen
+Verträgen im getrennten Arbeitsbaum. `MemoryContracts.kt` lässt die Kontrolle des Schreibzählers ersetzen.
+
+| Vertrag und Fall | Erwartung | Rote Mutation |
+|---|---|---|
+| `MessagingContract.kt` · `MSG-CT-10`, `-12`, `-13`, `-14` | `verify` mit unerwarteter Ausnahme ergibt das Urteil nach Nr. 4. Bei `FAIL` behält `-10` den Teilvermerk. | Ausnahme als fehlendes Ergebnis melden |
+| `MessagingContract.kt` · `MSG-CT-02`, `-13` | Gewöhnlicher Laufzeitfehler bei `publish` erfüllt das Orakel. Andere Ausnahmen und Ausfälle der Transaktion erreichen den Bericht. | Nur den Typ `RuntimeException` prüfen |
+| `ObservabilityContract.kt` · `OBS-CT-04` | Der Bericht unterscheidet beim zweiten Abmelden den Fehler des Adapters von einer gestörten Transaktion. | Nur den Erfolg der Abmeldung prüfen |
+| `IdentitySourceContract.kt`, `IamCaseHelpers.kt` · `SRC-CT-02`, `-03`, `-04` | Die leere Grundmenge und das gestörte Lesen verlangen den fachlichen Code. Bei `fieldKeys` bleibt ein Fehler des ersten Aufrufs sichtbar. | Transaktionsfehler als falschen Code oder instabile Schlüssel melden |
+| `ProvisioningTargetContract.kt` · `TGT-CT-06` | Verlust der Antwort erlaubt die Wiederholung. Fehler beim Lesen des Schreibzählers und Transaktionsausfälle ergeben `ERROR`. | Jede Ausnahme als verlorene Antwort behandeln |
+
+**Bestandsabgleich vor Code.** `AccessSourcesContractDurchstichTest` führt den Katalog der Verantwortungsquelle.
+Der einzige direkte Durchstich von `planned` ist in `AccessReadDurchstichTest`. `MessagingContract.run` wird im
+Bestand mit `MemoryBroker` aufgerufen. Die Integration mit realem Ziel läuft über `KeycloakZiel`.
+Die Testdaten von `PlannedAccess.reserve` unterscheiden die beiden festen Beziehungsarten des Katalogs.
+Die eine endet am Prüfzeitpunkt und die andere danach. Der Fall in A prüft beide mit demselben Aufruf.
+Die Reihenfolge der Einrichtung spielt keine Rolle. Die Fixture behält ihre Signatur.
+
+| Testdatei | Methoden vor Code | Kennungen im Bestand | Erwartung im betroffenen Fall |
+|---|---:|---|---|
+| ObjectPortDeletionReplayTest | 3 | SPEC-441, SPEC-443 | SPEC-443 Nr. 7 |
+| OperatorBindingAdoptionTest | 3 | SPEC-357 | SPEC-357 Nr. 2 |
+| TenantAllowlistCatalogTest | 10 | SPEC-041, SPEC-336 | SPEC-336 Nr. 4, SPEC-041 |
+| ContractReportTest | 9 | SPEC-081, SPEC-087 | SPEC-087, SPEC-299 Nr. 2 c) und d) |
+| ObjectPortMutationBoundaryTest | 21 | SPEC-125, SPEC-235, SPEC-341, SPEC-386, SPEC-388, SPEC-440, SPEC-441, SPEC-443 | SPEC-236 Nr. 5, Zwischenstand Nr. 6 ohne Tag der endgültigen Regel |
+| EngineContractsTest | 9 | SPEC-081, SPEC-299, SPEC-429, SPEC-454, SPEC-455 | zusätzlich SPEC-087, Nr. 10 mit SPEC-454 Nr. 12 f) |
+| AccessSourcesContractTest | 14 | SPEC-304, SPEC-314, SPEC-388 | SPEC-388 Nr. 1 e) (2) |
+| AccessReadDurchstichTest | 3 | SPEC-315, SPEC-388 | SPEC-388 Nr. 1 e) (2) |
+| UnknownCausesGuardTest | 15 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), SPEC-386, SPEC-388, SPEC-392 | Prüfzeitpunkt nach SPEC-388 Nr. 1 e) (2) |
+
+**Benannt statt gebaut.** Die Tabelle prüft aus dem Löschumfang den Digest und die historische Tokenreferenz,
+aus den Unterschriften die Zulassung beim nächsten Aufruf und die Integrität beim Laden, aus dem eigenen Adapter
+die Fehlersemantik und aus der Prüfung eigener Vorteile den Beitrag einer Vormerkung. Die übrigen Boundary- und
+Negative-Kriterien der Anforderungen im Bezug sind hier ungehalten, darunter die fachlichen Löschfolgen (Nr. 6),
+Brokerbetrieb und Provisionierung, Freigabe und Audit, Release-Freigabe, Rückführung und weitere Rechtewirkungen.
+Die Angleichung in §2 gilt für die in §1 abgegrenzten Reaktionen. Nr. 6 belegt den Zwischenstand.
+Gelesen wurden auch `OperatorBindingOperationsTest` (Aufbau mit Profil unter `keycloak`), die F46 bis F48,
+F70 und F72 bis F75 aus slice-558 §3 und das Planreview. Die Fälle zu `removing` und `DerivedEffectGuard`
+bleiben bei den in §1 benannten Trägern.
 
 ### Satz, Teststufe und rote Mutation
 
@@ -256,13 +292,13 @@ Aussagen-Berührung steht hier gar nicht.
 | 1 · Entzug nach `subjects` im Mandanten | Unit · Altbestand ohne Wert und dieselbe Kennung im zweiten Mandanten | Inhalt durchsuchen oder Mandantenfilter entfernen |
 | 2 · Quellbindung braucht ein passendes Profil | Unit · `ghost` ohne Profil und Connector-Kennung mit Profil | Profilprüfung entfernen |
 | 3 · Ein neuer Aufruf nutzt den aktuellen Stand, jede Unterschrift ihre Version | Unit · beide Ziele der folgenden Tabelle | Stand wiederverwenden oder beide Unterschriften gegen die erste Liste prüfen |
-| 4 · Ausfall, Adapterfehler und Probe vor und nach dem Fall | Unit · sechs Berichtsfälle aus slice-558 §3 F72, Integration · Keycloak und Broker | fünf Mutationen aus F72 |
+| 4 · Ausfall, Adapterfehler und Probe vor und nach dem Fall | Unit · sechs Berichtsfälle aus slice-558 §3 F72, Integration · Keycloak, Unit · Broker, Fälle zu Vorprobe, Nachprobe und Vertragsbruch getrennt | fünf Mutationen aus F72 |
 | 5 · Historisches Token ohne Tresor sperrt das Löschen, die Historie bleibt | Unit · Löschung ohne gebundenen Tresor | historische Tokenreferenz überspringen |
 | 6 · Sperre bis zur Anbindung von `removing` | Unit · teilnehmerpflichtiger Typ | Sperre entfernen |
 | 7 · Kein wartender Aufrufer nach Fallende | Unit · voller Puffer | bei vollem Puffer warten |
 | 8 · Ganze Zeile und nicht ausführbarer Fall ohne `teil` | Unit · Bericht des Doubles | `teil` bei `ERROR` setzen |
-| 9 · Prüfzeitpunkt und Grenze des vorgemerkten Zugriffs | Unit · Guard, Quelle und `PRS-CT-01`, E2E · Durchstiche aus der Dateitabelle | Zeitvergleich entfernen oder bei Gleichheit liefern |
-| 10 · Pflichtmittel der Engine, Ausnahme eines Mittels ergibt `ERROR` | Unit · `PRC-CT-04` mit werfendem `restart()` | Ausnahme als `FAIL` werten |
+| 9 · Prüfzeitpunkt und Grenze des vorgemerkten Zugriffs | Unit · Guard, Quelle und `PRS-CT-01`, E2E · Durchstiche aus der Dateitabelle | Zeitvergleich entfernen, bei Gleichheit liefern, Prüfzeit verändern, Vormerkung zur bestehenden Beziehung zählen |
+| 10 · Pflichtmittel der Engine, Ausnahme eines Mittels ergibt `ERROR` | Unit · `PRC-CT-04` und `PRC-CT-06` mit werfenden Mitteln | Ausnahme als `FAIL` werten |
 
 Die Fitness Function von [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) prüft
 die Form und Mutationen am Werkzeug mit `make spec-abdeckung-selbsttest`, den Bestand mit `make spec-abdeckung`.
@@ -336,34 +372,128 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Nr. 9 ändert `blf-api` (Signatur von `planned`) und den Hauptcode von `blf-policy` und `open-iam-access`; dann
-  ändern sich die Stempel jeder Einheit, die diese Module im Klassenpfad nennt.
-- Nr. 1, 4, 7, 8, 9 und 10 ändern `blf/testing/blf-testing/src/main/` oder die Doubles; dann ändern sich die Stempel
-  der Einheiten, die `blf-testing` im Klassenpfad nennen.
-- Nr. 5 und [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md)
-  (Nr. 2 und
-  Nr. 13) ändern dieselbe Stelle `SPEC-236` Nr. 5; getrennt entschieden, widersprächen sie sich. Gemeinsam
-  festgelegt in `SPEC-236` Nr. 5 und Nr. 8 (slice-558).
-- Nr. 2 und
+- **Nr. 9, veraltete Stempel nach dem Wechsel von `planned` — entfallen.** Die Testläufe auf beiden JDKs
+  erfassten den geänderten Klassenpfad von `blf-api`, `blf-policy` und `open-iam-access`. Der Vergleich mit
+  den Eingängen des gemeinsamen Stands und `make stempel-check` bestätigen die Stempel aus §7.
+- **Nr. 1, 4, 7 bis 10, veraltete Stempel der Nutzer von `blf-testing` — entfallen.** Nach der Änderung
+  liefen beide Testkits sowie die Integrationen von Archiv, Persistenz und Keycloak. Auch die beiden
+  Generatorstempel sind gültig.
+- **Nr. 5, widersprechende Tresorregeln — entfallen.** `SPEC-236` Nr. 5 und 8 gilt auch für
+  [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
+  Eine historische Tokenreferenz ohne gebundenen Tresor stoppt die Löschung. Beide Versionen bleiben erhalten.
+- **Nr. 2, widersprechende Regeln für die Quellbindung — entfallen.** Für Q1 von
   [slice-412](../open/slice-412-offene-fragen-der-betreiberbindung-entscheiden.md)
-  Q1 ändern denselben Satz von `SPEC-357` Nr.
-  2; getrennt entschieden, widersprächen sie sich. Gemeinsam festgelegt in `SPEC-357` Nr. 2 (slice-558, F46).
+  gilt dieselbe Festlegung aus `SPEC-357` Nr. 2. Ein Quellprofil darf eine Connector-Kennung tragen.
+  Für den unbekannten Typ `ghost` fehlt ein Profil, daher scheitert die Bindung.
 
 ## 7. Closure-Notiz
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
-§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
-formulieren — sonst zählt das Register zwei Namen getrennt) ·
-`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
-Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
-wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
-Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
-diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
-aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
-(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
-übernimmt).
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+**Was funktioniert hat.** `ContractCases.kt` prüft in `observe` die Erreichbarkeit vor dem Fall und vor dem
+Schließen. Eine negative Nachprobe ergänzt die Diagnose eines Vertragsbruchs. War der Fall erfolgreich,
+ergibt die fehlgeschlagene Probe `ERROR`. Bei `FAIL` bleibt ein dynamischer Teilvermerk erhalten, bei
+`ERROR` entfällt er. Die [Anleitung](../../../user/eigenen-adapter-schreiben.md) erläutert, wie der
+Adapterentwickler den Fehler am Adapter von einer Störung des Aufbaus unterscheidet.
+
+`ModelRightsChangeGuard` übergibt `RightsChange.at` an `planned`. In `RecordPlannedAccess.kt` endet eine
+Vormerkung mit `valid_to` genau an dieser Grenze. In `PRS-CT-01` bleibt von zwei Vormerkungen am ersten Ende
+nur die eine Sekunde länger gültige übrig. Eine zweite Uhr in der Basiskomposition entfällt.
+
+**Was anders lief.** Das [Review](../../../reviews/2026-12-29-slice-446.md) fand Fehler bei Export und
+Kontextmittel, bei der Wiederherstellung vor der Nachprobe und beim Teilvermerk. Die
+[Nachschau](../../../reviews/2026-12-29-slice-446-nachschau.md) zeigte, dass ein Mittel zuerst den Broker
+abschalten und dann werfen kann. `duringOutage` schützt deswegen schon das Abschalten. Die
+[Verifikation](../../../reviews/2026-12-29-slice-446-verifikation.md) bestätigt F-1 bis F-3. Sie fand
+außerdem in vier Katalogen abgefangene Ausnahmen. So konnte ein Transaktionsausfall bei `publish` den
+erwarteten Versandfehler vortäuschen. Die [Nachverifikation](../../../reviews/2026-12-29-slice-446-nachverifikation.md)
+schließt V-1 für diese Kataloge.
+
+**Lerneintrag, ergänzte Fälle in `make test`.** Ein Gegenfall am gemeinsamen Bericht erreicht die Fangstelle
+im Katalog nicht. `EngineContractsTest` und `AdapterFailureTest` lösen die Fehler über die öffentlichen
+Kataloge aus. Vor der Korrektur scheiterten auf JDK 21 und 25 je drei Methoden in jeder Klasse. Jetzt
+unterscheiden sie am Bericht den erwarteten Fehler, die unerwartete Adapterausnahme mit Klasse und Meldung
+und den Ausfall der Transaktion. Die Gegenproben zu F-2 prüfen zusätzlich den Zustand bei der Nachprobe.
+
+**Validierung.** Der Validator verglich die Anleitung mit den Ergebnissen zu `MSG-CT-10`, `TGT-CT-06` und
+`PRS-CT-01` sowie den Gegenproben. Entwickler können anhand des Berichts den Adapter korrigieren oder
+die Ausführbarkeit wiederherstellen und erneut prüfen. Ein Bau zweier eigener Adapter durch Dritte allein
+anhand der Anleitung steht als Abnahme von
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) aus.
+
+**Register.** Je ein Beleg für die
+[Ausnahmezuordnung](../observations/BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung/evidence/slice-446.md),
+[Wiederholung von F-2](../observations/BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder/evidence/slice-446.md)
+und die [Laufdauer](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-446.md)
+ergänzt die vorhandene Klasse. Neu erfasst sind die
+[aktive Störung vor der Nachprobe](../observations/BEO-ALL/ausfall-bleibt-bis-zur-nachprobe/evidence/slice-446.md)
+und der [verlorene Teilvermerk](../observations/BEO-ALL/teilvermerk-fehlt-bei-vertragsbruch/evidence/slice-446.md).
+Die [Wellen-Closure](../wave-004-kern.md) prüft T3 aus
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) erneut.
+
+**Folge-Slices.** Bei Nr. 6 bleibt die Sperre ein Zwischenstand.
+[slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) bindet
+`MutationParticipant.removing` an und entfernt Sperre und Fall gemeinsam.
+[slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) trägt die Prüfung
+eigener Vorteile in Zielen. Alle Risiken aus §6 sind entfallen.
+
+**Laufbelege.** Der Zusatzlauf von `make e2e-embedded` vor dem Review auf `2b3bc2fc5` endete nach 1460 s
+mit Exit 0 und 392 bestandenen Fällen. Die drei Mutationsgruppen im getrennten Arbeitsbaum ergaben für
+alle zehn Nummern die erwarteten Fehler auf beiden JDKs. Die Berichte der Verifikation belegen auch die
+roten Gegenproben der Nacharbeit.
+
+Auf dem Merge `b036b8a30` mit `2078f632b` endete
+`make test contract-test integration-test spec-abdeckung stempel-check gates` mit Exit 0.
+44 Testeinheiten und 602 Vertragsfälle bestanden. `make stempel-check` bestätigte alle Integrations- und
+Generatorstempel. `make process-proof-check` prüfte je JDK 3955 Formen ohne Befund. `make umzugsbilanz`
+bestätigte den Erhalt beider Fälle aus §3. `3429882ba` enthält die erzeugten Stempel, Messdateien und die
+[Matrix](../../../developer/spec-abdeckung.md) mit 4614 Fällen mit Kennung, 589 Festlegungen ohne Nachweis
+und null Formbefunden.
+
+### E2E-Läufe der Closure
+
+Die Targets folgen aufeinander gemäß `SPEC-542` Anm. 10 Nr. 6 b) und
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
+Der Abgleich mit `main` auf `1b99bff4a` betrifft seit `2078f632b` nur Markdown unter `docs/`.
+Für diese Änderungen gilt die Ausnahme in Nr. 6 b).
+
+Der erste Embedded-Versuch ab 12:54:31 MEZ endete nach 1533 s mit Abbruch (Exit −2). Beim Abbau eines
+Containers lieferte das Lesen von `memory.peak` den Betriebssystemfehler `ENODEV`. Die erste Anfrage
+hatte 0,069 s bis zum Start benötigt. Dieser Versuch zählt nicht als Nachweis. Die Tabelle nennt die
+beiden vollständigen Läufe ab der erneuten Anfrage um 13:29:02 MEZ.
+
+| Target | Commit | Exit | Fälle | Wartezeit ab erster Anfrage | Laufzeit |
+|---|---|---|---|---|---|
+| `make e2e-embedded` | `3429882ba` | 0 | 402 | 0,048 s | 1508 s |
+| `make keycloak-e2e-embedded` | `3429882ba` | 0 | 15 | 0,172 s | 196 s |
+
+Beide Läufe zusammen dauerten 1704 Sekunden. Der Rechner hat 20 logische CPUs und rund 31 GiB RAM.
+Nach 2 GiB Reserve blieben rund 29 GiB für gemeinsame Reservierungen. Je Scope galten 300 % CPU, 3 GiB RAM,
+kein Swap und 3600 s Zeitlimit. PostgreSQL erhielt 200 % und 1 GiB, jedes Archiv 100 % und 512 MiB.
+Embedded reservierte mit vier Archivplätzen 6 GiB. Für den zweiten Lauf mit zwei Archivplätzen und
+Keycloak (200 % und 1,5 GiB) waren es 6,5 GiB. Die CPU-Limits galten je Scope und Dienst nach
+[ADR-0240](../../adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
+
+Mit Embedded überschnitten sich zeitweise folgende Läufe und Prüfungen.
+
+- slice-168 mit `make docs-check-host`
+- slice-563 mit `make e2e-embedded`
+- slice-704 mit `make test process-proof-check`, `make docs-check-host` und `make test`
+- slice-738 mit `make port-signaturen-check test contract-test integration-test spec-abdeckung stempel-check gates`,
+  `make docs-check-host gates`, `make architecture-check architecture-fixtures docs-check-host gates` und
+  `make e2e-embedded`
+- slice-745 mit `make docs-check-host`, `make test contract-test integration-test spec-abdeckung gates` und
+  einer Gegenprobe mit `make test`
+
+Ab 13:35:43 MEZ liefen die drei Embedded-Targets für slice-446, slice-563 und slice-738 gleichzeitig.
+
+Während des Keycloak-Laufs liefen zeitweise `make e2e-embedded` von slice-563 und slice-738 sowie
+`make test` von slice-704 im Arbeitsbaum und in der getrennten Gegenprobe.
+
+Die [Paarversuche](../../adr/belege/0239/README.md) zu
+[ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) belegen die Isolation der
+Arbeitsbäume, Gradle-Ablagen, Berichte, Compose-Projekte, Ports, Netze und Volumes für das Rechnerprofil.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

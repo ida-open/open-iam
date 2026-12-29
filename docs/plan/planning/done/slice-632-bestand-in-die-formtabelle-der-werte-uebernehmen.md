@@ -175,7 +175,7 @@ der Isolationsstufe in B8 auf `7cba7376c`, und macht ihren Fall rot.
 - Der Lauf kennt den Zustand der Schlüssel nicht und übernimmt auch Formen eines vernichteten Schlüssels.
   `PURGE_KEY_FORMS` entfernt sie danach: Ohne die `pfv_` eines Attributs kann dieser Lauf dort nicht abgeschlossen
   sein, weil `removeForms` beide Tabellen liest. Den Nachweis führt
-  [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md),
+  [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md),
    B16a und B16b.
 
 **Lauf von Hand:** `make value-form-upgrade` auf Commit `7cba7376c` an PostgreSQL 19 mit der Vorgabe
@@ -280,7 +280,7 @@ Anwendung ein und füllt sie in einer Transaktion aus dem Bestand. Läuft noch e
   Verifikation fuhr 36 eigene Mutationen, alle rot, und den ganzen Weg über das Target. V-1 steht bei den Grenzen in §3.
 - **Nach dem Merge:** `make gates` auf `main`, `7d3053aa0`, Exit 0.
 - **Übergabe:**
-  [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
+  [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
   belegt mit B16a und B16b, dass Formen eines vernichteten Schlüssels nach der Übernahme entfernt werden.
   Bis dahin hält allein die Lesesicht sie aus Vergleichen heraus.
 - **Lerneintrag, benannte Lücke:** Eine Prüfung nach einer Sperre sieht nur dann den Stand, auf den sie gewartet hat,

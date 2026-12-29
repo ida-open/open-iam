@@ -10,6 +10,12 @@ Das Migrationspaar `issuer-rejection-upgrade` ergänzt den Zähler der Ausstelle
 PostgreSQL vergleicht den Katalog samt Fälligkeitsindex mit der Neuinstallation und prüft die Fortschreibung
 des Modulnachweises.
 
+Der PostgreSQL-Vertrag prüft die Schutzlage je Typ, Mitglied und Mandant. Gleichzeitige erste Vereinigungen
+am selben Schlüssel erhalten beide Urheber.
+
+Die Vertragsfälle des Keycloak-Connectors prüfen vor und nach jedem Fall die Erreichbarkeit über eine
+Benutzerabfrage an der Admin-API. Der Zugriff umgeht die gezielt eingespielten Störungen des HTTPS-Proxys.
+
 PostgreSQL liest nach Outbox-Bereinigung dieselbe Pseudonymform mit unterschiedlichen Positionsmengen erneut.
 
 Eine Integrationseinheit (`integration-<Projekt>-jdk<z>`) fährt den Quellsatz `integration` eines Adapters gegen die
@@ -262,6 +268,10 @@ Katalog von `auftrag-aktuell` als Ziel und dem Abbruch des Rückwegs bei einer A
 Vertragsfälle des Auftragsspeichers. Am Grundschema nach dem Rückweg von `vermerk-upgrade` installiert sie dessen
 Hinweg: Ein vorhandener Vermerk behält jedes Feld und führt keinen Auftrag, eine Wiederholung ändert nichts. Zwei
 gleichzeitige Übergänge warten auf einen offenen Schreiber, und genau einer richtet die Spalte ein.
+
+Die Löschung von Gleichheitsformen darf vor der Übernahme eine volle Gruppe aus der Formtabelle des geltenden Stands
+entfernen. Reicht diese Tabelle allein nicht, scheitert die Gruppe atomar. Nach der Übernahme erreicht sie die leere
+Gruppe über beide Ablagen hinweg und erhält die Formen des anderen Schlüssels. · seit slice-739
 
 Auf `formtabellen-vorher` übernimmt die Einheit den Bestand mit den Hinwegen `formtabelle-*` in die Formtabellen der
 Werte. Sie liest die Zeilen geltender und früherer Werte je Objekt, Attribut und Mandant und hält Klartext, Token und

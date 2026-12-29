@@ -13231,10 +13231,14 @@ Anm. 10: Teststufen.
      und nacheinander auf dem Stand, der nach `main` geht: nach dem letzten Merge von `main` in den Zweig und vor dem
      Merge nach `main`, nie gestempelt. Beleg ist Exit 0 je Target mit Commit in der Closure-Notiz. Ändert sich danach
      bis zum Merge nach `main` eine Datei außerhalb der Ausnahme, laufen sie erneut. Ein Diff ohne Auslöser fährt
-     keines. Die Reihenfolge gilt je Slice. E2E-Läufe verschiedener Slices dürfen sich bei nachgewiesener
-     Isolation und gemeinsam reserviertem CPU- und RAM-Budget des jeweiligen Rechners einschließlich der Testdienste
-     überschneiden. Fehlt der Nachweis, laufen sie nacheinander. Der Beleg nennt Rechnerprofil, Limits, gleichzeitig
-     laufende Targets und Laufzeit.
+     keines. Die Reihenfolge gilt je Slice. E2E-Läufe verschiedener Slices dürfen sich überschneiden, wenn die
+     Isolation und der Parallelbetrieb je Target-Paar auf dem jeweiligen Rechner nachgewiesen sind. Fehlt der
+     Nachweis, laufen sie nacheinander. Der Runner reserviert den RAM einschließlich der Testdienste gemeinsam
+     im Budget des Rechners und prüft zusätzlich, ob nach Abzug der Reserve genug RAM verfügbar ist. Er setzt
+     und prüft CPU-Limits je Scope und Dienst. CPU-Überbuchung ist zulässig. Der Runner summiert die CPU-Limits
+     weder zur Reservierung noch als Startbedingung. Er beobachtet die tatsächliche CPU-Nutzung und Drosselung
+     je Scope und Dienst. Bei Engpässen passt der Betreiber die CPU-Limits oder die Parallelität an. Der Beleg
+     nennt Rechnerprofil, Limits, gleichzeitig laufende Targets, Wartezeit bis zum Start und Laufzeit.
    - c) **Welle-Closure:** alle E2E-Targets auf einem frischen Klon des Closure-Stands und, wenn es eine Einheit nach
      Nr. 2 oder Nr. 8 b) gibt, `make integration-test`.
    - d) **Release:** Das Release-Gate fährt die Einheiten nach Nr. 2 und Nr. 8 b) ohne Stempel und jedes Target der
@@ -37729,3 +37733,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-27 | Referenzanwendung: regulärer Start der Basiskomposition in eigener JVM, REST-Adapter für beide Kompositionen und externe Abnahme am Dienst. Portfälle ohne REST-Vertrag bleiben erhalten. |
 | 2026-12-28 | E2E-Läufe verschiedener Slices bei belegter Isolation und reserviertem Rechnerbudget zulassen (SPEC-542 Anm. 10 Nr. 6 b)). |
 | 2026-12-29 | Abweisungen je Aussteller bei abweichenden Uhren und Rücksprüngen (SPEC-352 Nr. 7 c) bis f), `SEC-112`, `E2E-056`). Ende und Zahl bleiben je Fenster fest, ein zusammengefasstes Fenster bleibt geschlossen. Der Zeitbereich reicht vom frühesten bis zum spätesten Messwert der Abweisungen oberhalb der Zahl ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)). |
+| 2026-12-29 | E2E-Läufe verschiedener Slices reservieren gemeinsam RAM. CPU-Limits gelten je Scope und Dienst. Überbuchung ist zulässig. Der Beleg trennt Wartezeit und Laufzeit (SPEC-542 Anm. 10 Nr. 6 b)). |

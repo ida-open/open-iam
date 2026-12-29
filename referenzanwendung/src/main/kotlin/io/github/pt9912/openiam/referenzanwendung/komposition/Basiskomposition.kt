@@ -144,6 +144,7 @@ import io.github.pt9912.openiam.blf.security.adapter.driving.IssuerRejectionWork
 import io.github.pt9912.openiam.blf.security.rejection.IssuerRejections
 import io.github.pt9912.openiam.blf.security.rejection.RejectionLimits
 import io.github.pt9912.openiam.blf.security.adapter.driving.PseudonymizationRunWorker
+import io.github.pt9912.openiam.blf.security.pseudonym.DefaultPseudonymizationRuns
 import io.github.pt9912.openiam.blf.security.pseudonym.DefaultReidentification
 import io.github.pt9912.openiam.blf.security.pseudonym.GrantLifetime
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymEqualityForms
@@ -286,6 +287,7 @@ class Basiskomposition(
     identityMarkArchive: PostgresArchive? = null,
     private val pseudonymKeys: PseudonymKeyProvider? = null,
     pseudonymKeyCheckInterval: Duration = PseudonymKeyWork.PSEUDONYM_KEY_CHECK_INTERVAL,
+    pseudonymRekeyBatchSize: Int = 500,
     typeArtifacts: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact> = emptyMap(),
     moduleParticipants: Map<String, MutationParticipant?> = emptyMap(),
     provisioningEnabled: Boolean = true,
@@ -309,14 +311,9 @@ class Basiskomposition(
 
     init {
         require(!modelPolicyBound || customPolicy == null) { "Bei registrierter Rolle gilt das Mandantenmodell" }
-        val pseudonymized = typeRegistry.snapshots.any { type ->
-            type.propertyDefinitions.any { it.pseudonymization != Pseudonymization.NONE }
-        }
-        if (pseudonymized && pseudonymKeys == null) {
-            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "PseudonymKeyProvider")
-        }
+        requirePseudonymizationStart(typeRegistry, pseudonymKeys, pseudonymKeyCheckInterval, pseudonymRekeyBatchSize)
         WorkAndRestoreSettings.validate(
-            pseudonymKeyCheckInterval, processWorkerThreads, eventCausesCleanupBatchSize, eventRetentionDays,
+            processWorkerThreads, eventCausesCleanupBatchSize, eventRetentionDays,
             restore, auditKeys, eventCausesCleanupInterval,
         )
     }
@@ -590,7 +587,7 @@ class Basiskomposition(
     /** Erneute Brokerprüfung für alle eingebundenen Rollen. */
     fun verifyCalculationBroker(): BrokerVerdict? = brokerReception?.verifyBroker()
 
-    private val identityGuard = IdentityMutationGuard(boundIdentity.records)
+    private val identityGuard = IdentityMutationGuard(boundIdentity.records, catalog::sourceTypeOf)
     private val pseudonymEquality = bindPseudonymEquality()
     private val identityPerson = identity?.let { PersonCreation() }
     private val organisationRoot = identity?.let {
@@ -646,7 +643,7 @@ class Basiskomposition(
         boundIdentity.assignmentRevision, catalog, typeRegistry.markings::portAccess, clock, standCauses,
     )
     private val accessParticipant =
-        AccessMutationParticipant(access, accessRecords, catalog, standCauses, events, clock)
+        AccessMutationParticipant(access, accessRecords, catalog, objectStore, standCauses, events, clock)
     private val provisioningParticipant = provisioningRecords?.let { records ->
         ProvisioningMutationParticipant(records, relations, catalog, checkNotNull(provisioningDesiredState), clock,
             audit)
@@ -731,6 +728,11 @@ class Basiskomposition(
         reidentificationGrantTtl,
     )
 
+    /** Die Laufübersicht bleibt auch bei Ausfall des Schlüsselanbieters verfügbar (SPEC-484). */
+    val pseudonymizationRuns = DefaultPseudonymizationRuns(
+        unitOfWork, authorization, counters, audit, clock, ledger, securityRecords, initialized, correlationIds,
+    )
+
     val queries: ObjectQueryPort = object : ObjectQueryPort by objects {}
     val rules: RuleCatalogPort = catalog
 
@@ -770,7 +772,7 @@ class Basiskomposition(
         }
         return ReferenceAccessReads(
             RecordEffectiveRoles(accessRecords, objectStore, requests),
-            RecordPlannedAccess(accessRecords, objectStore, clock, requests),
+            RecordPlannedAccess(accessRecords, objectStore, requests),
             RoleResponsibilities(objectStore, owners),
         )
     }
@@ -863,7 +865,7 @@ class Basiskomposition(
     val pseudonymizationWork: BackgroundWorkPort? = pseudonymKeys?.let { keys ->
         PseudonymKeyWork(
             unitOfWork, tenants, counters, securityRecords, typeRegistry.snapshots, keys, audit, clock,
-            initialized, pseudonymKeyCheckInterval,
+            initialized, pseudonymKeyCheckInterval, objects = objectStore, batchSize = pseudonymRekeyBatchSize,
             observability = engineObservability,
         )
     }
@@ -1207,6 +1209,25 @@ internal fun requireBaseStartupPorts(
     return identityRegistered
 }
 
+private fun CatalogView.sourceTypeOf(relationTypeId: String): String =
+    checkNotNull(relation(relationTypeId)).sourceTypeId
+
+private fun requirePseudonymizationStart(
+    typeRegistry: TypeRegistry,
+    pseudonymKeys: PseudonymKeyProvider?,
+    pseudonymKeyCheckInterval: Duration,
+    pseudonymRekeyBatchSize: Int,
+) {
+    val pseudonymized = typeRegistry.snapshots.any { type ->
+        type.propertyDefinitions.any { it.pseudonymization != Pseudonymization.NONE }
+    }
+    if (pseudonymized && pseudonymKeys == null) {
+        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "PseudonymKeyProvider")
+    }
+    PseudonymKeyWork.validateInterval(pseudonymKeyCheckInterval)
+    PseudonymKeyWork.validateBatchSize(pseudonymRekeyBatchSize)
+}
+
 private fun requireProvisioningStart(registered: Set<String>, provisioningEnabled: Boolean, assignmentBound: Boolean) {
     if (provisioningEnabled && "DerivedEffectGuard" in ProvisioningInitializationPorts(registered).requiredPorts()) {
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DerivedEffectGuard")
@@ -1218,7 +1239,6 @@ private fun requireProvisioningStart(registered: Set<String>, provisioningEnable
 
 private object WorkAndRestoreSettings {
     fun validate(
-        pseudonymKeyCheckInterval: Duration,
         processWorkerThreads: Int,
         eventCausesCleanupBatchSize: Int,
         eventRetentionDays: Int,
@@ -1226,7 +1246,6 @@ private object WorkAndRestoreSettings {
         auditKeys: AuditKeyProvider?,
         eventCausesCleanupInterval: Duration,
     ) {
-        PseudonymKeyWork.validateInterval(pseudonymKeyCheckInterval)
         ProcessWorker.validateThreads(processWorkerThreads)
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
         if (eventRetentionDays <= 0) {

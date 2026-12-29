@@ -21,6 +21,8 @@ import io.github.pt9912.openiam.blf.api.RegisteredRelation
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.StandCauseStore
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -71,6 +73,7 @@ import io.github.pt9912.openiam.iam.provisioning.OrderState
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningMutationParticipant
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningOrder
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningRecords
+import io.github.pt9912.openiam.iam.types.access.AccessTypeModule
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityArchiveStartup
 import io.github.pt9912.openiam.referenzanwendung.komposition.MarkReplay
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
@@ -84,7 +87,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** @spec SPEC-125 g) (8) Der Archivstart mit Auftrag ohne Kontotyp verlangt das installierte Modul. */
 class ProvisioningModuleStartTest {
     private val tenant = TenantId("werk-start")
     private val scope = TransactionScope.Tenant(tenant)
@@ -94,7 +96,7 @@ class ProvisioningModuleStartTest {
     private val database = MemoryDatabase()
     private val work = MemoryUnitOfWork(database)
     private val tenants = MemoryTenantRegistry(null)
-    private val types = Basiskomposition.registry()
+    private val types = Basiskomposition.registry(listOf(AccessTypeModule()))
     private val objects = MemoryObjectStore(null, types.snapshots.map { it.typeId }.toSet())
     private val relations = MemoryRelationStore(null)
     private val deletions = MemoryDeletionLog(null)
@@ -116,7 +118,21 @@ class ProvisioningModuleStartTest {
         }
         private val identity = stores.getValue("open-iam-identity")
         private val directory = RecordIdentityDirectory(identity, relations)
-        private val stands = MemoryStandCauseStore()
+        private val memory = MemoryStandCauseStore()
+        val written = mutableListOf<StandKey.Offers>()
+        var failAfterWrite = false
+        private val stands = object : StandCauseStore by memory {
+            override fun unite(tx: Transaction, tenantId: TenantId, stand: StandKey, causes: CauseSet) {
+                memory.unite(tx, tenantId, stand, causes)
+                if (stand is StandKey.Offers) {
+                    written += stand
+                    if (failAfterWrite) throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+                }
+            }
+        }
+
+        fun offers(type: String) = work.execute(scope) { tx -> memory.read(tx, tenant, StandKey.Offers(type)) }
+
         private val counters = MemoryCounterStore(null)
         private val auditLog = MemoryAuditLog(database, "werk")
         private val audit = ChainedAuditWriter(auditLog, "werk", clock)
@@ -150,7 +166,7 @@ class ProvisioningModuleStartTest {
         private val accessRecords = stores.getValue("open-iam-access")
         private val assignmentGate = AssignmentGate(objects, relations, accessRecords, events, audit, desired, clock,
             directory, revisions, AssignmentPeople.recorded(directory), accountRegistered = false, standCauses = stands)
-        private val accessParticipant = AccessMutationParticipant(assignmentGate, accessRecords, catalog, stands, events, clock)
+        private val accessParticipant = AccessMutationParticipant(assignmentGate, accessRecords, catalog, objects, stands, events, clock)
         private val participants = buildMap<String, MutationParticipant?> {
             put("open-iam-access", accessParticipant)
             put("open-iam-identity", participant)
@@ -194,6 +210,7 @@ class ProvisioningModuleStartTest {
 
     }
 
+    /** @spec SPEC-125 g) (8) Der Archivstart mit Auftrag ohne Kontotyp verlangt das installierte Modul. */
     @Test
     fun `Fehlendes Provisionierungsmodul hält vor der Anwendung des Auftrags ohne Kontotyp`() {
         val full = Composition(true)
@@ -302,6 +319,75 @@ class ProvisioningModuleStartTest {
         assertEquals(ModuleBinding.Complete, full.modules.deletionBinding())
         assertEquals(obj, work.execute(scope) { tx -> objects.find(tx, tenant, "identity", subject, false) })
         assertEquals(listOf(entry), deletions.list(tenant, Instant.MIN, null, 2).entries)
+    }
+
+    private fun seedOffer(id: UUID, type: String, responsible: String? = null): ObjectInstance {
+        val fields = buildMap {
+            put("name", TypedValue.Text(type))
+            put("relationTypeId", TypedValue.Text(type))
+            if (responsible != null) put("responsibleRelationTypeId", TypedValue.Text(responsible))
+        }
+        val offer = ObjectInstance(tenant, id, "access_offer", checkNotNull(types.snapshot("access_offer")).version, 1, fields)
+        work.execute(scope) { tx -> objects.insertFixture(tx, tenant, offer) }
+        return offer
+    }
+
+    private fun stored(offer: ObjectInstance) =
+        work.execute(scope) { tx -> objects.find(tx, tenant, offer.typeId, offer.id, false) }
+
+    private val deleted = CauseSet.of(setOf(CauseOrigin.OPERATION, CauseOrigin.DELETION), emptySet(), unknown = true)
+
+    /** @spec SPEC-423 Nr. 4 b) Beide Arten des gelöschten Angebots zählen auch bei einer weiteren Benennung. */
+    @Test
+    fun `der Archivstart vereinigt beide Angebotslagen genau einmal`() {
+        val app = Composition(false)
+        app.start()
+        seedIdentity()
+        val offer = seedOffer(UUID.randomUUID(), "membership", "owner")
+        val kept = seedOffer(UUID.randomUUID(), "backup", "owner")
+        deletions.append(DeletionEntry(tenant, offer.id, now))
+        app.start()
+        assertNull(stored(offer))
+        assertEquals(kept, stored(kept))
+        assertEquals(deleted, app.offers("membership"))
+        assertEquals(deleted, app.offers("owner"))
+        val before = app.archiveAudit()
+        app.start()
+        assertEquals(before, app.archiveAudit())
+        assertEquals(listOf(StandKey.Offers("membership"), StandKey.Offers("owner")), app.written.sortedBy { it.relationTypeId })
+    }
+
+    /** @spec SPEC-423 Nr. 4 b) Andere Objekte lassen die Angebotslage unberührt, ein Angebot ohne Verantwortliche nennt eine Art. */
+    @Test
+    fun `nur die genannten Arten erhalten die Urheber der Löschung`() {
+        val app = Composition(false)
+        app.start()
+        seedIdentity()
+        val offer = seedOffer(UUID.randomUUID(), "membership")
+        deletions.append(DeletionEntry(tenant, subject, now))
+        app.start()
+        assertEquals(emptyList<StandKey.Offers>(), app.written)
+        deletions.append(DeletionEntry(tenant, offer.id, now))
+        app.start()
+        assertEquals(listOf(StandKey.Offers("membership")), app.written)
+        assertEquals(deleted, app.offers("membership"))
+        assertNull(stored(offer))
+    }
+
+    /** @spec SPEC-423 Nr. 4 b) Der Fehler nach dem Schreiben einer Angebotslage lässt Angebot und Stand unverändert. */
+    @Test
+    fun `bei Ausfall der Angebotslage scheitert der Start und die Löschung bleibt aus`() {
+        val app = Composition(false)
+        app.start()
+        seedIdentity()
+        val offer = seedOffer(UUID.randomUUID(), "membership")
+        val previous = app.offers("membership")
+        deletions.append(DeletionEntry(tenant, offer.id, now))
+        app.failAfterWrite = true
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<InitializationFailed> { app.start() }.code)
+        assertEquals(listOf(StandKey.Offers("membership")), app.written)
+        assertEquals(offer, stored(offer))
+        assertEquals(previous, app.offers("membership"))
     }
 
     @AfterEach

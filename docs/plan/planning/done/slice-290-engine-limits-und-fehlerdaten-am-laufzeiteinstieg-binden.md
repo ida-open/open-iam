@@ -219,7 +219,7 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md),
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
-[slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
+[slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
 [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
 [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),
 [slice-787](../open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) und
@@ -227,8 +227,8 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 ändern dieselben Auswertungsdateien,
 [slice-762](../done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) und ebenfalls slice-789
 `ModelRightsChangeGuard.kt`, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md),
-[slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
-[slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) `RulePackage.kt`,
+[slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
+[slice-738](../in-progress/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) `RulePackage.kt`,
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
 [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
 [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) die Kompositionen. `TimedOut` nennt die

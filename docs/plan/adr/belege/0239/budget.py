@@ -40,10 +40,9 @@ def demand(parts):
 
 
 def admit(held, new, budget, free):
-    cpu, ram = demand(new)
-    return (cpu + sum(row[0] for row in held) <= budget[0]
-            and ram + sum(row[1] for row in held) <= budget[1]
-            and ram <= free)
+    # Das erste Feld der Limits bleibt für Diagnose und bestehende Platzdateien erhalten.
+    _, ram = demand(new)
+    return ram + sum(row[1] for row in held) <= budget[1] and ram <= free
 
 
 def owner(pid):
@@ -93,11 +92,13 @@ def controls(parts):
     mp = multiprocessing.get_context("fork")
     import tempfile
     budget = demand(parts)
-    for cpu, ram in [(budget[0] + 1, 1), (100, budget[1] + 1)]:
-        assert not admit([], [(cpu, ram)], budget, budget[1])
-    for extra in [(1, 1), (1, GIB)]:
-        limit = [budget[0], budget[1] + GIB] if extra[1] == 1 else [budget[0] + extra[0], budget[1]]
-        assert not admit([], parts + [extra], limit, limit[1])
+    cpu, ram = budget
+    assert admit([], [(cpu + 1, ram)], budget, ram)
+    assert admit([budget], parts, (cpu, 2 * ram), ram)
+    assert admit([], parts + [(100, GIB)], (cpu, ram + GIB), ram + GIB)
+    assert not admit([], [(100, ram + 1)], budget, ram + 1)
+    assert not admit([budget], parts, (2 * cpu, 2 * ram - 1), ram)
+    assert not admit([], parts + [(100, GIB)], (cpu + 100, ram + GIB - 1), ram + GIB)
     assert not admit([], parts, budget, budget[1] - 1)
     for row in [(0, GIB), (100, 0)]:
         try:
@@ -105,13 +106,20 @@ def controls(parts):
         except ValueError:
             continue
         raise AssertionError(row)
-    print("PASS CPU, RAM, Dienst-CPU, Dienst-RAM, verfügbarer RAM, fehlende Limits")
+    print("PASS CPU-Überbuchung einzeln, parallel und mit Dienst. RAM, verfügbarer RAM und Limits geprüft")
     with tempfile.TemporaryDirectory() as path:
         root = Path(path)
+        # Beide Reservierungen übersteigen zusammen das CPU-Profil und passen exakt in den RAM.
+        shared = (cpu, 2 * ram)
+        for name in ("left", "right"):
+            assert reserve(root, name, parts, shared, ram)
+        assert not reserve(root, "full", parts, shared, ram)
+        for name in ("left", "right"):
+            reserve(root, name, [], None, None, release=True)
         barrier = mp.Barrier(2)
         def contender(name):
             barrier.wait(timeout=10)
-            granted = reserve(root, name, parts, budget, budget[1])
+            granted = reserve(root, name, parts, (2 * cpu, ram), ram)
             barrier.wait(timeout=10)
             return granted
         def run(name):

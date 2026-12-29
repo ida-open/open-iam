@@ -104,6 +104,12 @@ interface PseudonymKeyReconciliationFixture : BackgroundWorkFixture {
     /** Zahl der seit dem Aufbau im Mandanten abgeschlossenen Abgleiche. */
     fun completedKeyReconciliations(tenantId: TenantId): Int
 }
+/** Eine Prüfung am Lauf liest den Endzustand aus dem Bestand unabhängig vom Aufruf der Formenlöschung. */
+internal interface PseudonymRunCompletionFixture : PseudonymKeyReconciliationFixture {
+    /** Abgeschlossene Läufe nach Mandant und vernichtetem Schlüssel aus dem Bestand der Umsetzung. */
+    fun completedRuns(): List<ProcessedUnit>
+}
+
 
 /** Aufbau der Szenarien von `BackgroundWorkPort`: der Driving Port und die Fixture dahinter. */
 class BackgroundWorkSubject(
@@ -127,14 +133,16 @@ object BackgroundWorkScenarios {
         runCases(PORT_ID, adapterId, factory, scenarios)
 
     private val scenarios = listOf(
-        ContractCase("BGW-SC-01", SEEN, ::nothingDue),
-        ContractCase("BGW-SC-02", SEEN, ::oneGroupWithRest),
-        ContractCase("BGW-SC-03", ::parallelCoverage, ::twoConcurrentCalls),
+        ContractCase("BGW-SC-01", ::coverage, ::nothingDue),
+        ContractCase("BGW-SC-02", ::coverage, ::oneGroupWithRest),
+        ContractCase("BGW-SC-03", { subject: BackgroundWorkSubject ->
+            tenantCoverage(subject, "$SEEN; parallele Aufrufe werden im Mandanten geprüft")
+        }, ::twoConcurrentCalls),
         ContractCase("BGW-SC-04", ::suspensionCoverage, ::suspendedTenant),
-        ContractCase("BGW-SC-05", SEEN, ::foreignWorkAndScope),
+        ContractCase("BGW-SC-05", ::coverage, ::foreignWorkAndScope),
         ContractCase("BGW-SC-06", ::tenantCoverage, ::allTenants),
         ContractCase("BGW-SC-07", ::tenantCoverage, ::failingTenantInAllTenants),
-        ContractCase("BGW-SC-08", SEEN, ::beforeReady),
+        ContractCase("BGW-SC-08", ::coverage, ::beforeReady),
         ContractCase("BGW-SC-09", ::tenantCoverage, ::unknownTenant),
     )
 
@@ -160,13 +168,25 @@ object BackgroundWorkScenarios {
 
     private fun BackgroundWorkSubject.onlyInstallation() = fixture.ownedWork == setOf(ISSUER_REJECTION_SUMMARY)
 
-    private fun tenantCoverage(subject: BackgroundWorkSubject) = if (subject.onlyInstallation()) NO_TENANT_WORK else SEEN
+    private fun tenantCoverage(subject: BackgroundWorkSubject) = tenantCoverage(subject, SEEN)
 
-    private fun parallelCoverage(subject: BackgroundWorkSubject) =
-        if (subject.onlyInstallation()) NO_TENANT_WORK else "$SEEN; parallele Aufrufe werden im Mandanten geprüft"
+    private fun tenantCoverage(subject: BackgroundWorkSubject, note: String) =
+        if (subject.onlyInstallation()) NO_TENANT_WORK else coverage(subject, note)
+
+    private fun coverage(subject: BackgroundWorkSubject) = coverage(subject, SEEN)
+
+    private fun coverage(subject: BackgroundWorkSubject, note: String): String? {
+        val fixture = subject.fixture
+        if (fixture !is PseudonymRunCompletionFixture || fixture.ownedWork != setOf(PSEUDONYMIZATION_RUN)) return note
+        oracle(fixture.groupSize(PSEUDONYMIZATION_RUN) == 1) { "je Mandant ist eine Gruppe fällig" }
+        val attempted = fixture.processed(PSEUDONYMIZATION_RUN).groupingBy { it }.eachCount()
+        val completed = fixture.completedRuns().groupingBy { it }.eachCount()
+        oracle(attempted == completed) { "Formenlöschung $attempted und abgeschlossene Läufe $completed weichen ab" }
+        return null
+    }
 
 
-    private fun suspensionCoverage(subject: BackgroundWorkSubject): String =
+    private fun suspensionCoverage(subject: BackgroundWorkSubject): String? =
         if (subject.onlyInstallation()) {
             NO_TENANT_WORK
         } else if (PSEUDONYMIZATION_RUN in subject.fixture.ownedWork &&
@@ -174,7 +194,7 @@ object BackgroundWorkScenarios {
         ) {
             "$SEEN_SUSPENDED; der getrennt fällige Schlüsselabgleich bleibt ungeprüft (SPEC-486 Nr. 4 a))"
         } else {
-            SEEN_SUSPENDED
+            coverage(subject, SEEN_SUSPENDED)
         }
 
     private fun BackgroundWorkSubject.tenantWork() =

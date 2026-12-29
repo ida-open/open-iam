@@ -54,18 +54,18 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Objektport mit gebundenen Validierungen. `article` führt über `department` (höchstens eine) und `reviewers` zu
- * `unit`, `unit` über `head` zurück zu `article`; `code` ist eindeutig.
+ * Objektport mit gebundenen Validierungen. [resourceType] führt über `department` (höchstens eine) und `reviewers` zu
+ * `unit`, `unit` über `head` zurück zu [resourceType]; `code` ist eindeutig.
  */
-internal abstract class ObjectValidationFixture {
+internal abstract class ObjectValidationFixture(protected val resourceType: String = "article") {
     protected val tenant = TenantId("validation")
     protected val state = InMemoryState().apply { tenants += tenant }
-    private val article = SchemaSnapshot("article", "", listOf(
+    private val article = SchemaSnapshot(resourceType, "", listOf(
         PropertyDefinition("blank", DataType.BOOLEAN), PropertyDefinition("code", DataType.TEXT, unique = true),
         PropertyDefinition("score", DataType.INTEGER),
     ), listOf(RelationDefinition("department", "unit", 0, 1), RelationDefinition("reviewers", "unit", 0, null)))
     private val unit = SchemaSnapshot("unit", "", listOf(PropertyDefinition("blank", DataType.BOOLEAN)),
-        listOf(RelationDefinition("head", "article", 0, 1)))
+        listOf(RelationDefinition("head", resourceType, 0, 1)))
     private val relationTypes = listOf(article, unit).flatMap { type ->
         type.relationDefinitions.map { RegisteredRelation(type.typeId, it, removedWithTarget = true) }
     }

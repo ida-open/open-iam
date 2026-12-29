@@ -11,6 +11,30 @@ import java.util.UUID
 
 /** Auslösendes Objekt, `typeId` und `change` aus Umschlag und Inhalt der Zeile. */
 class EventTriggerTest {
+
+    /** @spec SPEC-465 Nr. 4 */
+    @Test
+    fun `die Instanzkennung steht allein ohne Objekt für das Aggregat`() {
+        val instance = UUID(7, 3)
+        fun read(aggregate: UUID, payload: String): EventTrigger {
+            val json = """{"aggregateId":"$aggregate","payload":{$payload},"correlationId":"c"}"""
+            return EventTrigger.read(UUID(1, 1), "Gemeldet.v1", json.toByteArray(), at, Events.CAUSES, null, true)
+        }
+        val origin = """"instanceId":"$instance""""
+        assertNull(read(instance, origin).subjectId)
+        assertEquals(objectId, read(objectId, origin).subjectId)
+        assertEquals(instance, read(instance, """$origin,"typeId":"ticket"""").subjectId)
+        for (invalid in listOf("", """"instanceId":"falsch"""", """$origin,"typeId":42""")) {
+            assertThrows<UnreadableEvent> { read(objectId, invalid) }
+        }
+        for (aggregate in listOf("", """"aggregateId":"falsch",""")) {
+            val json = """{$aggregate"payload":{$origin},"correlationId":"c"}"""
+            assertThrows<UnreadableEvent> {
+                EventTrigger.read(UUID(1, 1), "Gemeldet.v1", json.toByteArray(), at, Events.CAUSES, null, true)
+            }
+        }
+    }
+
     private val at = Instant.parse("2026-12-03T10:00:00.123Z")
     private val objectId = UUID.fromString("00000000-0000-0000-0000-0000000000a1")
     private val assignmentId = UUID.fromString("00000000-0000-0000-0000-0000000000c1")

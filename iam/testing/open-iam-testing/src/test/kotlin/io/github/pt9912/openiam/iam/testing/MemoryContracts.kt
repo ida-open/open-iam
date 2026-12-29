@@ -102,7 +102,7 @@ internal object MemoryContracts {
     /**
      * Fälle von `provisioning-target` gegen das Double; [uniqueMatchKey] und [targetDerivedReasonCode] setzen die
      * Fähigkeitskennzeichen des Aufbaus, mit [deactivatesLast] deaktiviert das Double nach den Entzügen, [wrap] legt
-     * eine Hülle um das Double und sieht dessen Ziel.
+     * eine Hülle um das Double und sieht dessen Ziel. [controls] ersetzt die Mittel für den Fall.
      */
     fun target(
         defect: TargetDefect? = null,
@@ -110,6 +110,7 @@ internal object MemoryContracts {
         uniqueMatchKey: Boolean = false,
         targetDerivedReasonCode: Boolean = false,
         deactivatesLast: Boolean = false,
+        controls: (MemoryTargetFixture) -> TargetFixture = { it },
         wrap: (ProvisioningTarget, TargetFixture) -> ProvisioningTarget = { target, _ -> target },
     ): ContractReport =
         ProvisioningTargetContract.run(ADAPTER_ID) {
@@ -119,7 +120,7 @@ internal object MemoryContracts {
                     MemoryProvisioningTarget(fixture, defect, reportsRejected, deactivatesLast = deactivatesLast),
                     fixture,
                 ),
-                fixture,
+                controls(fixture),
                 targetRef(),
                 comparison(fixture, defect),
                 reportsRejectedRevocations = reportsRejected,

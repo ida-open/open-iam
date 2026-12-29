@@ -229,7 +229,9 @@ zurückführen, wenn der Lauf `REKEY_VAULT` sie umgestellt hat.
    - Einen Wechsel zurück auf einen abgelösten Schlüssel erkennt das Framework nicht, ebenso wenig beim Tresor einen
      auf einen Schlüssel mit früherem `validFrom`; beim Tresorschlüssel scheitert dann jedes Ablegen. Führen Sie dafür
      einen neuen ein.
-3. Für **rückführbare** Pseudonyme stellt der Lauf `REKEY_VAULT` Siegelung und Suchschlüssel des Tresors um. Er
+3. Für **rückführbare** Pseudonyme ist `REKEY_VAULT` für Siegelung und Suchschlüssel des Tresors zuständig.
+   **In diesem Stand bleibt der Lauf in `PENDING`, auch wenn alle Instanzen umgestellt sind.**
+   Die folgenden Angaben zum Ablauf gelten, sobald der Worker den Tresorlauf ausführt. Er
    arbeitet nur auf Instanzen, die die neuen Schlüssel als aktive führen. Warten Sie auf `COMPLETED`; die Formen am
    Objekt ändern sich nicht. Übernimmt eine Instanz, die den erfassten Schlüssel nicht als aktiven nennt (sie führt
    noch den früheren, auch nach dem Wechsel der Zeile des Tresors), eine Gruppe, meldet sie
@@ -263,9 +265,20 @@ zurückführen, wenn der Lauf `REKEY_VAULT` sie umgestellt hat.
    öffnet nur noch im Lauf `REKEY_VAULT`. Führt das geltende Release ein Attribut nicht mehr als rückführbar, stellt
    kein Lauf dessen Einträge um: Mit dem Schlüssel verlieren Sie ihre Rückführung.
 
-   Den alten Pseudonym-Schlüssel vernichten Sie erst nach `COMPLETED`. Führen Sie einen vernichteten Schlüssel im
-   Bestand weiter als vernichtet: Fehlt ein bekannter Schlüssel ganz, scheitern Änderungen pseudonymisierter Attribute
-   mit `PSEUDONYMIZATION_UNAVAILABLE`.
+   Für den **abgelösten Pseudonym-Schlüssel (MAC)** prüfen Sie, welche Attribute der Mandant hat.
+
+   - Gibt es **kein rückführbares Attribut**, dürfen Sie den Schlüssel nach dem Wechsel vernichten.
+     Sie brauchen auf keinen Tresorlauf zu warten.
+   - Gibt es **mindestens ein rückführbares Attribut**, behalten Sie den Schlüssel, bis die Läufe `REKEY_VAULT`
+     für diesen Wechsel je rückführbarem Attribut `COMPLETED` melden. In diesem Stand bleiben sie in `PENDING`.
+
+   Erst wenn das Framework die Vernichtung des MAC-Schlüssels erfasst, legt es für jedes stabil pseudonymisierte
+   Attribut einen Lauf `PURGE_KEY_FORMS` an. Dessen `COMPLETED` bedeutet, dass die letzte Gruppe keine Suchformen
+   mehr fand. Über die Umstellung des Tresors sagt es nichts aus.
+
+   Behalten Sie in diesem Stand alle Tresorschlüssel. Führen Sie jeden vernichteten Schlüssel im Bestand weiter
+   als vernichtet. Fehlt ein bekannter Schlüssel ganz, scheitern Änderungen pseudonymisierter Attribute mit
+   `PSEUDONYMIZATION_UNAVAILABLE`.
 
    > **Aufbewahrte Sicherungen brauchen den Tresorschlüssel weiter.** Sicherungen von vor dem Abschluss der Läufe führen
    > Einträge unter dem alten Schlüssel; nach einem Restore bleiben sie ohne ihn dauerhaft unlesbar, und der Klartext
@@ -275,7 +288,7 @@ zurückführen, wenn der Lauf `REKEY_VAULT` sie umgestellt hat.
 Beim [Löschen eines Mandanten](mandanten-verwalten.md#schlüssel-nach-dem-löschen-vernichten) lässt das Framework dessen
 Schlüssel über den Port vernichten.
 
-**Erfolg:** Jede Änderung steht als `PSEUDONYM_KEY_CHANGE` im Audit; der Lauf nennt `processed` und `total`
+**Erfolg:** Jede Änderung steht als `PSEUDONYM_KEY_CHANGE` im Audit; den Fortschritt lesen Sie je Laufart
 ([Läufe verfolgen](#die-läufe-verfolgen-und-wiederaufnehmen)).
 
 **Wenn es scheitert:** Ein Lauf in `QUARANTINED` hat seine Versuche erschöpft; beheben Sie die Ursache und
@@ -289,9 +302,15 @@ werden. Eine Person löschen Sie, indem Sie [ihr Objekt löschen](identitaeten-v
 
 ## Die Läufe verfolgen und wiederaufnehmen
 
-**Anlass:** nach einem Schlüsselwechsel oder einer Vernichtung, und immer, wenn ein Lauf in `QUARANTINED` steht. Der
-Lauf `REKEY_VAULT` folgt auf den Wechsel des Tresorschlüssels, `PURGE_KEY_FORMS` entfernt die Suchformen eines
-vernichteten Pseudonym-Schlüssels.
+**Betriebsgrenze dieses Stands.** Der Worker räumt die Suchformen vernichteter MAC-Schlüssel auf.
+Läufe `REKEY_VAULT` zeigt er als `PENDING` an. Sie bleiben ohne Versuch und ohne Quarantäne. Behalten Sie deshalb
+alle Tresorschlüssel. Einen MAC-Schlüssel dürfen Sie jetzt allein in Mandanten ohne rückführbares Attribut vernichten.
+In allen anderen Mandanten warten Sie auf die Ausführung der Tresorläufe.
+
+**Anlass:** nach einem Schlüsselwechsel oder einer Vernichtung, und immer, wenn ein Lauf in `QUARANTINED` steht.
+Für rückführbare Attribute entsteht `REKEY_VAULT` unter anderem beim Wechsel des Tresorschlüssels oder des
+aktiven MAC-Schlüssels.
+Für stabile Attribute entfernt `PURGE_KEY_FORMS` die Suchformen eines vernichteten MAC-Schlüssels.
 
 **Voraussetzungen:** zum Lesen `pseudonymization.run.read`, zum Wiederaufnehmen `pseudonymization.run.resume`, beide
 mandantenweit. Der Port `PseudonymizationRunPort` ist auch ohne Identitätsverwaltung nutzbar.
@@ -302,7 +321,18 @@ mandantenweit. Der Port `PseudonymizationRunPort` ist auch ohne Identitätsverwa
    (`read`). Je Lauf stehen `runId`, `kind`, `typeId`, `attributeId`, `status`, `processed`, `total` und `startedAt`,
    bei `REKEY_VAULT` außerdem `sealKeyId`, der Tresorschlüssel, den die Erfassung beim Anlegen des Laufs führte
    ([Vernichten](#einen-schlüssel-wechseln-oder-vernichten), Schritt 5).
-2. Beheben Sie die Ursache der Quarantäne.
+   Bei `PURGE_KEY_FORMS` nennt `destroyedKeyId` den vernichteten Schlüssel. `processed` zählt die entfernten Formen
+   der geltenden und früheren Werte. `total` ist hier unbekannt. Erst eine leere Gruppe schließt den Lauf ab.
+   Ein Lauf nach der Wiederherstellung zählt ab 0. Sind alle Suchformen des Schlüssels bereits entfernt, schließt
+   er mit `processed = 0` ab. Schreibt eine noch offene Änderung nach Abschluss weitere Formen des vernichteten
+   Schlüssels, bleiben sie bis zum Löschen des Objekts oder einem späteren Lauf für denselben Schlüssel bestehen.
+   Die Suche nutzt diese Formen nicht. Bei `REKEY_VAULT` zählt `processed` Objekte, `total` die erfasste Gesamtzahl und
+   `unreadable` die unlesbaren Objekte. Die beiden letzten Zahlen erscheinen mit der ersten festgeschriebenen Gruppe.
+2. Beheben Sie die Ursache der Quarantäne. Fehlt bei `PERSISTENCE_UNAVAILABLE` eine Formtabelle der Werte
+   (`pfv_`), halten Sie die Worker an und übernehmen Sie den Bestand über `value-form-upgrade-plan`
+   und `value-form-upgrade` mit dem je Tabellenpaar abgeleiteten DDL.
+   Prüfen Sie vor der Übernahme, dass alle Ereignisse `ObjectChanged.v2` verarbeitet sind und keine Prozessinstanz
+   in `RUNNING` steht. Starten Sie danach die Worker wieder.
 3. Rufen Sie `resume(runId, commandId)` auf. Der Lauf geht auf `PENDING`, die Versuche beginnen neu, und er setzt dort
    fort, wo er stand.
 

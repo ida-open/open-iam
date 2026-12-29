@@ -9,7 +9,7 @@ enum class ReportStatus { PASS, FAIL, ERROR }
 /**
  * Ergebnis eines Falls nach SPEC-299 Nr. 2 c): Port, Fixture-Kennung, Adapter und Ergebnis; [detail] nennt bei `FAIL`
  * und `ERROR` den Grund. [partial] nennt, was die Zeile der Spezifikation verlangt und der Fall nicht prüft (`null`:
- * der Fall prüft die ganze Zeile).
+ * der Fall prüft die ganze Zeile oder ist nicht ausführbar).
  */
 data class CaseResult(
     val portId: String,
