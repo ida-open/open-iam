@@ -18,6 +18,8 @@ import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
+import java.time.Duration
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -25,8 +27,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import java.time.Duration
-import java.util.UUID
 
 /**
  * Fehlerwege im Schreiben von Konto und Zuweisung: der nicht lesbare Istzustand im Sichtbarkeitsfenster, das Konto, das
@@ -151,7 +151,9 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
 
         worker.runOnce()
 
-        assertEquals("Übergang nicht schreibbar", worker.lastFailure.get()?.message)
+        val failure = worker.lastFailure.get() as BlfException
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals("Übergang nicht schreibbar", failure.cause?.message)
         assertEquals(OrderState.IN_PROGRESS, orders().single().state, "der Übergang steht nicht")
     }
 

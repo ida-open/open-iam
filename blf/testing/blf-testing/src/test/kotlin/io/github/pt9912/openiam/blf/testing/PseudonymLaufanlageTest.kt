@@ -1,9 +1,11 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.KeyPurpose.MAC
 import io.github.pt9912.openiam.blf.api.KeyPurpose.VAULT
@@ -328,9 +330,11 @@ class PseudonymLaufanlageTest {
             }
         }
         val work = welt.work(sicht, records = failing)
-        assertThrows<IllegalStateException> {
+        val failure = assertThrows<BlfException> {
             work.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, WorkScope.Tenant(tenant))
         }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals("Ausfall beim zweiten Lauf", failure.cause?.message)
         assertEquals(listOf(PseudonymKeyRecord("vault-1", VAULT, from, version = 1)), welt.recorded(tenant))
         assertEquals(PseudonymSealState("vault-1", from), welt.seal(tenant))
         assertEquals(listOf("vault-1" to "INTRODUCED"), welt.events(tenant))

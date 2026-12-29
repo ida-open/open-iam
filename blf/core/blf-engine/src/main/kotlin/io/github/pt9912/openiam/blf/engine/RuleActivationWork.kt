@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.RecalculationCause
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
@@ -28,7 +29,9 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.FrameworkLog
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
+import io.github.pt9912.openiam.blf.model.TenantRun
 import io.github.pt9912.openiam.blf.model.loadRejection
 import io.github.pt9912.openiam.blf.model.loadRejectionAuditUnavailable
 import java.util.UUID
@@ -48,7 +51,12 @@ class RuleActivationWork(
     private val initialized: () -> Boolean,
     private val audit: AuditWriter,
     private val groupSize: Int = DEFAULT_GROUP_SIZE,
+    observability: ObservabilityPort? = null,
 ) : BackgroundWorkPort {
+    private val tenantRun = TenantRun(
+        FrameworkLog(observability, clock, RuleActivationWork::class.java.name), clock, "blf.work.tenant.failed",
+    )
+
     private val jobs = jobs.checked()
     private val objects = objects.checked()
 
@@ -62,7 +70,9 @@ class RuleActivationWork(
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
         }
         return when (scope) {
-            is WorkScope.Tenant -> runTenant(scope.tenantId, unknownIsError = true)
+            is WorkScope.Tenant -> tenantRun.one("RULE_ACTIVATION", scope.tenantId) {
+                runTenant(it, unknownIsError = true)
+            }
             WorkScope.AllTenants -> allTenants()
             WorkScope.Installation ->
                 throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")
@@ -71,21 +81,9 @@ class RuleActivationWork(
 
     private fun allTenants(): WorkResult {
         val listed = execute(TransactionScope.Installation) { tenants.list(it, TenantState.ACTIVE) }
-        var processed = 0
-        var more = false
-        var failed = false
-        for (tenant in listed.sortedBy { it.tenantId.value }) {
-            try {
-                val result = runTenant(tenant.tenantId, unknownIsError = false)
-                processed += result.processed
-                more = more || result.more
-            } catch (failure: BlfException) {
-                if (failure.code != ErrorCode.PERSISTENCE_UNAVAILABLE) throw failure
-                failed = true
-            }
+        return tenantRun.all("RULE_ACTIVATION", listed.map { it.tenantId }) { tenantId ->
+            runTenant(tenantId, unknownIsError = false)
         }
-        if (failed) throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
-        return WorkResult(processed, more)
     }
 
     private fun runTenant(tenantId: TenantId, unknownIsError: Boolean): WorkResult = try {
@@ -103,7 +101,7 @@ class RuleActivationWork(
         }
     } catch (rejection: ActivationLoadRejected) {
         auditRejection(rejection.activation, rejection.failure)
-        throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE, "Aktivierungsstand unverfügbar")
+        throw BlfException(rejection.failure.code)
     }
 
     private fun auditRejection(activation: ActivationJob, failure: RejectedRulePackageLoad) {
@@ -157,12 +155,9 @@ class RuleActivationWork(
             standAt(tx, activation.tenantId, activation.packageId, activation.sequence)
         } catch (failure: RejectedRulePackageLoad) {
             throw ActivationLoadRejected(activation, failure)
-        } catch (failure: BlfException) {
-            if (failure.code !in catalogFailures) throw failure
-            throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE, "Aktivierungsstand unverfügbar")
         }
         return stand?.takeIf { it.packageId == activation.packageId && it.sequence == activation.sequence }
-            ?: throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE, "Aktivierungsstand unverfügbar")
+            ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
     }
 
     private class ActivationLoadRejected(val activation: ActivationJob, val failure: RejectedRulePackageLoad) :
@@ -194,6 +189,5 @@ class RuleActivationWork(
         }
 
         private val activationOrder = compareBy(ActivationJob::version, ActivationJob::sequence, ActivationJob::typeId)
-        private val catalogFailures = setOf(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, ErrorCode.RULE_PACKAGE_SCOPE_MISMATCH)
     }
 }

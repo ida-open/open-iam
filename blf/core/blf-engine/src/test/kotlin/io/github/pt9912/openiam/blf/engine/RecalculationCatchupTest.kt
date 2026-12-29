@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.blf.engine
 
-import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -13,14 +12,17 @@ import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.OutboxTrace
 import io.github.pt9912.openiam.blf.api.RecalculationStore
+import io.github.pt9912.openiam.blf.api.RejectedStand
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
-import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -92,6 +94,43 @@ internal class RecalculationCatchupTest : RecalculationFixture() {
         return OpenInputCause(
             tenant, eventId, changedObject.id, "given_name", null, null, changedObject.id, version, eventId, firstCause, null,
         ).also(rows::add)
+    }
+
+    /** @spec SPEC-486 Nr. 1 b) Die offene Eingabe des gestörten Mandanten bleibt, die anderen sind gebunden. */
+    @Test
+    fun `Abweisung und falscher Digest halten nur den betroffenen Auftrag auf`() {
+        val all = listOf(a, b, TenantId("c"))
+        tenantStates[all.last()] = TenantState.ACTIVE
+        for (tenantId in all) catalog.activate(tenantId, anzeige)
+        val digest = "sha256:" + "1".repeat(64)
+        val rejected = RejectedRulePackageLoad(RejectedStand("regeln", "1", digest),
+            ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
+        for (broken in all) {
+            for (fault in listOf(rejected, BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE))) {
+                val group = all.map { tenant ->
+                    val event = state.objects.size.toLong() + 100
+                    val obj = source.copy(tenantId = tenant, id = UUID(0, event))
+                    state.objects[Triple(tenant, obj.typeId, obj.id)] = obj
+                    seedChange(event, obj.version, null, inOutbox = false, changedObject = obj)
+                }
+                val disrupted = object : RecalculationStore by scopedJobs {
+                    override fun unattachedCauses(
+                        tx: Transaction, tenantId: TenantId, after: OpenInputCause?, limit: Int,
+                    ): List<OpenInputCause> {
+                        if (tenantId == broken) throw fault
+                        return scopedJobs.unattachedCauses(tx, tenantId, after, limit)
+                    }
+                }
+                val error = assertThrows(BlfException::class.java) {
+                    worker(store = disrupted).runDue(BackgroundWork.RECALCULATION_CATCHUP, WorkScope.AllTenants)
+                }
+                assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, error.code)
+                val updated = rows.takeLast(group.size)
+                assertEquals(listOf(broken), updated.filter { it.jobs == null }.map { it.tenantId })
+                assertEquals(all.filter { it != broken }, updated.filter { it.jobs != null }.map { it.tenantId })
+                rows.clear()
+            }
+        }
     }
 
     /**

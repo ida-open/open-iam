@@ -118,6 +118,12 @@ enum class EntryDefect {
     /** `ALL_TENANTS` meldet den Ausfall eines Mandanten nicht. */
     WORK_ALL_SWALLOWS_FAILURE,
 
+    /** ALL_TENANTS hält bei einem anderen Fehler als dem Ausfall der Datenhaltung an. */
+    WORK_ALL_ONLY_PERSISTENCE,
+
+    /** TENANT gibt den Fehler der Gruppe unmittelbar weiter. */
+    WORK_SINGLE_LEAKS_FAILURE,
+
     /** `ALL_TENANTS` meldet `processed` allein des letzten Mandanten. */
     WORK_ALL_PROCESSED_LAST_ONLY,
 

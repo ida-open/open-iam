@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -22,9 +23,12 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WaitingProcesses
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.FrameworkLog
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
+import io.github.pt9912.openiam.blf.model.TenantRun
+import io.github.pt9912.openiam.blf.model.provisioningBackoff
 import io.github.pt9912.openiam.blf.model.loadRejection
 import io.github.pt9912.openiam.blf.model.loadRejectionAuditUnavailable
 import java.time.Instant
@@ -57,7 +61,12 @@ class EventProcessing(
     private val waiting: WaitingProcesses?,
     private val groupSize: Int = RuleActivationWork.DEFAULT_GROUP_SIZE,
     private val random: Random = Random.Default,
+    observability: ObservabilityPort? = null,
 ) : BackgroundWorkPort {
+    private val tenantRun = TenantRun(
+        FrameworkLog(observability, clock, EventProcessing::class.java.name), clock, "blf.work.tenant.failed",
+    )
+
     private class Failure(val attempts: Int, val retryAt: Instant)
 
     private val failures = ConcurrentHashMap<TenantId, ConcurrentHashMap<UUID, Failure>>()
@@ -75,27 +84,16 @@ class EventProcessing(
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")
         }
         if (brokerBound) return NOTHING
-        return if (scope is WorkScope.Tenant) available { runTenant(scope.tenantId, unknownIsError = true) }
-        else allTenants()
+        return if (scope is WorkScope.Tenant) {
+            tenantRun.one("EVENT_PROCESSING", scope.tenantId) { available { runTenant(it, unknownIsError = true) } }
+        } else allTenants()
     }
 
     private fun allTenants(): WorkResult {
         val listed = available { execute(TransactionScope.Installation) { tenants.list(it, TenantState.ACTIVE) } }
-        var processed = 0
-        var more = false
-        var unavailable: BlfException? = null
-        for (tenant in listed.sortedBy { it.tenantId.value }) {
-            try {
-                val result = available { runTenant(tenant.tenantId, unknownIsError = false) }
-                processed += result.processed
-                more = more || result.more
-            } catch (failure: BlfException) {
-                if (failure.code != ErrorCode.PERSISTENCE_UNAVAILABLE) throw failure
-                unavailable = unavailable ?: failure
-            }
+        return tenantRun.all("EVENT_PROCESSING", listed.map { it.tenantId }) { tenantId ->
+            available { runTenant(tenantId, unknownIsError = false) }
         }
-        unavailable?.let { throw it }
-        return WorkResult(processed, more)
     }
 
     private fun runTenant(tenantId: TenantId, unknownIsError: Boolean): WorkResult {
