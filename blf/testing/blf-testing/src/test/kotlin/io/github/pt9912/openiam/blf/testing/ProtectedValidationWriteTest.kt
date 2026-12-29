@@ -132,7 +132,7 @@ internal class ProtectedValidationWriteTest {
         assertEquals(0, opened)
     }
 
-    /** @spec SPEC-440 Nr. 1 Ein Ziel muss bereits vor der Anlage der Quelle existieren */
+    /** @spec SPEC-440 Nr. 5 e) Ein Ziel muss bereits vor der Anlage der Quelle existieren */
     @Test
     fun `die frische Kennung ist am Port noch kein Ziel einer Beziehung`() {
         val id = UUID(0, 27)

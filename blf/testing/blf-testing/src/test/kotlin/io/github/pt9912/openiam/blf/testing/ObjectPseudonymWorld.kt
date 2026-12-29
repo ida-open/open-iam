@@ -21,8 +21,8 @@ import java.util.UUID
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Objektport des Kerns mit dem Typ [typeId] (Vorgabe [ACCOUNT]): `mail` und `nick` stabil, `phone` und `pin` rückführbar, `slug` und
- * `title` ohne Pseudonym; `mail`, `phone` und `slug` sind eindeutig, `nick` hat 2 bis 20 Zeichen.
+ * Objektport des Kerns mit dem Typ [typeId] (Vorgabe [ACCOUNT]): `mail` und `nick` stabil, `phone` und `pin` rückführbar,
+ * `slug` und `title` ohne Pseudonym; `mail`, `phone` und `slug` sind eindeutig, `nick` hat 2 bis 20 Zeichen.
  */
 internal class ObjectPseudonymWorld(val typeId: String = ACCOUNT) {
     val fixture = ObjectPortKernelFixture().apply {
