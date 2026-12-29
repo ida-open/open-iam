@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.IssuerKeyRecordPort
 import io.github.pt9912.openiam.blf.api.IssuerRejectionPort
+import io.github.pt9912.openiam.blf.api.IssuerRejectionSummary
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PolicyChangeValue
@@ -20,12 +21,13 @@ import io.github.pt9912.openiam.blf.testing.IssuerRejectionFixture
 import io.github.pt9912.openiam.blf.testing.auditTime
 import java.time.Duration
 import java.time.Instant
+import java.util.UUID
 
 internal class MemoryIssuerRejection(
     private val defect: AuditDrivingDefect?,
     private val world: MemoryDrivingAudit = MemoryDrivingAudit(),
 ) : IssuerRejectionPort, IssuerRejectionFixture, AuditDrivingFixture by world {
-    private data class Counter(val starts: Instant, val total: Int)
+    private data class Counter(val starts: Instant, val total: Int, val excess: IssuerRejectionSummary?)
 
     private val installation = TransactionScope.Installation
     private var installationId: String? = AuditLogContract.INSTALLATION
@@ -65,10 +67,14 @@ internal class MemoryIssuerRejection(
         tx.memory().lock(key, LockMode.EXCLUSIVE)
         val stored = tx.memory().get(key) as Counter?
         val current = if (stored != null && ended(stored.starts)) {
-            if (stored.total > limit) appendSummary(tx, issuer, id)
+            stored.excess?.let { appendSummary(tx, issuer, id, it) }
             null
         } else stored
-        val next = Counter(current?.starts ?: now, (current?.total ?: 0) + 1)
+        val total = (current?.total ?: 0) + 1
+        val excess = if (total > limit) IssuerRejectionSummary(
+            (total - limit).toLong(), current?.excess?.from ?: now, now,
+        ) else null
+        val next = Counter(current?.starts ?: now, total, excess)
         tx.memory().put(key, next)
         return next
     }
@@ -76,10 +82,11 @@ internal class MemoryIssuerRejection(
     private fun ended(starts: Instant): Boolean = if (defect == AuditDrivingDefect.REJECT_WINDOW_INCLUSIVE)
         now > starts.plus(window) else now >= starts.plus(window)
 
-    private fun appendSummary(tx: Transaction, issuer: String, installationId: String) {
+    private fun appendSummary(tx: Transaction, issuer: String, installationId: String, summary: IssuerRejectionSummary) {
         val draft = world.nextDraft(installation, now).copy(installationId = installationId,
             actor = Actor("system", "issuer-rejection-summary"), action = "ISSUER_REJECTION_SUMMARY",
-            objectRef = ObjectRef("ISSUER", null, issuer, null), reasonCode = null)
+            objectRef = ObjectRef("ISSUER", null, issuer, null), reasonCode = null,
+            correlationId = UUID.randomUUID().toString(), rejectionSummary = summary)
         world.append(tx, installation, draft, now)
     }
 

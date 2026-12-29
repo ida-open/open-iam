@@ -28,6 +28,7 @@ class ReferenzschemaTest {
         val process = setOf("blf_process_instance", "blf_process_correlation", "blf_expected_event",
             "blf_process_effective", "blf_process_abort")
         val security = setOf("blf_installation_binding_claim", "blf_operator_binding", "blf_operator_binding_state",
+            "blf_installation_issuer_rejection",
             "blf_pseudonym_key", "blf_pseudonym_seal_state", "blf_pseudonymization_run", "blf_reidentification_grant")
         val access = setOf("iam_role_assignment", "iam_access_grant", "iam_access_target")
         val identity = setOf("iam_identity_lifecycle", "iam_assignment_revision", "iam_org_revision", "iam_principal_link",

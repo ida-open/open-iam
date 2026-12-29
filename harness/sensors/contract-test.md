@@ -2,6 +2,10 @@
 
 ## Vertrag
 
+`BackgroundWorkScenarios` prüft bei reiner Sammelarbeit den Geltungsraum der Installation und die Abweisung vor
+`READY`. Die Fälle mit Mandantenarbeit nennen deren Fehlen im Teilvermerk. Am Kern und am Double für die
+Sammelarbeit prüft `make test` die Menge dieser Vermerke.
+
 Die Vorschau unterscheidet den Ablauf der Rechenzeit vom Verbrauch des Aufwandskontos. Der Fall prüft
 `TimedOut` über den Vertrag des Speicherdoubles.
 

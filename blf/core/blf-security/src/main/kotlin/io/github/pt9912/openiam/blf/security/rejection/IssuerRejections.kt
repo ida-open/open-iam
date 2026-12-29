@@ -1,0 +1,148 @@
+package io.github.pt9912.openiam.blf.security.rejection
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.IssuerRejectionPort
+import io.github.pt9912.openiam.blf.api.IssuerRejectionSummary
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.api.WorkResult
+import io.github.pt9912.openiam.blf.api.WorkScope
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+
+/** Installationsweite Einstellungen nach SPEC-533 und SPEC-534. */
+data class RejectionLimits(val limit: Int = 100, val window: Duration = Duration.ofHours(1)) {
+    init {
+        if (limit < 1) invalid("ISSUER_REJECTION_LIMIT")
+        if (window <= Duration.ZERO) invalid("ISSUER_REJECTION_WINDOW")
+    }
+
+    private fun invalid(name: String): Nothing =
+        throw InitializationFailed(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, parameter = name)
+}
+
+/**
+ * Erfassung und Sammelarbeit nach SPEC-352 Nr. 7. Die Transaktion sperrt zuerst den Aussteller und beim Anfügen
+ * zuletzt den Kettenkopf. Die Metrik zählt die Abweisung nach erfolgreichem Commit.
+ */
+class IssuerRejections(
+    private val unit: UnitOfWork,
+    records: RecordStore,
+    private val audit: AuditWriter,
+    private val installationId: String?,
+    private val clock: Clock,
+    private val initialized: () -> Boolean,
+    private val limits: RejectionLimits = RejectionLimits(),
+    private val groupSize: Int = 500,
+    private val observability: ObservabilityPort? = null,
+) : IssuerRejectionPort, BackgroundWorkPort {
+    private val counters = RejectionCounters(records)
+    private val installation = TransactionScope.Installation
+
+    init {
+        if (groupSize < 1) {
+            throw InitializationFailed(
+                ErrorCode.EVENT_CONFIGURATION_INVALID, parameter = "EVENT_CAUSES_CLEANUP_BATCH_SIZE",
+            )
+        }
+    }
+
+    override fun record(issuer: String, principalId: String, tenantId: TenantId?, correlationId: String) {
+        capture(issuer, "ISSUER") { id, now ->
+            AuditEventDraft(
+                tenantId = null, installationId = id, auditId = UUID.randomUUID(), actor = Actor(issuer, principalId),
+                action = "ISSUER_TENANT_REJECTED",
+                objectRef = ObjectRef("TENANT", null, tenantId?.value.orEmpty(), null),
+                occurredAt = now, correlationId = correlationId, outcome = "REJECTED",
+                reasonCode = ErrorCode.ACCESS_DENIED.name,
+            )
+        }
+    }
+
+    /** Der Weg bestimmt die Metrik, der Aussteller den gemeinsamen Zähler. */
+    internal fun capture(issuer: String, path: String, event: (String, Instant) -> AuditEventDraft) {
+        val id = ready()
+        execute { tx ->
+            val previous = counters.lock(tx, issuer)
+            val now = clock.now()
+            val active = previous?.takeIf { now < it.start.plus(limits.window) }
+            val next = (active ?: RejectionCounter(now)).increment(now, limits.limit, limits.window)
+            val events = buildList {
+                if (active == null) previous?.excess?.let { add(summary(id, issuer, now, it)) }
+                if (next.total <= limits.limit) add(event(id, now))
+            }
+            counters.save(tx, issuer, next, insert = previous == null)
+            if (events.isNotEmpty()) audit.append(tx, installation, events)
+        }
+        runCatching {
+            observability?.count("blf.issuer.rejections", 1, mapOf("issuer" to issuer, "path" to path))
+        }
+    }
+
+    override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
+        val id = ready()
+        if (work != BackgroundWork.ISSUER_REJECTION_SUMMARY || scope != WorkScope.Installation) {
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        }
+        val candidates = execute { counters.due(it, clock.now(), groupSize) }
+        val processed = candidates.count { issuer -> execute { tx -> collect(tx, id, issuer) } }
+        return WorkResult(processed, execute { counters.due(it, clock.now(), 1).isNotEmpty() })
+    }
+
+    private fun collect(tx: Transaction, id: String, issuer: String): Boolean {
+        val counter = counters.lock(tx, issuer) ?: return false
+        val now = clock.now()
+        val excess = counter.excess ?: return false
+        if (now < checkNotNull(counter.due)) return false
+        counters.save(tx, issuer, counter.copy(excess = null, due = null), insert = false)
+        audit.append(tx, installation, listOf(summary(id, issuer, now, excess)))
+        return true
+    }
+
+    private fun summary(id: String, issuer: String, now: Instant, excess: IssuerRejectionSummary) = AuditEventDraft(
+        tenantId = null, installationId = id, auditId = UUID.randomUUID(),
+        actor = Actor("system", "issuer-rejection-summary"), action = "ISSUER_REJECTION_SUMMARY",
+        objectRef = ObjectRef("ISSUER", null, issuer, null), occurredAt = now,
+        correlationId = UUID.randomUUID().toString(),
+        outcome = "REJECTED", rejectionSummary = excess,
+    )
+
+    private fun ready(): String {
+        if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        return installationId ?: throw BlfException(ErrorCode.INSTALLATION_CONFIGURATION_INVALID)
+    }
+
+    private fun <T> execute(work: (Transaction) -> T): T {
+        repeat(TRANSACTION_MAX_ATTEMPTS) { attempt ->
+            try {
+                return unit.execute(installation, work)
+            } catch (failure: TransactionFailed) {
+                if (failure.kind != TransactionFailed.Kind.CONFLICT || attempt + 1 == TRANSACTION_MAX_ATTEMPTS) {
+                    throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE).also { it.initCause(failure) }
+                }
+            } catch (failure: RuntimeException) {
+                throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE).also { it.initCause(failure) }
+            }
+        }
+        error("Keine Transaktionsversuche")
+    }
+
+    private companion object {
+        const val TRANSACTION_MAX_ATTEMPTS = 3
+    }
+}

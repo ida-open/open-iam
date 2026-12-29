@@ -336,12 +336,25 @@ Erfasster Schlüsselstand und Siegelzeile behalten ihre Werte, die Lauftabelle i
 Fehlt `blf_reidentification_grant`, halten Sie die Replikate und Worker an und sichern Sie die Datenbank.
 Ergänzen Sie zuerst die Lauftabelle wie oben beschrieben, falls sie fehlt. Erzeugen Sie anschließend den Hinweg vom
 [Schema mit Lauftabelle](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/reidentification-grant-upgrade-before.yaml)
-zur aktuellen
-[Sicherheitsressource](../../blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml)
+zum
+[Schema mit Freigabetabelle](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/issuer-rejection-upgrade-before.yaml)
 wie bei den [Prozesswartezeiten](#prozesswartezeiten-und-aufträge-nachrüsten). Führen Sie ihn in einer Transaktion aus.
 Bei eingerichtetem Modulnachweis verwenden Sie dafür `make module-origin-migrate`, damit die neue Tabelle am
 Nachweis teilnimmt. Die vorhandenen Schlüssel, Siegel und Läufe bleiben erhalten. Die Freigabetabelle ist danach leer.
 Nach der ersten Anforderung würde ein Zurückspielen des Rückwegs den Freigabestand vernichten.
+
+## Zähler der Abweisungen am Aussteller nachrüsten
+
+Fehlt `blf_installation_issuer_rejection`, halten Sie die Replikate und Worker an und sichern Sie die Datenbank.
+Ergänzen Sie bei Bedarf zuerst die [Freigabetabelle](#freigaben-zur-rückführung-nachrüsten).
+Erzeugen Sie den Hinweg vom
+[Schema mit Freigabetabelle](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/upgrade-vorher/module/issuer-rejection-upgrade-before.yaml)
+zur
+[Sicherheitsressource](../../blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml)
+wie bei den [Prozesswartezeiten](#prozesswartezeiten-und-aufträge-nachrüsten). Führen Sie ihn in einer Transaktion aus.
+Bei eingerichtetem [Nachweis der Modultabellen](#nachweis-der-modultabellen) verwenden Sie
+`make module-origin-migrate`. Die Tabelle ist anfangs leer und hat einen Index über `summary_due_at`. Nach der ersten
+Abweisung löscht der Rückweg den Zählerstand und damit auch den Inhalt ausstehender Sammelereignisse.
 
 ## Prozessaktivierung im Entwicklungsaltbestand
 

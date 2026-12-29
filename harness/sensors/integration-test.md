@@ -6,6 +6,9 @@ Die Gegenproben unterbrechen die Bindungssitzung und pr체fen die Frist der Best�
 
 ## Vertrag
 
+Das Migrationspaar `issuer-rejection-upgrade` erg채nzt den Z채hler der Aussteller. PostgreSQL vergleicht den
+Katalog samt F채lligkeitsindex mit der Neuinstallation und pr체ft die Fortschreibung des Modulnachweises.
+
 PostgreSQL liest nach Outbox-Bereinigung dieselbe Pseudonymform mit unterschiedlichen Positionsmengen erneut.
 
 Eine Integrationseinheit (`integration-<Projekt>-jdk<z>`) f채hrt den Quellsatz `integration` eines Adapters gegen die

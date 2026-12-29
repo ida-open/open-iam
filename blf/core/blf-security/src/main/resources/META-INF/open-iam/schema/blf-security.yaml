@@ -8,6 +8,18 @@ tables:
     indices:
       - { columns: [holder], name: blf_installation_binding_claim_holder }
     primary_key: [claim_key]
+  blf_installation_issuer_rejection:
+    columns:
+      issuer: { required: true, type: text }
+      window_start: { required: true, type: text }
+      total: { required: true, type: biginteger }
+      over_count: { required: true, type: biginteger }
+      over_from: { type: text }
+      over_to: { type: text }
+      summary_due_at: { type: text }
+    indices:
+      - { columns: [summary_due_at], name: blf_installation_issuer_rejection_due }
+    primary_key: [issuer]
   blf_operator_binding:
     columns:
       binding_id: { max_length: 64, required: true, type: text }

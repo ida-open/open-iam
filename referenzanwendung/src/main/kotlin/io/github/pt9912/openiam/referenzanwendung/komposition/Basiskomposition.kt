@@ -140,6 +140,9 @@ import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
 import io.github.pt9912.openiam.blf.security.StoredAuditRecovery
 import io.github.pt9912.openiam.blf.security.StoredAuditVerifier
+import io.github.pt9912.openiam.blf.security.adapter.driving.IssuerRejectionWorker
+import io.github.pt9912.openiam.blf.security.rejection.IssuerRejections
+import io.github.pt9912.openiam.blf.security.rejection.RejectionLimits
 import io.github.pt9912.openiam.blf.security.adapter.driving.PseudonymizationRunWorker
 import io.github.pt9912.openiam.blf.security.pseudonym.DefaultReidentification
 import io.github.pt9912.openiam.blf.security.pseudonym.GrantLifetime
@@ -297,6 +300,7 @@ class Basiskomposition(
     engineObservability: ObservabilityPort? = archiveObservability,
     reidentificationGrantTtl: Duration = GrantLifetime.DEFAULT,
     customPolicy: PolicyPort? = null,
+    issuerRejectionLimits: RejectionLimits = RejectionLimits(),
 ) : AutoCloseable {
     private val prozessDeklarationen = prozessDeklarationen(declaredEventTypes)
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
@@ -409,6 +413,15 @@ class Basiskomposition(
     private val lifecycle = AtomicReference(LifecycleState.CREATED)
     private val initialized: () -> Boolean = { lifecycle.get() == LifecycleState.READY }
     private val processWorkers = CopyOnWriteArrayList<ProcessWorker>()
+
+    /** Abweisungen am Aussteller und Sammelarbeit im Audit der Installation (SPEC-352 Nr. 7). */
+    val issuerRejections = IssuerRejections(
+        unitOfWork, securityRecords, audit, installationId, clock, initialized,
+        issuerRejectionLimits, eventCausesCleanupBatchSize, engineObservability,
+    )
+
+    /** Der Aufrufer startet den Worker nach dem Aufbau und schließt ihn vor der Komposition. */
+    fun issuerRejectionWorker() = IssuerRejectionWorker(issuerRejections)
     private val tenantAllowlist =
         TenantAllowlist(unitOfWork, catalogRecords, tenants, audit, clock, installationId, initialized)
     val allowlistPort: AllowlistPort = tenantAllowlist

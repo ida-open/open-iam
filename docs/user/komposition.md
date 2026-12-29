@@ -526,17 +526,20 @@ sie fort, ohne doppelte fachliche Wirkung.
 | `RecalculationWorker` (`blf-engine`) | Neuberechnungen, Aktivierungen, Fortsetzen wartender Prozessinstanzen nach einem Ereignis | eigene Fäden: `start`, `close` |
 | `ProcessWorker` (`blf-process`) | Schritte der Prozesse | eigene Fäden: `start`, `close` |
 | `PseudonymizationRunWorker` (`blf-security`) | Abgleich des Schlüsselbestands; nur mit Schlüsselverwaltung | eigener Faden: `start`, `close` |
+| `IssuerRejectionWorker` (`blf-security`) | Abweisungen am Aussteller zusammenfassen | eigener Faden mit `start` und `close` |
 | `ProvisioningWorker` (`open-iam-provisioning`) | Aufträge an Zielsysteme | keine eigene Zeitsteuerung: Rufen Sie `runOnce` regelmäßig auf, etwa mit einem `ScheduledExecutorService`; einen Fehler nennen Protokoll und `lastFailure` |
 
 Die Vorlage `Basiskomposition` meldet ihre Worker nicht zur Initialisierung an. Starten Sie sie dort selbst, sobald die
-Komposition bereit ist. Neuberechnung, Schlüsselabgleich und Ihren Zeitplan der Provisionierung beenden Sie vor ihr, die
-Prozesse beendet sie selbst, aus
+Komposition bereit ist. Beenden Sie Neuberechnung, Schlüsselabgleich, Sammelarbeit und Ihren Zeitplan der
+Provisionierung vor der Komposition. Die
+Prozesse beendet sie selbst. Das Beispiel stammt aus
 [`Hintergrundarbeit.kt`](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Hintergrundarbeit.kt):
 
 ```kotlin
 class Hintergrundarbeit(anwendung: Basiskomposition) : AutoCloseable {
     private val neuberechnung = anwendung.worker()
     private val prozesse = anwendung.processWorker()
+    private val abweisungen = anwendung.issuerRejectionWorker()
 
     /** Gleicht den Schlüsselbestand ab; ohne Schlüsselverwaltung gibt es ihn nicht. */
     private val schluessel = anwendung.pseudonymizationWorker()
@@ -545,18 +548,21 @@ class Hintergrundarbeit(anwendung: Basiskomposition) : AutoCloseable {
         neuberechnung.start()
         prozesse.start()
         schluessel?.start()
+        abweisungen.start()
     }
 
     /** Die letzten Fehler der Worker, für Ihre Überwachung; ein Fehler hält keinen Worker an. */
     fun letzteFehler(): List<Throwable> = listOfNotNull(
         neuberechnung.lastFailure.get(), prozesse.lastFailure.get(), schluessel?.lastFailure?.get(),
+        abweisungen.lastFailure,
     )
 
     /**
-     * Beendet Neuberechnung und Schlüsselabgleich und wartet auf ihre laufenden Aufrufe. Die Prozesse beendet danach
+     * Beendet Neuberechnung, Schlüsselabgleich und Sammelarbeit. Die Prozesse beendet danach
      * `close` der Komposition, mit einer Frist von 30 Sekunden.
      */
     override fun close() {
+        abweisungen.close()
         schluessel?.close()
         neuberechnung.close()
     }
@@ -764,6 +770,22 @@ entschieden; derselbe Aufruf für einen anderen wird mit `ACCESS_DENIED` abgewie
 | `ISSUER_REJECTION_WINDOW` | Dauer über 0 | 1 Stunde |
 
 Ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID`.
+
+Geben Sie Ihrem Adapter `anwendung.issuerRejections` als `IssuerRejectionPort`. Starten Sie wie im
+[Beispiel zur Hintergrundarbeit](../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Hintergrundarbeit.kt)
+den `IssuerRejectionWorker` nach dem Aufbau der `Basiskomposition`. Er sucht beim Start und alle 60 Sekunden nach
+fälligen Sammelereignissen. Beenden Sie ihn vor der Komposition mit `close`.
+
+Das Fenster beginnt mit der ersten Abweisung und endet genau nach der eingestellten Dauer. Die nächste Abweisung
+beginnt ein neues Fenster und schreibt vorher ein noch ausstehendes Sammelereignis. Ein Neustart erhält den Zähler
+in der Datenbank. Die Metrik `blf.issuer.rejections` beginnt im Prozess neu. Mit `engineObservability` zählt sie
+jede festgeschriebene Abweisung mit `issuer` und `path` (`ISSUER`), auch oberhalb der Höchstzahl.
+
+Setzen Sie `issuerRejectionLimits` beim Bau der Komposition auf ein `RejectionLimits` mit `limit` und `window`
+(`Duration`). Fehlt die Installationskennung, meldet der Port `INSTALLATION_CONFIGURATION_INVALID`. Lassen sich
+Zähler oder Ereignis nicht festschreiben, geben Sie `PERSISTENCE_UNAVAILABLE` weiter. Schlägt die Sammelarbeit
+fehl, bleibt die betroffene Zeile fällig. Für bestehende Datenbanken gilt die
+[Anleitung zur Nachrüstung](../referenzanwendung/registry-text-upgrade.md#zähler-der-abweisungen-am-aussteller-nachrüsten).
 
 **Grenze:** Ein Aufruf ohne Mandanten unterliegt der Bindung der Aussteller nicht, außer der Liste der Mandanten: Ihr
 Adapter übergibt ihr die Mandanten des Ausstellers (beim OIDC-Adapter `permittedTenants(issuer)`), und sie nennt allein

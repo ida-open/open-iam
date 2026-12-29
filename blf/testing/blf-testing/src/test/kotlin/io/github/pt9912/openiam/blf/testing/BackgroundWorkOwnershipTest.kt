@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.testing.memory.MemoryBackgroundWork
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -49,4 +50,23 @@ class BackgroundWorkOwnershipTest {
     fun `die Umsetzung der Engine besteht die Szenarien mit ihrer Arbeit`() {
         runFor(MemoryBackgroundWork.KERNEL_WORK - MemoryBackgroundWork.SECURITY_WORK).assertPassed()
     }
+
+    @Test
+    fun `allein die Szenarien zur Mandantenarbeit nennen deren Fehlen`() {
+        assertInstallationCoverage(runFor(setOf(BackgroundWork.ISSUER_REJECTION_SUMMARY)))
+        for (owned in listOf(MemoryBackgroundWork.SECURITY_WORK, MemoryBackgroundWork.PROCESS_WORK)) {
+            val report = runFor(owned)
+            report.assertPassed()
+            assertTrue(report.cases.none { "Keine Mandantenarbeit" in it.partial.orEmpty() })
+        }
+    }
+}
+
+internal fun assertInstallationCoverage(report: ContractReport) {
+    report.assertPassed()
+    assertEquals((1..9).map { "BGW-SC-0$it" }, report.cases.map { it.fixtureId })
+    assertEquals(
+        listOf(3, 4, 6, 7, 9).map { "BGW-SC-0$it" },
+        report.cases.filter { "Keine Mandantenarbeit" in it.partial.orEmpty() }.map { it.fixtureId },
+    )
 }

@@ -2,6 +2,9 @@
 
 ## Vertrag
 
+`IssuerRejectionPostgresTest` prüft die Abweisungen in zwei Instanzen, die Konkurrenz mit Sammelarbeit und
+Kettenzugriff, die Kettenprüfung und den Worker nach Nachrüstung und Neustart.
+
 `CatchupScenarioDurchstichTest` fährt E2E-042 aus dem Fixture mit PostgreSQL und Broker-Double. Er prüft
 je einen Befehl pro Lauf zwischen Pause und Wiederaufnahme. Er belegt Wertänderung und Relationsentzug
 mit und ohne gespeicherte Zeile, das Leserecht,
