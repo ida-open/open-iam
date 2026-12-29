@@ -12,7 +12,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 [ADR-0021](../../adr/0021-workflow-engine.md)
 
 **Berührte Spec-Stellen:** `SPEC-465` Nr. 1 und Nr. 4 (Tabelle) · `SPEC-005` Nr. 5 und 5 b) · `SPEC-462` Nr. 2 ·
-`SPEC-440` Nr. 6 h) · `SPEC-463` Nr. 1 b) · `SPEC-542` Anm. 10 Nr. 6 und 7 — gelesen, nicht geändert.
+`SPEC-440` Nr. 6 h) · `SPEC-463` Nr. 1 b) · `SPEC-402` Nr. 8 · `SPEC-542` Anm. 10 Nr. 6 und 7 — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-738)
 
@@ -104,10 +104,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 `ProcessStart.NewStart.matching` in
 `ProcessExecutionAuthority.kt` lassen den Beginn ohne Objekt für deklarierte Typen und die objektlosen
 Tabellenzeilen zu (F6). `RulePackageReader` unterscheidet den genannten vom abgeleiteten Typ (F1).
-Die Ereignistabelle verwendet die Konstanten des Readers für die Rollenzuweisung.
+Die Ereignistabelle verwendet die Konstanten des Readers für die Rollenzuweisung. Bei ihr prüft
+`ProcessDeclarations.acceptsWait` die Bindung des Warteschritts.
 `Basiskomposition.PROZESS_DEKLARATIONEN` bindet die Ereignisse von Identity und Access. Die Broker-Fälle
 `KompositionsStartTest`, `ProzessBrokerDurchstichTest` und `CalculationMessagingDurchstichTest` prüfen das Abonnement.
-`ArchivwiederanwendungPostgresTest` trägt F2 und F8. `FrameworkTriggerTest`, `RulePackageReaderTest` und
+`ArchivwiederanwendungPostgresTest` trägt F2 und F8. Das Archiv liefert unbekannte Urheber. Nach `SPEC-402` Nr. 8
+führt die Instanz dann allein entziehende Befehle aus. F8 prüft `DELETE_RELATION` an einer eigenen Quelle mit
+je einer Beziehung zu den beiden Identitäten, ohne aktives Berechtigungsmodell oder Kontenbedarf.
+`FrameworkTriggerTest`, `RulePackageReaderTest` und
 `RuleCheckerTest` tragen F1 bis F4. `FrameworkStartTest` trägt F5 bis F7 mit `ProcessWorld` und einem
 gestellten Feldsatz aus Literalen für den Befehl. `FrameworkEventTableTest` trägt F9.
 
@@ -152,7 +156,7 @@ F9 folgt dem Code-Review von slice-296 (F-3).
 | F5 | je Typ mit Objekt eine gestellte Zeile, deren `aggregateId`, wo die Tabelle es zulässt, eine andere Kennung ist als das Objekt; Regel des Typs | im selben Commit eine Instanz, ihr Objekt ist die Spalte „Objekt“ (`SPEC-465` Nr. 4) | Unit | Objekt ist `aggregateId` |
 | F6 | je Typ ohne Objekt; Befehl mit Literalen, danach `EMIT_EVENT` | Instanz ohne Objekt, der Befehl wirkt einmal; das erzeugte Ereignis trägt `instanceId` als `aggregateId` und kein `typeId` | Unit | Beginn verlangt ein Objekt |
 | F7 | je Typ mit Objekt: Feld des Objekts fehlt, keine UUID, nicht kanonisch geschrieben | nicht lesbar, Ausnahme an den Schreiber, keine Instanz (`SPEC-440` Nr. 6 h)) | Unit | das Feld gilt als fehlendes Objekt |
-| F8 | Die erneute Anwendung des Löscharchivs beendet beim Start der Referenzanwendung den Zugriff einer Identität auf ein gelöschtes Zielobjekt; aktiver Prozess auf `AccessGrantChanged.v1`, sein Befehl begünstigt niemanden | im selben Commit eine Instanz an der Identität, ihre `causes` sind die der Zeile (`unknown`); nach `READY` läuft sie bis `COMPLETED` | E2E | Modul nennt den Typ nicht; `unknown` geht an der Instanz verloren |
+| F8 | Die erneute Anwendung des Löscharchivs beendet beim Start der Referenzanwendung den Zugriff einer Identität auf ein gelöschtes Zielobjekt; aktiver Prozess auf `AccessGrantChanged.v1`, sein Befehl entzieht eine Beziehung mit `DELETE_RELATION` | im selben Commit eine Instanz an der Identität, ihre `causes` sind die der Zeile (`unknown`); nach `READY` läuft sie bis `COMPLETED` und die Beziehung fehlt | E2E | Modul nennt den Typ nicht; `unknown` geht an der Instanz verloren |
 | F9 | die Menge `FRAMEWORK` in `DeklarierteEreignistypen.kt` und die Tabelle, aus der Reader und Beginn lesen, gegen die Ereignisnamen der Tabelle in `spec/specification.md`, in beide Richtungen | gleiche Menge; ein Name, der auf einer Seite fehlt, wird genannt | Prüfung unter `make test` mit der Spezifikation als Eingang, unabhängig von Stempeln | Name in der Menge gelöscht; Name in der Tabelle ergänzt; Spezifikation nicht als Eingang erklärt |
 
 **Satztabelle:**
@@ -163,6 +167,7 @@ F9 folgt dem Code-Review von slice-296 (F-3).
 | `SPEC-005` Nr. 5 b): `trigger` und `WAIT_FOR_EVENT` nennen Typen dieser Menge | F1, F2; deklarierte Typen: [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) |
 | `SPEC-465` Nr. 4: Typ gehört zur Menge, wenn sein Modul eingebunden ist | F2, F8 |
 | `SPEC-465` Nr. 4: Namen der Tabelle | F9 |
+| `SPEC-402` Nr. 8: Entzug einer Beziehung mit `unknown` | F8 |
 | `SPEC-465` Nr. 4, Spalte „Objekt“ je Zeile | F5, F6; `ObjectChanged.v2`, `RelationChanged.v2`, `RoleAssignmentChanged.v1`: Bestand |
 | `SPEC-462` Nr. 2 a): fester Typ des Objekts, `change` und `relationTypeId` nur bei ihren Typen | F1, F3 |
 | `SPEC-462` Nr. 2 b): Ereignis ohne Objekt | F4 |
