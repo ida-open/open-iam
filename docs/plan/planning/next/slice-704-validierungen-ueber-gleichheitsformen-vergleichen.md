@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 Nr. 7 b) · `SPEC-237` Nr. 4 · `SPEC-340` Nr. 3 d) · `SPEC-388` Nr. 1 b) · `SPEC-401` Nr. 4 a) (2) und d) — gelesen,
 nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-704)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23; fortgeschrieben 2026-12-25 und 2026-12-29 (Codex, Planner).
 
