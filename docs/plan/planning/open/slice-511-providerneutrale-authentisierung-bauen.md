@@ -101,8 +101,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] Abweisungen am Aussteller: Der Adapter ruft `IssuerRejectionPort` aus
-      [slice-745](../next/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md); `ISO-09`, `SEC-112` und `SEC-114` sind
-      in der Basiskomposition belegt.
+      [slice-745](../next/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md).
+      `ISO-09`, `SEC-112` und `SEC-114` sind in der Basiskomposition belegt.
 - [ ] **E2E-Szenarien:** `KC-E2E-001`, `KC-E2E-002` laufen vollständig in `make keycloak-e2e-embedded`. Jeder Teilfall
       des Wortlauts hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine
       Zelle, bevor der Slice nach `in-progress/` geht.

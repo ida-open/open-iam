@@ -78,8 +78,9 @@ wenn die Plattform den Prozess vorher beendet. Die Instanz endet `FAILED`, und e
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- `ISSUER_REJECTION_SUMMARY` — [slice-745](../next/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md). Wer von
-  beiden als Zweiter auf `main` geht, bindet dessen Worker an die Behandlung und ergänzt W3.
+- `ISSUER_REJECTION_SUMMARY` —
+  [slice-745](../next/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md). Wer von beiden als Zweiter
+  auf `main` geht, bindet dessen Worker an die Behandlung und ergänzt W3.
 - `EVENT_DELIVERY` — [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md);
   Pseudonymisierungslauf mit Lease —
   [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md);
