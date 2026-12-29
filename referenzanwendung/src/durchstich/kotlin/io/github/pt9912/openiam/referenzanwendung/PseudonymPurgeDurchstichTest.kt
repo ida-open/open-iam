@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.AddressUse
+import io.github.pt9912.openiam.blf.api.AttributeQuery
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.EqualityForm
@@ -12,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.PseudonymizationRunKind
 import io.github.pt9912.openiam.blf.api.PseudonymizationRunStatus
 import io.github.pt9912.openiam.blf.api.RestoreNotice
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.VerificationResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.Sha256
@@ -23,6 +26,7 @@ import io.github.pt9912.openiam.referenzanwendung.ProtectedValuesFixture.Compani
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.sql.SQLException
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -56,10 +60,10 @@ class PseudonymPurgeDurchstichTest {
 
     /**
      * @spec PSEUDO-E2E-008
-     * @spec LH-FA-33 Löschen und Vernichten
+     * @spec LH-FA-33 Boundary Löschen und Vernichten
      * @spec PSEUDO-E2E-012 erster Abgleich nach der Wiederherstellung des Stands vor der Vernichtung
-     * @spec SPEC-240 Nr. 2 und 3
-     * @spec SPEC-241 Nr. 2 d)
+     * @spec SPEC-240 Nr. 1 bis 4
+     * @spec SPEC-241 Nr. 2 b), d)
      */
     @Test
     fun `der erste Abgleich räumt beide Ablagen auf auch bei unerreichbarem Provider nach Anlage`() {
@@ -77,6 +81,8 @@ class PseudonymPurgeDurchstichTest {
             assertTrue(intact.isNotEmpty())
             assertTrue(old in forms(w, "mac-1"))
             assertTrue(earlier in forms(w, "mac-1"))
+            w.verifyCandidate(id, another)
+            assertTrue(earlier in forms(w, "mac-1"))
             w.removeAfterRestore()
             assertTrue(forms(w, "mac-1").isEmpty())
             assertEquals(intact, forms(w, "mac-2"))
@@ -87,7 +93,10 @@ class PseudonymPurgeDurchstichTest {
         }
     }
 
-    /** @spec SPEC-240 Nr. 2, SPEC-241 Nr. 2 d) */
+    /**
+     * @spec SPEC-240 Nr. 2
+     * @spec SPEC-241 Nr. 2 d)
+     */
     @Test
     fun `auch der Stand ohne Suchformen führt den Lauf genau einmal aus`() {
         ProtectedValuesFixture(url, "purge-empty").use { w ->
@@ -301,6 +310,31 @@ class PseudonymPurgeDurchstichTest {
         val result = verifier.verifyChain(tenant, null)
         assertEquals(VerificationResult.OK, result.result)
         assertFalse(result.checkedToAuditId == null)
+    }
+
+    private fun ProtectedValuesFixture.verifyCandidate(first: UUID, second: UUID) {
+        val reader = caller.copy(permissions = setOf("write", "query"))
+        val query = AttributeQuery(
+            tenant, TYPE, "nick", TypedValue.Text("danach"), AddressUse.NONE, null, null,
+            checkNotNull(registry.snapshot(TYPE)).version, caller.correlationId,
+        )
+        val original = app.selection.findByAttribute(reader, query)
+        assertEquals(listOf(first, second).sortedBy(UUID::toString), original.items.map { it.id })
+
+        val provider = destroyed()
+        val used = mutableSetOf<String>()
+        val observed = object : PseudonymKeyProvider by provider {
+            override fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray {
+                used += keyId
+                return provider.mac(tenantId, keyId, input)
+            }
+        }
+        replica(observed).use { after ->
+            used.clear()
+            val selected = after.selection.findByAttribute(reader, query)
+            assertEquals(listOf(second), selected.items.map { it.id })
+            assertEquals(setOf("mac-2"), used)
+        }
     }
 
     private fun ProtectedValuesFixture.destroyed() = object : PseudonymKeyProvider by stand {

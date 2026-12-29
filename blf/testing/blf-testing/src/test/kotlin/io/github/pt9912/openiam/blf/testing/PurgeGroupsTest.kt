@@ -35,7 +35,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** @spec SPEC-241 Nr. 2 a), c), d), SPEC-486 Nr. 1 und 5, SPEC-248 */
 class PurgeGroupsTest {
     private val source = AbgleichWelt()
     private val world = source.welt
@@ -122,7 +121,7 @@ class PurgeGroupsTest {
         }
     }
 
-    /** @spec SPEC-241 Nr. 2 d) */
+    /** @spec SPEC-241 Nr. 2 c), d) */
     @Test
     fun `der Fortschritt zählt Formen bis zur leeren Gruppe`() {
         create()
@@ -155,7 +154,10 @@ class PurgeGroupsTest {
         assertEquals(TypedValue.Text("COMPLETED"), next["status"])
     }
 
-    /** @spec SPEC-241 Nr. 2 a), d), SPEC-486 Nr. 1 */
+    /**
+     * @spec SPEC-241 Nr. 2 a), d)
+     * @spec SPEC-486 Nr. 1
+     */
     @Test
     fun `zwei Schlüssel bleiben getrennt, allein der nächste löschbare Lauf ist Rest`() {
         create()
@@ -173,35 +175,62 @@ class PurgeGroupsTest {
         assertEquals(4, source.events(a).size)
     }
 
-    /** @spec SPEC-241 Nr. 2 c), SPEC-213, SPEC-486 Nr. 5 */
+    /**
+     * @spec SPEC-241 Nr. 2 c)
+     * @spec SPEC-213
+     * @spec SPEC-004 e)
+     */
     @Test
-    fun `der letzte Datenhaltungsfehler führt allein seinen Code ins Ereignis`() {
-        val error = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE, IllegalStateException("geheim"))
-        exhausted("PERSISTENCE_UNAVAILABLE") { throw error }
+    fun `nach einem Leaseablauf bestimmt der letzte Datenhaltungsfehler den Code im Ereignis`() {
+        exhausted("PERSISTENCE_UNAVAILABLE", lease, unavailable)
     }
 
-    /** @spec SPEC-241 Nr. 2 c), SPEC-213, SPEC-486 Nr. 5 */
+    /**
+     * @spec SPEC-241 Nr. 2 c)
+     * @spec SPEC-213
+     * @spec SPEC-004 e)
+     */
     @Test
     fun `bei Leaseablauf des letzten Versuchs fehlt der frühere Fehlercode`() {
-        exhausted("RECALCULATION_ATTEMPTS_EXHAUSTED") { throw AssertionError("Abbruch") }
+        exhausted("RECALCULATION_ATTEMPTS_EXHAUSTED", unavailable, lease)
     }
 
-    private fun exhausted(code: String, last: () -> Int) {
+    /**
+     * @spec SPEC-241 Nr. 2 c)
+     * @spec SPEC-213
+     */
+    @Test
+    fun `wiederholte Datenhaltungsfehler führen allein ihren Code ins Ereignis`() {
+        exhausted("PERSISTENCE_UNAVAILABLE", unavailable, unavailable)
+    }
+
+    /**
+     * @spec SPEC-241 Nr. 2 c)
+     * @spec SPEC-213
+     * @spec SPEC-004 e)
+     * @spec SPEC-486 Nr. 5 b) Teil Wiederaufnahme nach Leaseablauf
+     */
+    @Test
+    fun `durchgehend abgelaufene Leases erschöpfen die Versuche ohne Fehlercode`() {
+        exhausted("RECALCULATION_ATTEMPTS_EXHAUSTED", lease, lease)
+    }
+
+    private val lease = AssertionError("Abbruch")
+    private val unavailable = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE, IllegalStateException("geheim"))
+
+    private fun exhausted(code: String, first: Throwable, last: Throwable) {
         create()
         seed()
         var attempt = 0
-        effect = { _, _, _ ->
-            attempt++
-            if (attempt == 8) last()
-            else throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
-        }
+        effect = { _, _, _ -> throw if (++attempt == 8) last else first }
         repeat(7) {
-            assertEquals(WorkResult(if (attempt == 0) 1 else 2, false), group())
+            if (first === lease) assertSame(lease, assertThrows<AssertionError> { group() })
+            else assertEquals(WorkResult(if (attempt == 0) 1 else 2, false), group())
             assertEquals(WorkResult(0, false), group())
             source.now = source.now.plusSeconds(301)
         }
-        if (code == "RECALCULATION_ATTEMPTS_EXHAUSTED") {
-            assertThrows<AssertionError> { group() }
+        if (last === lease) {
+            assertSame(lease, assertThrows<AssertionError> { group() })
             source.now = source.now.plusSeconds(301)
         }
         assertEquals(WorkResult(2, false), group())
@@ -212,7 +241,10 @@ class PurgeGroupsTest {
         assertEquals(8, attempt)
     }
 
-    /** @spec SPEC-486 Nr. 1 b), SPEC-241 Nr. 2 a) */
+    /**
+     * @spec SPEC-486 Nr. 1 b)
+     * @spec SPEC-241 Nr. 2 a)
+     */
     @Test
     fun `ein Fehler lässt den übrigen Mandanten und die übrigen Gruppen des ersten unberührt fällig`() {
         create()
@@ -245,13 +277,19 @@ class PurgeGroupsTest {
         assertEquals(TypedValue.Integer(0), source.runs(b).single()["attempts"])
     }
 
-    /** @spec SPEC-486 Nr. 1 b), SPEC-241 Nr. 2 a) */
+    /**
+     * @spec SPEC-486 Nr. 1 b)
+     * @spec SPEC-241 Nr. 2 a)
+     */
     @Test
     fun `TENANT übernimmt nach Unterbrechung im Abgleich keine Gruppe`() {
         interruptedReconciliation(WorkScope.Tenant(a))
     }
 
-    /** @spec SPEC-486 Nr. 1 b), SPEC-241 Nr. 2 a) */
+    /**
+     * @spec SPEC-486 Nr. 1 b)
+     * @spec SPEC-241 Nr. 2 a)
+     */
     @Test
     fun `ALL_TENANTS übernimmt nach Unterbrechung im Abgleich keine Gruppe`() {
         interruptedReconciliation(WorkScope.AllTenants)
@@ -281,13 +319,23 @@ class PurgeGroupsTest {
         assertEquals(listOf("expired"), steps)
     }
 
-    /** @spec SPEC-004 d), SPEC-241 Nr. 2 a), SPEC-484 Nr. 3, SPEC-213 */
+    /**
+     * @spec SPEC-004 d)
+     * @spec SPEC-241 Nr. 2 a)
+     * @spec SPEC-484 Nr. 3
+     * @spec SPEC-213
+     */
     @Test
     fun `nach Transaktionsfehler bleibt der Lauf bis zur nächsten Fälligkeit in PENDING`() {
         pendingDuringBackoff(TransactionFailed(TransactionFailed.Kind.UNAVAILABLE))
     }
 
-    /** @spec SPEC-004 d), SPEC-241 Nr. 2 a), SPEC-484 Nr. 3, SPEC-213 */
+    /**
+     * @spec SPEC-004 d)
+     * @spec SPEC-241 Nr. 2 a)
+     * @spec SPEC-484 Nr. 3
+     * @spec SPEC-213
+     */
     @Test
     fun `nach PERSISTENCE_UNAVAILABLE bleibt der Lauf bis zur nächsten Fälligkeit in PENDING`() {
         pendingDuringBackoff(BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE))
@@ -295,6 +343,7 @@ class PurgeGroupsTest {
 
     private fun pendingDuringBackoff(failure: RuntimeException) {
         create()
+        val createdAt = source.now
         seed()
         effect = { _, _, _ -> throw failure }
         assertEquals(WorkResult(1, false), group())
@@ -320,7 +369,9 @@ class PurgeGroupsTest {
         source.now = due
         effect = { _, _, _ -> 0 }
         assertEquals(WorkResult(1, false), group())
-        assertEquals(PseudonymizationRunStatus.COMPLETED, port.read(user, run.runId).status)
+        val completed = port.read(user, run.runId)
+        assertEquals(PseudonymizationRunStatus.COMPLETED, completed.status)
+        assertEquals(createdAt, completed.startedAt)
     }
 
     private fun all() = worker.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, WorkScope.AllTenants)

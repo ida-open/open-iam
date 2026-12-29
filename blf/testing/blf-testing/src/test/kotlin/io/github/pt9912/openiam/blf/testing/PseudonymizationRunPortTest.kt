@@ -37,7 +37,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** @spec SPEC-484 Nr. 3 bis 5, Nr. 8 */
 class PseudonymizationRunPortTest {
     /**
      * @spec SPEC-484 Nr. 4
@@ -91,12 +90,44 @@ class PseudonymizationRunPortTest {
         assertEquals(listOf(vault), port.list(user, checkNotNull(first.nextCursor), 1).items)
     }
 
+    /**
+     * @spec SPEC-484 Nr. 3 und 4
+     * @spec SPEC-241 Nr. 2 a), e)
+     * @spec PSEUDO-E2E-009 Teil Sicht vor der ersten Gruppe
+     */
+    @Test
+    fun `vor der ersten Gruppe und nach Wiederaufnahme bleibt die Gesamtzahl des Tresorlaufs offen`() {
+        val fixture = RunFixture()
+        val tenant = TenantId("first")
+        val rights = setOf("pseudonymization.run.read", "pseudonymization.run.resume")
+        val user = fixture.principal(tenant, "operator", rights)
+        val port = fixture.subject().port
+        val pending = PseudonymizationRunScenarios.run(1, PseudonymizationRunStatus.PENDING).copy(
+            processed = 0, total = null,
+        )
+        val held = PseudonymizationRunScenarios.run(2, PseudonymizationRunStatus.QUARANTINED).copy(
+            processed = 0, total = null,
+        )
+        fixture.seed(tenant, pending)
+        fixture.seed(tenant, held)
+        assertEquals(pending, port.read(user, pending.runId))
+        assertEquals(held, port.read(user, held.runId))
+        assertEquals(8L, fixture.attempts(tenant, held.runId))
+        fixture.advance(Duration.ofHours(1))
+        port.resume(user, held.runId, "restart")
+        val resumed = held.copy(status = PseudonymizationRunStatus.PENDING)
+        assertEquals(resumed, port.read(user, held.runId))
+        assertEquals(listOf(pending, resumed), port.list(user, null, null).items)
+        assertEquals(0L, fixture.attempts(tenant, held.runId))
+    }
+
+    /** @spec SPEC-484 Nr. 3 bis 6, Nr. 8 */
     @Test
     fun `Port aus dem Kern besteht die Vertragsszenarien mit Datensätzen und Ledger`() {
         PseudonymizationRunScenarios.run("core") { RunFixture().subject() }.assertPassed()
     }
 
-    /** @spec SPEC-484 Nr. 3, SPEC-241 Nr. 2 d) */
+    /** @spec SPEC-484 Nr. 3, 5 und 6 */
     @Test
     fun `ein fremder oder veränderter Cursor gibt keine Seite frei`() {
         val fixture = RunFixture()
@@ -171,6 +202,7 @@ private class RunFixture : PseudonymizationRunFixture {
 
     override fun seed(tenantId: TenantId, run: PseudonymizationRunView) {
         register(tenantId)
+        val attempts = if (run.status == PseudonymizationRunStatus.PENDING && run.processed == 0L) 0L else 8L
         val fields = mapOf(
             "run_id" to RecordValue.Uuid(run.runId), "kind" to TypedValue.Text(run.kind.name),
             "type_id" to TypedValue.Text(run.typeId), "attribute_id" to TypedValue.Text(run.attributeId),
@@ -179,12 +211,19 @@ private class RunFixture : PseudonymizationRunFixture {
             "destroyed_key_id" to run.destroyedKeyId?.let(TypedValue::Text),
             "unreadable" to run.unreadable?.let(TypedValue::Integer),
             "started_at" to RecordValue.DateTime(run.startedAt), "next_run_at" to RecordValue.DateTime(now),
-            "attempts" to TypedValue.Integer(8), "lease_version" to TypedValue.Integer(8),
+            "attempts" to TypedValue.Integer(attempts), "lease_version" to TypedValue.Integer(attempts),
             "causes" to TypedValue.Text("{}"),
         )
         world.unit.execute(TransactionScope.Tenant(tenantId)) {
             world.records.insert(it, tenantId, "blf_pseudonymization_run", Record(fields))
         }
+    }
+
+    fun attempts(tenantId: TenantId, runId: UUID): Long = world.unit.execute(TransactionScope.Tenant(tenantId)) {
+        val row = checkNotNull(world.records.get(
+            it, tenantId, "blf_pseudonymization_run", listOf(RecordValue.Uuid(runId)), LockMode.NONE,
+        ))
+        (row.fields.getValue("attempts") as TypedValue.Integer).value
     }
 
     override fun principal(

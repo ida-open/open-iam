@@ -494,9 +494,12 @@ Fälligkeit, Grenzen des Abstands, gleichzeitige Aufrufe und Unterbrechen. `Pseu
 · seit slice-280
 
 `PurgeGroupsTest` prüft die Löschgruppen je Mandant und Schlüssel, Fortschritt, Gruppengrenze, Wiederholung,
-Quarantäne und den Abbruch vor der Übernahme bei unterbrochenem Schlüsselabgleich. Während des Backoffs müssen
-`list` und `read` den Lauf als `PENDING` zeigen. `PseudonymizationRunPortTest` prüft die Seitenfolge, Cursorbindung,
-Laufarten und das Audit bei Wiederholung nach Rechteentzug. `PseudonymizationWorkContractTest` vergleicht
+Quarantäne und den Abbruch vor der Übernahme bei unterbrochenem Schlüsselabgleich. Der letzte Versuch bestimmt den
+Fehlercode, auch beim Wechsel zwischen Leaseablauf und Datenhaltungsfehler. Während des Backoffs zeigen `list` und
+`read` den Lauf als `PENDING`. Die erneute Übernahme bewahrt den Anlagezeitpunkt. `PseudonymizationRunPortTest`
+prüft Seitenfolge, Cursorbindung, Laufarten und das Audit bei Wiederholung nach Rechteentzug. Vor der ersten Gruppe
+fehlt dem Tresorlauf die Gesamtzahl. `resume` bewahrt den Anlagezeitpunkt und setzt die gespeicherten Versuche
+auf null. `PseudonymizationWorkContractTest` vergleicht
 Formenlöschungen und abgeschlossene Läufe. `PseudonymLaufanlageTest` prüft die erneute Erfassung nach dem Restore
 und die Fortsetzung offener Läufe. · seit slice-739
 

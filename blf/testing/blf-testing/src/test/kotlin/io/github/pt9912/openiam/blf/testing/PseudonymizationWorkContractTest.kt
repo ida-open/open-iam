@@ -28,8 +28,12 @@ import java.time.Duration
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-/** @spec SPEC-486 Nr. 4 und Nr. 4 a) */
 class PseudonymizationWorkContractTest {
+    /**
+     * @spec SPEC-486 Nr. 4 und 4 a)
+     * @spec SPEC-236 Nr. 4 a)
+     * @spec PSEUDO-E2E-015 Teil ruhende Läufe gesperrter und vorgemerkter Mandanten
+     */
     @Test
     fun `der Kern bearbeitet eine Gruppe je Mandant und gleicht auch in der Sperre ab`() {
         val report = BackgroundWorkScenarios.run("core") {

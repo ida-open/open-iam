@@ -349,6 +349,7 @@ class PseudonymLaufanlageTest {
 
     /**
      * @spec PSEUDO-E2E-012
+     * @spec SPEC-240 Nr. 2
      * @spec SPEC-241 Nr. 2 a)
      */
     @Test
