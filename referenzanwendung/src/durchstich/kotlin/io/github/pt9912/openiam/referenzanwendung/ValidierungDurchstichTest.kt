@@ -52,6 +52,7 @@ class ValidierungDurchstichTest {
     }
 
     /**
+     * @spec LH-FA-33 Boundary c) Gleichheit stabiler Pseudonyme in Validierungen über einen Schlüsselwechsel
      * @spec SPEC-238 Nr. 1 a), c) bis e) Vergleich mit dem geplanten und dem gespeicherten Wert am Relationspfad
      * @spec SPEC-461 Nr. 3 a), b) Ein Prozess vergleicht dieselben Werte wie der Objektbefehl
      */

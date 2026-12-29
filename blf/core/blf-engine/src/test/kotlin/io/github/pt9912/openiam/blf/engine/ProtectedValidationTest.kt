@@ -134,7 +134,7 @@ internal class ProtectedValidationTest : ProcessValidationFixture(ValidationData
     }
 
     /**
-     * @spec SPEC-238 Nr. 1 e) Form ohne gemeinsamen Schlüssel, auch dieselbe Position und verschiedene Arten
+     * @spec SPEC-238 Nr. 1 e) Zwei Objekte mit stabilen Formen ohne gemeinsamen lesbaren Schlüssel
      * @spec SPEC-235 Nr. 5
      */
     @Test
@@ -157,9 +157,8 @@ internal class ProtectedValidationTest : ProcessValidationFixture(ValidationData
     }
 
     /**
-     * @spec SPEC-238 Nr. 1 e), f) Ausfall am Vergleich und fehlender Wert
+     * @spec SPEC-238 Nr. 1 e), f) Bei fehlendem Zielwert bleibt die Formenquelle auch bei Ausfall ungeöffnet
      * @spec SPEC-461 Nr. 3 b)
-     * @spec SPEC-235 Nr. 5
      */
     @Test
     fun `fehlend geht dem Ausfall der Formenquelle vor`() {
