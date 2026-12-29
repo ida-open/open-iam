@@ -16,7 +16,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Berührte Spec-Stellen:** `SPEC-399` (`POL-E2E-033`) · `SPEC-386` Nr. 1 bis 4 und Nr. 9 b) · `SPEC-388` · `SPEC-382`
 Nr. 7 · `SPEC-402` Nr. 3 und Nr. 7 · `SPEC-462` Nr. 6 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-737)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-24.
 
@@ -40,7 +40,8 @@ neuer Fassung). Die Kennungen P1 bis P7 sind die von dort.
 - P3, der Teilfall über `EMIT_EVENT` — [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md),
   weil er die Urheber des erzeugten Ereignisses belegt.
 - Den Lauf in der verteilten Komposition —
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) wiederholt das Szenario dort.
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md)
+  wiederholt das Szenario dort.
 
 ## 2. Definition of Done
 
@@ -48,33 +49,33 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Auslösewege:** Die Teilfälle über Ereignis, Neuberechnung, `WAIT_FOR_EVENT` und den Befehl eines ersten
+- [x] **Auslösewege:** Die Teilfälle über Ereignis, Neuberechnung, `WAIT_FOR_EVENT` und den Befehl eines ersten
       Prozesses laufen je für die begünstigte und für eine andere Person (P1, P2, P4, P7).
-- [ ] **Command:** Der eigene Command, der erst über das berechnete Attribut zu Gunsten wirkt, ist abgewiesen; der für
+- [x] **Command:** Der eigene Command, der erst über das berechnete Attribut zu Gunsten wirkt, ist abgewiesen; der für
       eine andere wirkt (P5).
-- [ ] **Ausfall:** Bei nicht auswertbarem Modell wiederholt der Prozess ohne gezählten Versuch (P6).
+- [x] **Ausfall:** Bei nicht auswertbarem Modell wiederholt der Prozess ohne gezählten Versuch (P6).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot, auf committetem
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot, auf committetem
       Stand in einer Wegwerfkopie; die Satztabelle in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
       `main` in den Zweig.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
+- [x] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
       jedes E2E-Target nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
-- [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
 
@@ -83,10 +84,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `ProzessEreignisVorteilDurchstichTest.kt` aus slice-296 | update | P1, P2, P4 bis P7 neben P3; der Name der Klasse nennt bisher allein das Ereignis |
-| ebenda `MutationRightsFixture.kt` (`prepareEmittedLink` aus slice-296 als Muster), `MutationRightsModel.kt`, `CalculationGraphFixture.kt` | update | Regelpaket mit berechnetem Attribut und Prozess, zwei Personen, Modell ohne Erlaubnis und nicht auswertbares Modell |
+| ebenda `MutationRightsFixture.kt` (`prepareEmittedLink` aus slice-296 als Muster), `MutationRightsModel.kt` | update | Regelpaket mit berechnetem Attribut und Prozess, zwei Personen, Modell ohne Erlaubnis und nicht auswertbares Modell |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Target-Zeile, Matrix, Stempel aus den Läufen |
 
 **Größe:** kein Hauptcode, eine Testklasse und ihr Aufbau.
+
+**Aufbau vor dem Bau:** P1, P2, P4, P6 und P7 verwenden dieselbe Berechtigung aus der Relation und dieselbe
+Zielidentität. Der Prozess schreibt beide Kennungen als Literale. Ein weiterer Befehl hinter der Beziehung zeigt,
+ob der Prozess bei Abweisung endet. P4 korreliert zwei Objektänderungen, P7 prüft den geänderten Stand des
+Zwischenobjekts. P2 vergleicht den Stand vor und nach dem Rückschreiben des Prüftyps über eine Beziehung zur Eingabe.
+In P2 entstehen die Prüfobjekte nach der Aktivierung. Die Berechnung reagiert auf die Änderung der
+Eingabe. In P5 trägt nur die zweite Identität die Rolle mit dem Löschrecht. Beide Personen ändern dasselbe Objekt.
+P5 verwendet die Regel für das Löschrecht an der Identität, die deren berechneten Anzeigenamen liest. P6 führt den
+Befehl mit einer kalten Komposition bei beschädigtem Berechtigungsmodell aus und stellt den Inhalt vor der Wiederholung
+wieder her. Für die Gruppe P1 bis P7 genügen die bestehenden Rechte- und Archivfixtures ohne Änderung am Hauptcode.
 
 **Bestand:** `MutationRightsBackgroundPostgresTest` belegt eine Beziehung aus einem Prozess nach zwei Schritten für die
 auslösende und eine andere Person. Er nennt weder das Szenario noch die Wege dieser Tabelle; sein Aufbau dient als
@@ -148,7 +159,7 @@ Slice in `in-progress/` nennt in §3 `MutationRightsFixture.kt`.
 
 **Bindung nach außen:** in `done/`, bevor [wave-004-kern](../wave-004-kern.md) schließt. Zu
 [slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
-[slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) besteht keine Reihenfolge; an
+[slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) besteht keine Reihenfolge; an
 `harness/README.md` und der Matrix gleicht ab, wer als Zweiter nach `main` geht.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -165,17 +176,48 @@ Verifikation und Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
-- Ein Teilfall kann eine Lücke im Hauptcode zeigen, weil bisher kein Lauf diese Wege zusammen fährt. — **Ausgang:** bei
-  der Closure.
-- Sechs Teilfälle mit je zwei Personen verlängern `make e2e-embedded`. — **Ausgang:** bei der Closure, mit gemessener
-  Dauer.
+- **Entfallen.** Alle acht Fälle der Testklasse bestanden auf dem Hauptcode. P1 bis P7 decken auch die
+  Gegenproben mit der anderen Person ab.
+- **Eingetreten.** Die Testklasse mit P3 aus slice-296 und den sechs neuen Teilfällen beanspruchte laut JUnit
+  31,089 Sekunden. Die Wellen-Closure von [wave-004-kern](../wave-004-kern.md) prüft T3 anhand der Laufzeiten in §7.
 
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
 `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Entsteht bei der Closure.
+**Lieferung.** P1, P2, P4 und P7 prüfen die Urheber über Ereignis, Neuberechnung, verbrauchtes Ereignis und
+Prozessbefehl. P5 belegt die Abweisung schon beim eigenen Befehl über ein berechnetes Attribut. P6 belegt die
+Zurückstellung ohne gezählten Versuch. Zusammen mit P3 aus
+[slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) lief damit `POL-E2E-033` vollständig in
+Embedded. Die verteilte Wiederholung trägt
+[slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+
+[Code-Review](../../../reviews/2026-12-28-slice-737-code-review.md),
+[Verifikation](../../../reviews/2026-12-28-slice-737-verifikation.md) und
+[Validierung](../../../reviews/2026-12-28-slice-737-validierung.md) belegen Fälle, Gegenproben und Bedarf.
+`make stempel-check` meldete auf `0f8a94b64` gültige Stempel. Auf `main` bestand `make gates` auf `3dd0770b2`
+mit Exit 0. Zwischen beiden Ständen änderte sich nur die Planungsdokumentation von slice-644.
+
+**Abschlussläufe.** Von 20 logischen CPUs und 31 GiB RAM blieben zwei CPUs und 2 GiB reserviert.
+Je Target galten 300 % CPU, 3 GiB RAM, kein Swap und 3600 Sekunden, für PostgreSQL 200 % und 1 GiB,
+für vier Archivplätze je 100 % und 512 MiB. Nach [ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md)
+lief Embedded parallel zu Embedded von slice-635 auf `6bd1b5de2` mit getrennten Arbeitsbäumen, Gradle-Verzeichnissen
+und Compose-Projekten. Beide Profile zusammen beanspruchten 18 CPUs und 12 GiB.
+Keycloak lief als einziger Durchstich mit zusätzlich 200 % und 1,5 GiB für Keycloak, neben den Gates von slice-646.
+
+| Ziel | Commit | Exit | Laufzeit |
+|---|---|---:|---|
+| `make e2e-embedded` | `0f8a94b64` | 0 | 21:44:48 bis 22:06:38, 1311 s |
+| `make keycloak-e2e-embedded` | `0f8a94b64` | 0 | 22:08:08 bis 22:11:02, 174 s |
+
+**Beobachtung.** `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` hat einen
+[Beleg](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-737.md).
+Die Wellen-Closure prüft T3 und die drei Paarungen.
+
+**Steering-Loop.** Neuer Sensor in `ProzessEreignisVorteilDurchstichTest`. P7 prüft nach dem zweiten Prozess
+erneut Version und Abteilung des Zwischenobjekts. Damit belegt der Fall, dass die erste Änderung bestehen bleibt,
+wenn der zweite Prozess den eigenen Vorteil abweist.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

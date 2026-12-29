@@ -61,7 +61,7 @@ Prozesses.
 - Kein `validate` und `evaluate` mit vorgegebenen Werten —
   [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzt die Bindung aus diesem Slice.
 - Kein `when` von `DECIDE` und keine Prozessfelder —
-  [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
+  [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
 - Keine ungezählte Wiederholung bei einem Ausfall im Prozess —
   [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md).
 
@@ -127,7 +127,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** etwa 12 Kotlin-Dateien, davon 8 im Hauptcode. **Gemeinsame Dateien:** `RuleChecker.kt` und
-`Basiskomposition.kt` mit [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md); beide dürfen
+`Basiskomposition.kt` mit
+  [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md); beide dürfen
 nebeneinander laufen: Jeder gibt in `RuleChecker.kt` eine eigene Art von Ausdruck frei und reicht in
 `Basiskomposition.kt` dieselbe Quelle an eine andere Klasse. Wer als Zweiter auf `main` geht, gleicht beide Stellen ab
 und erzeugt die Sollform neu.
@@ -170,7 +171,7 @@ Ausfall und Fehler.
 | c) Satz 1: gesetzter Wert mit den Formen der Mutation | R2, B1, B2 |
 | c) Satz 2: Wert aus `validate` oder `change` | Ausnahme: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
 | c) Satz 3: Wert auf der Ereignisgrundlage aus gespeicherten Eingaben | Ausnahme: [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O6, O14) |
-| d) Formen des gelesenen Werts | R1; frühere Version mit [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
+| d) Formen des gelesenen Werts | R1; frühere Version mit [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | e) nicht entscheidbar, auch an derselben Position; fehlender Wert geht vor | R3, R5 |
 | f) Ausfall ohne Schreibung; erst beim Vergleich; Fehler der Datenhaltung und Grenzen | R4; V8 und S2 aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | `SPEC-461` Nr. 3 a) und b): Anlage, Änderung, Beziehung; weist ab bei wahr und fehlend; ruhende Beziehung | R1, R2, R5; R7 |
@@ -202,13 +203,13 @@ slice-615 und slice-434. Es liegen in `done/`:
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
 `main`; er ändert `ObjectComponent.kt` und die Fixtures der Validierungen. Kein Slice in `in-progress/` nennt in §3
 `ObjectValidations.kt` oder `ObjectComponent.kt` (Ort: die Pläne in `in-progress/`).
-**[slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md)**
+**[slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md)**
   ändert `read` in `ObjectValidations.kt`; die
 beiden laufen nicht nebeneinander. Liegt
-  [slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md)
+  [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md)
   vorher in
 `done/`, meldet der Befehl in B3 `PSEUDONYMIZATION_UNAVAILABLE` nach den Wächtern; sonst zieht
-[slice-561](../in-progress/slice-561-angebotslage-und-staende-der-waechter-bauen.md) B3 nach.
+[slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md) B3 nach.
 
 Das [Planreview](../../../reviews/2026-12-25-slice-704-plan-review.md) ist eingearbeitet.
 

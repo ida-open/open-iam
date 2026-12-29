@@ -19,6 +19,10 @@ data class MutationChange(
     val addedRelations: List<RelationRef> = emptyList(),
     val removedRelations: List<RelationRef> = emptyList(),
     val comparedPseudonymAttributes: Map<MutationObjectReference, Set<String>> = emptyMap(),
+    /** Auch unveränderte Eingaben des Prozessbefehls zählen für die Standlesung. */
+    val requestedAttributes: Map<MutationObjectReference, Set<String>> = emptyMap(),
+    val requestedAdditions: List<RelationRef> = emptyList(),
+    val requestedRemovals: List<RelationRef> = emptyList(),
 )
 
 /** Fachfolgen eines Mutationsteilnehmers, deren Objekt- und Relationswirkung die Object-Komponente verarbeitet. */
@@ -42,7 +46,10 @@ sealed interface MutationVerdict {
 }
 
 /** Prüft nach Berechtigung und Version innerhalb der Mutationstransaktion (SPEC-366 Nr. 1 a)). */
-fun interface MutationGuard {
+interface MutationGuard {
+    /** Stände der Prüfung vor dem ersten Aufruf von check, auch bei leerem Bestand (SPEC-366 Nr. 1 a)). */
+    fun stands(tenantId: TenantId, change: MutationChange): List<StandKey>
+
     fun check(tx: Transaction, context: WriteContext, change: MutationChange): MutationVerdict
 }
 

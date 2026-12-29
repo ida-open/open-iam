@@ -66,7 +66,7 @@ import java.util.UUID
  *
  * Ein wirksamer Befehl wertet die aktiven Validierungen des Typs am vorgesehenen Stand aus (SPEC-461 Nr. 3). `prepare`
  * liest und rechnet sie vor dem Rechtevergleich und meldet sie nach der Eindeutigkeit; ein Fehler beim Laden der Stände
- * und `PSEUDONYMIZATION_UNAVAILABLE` enden sofort.
+ * endet sofort. Die Auswertung meldet Pseudonymisierungsfehler nach den Wächtern vor dem Rechtevergleich.
  *
  * Bei der Standwahl (SPEC-401 Nr. 3 b)) führt `prepare` Sperren und alle Prüfungen samt Rechtevergleich aus und
  * schreibt nichts; der Rechtevergleich läuft auch vor `NO_EFFECT` (Nr. 4 d)). `apply` schreibt Objekt, Ereignis und
@@ -202,12 +202,15 @@ class ObjectProcessObjectCommands internal constructor(
         )
         val handle = writer.open(tx, opened.copy(actors = listOf(PROCESS_RECORD)),
             listOf(command.change(snapshot, version)))
-        val change = plan(tx, handle, opened, rejection)
+        val change = plan(handle, rejection)
         val unchanged = change.before != null && change.before == change.after
         val read = if (unchanged) null else validation.read(tx, checkNotNull(change.after), NO_RELATIONS)
         val validated = read?.stands(command.properties.keys, created = change.before == null).orEmpty()
-        val context = reading(tx, stored, validated, rejection)
-        val write = checks.judging(tx, opened, context, persons)
+        val proposed = objectMutation(handle, writer.guardedPlan(handle), command.properties.keys)
+        val (context, write) = checks.guarded(
+            tx, stored, writer.requiredStandCauses(), mutations, proposed, validated, persons, rejection,
+        )
+        read?.requireBoundReaders()
         if (prepared == null && !unchanged) checks.checkActiveModel(tx, context, rejection)
         val checked = prepared?.let { checkRights(tx, it, checkNotNull(guard), write, change, rejection) }
         writer.requireUnique(handle)
@@ -230,11 +233,11 @@ class ObjectProcessObjectCommands internal constructor(
         ?: throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
 
     /**
-     * Plan nach Version, Schema, vorgesehenen Formen und jedem `MutationGuard`; eine Verletzung weist den Befehl mit
+     * Plan nach Version, Schema und vorgesehenen Formen; eine Verletzung weist den Befehl mit
      * ihrem Code ab.
      */
     private fun plan(
-        tx: Transaction, handle: WriteHandle, write: WriteContext, rejection: ObjectRejectionTarget,
+        handle: WriteHandle, rejection: ObjectRejectionTarget,
     ): PlannedObjectChange {
         try {
             writer.validateVersion(handle)
@@ -243,8 +246,6 @@ class ObjectProcessObjectCommands internal constructor(
             throw rejection.of(failure.code)
         }
         writer.proposeVersion(handle)
-        mutations.rejection(tx, write) { objectMutation(handle, writer.guardedPlan(handle)) }
-            ?.let { throw rejection.of(it) }
         return writer.plan(handle)
     }
 
@@ -289,12 +290,17 @@ class ObjectProcessObjectCommands internal constructor(
         return CommandResult(CommandResult.Outcome.APPLIED, applied.results.single().result.objectId)
     }
 
-    private fun objectMutation(handle: WriteHandle, change: PlannedObjectChange): MutationChange {
+    private fun objectMutation(
+        handle: WriteHandle, change: PlannedObjectChange, named: Set<String>,
+    ): MutationChange {
         val after = checkNotNull(change.after)
         val compared = writer.comparedPseudonyms(handle)
         val attributes = if (compared.isEmpty()) emptyMap()
             else mapOf(MutationObjectReference(after.typeId, after.id) to compared)
-        return MutationChange(objects = listOf(change), comparedPseudonymAttributes = attributes)
+        return MutationChange(
+            objects = listOf(change), comparedPseudonymAttributes = attributes,
+            requestedAttributes = mapOf(MutationObjectReference(after.typeId, after.id) to named.toSet()),
+        )
     }
 
     /** Ein Objektbefehl nach der Form aus SPEC-401 Nr. 1 e); ein Verstoß ist `SCHEMA_VALIDATION_FAILED`. */

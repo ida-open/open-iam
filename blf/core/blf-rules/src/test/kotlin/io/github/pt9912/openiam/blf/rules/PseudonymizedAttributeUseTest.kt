@@ -302,20 +302,46 @@ class PseudonymizedAttributeUseTest {
             call("isNull", call("size", team)) to ".args[0].args[0].name",
             call("containsItem", team, secret) to ".args[0].name",
         )
-        for ((expr, at) in cells) assertRejected(kind, calculated("known", expr), rejected, "$path$at")
+        for ((expr, at) in cells) {
+            assertRejected(kind, calculated("known", expr), rejected, "$path$at")
+            assertRejected(kind, condition(expr), rejected, "$.rules[0].when$at")
+            assertRejected(kind, command("NOTE", """"flag":$expr"""), ErrorCode.PROCESS_DEFINITION_INVALID,
+                "$.processes[0].steps[0].fields.flag$at")
+        }
+        for (body in objectCommands("secret", boss)) {
+            assertRejected(kind, body, ErrorCode.PROCESS_DEFINITION_INVALID,
+                "$.processes[0].steps[0].fields.properties.secret")
+        }
+        assertRejected(kind, command("NOTE", """"text":$boss"""), ErrorCode.PROCESS_DEFINITION_INVALID,
+            "$.processes[0].steps[0].fields.text")
         assertRejected(kind, calculated("label", boss), rejected, path)
     }
 
-    /** Nur der Wert des berechneten Attributs bindet die Sicht für einen Relationspfad. */
+    /** @spec SPEC-238 Nr. 1 In einer Validierung ist der Pfad bis zur Bindung der Sicht gesperrt. */
     @Test
-    fun `der Vergleich am Pfad bleibt in Bedingungen und Befehlen gesperrt`() = forEachKind { kind ->
+    fun `der Vergleich am Pfad bleibt in Validierungen gesperrt`() = forEachKind { kind ->
+        val expr = call("eq", attr("secret", "boss"), secret)
+        assertRejected(kind, validation(expr), ErrorCode.RULE_PACKAGE_REJECTED, "$.rules[0].when.args[0].name", PATH_LOCKED)
+    }
+
+    /**
+     * @spec SPEC-238 Nr. 1 Einzelpfade in DECIDE und APPLY_COMMAND
+     * @spec SPEC-460 Nr. 5
+     */
+    @Test
+    fun `einzelne Werte am Pfad sind in Entscheidung und Befehl zulaessig`() = forEachKind { kind ->
         val boss = attr("secret", "boss")
-        val expr = call("eq", boss, secret)
-        val at = "$.rules[0].when.args[0].name"
-        assertRejected(kind, condition(expr), ErrorCode.RULE_PACKAGE_REJECTED, at, PATH_LOCKED)
-        assertRejected(kind, validation(expr), ErrorCode.RULE_PACKAGE_REJECTED, at, PATH_LOCKED)
-        assertRejected(kind, command("NOTE", """"flag":$expr"""), ErrorCode.PROCESS_DEFINITION_INVALID,
-            "$.processes[0].steps[0].fields.flag.args[0].name", PATH_LOCKED)
+        val peer = attr("secret", "peer")
+        val allowed = listOf(
+            call("exists", boss), call("isNull", attr("secret", "boss", "peer")), call("eq", secret, boss),
+            call("ne", boss, secret), call("eq", boss, peer), call("ne", peer, boss),
+        )
+        for (expr in allowed) {
+            val chosen = call("if", expr, text("x"), text("y"))
+            val bodies = listOf(condition(expr), command("NOTE", """"flag":$expr,"text":$chosen""")) +
+                objectCommands("active", expr) + objectCommands("name", chosen)
+            for (body in bodies) assertDoesNotThrow(body) { check(kind, body) }
+        }
     }
 
     /**

@@ -114,25 +114,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Angebotslage: `Offers` in `StandCauseStore` und beiden Adaptern (§3, Zellen O1 bis O6). Der Teil-Vermerk von
+- [x] Angebotslage: `Offers` in `StandCauseStore` und beiden Adaptern (§3, Zellen O1 bis O6). Der Teil-Vermerk von
       `PERS-CT-29` nennt danach allein `Protection` (slice-563) und die Bestätigung (slice-562).
-- [ ] Stände der Wächter: Ein Prozessbefehl kennt vor dem ersten `check` die Urheber der Stände, die ein Wächter
+- [x] Stände der Wächter: Ein Prozessbefehl kennt vor dem ersten `check` die Urheber der Stände, die ein Wächter
       nennt, und derer, die seine Validierungen lesen; der Wächter der Identitäten nennt `Link` (§3, Zellen L1 bis
       L15, `SEC-53` (q) ohne die Policy).
-- [ ] Befehlsmenge: Die in der Basiskomposition gebundenen Befehlsarten liegen in der Menge nach `SPEC-401` Nr. 1
+- [x] Befehlsmenge: Die in der Basiskomposition gebundenen Befehlsarten liegen in der Menge nach `SPEC-401` Nr. 1
       (§3, Zelle B1).
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form.
-- [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+- [x] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); ändert der Diff einen Auslöser nach
       `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die E2E-Targets nach Nr. 1 dort.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben; keine Beobachtung ist ebenfalls eine Antwort in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben; keine Beobachtung ist ebenfalls eine Antwort in §7.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -160,6 +160,17 @@ Aussagen-Berührung steht hier gar nicht.
 | Testumsetzungen von `MutationGuard` in `blf-engine`, `blf-testing`, `referenzanwendung` | update | ausdrückliche leere Liste |
 | Testquellen der Module, `referenzanwendung/src/durchstich/` | neu | Zellen aus der Matrix |
 | `harness/README.md`, `harness/sensors/` | update | Zeilen der geänderten Läufe |
+| `ProcessCommandChecks.kt`, `ObjectMutationHooks.kt` | update | Beide Prozesspfade teilen sich das Vereinigen der Lesemengen und die erneute Prüfung |
+| `ProcessGuardTest.kt`, `ProcessValidationFixture.kt`, `ObjectValidationFixture.kt`, `TestGuard.kt` | update oder neu | L4 bis L6, L10, L12 bis L15 |
+| `PostgresStores.kt` | update | L9: Im Rechtesnapshot liest `get` die vorhandene gesperrte Zeile mit `FOR SHARE` |
+| `GuardStandPostgresTest.kt`, `MutationRightsFixture.kt`, `MutationRightsModel.kt`, `BoundUpdateCommand.kt` | update oder neu | L1 bis L3 im Prozess, L8 und L9 am gebundenen Handler |
+| `Basiskomposition.kt`, `BasiskompositionTest.kt` | update | B1 und interne Bindung des Handlers für die Wahl des Isolationsgrads |
+
+Ergänzung nach dem Abgleich: In den Testquellen nennen auch die Doppel der Provisionierung und der Engine den
+neuen Schlüssel, die Probe der Prozesspseudonyme setzt den Pflichtvertrag um. Die Prüfung umfasst die Doppel und die
+Kommandofälle. O3 und O6 belegen Mandantentrennung und Sperre, L5 und L12 bis L15 die Randformen. Die eigentliche
+Änderung bleibt getrennt von den verlangten Eingaben. Die Portzusage deckt die Bindung an fremde Wächter ab, die der
+Code nicht überprüfen kann (§6).
 
 **Spalten:** In `blf_stand_cause` werden `object_id` und `object_type_id` optional; bei `Offers` sind beide leer, ohne
 Ersatzwert. `removeObject` trifft solche Zeilen nicht, `eraseTenant` schon. Entwicklungsdatenbanken werden neu
@@ -195,7 +206,11 @@ angelegt.
 L1, L2, L8 und L9 vereinigen U bzw. X über `StandCauseStore.unite`: Der Aufruf `source.unlink` entsteht in slice-460,
 das `SEC-53` (k) damit führt. L8 und L9 warten auf die Sperre in der Datenbank, nicht auf eine Zeit.
 L9 ruft den Handler der Basiskomposition in einer Transaktion von `PostgresUnitOfWork.rightsSnapshot`, weil die
-Prozesse selbst unter `READ COMMITTED` laufen.
+Prozesse selbst unter `READ COMMITTED` laufen. Beide Fälle beobachten den wartenden Backend-Prozess mit
+`pg_blocking_pids`. Die Schlüsselsperre der Datensätze ordnet die Zugriffe auf die Quellrevision. Bei der Lesung
+unter `REPEATABLE READ` macht `FOR SHARE` eine inzwischen fortgeschriebene Zeile zum Konflikt.
+L9 deckt den Konflikt an einer vorhandenen Quellrevision ab. Die Prüfung umfasst die erste Anlage einer
+Quellrevision außerhalb des Snapshots nicht.
 
 **Satztabelle.**
 
@@ -265,7 +280,9 @@ dasteht.
 
 - Ein Wächter eines Anwenders, der einen Stand liest und dafür die leere Liste angibt, umgeht die Prüfung. Der
   Vertrag macht die Angabe zur Pflicht; kein Lauf findet einen Verstoß in fremdem Code (akzeptierte Grenze in
-  `SPEC-366` Nr. 1 a)). **Ausgang:** bei Closure.
+  `SPEC-366` Nr. 1 a)). **Ausgang:** entfallen für den gelieferten Wächter. `stands`
+  ist Pflicht. Der Anbieter muss die Vollständigkeit der Angaben für jeden eigenen Wächter
+  prüfen. L1 bis L3 belegen die Angabe der Verknüpfungslage im Identitätsmodul.
 
 ## 7. Closure-Notiz
 
@@ -277,12 +294,45 @@ Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
 wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
 Backticks).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**2026-12-28** · Die Objektkomponente fragt vor dem ersten `check` alle Wächter nach ihren Ständen. Der
+Identitätswächter nennt die Verknüpfungslage auch dann, wenn das verlangte Attribut seinen Wert behält.
+Im Prozessversuch löst eine dritte Person die Verarbeitung aus. Stammt die Verknüpfung von der begünstigten
+Person, bleiben Abteilung und Version gleich. Der Auditbeleg nennt `OWN_ADVANTAGE_REJECTED`. Bei einem
+fremden Urheber gelingt dieselbe Änderung. Die
+[Validierung](../../../reviews/2026-12-28-slice-561-validierung.md) bestätigt diesen Schutz am Prozessbefehl.
+Die persönliche Betreiberabnahme steht aus.
+
+**Prüfung.** Der [Erstbericht](../../../reviews/2026-12-28-slice-561.md), die
+[Nachschau](../../../reviews/2026-12-28-slice-561-nachschau.md) und die
+[Integrationsnachschau](../../../reviews/2026-12-28-slice-561-nachschau-2.md) bestätigen die Lösung.
+Im Prozess unter `READ COMMITTED` wartet die Prüfung auf die Fortschreibung der Quelle und weist den eigenen Vorteil ab.
+Im Rechtesnapshot unter `REPEATABLE READ` führt die Zeilensperre auf der bestehenden Revision zum Konflikt.
+Erst der neue Versuch entscheidet auf dem fortgeschriebenen Stand. Ohne die Zeilensperre fällt allein L9 aus.
+Die [Verifikation](../../../reviews/2026-12-28-slice-561-verifikation.md) belegt O1 bis O6, L1 bis L15 und B1.
+Die Vertragsprobe liest die Angebotslage einer anderen Relationsart und eines anderen Mandanten schon nach der
+ersten Vereinigung. Der PostgreSQL-Adapter und der Speicheradapter erfüllen denselben Vertrag.
+
+**Läufe.** Auf `ec36c0304` bestanden die Gates und alle fünf Integrationseinheiten. Bis `d75d8be1a`
+folgten die Abdeckungsmatrix und die beiden Berichte. Alle Integrations- und Generatoreinheiten tragen gültige
+Stempel. Die beiden E2E-Läufe folgten nacheinander.
+
+| Ziel | Commit | Exit |
+|---|---|---|
+| `make stempel-check` | `d75d8be1a` | 0 |
+| `make e2e-embedded` | `d75d8be1a` | 0 |
+| `make keycloak-e2e-embedded` | `d75d8be1a` | 0 |
+| `make gates` auf `main` | `d75d8be1a` | 0 |
+
+**Steering-Loop-Eintrag.** Bei einem gemeinsamen Vertragslauf belegt der erste Fehler genau die erreichte
+Prüfung. Für jede spätere Zusage braucht es einen eigenen Lauf, der die früheren Prüfungen passiert. Bei der
+Mandantentrennung zeigt die erste Lesung vor dem zweiten Schreiben, ob schon der erste Schlüssel zu breit ist.
+
+**Register.** [Früher Abbruch](../observations/BEO-ALL/fall-rot-an-anderer-stelle/evidence/slice-561.md).
+Die nächste Wellen-Closure prüft die drei Paarungen.
+
+**Übergabe.** Die Zugriffsschranke liegt bei slice-750, die produktiven Schreiber für die Angebotslage bei
+slice-508. Die Löschwiederholung trägt slice-563, die Bestätigung unbekannter Urheber liegt bei slice-562 und
+slice-792. Die Vertragsgrenze für fremde Wächter steht in §6.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

@@ -28,8 +28,10 @@ import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.WriteContext
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.ObjectMutationModel
 import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
@@ -39,9 +41,9 @@ import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymEqualityForms
 import io.github.pt9912.openiam.blf.testing.ObjectPseudonymWorld.Companion.ACCOUNT
 import io.github.pt9912.openiam.blf.testing.ObjectPseudonymWorld.Companion.TENANT
 import io.github.pt9912.openiam.blf.testing.ObjectPseudonymWorld.Companion.texts
-import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.assertThrows
+import java.util.UUID
 
 /**
  * Objektbefehle eines Prozesses über [ObjectPseudonymWorld]. Der Wächter weist ein geführtes Attribut aus [led] ab, wie
@@ -68,7 +70,7 @@ internal class ProcessPseudonymWorld {
     private val equality = PseudonymValueEquality { tx, attribute, _, mode, stored, proposed ->
         if (compares && attribute.attributeId in led) forms.matches(tx, attribute, mode, stored, proposed) else null
     }
-    private val guard = MutationGuard { _, _, change ->
+    private val guard = testGuard { _, _, change ->
         guarded += change
         val (before, after) = change.objects.single().let { it.before to checkNotNull(it.after) }
         val compared = change.comparedPseudonymAttributes[MutationObjectReference(after.typeId, after.id)].orEmpty()
@@ -158,3 +160,9 @@ internal class ProcessPseudonymWorld {
             (after?.properties?.get(attribute) as? PseudonymizedValue)?.form
     }
 }
+
+private fun testGuard(decide: (Transaction, WriteContext, MutationChange) -> MutationVerdict): MutationGuard =
+    object : MutationGuard {
+        override fun stands(tenantId: TenantId, change: MutationChange) = emptyList<StandKey>()
+        override fun check(tx: Transaction, context: WriteContext, change: MutationChange) = decide(tx, context, change)
+    }

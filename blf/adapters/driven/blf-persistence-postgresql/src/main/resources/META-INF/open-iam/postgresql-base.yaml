@@ -242,8 +242,8 @@ tables:
   blf_stand_cause:
     columns:
       causes: { required: true, type: text }
-      object_id: { required: true, type: uuid }
-      object_type_id: { required: true, type: text }
+      object_id: { type: uuid }
+      object_type_id: { type: text }
       related_object_id: { type: uuid }
       setup: { required: true, type: boolean }
       stand_key: { required: true, type: text }

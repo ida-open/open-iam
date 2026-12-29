@@ -1,0 +1,342 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "1"
+    },
+    "scenarioId": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "requirementIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "runtimeScope": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "setup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "permission": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "retentionDays": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "input",
+        "permission",
+        "retentionDays"
+      ]
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "command": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "port": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "operation": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "input": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      }
+                    },
+                    "required": [
+                      "value"
+                    ]
+                  }
+                },
+                "required": [
+                  "port",
+                  "operation",
+                  "input"
+                ]
+              }
+            },
+            "required": [
+              "command"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "fault": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "PAUSE_CONSUMER": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "role": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          }
+                        },
+                        "required": [
+                          "role"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "PAUSE_CONSUMER"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "RESUME_CONSUMER": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "role": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          }
+                        },
+                        "required": [
+                          "role"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "RESUME_CONSUMER"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "ADVANCE_CLOCK": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "duration": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          }
+                        },
+                        "required": [
+                          "duration"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "ADVANCE_CLOCK"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "PURGE_OUTBOX": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "sentUntil": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          }
+                        },
+                        "required": [
+                          "sentUntil"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "PURGE_OUTBOX"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "RUN_WORK": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "work": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          }
+                        },
+                        "required": [
+                          "work"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "RUN_WORK"
+                    ]
+                  }
+                ]
+              }
+            },
+            "required": [
+              "fault"
+            ]
+          }
+        ]
+      }
+    },
+    "expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "objectState": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "change": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "unlink": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "change",
+            "unlink"
+          ]
+        },
+        "decisionTrace": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "processState": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "late": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "fresh": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "late",
+            "fresh"
+          ]
+        },
+        "audit": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "outbox": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "jobs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "late": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "jobs",
+            "late"
+          ]
+        },
+        "snapshotVersion": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "externalEffects": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "notApplicable": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "notApplicable"
+          ]
+        }
+      },
+      "required": [
+        "objectState",
+        "decisionTrace",
+        "processState",
+        "audit",
+        "outbox",
+        "snapshotVersion",
+        "externalEffects"
+      ]
+    },
+    "timeoutMs": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "scenarioId",
+    "requirementIds",
+    "runtimeScope",
+    "setup",
+    "steps",
+    "expected",
+    "timeoutMs",
+    "evidence"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

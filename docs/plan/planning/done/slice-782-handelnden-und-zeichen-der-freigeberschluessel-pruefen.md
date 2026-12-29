@@ -41,7 +41,7 @@ Freigeberschlüssel, und eine Liste mit Zeichen, die ein Audit-Ereignis nicht f�
 Aktivierungen zu sperren.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-446-plan-review.md), F-1): aus
-[slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md); die
+[slice-446](../in-progress/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md); die
 Nummern 11 und
 12 behalten hier ihre Zahl.
 
@@ -60,7 +60,7 @@ Nummern 11 und
   (`PORT_NOT_CONFIGURED`); [slice-743](../done/slice-743-freigabeschluessel-der-installation-uebernehmen.md) baut
   sie.
 - Keine der Nummern 1 bis 10 zu den Fällen von `blf-testing` —
-  [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md).
+  [slice-446](../in-progress/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md).
 - Keine Änderung der Spezifikation — beide Festlegungen stehen in `SPEC-336` Nr. 1.
 
 ## 2. Definition of Done

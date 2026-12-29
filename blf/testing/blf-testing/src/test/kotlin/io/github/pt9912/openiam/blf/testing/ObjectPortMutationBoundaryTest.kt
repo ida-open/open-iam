@@ -1,29 +1,27 @@
 package io.github.pt9912.openiam.blf.testing
 
-import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
-import io.github.pt9912.openiam.blf.api.Transaction
-import io.github.pt9912.openiam.blf.api.PseudonymizationMode
-import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
-import io.github.pt9912.openiam.blf.api.ObjectChange
-import io.github.pt9912.openiam.blf.api.MutationVerdict
-import io.github.pt9912.openiam.blf.api.MutationTargets
-import io.github.pt9912.openiam.blf.api.MutationParticipant
-import io.github.pt9912.openiam.blf.api.MutationObjectReference
-import io.github.pt9912.openiam.blf.api.MutationGuard
-import io.github.pt9912.openiam.blf.api.MutationChange
-import io.github.pt9912.openiam.blf.api.ModuleObjectCreation
-import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.BoundObjectCreator
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ModuleObjectCreation
+import io.github.pt9912.openiam.blf.api.MutationChange
+import io.github.pt9912.openiam.blf.api.MutationGuard
+import io.github.pt9912.openiam.blf.api.MutationObjectReference
+import io.github.pt9912.openiam.blf.api.MutationParticipant
+import io.github.pt9912.openiam.blf.api.MutationTargets
+import io.github.pt9912.openiam.blf.api.MutationVerdict
+import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.OpenInputCause
+import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
+import io.github.pt9912.openiam.blf.api.PseudonymizationMode
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationJob
@@ -32,16 +30,20 @@ import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.RelationDeletion
 import io.github.pt9912.openiam.blf.api.RelationPortAccess
+import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RelationToRemove
+import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
-import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SecurityContext
-import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WriteContext
 import io.github.pt9912.openiam.blf.api.WrittenRelation
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.testing.memory.Key
@@ -590,7 +592,7 @@ class ObjectPortMutationBoundaryTest {
             override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {
                 effects += change
             }
-        }), guards = listOf(MutationGuard { _, _, change ->
+        }), guards = listOf(testGuard { _, _, change ->
             planned += change
             MutationVerdict.Allow
         }))
@@ -660,7 +662,7 @@ class ObjectPortMutationBoundaryTest {
             comparisons++
             throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
         }
-        val observed = fixture.bindComponent(guards = listOf(MutationGuard { _, _, _ ->
+        val observed = fixture.bindComponent(guards = listOf(testGuard { _, _, _ ->
             checks++
             MutationVerdict.Allow
         }), equality = comparison)
@@ -697,3 +699,9 @@ class ObjectPortMutationBoundaryTest {
         assertEquals(code.name, event.reasonCode)
     }
 }
+
+private fun testGuard(decide: (Transaction, WriteContext, MutationChange) -> MutationVerdict): MutationGuard =
+    object : MutationGuard {
+        override fun stands(tenantId: TenantId, change: MutationChange) = emptyList<StandKey>()
+        override fun check(tx: Transaction, context: WriteContext, change: MutationChange) = decide(tx, context, change)
+    }
