@@ -75,7 +75,7 @@ archivierte anschließend die verwaiste Reservierung. Der Fehlversuch bleibt in 
 Die Wiederholung beider Abbruchrichtungen begann um 06:51:51 Uhr mit eigenem Beobachter und `interrupts.log`.
 Für diese Probe baut der Treiber verwaiste Archivprojekte nach dem kontrollierten Abbruch gezielt ab. Der Nachweis
 gilt für diesen kontrollierten Abbruchpfad. Beide Wiederholungen bestanden.
-Die ausgelieferte Probe prüft zusätzlich die frische Laufkennung und das exakte Compose-Projektlabel vor dem Abbau zusammen.
+Vor dem Abbau prüft die ausgelieferte Probe die neue Laufkennung und das genaue Compose-Projektlabel.
 
 Die beiden seriellen Kontrollen liefen nach dem Paar. Jede Kontrolle liefert die sortierte Fallliste
 ihres Targets mit Task, Klasse, Fall und Status. Für Keycloak gehören 14 Fälle aus `keycloakTest`
