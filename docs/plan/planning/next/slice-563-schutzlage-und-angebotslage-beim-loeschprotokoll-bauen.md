@@ -20,7 +20,7 @@ b), c).
 `SPEC-423` Nr. 4 b) · `SPEC-365` Nr. 4 g) · `SPEC-366` Nr. 1 a) · `SPEC-440` Nr. 5 d) · `SPEC-125` g) · `ARC-004` —
 gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-563)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-19; fortgeschrieben 2026-12-25.
 
