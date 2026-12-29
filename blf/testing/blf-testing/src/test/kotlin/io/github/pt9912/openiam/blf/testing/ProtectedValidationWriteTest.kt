@@ -10,7 +10,6 @@ import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.engine.ObjectValidations
 import io.github.pt9912.openiam.blf.engine.RuleStands
-import io.github.pt9912.openiam.blf.testing.ObjectPseudonymWorld.Companion.ACCOUNT
 import io.github.pt9912.openiam.blf.testing.ObjectPseudonymWorld.Companion.TENANT
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDeterminations
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicyData
@@ -23,26 +22,26 @@ import org.junit.jupiter.api.assertThrows
 
 /** Die echten Formen der Änderung, die vorherige Objektversion und die gespeicherten Werte eines Partners. */
 internal class ProtectedValidationWriteTest {
-    private val steps = ProcessPseudonymWorld()
+    private val steps = ProcessPseudonymWorld(ObjectPseudonymWorld(TYPE))
     private val world = steps.world
     private val fixture = world.fixture
     private val forms = MemoryPolicyData(null, MemoryDeterminations())
     private var opened = 0
 
     init {
-        fixture.declareRelation(RelationDeclaration("peer", ACCOUNT, ACCOUNT, max = 1))
+        fixture.declareRelation(RelationDeclaration("peer", TYPE, TYPE, max = 1))
     }
 
     private val caller = fixture.principal(TENANT, "paired", ObjectRights(
-        readTypes = setOf(ACCOUNT), create = setOf(ACCOUNT), update = setOf(ACCOUNT), createRelation = setOf("peer"),
+        readTypes = setOf(TYPE), create = setOf(TYPE), update = setOf(TYPE), createRelation = setOf("peer"),
     ))
 
     private fun activate(attribute: String, self: Boolean = false, op: String = "eq") {
-        val rules = PackageCatalog(listOf(checkNotNull(fixture.snapshot(ACCOUNT))))
+        val rules = PackageCatalog(listOf(checkNotNull(fixture.snapshot(TYPE))))
         val direct = """{"op":"attr","source":"resource","name":"$attribute"}"""
         val related = if (self) direct else """{"op":"attr","source":"resource","name":"$attribute","path":["peer"]}"""
-        rules.activate(TENANT, """{"formatVersion":"1","packageId":"check","version":"1","schemaRefs":["$ACCOUNT"],
-          "rules":[{"ruleId":"pair","typeId":"$ACCOUNT","when":{"op":"$op","args":[$direct,$related]},
+        rules.activate(TENANT, """{"formatVersion":"1","packageId":"check","version":"1","schemaRefs":["$TYPE"],
+          "rules":[{"ruleId":"pair","typeId":"$TYPE","when":{"op":"$op","args":[$direct,$related]},
           "effect":{"kind":"REJECT","code":"Equal"}}]}""")
         val source = PolicyDataSource { tx, scope, restricted ->
             assertEquals(TransactionScope.Tenant(TENANT), scope)
@@ -182,6 +181,7 @@ internal class ProtectedValidationWriteTest {
     }
 
     private companion object {
+        const val TYPE = "partner"
         const val SAME = "Name-77"
         const val OTHER = "Name-33"
     }

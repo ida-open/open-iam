@@ -122,8 +122,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/BlfModelComposition.kt` | prüfen | Kein Typ mit pseudonymisiertem Attribut; bleibt voraussichtlich unverändert. |
 | `PseudonymizedAttributeUseTest.kt` (`blf-rules`) | update | T1, T2; Zelle C4 aus [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und der Teil `REJECT` von U5 aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) wechseln |
 | `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` (`ProtectedValidationTest.kt`, `ObjectValidationFixture.kt`, `ProcessValidationFixture.kt`) | neu / update | R1, R2 (f) bei Anlage, R3 bis R8 und B3 am Handler, Quelle und Schema für das geschützte Attribut |
+| `ObjectPseudonymWorld.kt`, `ProcessPseudonymWorld.kt` in `blf-testing` | update | den Typ der Probe wählen, weil `account` als verwalteter Typ keine Validierung trägt |
 | `ProtectedValidationWriteTest.kt` in `blf-testing` | neu | R2 und B1 mit den gebundenen Schlüsseln, dem Tresor und dem Speicher aus `ObjectPseudonymWorld` |
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` (`ProcessValidationKernelWorld.kt`, `ProcessValidationStepTest.kt`, `ObjectPortKernelFixture.kt`) | update | B2 und B3 am Prozesskern mit den echten Handlern wie W4 und W5 aus slice-696 |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` (`ProcessValidationKernelWorld.kt`, `ProcessValidationStepTest.kt`) | update | B2 und B3 am Prozesskern mit den echten Handlern wie W4 und W5 aus slice-696 |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (`GeschuetzteBerechnungTest.kt`) | update | C1, C2 |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ValidierungDurchstichTest.kt` | update | R1 bis R3 und B1 mit PostgreSQL |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform; das Delta wird vor dem Fortschreiben gelesen |
