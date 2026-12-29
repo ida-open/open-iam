@@ -3,6 +3,10 @@
 Die Probe vergleicht Embedded × Embedded und Embedded × Keycloak getrennt. Beide Bäume stehen auf derselben
 Revision. Das Experiment liefert keine Abschlussstempel. Jeder Fachlauf behält seine eigenen Abschlussnachweise.
 
+Die Startprüfung folgt [ADR-0240](../../0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
+Die Messberichte beschreiben den damaligen Stand. Den Treiber mit der früheren CPU-Summenprüfung enthält
+der Commit `c783a9ad1`. Die geänderte Startentscheidung allein ersetzt keinen Paarversuch.
+
 ## Aufbau
 
 - Von einem sauberen Repository aus zwei eigene Bäume „../adr239-mix-a“ und „../adr239-mix-b“ am selben Liefercommit mit
@@ -16,10 +20,12 @@ Revision. Das Experiment liefert keine Abschlussstempel. Jeder Fachlauf behält 
   PostgreSQL erhält 200 % und 1 GiB.
   Je Archiv sind 100 % und 512 MiB angesetzt.
   Embedded berücksichtigt vier Archivplätze (Anwendung und bis zu drei Fixtures).
-  Das ergibt 900 % und 6 GiB je Embedded-Lauf. Zwei Läufe beanspruchen 1.800 % und 12 GiB vor der Hostreserve.
+  Ein Embedded-Lauf reserviert 6 GiB, zwei Läufe reservieren 12 GiB vor der Hostreserve.
   Keycloak reserviert zwei Archivplätze sowie 200 % und 1,5 GiB für Keycloak selbst.
-  Je Keycloak-Lauf sind das 900 % und 6,5 GiB, zusammen mit Embedded 1.800 % und 12,5 GiB.
-  Mit Hostreserve von 200 % und 2 GiB braucht das gemischte Paar 2.000 % und 14,5 GiB.
+  Ein Keycloak-Lauf reserviert 6,5 GiB. Zusammen mit Embedded und 2 GiB Hostreserve sind es 14,5 GiB.
+  Die CPU-Kapazität und die Hostreserve von 200 % beschreiben den Messrechner. Der erste Wert in `limits`
+  einer Platzdatei dokumentiert die CPU-Limits. Nur der zweite Wert belegt RAM im gemeinsamen Budget.
+  Der Treiber prüft die tatsächlichen Grenzen von Scope und Diensten weiterhin gegen das jeweilige Profil.
 - Compose-Dateien der Referenzanwendung am gemessenen Commit bestimmen die genauen Image-Digests.
   Der lokale Linux-Versuch verwendet `pgrep` für die Prozessliste und `systemctl --user` für den Scope-Pfad.
   Das Werkzeuginventar führt beide mit einer optionalen Anwesenheitsprüfung.
@@ -80,6 +86,15 @@ oder der Auswertung sperrt ebenfalls die Freigabe.
 Die Rohdaten enthalten temporäre Pfade und Laufkennungen. Ins Repository kommen die Auswertung und die Prüfbelege
 ohne Zugangsdaten. Von der Probe erzeugte Gradle-Caches, Testberichte und Konsolenprotokolle verbleiben lokal.
 
+## Wartezeit und Rechenzeit
+
+Der Treiber misst `Wartezeit_s` ab der Gruppenanfrage vor der Startprüfung bis zum jeweiligen Start.
+Ein abgelehnter Versuch beendet den Treiber. Bei einem Wiederanlauf muss der Aufrufer die Wartezeit seit der
+ersten Anfrage mitführen. Für die verstrichene Wartezeit über mehrere Läufe zählen überlappende Intervalle einmal.
+Die Zeit bis zum nächsten erforderlichen Test derselben Closure gehört zur Reihenfolge der Tests.
+`beleg.py` weist CPU-Zeit und Drosselung getrennt aus. Die Messberichte vor der Änderung enthalten
+keine Zeit der ersten Anfrage.
+
 ## Gemessene Paare
 
 [Embedded × Keycloak](messbericht-mix.md) ist auf dem gemessenen Rechner unter den dokumentierten Profilen
@@ -95,6 +110,6 @@ PostgreSQL und die Archivinstanzen verwenden dasselbe Image aus `referenzanwendu
 Laufbelege, Scope-Protokolle, JUnit-Daten und Docker-Ereignisse liegen lokal unter `/tmp/adr239p4` und
 `/tmp/adr239p4.log`. Die Auswertung nennt keine zufälligen Geheimnisse.
 
-Für die Negativproben im ausgelieferten Skript wurde der CPU-Spielraum des zusätzlichen RAM-Falls berichtigt.
+Für die Negativproben im damaligen Skript wurde der CPU-Spielraum des zusätzlichen RAM-Falls berichtigt.
 Die erste Version überschritt in diesem Fall gleichzeitig das CPU-Budget. Die korrigierten Kontrollen liefen
 separat erneut. Die Profile der gemessenen vier vollständigen Läufe blieben gleich.

@@ -26,7 +26,8 @@ def measurements(label, samples, projects, mixed):
         if not group:
             raise ValueError(f"{label} {role}: Messwert fehlt")
         print(label, role, len(group), "Peak Bytes", max(v[0] for v in group),
-              "CPU-Drosselung µs", sum(v[2] for v in group), "OOM-Kills", sum(v[3] for v in group))
+              "CPU-Zeit µs", sum(v[1] for v in group), "CPU-Drosselung µs", sum(v[2] for v in group),
+              "OOM-Kills", sum(v[3] for v in group))
     databases = {name.removesuffix("-postgres-1") for name in samples if name.endswith("-postgres-1")}
     expected = 2 if label.startswith("k") and label != "kabort" else 1
     if len(databases) != expected or not databases <= projects:
