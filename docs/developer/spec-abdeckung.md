@@ -601,7 +601,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-1010](../../spec/specification.md#3-defaults-und-konstanten) | 4 | 0 | 0 | 0 |
 | [SPEC-1011](../../spec/specification.md#5-metriken-und-tracing-felder) | 2 | 0 | 0 | 0 |
 | [SPEC-104](../../spec/specification.md#spec-104--api--abi--und-consumer-gates) | 7 | 0 | 0 | 0 |
-| [SPEC-119](../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) | 21 | 0 | 0 | 6 |
+| [SPEC-119](../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) | 23 | 0 | 0 | 6 |
 | [SPEC-120](../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | 2 | 0 | 0 | 0 |
 | [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 75 | 0 | 2 | 6 |
 | [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 85 | 0 | 1 | 12 |
@@ -617,7 +617,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-162](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-163](../../spec/specification.md#3-defaults-und-konstanten) | 9 | 0 | 0 | 0 |
 | [SPEC-164](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
-| [SPEC-165](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
+| [SPEC-165](../../spec/specification.md#3-defaults-und-konstanten) | 6 | 0 | 0 | 0 |
 | [SPEC-166](../../spec/specification.md#3-defaults-und-konstanten) | 31 | 0 | 0 | 0 |
 | [SPEC-172](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
 | [SPEC-173](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
@@ -630,7 +630,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-199](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-207](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-208](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
-| [SPEC-210](../../spec/specification.md#3-defaults-und-konstanten) | 20 | 0 | 0 | 0 |
+| [SPEC-210](../../spec/specification.md#3-defaults-und-konstanten) | 22 | 0 | 0 | 0 |
 | [SPEC-212](../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers) | 0 | 0 | 2 | 0 |
 | [SPEC-213](../../spec/specification.md#3-defaults-und-konstanten) | 10 | 0 | 0 | 0 |
 | [SPEC-220](../../spec/specification.md#spec-220--keycloak-gegenstand-operationen-und-abgleich) | 82 | 0 | 5 | 3 |
@@ -667,7 +667,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-293](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
 | [SPEC-299](../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | 58 | 0 | 0 | 0 |
 | [SPEC-300](../../spec/specification.md#spec-300--mandantenkontext-und-isolation) | 82 | 0 | 6 | 4 |
-| [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) | 26 | 0 | 0 | 7 |
+| [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) | 28 | 0 | 0 | 7 |
 | [SPEC-302](../../spec/specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung) | 3 | 0 | 0 | 1 |
 | [SPEC-304](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 7 | 0 | 0 | 0 |
 | [SPEC-308](../../spec/specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung) | 15 | 0 | 0 | 0 |
@@ -737,7 +737,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-445](../../spec/specification.md#3-defaults-und-konstanten) | 17 | 0 | 0 | 0 |
 | [SPEC-446](../../spec/specification.md#spec-446--datensätze-und-recordstore) | 54 | 0 | 23 | 2 |
 | [SPEC-450](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 51 | 0 | 0 | 0 |
-| [SPEC-451](../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) | 13 | 0 | 2 | 0 |
+| [SPEC-451](../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) | 15 | 0 | 3 | 0 |
 | [SPEC-452](../../spec/specification.md#spec-452--abbildung-eines-ziels-schema) | 8 | 0 | 0 | 0 |
 | [SPEC-453](../../spec/specification.md#spec-453--zielkonfiguration-und-wahl-des-connectors) | 2 | 0 | 0 | 0 |
 | [SPEC-454](../../spec/specification.md#spec-454--prozess-port) | 78 | 0 | 9 | 14 |
