@@ -23,6 +23,7 @@ die übrigen Träger der Welle (etwa
 [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) ·
 [LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) ·
 [LH-QA-03](../../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) ·
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a) ·
 [ADR-0149](../../adr/0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md) ·
 [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) ·
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) ·
@@ -36,7 +37,8 @@ die übrigen Träger der Welle (etwa
 · `SPEC-222` Nr. 2 c) · `SPEC-314` Nr. 4 b) · `SPEC-123` · `SPEC-382` Nr. 1 b) und Nr. 2 c) · `SPEC-532` Anm. 7 ·
 `SPEC-402` Nr. 1 · `SPEC-204` Nr. 2 · `SPEC-004` i) · `SPEC-239` · `SPEC-501` · `SPEC-366` · `SPEC-483` · `SPEC-514` ·
 `SPEC-515` · `SPEC-530` · `SPEC-341` Nr. 10 · `SPEC-349` Nr. 7 · `SPEC-366` Nr. 10 · `SPEC-441` Nr. 2 e) ·
-`SPEC-401` Nr. 3 c) · `SPEC-445`.
+`SPEC-401` Nr. 3 c) · `SPEC-445` · `SPEC-025` · `SPEC-238` Nr. 3 a) · `SPEC-456` Nr. 3 ·
+`SPEC-542` Anm. 10 Nr. 1, 6 und 7.
 
 **Verantwortlich:** Codex (slice-448)
 
@@ -90,7 +92,8 @@ Nr. 9 bis 12 aus slice-445, Nr. 13 bis 17 aus slice-449.
    Zurückrollen bei der Rückgabe ist ein Fehler der Verbindung, eine Ausnahme der Prüfung heißt nicht bestanden.
 4. **Textform der Eingaben und der Vorschau** (slice-558 §3, F53). `EntryTypesTest` prüft nach `SPEC-128`
    die Textform von `ValidationRequest`, `EvaluationRequest` samt `change`, `AttributeQuery` und
-   `UndeterminedPreview` auf den Ausschluss des Attributwerts, die Vorschau zusätzlich auf `previewDigest`.
+   `UndeterminedPreview` auf die Beschränkung auf Kennungen. Attributwerte, `previewDigest`, `simulate` und
+   `addressUse` erscheinen nicht im Text.
 5. **`limit` unter 1 beim Löschen des Mandanten:** `RecordErasureTest` „limit 0 und darunter ist ein Programmfehler
    vor jedem Zugriff“ (ohne Tag). `SPEC-441` Nr. 4 d): „`eraseTenant` jedes Speichers entfernt höchstens `limit`
    Datensätze des Mandanten und nennt ihre Zahl“; `SPEC-236` g) (Tresor): „`eraseTenant` verlangt `limit` größer als
@@ -338,6 +341,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
+| `Runtime.kt` (`blf-api`) | update | N4: `EvaluationRequest` und `AttributeQuery` geben allein Kennungen aus |
 | `Authorization.kt` (`blf-api`) | update | N2: Prüfung und KDoc an `Resource` |
 | `tools/repo/process-proof/ExpressionProofPolicy.java` | update | N2: Initialisierung der typgebundenen Arten und Zuordnung der Arten zu den Zweigen der Objektprüfung |
 | `tools/repo/process-proof/soll.tsv` | update | N2: Hauptkonstruktor von `Resource`, Initialisierung von `TYPED_KINDS` und Hilfsklasse `Resource$WhenMappings` auf beiden JDKs |
@@ -346,15 +350,17 @@ Aussagen-Berührung steht hier gar nicht.
 | `JavaCallersTest.java`, `JavaFremdeSignaturen.kt` (`open-iam-api`, Testquellsatz) | update | P1; Prüfung der Voreinstellungen über den Bestand der Interfaces im Hauptquellsatz |
 | `docs/user/autorisierung-einrichten.md` | update | N2: zulässige Felder am API-Typ der Policy |
 | `harness/README.md`, `harness/sensors/test.md` | update | Geänderte Fälle am Port und Gegenprobe an den öffentlichen Interfaces |
-| `tools/repo/ports/signaturstand.txt` | geprüft | `make port-signaturen-check` meldet nach der Prüfung im Konstruktor keine geänderte Signatur. |
+| `tools/repo/ports/signaturstand.txt` | update | N4: `make port-signaturen-schreiben` erfasst die geänderten Textformen, `make port-signaturen-check` prüft den Stand. |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix, Stempel aus den Läufen |
 
 **Abgleich am 29.12.2026:** Die Fälle der Nummern 2, 4, 14, 15 und 18 liegen in den genannten Testklassen.
 In `ErrorCodeTest` bleibt der Fall zur Konfiguration der Pseudonymisierung aus slice-280 bestehen. Die Fälle zu
 früheren JVM-Konstruktoren in Nr. 13 tragen keine Festlegung. P1 nutzt die Klassen des Hauptquellsatzes aus
-`publicInterfaces()`. Der gestellte Port liegt im Testquellsatz. N4 prüft den Wert in jedem Eingabetyp, den
-`previewDigest` an der Vorschau, die als einziger der Typen dieses Feld trägt. Die neue Vorbedingung in N2
-ändert keine Signatur. Die Port-Vertragsfälle, die Freigabe einer inkompatiblen API und die Isolation von
+`publicInterfaces()`. Der gestellte Port liegt im Testquellsatz. N4 prüft die vollständige Textform der Eingaben
+und der Vorschau. Die Textform der Auswertung enthält allein `typeId`, `objectId` und `correlationId`,
+die der Attributabfrage allein `typeId`, `attributeId` und `correlationId`. Die Vorbedingung in N2 und
+die Textformen in N4 ändern keine aufrufbare Signatur.
+Die Port-Vertragsfälle, die Freigabe einer inkompatiblen API und die Isolation von
 Mandanten bleiben außerhalb des Schnitts. Gelesen wurden auch `SPEC-301` Nr. 3 c) und 8, `SPEC-463` Nr. 1 a)
 sowie `SPEC-542` Anmerkung 10 Nr. 6 und 7.
 
@@ -387,7 +393,7 @@ Die letzte Spalte nennt die von diesem Slice geprüften Festlegungen.
 |---|---|---|---|---|
 | N2 | `Resource` je Art: `typeId` und `objectId` je vorhanden und fehlend, 24 Formen; Tag `SPEC-382` Nr. 1 h) an beiden Fällen, `SPEC-383` entfällt | bilden lassen sich allein `OBJECT` mit beiden, `NEW` mit Typ und mit oder ohne Objekt, `ALL_OF_TYPE` und `ANY_OF_TYPE` allein mit Typ, `TENANT` und `RECORD` ohne beide; sonst `IllegalArgumentException` | Unit | Prüfung von `objectId` bei `ALL_OF_TYPE` entfernt; Pflicht bei `OBJECT` entfernt; bei `NEW` verlangt |
 | N2 Form | Zuordnungen der Ressourcenarten nach `SPEC-382` Nr. 1 h) im Nachweis nach `SPEC-460` Nr. 12 | Beide Initialisierer stimmen mit der Sollform überein | `make process-proof-check` | Bei gleichem Konstruktor `OBJECT` und `RECORD` in der Verzweigung vertauschen bzw. `NEW` in `TYPED_KINDS` durch `RECORD` ersetzen. Jeweils `FORM` am betroffenen Initialisierer auf beiden JDKs. |
-| N4 | Textform von `ValidationRequest`, `EvaluationRequest` mit `change`, `AttributeQuery`, `UndeterminedPreview` mit gesetztem Wert und Digest; Tag `SPEC-128` | weder Wert noch `previewDigest` | Unit | je Typ die Textform der Datenklasse; bei `EvaluationRequest` die von `ProposedChange` |
+| N4 | Textform von `ValidationRequest`, `EvaluationRequest` mit `change`, `AttributeQuery`, `UndeterminedPreview` mit gesetztem Wert und Digest; Tag `SPEC-128` | allein Kennungen, weder Wert noch `previewDigest`, `simulate` oder `addressUse` | Unit | je Typ und für `ProposedChange` die Textform der Datenklasse. Zusätzlich einzeln `simulate`, `addressUse`, Attributwert und `previewDigest` ausgeben. |
 | N14a | `CauseSet` in anderer Reihenfolge, mit anderem `unknown`; Tag `SPEC-402` Nr. 1 | gleich; ungleich | Unit | Vergleich als Liste; `unknown` nicht verglichen |
 | N14b | jeder Name von `ErrorCode` gegen genau `[A-Z][A-Z0-9_]*`, dazu Proben `X1`, `X_` und `1X`, `x`, `X-`; Meldung einer `BlfException` ohne eigene; Tag `SPEC-204` Nr. 2 | jeder Name passt; Proben passen bzw. passen nicht; Meldung ist der Name | Unit | Muster des Falls auf `[A-Z][A-Z_]*[A-Z]` zurückgesetzt; Meldung leer |
 | N14c | Auftrag aus einer Aktivierung mit fremdem und mit gleichem Paket; Tag `SPEC-004` i) | `IllegalArgumentException`; bildet sich | Unit | Prüfung entfernt; jede Aktivierung abgewiesen |
@@ -401,7 +407,7 @@ Die letzte Spalte nennt die von diesem Slice geprüften Festlegungen.
 | Satz | Ausgang |
 |---|---|
 | `SPEC-382` Nr. 1 h): Form je Art | N2, Konstruktor und beide Zuordnungen mit `make process-proof-check`; `PolicyRequest` gebaut (`PolicyRequestTest`) |
-| `SPEC-128`: Textform der vier Typen | N4 |
+| `SPEC-128`: allein Kennungen in der Textform der vier Typen samt `change` | N4 |
 | `SPEC-402` Nr. 1 / `SPEC-204` Nr. 2 / `SPEC-004` i) | N14a / N14b / N14c |
 | `SPEC-204` Nr. 2: Fehlerkatalog | Die Prüfung der Hinweise und Fehlerstellen liegt außerhalb von N14b. |
 | F64 | N15a bis N15c |
