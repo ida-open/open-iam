@@ -209,7 +209,8 @@ wartenden Schreiber. Das neutrale d-migrate-Upgrade fügt die beiden Zustandstab
 und erhält vorhandene Betreiberbindungen.
 
 `PseudonymPurgeDurchstichTest` fährt die Bereinigung der Suchformen an der Komposition nach einer Wiederherstellung,
-bei Ausfall des Schlüsselanbieters und bei fehlender Formtabelle bis zur Übernahme und Wiederaufnahme. · seit slice-739
+bei Ausfall des Schlüsselanbieters und bei fehlender Formtabelle bis zur Übernahme und Wiederaufnahme. Nach Ablauf der
+Lease zählt der Fall je Lauf ein Start- und ein Abschlussereignis. · seit slice-739
 
 `PseudonymSchluesselabgleichDurchstichTest` fährt den Abgleich des Schlüsselbestands der Basiskomposition: zwei
 gleichzeitige Abgleiche, Abbruch nach jedem Schreiben und vor dem Commit, den Beginn des Löschlaufs während eines

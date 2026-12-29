@@ -230,8 +230,10 @@ class PseudonymPurgeDurchstichTest {
                 }) { work.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, scope) }
                 assertTrue(taken)
                 assertEquals(1, result.processed)
-                assertEquals(count, w.list().single { it.attributeId == "nick" }.processed)
-                assertTrue(w.list().all { it.status == PseudonymizationRunStatus.COMPLETED })
+                val runs = w.list()
+                assertEquals(count, runs.single { it.attributeId == "nick" }.processed)
+                assertTrue(runs.all { it.status == PseudonymizationRunStatus.COMPLETED })
+                assertEquals(runs.associate { it.runId.toString() to 2 }, w.runEvents().groupingBy { it }.eachCount())
             }
         }
     }

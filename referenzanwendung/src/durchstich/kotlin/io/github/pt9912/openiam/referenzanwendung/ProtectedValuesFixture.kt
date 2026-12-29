@@ -254,6 +254,9 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
     fun searchAudit() = query("SELECT concat_ws(' ', outcome, reason_code) FROM blf_audit " +
         "WHERE tenant_id = '${tenant.value}' AND action = 'PSEUDONYM_QUERY' ORDER BY sequence")
 
+    fun runEvents() = query("SELECT object_id FROM blf_audit WHERE tenant_id = '${tenant.value}' " +
+        "AND action = 'PSEUDONYMIZATION_RUN' AND outcome = 'EXECUTED' ORDER BY sequence")
+
     private fun query(sql: String): List<String> = DriverManager.getConnection(url).use { admin ->
         admin.createStatement().use { statement ->
             statement.executeQuery(sql).use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
