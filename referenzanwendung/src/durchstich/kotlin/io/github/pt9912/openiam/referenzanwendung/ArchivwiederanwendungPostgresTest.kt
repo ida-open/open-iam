@@ -299,19 +299,29 @@ class ArchivwiederanwendungPostgresTest {
      * @spec SPEC-440 Nr. 6 h) Anlage im Commit der Outbox
      * @spec SPEC-465 Nr. 4 Auslöser AccessGrantChanged.v1
      * @spec SPEC-124 Instanz mit den Urhebern der Zeile
+     * @spec SPEC-402 Nr. 8 Entzug einer Beziehung mit unbekannten Urhebern
      */
     @Test
     fun `die archivierte Löschung startet pro Zugriff eine Instanz an der Identität`(@TempDir work: Path) {
         val access = Zugriffe(tenant(), tenant())
         val tenant = access.tenant
+        val source = create(tenant, "principal_probe")
+        val links = access.identities.map { identity ->
+            app.commands.createRelation(context(tenant), RelationCreation(UUID.randomUUID().toString(),
+                "incoming_identity_probe", source, identity)).relationId
+        }
+        fun remaining() = tx(tenant) { transaction ->
+            val store = PostgresRelationStore(registry.snapshots)
+            links.filter { store.find(transaction, tenant, "incoming_identity_probe", it) != null }
+        }
         val signing = Freigabe()
         app.allowlistPort.apply(TransactionScope.Tenant(tenant), signing.eintraege)
-        val file = """{"formatVersion":"1","packageId":"archiv","version":"1","schemaRefs":["identity"],
-            "processes":[{"id":"vermerk","trigger":{"eventType":"AccessGrantChanged.v1"},"steps":[
-              {"stepId":"setzen","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
-                "typeId":{"op":"literal","type":"TEXT","value":"identity"},
-                "objectId":{"op":"attr","source":"resource","name":"${'$'}id"},
-                "properties":{"x_department":{"op":"literal","type":"TEXT","value":"geprüft"}}}}]}]}""".toByteArray()
+        val file = """{"formatVersion":"1","packageId":"archiv","version":"1","schemaRefs":["identity","principal_probe"],
+            "processes":[{"id":"entzug","trigger":{"eventType":"AccessGrantChanged.v1"},"steps":[
+              {"stepId":"trennen","type":"APPLY_COMMAND","commandType":"DELETE_RELATION","fields":{
+                "relationTypeId":{"op":"literal","type":"TEXT","value":"incoming_identity_probe"},
+                "sourceId":{"op":"literal","type":"UUID","value":"$source"},
+                "targetId":{"op":"attr","source":"resource","name":"${'$'}id"}}}]}]}""".toByteArray()
         val stand = app.rules.submit(context(tenant), file, signing.nachweis(tenant, file)).stand
         app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
 
@@ -322,15 +332,12 @@ class ArchivwiederanwendungPostgresTest {
                 identityLookupKeys = keys, identityDeletionArchive = checked, identityMarkArchive = checked).use { ready ->
                 access.assertEnded()
                 verifyInstances(access, "RUNNING")
+                assertEquals(links, remaining())
                 val steps = ready.processes.claim(tenant)
                 assertEquals(2, steps.size)
                 steps.forEach { assertEquals(StepOutcome.STEPPED, ready.processes.step(it)) }
                 verifyInstances(access, "COMPLETED")
-                for (id in access.identities) {
-                    val updated = tx(tenant) { PostgresRegisteredObjectStore(registry.snapshots)
-                        .find(it, tenant, "identity", id, false) }
-                    assertEquals(TypedValue.Text("geprüft"), updated?.properties?.get("x_department"))
-                }
+                assertTrue(remaining().isEmpty())
             }
         }
     }

@@ -716,10 +716,7 @@ object RulePackageReader {
         val type = str(fields, "eventType", path)
         val change = fields["change"]?.let { strValue(it, "$path.change") }
         val hasChange = type == OBJECT_CHANGED || type == RELATION_CHANGED
-        val framework = FrameworkEvent.of(type) != null
-        if (type.isBlank() || (!hasChange && declarations?.eventTypes?.none {
-                it.type == type && it.declared != framework
-            } == true)) {
+        if (type.isBlank() || (!hasChange && declarations?.acceptsWait(type) == false)) {
             throw PackageFormatException("$path.eventType", "unbekannter Ereignistyp")
         }
         if (change != null && (!hasChange || change !in CHANGES || (type != OBJECT_CHANGED && change == "UPDATED"))) {
