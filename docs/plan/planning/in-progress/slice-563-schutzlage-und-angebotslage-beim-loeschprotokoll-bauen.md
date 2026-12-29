@@ -183,8 +183,8 @@ Die neue Position und `$id` übernehmen bei Anlage auch die Ersatzmenge `OPERATI
 P1 und P2 verwenden im Unit-Test den Typ `identity` mit steuerbarem Rechtevergleich. Ein gebundener Wächter
 lässt die Änderung ausdrücklich zu, die Gegenprobe läuft ohne ihn. Die Anlage erhält erst im Schreiber eine neue
 Kennung. Die Zuordnung eines Vorteils an U bei Anlage stellt daher der Rechtevergleich des Unit-Tests her. Im E2E
-prüft P1 beide Ausgänge an einer bestehenden Identität mit einer wirksamen Rolle und die Urheber einer neu angelegten Identität. Der Schreiber des Schutzes
-bleibt bei den Trägern in §1.
+prüft P1 beide Ausgänge an einer bestehenden Identität mit einer wirksamen Rolle und die Urheber einer
+neu angelegten Identität. Der Schreiber des Schutzes bleibt bei den Trägern in §1.
 
 P6 verwendet einen eigenen Typ `identity` mit frei schreibbarer Beziehung. Das ausgelieferte Typartefakt verwaltet
 alle seine Beziehungen selbst, eine Erweiterung darf keine hinzufügen (`SPEC-253` Nr. 8).
