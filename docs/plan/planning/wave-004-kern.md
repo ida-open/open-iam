@@ -104,7 +104,7 @@ vergessen wird.
 | [slice-736](done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) | Prozess durch ein deklariertes Ereignis beginnen | SPEC-005, SPEC-462, SPEC-465, SPEC-466 |
 | [slice-737](done/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) | Prozesse ohne eigenen Vorteil im E2E belegen | SPEC-399, SPEC-386 |
 | [slice-635](done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) | Pseudonymisierte Werte im Prozessschritt vergleichen | SPEC-238, SPEC-401, SPEC-457 |
-| [slice-704](open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) | Validierungen über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-461, SPEC-235 |
+| [slice-704](in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) | Validierungen über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-461, SPEC-235 |
 | [slice-740](open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) | Tresor auf den neuen Schlüssel umstellen | SPEC-239, SPEC-241 |
 | [slice-738](in-progress/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) | Prozess durch weitere Ereignisse des Frameworks beginnen | SPEC-465, SPEC-462 |
 | [slice-563](in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) | Schutzlage und Angebotslage beim Löschprotokoll bauen | SPEC-402, SPEC-365, [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 und 2 |
@@ -709,14 +709,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     nach
     slice-566, slice-633 außerdem nach slice-650. slice-614, slice-631 und slice-634 →
     [slice-615](done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) →
-    [slice-704](open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) (Validierungen mit diesem
+    [slice-704](in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) (Validierungen mit diesem
     Vergleich), dieser auch nach slice-302 und slice-696. slice-615 und slice-633 →
     [slice-635](done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-296, slice-775 und
     slice-434 → slice-303;
     slice-434 → [slice-789](open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md);
     beide warten nicht aufeinander, slice-615 und slice-635 sind keine Vorgänger. slice-704 und slice-635 dürfen nach
     slice-615 nebeneinander laufen, slice-704 nicht neben slice-561; der Bau beider ist nach slice-615 und slice-434
-    freigegeben. [slice-632](done/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630 und
+    freigegeben. Neben slice-563 und slice-738 gilt für slice-704 der abgegrenzte Schnitt in §§3 und 4 seines
+    Plans. Der jeweils spätere Lauf belegt die Zusammenführung vor dem Merge nach `main`.
+    [slice-632](done/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630 und
     liegt vor slice-739; [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
     slice-317, slice-302, slice-696, slice-704, slice-635 und slice-739. slice-304 folgt slice-704, slice-796 und
     slice-797. Schlüsselwechsel: slice-280 und slice-632 → slice-739 → slice-740, dieser vor slice-795 und slice-524.

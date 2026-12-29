@@ -158,7 +158,8 @@ Je Teil dazu Matrix, `harness/README.md` §Sensors, Sensor-Beschreibung und Stem
 
 > [slice-303](../plan/planning/open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
 > [slice-615](../plan/planning/done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
-> [slice-704](../plan/planning/open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) und die Slices zu
+> [slice-704](../plan/planning/in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) und die
+> Slices zu
 > `analyzeDependencies`
 > und `findByAttribute` liegen in `done/`. slice-312 und slice-635 sind Berührungen und laufen nicht daneben.
 
