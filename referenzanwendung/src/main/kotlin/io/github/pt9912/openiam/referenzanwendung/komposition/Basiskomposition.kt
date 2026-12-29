@@ -581,9 +581,7 @@ class Basiskomposition(
     /** Erneute Brokerprüfung für alle eingebundenen Rollen. */
     fun verifyCalculationBroker(): BrokerVerdict? = brokerReception?.verifyBroker()
 
-    private val identityGuard = IdentityMutationGuard(boundIdentity.records) { type ->
-        checkNotNull(catalog.relation(type)).sourceTypeId
-    }
+    private val identityGuard = IdentityMutationGuard(boundIdentity.records, catalog::sourceTypeOf)
     private val pseudonymEquality = bindPseudonymEquality()
     private val identityPerson = identity?.let { PersonCreation() }
     private val organisationRoot = identity?.let {
@@ -1204,6 +1202,9 @@ internal fun requireBaseStartupPorts(
     }
     return identityRegistered
 }
+
+private fun CatalogView.sourceTypeOf(relationTypeId: String): String =
+    checkNotNull(relation(relationTypeId)).sourceTypeId
 
 private fun requirePseudonymizationStart(
     typeRegistry: TypeRegistry,

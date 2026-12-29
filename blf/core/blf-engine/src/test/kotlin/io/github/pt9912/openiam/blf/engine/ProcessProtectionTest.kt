@@ -73,6 +73,31 @@ internal class ProcessProtectionTest : ProcessValidationFixture("identity") {
         }
     }
 
+    /** @spec SPEC-402 Nr. 7 b) und f) Auch unveränderte Kanten tragen die Urheber der Schutzlage. */
+    @Test
+    fun `die Schutzlage zählt auch bei Relationsbefehlen ohne Wirkung`() {
+        wrote(membership, U)
+        val seen = mutableListOf<Boolean>()
+        val port = withGuards(listOf(testGuard { _, context, _ ->
+            seen += U in context.actors
+            MutationVerdict.Allow
+        }))
+        val existing = seed(resourceType, 100)
+        val missing = seed(resourceType, 101)
+        val replacing = seed(resourceType, 102)
+        link("reviewers", existing, target, 1)
+        link("reviewers", replacing, target, 2)
+        for ((source, command) in listOf(
+            existing to relate("reviewers", existing, target),
+            missing to unrelate("reviewers", missing, target),
+            replacing to replace("reviewers", replacing, target, target),
+        )) {
+            assertEquals(CommandResult.Outcome.NO_EFFECT, run(command, port).outcome)
+            assertEquals(setOf(P, U), causesOf(source.edges("reviewers")).actors)
+        }
+        assertEquals(listOf(true, true, true), seen)
+    }
+
     /** @spec SPEC-402 Nr. 7 b) und f) NO_EFFECT vereinigt die zweite Schutzlage an beiden Positionen. */
     @Test
     fun `auch die zweite unveränderte Position zählt vor der ersten Prüfung`() {

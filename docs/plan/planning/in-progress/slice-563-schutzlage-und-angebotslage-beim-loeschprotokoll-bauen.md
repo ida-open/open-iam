@@ -141,7 +141,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api` (`StandCauseStore.kt`), `tools/repo/ports/signaturstand.txt` | update | Art `Protection` am `StandCauseStore`; Signaturstand mit `make port-signaturen-schreiben` |
 | `JdbcStandCauses.kt`, `MemoryStandCauseStore.kt` | update | Schlüssel und Ersatzmenge von `Protection` |
 | `ObjectValidations.kt`, `InMemory.kt`, `open-iam-provisioning` (`Doubles.kt`) | update | Neue Art in den Fallunterscheidungen, bestehender `stand_key` und leere Objektbezüge wie bei `Offers` genügen ohne DDL-Änderung |
-| `StandCauseStoreContract.kt` | update | S1 bis S3, Teil-Vermerk |
+| `StandCauseStoreContract.kt` | update | S1 bis S4, Teil-Vermerk |
 | `blf/core/blf-engine` (`ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt`, `ProcessCommandChecks.kt`) | update | Lesung von `Protection` je verlangtem Mitglied, `Link` und Sperre am Relationsbefehl |
 | `iam/application/open-iam-identity` (`IdentityMutationGuard.kt`) | update | nennt `Link` auch beim Relationsbefehl. `IdentityMutationParticipant.lock` hält den Quellstand bei `objectTypeId` gleich `identity` geteilt |
 | `iam/application/open-iam-access` (`AccessMutationParticipant.kt`) | update | `replayDeletion` liest das Angebot und vereinigt in `Offers` |
@@ -168,7 +168,7 @@ berührt das Löschen nach dem Restore nicht.
 | S3 | dasselbe Mitglied in zwei Mandanten; `eraseTenant` in einem; Löschen eines Objekts des Typs | Mengen getrennt; der andere bleibt; das Löschen des Objekts lässt sie stehen | Vertrag, beide Adapter | Abfrage ohne Mandant; `removeObject` trifft den Stand |
 | S4 | zwei Transaktionen vereinigen gleichzeitig in dasselbe Mitglied ohne Träger | beide Urheber stehen | Integration | Sperre des Schlüssels entfernt |
 | P1 | U steht in `Protection` eines Attributs; der Prozess setzt es a) an I, b) an der Identität von X; je bei Anlage und Änderung, geschützt oder nicht | a) `OWN_ADVANTAGE_REJECTED`; b) geschrieben, die Position enthält U | Unit; a) und b) auch E2E | Stand nicht gelesen; allein am geschützten Mitglied gelesen |
-| P2 | wie P1 mit einer Relationsart, je `CREATE_RELATION`, `REPLACE_RELATION` und `DELETE_RELATION` | wie P1; ein Entzug ohne Vorteil gelingt | Unit | allein Attribute gelesen |
+| P2 | wie P1 mit einer Relationsart, je `CREATE_RELATION`, `REPLACE_RELATION` und `DELETE_RELATION` | wie P1, ein Entzug ohne Vorteil gelingt, bei `NO_EFFECT` enthält die Kantenmenge U | Unit | allein Attribute gelesen, allein bei Änderung gelesen |
 | P3 | zwei Attribute, U steht allein beim zweiten; Wert gleicht dem gespeicherten (`NO_EFFECT`) | U zählt; beide Positionen enthalten U | Unit | allein das erste Mitglied; Lesung nur bei Änderung |
 | P4 | `unknown` in `Protection`: Schreiben; Entfernen einer Beziehung | `CAUSES_MISSING`; entfernt, die Kantenmenge trägt `unknown` | Unit | `unknown` nicht weitergegeben; auch der Entzug abgewiesen |
 | P5 | Relationsbefehl mit I als Quelle, U allein in `Link` von I; Gegenprobe: I ist allein das Ziel | U zählt; Gegenprobe: `Link` nicht gelesen | Unit und E2E | `Link` allein bei Attributen |
