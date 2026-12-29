@@ -505,8 +505,8 @@ hält eine offen. Ein nach der Auswahl gesperrter Mandant behält seinen Auftrag
 · seit slice-785
 
 Bei Sperre oder Löschvormerkung prüft `AuftragssperrfolgeDurchstichTest` das `STOP` vor dem ersten Schreiben und
-zwischen zwei Entzügen. Der Entzug wartet, die Antwort auf eine gleichzeitige Anlage erreicht den Nachweis, und
-nach dem Aufheben führt der Worker beide Aufträge am Speicherziel zu Ende. Der Zieltyp Active Directory prüft
+zwischen zwei Entzügen. Der Entzug wartet. Die gelieferte Kennung steht während der Sperre am Nachweis der
+Anlage und nach dem Aufheben am Paar. Der Worker führt beide Aufträge am Speicherziel zu Ende. Active Directory prüft
 hier das ausstehende Aktivieren am Paar und nach der Verifikation an beiden Konten. Bei einem Ziel ohne
 Aktivierungsmerkmal bleibt die Kontospalte leer. · seit slice-788
 

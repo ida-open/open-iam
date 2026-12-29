@@ -465,7 +465,7 @@ class AuftragssperrfolgeDurchstichTest {
         assertEquals(1, accounts())
         val id = ziel.users.keys.single { it != existing.id }
         assertEquals(listOf(id), query(
-            "SELECT delivered_id FROM iam_account_creation WHERE tenant_id = ? AND object_id = ?",
+            "SELECT coalesce(delivered_id, '') FROM iam_account_creation WHERE tenant_id = ? AND object_id = ?",
             tenant.value, created.toString(),
         ))
         assertEquals(listOf(ad.toString()), query(
@@ -486,7 +486,7 @@ class AuftragssperrfolgeDurchstichTest {
             tenant.value,
         ))
         assertEquals(listOf(id), query(
-            "SELECT external_id FROM iam_target_pair WHERE tenant_id = ? AND subject_id = ?",
+            "SELECT coalesce(external_id, '') FROM iam_target_pair WHERE tenant_id = ? AND subject_id = ?",
             tenant.value, created.toString(),
         ))
     }

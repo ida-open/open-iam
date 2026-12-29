@@ -118,7 +118,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `OrderTransactions.kt` · gemeinsamer Eingang für ändernde Transaktionen; `OrderProcessor.kt` · `read`, `recordDelivered` | update | sperrt nach dem Rechtezähler den Mandantensatz geteilt und schreibt bei jedem Zustand außer `ACTIVE` nichts (Ausnahme: `recordDelivered`, allein Nachweis und Paar); dieselbe Prüfung in eigener kurzer Transaktion am Anfang von `read` |
 | `OrderStateMachine.kt` · `claim` | update | Ablauf der Lease nach einer Sperre zählt nicht als lesende Wiederholung; war der unterbrochene Versuch der letzte zulässige, ist einer mehr erlaubt |
 | Fälle in `open-iam-provisioning/src/test/`, Fälle in `referenzanwendung/src/durchstich/` | neu und update | Zellen der Matrix und Sperrprotokoll der ändernden Transaktionen |
-| `durchstich.sql`, `stand-cause-legacy-layouts.yaml`, `LegacyStandCauseSetup.kt`, `StandCauseUpgradePlanTest.kt` | update | P12 braucht `activation_pending` im Konto, seiner Historie und der Deklaration. Der Einrichtungssatz liest auch das historische Profil ohne diese Spalte. Die AD-Probe scheitert sonst beim ersten Schreiben des Kontos in `Accounts.writeAccount`. |
+| `durchstich.sql`, `stand-cause-legacy-layouts.yaml`, `LegacyStandCauseSetup.kt`, `StandCauseUpgradePlanTest.kt` | update | P12 braucht `activation_pending` im Konto, seiner Historie und der Deklaration. Die Ergänzung folgt der unveränderten Altform. Der Einrichtungssatz liest auch das historische Profil ohne diese Spalte. Die AD-Probe scheitert sonst beim ersten Schreiben des Kontos in `Accounts.writeAccount`. |
 | `docs/user/` (Mandant sperren, Provisionierung) | update | was während der Sperre mit laufenden Aufträgen geschieht, samt Grenze |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -149,6 +149,38 @@ P11 prüft deshalb Aufrufe, die nach dem Commit der Sperre freigegeben würden, 
 | `SEC-31` (c): Auftrag in Bearbeitung und Zielaufruf | P11; vor der Übernahme: [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) P10 |
 | [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung), Kriterium „Sperre während eines Auftrags“ | P11 (c) und P12, beide auch in E2E |
 | DoD Laufender Versuch / Beleg einer Anlage | P11, P13 / P12 |
+
+### Wiederholung der Messung P9
+
+`bash tools/repo/auftragsmessung.sh <protokoll>` auf `41cce2bb7` und auf demselben Stand mit der Mandantenprüfung
+in `OrderTransactions.kt`, `OrderProcessor.kt` und `OrderStateMachine.kt`. Der Vergleich umfasst die neue Sperrfolge
+vor der Korrektur des Konfliktfalls in `writeTransition`. Messprogramm, Schema und Speicherziel sind identisch.
+JDKs, Gradle-Ablage und Schalter sind gegen `tools/repo/gradle.sh` geprüft. Der Messlauf hat einen eigenen
+Arbeitsbaum, PostgreSQL und Archiv. Beide Replikate laufen in derselben JVM.
+
+Pro Stand und Zeile fünf Messungen mit je 230 Aufträgen, daneben ein Thread mit gewöhnlichen Änderungen.
+Vorher zwei und drei Runden, nachher fünf, je Start ein zusätzlicher Aufwärmlauf außerhalb der Wertung.
+Jeder Lauf prüft den Endstand der Aufträge (`VERIFIED`) und die Zahl der Zielkonten. Alle Prüfungen waren grün.
+Die Werte nennen Median und Spannweite, Warte- und Haltezeit je Sperre des Rechtezählers.
+
+| Stand | Konten | Replikate | Aufträge/s | Änderungen/s | Warten (µs) | Halten (µs) |
+|---|---|---|---|---|---|---|
+| vorher | neu | 1 | 13,4 (10,3–18,7) | 66,4 (53,3–77,1) | 940 (823–1103) | 7252 (5023–9554) |
+| nachher | neu | 1 | 16,3 (14,9–17,2) | 78,2 (69,9–89,7) | 774 (690–953) | 5288 (4991–5773) |
+| vorher | neu | 2 | 18,6 (12,2–25,1) | 58,3 (47,6–61,8) | 3373 (2885–4139) | 8190 (5682–13474) |
+| nachher | neu | 2 | 22,2 (19,6–23,6) | 70,1 (59,5–76) | 2857 (2629–3353) | 6057 (5720–6763) |
+| vorher | unverändert | 1 | 38,6 (32,1–47,7) | 83 (73,8–97,7) | 149 (131–174) | 8120 (6574–10014) |
+| nachher | unverändert | 1 | 43 (39,5–45,5) | 99,5 (92,3–109,1) | 145 (132–162) | 6121 (5949–6635) |
+| vorher | unverändert | 2 | 51 (45,8–73,1) | 74,1 (57,9–91,5) | 148 (146–174) | 9226 (6160–10185) |
+| nachher | unverändert | 2 | 64 (55,6–66,3) | 95,8 (81,3–101,1) | 145 (138–189) | 6473 (6046–7281) |
+
+Kein Median der Aufträge je Sekunde ist gesunken. Bei wechselnder Last durch parallele Prüfläufe und überlappenden
+Spannweiten lässt sich daraus kein Geschwindigkeitsgewinn durch die Änderung ableiten.
+
+Alle 100 ms erfasste `pg_stat_activity` aktive Sitzungen der Messdatenbank ohne die Abfrage selbst. Beobachtet
+wurden `IO/WalSync` (vorher 2499, nachher 1773), `Lock/advisory` (907, 679), `Client/ClientRead` (498, 478) und
+`LWLock/WALWrite` (741, 374). `Lock/transactionid` trat 50 und 18 Mal auf. Gezählt sind die Beobachtungen,
+einschließlich Aufbau und Aufwärmen. Sie messen weder die Zahl einzelner Sperren noch deren Dauer.
 
 ## 4. Trigger
 

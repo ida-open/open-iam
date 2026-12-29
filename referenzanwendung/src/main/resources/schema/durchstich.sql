@@ -245,7 +245,6 @@ CREATE TABLE IF NOT EXISTS obj_account (
     state           text,
     service_account boolean,
     stable_id       text,
-    activation_pending boolean,
     PRIMARY KEY (tenant_id, id)
 );
 
@@ -259,7 +258,6 @@ CREATE TABLE IF NOT EXISTS obj_account_history (
     state           text,
     service_account boolean,
     stable_id       text,
-    activation_pending boolean,
     PRIMARY KEY (tenant_id, id, version)
 );
 
@@ -310,3 +308,7 @@ ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS deletion_due_at text;
 ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS erasure_started_at text;
 ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS key_destruction_pending boolean;
 ALTER TABLE blf_tenant ADD COLUMN IF NOT EXISTS recorded_destroyed_keys text[];
+
+-- Das Kennzeichen der ersten Aktivierung bleibt bei Zielen ohne Active Directory leer (SPEC-253 Nr. 10 b)).
+ALTER TABLE obj_account ADD COLUMN IF NOT EXISTS activation_pending boolean;
+ALTER TABLE obj_account_history ADD COLUMN IF NOT EXISTS activation_pending boolean;
