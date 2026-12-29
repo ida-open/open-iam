@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-model-tests-jdk21
-hash 139a0a2597ecff24e18ed641d2504f4f0c7bdcbb22dc22de1d562f7bda2f908e
+hash d01fc429c5d2e832d8a7e738bd305650075179418815e136a826ab9999b38bb9
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000001010001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101100000000000000000000000000000001010101010001000000
 klasse 332fdbefb2d67693 io/github/pt9912/openiam/blf/api/AllowlistChange 111110000000000000000001
@@ -58,7 +58,7 @@ klasse af8c904b4c926153 io/github/pt9912/openiam/blf/api/PolicyChangeParameter 1
 klasse b209a4e27bdee9a1 io/github/pt9912/openiam/blf/api/PolicyChangeValue$CertificatePkcs1 111011
 klasse f97010ad66178abc io/github/pt9912/openiam/blf/api/PolicyChangeValue$RevocationCheck 111011
 klasse 5470d88e3c756fef io/github/pt9912/openiam/blf/api/PolicyChangeValue$RsaMinBits 100001100000000001
-klasse 6490e3b5f684436c io/github/pt9912/openiam/blf/api/ProcessDecisionBasis$Candidate 111011
+klasse bb8637bdd762b34e io/github/pt9912/openiam/blf/api/ProcessDecisionBasis$Candidate 111011
 klasse 28a2bb951bf68ab6 io/github/pt9912/openiam/blf/api/ProcessDeclarations 110111011111111101111111111110010110100000001
 klasse a42f2f8990fa00d8 io/github/pt9912/openiam/blf/api/ProcessDeclarations$Companion 1000000000000000000001
 klasse 215033513c4019eb io/github/pt9912/openiam/blf/api/RejectedModelLoad 110
