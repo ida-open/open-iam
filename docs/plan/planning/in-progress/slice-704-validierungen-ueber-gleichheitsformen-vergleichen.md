@@ -121,7 +121,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | `policySources.evaluation` an `ObjectValidations`, `identity?.dormancy` bleibt gebunden |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/BlfModelComposition.kt` | prüfen | Kein Typ mit pseudonymisiertem Attribut; bleibt voraussichtlich unverändert. |
 | `PseudonymizedAttributeUseTest.kt` (`blf-rules`) | update | T1, T2; Zelle C4 aus [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und der Teil `REJECT` von U5 aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) wechseln |
-| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` (`ProtectedValidationTest.kt`, `ObjectValidationFixture.kt`, `ProcessValidationFixture.kt`) | neu / update | R1, R3 bis R8 und B3 am Handler, Quelle und Schema für das geschützte Attribut |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` (`ProtectedValidationTest.kt`, `ObjectValidationFixture.kt`, `ProcessValidationFixture.kt`) | neu / update | R1, R2 (f) bei Anlage, R3 bis R8 und B3 am Handler, Quelle und Schema für das geschützte Attribut |
 | `ProtectedValidationWriteTest.kt` in `blf-testing` | neu | R2 und B1 mit den gebundenen Schlüsseln, dem Tresor und dem Speicher aus `ObjectPseudonymWorld` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` (`ProcessValidationKernelWorld.kt`, `ProcessValidationStepTest.kt`, `ObjectPortKernelFixture.kt`) | update | B2 und B3 am Prozesskern mit den echten Handlern wie W4 und W5 aus slice-696 |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (`GeschuetzteBerechnungTest.kt`) | update | C1, C2 |
@@ -146,6 +146,10 @@ Die Regelfelder und die Validierung an einem Prozessbefehl teilen sich `ProcessE
 Die Formen der Mutation gelten je Kandidat, die Sicht für gespeicherte Werte bleibt gemeinsam.
 Am Objektport gibt `EngineObjectWriter.plan` die neuen Formen bei geänderter Form und bei Anlage mit.
 Unveränderte Formen liest die Validierung aus der Sicht. `BlfModelComposition` führt keinen betroffenen Typ.
+Bei der Anlage liest `ObjectRelationWriter.targetRead` das Ziel vor dem Schreiben des neuen Objekts. Der Port weist
+eine Beziehung zur frischen Kennung mit `RELATION_INVALID` ab. R2 (f) prüft diese Grenze am Port und die Rückkehr
+zur neuen Kennung direkt an `ObjectValidations.check` mit dem geplanten Objekt und der geplanten Beziehung.
+Bei der Änderung prüft R2 (f) die Rückkehr über eine bestehende Beziehung am Port.
 
 **Paralleler Schnitt** (Plan und Diff ab dem gemeinsamen Vorgänger mit `main`):
 
