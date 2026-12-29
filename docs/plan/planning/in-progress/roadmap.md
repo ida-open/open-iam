@@ -20,9 +20,9 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
 In Arbeit sind
-[slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md),
-[slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
-[slice-777](../done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) in wave-004-kern.
+[slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md),
+[slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
+[slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) in wave-004-kern.
 
 
 
