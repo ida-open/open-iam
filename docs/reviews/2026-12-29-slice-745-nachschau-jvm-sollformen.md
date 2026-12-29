@@ -27,8 +27,16 @@ Die SHA-256 der geprüften vollständigen Soll-Datei ist
 **Eingangs-Kontext**
 
 - slice-745 §3 R21, `AGENTS.md` §3.6 und §4, `make process-proof-check` mit Sensorbeschreibung.
-- LH-FA-04, LH-FA-06, LH-FA-36, LH-QA-13, LH-QA-19. ARC-004, ARC-008, ARC-025, ARC-055, ARC-056,
-  ARC-073, ARC-101. ADR-0093, ADR-0145, ADR-0148 und ADR-0237.
+- [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
+  [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
+  [LH-FA-36](../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
+  [LH-QA-13](../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität),
+  [LH-QA-19](../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung).
+  ARC-004, ARC-008, ARC-025, ARC-055, ARC-056, ARC-073, ARC-101.
+  [ADR-0093](../plan/adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md),
+  [ADR-0145](../plan/adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md),
+  [ADR-0148](../plan/adr/0148-vollstaendiger-konstruktiver-prozessnachweis.md) und
+  [ADR-0237](../plan/adr/0237-eintrag-der-auswahlliste-ohne-treffer.md).
 - Suchbegriffe in der Spezifikation waren `Struktur-Fitness der Prozesswirkung`, `Sollform`,
   `ISSUER_REJECTION_LIMIT`, `EVENT_CAUSES_RETENTION` und `EVENT_CAUSES_CLEANUP_INTERVAL`.
   Gelesen sind SPEC-082, SPEC-352 Nr. 7 b), SPEC-418, SPEC-419, SPEC-533 und SPEC-534.
@@ -45,7 +53,8 @@ Keine Findings im geprüften Ausschnitt.
 
 1. **Auswahl.** Die Auswahl von `Basiskomposition.<init>` trifft weiterhin auf Haupt- und Maskenkonstruktor.
    Die einzige Änderung der Auswahl nimmt zusätzlich `WorkAndRestoreSettings.validate` auf. Damit bleiben auch
-   die ausgelagerten Prüfungen erfasst, obwohl der alte Konstruktorname weiterhin trifft (ADR-0237).
+   die ausgelagerten Prüfungen erfasst, obwohl der alte Konstruktorname weiterhin trifft
+   ([ADR-0237](../plan/adr/0237-eintrag-der-auswahlliste-ohne-treffer.md)).
    Die Prüfung auf leere Einträge, Ortsregeln, Vergleich und JDK-spezifische Sollwerte bleiben unverändert.
 2. **Hauptkonstruktor.** Hinzu kommt der letzte Parameter `issuerRejectionLimits` in Slot 43 samt Nullprüfung.
    Die Sequenz 1713–1755 verdrahtet `IssuerRejections` mit Unit of Work, Sicherheitsspeicher, Audit, Installation,
