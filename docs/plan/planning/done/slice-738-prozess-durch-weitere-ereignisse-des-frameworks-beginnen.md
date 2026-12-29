@@ -197,7 +197,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 `done/`; er bringt den Beginn ohne Objekt, und beide ändern `RulePackage.kt`, `RuleChecker.kt` und `EventTrigger.kt`.
 Kein Slice in `in-progress/` nennt in §3 eine dieser Dateien oder `AssignmentGate.kt`. Ausgenommen ist allein die
 Prüfung von `REJECT` in `RuleChecker.kt` aus
-[slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) §§3 und 4.
+[slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) §§3 und 4.
 Wer später integriert,
 belegt die dort genannten gemeinsamen Prüfungen vor dem Merge in §7.
 
@@ -277,7 +277,7 @@ Stand, `make test`, alle 626 Vertragsfälle, die fünf Integrations- und Generat
 Nach Übernahme des Dokumentationsstands von `main` bis `41cce2bb7` lief `make spec-abdeckung` auf
 `bb9bbc195` erneut mit Exit 0 und unveränderter Matrix. Der gemeinsame Abgleich nach §4 mit den
 Fällen F2 und F8 und den JVM-Formen fällt dem später integrierenden
-[slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) zu.
+[slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) zu.
 
 ### E2E-Läufe der Closure
 

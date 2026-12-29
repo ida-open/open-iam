@@ -69,7 +69,7 @@ die gelesenen Stände. `ObjectComponent` reicht die Validierungen an beide Handl
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Vergleich pseudonymisierter Werte über Gleichheitsformen —
-  [slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet ihn
+  [slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet ihn
   danach an beide Wege.
 - Keine ungezählte Wiederholung bei `PSEUDONYMIZATION_UNAVAILABLE` —
   [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md).
