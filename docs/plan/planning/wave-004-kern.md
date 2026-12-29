@@ -724,7 +724,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-635](done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-296, slice-775 und
     slice-434 → slice-303;
     slice-434 → [slice-789](open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md);
-    beide warten nicht aufeinander, slice-615 und slice-635 sind keine Vorgänger. slice-704 und slice-635 dürfen nach
+    beide warten nicht aufeinander, slice-615 und slice-635 sind keine Vorgänger. Für slice-303 und slice-787
+    gilt die Aufteilung in §§3 und 4 beider Pläne. Der später integrierende Slice belegt R3/O6 auf dem gemeinsamen
+    Stand vor der Übernahme in `main`. slice-704 und slice-635 dürfen nach
     slice-615 nebeneinander laufen, slice-704 nicht neben slice-561; der Bau beider ist nach slice-615 und slice-434
     freigegeben. Neben slice-563 und slice-738 gilt für slice-704 der abgegrenzte Schnitt in §§3 und 4 seines
     Plans. Der jeweils spätere Lauf belegt die Zusammenführung vor dem Merge nach `main`.

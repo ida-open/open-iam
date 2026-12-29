@@ -82,6 +82,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
+- [ ] Der später integrierende Slice belegt den gemeinsamen Fall aus §3 und die Zusammenführung nach §4 in §7.
 - [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
 - [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
@@ -112,6 +113,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
+| `ProcessStandwahl.kt`, `OpenRoutes.kt` in `blf-process` | update | Herkunft an O, N und dem vorigen N, Vergleich in `uncertain` für O20 |
 | `CandidateSubject` und `RecordedFieldInputs` in `blf-api`, `tools/repo/ports/signaturstand.txt` | update | Herkunft eines ausgerechneten Werts |
 | `OriginalStateValues.kt`, `ProcessVersionHistory.kt`, `OriginalStateRecording.kt` in `blf-process` | update | Herkunft bis zum Kandidaten; Gleichheit in O20 und O23. `OriginalStateRecording.kt` behandelt einen Wert mit gespeicherter Form heute stets als ungleich und weicht damit von `SPEC-401` Nr. 4 a) (2) und (8) ab; O23 behebt das |
 | `ProcessStepEvaluation.kt` und der gemeinsame Vergleich aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) in `blf-engine`; Vertrag für die Formen eines Klartexts neben `PseudonymVersionForms` | update / neu | Vergleich ohne gespeicherte Form |
@@ -121,6 +123,30 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/process-proof/soll.tsv`, `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Sollform, das Delta wird vor dem Fortschreiben gelesen; Matrix; Beschreibung der neuen Fälle; Stempel aus den Läufen |
 
 **Größe:** etwa 11 Kotlin-Dateien, davon 7 im Hauptcode.
+
+**Gemeinsame Datei mit slice-303.** In `ProcessStepEvaluation.kt` ändert slice-303 die Zulassung der
+Regelwirkung im Zweig `Step.EvaluateRule` von `inputs` und die Behandlung des Treffers in `decided`.
+Slice-303 bindet für R3a die zweite Pfadsicht in `inputs` und führt die Lesungen zusammen. Slice-787 liefert
+die Herkunft der Eingaben und die Gleichheit in beiden Pfadsichten im lokalen `evaluate` sowie in
+`evaluateRecorded`. Beide Änderungen am Konstruktor und an seiner Bindung in `Basiskomposition.kt` bleiben
+erhalten: slice-303 übergibt die Ruhenssicht, slice-787 die Quelle für den Vergleich.
+`ProcessCommandContext` in `Process.kt`, die Übernahme der Resultate am Befehl und das Audit gehören slice-303.
+`CandidateSubject` in `ProcessCandidates.kt` und `RecordedFieldInputs` in `ProcessReadCauses.kt` gehören slice-787.
+Dieser führt die Herkunft auch an den Aufrufstellen in `ProcessStandwahl.kt` nach. In `Basiskomposition.kt`
+bindet slice-787 den Vergleich, slice-740 den Tresorlauf. `ProcessCommandStep.kt` bleibt bei slice-303.
+Slice-787 bindet den Vergleich für `OriginalStateRecording` über `ProcessStandwahl`. Für N und `previousN`
+bleibt `evaluatedAttributes` leer, Eingaben über Pfade stammen aus dem gespeicherten Stand.
+
+**Gemeinsamer Fall R3/O6** (Unit, beim später integrierenden Slice): Eine Regel `REQUEST_ACTION` vergleicht
+ein auf O ausgerechnetes pseudonymisiertes Attribut mit dem eines Pfadziels. Auf O ist der Wert einmal gleich
+und einmal verschieden, auf N jeweils umgekehrt. Bei Rückgriff auf O folgt `BRANCH` dessen Ergebnis.
+Führt die Abweisung von N wegen eigenen Vorteils zum Wegwechsel, entsteht zunächst nur `PROCESS_STEP_SELECTION`.
+Erst das Ereignis des folgenden wirksamen Befehls auf O nennt die `decisionId` des gewählten Resultats,
+`matchedRuleIds` nur bei Treffer gefüllt, ohne Klartext oder Form. Bei Schlüsselausfall nach O4 keine Wahl,
+kein gezählter Versuch und keine Wirkung eines vorbereiteten Befehls.
+Zusätzlich erreicht der Vergleich nach O6 eine ruhende Beziehung. Das Ergebnis folgt R3a auch auf O.
+Getrennte Gegenproben verwenden den Vergleich von N, das Resultat von N im Audit oder nur die erste Pfadsicht
+oder behandeln den Ausfall als Ungleichheit.
 
 **Matrix nach Klassen** (Nummern O2 bis O14 aus
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md); O
@@ -173,14 +199,28 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
 [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md)
-liegen in `done/`. Kein Slice in
-`in-progress/` nennt in §3 `ProcessStepEvaluation.kt`, `OriginalStateValues.kt` oder `OriginalStateRecording.kt` (Ort:
+liegen in `done/`. Abgesehen von der Ausnahme unten nennt kein Slice in `in-progress/`
+in §3 `ProcessStepEvaluation.kt`, `OriginalStateValues.kt` oder `OriginalStateRecording.kt` (Ort:
 die Pläne in `in-progress/`). Der Satz zu offenen Positionen steht auf `main`. Die Sätze
 des Architects zu `SPEC-457` Nr. 5 a) und Nr. 6 h) und zu `SPEC-401` Nr. 4 a) (5) (Vergleich an einem
 pseudonymisierten Attribut) stehen nach Freigabe durch den Nutzer seit dem 2026-12-25 auf `main`
 ([Review](../../../reviews/2026-12-25-spec-457-ausgerechneter-wert-review.md)). Das
 [Planreview](../../../reviews/2026-12-25-slice-787-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-641 und slice-635.
+
+**Ausnahme allein für slice-303 in `ProcessStepEvaluation.kt`.** Vor dem Start bestätigen das unabhängige
+[Planreview](../../../reviews/2026-12-29-slice-303-787-planreview.md) und der Abgleich der laufenden Pläne und
+Zweige samt Arbeitsbäumen die Aufteilung in §3. Bei weiteren Überschneidungen bleibt die betroffene Stelle
+bis zur Klärung beim ersten Lauf. Jeder Slice hat einen eigenen Zweig und Arbeitsbaum.
+
+**Zusammenführung.** Wer später integriert, übernimmt zuvor `main`, verbindet die Änderungen aus §3
+und belegt dort R1 bis R3a, D1 bis D4, O2, O4, O6, O14 und O19 bis O23 samt gemeinsamem Fall und Gegenproben.
+Die Bindung des Tresorlaufs und die Weitergabe der Unterbrechung aus slice-740 bleiben erhalten.
+Slice-787 verwendet `PseudonymEqualityForms.forms` und lässt den Schreibpfad des Tresorlaufs unverändert.
+Signaturstand und Matrix aus dem gemeinsamen Stand erzeugen, die JVM-Formen für beide JDKs vor der Übernahme
+gegen die Änderungen prüfen, auch nach Integration von slice-448 und slice-740.
+Sensorbeschreibungen zusammenführen, Stempel allein durch die Läufe erzeugen. Review und Verifikation prüfen die
+Zusammenführung vor dem Merge. §7 nennt den Stand und die Ergebnisse einschließlich Gates und E2E-Abschlussläufen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt, damit vor dem ersten Release.
 

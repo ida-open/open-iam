@@ -45,6 +45,9 @@ ist [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrun
 Warten auf die Aufgabe eines Vermerks gebaut; das baut
 [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md).
 
+Erreicht `REQUEST_ACTION` eine ruhende Beziehung über ein berechnetes Attribut, prüft der Prozess den Wert auf O
+in beiden Sichten nach `SPEC-340` Nr. 3 d) (3). Nur wenn beide Sichten die Aktion ergeben, gilt sie als Treffer.
+
 **Warum in dieser Welle:** Die Feststellung liest die Quellmengen berechneter Werte, die
 [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) baut, und einen getilgten Wert, den
 [slice-584](slice-584-berechnete-werte-geloeschter-objekte-tilgen.md) erzeugt. Beide liegen in dieser Welle.
