@@ -14,10 +14,13 @@ Während der exklusiven Messung erfolgte die Prüfung statisch anhand des Quellt
   die fehlende Tabelle in PostgreSQL.
 - B10 bis B12. Die Basiskomposition bindet `DefaultPseudonymizationRuns`. Der Porttest umfasst Cursor,
   Sicht je Laufart, Wiederholung, Rechteentzug und das Ablehnungsereignis. Die Nachschau schließt F-1 bis F-3.
-  Der Signaturdiff gemäß ADR-0091 betrifft allein `AuditPseudonymizationRun` und `PseudonymizationRunView`
+  Der Signaturdiff gemäß
+  [ADR-0091](../plan/adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
+  betrifft allein `AuditPseudonymizationRun` und `PseudonymizationRunView`
   gemäß SPEC-484.
 - B13 bis B15. `PseudonymLaufanlageTest` prüft erste und erneute Erfassung einschließlich Quarantäne.
-  `PseudonymPurgeDurchstichTest` trägt den MAC-Teil des Restore und LH-FA-33 „Löschen und Vernichten“.
+  `PseudonymPurgeDurchstichTest` trägt den MAC-Teil des Restore und
+  [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) „Löschen und Vernichten“.
   Der Kernvertrag vergleicht die Löschaufrufe und Abschlüsse je Transaktionsmandant, Zielmandant und Schlüssel.
   Die Gegenprobe mit falscher Kennung scheitert in BGW-SC-02 bis 04 und 06 bis 08.
 - Die Satztabelle und die Lieferpunkte wahren die Grenzen der Laufanlage aus slice-280 und der Übernahme
@@ -35,11 +38,14 @@ mit ausgebliebener Ausnahme. Die Matrix aus dem Hauptzweigabgleich nennt für SP
 
 `make stempel-check` meldete drei ungültige Integrationseinheiten. Der Folgelauf von `make integration-test`
 meldet 5 von 5 PASS. Alle drei neuen Hashes stimmen mit den geforderten Eingängen und den eingecheckten
-PASS-Stempeln überein, beide übernommenen DDL-Hashes ebenfalls. Damit ist der Befund nach ADR-0102 aufgelöst.
+PASS-Stempeln überein, beide übernommenen DDL-Hashes ebenfalls. Damit ist der Befund nach
+[ADR-0102](../plan/adr/0102-teststufen-unit-integration-e2e.md) aufgelöst.
 Der zusätzliche Embedded-Lauf vor dem Abschlussreview endete laut Übergabe mit Exit 0 auf dem Lieferstand
 samt diesen Stempeln. Das Protokoll nennt BUILD SUCCESSFUL und 1352,28 Sekunden.
 
 Kein offener Lieferbefund. Der koordinierte Lauf von `make docs-check-host` folgt nach diesem Bericht.
-An der Closure stehen die sequenziellen E2E-Läufe gemäß ADR-0112 mit Stand und Exit, die Closure-Notiz,
+An der Closure stehen die sequenziellen E2E-Läufe gemäß
+[ADR-0112](../plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)
+ mit Stand und Exit, die Closure-Notiz,
 der Lerneintrag, der Registerausgang und die drei Risikoausgänge aus. Die Laufzeit auf großem Bestand
 bleibt ungemessen. Die Wellen-Closure prüft die Paarungen aus Anker, Folge-Slice und Register.

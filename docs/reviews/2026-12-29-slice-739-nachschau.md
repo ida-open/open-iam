@@ -22,7 +22,11 @@
 
 **Eingangs-Kontext**
 
-Slice-739 mit Planreview und Nachtrag, LH-FA-33, LH-RB-12, ARC-061, ADR-0027, ADR-0060 und AGENTS.md §§3–4.
+Slice-739 mit Planreview und Nachtrag,
+[LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
+[LH-RB-12](../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten), ARC-061,
+[ADR-0027](../plan/adr/0027-pseudonymisierung-im-framework.md),
+[ADR-0060](../plan/adr/0060-kern-ports-und-transaktionsfuehrung.md) und AGENTS.md §§3–4.
 Suche nach `PSEUDONYMIZATION_RUN`, `resume`, `PURGE_KEY_FORMS` und `REJECTED` in der Spezifikation.
 Gelesen wurden SPEC-123 e), SPEC-241 Nr. 2, SPEC-442, SPEC-443 Nr. 4, SPEC-484 Nr. 3 bis 8 und SPEC-486.
 Vergleich mit slice-279 zu Wiederholung und Audit. Die Tresorumstellung trägt slice-740. Statische Prüfung.
