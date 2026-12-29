@@ -134,10 +134,10 @@ class RekeyProgressTest {
             assertEquals(total, previous.total)
             assertEquals(lost, previous.unreadable)
             assertEquals(listOf(opened), migrations())
+            limit = false
             put(6)
             resume()
             assertEquals(previous.copy(status = PseudonymizationRunStatus.PENDING), current())
-            limit = false
             group()
             assertEquals(if (committed) 5L else 6L, current().total)
             assertEquals(if (committed) 4L else 2L, current().processed)

@@ -79,6 +79,7 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
     /** Zahl der Lesungen der Uhr. */
     val clockReads = AtomicInteger()
     val objects = PostgresRegisteredObjectStore(registry.snapshots)
+    private val reconciliation = ThreadLocal<Int>()
     private val hook = ThreadLocal<(String, String) -> Unit>()
     val logs = CopyOnWriteArrayList<LogEntry>()
     private val receiver = MemoryObservability(null)
@@ -120,8 +121,6 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
     }
 
     /** Unterbricht einen fälligen Mandantenaufruf nach Mandantenlesung und Commit des Abgleichs (SPEC-087). */
-    private val reconciliation = ThreadLocal<Int>()
-
     fun <T> beforeClaim(work: () -> T): T {
         reconciliation.set(0)
         return try {
