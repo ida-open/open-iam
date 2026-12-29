@@ -91,17 +91,14 @@ class DefaultPseudonymizationRuns(
             )
             val digest = Sha256.hex(CanonicalJson.writeCommand(mapOf("runId" to runId.toString())))
             val replay = ledger.lookup(tx, key) { digest }
-            if (replay != null) {
-                allow(tx, caller, replay.questions)
-                throw Repeated()
-            }
             try {
-                allow(tx, caller, listOf(RESUME))
+                allow(tx, caller, replay?.questions ?: listOf(RESUME))
             } catch (denied: BlfException) {
-                if (denied.code != ErrorCode.ACCESS_DENIED) throw denied
-                events.resume(tx, tenant, runId, actor, context.correlationId, null)
-                return@call Result.failure<Unit>(denied)
+                if (denied.code != ErrorCode.ACCESS_DENIED || denied is AuditedAuthorizationRejection) throw denied
+                val draft = events.rejected(tenant, runId, actor, context.correlationId)
+                throw AuditedAuthorizationRejection(denied.code, draft)
             }
+            if (replay != null) throw Repeated()
             val row = jobs.read(tx, tenant, runId, LockMode.EXCLUSIVE) ?: throw BlfException(ErrorCode.OBJECT_NOT_FOUND)
             resume(tx, tenant, row)
             ledger.record(tx, key, CommandDigest(digest),
@@ -109,8 +106,7 @@ class DefaultPseudonymizationRuns(
                 emptyList(),
             )
             events.resume(tx, tenant, runId, actor, context.correlationId, row)
-            Result.success(Unit)
-        }.getOrThrow()
+        }
     }
 
     private fun resume(tx: Transaction, tenant: TenantId, row: Record) {
@@ -153,16 +149,29 @@ class DefaultPseudonymizationRuns(
                     throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
                 }
             } catch (failure: AuditedAuthorizationRejection) {
-                attempt(scope) { audit.append(it, scope, listOf(failure.event)) }
+                recordRejection(scope, failure)
                 throw BlfException(failure.code)
             }
         }
         error("Positive Zahl der Transaktionsversuche")
     }
 
+    private fun recordRejection(scope: TransactionScope.Tenant, failure: AuditedAuthorizationRejection) {
+        try {
+            attempt(scope) { tx ->
+                counters.lock(tx, scope.tenantId, CounterKey.Rights, CounterMode.SHARED)
+                audit.append(tx, scope, listOf(failure.event))
+            }
+        } catch (_: BlfException) {
+            log.log(System.Logger.Level.ERROR, "Abweisung ohne Audit: {0}", failure.code.name)
+            throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+        }
+    }
+
     private class Repeated : RuntimeException(null, null, false, false)
 
     private companion object {
+        val log = System.getLogger(DefaultPseudonymizationRuns::class.java.name)
         const val DEFAULT_LIMIT = 100
         const val MAX_LIMIT = 1000
         const val MAX_ATTEMPTS = 5

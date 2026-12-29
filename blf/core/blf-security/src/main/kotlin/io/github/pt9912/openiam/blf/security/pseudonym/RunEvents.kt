@@ -23,11 +23,12 @@ internal class RunEvents(private val audit: AuditWriter, private val clock: Cloc
         )))
     }
 
-    fun resume(tx: Transaction, tenant: TenantId, id: UUID, actor: Actor, correlation: String, row: Record?) {
-        val draft = event(tenant, id, actor, correlation)
-        val decision = if (row == null) draft.copy(outcome = "REJECTED", reasonCode = ErrorCode.ACCESS_DENIED.name)
-        else draft.copy(outcome = "RESUMED", pseudonymizationRun = progress(row))
-        audit.append(tx, TransactionScope.Tenant(tenant), listOf(decision))
+    fun rejected(tenant: TenantId, id: UUID, actor: Actor, correlation: String) =
+        event(tenant, id, actor, correlation).copy(outcome = "REJECTED", reasonCode = ErrorCode.ACCESS_DENIED.name)
+
+    fun resume(tx: Transaction, tenant: TenantId, id: UUID, actor: Actor, correlation: String, row: Record) {
+        val draft = event(tenant, id, actor, correlation).copy(outcome = "RESUMED", pseudonymizationRun = progress(row))
+        audit.append(tx, TransactionScope.Tenant(tenant), listOf(draft))
     }
 
     private fun progress(row: Record) = AuditPseudonymizationRun(
