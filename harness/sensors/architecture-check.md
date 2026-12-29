@@ -83,6 +83,8 @@ Die vollständigen Regeln ARCH-NEG-41 und ARCH-NEG-42 samt neutralen Beispielen 
 Hauptquellsatz-Ermittlung laufen in der [ungestempelten Testbindung](test.md#vollständige-einzelschreiberprüfung)
 nach [ADR-0155](../../docs/plan/adr/0155-vollstaendige-schreiberpruefung-und-ursprung-der-ausnehmung.md).
 Die Sollform des Build-Skripts von `blf-testing` hält ihre Eingabebindung und Ausführung.
+Die Sollform der Referenzanwendung hält den [Abgleich der Ereignistabelle](test.md#ereignistypen-des-frameworks)
+in der JVM-Matrix mit der Spezifikation als Eingang. B41 führt dieselbe Bindung.
 
 ## Beispiele
 

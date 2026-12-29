@@ -2,6 +2,12 @@
 
 ## Vertrag
 
+`ArchivwiederanwendungPostgresTest` prüft den Beginn auf `AccessGrantChanged.v1` bei der Wiederanwendung des
+Löscharchivs. Er vergleicht Identität, Urheber und Transaktion der Instanz mit der Outbox-Zeile und prüft nach
+dem Start den Entzug der Beziehungen durch `DELETE_RELATION` und den Abschluss.
+Ohne Governance weist die Übergabe den Auslöser und das Warten
+auf `AccessRequestChanged.v1` ab. Die Broker-Fälle prüfen das Abonnement des Prozesskerns.
+
 `IssuerRejectionPostgresTest` prüft die Abweisungen in zwei Instanzen, die Konkurrenz mit Sammelarbeit und
 Kettenzugriff, die Kettenprüfung und den Worker nach Nachrüstung und Neustart. Bei abweichenden Uhren und
 Einstellungen prüft er den Zeitbereich und die erste Abweisung nach dem Sammelereignis.

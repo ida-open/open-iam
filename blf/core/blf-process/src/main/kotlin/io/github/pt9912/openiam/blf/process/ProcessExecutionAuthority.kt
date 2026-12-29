@@ -133,7 +133,7 @@ internal sealed interface ProcessStart {
             ): NewStart? {
                 val key = StandKey(authority.tenantId.value, active.packageId, active.version, active.digest)
                 val trigger = loaded.definition.trigger
-                if ((event.subjectId == null && !event.declared) || trigger.eventType != event.type ||
+                if (!event.canStart || trigger.eventType != event.type ||
                     (trigger.typeId != null && trigger.typeId != event.typeId) ||
                     (trigger.relationTypeId != null && trigger.relationTypeId != event.relationTypeId) ||
                     (trigger.change != null && trigger.change != event.change)) return null

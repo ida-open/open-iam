@@ -19,12 +19,11 @@ import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.ManagedTypeIds
 import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
+import io.github.pt9912.openiam.blf.model.FrameworkEvent
 import io.github.pt9912.openiam.blf.model.Rule
 import io.github.pt9912.openiam.blf.model.RulePackage
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.RulePackageReader.OBJECT_CHANGED
-import io.github.pt9912.openiam.blf.model.RulePackageReader.ROLE_ASSIGNMENT_CHANGED
-import io.github.pt9912.openiam.blf.model.RulePackageReader.ROLE_ASSIGNMENT_SUBJECT_TYPE
 import io.github.pt9912.openiam.blf.model.Step
 import io.github.pt9912.openiam.blf.model.TextExpressions
 import io.github.pt9912.openiam.blf.model.Trigger
@@ -60,10 +59,10 @@ class CheckedPackage(
  * und in `eq` bzw. `ne` mit demselben Attribut (SPEC-238 Nr. 1, SPEC-186 Nr. 5). Jeder Schritt eines Pfads zum
  * geschützten Attribut hat höchstens ein Ziel.
  *
- * Prozessdefinitionen (SPEC-462 Nr. 2 bis 4, SPEC-005 Nr. 2): Der Typ des Auslösers ist registriert und in
- * `schemaRefs`; bei `RelationChanged.v2` ist er der Quelltyp der Relationsart. Steht er nicht fest, führt die
- * Definition kein `EVALUATE_RULE`, und kein Feld liest `resource` (Nr. 2 b)). Für das Rollenereignis nennt die
- * Komposition den Erzeuger. `EVALUATE_RULE` nennt eine Regel `DECIDE`
+ * Prozessdefinitionen (SPEC-462 Nr. 2 bis 4, SPEC-005 Nr. 2): Ein am Auslöser genannter Typ gehört zu
+ * `schemaRefs`. Bei `RelationChanged.v2` gilt der Quelltyp der Relationsart. Steht der Typ nicht fest, führt die
+ * Definition kein `EVALUATE_RULE`, und kein Feld liest `resource` (Nr. 2 b)). Die Komposition nennt die
+ * Ereignistypen der eingebundenen Module. `EVALUATE_RULE` nennt eine Regel `DECIDE`
  * desselben Pakets zu diesem Typ, und jedes Feld eines Befehls
  * hat über das auslösende Objekt den Typ, den die `ProcessDeclarations` nennen. Bei `CREATE_OBJECT` und `UPDATE_OBJECT`
  * nennt `properties` allein nicht berechnete Attribute des Typs `typeId` mit passendem Typ (SPEC-401 Nr. 1 e)). Ein
@@ -245,8 +244,8 @@ object RuleChecker {
         fun invalid(at: String, reason: String): Nothing =
             throw BlfException(ErrorCode.PROCESS_DEFINITION_INVALID, "${pkg.packageId}/${process.id} $at: $reason")
         val trigger = process.trigger
-        if (trigger.eventType == ROLE_ASSIGNMENT_CHANGED) {
-            checkRoleAssignmentTrigger(trigger, declarations) { field, reason ->
+        FrameworkEvent.of(trigger.eventType)?.let { event ->
+            checkFrameworkTrigger(trigger, event, declarations) { field, reason ->
                 invalid("$path.trigger.$field", reason)
             }
         }
@@ -293,7 +292,7 @@ object RuleChecker {
 
     /**
      * Snapshot des Objekttyps, den der Auslöser festlegt (SPEC-462 Nr. 2 b)): `typeId` oder der Quelltyp von
-     * `relationTypeId`, je aus `schemaRefs`; `null`, wenn der Auslöser keine Relationsart nennt.
+     * `relationTypeId`. Ein fester Typ ohne explizites `typeId` braucht keinen eigenen Eintrag in `schemaRefs`.
      */
     private fun subjectType(
         pkg: RulePackage, trigger: Trigger, snapshots: (String) -> SchemaSnapshot?,
@@ -301,6 +300,7 @@ object RuleChecker {
     ): SchemaSnapshot? {
         val typeId = trigger.typeId
         if (typeId != null) {
+            if (trigger.implicitType) return snapshots(typeId)
             if (typeId !in pkg.schemaRefs) invalid("typeId", "fehlt in schemaRefs")
             return snapshots(typeId) ?: invalid("typeId", "kein registrierter Typ")
         }
@@ -348,13 +348,15 @@ object RuleChecker {
         return null
     }
 
-    private fun checkRoleAssignmentTrigger(
-        trigger: Trigger, declarations: ProcessDeclarations, invalid: (String, String) -> Nothing,
+    private fun checkFrameworkTrigger(
+        trigger: Trigger, event: FrameworkEvent, declarations: ProcessDeclarations,
+        invalid: (String, String) -> Nothing,
     ) {
         if (!declarations.emitsFrameworkEvent(trigger.eventType)) {
             invalid("eventType", "Erzeugermodul ist nicht eingebunden")
         }
-        if (trigger.typeId != ROLE_ASSIGNMENT_SUBJECT_TYPE) invalid("typeId", "erwartet $ROLE_ASSIGNMENT_SUBJECT_TYPE")
+        if (trigger.typeId != event.subjectType) invalid("typeId", "kein passender Objekttyp")
+        if (trigger.relationTypeId != null) invalid("relationTypeId", "keine Relationsart für dieses Ereignis")
         if (trigger.change != null) invalid("change", "kein Änderungsfilter für dieses Ereignis")
     }
 

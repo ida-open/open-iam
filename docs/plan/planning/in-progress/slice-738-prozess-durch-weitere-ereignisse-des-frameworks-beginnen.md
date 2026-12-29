@@ -12,7 +12,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 [ADR-0021](../../adr/0021-workflow-engine.md)
 
 **Berührte Spec-Stellen:** `SPEC-465` Nr. 1 und Nr. 4 (Tabelle) · `SPEC-005` Nr. 5 und 5 b) · `SPEC-462` Nr. 2 ·
-`SPEC-440` Nr. 6 h) · `SPEC-463` Nr. 1 b) — gelesen, nicht geändert.
+`SPEC-440` Nr. 6 h) · `SPEC-463` Nr. 1 b) · `SPEC-402` Nr. 8 · `SPEC-542` Anm. 10 Nr. 6 und 7 — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-738)
 
@@ -27,10 +27,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Ein `trigger` nennt jedes Ereignis, das ein eingebundenes Modul nach `SPEC-465` Nr. 4 erzeugt. Die Instanz
 beginnt an dem Objekt, das die Tabelle dort nennt, oder ohne Objekt, wo sie keines nennt.
 
-**Befund:** Von den Framework-Ereignissen nimmt der Reader `ObjectChanged.v2`, `RelationChanged.v2` und
-`RoleAssignmentChanged.v1` an. Er weist die elf übrigen Framework-Typen ab. `EventTrigger` nennt für sie kein Objekt.
-Die Referenzanwendung führt für `open-iam-access` allein `RoleAssignmentChanged.v1` als erzeugten Typ, obwohl das
-Modul auch `AccessGrantChanged.v1` schreibt.
 
 **Herkunft:** aus [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)
   geschnitten; der Auftrag
@@ -38,7 +34,7 @@ nannte beides zusammen, und zusammen wären es zwei Reviews.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine neuen Erzeuger: Heute schreiben die Module im Hauptcode allein `RoleAssignmentChanged.v1` und
+- Die IAM-Module schreiben im Hauptcode allein `RoleAssignmentChanged.v1` und
   `AccessGrantChanged.v1`. `AccessGrantChanged.v1` entsteht dabei allein bei der erneuten Anwendung des Löscharchivs.
   Die übrigen Ereignisse schreibt der Slice, der ihre Fachanwendung baut; er fügt dort den E2E-Beginn hinzu. Hier stehen
   ihre Fälle mit gestellten Zeilen in der Stufe Unit.
@@ -91,17 +87,52 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt` | update | `trigger` je Typ der Tabelle, fester Typ des Objekts |
+| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt`, `FrameworkEvent.kt` | update | `trigger` je Typ der Tabelle, fester Typ des Objekts |
 | `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Prüfung je Typ statt allein für `RoleAssignmentChanged.v1`; Ereignis ohne Objekt |
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/EventTrigger.kt` | update | Objekt und Objekttyp je Ereignis aus einer Tabelle |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/EventTrigger.kt`, `ProcessKernel.kt`, `ProcessExecutionAuthority.kt` | update | Objekt und Objekttyp je Ereignis aus einer Tabelle |
 | `iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/AssignmentGate.kt` | update | Ereignistypen des Moduls |
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` prüfen, `tools/repo/process-proof/soll.tsv` | update | Deklarationen der gebundenen Module |
-| `blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/`, `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/`, `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` | neu | F1 bis F7 |
-| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/`, `referenzanwendung/build.gradle.kts` | neu bzw. update | F9; dort liegt `DeklarierteEreignistypen.kt` seit slice-296. Der Build erklärt die Spezifikation als Eingang des Test-Tasks |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | F2 und F8 in E2E |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Deklarationen der gebundenen Module |
+| `tools/repo/process-proof/soll.tsv` | update | JVM-Form von `ProcessEvents.create` und `ProcessStart.NewStart.matching` |
+| `blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/`, `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/`, `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` | neu bzw. update | F1 bis F7 |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/`, `referenzanwendung/build.gradle.kts` | neu bzw. update | F9 und Abonnement des Prozesskerns |
+| `tools/repo/architecture-referenzanwendung.gradle.kts`, `tools/repo/architecture/beispiele/baum/referenzanwendung/build.gradle.kts`, `harness/sensors/architecture-check.md` | update | Genaue Build-Form mit F9 und Gegenprobe B41 |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | update | F2 und F8 in E2E sowie Abonnements bei der Zustellung |
 | `docs/user/regelpakete.md`, `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Tabelle der Ereignisse, Target-Zeilen, Matrix, Stempel aus den Läufen |
 
-**Größe:** etwa 5 Kotlin-Dateien im Hauptcode, keine Tabelle, keine DDL, kein neuer Port.
+**Größe:** acht Kotlin-Dateien im Hauptcode, keine Datenbanktabelle, keine DDL, kein neuer Port.
+
+**Abgleich mit dem Bestand nach slice-736.** `ProcessEvents.create` in `ProcessKernel.kt` und
+`ProcessStart.NewStart.matching` in
+`ProcessExecutionAuthority.kt` lassen den Beginn ohne Objekt für deklarierte Typen und die objektlosen
+Tabellenzeilen zu (F6). `RulePackageReader` unterscheidet den genannten vom abgeleiteten Typ (F1).
+Die Ereignistabelle verwendet die Konstanten des Readers für die Rollenzuweisung. Bei ihr prüft
+`ProcessDeclarations.acceptsWait` die Bindung des Warteschritts.
+`Basiskomposition.PROZESS_DEKLARATIONEN` bindet die Ereignisse von Identity und Access. Die Broker-Fälle
+`KompositionsStartTest`, `ProzessBrokerDurchstichTest` und `CalculationMessagingDurchstichTest` prüfen das Abonnement.
+`ArchivwiederanwendungPostgresTest` trägt F2 und F8. Das Archiv liefert unbekannte Urheber. Nach `SPEC-402` Nr. 8
+führt die Instanz dann allein entziehende Befehle aus. F8 prüft `DELETE_RELATION` an einer eigenen Quelle mit
+je einer Beziehung zu den beiden Identitäten, ohne aktives Berechtigungsmodell oder Kontenbedarf.
+`FrameworkTriggerTest`, `RulePackageReaderTest` und
+`RuleCheckerTest` tragen F1 bis F4. `FrameworkStartTest` trägt F5 bis F7 mit `ProcessWorld` und einem
+gestellten Feldsatz aus Literalen für den Befehl. `FrameworkEventTableTest` trägt F9.
+
+**Gelesen wurden** auch `SPEC-124` (Urheber der Instanz), `SPEC-513` Anm. 6 Nr. 3 und
+[ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 4. Beide schließen den Pfad `spec/` aus
+dem Stempel aus. F9 läuft deshalb wie der Strukturtest der Typmodule in der JVM-Matrix stets mit dem aktuellen
+Dokument, auch bei gültigen Stempeln der Testeinheiten. Jeder Task prüft die Eingabe, der Fall die
+Laufzeitversion der JVM. Die Probe ändert die Tabelle bei gültigem Stempel.
+
+Die Sollform des Referenz-Builds hält die Task-Bindung. Sie ändert keine Abhängigkeit und nimmt keine Datei
+von der Prüfung aus ([ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 3 f)).
+B41 weicht allein an der Test-Fixtures-Kante ab (`SPEC-082`, `ARCH-NEG-33`).
+
+**Benannt statt gebaut** zu den Grenzen und Gegenfällen von
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse):
+F2 hält den unbekannten Ereignistyp. Unbekannte Schritte, unerlaubte Aktionen, Freigabe, Wiederanlauf, Abbruch,
+Kreis und Zeitgrenze der Aktivierung liegen außerhalb der Erweiterung der Ereignismenge. Das gilt auch für
+Nachrichteninhalt und Echtheit, Aufbewahrung, Sperre sowie Dauerhaftigkeit, Erreichbarkeit und Knotenausfall
+des Brokers. Die DoD betrifft Lesen, Beginn und Verdrahtung der Tabellenzeilen.
+
 
 **Objekt und Typ je Ereignis** (`SPEC-465` Nr. 4, Spalte „Objekt“):
 
@@ -118,8 +149,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 Objekt (eines, keines) × Definition (liest das Objekt, liest es nicht) × Zeile (lesbar, nicht lesbar).
 
 „E2E“ läuft in `make e2e-embedded`, „Unit“ in `make test`. „Je Typ“ meint einen Fall mit einer Zeile je Ereignis. Die
-Zellen F1 bis F8 sind im Planreview gelesen ([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md));
-gefahren ist noch keine. F9 stammt aus dem Code-Review von slice-296 (F-3) und ist noch nicht gelesen.
+Zellen F1 bis F8 sind im Planreview gelesen ([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)).
+F9 folgt dem Code-Review von slice-296 (F-3).
 
 | Zelle | Lage | Erwartung (Stelle) | Teststufe | Rote Mutation |
 |---|---|---|---|---|
@@ -130,8 +161,8 @@ gefahren ist noch keine. F9 stammt aus dem Code-Review von slice-296 (F-3) und i
 | F5 | je Typ mit Objekt eine gestellte Zeile, deren `aggregateId`, wo die Tabelle es zulässt, eine andere Kennung ist als das Objekt; Regel des Typs | im selben Commit eine Instanz, ihr Objekt ist die Spalte „Objekt“ (`SPEC-465` Nr. 4) | Unit | Objekt ist `aggregateId` |
 | F6 | je Typ ohne Objekt; Befehl mit Literalen, danach `EMIT_EVENT` | Instanz ohne Objekt, der Befehl wirkt einmal; das erzeugte Ereignis trägt `instanceId` als `aggregateId` und kein `typeId` | Unit | Beginn verlangt ein Objekt |
 | F7 | je Typ mit Objekt: Feld des Objekts fehlt, keine UUID, nicht kanonisch geschrieben | nicht lesbar, Ausnahme an den Schreiber, keine Instanz (`SPEC-440` Nr. 6 h)) | Unit | das Feld gilt als fehlendes Objekt |
-| F8 | Die erneute Anwendung des Löscharchivs beendet beim Start der Referenzanwendung den Zugriff einer Identität auf ein gelöschtes Zielobjekt; aktiver Prozess auf `AccessGrantChanged.v1`, sein Befehl begünstigt niemanden | im selben Commit eine Instanz an der Identität, ihre `causes` sind die der Zeile (`unknown`); nach `READY` läuft sie bis `COMPLETED` | E2E | Modul nennt den Typ nicht; `unknown` geht an der Instanz verloren |
-| F9 | die Menge `FRAMEWORK` in `DeklarierteEreignistypen.kt` und die Tabelle, aus der Reader und Beginn lesen, gegen die Ereignisnamen der Tabelle in `spec/specification.md`, in beide Richtungen | gleiche Menge; ein Name, der auf einer Seite fehlt, wird genannt | Unit; die Spezifikation ist Eingang des Test-Tasks, damit eine Änderung den Stempel ungültig macht | Name in der Menge gelöscht; Name in der Tabelle ergänzt; Spezifikation nicht als Eingang erklärt |
+| F8 | Die erneute Anwendung des Löscharchivs beendet beim Start der Referenzanwendung den Zugriff einer Identität auf ein gelöschtes Zielobjekt; aktiver Prozess auf `AccessGrantChanged.v1`, sein Befehl entzieht eine Beziehung mit `DELETE_RELATION` | im selben Commit eine Instanz an der Identität, ihre `causes` sind die der Zeile (`unknown`); nach `READY` läuft sie bis `COMPLETED` und die Beziehung fehlt | E2E | Modul nennt den Typ nicht; `unknown` geht an der Instanz verloren |
+| F9 | die Menge `FRAMEWORK` in `DeklarierteEreignistypen.kt` und die Tabelle, aus der Reader und Beginn lesen, gegen die Ereignisnamen der Tabelle in `spec/specification.md`, in beide Richtungen | gleiche Menge; ein Name, der auf einer Seite fehlt, wird genannt | Prüfung unter `make test` mit der Spezifikation als Eingang, unabhängig von Stempeln | Name in der Menge gelöscht; Name in der Tabelle ergänzt; Spezifikation nicht als Eingang erklärt |
 
 **Satztabelle:**
 
@@ -141,6 +172,7 @@ gefahren ist noch keine. F9 stammt aus dem Code-Review von slice-296 (F-3) und i
 | `SPEC-005` Nr. 5 b): `trigger` und `WAIT_FOR_EVENT` nennen Typen dieser Menge | F1, F2; deklarierte Typen: [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) |
 | `SPEC-465` Nr. 4: Typ gehört zur Menge, wenn sein Modul eingebunden ist | F2, F8 |
 | `SPEC-465` Nr. 4: Namen der Tabelle | F9 |
+| `SPEC-402` Nr. 8: Entzug einer Beziehung mit `unknown` | F8 |
 | `SPEC-465` Nr. 4, Spalte „Objekt“ je Zeile | F5, F6; `ObjectChanged.v2`, `RelationChanged.v2`, `RoleAssignmentChanged.v1`: Bestand |
 | `SPEC-462` Nr. 2 a): fester Typ des Objekts, `change` und `relationTypeId` nur bei ihren Typen | F1, F3 |
 | `SPEC-462` Nr. 2 b): Ereignis ohne Objekt | F4 |

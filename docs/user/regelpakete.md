@@ -364,6 +364,25 @@ Bei `RelationChanged.v2` ist das Objekt an der **Quelle** der Relation das ausl�
 `relationTypeId`; ohne diese Angabe darf die Definition weder eine Regel auswerten noch `resource` lesen
 (`PROCESS_DEFINITION_INVALID`).
 
+**Beginn durch ein Ereignis des Frameworks.** Für `trigger` und `WAIT_FOR_EVENT` muss das
+[erzeugende Modul](betrieb-messaging.md#nachschlagen-ereignistypen) an der Initialisierung teilnehmen.
+Andernfalls meldet die Paketprüfung `PROCESS_DEFINITION_INVALID` am Feld `eventType`. Bei einem festen
+Objekttyp können Sie `typeId` weglassen. Geben Sie ihn an, muss er dem Tabelleneintrag entsprechen und in
+`schemaRefs` stehen. Bei einem Ereignis ohne Objekt sind `typeId`, `EVALUATE_RULE` und Zugriffe auf
+`resource` unzulässig. Die Instanz kann etwa einen Befehl mit Literalen ausführen. Erzeugt sie ein Ereignis,
+steht ihre Instanzkennung in `aggregateId` und im Inhalt fehlt `typeId`.
+
+| Ereignis | Objekt | Objekttyp |
+|---|---|---|
+| `ObjectChanged.v2` | `aggregateId` | `payload.typeId` |
+| `RelationChanged.v2` | `payload.sourceId` | Quelltyp der Relationsart |
+| `IdentityLifecycleChanged.v1`, `RoleAssignmentChanged.v1`, `AccessGrantChanged.v1`, `AccessRequestChanged.v1`, `SodConflictDetected.v1` | `payload.identityId` | `identity` |
+| `DeputyshipChanged.v1` | `payload.representedIdentityId` | `identity` |
+| `ServiceIdentityResponsibilityLost.v1` | `payload.serviceIdentityId` | `identity` |
+| `RoleChanged.v1` | `payload.roleId` | `role` |
+| `AccessOfferChanged.v1` | `payload.offerId` | `access_offer` |
+| `RecertificationCampaignChanged.v1`, `RecertificationEscalated.v1`, `SourceRunHeld.v1` | keines | — |
+
 | `type` eines Schritts | Felder |
 |---|---|
 | `EVALUATE_RULE` | `ruleId` (eine `DECIDE`- oder `REQUEST_ACTION`-Regel desselben Stands) |
