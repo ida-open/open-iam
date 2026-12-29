@@ -13,12 +13,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [LH-QA-33](../../../../spec/lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e) ·
-[LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) ·
-[ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) (Driving-Port-Szenarien je Umsetzung)
+[LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)
 
-**Berührte Spec-Stellen:** `SPEC-242` (`PSEUDO-E2E-006`) · `SPEC-057` (`SEC-24`) · `SPEC-239` Nr. 3 bis Nr. 5 ·
-`SPEC-484` · `SPEC-441` Nr. 6 · `SPEC-443` Nr. 4 · `SPEC-300` Nr. 3 d) · `SPEC-346` Nr. 3 f) — im Slice nicht geändert;
-der Text des Architects zu `SPEC-239` Nr. 3 b) und Nr. 4, `SEC-24` (d) und `PSEUDO-E2E-006` geht vorher auf `main` (§4).
+**Berührte Spec-Stellen:** `SPEC-299` Nr. 2 b) bis d) (Driving-Port-Szenarien und Bericht) ·
+`SPEC-242` (`PSEUDO-E2E-006`) · `SPEC-057` (`SEC-24`) · `SPEC-239` Nr. 3 bis Nr. 5 ·
+`SPEC-484` · `SPEC-441` Nr. 6 · `SPEC-443` Nr. 4 und 5 · `SPEC-300` Nr. 3 d) · `SPEC-346` Nr. 3 f) —
+gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -67,7 +67,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Port:** `PSEUDO-E2E-006.1` bis `.24` laufen in `make contract-test` gegen den Kern (S1 bis S4, S8).
+- [ ] **Port:** `make test` führt `PSEUDO-E2E-006.1` bis `.24` am Double und am Kern aus.
+      `make contract-test` weist beide Umsetzungen aus (S1 bis S3, S8). S4 prüft den Speicher in `make test`.
 - [ ] **E2E:** `PSEUDO-E2E-006` und `SEC-24` (a) bis (d) und (f) laufen in `make e2e-embedded` (S5 bis S7, S9).
 
 ### Abnahme- und Closure-Pflichten
@@ -78,8 +79,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Der Diff ändert `referenzanwendung/`: Die Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`;
-      §7 nennt je Target Exit und Commit (`SPEC-542` Anm. 10 Nr. 6 b)).
+- [ ] Der Diff ändert `referenzanwendung/` (`SPEC-542` Anm. 10 Nr. 7). Nach Nr. 6 b) laufen alle E2E-Targets
+      nacheinander auf dem Stand für `main`. §7 nennt je Target Exit, Commit, Rechnerprofil, Limits, gleichzeitig
+      laufende Targets, Wartezeit bis zum Start und Laufzeit.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -98,29 +100,31 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/test`: `ReidentificationKernelContractTest.kt`, `ReidentificationKernelFixture.kt` | neu | S1 bis S4 |
+| `blf/testing/blf-testing/src/test`: `ReidentificationKernelContractTest.kt`, `ReidentificationKernelFixture.kt` | neu | S1 bis S4 und S8, je Fall ein frischer Aufbau |
+| ebenda, `ContractGateTest.kt` | update | S1, S2 und S3. Ein `GateCatalog` für die Rückführung mit zusätzlichem Adapter `core`. Adaptermenge, Kennungen je Adapter und Teil-Vermerke prüfen, auch mit der bisherigen Fixture |
 | `blf/testing/blf-testing/src/main`: `ReidentificationPersonScenarios.kt`, `ReidentificationRepetitionScenarios.kt` | update | S2, S3; das Leserecht je Objekt als eigenes, zusätzliches Mittel, damit bestehende Fixtures weiter laufen (`SPEC-299` Nr. 2 c)) |
 | `blf/testing/blf-testing/src/main`: `ReidentificationScenarios.kt` | update | S8 im Fall `.1`, mit derselben Fixture; die Teilnummern 1 bis 24 bleiben |
 | `blf/testing/blf-testing/src/testFixtures` und `src/test`: `MemoryReidentification.kt`, `RepetitionDefect.kt`, `RepetitionViolations.kt` | update | Verletzungen zu S2 und S3 |
-| ebenda: `PseudonymDefect.kt`, `PseudonymViolationTest.kt` | update | drei Verletzungen zu S8 |
-| `referenzanwendung/src/durchstich/`: die Klasse aus [slice-279](../done/slice-279-produktive-rueckfuehrung-anbinden.md) zur Rückführung, `ProtectedValuesFixture.kt` | update | S5 bis S7, S9; Fixture mit Leserecht je Attribut, zwei Objekten desselben Typs und je zwei rückführbaren Attributen |
-| `harness/README.md`, `harness/sensors/durchstich.md`, `harness/sensors/contract-test.md` | update | neue Fälle der Targets |
+| ebenda, `ReidentificationPersonDefect.kt`, `ReidentificationPeople.kt`, `PseudonymDefect.kt`, `PseudonymViolationTest.kt` | update | Verletzung zu S3 und drei Verletzungen zu S8 |
+| `referenzanwendung/src/durchstich/`: `ReidentificationDurchstichTest.kt`, `ReidentificationScanner.kt` | neu | S5 bis S7 und S9 in der Beispieldomäne ohne IAM-Bezug (`SPEC-242`). Die Gegenproben in `ReidentificationPostgresTest.kt` bleiben erhalten |
+| ebenda, `ProtectedValuesFixture.kt` | update | `protected_probe` mit `phone` und `pin` (rückführbar) sowie `mail` (stabil), Leserecht je Attribut, steuerbare Uhr, Testschlüssel, steuerbarer Zufallsstrom und Beobachtung der Ausgaben |
+| `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/durchstich.md`, `harness/sensors/contract-test.md` | update | neue Fälle der Targets |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix; Stempel schreibt allein der Lauf |
 
-**Größe:** etwa 11 Kotlin-Dateien (Schätzung).
+**Größe:** etwa 16 Kotlin-Dateien (Schätzung).
 
 **Matrix nach Klassen** (A fordert an, B gibt frei, C hat keine Berechtigung):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| S1 | `ReidentificationScenarios` gegen den Kern, alle Mittel der Fixture umgesetzt, auch `ReidentificationIdentityObservations` und `ReidentificationResolutionObservations` | alle 24 `PASS`; die Vermerke zu fehlender Beobachtung stehen nicht im Bericht | Unit (`make contract-test`) | Person beim `APPROVE` nicht verglichen (`.19`); Frist mit `<=` (`.3`) |
-| S2 | `G-219-1`: `request` von A mit Leserecht allein an einem anderen Objekt; Objekt gelöscht; Wiederholung mit derselben `commandId` | `ACCESS_DENIED`, Fall in `.22` | Unit (`make contract-test`) | Leserecht am anderen Objekt genügt nach dem Löschen; dieselbe Verletzung am Double: `REPEAT_AFTER_DELETE_OBJECT_LEVEL` |
-| S3 | `G-217-2`: Zuordnung von A und B zu derselben Person, Identitätsverwaltung nicht eingebunden; B gibt frei | `APPROVED`, Fall in `.19`. Lässt der Kern eine Zuordnung vor der Einbindung nicht zu, bleibt der Vermerk mit diesem Grund, und S3 entfällt | Unit (`make contract-test`) | Person auch ohne Einbindung verglichen (`PERSON_CHECKED_UNBOUND`) |
-| S4 | `G-219-2`: `request` im gesperrten und im vorgemerkten Mandanten | Abweisung; Zahl der Zeilen in `blf_reidentification_grant` unverändert | Unit | Zeile entsteht vor der Prüfung des Mandanten |
-| S5 | `PSEUDO-E2E-006`: Anforderung, Freigabe, Ausführung; Selbstfreigabe; zweite Ausführung; C ruft `request`, `decide` und `execute`; stabiles Attribut; Ausführung nach `expiresAt` | Codes nach `SPEC-242`; je Aufruf genau ein Ereignis `REIDENTIFICATION` mit Phase und Ergebnis, abgewiesene mit `REJECTED` und Code; Klartext genau einmal, in der Antwort der Ausführung | E2E | abgewiesener Aufruf ohne Ereignis; zweites Ereignis bei der Ausführung |
-| S6 | Scanner nach S5, auch nach einer mit `PERSISTENCE_UNAVAILABLE` gescheiterten Ausführung | Canary und Formen an keinem Ort nach `SPEC-242`, im Tresor allein versiegelt | E2E | Klartext im Ereignis bzw. in der Fehlermeldung |
-| S7 | `PSEUDO-E2E-006.24`: Frist verstrichen, je `REQUESTED` und `APPROVED`; zuerst Aufruf durch C, danach berechtigt je `read`, `decide` und `execute`; Uhr zurückgestellt; frische Verbindung | nach C steht der alte Zustand in der Zeile, nach dem berechtigten Aufruf `EXPIRED`, auch nach dem Zurückstellen | E2E | Ablauf mit der Abweisung zurückgerollt; Frist vor der Berechtigung |
-| S8 | `PSEUDO-E2E-006.1`, erweitert: O1 und O2 desselben Typs mit je zwei rückführbaren Attributen und vier verschiedenen Klartexten, die A alle lesen darf; für A eine Freigabe für O1 mit dem ersten Attribut und eine für O2 mit beiden, beide `APPROVED`; A führt die erste aus | allein der Klartext des ersten Attributs von O1; `read` nennt vor und nach der Freigabe Objekt, Attribute und Zweck der Anforderung; die Freigabe für O2 bleibt `APPROVED` | Unit (`make contract-test`) | am Double und am Kern je: `execute` liefert alle rückführbaren Attribute des Objekts; die Freigabe wird über den Anfordernden statt über die `grantId` gewählt; `decide` ändert die Attribute |
+| S1 | `ReidentificationScenarios` am Double und am Kern mit `ReidentificationIdentityObservations` und `ReidentificationResolutionObservations`, daneben die bisherige Fixture | Je Adapter alle 24 `PASS` im Bericht. Die Hinweise auf fehlende Beobachtung bei `.16` und `.20` stehen allein bei der bisherigen Fixture. Die Grenzen der Portprüfung bleiben benannt | Unit (`make test`, Bericht `make contract-test`) | Person beim `APPROVE` nicht verglichen (`.19`), Frist mit `<=` (`.3`), zusätzlicher Adapter fehlt im Bericht |
+| S2 | `G-219-1` in `.22`. A fordert O1 erfolgreich an und erhält die `grantId`. Nach Löschen von O1 hat A das Anforderungsrecht für den Typ und das Leserecht allein an O2 desselben Typs. A wiederholt die Anforderung für O1 mit identischer `commandId` und identischem Inhalt | `ACCESS_DENIED`. Bei uneingeschränktem Leserecht für den Typ liefert die Wiederholung die alte `grantId`. Der Teil-Vermerk zum fehlenden Leserecht je Objekt steht nur bei der bisherigen Fixture | Unit (`make test`, Bericht `make contract-test`) | Leserecht am anderen Objekt genügt nach dem Löschen. Am Double `REPEAT_AFTER_DELETE_OBJECT_LEVEL` |
+| S3 | `G-217-2`: Zuordnung von A und B zu derselben Person, Identitätsverwaltung nicht eingebunden; B gibt frei | `APPROVED`, Fall in `.19`. Lässt der Kern eine Zuordnung vor der Einbindung nicht zu, bleibt der Vermerk mit diesem Grund, und S3 entfällt | Unit (`make test`, Bericht `make contract-test`) | Person auch ohne Einbindung verglichen (`PERSON_CHECKED_UNBOUND`) |
+| S4 | `G-219-2` am Kern. Frisches `request` je in `SUSPENDED` und `DELETION_PENDING` | `TENANT_SUSPENDED`, Zahl der Zeilen in `blf_reidentification_grant` unverändert | Unit (`make test`) | Trotz Abweisung bleibt eine Freigabe gespeichert |
+| S5 | `PSEUDO-E2E-006`: Anforderung, Freigabe, Ausführung; Selbstfreigabe; zweite Ausführung; C ruft `request`, `decide` und `execute`; stabiles Attribut; Ausführung nach `expiresAt` | Codes nach `SPEC-242`; je Versuch von `request`, `decide` und `execute` genau ein Ereignis `REIDENTIFICATION` mit Phase und Ergebnis, abgewiesene mit `REJECTED` und Code; Klartext genau einmal, in der Antwort der Ausführung | E2E | abgewiesener Aufruf ohne Ereignis; zweites Ereignis bei der Ausführung |
+| S6 | Scanner nach S5, S7 und S9 sowie nach einer mit `PERSISTENCE_UNAVAILABLE` gescheiterten Ausführung | Der Canary fehlt in Objektspeicher, Historie, Outbox, Aufträgen, Exporten, Audit, Logs, Spans, Metriken, Decision Traces, Berichten und Fehlerantworten. Im Tresor liegt er allein versiegelt. `D1` und `T1` fehlen in Audit, Logs, Spans, Metriken, Decision Traces und Fehlerantworten | E2E | Klartext im Ereignis oder in der Fehlermeldung, Token im Ereignis |
+| S7 | `PSEUDO-E2E-006.23` und `.24`: Frist verstrichen, je `REQUESTED` und `APPROVED`; zuerst Aufruf durch C, danach berechtigt je `read`, `decide` und `execute`; Uhr zurückgestellt; frische Verbindung | nach C steht der alte Zustand in der Zeile, nach dem berechtigten Aufruf `EXPIRED`, auch nach dem Zurückstellen | E2E | Ablauf mit der Abweisung zurückgerollt; Frist vor der Berechtigung |
+| S8 | `PSEUDO-E2E-006.1`, erweitert: O1 und O2 desselben Typs mit je zwei rückführbaren Attributen und vier verschiedenen Klartexten, die A alle lesen darf; für A eine Freigabe für O1 mit dem ersten Attribut und eine für O2 mit beiden, beide `APPROVED`; A führt die erste aus | allein der Klartext des ersten Attributs von O1; `read` nennt vor und nach der Freigabe Objekt, Attribute und Zweck der Anforderung; die Freigabe für O2 bleibt `APPROVED` | Unit (`make test`, Bericht `make contract-test`) | am Double und am Kern je: `execute` liefert alle rückführbaren Attribute des Objekts; die Freigabe wird über den Anfordernden statt über die `grantId` gewählt; `decide` ändert die Attribute |
 | S9 | `SEC-24` (d): Aufbau wie S8 in der Basiskomposition | wie S8; das Ereignis `REIDENTIFICATION` nennt O1 und das erste Attribut, ohne Klartext | E2E | wie S8; dazu: das Ereignis nennt alle Attribute |
 
 **Satztabelle:**
@@ -128,7 +132,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Satz | Ausgang |
 |---|---|
 | `PSEUDO-E2E-006` | S5, S6; Freigabe für eines von zwei rückführbaren Attributen neben einem zweiten Objekt: S8, S9 |
-| `PSEUDO-E2E-006.1` bis `.24` | S1; `.1` auch S8, `.19` S3, `.22` S2, `.24` auch S7 |
+| `PSEUDO-E2E-006.1` bis `.24` | S1; `.1` auch S8, `.19` S3, `.22` S2, `.23` und `.24` auch S7 |
 | `SEC-24` (a), (b), (c), (f) | S5 |
 | `SEC-24` (d): Port | S9 |
 | `SEC-24` (d): Schnittstelle nach `SPEC-252` | Ausnahme: [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), Zelle RF-1 |
@@ -139,7 +143,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-239` Nr. 3 g): gespeicherter Ablauf | S7 |
 | `SPEC-242`: Scanner, gesteuerte Uhr | S6; S5, S7 |
 | `SPEC-300` Nr. 3 d) | S4 |
-| [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): Driving-Port-Szenarien je Umsetzung | S1 |
+| `SPEC-443` Nr. 4 und 5, `SPEC-484` Nr. 1 (Wiederholung und Berechtigung) | S2 |
+| `SPEC-346` Nr. 3 f) (ohne eingebundene Identitätsverwaltung) | S3 |
+| `SPEC-299` Nr. 2 b) bis d) und `SPEC-081` (Fallkatalog, Bericht je Umsetzung, Teil-Vermerke) | S1 bis S3, S8 |
 | DoD Port / E2E | S1 bis S4, S8 / S5 bis S7, S9 |
 
 ## 4. Trigger
@@ -217,8 +223,9 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert Testkit und Tests von
 `blf-testing` und der Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-25, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/szenario-der-nachweisliste-ohne-fall`,
-`BEO-ALL/pflichtfall-aufbau-nicht-herstellbar`.
+**Vorgelagert — offene Beobachtungen sichten:** Am 2026-12-29 im [Register](../observations/README.md)
+gesichtet. Die Matrix berücksichtigt `BEO-ALL/szenario-der-nachweisliste-ohne-fall` und
+`BEO-ALL/falltabelle-beschreibt-anderen-ablauf`. Für die Laufbelege gilt
+`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`.
 
 Alle berührten Sub-Areas GF.
