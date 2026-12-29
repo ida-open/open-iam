@@ -212,6 +212,11 @@ Die Schlüsselbestandsprobe prüft die Wartekante konkurrierender Siegelbindunge
 wartenden Schreiber. Das neutrale d-migrate-Upgrade fügt die beiden Zustandstabellen hinzu
 und erhält vorhandene Betreiberbindungen.
 
+`ReidentificationDurchstichTest` führt `PSEUDO-E2E-006` am Port der Basiskomposition gegen PostgreSQL aus.
+Er prüft die Freigabe für ein Attribut neben einer zweiten Freigabe, die Abweisungen und je Phase ein Ereignis.
+Der Ablauf wird über eine neue Verbindung gelesen. Der Scanner prüft den Tabellenexport, den Tresor, die
+Fehlerantworten sowie Logs und Telemetrie, auch bei einem Abbruch vor dem Commit. · seit slice-168
+
 `PseudonymPurgeDurchstichTest` fährt die Bereinigung der Suchformen an der Komposition nach einer Wiederherstellung,
 bei Ausfall des Schlüsselanbieters und bei fehlender Formtabelle bis zur Übernahme und Wiederaufnahme. Nach Ablauf der
 Lease zählt der Fall je Lauf ein Start- und ein Abschlussereignis. Die Suche nach einem bekannten Wert findet vor

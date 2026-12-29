@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-081` (Bericht) · `SPEC-299` Nr. 2 b) bis d) (Driving-Port-Szenarien) ·
 `SPEC-242` (`PSEUDO-E2E-006`) · `SPEC-057` (`SEC-24`) · `SPEC-239` Nr. 3 bis Nr. 5 ·
-`SPEC-484` · `SPEC-441` Nr. 6 · `SPEC-443` Nr. 4 und 5 · `SPEC-300` Nr. 3 d) · `SPEC-346` Nr. 3 f) —
+`SPEC-484` · `SPEC-446` Nr. 5 · `SPEC-443` Nr. 4 und 5 · `SPEC-300` Nr. 3 b) und d) · `SPEC-346` Nr. 3 f) —
 gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-168)
@@ -122,7 +122,12 @@ und Ausfälle bei der Anlage, Umstellung, Löschen, Mandantentrennung und Restor
 von `SPEC-242`. §1 grenzt die Aufträge und die weitere Komposition ab. Die Prüfung des Release-Runners
 und der Vergleich zwischen Kompositionen gehören zum Release-Gate.
 
-**Größe:** etwa 16 Kotlin-Dateien (Schätzung).
+**Prüfgrenze S6:** Der Aufruf erzeugt keine separaten Aufträge, Exporte, Berichte oder Decision Traces.
+Der Scanner prüft den Tabellenexport aller Mandantenzeilen in Anwendung und Tresor, die Fehlerantworten,
+Logausgaben und Telemetrie. Im Tabellenexport sucht er Klartext auch in der Hexdarstellung der Bytes.
+Er öffnet die Siegel mit den Testschlüsseln und vergleicht den jeweiligen Klartext.
+
+**Größe:** 16 Kotlin-Dateien.
 
 **Matrix nach Klassen** (A fordert an, B gibt frei, C hat keine Berechtigung):
 
@@ -153,7 +158,8 @@ und der Vergleich zwischen Kompositionen gehören zum Release-Gate.
 | `SPEC-239` Nr. 5: ein Ereignis je Versuch | S5 |
 | `SPEC-239` Nr. 3 g): gespeicherter Ablauf | S7 |
 | `SPEC-242`: Scanner, gesteuerte Uhr | S6; S5, S7 |
-| `SPEC-300` Nr. 3 d) | S4 |
+| `SPEC-300` Nr. 3 b) und d) | S4 |
+| `SPEC-446` Nr. 5 (Freigabetabelle) | S4, S7 |
 | `SPEC-443` Nr. 4 und 5, `SPEC-484` Nr. 1 (Wiederholung und Berechtigung) | S2 |
 | `SPEC-346` Nr. 3 f) (ohne eingebundene Identitätsverwaltung) | S3 |
 | `SPEC-299` Nr. 2 b) bis d) und `SPEC-081` (Fallkatalog, Bericht je Umsetzung, Teil-Vermerke) | S1 bis S3, S8 |
