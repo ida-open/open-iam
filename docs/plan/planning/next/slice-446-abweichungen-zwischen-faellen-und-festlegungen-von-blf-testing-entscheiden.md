@@ -27,7 +27,7 @@ der Zeile `PSEUDONYMIZATION_UNAVAILABLE` in `SPEC-120` und `SPEC-235` Nr. 4 · `
 `SPEC-429` Nr. 11 i) mit `SPEC-299` Nr. 2 c) · `SPEC-388` Nr. 1 e) (2) mit `SPEC-424` Nr. 4 und `SPEC-315` Nr. 6 ·
 `SPEC-454` Nr. 12.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-446)
 
 **Autor:** Claude (Planner, Closure von
 [slice-420](../done/wave-011-testabdeckung/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md); die Nummern
