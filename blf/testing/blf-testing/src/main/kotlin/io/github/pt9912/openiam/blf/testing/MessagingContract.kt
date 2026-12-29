@@ -228,20 +228,18 @@ object MessagingContract {
         val before = rig.message()
         rig.publisher.publish(before)
         roles.forEach { rig.awaitDelivery(before, it.name, "vor dem Ausfall") }
-        rig.broker.setConsumersRunning(false)
         val during = rig.message()
-        rig.publisher.publish(during)
-        rig.broker.setConsumersRunning(true)
+        duringOutage(rig.broker::setConsumersRunning) { rig.publisher.publish(during) }
         roles.forEach { rig.awaitDelivery(during, it.name, "versandt während des Ausfalls") }
     }
 
     /** Eine Nachricht vor dem ersten Empfang einer Rolle geht ihr nicht verloren (SPEC-429 Nr. 5 b)). */
     private fun keepsMessagesSentBeforeTheFirstReceive(rig: Rig) {
-        rig.broker.setConsumersRunning(false)
-        rig.ready()
         val message = rig.message()
-        rig.publisher.publish(message)
-        rig.broker.setConsumersRunning(true)
+        duringOutage(rig.broker::setConsumersRunning) {
+            rig.ready()
+            rig.publisher.publish(message)
+        }
         roles.forEach { rig.awaitDelivery(message, it.name, "versandt vor dem ersten Empfang") }
     }
 
@@ -289,16 +287,18 @@ object MessagingContract {
         }
         oracle(rig.broker.violations.isNotEmpty()) { "der Aufbau nennt kein verletzendes Ziel" }
         for (violation in rig.broker.violations) {
-            rig.broker.violate(violation)
-            val before = rig.broker.state()
-            expectInvalid(rig, Durability.REQUIRED, violation)
-            oracle(rig.broker.state() == before) { "verify ändert den Broker bei ${violation.setting}" }
-            val verdict = rig.publisher.verify(BrokerVerification(roles, Durability.DEVIATION))
-            oracle(verdict == BrokerVerdict.VERIFIED) { "mit DEVIATION besteht ${violation.target} nicht: $verdict" }
-            rig.broker.restoreTargets()
+            AutoCloseable { rig.broker.restoreTargets() }.use {
+                rig.broker.violate(violation)
+                val before = rig.broker.state()
+                expectInvalid(rig, Durability.REQUIRED, violation)
+                oracle(rig.broker.state() == before) { "verify ändert den Broker bei ${violation.setting}" }
+                val verdict = rig.publisher.verify(BrokerVerification(roles, Durability.DEVIATION))
+                oracle(verdict == BrokerVerdict.VERIFIED) { "mit DEVIATION besteht ${violation.target} nicht: $verdict" }
+            }
         }
-        rig.broker.setReadRight(false)
-        for (durability in Durability.entries) expectInvalid(rig, durability, null)
+        duringOutage(rig.broker::setReadRight) {
+            for (durability in Durability.entries) expectInvalid(rig, durability, null)
+        }
     }
 
     /** Die Namen der Abonnements erreichen die Verarbeitung unverändert, auch in der Schreibweise (Nr. 5 e)). */
@@ -316,9 +316,12 @@ object MessagingContract {
             val verdict = rig.publisher.verify(BrokerVerification(roles, Durability.REQUIRED))
             oracle(verdict == BrokerVerdict.UNREACHABLE) { "verify liefert $verdict bei nicht erreichbarem Broker" }
         }
-        val violation = rig.broker.violations.firstOrNull()
-        if (violation != null && rig.subject.satisfiesDurability) rig.broker.violate(violation)
-        expectInvalid(rig, Durability.REQUIRED, violation.takeIf { rig.subject.satisfiesDurability })
+        val violation = rig.broker.violations.firstOrNull().takeIf { rig.subject.satisfiesDurability }
+        if (violation == null) return expectInvalid(rig, Durability.REQUIRED, null)
+        AutoCloseable { rig.broker.restoreTargets() }.use {
+            rig.broker.violate(violation)
+            expectInvalid(rig, Durability.REQUIRED, violation)
+        }
     }
 
     /** Nur ein Knoten kann die Nachricht speichern: `publish` scheitert (Nr. 11 c)). */
@@ -326,21 +329,28 @@ object MessagingContract {
         if (refusesRequired(rig)) return
         rig.ready()
         val others = (0 until BrokerFixture.NODES).filter { it != rig.broker.leaderNode }
-        others.forEach { rig.broker.setNodeRunning(it, false) }
-        val message = rig.message()
-        oracle(publishFails(rig, message)) { "publish gelingt mit einem Knoten" }
-        oracle(rig.broker.stored(message.messageId) == null) { "der Broker führt die Nachricht trotz des Fehlers" }
+        rig.broker.withNodesDown(others) {
+            val message = rig.message()
+            oracle(publishFails(rig, message)) { "publish gelingt mit einem Knoten" }
+            oracle(rig.broker.stored(message.messageId) == null) { "der Broker führt die Nachricht trotz des Fehlers" }
+        }
+    }
+
+    /** Jeder angehaltene Knoten hat seinen eigenen Wiederanlauf, auch bei einem Fehler am nächsten Knoten. */
+    private fun BrokerFixture.withNodesDown(nodes: List<Int>, work: () -> Unit) {
+        val node = nodes.firstOrNull() ?: return work()
+        duringOutage({ setNodeRunning(node, it) }) { withNodesDown(nodes.drop(1), work) }
     }
 
     /** Bestätigt, nicht quittiert, dann fällt der führende Knoten samt Datenträger aus: Die Nachricht kommt an. */
     private fun deliversAfterLeaderLoss(rig: Rig) {
         if (refusesRequired(rig)) return
         rig.ready()
-        rig.broker.setConsumersRunning(false)
         val message = rig.message()
-        rig.publisher.publish(message)
-        rig.broker.removeNode(rig.broker.leaderNode)
-        rig.broker.setConsumersRunning(true)
+        duringOutage(rig.broker::setConsumersRunning) {
+            rig.publisher.publish(message)
+            rig.broker.removeNode(rig.broker.leaderNode)
+        }
         roles.forEach { rig.awaitDelivery(message, it.name, "nach dem Ausfall des führenden Knotens") }
     }
 

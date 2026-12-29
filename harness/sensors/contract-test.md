@@ -2,6 +2,8 @@
 
 ## Vertrag
 
+Nach dem Lesefehler in `TGT-CT-01` ist das Ziel wieder lesbar. Die Brokerprobe verlangt laufende Verbraucher,
+Leserecht, verfügbare Ziele und alle verbliebenen Knoten. `MSG-CT-14` entfernt den führenden Knoten dauerhaft.
 Bei Observability sind Ausnahmen aus Export und Kontextmittel auch im Hintergrund Fehler des Aufbaus.
 Die Berichte erfassen die Probe der Testinstanz vor und nach dem Fall, etwa beim Broker im Speicher.
 Fehler der Brokersteuerung und der Vorbereitung von Schlüsseln und Rollen sind Fehler des Aufbaus.

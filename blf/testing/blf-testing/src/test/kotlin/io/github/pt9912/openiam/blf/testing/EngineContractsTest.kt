@@ -213,6 +213,24 @@ class EngineContractsTest {
     }
 
     /**
+     * @spec SPEC-299 Nr. 2 d) (1)
+     * @spec SPEC-429 Nr. 11 e)
+     */
+    @Test
+    fun `die Nachprobe erreicht alle verbliebenen Brokerknoten auch nach einem Vertragsbruch`() {
+        fun run(defect: EngineDefect?) = MessagingContract.run("Brokerprobe") { intake ->
+            val timing = MemoryEngineContracts.fastTiming.onManualClock()
+            val broker = MemoryBroker(intake, defect, clock = timing.clock)
+            MessagingSubject(broker, broker, timing = timing, onClose = broker::close)
+        }
+        val passed = run(null)
+        assertEquals(listOf("MSG-CT-15"), passed.errors.map { it.fixtureId })
+        assertTrue(passed.failures.isEmpty())
+        val failed = run(EngineDefect.CONFIRMS_WITH_ONE_COPY).failures.single { it.fixtureId == "MSG-CT-13" }
+        assertFalse(failed.detail.orEmpty().contains("Testinstanz"), failed.detail)
+    }
+
+    /**
      * Ohne Umsetzung des Eingangs und anstehende Verarbeitung steht `MSG-CT-15` im Bericht als `ERROR` mit dem Grund
      * „nicht ausführbar“. Weder dieser Fall noch das vollständige Double führen einen Teil-Vermerk.
      *

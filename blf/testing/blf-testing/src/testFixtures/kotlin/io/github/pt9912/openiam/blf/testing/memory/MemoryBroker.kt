@@ -175,7 +175,8 @@ class MemoryBroker(
     }
 
     @Synchronized
-    override fun reachable(): Boolean = reachable
+    override fun reachable(): Boolean = reachable && !full && readRight && consumers && violated == null &&
+        running.indices.all { removed[it] || running[it] }
 
     @Synchronized
     override fun setReachable(reachable: Boolean) {

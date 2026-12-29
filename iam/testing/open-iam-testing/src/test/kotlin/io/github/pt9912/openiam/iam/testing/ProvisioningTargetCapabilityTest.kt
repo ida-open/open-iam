@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.blf.testing.ContractReport
+import io.github.pt9912.openiam.blf.testing.Verdict
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
@@ -11,6 +12,7 @@ import io.github.pt9912.openiam.iam.api.TargetRef
 import io.github.pt9912.openiam.iam.api.TargetState
 import io.github.pt9912.openiam.iam.testing.memory.TargetDefect
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 
 /**
@@ -33,6 +35,20 @@ class ProvisioningTargetCapabilityTest {
     }
 
     private fun ContractReport.red() = failures.map { it.fixtureId }.toSet()
+
+    /**
+     * @spec SPEC-299 Nr. 2 d) (1)
+     * @spec TGT-CT-01
+     */
+    @Test
+    fun `nach dem Seitenfehler ist das Ziel auch bei verletztem Orakel wieder lesbar`() {
+        val passed = MemoryContracts.target().cases.single { it.fixtureId == "TGT-CT-01" }
+        assertEquals(Verdict.PASS, passed.verdict, passed.detail)
+        val failed = MemoryContracts.target(TargetDefect.READ_ERROR_SWALLOWED).failures.single {
+            it.fixtureId == "TGT-CT-01"
+        }
+        assertFalse(failed.detail.orEmpty().contains("Testinstanz"), failed.detail)
+    }
 
     @Test
     fun `mit beiden Kennzeichen besteht das Double alle Faelle`() {

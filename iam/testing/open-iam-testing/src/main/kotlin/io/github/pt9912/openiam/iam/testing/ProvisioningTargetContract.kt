@@ -278,12 +278,15 @@ object ProvisioningTargetContract {
             oracle(two.failure == null) { "zwei Treffer: failure ${two.failure}, erwartet keinen (die Mehrdeutigkeit " +
                 "bildet das Framework aus der Zahl der Treffer)" }
         }
-        fixture.failReads()
-        val failed = target.readState(ref, vorgabe())
-        oracle(failed.failure != null && failed.matches.isEmpty()) {
-            "Seitenfehler: failure ${failed.failure} mit ${failed.matches.size} Treffern, erwartet failure ohne Treffer"
+        AutoCloseable { seed() }.use {
+            fixture.failReads()
+            val failed = target.readState(ref, vorgabe())
+            oracle(failed.failure != null && failed.matches.isEmpty()) {
+                "Seitenfehler: failure ${failed.failure} mit ${failed.matches.size} Treffern, " +
+                    "erwartet failure ohne Treffer"
+            }
+            oracle(fixture.writes().isEmpty()) { "readState schreibt: ${fixture.writes()}" }
         }
-        oracle(fixture.writes().isEmpty()) { "readState schreibt: ${fixture.writes()}" }
     }
 
     /** `apply` zweimal mit derselben Zielvorgabe: genau eine Wirkung; danach keine Differenz. */

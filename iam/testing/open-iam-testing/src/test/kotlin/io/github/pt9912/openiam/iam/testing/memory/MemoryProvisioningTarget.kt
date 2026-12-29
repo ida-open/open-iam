@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.iam.testing.memory
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.testing.ContractEnvironment
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
@@ -182,7 +183,7 @@ enum class TargetDefect {
 }
 
 /** Zielsystem im Speicher mit Journal und Störungen. */
-class MemoryTargetFixture : TargetFixture {
+class MemoryTargetFixture : TargetFixture, ContractEnvironment {
     private var stored = LinkedHashMap<String, TargetObjectSeed>()
     private val journal = mutableListOf<TargetWrite>()
     private var readsFail = false
@@ -220,6 +221,8 @@ class MemoryTargetFixture : TargetFixture {
     override fun objects(): List<TargetObjectSeed> = stored.values.toList()
 
     override fun writes(): List<TargetWrite> = journal.toList()
+
+    override fun reachable() = !readsFail
 
     override fun failReads() {
         readsFail = true
