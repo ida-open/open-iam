@@ -48,7 +48,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
   [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)
   (T1 bis T10 und K1 bis K10), samt der Regel gegen Kreise (`SPEC-005` Nr. 5 d)).
 - `trigger` auf die übrigen Framework-Ereignisse trägt
-  [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md).
+  [slice-738](../next/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md).
 - Die übrigen Teilfälle von `POL-E2E-033` trägt
   [slice-737](../done/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md):
   Fünf davon brauchen kein `EMIT_EVENT` ([Plan-Review](../../../reviews/2026-12-24-slice-296-plan-review.md), A-5).
@@ -115,7 +115,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `ProcessKernel` bindet keinen `EventWriter` und kein Lesen der Objektversion | beide Verträge bestehen in `blf-api` (`EventWriter.append`, `ObjectStoreReads.typeOf` und `find`); kein neuer Portvertrag, die Rückführung aus §4 greift nicht |
 | `EventWriter.append` ruft ohne Broker `ProcessStarter` in derselben Transaktion; der merkt dabei auch wartende Instanzen vor, auch die eigene. `applyStep` vergleicht danach mit `lockUnchanged` den ganzen Stand der eigenen Instanz | wartet die eigene Instanz später auf den erzeugten Typ, endet jeder Versuch mit `CONFLICT`; derselbe Ausgang ist für `APPLY_COMMAND` im [Plan-Review](../../../reviews/2026-12-24-slice-296-plan-review.md) rot gesehen. Der Code weicht hier von `SPEC-492` Nr. 3 a) ab: Vormerken gehört in `EVENT_PROCESSING` nach dem Commit, [slice-735](../done/slice-735-wartende-prozessinstanzen-ohne-broker-nach-dem-commit-fortsetzen.md). Dieser Slice ändert es nicht |
 | `ProcessStandwahl.revocation` sucht den nächsten Befehl allein über `ApplyCommand` | die Suche endet auch an einem noch nicht ausgeführten `EMIT_EVENT` (V1 bis V3) |
-| `trigger` auf einen deklarierten Typ weist der Reader ab, und `EventTrigger` nennt für ihn kein Objekt. Slice 061 und Slice 566 sind geschlossen, ohne ihn zu liefern | abgetrennt, Zellen T1 bis T10 und K1 bis K10: [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md); die übrigen Framework-Ereignisse: [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) |
+| `trigger` auf einen deklarierten Typ weist der Reader ab, und `EventTrigger` nennt für ihn kein Objekt. Slice 061 und Slice 566 sind geschlossen, ohne ihn zu liefern | abgetrennt, Zellen T1 bis T10 und K1 bis K10: [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md); die übrigen Framework-Ereignisse: [slice-738](../next/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) |
 
 ### Reihenfolge im Schritt
 
@@ -380,7 +380,7 @@ dasteht.
   überspringen). Er entfernt auch den Satz dazu in `docs/user/komposition.md`.
 - Die vergebenen Namen in `DeklarierteEreignistypen` sind eine Abschrift von `SPEC-465` Nr. 4, und kein Lauf vergleicht
   beide (F-3 des Code-Reviews vom 2026-12-24). Vorgeschlagener Träger:
-  [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md), dessen Reader alle Typen
+  [slice-738](../next/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md), dessen Reader alle Typen
   derselben Tabelle führt. Hier entsteht dafür nichts. **Ausgang:** weiter offen, übernommen von slice-738: Dessen DoD
   und Zelle F9 halten die Menge in beide Richtungen gegen die Spezifikation.
 
@@ -443,7 +443,7 @@ Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand sel
   - `slice-775`: gestörter Mandant im Prozess-Worker.
   - [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md):
     Auslöser auf deklarierte Typen,
-    Regel gegen Kreise. [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md):
+    Regel gegen Kreise. [slice-738](../next/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md):
     übrige Framework-Ereignisse und F-3.
   - [slice-737](../done/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md):
     übrige Teilfälle von `POL-E2E-033`.

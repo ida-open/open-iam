@@ -159,7 +159,7 @@ Slice in `in-progress/` nennt in §3 `MutationRightsFixture.kt`.
 
 **Bindung nach außen:** in `done/`, bevor [wave-004-kern](../wave-004-kern.md) schließt. Zu
 [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
-[slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) besteht keine Reihenfolge; an
+[slice-738](../next/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) besteht keine Reihenfolge; an
 `harness/README.md` und der Matrix gleicht ab, wer als Zweiter nach `main` geht.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
