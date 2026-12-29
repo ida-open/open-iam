@@ -13,8 +13,10 @@ Prozesses“, „Negative (Kreis deklarierter Ereignisse)“) ·
 [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
 [ADR-0021](../../adr/0021-workflow-engine.md)
 
-**Berührte Spec-Stellen:** `SPEC-005` Nr. 5 b) und d), Nr. 6 · `SPEC-440` Nr. 6 h) · `SPEC-457` Nr. 3 · `SPEC-461` Nr. 2
-a) · `SPEC-462` Nr. 2 und Nr. 6 d) · `SPEC-465` Nr. 1 und Nr. 4 · `SPEC-466` (`REG-E2E-020`) — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-005` Nr. 5 b) und d), Nr. 6 · `SPEC-386` Nr. 6 · `SPEC-402` Nr. 3 ·
+`SPEC-440` Nr. 6 h) · `SPEC-457` Nr. 3 · `SPEC-461` Nr. 2 a) · `SPEC-462` Nr. 2, Nr. 3 und Nr. 6 d) ·
+`SPEC-465` Nr. 1 und Nr. 4 · `SPEC-466` (`REG-E2E-020`) · `SPEC-542` Anm. 10 Nr. 6 b) und Nr. 7 —
+gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-736)
 
@@ -30,7 +32,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 beginnt der andere am selben Objekt. Pakete, deren Prozesse einander so ohne Ende beginnen lassen könnten, weist die
 Aktivierung ab.
 
-**Befund:** [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) erzeugt deklarierte
+**Ausgangslage vor dem Bau.**
+[slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) erzeugt deklarierte
 Ereignisse, und `WAIT_FOR_EVENT` nimmt sie an; den Inhalt baut `ProcessEventStep.kt`, die Namen prüft
 `DeklarierteEreignistypen.kt`. Bei `trigger` weist der Reader sie ab, und `EventTrigger` nennt für sie kein Objekt.
 
@@ -51,36 +54,36 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Auslöser:** Der Reader nimmt deklarierte Typen an und weist jede unzulässige Form ab (T1 bis T3).
-- [ ] **Beginn:** Aus dem Ereignis entsteht je Definition genau eine Instanz am richtigen Objekt, mit seinen Urhebern,
+- [x] **Auslöser:** Der Reader nimmt deklarierte Typen an und weist jede unzulässige Form ab (T1 bis T3).
+- [x] **Beginn:** Aus dem Ereignis entsteht je Definition genau eine Instanz am richtigen Objekt, mit seinen Urhebern,
       im Commit des erzeugenden Schritts (T4 bis T10).
-- [ ] **Kein Kreis:** Übergabe und Aktivierung weisen Kreise deklarierter Typen ab, und nur diese (K1 bis K10);
+- [x] **Kein Kreis:** Übergabe und Aktivierung weisen Kreise deklarierter Typen ab, und nur diese (K1 bis K10);
       `REG-E2E-020` läuft vollständig in `make e2e-embedded`.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot, auf committetem
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot, auf committetem
       Stand in einer Wegwerfkopie; die Satztabelle in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
       `main` in den Zweig.
-- [ ] `make port-signaturen-check` zeigt den Signaturstand unverändert
+- [x] `make port-signaturen-check` zeigt den Signaturstand unverändert
       ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)); `make
       process-proof-check` ist grün.
-- [ ] Die Anwenderdokumentation nennt `trigger` auf deklarierte Typen, die Regel gegen Kreise und was sie nicht erfasst.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [x] Die Anwenderdokumentation nennt `trigger` auf deklarierte Typen, die Regel gegen Kreise und was sie nicht erfasst.
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
+- [x] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
       jedes E2E-Target nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -110,7 +113,9 @@ Framework-Ereignis, `WAIT_FOR_EVENT`) × `typeId` im Kreis (gleich, eines fehlt,
 (ein Paket, mehrere, zwei Mandanten) × Zeitpunkt (Übergabe, Aktivierung, zugleich).
 
 „E2E“ läuft in `make e2e-embedded`, „Unit“ in `make test`. Die Zellen sind im Planreview gelesen
-([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)); gefahren ist noch keine.
+([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)).
+Die [Nachverifikation](../../../reviews/2026-12-29-slice-736-nachverifikation.md)
+ordnet die Ergebnisse und Gegenproben den Zellen zu.
 
 | Zelle | Lage | Erwartung (Stelle) | Teststufe | Rote Mutation |
 |---|---|---|---|---|
@@ -194,19 +199,121 @@ Verifikation und Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
-- Die Prüfung liest bei jeder Aktivierung alle aktiven Stände des Mandanten; das tut die Aktivierung heute schon für
-  berechnete Attribute. — **Ausgang:** bei der Closure.
-- Prozesse, die einander über Änderungen von Daten auslösen, laufen weiter ohne Ende, wenn ihre Regeln das zulassen. Die
-  Zusage nimmt das aus, die Dokumentation nennt es. — **Ausgang:** bei der Closure.
-- Bis zum Abschluss kann eine Anwendung deklarierte Ereignisse erzeugen und auf sie warten, aber keinen Prozess mit
-  ihnen beginnen. — **Ausgang:** bei der Closure.
+- **Prüfaufwand bei der Aktivierung bleibt weiter offen.** In `RulePackageCatalog.kt` verwendet `checkActivation`
+  die bereits geladenen Stände des Mandanten auch für die Kreisprüfung. In `RuleChecker.kt` durchsucht
+  `DeclaredEventCycles.closes` die erreichbaren Ereignisse je Sendeschritt des Kandidaten. Der zusätzliche
+  Zeitbedarf unter der Sperre bei vielen aktiven Paketen ist ungemessen.
+- **Rückkopplungen durch Datenänderungen bleiben weiter offen.** K9 belegt, dass zwei schreibende Definitionen
+  zulässig sind. Ob deren Befehle einander fortlaufend auslösen, müssen Regelautoren gesondert prüfen.
+  Die [Anleitung](../../../user/regelpakete.md) grenzt diese Fälle, Activities und externe Verbraucher ab.
+- **Fehlender Beginn entfällt.** T4 und T6 zeigen den Start durch den Sendeschritt, T5 den Beginn am
+  Brokereingang. §7 verlinkt die Belege der beiden offenen Risiken.
 
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
 `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Entsteht bei der Closure.
+**Was funktioniert hat.** `declaredTrigger` in `RulePackage.kt` liest den Namen und einen optionalen
+Typfilter. Bei einer Meldung zur Identität beginnen die passende und die offene Definition am selben Objekt.
+Die Definition für Organisationseinheiten bleibt aus. In `ProcessKernel.kt` reichen `start` und `receive`
+die Deklaration an `EventTrigger` weiter. Bei der Rücknahme fehlen sowohl die Zeile als auch die
+Folgeinstanzen. Nach der Wiederholung und erneuten Zustellung besteht je passender Definition eine Instanz.
+
+`RuleChecker.checkTyped` prüft das einzelne Paket. `RulePackageCatalog.checkActivation` prüft es mit den
+übrigen aktiven Paketen des Mandanten. Beim Kreis nennt `DeclaredEventCycles.check` den Sendeschritt des
+Kandidaten. K1 bis K7 belegen in `REG-E2E-020` auch die Ablehnung im Audit, den erhaltenen aktiven Stand,
+die gleichzeitige Aktivierung mit genau einem Erfolg und die unabhängigen Aktivierungen in zwei Mandanten.
+
+**Was anders lief.** `PackageContentReader.kt` nutzt den Reader im Modell unverändert. Die Tests verwenden
+`ProcessWorld` unverändert und erweitern die bestehenden Durchstiche für Ereignisse und Broker.
+Bei K6 schützte die äußere Serialisierung die Lesung auch nach dem ersten Eingriff. Erst die gemeinsame
+Lesung beider Seiten vor `approvals.ordered` ließ beide Aktivierungen gelingen. Bei T10 erkannte der
+Durchstich die vorgezogene Instanzsperre am ersten Tabellenzugriff der sendenden Seite.
+
+**Review und Verifikation.** Die [erste Verifikation](../../../reviews/2026-12-29-slice-736-verifikation.md)
+fand nach dem [Review](../../../reviews/2026-12-29-slice-736-review.md) offene Zellen und mehrdeutige
+Mutationsbelege. Die Nachschauen in [Runde 2](../../../reviews/2026-12-29-slice-736-review-r2.md)
+und [Runde 3](../../../reviews/2026-12-29-slice-736-review-r3.md) führten zu getrennten Prüfungen.
+[Runde 4](../../../reviews/2026-12-29-slice-736-review-r4.md) bestätigt die Korrekturen von F-3 und F-6,
+[Runde 5](../../../reviews/2026-12-29-slice-736-review-r5.md) den Abschluss von F-1 bis F-8.
+Die [Nachverifikation](../../../reviews/2026-12-29-slice-736-nachverifikation.md) belegt die Lieferpunkte
+und die Gegenproben für T1 bis T10 und K1 bis K10. Das
+[Merge-Review](../../../reviews/2026-12-29-slice-736-merge-review.md) bestätigt die Korrektur von F-9.
+Die [Merge-Nachschau](../../../reviews/2026-12-29-slice-736-merge-nachschau.md) schließt F-10 am Sensorindex.
+
+**Validierung.** Die [Validierung](../../../reviews/2026-12-29-slice-736-validierung.md) bestätigt den
+Bedarf der Regelautoren. Die Anleitung trennt die Abweisung bei Übergabe wegen fehlender fester `typeId`
+bei `EVALUATE_RULE` oder einem Zugriff auf `resource` vom späteren Lesefehler `EVALUATION_ERROR`
+bei einem inzwischen gelöschten Objekt.
+
+**Steering-Loop-Eintrag.** Bei mehreren Zusicherungen in einem Fall zählt als Gegenprobe die erste
+fehlgeschlagene Zusicherung mit ihrem tatsächlich erreichten Zustand. Für K8 ließ der Vergleich benachbarter
+Typen die Probe zuerst grün, weil die Schließkante den Typ der Quelle noch kannte. Erst als die Suche auch
+diesen Typ verlor, scheiterte die erlaubte Dreierkette mit offenem Zwischenfilter. Die Zweierkette davor
+blieb grün. Damit lässt sich der Fehler der Typweitergabe vom Fehler am direkten Vergleich trennen.
+
+**Beobachtungs-Register und Risiken aus §6.** Die beiden offenen Risiken und die Befunde stehen unter
+`BEO-ALL`. Die [Welle](../wave-004-kern.md) prüft die drei Paarungen und wägt T3 aus
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) erneut ab.
+
+- [Prüfaufwand](../observations/BEO-ALL/aufwand-der-kreispruefung-bei-aktivierung-ungemessen/evidence/slice-736.md)
+- [Datenänderungen](../observations/BEO-ALL/prozesskreise-ueber-datenaenderungen/evidence/slice-736.md)
+- [Ungültiger Aufbau](../observations/BEO-ALL/pflichtfall-aufbau-nicht-herstellbar/evidence/slice-736.md)
+- [Fehlende Zellen und verdeckte Fehler](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-736.md)
+- [Aussagekraft der Gegenprobe](../observations/BEO-ALL/fall-rot-an-anderer-stelle/evidence/slice-736.md)
+- [Zeilenlänge](../observations/BEO-ALL/kotlin-zeile-ueber-120-zeichen/evidence/slice-736.md)
+- [Sensorindex](../observations/BEO-ALL/target-zeile-hinter-dem-inhalt/evidence/slice-736.md)
+- [Länge der Sensorzellen](../observations/BEO-ALL/sensorzelle-nach-merge-zu-lang/evidence/slice-736.md)
+- [Satzzeichen im KDoc](../observations/BEO-ALL/satzzeichen-im-kdoc/evidence/slice-736.md)
+- [Dauer der Durchstiche](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-736.md)
+
+**Folge-Slices.** [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md)
+trägt den Beginn durch weitere Framework-Ereignisse,
+[slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) die Wiederholung
+von `REG-E2E-020` in der verteilten Komposition.
+
+**Laufbelege.** `make contract-test` meldete 602 bestandene Fälle. `make integration-test` führte die drei
+Integrationseinheiten erfolgreich aus und übernahm zwei gültige Generatorstempel. Beim Zusammenführen mit
+slice-739 überschritten zwei Sensorzellen die Längengrenze. Nach der Kürzung bestand `make gates` auf
+`32694123c`.
+Nach der Korrektur von F-10 bestand `make docs-check-host` auf `a99fc809c`. Der Merge `0b8b94f4d` mit
+`263fa5dc8` übernahm ausschließlich Dokumentation für slice-168 und slice-563. Dort bestätigte
+`make spec-abdeckung` mit Exit 0 die unveränderte [Matrix](../../../developer/spec-abdeckung.md)
+aus `1eaf0ed6c` mit 4588 Fällen mit Kennung, 589 Festlegungen ohne Nachweis und 0 Befunden.
+Auf `0b8b94f4d` endete auch `make gates` mit Exit 0. `make port-signaturen-check` bestätigte unveränderte
+Ports und `make process-proof-check` meldete auf JDK 21 und 25 je 3955 Formen ohne Befund.
+`make stempel-check` bestätigte alle Integrations- und Generatorstempel.
+
+### E2E-Läufe der Closure
+
+Die Läufe folgten aufeinander. Seit `a99fc809c` änderten sich ausschließlich Markdown-Dateien unter
+`docs/`. Damit gilt die Ausnahme in `SPEC-542` Anm. 10 Nr. 6 b) und
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) Nr. 1.
+
+| Target | Commit | Exit | Fälle | Wartezeit ab erster Anfrage | Laufzeit |
+|---|---|---|---|---|---|
+| `make e2e-embedded` | `a99fc809c` | 0 | 402 | rund 15 s | 1384 s |
+| `make keycloak-e2e-embedded` | `a99fc809c` | 0 | 15 | 0,098 s | 152 s |
+
+Die erste Startprüfung um 09:50:25 MEZ wies die Zuordnung des parallel laufenden Scopes ab.
+Die erneute Anfrage um 09:50:40 benötigte 0,046 s bis zum Start. Die erste Anfrage für Keycloak folgte
+um 10:13:47 nach Abschluss von Embedded. Die Laufzeit beider Targets zusammen betrug 1536 s.
+
+Auf dem Rechner mit 20 logischen CPUs und 31 GiB RAM blieben nach Reserve von zwei Kernen und 2 GiB
+rund 29 GiB für gemeinsame RAM-Reservierungen. Je Scope galten 300 % CPU, 3 GiB RAM, kein Swap und
+3600 s Zeitlimit. PostgreSQL erhielt 200 % und 1 GiB, jedes Archiv 100 % und 512 MiB.
+Embedded reservierte mit vier Archivplätzen 6 GiB. Der zweite Lauf reservierte mit zwei Archivplätzen
+und Keycloak (200 % und 1,5 GiB) insgesamt 6,5 GiB. Die CPU-Limits galten einzeln gemäß
+[ADR-0240](../../adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
+
+Mit Embedded überschnitten sich zeitweise der Vorablauf `make e2e-embedded` von slice-745,
+`make integration-test spec-abdeckung stempel-check gates` von slice-446 und
+`make test` von slice-168. Beim Anlegen der Mutationskopie von slice-168 lief die Werkzeugprüfung.
+Arbeitsbäume, Gradle-Verzeichnisse, Berichte, Compose-Projekte, Ports, Netze und Volumes waren getrennt
+([Paarversuch](../../adr/belege/0239/README.md) zu
+[ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md)).
+Während des Keycloak-Laufs lief kein weiteres Testtarget.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

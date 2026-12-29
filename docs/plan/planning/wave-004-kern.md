@@ -762,10 +762,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-736](in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) →
     [slice-738](open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md); slice-296 →
     [slice-737](done/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md),
-    unabhängig von slice-736. slice-296
-    ist begonnen und baut vor slice-735 alles, was nicht auf ihn wartet; auf `main` geht slice-735 zuerst, weil beide
-    `ProcessKernel.kt` und `Basiskomposition.kt` ändern. slice-634 geht beiden voraus, slice-567 folgt slice-735:
-    beide ändern denselben Worker. Planreview von slice-735 bis slice-738 bestanden
+    unabhängig von slice-736. Die Slices 735, 296, 736 und 737 sind abgeschlossen. Der Beginn durch weitere
+    Framework-Ereignisse bleibt bei slice-738. slice-634 geht slice-735 und slice-296 voraus.
+    slice-567 folgt slice-735 wegen des gemeinsamen Workers. Planreview von slice-735 bis slice-738 bestanden
     ([Bericht](../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)). Die zwei Sätze der
     Spezifikation für slice-735 liegen auf `main`. Der Nutzer hat den Bau von slice-736 und slice-737 nach slice-296 und
     von slice-738 nach slice-736 am 2026-12-25 freigegeben.

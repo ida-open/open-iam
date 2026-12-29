@@ -27,9 +27,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Ein `trigger` nennt jedes Ereignis, das ein eingebundenes Modul nach `SPEC-465` Nr. 4 erzeugt. Die Instanz
 beginnt an dem Objekt, das die Tabelle dort nennt, oder ohne Objekt, wo sie keines nennt.
 
-**Befund:** Der Reader nimmt allein `ObjectChanged.v2`, `RelationChanged.v2` und `RoleAssignmentChanged.v1` an und weist
-die elf übrigen Typen ab. `EventTrigger` nennt für sie kein Objekt, und die Referenzanwendung führt von ihrem Modul
-`open-iam-access` allein `RoleAssignmentChanged.v1` als erzeugten Typ, obwohl es auch `AccessGrantChanged.v1` schreibt.
+**Befund:** Von den Framework-Ereignissen nimmt der Reader `ObjectChanged.v2`, `RelationChanged.v2` und
+`RoleAssignmentChanged.v1` an. Er weist die elf übrigen Framework-Typen ab. `EventTrigger` nennt für sie kein Objekt.
+Die Referenzanwendung führt für `open-iam-access` allein `RoleAssignmentChanged.v1` als erzeugten Typ, obwohl das
+Modul auch `AccessGrantChanged.v1` schreibt.
 
 **Herkunft:** aus [slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)
   geschnitten; der Auftrag

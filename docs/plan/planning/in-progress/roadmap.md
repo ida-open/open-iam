@@ -22,8 +22,7 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 In Arbeit sind
 [slice-168](slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md),
 [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md),
-[slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md),
-[slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
+[slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
 [slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) in wave-004-kern.
 
 
