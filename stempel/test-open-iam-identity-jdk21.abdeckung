@@ -1,6 +1,6 @@
 format 1
 einheit test-open-iam-identity-jdk21
-hash e0385f03a0a2f466de930a930c6094b4cf76c8a966c91a5079d963f33415a1be
+hash f72d88b846a1b88cfb55b8980f308e2a31126ed351595ab3b3e83fde195bcd69
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000110001
 klasse 07f5c6115bfb6769 io/github/pt9912/openiam/blf/api/ActorIdentities 1110000000000000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111111010101111110000000000000000000000000001010101011001000001
