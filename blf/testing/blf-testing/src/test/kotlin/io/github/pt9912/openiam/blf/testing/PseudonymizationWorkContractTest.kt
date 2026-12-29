@@ -25,21 +25,24 @@ import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.time.Duration
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 /** @spec SPEC-486 Nr. 4 und Nr. 4 a) */
 class PseudonymizationWorkContractTest {
     @Test
     fun `der Kern bearbeitet eine Gruppe je Mandant und gleicht auch in der Sperre ab`() {
-        BackgroundWorkScenarios.run("core") {
+        val report = BackgroundWorkScenarios.run("core") {
             val fixture = WorkFixture()
             BackgroundWorkSubject(fixture.port, fixture)
-        }.assertPassed()
+        }
+        report.assertPassed()
+        report.cases.forEach { assertNull(it.partial, it.fixtureId) }
     }
 }
 
 /** Der Aufbau beobachtet festgeschriebene Übernahmen am Auftrag und die Liste des Providers je Mandant. */
-private class WorkFixture : PseudonymKeyReconciliationFixture {
+private class WorkFixture : PseudonymRunCompletionFixture {
     private val world = SatzWelt()
     private var ready = true
     private var now = Instant.parse("2030-07-12T10:00:00Z")
@@ -123,6 +126,14 @@ private class WorkFixture : PseudonymKeyReconciliationFixture {
     }
 
     override fun processed(work: BackgroundWork) = done.toList()
+
+    override fun completedRuns() = reconciled.keys.flatMap { tenant ->
+        world.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            world.records.find(tx, tenant, TABLE, RecordQuery(limit = 100)).records
+                .filter { it.fields["status"] == TypedValue.Text("COMPLETED") }
+                .map { ProcessedUnit(tenant, tenant, (it.fields["destroyed_key_id"] as TypedValue.Text).value) }
+        }
+    }
 
     override fun holdNextProcessing(work: BackgroundWork): ProcessingHold = Boundary().also { hold = it }
 
