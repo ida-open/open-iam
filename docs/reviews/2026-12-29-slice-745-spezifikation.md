@@ -106,3 +106,9 @@ und den gemessenen Zeitbereich. Die fachliche Zusage und die Entscheidung aus
 
 **Übergabe:** An den Implementer von slice-745. Die Befunde des Code-Reviews bleiben bis zur unabhängigen
 Nachschau am korrigierten Diff offen.
+
+**Zuordnung des geprüften Stands durch den Planner, 29.12.2026.**
+Der vorab geprüfte Diff von `spec/specification.md` gehört zu
+`faab3e06d7b3b8b90d357a807a00a35faf2f1f70`. Die gesicherten Fassungen vor und nach der Änderung
+stimmen bytegenau mit der Datei im Vorgänger und in diesem Commit überein. Nach der Zusammenführung
+sind die hinzugefügten und entfernten Zeilen gegenüber `dfba1ee1c` unverändert.
