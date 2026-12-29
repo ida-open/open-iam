@@ -16,7 +16,7 @@ fehlt einer Instanz“) · [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--d
 [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md)
 
 **Berührte Spec-Stellen:** `SPEC-236` Nr. 5, 7 und 8 j) · `SPEC-239` Nr. 7 ·
-`SPEC-240` Nr. 3 ·
+`SPEC-237` Nr. 5 · `SPEC-240` Nr. 3 · `SPEC-486` Nr. 1 b) ·
 `SPEC-241` Nr. 2 b), c), e), f) und Nr. 3 · `SPEC-242` (`PSEUDO-E2E-012`, `-014`, `-020`) · `SPEC-123` · `SPEC-484` ·
 `SPEC-004` · `SPEC-057` (`SEC-25`, `SEC-116`) · `ARC-061` — gelesen, nicht geändert.
 
@@ -51,7 +51,8 @@ gehört bei der Umstellung zu C8, C10 und M1. Die vollständige Folge von Rückf
 - Nicht die vollständige Folge von Rückführungen über `ReidentificationPort` in `PSEUDO-E2E-009` —
   [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) folgt auf
   [slice-168](../done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) und auf diesen Slice.
-  C11, C19 und C21 prüfen nach Umstellung und Vernichtung am Port aus slice-279.
+  C11, C19 und C21 prüfen nach Umstellung und Vernichtung am Port aus slice-279. C18 prüft die Rückführung
+  des ursprünglichen Objekts nach der Reparatur im Unit-Test desselben Ports.
   Die Rückführung aus slice-279 prüft in `GrantVault.recoverOne` den Schlüssel auf Widerruf und
   Kompromittierung. Der Lauf öffnet über denselben Provider mit eigener Schlüsselprüfung nach `SPEC-241` Nr. 2 b).
 - Nicht der Lauf über 501 Objekte (`PSEUDO-E2E-009`) —
@@ -73,7 +74,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       verlieren und ohne den Objektzustand zu ändern; einen Eintrag unter einem vernichteten Schlüssel lässt er liegen
       und zählt ihn (C1 bis C5, C16 bis C18).
 - [ ] **Versuche, Fortschritt und Audit:** Gezählte und nicht gezählte Versuche sind getrennt; Laufereignis und Ereignis
-      `MIGRATION` nennen Ausgang und Zahl ohne Werte; die Sicht nennt `processed`, `total` und `unreadable` (C6, C7, C12
+      `MIGRATION` nennen Ausgang und Zahl ohne Werte; die Sicht nennt `processed`, `total` und `unreadable` (C6, C6a, C7, C12
       bis C15, C20, M1, M2).
 - [ ] **Betrieb:** `PSEUDO-E2E-014` mit Auswahl, ohne Regel und `PSEUDO-E2E-020` laufen in der Basiskomposition; `make
       e2e-embedded` belegt `SEC-25`, `SEC-116` und aus `PSEUDO-E2E-012` den Teil „vernichteter `VAULT`-Schlüssel“ (C8
@@ -119,6 +120,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-security/src/main/` · `…/security/pseudonym/` | update | Laufart `REKEY_VAULT` im Laufpfad aus slice-739 |
+| `RekeyVault.kt`, `PseudonymEqualityForms.kt` | update | Unterbrechung der Gruppe geht unverändert an die Mandantensteuerung |
 | `…/security/pseudonym/`, `GrantVault` | lesen | Freigaben aus slice-279, abweichende Prüfung im Lauf |
 | `blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml` | update | `opened_count` nullbar an der Lauftabelle für das Ereignis je Lauf des Auftrags |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/`, `DdlFixtureQuellen.kt`, `NeutralesUpgradeIntegrationTest.kt`, `ddl/`, `docs/referenzanwendung/registry-text-upgrade.md` | update | Nachrüstung der Spalte am Bestand, Migrationspaar und erzeugte Stände |
@@ -171,6 +173,7 @@ M1 und M2 stammen aus dem ungeteilten slice-280. M1 trägt die Vorbedingung aus 
 | C4 | bisheriger Schlüssel mit `revokedAt`, mit `compromisedFrom`; mit `destroyedAt`: O1 unter V0 (vernichtet), O2 unter V1, O3 mit Versionen unter V0 und V1, davon zwei Einträge unter V0; die Vernichtung nennt je Fall allein `keys` oder allein der erfasste Stand | die ersten beiden öffnet der Lauf; beim dritten `COMPLETED`, `attempts` nicht erhöht, `unreadable` 2, `objectCount` 2, Siegelung, Token und Referenzzahl unter V0 bytegleich | Unit | widerrufener Schlüssel öffnet nicht; vernichteter wird geöffnet; still übergangen (`unreadable` 0); Quarantäne; Zählung je Eintrag (`unreadable` 3) |
 | C5 | Eintrag zu einer gespeicherten Version fehlt; Konflikt am gelesenen Bestand | nach `SPEC-235` Nr. 3 ohne Wirkung; Konflikt: Gruppe zurückgerollt und wiederholt | Unit | fehlender Eintrag übersprungen |
 | C6 | nur der aktive Schlüssel weicht ab, je `MAC` und `VAULT`, öfter als `MAX_RECALC_ATTEMPTS`; danach stellt die Instanz um; Paar: zugleich fehlt ein gebrauchter Schlüssel | `PENDING`, `attempts` wie vor der Übernahme, `nextRunAt` um das Intervall später; danach `COMPLETED`; im Paar zählt der Versuch; vor der ersten Gruppe keine Zählung, `total` fehlt | Unit | Versuch zählt; abweichender Schlüssel geht vor; Zählung vor der Prüfung der Schlüssel |
+| C6a | Unterbrechung bei `getForUpdate`, `open`, `mac`, `seal` oder `reseal` während der Gruppe, ein weiterer Mandant hat fällige Arbeit | `ALL_TENANTS` bricht mit derselben Ausnahme und gesetztem Unterbrechungszeichen ab, die Gruppe rollt zurück und der zweite Mandant bleibt unberührt | Unit | Unterbrechung als Ausfall der Pseudonymisierung behandelt |
 | C7 | Ereignis `MIGRATION`: ohne Quarantäne; Quarantäne nach Gruppe 1 und Wiederaufnahme; Quarantäne ohne Gruppe | je Lauf des Auftrags genau eines, `objectCount` je committete Objekte, Summe gleich der Zahl der geöffneten Objekte; ohne Klartext und Pseudonym; jedes Laufereignis nennt `processed`; `total` und `unreadable` nennt es, sobald die erste Gruppe festgeschrieben ist, also am Ende nach mindestens einer Gruppe und bei der Wiederaufnahme danach; am Anfang und am Ende der Quarantäne ohne Gruppe fehlen beide | Unit | Ereignis je Gruppe; Zählung aus `processed`; `total` 0 am Anfang oder bei Quarantäne ohne Gruppe |
 | M1 | Der Abgleich auf B hat den Schlüssel als aktiven erfasst (`activatedAt`), bei `VAULT` auch die Zeile; danach fehlt er in `keys` von A, je `MAC` und `VAULT`. A führt den Lauf `REKEY_VAULT` bis `MAX_RECALC_ATTEMPTS` aus; danach Auswahl nach K und Anlage mit demselben Klartext auf Instanz B, je stabil und rückführbar | Jeder Versuch endet mit `PSEUDONYMIZATION_UNAVAILABLE` und zählt (`SPEC-241` Nr. 2 b)), am Ende steht `QUARANTINED`; `cursor`, `processed` und Tresoreinträge bleiben unverändert, `total` und `unreadable` fehlen; die Auswahl auf B findet weiterhin die bisherigen Treffer, die Anlage auf B trägt dasselbe Pseudonym wie zuvor; nach `resume` auf B endet der Lauf `COMPLETED` | E2E | A verarbeitet die Gruppe mit ihrem kürzeren Schlüsselbestand; der Versuch zählt nicht; die Auswahl auf B verliert einen Treffer |
 | M2 | Ein Lauf endet nach `MAX_RECALC_ATTEMPTS` in `QUARANTINED`, je eigener Lauf: (a) jeder Versuch scheitert mit `TransactionFailed` aus dem Tresor, je eigener Lauf mit `UNAVAILABLE`, mit `OUTCOME_UNKNOWN` und mit `CONFLICT` bis `TRANSACTION_MAX_ATTEMPTS`; (b) der Provider ist jedes Mal nicht verfügbar, je eigener Lauf mit ausgefallenem Aufruf und mit erreichter Siegelungsgrenze (`SPEC-246`); (c) zuerst (b), beim letzten Versuch (a); (d) zuerst (a), beim letzten (b); (e) zuerst (a), beim letzten läuft die Lease ab. Die Ausnahmen der Fälle tragen einen erkennbaren Text | Genau ein Laufereignis am Ende mit `outcome` `QUARANTINED` und `reasonCode` (a) `PERSISTENCE_UNAVAILABLE`, (b) `PSEUDONYMIZATION_UNAVAILABLE`, (c) `PERSISTENCE_UNAVAILABLE`, (d) `PSEUDONYMIZATION_UNAVAILABLE`, (e) `RECALCULATION_ATTEMPTS_EXHAUSTED`; keine Meldung, keine Ursache, kein Wert (`SPEC-241` Nr. 2 c), `SPEC-236` Nr. 5 und Nr. 8, `SPEC-004` e)) | Unit | Jeder Ausfall ist `PSEUDONYMIZATION_UNAVAILABLE`; es gilt der Code des ersten Versuchs; bei (e) gilt der Code des vorletzten; immer `RECALCULATION_ATTEMPTS_EXHAUSTED`; allein `UNAVAILABLE` ergibt `PERSISTENCE_UNAVAILABLE`; die Meldung der Ausnahme steht im Ereignis |
@@ -184,7 +187,7 @@ M1 und M2 stammen aus dem ungeteilten slice-280. M1 trägt die Vorbedingung aus 
 | C15 | Typ ohne Objekte | `COMPLETED`, `processed` und `total` 0 | Unit | Lauf bleibt offen |
 | C16 | Eintrag unter V0 (vernichtet) mit Suchschlüssel eines vernichteten und eines lesbaren `MAC`-Schlüssels | allein der vernichtete entfällt; es entsteht kein neuer | Unit | Eintrag ganz übersprungen |
 | C17 | V0 fehlt in `keys`, keine Vernichtung erfasst | der Versuch zählt, `unreadable` unverändert | Unit | als vernichtet gewertet |
-| C18 | nach C4 eine Mutation mit demselben Klartext, der frühere `MAC`-Schlüssel ist lesbar | dasselbe Token, neu gesiegelt, `reidentify` gelingt | Unit | neues Token |
+| C18 | nach C4 eine Mutation mit demselben Klartext, der frühere `MAC`-Schlüssel ist lesbar | dasselbe Token, neu gesiegelt, das ursprüngliche Objekt liefert nach Antrag und Freigabe am `ReidentificationPort` wieder den Klartext | Unit | neues Token oder falsche Zusatzdaten der Siegelung |
 | C19 | `PSEUDO-E2E-012`, Teil `VAULT`-Schlüssel: Restore, V0 seit der Sicherung vernichtet, die Zeile nennt V0, der Provider einen späteren Schlüssel als aktiven | der erste Abgleich wechselt die Zeile; die Läufe enden `COMPLETED` mit `unreadable` gleich der Zahl der Objekte mit einem Eintrag unter V0; `reidentify` ist für diese `REIDENTIFICATION_NOT_POSSIBLE`, für die übrigen gelingt es | E2E | Lauf in Quarantäne; `unreadable` 0 |
 | C20 | Quarantäne nach Gruppe 1 mit einem Objekt unter V0, `resume` | `unreadable` zählt es einmal | Unit | Zähler außerhalb der Transaktion |
 | C21 | `SEC-25`: (a) Schlüsselverwaltung bzw. Tresor nicht verfügbar; (b) `VAULT`-Schlüssel mit `compromisedFrom`, danach `REKEY_VAULT`; (c) Schlüssel vernichtet; (d) Siegelungsgrenze erreicht | (a), (d) keine Mutation, kein Klartext, `PSEUDONYMIZATION_UNAVAILABLE`, beim Tresor in der Datenhaltung `PERSISTENCE_UNAVAILABLE`; (b) `PSEUDONYM_KEY_CHANGE` erfasst, danach öffnet der kompromittierte Schlüssel nichts mehr; (c) Formen nicht mehr bestätigbar bzw. rückführbar, die Auditkette ohne Befund | E2E | Ausfall speichert Klartext; ein Eintrag bleibt unter dem kompromittierten Schlüssel; Grenze nicht geprüft |
@@ -193,6 +196,8 @@ M1 und M2 stammen aus dem ungeteilten slice-280. M1 trägt die Vorbedingung aus 
 
 | Satz | Ausgang |
 |---|---|
+| `SPEC-486` Nr. 1 b) · Abbruch während der Gruppe | C6a |
+| `SPEC-237` Nr. 5 · Bindung der Zusatzdaten bei der erneuten Mutation | C18 |
 | `SPEC-239` Nr. 7: Systemkontext, Klartext nur im Speicher der Gruppe, keine Ausgabe | C7, C10 (Scanner) |
 | Nr. 7 a): keine Freigabe je Objekt; kein anderer Lauf öffnet einen Eintrag | C3; Probe: Review der Aufrufer von `open` und Tresor |
 | Nr. 7 b): ein Ereignis je Lauf des Auftrags, `objectCount`, Summe | C7 |
@@ -228,7 +233,7 @@ M1 und M2 stammen aus dem ungeteilten slice-280. M1 trägt die Vorbedingung aus 
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): `ARCH-NEG-11`, Zugriff auf Provider und Tresor allein aus `ARC-061`; Abgleich der Verfahren | Review; der Slice führt kein neues Verfahren ein |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): `PERS-CT`, Driving-Port-Szenarien | `make contract-test`; kein Driven Port ändert sich. Die Sicht des Laufports führt `unreadable` bereits; die Szenarien prüfen den Erhalt |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): E2E-031 bis -034 | Ausnahme: anderer Gegenstand |
-| DoD Umstellung / Versuche, Fortschritt und Audit / Betrieb | C1 bis C5, C16 bis C18 / C6, C7, C12 bis C15, C20, M1, M2 / C8 bis C11, C19, C21 |
+| DoD Umstellung / Versuche, Fortschritt und Audit / Betrieb | C1 bis C5, C16 bis C18 / C6, C6a, C7, C12 bis C15, C20, M1, M2 / C8 bis C11, C19, C21 |
 
 ### Fall → Ziel
 
