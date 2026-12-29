@@ -16,9 +16,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0233](../../adr/0233-rueckfrage-an-die-fachdomaene-ohne-antwort.md) ·
 [ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md)
 
-**Berührte Spec-Stellen:** `SPEC-119` Nr. 3 · `SPEC-165` · `SPEC-301` Nr. 6 a) (1) · `SPEC-674` Nr. 3 · `SPEC-675` Nr. 5 f) · `SPEC-677` Nr. 2 h),
-Nr. 4, Nr. 6 c) und d) und Nr. 9 e) · `SPEC-678` Nr. 1 · `SPEC-679` Nr. 2 und Nr. 3 · `SPEC-681` · `SPEC-682` (`PRV-CT-70`,
-`PRV-CT-222`, `PRV-CT-223`) · `SPEC-1004`.
+**Berührte Spec-Stellen:** `SPEC-119` Nr. 3 · `SPEC-165` · `SPEC-301` Nr. 6 a) (1) · `SPEC-674` Nr. 3
+· `SPEC-675` Nr. 5 f) · `SPEC-677` Nr. 2 h), Nr. 4, Nr. 6 c) und d) und Nr. 9 e) · `SPEC-678` Nr. 1
+· `SPEC-679` Nr. 2 und Nr. 3 · `SPEC-681` · `SPEC-682` (`PRV-CT-70`, `PRV-CT-222`, `PRV-CT-223`) · `SPEC-1004`.
 Für W2 prüft der Architect den Speichervertrag in `SPEC-674` und `SPEC-679` (je Nr. 3) vor dem Bau.
 
 **Verantwortlich:** —

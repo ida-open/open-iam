@@ -88,7 +88,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Laufender Versuch:** Nach einer Sperre des Mandanten wird kein Zielaufruf mehr freigegeben, und der Auftrag
-      bleibt unverändert. P11 und P13 sind belegt, ihre Mutationen rot.
+      bleibt unverändert. P11 und P13 samt a und b sind belegt, ihre Mutationen rot.
 - [ ] **Beleg einer Anlage:** Die Kennung eines vor der Sperre begonnenen Kontos und das ausstehende Aktivieren stehen
       fest. P12 ist belegt, seine Mutationen rot.
 
@@ -122,6 +122,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
+| [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und [slice-802](../open/slice-802-warten-wenn-die-fachdomaene-nicht-antwortet.md) | update | W2 mit ZL-13 übernimmt für die Bibliothek den Nachweis, ob der weitere Versuch nach ausbleibender Fachantwort schon verbraucht ist. |
 | `spec/specification.md` | update | Die Klarstellung des Architect trennt die Sperre während des letzten Versuchs von der ausbleibenden Fachantwort außerhalb von IAM. |
 | `OrderTransactions.kt` · gemeinsamer Eingang für ändernde Transaktionen; `OrderProcessor.kt` · `read`, `recordDelivered`, `writeTransition` | update | sperrt nach dem Rechtezähler den Mandantensatz geteilt und schreibt bei jedem Zustand außer `ACTIVE` nichts (Ausnahme: `recordDelivered`, allein Nachweis und Paar); dieselbe Prüfung in eigener kurzer Transaktion am Anfang von `read` |
 | `ProvisioningOrder.kt`, `OrderWriter.kt`, `open-iam-provisioning.yaml` | update | `retryAfterSuspension` bleibt über erneute Übernahmen erhalten. Historische Datensätze ohne Wert gelten als `false`. |
@@ -166,7 +167,7 @@ P11 prüft deshalb Aufrufe, die nach dem Commit der Sperre freigegeben würden, 
 | `SPEC-301` Nr. 6 a) (3): Grenze | Ausnahme: hingenommen, unter der Matrix |
 | `SEC-31` (c): Auftrag in Bearbeitung und Zielaufruf | P11; vor der Übernahme: [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) P10 |
 | [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung), Kriterium „Sperre während eines Auftrags“ | P11 (c) und P12, beide auch in E2E |
-| DoD Laufender Versuch / Beleg einer Anlage | P11, P13 / P12 |
+| DoD Laufender Versuch / Beleg einer Anlage | P11, P13 samt a und b / P12 |
 
 ### Gegenproben
 
@@ -181,7 +182,7 @@ Je Mutation scheitert die zugehörige Prüfung.
 | P12 | Kennung oder ausstehende Aktivierung entfällt, Auftrag erhält die Kennung während der Sperre | Nachweis oder Paar unvollständig, Auftrag verändert |
 | P13 | Ablauf zählt, Zähler sinkt nach wirksamem letzten Versuch, letzte Schreibmöglichkeit fehlt, Sperre vor der Übernahme oder ab Leaseende zählt, Sperre zu Leasebeginn entfällt | Zustand, Zähler oder Zahl der Entzüge weicht ab |
 
-Die PostgreSQL-Probe ordnet die Eingriffe dem jeweiligen Testmandanten zu. Die übrigen Mandanten derselben
+Die PostgreSQL-Probe für P11 und P12 ordnet die Eingriffe dem jeweiligen Testmandanten zu. Die übrigen Mandanten derselben
 Testklasse bleiben ohne Eingriff. Es handelt sich um eine auf diese Klasse begrenzte Probe vor dem Review.
 
 ### Wiederholung der Messung P9
