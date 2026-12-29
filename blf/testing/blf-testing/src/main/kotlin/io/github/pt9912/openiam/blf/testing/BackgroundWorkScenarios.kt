@@ -104,6 +104,12 @@ interface PseudonymKeyReconciliationFixture : BackgroundWorkFixture {
     /** Zahl der seit dem Aufbau im Mandanten abgeschlossenen Abgleiche. */
     fun completedKeyReconciliations(tenantId: TenantId): Int
 }
+/** Eine Prüfung am Lauf liest den Endzustand aus dem Bestand unabhängig vom Aufruf der Formenlöschung. */
+internal interface PseudonymRunCompletionFixture : PseudonymKeyReconciliationFixture {
+    /** Abgeschlossene Läufe nach Mandant und vernichtetem Schlüssel aus dem Bestand der Umsetzung. */
+    fun completedRuns(): List<ProcessedUnit>
+}
+
 
 /** Aufbau der Szenarien von `BackgroundWorkPort`: der Driving Port und die Fixture dahinter. */
 class BackgroundWorkSubject(
@@ -127,15 +133,17 @@ object BackgroundWorkScenarios {
         runCases(PORT_ID, adapterId, factory, scenarios)
 
     private val scenarios = listOf(
-        ContractCase("BGW-SC-01", SEEN, ::nothingDue),
-        ContractCase("BGW-SC-02", SEEN, ::oneGroupWithRest),
-        ContractCase("BGW-SC-03", "$SEEN; parallele Aufrufe werden im Mandanten geprüft", ::twoConcurrentCalls),
+        ContractCase("BGW-SC-01", ::coverage, ::nothingDue),
+        ContractCase("BGW-SC-02", ::coverage, ::oneGroupWithRest),
+        ContractCase("BGW-SC-03", { subject: BackgroundWorkSubject ->
+            coverage(subject, "$SEEN; parallele Aufrufe werden im Mandanten geprüft")
+        }, ::twoConcurrentCalls),
         ContractCase("BGW-SC-04", ::suspensionCoverage, ::suspendedTenant),
-        ContractCase("BGW-SC-05", SEEN, ::foreignWorkAndScope),
-        ContractCase("BGW-SC-06", SEEN, ::allTenants),
-        ContractCase("BGW-SC-07", SEEN, ::failingTenantInAllTenants),
-        ContractCase("BGW-SC-08", SEEN, ::beforeReady),
-        ContractCase("BGW-SC-09", SEEN, ::unknownTenant),
+        ContractCase("BGW-SC-05", ::coverage, ::foreignWorkAndScope),
+        ContractCase("BGW-SC-06", ::coverage, ::allTenants),
+        ContractCase("BGW-SC-07", ::coverage, ::failingTenantInAllTenants),
+        ContractCase("BGW-SC-08", ::coverage, ::beforeReady),
+        ContractCase("BGW-SC-09", ::coverage, ::unknownTenant),
     )
 
     private val A = ContractTenants.A
@@ -156,14 +164,26 @@ object BackgroundWorkScenarios {
 
     /** Arbeit, die im gesperrten Mandanten weiterläuft (SPEC-301 Nr. 6 a)): Zustellung, Entfernen. */
     private val continuing = setOf(EVENT_DELIVERY, CLEANUP, PROCESS_CLEANUP)
+    private fun coverage(subject: BackgroundWorkSubject) = coverage(subject, SEEN)
 
-    private fun suspensionCoverage(subject: BackgroundWorkSubject): String =
+    private fun coverage(subject: BackgroundWorkSubject, note: String): String? {
+        val fixture = subject.fixture
+        if (fixture !is PseudonymRunCompletionFixture || fixture.ownedWork != setOf(PSEUDONYMIZATION_RUN)) return note
+        oracle(fixture.groupSize(PSEUDONYMIZATION_RUN) == 1) { "je Mandant ist eine Gruppe fällig" }
+        val attempted = fixture.processed(PSEUDONYMIZATION_RUN).groupingBy { it }.eachCount()
+        val completed = fixture.completedRuns().groupingBy { it }.eachCount()
+        oracle(attempted == completed) { "Formenlöschung $attempted und abgeschlossene Läufe $completed weichen ab" }
+        return null
+    }
+
+
+    private fun suspensionCoverage(subject: BackgroundWorkSubject): String? =
         if (PSEUDONYMIZATION_RUN in subject.fixture.ownedWork &&
             subject.fixture !is PseudonymKeyReconciliationFixture
         ) {
             "$SEEN_SUSPENDED; der getrennt fällige Schlüsselabgleich bleibt ungeprüft (SPEC-486 Nr. 4 a))"
         } else {
-            SEEN_SUSPENDED
+            coverage(subject, SEEN_SUSPENDED)
         }
 
     private fun BackgroundWorkSubject.tenantWork() =

@@ -128,9 +128,9 @@ data class AuditReidentification(
 }
 
 /** Audit-Sicht auf einen Pseudonymisierungslauf (SPEC-241 Nr. 2 c), SPEC-484 Nr. 4). */
-data class AuditPseudonymizationRun(val runId: UUID, val processed: Long, val total: Long) {
+data class AuditPseudonymizationRun(val runId: UUID, val processed: Long, val total: Long?) {
     init {
-        require(processed >= 0 && total >= 0) { "Der Lauf führt nichtnegative Fortschrittszahlen" }
+        require(processed >= 0 && (total == null || total >= 0)) { "Der Lauf führt nichtnegative Fortschrittszahlen" }
     }
 }
 

@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.RecordStore
@@ -34,8 +35,9 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Fälliger Abgleich des Schlüsselbestands als Arbeit `PSEUDONYMIZATION_RUN` (SPEC-236 Nr. 4, SPEC-486). Die Fälligkeit
  * gilt je Instanz und Mandant: beim ersten Aufruf nach der Initialisierung, danach im Abstand [interval]. Auch ein
- * Abgleich, dessen Provider ausfällt, ist bearbeitet; scheitert die Datenhaltung, bleibt er fällig. `more` nennt allein
- * weitere bearbeitbare Abgleiche. [types] sind die registrierten Typen, deren Attribute Läufe erhalten. Die Transaktion
+ * Abgleich, dessen Provider ausfällt, ist bearbeitet; scheitert die Datenhaltung, bleibt er fällig. `more` nennt
+ * weitere fällige Gruppen. [objects] bindet die Löschung der Gleichheitsformen. [types] sind die registrierten Typen,
+ * deren Attribute Läufe erhalten. Die Transaktion
  * sperrt zuerst den Rechtezähler, dann den Mandantensatz (SPEC-386 Nr. 6); die Aufrufe am Provider liegen vor ihr.
  * Ein [interval] außerhalb von 1 s bis 300 s (SPEC-495) weist der Bau als [InitializationFailed] mit
  * `PSEUDONYMIZATION_CONFIGURATION_INVALID` ab.
@@ -52,7 +54,12 @@ class PseudonymKeyWork(
     private val initialized: () -> Boolean,
     private val interval: Duration = PSEUDONYM_KEY_CHECK_INTERVAL,
     observability: ObservabilityPort? = null,
+    objects: ObjectStore? = null,
+    batchSize: Int = 500,
 ) : BackgroundWorkPort {
+    private val groups = objects?.let {
+        PurgeGroups(unitOfWork, tenants, counters, records, it, RunEvents(audit, clock), clock, batchSize)
+    }
     private val tenantRun = TenantRun(
         FrameworkLog(observability, clock, PseudonymKeyWork::class.java.name), clock, "blf.work.tenant.failed",
     )
@@ -64,6 +71,7 @@ class PseudonymKeyWork(
 
     init {
         validateInterval(interval)
+        validateBatchSize(batchSize)
     }
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
@@ -84,16 +92,45 @@ class PseudonymKeyWork(
     private fun single(tenantId: TenantId): WorkResult {
         val tenant = execute(TransactionScope.Tenant(tenantId)) { tenants.find(it, tenantId, LockMode.NONE) }
         if (tenant == null || tenant.state == TenantState.DELETED) throw BlfException(ErrorCode.TENANT_UNKNOWN)
-        return WorkResult(if (reconcileDue(tenant)) 1 else 0, false)
+        return process(tenant)
+    }
+
+    private fun process(tenant: Tenant): WorkResult {
+        val reconciled = if (reconcileDue(tenant)) 1 else 0
+        if (tenant.state != TenantState.ACTIVE || groups == null) return WorkResult(reconciled, false)
+        if (Thread.currentThread().isInterrupted) return WorkResult(reconciled, true)
+        val work = try {
+            groups.run(tenant.tenantId)
+        } catch (failure: TransactionFailed) {
+            throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE).also { it.initCause(failure) }
+        }
+        return WorkResult(reconciled + work.processed, work.more)
     }
 
     private fun allTenants(): WorkResult {
         val open = execute(TransactionScope.Installation) { tenants.list(it, null) }.filter { it.reconcilable() }
-        reconciledAt.keys.retainAll(open.mapTo(HashSet(), Tenant::tenantId))
         val byId = open.associateBy(Tenant::tenantId)
-        return tenantRun.all("PSEUDONYMIZATION_RUN", byId.keys.toList()) { tenantId ->
-            WorkResult(if (reconcileDue(byId.getValue(tenantId))) 1 else 0, false)
+        reconciledAt.keys.retainAll(byId.keys)
+        // Der erste Error einer Einheit hat Vorrang vor den von TenantRun gemeldeten Ausfällen (SPEC-486 Nr. 1 b)).
+        var firstError: Error? = null
+        val result = try {
+            tenantRun.all("PSEUDONYMIZATION_RUN", byId.keys.toList()) { tenantId ->
+                val tenant = byId.getValue(tenantId)
+                try {
+                    process(tenant)
+                } catch (fatal: VirtualMachineError) {
+                    throw fatal
+                } catch (failure: Error) {
+                    firstError = firstError ?: failure
+                    WorkResult(0, false)
+                }
+            }
+        } catch (failure: BlfException) {
+            if (failure.code != ErrorCode.PERSISTENCE_UNAVAILABLE || Thread.currentThread().isInterrupted) throw failure
+            throw firstError ?: failure
         }
+        firstError?.let { throw it }
+        return result
     }
 
     /**
@@ -159,6 +196,15 @@ class PseudonymKeyWork(
 
         private val MIN_INTERVAL: Duration = Duration.ofSeconds(1)
         private val MAX_INTERVAL: Duration = Duration.ofSeconds(300)
+
+        /** `PSEUDONYM_REKEY_BATCH_SIZE` (SPEC-248). */
+        fun validateBatchSize(size: Int) {
+            if (size <= 0) {
+                throw InitializationFailed(
+                    ErrorCode.PSEUDONYMIZATION_CONFIGURATION_INVALID, parameter = "PSEUDONYM_REKEY_BATCH_SIZE",
+                )
+            }
+        }
 
         /** Weist einen Abstand außerhalb von 1 s bis 300 s ab. */
         fun validateInterval(interval: Duration) {

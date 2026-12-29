@@ -275,7 +275,7 @@ zurückführen, wenn der Lauf `REKEY_VAULT` sie umgestellt hat.
 Beim [Löschen eines Mandanten](mandanten-verwalten.md#schlüssel-nach-dem-löschen-vernichten) lässt das Framework dessen
 Schlüssel über den Port vernichten.
 
-**Erfolg:** Jede Änderung steht als `PSEUDONYM_KEY_CHANGE` im Audit; der Lauf nennt `processed` und `total`
+**Erfolg:** Jede Änderung steht als `PSEUDONYM_KEY_CHANGE` im Audit; den Fortschritt lesen Sie je Laufart
 ([Läufe verfolgen](#die-läufe-verfolgen-und-wiederaufnehmen)).
 
 **Wenn es scheitert:** Ein Lauf in `QUARANTINED` hat seine Versuche erschöpft; beheben Sie die Ursache und
@@ -288,6 +288,11 @@ Gleichheit und Eindeutigkeit gegenüber seinen Formen: Ein weiteres Objekt mit d
 werden. Eine Person löschen Sie, indem Sie [ihr Objekt löschen](identitaeten-verwalten.md#eine-identität-löschen).
 
 ## Die Läufe verfolgen und wiederaufnehmen
+
+**Betriebsgrenze dieses Stands.** Der Worker räumt die Suchformen vernichteter MAC-Schlüssel auf.
+Läufe `REKEY_VAULT` zeigt er als `PENDING` an. Sie bleiben ohne Versuch und ohne Quarantäne. Behalten Sie deshalb
+alle Tresorschlüssel. Einen MAC-Schlüssel dürfen Sie jetzt allein in Mandanten ohne rückführbares Attribut vernichten.
+In allen anderen Mandanten warten Sie auf die Ausführung der Tresorläufe.
 
 **Anlass:** nach einem Schlüsselwechsel oder einer Vernichtung, und immer, wenn ein Lauf in `QUARANTINED` steht. Der
 Lauf `REKEY_VAULT` folgt auf den Wechsel des Tresorschlüssels, `PURGE_KEY_FORMS` entfernt die Suchformen eines
@@ -302,7 +307,18 @@ mandantenweit. Der Port `PseudonymizationRunPort` ist auch ohne Identitätsverwa
    (`read`). Je Lauf stehen `runId`, `kind`, `typeId`, `attributeId`, `status`, `processed`, `total` und `startedAt`,
    bei `REKEY_VAULT` außerdem `sealKeyId`, der Tresorschlüssel, den die Erfassung beim Anlegen des Laufs führte
    ([Vernichten](#einen-schlüssel-wechseln-oder-vernichten), Schritt 5).
-2. Beheben Sie die Ursache der Quarantäne.
+   Bei `PURGE_KEY_FORMS` nennt `destroyedKeyId` den vernichteten Schlüssel. `processed` zählt die entfernten Formen
+   der geltenden und früheren Werte. `total` ist hier unbekannt. Erst eine leere Gruppe schließt den Lauf ab.
+   Ein Lauf nach der Wiederherstellung zählt ab 0. Sind alle Suchformen des Schlüssels bereits entfernt, schließt
+   er mit `processed = 0` ab. Schreibt eine noch offene Änderung nach Abschluss weitere Formen des vernichteten
+   Schlüssels, bleiben sie bis zum Löschen des Objekts oder einem späteren Lauf für denselben Schlüssel bestehen.
+   Die Suche nutzt diese Formen nicht. Bei `REKEY_VAULT` zählt `processed` Objekte, `total` die erfasste Gesamtzahl und
+   `unreadable` die unlesbaren Objekte. Die beiden letzten Zahlen erscheinen mit der ersten festgeschriebenen Gruppe.
+2. Beheben Sie die Ursache der Quarantäne. Fehlt bei `PERSISTENCE_UNAVAILABLE` eine Formtabelle der Werte
+   (`pfv_`), halten Sie die Worker an und übernehmen Sie den Bestand über `value-form-upgrade-plan`
+   und `value-form-upgrade` mit dem je Tabellenpaar abgeleiteten DDL.
+   Prüfen Sie vor der Übernahme, dass alle Ereignisse `ObjectChanged.v2` verarbeitet sind und keine Prozessinstanz
+   in `RUNNING` steht. Starten Sie danach die Worker wieder.
 3. Rufen Sie `resume(runId, commandId)` auf. Der Lauf geht auf `PENDING`, die Versuche beginnen neu, und er setzt dort
    fort, wo er stand.
 
