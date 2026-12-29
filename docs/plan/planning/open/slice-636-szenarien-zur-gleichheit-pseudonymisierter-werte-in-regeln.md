@@ -156,7 +156,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
 [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
 [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md),
-[slice-704](../next/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
+[slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
 [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und
 [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
 liegen in `done/`: Alle Fälle

@@ -165,7 +165,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 `done/`; er bringt den Beginn ohne Objekt, und beide ändern `RulePackage.kt`, `RuleChecker.kt` und `EventTrigger.kt`.
 Kein Slice in `in-progress/` nennt in §3 eine dieser Dateien oder `AssignmentGate.kt`. Ausgenommen ist allein die
 Prüfung von `REJECT` in `RuleChecker.kt` aus
-[slice-704](../next/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) §§3 und 4. Wer später integriert,
+[slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) §§3 und 4. Wer später integriert,
 belegt die dort genannten gemeinsamen Prüfungen vor dem Merge in §7.
 
 **Bindung nach außen:** in `done/`, bevor [wave-004-kern](../wave-004-kern.md) schließt.

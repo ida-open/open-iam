@@ -162,7 +162,7 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Berührung:** [slice-063](slice-063-log-der-ablehnungen.md),
 [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),
-[slice-704](../next/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
+[slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
 [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md),
 [slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) und
 [slice-770](slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md) ändern `ObjectComponent.kt`; keiner läuft
