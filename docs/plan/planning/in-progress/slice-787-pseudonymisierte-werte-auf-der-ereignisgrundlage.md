@@ -118,7 +118,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `CandidateSubject` und `RecordedFieldInputs` in `blf-api`, `tools/repo/ports/signaturstand.txt` | update | Herkunft eines ausgerechneten Werts |
 | `OriginalStateValues.kt`, `ProcessVersionHistory.kt`, `OriginalStateRecording.kt` in `blf-process` | update | Herkunft bis zum Kandidaten; Gleichheit in O20 und O23 nach `SPEC-401` Nr. 4 a) (2) und (8) |
 | `ProcessStepEvaluation.kt`, `ProcessEqualityViews.kt`, `RecordedFieldForms.kt`, `Evaluator.kt` und der gemeinsame Vergleich in `ProtectedEquality.kt` aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) in `blf-engine`; bestehender Vertrag `QueryForms` für die Formen eines Klartexts | update / neu | Vergleich ohne gespeicherte Form |
-| `Basiskomposition.kt` über `PseudonymEqualityForms.forms` aus `blf-security` | update | Bindung |
+| `Basiskomposition.kt` über `PseudonymEqualityForms.forms` aus `blf-security` | update | Die Formensuche dient Prozess, Auswahl und Vergleich bei Quellenführung. Dessen private Bindung liegt als Funktion außerhalb der Klasse (`MAX_LINES_PER_CLASS`). |
 | Aufrufer der Pflichtangabe in Tests von `blf-engine`, `blf-process`, `blf-testing` und der Referenzanwendung | update | Gespeicherte Werte mit leerer Herkunftsmenge |
 | `RecordedFieldEvaluationTest.kt`, `ProtectedCalculationTest.kt` (`blf-engine`), `ProcessEqualityTest.kt`, `ProcessPseudonymKernelWorld.kt`, `ProcessOriginalPseudonymTest.kt` (`blf-testing`) | update / neu | O2; O4, O6, O14, O19 bis O23 |
 | `ProzessPseudonymDurchstichTest.kt`, `ProzessPseudonymFixture.kt` | update | O14 |
