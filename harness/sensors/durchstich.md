@@ -2,6 +2,10 @@
 
 ## Vertrag
 
+`IssuerRejectionPostgresTest` prüft die Abweisungen in zwei Instanzen, die Konkurrenz mit Sammelarbeit und
+Kettenzugriff, die Kettenprüfung und den Worker nach Nachrüstung und Neustart. Bei abweichenden Uhren und
+Einstellungen prüft er den Zeitbereich und die erste Abweisung nach dem Sammelereignis.
+
 `GuardStandPostgresTest` prüft den eigenen Vorteil aus der Schutzlage an einer bestehenden Identität und
 die Urheber der ersten Position einer neuen Identität.
 `RelationStandPostgresTest` hält den Quellstand beim Relationsbefehl und beim Entknüpfen in beiden Reihenfolgen.

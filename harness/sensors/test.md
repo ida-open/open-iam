@@ -7,6 +7,16 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 ## Vertrag
 
+`IssuerRejectionTest` prüft die Grenze je Aussteller, die Sammelarbeit, die Sperre vor der Uhr,
+die Fälligkeit unter der Sperre, Gruppengröße, Rückrollen, Konfliktgrenze, Fehlerlog und Metrik nach dem Commit.
+`IssuerRejectionWindowTest` prüft Rücksprünge vor den Fensterbeginn, innere Extremwerte des Überhangs und die
+Bindung der Einstellungen bis zum Fensterwechsel. Er prüft Werte oberhalb von `Int.MAX_VALUE` nach erneutem
+Öffnen und die Rücknahme beim Überlauf des Gesamtzählers.
+`IssuerRejectionPersistenceTest` prüft falsche Schlüssel und Seiten, die Sperrfolge bis zum Audit und
+bei abgewiesenen Aufrufen der Sammelarbeit in `BGW-SC-05` und `BGW-SC-08` alle Spalten der Zählerzeile.
+`IssuerRejectionWorkerTest` prüft Abstand, Fortsetzung, Ende und
+Konfigurationsgrenzen. Die Vertragsfälle zur Erfassung und zur Installationsarbeit laufen auch am Kern.
+
 `ContractGateTest` führt die Rückführung am Double und an `DefaultReidentification` mit gemeinsamem Katalog aus.
 Die Fälle unterscheiden den Umfang zweier Freigaben, Personen vor und nach Einbindung der Identitätsverwaltung
 und den Wechsel des Leserechts bei neuer und wiederholter Anforderung vor und nach dem Löschen.

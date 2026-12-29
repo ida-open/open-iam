@@ -2,6 +2,11 @@
 
 ## Vertrag
 
+`BackgroundWorkScenarios` prüft bei reiner Sammelarbeit den Geltungsraum der Installation und die Abweisung vor
+`READY`. Die Fälle mit Mandantenarbeit nennen deren Fehlen im Teilvermerk. Am Kern und am Double für die
+Sammelarbeit prüft `make test` die Menge dieser Vermerke. Am Kern vergleicht es nach jeder Abweisung in
+`BGW-SC-05` und `BGW-SC-08` alle Spalten einschließlich Fensterende und Höchstzahl.
+
 Bei Broker, Observability, Quelle und Ziel erreichen unerwartete Ausnahmen die gemeinsame Einstufung.
 Der Bericht unterscheidet den Fehler des Mittels in `TGT-CT-06` von der verlorenen Antwort des Ziels.
 Ein erwarteter Fehlercode der Quelle und die Abweisung einer ungeeigneten Brokerkonfiguration erfüllen

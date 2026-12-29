@@ -165,6 +165,19 @@ CREATE TABLE "blf_installation_binding_claim" (
     PRIMARY KEY ("claim_key")
 );
 
+CREATE TABLE "blf_installation_issuer_rejection" (
+    "issuer" TEXT NOT NULL,
+    "over_count" BIGINT NOT NULL,
+    "over_from" TEXT,
+    "over_to" TEXT,
+    "summary_due_at" TEXT,
+    "total" BIGINT NOT NULL,
+    "window_end" TEXT NOT NULL,
+    "window_limit" BIGINT NOT NULL,
+    "window_start" TEXT NOT NULL,
+    PRIMARY KEY ("issuer")
+);
+
 CREATE TABLE "blf_installation_module" (
     "module_name" TEXT NOT NULL,
     PRIMARY KEY ("module_name")
@@ -909,6 +922,8 @@ CREATE INDEX "blf_expected_event_expiry" ON "blf_expected_event" ("tenant_id", "
 CREATE UNIQUE INDEX "ux_blf_installation_audit_id" ON "blf_installation_audit_event" ("audit_id");
 
 CREATE INDEX "blf_installation_binding_claim_holder" ON "blf_installation_binding_claim" ("holder");
+
+CREATE INDEX "blf_installation_issuer_rejection_due" ON "blf_installation_issuer_rejection" ("summary_due_at");
 
 CREATE INDEX "ix_blf_outbox_pending" ON "blf_outbox" ("tenant_id", "sent_at", "occurred_at", "occurred_at_submicro", "event_id");
 

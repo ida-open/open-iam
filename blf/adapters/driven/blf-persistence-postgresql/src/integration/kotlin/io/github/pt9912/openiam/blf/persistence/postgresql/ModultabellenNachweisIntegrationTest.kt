@@ -31,6 +31,26 @@ import org.junit.jupiter.api.extension.ExtendWith
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @ExtendWith(MitPersistenzUmgebung::class)
 class ModultabellenNachweisIntegrationTest {
+    /** @spec SPEC-256 Nr. 1 · die nachgerüsteten Zähler gehören zur Ressource blf-security */
+    @Test
+    fun `H10 Der Nachweis erfasst die Zähler der Aussteller nach dem Hinweg`() {
+        val table = "blf_installation_issuer_rejection"
+        val vorher = Modulnachweis.ohne(alle, table)
+        val url = umgebung.datenbank(REFERENZSCHEMA)
+        umgebung.sql(url, "DROP TABLE $table")
+        uebernehmen(url, vorher)
+        assertFalse(austragen(url, ressource("blf-security")))
+        assertTrue(verbunden(url) {
+            PostgresReplayCatalogSetup.migrateModules(it, PostgresModuleMigration(vorher, alle),
+                hinweg("issuer-rejection-upgrade"))
+        })
+        assertEquals(alle.manifest, zuordnungIn(url))
+        assertTrue(austragen(url, ressource("blf-security")))
+        umgebung.sql(url, "INSERT INTO $table (issuer, window_start, window_end, window_limit, total, over_count) " +
+            "VALUES ('I', '2026-12-29T12:00:00.000000000Z', '2026-12-29T13:00:00.000000000Z', 3, 1, 0)")
+        assertFalse(austragen(url, ressource("blf-security")))
+    }
+
     private lateinit var umgebung: PersistenzTestumgebung
     private val bestand = PostgresReplayInventory.fromSnapshots(DdlFixtureQuellen.registryStoreTypes)
     private val alle = zuordnung(ressourcen() + typen())
