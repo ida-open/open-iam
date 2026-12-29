@@ -4,7 +4,8 @@
 
 `BackgroundWorkScenarios` prüft bei reiner Sammelarbeit den Geltungsraum der Installation und die Abweisung vor
 `READY`. Die Fälle mit Mandantenarbeit nennen deren Fehlen im Teilvermerk. Am Kern und am Double für die
-Sammelarbeit prüft `make test` die Menge dieser Vermerke.
+Sammelarbeit prüft `make test` die Menge dieser Vermerke. Am Kern vergleicht es nach jeder Abweisung in
+`BGW-SC-05` und `BGW-SC-08` alle Spalten einschließlich Fensterende und Höchstzahl.
 
 Die Vorschau unterscheidet den Ablauf der Rechenzeit vom Verbrauch des Aufwandskontos. Der Fall prüft
 `TimedOut` über den Vertrag des Speicherdoubles.

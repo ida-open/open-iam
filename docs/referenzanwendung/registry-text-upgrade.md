@@ -353,8 +353,9 @@ zur
 [Sicherheitsressource](../../blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml)
 wie bei den [Prozesswartezeiten](#prozesswartezeiten-und-aufträge-nachrüsten). Führen Sie ihn in einer Transaktion aus.
 Bei eingerichtetem [Nachweis der Modultabellen](#nachweis-der-modultabellen) verwenden Sie
-`make module-origin-migrate`. Die Tabelle ist anfangs leer und hat einen Index über `summary_due_at`. Nach der ersten
-Abweisung löscht der Rückweg den Zählerstand und damit auch den Inhalt ausstehender Sammelereignisse.
+`make module-origin-migrate`. Die Tabelle ist anfangs leer und hat einen Index über `summary_due_at`.
+Sie hält je Fenster Beginn, Ende und Höchstzahl in `window_start`, `window_end` und `window_limit` fest.
+Nach der ersten Abweisung löscht der Rückweg den Zählerstand und damit auch den Inhalt ausstehender Sammelereignisse.
 
 ## Prozessaktivierung im Entwicklungsaltbestand
 

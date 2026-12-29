@@ -27,7 +27,7 @@ internal class MemoryIssuerRejection(
     private val defect: AuditDrivingDefect?,
     private val world: MemoryDrivingAudit = MemoryDrivingAudit(),
 ) : IssuerRejectionPort, IssuerRejectionFixture, AuditDrivingFixture by world {
-    private data class Counter(val starts: Instant, val total: Int, val excess: IssuerRejectionSummary?)
+    private data class Counter(val end: Instant, val cap: Int, val total: Int, val excess: IssuerRejectionSummary?)
 
     private val installation = TransactionScope.Installation
     private var installationId: String? = AuditLogContract.INSTALLATION
@@ -54,7 +54,7 @@ internal class MemoryIssuerRejection(
         val id = installationId ?: throw BlfException(ErrorCode.INSTALLATION_CONFIGURATION_INVALID)
         world.transact(installation) { tx ->
             val counter = count(tx, issuer, id)
-            val atLimit = if (defect == AuditDrivingDefect.REJECT_ONE_TOO_MANY) limit + 1 else limit
+            val atLimit = if (defect == AuditDrivingDefect.REJECT_ONE_TOO_MANY) counter.cap + 1 else counter.cap
             if (counter.total <= atLimit) appendRejection(tx, issuer, principalId, tenantId, correlationId, id)
             if (!writable && defect != AuditDrivingDefect.REJECT_IGNORE_WRITE_FAILURE) {
                 throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
@@ -66,21 +66,22 @@ internal class MemoryIssuerRejection(
         val key = Key("issuer-rejection", null, if (defect == AuditDrivingDefect.REJECT_SHARED_LIMIT) id else issuer)
         tx.memory().lock(key, LockMode.EXCLUSIVE)
         val stored = tx.memory().get(key) as Counter?
-        val current = if (stored != null && ended(stored.starts)) {
+        val current = if (stored != null && ended(stored.end)) {
             stored.excess?.let { appendSummary(tx, issuer, id, it) }
             null
         } else stored
         val total = (current?.total ?: 0) + 1
-        val excess = if (total > limit) IssuerRejectionSummary(
-            (total - limit).toLong(), current?.excess?.from ?: now, now,
+        val cap = current?.cap ?: limit
+        val excess = if (total > cap) IssuerRejectionSummary(
+            (total - cap).toLong(), minOf(current?.excess?.from ?: now, now), maxOf(current?.excess?.to ?: now, now),
         ) else null
-        val next = Counter(current?.starts ?: now, total, excess)
+        val next = Counter(current?.end ?: now.plus(window), cap, total, excess)
         tx.memory().put(key, next)
         return next
     }
 
-    private fun ended(starts: Instant): Boolean = if (defect == AuditDrivingDefect.REJECT_WINDOW_INCLUSIVE)
-        now > starts.plus(window) else now >= starts.plus(window)
+    private fun ended(end: Instant): Boolean = if (defect == AuditDrivingDefect.REJECT_WINDOW_INCLUSIVE)
+        now > end else now >= end
 
     private fun appendSummary(tx: Transaction, issuer: String, installationId: String, summary: IssuerRejectionSummary) {
         val draft = world.nextDraft(installation, now).copy(installationId = installationId,

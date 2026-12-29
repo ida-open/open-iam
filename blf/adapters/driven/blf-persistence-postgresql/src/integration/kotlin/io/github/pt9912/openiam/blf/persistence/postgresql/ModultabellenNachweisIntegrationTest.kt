@@ -46,8 +46,8 @@ class ModultabellenNachweisIntegrationTest {
         })
         assertEquals(alle.manifest, zuordnungIn(url))
         assertTrue(austragen(url, ressource("blf-security")))
-        umgebung.sql(url, "INSERT INTO $table (issuer, window_start, total, over_count) " +
-            "VALUES ('I', '2026-12-29T12:00:00.000000000Z', 1, 0)")
+        umgebung.sql(url, "INSERT INTO $table (issuer, window_start, window_end, window_limit, total, over_count) " +
+            "VALUES ('I', '2026-12-29T12:00:00.000000000Z', '2026-12-29T13:00:00.000000000Z', 3, 1, 0)")
         assertFalse(austragen(url, ressource("blf-security")))
     }
 

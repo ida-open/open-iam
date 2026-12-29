@@ -776,9 +776,14 @@ Geben Sie Ihrem Adapter `anwendung.issuerRejections` als `IssuerRejectionPort`. 
 den `IssuerRejectionWorker` nach dem Aufbau der `Basiskomposition`. Er sucht beim Start und alle 60 Sekunden nach
 fälligen Sammelereignissen. Beenden Sie ihn vor der Komposition mit `close`.
 
-Das Fenster beginnt mit der ersten Abweisung und endet genau nach der eingestellten Dauer. Die nächste Abweisung
-beginnt ein neues Fenster und schreibt vorher ein noch ausstehendes Sammelereignis. Ein Neustart erhält den Zähler
-in der Datenbank. Die Metrik `blf.issuer.rejections` beginnt im Prozess neu. Mit `engineObservability` zählt sie
+Das Fenster beginnt mit der ersten Abweisung. Der Zähler in der Datenbank hält das Ende und die Höchstzahl
+auch über einen Neustart hinweg fest. Änderungen an beiden Einstellungen gelten ab dem nächsten Fenster.
+Nach dem Ende schreibt die nächste Abweisung zuerst ein noch ausstehendes Sammelereignis. Ist es bereits
+geschrieben, bleibt das Fenster auch bei nachgehender Uhr geschlossen. Das nächste Fenster beginnt frühestens
+am bisherigen Ende. Der Zeitbereich im Sammelereignis reicht vom frühesten bis zum spätesten gemessenen
+Zeitpunkt der Abweisungen oberhalb der Höchstzahl.
+
+Die Metrik `blf.issuer.rejections` beginnt im Prozess neu. Mit `engineObservability` zählt sie
 jede festgeschriebene Abweisung mit `issuer` und `path` (`ISSUER`), auch oberhalb der Höchstzahl.
 
 Setzen Sie `issuerRejectionLimits` beim Bau der Komposition auf ein `RejectionLimits` mit `limit` und `window`

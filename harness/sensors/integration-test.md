@@ -6,8 +6,9 @@ Die Gegenproben unterbrechen die Bindungssitzung und prüfen die Frist der Best�
 
 ## Vertrag
 
-Das Migrationspaar `issuer-rejection-upgrade` ergänzt den Zähler der Aussteller. PostgreSQL vergleicht den
-Katalog samt Fälligkeitsindex mit der Neuinstallation und prüft die Fortschreibung des Modulnachweises.
+Das Migrationspaar `issuer-rejection-upgrade` ergänzt den Zähler der Aussteller samt Fensterende und Höchstzahl.
+PostgreSQL vergleicht den Katalog samt Fälligkeitsindex mit der Neuinstallation und prüft die Fortschreibung
+des Modulnachweises.
 
 PostgreSQL liest nach Outbox-Bereinigung dieselbe Pseudonymform mit unterschiedlichen Positionsmengen erneut.
 

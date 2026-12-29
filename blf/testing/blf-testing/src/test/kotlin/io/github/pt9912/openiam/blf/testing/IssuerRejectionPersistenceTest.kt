@@ -63,14 +63,21 @@ class IssuerRejectionPersistenceTest {
         badPage(2) { it.reversed() }
         badPage(2, RecordCursor(emptyList())) { it }
         badPage(2) { listOf(it.first(), changed(it.last(), "summary_due_at", null)) }
-        badPage(2) { listOf(it.first(), changed(it.last(), "summary_due_at", atFuture())) }
+        val past = TypedValue.Text(w.now.minusSeconds(1).toString())
+        val future = TypedValue.Text(w.now.plusSeconds(1).toString())
+        badPage(2) { listOf(it.first(), dueAt(it.last(), future)) }
+        badPage(2) { listOf(it.first(), dueAt(it.last(), past)) }
+        badPage(2) { listOf(dueAt(it.first(), past), it.first()) }
+        badPage(2) { listOf(it.first(), changed(it.last(), "window_end", future)) }
+        badPage(2) { listOf(it.first(), changed(it.last(), "over_count", TypedValue.Integer(2))) }
         badPage(2) { listOf(it.first(), changed(it.last(), "over_count", TypedValue.Integer(0))) }
         assertEquals(WorkResult(2, false), w.run())
     }
 
     private fun changed(row: Record, field: String, value: RecordValue?) = Record(row.fields + (field to value))
 
-    private fun atFuture() = TypedValue.Text(w.now.plusSeconds(1).toString())
+    private fun dueAt(row: Record, time: TypedValue.Text) =
+        changed(changed(row, "summary_due_at", time), "window_end", time)
 
     private fun badPage(limit: Int, next: RecordCursor? = null, change: (List<Record>) -> List<Record>) {
         val store = object : RecordStore by w.db.records {

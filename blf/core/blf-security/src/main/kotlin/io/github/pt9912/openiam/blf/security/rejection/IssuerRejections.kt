@@ -83,16 +83,21 @@ class IssuerRejections(
         execute { tx ->
             val previous = counters.lock(tx, issuer)
             val now = clock.now()
-            val active = previous?.takeIf { now < it.start.plus(limits.window) }
-            val next = (active ?: RejectionCounter(now)).increment(now, limits.limit, limits.window)
+            val active = previous?.takeIf { !it.closed && now < it.end }
+            val next = (active ?: newWindow(previous, now)).increment(now)
             val events = buildList {
                 if (active == null) previous?.excess?.let { add(summary(id, issuer, now, it)) }
-                if (next.total <= limits.limit) add(event(id, now))
+                if (next.excess == null) add(event(id, now))
             }
             counters.save(tx, issuer, next, insert = previous == null)
             if (events.isNotEmpty()) audit.append(tx, installation, events)
         }
         log.count("blf.issuer.rejections", mapOf("issuer" to issuer, "path" to path))
+    }
+
+    private fun newWindow(previous: RejectionCounter?, now: Instant): RejectionCounter {
+        val start = maxOf(now, previous?.end ?: now)
+        return RejectionCounter(start, start.plus(limits.window), limits.limit.toLong())
     }
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
@@ -109,8 +114,8 @@ class IssuerRejections(
         val counter = counters.lock(tx, issuer) ?: return false
         val now = clock.now()
         val excess = counter.excess ?: return false
-        if (now < checkNotNull(counter.due)) return false
-        counters.save(tx, issuer, counter.copy(excess = null, due = null), insert = false)
+        if (now < counter.end) return false
+        counters.save(tx, issuer, counter.copy(excess = null), insert = false)
         audit.append(tx, installation, listOf(summary(id, issuer, now, excess)))
         return true
     }

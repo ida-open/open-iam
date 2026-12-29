@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.IssuerRejectionSummary
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.VerificationResult
 import io.github.pt9912.openiam.blf.api.WorkScope
@@ -38,11 +39,14 @@ class IssuerRejectionPostgresTest {
         installDerivedSchema(name, Referenzschema.registry(registry), dir),
     )
 
-    private fun open(db: AuditVerifierPostgresFixture, signals: BrokerSignalsProbe? = null) = Basiskomposition(
-        db::connect, registry = registry, installationId = AUDIT_VERIFY_INSTALLATION, clock = Clock { now.get() },
+    private fun open(
+        db: AuditVerifierPostgresFixture, signals: BrokerSignalsProbe? = null,
+        source: Clock = Clock { now.get() }, limits: RejectionLimits = RejectionLimits(3, Duration.ofSeconds(2)),
+    ) = Basiskomposition(
+        db::connect, registry = registry, installationId = AUDIT_VERIFY_INSTALLATION, clock = source,
         identityLookupKeys = ReferenzStartarchiv.keys, identityDeletionArchive = ReferenzStartarchiv.archive,
         identityMarkArchive = ReferenzStartarchiv.archive, engineObservability = signals,
-        issuerRejectionLimits = RejectionLimits(3, Duration.ofSeconds(2)),
+        issuerRejectionLimits = limits,
     )
 
     private fun Basiskomposition.reject(issuer: String) =
@@ -98,6 +102,38 @@ class IssuerRejectionPostgresTest {
                 db.appendCheckpoint(installation, now.get())
                 val verified = db.verifier().verifyInstallationChain(null)
                 assertEquals(VerificationResult.OK, verified.result, verified.findings.toString())
+            }
+        }
+    }
+
+    /**
+     * @spec SPEC-352 Nr. 7 c), d), e), f), g)
+     * @spec SPEC-500 CLK-CT-01
+     */
+    @Test
+    fun `zwei Uhren teilen den Zeitbereich und die nachgehende Instanz lässt das alte Fenster geschlossen`() {
+        val db = database("issuer_clock")
+        val end = auditVerifyTime.plusSeconds(2)
+        val earlier = auditVerifyTime.plusMillis(500)
+        val later = auditVerifyTime.plusSeconds(1)
+        val secondTime = AtomicReference(earlier)
+        val newLimits = RejectionLimits(4, Duration.ofSeconds(4))
+        open(db).use { first ->
+            open(db, source = Clock { secondTime.get() }, limits = newLimits).use { second ->
+                repeat(3) { first.reject("I") }
+                now.set(later)
+                first.reject("I")
+                second.reject("I")
+                assertEquals(5L to 2L, db.total("I"))
+                now.set(end)
+                first.issuerRejections.runDue(work, WorkScope.Installation)
+                assertEquals(IssuerRejectionSummary(2, earlier, later), db.summaries().single().rejectionSummary)
+                secondTime.set(end.minusMillis(1))
+                second.reject("I")
+                assertEquals(1L to 0L, db.total("I"))
+                assertEquals("ISSUER_TENANT_REJECTED", db.chain(installation).last().event.draft.action)
+                first.issuerRejections.runDue(work, WorkScope.Installation)
+                assertEquals(1, db.summaries().size)
             }
         }
     }
