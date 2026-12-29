@@ -25,7 +25,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-443` Nr. 7 · `SPEC-357` Nr. 2 · `SPEC-336` Nr. 4 · `SPEC-087` · `SPEC-236` Nr. 5 mit
 der Zeile `PSEUDONYMIZATION_UNAVAILABLE` in `SPEC-120` und `SPEC-235` Nr. 4 · `SPEC-440` Nr. 6 i) · `SPEC-455` Nr. 7 ·
 `SPEC-429` Nr. 11 i) mit `SPEC-299` Nr. 2 c) · `SPEC-388` Nr. 1 e) (2) mit `SPEC-424` Nr. 4 und `SPEC-315` Nr. 6 ·
-`SPEC-454` Nr. 12 f) · `SPEC-304` Nr. 1 · `SPEC-386` Nr. 4 c) · `SPEC-081` · `SPEC-542` Anm. 10.
+`SPEC-454` Nr. 12 f) · `SPEC-304` Nr. 1 · `SPEC-386` Nr. 4 c) · `SPEC-081` · `SPEC-542` Anm. 10 · `SPEC-041` d).
 
 **Verantwortlich:** Codex (slice-446)
 
@@ -66,7 +66,7 @@ auf (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
    **Festgelegt** (slice-558 §3, F70, 2026-12-18) in `SPEC-443` Nr. 7: Maßgeblich ist `subjects` (`SPEC-440` Nr. 6
    e)). Das Löschen entzieht den Digest jeder Aufzeichnung des Mandanten, deren `subjects` das Objekt nennen, auch eines
    Altbestands ohne Wert des Objekts im Inhalt; eine Aufzeichnung eines anderen Mandanten mit derselben `objectId`
-   behält ihren Digest. Der Fall trägt diese Stelle und bekommt den Gegenfall im anderen Mandanten.
+   behält ihren Digest. Der Fall prüft beide Mandanten.
 2. **Quelltyp ohne Profil:** `OperatorBindingAdoptionTest` „unbekannte Quellprofile werden abgewiesen, bevor sie einen
    Wert belegen“ erwartet `OPERATOR_BINDING_INVALID` für eine Quellbindung mit unbekanntem `adapterType` (`ghost`).
    `SPEC-357` Nr. 2 nennt ein Quellprofil unter `csv`, `successfactors` oder einer anderen Kennung als Programmfehler
@@ -102,7 +102,7 @@ auf (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
    Datenbank setzen die Probe um.
 5. **Ungebundener Tresor beim Löschen:** `ObjectPortMutationBoundaryTest` „eine historische Tokenreferenz braucht beim
    Löschen einen gebundenen Tresor“ löscht ein Objekt, dessen frühere Version ein Token trägt, ohne gebundenen Tresor
-   und erwartet `PSEUDONYMIZATION_UNAVAILABLE` bei unveränderter Historie; der Fall trägt keinen Tag. `SPEC-236` Nr. 5:
+   und erwartet `PSEUDONYMIZATION_UNAVAILABLE` bei unveränderter Historie; der Fall trägt `SPEC-236`. `SPEC-236` Nr. 5:
    „ist ein Aufruf des Providers oder des Tresors fehlgeschlagen … endet die Operation mit
    `PSEUDONYMIZATION_UNAVAILABLE`“; `SPEC-240` Nr. 1 verlangt `release` je Token jeder Version (den Erfolgsweg prüft
    der Fall nicht). Näher am Fall stehen die Zeile `PSEUDONYMIZATION_UNAVAILABLE` in `SPEC-120` („Schlüssel oder Tresor

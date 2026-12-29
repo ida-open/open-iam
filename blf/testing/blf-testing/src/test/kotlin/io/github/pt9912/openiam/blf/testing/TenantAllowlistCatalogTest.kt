@@ -304,13 +304,14 @@ class TenantAllowlistCatalogTest {
     }
 
     /**
-     * Ein Ladeaufruf liest die Schlüsselhistorie einer Version einmal, jeder weitere Aufruf liest neu;
-     * eine verfälschte Signaturzeit ist `RULE_PACKAGE_INTEGRITY_FAILED` nach einem Lesen. `SPEC-336` Nr. 4 nennt die
-     * Schlüsselhistorie und keine Zahl der Lesungen; der Fall hält die Zahl des Ist-Stands fest.
+     * Der Entzug in einer anderen Instanz verhindert die nächste Aktivierung. Der aktive Stand lädt
+     * aus der Historie. Eine veränderte Signaturzeit verletzt seine Integrität.
+     *
+     * @spec SPEC-336 Nr. 4
+     * @spec SPEC-041 d)
      */
     @Test
-    fun `warmer Paketladeaufruf liest gleiche Schluesselhistorie einmal und jeder Folgeaufruf liest neu`() {
-        val history = welt.historie
+    fun `ein entfernter Schluessel wirkt bei der naechsten Aktivierung, ein aktiver Stand laedt weiter`() {
         val instanz = welt.Instanz()
         val tenant = welt.tenant()
         instanz.allowlist.apply(tenant, freigabe.eintraege)
@@ -318,53 +319,44 @@ class TenantAllowlistCatalogTest {
         instanz.activate(tenant, stand)
         assertEquals(listOf(1L, 1L), receiptVersions(tenant, stand))
         assertEquals(stand, instanz.load(tenant, stand))
-        history.count = 0
-
-        welt.unit.execute(tenant) { tx ->
-            assertEquals(stand, instanz.view.standContent(tx, tenant.tenantId, stand.packageId, stand.version)?.stand)
-            assertEquals(1, history.count, "Historien-Lesen im warmen Ladeaufruf")
-            assertEquals(stand, instanz.view.standContent(tx, tenant.tenantId, stand.packageId, stand.version)?.stand)
-            assertEquals(2, history.count, "Jeder Aufruf liest seine Historie")
-        }
+        val next = submit(instanz, tenant, "1.0.1")
+        welt.Instanz().allowlist.apply(tenant, freigabe.eintraege.dropLast(1))
+        assertCode(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) { instanz.activate(tenant, next) }
+        assertEquals(stand, instanz.load(tenant, stand))
         for (index in 0..1) {
             val original = welt.changeReceipt(tenant, stand, "signatures") { corruptSignedAt(it, index) }
-            history.count = 0
             assertCode(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) { instanz.load(tenant, stand) }
-            assertEquals(1, history.count)
             welt.changeReceipt(tenant, stand, "signatures") { original }
         }
     }
 
     /**
-     * Unterschriften gegen verschiedene Listenversionen lesen je Version die Historie einmal; scheitert
-     * die frühe Unterschrift, wird die spätere Version nicht mehr gelesen. `SPEC-336` Nr. 4 nennt die
-     * Schlüsselhistorie und keine Zahl der Lesungen; der Fall hält die Zahl des Ist-Stands fest.
+     * Die erste Version kennt allein den Ersteller. Der Freigebende steht erst in der zweiten Version.
+     * Beide Unterschriften tragen beim Laden, eine veränderte Signaturzeit scheitert.
+     *
+     * @spec SPEC-336 Nr. 4
+     * @spec SPEC-041 d)
      */
     @Test
-    fun `verschiedene historische Versionen werden einzeln gelesen und fruehe Signaturfehler brechen ab`() {
-        val history = welt.historie
+    fun `verschiedene historische Versionen gelten je fuer ihre Unterschrift`() {
         val instanz = welt.Instanz()
         val tenant = welt.tenant()
         val file = paket()
-        instanz.allowlist.apply(tenant, freigabe.eintraege)
+        instanz.allowlist.apply(tenant, freigabe.eintraege.take(1))
         val author = freigabe.nachweis(tenant.tenantId, file, freigabe = false)
         val stand = instanz.submit(tenant, file, author)
-        val laterKeys = freigabe.eintraege + freigabe.ecKey()
+        val laterKeys = freigabe.eintraege
         assertEquals(AllowlistState(2, true), instanz.allowlist.apply(tenant, laterKeys))
         val approver = freigabe.nachweis(tenant.tenantId, file).copy(author = null)
         assertEquals(stand, instanz.submit(tenant, file, approver))
-        instanz.activate(tenant, stand)
+        assertEquals(stand, instanz.activate(tenant, stand))
+        instanz.allowlist.apply(tenant, emptyList())
         assertEquals(listOf(1L, 2L), receiptVersions(tenant, stand))
 
-        history.count = 0
         assertEquals(stand, instanz.load(tenant, stand))
-        assertEquals(2, history.count)
 
         welt.changeReceipt(tenant, stand, "signatures") { corruptSignedAt(it, 0) }
-        history.count = 0
-        history.afterRead = { read -> check(read == 1) { "Spätere historische Liste abgefragt" } }
         assertCode(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) { instanz.load(tenant, stand) }
-        assertEquals(1, history.count)
     }
 
     /**

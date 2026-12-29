@@ -64,10 +64,8 @@ class EngineContractsTest {
     }
 
     /**
-     * Der Tag trägt, dass `OBS-CT-03` bei der Verletzung als einziger Fall fehlschlägt. Dass danach kein Aufrufer des
-     * Testdoubles mehr gehalten wird, nennt kein Satz. Der Fall wartet je Aufbau auf `blocked() == 0`; die Meldung der
-     * Freigabe an die Uhr trägt allein der Fall nach `close`. Die Uhr stellt [RELEASE] vor, sobald alle über sie
-     * gestarteten Fäden auf ihr warten oder fertig sind; ist die Bedingung dann falsch, endet das Warten mit `false`.
+     * Beim blockierenden Double schlägt allein `OBS-CT-03` fehl. Nach dem Fall wartet kein Aufrufer mehr
+     * am Puffer. Die Uhr des Falls begrenzt das Warten auf die Freigabe.
      *
      * @spec SPEC-299 Nr. 2 c)
      * @spec SPEC-455 Nr. 7
