@@ -2,6 +2,11 @@
 
 ## Vertrag
 
+Bei Broker, Observability, Quelle und Ziel erreichen unerwartete Ausnahmen die gemeinsame Einstufung.
+Der Bericht unterscheidet den Fehler des Mittels in `TGT-CT-06` von der verlorenen Antwort des Ziels.
+Ein erwarteter Fehlercode der Quelle und die Abweisung einer ungeeigneten Brokerkonfiguration erfüllen
+das jeweilige Orakel. Fehler der Transaktion mit `UNAVAILABLE` oder `OUTCOME_UNKNOWN` ergeben `ERROR`.
+
 Bei `MSG-CT-10` nennt der Bericht ausgelassene Prüfungen auch dann, wenn der geprüfte Teil scheitert.
 Nach dem Lesefehler in `TGT-CT-01` ist das Ziel wieder lesbar. Die Brokerprobe verlangt laufende Verbraucher,
 Leserecht, verfügbare Ziele und alle verbliebenen Knoten. `MSG-CT-14` entfernt den führenden Knoten dauerhaft.

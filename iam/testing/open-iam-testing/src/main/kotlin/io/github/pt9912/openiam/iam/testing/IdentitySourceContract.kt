@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.iam.testing
 
-import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -185,14 +184,8 @@ object IdentitySourceContract {
             val reset = AutoCloseable { fixtureCall { fixture.setContent(columns, records) } }
             val failure = reset.use {
                 fixtureCall(setup)
-                runCatching { read() }
-            }.let { attempt ->
-                attempt.exceptionOrNull() ?: throw io.github.pt9912.openiam.blf.testing.ContractViolation(
-                    "$what: ein Lesen ohne Ausnahme mit ${attempt.getOrThrow().records.size} Datensätzen, erwartet " +
-                        "einen Code",
-                )
+                expectCode(code, what) { read().records.size }
             }
-            oracle(failure is BlfException && failure.code == code) { "$what: $failure, erwartet $code" }
             val message = failure.message.orEmpty()
             oracle(secrets.none { message.contains(it) }) {
                 "$what: die Meldung nennt einen gelesenen Wert oder den Pfad"
@@ -225,9 +218,9 @@ object IdentitySourceContract {
         }
         AutoCloseable { fixtureCall { fixture.setContent(columns, records) } }.use {
             fixtureCall { fixture.makeUnreachable() }
-            val keys = runCatching { source.fieldKeys(columns) }
-            oracle(keys.isSuccess && keys.getOrNull() == source.fieldKeys(columns)) {
-                "fieldKeys ohne Verbindung: ${keys.exceptionOrNull() ?: "verschiedene Ergebnisse bei gleichen Spalten"}"
+            val keys = source.fieldKeys(columns)
+            oracle(keys == source.fieldKeys(columns)) {
+                "fieldKeys ohne Verbindung: verschiedene Ergebnisse bei gleichen Spalten"
             }
         }
         if (fixtureCall { fixture.supportsAmbiguousValue }) readsAnAmbiguousRecord(subject)

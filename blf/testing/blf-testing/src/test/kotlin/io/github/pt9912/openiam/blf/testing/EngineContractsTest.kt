@@ -7,16 +7,22 @@ import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.MessagePublisher
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.OutboundMessage
+import io.github.pt9912.openiam.blf.api.Registration
+import io.github.pt9912.openiam.blf.api.Sample
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.testing.memory.EngineDefect
 import io.github.pt9912.openiam.blf.testing.memory.MemoryBroker
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
 import io.github.pt9912.openiam.blf.testing.memory.MemoryProcessEngine
+import java.io.IOException
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertAll
 
 /** Die Fälle von Prozess, Messaging und Observability bestehen gegen das vertragskonforme Testdouble. */
 class EngineContractsTest {
@@ -359,6 +365,111 @@ class EngineContractsTest {
         assertTrue(ten.detail.orEmpty().contains("VERIFIED"), ten.detail)
         assertTrue(ten.partial.orEmpty().startsWith("bei einem Broker ohne Nr. 12"), ten.partial)
         assertTrue(result.toJUnitXml().contains("MSG-CT-10 (Teil)"))
+    }
+
+    private val outages = listOf(
+        TransactionFailed(TransactionFailed.Kind.UNAVAILABLE),
+        TransactionFailed(TransactionFailed.Kind.OUTCOME_UNKNOWN),
+    )
+
+    /**
+     * @spec SPEC-087
+     * @spec SPEC-299 Nr. 2 c)
+     */
+    @Test
+    fun `verify unterscheidet den Adapterfehler mit Teilvermerk von einer gestoerten Transaktion`() {
+        val ids = listOf("MSG-CT-10", "MSG-CT-12", "MSG-CT-13", "MSG-CT-14")
+        val failures = outages + IllegalStateException("kaputt") + TransactionFailed(TransactionFailed.Kind.CONFLICT)
+        assertAll(failures.map { failure ->
+            {
+                val result = MessagingContract.run("verify") { intake ->
+                    val timing = MemoryEngineContracts.fastTiming.onManualClock()
+                    val broker = MemoryBroker(intake, null, clock = timing.clock)
+                    val publisher = object : MessagePublisher by broker {
+                        override fun verify(request: BrokerVerification): BrokerVerdict {
+                            if (request.durability == Durability.REQUIRED && broker.reachable()) throw failure
+                            return broker.verify(request)
+                        }
+                    }
+                    MessagingSubject(publisher, broker, false, timing, broker::close)
+                }
+                val verdict = if (failure in outages) Verdict.ERROR else Verdict.FAIL
+                assertAll(ids.map { id ->
+                    {
+                        val case = result.cases.single { it.fixtureId == id }
+                        assertEquals(verdict, case.verdict, "$failure · $case")
+                        assertEquals("${failure.javaClass.simpleName}: ${failure.message}", case.detail, id)
+                        assertEquals(id == "MSG-CT-10" && verdict == Verdict.FAIL, case.partial != null, id)
+                    }
+                })
+            }
+        })
+    }
+
+    /** @spec SPEC-087 */
+    @Test
+    fun `publish bei vollem Broker oder einem Knoten akzeptiert nur den erwarteten Laufzeitfehler`() {
+        val failures = outages + IOException("Versand") + IllegalStateException("voll")
+        assertAll(failures.map { failure ->
+            {
+                val result = MessagingContract.run("publish") { intake ->
+                    val timing = MemoryEngineContracts.fastTiming.onManualClock()
+                    val broker = MemoryBroker(intake, null, clock = timing.clock)
+                    val publisher = object : MessagePublisher by broker {
+                        override fun publish(message: OutboundMessage) {
+                            try {
+                                broker.publish(message)
+                            } catch (_: IllegalStateException) {
+                                throw failure
+                            }
+                        }
+                    }
+                    MessagingSubject(publisher, broker, timing = timing, onClose = broker::close)
+                }
+                val expected = when (failure) {
+                    is IOException -> Verdict.FAIL
+                    is TransactionFailed -> Verdict.ERROR
+                    else -> Verdict.PASS
+                }
+                assertAll(listOf("MSG-CT-02", "MSG-CT-13").map { id ->
+                    {
+                        val case = result.cases.single { it.fixtureId == id }
+                        assertEquals(expected, case.verdict, "$failure · $id")
+                        if (failure is IOException) assertEquals("IOException: Versand", case.detail, id)
+                    }
+                })
+            }
+        })
+    }
+
+    /** @spec SPEC-087 */
+    @Test
+    fun `das zweite Abmelden erhaelt die Ausnahme des Adapters im Bericht`() {
+        assertAll((outages + IllegalStateException("kaputt")).map { failure ->
+            {
+                val result = ObservabilityContract.run("Abmeldung") {
+                    val subject = MemoryEngineContracts.observability(null, MemoryEngineContracts.fastTiming)
+                    val port = object : ObservabilityPort by subject.port {
+                        override fun gauge(name: String, read: () -> List<Sample>): Registration {
+                            val registration = subject.port.gauge(name, read)
+                            var removed = false
+                            return Registration {
+                                if (removed) throw failure
+                                registration.unregister()
+                                removed = true
+                            }
+                        }
+                    }
+                    ObservabilitySubject(
+                        port, subject.receiver, subject.bufferCapacity, subject.export, subject.withCurrentContext,
+                        subject.timing, subject::close,
+                    )
+                }
+                val case = result.cases.single { it.fixtureId == "OBS-CT-04" }
+                assertEquals(if (failure in outages) Verdict.ERROR else Verdict.FAIL, case.verdict, "$failure")
+                assertEquals("${failure.javaClass.simpleName}: ${failure.message}", case.detail)
+            }
+        })
     }
 
     /** Ein Adapter, dessen Broker Nr. 12 nicht erfüllt: `verify` mit `REQUIRED` scheitert stets (Nr. 14 b)). */

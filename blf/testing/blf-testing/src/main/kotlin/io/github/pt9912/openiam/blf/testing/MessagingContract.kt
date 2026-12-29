@@ -143,9 +143,14 @@ object MessagingContract {
         rig.awaitDelivery(message, process.name, "nach der Wiederherstellung")
     }
 
-    /** Ein Fehler von `publish` ist jede `RuntimeException` ohne festen Typ (SPEC-429 Nr. 1). */
-    private fun publishFails(rig: Rig, message: OutboundMessage) =
-        runCatching { rig.publisher.publish(message) }.exceptionOrNull() is RuntimeException
+    /** Das Orakel erwartet eine Laufzeitausnahme (SPEC-429 Nr. 1). Ausfälle nach SPEC-087 wertet der Bericht. */
+    private fun publishFails(rig: Rig, message: OutboundMessage): Boolean = try {
+        rig.publisher.publish(message)
+        false
+    } catch (failure: RuntimeException) {
+        if (isUnreachable(failure)) throw failure
+        true
+    }
 
     private fun refusesPublish(rig: Rig, what: String, setAvailable: (Boolean) -> Unit) {
         duringOutage(setAvailable) {
@@ -405,9 +410,9 @@ object MessagingContract {
 
     private fun expectInvalid(rig: Rig, durability: Durability, violation: TargetViolation?) {
         val outcome = runCatching { rig.publisher.verify(BrokerVerification(roles, durability)) }
-        val failure = outcome.exceptionOrNull() as? BlfException
+        val failure = outcome.exceptionOrNull()
             ?: throw ContractViolation("verify liefert ${outcome.getOrNull()} statt MESSAGING_CONFIGURATION_INVALID")
-        oracle(failure.code == ErrorCode.MESSAGING_CONFIGURATION_INVALID) { "verify scheitert mit ${failure.code}" }
+        if (failure !is BlfException || failure.code != ErrorCode.MESSAGING_CONFIGURATION_INVALID) throw failure
         val text = failure.message.orEmpty()
         val missing = listOfNotNull(violation?.target, violation?.setting).filterNot { text.contains(it) }
         oracle(missing.isEmpty()) { "die Meldung nennt $missing nicht: $text" }

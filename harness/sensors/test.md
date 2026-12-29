@@ -7,6 +7,12 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 ## Vertrag
 
+Die Kataloge für Broker, Observability, Quelle und Ziel prüfen die Einstufung abgefangener Ausnahmen.
+Bei `verify` und `fieldKeys` bleibt ein Teilvermerk bei `FAIL` erhalten. Der zweite Aufruf von `unregister`
+und das gestörte Lesen der Quelle unterscheiden Adapterfehler von Transaktionsausfällen. Beim erwarteten
+Fehler von `publish` und bei verlorener Antwort des Ziels bleiben Transaktionsausfälle sichtbar.
+Wirft das Mittel beim Lesen des Schreibzählers, meldet der Fall `ERROR`.
+
 Akzeptiert der Broker ohne Dauerhaftigkeit `REQUIRED`, bleibt der Teilvermerk bei `FAIL` auch im JUnit-Bericht.
 Die Nachprobe prüft die Lesbarkeit des Ziels und die laufenden Brokerknoten auch nach einer Vertragsverletzung.
 Wirft die Brokersteuerung nach dem Eingriff, bleibt der Fall mit der Ursache im Bericht als `ERROR` sichtbar.

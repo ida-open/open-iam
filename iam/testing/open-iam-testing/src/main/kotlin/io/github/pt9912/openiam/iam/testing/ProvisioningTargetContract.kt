@@ -1,8 +1,10 @@
 package io.github.pt9912.openiam.iam.testing
 
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.testing.ContractCase
 import io.github.pt9912.openiam.blf.testing.ContractEnvironment
+import io.github.pt9912.openiam.blf.testing.ContractError
 import io.github.pt9912.openiam.blf.testing.ContractReport
 import io.github.pt9912.openiam.blf.testing.oracle
 import io.github.pt9912.openiam.blf.testing.runCases
@@ -375,8 +377,14 @@ object ProvisioningTargetContract {
         fixture.loseNextCreationResponse()
         val wanted = vorgabe(null, TargetObjectState.ACTIVE, listOf(grantA))
         val first = session()
-        val lost = runCatching { applyTo(wanted, first) }
-        val result = lost.getOrNull()
+        val result = try {
+            applyTo(wanted, first)
+        } catch (failure: Exception) {
+            // Fehler der Sitzung oder ihrer Transaktion sind keine verlorene Antwort des Ziels.
+            val causes = generateSequence<Throwable>(failure) { it.cause }.take(16)
+            if (causes.any { it is ContractError || it is TransactionFailed }) throw failure
+            null
+        }
         oracle(result == null || result.outcome == ProvisioningResult.Outcome.FAILED &&
             result.failure?.errorClass == ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN) {
             "Anlage mit verlorener Antwort: ${result?.outcome} (${result?.failure}), " +

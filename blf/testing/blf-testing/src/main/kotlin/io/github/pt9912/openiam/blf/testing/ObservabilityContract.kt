@@ -225,7 +225,7 @@ object ObservabilityContract {
         val calls = reads.get()
         exported()
         oracle(reads.get() == calls) { "nach unregister ruft der Adapter read weiter ab" }
-        oracle(runCatching { registration.unregister() }.isSuccess) { "das zweite unregister wirft" }
+        registration.unregister()
     }
 
     private fun gauges(signals: List<ReceivedSignal>): Map<String, List<Double>> =
