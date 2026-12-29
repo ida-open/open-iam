@@ -188,7 +188,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die übrigen Teile von `PSEUDO-E2E-014` trägt [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md),
+- Die übrigen Teile von `PSEUDO-E2E-014` trägt
+  [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md),
   die zu Typdeklaration und Policy aus `PSEUDO-E2E-005`
   [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md). —
   **Ausgang:**

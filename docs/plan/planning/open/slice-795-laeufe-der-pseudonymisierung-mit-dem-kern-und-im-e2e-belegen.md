@@ -133,11 +133,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-168](../done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md),
 [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
-[slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) liegen in `done/`: L2 bis L5 führen über den Port
+[slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md)
+liegen in `done/`: L2 bis L5 führen über den Port
 der Rückführung zurück,
 [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
   baut
-den Laufpfad, [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) `REKEY_VAULT` und die Klasse zu
+den Laufpfad,
+[slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) `REKEY_VAULT` und die Klasse zu
 `PSEUDO-E2E-020`. Kein anderer Slice wartet auf diesen.
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 

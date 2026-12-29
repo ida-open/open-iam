@@ -38,7 +38,8 @@ aus der Quarantäne wieder auf.
 **Herkunft:** Teil B aus dem [Planreview](../../../reviews/2026-12-24-slice-280-plan-review.md) zu slice-280 (F-2).
 
 **Grenze dieses Teils, für Plan und Doku:** `REKEY_VAULT` führt erst
-[slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) aus. Bis dahin zeigt `list` diese Läufe in
+[slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md)
+aus. Bis dahin zeigt `list` diese Läufe in
 `PENDING`; der Worker übernimmt sie nicht, zählt keinen Versuch und stellt sie nicht in die Quarantäne.
 `docs/user/pseudonymisierung.md` sagt danach: Einen `MAC`-Schlüssel darf vernichten, wessen Mandant kein rückführbares
 Attribut hat; jeder andere wartet auf C. Einen Tresorschlüssel vernichtet bis C niemand. B darf ohne C auf `main`; der

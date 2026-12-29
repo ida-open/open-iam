@@ -52,7 +52,8 @@ PostgreSQL in der Basiskomposition. Heute sind sie nur in Teilen belegt, und kei
   Szenarien in einem Review.
 - Aus `PSEUDO-E2E-012` nicht die Läufe nach der Vernichtung: Den vernichteten `MAC`-Schlüssel trägt
   [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) (B13a), den
-  vernichteten `VAULT`-Schlüssel [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) (C19). Beide
+  vernichteten `VAULT`-Schlüssel
+  [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) (C19). Beide
   bauen die Läufe, die dieser Teil prüft.
 - Kein Lauf in der verteilten Komposition — sie baut
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), das die Fälle dort wiederholt.
