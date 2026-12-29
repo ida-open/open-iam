@@ -117,17 +117,37 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Sperre des Pfads im `when` von `REJECT` durch die Prüfung aus [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) ersetzen |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectValidations.kt`, `ValidationReads.kt`, `ValidationRules.kt` | update | Vergleich aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) binden; Formen der gesetzten Werte; eine Sicht für beide Lesesichten |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectComponent.kt` und `ObjectProcessObjectCommands.kt` | update | `afterEqualityForms` der geplanten Änderung an `CommandValidation` für das jeweilige Objekt |
+| `ProtectedEquality.kt`, `ProcessStepEvaluation.kt` (`blf-engine`) | update | Formen des geplanten Objekts vor der gespeicherten Sicht, dieselbe Sicht für Felder und Validierungen aller Kandidaten im Prozess |
+| `ValidationReadsTest.kt` | update | die Sicht für Vergleiche an die vorbereiteten Lesungen geben |
 | `ObjectProcessRelationCommands.kt` | prüfen | `validation.read` mit geplantem Relationsstand und gespeicherten Objektwerten, ohne gesetzte Formen |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | `policySources.evaluation` an `ObjectValidations`, `identity?.dormancy` bleibt gebunden |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/BlfModelComposition.kt` | prüfen | Kein Typ mit pseudonymisiertem Attribut; bleibt voraussichtlich unverändert. |
 | `PseudonymizedAttributeUseTest.kt` (`blf-rules`) | update | T1, T2; Zelle C4 aus [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und der Teil `REJECT` von U5 aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) wechseln |
-| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` (`ProtectedValidationTest.kt`, `ObjectValidationFixture.kt`, `ProcessValidationFixture.kt`) | neu / update | R1 bis R8, B1 und B3 am Handler, Quelle und Schema für das geschützte Attribut |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` (`ProtectedValidationTest.kt`, `ObjectValidationFixture.kt`, `ProcessValidationFixture.kt`) | neu / update | R1, R3 bis R8 und B3 am Handler, Quelle und Schema für das geschützte Attribut |
+| `ProtectedValidationWriteTest.kt` in `blf-testing` | neu | R2 und B1 mit den gebundenen Schlüsseln, dem Tresor und dem Speicher aus `ObjectPseudonymWorld` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` (`ProcessValidationKernelWorld.kt`, `ProcessValidationStepTest.kt`, `ObjectPortKernelFixture.kt`) | update | B2 und B3 am Prozesskern mit den echten Handlern wie W4 und W5 aus slice-696 |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (`GeschuetzteBerechnungTest.kt`) | update | C1, C2 |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ValidierungDurchstichTest.kt` | update | R1 bis R3 und B1 mit PostgreSQL |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/user/regelpakete.md` | update | Vergleiche in Validierungen, Fehler nach der Vernichtung eines Schlüssels |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `PseudonymizedAttributeUseTest` „der Vergleich am Pfad bleibt in Validierungen gesperrt“ | `PseudonymizedAttributeUseTest` „Validierungen lesen geschuetzte Einzelwerte entlang der genannten Pfade“ | Ziel hält alles |
+
+Der Fall prüft den Vergleich zwischen einem Wert auf dem Pfad und dem unmittelbar gelesenen Wert desselben Attributs.
+Nach `SPEC-238` Nr. 1 und der Bindung an die geschützte Auswertung gilt Annahme mit beiden Lesungen (T1).
+T2 hält die übrigen Verbote.
+
+**Gelesen wurden** außerdem die Anforderungen an die Ausgabe aus `SPEC-235` Nr. 5, der Leseweg aus `SPEC-388` Nr. 7 b),
+die Lesungen der Validierungen aus `SPEC-402` Nr. 7 und die Grenzen der Transaktion aus `SPEC-441` Nr. 2 b).
+Die Regelfelder und die Validierung an einem Prozessbefehl teilen sich `ProcessEqualityViews` im selben `work`.
+Die Formen der Mutation gelten je Kandidat, die Sicht für gespeicherte Werte bleibt gemeinsam.
+Am Objektport gibt `EngineObjectWriter.plan` die neuen Formen bei geänderter Form und bei Anlage mit.
+Unveränderte Formen liest die Validierung aus der Sicht. `BlfModelComposition` führt keinen betroffenen Typ.
 
 **Paralleler Schnitt** (Plan und Diff ab dem gemeinsamen Vorgänger mit `main`):
 
@@ -306,8 +326,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-engine`, `blf-rules`,
 `blf-testing` und die Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/benannt-statt-gebaut-ohne-traeger` (der Anschluss war
+**Vorgelagert — offene Beobachtungen sichten:** Beim Start am 2026-12-29 im
+[Register](../observations/README.md) geprüft: `BEO-ALL/benannt-statt-gebaut-ohne-traeger` (der Anschluss war
 einem Slice zugewiesen, der ihn nicht baut).
 
 Alle berührten Sub-Areas GF.
