@@ -181,9 +181,11 @@ Je Mutation scheitert die zugehörige Prüfung.
 | P11 | Freigabe der zurückgerollten Transaktion gilt nach dem Konflikt weiter | Der Auftrag ändert sich nach sofortigem Aufheben |
 | P12 | Kennung oder ausstehende Aktivierung entfällt, Auftrag erhält die Kennung während der Sperre | Nachweis oder Paar unvollständig, Auftrag verändert |
 | P13 | Ablauf zählt, Zähler sinkt nach wirksamem letzten Versuch, letzte Schreibmöglichkeit fehlt, Sperre vor der Übernahme oder ab Leaseende zählt, Sperre zu Leasebeginn entfällt | Zustand, Zähler oder Zahl der Entzüge weicht ab |
+| P13 a | Möglichkeit entfällt, bleibt nach Verbrauch oder entsteht bei reinem Lesen, falsche Zählung oder fehlende Quarantäne | Freigabe, Zahl der Entzüge, Versuchszähler oder Auftragszustand weicht ab |
+| P13 b | Fehlendes Merkmal gibt einen weiteren Versuch frei, Schritt `order-suspension-upgrade` entfällt | Gelesener Auftrag oder gespeicherter Satz weicht ab |
 
-Die PostgreSQL-Probe für P11 und P12 ordnet die Eingriffe dem jeweiligen Testmandanten zu. Die übrigen Mandanten derselben
-Testklasse bleiben ohne Eingriff. Es handelt sich um eine auf diese Klasse begrenzte Probe vor dem Review.
+Die PostgreSQL-Probe für P11 und P12 greift je Testmandant ein. Die übrigen Mandanten derselben Testklasse
+bleiben ohne Eingriff. Bei P13 b prüft `PostgresRecordMigrationIntegrationTest` den migrierten Auftrag.
 
 ### Wiederholung der Messung P9
 

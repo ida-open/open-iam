@@ -309,14 +309,14 @@ class AuftragsunterbrechungTest : ProvisioningFixture() {
         assertEquals(1, current().readRetries)
         target.unavailable = false
         clock.advance(ProvisioningLimits.LEASE)
-        lateinit var sent: ProvisioningOrder
+        var sent: ProvisioningOrder? = null
         target.afterWrite = { sent = current() }
         run.runProvisioning(tenant)
-        assertEquals(last + 1, sent.attempts)
-        assertEquals(false, sent.retryAfterSuspension)
+        assertEquals(2, target.writes)
+        assertEquals(last + 1, sent?.attempts)
+        assertEquals(false, sent?.retryAfterSuspension)
         assertEquals(OrderState.VERIFIED, current().state)
         assertEquals(last + 1, current().attempts)
-        assertEquals(2, target.writes)
     }
 
     /**
