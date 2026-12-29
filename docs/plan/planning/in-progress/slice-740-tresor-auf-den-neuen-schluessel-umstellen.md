@@ -158,7 +158,8 @@ Eintrags zwischen Anlage und Gruppe. C11 belegt die Rückführung des Bestands n
 die Abweisung bei veralteter Siegelkennung. Die Anlagen und Löschungen während und nach dem Lauf sowie das
 Nebeneinander verschiedener aktiver Siegelschlüssel bei gleichzeitiger Anlage gehören zu `PSEUDO-E2E-017`
 in [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
-C19 prüft die Unumkehrbarkeit unter einem bereits verlorenen Schlüssel nach Restore (LH-FA-33 a)).
+C19 prüft die Unumkehrbarkeit unter einem bereits verlorenen Schlüssel nach Restore.
+Das entspricht [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) a).
 C10 und M1 prüfen den fehlenden Schlüssel. Die Vertraulichkeit im Lauf belegen C7, C10 und C21.
 
 **Matrix nach Klassen.** Die Zellen sind im
@@ -227,8 +228,8 @@ M1 und M2 stammen aus dem ungeteilten slice-280. M1 trägt die Vorbedingung aus 
 | Nr. 3: Formen unter neuem und altem Schlüssel, Eindeutigkeit | C8, C9 |
 | Nr. 3: gleiche Ergebnisse vor, während und nach dem Lauf | C9, C11; Auswahl nach §1, Rückführung über den Port [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) |
 | Nr. 3 (1) bis (3) und Beispiel | C11 |
-| LH-FA-33 Boundary „gleichzeitige Anlage beim Schlüsselwechsel, rückführbar“ | C9 für MAC vor und während des Laufs, Siegelwechsel in `PSEUDO-E2E-017` bei slice-463 |
-| LH-FA-33 Boundary „Vernichtung nach dem Wechsel“ | C11 für Abweisung vor der Umstellung und Rückführung danach, Anlagen und Löschungen bei slice-463 |
+| [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Boundary „gleichzeitige Anlage beim Schlüsselwechsel, rückführbar“ | C9 für MAC vor und während des Laufs, Siegelwechsel in `PSEUDO-E2E-017` bei slice-463 |
+| [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Boundary „Vernichtung nach dem Wechsel“ | C11 für Abweisung vor der Umstellung und Rückführung danach, Anlagen und Löschungen bei slice-463 |
 | `SPEC-236` Nr. 8 j): gebundene Lesung | C1 |
 | `PSEUDO-E2E-014`: Regel `eq` | Ausnahme: Träger [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), Zelle E2 |
 | `PSEUDO-E2E-014`: Gleichheitsauswahl | C8 und C10 mit `findByAttribute` aus slice-797 |
