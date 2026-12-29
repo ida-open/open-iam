@@ -39,6 +39,8 @@ sleep|Anwesenheit|pflicht|manifest:anwesend|Proben unter docs/plan/adr/belege/ (
 python3|Anwesenheit|optional|manifest:anwesend|Proben unter docs/plan/adr/belege/ (parse.py, probe.py, lauf.sh; kein Gate)|Kein Gate und kein Skript unter tools/ ruft es; fehlt es, warnt die Pruefung nur. Die Version ist nicht festgelegt
 timeout|Anwesenheit|optional|manifest:anwesend|Proben unter docs/plan/adr/belege/ (messen.sh; kein Gate)|Kein Gate und kein Skript unter tools/ ruft es; fehlt es, warnt die Pruefung nur. Genutzt wird timeout <sekunden> aus GNU coreutils, jede Version genuegt
 systemd-run|Anwesenheit|optional|manifest:anwesend|Proben unter docs/plan/adr/belege/ (messen.sh; kein Gate)|Kein Gate und kein Skript unter tools/ ruft es; fehlt es, warnt die Pruefung nur. Genutzt werden --user --scope -q -p MemoryMax, jede Version mit Benutzer-Instanz genuegt
+pgrep|Anwesenheit|optional|manifest:anwesend|Paarprobe unter docs/plan/adr/belege/0239/ und lokale Messproben|Nur lokale Proben verwenden -ax zur Erkennung laufender make-Prozesse. Fehlt das Werkzeug, warnt die Pruefung.
+systemctl|Anwesenheit|optional|manifest:anwesend|Paarprobe unter docs/plan/adr/belege/0239/|Der Treiber liest mit --user show die ControlGroup des Scopes. Fehlt das Werkzeug, warnt die Pruefung.
 rmdir|Anwesenheit|pflicht|manifest:anwesend|tools/repo/messbelege.sh|Gibt das leere Mutexverzeichnis frei
 stat|Anwesenheit|pflicht|manifest:anwesend|tools/repo/messbelege.sh, tools/repo/lokaler-stempel.sh|GNU stat -c und --printf lesen Rechte und Art
 realpath|Anwesenheit|pflicht|manifest:anwesend|tools/repo/messbelege.sh, tools/repo/value-form-upgrade.sh, tools/repo/module-origin.sh|GNU realpath -mz normalisiert auch fehlende Restpfade, -e verlangt die Datei

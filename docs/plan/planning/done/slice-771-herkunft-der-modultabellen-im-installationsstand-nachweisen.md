@@ -327,7 +327,7 @@ bleibt der Eintrag mit `IN_USE`. Einen vorhandenen Bestand übernehmen `make mod
   für `provenEmpty`, [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) sperrt laufende
   Schreiber und Werkzeugläufe aus. Ergänzt sind außerdem
   [slice-610](../open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md),
-  [slice-745](../open/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md),
+  [slice-745](../in-progress/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md),
   [slice-279](../done/slice-279-produktive-rueckfuehrung-anbinden.md),
   [slice-316](../open/slice-316-explizite-archivabschaltung-anbinden.md) und
   [slice-606](../open/slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md).

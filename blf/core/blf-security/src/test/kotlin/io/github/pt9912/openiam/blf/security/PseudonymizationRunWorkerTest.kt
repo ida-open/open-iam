@@ -14,12 +14,33 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertThrows
 
 @Timeout(10)
 internal class PseudonymizationRunWorkerTest {
+
+    /** @spec SPEC-486 Nr. 1 b) Das Backoff ersetzt die Stunde, danach gilt wieder die Stunde. */
+    @Test
+    fun `nach Fehler erfolgt ein neuer Abgleich vor dem Leerlauf`() {
+        val calls = mutableListOf<Long>()
+        val resumed = CountDownLatch(1)
+        val port = BackgroundWorkPort { _, _ ->
+            calls += System.nanoTime()
+            if (calls.size == 1) error("Abgleich gescheitert")
+            resumed.countDown()
+            WorkResult(0, false)
+        }
+        PseudonymizationRunWorker(port, Duration.ofHours(1)).use {
+            it.start()
+            resumed.await()
+        }
+        assertEquals(2, calls.size)
+        assertTrue(calls[1] - calls[0] >= Duration.ofMillis(1600).toNanos())
+    }
+
     /**
      * Der Faden ruft allein `PSEUDONYMIZATION_RUN` für alle Mandanten auf, setzt nach einem Ausfall fort und hält
      * dessen Fehlercode fest. Nach `close` ist er beendet.

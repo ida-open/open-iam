@@ -62,8 +62,11 @@ internal class AbgleichWelt {
         keys: PseudonymKeyProvider, records: RecordStore = welt.records, unit: UnitOfWork = welt.unit,
         interval: Duration = PseudonymKeyWork.PSEUDONYM_KEY_CHECK_INTERVAL,
         tenants: TenantRegistry = welt.tenants, counters: CounterStore = welt.counters, clock: Clock = Clock { now },
+        checks: TenantFailureChecks? = null,
     ) = PseudonymKeyWork(
-        unit, tenants, counters, records, TYPES, keys, welt.writer, clock, { ready }, interval,
+        unit, checks?.failing(tenants) ?: tenants,
+        counters, records, TYPES, keys, welt.writer, clock, { ready }, interval,
+        observability = checks,
     )
 
     /** Ein Abgleich von [tenantId] durch eine frische Instanz mit der Sicht [keys]. */

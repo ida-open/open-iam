@@ -1,31 +1,31 @@
 package io.github.pt9912.openiam.blf.testing
 
-import java.util.UUID
-import io.github.pt9912.openiam.blf.api.RuleVersion
-import io.github.pt9912.openiam.blf.engine.RecalculationRights
-import io.github.pt9912.openiam.blf.engine.ModelRecalculationRights
-import io.github.pt9912.openiam.blf.api.UndeterminedValue
-import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.api.Transaction
-import io.github.pt9912.openiam.blf.api.RightsCheck
-import io.github.pt9912.openiam.blf.api.RightsChangeHandle
-import io.github.pt9912.openiam.blf.api.RightsChangeGuard
-import io.github.pt9912.openiam.blf.api.RightsChange
-import io.github.pt9912.openiam.blf.api.ModelStand
-import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.ActorRecord
-import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
-import io.github.pt9912.openiam.blf.api.StandKey
-import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ModelStand
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RightsChange
+import io.github.pt9912.openiam.blf.api.RightsChangeGuard
+import io.github.pt9912.openiam.blf.api.RightsChangeHandle
+import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.engine.ModelRecalculationRights
+import io.github.pt9912.openiam.blf.engine.RecalculationRights
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
+import java.util.UUID
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -36,6 +36,32 @@ import org.junit.jupiter.api.assertThrows
 
 internal class RecalculationRunnerClaimTest {
     private val tenant = TenantId("rechnen-a")
+
+    /** @spec SPEC-486 Nr. 1 b) Die gescheiterte Prüfung der letzten Lease schreibt den Auftrag nicht fort. */
+    @Test
+    fun `ein fremder Code der letzten Prüfung lässt den Auftrag und die übrigen Mandanten zu`() {
+        val other = TenantId("rechnen-b")
+        val fixture = RecalculationWorkFixture(tenant, other)
+        val first = fixture.enqueue(tenant, 1, fixture.publish(tenant))
+        val exhausted = first.copy(
+            status = RecalculationStatus.IN_PROGRESS,
+            attempts = RecalculationRunner.MAX_RECALC_ATTEMPTS,
+            leaseUntil = fixture.now,
+            leaseVersion = RecalculationRunner.MAX_RECALC_ATTEMPTS.toLong(),
+        )
+        fixture.inTenant(tenant) { tx ->
+            assertTrue(fixture.world.jobs.update(tx, tenant, exhausted, first.leaseVersion))
+        }
+        fixture.enqueue(other, 2, fixture.publish(other))
+        val runner = fixture.runner(2, rights = { _, id ->
+            if (id == tenant) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+            RecalculationRights(null, emptyMap())
+        })
+        val failure = assertThrows<BlfException> { runner.runDue(BackgroundWork.RECALCULATION, WorkScope.AllTenants) }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals(listOf(exhausted), fixture.jobs(tenant))
+        assertEquals(RecalculationStatus.COMPLETED, fixture.jobs(other).single().status)
+    }
 
     /**
      * @spec SPEC-004 j) Wiederholung ohne Wirkung, Vermerk bei Policygrenze und reguläres Ende im Commit

@@ -64,6 +64,8 @@ class EntryViolationTest {
         work(EntryDefect.WORK_ALL_MIXES_TENANTS, "BGW-SC-06"),
         work(EntryDefect.WORK_ALL_STOPS_AT_FAILURE, "BGW-SC-07"),
         work(EntryDefect.WORK_ALL_SWALLOWS_FAILURE, "BGW-SC-07"),
+        work(EntryDefect.WORK_ALL_ONLY_PERSISTENCE, "BGW-SC-07"),
+        work(EntryDefect.WORK_SINGLE_LEAKS_FAILURE, "BGW-SC-07"),
         work(EntryDefect.WORK_ALL_PROCESSED_LAST_ONLY, "BGW-SC-06"),
         work(EntryDefect.WORK_ALL_MORE_LAST_ONLY, "BGW-SC-06"),
         work(EntryDefect.WORK_READY_UNCHECKED, "BGW-SC-08"),

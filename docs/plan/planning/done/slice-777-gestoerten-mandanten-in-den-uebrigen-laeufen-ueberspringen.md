@@ -77,31 +77,31 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Trennung:** Ein scheiternder Mandant hält in keinem der Läufe einen anderen auf, auch nicht durch den Abstand
+- [x] **Trennung:** Ein scheiternder Mandant hält in keinem der Läufe einen anderen auf, auch nicht durch den Abstand
       des Workers; der Aufruf endet dann mit `PERSISTENCE_UNAVAILABLE` (M7, M8, M13 und M15).
-- [ ] **Meldung:** Der Betreiber sieht je Lauf den scheiternden Mandanten mit Code, ohne Inhalt; auch das Log des
+- [x] **Meldung:** Der Betreiber sieht je Lauf den scheiternden Mandanten mit Code, ohne Inhalt; auch das Log des
       `ProvisioningWorker` nennt keinen (M8, M17).
-- [ ] **Anleitung:** `docs/user/auftraege-und-warteschlangen.md` nennt die Meldung für alle Läufe.
+- [x] **Anleitung:** `docs/user/auftraege-und-warteschlangen.md` nennt die Meldung für alle Läufe.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -127,6 +127,18 @@ Aussagen-Berührung steht hier gar nicht.
 | `ProtectedValuesFixture.kt` unter `referenzanwendung/src/durchstich/` | update | Frist in `heldAtCommit`, siehe unten |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `tools/repo/process-proof/soll.tsv`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Sollform, Stempel aus den Läufen |
 
+**Ergänzung der betroffenen Dateien:** In §3 gehören auch die gemeinsame Laufsteuerung in `RetryPace.kt`,
+`WorkBackoff.kt` im Modell, `ProvisioningWorker` samt `IamBackgroundWorkPortTest` und
+`TenantFailureChecks.kt` in `blf-testing` dazu. Die Fälle der Arbeitsschleifen verwenden die vorhandenen
+Aufbauten zur Einspielung und beobachten die Meldungen über den echten Port. `EntryDefect` benennt die
+Verletzungen zu `BGW-SC-07`. `AuditTest`, `FehlerwegeKontoTest` und `PseudonymLaufanlageTest` prüfen die Fehlerkette.
+
+**Ergänzung der betroffenen Dateien:** In §3 gehören auch die gemeinsame Laufsteuerung in `RetryPace.kt`,
+`WorkBackoff.kt` im Modell, `ProvisioningWorker` samt `IamBackgroundWorkPortTest` und
+`TenantFailureChecks.kt` in `blf-testing` dazu. Die Fälle der Arbeitsschleifen verwenden die vorhandenen
+Aufbauten zur Einspielung und beobachten die Meldungen über den echten Port. `EntryDefect` benennt die
+Verletzungen zu `BGW-SC-07`. `AuditTest`, `FehlerwegeKontoTest` und `PseudonymLaufanlageTest` prüfen die Fehlerkette.
+
 **Größe:** etwa 12 Kotlin-Dateien im Hauptquelltext, dazu zwei im Testkit (Schätzung).
 
 **Matrix nach Klassen** (Mandanten A, B und C in `ACTIVE`, aufsteigend nach Kennung, je mit einer fälligen Einheit; die
@@ -145,6 +157,10 @@ Nummern sind die aus [slice-775](../done/slice-775-gestoerten-mandanten-im-proze
 M8 gilt je Lauf: `RECALCULATION`, `RECALCULATION_CATCHUP`, `RULE_ACTIVATION`, `EVENT_PROCESSING`,
 `PSEUDONYMIZATION_RUN` und `PROVISIONING_ORDER`. Fehlt bei M8 (Code) der Stand, ist der Code
 `RULE_SNAPSHOT_UNAVAILABLE`. Drossel, Ursache und Abbruch belegt slice-775 an `TenantRun`.
+
+M15 bindet zwei Fäden im selben Worker. Während der erste eine Gruppe bearbeitet, scheitert die Aktivierung auf dem
+zweiten. Der zweite bleibt in der Neuberechnung gebunden. Der erste hat Restarbeit und muss die Frist der
+gescheiterten Aktivierung bis zum erneuten Aufruf einhalten.
 
 **Satztabelle:**
 
@@ -180,6 +196,16 @@ die Schleife ohne Frist. Vor die Schleife kommt
 
 Die Datei ist eine Testquelle der Stufe E2E und damit ein Auslöser der E2E-Targets. Das ändert hier nichts: Der Slice
 ändert mit der Komposition ohnehin einen.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `IamBackgroundWorkPortTest` „ein anderer Fehler als PERSISTENCE_UNAVAILABLE bei einem Mandanten endet ALL_TENANTS mit diesem Fehler“ | `IamBackgroundWorkPortTest` „ALL_TENANTS meldet den anderen Fehlercode des Mandanten und endet mit PERSISTENCE_UNAVAILABLE“ | Ziel hält alles |
+
+Der Fall prüft den Code des Mandanten an der Ursache und am Signal und den Code des Aufrufs getrennt.
+Die bisherigen Fälle zum fehlgeschlagenen Audit, zum fehlerhaften Übergang und zur Run-Anlage prüfen den
+ursprünglichen Fehler als Ursache des Portfehlers, ihre übrigen Aussagen bleiben.
 
 ## 4. Trigger
 
@@ -229,10 +255,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Form von `TenantRun`:** Passt sie hier nicht, ändert dieser Slice sie samt Prozesskern. — **Ausgang:** bei der
-  Closure.
-- **Bis zu diesem Slice:** In diesen Läufen hält ein Fehler außer `PERSISTENCE_UNAVAILABLE` weiter die Mandanten
-  dahinter auf. — **Ausgang:** bei der Closure.
+- **Form von `TenantRun`** — **Ausgang:** entfallen. `one` und `all` tragen die beiden Aufrufarten.
+  Die Prozessarbeit nutzt dieselbe Schnittstelle.
+- **Fehler eines Mandanten hält folgende Mandanten auf** — **Ausgang:** entfallen. M8 und M13 belegen den
+  Durchlauf bis zum dritten Mandanten trotz des Fehlers beim zweiten. M15 belegt die gemeinsame Wartefrist.
 
 ## 7. Closure-Notiz
 
@@ -248,7 +274,54 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Ergebnis.** Scheitert ein Mandant, bearbeiten die Läufe die übrigen Mandanten weiter. Der Aufrufer erhält
+`PERSISTENCE_UNAVAILABLE`. Zähler und Meldung nennen den ursprünglichen Fehlercode. Die
+[Nachschau](../../../reviews/2026-12-28-slice-777-nachschau.md) schließt F-1, die
+[Nachverifikation](../../../reviews/2026-12-28-slice-777-nachverifikation.md) schließt V-1. Die
+[Validierung](../../../reviews/2026-12-28-slice-777-validierung.md) bestätigt den Betreiberbedarf.
+Der [Erstbericht](../../../reviews/2026-12-28-slice-777-review.md) und die
+[Verifikation](../../../reviews/2026-12-28-slice-777-verifikation.md) belegen beide Lücken.
+Die persönliche Abnahme liegt beim Betreiber. Die Fehlerbehandlung bei `java.lang.Error` folgt mit
+[slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+
+Auf `main` bestand `make gates` auf `ac70df6ab` mit Exit 0.
+
+**Abschlussläufe.** Auf `0b38c7447` endeten `make gates spec-abdeckung stempel-check` und danach
+`make integration-test` mit Exit 0. Die erneute Prüfung mit `make stempel-check spec-abdeckung` bestätigte alle
+Stempel. `b0eb2d31f` trägt die drei erneuerten Integrationsstempel und die Matrix.
+
+| Target | Commit | Exit | Laufzeit |
+|---|---|---|---|
+| `make e2e-embedded` | `b0eb2d31f` | 0 | 1361,512 s |
+| `make keycloak-e2e-embedded` | `ac70df6ab` | 0 | 184 s |
+
+Von `b0eb2d31f` bis `ac70df6ab` änderten sich `harness/README.md` und `harness/sensors/test.md`.
+Beide beschreiben die Unit-Fälle zur Mandantentrennung und zum Backoff. Damit gilt die Ausnahme
+aus `SPEC-542` Anm. 10 Nr. 6.
+
+Der Host hat 20 logische CPUs und 31 GiB RAM. Nach Abzug von zwei Kernen und 2 GiB blieben 18 Kerne und
+29 GiB. Embedded prüfte 392 Fälle mit 300 % CPU, 3 GiB RAM, 0 Swap und 3600 s Zeitlimit. PostgreSQL erhielt
+200 % und 1 GiB, jedes der vier Archivdienste 100 % und 512 MiB. Embedded teilte das Zeitfenster abschnittsweise
+mit den Embedded-Proben von slice-736, der Integration von slice-739 und dessen Embedded-Lauf.
+Die Arbeitsbäume, Gradle-Verzeichnisse und Compose-Projekte waren getrennt.
+Keycloak fuhr 15 Fälle mit 300 % CPU, 3 GiB RAM, 0 Swap und 3600 s Zeitlimit. Zum Prozess kamen PostgreSQL mit
+200 % und 1 GiB, Keycloak mit 200 % und 1536 MiB und zwei Archive mit je 100 % und 512 MiB. Parallel liefen
+`make test` in der Mutationskopie von slice-446 und `make gates spec-abdeckung` in slice-739.
+Der E2E-Beleg folgt [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)
+und [ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md).
+
+Die [Messung](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-777.md)
+zu `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` geht in die Abwägung von T3 ein.
+Die Closure von [wave-004-kern](../wave-004-kern.md) prüft T3 und die drei Paarungen.
+
+**Steering-Loop.** Die
+[Beobachtung](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-777.md)
+zu `BEO-ALL/tragende-stelle-ohne-fall` betrifft die Wahl von Faden und Aufrufart.
+Der Fall zu M15 bindet den zweiten Faden nach dem Fehlschlag. Nur der erste Faden kann die Arbeit erneut aufrufen.
+Der Fall zu M8 löst den Schemafehler im Einzelaufruf aus und prüft Zähler, Meldung, Ursache und Portcode getrennt.
+
+**Lerneintrag.** Die Mutation einer gemeinsamen Frist braucht einen Fehler in einem Faden und den erneuten
+Aufruf im anderen. Die Mutationen von Zähler und Meldung treffen jeden Geltungsbereich einzeln.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

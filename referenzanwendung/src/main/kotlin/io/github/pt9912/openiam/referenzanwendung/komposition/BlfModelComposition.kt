@@ -140,6 +140,7 @@ class BlfModelComposition(
     val ruleActivation = RuleActivationWork(
         unitOfWork, tenants, jobs, store, catalog::activationStand, clock, counters, initialized::get, audit,
         groupSize = eventCausesCleanupBatchSize,
+        observability = engineObservability,
     )
     private val stands = RuleStands(
         workerCatalog(catalog), ProcessDeclarations(emptyList()), engineLimits, engineObservability, clock,
@@ -172,12 +173,14 @@ class BlfModelComposition(
     val recalculation = RecalculationRunner(
         unitOfWork, tenants, jobs, store, stands, objects, clock, counters, rights, provenanceOutbox = outbox,
         relations = relations,
+        observability = engineObservability,
     )
 
     /** Ohne Prozesskern und Messaging-Adapter setzt die Arbeit allein `handledAt` (SPEC-440 Nr. 6 h)). */
     val eventProcessing: BackgroundWorkPort = EventProcessing(
         unitOfWork, tenants, counters, outbox, audit, clock, initialized::get, brokerBound = false, waiting = null,
         groupSize = eventCausesCleanupBatchSize,
+        observability = engineObservability,
     )
 
     /** Worker dieses Replikats; gestartet wird er vom Aufrufer. */

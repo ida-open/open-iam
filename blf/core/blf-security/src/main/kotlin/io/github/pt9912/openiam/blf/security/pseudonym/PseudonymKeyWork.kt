@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -24,6 +25,8 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.FrameworkLog
+import io.github.pt9912.openiam.blf.model.TenantRun
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
@@ -48,7 +51,12 @@ class PseudonymKeyWork(
     private val clock: Clock,
     private val initialized: () -> Boolean,
     private val interval: Duration = PSEUDONYM_KEY_CHECK_INTERVAL,
+    observability: ObservabilityPort? = null,
 ) : BackgroundWorkPort {
+    private val tenantRun = TenantRun(
+        FrameworkLog(observability, clock, PseudonymKeyWork::class.java.name), clock, "blf.work.tenant.failed",
+    )
+
     private val reconciliation = PseudonymKeyReconciliation(
         RecordPseudonymKeyStore(records), PseudonymizationRunRecords(records, types, clock), audit, clock,
     )
@@ -64,7 +72,9 @@ class PseudonymKeyWork(
             throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
         }
         return when (scope) {
-            is WorkScope.Tenant -> single(scope.tenantId)
+            is WorkScope.Tenant -> tenantRun.one("PSEUDONYMIZATION_RUN", scope.tenantId) {
+                single(it)
+            }
             WorkScope.AllTenants -> allTenants()
             WorkScope.Installation ->
                 throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")
@@ -80,19 +90,10 @@ class PseudonymKeyWork(
     private fun allTenants(): WorkResult {
         val open = execute(TransactionScope.Installation) { tenants.list(it, null) }.filter { it.reconcilable() }
         reconciledAt.keys.retainAll(open.mapTo(HashSet(), Tenant::tenantId))
-        var processed = 0
-        var failed = false
-        for (tenant in open) {
-            if (Thread.currentThread().isInterrupted) break
-            try {
-                if (reconcileDue(tenant)) processed++
-            } catch (failure: BlfException) {
-                if (failure.code != ErrorCode.PERSISTENCE_UNAVAILABLE) throw failure
-                failed = true
-            }
+        val byId = open.associateBy(Tenant::tenantId)
+        return tenantRun.all("PSEUDONYMIZATION_RUN", byId.keys.toList()) { tenantId ->
+            WorkResult(if (reconcileDue(byId.getValue(tenantId))) 1 else 0, false)
         }
-        if (failed) throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
-        return WorkResult(processed, false)
     }
 
     /**

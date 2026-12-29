@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
+import io.github.pt9912.openiam.blf.engine.adapter.driving.RetryPace
 import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
@@ -25,6 +26,110 @@ import org.junit.jupiter.api.io.TempDir
 
 @Timeout(10)
 internal class RecalculationWorkerTest {
+    /** @spec SPEC-486 Nr. 1 b) Die Frist der gescheiterten Aktivierung gilt auch für den anderen Faden. */
+    @Test
+    fun `der erste Faden beachtet nach seiner Gruppe das Backoff des zweiten`() {
+        val first = AtomicReference<Thread>()
+        val inGroup = CountDownLatch(1)
+        val failed = CountDownLatch(1)
+        val retried = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val times = mutableListOf<Long>()
+        val activation = BackgroundWorkPort { _, _ ->
+            when {
+                first.compareAndSet(null, Thread.currentThread()) -> Unit
+                Thread.currentThread() !== first.get() -> {
+                    inGroup.awaitUntilReleased()
+                    times += System.nanoTime()
+                    error("Aktivierung gescheitert")
+                }
+                else -> {
+                    times += System.nanoTime()
+                    retried.countDown()
+                }
+            }
+            WorkResult(0, false)
+        }
+        val port = BackgroundWorkPort { _, _ ->
+            if (Thread.currentThread() === first.get()) {
+                inGroup.countDown()
+                failed.awaitUntilReleased()
+                WorkResult(1, times.size == 1)
+            } else {
+                failed.countDown()
+                release.awaitUntilReleased()
+                WorkResult(0, false)
+            }
+        }
+        RecalculationWorker(port, threads = 2, idleWait = Duration.ofHours(1), activation = activation).use {
+            it.start()
+            retried.await()
+        }
+        assertEquals(2, times.size)
+        assertTrue(times[1] - times[0] >= Duration.ofMillis(1600).toNanos())
+    }
+
+    /** @spec SPEC-486 Nr. 1 b) Während die gescheiterte Arbeit wartet, läuft eine andere Gruppe weiter. */
+    @Test
+    @Timeout(45)
+    fun `jede Arbeit wartet bei Fehler höchstens das Backoff auch bei großem Abstand`() {
+        for (work in listOf(
+            BackgroundWork.RECALCULATION, BackgroundWork.RECALCULATION_CATCHUP,
+            BackgroundWork.RULE_ACTIVATION, BackgroundWork.EVENT_PROCESSING,
+        )) {
+            val repeated = CountDownLatch(1)
+            val finished = CountDownLatch(1)
+            val calls = mutableListOf<Long>()
+            val progress = mutableListOf<Int>()
+            val busy = if (work == BackgroundWork.RECALCULATION) BackgroundWork.EVENT_PROCESSING
+                else BackgroundWork.RECALCULATION
+            var groups = 0
+            val port = BackgroundWorkPort { type, _ ->
+                when (type) {
+                    work -> {
+                        calls += System.nanoTime()
+                        progress += groups
+                        if (calls.size == 1) error("Aufruf fehlgeschlagen")
+                        repeated.countDown()
+                        WorkResult(0, false)
+                    }
+                    busy -> {
+                        if (++groups == 4) finished.countDown()
+                        WorkResult(1, groups < 4)
+                    }
+                    else -> WorkResult(0, false)
+                }
+            }
+            val hour = Duration.ofHours(1)
+            RecalculationWorker(port, 1, hour, port, port, hour, port).use {
+                it.start()
+                finished.await()
+                repeated.await()
+            }
+            assertEquals(2, progress.size, work.name)
+            assertTrue(progress.last() >= 4, work.name)
+            assertTrue(calls[1] - calls[0] >= Duration.ofMillis(1600).toNanos(), work.name)
+        }
+    }
+
+    /** @spec SPEC-486 Nr. 1 b) Der früh begonnene Aufruf kann nach dem Fehler des anderen Fadens noch Rest melden. */
+    @Test
+    fun `ein spaeter Rest hebt das Backoff des zweiten Fadens nicht auf`() {
+        var time = 0L
+        val pace = RetryPace(Duration.ofHours(1), now = { time })
+        val early = checkNotNull(pace.begin(false))
+        val failing = checkNotNull(pace.begin(false))
+        pace.finish(failing, null)
+        pace.finish(early, true)
+        val pause = pace.shorten(Duration.ofHours(1))
+        assertTrue(pause in Duration.ofMillis(1600)..Duration.ofMillis(2400))
+        time += pause.toNanos() - 1
+        assertEquals(null, pace.begin(false))
+        time++
+        pace.finish(checkNotNull(pace.begin(false)), false)
+        assertEquals(Duration.ofHours(1), pace.shorten(Duration.ofHours(1)))
+    }
+
     private data class Call(val binding: BackgroundWork, val work: BackgroundWork, val scope: WorkScope)
 
     /**
