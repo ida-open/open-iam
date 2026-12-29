@@ -380,7 +380,8 @@ dasteht.
   überspringen). Er entfernt auch den Satz dazu in `docs/user/komposition.md`.
 - Die vergebenen Namen in `DeklarierteEreignistypen` sind eine Abschrift von `SPEC-465` Nr. 4, und kein Lauf vergleicht
   beide (F-3 des Code-Reviews vom 2026-12-24). Vorgeschlagener Träger:
-  [slice-738](../in-progress/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md), dessen Reader alle Typen
+  [slice-738](../in-progress/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md),
+  dessen Reader alle Typen
   derselben Tabelle führt. Hier entsteht dafür nichts. **Ausgang:** weiter offen, übernommen von slice-738: Dessen DoD
   und Zelle F9 halten die Menge in beide Richtungen gegen die Spezifikation.
 
@@ -443,7 +444,8 @@ Urheber gehen mit: Auch über ein erzeugtes Ereignis verschafft sich niemand sel
   - `slice-775`: gestörter Mandant im Prozess-Worker.
   - [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md):
     Auslöser auf deklarierte Typen,
-    Regel gegen Kreise. [slice-738](../in-progress/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md):
+    Regel gegen Kreise.
+    [slice-738](../in-progress/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md):
     übrige Framework-Ereignisse und F-3.
   - [slice-737](../done/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md):
     übrige Teilfälle von `POL-E2E-033`.
