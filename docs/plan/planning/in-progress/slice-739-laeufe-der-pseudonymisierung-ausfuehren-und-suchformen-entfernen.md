@@ -14,7 +14,7 @@ Boundary „Löschen und Vernichten“) ·
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md)
 
-**Berührte Spec-Stellen:** `SPEC-240` Nr. 1 bis 3 · `SPEC-241` Nr. 2 · `SPEC-004` ·
+**Berührte Spec-Stellen:** `SPEC-240` Nr. 1 bis 4 · `SPEC-241` Nr. 2 · `SPEC-004` ·
 `SPEC-213` · `SPEC-242` (`PSEUDO-E2E-008`, `-012`) · `SPEC-248` (Träger nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md))
 · `SPEC-443` · `SPEC-484` ·
@@ -142,6 +142,11 @@ Integration in der PostgreSQL-Einheit, E2E in `make e2e-embedded`. B19 und B7a p
 Jeder Prüffall trägt je `@spec`-Zeile eine Kennung. B9 ordnet den Teilfall der Mandantensperre über `BGW-SC-04`
 zu. B7 wechselt die Fehlerart vor dem letzten Versuch in beiden Richtungen.
 
+B14 prüft die Freigabe je Version zusätzlich mit dem bestehenden Fall „die Zahl der Verweise folgt den Versionen
+und das Löschen gibt sie frei“ in `ProtectedValuesDurchstichTest`. In `pin` tragen vier Versionen das geteilte Token,
+die fünfte ein eigenes Token und die sechste keines. Beim Löschen sinkt `refCount` des geteilten Tokens von 5 auf 1.
+Der Eintrag des eigenen Tokens entfällt. Eine Freigabe je Token und Objekt lässt vier Verweise auf das geteilte Token.
+
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | B1 | Gruppengröße 2; 3 geltende Formen, 2 je Wert; zweiter Schlüssel daneben | `processed` 2, 4, 5, dann `COMPLETED`; `total` fehlt; Formen des anderen Schlüssels bleiben | Unit | Ende nach der geltenden Ablage; Zählung in Objekten |
@@ -173,7 +178,7 @@ zu. B7 wechselt die Fehlerart vor dem letzten Versuch in beiden Richtungen.
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-240` Nr. 1: `release` je Version, letzte Referenz entfernt den Eintrag, Formen entfernt, Scanner | B14 |
+| `SPEC-240` Nr. 1: `release` je Version, letzte Referenz entfernt den Eintrag, Formen entfernt, Scanner | B14 in `PseudonymPurgeDurchstichTest` und für die Freigabe je Version in `ProtectedValuesDurchstichTest` |
 | Nr. 2: erneute Löschung nach dem Restore | Ausnahme: gebaut; Träger ist der Löschweg nach dem Restore |
 | Nr. 2: erster Abgleich erfasst die Vernichtung erneut und legt die Läufe an, ohne nach Formen zu fragen | B13a, B13b |
 | Nr. 2: kein eigener Schritt im Restore | B13d; Probe: der Diff ändert den Restore nicht |
