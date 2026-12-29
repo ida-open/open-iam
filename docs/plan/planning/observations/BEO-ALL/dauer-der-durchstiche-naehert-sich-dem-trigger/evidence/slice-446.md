@@ -4,4 +4,4 @@
   Die Wellen-Closure wägt T3 aus [ADR-0101](../../../../../adr/0101-abdeckungsziel-allein-an-make-test.md)
   erneut ab.
 **Quelle:**
-[§7](../../../../in-progress/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)
+[§7](../../../../done/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)

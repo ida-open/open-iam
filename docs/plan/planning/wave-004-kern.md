@@ -65,7 +65,7 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-777](done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) §7 belegt 1546 Sekunden.
   [slice-739](done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) §7
   belegt 1730 Sekunden.
-  [slice-446](in-progress/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) §7
+  [slice-446](done/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) §7
   belegt 1704 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
 - Das Trigger-Audit prüft auch [ADR-0225](../adr/0225-leserecht-des-connectors-belegen.md) (erster
   Re-Evaluierungs-Trigger: ein Ziel, an dem keiner der drei Wege möglich ist). Anlass war SR Linux: Gelten dort Rollen,
@@ -152,7 +152,7 @@ vergessen wird.
 | [slice-798](open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) | Mandantenkontext, Mandantengrenze und Leserechte im E2E belegen | SPEC-057, SPEC-085, SPEC-126, SPEC-300 |
 | [slice-304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Regelprüfung und Simulation an der Laufzeit anbinden | SPEC-025, SPEC-033, SPEC-456 |
 | [slice-568](open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) | Rechte und Prüfreaktionen der Objektpfade der Engine bauen | SPEC-440, SPEC-388, SPEC-386, SPEC-366 |
-| [slice-446](in-progress/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) | Zehn Festlegungen in blf-testing einschließlich Vertragsbericht und Prüfzeit der Vormerkungen | SPEC-443, SPEC-357, SPEC-336, SPEC-087, SPEC-236, SPEC-120, SPEC-235, SPEC-440, SPEC-455, SPEC-429, SPEC-299, SPEC-450, SPEC-388, SPEC-424, SPEC-315, SPEC-454, SPEC-304, SPEC-386, SPEC-081, SPEC-542, SPEC-041 |
+| [slice-446](done/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) | Zehn Festlegungen in blf-testing einschließlich Vertragsbericht und Prüfzeit der Vormerkungen | SPEC-443, SPEC-357, SPEC-336, SPEC-087, SPEC-236, SPEC-120, SPEC-235, SPEC-440, SPEC-455, SPEC-429, SPEC-299, SPEC-450, SPEC-388, SPEC-424, SPEC-315, SPEC-454, SPEC-304, SPEC-386, SPEC-081, SPEC-542, SPEC-041 |
 | [slice-782](done/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) | Handelnden und Zeichen der Freigeberschlüssel prüfen | SPEC-336, SPEC-128 |
 | [slice-743](done/slice-743-freigabeschluessel-der-installation-uebernehmen.md) | Freigabeschlüssel der Installation übernehmen | SPEC-336, SPEC-446, SPEC-352, SPEC-354 |
 | [slice-745](in-progress/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) | Abweisungen am Aussteller erfassen und begrenzen | SPEC-300, SPEC-352, SPEC-446, SPEC-486, [ADR-0093](../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md) |
