@@ -211,7 +211,7 @@ internal class ProtectedValidationTest : ProcessValidationFixture(ValidationData
         }
         assertEquals(1, data.views)
         val source = first.id to old.form
-        assertEquals(listOf(source, second.id to changed.form, source, source), data.reads)
+        assertEquals(listOf(source, source, second.id to changed.form, source, source), data.reads)
     }
 
     /**

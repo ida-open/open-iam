@@ -337,13 +337,7 @@ class GeschuetzteBerechnungTest {
             val local = seed(app, registry, token, same)
             app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
             seen.clear()
-            fun update() = app.unitOfWork.execute(TransactionScope.Tenant(id)) { tx ->
-                val handler = app.objectCommands().single { it.commandType == "UPDATE_OBJECT" }
-                val command = ProcessCommandContext(id, ProcessRef("probe", "apply", "1"), UUID(0, 7),
-                    "change", "change", null, CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()), "check")
-                handler.execute(tx, command, mapOf("typeId" to TypedValue.Text("comparison"),
-                    "objectId" to TypedValue.Text(local.toString()), "properties.answer" to TypedValue.Bool(true)))
-            }
+            fun update() = applyAnswer(app, local)
             when {
                 destroyed -> assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> { update() }.code)
                 same -> assertEquals(ErrorCode.VALIDATION_RULE_REJECTED.name,
@@ -357,6 +351,15 @@ class GeschuetzteBerechnungTest {
             assertEquals(TypedValue.Bool(true).takeUnless { same }, stored.properties["answer"])
         }
     }
+
+    private fun applyAnswer(app: Basiskomposition, local: UUID) =
+        app.unitOfWork.execute(TransactionScope.Tenant(id)) { tx ->
+            val handler = app.objectCommands().single { it.commandType == "UPDATE_OBJECT" }
+            val command = ProcessCommandContext(id, ProcessRef("probe", "apply", "1"), UUID(0, 7),
+                "change", "change", null, CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()), "check")
+            handler.execute(tx, command, mapOf("typeId" to TypedValue.Text("comparison"),
+                "objectId" to TypedValue.Text(local.toString()), "properties.answer" to TypedValue.Bool(true)))
+        }
 
     private fun seed(app: Basiskomposition, registry: TypeRegistry, token: Boolean, same: Boolean = true): UUID {
         val snapshot = checkNotNull(registry.snapshot("comparison"))
