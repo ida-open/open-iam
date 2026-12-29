@@ -69,7 +69,7 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   belegt 1704 Sekunden.
   [slice-563](done/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) §7
   belegt 1735 Sekunden.
-  [slice-168](in-progress/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) §7
+  [slice-168](done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) §7
   belegt 1651 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
 - Das Trigger-Audit prüft auch [ADR-0225](../adr/0225-leserecht-des-connectors-belegen.md) (erster
   Re-Evaluierungs-Trigger: ein Ziel, an dem keiner der drei Wege möglich ist). Anlass war SR Linux: Gelten dort Rollen,
@@ -126,7 +126,7 @@ vergessen wird.
 | [slice-641](done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | Offene Positionen auf der Ereignisgrundlage behandeln | SPEC-401 |
 | [slice-787](open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) | Pseudonymisierte Werte auf der Ereignisgrundlage | SPEC-401, SPEC-238, SPEC-242, SPEC-457 |
 | [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
-| [slice-168](in-progress/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) | Szenarien der Rückführung mit dem Kern und im E2E | SPEC-239, SPEC-242, SPEC-484 |
+| [slice-168](done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) | Szenarien der Rückführung mit dem Kern und im E2E | SPEC-239, SPEC-242, SPEC-484 |
 | [slice-795](open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) | Läufe der Pseudonymisierung mit dem Kern und im E2E belegen | SPEC-239, SPEC-241, SPEC-242 |
 | [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Speichervertrag für die Bestätigung von Ständen mit unbekannten Urhebern | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
 | [slice-642](open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) | Urheber über berechnete Attribute zählen | SPEC-401, SPEC-004 |
@@ -327,7 +327,7 @@ vergessen wird.
   [`slice-153`](done/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)
   (Prüfwert-Fall `MSG-CT-15` und Szenarien an `MessageIntakePort`, `ProcessStepPort` und
   `ProcessInstanceQueryPort`),
-  [`slice-168`](in-progress/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md)
+  [`slice-168`](done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md)
   (Szenarien an `ReidentificationPort` mit Double und Kern sowie Rückführung in der Basiskomposition) und
   [`slice-181`](done/slice-181-objectcomponent-delete-list-und-relationen-umsetzen-szenarien-ocp-und-oqp.md)
   (Umsetzung von `delete`, `list` und den Relationen in `ObjectComponent`, Szenarien `OCP` und `OQP`, verwaltete
