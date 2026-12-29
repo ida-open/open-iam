@@ -64,6 +64,7 @@ class ProzessEreignisDurchstichTest {
                 assertEquals(StepOutcome.STEPPED, app.processes.step(claimed))
             })
             assertTrue(waited)
+            assertEquals(0, overlap.deadlockCount())
             val locks = overlap.secondLocks()
             assertEquals("blf_process_correlation", locks.first(), locks.toString())
             assertTrue("blf_process_instance" in locks, locks.toString())
@@ -268,6 +269,8 @@ class ProzessEreignisDurchstichTest {
         "step_attempts, awaited, causes FROM blf_process_instance WHERE tenant_id = ?", tenant.value) {
         it.getString(1) to Waiting(it.getString(2), it.getLong(3), (JsonReader.read(it.getString(4)) as List<*>).size,
             CauseSetCodec.read(it.getString(5)).actors.map { actor -> actor.principalId }.toSet())
+    }.also { rows ->
+        assertEquals(rows.size, rows.distinctBy { it.first }.size, rows.toString())
     }.toMap()
 
     /** Zahl der festgehaltenen Ereignisse eines deklarierten Typs. */
