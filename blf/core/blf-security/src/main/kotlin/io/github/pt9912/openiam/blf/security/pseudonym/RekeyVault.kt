@@ -103,7 +103,7 @@ internal class RekeyVault(
 
     private fun migrateEntry(
         tx: Transaction, context: AttributeContext, id: UUID, token: String, stock: RekeyStock,
-    ): Boolean = pseudonymOperation {
+    ): Boolean = pseudonymOperation(propagateInterruption = true) {
         val bound = checkNotNull(vault)
         val entry = bound.getForUpdate(tx, context.tenantId, context, token) ?: invalid(context, id)
         if (entry.context != context || entry.token != token || entry.refCount <= 0) invalid(context, id)

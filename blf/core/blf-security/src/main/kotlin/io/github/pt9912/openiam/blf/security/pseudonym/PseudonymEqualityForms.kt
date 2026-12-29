@@ -174,12 +174,16 @@ class PseudonymEqualityForms(
 
 internal class MacStock(val active: String, val keys: Map<String, PseudonymKeyState>)
 
-internal inline fun <T> pseudonymOperation(operation: () -> T): T = try {
+/** Die Hintergrundarbeit reicht den Abbruch unverändert an TenantRun weiter (SPEC-486 Nr. 1 b)). */
+internal inline fun <T> pseudonymOperation(
+    propagateInterruption: Boolean = false, operation: () -> T,
+): T = try {
     operation()
 } catch (failure: TransactionFailed) {
     throw failure
 } catch (failure: ScopeViolation) {
     throw failure
-} catch (_: Exception) {
+} catch (failure: Exception) {
+    if (propagateInterruption && failure is InterruptedException) throw failure
     throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
 }

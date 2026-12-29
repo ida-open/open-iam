@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ClearValue
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.PseudonymizationRunStatus
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -8,6 +11,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class RekeyEntriesTest {
     /**
@@ -58,6 +62,8 @@ class RekeyEntriesTest {
 
     /**
      * C4 und C18 · Ein Objekt mit lesbaren und verlorenen Einträgen zählt in beiden Mengen.
+     * Nach der Reparatur durch Objekt 4 führt der Port den Wert des ursprünglichen Objekts 1 wieder zurück.
+     * @spec SPEC-237 Nr. 5
      * @spec SPEC-241 Nr. 2 b), e), f)
      * @spec SPEC-236 Nr. 7 c)
      * @spec SPEC-239 Nr. 7 b)
@@ -93,11 +99,12 @@ class RekeyEntriesTest {
                 assertEquals("v0", now.sealKeyId)
                 assertTrue(original.sealed.contentEquals(now.sealed))
             }
+            assertEquals(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE, assertThrows<BlfException> { recover(1) }.code)
             val repaired = checkNotNull(put(4, "synthetic-1"))
             assertEquals(old.first().token, repaired)
             val fresh = entry(repaired)
             assertEquals("v2", fresh.sealKeyId)
-            assertEquals("synthetic-1", keys.open(owner, fresh.sealKeyId, fresh.sealed, associatedData).decodeToString())
+            assertEquals(ClearValue("synthetic-1"), recover(1))
         }
     }
 

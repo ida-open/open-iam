@@ -553,6 +553,8 @@ Fälligkeit, Grenzen des Abstands, gleichzeitige Aufrufe und Unterbrechen. `Pseu
 
 `RekeyProgressTest`, `RekeyAttemptTest` und `RekeyEntriesTest` prüfen Gesamtzahl, Fortschritt, Wiederaufnahme,
 Schlüsselabweichung, Quarantänegrund, mehrere Versionen und das Ereignis je Lauf des Migrationsauftrags.
+Der Abbruch während der Gruppe lässt den nächsten Mandanten unberührt. Nach Reparatur eines unlesbaren Eintrags
+durch ein anderes Objekt prüft der Rückführungsport den ursprünglichen Wert mit Antrag und Freigabe.
 `PseudonymViolationTest` erkennt den Verlust von `unreadable` beim Fortsetzen. · seit slice-740
 
 `PurgeGroupsTest` prüft die Löschgruppen je Mandant und Schlüssel, Fortschritt, Gruppengrenze, Wiederholung,

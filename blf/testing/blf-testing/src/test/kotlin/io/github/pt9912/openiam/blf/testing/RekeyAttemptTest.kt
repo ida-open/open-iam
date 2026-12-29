@@ -3,13 +3,52 @@ package io.github.pt9912.openiam.blf.testing
 import io.github.pt9912.openiam.blf.api.PseudonymizationRunStatus
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TypedValue
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 class RekeyAttemptTest {
+    /**
+     * C6a · Nach der Übernahme unterbricht ein Port die Gruppe. Der nächste Mandant ist ebenfalls fällig.
+     * @spec SPEC-486 Nr. 1 b)
+     * @spec SPEC-241 Nr. 2 a), b)
+     */
+    @Test
+    fun `nach Fadenabbruch in der Gruppe bleibt der nächste Mandant unberührt`() {
+        for (operation in listOf("getForUpdate", "open", "mac", "seal", "reseal")) with(RekeyWorld()) {
+            val token = checkNotNull(put(1))
+            val original = entry(token)
+            rotate()
+            val next = nextTenant()
+            val before = source.runs(next)
+            assertEquals(TypedValue.Text("PENDING"), before.single()["status"])
+            val failure = InterruptedException(operation)
+            beforeCall = { if (it == operation) throw failure }
+            val caught = try {
+                assertThrows<InterruptedException> { all() }
+            } finally {
+                assertTrue(Thread.interrupted(), operation)
+            }
+            assertSame(failure, caught)
+            assertEquals(setOf(owner), queried)
+            assertEquals(before, source.runs(next))
+            assertEquals(PseudonymizationRunStatus.RUNNING, current().status)
+            assertEquals(1L, attempts())
+            assertEquals(0L, current().processed)
+            assertNull(current().total)
+            assertTrue(original.sealed.contentEquals(entry(token).sealed))
+            beforeCall = {}
+            advance()
+            all()
+            assertEquals(PseudonymizationRunStatus.COMPLETED, current().status)
+            assertEquals(TypedValue.Text("COMPLETED"), source.runs(next).single()["status"])
+        }
+    }
+
     /**
      * C6 · Jedes Mal übernimmt die Instanz mit vollständigem Bestand und abweichender aktiver Kennung.
      * @spec SPEC-241 Nr. 2 b)
