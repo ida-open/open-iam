@@ -34,8 +34,18 @@ Die Ausgangsfassung von `spec/specification.md` entspricht `ba0d7988e` auf `main
   und [ARC-101](../../spec/architecture.md#arc-101).
 - Maßgeblich sind [ADR-0093](../plan/adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md)
   und [ADR-0023](../plan/adr/0023-audit-aufbewahrung-und-manipulationserkennung.md). Für die Abgrenzung der
-  Komponenten und Nachweise sind ADR-0016, ADR-0048, ADR-0050, ADR-0087, ADR-0102, ADR-0111, ADR-0112,
-  ADR-0145, ADR-0227 und ADR-0237 berücksichtigt. `AGENTS.md` §§3 bis 6 und `harness/README.md`.
+  Komponenten und Nachweise sind
+  [ADR-0016](../plan/adr/0016-identity-provider-und-provisioning-connector-integration.md),
+  [ADR-0048](../plan/adr/0048-zuordnung-der-principals-zweite-person-und-startzustand.md),
+  [ADR-0050](../plan/adr/0050-regelpakete-unterschriften-bindung-und-reihenfolge.md),
+  [ADR-0087](../plan/adr/0087-abweichender-aussteller-erst-mit-ereignis-in-der-kette-des-mandanten.md),
+  [ADR-0102](../plan/adr/0102-teststufen-unit-integration-e2e.md),
+  [ADR-0111](../plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md),
+  [ADR-0112](../plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md),
+  [ADR-0145](../plan/adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md),
+  [ADR-0227](../plan/adr/0227-nachrichten-eines-gesperrten-mandanten.md) und
+  [ADR-0237](../plan/adr/0237-eintrag-der-auswahlliste-ohne-treffer.md) berücksichtigt.
+  `AGENTS.md` §§3 bis 6 und `harness/README.md`.
 - Volltextsuche in der Spezifikation nach `SPEC-352`, `IssuerRejection`, `ISSUER_REJECTION`,
   `blf_installation_issuer_rejection`, `window_(start|end|limit)`, `over_(from|to|count)`, `summary_due_at`,
   `rejectionSummary`, `Zeitbereich`, `Uhren der Instanzen`, `zurückspring`, `Rücksprung`, `CLK-CT`,
@@ -91,7 +101,8 @@ Keine.
 ## Verdikt
 
 **Merge-blockierend:** nein für die Spezifikationsänderung. Sie präzisiert die technische Fensterzuordnung
-und den gemessenen Zeitbereich. Die fachliche Zusage und die Entscheidung aus ADR-0093 bleiben unverändert.
+und den gemessenen Zeitbereich. Die fachliche Zusage und die Entscheidung aus
+[ADR-0093](../plan/adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md) bleiben unverändert.
 
 **Übergabe:** An den Implementer von slice-745. Die Befunde des Code-Reviews bleiben bis zur unabhängigen
 Nachschau am korrigierten Diff offen.
