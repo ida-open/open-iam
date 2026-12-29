@@ -176,19 +176,19 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
   Spezifikation die Reaktion nennt, steht sie in `spec/specification.md` (`SPEC-443`, `SPEC-357`, `SPEC-336`,
   `SPEC-087`, `SPEC-236`, `SPEC-120`, `SPEC-235`, `SPEC-440`, `SPEC-455`, `SPEC-429`, `SPEC-299`, `SPEC-388`,
   `SPEC-454`), ohne ADR und Slice im Text.
-- [ ] Angleichung: Hauptcode und Fälle stimmen mit der Festlegung je Nummer überein; je Nummer trägt der Fall den Tag
+- [x] Angleichung: Hauptcode und Fälle stimmen mit der Festlegung je Nummer überein; je Nummer trägt der Fall den Tag
       der geprüften Stelle. Nr. 6 hält den in §1 beschriebenen Zwischenstand im KDoc. Eine Mutation je geänderter
       Reaktion wird in einem eigenen Arbeitsbaum rot gesehen.
-- [ ] Nr. 9 ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt alle
+- [x] Nr. 9 ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt alle
   E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit.
-- [ ] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -372,34 +372,128 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Nr. 9 ändert `blf-api` (Signatur von `planned`) und den Hauptcode von `blf-policy` und `open-iam-access`; dann
-  ändern sich die Stempel jeder Einheit, die diese Module im Klassenpfad nennt.
-- Nr. 1, 4, 7, 8, 9 und 10 ändern `blf/testing/blf-testing/src/main/` oder die Doubles; dann ändern sich die Stempel
-  der Einheiten, die `blf-testing` im Klassenpfad nennen.
-- Nr. 5 und [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md)
-  (Nr. 2 und
-  Nr. 13) ändern dieselbe Stelle `SPEC-236` Nr. 5; getrennt entschieden, widersprächen sie sich. Gemeinsam
-  festgelegt in `SPEC-236` Nr. 5 und Nr. 8 (slice-558).
-- Nr. 2 und
+- **Nr. 9, veraltete Stempel nach dem Wechsel von `planned` — entfallen.** Die Testläufe auf beiden JDKs
+  erfassten den geänderten Klassenpfad von `blf-api`, `blf-policy` und `open-iam-access`. Der Vergleich mit
+  den Eingängen des gemeinsamen Stands und `make stempel-check` bestätigen die Stempel aus §7.
+- **Nr. 1, 4, 7 bis 10, veraltete Stempel der Nutzer von `blf-testing` — entfallen.** Nach der Änderung
+  liefen beide Testkits sowie die Integrationen von Archiv, Persistenz und Keycloak. Auch die beiden
+  Generatorstempel sind gültig.
+- **Nr. 5, widersprechende Tresorregeln — entfallen.** `SPEC-236` Nr. 5 und 8 gilt auch für
+  [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
+  Eine historische Tokenreferenz ohne gebundenen Tresor stoppt die Löschung. Beide Versionen bleiben erhalten.
+- **Nr. 2, widersprechende Regeln für die Quellbindung — entfallen.** Für Q1 von
   [slice-412](../open/slice-412-offene-fragen-der-betreiberbindung-entscheiden.md)
-  Q1 ändern denselben Satz von `SPEC-357` Nr.
-  2; getrennt entschieden, widersprächen sie sich. Gemeinsam festgelegt in `SPEC-357` Nr. 2 (slice-558, F46).
+  gilt dieselbe Festlegung aus `SPEC-357` Nr. 2. Ein Quellprofil darf eine Connector-Kennung tragen.
+  Für den unbekannten Typ `ghost` fehlt ein Profil, daher scheitert die Bindung.
 
 ## 7. Closure-Notiz
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
-§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
-formulieren — sonst zählt das Register zwei Namen getrennt) ·
-`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
-Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
-wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
-Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
-diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
-aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
-(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
-übernimmt).
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+**Was funktioniert hat.** `ContractCases.kt` prüft in `observe` die Erreichbarkeit vor dem Fall und vor dem
+Schließen. Eine negative Nachprobe ergänzt die Diagnose eines Vertragsbruchs. War der Fall erfolgreich,
+ergibt die fehlgeschlagene Probe `ERROR`. Bei `FAIL` bleibt ein dynamischer Teilvermerk erhalten, bei
+`ERROR` entfällt er. Die [Anleitung](../../../user/eigenen-adapter-schreiben.md) erläutert, wie der
+Adapterentwickler den Fehler am Adapter von einer Störung des Aufbaus unterscheidet.
+
+`ModelRightsChangeGuard` übergibt `RightsChange.at` an `planned`. In `RecordPlannedAccess.kt` endet eine
+Vormerkung mit `valid_to` genau an dieser Grenze. In `PRS-CT-01` bleibt von zwei Vormerkungen am ersten Ende
+nur die eine Sekunde länger gültige übrig. Eine zweite Uhr in der Basiskomposition entfällt.
+
+**Was anders lief.** Das [Review](../../../reviews/2026-12-29-slice-446.md) fand Fehler bei Export und
+Kontextmittel, bei der Wiederherstellung vor der Nachprobe und beim Teilvermerk. Die
+[Nachschau](../../../reviews/2026-12-29-slice-446-nachschau.md) zeigte, dass ein Mittel zuerst den Broker
+abschalten und dann werfen kann. `duringOutage` schützt deswegen schon das Abschalten. Die
+[Verifikation](../../../reviews/2026-12-29-slice-446-verifikation.md) bestätigt F-1 bis F-3. Sie fand
+außerdem in vier Katalogen abgefangene Ausnahmen. So konnte ein Transaktionsausfall bei `publish` den
+erwarteten Versandfehler vortäuschen. Die [Nachverifikation](../../../reviews/2026-12-29-slice-446-nachverifikation.md)
+schließt V-1 für diese Kataloge.
+
+**Lerneintrag, ergänzte Fälle in `make test`.** Ein Gegenfall am gemeinsamen Bericht erreicht die Fangstelle
+im Katalog nicht. `EngineContractsTest` und `AdapterFailureTest` lösen die Fehler über die öffentlichen
+Kataloge aus. Vor der Korrektur scheiterten auf JDK 21 und 25 je drei Methoden in jeder Klasse. Jetzt
+unterscheiden sie am Bericht den erwarteten Fehler, die unerwartete Adapterausnahme mit Klasse und Meldung
+und den Ausfall der Transaktion. Die Gegenproben zu F-2 prüfen zusätzlich den Zustand bei der Nachprobe.
+
+**Validierung.** Der Validator verglich die Anleitung mit den Ergebnissen zu `MSG-CT-10`, `TGT-CT-06` und
+`PRS-CT-01` sowie den Gegenproben. Entwickler können anhand des Berichts den Adapter korrigieren oder
+die Ausführbarkeit wiederherstellen und erneut prüfen. Ein Bau zweier eigener Adapter durch Dritte allein
+anhand der Anleitung steht als Abnahme von
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) aus.
+
+**Register.** Je ein Beleg für die
+[Ausnahmezuordnung](../observations/BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung/evidence/slice-446.md),
+[Wiederholung von F-2](../observations/BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder/evidence/slice-446.md)
+und die [Laufdauer](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-446.md)
+ergänzt die vorhandene Klasse. Neu erfasst sind die
+[aktive Störung vor der Nachprobe](../observations/BEO-ALL/ausfall-bleibt-bis-zur-nachprobe/evidence/slice-446.md)
+und der [verlorene Teilvermerk](../observations/BEO-ALL/teilvermerk-fehlt-bei-vertragsbruch/evidence/slice-446.md).
+Die [Wellen-Closure](../wave-004-kern.md) prüft T3 aus
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) erneut.
+
+**Folge-Slices.** Bei Nr. 6 bleibt die Sperre ein Zwischenstand.
+[slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) bindet
+`MutationParticipant.removing` an und entfernt Sperre und Fall gemeinsam.
+[slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) trägt die Prüfung
+eigener Vorteile in Zielen. Alle Risiken aus §6 sind entfallen.
+
+**Laufbelege.** Der Zusatzlauf von `make e2e-embedded` vor dem Review auf `2b3bc2fc5` endete nach 1460 s
+mit Exit 0 und 392 bestandenen Fällen. Die drei Mutationsgruppen im getrennten Arbeitsbaum ergaben für
+alle zehn Nummern die erwarteten Fehler auf beiden JDKs. Die Berichte der Verifikation belegen auch die
+roten Gegenproben der Nacharbeit.
+
+Auf dem Merge `b036b8a30` mit `2078f632b` endete
+`make test contract-test integration-test spec-abdeckung stempel-check gates` mit Exit 0.
+44 Testeinheiten und 602 Vertragsfälle bestanden. `make stempel-check` bestätigte alle Integrations- und
+Generatorstempel. `make process-proof-check` prüfte je JDK 3955 Formen ohne Befund. `make umzugsbilanz`
+bestätigte den Erhalt beider Fälle aus §3. `3429882ba` enthält die erzeugten Stempel, Messdateien und die
+[Matrix](../../../developer/spec-abdeckung.md) mit 4614 Fällen mit Kennung, 589 Festlegungen ohne Nachweis
+und null Formbefunden.
+
+### E2E-Läufe der Closure
+
+Die Targets folgen aufeinander gemäß `SPEC-542` Anm. 10 Nr. 6 b) und
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
+Der Abgleich mit `main` auf `1b99bff4a` betrifft seit `2078f632b` nur Markdown unter `docs/`.
+Für diese Änderungen gilt die Ausnahme in Nr. 6 b).
+
+Der erste Embedded-Versuch ab 12:54:31 MEZ endete nach 1533 s mit Abbruch (Exit −2). Beim Abbau eines
+Containers lieferte das Lesen von `memory.peak` den Betriebssystemfehler `ENODEV`. Die erste Anfrage
+hatte 0,069 s bis zum Start benötigt. Dieser Versuch zählt nicht als Nachweis. Die Tabelle nennt die
+beiden vollständigen Läufe ab der erneuten Anfrage um 13:29:02 MEZ.
+
+| Target | Commit | Exit | Fälle | Wartezeit ab erster Anfrage | Laufzeit |
+|---|---|---|---|---|---|
+| `make e2e-embedded` | `3429882ba` | 0 | 402 | 0,048 s | 1508 s |
+| `make keycloak-e2e-embedded` | `3429882ba` | 0 | 15 | 0,172 s | 196 s |
+
+Beide Läufe zusammen dauerten 1704 Sekunden. Der Rechner hat 20 logische CPUs und rund 31 GiB RAM.
+Nach 2 GiB Reserve blieben rund 29 GiB für gemeinsame Reservierungen. Je Scope galten 300 % CPU, 3 GiB RAM,
+kein Swap und 3600 s Zeitlimit. PostgreSQL erhielt 200 % und 1 GiB, jedes Archiv 100 % und 512 MiB.
+Embedded reservierte mit vier Archivplätzen 6 GiB. Für den zweiten Lauf mit zwei Archivplätzen und
+Keycloak (200 % und 1,5 GiB) waren es 6,5 GiB. Die CPU-Limits galten je Scope und Dienst nach
+[ADR-0240](../../adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
+
+Mit Embedded überschnitten sich zeitweise folgende Läufe und Prüfungen.
+
+- slice-168 mit `make docs-check-host`
+- slice-563 mit `make e2e-embedded`
+- slice-704 mit `make test process-proof-check`, `make docs-check-host` und `make test`
+- slice-738 mit `make port-signaturen-check test contract-test integration-test spec-abdeckung stempel-check gates`,
+  `make docs-check-host gates`, `make architecture-check architecture-fixtures docs-check-host gates` und
+  `make e2e-embedded`
+- slice-745 mit `make docs-check-host`, `make test contract-test integration-test spec-abdeckung gates` und
+  einer Gegenprobe mit `make test`
+
+Ab 13:35:43 MEZ liefen die drei Embedded-Targets für slice-446, slice-563 und slice-738 gleichzeitig.
+
+Während des Keycloak-Laufs liefen zeitweise `make e2e-embedded` von slice-563 und slice-738 sowie
+`make test` von slice-704 im Arbeitsbaum und in der getrennten Gegenprobe.
+
+Die [Paarversuche](../../adr/belege/0239/README.md) zu
+[ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) belegen die Isolation der
+Arbeitsbäume, Gradle-Ablagen, Berichte, Compose-Projekte, Ports, Netze und Volumes für das Rechnerprofil.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
