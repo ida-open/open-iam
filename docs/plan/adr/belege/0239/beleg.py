@@ -7,10 +7,10 @@ from pathlib import Path
 from vergleich import compare, groups
 
 
-def measurements(label, samples, projects, mixed):
+def measurements(label, samples, projects, mixed, *, legacy=False):
     roles = {"scope", "postgres", "archive"}
-    if not mixed and label == "eabort":
-        # Der historische Embedded-Abbruch erfolgte vor dem ersten Archivstart.
+    # Im alten Protokoll konnte ein Embedded-Abbruch vor dem ersten Archivstart liegen.
+    if legacy and not mixed and label == "eabort" and not any(k.endswith("-archive-1") for k in samples):
         roles.remove("archive")
     if label.startswith("k"):
         roles.add("keycloak")
@@ -60,6 +60,7 @@ def check(directory, plan):
     ends = {}
     samples = {}
     projects = {}
+    waits = {}
     markers = []
     recorded = {}
     for line in directory.with_suffix(".log").read_text().splitlines():
@@ -70,7 +71,11 @@ def check(directory, plan):
         if len(fields) != 4 or fields[1] not in labels:
             continue
         stamp, label, action, data = fields
-        if action == "Scope":
+        if action == "Wartezeit_s":
+            if label in waits or not 0 <= float(data) < float("inf"):
+                raise ValueError("Ungültige Wartezeit: " + label)
+            waits[label] = float(data)
+        elif action == "Scope":
             if label in starts:
                 raise ValueError("Doppelter Start: " + label)
             starts[label] = dt.datetime.fromisoformat(stamp)
@@ -92,10 +97,14 @@ def check(directory, plan):
             if label in samples:
                 raise ValueError("Doppelte Messung: " + label)
             samples[label] = ast.literal_eval(data)
+    if waits and set(waits) != set(labels):
+        raise ValueError("Wartezeit fehlt")
     for label in labels:
         if starts[label] >= ends[label]:
             raise ValueError("Ungültiges Zeitfenster: " + label)
-        measurements(label, samples[label], projects[label], "kpair" in labels)
+        if waits:
+            print(label, "Wartezeit (s)", waits[label])
+        measurements(label, samples[label], projects[label], "kpair" in labels, legacy=not waits)
     previous = None
     for group in plan:
         start = max(starts[label] for label in group)
