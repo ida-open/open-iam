@@ -12,7 +12,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 [ADR-0021](../../adr/0021-workflow-engine.md)
 
 **Berührte Spec-Stellen:** `SPEC-465` Nr. 1 und Nr. 4 (Tabelle) · `SPEC-005` Nr. 5 und 5 b) · `SPEC-462` Nr. 2 ·
-`SPEC-440` Nr. 6 h) · `SPEC-463` Nr. 1 b) — gelesen, nicht geändert.
+`SPEC-440` Nr. 6 h) · `SPEC-463` Nr. 1 b) · `SPEC-542` Anm. 10 Nr. 6 und 7 — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-738)
 
@@ -34,7 +34,7 @@ nannte beides zusammen, und zusammen wären es zwei Reviews.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine neuen Erzeuger: Heute schreiben die Module im Hauptcode allein `RoleAssignmentChanged.v1` und
+- Die IAM-Module schreiben im Hauptcode allein `RoleAssignmentChanged.v1` und
   `AccessGrantChanged.v1`. `AccessGrantChanged.v1` entsteht dabei allein bei der erneuten Anwendung des Löscharchivs.
   Die übrigen Ereignisse schreibt der Slice, der ihre Fachanwendung baut; er fügt dort den E2E-Beginn hinzu. Hier stehen
   ihre Fälle mit gestellten Zeilen in der Stufe Unit.
@@ -91,7 +91,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Prüfung je Typ statt allein für `RoleAssignmentChanged.v1`; Ereignis ohne Objekt |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/EventTrigger.kt`, `ProcessKernel.kt`, `ProcessExecutionAuthority.kt` | update | Objekt und Objekttyp je Ereignis aus einer Tabelle |
 | `iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/AssignmentGate.kt` | update | Ereignistypen des Moduls |
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `tools/repo/process-proof/soll.tsv` | update | Deklarationen der gebundenen Module |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Deklarationen der gebundenen Module |
+| `tools/repo/process-proof/soll.tsv` | update | JVM-Form von `ProcessEvents.create` und `ProcessStart.NewStart.matching` |
 | `blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/`, `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/`, `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` | neu bzw. update | F1 bis F7 |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/`, `referenzanwendung/build.gradle.kts` | neu bzw. update | F9 und Abonnement des Prozesskerns |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | update | F2 und F8 in E2E sowie Abonnements bei der Zustellung |
@@ -103,6 +104,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 `ProcessStart.NewStart.matching` in
 `ProcessExecutionAuthority.kt` lassen den Beginn ohne Objekt für deklarierte Typen und die objektlosen
 Tabellenzeilen zu (F6). `RulePackageReader` unterscheidet den genannten vom abgeleiteten Typ (F1).
+Die Ereignistabelle verwendet die Konstanten des Readers für die Rollenzuweisung.
 `Basiskomposition.PROZESS_DEKLARATIONEN` bindet die Ereignisse von Identity und Access. Die Broker-Fälle
 `KompositionsStartTest`, `ProzessBrokerDurchstichTest` und `CalculationMessagingDurchstichTest` prüfen das Abonnement.
 `ArchivwiederanwendungPostgresTest` trägt F2 und F8. `FrameworkTriggerTest`, `RulePackageReaderTest` und
@@ -112,7 +114,8 @@ gestellten Feldsatz aus Literalen für den Befehl. `FrameworkEventTableTest` tr�
 **Gelesen wurden** auch `SPEC-124` (Urheber der Instanz), `SPEC-513` Anm. 6 Nr. 3 und
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 4. Beide schließen den Pfad `spec/` aus
 dem Stempel aus. F9 läuft deshalb wie der Strukturtest der Typmodule in der JVM-Matrix stets mit dem aktuellen
-Dokument, auch bei gültigen Stempeln der Testeinheiten. Die Probe ändert die Tabelle bei gültigem Stempel.
+Dokument, auch bei gültigen Stempeln der Testeinheiten. Jeder Task prüft die Eingabe, der Fall die
+Laufzeitversion der JVM. Die Probe ändert die Tabelle bei gültigem Stempel.
 
 **Benannt statt gebaut** zu den Grenzen und Gegenfällen von
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse):
