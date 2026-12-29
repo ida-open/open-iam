@@ -27,7 +27,8 @@ die übrigen Träger der Welle (etwa
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5).
 
-**Berührte Spec-Stellen:** `SPEC-082`, `SPEC-460` Nr. 12, `SPEC-441` Nr. 2 g) und h), Nr. 4 c) und d), Nr. 6 und Zeile `PERS-CT-12` ·
+**Berührte Spec-Stellen:** `SPEC-082`, `SPEC-460` Nr. 12,
+`SPEC-441` Nr. 2 g) und h), Nr. 4 c) und d), Nr. 6 und Zeile `PERS-CT-12` ·
 `SPEC-382` Nr. 1 h) · `SPEC-383`
 · `SPEC-387` Nr. 9 b) · `SPEC-403` Nr. 3 · `SPEC-128` · `SPEC-236` g) · `SPEC-446` Nr. 3 h) und i)
 · `SPEC-256` Nr. 2 · `SPEC-470` Nr. 2
