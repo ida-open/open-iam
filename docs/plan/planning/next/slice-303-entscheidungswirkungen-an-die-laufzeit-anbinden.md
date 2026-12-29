@@ -46,7 +46,7 @@ Prozessbefehl allein Validierungen und Berechtigungsmodell, an `ASSIGN_ROLE` und
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-303-plan-review.md), F-2): Die Stände
 der Vorschau und das Modell an `END_ASSIGNMENT` trägt
-[slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md).
+[slice-789](../open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md).
 
 **Entscheidung des Architects** (Frage 1; `SPEC-401` Nr. 3 a), `SPEC-123` a)): `ProcessCommandContext` trägt
 `evaluations[]` ohne Vorgabewert. Es zählen die Resultate, die für den Befehl gelten, also nicht die eines verlassenen
@@ -56,13 +56,13 @@ ohne Treffer.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine `effects` und kein Decision Trace nach außen —
-  [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md); der Prozess hält allein Treffer und
+  [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md); der Prozess hält allein Treffer und
   `decisionId`.
 - Keine Stände der Vorschau und kein Modell an `END_ASSIGNMENT` —
-  [slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md); dafür ändern sich zwei Port-Verträge.
+  [slice-789](../open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md); dafür ändern sich zwei Port-Verträge.
 - Keine Validierungen — [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
   [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) haben sie gebaut.
-- Keine Prozessausdrücke mit `result` — [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md).
+- Keine Prozessausdrücke mit `result` — [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md).
 
 ## 2. Definition of Done
 
@@ -131,13 +131,13 @@ Aussagen-Berührung steht hier gar nicht.
 | Satz | Ausgang |
 |---|---|
 | `SPEC-461` Nr. 1 und 4 zu `REQUEST_ACTION` | R1, R3; zu `DECIDE` gebaut |
-| `SPEC-461` Nr. 5: `effects` | Ausnahme: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
+| `SPEC-461` Nr. 5: `effects` | Ausnahme: [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
 | `SPEC-462` Nr. 3 Satz 1 bis 3 | R2, R3 |
-| `SPEC-123` „Ausgewertete Regeln“ a), `SPEC-401` Nr. 3 a): `evaluations` | D1 bis D3; im Zweifel festgehaltenes Resultat: Ausnahme, [slice-648](slice-648-entzug-im-zweifel.md), soweit dort erst gebaut |
-| `SPEC-462` Nr. 5 g): dieselben Einträge an jedem Befehl einer Activity | Ausnahme: [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) (V7); liegt er vorher auf `main`, trägt dieser Slice die Zelle |
-| `REQUEST_ASSIGNMENT` | Ausnahme: [slice-616](slice-616-prozessbefehl-request-assignment-bauen.md), der seinen Handler baut |
-| ebenda: Bestimmung vor dem Schreiben; Modell an `END_ASSIGNMENT` | Ausnahme: [slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) |
-| ebenda: Funktionstrennungsregeln | Ausnahme: [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) |
+| `SPEC-123` „Ausgewertete Regeln“ a), `SPEC-401` Nr. 3 a): `evaluations` | D1 bis D3; im Zweifel festgehaltenes Resultat: Ausnahme, [slice-648](../open/slice-648-entzug-im-zweifel.md), soweit dort erst gebaut |
+| `SPEC-462` Nr. 5 g): dieselben Einträge an jedem Befehl einer Activity | Ausnahme: [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) (V7); liegt er vorher auf `main`, trägt dieser Slice die Zelle |
+| `REQUEST_ASSIGNMENT` | Ausnahme: [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md), der seinen Handler baut |
+| ebenda: Bestimmung vor dem Schreiben; Modell an `END_ASSIGNMENT` | Ausnahme: [slice-789](../open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) |
+| ebenda: Funktionstrennungsregeln | Ausnahme: [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) |
 | ebenda b), c) | D1, D2 |
 | `REG-E2E-013` | Prozessteil D4; Objektteil gebaut (`ValidierungDurchstichTest`) |
 | DoD Wirkung / Audit | R1 bis R3 / D1 bis D4 |
@@ -164,11 +164,11 @@ später kommt, gleicht `RuleChecker.kt` und `ProcessStepEvaluation.kt` ab. Das
 Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.
+[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.
 
-**Berührung:** [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md) ändert `RulePackage.kt`, `RuleChecker.kt`
+**Berührung:** [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md) ändert `RulePackage.kt`, `RuleChecker.kt`
 und `ProcessStepEvaluation.kt` ebenso; er ist weder Vorgänger noch Nachfolger und läuft nicht daneben.
-[slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) ist ebenso kein Nachfolger: Wer als
+[slice-789](../open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) ist ebenso kein Nachfolger: Wer als
 Zweiter auf `main` geht, führt in `AssignmentGate.kt` die Einträge des Kontexts und des Wächters zusammen, geordnet nach
 `SPEC-123`.
 

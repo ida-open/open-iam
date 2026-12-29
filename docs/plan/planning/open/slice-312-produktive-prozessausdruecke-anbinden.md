@@ -44,7 +44,7 @@ zutraf. Der Wert ist geprüft, folgt dem gewählten Kandidaten und trägt die Ur
 
 - Kein `result` in Parametern einer Activity — [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md)
   nutzt denselben Leser und dieselbe Auswertung.
-- Keine Regel mit `REQUEST_ACTION` — [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+- Keine Regel mit `REQUEST_ACTION` — [slice-303](../next/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 - Kein Vergleich pseudonymisierter Attribute im Feld —
   [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
   Die Abweisung unzulässiger Verwendung
@@ -167,7 +167,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegen auf
 `main`. Kein Slice in `in-progress/` nennt in §3 `Evaluator.kt`, `RulePackage.kt`, `RuleChecker.kt` oder
 `ProcessStepEvaluation.kt` (Ort: die Pläne in `in-progress/`), namentlich
-[slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
+[slice-303](../next/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und
 [slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md);

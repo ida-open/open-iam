@@ -229,7 +229,7 @@ Der Test hält die Activity über ein Double an, ohne Wartezeit (`SOLID-ZEIT-01`
 | V4 | Folgelauf aus [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md), oben beschrieben | der Versuch scheitert; weder `INVOKE_ACTIVITY` noch der Entzug wirkt | Unit | Suche geht über die Activity hinweg |
 | V5 | Validierung aus [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md): `UPDATE_OBJECT`, danach ein Befehl, der eine aktive Validierung verletzt; Gegenlauf ohne Verletzung | nichts wirkt, `VALIDATION_RULE_REJECTED` erfasst; im Gegenlauf wirken beide | Unit | allein `prepare` der Standwahl wertet aus |
 | V6 | aus [slice-648](slice-648-entzug-im-zweifel.md): Eine Position auf O ist offen, und der einzige mögliche Entzug liegt hinter `INVOKE_ACTIVITY`; das Ziel besteht | `FAILED` mit `PROVENANCE_MISSING`; kein Entzug, die Activity läuft nicht. Liegt slice-648 noch nicht in `done/`, ergänzt er die Zelle | Unit | die Suche läuft über die Activity hinweg |
-| V7 | aus [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md): `EVALUATE_RULE`, danach `INVOKE_ACTIVITY` mit zwei Befehlen; dazu eine Wiederholung allein des Abschlusses | die Ereignisse beider Befehle nennen den Regelschritt mit seiner `decisionId`, nach der Wiederholung dieselben | Unit | Befehle einer Activity ohne Einträge |
+| V7 | aus [slice-303](../next/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md): `EVALUATE_RULE`, danach `INVOKE_ACTIVITY` mit zwei Befehlen; dazu eine Wiederholung allein des Abschlusses | die Ereignisse beider Befehle nennen den Regelschritt mit seiner `decisionId`, nach der Wiederholung dieselben | Unit | Befehle einer Activity ohne Einträge |
 | V8 | aus [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md), dort Z1a; gilt, wenn er schon in `done/` liegt, sonst trägt er die Zelle: Entzug hinter `INVOKE_ACTIVITY`; Entzug allein in einer Activity | der erste lässt weiterlaufen, der zweite nicht | Unit | die Suche endet an der Activity; der Befehl einer Activity zählt als Entzug |
 
 Der Abschluss sperrt den Rechtezähler erhöhend, wenn ein Befehl das verlangt, sonst bei mehreren Befehlen ausschließlich
@@ -245,7 +245,7 @@ Activity kommt, trägt nie eine Bedeutung für den Kern: Jede Ausnahme ist ein g
 | `SPEC-462` Nr. 5 e) | D4, D5, U3, A1, A4 |
 | `SPEC-462` Nr. 5 f) | A1, A3 |
 | `SPEC-462` Nr. 5 g) | R3, R5, B1, B2, B8, B9, U1, U2, A1, A4, A5 |
-| `SPEC-462` Nr. 5 g), `SPEC-401` Nr. 3 a): frühere Regelauswertungen an jedem Befehl | V7; liegt [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) beim Start nicht in `done/`, trägt er sie |
+| `SPEC-462` Nr. 5 g), `SPEC-401` Nr. 3 a): frühere Regelauswertungen an jedem Befehl | V7; liegt [slice-303](../next/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) beim Start nicht in `done/`, trägt er sie |
 | `SPEC-386` Nr. 6: Rechtezähler vorab, übrige Sperren je Befehl | B9, R5 |
 | `SPEC-486` Nr. 5: `java.lang.Error` unverändert | R8 |
 | `SPEC-401` Nr. 1 e) (5): Parameter und Werte | D2, D3 |

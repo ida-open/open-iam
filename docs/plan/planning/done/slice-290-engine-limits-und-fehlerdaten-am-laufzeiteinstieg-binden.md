@@ -213,7 +213,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
-**Berührung:** [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
+**Berührung:** [slice-303](../next/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
 [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md),
 [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
 [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md),
