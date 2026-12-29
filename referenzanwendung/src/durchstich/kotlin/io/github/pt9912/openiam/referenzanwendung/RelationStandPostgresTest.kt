@@ -73,7 +73,12 @@ class RelationStandPostgresTest {
         objects.insertFixture(tx, tenant, ObjectInstance(tenant, id, type, version, 1, fields))
     }
 
-    /** @spec SPEC-423 Nr. 4 b) Die Löschung vereinigt in beide Lagen bei weiter bestehendem zweitem Angebot. */
+    /**
+     * Die Probe liest die Angebotslagen. Die Prüfung am folgenden Relationsbefehl trägt slice-750.
+     *
+     * @spec LH-FA-50 m) Nach Anwendung des Löschprotokolls tragen beide Angebotslagen unbekannte Urheber.
+     * @spec SPEC-423 Nr. 4 b) Die Löschung vereinigt in beide Lagen bei weiter bestehendem zweitem Angebot.
+     */
     @Test
     fun `der Neustart vereinigt das Löschprotokoll in beide Angebotslagen`(@TempDir work: Path) {
         url = installDerivedSchema("offer_restart", Referenzschema.registry(registry), work)
@@ -108,7 +113,10 @@ class RelationStandPostgresTest {
         "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
     )
 
-    /** @spec SPEC-402 Nr. 7 f) An der Zielidentität zählt die Verknüpfungslage nicht zum Relationsbefehl. */
+    /**
+     * @spec LH-FA-50 g) Die Kante übernimmt allein den Auslöser des Befehls.
+     * @spec SPEC-402 Nr. 7 f) An der Zielidentität zählt die Verknüpfungslage nicht zum Relationsbefehl.
+     */
     @Test
     fun `die Verknüpfung allein am Ziel trägt keine Urheber zur Kante bei`(@TempDir work: Path) {
         url = installDerivedSchema("relation_target", Referenzschema.registry(registry), work)
@@ -126,11 +134,17 @@ class RelationStandPostgresTest {
         }
     }
 
-    /** @spec SPEC-402 Nr. 7 d) und f) Der wartende Prozess liest den Entknüpfenden nach der Sperre. */
+    /**
+     * @spec LH-FA-50 g) Die Kante führt auch den Urheber der vorangegangenen Entknüpfung an der Quelle.
+     * @spec SPEC-402 Nr. 7 d) und f) Der wartende Prozess liest den Entknüpfenden nach der Sperre.
+     */
     @Test
     fun `Entknüpfen zuerst bringt den Urheber in die Kantenmenge`(@TempDir work: Path) = compete(work, true)
 
-    /** @spec SPEC-440 Nr. 5 d) Der Relationsbefehl hält die Quellsperre bis zum Commit. */
+    /**
+     * @spec LH-FA-50 g) Die Kante bleibt ohne den Urheber der nachfolgenden Entknüpfung an der Quelle.
+     * @spec SPEC-440 Nr. 5 d) Der Relationsbefehl hält die Quellsperre bis zum Commit.
+     */
     @Test
     fun `Entknüpfen wartet auf den Commit des Relationsbefehls`(@TempDir work: Path) = compete(work, false)
 

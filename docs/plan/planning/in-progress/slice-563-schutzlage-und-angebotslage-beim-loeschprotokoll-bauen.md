@@ -113,8 +113,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form.
-- [ ] Doku-Update: Die Anwenderdokumentation nennt, dass ein Prozess ein Merkmal nicht an der Identität der Person
-      schreibt, die dessen Schutz beendet hat. Die Reihenfolge vor einem Release trägt
+- [ ] Doku-Update: Die Anwenderdokumentation nennt das Verbot, ein Merkmal an der Identität der Person zu ihrem
+      Vorteil zu ändern, die den Schutz beendet hat und als Auslöser zählt. Sie nennt auch die Ausnahmen.
+      Die Reihenfolge vor einem Release trägt
       [slice-786](../open/slice-786-ende-des-schutzes-eines-merkmals-festhalten.md).
 - [ ] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
       dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
@@ -190,6 +191,9 @@ neu angelegten Identität. Der Schreiber des Schutzes bleibt bei den Trägern in
 P6 verwendet einen eigenen Typ `identity` mit frei schreibbarer Beziehung. Das ausgelieferte Typartefakt verwaltet
 alle seine Beziehungen selbst, eine Erweiterung darf keine hinzufügen (`SPEC-253` Nr. 8).
 A1 im E2E registriert `access_offer` über ein eigenes Typverzeichnis und legt das Angebot am Objektspeicher an.
+Die E2E-Fälle P1, P5 und P6 tragen die geprüften Teile von
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g), A1 den Teil von m) zu unbekannten
+Auslösern. Die vollständigen Szenarien `SEC-53` (l) und (m) bleiben bei den Trägern in §1.
 
 **Sperre am Relationsbefehl:** `MutationTargets` nennt als Objekttyp den Quelltyp aus der Deklaration der
 Relationsart, nicht den gelesenen Typ des Objekts; `mutations.lock` bleibt so vor jeder Lesung eines Objekts. Weicht

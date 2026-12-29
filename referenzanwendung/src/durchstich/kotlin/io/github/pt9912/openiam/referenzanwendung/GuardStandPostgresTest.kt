@@ -67,7 +67,12 @@ class GuardStandPostgresTest {
         }
     }
 
-    /** @spec SPEC-402 Nr. 7 f) Auch nach dem Ende des Schutzes zählt der Urheber für den eigenen Vorteil. */
+    /**
+     * Die Probe setzt den Urheber im Speicher. Die Entfernung einer Quelle trägt slice-510.
+     *
+     * @spec LH-FA-50 Boundary (Hintergrundverarbeitung) g) Eigener Vorteil abgewiesen, fremder Vorteil zugelassen.
+     * @spec SPEC-402 Nr. 7 f) Die Prüfung berücksichtigt den eingetragenen Urheber des Schutzendes.
+     */
     @Test
     fun `der Urheber der Schutzlage verhindert nur den eigenen Vorteil`() {
         for (self in listOf(false, true)) {
@@ -84,7 +89,10 @@ class GuardStandPostgresTest {
         }
     }
 
-    /** @spec SPEC-402 Nr. 7 f) Eine neu angelegte Identität übernimmt die Schutzlage des verlangten Attributs. */
+    /**
+     * @spec LH-FA-50 g) Die erste Position führt den Auslöser des Befehls und den Urheber der Schutzlage.
+     * @spec SPEC-402 Nr. 7 f) Eine neu angelegte Identität übernimmt die Schutzlage des verlangten Attributs.
+     */
     @Test
     fun `die erste Position der neuen Identität trägt den Urheber der Schutzlage`() {
         MutationRightsFixture(url, "protection-create", archive.archive()).use { test ->
