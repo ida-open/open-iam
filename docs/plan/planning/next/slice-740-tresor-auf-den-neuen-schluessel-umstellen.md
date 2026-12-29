@@ -48,17 +48,17 @@ gesetzt haben. Zwei Teile belegen andere: die Gleichheitsauswahl und die Rückf�
 - Nicht die Gleichheitsauswahl aus `PSEUDO-E2E-014` und M1, solange `findByAttribute` fehlt — wer von diesem Slice und
   [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md) später schließt, fährt sie.
 - Nicht die Regel `eq` aus `PSEUDO-E2E-014` —
-  [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
+  [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - Nicht die Rückführung über `ReidentificationPort` nach dem Lauf (`PSEUDO-E2E-009`, `-020`) —
-  [slice-795](slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) folgt auf
+  [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) folgt auf
   [slice-168](../done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) und auf diesen Slice.
   Hier öffnet
   `Pseudonymizer.reidentify` den Eintrag; wer von slice-279 und diesem Slice zuerst baut, legt die Funktion an.
 - Nicht der Lauf über 501 Objekte (`PSEUDO-E2E-009`) —
-  [slice-795](slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md). Der Typ seiner Fixture führt
+  [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md). Der Typ seiner Fixture führt
   genau 501 Objekte, sonst stimmt `total` nicht; hier liegen mehrere Gruppen mit kleiner Gruppengröße (C12 bis C15).
 - Keine REST-Abbildung von `total` und `unreadable` — `SPEC-252` gehört zum REST-Adapter.
-- Nicht `PSEUDO-E2E-017` und `-021` — [slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md)
+- Nicht `PSEUDO-E2E-017` und `-021` — [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md)
   schneidet sie zu.
 
 ## 2. Definition of Done
@@ -191,17 +191,17 @@ M1 und M2 stammen aus dem ungeteilten slice-280; M1 trägt die Vorbedingung aus 
 | Nr. 2 f): fehlt der Schlüssel ohne erfasste Vernichtung, zählt der Versuch | C17 |
 | Nr. 3: Folge von `unreadable` größer 0 für die Vernichtung des früheren `MAC`-Schlüssels | Ausnahme: Hinweis an den Betreiber, Anwenderdokumentation nach §2 |
 | `SPEC-123` und `SPEC-484`: `unreadable` in Ereignis und Sicht | C7, C12, C19 |
-| `PSEUDO-E2E-012`: vernichteter `VAULT`-Schlüssel | C19; übriger Ablauf [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) |
+| `PSEUDO-E2E-012`: vernichteter `VAULT`-Schlüssel | C19; übriger Ablauf [slice-707](../open/slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) |
 | Nr. 3: Formen unter neuem und altem Schlüssel, Eindeutigkeit | C8, C9 |
-| Nr. 3: gleiche Ergebnisse vor, während und nach dem Lauf | C9, C11; Auswahl nach §1, Rückführung über den Port [slice-795](slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) |
+| Nr. 3: gleiche Ergebnisse vor, während und nach dem Lauf | C9, C11; Auswahl nach §1, Rückführung über den Port [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) |
 | Nr. 3 (1) bis (3) und Beispiel | C11 |
 | `SPEC-236` Nr. 8 j): gebundene Lesung | C1 |
-| `PSEUDO-E2E-014`: Regel `eq` | Ausnahme: Träger [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), Zelle E2 |
+| `PSEUDO-E2E-014`: Regel `eq` | Ausnahme: Träger [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), Zelle E2 |
 | `PSEUDO-E2E-014`: Gleichheitsauswahl | Ausnahme mit Bedingung nach §1: [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), wenn er später schließt; sonst Teilfall in C8 und C10 |
 | [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) „neuer Schlüssel fehlt einer Instanz“: Migrationsauftrag und Pseudonym auf den anderen Instanzen | M1; Gleichheitsabfrage wie die Zeile darüber |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md), Fitness Function: `VLT-CT-07`; im Lauf Objektzustand und Gruppenfortschritt | erster Teil gebaut mit slice-638; zweiter C1 und C3 |
-| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile E2E zu `PSEUDO-E2E-014` | [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
-| [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md), Fitness Function: `make pseudonymization-e2e-*`, Berichtsprüfung, `make security-negative-test`, `make conformance-check` | Ausnahme: Diese Targets gibt es noch nicht; die Fälle liegen in den Stufen oben. Den formalen Nachweis schneidet [slice-463](slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) zu |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile E2E zu `PSEUDO-E2E-014` | [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md), Fitness Function: `make pseudonymization-e2e-*`, Berichtsprüfung, `make security-negative-test`, `make conformance-check` | Ausnahme: Diese Targets gibt es noch nicht; die Fälle liegen in den Stufen oben. Den formalen Nachweis schneidet [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) zu |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): Kern IAM-frei (`ARCH-NEG-09`); [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): kein Datenbanktreiber im Kern | `make architecture-check` und `make architecture-fixtures` in `make gates` |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): `ARCH-NEG-11`, Zugriff auf Provider und Tresor allein aus `ARC-061`; Abgleich der Verfahren | Review; der Slice führt kein neues Verfahren ein |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): `PERS-CT`, Driving-Port-Szenarien | `make contract-test`; kein Driven Port ändert sich. Die Sicht des Laufports bekommt `unreadable`; die Szenarien bindet slice-739 |
