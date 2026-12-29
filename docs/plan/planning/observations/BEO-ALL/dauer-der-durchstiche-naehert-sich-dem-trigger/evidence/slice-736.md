@@ -3,4 +3,4 @@
   152 Sekunden für Keycloak. Damit überschreiten sie die 20 Minuten aus T3 von
   [ADR-0101](../../../../../adr/0101-abdeckungsziel-allein-an-make-test.md).
 **Quelle:**
-[Slice-Plan](../../../../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) §§6 und 7.
+[Slice-Plan](../../../../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) §§6 und 7.

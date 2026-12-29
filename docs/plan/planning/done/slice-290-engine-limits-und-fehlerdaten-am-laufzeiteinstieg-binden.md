@@ -227,7 +227,7 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 ändern dieselben Auswertungsdateien,
 [slice-762](../done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) und ebenfalls slice-789
 `ModelRightsChangeGuard.kt`, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md),
-[slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
+[slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
 [slice-738](../open/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) `RulePackage.kt`,
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
 [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
