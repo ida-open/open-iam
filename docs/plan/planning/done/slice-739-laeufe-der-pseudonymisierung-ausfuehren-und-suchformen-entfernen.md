@@ -69,45 +69,45 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Laufpfad:** Der Worker führt `PURGE_KEY_FORMS` in Gruppen mit Lease und Fencing bis `COMPLETED` oder
+- [x] **Laufpfad:** Der Worker führt `PURGE_KEY_FORMS` in Gruppen mit Lease und Fencing bis `COMPLETED` oder
       `QUARANTINED` aus, auditiert Anfang und Ende und lässt `REKEY_VAULT` liegen; ohne die Formtabelle der Werte
       endet kein Lauf `COMPLETED` (B1 bis B9, B16a, B16b, B17 bis B19).
-- [ ] **Sicht:** `list`, `read` und `resume` sind in der Basiskomposition gebunden (B10 bis B12).
-- [ ] **Restore und Komposition:** Nach einem Restore legt der erste Abgleich den Lauf erneut an (`PSEUDO-E2E-012`, Teil
+- [x] **Sicht:** `list`, `read` und `resume` sind in der Basiskomposition gebunden (B10 bis B12).
+- [x] **Restore und Komposition:** Nach einem Restore legt der erste Abgleich den Lauf erneut an (`PSEUDO-E2E-012`, Teil
       „vernichteter `MAC`-Schlüssel“); `PSEUDO-E2E-008` und `BGW-SC-01` bis
       `BGW-SC-09` laufen gegen den Kern (B13a bis B15).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot, auf committetem
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot, auf committetem
       Stand in einer Wegwerfkopie; die Satztabelle in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5); `make
       spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main`
       in den Zweig.
-- [ ] `SPEC-248` und [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)
+- [x] `SPEC-248` und [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)
       Boundary „Löschen und Vernichten“ tragen je mindestens einen bestandenen Fall mit `@spec`-Tag, der den Wortlaut
       prüft; die [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt `SPEC-248` nicht mehr unter „Ohne
       Nachweis“.
-- [ ] `docs/user/pseudonymisierung.md` nennt den Fortschritt je Laufart, die Grenze aus §1 und den Lauf, der nach einem
+- [x] `docs/user/pseudonymisierung.md` nennt den Fortschritt je Laufart, die Grenze aus §1 und den Lauf, der nach einem
       Restore mit 0 entfernten Formen endet, und die Übernahme der
       Formtabellen als Abhilfe, wenn ein Lauf ohne `pfv_` in `QUARANTINED` steht.
-- [ ] `make port-signaturen-check` ist grün; der Stand ändert sich allein um die Felder aus `SPEC-484`
+- [x] `make port-signaturen-check` ist grün; der Stand ändert sich allein um die Felder aus `SPEC-484`
       ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)).
-- [ ] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
+- [x] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
       dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
+- [x] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
       jedes E2E-Target nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -252,19 +252,115 @@ Verifikation und Lerneintrag.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offene Risiken werden bei Closure aufgelöst.
 
-- Eine übernommene Lease verdoppelt Fortschritt oder Ereignis. — **Ausgang:** bei der Closure (B5).
-- `removeForms` sucht zuerst in der Formtabelle des geltenden Stands; sie hat keinen Index auf `key_id` (`SPEC-256`
-  Nr. 9), und der Lauf ruft es wiederholt. Die Laufzeit an einem großen Bestand ist nicht gemessen. — **Ausgang:** bei
-  der Closure.
-- Ein Betreiber liest `COMPLETED` von `PURGE_KEY_FORMS` als Abschluss des Schlüsselwechsels, obwohl `REKEY_VAULT` noch
-  liegt. — **Ausgang:** bei der Closure; Gegenmittel ist der Satz in der Anwenderdokumentation.
+- Eine übernommene Lease verdoppelt Fortschritt oder Ereignis. **Entfallen.** In B5 kann der alte Halter nach der
+  Übernahme keine Gruppe mehr festschreiben. Der Lauf zählt jede Form einmal und hat ein Abschlussereignis.
+  Ohne den Vergleich der Lease schreibt auch der alte Halter.
+- Die Laufzeit von `removeForms` an einem großen Bestand ist **weiter offen**. Jede Gruppe sucht zuerst in der
+  Formtabelle des geltenden Stands. Sie hat keinen Index auf `key_id` (`SPEC-256` Nr. 9).
+  Die [Beobachtung](../observations/BEO-ALL/aufwand-der-formen-je-wert-ungemessen/evidence/slice-739.md)
+  geht an die Wellen-Closure.
+- Der Betreiber verwechselt den Abschluss der Bereinigung mit dem Abschluss des Schlüsselwechsels.
+  **Entfallen.** Schritt 5 der [Anleitung](../../../user/pseudonymisierung.md#einen-schlüssel-wechseln-oder-vernichten)
+  trennt die Laufarten. In einem Mandanten mit rückführbarem Attribut bleibt der abgelöste MAC-Schlüssel
+  erhalten, solange die zugehörigen Tresorläufe noch ausstehen. In diesem Stand bleiben alle Tresorschlüssel erhalten.
 
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
 `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Entsteht bei der Closure.
+**Ergebnis.** Die Suche in B14 liefert nach der Vernichtung des ersten MAC-Schlüssels noch einen von zwei
+Treffern, obwohl die alte Suchform noch gespeichert ist. Nach dem Restore einer älteren Kopie erfasst der erste
+erfolgreiche Abgleich die Vernichtung erneut. B13a belegt die Bereinigung beider Ablagen. Bei leerem Bestand
+endet der neue Lauf mit `processed = 0` (B13b).
+
+**Was funktioniert hat.** `PurgeGroups.kt` verbindet in `purge` die Löschung, den Fortschritt und bei leerer Gruppe
+das Abschlussereignis in einer Transaktion. `PseudonymizationJobs.kt` vergleicht in `update` die Version,
+den Status und die Ablaufzeit der Lease. Das schützt die Übernahme (B5). Nach dem Abbruch in B2 sieht der Betreiber
+zwei entfernte Formen, nach der Wiederaufnahme insgesamt fünf.
+Eine fehlende Wertformtabelle führt zur Quarantäne (B16b).
+
+**Was anders lief.** Beim erneuten `resume` nach Rechteentzug fehlte das Audit der Abweisung. Beim
+Erstaufruf blieb die ursprüngliche Transaktion während des Audits offen.
+In `DefaultPseudonymizationRuns.kt` prüft `resumeOnce` auch bei der Wiederholung das Recht.
+`recordRejection` schreibt die Abweisung nach dem Zurückrollen in einer eigenen Transaktion.
+Beim Zusammenführen mit slice-777 kamen B19 zur Unterbrechung vor der Übernahme und B7a zum sichtbaren Zustand
+`PENDING` während der Wartezeit hinzu.
+
+**Review und Verifikation.** Die [Nachschau](../../../reviews/2026-12-29-slice-739-nachschau.md) schließt
+F-1 bis F-3 des [Reviews](../../../reviews/2026-12-29-slice-739.md), die
+[Merge-Nachschau](../../../reviews/2026-12-29-slice-739-merge-nachschau.md) die drei Befunde des
+[Merge-Reviews](../../../reviews/2026-12-29-slice-739-merge-review.md).
+Nach der [Erstverifikation](../../../reviews/2026-12-29-slice-739-verifikation.md) ergab die
+[Nachverifikation](../../../reviews/2026-12-29-slice-739-nachverifikation.md) Lücken bei den Kennungen,
+der Kandidatensuche und den Zustandswechseln. Die
+[Nachschau](../../../reviews/2026-12-29-slice-739-nachschau-verifikationsbefunde.md) und die
+[zweite Nachverifikation](../../../reviews/2026-12-29-slice-739-nachverifikation-2.md) bestätigen die Korrekturen.
+§3 ordnet die Freigabe je Version dem bestehenden Durchstich mit sechs Versionen zu.
+
+**Validierung.** Die [Nutzprobe](../../../reviews/2026-12-29-slice-739-validierung.md) bestätigt Bereinigung,
+Quarantäne und Wiederaufnahme. Der Abgleich der Anleitung mit `SPEC-241` Nr. 2 a) klärt die Wartebedingung.
+Hat der Mandant kein rückführbares Attribut, entsteht beim MAC-Wechsel kein Tresorlauf.
+`PURGE_KEY_FORMS` entsteht erst mit der Erfassung der Vernichtung. Sein Abschluss belegt die leere Gruppe
+zum Prüfzeitpunkt. Bereits offene Schreibvorgänge können noch ungenutzte Formen hinterlassen.
+
+**Lerneintrag für den Steering Loop.** Nennt eine Zusage die Einheit einer Zählung, muss der Prüffall die
+Zählung je Einheit von der je Objekt unterscheiden. In B14 blieb der Fall mit einer Version je Objekt unter
+der Mutation grün. In `ProtectedValuesDurchstichTest` tragen vier Versionen desselben Objekts das geteilte
+Token. Gibt die Löschung das Token einmal je Objekt frei, bleiben vier Verweise anstelle eines übrig.
+Für die Suche ist der Prüfzeitpunkt ebenso wichtig. Erst der Aufruf vor der Bereinigung deckt auf,
+dass ohne den Filter auf `destroyedAt` beide Objekte auffindbar bleiben.
+
+**Beobachtungs-Register.** Die Wellen-Closure von [wave-004-kern](../wave-004-kern.md) liest die Belege
+zum [Aufwand je Wert](../observations/BEO-ALL/aufwand-der-formen-je-wert-ungemessen/evidence/slice-739.md)
+aus slice-615, slice-630 und slice-739. Sie prüft auch T3 aus
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) und die drei Paarungen.
+Der Lese-Schritt bleibt bei der Welle. Weitere Belege betreffen
+
+- [E2E-Dauer](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-739.md),
+- [Portvertrag](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-739.md),
+- [fehlende Gegenproben](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-739.md),
+- [Sensorbeschreibung](../observations/BEO-ALL/target-zeile-hinter-dem-inhalt/evidence/slice-739.md),
+- [Falltabelle](../observations/BEO-ALL/falltabelle-beschreibt-anderen-ablauf/evidence/slice-739.md) und
+- [Anleitung](../observations/BEO-ALL/behauptung-ohne-bedingung-der-tragenden-stelle/evidence/slice-739.md).
+
+**Folge-Slices.** Die Abgrenzung aus §1 bleibt bestehen.
+[slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) trägt die Tresorumstellung,
+[slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md)
+die Szenarien des Laufports am Kern,
+[slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md)
+die Gleichheit in Regeln nach Vernichtung und
+[slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
+die gemeinsame Fehlerbehandlung der Worker.
+
+**Laufbelege.** Der Zusatzlauf von `make e2e-embedded` vor dem Abschlussreview auf `b8c61385a` endete nach
+1352,28 s mit Exit 0. Nach dem Abgleich mit `main` meldete `make spec-abdeckung` 4563 Fälle mit Kennung
+und 0 Befunde. Die [Matrix](../../../developer/spec-abdeckung.md) liegt mit `a92247b59` vor.
+`make gates` einschließlich `make port-signaturen-check` endete mit Exit 0. `make stempel-check` bestätigte die
+Integrations- und Generatorstempel. Die zweite Nachverifikation belegt diese Läufe.
+
+### E2E-Läufe der Closure
+
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) und
+[ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) gelten für die Abschlussläufe.
+
+| Target | Commit | Exit | Fälle | Laufzeit |
+|---|---|---|---|---|
+| `make e2e-embedded` | `900b40f3a` | 0 | 398 | 1520 s |
+| `make keycloak-e2e-embedded` | `900b40f3a` | 0 | 15 | 210 s |
+
+Die beiden Läufe folgten aufeinander und dauerten zusammen 1730 Sekunden. Der Rechner hatte 20 logische CPUs
+und 31 GiB RAM. Nach Abzug von zwei Kernen und 2 GiB Reserve blieben 18 Kerne und 29 GiB RAM.
+Je Scope galten 300 % CPU, 3 GiB RAM, 0 Swap und 3600 s Zeitlimit. PostgreSQL erhielt 200 % und 1 GiB,
+jeder Archivdienst 100 % und 512 MiB. Embedded reservierte vier Archivdienste, der zweite Lauf zwei
+Archivdienste und Keycloak mit 200 % und 1536 MiB. Arbeitsbäume, Gradle-Verzeichnisse, Berichte,
+Compose-Projekte, Ports, Netze und Volumes waren von den anderen Läufen getrennt.
+
+Mit Embedded überschnitten sich zeitweise `make test` und `make e2e-embedded` in den Mutationsproben von
+slice-736 sowie `make test contract-test integration-test spec-abdeckung gates` in slice-446 und slice-745.
+Während beider Läufe liefen zeitweise `make test` in der Reviewkopie von slice-446,
+`make test contract-test integration-test-blf-persistence-postgresql` in der Mutationskopie von slice-745
+und `make gates` im Arbeitsbaum zur Entscheidung 0240. Dort lief während Embedded auch `make docs-check-host`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
