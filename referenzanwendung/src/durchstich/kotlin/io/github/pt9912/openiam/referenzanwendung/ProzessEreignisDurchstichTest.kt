@@ -86,7 +86,8 @@ class ProzessEreignisDurchstichTest {
         val source = prozess("quelle", "CREATED", emit("melden"))
         val middle = listener("mitte", MELDUNG, emit("weiter", FREIGABE))
         val last = listener("ziel", FREIGABE, WAIT, null)
-        val packageFile = datei("1", source, middle, last)
+        val otherType = listener("fremd", MELDUNG, emit("weiter", FREIGABE), "role")
+        val packageFile = datei("1", source, middle, otherType, last)
         val tenant = tenant(app, packageFile)
         val other = tenant(app, packageFile)
         val subject = create(app, tenant)
@@ -137,20 +138,33 @@ class ProzessEreignisDurchstichTest {
             assertEquals("REJECTED", last.outcome)
             assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID.name, last.reasonCode)
         }
+        fun active() = query(
+            "SELECT package_id FROM blf_rule_package_state WHERE tenant_id = ? AND active_version IS NOT NULL " +
+                "ORDER BY package_id", tenant.value,
+        ) { it.getString(1) }
+        fun receipts() = query("SELECT package_id FROM blf_rule_package_receipt WHERE tenant_id = ? ORDER BY package_id",
+            tenant.value) { it.getString(1) }
+        assertEquals(listOf("anfang"), active())
         val step = "$.processes[0].steps[0].eventType"
         for ((index, type) in listOf("identity", null).withIndex()) {
             val back = listener("zurueck", FREIGABE, emit("antwort"), type)
             rejected(step) { activate(app, tenant, packageOf("rueckweg$index", back)) }
+            assertEquals(listOf("anfang"), active())
         }
         val loop = listener("selbst", MELDUNG, """{"stepId":"pruefen","type":"EVALUATE_RULE","ruleId":"gesehen"},
             {"stepId":"wahl","type":"BRANCH","on":"pruefen","then":"weiter","otherwise":"END"},
             ${emit("weiter")}""")
         rejected("$.processes[0].steps[2].eventType") { submit(app, tenant, packageOf("eigen", loop)) }
         val second = listener("zweiter", FREIGABE, emit("antwort"))
+        val before = receipts()
         rejected(step) { submit(app, tenant, packageOf("beide", first, second)) }
+        assertEquals(before, receipts())
         assertTrue(instances(tenant).isEmpty())
         activate(app, tenant, packageOf("wartend", prozess("wartet", "CREATED",
             WAIT.replace(MELDUNG, FREIGABE).replace("}", ""","next":"antwort"}""") + "," + emit("antwort"))))
+        val disjoint = listener("andererTyp", FREIGABE, emit("antwort"), "role")
+        activate(app, tenant, packageOf("getrennt", disjoint))
+        assertEquals(listOf("anfang", "getrennt", "wartend"), active())
         assertTrue(instances(tenant).isEmpty())
     }
 
@@ -560,7 +574,7 @@ class ProzessEreignisDurchstichTest {
         "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"$change"},"steps":[$steps]}"""
 
     private fun datei(version: String, vararg processes: String) =
-        """{"formatVersion":"1","packageId":"meldung","version":"$version","schemaRefs":["identity"],
+        """{"formatVersion":"1","packageId":"meldung","version":"$version","schemaRefs":["identity","role"],
         "rules":[{"ruleId":"gesehen","typeId":"identity",
           "effect":{"kind":"DECIDE","decision":"SEEN","explanation":"test"}}],
         "processes":[${processes.joinToString()}]}""".toByteArray()

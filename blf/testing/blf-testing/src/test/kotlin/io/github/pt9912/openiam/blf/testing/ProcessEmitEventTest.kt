@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
+import io.github.pt9912.openiam.blf.api.EventDraft
 import io.github.pt9912.openiam.blf.api.EventWriter
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -28,6 +29,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.model.UnreadableEvent
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.process.StepOutcome
@@ -109,7 +111,8 @@ internal class ProcessEmitEventTest {
             "steps":[${emit("weiter", FREIGABE)}]}"""
         val end = """{"id":"ende","trigger":{"eventType":"$FREIGABE"},
             "steps":[{"stepId":"zeit","type":"WAIT_FOR_TIMER","durationSeconds":"60"}]}"""
-        return file(emit("melden")).dropLast(2) + ",$next,$typed,$end]}"
+        val other = typed.replace("fest", "fremd").replace("identity", "role")
+        return file(emit("melden")).dropLast(2) + ",$next,$typed,$other,$end]}"
     }
 
     /**
@@ -136,6 +139,74 @@ internal class ProcessEmitEventTest {
         assertEquals(first.toSet(), world.instances(tenant).toSet())
         kernel.claim(tenant).forEach { assertEquals(StepOutcome.STEPPED, kernel.step(it)) }
         assertEquals(2, world.instances(tenant).count { world.field(it, "definition_id") == "ende" })
+    }
+
+    /** @spec SPEC-462 Nr. 2 c) */
+    @Test
+    fun `nach der Löschung beginnt die typgebundene Instanz und scheitert erst beim Lesen`() {
+        val read = """{"id":"lesen","trigger":{"eventType":"$MELDUNG","typeId":"identity"},
+            "steps":[$CHECK],"retryPolicy":{"maxAttempts":"1"}}"""
+        val tenant = started("geloescht-fest", file(emit("melden")).dropLast(2) + ",$read]}")
+        deleteSubject(tenant)
+        assertEquals(StepOutcome.STEPPED, step(tenant))
+        val created = world.instances(tenant).single { world.field(it, "definition_id") == "lesen" }
+        assertEquals(RecordValue.Uuid(subject), created.fields["subject_id"])
+        var readFailure: ErrorCode? = null
+        world.beforeEvaluation = { objectId ->
+            assertEquals(subject, objectId)
+            world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+                if (world.objects.find(tx, tenant, "identity", subject, false) == null) {
+                    readFailure = ErrorCode.EVALUATION_ERROR
+                    throw BlfException(ErrorCode.EVALUATION_ERROR)
+                }
+            }
+        }
+        assertEquals(StepOutcome.FAILED, step(tenant))
+        assertEquals(ErrorCode.EVALUATION_ERROR, readFailure)
+    }
+
+    /** @spec SPEC-462 Nr. 2 c) */
+    @Test
+    fun `ohne festen Typ bleibt die Kennung des gelöschten Objekts am offenen Beginn`() {
+        val open = """{"eventType":"RelationChanged.v2"}"""
+        val tenant = world.tenant("geloescht-offen", chain().replace(CREATED, open))
+        val relation = UUID(8, 1)
+        val body = CanonicalJson.bytes(mapOf(
+            "aggregateVersion" to 3L, "correlationId" to "c",
+            "payload" to mapOf("sourceId" to subject.toString(), "relationTypeId" to "kante", "change" to "CREATED"),
+        ))
+        world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            kernel.start(tx, tenant, OutboxEntry(UUID.randomUUID(), relation, world.clock.now(), "RelationChanged.v2",
+                "$subject", emptyMap(), null, body, Sha256.hex(body), ProcessWorld.CAUSES))
+        }
+        deleteSubject(tenant)
+        assertEquals(StepOutcome.STEPPED, step(tenant))
+        val created = world.instances(tenant).filterNot { world.field(it, "definition_id") == "ablauf" }
+        assertEquals("ziel", world.field(created.single(), "definition_id"))
+        assertEquals(RecordValue.Uuid(subject), created.single().fields["subject_id"])
+    }
+
+    /** @spec SPEC-440 Nr. 6 h) */
+    @Test
+    fun `ein unlesbares Nutzfeld bricht den Schreiber samt Zeile und Instanz ab`() {
+        val tenant = world.tenant("unlesbar", chain())
+        val valid = mapOf("instanceId" to UUID.randomUUID().toString())
+        for (payload in listOf(emptyMap(), mapOf("instanceId" to "falsch"), valid + ("typeId" to 42))) {
+            val event = EventDraft(UUID.randomUUID(), MELDUNG, subject, 1, world.clock.now(), "c",
+                subject.toString(), payload, ProcessWorld.CAUSES)
+            assertThrows<UnreadableEvent> {
+                world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx -> writer.append(tx, tenant, event) }
+            }
+            assertTrue(rows(tenant).isEmpty())
+            assertTrue(world.instances(tenant).isEmpty())
+        }
+    }
+
+    private fun deleteSubject(tenant: TenantId) {
+        store(tenant, 1)
+        world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            assertTrue(world.objects.delete(tx, tenant, "identity", subject, 1))
+        }
     }
 
     private val world = ProcessWorld(eventTypes = TYPES)
@@ -666,7 +737,7 @@ internal class ProcessEmitEventTest {
         """{"stepId":"$stepId","type":"EMIT_EVENT","eventType":"$type"${next?.let { ""","next":"$it"""" }.orEmpty()}}"""
 
     private fun file(steps: String, trigger: String = CREATED, policy: String = "") =
-        """{"formatVersion":"1","packageId":"meldung","version":"1","schemaRefs":["identity"],
+        """{"formatVersion":"1","packageId":"meldung","version":"1","schemaRefs":["identity","role"],
         "rules":[{"ruleId":"observe","typeId":"identity",
           "effect":{"kind":"DECIDE","decision":"SEEN","explanation":"test"}}],
         "processes":[{"id":"ablauf","trigger":$trigger,"steps":[$steps]$policy}]}"""

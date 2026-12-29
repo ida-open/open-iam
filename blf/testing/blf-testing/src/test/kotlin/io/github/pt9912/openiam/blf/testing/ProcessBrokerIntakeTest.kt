@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.OutboxTrace
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.EventDraft
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.InboundMessage
 import io.github.pt9912.openiam.blf.api.InitializationRequest
 import io.github.pt9912.openiam.blf.api.IntakeResult
@@ -42,7 +43,8 @@ import org.junit.jupiter.api.Test
  */
 internal class ProcessBrokerIntakeTest {
     private val world = EngineWorld(TENANT)
-    private val processes = ProcessWorld()
+    private val declared = listOf(EventTypeDeclaration(MESSAGE, declared = true))
+    private val processes = ProcessWorld(eventTypes = declared)
     private data class Entry(val operation: String, val tx: Transaction)
     private val accesses = mutableListOf<Entry>()
     private val observedCounters = object : CounterStore by world.counters {
@@ -106,9 +108,32 @@ internal class ProcessBrokerIntakeTest {
         assertEquals(1L, committed())
     }
 
+    /**
+     * @spec SPEC-440 Nr. 6 h)
+     * @spec SPEC-429 Nr. 6
+     */
+    @Test
+    fun `fehlende oder ungültige Kennungen eines deklarierten Typs werden als unreadable quittiert`() {
+        val port = port()
+        val instance = mapOf("instanceId" to UUID.randomUUID().toString())
+        val changes = listOf<(Map<String, Any?>) -> Map<String, Any?>>(
+            { it - "aggregateId" },
+            { it + ("aggregateId" to "ungueltig") },
+            { it + ("payload" to (instance + ("typeId" to 7))) },
+            { it + ("payload" to emptyMap<String, String>()) },
+            { it + ("payload" to mapOf("instanceId" to "ungueltig")) },
+        )
+        for (change in changes) {
+            assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(PROCESS, persist(row(MESSAGE, change))))
+            assertEquals(0L, committed())
+        }
+        val labels = mapOf("code" to "unreadable", "event_type" to "unreadable")
+        assertEquals(List(changes.size) { ReceivedSignal.Counter("blf.events.rejected", 1, labels) }, counters())
+    }
+
     private fun port(): BrokerMessageIntake {
         val binding = BrokerIntakeBinding(
-            INSTALLATION, ProcessDeclarations(emptyList()), InitializationRequest(),
+            INSTALLATION, ProcessDeclarations(emptyList(), declared), InitializationRequest(),
             mapOf(BrokerKernelRole.PROCESS to handler),
         )
         val lifecycle = LifecycleWorkAdmission().apply { transitionTo(LifecycleState.READY) }
@@ -119,7 +144,7 @@ internal class ProcessBrokerIntakeTest {
     }
 
     /** Eine Zeile `ObjectChanged.v2`, deren Umschlag [change] umformt; Prüfwert über den umgeformten Inhalt. */
-    private fun row(change: (Map<String, Any?>) -> Map<String, Any?>): OutboxEntry {
+    private fun row(type: String = OBJECT, change: (Map<String, Any?>) -> Map<String, Any?>): OutboxEntry {
         val id = UUID.randomUUID()
         val subject = UUID.randomUUID()
         val draft = EventDraft(id, OBJECT, subject, 1, NOW, "c-$id", subject.toString(),
@@ -127,9 +152,9 @@ internal class ProcessBrokerIntakeTest {
         val stored = brokerEventRow(TENANT, draft, checkNotNull(ModellWelt.REGISTRY.snapshot(ModellWelt.TYPE)).version)
         val envelope = (JsonReader.read(stored.body.decodeToString()) as Map<*, *>).entries
             .associate { (key, value) -> key as String to value }
-        val body = CanonicalJson.bytes(change(envelope))
-        return OutboxEntry(stored.eventId, stored.aggregateId, stored.occurredAt, stored.type, stored.key,
-            stored.headers, stored.traceContext, body, brokerFixtureDigest(OBJECT, TENANT, id.toString(), body),
+        val body = CanonicalJson.bytes(change(envelope + ("type" to type)))
+        return OutboxEntry(stored.eventId, stored.aggregateId, stored.occurredAt, type, stored.key,
+            stored.headers, stored.traceContext, body, brokerFixtureDigest(type, TENANT, id.toString(), body),
             stored.causes)
     }
 
@@ -152,6 +177,7 @@ internal class ProcessBrokerIntakeTest {
     private companion object {
         const val INSTALLATION = "Broker_Prozess"
         const val OBJECT = "ObjectChanged.v2"
+        const val MESSAGE = "Gemeldet.v1"
         const val PROCESS = "blf_Broker_Prozess_process"
         val TENANT = TenantId("intake-process")
         val NOW: Instant = Instant.parse("2030-01-02T03:04:05.123Z")
