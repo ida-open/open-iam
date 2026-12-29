@@ -2,6 +2,10 @@
 
 ## Vertrag
 
+`GuardStandPostgresTest` prüft den eigenen Vorteil aus der Schutzlage an einer bestehenden Identität.
+`RelationStandPostgresTest` hält den Quellstand beim Relationsbefehl und beim Entknüpfen in beiden Reihenfolgen.
+Beim Archivstart prüft er die Angebotslage beider im gelöschten Angebot genannten Arten.
+
 `CatchupScenarioDurchstichTest` fährt E2E-042 aus dem Fixture mit PostgreSQL und Broker-Double. Er prüft
 je einen Befehl pro Lauf zwischen Pause und Wiederaufnahme. Er belegt Wertänderung und Relationsentzug
 mit und ohne gespeicherte Zeile, das Leserecht,

@@ -36,7 +36,7 @@ import java.util.UUID
  * weist ab, wenn [beneficiary] unter den Handelnden ist, bzw. mit [outage]; [judged] hält die Handelnden je Vergleich.
  * [MODEL] ist das Modell, nach dem er entscheidet.
  */
-internal abstract class ProcessValidationFixture : ObjectValidationFixture() {
+internal abstract class ProcessValidationFixture(resourceType: String = "article") : ObjectValidationFixture(resourceType) {
     protected var beneficiary: ActorRecord? = null
     protected var outage: ErrorCode? = null
     protected val judged = mutableListOf<List<ActorRecord>>()
@@ -53,7 +53,7 @@ internal abstract class ProcessValidationFixture : ObjectValidationFixture() {
         }
     }
     private val model = ObjectMutationModel(MODEL,
-        setOf("blank", "code", "score").map { CalculatedAttributeRef("article", it) }.toSet(),
+        setOf("blank", "code", "score").map { CalculatedAttributeRef(resourceType, it) }.toSet(),
         setOf("department", "reviewers"))
 
     /** Der Objektport mit den Prozessbefehlen dieser Fälle. */
@@ -81,7 +81,7 @@ internal abstract class ProcessValidationFixture : ObjectValidationFixture() {
     protected data class Command(val type: String, val fields: Map<String, TypedValue>)
 
     protected fun create(vararg values: Pair<String, TypedValue>) = Command("CREATE_OBJECT",
-        mapOf("typeId" to TypedValue.Text("article")) + values.associate { (id, value) -> "properties.$id" to value })
+        mapOf("typeId" to TypedValue.Text(resourceType)) + values.associate { (id, value) -> "properties.$id" to value })
 
     protected fun update(target: ObjectInstance, vararg values: Pair<String, TypedValue>) =
         Command("UPDATE_OBJECT", create(*values).fields + ("objectId" to text(target)))

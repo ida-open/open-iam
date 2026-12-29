@@ -48,7 +48,7 @@ import java.util.UUID
  * Port nicht (SPEC-401 Nr. 2); er prüft verwaltete Typen, das Schema von `typeId`, jeden `MutationGuard` und die
  * Vorteile der auslösenden Urheber (SPEC-386 Nr. 4, Nr. 8 c), SPEC-402 Nr. 9) und wirkt ganz oder gar nicht.
  * Handelnder von Objektereignis und Audit ist [ProcessCommandChecks.PROCESS_ACTOR] (SPEC-348 Nr. 11); beide tragen
- * die `causes` der Prüfung: die des Kontexts, vereinigt mit den Mengen der Stände, die eine Validierung liest, und bei
+ * die `causes` der Prüfung: die des Kontexts, der Schutzlagen, der Wächter und der Validierungen, bei
  * `UPDATE_OBJECT` mit der Menge von `$id` des Objekts (SPEC-402 Nr. 7 f)). Mit `unknown` führt kein Objektbefehl aus
  * (SPEC-402 Nr. 8).
  *
@@ -209,6 +209,7 @@ class ObjectProcessObjectCommands internal constructor(
         val proposed = objectMutation(handle, writer.guardedPlan(handle), command.properties.keys)
         val (context, write) = checks.guarded(
             tx, stored, writer.requiredStandCauses(), mutations, proposed, validated, persons, rejection,
+            protection = command.properties.keys.map { StandKey.Protection(typeId, it) },
         )
         read?.requireBoundReaders()
         if (prepared == null && !unchanged) checks.checkActiveModel(tx, context, rejection)

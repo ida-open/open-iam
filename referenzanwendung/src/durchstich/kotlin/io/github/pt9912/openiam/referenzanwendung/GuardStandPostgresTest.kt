@@ -67,6 +67,23 @@ class GuardStandPostgresTest {
         }
     }
 
+    /** @spec SPEC-402 Nr. 7 f) Auch nach dem Ende des Schutzes zählt der Urheber für den eigenen Vorteil. */
+    @Test
+    fun `der Urheber der Schutzlage verhindert nur den eigenen Vorteil`() {
+        for (self in listOf(false, true)) {
+            fixture("protection-$self").use { test ->
+                val principal = if (self) MutationRightsFixture.OTHER_PRINCIPAL else "dritter"
+                val key = StandKey.Protection("identity", "x_department")
+                test.app.unitOfWork.execute(test.scope) { tx ->
+                    PostgresStandCauseStore(test.objects).unite(tx, test.tenant, key, author(principal))
+                }
+                process(test, if (self) ErrorCode.OWN_ADVANTAGE_REJECTED else null)
+                val position = StandKey.Position("identity", test.otherIdentity, "x_department")
+                assertEquals(!self, test.standCause(position).actors.any { it.principalId == principal })
+            }
+        }
+    }
+
     /** @spec SPEC-402 Nr. 7 i) Der angewandte Sperrvermerk gibt unbekannte Urheber an den Schritt weiter. */
     @Test
     fun `nach dem Entfernen durch den Archivvermerk fehlt die Herkunft im Prozess`() {

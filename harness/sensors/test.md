@@ -7,6 +7,10 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 ## Vertrag
 
+Prozessbefehle prüfen die Schutzlage bei Anlage, Änderung und Entzug, bei unveränderten Werten und erneut nach den
+Wächtern. Der Identitätswächter nennt die Verknüpfungslage der Quelle auch bei einer verlangten Beziehung ohne
+Änderung.
+Der Archivstart prüft die Angebotslage beider genannten Arten, die Wiederholung und den Abbruch mit Rollback.
 Der Speichervertrag prüft die Schutzlage je Typ, Mitglied und Mandant, auch bei konkurrierender erster Vereinigung.
 
 Schreiber und Nachberechnung prüfen den Herkunftsport vor der ersten Versionswirkung. Die Standwahl prüft

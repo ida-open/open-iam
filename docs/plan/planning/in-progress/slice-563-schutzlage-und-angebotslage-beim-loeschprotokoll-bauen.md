@@ -145,8 +145,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine` (`ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt`, `ProcessCommandChecks.kt`) | update | Lesung von `Protection` je verlangtem Mitglied, `Link` und Sperre am Relationsbefehl |
 | `iam/application/open-iam-identity` (`IdentityMutationGuard.kt`) | update | nennt `Link` auch beim Relationsbefehl. `IdentityMutationParticipant.lock` hält den Quellstand bei `objectTypeId` gleich `identity` geteilt |
 | `iam/application/open-iam-access` (`AccessMutationParticipant.kt`) | update | `replayDeletion` liest das Angebot und vereinigt in `Offers` |
-| `Basiskomposition.kt`, `ProvisioningModuleStartTest.kt` | update | Objektspeicher für das Lesen des Angebots (F-6), Quelltyp einer Relation für den Wächter |
-| Testquellen der genannten Module, `referenzanwendung/src/durchstich/` | neu | Zellen aus der Matrix |
+| `Basiskomposition.kt`, `ProvisioningModuleStartTest.kt` | update | Objektspeicher für das Lesen des Angebots (F-6), Quelltyp einer Relation für den Wächter, Archivstart im Speicher für A1 bis A3 |
+| `ProcessProtectionTest.kt`, `ObjectValidationFixture.kt`, `ProcessValidationFixture.kt`, `MutationGuardTest.kt` | neu, update | P1 bis P5 und P7 mit dem Quelltyp `identity` |
+| `GuardStandPostgresTest.kt`, `RelationStandPostgresTest.kt`, `BoundUpdateCommand.kt` | neu, update | P1, P6 und A1 in der Komposition |
 | `docs/user/regelpakete.md` | update | Satz aus §2 |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -177,6 +178,14 @@ berührt das Löschen nach dem Restore nicht.
 | A2 | Eintrag eines Objekts anderen Typs; Angebot ohne verantwortliche Art | keine bzw. genau eine Lage | Unit | jeder Eintrag schreibt |
 | A3 | Eintrag erneut angewandt; Schreiben der Lage scheitert | keine zweite Wirkung; das Objekt bleibt, der Start endet mit Fehler | Unit | Lage in eigener Transaktion |
 
+P1 und P2 verwenden im Unit-Test den Typ `identity` mit steuerbarem Rechtevergleich. Ein gebundener Wächter
+lässt die Änderung ausdrücklich zu, die Gegenprobe läuft ohne ihn. Die Anlage erhält erst im Schreiber eine neue
+Kennung. Die Zuordnung eines Vorteils an U bei Anlage stellt daher der Rechtevergleich des Unit-Tests her. Im E2E
+prüft P1 beide Ausgänge an einer bestehenden Identität mit einer wirksamen Rolle. Der Schreiber des Schutzes bleibt
+bei den Trägern in §1.
+
+P6 verwendet einen eigenen Typ `identity` mit frei schreibbarer Beziehung. Das ausgelieferte Typartefakt verwaltet
+alle seine Beziehungen selbst, eine Erweiterung darf keine hinzufügen (`SPEC-253` Nr. 8).
 A1 im E2E registriert `access_offer` über ein eigenes Typverzeichnis und legt das Angebot am Objektspeicher an.
 
 **Sperre am Relationsbefehl:** `MutationTargets` nennt als Objekttyp den Quelltyp aus der Deklaration der

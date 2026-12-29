@@ -456,7 +456,9 @@ Objektkomponente. Fehlt der Handler, endet die Aktivierung mit `PROCESS_DEFINITI
 - Alles andere ist ausgeschlossen, etwa Objekte löschen, vom Framework geführte Relationen ändern, andere Zuweisungen
   beenden, den Lebenszyklus ändern oder über Anfragen entscheiden.
 - Für Befehle gelten die übrigen Bedingungen wie für Principals, darunter Funktionstrennung und die Prüfung auf eigene
-  Vorteile; eine Abweisung ist auditiert.
+  Vorteile. Eine Abweisung ist auditiert.
+- Wer den Schutz eines Merkmals beendet hat, zählt beim Schreiben dieses Merkmals als Auslöser. Ein Prozess darf
+  es auch nach dem Ende des Schutzes an der Identität dieser Person nicht zu ihrem Vorteil ändern.
 
 **Stand eines Befehls bei `ObjectChanged.v2`:** Hat sich das auslösende Objekt seit dem Ereignis geändert, bildet
 `APPLY_COMMAND` den Befehl zweimal, auf dem Stand des Ereignisses und auf dem aktuellen, je mit Weg und Feldern:
