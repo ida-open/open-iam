@@ -67,6 +67,7 @@ class DeclaredEventCyclesTest {
         rejects(pack(edge("B", "A")), first)
         rejects(pack(edge("C", "A")), first, second)
         rejects(pack(edge("C", "A", "ticket")), first, second)
+        rejects(pack(edge("C", "A", "ticket")), first, pack(edge("B", "C", "ticket")))
         rejects(pack(edge("C", "A")), pack(edge("A", "B")), second)
         DeclaredEventCycles.check(pack(edge("C", "A", "identity")), listOf(first, second))
         DeclaredEventCycles.check(pack(edge("B", "A", "identity")), listOf(first))

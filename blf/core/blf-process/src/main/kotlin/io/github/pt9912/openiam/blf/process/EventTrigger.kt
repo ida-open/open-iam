@@ -61,7 +61,8 @@ internal data class EventTrigger(
             fun trigger(
                 typeId: String?, change: String?, subjectId: UUID?, version: Long? = null, relation: String? = null,
             ) = EventTrigger(
-                eventId, type, typeId, change, subjectId, occurredAt, correlationId, causes, version, relation, declared,
+                eventId, type, typeId, change, subjectId, occurredAt, correlationId, causes, version, relation,
+                declared,
             )
             return when (type) {
                 OBJECT_CHANGED -> trigger(

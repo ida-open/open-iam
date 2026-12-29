@@ -390,8 +390,18 @@ class RuleCheckerTest {
         val valid = read("""{"eventType":"Signal.v1","typeId":"identity"}""")
         assertEquals(1, RuleChecker.check(valid, snapshots, bound).size)
         for (trigger in listOf("""{"eventType":"Signal.v1"}""", """{"eventType":"Signal.v1","typeId":"fremd"}""")) {
-            assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code { RuleChecker.check(read(trigger), snapshots, bound) })
+            assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code {
+                RuleChecker.check(read(trigger), snapshots, bound)
+            })
         }
+        val open = read("""{"eventType":"Signal.v1"}""")
+        val definition = open.processes.single()
+        val command = definition.copy(steps = definition.steps.takeLast(1))
+        val failure = assertThrows<BlfException> {
+            RuleChecker.check(open.copy(processes = listOf(command)), snapshots, bound)
+        }
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, failure.code)
+        assertTrue(failure.message.orEmpty().contains("$.processes[0].steps[0].fields.identityId"))
     }
 
     private fun declaring(identityId: AttributeType, roleId: AttributeType) = ProcessDeclarations(

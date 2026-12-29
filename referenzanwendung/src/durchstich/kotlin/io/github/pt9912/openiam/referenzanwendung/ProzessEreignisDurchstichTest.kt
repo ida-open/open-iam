@@ -87,7 +87,9 @@ class ProzessEreignisDurchstichTest {
         val middle = listener("mitte", MELDUNG, emit("weiter", FREIGABE))
         val last = listener("ziel", FREIGABE, WAIT, null)
         val otherType = listener("fremd", MELDUNG, emit("weiter", FREIGABE), "role")
-        val packageFile = datei("1", source, middle, otherType, last)
+        val open = listener("offen", MELDUNG,
+            """{"stepId":"zeit","type":"WAIT_FOR_TIMER","durationSeconds":"3600"}""", null)
+        val packageFile = datei("1", source, middle, open, otherType, last)
         val tenant = tenant(app, packageFile)
         val other = tenant(app, packageFile)
         val subject = create(app, tenant)
@@ -98,17 +100,17 @@ class ProzessEreignisDurchstichTest {
         assertTrue(emitted(tenant).isEmpty())
         later {
             assertEquals(StepOutcome.STEPPED, app.processes.step(app.processes.claim(tenant).single()))
-            assertEquals(setOf("quelle", "mitte"), instances(tenant).keys)
+            assertEquals(setOf("quelle", "mitte", "offen"), instances(tenant).keys)
             assertEquals(listOf(MELDUNG), emitted(tenant).map { it.type })
             assertEquals(StepOutcome.STEPPED, app.processes.step(app.processes.claim(tenant).single()))
-            assertEquals(setOf("quelle", "mitte", "ziel"), instances(tenant).keys)
+            assertEquals(setOf("quelle", "mitte", "offen", "ziel"), instances(tenant).keys)
             assertEquals(2, emitted(tenant).map { it.transaction }.distinct().size)
             processEvents(app, WorkScope.Tenant(tenant))
             processEvents(app, WorkScope.Tenant(tenant))
             val subjects = query("SELECT subject_id FROM blf_process_instance WHERE tenant_id = ?", tenant.value) {
                 it.getObject(1, UUID::class.java)
             }
-            assertEquals(listOf(subject, subject, subject), subjects)
+            assertEquals(List(4) { subject }, subjects)
             assertTrue(instances(other).isEmpty())
         }
     }
@@ -162,7 +164,7 @@ class ProzessEreignisDurchstichTest {
         assertTrue(instances(tenant).isEmpty())
         activate(app, tenant, packageOf("wartend", prozess("wartet", "CREATED",
             WAIT.replace(MELDUNG, FREIGABE).replace("}", ""","next":"antwort"}""") + "," + emit("antwort"))))
-        val disjoint = listener("andererTyp", FREIGABE, emit("antwort"), "role")
+        val disjoint = listener("anderertyp", FREIGABE, emit("antwort"), "role")
         activate(app, tenant, packageOf("getrennt", disjoint))
         assertEquals(listOf("anfang", "getrennt", "wartend"), active())
         assertTrue(instances(tenant).isEmpty())

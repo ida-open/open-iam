@@ -320,8 +320,8 @@ class ProcessKernel(
     fun receive(
         tx: Transaction, tenantId: TenantId, eventId: UUID, type: String, body: ByteArray,
         occurredAt: Instant, causes: CauseSet,
-    ) = events.accept(eventAuthority(tx, tenantId), EventTrigger.read(eventId, type, body, occurredAt, causes, aggregateId = null,
-        declared = type in declaredTypes,
+    ) = events.accept(eventAuthority(tx, tenantId), EventTrigger.read(
+        eventId, type, body, occurredAt, causes, aggregateId = null, declared = type in declaredTypes,
     ))
 
     private fun eventAuthority(tx: Transaction, tenantId: TenantId) =

@@ -117,8 +117,8 @@ internal class ProcessBrokerIntakeTest {
         val port = port()
         val instance = mapOf("instanceId" to UUID.randomUUID().toString())
         val changes = listOf<(Map<String, Any?>) -> Map<String, Any?>>(
-            { it - "aggregateId" },
-            { it + ("aggregateId" to "ungueltig") },
+            { (it + ("payload" to instance)) - "aggregateId" },
+            { it + ("payload" to instance) + ("aggregateId" to "ungueltig") },
             { it + ("payload" to (instance + ("typeId" to 7))) },
             { it + ("payload" to emptyMap<String, String>()) },
             { it + ("payload" to mapOf("instanceId" to "ungueltig")) },

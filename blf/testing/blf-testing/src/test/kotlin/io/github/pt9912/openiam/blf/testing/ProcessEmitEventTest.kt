@@ -104,6 +104,26 @@ internal class ProcessEmitEventTest {
         assertEquals(2, world.instances(tenant).size)
     }
 
+    /** @spec SPEC-005 Nr. 6 */
+    @Test
+    fun `der Broker beginnt je Nachricht und passender Definition genau einmal ab der Zeitgrenze`() {
+        val tenant = world.tenant("brokerzeit", chain())
+        val at = Instant.EPOCH
+        for ((time, count) in listOf(at.minusNanos(1) to 0, at to 2, at.plusNanos(1) to 4)) {
+            val id = UUID.randomUUID()
+            val body = CanonicalJson.bytes(mapOf(
+                "aggregateId" to subject.toString(), "correlationId" to "broker",
+                "payload" to mapOf("instanceId" to UUID(3, 5).toString(), "typeId" to "identity"),
+            ))
+            repeat(2) {
+                world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+                    kernel.receive(tx, tenant, id, MELDUNG, body, time, ProcessWorld.CAUSES)
+                }
+                assertEquals(count, world.instances(tenant).size)
+            }
+        }
+    }
+
 
     private fun chain(): String {
         val next = """{"id":"ziel","trigger":{"eventType":"$MELDUNG"},"steps":[${emit("weiter", FREIGABE)}]}"""

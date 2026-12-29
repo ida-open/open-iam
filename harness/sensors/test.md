@@ -242,7 +242,8 @@ Die Prüfung lässt wartende Schritte und Objektänderungen durch Befehle zu. `R
 Trennung der Mandanten und die Ablösung des eigenen Stands. `ProcessEmitEventTest` beginnt mit und ohne
 Objekt, an der Zeitgrenze und nach erneuter Zustellung.
 Nach der Löschung bleibt die Objektkennung bis zum ersten Leseversuch erhalten. Ein fremder Typfilter schließt eine
-Definition aus. Für unlesbare Inhalte prüfen `ProcessEmitEventTest` und `ProcessBrokerIntakeTest` die Rücknahme beim
+Definition aus. Drei Zeitpunkte vor, am und nach dem Wirkbeginn erreichen den Brokerweg je zweimal.
+Für unlesbare Inhalte prüfen `ProcessEmitEventTest` und `ProcessBrokerIntakeTest` die Rücknahme beim
 Schreiben sowie die Quittung und den Abweisungszähler des Brokereingangs.
 
 `EmitEventStepTest` liest den Schritt `EMIT_EVENT` mit und ohne Deklarationen und weist Typ, Feld und Sprung mit Pfad
