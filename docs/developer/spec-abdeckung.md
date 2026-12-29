@@ -710,9 +710,9 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-421](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-424](../../spec/specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung) | 1 | 0 | 0 | 0 |
 | [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 70 | 0 | 5 | 10 |
-| [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 24 | 0 | 0 | 6 |
+| [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 25 | 0 | 0 | 6 |
 | [SPEC-434](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
-| [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 102 | 0 | 0 | 8 |
+| [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 104 | 0 | 0 | 8 |
 | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 346 | 0 | 120 | 28 |
 | [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 13 | 0 | 0 | 4 |
 | [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 20 | 0 | 1 | 9 |
@@ -730,7 +730,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | 3 | 0 | 0 | 0 |
 | [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 187 | 0 | 0 | 6 |
 | [SPEC-461](../../spec/specification.md#spec-461--regeln-und-wirkungen) | 73 | 0 | 0 | 14 |
-| [SPEC-462](../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) | 57 | 0 | 1 | 18 |
+| [SPEC-462](../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) | 59 | 0 | 1 | 18 |
 | [SPEC-463](../../spec/specification.md#spec-463--paketdatei-digest-und-unterschriften) | 34 | 0 | 1 | 0 |
 | [SPEC-464](../../spec/specification.md#spec-464--beispiel-eines-regelpakets) | 2 | 0 | 0 | 0 |
 | [SPEC-465](../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt) | 34 | 0 | 0 | 8 |

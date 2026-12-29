@@ -1,6 +1,6 @@
 format 1
 einheit test-open-iam-connector-keycloak-jdk21
-hash 2fe1a9578e4418084cf1e40c309b6ee4da039986e2f2d3b62a933e48d91b2827
+hash 34c0ed61b40a2193931fa3df6ea70d24452f469c9fe55de8ae0fd6cc2c6987fb
 klasse b59cca4b88f2d99f io/github/pt9912/openiam/blf/api/SecretRef 1100000000000000000
 klasse 13db749fcc150400 io/github/pt9912/openiam/blf/api/SecretValue$ClientCredentials 11110
 klasse f5d536969a68079d io/github/pt9912/openiam/blf/api/TenantId 11001000000000011
