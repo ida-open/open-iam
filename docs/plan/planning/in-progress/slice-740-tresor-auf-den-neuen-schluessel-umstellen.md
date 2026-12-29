@@ -123,7 +123,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml` | update | `opened_count` nullbar an der Lauftabelle für das Ereignis je Lauf des Auftrags |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/`, `DdlFixtureQuellen.kt`, `NeutralesUpgradeIntegrationTest.kt`, `ddl/`, `docs/referenzanwendung/registry-text-upgrade.md` | update | Nachrüstung der Spalte am Bestand, Migrationspaar und erzeugte Stände |
 | `PseudonymVault` (`getForUpdate`, `reseal`), gemeinsame Bildung der Siegelung | lesen | gebaut mit [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) und slice-317 |
-| `PseudonymizationRunView` (`Reidentification.kt`), `PseudonymizationJobs.kt` | lesen | Sicht und `runView` führen `unreadable` bereits |
+| `PseudonymizationRunView` (`Reidentification.kt`) | lesen | Die Sicht führt `unreadable` bereits |
+| `PseudonymizationJobs.kt` | update | Fälligkeit beider Laufarten und Zähler für das Migrationsereignis |
 | `AuditPseudonymizationRun` (`AuditIdentityChanges.kt`, `blf-api`) | update | Feld `unreadable`, darf fehlen; kein Driven Port ändert sich |
 | `AuditIdentitySupplement.kt` (`blf-model`) | update | `unreadable` schreiben und lesen; frühere Ereignisse ohne das Feld bleiben lesbar |
 | Signaturstand des API-Moduls | update | `make port-signaturen-schreiben` |
@@ -134,7 +135,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `komposition/Basiskomposition.kt` (`referenzanwendung`) | update | Tresor und Provider am Laufpfad binden |
 | `tools/repo/process-proof/soll.tsv` | update | abgeleiteter Stand, falls sich die Komposition ändert |
 | `docs/user/pseudonymisierung.md` | update | Grenze entfernen; `total`, `unreadable` und ihre Folge |
-| `harness/README.md`, `harness/sensors/` (Test, Vertrag, Integration und Durchstich)` | update | neue Fälle der Targets (`AGENTS.md` §4) |
+| `harness/README.md`, `harness/sensors/` (Test, Vertrag, Integration und Durchstich) | update | neue Fälle der Targets (`AGENTS.md` §4) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 

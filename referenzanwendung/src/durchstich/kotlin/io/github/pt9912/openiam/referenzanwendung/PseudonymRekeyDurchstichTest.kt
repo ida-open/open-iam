@@ -348,6 +348,19 @@ class PseudonymRekeyDurchstichTest {
         }
     }
 
+    private fun ProtectedValuesFixture.checkSelectionOnB(first: UUID, stable: UUID, purpose: KeyPurpose): UUID {
+        assertEquals(setOf(first), select("pin"))
+        assertEquals(setOf(first, stable), select("nick"))
+        val copy = create("pin" to marker, "nick" to marker)
+        assertEquals(form(first, "pin"), form(copy, "pin"))
+        assertEquals(form(stable, "nick"), form(copy, "nick"))
+        val expectedKey = if (purpose == MAC) "mac-2" else "mac-1"
+        assertTrue(form(copy, "nick").startsWith("D1.$expectedKey."))
+        assertEquals(setOf(first, copy), select("pin"))
+        assertEquals(setOf(first, stable, copy), select("nick"))
+        return copy
+    }
+
     /**
      * C10 und M1 · Der Abgleich auf B erkennt den Wechsel, A sieht ihn nicht und kann keine Gruppe abschließen.
      * @spec PSEUDO-E2E-014 Einführung, Auswahl und Gruppe bei fehlendem Schlüssel
@@ -402,15 +415,7 @@ class PseudonymRekeyDurchstichTest {
                         .single { it.objectRef.id == original.runId.toString() && it.outcome == "QUARANTINED" }
                 }
                 assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE.name, last.reasonCode)
-                assertEquals(setOf(first), select("pin"))
-                assertEquals(setOf(first, stable), select("nick"))
-                val copy = create("pin" to marker, "nick" to marker)
-                assertEquals(form(first, "pin"), form(copy, "pin"))
-                assertEquals(form(stable, "nick"), form(copy, "nick"))
-                val expectedKey = if (purpose == MAC) "mac-2" else "mac-1"
-                assertTrue(form(copy, "nick").startsWith("D1.$expectedKey."))
-                assertEquals(setOf(first, copy), select("pin"))
-                assertEquals(setOf(first, stable, copy), select("nick"))
+                val copy = checkSelectionOnB(first, stable, purpose)
                 app.pseudonymizationRuns.resume(caller.copy(permissions = setOf("runs")), original.runId, "reopen")
                 finish()
                 assertEquals(COMPLETED, pin().status)
