@@ -13,7 +13,7 @@ fun effective(tx: Transaction, tenantId: TenantId, identityId: UUID, at: Instant
 fun unended(tx: Transaction, tenantId: TenantId, identityId: UUID): List<RoleAssignmentCandidate>
 }
 interface PlannedRelationSource {
-fun planned(tx: Transaction, tenantId: TenantId, identityId: UUID, excludedRequestId: String?): List<RelationRef>
+fun planned( tx: Transaction, tenantId: TenantId, identityId: UUID, excludedRequestId: String?, at: Instant, ): List<RelationRef>
 }
 data class Responsible(val identityId: UUID, val dormant: Boolean)
 data class OwnersOfRole(val count: Long, val owners: List<Responsible>)

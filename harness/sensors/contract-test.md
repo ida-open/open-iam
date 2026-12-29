@@ -2,6 +2,9 @@
 
 ## Vertrag
 
+`PRS-CT-01` liest die Vormerkungen im selben Mandanten vor und am Ende einer Vormerkung. Die zweite,
+später endende Vormerkung bleibt sichtbar.
+
 Die Vorschau unterscheidet den Ablauf der Rechenzeit vom Verbrauch des Aufwandskontos. Der Fall prüft
 `TimedOut` über den Vertrag des Speicherdoubles.
 

@@ -33,8 +33,13 @@ interface EffectiveRoleSource {
 
 /** Vorgemerkte Zugriffe und offene ASSIGN-Anfragen im Lesestand des Mandanten (SPEC-388 Nr. 1 e)). */
 interface PlannedRelationSource {
-    /** Entfernt den Beitrag der mit [excludedRequestId] benannten Anfrage vor der Vereinigung gleicher Tripel. */
-    fun planned(tx: Transaction, tenantId: TenantId, identityId: UUID, excludedRequestId: String?): List<RelationRef>
+    /**
+     * Vorgemerkte Zugriffe mit Ende bis einschließlich [at] tragen nichts bei. Entfernt die mit [excludedRequestId]
+     * benannte Anfrage vor der Vereinigung gleicher Tripel.
+     */
+    fun planned(
+        tx: Transaction, tenantId: TenantId, identityId: UUID, excludedRequestId: String?, at: Instant,
+    ): List<RelationRef>
 }
 
 /** Verantwortliche Identität einer Rolle; [dormant] gilt, wenn alle beitragenden Stellungen ruhen. */

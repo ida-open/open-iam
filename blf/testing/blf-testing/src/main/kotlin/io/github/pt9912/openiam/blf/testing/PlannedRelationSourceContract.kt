@@ -4,10 +4,12 @@ import io.github.pt9912.openiam.blf.api.PlannedRelationSource
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import java.time.Instant
 import java.util.UUID
 
 /** Vormerkungen und offene ASSIGN-Anfragen auf Zugriffe einschließlich ihrer beteiligten Objekte und Identitäten. */
 interface PlannedAccess {
+    /** `contract-other-access` endet am 2029-01-02T00:00:00Z, `contract-access` eine Sekunde danach. */
     fun reserve(tenantId: TenantId, identityId: UUID, relation: RelationRef)
 
     fun request(tenantId: TenantId, identityId: UUID, requestId: String, relation: RelationRef)
@@ -45,6 +47,8 @@ object PlannedRelationSourceContract {
     private val onlyRequestedInB = RelationRef(OTHER_ACCESS, inBoth, contractId(14))
     private val requestedInA = RelationRef(ACCESS, inBoth, contractId(15))
     private val reservedForIdentityInB = RelationRef(ACCESS, onlyInB, contractId(12))
+    private val at = Instant.parse("2029-01-02T00:00:00Z")
+    private val atEnd = RelationRef(OTHER_ACCESS, inBoth, contractId(24))
     private val scheduled = RelationRef(ACCESS, inBoth, contractId(21))
     private val existing = RelationRef(ACCESS, inBoth, contractId(22))
     private val ended = RelationRef(ACCESS, inBoth, contractId(23))
@@ -56,7 +60,7 @@ object PlannedRelationSourceContract {
         )
 
     private fun PlannedRelationSubject.planned(tenantId: TenantId, identityId: UUID, excluded: String? = null) =
-        unitOfWork.read(tenantId) { tx -> source.planned(tx, tenantId, identityId, excluded) }
+        unitOfWork.read(tenantId) { tx -> source.planned(tx, tenantId, identityId, excluded, at) }
 
     private fun isolation(subject: PlannedRelationSubject) = with(subject) {
         access.reserve(A, inBoth, both)
@@ -83,7 +87,7 @@ object PlannedRelationSourceContract {
         sameEntries("planned unter A für eine unbekannte Identität", planned(A, unknown), emptySet())
         unitOfWork.inTenant(A) { tx ->
             accesses.expectScopeRejection("planned mit abweichendem Mandanten", A, B, inBoth, SHARED_REQUEST, ACCESS) {
-                source.planned(tx, B, inBoth, SHARED_REQUEST)
+                source.planned(tx, B, inBoth, SHARED_REQUEST, at)
             }
         }
     }
@@ -91,16 +95,19 @@ object PlannedRelationSourceContract {
     /**
      * `PRS-CT-01`: Unter A ist `scheduled` vorgemerkt, `existing` besteht und `ended` ist beendet; unter B tragen
      * dieselben Zugriffe andere Zustände. `planned` liefert allein die vorgemerkten Zugriffe des aufgerufenen
-     * Mandanten.
+     * Mandanten vor ihrem Ende.
      */
     private fun accessState(subject: PlannedRelationSubject) = with(subject) {
         access.reserve(A, inBoth, scheduled)
+        access.reserve(A, inBoth, atEnd)
         access.reserveExisting(A, inBoth, existing)
         access.reserveEnded(A, inBoth, ended)
         access.reserveExisting(B, inBoth, scheduled)
         access.reserve(B, inBoth, existing)
         access.reserve(B, inBoth, ended)
         sameEntries("planned unter A ohne bestehende und beendete Zugriffe", planned(A, inBoth), setOf(scheduled))
+        val beforeEnd = unitOfWork.read(A) { tx -> source.planned(tx, A, inBoth, null, at.minusSeconds(1)) }
+        sameEntries("planned vor dem Ende", beforeEnd, setOf(scheduled, atEnd))
         sameEntries(
             "planned unter B mit den Zuständen aus A vertauscht", planned(B, inBoth), setOf(existing, ended),
         )

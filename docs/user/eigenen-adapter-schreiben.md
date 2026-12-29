@@ -382,6 +382,13 @@ beendete Zuweisung her, `PlannedAccess.reserveExisting` einen bestehenden und `P
 beendeten Zugriff. Die Voreinstellung der drei Funktionen wirft `UnsupportedOperationException`; Ihre Fixture
 überschreibt sie, sonst scheitern die beiden Fälle mit dieser Ausnahme, `ISO-01` besteht weiter.
 
+Die Vormerkungsquelle erhält in `planned` als letzten Parameter den Prüfzeitpunkt `at: Instant`.
+Eine Vormerkung ab ihrem Ende trägt nichts mehr bei. Offene ASSIGN-Anfragen zählen bis auf die über
+`excludedRequestId` ausgenommene Anfrage. Vereinigen Sie gleiche Tripel erst nach diesem Ausschluss.
+Für den Katalog richtet `PlannedAccess.reserve` die Vormerkungen vom Typ `contract-other-access` mit einem Ende
+am 2. Januar 2029 um 00:00:00 UTC ein, die vom Typ `contract-access` mit einem Ende eine Sekunde später.
+`PRS-CT-01` liest vor dem ersten Ende und genau zu diesem Zeitpunkt.
+
 `RightsChange` nennt mit `unknown`, ob auslösende Urheber unbekannt sind. Mit `unknown` prüft ein eigener
 `RightsChangeGuard` jede Identität des Mandanten und nimmt keine über `onlyBy`, `checked` oder `exemptAt` aus; ohne die
 Angabe prüft er allein die genannten Handelnden, bei leerer Liste niemanden. Zulässig ist `unknown` beim Rückschreiben

@@ -149,21 +149,15 @@ auf (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
    wann ein `teil` steht.
    **Festgelegt** (slice-558 §3, F74, 2026-12-18) in `SPEC-299` Nr. 2 c): `teil` steht allein in den zwei
    genannten Bedingungen; ein Fall, der seine ganze Zeile prüft, und ein nicht ausführbarer Fall führen keines.
-9. **Ende der Vormerkung in `planned`:** `AccessSourcesContractTest` (`open-iam-access`) „Vormerkungsquelle
-   liefert allein geplante Vormerkungen vor ihrem Ende“ hält fest, dass `planned` eine `SCHEDULED`-Vormerkung
-   mit `validTo` ≤ `now` nicht liefert, eine mit `validTo` > `now` und eine ohne Ende schon. `SPEC-388` Nr. 1 e) (2)
-   nennt kein Ende der Vormerkung und keinen Zeitpunkt (`planned` hat kein `at`). `SPEC-424` Nr. 4 sagt, Berichte,
-   Katalog und Prüfungen behandelten einen Datensatz mit `validTo` ≤ `now` als beendet; `SPEC-315` Nr. 6 nennt
-   Berichte, Prüfungen der Schranke und die Sollzustandsberechnung. `planned` nennt keine der Stellen (Suche in
-   `spec/specification.md` nach `planned`, `PlannedRelationSource`, `vorgemerkt`, `validTo`, `beendet`, `Vormerk`).
-   Der Katalogfall `PRS-CT-01` prüft allein den Zustand und entscheidet das nicht.
+9. **Ende der Vormerkung in `planned`:** `AccessSourcesContractTest` (`open-iam-access`) prüft die
+   Vormerkungsquelle zu einem übergebenen Zeitpunkt. `PRS-CT-01` prüft Zustand und Ende im selben Mandanten.
    **Festgelegt** (slice-558 §3, F48, 2026-12-18) in `SPEC-388` Nr. 1 e) (2). `planned` nimmt `at`; es rufen allein
    die Prüfung auf eigene Vorteile mit `RightsChange.at` (`SPEC-386` Nr. 4 c)) und die Prüfung eigener Vorteile in
    Zielen mit dem Prüfzeitpunkt, den `DerivedEffectGuard.check` einmal je Aufruf aus `Clock` liest (`SPEC-404` Nr. 3
    a)). Eine Entscheidung liest keinen vorgemerkten Zugriff
    ([LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) b)). Ein vorgemerkter Zugriff mit `validTo`
-   ≤ `at` trägt nicht bei. `PRS-CT-01` führt die Grenze `validTo` gleich `at`; `RecordPlannedAccess` und der Fall der
-   Quelle folgen.
+   ≤ `at` trägt nicht bei. `PRS-CT-01` führt die Grenze `validTo` gleich `at`; `RecordPlannedAccess.planned` nutzt den übergebenen
+   Zeitpunkt für den Vergleich.
 10. **Mittel des Aufrufers der Fälle von `ProcessExecution`:** `ProcessExecutionContract.kt` (`blf-testing`,
     `src/main`) verlangt vom Aufrufer `ProcessEngineFixture` mit `restart()` (`PRC-CT-04`, Neustart von Engine und
     Worker) und `setReachable(Boolean)` (`PRC-CT-06`, Engine nicht erreichbar). `SPEC-454` Nr. 12 nennt den Ersatz von
@@ -248,7 +242,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `PseudonymKeyContract.kt` | update | Nr. 4: nutzt dieselbe Einstufung; ein vom Fall erwarteter Ausfall bleibt erwartet |
 | `ProvisioningTargetContract.kt`, `KeycloakZiel.kt`, `MessagingContract.kt`, `MemoryBroker.kt` | update | Nr. 4: setzen `ContractEnvironment` um |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
-| `referenzanwendung/` (`Basiskomposition.kt`) | update | Nr. 9 entfällt die Uhr am Konstruktor von `RecordPlannedAccess`. Vor dem Review läuft zusätzlich `make e2e-embedded`. |
+| `referenzanwendung/` (`Basiskomposition.kt`) | update | Bei Nr. 9 entfällt die Uhr am Konstruktor von `RecordPlannedAccess`. Vor dem Review läuft zusätzlich `make e2e-embedded`. |
 | `ContractReport.kt`, Aufbauten und Ausfallfälle von Schlüssel-, Tresor-, Rollen-, Archiv-, Prozess- und Observability-Ports | update | Nr. 4 und 8, Ausfall vor Nachprobe aufheben, Fehler des Aufbaus trennen, `ERROR` ohne `teil` |
 | `docs/user/eigenen-adapter-schreiben.md`, `harness/README.md`, `harness/sensors/` | update | Öffentliche Verträge und Läufe nachziehen |
 
@@ -293,7 +287,7 @@ bleiben bei den in §1 benannten Trägern.
 | 6 · Sperre bis zur Anbindung von `removing` | Unit · teilnehmerpflichtiger Typ | Sperre entfernen |
 | 7 · Kein wartender Aufrufer nach Fallende | Unit · voller Puffer | bei vollem Puffer warten |
 | 8 · Ganze Zeile und nicht ausführbarer Fall ohne `teil` | Unit · Bericht des Doubles | `teil` bei `ERROR` setzen |
-| 9 · Prüfzeitpunkt und Grenze des vorgemerkten Zugriffs | Unit · Guard, Quelle und `PRS-CT-01`, E2E · Durchstiche aus der Dateitabelle | Zeitvergleich entfernen oder bei Gleichheit liefern |
+| 9 · Prüfzeitpunkt und Grenze des vorgemerkten Zugriffs | Unit · Guard, Quelle und `PRS-CT-01`, E2E · Durchstiche aus der Dateitabelle | Zeitvergleich entfernen, bei Gleichheit liefern, Prüfzeit verändern, Vormerkung zur bestehenden Beziehung zählen |
 | 10 · Pflichtmittel der Engine, Ausnahme eines Mittels ergibt `ERROR` | Unit · `PRC-CT-04` mit werfendem `restart()` | Ausnahme als `FAIL` werten |
 
 Die Fitness Function von [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) prüft

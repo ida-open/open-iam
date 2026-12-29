@@ -215,7 +215,8 @@ bildet, eine Instanz mit älterer Sicht im aktiven, gesperrten und vorgemerkten 
 gesteuerter Uhr. Die Fälle prüfen die angelegten Läufe in `PENDING`. · seit slice-280
 
 Die Access-Probe liest Rollenberechtigungen im halboffenen Gültigkeitsintervall.
-Sie beobachtet vorgemerkte Zugriffe bis vor Ablauf ihrer Gültigkeit sowie Mandantengrenze, Rolle und Identität
+Sie liest vorgemerkte Zugriffe vor und genau am Ende ihrer Gültigkeit bei unveränderter Uhr der Anwendung.
+Sie prüft Mandantengrenze, Rolle und Identität
 in beiden Richtungen, Ruhen nach einem Zuordnungswechsel und die Fehlerweitergabe bei nicht lesbarer Quelle.
 Der Upgrade-Fall lässt d-migrate die Differenz der Access-Modulschemas erzeugen und liest eine Zuweisung aus
 dem Altbestand weiterhin als unbefristet. Der ISO-01-Katalog der Verantwortung

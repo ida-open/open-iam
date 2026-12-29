@@ -7,6 +7,9 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 ## Vertrag
 
+Die Prüfung eigener Vorteile bewertet Vormerkungen zu `RightsChange.at`. Der Fall über denselben Weg in
+`decide` erhält die Erlaubnis erst mit der bestehenden Beziehung.
+
 Die Objektfälle prüfen den Entzug des Digests nach `subjects` mit einem Gegenfall derselben Kennung im zweiten
 Mandanten. Bei einem historischen Token und fehlendem Tresor bleibt die Historie erhalten. Der Katalogfall prüft
 die neue Schlüsselliste beim Aktivieren und die jeweilige historische Version beim Laden.

@@ -81,6 +81,7 @@ internal class GuardWorld(
     val identities = mutableMapOf(OWN to setOf(IDENTITY), THIRD to setOf(OTHER_IDENTITY))
     val identitiesBefore = mutableMapOf<ActorRecord, Set<UUID>>()
     val access = mutableMapOf<UUID, List<RelationRef>>()
+    var accessUntil: Instant? = null
     val assignments = mutableMapOf<UUID, List<RoleAssignmentCandidate>>(
         IDENTITY to listOf(assignment(PERMISSION)), OTHER_IDENTITY to listOf(assignment(PERMISSION)),
     )
@@ -185,9 +186,11 @@ internal class GuardWorld(
     }
 
     private val planned = object : PlannedRelationSource {
-        override fun planned(tx: Transaction, tenantId: TenantId, identityId: UUID, excludedRequestId: String?):
-            List<RelationRef> {
+        override fun planned(
+            tx: Transaction, tenantId: TenantId, identityId: UUID, excludedRequestId: String?, at: Instant,
+        ): List<RelationRef> {
             reads++
+            if (accessUntil?.let { it <= at } == true) return emptyList()
             return access[identityId].orEmpty()
         }
     }
