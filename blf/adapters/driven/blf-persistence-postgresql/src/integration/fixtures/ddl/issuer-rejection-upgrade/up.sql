@@ -5,6 +5,8 @@ CREATE TABLE "blf_installation_issuer_rejection" (
     "over_to" TEXT,
     "summary_due_at" TEXT,
     "total" BIGINT NOT NULL,
+    "window_end" TEXT NOT NULL,
+    "window_limit" BIGINT NOT NULL,
     "window_start" TEXT NOT NULL,
     PRIMARY KEY ("issuer")
 );

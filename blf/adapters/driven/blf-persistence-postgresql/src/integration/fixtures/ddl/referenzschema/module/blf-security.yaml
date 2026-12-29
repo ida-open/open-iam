@@ -12,6 +12,8 @@ tables:
     columns:
       issuer: { required: true, type: text }
       window_start: { required: true, type: text }
+      window_end: { required: true, type: text }
+      window_limit: { required: true, type: biginteger }
       total: { required: true, type: biginteger }
       over_count: { required: true, type: biginteger }
       over_from: { type: text }

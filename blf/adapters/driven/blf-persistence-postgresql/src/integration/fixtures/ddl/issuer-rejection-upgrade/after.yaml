@@ -16,6 +16,8 @@ tables:
       over_to: { type: text }
       summary_due_at: { type: text }
       total: { required: true, type: biginteger }
+      window_end: { required: true, type: text }
+      window_limit: { required: true, type: biginteger }
       window_start: { required: true, type: text }
     indices:
       - { columns: [summary_due_at], name: blf_installation_issuer_rejection_due }
