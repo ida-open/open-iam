@@ -25,7 +25,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-443` Nr. 7 · `SPEC-357` Nr. 2 · `SPEC-336` Nr. 4 · `SPEC-087` · `SPEC-236` Nr. 5 mit
 der Zeile `PSEUDONYMIZATION_UNAVAILABLE` in `SPEC-120` und `SPEC-235` Nr. 4 · `SPEC-440` Nr. 6 i) · `SPEC-455` Nr. 7 ·
 `SPEC-429` Nr. 11 i) mit `SPEC-299` Nr. 2 c) · `SPEC-388` Nr. 1 e) (2) mit `SPEC-424` Nr. 4 und `SPEC-315` Nr. 6 ·
-`SPEC-454` Nr. 12.
+`SPEC-454` Nr. 12 f) · `SPEC-304` Nr. 1 · `SPEC-386` Nr. 4 c) · `SPEC-081` · `SPEC-542` Anm. 10.
 
 **Verantwortlich:** Codex (slice-446)
 
@@ -211,7 +211,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
   `SPEC-087`, `SPEC-236`, `SPEC-120`, `SPEC-235`, `SPEC-440`, `SPEC-455`, `SPEC-429`, `SPEC-299`, `SPEC-388`,
   `SPEC-454`), ohne ADR und Slice im Text.
 - [ ] Angleichung: Hauptcode und Fälle stimmen mit der Festlegung je Nummer überein; je Nummer trägt der Fall den Tag
-      der festgelegten Stelle. Eine Mutation je geänderter
+      der geprüften Stelle. Nr. 6 hält den in §1 beschriebenen Zwischenstand im KDoc. Eine Mutation je geänderter
       Reaktion wird in einem eigenen Arbeitsbaum rot gesehen.
 - [ ] Nr. 9 ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt alle
   E2E-Targets nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit.
@@ -244,10 +244,42 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/PlannedRelationSourceContract.kt` | update | Nr. 9: `PRS-CT-01` mit `validTo` gleich `at` (nicht geliefert) und nach `at` (geliefert) |
 | `iam/application/open-iam-access/src/test/` (`AccessSourcesContractTest`), `iam/application/open-iam-access/src/main/` (`RecordPlannedAccess`) | update | Nr. 9: `RecordPlannedAccess` mit `at`, der Fall der Quelle mit Tag `SPEC-388` |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ContractCases.kt` (`runCases`, neu `ContractEnvironment`), Integrationsaufbauten mit eigener Testinstanz außer der Datenbank | update | Nr. 4: Probe der Testinstanz vor und nach dem Fall, das Kriterium `IOException` entfällt (slice-558 §3, F72) |
-| `GuardFixture.kt`, `ModelRightsGuardWorld.kt`, `AccessReadDurchstichTest.kt`, `AccessSourcesContractDurchstichTest.kt` | update | Nr. 9: Umsetzungen und Aufrufer von `planned` mit `at` |
+| `GuardFixture.kt`, `UnknownCausesGuardTest.kt`, `ModelRightsGuardWorld.kt`, `PendingValueRightsTest.kt`, `AccessReadDurchstichTest.kt` | update | Nr. 9: Umsetzungen und Aufrufer von `planned` mit `at` |
 | `PseudonymKeyContract.kt` | update | Nr. 4: nutzt dieselbe Einstufung; ein vom Fall erwarteter Ausfall bleibt erwartet |
-| Aufbauten der Vertragsfälle mit Keycloak und mit dem Broker | update | Nr. 4: setzen `ContractEnvironment` um |
+| `ProvisioningTargetContract.kt`, `KeycloakZiel.kt`, `MessagingContract.kt`, `MemoryBroker.kt` | update | Nr. 4: setzen `ContractEnvironment` um |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| `referenzanwendung/` (`Basiskomposition.kt`) | update | Nr. 9 entfällt die Uhr am Konstruktor von `RecordPlannedAccess`. Vor dem Review läuft zusätzlich `make e2e-embedded`. |
+| `ContractReport.kt`, Aufbauten und Ausfallfälle von Schlüssel-, Tresor-, Rollen-, Archiv-, Prozess- und Observability-Ports | update | Nr. 4 und 8, Ausfall vor Nachprobe aufheben, Fehler des Aufbaus trennen, `ERROR` ohne `teil` |
+| `docs/user/eigenen-adapter-schreiben.md`, `harness/README.md`, `harness/sensors/` | update | Öffentliche Verträge und Läufe nachziehen |
+
+**Bestandsabgleich vor Code.** `AccessSourcesContractDurchstichTest` führt den Katalog der Verantwortungsquelle.
+Der einzige direkte Durchstich von `planned` ist in `AccessReadDurchstichTest`. `MessagingContract.run` wird im
+Bestand mit `MemoryBroker` aufgerufen. Die Integration mit realem Ziel läuft über `KeycloakZiel`.
+Die Testdaten von `PlannedAccess.reserve` unterscheiden die beiden festen Beziehungsarten des Katalogs.
+Die eine endet am Prüfzeitpunkt und die andere danach. Der Fall in A prüft beide mit demselben Aufruf.
+Die Reihenfolge der Einrichtung spielt keine Rolle. Die Fixture behält ihre Signatur.
+
+| Testdatei | Methoden vor Code | Kennungen im Bestand | Erwartung im betroffenen Fall |
+|---|---:|---|---|
+| ObjectPortDeletionReplayTest | 3 | SPEC-441, SPEC-443 | SPEC-443 Nr. 7 |
+| OperatorBindingAdoptionTest | 3 | SPEC-357 | SPEC-357 Nr. 2 |
+| TenantAllowlistCatalogTest | 10 | SPEC-041, SPEC-336 | SPEC-336 Nr. 4, SPEC-041 |
+| ContractReportTest | 9 | SPEC-081, SPEC-087 | SPEC-087, SPEC-299 Nr. 2 c) und d) |
+| ObjectPortMutationBoundaryTest | 21 | SPEC-125, SPEC-235, SPEC-341, SPEC-386, SPEC-388, SPEC-440, SPEC-441, SPEC-443 | SPEC-236 Nr. 5, Zwischenstand Nr. 6 ohne Tag der endgültigen Regel |
+| EngineContractsTest | 9 | SPEC-081, SPEC-299, SPEC-429, SPEC-454, SPEC-455 | zusätzlich SPEC-087, Nr. 10 mit SPEC-454 Nr. 12 f) |
+| AccessSourcesContractTest | 14 | SPEC-304, SPEC-314, SPEC-388 | SPEC-388 Nr. 1 e) (2) |
+| AccessReadDurchstichTest | 3 | SPEC-315, SPEC-388 | SPEC-388 Nr. 1 e) (2) |
+| UnknownCausesGuardTest | 15 | [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), SPEC-386, SPEC-388, SPEC-392 | Prüfzeitpunkt nach SPEC-388 Nr. 1 e) (2) |
+
+**Benannt statt gebaut.** Die Tabelle prüft aus dem Löschumfang den Digest und die historische Tokenreferenz,
+aus den Unterschriften die Zulassung beim nächsten Aufruf und die Integrität beim Laden, aus dem eigenen Adapter
+die Fehlersemantik und aus der Prüfung eigener Vorteile den Beitrag einer Vormerkung. Die übrigen Boundary- und
+Negative-Kriterien der Anforderungen im Bezug sind hier ungehalten, darunter die fachlichen Löschfolgen (Nr. 6),
+Brokerbetrieb und Provisionierung, Freigabe und Audit, Release-Freigabe, Rückführung und weitere Rechtewirkungen.
+Die Angleichung in §2 gilt für die in §1 abgegrenzten Reaktionen. Nr. 6 belegt den Zwischenstand.
+Gelesen wurden auch `OperatorBindingOperationsTest` (Aufbau mit Profil unter `keycloak`), die F46 bis F48,
+F70 und F72 bis F75 aus slice-558 §3 und das Planreview. Die Fälle zu `removing` und `DerivedEffectGuard`
+bleiben bei den in §1 benannten Trägern.
 
 ### Satz, Teststufe und rote Mutation
 
