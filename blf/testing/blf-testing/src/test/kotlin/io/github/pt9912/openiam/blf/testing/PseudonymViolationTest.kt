@@ -202,6 +202,13 @@ class PseudonymViolationTest {
         v("reidentification", PseudonymDefect.REID_SELF_APPROVAL, "PSEUDO-E2E-006.2", "PSEUDO-E2E-006.15"),
         v("reidentification", PseudonymDefect.REID_SELF_REJECTED, "PSEUDO-E2E-006.2"),
         v("reidentification", PseudonymDefect.REID_SAME_PERSON_REJECTED, "PSEUDO-E2E-006.19"),
+        v("reidentification", PseudonymDefect.REID_EXECUTE_ALL_ATTRIBUTES, "PSEUDO-E2E-006.1", "PSEUDO-E2E-006.6"),
+        v("reidentification", PseudonymDefect.REID_EXECUTE_BY_REQUESTER, "PSEUDO-E2E-006.1"),
+        v(
+            "reidentification", PseudonymDefect.REID_APPROVE_ALL_ATTRIBUTES,
+            "PSEUDO-E2E-006.1", "PSEUDO-E2E-006.6", "PSEUDO-E2E-006.13",
+        ),
+        v("reidentification", ReidentificationPersonDefect.PERSON_CHECKED_UNBOUND, "PSEUDO-E2E-006.19"),
         v("reidentification", PseudonymDefect.REID_PLAIN_REQUESTED_IDENTITY, "PSEUDO-E2E-006.1"),
         v("reidentification", PseudonymDefect.REID_PLAIN_APPROVED_PERSON, "PSEUDO-E2E-006.1"),
         v("reidentification", PseudonymDefect.REID_EXPIRY_FROM_REQUEST, "PSEUDO-E2E-006.3"),

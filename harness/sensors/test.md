@@ -7,6 +7,11 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 ## Vertrag
 
+`ContractGateTest` führt die Rückführung am Double und an `DefaultReidentification` mit gemeinsamem Katalog aus.
+Die Fälle unterscheiden den Umfang zweier Freigaben, Personen vor und nach Einbindung der Identitätsverwaltung
+und das Leserecht am Typ nach dem Löschen. `PseudonymViolationTest` prüft die Verletzungen am Double.
+`ReidentificationKernelContractTest` zählt bei gesperrtem Mandanten die gespeicherten Freigaben. · seit slice-168
+
 Schreiber und Nachberechnung prüfen den Herkunftsport vor der ersten Versionswirkung. Die Standwahl prüft
 Eigen- und Fremdpositionen auch bei gleicher Pseudonymform.
 

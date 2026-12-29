@@ -329,6 +329,15 @@ enum class PseudonymDefect {
     /** Der Freigebende erhält ohne Identitätsverwaltung eine künstliche Personenkennung. */
     REID_PLAIN_APPROVED_PERSON,
 
+    /** Die Ausführung liefert alle rückführbaren Attribute des Objekts. */
+    REID_EXECUTE_ALL_ATTRIBUTES,
+
+    /** Die Ausführung bevorzugt eine andere Freigabe des Anfordernden. */
+    REID_EXECUTE_BY_REQUESTER,
+
+    /** Die Freigabe erweitert die angeforderten Attribute auf alle rückführbaren. */
+    REID_APPROVE_ALL_ATTRIBUTES,
+
     /** Die Freigabe läuft ab `requestedAt` und beginnt mit der Freigabe nicht neu. */
     REID_EXPIRY_FROM_REQUEST,
 

@@ -9,6 +9,9 @@ enum class ReidentificationPersonDefect {
     /** Die Freigabe prüft allein den Principal, nicht die Person. */
     PERSON_UNCHECKED,
 
+    /** Die Freigabe vergleicht Personen schon vor der Einbindung. */
+    PERSON_CHECKED_UNBOUND,
+
     /** Die Freigabe vergleicht Identitäten, nicht ihre Personen. */
     PERSON_BY_IDENTITY,
 

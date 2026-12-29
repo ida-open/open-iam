@@ -35,7 +35,14 @@ class ContractGateTest {
             catalogs("driven", MemoryContracts.portEntries) { it(null, ContractTiming()) } +
                 catalogs("driven", MemoryEngineContracts.portEntries) { it(null, ContractTiming()) } +
                 catalogs("driven", pseudoDrivenEntries) { it(null, ContractTiming()) } +
-                catalogs("driving", pseudoDrivingEntries) { it(null, ContractTiming()) } +
+                pseudoDrivingEntries.map { (id, run) ->
+                    val additional = if (id == ReidentificationScenarios.PORT_ID) {
+                        mapOf("core" to ReidentificationScenarios.run("core") {
+                            ReidentificationKernelFixture().subject()
+                        })
+                    } else emptyMap()
+                    GateCatalog("driving", id, run(null, ContractTiming()), additional)
+                } +
                 PolicyMemoryContracts.portEntries.map { (id, run) ->
                     val additional = if (id == PolicyContract.PORT_ID) {
                         mapOf("blf-policy" to PolicyContract.run("blf-policy") { ModelContractWorld().subject() })
@@ -226,11 +233,20 @@ class ContractGateTest {
         }
     }
 
-    /** @spec SPEC-299 Nr. 2 c) */
+    /**
+     * @spec SPEC-299 Nr. 2 b) bis d) Adapter, Kennungen und Teil-Vermerke
+     * @spec SPEC-081 Bericht je Adapter
+     * @spec PSEUDO-E2E-006 Portfälle
+     * @spec SPEC-239 Nr. 3 bis 4 Anforderung, Entscheidung und Ausführung
+     * @spec SPEC-443 Nr. 4 und 5 Wiederholung
+     * @spec SPEC-346 Nr. 3 f) Freigabe vor der Einbindung
+     */
     @Test
     fun `die Rückführung führt die Fälle auch mit der bisherigen Fixture aus`() {
         val portId = ReidentificationScenarios.PORT_ID
         val limitations = mapOf(
+            "PSEUDO-E2E-006.19" to ReidentificationPersonScenarios.UNBOUND,
+            "PSEUDO-E2E-006.22" to ReidentificationRepetitionScenarios.OBJECT_LEVEL,
             "PSEUDO-E2E-006.20" to ReidentificationPersonScenarios.NO_LOOKUP_OBSERVATION,
             "PSEUDO-E2E-006.16" to ReidentificationCodeScenarios.NO_RESOLUTION_OBSERVATION,
         )
@@ -240,11 +256,20 @@ class ContractGateTest {
             ReidentificationSubject(memory, legacy)
         }
         legacyReport.assertPassed()
-        for ((fixtureId, limitation) in limitations) {
-            val withObservations = report.cases.single { it.portId == portId && it.fixtureId == fixtureId }
-            val withoutObservations = legacyReport.cases.single { it.fixtureId == fixtureId }
-            assertTrue(limitation !in withObservations.partial.orEmpty())
-            assertTrue(limitation in withoutObservations.partial.orEmpty())
+        val byAdapter = report.cases.filter { it.portId == portId }.groupBy { it.adapterId }
+        assertEquals(setOf("core", "memory"), byAdapter.keys)
+        val expected = expectedFixtures.getValue(portId)
+        assertEquals(expected, legacyReport.cases.map { it.fixtureId })
+        for ((adapter, cases) in byAdapter) {
+            assertEquals(expected, cases.map { it.fixtureId }, adapter)
+            ContractReport(cases).assertPassed()
+            for ((result, legacy) in cases.zip(legacyReport.cases)) {
+                val partial = result.partial.orEmpty()
+                assertTrue("Audit" in partial && "Scanner" in partial, result.fixtureId)
+                assertTrue(limitations.values.none { it in partial }, result.fixtureId)
+                val missing = limitations[result.fixtureId]
+                assertEquals(if (missing == null) partial else "$partial; $missing", legacy.partial, result.fixtureId)
+            }
         }
     }
 

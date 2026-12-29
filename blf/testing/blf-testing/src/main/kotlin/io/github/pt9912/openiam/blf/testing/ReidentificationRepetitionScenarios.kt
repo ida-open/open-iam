@@ -14,6 +14,12 @@ import io.github.pt9912.openiam.blf.testing.ReidentificationScenarios.plain
 import io.github.pt9912.openiam.blf.testing.ReidentificationScenarios.purpose
 import java.util.UUID
 
+/** Optionales Leserecht an einem einzelnen Objekt anstelle des uneingeschränkten Leserechts. */
+interface ReidentificationObjectRights {
+    /** Derselbe Principal mit denselben Aktionsrechten, der allein die Attribute von [target] lesen darf. */
+    fun readOnlyAt(principal: SecurityContext, target: GrantObject): SecurityContext
+}
+
 /**
  * Die Szenarien von `ReidentificationPort` zur Wiederholung einer `commandId` bei gesperrtem Mandanten und nach dem
  * Löschen des Objekts (SPEC-443 Nr. 4, Nr. 5, Nr. 7; SPEC-300 Nr. 3 b) und d)); den Mandantenzustand stellt
@@ -23,15 +29,16 @@ internal object ReidentificationRepetitionScenarios {
     private val attributes = listOf("email")
     private val locked = listOf(TenantState.SUSPENDED, TenantState.DELETION_PENDING)
 
-    private const val NOT_VISIBLE =
-        "Anlegen einer Freigabe durch ein abgewiesenes request am Port nicht sichtbar (Träger slice-168, G-219-2)"
-    private const val OBJECT_LEVEL =
-        "Leserecht je Objekt bei der Wiederholung nach dem Löschen (Typebene) an diesem Port nicht herstellbar " +
-            "(Träger slice-168, G-219-1)"
+    private const val NOT_VISIBLE = "gespeicherte Zeilen eines abgewiesenen request am Port nicht sichtbar"
+    internal const val OBJECT_LEVEL = "Leserecht je Objekt nach dem Löschen mit dieser Fixture nicht herstellbar"
 
     fun cases(seen: String) = listOf(
         ContractCase("PSEUDO-E2E-006.21", "$seen; $NOT_VISIBLE", ::repeatsInALockedTenant),
-        ContractCase("PSEUDO-E2E-006.22", "$seen; $OBJECT_LEVEL", ::repeatsAfterTheObjectIsDeleted),
+        ContractCase(
+            "PSEUDO-E2E-006.22",
+            partialWhen = { if (it.fixture is ReidentificationObjectRights) seen else "$seen; $OBJECT_LEVEL" },
+            body = ::repeatsAfterTheObjectIsDeleted,
+        ),
     )
 
     private fun Actors.requestAs(context: SecurityContext, commandId: String, attributeIds: List<String> = attributes) =
@@ -147,6 +154,16 @@ internal object ReidentificationRepetitionScenarios {
         val approved = request()
         decideAs(approver, approved, "del.d")
         subject.fixture.deleteObject(objectRef)
+        val rights = subject.fixture as? ReidentificationObjectRights
+        if (rights != null) {
+            val other = subject.fixture.tokenizedObject(tenantId, plain)
+            oracle(other.typeId == objectRef.typeId && other.id != objectRef.id) { "anderes Objekt des Typs fehlt" }
+            val limited = rights.readOnlyAt(requester, other)
+            subject.port.request(limited, other.typeId, other.id, attributes, purpose, "del.other")
+            expectCode(ErrorCode.ACCESS_DENIED, "Wiederholung mit Leserecht allein am anderen Objekt") {
+                requestAs(limited, "del.id")
+            }
+        }
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "neues request mit Leserecht auf Typebene nach dem Löschen") {
             requestAs(requester, "del.fresh")
         }
