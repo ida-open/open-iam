@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 5 · `SPEC-462` Nr. 3 · `SPEC-466` (`REG-E2E-013`) — im Slice nicht geändert; den Satz zu `SPEC-401` Nr. 3 legt der
 Architect vorher fest (§4).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-303)
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-09; fortgeschrieben 2026-12-25.
 
