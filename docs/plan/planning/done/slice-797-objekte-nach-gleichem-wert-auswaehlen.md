@@ -91,7 +91,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       §7 nennt je Target Exit und Commit (`SPEC-542` Anm. 10 Nr. 6 b)).
 - [x] **Gleichheitsauswahl nach einem Schlüsselwechsel:** Liegt
       [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) bzw.
-      [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md)
+      [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md)
       schon in `done/`, fährt dieser Slice die
       Auswahl nach K aus `PSEUDO-E2E-015` bzw. aus `PSEUDO-E2E-014` und der Zelle M1 dort, je mit roter
       Mutation. Sonst fährt sie der andere Slice, sobald `findByAttribute` in `done/` liegt.
@@ -269,7 +269,7 @@ bestätigt den Nutzen in der Basiskomposition. Die persönliche Abnahme steht au
 
 **Übergaben** · Q8 findet die Treffer vor und nach dem Schlüsselwechsel aus
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md).
-[slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md)
+[slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md)
 prüft die Auswahl bei der Umstellung des Tresors. Die fünf Principals aus Q17 stehen bereit für
 [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md).
 [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet den öffentlichen Port.

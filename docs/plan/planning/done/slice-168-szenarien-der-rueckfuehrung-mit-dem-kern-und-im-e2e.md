@@ -51,7 +51,7 @@ gelieferte Umfang (S8, S9).
 - Nicht die Läufe `REKEY_VAULT` und `PURGE_KEY_FORMS` und nicht `PSEUDO-E2E-009` —
   [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md): Sie brauchen
   [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
-  [slice-740](../open/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), die Rückführung nicht.
+  [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), die Rückführung nicht.
 - Nicht die weitere Komposition und nicht der Teil von `SEC-24` (d) über die Schnittstelle nach `SPEC-252` —
   [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Keine eigenen Kernfälle zu Berechtigung, Frist, Schlüsselzustand und Wiederholung —
@@ -68,28 +68,28 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Port:** `make test` führt `PSEUDO-E2E-006.1` bis `.24` am Double und am Kern aus.
+- [x] **Port:** `make test` führt `PSEUDO-E2E-006.1` bis `.24` am Double und am Kern aus.
       `make contract-test` weist beide Umsetzungen aus (S1 bis S3, S8). S4 prüft den Speicher in `make test`.
-- [ ] **E2E:** `PSEUDO-E2E-006` und `SEC-24` (a) bis (d) und (f) laufen in `make e2e-embedded` (S5 bis S7, S9).
+- [x] **E2E:** `PSEUDO-E2E-006` und `SEC-24` (a) bis (d) und (f) laufen in `make e2e-embedded` (S5 bis S7, S9).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Der Diff ändert `referenzanwendung/` (`SPEC-542` Anm. 10 Nr. 7). Nach Nr. 6 b) laufen alle E2E-Targets
+- [x] Der Diff ändert `referenzanwendung/` (`SPEC-542` Anm. 10 Nr. 7). Nach Nr. 6 b) laufen alle E2E-Targets
       nacheinander auf dem Stand für `main`. §7 nennt je Target Exit, Commit, Rechnerprofil, Limits, gleichzeitig
       laufende Targets, Wartezeit bis zum Start und Laufzeit.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -207,24 +207,114 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Kern lässt eine Zuordnung vor der Einbindung der Identitätsverwaltung nicht zu, und S3 entfällt mit diesem Grund —
-  **Ausgang:** bei der Closure.
+- **S3, Zuordnung vor Einbindung der Identitätsverwaltung. Ausgang entfallen.** Die Fixture ordnet beide
+  Principals vorab derselben Person zu. Solange der Kern den Identitätsport nicht erhält, kann B den Antrag
+  von A freigeben. Erst die Einbindung aktiviert den Vergleich der Personen. Die Gegenprobe mit vorzeitigem
+  Vergleich scheitert in `.19`.
 
 ## 7. Closure-Notiz
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
-§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
-formulieren — sonst zählt das Register zwei Namen getrennt) ·
-`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
-Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
-wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
-Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
-diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
-aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
-(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
-übernimmt).
+Regeln dieser Sektion nach Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Entsteht bei der Closure.
+**Ergebnis.** Der [Vertragsbericht](../../../../harness/sensors/contract-test.md) weist für
+`PSEUDO-E2E-006.1` bis `.24` je einen bestandenen Fall an `memory` und `core` aus. Zwei Freigaben desselben
+Anfordernden machen die Auswahl sichtbar. Bei der ersten erhält A genau das freigegebene Attribut von O1.
+Die Freigabe für beide Attribute von O2 bleibt `APPROVED`. Objekt, Attribute und Zweck stehen mit der
+Anforderung fest. S9 prüft am Port der Basiskomposition auch den Umfang im Ereignis.
+
+`ReidentificationDurchstichTest` prüft mit PostgreSQL für jeden Versuch von `request`, `decide` und
+`execute` ein Ereignis mit Phase und Ergebnis. Ein berechtigter Aufruf nach Ablauf der Frist setzt
+`EXPIRED` dauerhaft. Die frische Verbindung zeigt diesen Zustand auch nach Zurückstellen der Uhr.
+Nach einem unberechtigten Aufruf bleibt der Zustand erhalten. Der [Scanner](../../../../harness/sensors/durchstich.md)
+prüft unter anderem die Fehlerausgabe beim Commit-Abbruch und den versiegelten Wert im Tresor.
+
+**Review und Verifikation.** Das [Review](../../../reviews/2026-12-29-slice-168.md) zeigte in F-1, dass das
+Double nach der Löschung das Recht am gelöschten Objekt noch anerkannte. F-2 zeigte, dass beide Fixtures
+bei einem Wechsel das bisherige Leserecht behielten. `.22` prüft deshalb neue Anforderung und Wiederholung
+mit beiden Rechten vor und nach der Löschung. Nach der Löschung genügt keines der Einzelrechte.
+Ein uneingeschränktes Leserecht am Typ erlaubt die Wiederholung mit der ursprünglichen `grantId`.
+Die [Nachschau](../../../reviews/2026-12-29-slice-168-nachschau.md) schließt F-1 bis F-3.
+Die [Verifikation](../../../reviews/2026-12-29-slice-168-verifikation.md) bestätigt S1 bis S9.
+Je JDK zeigten die Gegenproben zuerst 13, bei der Nacharbeit 17 gezielte Fehlschläge.
+Bei den PostgreSQL-Gegenproben scheiterten alle 13 Eingriffe und die vier regulären Fälle bestanden.
+
+**Lerneintrag, neue Prüfungen in `make test`.** Ein Vergleich der Aufrufliste übersah eine vorgezogene
+Prüfung des Schlüsselzustands (F-3). Die Liste enthielt diesen Aufruf nicht. In `.16` zählt jetzt jeder
+Versuch schon beim Eintritt in Provider oder Tresor. `ReidentificationKernelContractTest` prüft die
+Zähler selbst für `keyState`, `randomBytes`, `destroyKeys` und `eraseTenant`. Beim Replay eines
+Objektbefehls prüft `ObjectPseudonymWriteTest` die Folge `keyState, mac, keyState, mac`.
+Eine zusätzliche Abfrage vor dem ersten MAC macht den Test rot.
+Der Nachweis für die Zähler liegt in `harness/sensors/test.md`.
+Die Unterscheidung der beiden Umsetzungen liegt in `harness/sensors/contract-test.md`.
+Die Scannerprüfung liegt in `harness/sensors/durchstich.md`.
+
+**Validierung und Grenzen.** Der Validator hat die Berichte zu getrennten Freigaben, Rechtewechsel
+und Abbruch gegen das Risiko einer unbeabsichtigten Offenlegung geprüft. Das Testkit macht diese
+Prüfung für Integratoren wiederholbar. Eine neue Endnutzerfunktion ist nicht Gegenstand des Slice.
+Die Schnittstelle für `SEC-24` (d) und die weitere Komposition prüft
+[slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) mit RF-1.
+Den Auftrag aus (e) übernimmt
+[slice-664](../open/slice-664-pseudonymisierte-werte-im-provisionierungsauftrag-aufloesen.md).
+Den Tresor stellt [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) um.
+Die Läufe und die Rückführung danach prüft
+[slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md).
+
+**Register.** Ergänzt sind die Belege zum
+[Abweichung am Double](../observations/BEO-ALL/double-und-adapter-weichen-an-randform-ab/evidence/slice-168.md),
+zum [Rechtewechsel](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-168.md),
+zur [fehlenden Gegenprobe](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-168.md)
+und zur [Laufdauer](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-168.md).
+Die [Wellen-Closure](../wave-004-kern.md) prüft T3 aus
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) erneut.
+
+**Gemeinsamer Stand.** Auf `4aa80d7eb` mit dem Code aus slice-446 und slice-563 bestand
+`make test contract-test integration-test spec-abdeckung stempel-check gates`.
+Alle 626 Vertragsfälle und fünf Integrations- und Generatoreinheiten bestanden.
+`make stempel-check` bestätigte die Stempel. `make process-proof-check` prüfte 3955 Formen je JDK ohne
+Befund. Keines der 23 Module lag unter der Abdeckungsgrenze. `make spec-abdeckung` zählte 4636 Fälle
+mit Kennung und meldete null Formbefunde. Im Gesamtbestand blieben 586 Festlegungen ohne Nachweis.
+Der Commit `bbe117316` enthält die erzeugten Stempel, Messdateien und die
+[Matrix](../../../developer/spec-abdeckung.md). Der geprüfte Baum stimmt mit diesem Commit überein.
+
+### E2E-Läufe der Closure
+
+Die Targets liefen nacheinander gemäß `SPEC-542` Anm. 10 Nr. 6 b) und
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
+Seit dem übernommenen Stand von slice-563 (`5ecd4ee6b`) änderte sich auf `main` bis `4c4a3ca23`
+allein Markdown unter `docs/`. Für diesen Abgleich gilt die Ausnahme in Nr. 6 b).
+
+| Target | Commit | Exit | Fälle | Wartezeit ab erster Anfrage | Laufzeit |
+|---|---|---|---|---|---|
+| `make e2e-embedded` | `bbe117316` | 0 | 412 | 0,071 s | 1469 s |
+| `make keycloak-e2e-embedded` | `bbe117316` | 0 | 15 | 0,075 s | 182 s |
+
+Beide Läufe dauerten zusammen 1651 Sekunden. Der Rechner hat 20 logische CPUs und rund 31 GiB RAM.
+Nach 2 GiB Reserve blieben rund 29 GiB für gemeinsame Buchungen. Je Scope galten 300 % CPU, 3 GiB RAM,
+kein Swap und ein Zeitlimit von 3600 s. PostgreSQL erhielt 200 % und 1 GiB, jedes Archiv 100 % und 512 MiB.
+Embedded reservierte mit vier Archivplätzen 6 GiB. Mit zwei Archivplätzen und Keycloak (200 % und 1,5 GiB)
+betrug die Reservierung 6,5 GiB. Die CPU-Limits galten je Scope und Dienst gemäß
+[ADR-0240](../../adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
+Die [Paarversuche](../../adr/belege/0239/README.md) nach
+[ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) belegen die Isolation der Arbeitsbäume,
+Gradle-Ablagen, Berichte, Compose-Projekte, Ports, Netze und Volumes auf diesem Rechner.
+
+Während `make e2e-embedded` liefen zeitweise folgende Targets.
+
+- Für slice-448 liefen auf `main` die Übergabe per `make slice-mv` und `make docs-check-host`.
+  Der eigene Arbeitsbaum führte `make environment-check-repo d-check-verify build-tools-verify`,
+  `make port-signaturen-check` und
+  `make docs-check-host umzugsbilanz test contract-test integration-test spec-abdeckung stempel-check gates` aus.
+  Dazu kam `make test` in einer getrennten Kopie.
+- Für slice-704 liefen `make docs-check-host` und
+  `make test contract-test integration-test spec-abdeckung stempel-check gates`.
+- Für slice-738 lief `make docs-check-host`.
+- Für slice-745 liefen `make process-proof-check` und
+  `make test contract-test integration-test spec-abdeckung stempel-check`, `make gates` und `make e2e-embedded`.
+
+Mit `make keycloak-e2e-embedded` überschnitten sich die beiden Prüfungen von slice-448
+(`make docs-check-host umzugsbilanz test contract-test integration-test spec-abdeckung stempel-check gates`
+und `make test` in der Gegenprobe) sowie `make e2e-embedded` von slice-745.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
