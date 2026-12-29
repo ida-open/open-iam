@@ -19,7 +19,8 @@ Löschpfad der tatsächlichen Modulressourcen. Die gebaute Modulliste, der profi
 und die Liste der davon abgeleiteten Löschspeicher stehen im gleichen konkreten Körperkreis. Der
 Standträger-Löschpfad hält zusätzlich die öffentliche Speichergrenze, die JDBC-Brücke mit gebundener Verbindung
 und Mandant sowie die eigene Fabrik- und Wirkungsortbindung des begrenzten Erasure-Helfers. Der Hauptkonstruktorkörper
-bindet dieselbe gemeinsame Standursacheninstanz an die Zuweisungsschranke.
+bindet dieselbe gemeinsame Standursacheninstanz an die Zuweisungsschranke, den Katalog zur Bestimmung des
+Quelltyps an den Identitätswächter und den Objektspeicher an den Teilnehmer für Zugriffe.
 Die Sollform hält die Übergabe der möglichen Felder und offenen Positionen an die Eintragsbildung und die
 Anlage der Folgeinstanz im Fehlerabschluss fest.
 

@@ -145,6 +145,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine` (`ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt`, `ProcessCommandChecks.kt`) | update | Lesung von `Protection` je verlangtem Mitglied, `Link` und Sperre am Relationsbefehl |
 | `iam/application/open-iam-identity` (`IdentityMutationGuard.kt`) | update | nennt `Link` auch beim Relationsbefehl. `IdentityMutationParticipant.lock` hält den Quellstand bei `objectTypeId` gleich `identity` geteilt |
 | `iam/application/open-iam-access` (`AccessMutationParticipant.kt`) | update | `replayDeletion` liest das Angebot und vereinigt in `Offers` |
+| `tools/repo/process-proof/soll.tsv` | update | Konstruktor der Basiskomposition mit Quelltyp am Identitätswächter und Objektspeicher am Zugriffsteilnehmer, geprüft auf beiden JDKs |
 | `Basiskomposition.kt`, `ProvisioningModuleStartTest.kt` | update | Objektspeicher für das Lesen des Angebots (F-6), Quelltyp einer Relation für den Wächter, Archivstart im Speicher für A1 bis A3 |
 | `ProcessProtectionTest.kt`, `ProcessValidationTest.kt`, `ObjectValidationFixture.kt`, `ProcessValidationFixture.kt`, `MutationGuardTest.kt` | neu, update | P1 bis P5 und P7 mit dem Quelltyp `identity` |
 | `GuardStandPostgresTest.kt`, `RelationStandPostgresTest.kt`, `BoundUpdateCommand.kt` | neu, update | P1, P5, P6 und A1 in der Komposition |
