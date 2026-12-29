@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-persistence-postgresql-jdk21
-hash a49befa468a555e77eefa41bcf1e612801184c9d99b42eab7ce48842967a640c
+hash 0ffdd7b89ed1d88726c99e7751ec20455ace167c68559b95ca2ded43007abde7
 klasse 7c4b09db43e1a577 io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000111010111011111111000000000000001
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000001010101010000000001
@@ -83,7 +83,7 @@ klasse 0301320190654923 io/github/pt9912/openiam/blf/api/PropertyDefinition 1111
 klasse 86ab4e71f081cd2c io/github/pt9912/openiam/blf/api/ProvenanceRuleState 111011
 klasse ab150208cd03bed7 io/github/pt9912/openiam/blf/api/Pseudonymization 110011
 klasse 35066282ccaea7f5 io/github/pt9912/openiam/blf/api/PseudonymizedValue 11100000101101
-klasse 2e58cf632bb24062 io/github/pt9912/openiam/blf/api/Question 1111000000000000001
+klasse d6acc361cf531429 io/github/pt9912/openiam/blf/api/Question 1111000000000000001
 klasse 98a81875d11defc0 io/github/pt9912/openiam/blf/api/RecalculationBlock 11111111111000000000101011111010101011110000000000000001
 klasse 4b13e3df4cfe3221 io/github/pt9912/openiam/blf/api/RecalculationBlockInput 1111111000000000000000000000000000000001
 klasse 361b47e511a8e81f io/github/pt9912/openiam/blf/api/RecalculationBlockJob 1111000000000000001
@@ -108,8 +108,9 @@ klasse 276c4ca8239f3c9e io/github/pt9912/openiam/blf/api/RelationDefinition 1111
 klasse 5188b8fe19475096 io/github/pt9912/openiam/blf/api/RelationEnd 110011
 klasse 0f0234914155a939 io/github/pt9912/openiam/blf/api/RelationInstance 111111110000001100101010101100000000001
 klasse a99b69b4463307e6 io/github/pt9912/openiam/blf/api/RelationRef 110100000000000000000001
-klasse 0ddbffa867b7a258 io/github/pt9912/openiam/blf/api/Resource 111110001111101011111111111110101111111111111111000000000000000000000000000000000000000000000000000000000000000000000000000000000000001011
-klasse b9e489e38a3095de io/github/pt9912/openiam/blf/api/Resource$Companion 101
+klasse 0d442dd3cafc9b7a io/github/pt9912/openiam/blf/api/Resource 1111100010011000101111101011111111111110101111111111111111000000000000000000000000000000000000000000000000000000000000000000000000000000000000001011
+klasse 5489e48b2df29ef4 io/github/pt9912/openiam/blf/api/Resource$Companion 101
+klasse 3219467e20f77cd5 io/github/pt9912/openiam/blf/api/Resource$WhenMappings 11010101010101
 klasse 84aeeb4f4d279024 io/github/pt9912/openiam/blf/api/ResourceKind 111011
 klasse 354f0f60caedab59 io/github/pt9912/openiam/blf/api/RuleVersion 1111001111110100111
 klasse dbfffa362459e8f5 io/github/pt9912/openiam/blf/api/SchemaSnapshot 11111111111111111111111111110110000000000000000001010110111000000000
