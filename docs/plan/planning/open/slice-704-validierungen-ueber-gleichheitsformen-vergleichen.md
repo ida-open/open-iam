@@ -17,12 +17,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) (Nr. 1, 2, 4, 5 und 6)
 
 **Berührte Spec-Stellen:** `SPEC-238` Nr. 1 a) bis f) · `SPEC-461` Nr. 3 a), b), d) und f), Nr. 6 · `SPEC-235` Nr. 4 und
-Nr. 7 b) · `SPEC-237` Nr. 4 · `SPEC-340` Nr. 3 d) · `SPEC-388` Nr. 1 b) · `SPEC-401` Nr. 4 a) (2) — gelesen, nicht
-geändert.
+Nr. 7 b) · `SPEC-237` Nr. 4 · `SPEC-340` Nr. 3 d) · `SPEC-388` Nr. 1 b) · `SPEC-401` Nr. 4 a) (2) und d) — gelesen,
+nicht geändert.
 
 **Verantwortlich:** —
 
-**Autor:** Claude (Planner). **Datum:** 2026-12-23; fortgeschrieben 2026-12-25.
+**Autor:** Claude (Planner). **Datum:** 2026-12-23; fortgeschrieben 2026-12-25 und 2026-12-29 (Codex, Planner).
 
 ---
 
@@ -85,6 +85,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
+- [ ] Die Nachweise zur Zusammenführung aus §4 stehen auf dem gemeinsamen Stand in §7 des jeweils späteren Slice.
 - [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
       Dieser Slice ändert den Start oder die Verdrahtung der Komposition. Die Läufe an der Closure bleiben geschuldet.
 - [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
@@ -115,23 +116,31 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Sperre des Pfads im `when` von `REJECT` durch die Prüfung aus [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) ersetzen |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectValidations.kt`, `ValidationReads.kt`, `ValidationRules.kt` | update | Vergleich aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) binden; Formen der gesetzten Werte; eine Sicht für beide Lesesichten |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectComponent.kt` und die Handler der Prozessbefehle | update | Formen der Änderung (`afterEqualityForms`) an die Validierung |
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Quelle im Dekorator an die Validierungen |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectComponent.kt` und `ObjectProcessObjectCommands.kt` | update | `afterEqualityForms` der geplanten Änderung an `CommandValidation` für das jeweilige Objekt |
+| `ObjectProcessRelationCommands.kt` | prüfen | `validation.read` mit geplantem Relationsstand und gespeicherten Objektwerten, ohne gesetzte Formen |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | `policySources.evaluation` an `ObjectValidations`, `identity?.dormancy` bleibt gebunden |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/BlfModelComposition.kt` | prüfen | Kein Typ mit pseudonymisiertem Attribut; bleibt voraussichtlich unverändert. |
 | `PseudonymizedAttributeUseTest.kt` (`blf-rules`) | update | T1, T2; Zelle C4 aus [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und der Teil `REJECT` von U5 aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) wechseln |
-| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Klasse), `ObjectValidationFixture.kt` | neu / update | R1 bis R8, B1 bis B3 |
-| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (Klasse aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)) | update | C1, C2 |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` (`ProtectedValidationTest.kt`, `ObjectValidationFixture.kt`, `ProcessValidationFixture.kt`) | neu / update | R1 bis R8, B1 und B3 am Handler, Quelle und Schema für das geschützte Attribut |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` (`ProcessValidationKernelWorld.kt`, `ProcessValidationStepTest.kt`, `ObjectPortKernelFixture.kt`) | update | B2 und B3 am Prozesskern mit den echten Handlern wie W4 und W5 aus slice-696 |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` (`GeschuetzteBerechnungTest.kt`) | update | C1, C2 |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ValidierungDurchstichTest.kt` | update | R1 bis R3 und B1 mit PostgreSQL |
-| `tools/repo/process-proof/` | update | Sollform; das Delta wird vor dem Fortschreiben gelesen |
+| `tools/repo/process-proof/soll.tsv` | update | Sollform; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/user/regelpakete.md` | update | Vergleiche in Validierungen, Fehler nach der Vernichtung eines Schlüssels |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 12 Kotlin-Dateien, davon 8 im Hauptcode. **Gemeinsame Dateien:** `RuleChecker.kt` und
-`Basiskomposition.kt` mit
-  [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md); beide dürfen
-nebeneinander laufen: Jeder gibt in `RuleChecker.kt` eine eigene Art von Ausdruck frei und reicht in
-`Basiskomposition.kt` dieselbe Quelle an eine andere Klasse. Wer als Zweiter auf `main` geht, gleicht beide Stellen ab
-und erzeugt die Sollform neu.
+**Paralleler Schnitt** (Plan und Diff ab dem gemeinsamen Vorgänger mit `main`):
+
+- [slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) ergänzt in
+  `ObjectValidations.kt` allein `is StandKey.Protection -> false` bei `ReadValidations.ofObject`. Beide Prozesshandler
+  behalten seine Schutzlagen an `checks.guarded` und der Relationsbefehl seine Sperre am Quelltyp. Hier ändert sich
+  die Übergabe an `validation.read`. `ProcessCommandChecks.kt` bleibt bei slice-563. In beiden Fixtures bleiben
+  `resourceType`, der Vorgabewert `article` und die Fälle für `identity` erhalten.
+- [slice-738](../in-progress/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) prüft in
+  `RuleChecker.kt` die Prozessauslöser, dieser Slice die Ausdrücke von `REJECT` (`Use.VALIDATION`).
+- In `Basiskomposition.kt` bindet dieser Slice allein die Quelle der Validierungen. Quelltyp am Identitätswächter und
+  Objektspeicher am Zugriffsteilnehmer gehören zu slice-563, `PROZESS_DEKLARATIONEN` zu slice-738 und die Erfassung
+  der Abweisungen am Aussteller zu slice-745.
 
 **Zustandsraum:** Herkunft jedes verglichenen Werts (gespeichert, gesetzt, fehlt) × Art (`DETERMINISTIC`, `TOKENIZED`) ×
 Formen (gemeinsamer lesbarer Schlüssel, keiner, `keys` fällt aus) × Lage (dasselbe Objekt, über Pfad) × Befehl (Anlage,
@@ -156,7 +165,7 @@ Ausfall und Fehler.
 | C2 | gebaute Basiskomposition ohne `blf-policy`, Typen allein mit `TOKENIZED`, ohne Quelle: `REJECT` mit `eq` über einen Pfad | abgewiesen bei gleicher, geschrieben bei verschiedener Form | Unit (`make test`) | Validierung verlangt die Quelle bei jedem Vergleich |
 | B1 | `CREATE_OBJECT`, `UPDATE_OBJECT` und `CREATE_RELATION` eines Prozesses mit R1 und R2 (a), (b) | wie am Objektbefehl; Verletzung ist `CommandRejected` ohne Teilzustand | Unit; E2E für `UPDATE_OBJECT` | Prozessweg vergleicht die Form; Formen des gespeicherten Werts |
 | B2 | Rückgriff auf O, dessen Wert aus gespeicherten Eingaben entsteht; N und O setzen verschiedene Werte | O wird mit den Formen seines Werts ausgewertet | Unit | O mit den Formen von N |
-| B3 | N endet mit R3 bzw. mit R4 | `EVALUATION_ERROR` bzw. `PSEUDONYMIZATION_UNAVAILABLE` wie bei jeder anderen Ursache dieses Codes (Zellen W4 und W5 aus [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md)) | Unit | der Code geht auf dem Weg verloren; ein Ausfall führt zu O |
+| B3 | Objekt- und Relationsbefehl, N mit nicht entscheidbarem Vergleich (R3) oder Ausfall beim Vergleich (R4), jeweils mit und ohne eigenen Vorteil, mit und ohne abweisenden Wächter | Wächterabweisung geht vor. Ohne Abweisung führt R3 bei eigenem Vorteil zu O, R4 zu `PSEUDONYMIZATION_UNAVAILABLE` vor der Vorteilsprüfung ohne Rückgriff. Ohne Vorteil gilt bei R3 `EVALUATION_ERROR` | Unit | Meldung beim Lesen vor den Wächtern, Fehler vor Vorteilsprüfung bei R3 oder Rückgriff bei R4 |
 
 **Satztabelle:**
 
@@ -179,8 +188,12 @@ Ausfall und Fehler.
 | `SPEC-461` Nr. 3 f): kein berechnetes Attribut | T2 |
 | `SPEC-388` Nr. 1 b): Wert mit gleicher Form gilt nicht als gesetzt | R2 (e) |
 | `SPEC-235` Nr. 4: Validierung nach Pseudonymisierung und Eindeutigkeit | bestehender Fall aus [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md); R2 |
-| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „Engine-Tests, Werte“: gesetzter Wert | R2; rote Mutation dort: gespeicherte Formen für den gesetzten Wert |
-| `PSEUDO-E2E-005`, `PSEUDO-E2E-011` | [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| `SPEC-401` Nr. 4 d) und L14 aus slice-561, W4 und W5 aus slice-696 | B2, B3. Für B2 liefert eine gewöhnliche Eingabe je Kandidat den zu setzenden Wert, die Validierung prüft dessen Formen |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, a-check und Start | Bestand [slice-634](../done/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md), Q5 (`make architecture-check`, `make architecture-fixtures`) und Q1a bis Q3 (Unit) |
+| Gebaute Komposition, Engine-Tests zu Werten, Sicht und Ausfall | Unit C1, R1 bis R4, R7 und V8 aus slice-615 |
+| Frühere Version und Ausfall im Prozesskern | Unit P1 und P2 aus slice-635 und [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) |
+| Port-Contract-Fixtures | Vertrag und Integration `PDS-CT-07` aus [slice-631](../done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) |
+| E2E der Fitness Function und Regelteil von `PSEUDO-E2E-005` | [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) E1 bis E7, darunter `PSEUDO-E2E-011`, `PSEUDO-E2E-014` und `PSEUDO-E2E-023` |
 | DoD Übergabe / Objektbefehle / Prozessbefehle | T1, T2 / R1 bis R8, C1, C2 / B1 bis B3 |
 
 ## 4. Trigger
@@ -201,17 +214,29 @@ slice-615 und slice-434. Es liegen in `done/`:
   bekommen den Vergleich in einem Zug, und beide Slices ändern `ObjectValidations.kt`.
 
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt auf
-`main`; er ändert `ObjectComponent.kt` und die Fixtures der Validierungen. Kein Slice in `in-progress/` nennt in §3
-`ObjectValidations.kt` oder `ObjectComponent.kt` (Ort: die Pläne in `in-progress/`).
-**[slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md)**
-  ändert `read` in `ObjectValidations.kt`; die
-beiden laufen nicht nebeneinander. Liegt
-  [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md)
-  vorher in
-`done/`, meldet der Befehl in B3 `PSEUDONYMIZATION_UNAVAILABLE` nach den Wächtern; sonst zieht
-[slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md) B3 nach.
+`main`. [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md) liegt in `done/`.
+Die Sperre für parallele Änderungen an `read` aus dem [Planreview](../../../reviews/2026-12-25-slice-704-plan-review.md)
+bleibt bestehen. Kein anderer laufender Slice beansprucht `ObjectComponent.kt` oder `ObjectValidations.kt` mit
+Ausnahme des in §3 abgegrenzten Falls in `ofObject` für slice-563. Vor dem Start sind die laufenden Pläne (§3) und die
+Änderungen in deren Zweigen samt Arbeitsbaum dagegen geprüft und das unabhängige Planreview bestätigt den Schnitt.
+Bei einer Überschneidung außerhalb des Schnitts bleibt die betroffene Stelle bis zur Klärung beim ersten Lauf.
 
-Das [Planreview](../../../reviews/2026-12-25-slice-704-plan-review.md) ist eingearbeitet.
+**Zusammenführung:** Jeder Lauf arbeitet in eigenem Zweig und Arbeitsbaum. Wer jeweils später nach `main` geht,
+übernimmt zuvor den aktuellen Hauptzweig und prüft auf dem gemeinsamen Stand vor dem Merge:
+
+- Alle einschlägigen Bindungen aus §3 und die Fälle der Fixtures bleiben erhalten. Hinweise in `regelpakete.md`
+  und Sensoren zusammenführen, `make spec-abdeckung` erneut ausführen und die Sollform anhand der Änderungen aus
+  `make process-proof-check` für beide JDKs prüfen und neu bilden. Stempel schreiben allein die zuständigen Läufe.
+- `make test` belegt T1/T2, R1 bis R8, C1/C2 und B1 bis B3 mit L14, W4 und W5, zusammen mit den Unit-Fällen
+  zu den Schutzlagen von slice-563 bzw. den Framework-Auslösern von slice-738, sobald die jeweiligen Änderungen
+  enthalten sind. Mit slice-563 zusätzlich B3 an beiden Handlern mit U allein aus `Protection`.
+  Ein Wächter, der bei U abweist, geht dem Ausfall vor. Ohne diesen Wächter geht der Ausfall dem eigenen Vorteil
+  vor. Bei R3 gilt `OWN_ADVANTAGE_REJECTED`. Die Gegenprobe ohne U im Schutzstand ergibt bei R3
+  `EVALUATION_ERROR`. §7 nennt den Test oder die Probe mit Gegenprobe.
+  `make process-proof-check` und `make gates` sind grün.
+- Die Closure fährt alle E2E-Targets nach `SPEC-542` Anm. 10 Nr. 7 auf diesem Stand. `make e2e-embedded` enthält
+  die E2E-Anteile von R1 bis R3 und B1 sowie bei gemeinsamer Lieferung die von P1 und P5 aus slice-563 bzw.
+  F2 und F8 aus slice-738. §7 nennt den geprüften Stand und die Ergebnisse. Der zusätzliche Lauf vor Review bleibt.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) und
@@ -277,8 +302,8 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-engine`, `blf-rules`
-und die Referenzanwendung.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-engine`, `blf-rules`,
+`blf-testing` und die Referenzanwendung.
 
 **Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
 [Register](../observations/README.md) zu wiederholen: `BEO-ALL/benannt-statt-gebaut-ohne-traeger` (der Anschluss war

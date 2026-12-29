@@ -204,7 +204,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `done/`, damit auch
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md). Kein Slice in
 `in-progress/` nennt in §3 `ObjectProcessObjectCommands.kt` oder `ObjectProcessRelationCommands.kt` (Ort: Pläne in
-`in-progress/`). Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben. Das
+`in-progress/`). Ausgenommen ist allein die Übergabe an die Validierung aus
+[slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) §§3 und 4. Wer später integriert,
+belegt die dort genannten gemeinsamen Prüfungen vor dem Merge in §7.
+Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben. Das
 [Planreview](../../../reviews/2026-12-25-slice-563-plan-review.md) ist eingearbeitet.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
