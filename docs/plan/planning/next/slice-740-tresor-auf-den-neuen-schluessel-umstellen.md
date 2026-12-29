@@ -20,7 +20,7 @@ fehlt einer Instanz“) · [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--d
 `SPEC-241` Nr. 2 b), c), e), f) und Nr. 3 · `SPEC-242` (`PSEUDO-E2E-012`, `-014`, `-020`) · `SPEC-123` · `SPEC-484` ·
 `SPEC-004` · `SPEC-057` (`SEC-25`, `SEC-116`) · `ARC-061` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-740)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-24.
 
