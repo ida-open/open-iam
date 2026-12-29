@@ -290,7 +290,8 @@ der produktive Weg. Beide Zellen laufen in `make test`, T-1 zusätzlich in `make
 ### Abgewiesene Aktionen ohne vorhandenen Mandanten
 
 Weg nach `SPEC-440` Nr. 6 n), mit dem Zähler aus
-[slice-745](../in-progress/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md). Alle Zellen laufen in `make test`.
+[slice-745](../in-progress/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md).
+Alle Zellen laufen in `make test`.
 
 | Zelle | Aufbau | Erwartung | Rote Mutation |
 |---|---|---|---|

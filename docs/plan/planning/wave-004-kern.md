@@ -335,8 +335,9 @@ vergessen wird.
   (`slice-093`).
 - Obergrenze der Abweisungen am Aussteller (`SPEC-352` Nr. 7): Zähler, Sammelereignis, Metrik, Konfigurationswerte und
   Umsetzung von `IssuerRejectionPort` in `blf-security` (Träger:
-  [slice-745](in-progress/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md)). `ISO-09`, `SEC-112` und `SEC-114`
-  trägt slice-511, das Zählen der Mandantenverwaltung slice-510, `SEC-113` und `E2E-056` slice-512.
+  [slice-745](in-progress/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md)).
+  `ISO-09`, `SEC-112` und `SEC-114` trägt slice-511, das Zählen der Mandantenverwaltung slice-510,
+  `SEC-113` und `E2E-056` slice-512.
 - Liest vor dem Bauen: `slice-017` M-13 zum Prüfwert der Urheber (`SPEC-402`).
   [Slice 300](done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) belegt die getrennten Folgen
   der Abweisung für direkte Prozessbefehle (`SPEC-401` Nr. 3 e) (3), CO-008 R-12).
