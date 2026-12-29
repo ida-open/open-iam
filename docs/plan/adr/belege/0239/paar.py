@@ -70,10 +70,23 @@ def metrics(path):
             int(stat["throttled_usec"]), int(events["oom_kill"])]
 
 
+def reports(tree):
+    return (tree / "build/e2e/embedded").glob("*/lauf.tsv")
+
+
+def reported_ids(tree, target):
+    ids = set()
+    for report in reports(tree):
+        fields = dict(line.split("\t", 1) for line in report.read_text().splitlines() if "\t" in line)
+        if fields.get("target") == target and fields.get("runId"):
+            ids.add(fields["runId"])
+    return ids
+
+
 def results(tree, label, project):
     cases = []
     run_ids = set()
-    for report in sorted((tree / "build/e2e/embedded").glob("*/lauf.tsv")):
+    for report in sorted(reports(tree)):
         fields = dict(line.split("\t", 1) for line in report.read_text().splitlines())
         if fields["target"] != targets[label[0]][0]:
             continue
@@ -108,6 +121,7 @@ class Run:
         self.aborted = False
         self.path = None
         self.base = ""
+        self.previous = reported_ids(tree, self.target)
         self.seen = set()
         self.tmp = out / (label + "-tmp")
         self.tmp.mkdir(mode=0o700)
@@ -137,15 +151,10 @@ class Run:
             log(self.label, "Scope", cg, quota, period, "MemoryMax", self.parts[0][1])
         if (self.path / "memory.peak").exists():
             self.samples["scope"] = metrics(self.path)
-        base = self.tree / "build/e2e/embedded"
-        for report in base.glob("*/lauf.tsv"):
-            fields = dict(line.split("\t", 1) for line in report.read_text().splitlines() if "\t" in line)
-            if fields.get("target") == self.target and "runId" in fields:
-                if fields["runId"] in self.seen:
-                    continue
-                self.seen.add(fields["runId"])
-                self.base = fields["runId"]
-                self.projects.add(self.base)
+        for current in reported_ids(self.tree, self.target) - self.previous - self.seen:
+            self.seen.add(current)
+            self.base = current
+            self.projects.add(current)
         if not self.base and time.monotonic() - self.started > 120:
             raise RuntimeError("Kein Laufbeleg")
         if not self.base:

@@ -16,8 +16,13 @@ def measurements(label, samples, projects, mixed):
         roles.add("keycloak")
     if any(len(v) != 4 or v[3] != 0 for v in samples.values()):
         raise ValueError(f"{label}: Messwert unvollständig oder OOM-Kill")
+    helpers = [v for k, v in samples.items() if "-keycloak-run-" in k]
+    if helpers:
+        roles.add("keytool")
     for role in sorted(roles):
         group = [v for k, v in samples.items() if k == role or k.endswith("-" + role + "-1")]
+        if role == "keytool":
+            group = helpers
         if not group:
             raise ValueError(f"{label} {role}: Messwert fehlt")
         print(label, role, len(group), "Peak Bytes", max(v[0] for v in group),
@@ -27,6 +32,9 @@ def measurements(label, samples, projects, mixed):
     if len(databases) != expected or not databases <= projects:
         raise ValueError(f"{label}: PostgreSQL-Projekte passen nicht zu den Tasks")
     if label.startswith("k"):
+        archives = {name.removesuffix("-archive-1") for name in samples if name.endswith("-archive-1")}
+        if not databases <= archives:
+            raise ValueError(f"{label}: Archivdienst fehlt für ein Keycloak-Projekt")
         realms = {name.removesuffix("-keycloak-1") for name in samples if name.endswith("-keycloak-1")}
         if realms != databases:
             raise ValueError(f"{label}: Keycloak und PostgreSQL gehören zu verschiedenen Projekten")
@@ -52,6 +60,7 @@ def check(directory, plan):
     samples = {}
     projects = {}
     markers = []
+    recorded = {}
     for line in directory.with_suffix(".log").read_text().splitlines():
         if "Abbruch bei getrennten Ports" in line:
             markers.append(marker(line))
@@ -73,6 +82,11 @@ def check(directory, plan):
             if f"Abbruch {aborted} Timeout False Projekte " not in data or (code != 0) != aborted:
                 raise ValueError("Unerwartetes Laufende: " + label)
             projects[label] = set(ast.literal_eval(data.split(" Projekte ", 1)[1]))
+        elif action == "Fälle":
+            if label in recorded:
+                raise ValueError("Doppelte Fallliste: " + label)
+            count, digest = data.split()
+            recorded[label] = (int(count), digest)
         elif action == "Messung":
             if label in samples:
                 raise ValueError("Doppelte Messung: " + label)
@@ -106,7 +120,8 @@ def check(directory, plan):
             print(left, "nach Abbruch (s)", int((ends[left] - ends[right]).total_seconds()))
     if markers:
         raise ValueError("Überzählige Abbrüche")
-    compare(directory, plan)
+    if recorded != compare(directory, plan):
+        raise ValueError("Fallzahlen oder SHA-256 im Protokoll stimmen nicht mit den Falllisten überein")
 
 
 if __name__ == "__main__":

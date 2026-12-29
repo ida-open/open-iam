@@ -10,6 +10,8 @@ Revision. Das Experiment liefert keine Abschlussstempel. Jeder Fachlauf behält 
 - Der Versuchsleiter reserviert das Zeitfenster gegenüber anderen schweren Prüfungen. Die Sperrdatei im
   Benutzerverzeichnis koordiniert Teilnehmer des Versuchs. Für andere Benutzer oder nicht teilnehmende
   Startskripte gibt es keine automatische Sperre. Nur mit exklusiver Koordination des Rechners messen.
+  Reservierungen enthalten PID, Startzeit des Prozesses und Boot-Kennung. Ein verwaister oder unlesbarer Platz
+  blockiert auch dann, wenn noch genug Budget für den nächsten Lauf frei wäre.
 - Der Gradle-Scope umfasst alle Kindprozesse und erhält 300 % CPU, 3 GiB und keinen Swap.
   PostgreSQL erhält 200 % und 1 GiB.
   Je Archiv sind 100 % und 512 MiB angesetzt.
@@ -19,6 +21,9 @@ Revision. Das Experiment liefert keine Abschlussstempel. Jeder Fachlauf behält 
   Je Keycloak-Lauf sind das 900 % und 6,5 GiB, zusammen mit Embedded 1.800 % und 12,5 GiB.
   Mit Hostreserve von 200 % und 2 GiB braucht das gemischte Paar 2.000 % und 14,5 GiB.
 - Compose-Dateien der Referenzanwendung am gemessenen Commit bestimmen die genauen Image-Digests.
+  Der lokale Linux-Versuch verwendet `pgrep` für die Prozessliste und `systemctl --user` für den Scope-Pfad.
+  Vor dem Versuch prüft der Versuchsleiter die Verfügbarkeit beider Hostprogramme. Die beiden Befehle
+  stehen außerhalb des gepinnten Projektwerkzeugsatzes.
   Die Tools verwenden die lokalen Docker- und systemd-Benutzerdienste. Ein Runner mit gemeinsamem Speicherpfad,
   gleicher Portbelegung oder gleichem Volume scheidet aus.
 
@@ -45,13 +50,16 @@ runpy.run_module("paar", run_name="__main__")
 PY
 ```
 
-Die Standardausgabe und den Fehlerstrom nach `<Ausgabeordner>.log` umleiten. In einem zweiten begrenzten Scope
+Die Standardausgabe und den Fehlerstrom nach `<Ausgabeordner>.log` umleiten. Der Treiber vergleicht selbst
+die Container, Netze, Volumes, veröffentlichten Ports und beschreibbaren Mounts beider Läufe. Dabei zählen
+pro Target nur neue Laufkennungen aus dem jeweiligen Arbeitsbaum. In einem zweiten begrenzten Scope zusätzlich
 `trennung.py <Ausgabeordner> <PID-des-Treibers>` aufrufen. Der Beobachter protokolliert nur Ressourcenkennungen.
 Ein Exit ungleich null des Treibers sperrt die Freigabe. Nach einem Abbruch die Labels der eigenen Compose-Projekte
 auf verbliebene Container, Netze und Volumes prüfen. Eine verwaiste Reservierung erst nach belegtem Abbau lösen.
 
 `vergleich.py <Ausgabeordner> <Profil>` gleicht die sortierten JUnit-Fälle einschließlich Klassen, Namen und Status ab.
-Anschließend prüft `beleg.py <Ausgabeordner> <Profil>` zusätzlich die Zeitfenster und Messwerte. Die Namen geben an,
+Anschließend prüft `beleg.py <Ausgabeordner> <Profil>` Zeitfenster, Messwerte, Fallzahlen und SHA-256
+der JSON-Dateien gegen das Treiberprotokoll. Die Namen geben an,
 welcher Lauf abgebrochen wird. In jeder Abbruchprobe muss der linke Lauf nach dem Abbruch des rechten weiterarbeiten.
 Für Keycloak zählen nur vollständige Falllisten von `keycloakTest` und `ganzerWegTest` gemeinsam.
 Jedes Target hat seine eigene serielle Referenz. Die Auswertung setzt den abgeschlossenen Treiberlauf voraus.

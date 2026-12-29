@@ -16,6 +16,7 @@ def groups(profile):
 
 def compare(directory, plan):
     references = {}
+    checksums = {}
     for group in sorted(plan, key=len):
         for label in group:
             report = directory / (label + ".json")
@@ -32,7 +33,9 @@ def compare(directory, plan):
                 references[target] = sorted(rows)
             if references[target] != sorted(rows):
                 raise ValueError("Abweichende Fallmenge: " + label)
-            print(label, len(rows), hashlib.sha256(raw).hexdigest())
+            checksums[label] = (len(rows), hashlib.sha256(raw).hexdigest())
+            print(label, *checksums[label])
+    return checksums
 
 
 if __name__ == "__main__":
