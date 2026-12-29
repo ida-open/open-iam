@@ -1,6 +1,6 @@
 # ADR-0240: CPU-Limits ohne Reservierung bei E2E-Läufen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-29
 
@@ -84,3 +84,4 @@ Speicherabbrüche und parallele Zeitfehler fort. Eine rechnerische Überbuchung 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-29 | Proposed | Teilweise Ablösung von [ADR-0239](0239-parallele-e2e-laeufe-nach-rechnerbudget.md) |
+| 2026-12-29 | Accepted | Entscheidung des Betreibers für CPU-Einzelgrenzen und gemeinsame RAM-Reservierung |
