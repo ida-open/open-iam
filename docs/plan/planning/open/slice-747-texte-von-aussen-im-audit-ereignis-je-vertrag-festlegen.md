@@ -146,7 +146,7 @@ Tabelle, Dateien und Matrix, und die Zellen noch nicht gebauter Verträge stehen
 **Start** (`next` → `in-progress`): `wave-004-kern` liegt in `done/`, das Planreview liegt unter `docs/reviews/` und ist
 eingearbeitet, und der Nutzer gibt den Bau eigens frei.
 
-**Bindung nach außen:** [slice-745](../next/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) baut
+**Bindung nach außen:** [slice-745](../in-progress/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) baut
 `IssuerRejectionPort`. Liegt die Festlegung zu `principalId` vor seinem Start auf `main`, übernimmt er die Zelle.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
