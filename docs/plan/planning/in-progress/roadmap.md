@@ -21,8 +21,7 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
 In Arbeit sind
 [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md),
-[slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md),
-[slice-739](slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
+[slice-736](slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
 [slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) in wave-004-kern.
 
 
