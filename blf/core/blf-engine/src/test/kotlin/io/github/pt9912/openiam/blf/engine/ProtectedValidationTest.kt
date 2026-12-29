@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.Span
 import io.github.pt9912.openiam.blf.api.SpanStart
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TraceContext
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -275,6 +276,48 @@ internal class ProtectedValidationTest : ProcessValidationFixture(probe = Valida
                     assertEquals(if (offline) 0 else 1, judged.size)
                 }
             }
+        }
+    }
+
+    /**
+     * @spec SPEC-402 Nr. 7 f) U ist ausschließlich Urheber der Schutzlage am geänderten Attribut oder der Beziehung
+     * @spec SPEC-401 Nr. 4 d) Wächter vor Ausfall, Ausfall vor eigenem Vorteil, Vorteil vor Auswertungsfehler
+     * @spec SPEC-238 Nr. 1 e), f) Auch beim Selbstvergleich muss ein Schlüssel lesbar sein
+     */
+    @Test
+    fun `die Schutzlage entscheidet ueber den Vorteil nach der Pruefung der Formenquelle`() {
+        val target = seed("unit", 3)
+        val guard = testGuard { _, call, _ ->
+            if (U in call.actors) MutationVerdict.Reject(ErrorCode.ACCESS_DENIED) else MutationVerdict.Allow
+        }
+        val guarded = withGuards(listOf(guard))
+        activate("check", "1", call("ne", local, local))
+        data.forms[old.form] = emptyList()
+        beneficiary = U
+        for ((member, command) in listOf(
+            "blank" to update(first, "blank" to no()),
+            "department" to relate("department", first, target),
+        )) {
+            val protection = StandKey.Protection(first.typeId, member)
+            wrote(protection, U)
+            judged.clear()
+            for (offline in listOf(false, true)) {
+                data.offline = offline
+                val before = remains()
+                val denied = assertThrows<CommandRejected> { run(command, guarded) }
+                assertEquals(ErrorCode.ACCESS_DENIED.name, denied.reasonCode)
+                assertEquals(before, remains())
+                assertEquals(emptyList<Any>(), judged)
+            }
+            rejected(command, ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
+            assertEquals(emptyList<Any>(), judged)
+            data.offline = false
+            rejected(command, ErrorCode.OWN_ADVANTAGE_REJECTED)
+            assertEquals(setOf(P, U), judged.single().toSet())
+            wrote(protection, V)
+            judged.clear()
+            broken(command, ErrorCode.EVALUATION_ERROR)
+            assertEquals(setOf(P, V), judged.single().toSet())
         }
     }
 }

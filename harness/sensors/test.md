@@ -277,6 +277,9 @@ Modell. · seit slice-615
 und die Abweisung anderer Verwendungen mit Regel und Ausdruckspfad (`SPEC-238` Nr. 1).
 `ProtectedValidationTest` prüft die gespeicherten Werte, den gemeinsamen Leseweg bei ruhender Beziehung, den Ausfall
 der Quelle, die öffentliche Löschung einer Beziehung und die Reihenfolge der Fehler in den Prozessbefehlen.
+An einem Objekt- und einem Relationsbefehl stammt die Person mit eigenem Vorteil allein aus der Schutzlage.
+Die Abweisung des Wächters geht dem Ausfall der Formenquelle vor. Ohne Wächter geht der Ausfall dem Vorteil vor,
+der eigene Vorteil dem Auswertungsfehler. Mit einem anderen Urheber der Schutzlage bleibt der Auswertungsfehler.
 `ProtectedValidationWriteTest` vergleicht neue Formen bei der Anlage und Änderung eines Objekts am Port und am
 Prozessbefehl. `ProcessValidationStepTest` prüft die Sicht beider Kandidaten und den Rückgriff am Prozesskern.
 `GeschuetzteBerechnungTest` bindet Validierungen mit und ohne Modell und prüft lesbare, vernichtete und tokenisierte
