@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.RecalculationJob
@@ -29,8 +30,11 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.FrameworkLog
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
+import io.github.pt9912.openiam.blf.model.TenantRun
+import io.github.pt9912.openiam.blf.model.provisioningBackoff
 import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
 import io.github.pt9912.openiam.blf.model.withoutStand
 import java.time.Duration
@@ -78,7 +82,12 @@ class RecalculationRunner(
     relations: RelationStore? = null,
     guard: RightsChangeGuard? = null,
     evaluation: PolicyDataSource? = null,
+    observability: ObservabilityPort? = null,
 ) : BackgroundWorkPort {
+    private val tenantRun = TenantRun(
+        FrameworkLog(observability, clock, RecalculationRunner::class.java.name), clock, "blf.work.tenant.failed",
+    )
+
     private val jobs = jobs.checked()
     private val objects = objects.checked()
     private val priority = RecalculationPriority(this.jobs)
@@ -97,7 +106,9 @@ class RecalculationRunner(
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
         if (work != BackgroundWork.RECALCULATION) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Arbeit $work")
         return when (scope) {
-            is WorkScope.Tenant -> runTenant(scope.tenantId, unknownIsError = true)
+            is WorkScope.Tenant -> tenantRun.one("RECALCULATION", scope.tenantId) {
+                runTenant(it, unknownIsError = true)
+            }
             WorkScope.AllTenants -> allTenants()
             WorkScope.Installation ->
                 throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED, "Geltungsraum INSTALLATION")
@@ -109,21 +120,9 @@ class RecalculationRunner(
         val listed = persistence {
             retrying(TransactionScope.Installation) { tx -> tenants.list(tx, TenantState.ACTIVE) }
         }
-        var processed = 0
-        var more = false
-        var failed = false
-        listed.forEach { tenant ->
-            try {
-                val result = runTenant(tenant.tenantId, unknownIsError = false)
-                processed += result.processed
-                more = more || result.more
-            } catch (failure: BlfException) {
-                if (failure.code != ErrorCode.PERSISTENCE_UNAVAILABLE) throw failure
-                failed = true
-            }
+        return tenantRun.all("RECALCULATION", listed.map { it.tenantId }) { tenantId ->
+            runTenant(tenantId, unknownIsError = false)
         }
-        if (failed) throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
-        return WorkResult(processed, more)
     }
 
     private fun runTenant(tenantId: TenantId, unknownIsError: Boolean): WorkResult {
@@ -504,14 +503,4 @@ class RecalculationRunner(
         /** Lease nach `JOB_RETRY_POLICY` (SPEC-213): `ORDER_LEASE_DURATION` (SPEC-164). */
         val ORDER_LEASE_DURATION: Duration = Duration.ofSeconds(300)
     }
-}
-
-private const val BACKOFF_INITIAL_MILLIS = 2_000L
-private const val BACKOFF_MAX_MILLIS = 300_000L
-
-/** `PROVISIONING_BACKOFF` (SPEC-166): 2 s · 2^(Versuch − 1), Jitter ±20 %, höchstens 300 s auch nach dem Jitter. */
-internal fun provisioningBackoff(attempt: Int, random: Random): Duration {
-    val base = BACKOFF_INITIAL_MILLIS.toDouble() * Math.pow(2.0, (attempt - 1).coerceIn(0, 30).toDouble())
-    val jittered = minOf(base, BACKOFF_MAX_MILLIS.toDouble()) * (1.0 + random.nextDouble(-0.2, 0.2))
-    return Duration.ofMillis(minOf(jittered.toLong(), BACKOFF_MAX_MILLIS))
 }

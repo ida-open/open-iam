@@ -78,8 +78,9 @@ wenn die Plattform den Prozess vorher beendet. Die Instanz endet `FAILED`, und e
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- `ISSUER_REJECTION_SUMMARY` — [slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md). Wer von
-  beiden als Zweiter auf `main` geht, bindet dessen Worker an die Behandlung und ergänzt W3.
+- `ISSUER_REJECTION_SUMMARY` —
+  [slice-745](../in-progress/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md). Wer von beiden als Zweiter
+  auf `main` geht, bindet dessen Worker an die Behandlung und ergänzt W3.
 - `EVENT_DELIVERY` — [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md);
   Pseudonymisierungslauf mit Lease —
   [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md);
@@ -215,7 +216,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dem früheren Satz (M8); W13 löst diesen Teil ab.
 
 **Start** (`next` → `in-progress`):
-[slice-777](../in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
+[slice-777](../done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
 und
 [slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) liegen in `done/`, und
 mit ihnen [slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) und
@@ -224,7 +225,7 @@ nennt in §3 `ProcessKernel.kt`, `ProcessClaimPlanner.kt`, `ProcessWorker.kt`, `
 `OrderProcessor.kt` oder die Basiskomposition (Ort: die Pläne in `in-progress/`), namentlich
 [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
 [slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md).
-[slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) und
+[slice-745](../in-progress/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) und
 [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) halten den Start nicht an. Das
 [Planreview](../../../reviews/2026-12-25-slice-567-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-777 und slice-784.

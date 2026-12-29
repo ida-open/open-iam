@@ -3,13 +3,16 @@ package io.github.pt9912.openiam.blf.security.adapter.driving
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.provisioningBackoff
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.random.Random
 
 /**
  * Worker der Arbeit `PSEUDONYMIZATION_RUN` im Prozess der Anwendung (SPEC-486 Nr. 1): Ein Faden ruft sie für
  * `ALL_TENANTS` auf und wartet [idleWait] (mehr als 0), wenn der Aufruf keinen Rest meldet. Wann ein Abgleich fällig
- * ist, entscheidet [port]. Ein Fehler eines Aufrufs hält den Faden nicht an; der letzte steht in [lastFailure].
+ * ist, entscheidet [port]. Nach einem Fehler wartet er
+ * höchstens [idleWait] und sonst das Backoff nach SPEC-166. Der letzte Fehler steht in [lastFailure].
  */
 class PseudonymizationRunWorker(
     private val port: BackgroundWorkPort,
@@ -38,21 +41,25 @@ class PseudonymizationRunWorker(
     }
 
     private fun loop() {
+        var failures = 0
         while (!stopped) {
-            if (run()) continue
+            val more = run()
+            failures = if (more == null) failures + 1 else 0
+            if (more == true) continue
+            val wait = if (failures == 0) idleWait else minOf(idleWait, provisioningBackoff(failures, Random.Default))
             try {
-                Thread.sleep(idleWait)
+                Thread.sleep(wait)
             } catch (interrupted: InterruptedException) {
                 return
             }
         }
     }
 
-    private fun run(): Boolean = try {
+    private fun run(): Boolean? = try {
         port.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, WorkScope.AllTenants).more
     } catch (failure: RuntimeException) {
         lastFailure.set(failure)
-        false
+        null
     }
 
     /** Hält den Faden an und wartet, bis er seinen laufenden Aufruf beendet hat. */

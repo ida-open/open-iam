@@ -7,7 +7,7 @@ from pathlib import Path
 
 out = Path(sys.argv[1])
 root = Path.cwd().parent
-trees = [root / ("adr239-" + s) for s in "ab"]
+trees = [root / ("adr239-mix-" + s) for s in "ab"]
 for folder in (".cache-gradle", "build", ".gradle"):
     a, b = [t / folder for t in trees]
     if a.exists() and b.exists():
@@ -26,7 +26,7 @@ while Path("/proc", sys.argv[2]).exists():
         ids = set()
         for file in (tree / "build/e2e/embedded").glob("*/lauf.tsv"):
             row = dict(line.split("\t", 1) for line in file.read_text().splitlines() if "\t" in line)
-            if row.get("target") == "e2e-embedded" and "exit" not in row:
+            if row.get("target") in ("e2e-embedded", "keycloak-e2e-embedded") and "exit" not in row:
                 ids.add(row["runId"])
         groups.append(ids)
     if all(groups):

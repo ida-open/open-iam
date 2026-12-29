@@ -513,6 +513,15 @@ Ursache und Schrittart, neben einem Entzug, über eine Gruppe hinaus und bis zur
 scheiternden Mandanten je Arbeit. `WorkRoundsTest` in `blf-process` hält den Takt des Workers mit gestellter Zeit,
 `ProcessWorkerTest` seine Bindung daran. · seit slice-775
 
+`TenantFailureChecks` in `blf-testing` prüft Mandantenausfälle bei Neuberechnung, Nachholen, Regelaktivierung,
+Ereignisverarbeitung und Pseudonymisierung. `IamBackgroundWorkPortTest` prüft sie für die Provisionierung.
+Die Fälle prüfen den Weiterlauf für andere Mandanten, Zähler und Logfelder mit und ohne Fehlercode sowie
+`PERSISTENCE_UNAVAILABLE` bei `ALL_TENANTS` und `TENANT`. `PseudonymLaufanlageTest`, `AuditTest` und
+`FehlerwegeKontoTest` prüfen die Fehlerursache. `ProvisioningWorker` hält die Ausnahme in `lastFailure` und
+schreibt Arbeit und Code ins Log. `PseudonymizationRunWorkerTest` und `RecalculationWorkerTest` prüfen
+den erneuten Aufruf nach dem Backoff bei langem Leerlauf. Letzterer prüft auch den Fortschritt anderer Arbeiten
+und die gemeinsame Frist der Fäden bei einer verspäteten Restmeldung. · seit slice-777
+
 `ProcessWorkerThreadsTest` in `blf-process` fährt zwei Fäden des Workers auf gestellter Zeit: Zahl der Fäden,
 gemeinsamer Takt, gemeinsames Backoff und Abschalten mit Frist, bei angehaltenem und wartendem Faden.
 `ProcessLifecycleTest` in `blf-testing` fährt Kern und Worker über den Zuständen des Frameworks: ein angehaltener

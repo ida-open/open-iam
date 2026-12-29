@@ -2,6 +2,8 @@ package io.github.pt9912.openiam.iam.provisioning
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RelationInstance
@@ -19,14 +21,14 @@ import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.api.TargetRef
 import io.github.pt9912.openiam.iam.api.TargetState
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
+import java.time.Duration
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import java.time.Duration
-import java.util.UUID
 
 /**
  * Jeder Ausgang eines Auftrags steht in derselben Transaktion als genau ein Ereignis in der Kette des Mandanten, und der
@@ -273,7 +275,9 @@ class AuditTest : ProvisioningFixture() {
         repeat(ProvisioningLimits.MAX_ATTEMPTS - 1) { worker.runOnce() }
         audit.failAppends = IllegalStateException("Kette nicht schreibbar")
 
-        assertThrows<IllegalStateException> { processor.runProvisioning(tenant) }
+        val failure = assertThrows<BlfException> { processor.runProvisioning(tenant) }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals(audit.failAppends, failure.cause)
 
         assertEquals(false, orders().single().state.terminalForPair)
         assertTrue(audit.events.isEmpty())

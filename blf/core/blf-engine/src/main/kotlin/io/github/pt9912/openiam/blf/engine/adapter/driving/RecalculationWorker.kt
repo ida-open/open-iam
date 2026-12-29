@@ -4,7 +4,6 @@ import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.WorkScope
 import java.time.Duration
-import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -25,7 +24,9 @@ class RecalculationWorker(
     private val events: BackgroundWorkPort? = null,
 ) : AutoCloseable {
     private val running = mutableListOf<Thread>()
-    private val nextCatchup = AtomicLong()
+    private val pace = BackgroundWork.entries.associateWith {
+        RetryPace(if (it == BackgroundWork.RECALCULATION_CATCHUP) catchupInterval else idleWait)
+    }
 
     @Volatile
     private var stopped = false
@@ -42,7 +43,7 @@ class RecalculationWorker(
     fun start(): RecalculationWorker {
         check(running.isEmpty()) { "der Worker läuft schon" }
         stopped = false
-        nextCatchup.set(System.nanoTime())
+        pace.values.forEach { it.reset() }
         repeat(threads) { index ->
             running += Thread(::loop, "recalculation-$index").apply {
                 isDaemon = true
@@ -55,12 +56,12 @@ class RecalculationWorker(
     private fun loop() {
         while (!stopped) {
             val moreActivations = activation?.let { run(it, BackgroundWork.RULE_ACTIVATION) } ?: false
-            val moreCatchup = runCatchup()
+            val moreCatchup = catchup?.let { run(it, BackgroundWork.RECALCULATION_CATCHUP) } ?: false
             val moreEvents = events?.let { run(it, BackgroundWork.EVENT_PROCESSING) } ?: false
             val moreRecalculations = run(port, BackgroundWork.RECALCULATION)
             if (!moreActivations && !moreCatchup && !moreEvents && !moreRecalculations) {
                 try {
-                    Thread.sleep(idleWait)
+                    Thread.sleep(pace.values.fold(idleWait) { wait, work -> work.shorten(wait) })
                 } catch (interrupted: InterruptedException) {
                     Thread.currentThread().interrupt()
                     return
@@ -69,21 +70,17 @@ class RecalculationWorker(
         }
     }
 
-    private fun runCatchup(): Boolean {
-        val workPort = catchup ?: return false
-        val now = System.nanoTime()
-        val due = nextCatchup.get()
-        if (now - due < 0 || !nextCatchup.compareAndSet(due, now + catchupInterval.toNanos())) return false
-        val more = run(workPort, BackgroundWork.RECALCULATION_CATCHUP)
-        if (more) nextCatchup.set(System.nanoTime())
-        return more
-    }
-
-    private fun run(workPort: BackgroundWorkPort, work: BackgroundWork): Boolean = try {
-        workPort.runDue(work, WorkScope.AllTenants).more
-    } catch (failure: RuntimeException) {
-        lastFailure.set(failure)
-        false
+    private fun run(workPort: BackgroundWorkPort, work: BackgroundWork): Boolean {
+        val timing = pace.getValue(work)
+        val call = timing.begin(work == BackgroundWork.RECALCULATION_CATCHUP) ?: return false
+        val more = try {
+            workPort.runDue(work, WorkScope.AllTenants).more
+        } catch (failure: RuntimeException) {
+            lastFailure.set(failure)
+            null
+        }
+        timing.finish(call, more)
+        return more == true
     }
 
     /** Hält die Fäden an und wartet, bis jeder seinen laufenden Aufruf beendet hat. */

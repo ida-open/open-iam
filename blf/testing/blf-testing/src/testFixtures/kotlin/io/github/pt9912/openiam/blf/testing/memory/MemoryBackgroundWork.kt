@@ -55,7 +55,7 @@ class MemoryBackgroundWork(
     private val done = HashMap<BackgroundWork, MutableList<ProcessedUnit>>()
     private val pendingReconciliations = HashSet<TenantId>()
     private val completedReconciliations = HashMap<TenantId, Int>()
-    private val unavailable = HashSet<TenantId>()
+    private val unavailable = HashMap<TenantId, RuntimeException>()
     private var ready = true
     private var numbering = 0
 
@@ -104,7 +104,13 @@ class MemoryBackgroundWork(
 
     @Synchronized
     override fun setUnavailable(tenantId: TenantId, unavailable: Boolean) {
-        if (unavailable) this.unavailable += tenantId else this.unavailable -= tenantId
+        if (unavailable) failGroup(tenantId, BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE))
+        else this.unavailable.remove(tenantId)
+    }
+
+    @Synchronized
+    override fun failGroup(tenantId: TenantId, failure: RuntimeException) {
+        unavailable[tenantId] = failure
     }
 
     private fun refuse(code: ErrorCode): Nothing = throw BlfException(code)
@@ -174,7 +180,12 @@ class MemoryBackgroundWork(
 
     private fun tenantGroup(work: BackgroundWork, tenantId: TenantId): WorkResult {
         checkTenant(WorkScope.Tenant(tenantId))
-        return group(work, tenantId, tenantId)
+        return try {
+            group(work, tenantId, tenantId)
+        } catch (failure: RuntimeException) {
+            if (defect == EntryDefect.WORK_SINGLE_LEAKS_FAILURE) throw failure
+            refuse(ErrorCode.PERSISTENCE_UNAVAILABLE)
+        }
     }
 
     private fun suspendedState(state: TenantState?) = state == TenantState.SUSPENDED ||
@@ -202,7 +213,7 @@ class MemoryBackgroundWork(
 
     /** Übernimmt höchstens eine Gruppe einschließlich eines fälligen Schlüsselabgleichs. */
     private fun claim(work: BackgroundWork, tenantId: TenantId): Claim? = synchronized(this) {
-        if (tenantId in unavailable) refuse(ErrorCode.PERSISTENCE_UNAVAILABLE)
+        unavailable[tenantId]?.let { throw it }
         val resting = rests(work, tenants[tenantId])
         val reconciliation = work == PSEUDONYMIZATION_RUN &&
             defect != EntryDefect.WORK_SKIPS_KEY_RECONCILIATION && pendingReconciliations.remove(tenantId)
@@ -292,9 +303,12 @@ class MemoryBackgroundWork(
             context = first
             val outcome = processInAll(work, id, state, first)
             val failure = outcome.exceptionOrNull()
-            if (failure is BlfException && failure.code == ErrorCode.PERSISTENCE_UNAVAILABLE) {
+            if (failure is RuntimeException) {
+                if (defect == EntryDefect.WORK_ALL_ONLY_PERSISTENCE &&
+                    (failure as? BlfException)?.code != ErrorCode.PERSISTENCE_UNAVAILABLE
+                ) throw failure
                 if (defect == EntryDefect.WORK_ALL_STOPS_AT_FAILURE) throw failure
-                totals.failure = failure
+                totals.failure = BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
             } else if (add(totals, outcome.getOrThrow())) {
                 break
             }
