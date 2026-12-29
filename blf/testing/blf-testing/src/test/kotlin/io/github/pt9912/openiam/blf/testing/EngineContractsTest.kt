@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.BrokerVerification
 import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.MessagePublisher
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.testing.memory.EngineDefect
 import io.github.pt9912.openiam.blf.testing.memory.MemoryBroker
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
@@ -42,6 +43,51 @@ class EngineContractsTest {
         assertTrue(result.errors.first().detail.orEmpty().contains("Neustart"))
         assertTrue(result.errors.last().detail.orEmpty().contains("Erreichbarkeit"))
         assertTrue(result.failures.isEmpty())
+    }
+
+    /**
+     * @spec SPEC-087
+     * @spec SPEC-455 Nr. 7
+     */
+    @Test
+    fun `Ausnahmen aus Export und Kontextmittel sind auch im Hintergrund Fehler des Aufbaus`() {
+        val result = ObservabilityContract.run("fehlende Mittel") {
+            val timing = MemoryEngineContracts.fastTiming.onManualClock()
+            val adapter = MemoryObservability(null, timing.clock)
+            ObservabilitySubject(
+                adapter, adapter, MemoryObservability.CAPACITY,
+                export = { error("Export") },
+                withCurrentContext = { _, _ -> error("Kontext") },
+                timing = timing, onClose = adapter::close,
+            )
+        }
+        val errors = result.errors.associateBy { it.fixtureId }
+        for (id in listOf("OBS-CT-01", "OBS-CT-03", "OBS-CT-04")) {
+            assertTrue(errors[id]?.detail.orEmpty().contains("IllegalStateException: Export"), id)
+        }
+        assertTrue(errors["OBS-CT-02"]?.detail.orEmpty().contains("IllegalStateException: Kontext"))
+    }
+
+    /**
+     * @spec SPEC-087
+     * @spec SPEC-455 Nr. 7
+     */
+    @Test
+    fun `eine Ausnahme des Adapters im laufenden Kontext bleibt FAIL`() {
+        val result = ObservabilityContract.run("fehlerhafter Adapter") {
+            val timing = MemoryEngineContracts.fastTiming.onManualClock()
+            val adapter = MemoryObservability(null, timing.clock)
+            val port = object : ObservabilityPort by adapter {
+                override fun currentTraceContext(): Nothing = error("Adapter")
+            }
+            ObservabilitySubject(
+                port, adapter, MemoryObservability.CAPACITY, adapter::export, adapter::withCurrentContext,
+                timing, adapter::close,
+            )
+        }
+        assertEquals("OBS-CT-02", result.failures.single().fixtureId)
+        assertEquals("IllegalStateException: Adapter", result.failures.single().detail)
+        assertTrue(result.errors.isEmpty())
     }
 
     /** @spec SPEC-299 Nr. 2 c) */

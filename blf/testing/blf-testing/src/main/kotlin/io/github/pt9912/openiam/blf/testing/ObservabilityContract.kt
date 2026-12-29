@@ -91,7 +91,7 @@ object ObservabilityContract {
     private fun traceId(context: TraceContext) = context.traceparent.split("-")[1]
 
     private fun ObservabilitySubject.exported(): List<ReceivedSignal> {
-        export()
+        fixtureCall { export() }
         return fixtureCall { receiver.received() }
     }
 
@@ -145,7 +145,7 @@ object ObservabilityContract {
     private fun spansFollowParentOrRunningContext(subject: ObservabilitySubject) = with(subject) {
         val child = port.startSpan(SpanStart("contract.child", parent, spanAttributes))
         child.end("ok")
-        withCurrentContext(running) {
+        inRunningContext {
             val current = port.currentTraceContext()
             oracle(current != null && traceId(current) == traceId(running)) {
                 "currentTraceContext liefert $current im laufenden Kontext $running"
@@ -166,6 +166,17 @@ object ObservabilityContract {
         }
     }
 
+    /** Der Block prüft den Adapter. Allein eine Ausnahme des Kontextmittels selbst ist ein Fehler des Aufbaus. */
+    private fun ObservabilitySubject.inRunningContext(body: () -> Unit) {
+        var observation: Result<Unit>? = null
+        val context = runCatching {
+            fixtureCall { withCurrentContext(running) { observation = runCatching(body) } }
+        }
+        observation?.getOrThrow()
+        context.getOrThrow()
+        if (observation == null) throw ContractError("withCurrentContext führt den Block nicht aus")
+    }
+
     /** Empfänger nicht erreichbar und Puffer voll: keine Ausnahme, keine Blockade. */
     private fun neverThrowsOrBlocks(subject: ObservabilitySubject) = with(subject) {
         duringOutage(receiver::setReachable) {
@@ -178,12 +189,9 @@ object ObservabilityContract {
                     port.startSpan(SpanStart("contract.span", null, spanAttributes)).end("ok")
                     port.gauge("blf.recalculation.pending") { emptyList() }.unregister()
                 }
-                export()
+                fixtureCall { export() }
             }
-            val outcome = emission.outcomeWhileHeld("der Port blockiert bei vollem Puffer")
-            oracle(outcome.isSuccess) {
-                "der Port wirft bei nicht erreichbarem Empfänger: ${outcome.exceptionOrNull()}"
-            }
+            emission.outcomeWhileHeld("der Port blockiert bei vollem Puffer").getOrThrow()
         }
     }
 

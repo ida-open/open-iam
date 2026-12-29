@@ -2,6 +2,7 @@
 
 ## Vertrag
 
+Bei Observability sind Ausnahmen aus Export und Kontextmittel auch im Hintergrund Fehler des Aufbaus.
 Die Berichte erfassen die Probe der Testinstanz vor und nach dem Fall, etwa beim Broker im Speicher.
 Fehler der Brokersteuerung und der Vorbereitung von Schlüsseln und Rollen sind Fehler des Aufbaus.
 Der Quellenvertrag setzt die Testdaten nach dem simulierten Ausfall vor der Nachprobe wieder ein.
