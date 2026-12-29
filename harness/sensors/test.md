@@ -239,8 +239,9 @@ Nr. 3, `SPEC-401` Nr. 3 b), e) und Nr. 4 d), `SPEC-402` Nr. 7). · seit slice-69
 
 `DeclaredEventCyclesTest` verfolgt den Objekttyp über offene Auslöser bis zum schließenden Sendeschritt.
 Die Prüfung lässt wartende Schritte und Objektänderungen durch Befehle zu. `RulePackageCatalogTest` belegt die
-Trennung der Mandanten und die Ablösung des eigenen Stands. `ProcessEmitEventTest` beginnt mit und ohne
-Objekt, an der Zeitgrenze und nach erneuter Zustellung.
+Übergabe ohne Teilnehmer, die Trennung der Mandanten und die Ablösung des eigenen Stands.
+`ProcessEmitEventTest` prüft die Rücknahme der hörenden Instanzen bei einem Fehler nach dem Anhängen.
+Er beginnt mit und ohne Objekt, an der Zeitgrenze und nach erneuter Zustellung.
 Nach der Löschung bleibt die Objektkennung bis zum ersten Leseversuch erhalten. Ein fremder Typfilter schließt eine
 Definition aus. Drei Zeitpunkte vor, am und nach dem Wirkbeginn erreichen den Brokerweg je zweimal.
 Für unlesbare Inhalte prüfen `ProcessEmitEventTest` und `ProcessBrokerIntakeTest` die Rücknahme beim

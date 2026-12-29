@@ -67,10 +67,23 @@ class DeclaredEventCyclesTest {
         rejects(pack(edge("B", "A")), first)
         rejects(pack(edge("C", "A")), first, second)
         rejects(pack(edge("C", "A", "ticket")), first, second)
-        rejects(pack(edge("C", "A", "ticket")), first, pack(edge("B", "C", "ticket")))
         rejects(pack(edge("C", "A")), pack(edge("A", "B")), second)
-        DeclaredEventCycles.check(pack(edge("C", "A", "identity")), listOf(first, second))
-        DeclaredEventCycles.check(pack(edge("B", "A", "identity")), listOf(first))
         DeclaredEventCycles.check(pack(edge("C", "A")), listOf(second))
+    }
+
+    /** @spec SPEC-005 Nr. 5 d) */
+    @Test
+    fun `ein Dreierkreis mit drei festen gleichen Filtern wird abgewiesen`() {
+        val first = pack(edge("A", "B", "ticket"))
+        rejects(pack(edge("C", "A", "ticket")), first, pack(edge("B", "C", "ticket")))
+    }
+
+    /** @spec SPEC-005 Nr. 5 d) */
+    @Test
+    fun `getrennte Objekttypen erlauben beide Richtungen auch hinter einem offenen Filter`() {
+        val first = pack(edge("A", "B", "ticket"))
+        val second = pack(edge("B", "C"))
+        DeclaredEventCycles.check(pack(edge("B", "A", "identity")), listOf(first))
+        DeclaredEventCycles.check(pack(edge("C", "A", "identity")), listOf(first, second))
     }
 }

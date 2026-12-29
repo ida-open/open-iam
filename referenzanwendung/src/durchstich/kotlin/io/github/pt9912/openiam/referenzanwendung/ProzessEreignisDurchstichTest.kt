@@ -82,11 +82,11 @@ class ProzessEreignisDurchstichTest {
      * @spec SPEC-492 Nr. 3 a)
      */
     @Test
-    fun `ausgelöste Instanzen teilen den Commit mit der Zeile, der Broker wiederholt keinen Beginn`() = app().use { app ->
+    fun `ausgelöste Instanzen teilen den Commit und beginnen bei Wiederholung kein zweites Mal`() = app().use { app ->
         val source = prozess("quelle", "CREATED", emit("melden"))
         val middle = listener("mitte", MELDUNG, emit("weiter", FREIGABE))
         val last = listener("ziel", FREIGABE, WAIT, null)
-        val otherType = listener("fremd", MELDUNG, emit("weiter", FREIGABE), "role")
+        val otherType = listener("fremd", MELDUNG, emit("weiter", FREIGABE), "org_unit")
         val open = listener("offen", MELDUNG,
             """{"stepId":"zeit","type":"WAIT_FOR_TIMER","durationSeconds":"3600"}""", null)
         val packageFile = datei("1", source, middle, open, otherType, last)
@@ -125,6 +125,7 @@ class ProzessEreignisDurchstichTest {
 
     /**
      * @spec SPEC-005 Nr. 5 d)
+     * @spec LH-FA-04 Negative Kreis über deklarierte Ereignisse
      * @spec REG-E2E-020
      */
     @Test
@@ -164,7 +165,7 @@ class ProzessEreignisDurchstichTest {
         assertTrue(instances(tenant).isEmpty())
         activate(app, tenant, packageOf("wartend", prozess("wartet", "CREATED",
             WAIT.replace(MELDUNG, FREIGABE).replace("}", ""","next":"antwort"}""") + "," + emit("antwort"))))
-        val disjoint = listener("anderertyp", FREIGABE, emit("antwort"), "role")
+        val disjoint = listener("anderertyp", FREIGABE, emit("antwort"), "org_unit")
         activate(app, tenant, packageOf("getrennt", disjoint))
         assertEquals(listOf("anfang", "getrennt", "wartend"), active())
         assertTrue(instances(tenant).isEmpty())
@@ -172,6 +173,7 @@ class ProzessEreignisDurchstichTest {
 
     /**
      * @spec SPEC-005 Nr. 5 d)
+     * @spec LH-FA-04 Negative Kreis über deklarierte Ereignisse
      * @spec REG-E2E-020
      */
     @Test
@@ -576,7 +578,7 @@ class ProzessEreignisDurchstichTest {
         "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"$change"},"steps":[$steps]}"""
 
     private fun datei(version: String, vararg processes: String) =
-        """{"formatVersion":"1","packageId":"meldung","version":"$version","schemaRefs":["identity","role"],
+        """{"formatVersion":"1","packageId":"meldung","version":"$version","schemaRefs":["identity","org_unit"],
         "rules":[{"ruleId":"gesehen","typeId":"identity",
           "effect":{"kind":"DECIDE","decision":"SEEN","explanation":"test"}}],
         "processes":[${processes.joinToString()}]}""".toByteArray()

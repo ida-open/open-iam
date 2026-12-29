@@ -39,6 +39,23 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 class RulePackageCatalogTest {
+    /**
+     * @spec SPEC-462 Nr. 2 a)
+     * @spec SPEC-457 Nr. 3
+     */
+    @Test
+    fun `ohne Teilnehmer nimmt die Übergabe deklarierte Auslöser mit und ohne Objektfilter an`() {
+        val file = """{"formatVersion":"1","packageId":"signal","version":"1","schemaRefs":["identity"],
+            "processes":[{"id":"fest","trigger":{"eventType":"Signal.v1","typeId":"identity"},
+              "steps":[{"type":"WAIT_FOR_TIMER","stepId":"zeit","durationSeconds":"60"}]},
+            {"id":"offen","trigger":{"eventType":"Signal.v1"},
+              "steps":[{"type":"WAIT_FOR_TIMER","stepId":"zeit","durationSeconds":"60"}]}]}""".toByteArray()
+        val accepted = submit(file).stand
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code {
+            catalog.activate(context(), accepted.packageId, accepted.version, accepted.digest)
+        })
+        fixture.read { tx -> assertEquals(emptyList<RuleStand>(), catalog.activeStands(tx, tenant)) }
+    }
 
     /**
      * @spec SPEC-005 Nr. 5 d)

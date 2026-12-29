@@ -529,7 +529,8 @@ internal class ProcessEmitEventTest {
     /** @spec SPEC-462 Nr. 7 */
     @Test
     fun `ein Fehler nach dem Anhängen hinterlässt keine Zeile und zählt den Versuch`() {
-        val tenant = started("fehler", file(emit("melden")))
+        val tenant = started("fehler", chain())
+        store(tenant, 4)
         atExit { error("eingespielt") }
 
         assertEquals(StepOutcome.RETRY, step(tenant))
@@ -540,7 +541,9 @@ internal class ProcessEmitEventTest {
         afterAppend = {}
         due(tenant)
         assertEquals(StepOutcome.STEPPED, step(tenant))
-        assertEquals(1, rows(tenant).size)
+        assertEquals(MELDUNG, rows(tenant).single().type)
+        val definitions = world.instances(tenant).map { world.field(it, "definition_id") }
+        assertEquals(listOf("ablauf", "fest", "ziel"), definitions.sorted())
     }
 
     /** @spec SPEC-441 Nr. 2 e) */

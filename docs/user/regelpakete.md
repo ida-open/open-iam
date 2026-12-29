@@ -387,8 +387,11 @@ für einen Auslöser mit Filter ist `{"eventType":"Gemeldet.v1","typeId":"identi
 Bei der Übergabe prüft der Katalog das Paket, bei der Aktivierung zusätzlich die übrigen aktiven Pakete des Mandanten.
 Sendet ein Prozess ein Ereignis, das über weitere Sendeschritte wieder zu seinem eigenen Auslöser führen kann,
 weist der Katalog die Definition mit `PROCESS_DEFINITION_INVALID` ab. Der Fehlerpfad nennt den Sendeschritt.
-Dabei zählen nur Ketten, die durchgehend für dasselbe Objekt möglich sind. Ein Warteschritt beginnt keinen Prozess.
-Prüfen Sie gesondert, ob Änderungen an Objekten wiederholt dieselben Prozessketten auslösen können.
+Dabei zählen nur Ketten mit durchgehend demselben Objekttyp. Ein offener Filter lässt den Typ der Kette unverändert.
+Eine Definition, die ihr eigenes auslösendes Ereignis sendet, bildet bereits allein einen Kreis. `WAIT_FOR_EVENT` setzt
+eine bestehende Instanz fort. Aktivitäten und Verbraucher außerhalb der Prozessdefinitionen liegen außerhalb dieser
+Prüfung. Das gilt auch für Kreise über Änderungen von Objekten, Relationen und Rollenzuweisungen durch Befehle.
+Prüfen Sie solche Rückwirkungen gesondert.
 
 **Warten auf ein Ereignis:** `WAIT_FOR_EVENT` zählt ein passendes Ereignis derselben Korrelationskennung, gleich ob es
 verarbeitet wird, bevor oder nachdem die Instanz besteht. Ein Ereignis, das vor dem auslösenden entstand, zählt nicht.
