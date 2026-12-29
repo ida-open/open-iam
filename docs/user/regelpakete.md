@@ -315,8 +315,8 @@ Attributs und in den Feldern eines Befehls samt `properties`:
 Alles andere wird bei Übergabe und Aktivierung abgewiesen: jede andere Funktion, der Vergleich mit einem Literal oder
 einem anderen Attribut, die Weitergabe des Werts durch `if` oder `coalesce` und der Wert selbst als Ergebnis. Der
 Fehlercode ist in einer Regel `RULE_PACKAGE_REJECTED`, in einem Prozess `PROCESS_DEFINITION_INVALID`; die Meldung nennt
-die Stelle im Ausdruck. Der aktive Stand bleibt. In `SET_CALCULATED_ATTRIBUTE`, im `when` von `DECIDE` oder `REJECT` und in
-Feldern von `APPLY_COMMAND` samt `properties` darf der Ausdruck über eine Relation auf das Attribut zugreifen. Jeder
+die Stelle im Ausdruck. Der aktive Stand bleibt. In `SET_CALCULATED_ATTRIBUTE`, im `when` von `DECIDE` oder `REJECT` und
+in Feldern von `APPLY_COMMAND` samt `properties` darf der Ausdruck über eine Relation auf das Attribut zugreifen. Jeder
 Schritt des Pfads darf dabei höchstens ein Ziel haben. Eine Sammlung bleibt für diese Werte gesperrt.
 
 `eq` und `ne` vergleichen stabile Pseudonyme auch nach einem Schlüsselwechsel. Sie benötigen einen gemeinsamen
