@@ -45,6 +45,7 @@ final class JvmProofPolicy {
             exact("blf/persistence/postgresql/PostgresStandCauseStore", "eraseTenant"),
             outer("blf/persistence/postgresql/PostgresSchema", Set.of("recordModuleTables", "moduleTables", "read")),
             exact("referenzanwendung/Basiskomposition", "<init>", "resources", "getRecordStores"),
+            exact("referenzanwendung/WorkAndRestoreSettings", "validate"),
             exact("referenzanwendung/ReferenceModuleRegistryKt", "referenceModuleStores"),
             exact("referenzanwendung/Referenzschema", "<clinit>", "getModule"),
             SelectionEntry.part("referenzanwendung/Basiskomposition$", "$catalog$"),

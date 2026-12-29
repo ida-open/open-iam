@@ -315,7 +315,7 @@ class Basiskomposition(
         if (pseudonymized && pseudonymKeys == null) {
             throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "PseudonymKeyProvider")
         }
-        requireWorkAndRestoreSettings(
+        WorkAndRestoreSettings.validate(
             pseudonymKeyCheckInterval, processWorkerThreads, eventCausesCleanupBatchSize, eventRetentionDays,
             restore, auditKeys, eventCausesCleanupInterval,
         )
@@ -1216,25 +1216,27 @@ private fun requireProvisioningStart(registered: Set<String>, provisioningEnable
     }
 }
 
-private fun requireWorkAndRestoreSettings(
-    pseudonymKeyCheckInterval: Duration,
-    processWorkerThreads: Int,
-    eventCausesCleanupBatchSize: Int,
-    eventRetentionDays: Int,
-    restore: RestoreNotice?,
-    auditKeys: AuditKeyProvider?,
-    eventCausesCleanupInterval: Duration,
-) {
-    PseudonymKeyWork.validateInterval(pseudonymKeyCheckInterval)
-    ProcessWorker.validateThreads(processWorkerThreads)
-    RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
-    if (eventRetentionDays <= 0) {
-        throw InitializationFailed(ErrorCode.EVENT_CONFIGURATION_INVALID, parameter = "EVENT_CAUSES_RETENTION")
-    }
-    if (restore != null && auditKeys == null) {
-        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "AuditKeyProvider")
-    }
-    if (eventCausesCleanupInterval < Duration.ofSeconds(1)) {
-        throw BlfException(ErrorCode.EVENT_CONFIGURATION_INVALID, "EVENT_CAUSES_CLEANUP_INTERVAL")
+private object WorkAndRestoreSettings {
+    fun validate(
+        pseudonymKeyCheckInterval: Duration,
+        processWorkerThreads: Int,
+        eventCausesCleanupBatchSize: Int,
+        eventRetentionDays: Int,
+        restore: RestoreNotice?,
+        auditKeys: AuditKeyProvider?,
+        eventCausesCleanupInterval: Duration,
+    ) {
+        PseudonymKeyWork.validateInterval(pseudonymKeyCheckInterval)
+        ProcessWorker.validateThreads(processWorkerThreads)
+        RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
+        if (eventRetentionDays <= 0) {
+            throw InitializationFailed(ErrorCode.EVENT_CONFIGURATION_INVALID, parameter = "EVENT_CAUSES_RETENTION")
+        }
+        if (restore != null && auditKeys == null) {
+            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "AuditKeyProvider")
+        }
+        if (eventCausesCleanupInterval < Duration.ofSeconds(1)) {
+            throw BlfException(ErrorCode.EVENT_CONFIGURATION_INVALID, "EVENT_CAUSES_CLEANUP_INTERVAL")
+        }
     }
 }

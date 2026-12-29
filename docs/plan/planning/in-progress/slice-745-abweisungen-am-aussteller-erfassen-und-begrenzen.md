@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-300` Nr. 2 e) (`IssuerRejectionPort`, `IRP-SC-01` bis `IRP-SC-03`) · `SPEC-352` Nr. 7 ·
 `SPEC-128` · `SPEC-256` Nr. 1 · `SPEC-420` · `SPEC-441` Nr. 2 e) · `SPEC-442` Nr. 3 · `SPEC-445` ·
-`SPEC-446` Nr. 3 d), Nr. 5 ·
+`SPEC-446` Nr. 3 d), Nr. 5 · `SPEC-082` (Struktur-Fitness der Prozesswirkung) ·
 `SPEC-455` Nr. 4 und 5 · `SPEC-486` Nr. 1 bis Nr. 4 · `SPEC-533` bis `SPEC-536` · `SEC-112` bis `SEC-114` · `E2E-056` —
 gelesen, nicht geändert.
 
@@ -136,11 +136,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/testFixtures/` (`MemoryIssuerAudit.kt`) | update | Sammelereignis des Doubles mit `rejectionSummary` |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (Fixtures unter `ddl/`, Fälle, die Tabellen aufzählen) | update | Neutrales Schema und DDL mit `make integration-ddl-schreiben-blf-persistence-postgresql` |
 | `DdlFixtureQuellen.kt`, Migrationspaar, `NeutralesUpgradeIntegrationTest.kt`, `docs/referenzanwendung/registry-text-upgrade.md` | update | Tabelle im Bestand nachrüsten, Form wie in slice-280. Ist im Bestand ein Nachweis der Modultabellen eingerichtet, spielt der Betreiber das Paar mit `make module-origin-migrate` ein |
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Port, Worker, Werte und Metrik binden, Startprüfung für Hintergrundarbeit und Restore in eine private Funktion auslagern |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Port, Worker, Werte und Metrik binden, Startprüfung für Hintergrundarbeit und Restore in ein dateiprivates Objekt auslagern |
 | `referenzanwendung/src/test/` (`ReferenzschemaTest.kt`, `Hintergrundarbeit.kt`) | update | Tabelle im Sollbestand, Worker im Beispiel |
 | `referenzanwendung/src/durchstich/` | neu | Fälle mit PostgreSQL |
 | `docs/user/komposition.md` | update | „Den Mandanten eines Aufrufs bestimmen“: Port und Worker binden, mit Beispiel nach der Form aus [slice-742](../done/slice-742-code-beispiele-in-der-anleitung-zur-komposition.md); das Beispiel zur Bindung selbst kommt aus [slice-805](../done/slice-805-weitere-beispiele-und-schaubilder-in-der-anleitung-zur-komposition.md) |
 | `ModultabellenNachweisIntegrationTest.kt` | update | Fall je nachgerüsteter Tabelle: Der Nachweis der Modultabellen führt sie nach dem Paar (R20) |
+| `tools/repo/process-proof/JvmProofPolicy.java`, `tools/repo/process-proof/soll.tsv` | update | Beide Konstruktoren der Basiskomposition und die ausgelagerte Startprüfung je JDK halten und die Differenz vor dem Fortschreiben prüfen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Gelesen wurde** `SPEC-123`.
@@ -181,6 +182,7 @@ Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
 | R18 | Worker: Aufruf scheitert, danach nicht mehr; `more` wahr; `close` | der Worker läuft weiter; ruft sofort erneut auf; endet | Unit | Faden endet nach dem Fehler; wartet trotz `more` |
 | R19 | `BGW-SC-01` bis `BGW-SC-09` gegen Double und Kern, die allein `ISSUER_REJECTION_SUMMARY` führen, sowie gegen die Umsetzungen mit Mandantenarbeit | grün, Teil-Vermerk zur fehlenden Mandantenarbeit allein an `BGW-SC-03`, `BGW-SC-04`, `BGW-SC-06`, `BGW-SC-07` und `BGW-SC-09`. `BGW-SC-05` prüft die Abweisung von `ALL_TENANTS` und `TENANT` mit unveränderter Zeile, `BGW-SC-08` vor `READY` ebenso `NOT_INITIALIZED` | Vertrag | Prüfung auf `READY` entfällt, `ALL_TENANTS` zugelassen, Teil-Vermerk zur fehlenden Mandantenarbeit auch bei Mandantenarbeit |
 | R20 | Bestand ohne `blf_installation_issuer_rejection`: Migrationspaar, danach vier Abweisungen und die Arbeit nach dem Ende des Fensters | die Tabelle steht mit Index; drei Ereignisse einzeln, ein Sammelereignis mit `count` 1; ein vorher eingerichteter Nachweis der Modultabellen führt sie bei `blf-security` | Integration (Paar, Index und Nachweis), E2E (Erfassung und Arbeit) | Paar fehlt; Index fehlt; Nachweis nicht fortgeschrieben |
+| R21 | JVM-Form mit `RejectionLimits` und ausgelagerter Startprüfung | Haupt- und Maskenkonstruktor sowie `WorkAndRestoreSettings.validate` bleiben im Prüfumfang | `make process-proof-check` je JDK | Bisherige Sollform gegen die geänderten Konstruktoren und die neue Auswahl |
 
 **Satztabelle:**
 
@@ -204,6 +206,7 @@ Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
 | Nr. 7 k): Grenze | Ausnahme: beschreibt eine Hinnahme, keine Wirkung |
 | Nr. 7 l): Nachweis | `SEC-112` (a) bis (f): Kern in R2, R3, R5 bis R8, R16; über den Adapter [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md). `SEC-114` (a) bis (d): Kern in R11, R12, R17; über den Adapter [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md). `SEC-113`, `E2E-056`: Ausnahme, [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | [ADR-0093](../../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md) Fitness Function (`make test`, `make contract-test`) | Kern in `make test` mit R2 bis R15; `ISO-09`, `SEC-112` und `SEC-114` vollständig in [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md), `SEC-113` und `E2E-056` in [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| `SPEC-082` Struktur-Fitness, [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md), [ADR-0237](../../adr/0237-eintrag-der-auswahlliste-ohne-treffer.md) | R21 |
 | DoD Erfassung / Sammelereignis / Komposition | R1 bis R6, R11, R13, R16 / R6 bis R10, R12, R19 / R14, R15, R17, R18, R20 |
 
 ## 4. Trigger
