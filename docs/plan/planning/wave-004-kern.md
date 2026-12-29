@@ -123,7 +123,7 @@ vergessen wird.
 | [slice-776](open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) | Driving Ports im Kontext einer Activity sperren | SPEC-401, SPEC-082 |
 | [slice-784](done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) | Fäden, Abschalten und Mandantensperre im Prozess-Worker | SPEC-454, SPEC-1010, SPEC-428, SPEC-301 |
 | [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md) | Registrierte Prozess-Activities ausführen | SPEC-401, SPEC-454, SPEC-462 |
-| [slice-303](next/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) | Entscheidungswirkungen an der Laufzeit | SPEC-456, SPEC-461, SPEC-462 |
+| [slice-303](in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) | Entscheidungswirkungen an der Laufzeit | SPEC-456, SPEC-461, SPEC-462 |
 | [slice-789](open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) | Stände der Vorschau und des Modells im Audit nennen | SPEC-123, SPEC-386, SPEC-388 |
 | [slice-641](done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | Offene Positionen auf der Ereignisgrundlage behandeln | SPEC-401 |
 | [slice-787](next/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) | Pseudonymisierte Werte auf der Ereignisgrundlage | SPEC-401, SPEC-238, SPEC-242, SPEC-457 |
@@ -277,7 +277,7 @@ vergessen wird.
 ### Anschlussbedingungen aus der Roadmap
 
 - Für `CO-008` R-19 liefern [Slice 302](done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
-  [Slice 303](next/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) die produktiven Regelwirkungen.
+  [Slice 303](in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) die produktiven Regelwirkungen.
   302 und 303 tragen die regulären Schreib- und Prozesswirkungen samt ihrem Ladeaudit; die Validierungen am Befehl eines
   Prozesses trägt [slice-696](done/slice-696-validierungen-am-prozessbefehl-auswerten.md).
   [Slice 304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet den Port mit allen vier Operationen

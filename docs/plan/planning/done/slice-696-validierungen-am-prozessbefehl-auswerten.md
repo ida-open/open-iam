@@ -76,7 +76,7 @@ die gelesenen Stände. `ObjectComponent` reicht die Validierungen an beide Handl
   Dieser Slice
   hält allein fest, dass der Code keinen Rückgriff auf O auslöst.
 - Kein `DECIDE` und kein `REQUEST_ACTION` —
-  [slice-303](../next/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+  [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 - Keine Szenarien `PSEUDO-E2E-024` (d) und (e) —
   [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - Kein eigener Vorteil einer neuen, ruhenden Beziehung —
@@ -300,7 +300,7 @@ den Fall [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-sta
 | Nr. 3 e) (3): Ausfall der Vorteilsprüfung ohne Versuch | W3 |
 | Nr. 3 e) (3): `PSEUDONYMIZATION_UNAVAILABLE` ohne Versuch | Ausnahme: [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); kein Rückgriff W5 |
 | Nr. 4 d) mit `SPEC-440` Nr. 5: der eigene Vorteil und der Ausfall seiner Prüfung gehen der Validierung vor, sonst gilt der zuerst gefundene Fehler | W1, W3, W4; W2 |
-| `SPEC-123`, „Ausgewertete Regeln“ a) bis c) | D1; ausgeführte `EVALUATE_RULE` der Instanz [slice-303](../next/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
+| `SPEC-123`, „Ausgewertete Regeln“ a) bis c) | D1; ausgeführte `EVALUATE_RULE` der Instanz [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
 | `SPEC-041` i): Ladeaudit | A7 |
 | `SPEC-402` Nr. 7 f), `SPEC-401` Nr. 2: gelesene Positionen und Kantenmengen, auch leere, gleich ob zutreffend; geschriebene Position; vor der Vorteilsprüfung; allein am Prozessbefehl | D2a bis D2c, D2i bis D2n; D2e; D2a; D2f |
 | `SPEC-402` Nr. 7 d): Urheber nach dem Wert, in derselben Transaktion | D2h |
