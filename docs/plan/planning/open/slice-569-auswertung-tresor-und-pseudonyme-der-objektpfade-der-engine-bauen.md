@@ -78,7 +78,7 @@ der Code; ein Fall belegt jede ihrer Reaktionen, wo noch keiner es tut.
   7, 17)
   und
   [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (Nr. 6, 8, 9, 11, 18).
-- Die Fälle von [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md),
+- Die Fälle von [slice-446](../next/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md),
   Nr. 5 dort (ungebundener Tresor) — sie bleiben dort; beide folgen derselben Festlegung in `SPEC-236` Nr. 5, und
   keiner setzt den Code des anderen voraus.
 - Keine Änderung der Spezifikation — eine Lücke geht als Frage an die Spezifikation (Rückführung in §4).
@@ -159,7 +159,7 @@ das Ziel nicht führt, heute keinen Wert. Der Fall bekommt den Zieltyp und legt 
 | `SPEC-461` Nr. 6, `SPEC-004` i) und j): Fehler wirkt beim Lesen, eigener Code, fehlender Pfad | PF-1; Bestand; vertragswidrige Seite und Relation ohne Ende: Ausnahme, [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) A4 und R6 |
 | `SPEC-461` Nr. 6: unbekanntes Attribut; `SPEC-401` Nr. 4 a) (2) | UA-1 bis UA-3; UA-4 |
 | `SPEC-240` Nr. 1: Folge der Freigaben | FR-1 |
-| `SPEC-236` Nr. 5, 5 c) und Nr. 8, `SPEC-441` Nr. 2 e) | TA-1; Freigabe: Bestand; ungebundener Tresor: Ausnahme, [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) Nr. 5 |
+| `SPEC-236` Nr. 5, 5 c) und Nr. 8, `SPEC-441` Nr. 2 e) | TA-1; Freigabe: Bestand; ungebundener Tresor: Ausnahme, [slice-446](../next/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) Nr. 5 |
 | `SPEC-385` Nr. 7 d), `SPEC-440` Nr. 4 a), `SPEC-236` Nr. 2 | FO-1 |
 | `SPEC-461` Nr. 2, `SPEC-460` Nr. 7 c) | DZ-1 |
 | `SPEC-460` Nr. 3 c) | SE-1; `TEXT`, `INTEGER`, `DECIMAL` und `LIST`-Attribut: Bestand |
