@@ -46,6 +46,9 @@ nutzt die Formen der geplanten Änderung oder liest die gespeicherten Formen mit
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Kein Entzug über `ObjectWriter` mit `validations = NONE`. Der Writer lässt im vorliegenden Stand nur
+  `APPLY` zu. [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md) führt den Entzug ein und
+  belegt in N1 (c) beide Vergleichsfehler. R6 hier prüft das gewöhnliche Entfernen über `deleteRelation`.
 - Kein neuer Vergleich — er steht seit
   [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) an
   einer Stelle;
@@ -73,7 +76,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       auch über Relationspfade zulässig; jede andere Verwendung bleibt abgewiesen (T1, T2).
 - [ ] **Objektbefehle:** Validierungen vergleichen über Gleichheitsformen, für einen gesetzten Wert mit den Formen der
       Änderung. Ein nicht entscheidbarer Vergleich ist `EVALUATION_ERROR`, ein Ausfall `PSEUDONYMIZATION_UNAVAILABLE`,
-      beides ohne Mutation (R1 bis R8, C1, C2).
+      beides ohne Mutation, auch bei `deleteRelation` (R1 bis R8, C1, C2).
 - [ ] **Prozessbefehle:** Dasselbe gilt für beide Kandidaten eines Prozessbefehls (B1 bis B3).
 
 ### Abnahme- und Closure-Pflichten
@@ -159,7 +162,7 @@ Unveränderte Formen liest die Validierung aus der Sicht. `BlfModelComposition` 
 
 **Zustandsraum:** Herkunft jedes verglichenen Werts (gespeichert, gesetzt, fehlt) × Art (`DETERMINISTIC`, `TOKENIZED`) ×
 Formen (gemeinsamer lesbarer Schlüssel, keiner, `keys` fällt aus) × Lage (dasselbe Objekt, über Pfad) × Befehl (Anlage,
-Änderung, Beziehung anlegen oder entfernen, Prozessbefehl, Entzug ohne Validierung). Rangfolge: fehlender Wert vor
+Änderung, Beziehung anlegen oder entfernen, Prozessbefehl). Rangfolge: fehlender Wert vor
 Ausfall und Fehler.
 
 **Matrix nach Klassen:**
@@ -173,7 +176,7 @@ Ausfall und Fehler.
 | R3 | Nicht entscheidbar bei unverändertem Wert: (a) kein gemeinsamer lesbarer Schlüssel; (b) `ne(a, a)` ohne lesbare Form, die Änderung setzt ein anderes Attribut; (c) `D1` neben `T1` | `EVALUATION_ERROR`, keine Version, kein Ereignis der Änderung, kein Auftrag | Unit; E2E für (a), (b) | „ungleich“ statt Fehler; (b) dieselbe Position gilt ohne Form als gleich, die Änderung wird geschrieben |
 | R4 | `keys` fällt aus: (a) Beziehung anlegen unter `eq`; (b) dieselbe Beziehung unter einer Validierung ohne Vergleich; (c) `TOKENIZED` gegen `TOKENIZED`; danach behoben | (a) `PSEUDONYMIZATION_UNAVAILABLE`, nichts geschrieben, danach gelingt sie; (b) und (c) ausgewertet | Unit | `POLICY_UNAVAILABLE` durchgereicht; Formen vorab gelesen |
 | R5 | Ein Wert fehlt, mit und ohne Ausfall von `keys` | `VALIDATION_RULE_REJECTED` nach `SPEC-461` Nr. 3 b), keine Lesung der Formen | Unit | Fehler des Vergleichs geht vor; fehlend gilt als „nicht verletzt“ |
-| R6 | Entzug mit `validations = NONE` bei ausgefallenem `keys` und bei nicht entscheidbarem Vergleich | der Entzug wirkt, keine Lesung der Formen | Unit | Validierung wird trotzdem ausgewertet |
+| R6 | `deleteRelation` mit `APPLY`, `ne(a, a)` am verbleibenden Objekt. (a) Keine Form unter einem lesbaren Schlüssel, (b) `keys` ausgefallen, (c) Form lesbar | Formenquelle in jedem Fall erreicht, (a) `EVALUATION_ERROR` und (b) `PSEUDONYMIZATION_UNAVAILABLE` ohne Entfernung, (c) entfernt | Unit | Validierung übersprungen oder Fehler ignoriert |
 | R7 | Pfad mit ruhender Beziehung, zwei Lesesichten; mehrere Validierungen in einem `work`; aufzeichnende Quelle | jede Sicht vergleicht ihr Objekt; höchstens eine Sicht der Quelle, allein `valueEqualityForms`, Mandant und Transaktion der Änderung | Unit | zweite Lesesicht vergleicht die Form; Sicht je Validierung |
 | R8 | Audit, Fehler und Log bei Abweisung, R3 und R4 | weder Form noch `keyId` noch Klartext | Unit | Form in der Meldung |
 | C1 | gebaute Basiskomposition, ohne und mit `blf-policy`: Schlüssel vernichtet, Formen gespeichert, `REJECT` mit `eq` über einen Pfad; Gegenprobe im selben Aufbau mit lesbarem Schlüssel | `EVALUATION_ERROR`; Gegenprobe: `VALIDATION_RULE_REJECTED` bei gleichem, geschrieben bei verschiedenem Klartext | Unit (`make test`) | Quelle ohne Dekorator oder gar nicht gebunden |
@@ -199,7 +202,7 @@ Ausfall und Fehler.
 | e) nicht entscheidbar, auch an derselben Position; fehlender Wert geht vor | R3, R5 |
 | f) Ausfall ohne Schreibung; erst beim Vergleich; Fehler der Datenhaltung und Grenzen | R4; V8 und S2 aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | `SPEC-461` Nr. 3 a) und b): Anlage, Änderung, Beziehung; weist ab bei wahr und fehlend; ruhende Beziehung | R1, R2, R5; R7 |
-| `SPEC-461` Nr. 3 d): Entzug ohne Validierung | R6 |
+| `SPEC-461` Nr. 3 d): Das gewöhnliche Entfernen bleibt geprüft | R6. Entzug mit `NONE` bei beiden Vergleichsfehlern in N1 (c) von [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md) |
 | `SPEC-461` Nr. 3 f): kein berechnetes Attribut | T2 |
 | `SPEC-388` Nr. 1 b): Wert mit gleicher Form gilt nicht als gesetzt | R2 (e) |
 | `SPEC-235` Nr. 4: Validierung nach Pseudonymisierung und Eindeutigkeit | bestehender Fall aus [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md); R2 |

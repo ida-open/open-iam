@@ -16,8 +16,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (Entzug trotz Validierung) · [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)
 · [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md)
 
-**Berührte Spec-Stellen:** `SPEC-440` Nr. 6 a) und b) · `SPEC-461` Nr. 3 a), b) und d) · `SPEC-123` („Ausgewertete
-Regeln“) — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-440` Nr. 6 a) und b) · `SPEC-461` Nr. 3 a), b) und d) · `SPEC-238` Nr. 1 e) und f) ·
+`SPEC-123` („Ausgewertete Regeln“) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -134,7 +134,7 @@ einer Sicht zu, scheitert, keine).
 | V2 | die Beziehung besteht nicht | `changed` falsch, nichts geschrieben | Unit | Fehler statt Ergebnis |
 | V3 | zwei `RelationRemoval` nach derselben Art, Quelle und demselben Ziel in einem Aufruf; Gegenprobe: dieselbe Quelle, zwei Ziele | `IllegalArgumentException` vor jedem Datenzugriff, ohne Kennung, Code und Audit; Gegenprobe entfernt beide | Unit | zweite Nennung ohne Wirkung übergangen; allein die Quelle verglichen |
 | V4 | dieselbe Relation entfernt und angelegt, als `REPLACE_RELATION` auf dasselbe Ziel und in einem `update` | sie bleibt mit Kennung, Version und Ruhen, kein Ereignis | Unit | als doppelte Nennung abgewiesen |
-| N1 | `NONE`, `LEADING_MODULE`, allein Entfernen; Validierung der Quelle (a) trifft danach zu, (b) trifft allein in der Sicht ohne ruhende Beziehung zu, (c) scheitert | entfernt; kein `VALIDATION_RULE_REJECTED`, kein Fehler der Auswertung, `evaluations` nennt keine Validierung | Unit; E2E für (a) | `NONE` wird wie `APPLY` behandelt; Auswertung läuft und wird allein ignoriert |
+| N1 | `NONE`, `LEADING_MODULE`, allein Entfernen; Validierung der Quelle (a) trifft danach zu, (b) trifft allein in der Sicht ohne ruhende Beziehung zu, (c) scheitert, darunter `ne(a, a)` am verbleibenden Objekt einmal ohne lesbare Form und einmal bei ausgefallenem `keys`, je mit Gegenprobe unter `APPLY` | unter `APPLY` bei diesen Vergleichen `EVALUATION_ERROR` bzw. `PSEUDONYMIZATION_UNAVAILABLE`, Beziehung bleibt. Unter `NONE` entfernt, kein Aufruf der Formenquelle, kein `VALIDATION_RULE_REJECTED`, kein Fehler der Auswertung, `evaluations` nennt keine Validierung | Unit; E2E für (a) | `NONE` wird wie `APPLY` behandelt; Auswertung läuft und wird allein ignoriert |
 | N2 | `NONE` mit Anlage, mit Änderung eines Objekts, mit beidem neben einem Entfernen | `IllegalArgumentException`, kein Datenzugriff, kein Audit | Unit | allein die erste Änderung wird geprüft; Prüfung nach dem Lesen |
 | N3 | `NONE` mit `path = OBJECT_COMMAND` | wie N2 | Unit | `path` ungeprüft |
 | N4 | nach N1 (a) eine geprüfte Änderung am selben Objekt | `VALIDATION_RULE_REJECTED` | Unit | `NONE` wirkt über den Aufruf hinaus |
@@ -156,6 +156,7 @@ den Bestand; ein Fall, der die Zelle schon trägt, bekommt nur den Tag.
 | b): `ObjectWriter` wertet bei `NONE` keine Validierung aus | N1 |
 | b): verletzte Vorbedingung endet vor jedem Datenzugriff | N2, N3; übrige Vorbedingungen [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) |
 | `SPEC-461` Nr. 3 a) und b): jede Änderung geprüft, gleich wer schreibt | A1 bis A3 |
+| `SPEC-238` Nr. 1 e) und f) bei der Ausnahme aus `SPEC-461` Nr. 3 d) | N1 (c) mit Aufzeichnung der Abrufe von `valueEqualityForms` und Gegenprobe unter `APPLY` |
 | `SPEC-461` Nr. 3 d): kein `VALIDATION_RULE_REJECTED`, kein Fehler der Auswertung, kein Eintrag; nächste geprüfte Änderung wird abgewiesen | N1; N4 |
 | `SPEC-123`: ein Eintrag je Auswertung | A1, A2 |
 | `REG-E2E-014` ([ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function) | Ausnahme: braucht alle Entzugswege und den Quellenlauf; Träger [slice-706](slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md) |
