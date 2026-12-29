@@ -59,7 +59,7 @@ Prozesses.
   [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
   [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) bauen sie.
 - Kein `validate` und `evaluate` mit vorgegebenen Werten —
-  [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzt die Bindung aus diesem Slice.
+  [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzt die Bindung aus diesem Slice.
 - Kein `when` von `DECIDE` und keine Prozessfelder —
   [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
 - Keine ungezählte Wiederholung bei einem Ausfall im Prozess —
@@ -176,10 +176,10 @@ Ausfall und Fehler.
 | „Zwei Formen `T1` sind genau bei gleicher Form gleich“ | R2 (c), R4 (c) |
 | a) Leseweg, eine Sicht, Mandant, Transaktion | R7, C1, C2 |
 | b) nur genannte Werte, nichts in der Ausgabe | R7, R8; fremder Mandant: gemeinsamer Vergleich, Pfade bleiben im Mandanten |
-| b) Leserechte und `pseudonym.query` des Aufrufs | Ausnahme: gilt für `validate` und `evaluate` — [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
+| b) Leserechte und `pseudonym.query` des Aufrufs | Ausnahme: gilt für `validate` und `evaluate` — [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
 | c) Satz 1: gesetzter Wert mit den Formen der Mutation | R2, B1, B2 |
-| c) Satz 2: Wert aus `validate` oder `change` | Ausnahme: [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
-| c) Satz 3: Wert auf der Ereignisgrundlage aus gespeicherten Eingaben | Ausnahme: [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O6, O14) |
+| c) Satz 2: Wert aus `validate` oder `change` | Ausnahme: [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
+| c) Satz 3: Wert auf der Ereignisgrundlage aus gespeicherten Eingaben | Ausnahme: [slice-787](../open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O6, O14) |
 | d) Formen des gelesenen Werts | R1; frühere Version mit [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | e) nicht entscheidbar, auch an derselben Position; fehlender Wert geht vor | R3, R5 |
 | f) Ausfall ohne Schreibung; erst beim Vergleich; Fehler der Datenhaltung und Grenzen | R4; V8 und S2 aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
@@ -193,7 +193,7 @@ Ausfall und Fehler.
 | Gebaute Komposition, Engine-Tests zu Werten, Sicht und Ausfall | Unit C1, R1 bis R4, R7 und V8 aus slice-615 |
 | Frühere Version und Ausfall im Prozesskern | Unit P1 und P2 aus slice-635 und [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) |
 | Port-Contract-Fixtures | Vertrag und Integration `PDS-CT-07` aus [slice-631](../done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) |
-| E2E der Fitness Function und Regelteil von `PSEUDO-E2E-005` | [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) E1 bis E7, darunter `PSEUDO-E2E-011`, `PSEUDO-E2E-014` und `PSEUDO-E2E-023` |
+| E2E der Fitness Function und Regelteil von `PSEUDO-E2E-005` | [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) E1 bis E7, darunter `PSEUDO-E2E-011`, `PSEUDO-E2E-014` und `PSEUDO-E2E-023` |
 | DoD Übergabe / Objektbefehle / Prozessbefehle | T1, T2 / R1 bis R8, C1, C2 / B1 bis B3 |
 
 ## 4. Trigger
@@ -239,8 +239,8 @@ Bei einer Überschneidung außerhalb des Schnitts bleibt die betroffene Stelle b
   F2 und F8 aus slice-738. §7 nennt den geprüften Stand und die Ergebnisse. Der zusätzliche Lauf vor Review bleibt.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) und
-[slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnen und bevor `wave-004-kern` schließt,
+[slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) und
+[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnen und bevor `wave-004-kern` schließt,
 damit vor dem ersten Release (`wave-008-release`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
