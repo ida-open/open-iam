@@ -9,6 +9,8 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 Akzeptiert der Broker ohne Dauerhaftigkeit `REQUIRED`, bleibt der Teilvermerk bei `FAIL` auch im JUnit-Bericht.
 Die Nachprobe prüft die Lesbarkeit des Ziels und die laufenden Brokerknoten auch nach einer Vertragsverletzung.
+Wirft die Brokersteuerung nach dem Eingriff, bleibt der Fall mit der Ursache im Bericht als `ERROR` sichtbar.
+Die Nachprobe prüft freien Speicher, Erreichbarkeit, Verbraucher, Leserecht und den Wiederanlauf beider Knoten.
 Die Observability-Fälle trennen Fehler des Exports und des Kontextmittels von Fehlern im Adapterblock.
 Getrennte Fälle prüfen Vorprobe, Nachprobe und Vertragsbruch beim Ausfall der Testinstanz.
 Die Berichtsproben trennen Ausfälle der Testinstanz vom Fehler des Adapters. Sie prüfen den Ausfall vor und

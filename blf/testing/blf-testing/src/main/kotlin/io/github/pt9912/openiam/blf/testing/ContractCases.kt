@@ -84,10 +84,12 @@ internal fun <R> fixtureCall(call: () -> R): R = try {
     throw ContractError("Mittel des Aufrufers: ${describe(failure)}", failure)
 }
 
-/** Hebt den vom Fall ausgelösten Ausfall auch bei einem verletzten Orakel vor der Nachprobe auf. */
+/** Versucht die Wiederherstellung vor der Nachprobe auch dann, wenn bereits das Abschalten wirft. */
 internal fun duringOutage(setReachable: (Boolean) -> Unit, body: () -> Unit) {
-    fixtureCall { setReachable(false) }
-    AutoCloseable { fixtureCall { setReachable(true) } }.use { body() }
+    AutoCloseable { fixtureCall { setReachable(true) } }.use {
+        fixtureCall { setReachable(false) }
+        body()
+    }
 }
 
 /**

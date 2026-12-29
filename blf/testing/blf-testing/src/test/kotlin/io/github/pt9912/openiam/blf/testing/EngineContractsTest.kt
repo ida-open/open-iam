@@ -231,6 +231,80 @@ class EngineContractsTest {
     }
 
     /**
+     * @spec SPEC-299 Nr. 2 d) (1)
+     * @spec SPEC-087
+     */
+    @Test
+    fun `die Nachprobe sieht freien Speicher auch wenn das Sperren nach der Aenderung wirft`() {
+        val result = brokerWithFaultyControls { broker ->
+            object : BrokerFixture by broker {
+                override fun setStorageFull(full: Boolean) {
+                    broker.setStorageFull(full)
+                    if (full) error("Speichersperre")
+                }
+            }
+        }
+        assertRestored(result, mapOf("MSG-CT-02" to "Speichersperre"))
+    }
+
+    /**
+     * @spec SPEC-299 Nr. 2 d) (1)
+     * @spec SPEC-087
+     */
+    @Test
+    fun `die Nachprobe erreicht den Broker auch wenn die Steuerung erst nach dem Abschalten wirft`() {
+        val result = brokerWithFaultyControls { broker ->
+            object : BrokerFixture by broker {
+                override fun setReachable(reachable: Boolean) {
+                    broker.setReachable(reachable)
+                    if (!reachable) error("Verbindung")
+                }
+
+                override fun setNodeRunning(index: Int, running: Boolean) {
+                    broker.setNodeRunning(index, running)
+                    if (!running && index == 2) error("Knoten 2")
+                }
+
+                override fun setConsumersRunning(running: Boolean) {
+                    broker.setConsumersRunning(running)
+                    if (!running) error("Verbraucher")
+                }
+
+                override fun setReadRight(granted: Boolean) {
+                    broker.setReadRight(granted)
+                    if (!granted) error("Leserecht")
+                }
+            }
+        }
+        assertRestored(result, mapOf(
+            "MSG-CT-02" to "Verbindung",
+            "MSG-CT-06" to "Verbraucher",
+            "MSG-CT-07" to "Verbraucher",
+            "MSG-CT-10" to "Leserecht",
+            "MSG-CT-12" to "Verbindung",
+            "MSG-CT-13" to "Knoten 2",
+            "MSG-CT-14" to "Verbraucher",
+        ))
+    }
+
+    private fun brokerWithFaultyControls(controls: (MemoryBroker) -> BrokerFixture) =
+        MessagingContract.run("Brokersteuerung") { intake ->
+            val timing = MemoryEngineContracts.fastTiming.onManualClock()
+            val broker = MemoryBroker(intake, null, clock = timing.clock)
+            val fixture = object : BrokerFixture by controls(broker), ContractEnvironment by broker {}
+            MessagingSubject(broker, fixture, timing = timing, onClose = broker::close)
+        }
+
+    private fun assertRestored(result: ContractReport, expected: Map<String, String>) {
+        val errors = result.errors.associateBy { it.fixtureId }
+        for ((id, cause) in expected) {
+            assertTrue(errors[id]?.detail.orEmpty().contains("IllegalStateException: $cause"), id)
+        }
+        val unavailable = errors.filterValues { it.detail.orEmpty().contains("Testinstanz") }
+        assertTrue(unavailable.isEmpty(), "Nachprobe gescheitert bei ${unavailable.keys}")
+    }
+
+    /**
      * Ohne Umsetzung des Eingangs und anstehende Verarbeitung steht `MSG-CT-15` im Bericht als `ERROR` mit dem Grund
      * „nicht ausführbar“. Weder dieser Fall noch das vollständige Double führen einen Teil-Vermerk.
      *

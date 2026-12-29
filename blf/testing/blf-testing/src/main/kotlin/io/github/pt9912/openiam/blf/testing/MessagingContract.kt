@@ -136,13 +136,8 @@ object MessagingContract {
     /** Voller und nicht erreichbarer Broker: `publish` ist ein Fehler, nichts wird geführt; danach geht es wieder. */
     private fun failsWhenFullOrUnreachable(rig: Rig) {
         rig.ready()
-        refusesPublish(rig, "vollem Broker", { rig.broker.setStorageFull(true) }, { rig.broker.setStorageFull(false) })
-        refusesPublish(
-            rig,
-            "nicht erreichbarem Broker",
-            { rig.broker.setReachable(false) },
-            { rig.broker.setReachable(true) },
-        )
+        refusesPublish(rig, "vollem Broker") { available -> rig.broker.setStorageFull(!available) }
+        refusesPublish(rig, "nicht erreichbarem Broker", rig.broker::setReachable)
         val message = rig.message()
         rig.publisher.publish(message)
         rig.awaitDelivery(message, process.name, "nach der Wiederherstellung")
@@ -152,9 +147,8 @@ object MessagingContract {
     private fun publishFails(rig: Rig, message: OutboundMessage) =
         runCatching { rig.publisher.publish(message) }.exceptionOrNull() is RuntimeException
 
-    private fun refusesPublish(rig: Rig, what: String, impair: () -> Unit, restore: () -> Unit) {
-        impair()
-        AutoCloseable { restore() }.use {
+    private fun refusesPublish(rig: Rig, what: String, setAvailable: (Boolean) -> Unit) {
+        duringOutage(setAvailable) {
             val message = rig.message()
             oracle(publishFails(rig, message)) { "publish gelingt bei $what" }
             oracle(rig.broker.stored(message.messageId) == null) { "bei $what führt der Broker die Nachricht dennoch" }
