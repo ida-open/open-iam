@@ -17,7 +17,7 @@ import io.github.pt9912.openiam.iam.identity.sourcelink.RecordSourceAttributes
 import java.util.UUID
 
 /** Schützt Organisation und Verantwortlichkeit auf der direkten Objekt- und Relationsschnittstelle. */
-class IdentityMutationGuard(records: RecordStore) : MutationGuard {
+class IdentityMutationGuard(records: RecordStore, private val sourceType: (String) -> String) : MutationGuard {
     private val sources = RecordSourceAttributes(records)
 
     /** Liest den Quellschutz im Stand der Mutation und unter ihrer bereits gehaltenen Quellsperre. */
@@ -27,13 +27,20 @@ class IdentityMutationGuard(records: RecordStore) : MutationGuard {
     }
 
     override fun stands(tenantId: TenantId, change: MutationChange): List<StandKey> =
-        change.objects.mapNotNull { item ->
-            val identity = item.before ?: return@mapNotNull null
-            val key = MutationObjectReference(identity.typeId, identity.id)
-            if (identity.typeId == "identity" && !change.requestedAttributes[key].isNullOrEmpty()) {
-                StandKey.Link(identity.id)
-            } else null
-        }
+        buildList {
+            addAll(attributeLinks(change))
+            for (relation in change.requestedAdditions + change.requestedRemovals) {
+                if (sourceType(relation.relationTypeId) == "identity") add(StandKey.Link(relation.sourceId))
+            }
+        }.distinct()
+
+    private fun attributeLinks(change: MutationChange) = change.objects.mapNotNull { item ->
+        val identity = item.before ?: return@mapNotNull null
+        val key = MutationObjectReference(identity.typeId, identity.id)
+        if (identity.typeId == "identity" && !change.requestedAttributes[key].isNullOrEmpty()) {
+            StandKey.Link(identity.id)
+        } else null
+    }
 
     override fun check(tx: Transaction, context: WriteContext, change: MutationChange): MutationVerdict {
         requireIdentityScope(tx, context.tenantId)

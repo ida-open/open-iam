@@ -24,7 +24,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Verantwortlich:** Claude (Implementer), Zweig slice-571.
 
 **Autor:** Claude (Planner, Schnitt aus
-[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)).
+[slice-448](../in-progress/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)).
 **Datum:** 2026-12-19, Plan auf den Stand vom 2026-12-22 gebracht.
 
 ---
@@ -39,7 +39,7 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 Herkunft: die Nummern **1, 3, 5 bis 8, 16, 17 und 19 bis 21** der Liste in §1 von
-[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+[slice-448](../in-progress/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
 (Festlegungen F50, F52, F54 bis F57 und F65 bis F69 in
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3), geschnitten bei der
 Einsortierung am 2026-12-19 (Eingang: der
@@ -59,7 +59,7 @@ Hauptcode und keine Zusage der Fälle.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die übrigen Nummern —
-  [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  [slice-448](../in-progress/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   (Nr. 2, 4, 13, 14, 15, 18) und [slice-570](../done/slice-570-abweichungen-von-blf-security-angleichen.md) (Nr. 9 bis
   12).
 - Der Abbruchzustand nach `RecordViolation` im gebundenen Double —
@@ -288,7 +288,7 @@ dasteht.
 
 - Die Festlegungen ändern das Ist des Hauptcodes (etwa F50, F52, F55); dann ändern sich die Stempel der Einheit des
   Moduls, jeder Einheit, die es im Klassenpfad nennt, und die drei Integrationsstempel (aus
-  [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  [slice-448](../in-progress/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   §6). — **Ausgang:** eingetreten und erledigt: Die Stempel sind nach `make test` und `make integration-test` neu
   geschrieben und committet; `make stempel-check` nennt keine offene Einheit.
 
@@ -343,7 +343,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) wartet
   nicht
   länger auf diesen Slice;
-  [slice-446](../in-progress/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)
+  [slice-446](../done/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)
   wartet
   noch auf slice-448.
 - **Risiken aus §6:** zwei eingetreten und erledigt, zwei entfallen; die Ausgänge stehen dort.

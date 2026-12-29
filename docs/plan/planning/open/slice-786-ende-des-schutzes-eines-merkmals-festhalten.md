@@ -39,7 +39,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `Protection`. Danach schreibt kein Prozess das Merkmal an der Identität dessen, der den Schutz beendet hat.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-563-plan-review.md), F-1, F-2 und F-4):
-aus [slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md).
+aus [slice-563](../done/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md).
 Vorher steht die Abbildung fest in
 der Komposition mit Version 1, und kein Modul schützt ein Merkmal.
 
@@ -51,7 +51,7 @@ wie bei der Einrichtung (`SPEC-402` Nr. 7 h) (5)).
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Stand `Protection` und keine Lesung im Prozessbefehl —
-  [slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md).
+  [slice-563](../done/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md).
 - Kein Weg „Entfernen eines Ziels“ mit `CAU-E2E-21` a) bis d) —
   [slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md), direkt danach.
 - Keine Quellenwege, kein Beitrag von `open-iam-identity` und kein `SEC-53` (m) —
@@ -164,7 +164,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Initialisierung den Beitrag vorher nimmt (F-2), und §3 führt I1 danach.
 
 **Start** (`next` → `in-progress`):
-[slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md),
+[slice-563](../done/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md),
 [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md),
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) und
 [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md) liegen in `done/`. Ein Planreview

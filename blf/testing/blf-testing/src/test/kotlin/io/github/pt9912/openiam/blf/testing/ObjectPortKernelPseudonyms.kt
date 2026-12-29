@@ -186,30 +186,40 @@ internal class KernelPseudonymKeys(private val calls: MutableList<String>) : Pse
         check(key.destroyedAt == null) { "Schlüssel vernichtet" }
     }
 
+    var callCount = 0L
+        private set
+
+    private fun called(operation: String) {
+        callCount++
+        calls += operation
+    }
+
     override fun keys(tenantId: TenantId): List<PseudonymKeyState> {
-        calls += "keys"
+        called("keys")
         faults.check(tenantId, "keys")
         return stock(tenantId).keys
     }
 
     override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String {
-        calls += "activeKeyId-$purpose"
+        called("activeKeyId-$purpose")
         faults.check(tenantId, "activeKeyId-$purpose")
         return checkNotNull(stock(tenantId).active[purpose]) { "kein aktiver Schlüssel" }
     }
 
-    override fun keyState(tenantId: TenantId, keyId: String): PseudonymKeyState =
-        stock(tenantId).keys.single { it.keyId == keyId }
+    override fun keyState(tenantId: TenantId, keyId: String): PseudonymKeyState {
+        called("keyState")
+        return stock(tenantId).keys.single { it.keyId == keyId }
+    }
 
     override fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray {
-        calls += "mac"
+        called("mac")
         faults.check(tenantId, "mac")
         usable(tenantId, keyId)
         return material.mac(tenantId, keyId, input)
     }
 
     override fun seal(tenantId: TenantId, keyId: String, plaintext: ByteArray, aad: ByteArray): ByteArray {
-        calls += "seal"
+        called("seal")
         faults.check(tenantId, "seal")
         usable(tenantId, keyId)
         val remaining = seals[tenantId to keyId] ?: Long.MAX_VALUE
@@ -219,14 +229,20 @@ internal class KernelPseudonymKeys(private val calls: MutableList<String>) : Pse
     }
 
     override fun open(tenantId: TenantId, keyId: String, sealed: ByteArray, aad: ByteArray): ByteArray {
-        calls += "open"
+        called("open")
         usable(tenantId, keyId)
         return material.open(tenantId, keyId, sealed, aad)
     }
 
-    override fun randomBytes(n: Int): ByteArray = random.removeFirstOrNull() ?: material.randomBytes(n)
+    override fun randomBytes(n: Int): ByteArray {
+        called("randomBytes")
+        return random.removeFirstOrNull() ?: material.randomBytes(n)
+    }
 
-    override fun destroyKeys(tenantId: TenantId) = error("Der Objektpfad vernichtet keine Schlüssel")
+    override fun destroyKeys(tenantId: TenantId): Nothing {
+        called("destroyKeys")
+        error("Der Objektpfad vernichtet keine Schlüssel")
+    }
 
     private companion object {
         const val FULL_BITS = 256
@@ -266,8 +282,12 @@ internal class KernelVault(
     private fun nextToken(): String = Base64.getUrlEncoder().withoutPadding()
         .encodeToString(ByteArray(TOKEN_BYTES).also { it[0] = (++sequence).toByte() })
 
-    private fun called(tenantId: TenantId, operation: String, context: AttributeContext) {
-        calls += "$operation ${context.attributeId}"
+    var callCount = 0L
+        private set
+
+    private fun called(tenantId: TenantId, operation: String, context: AttributeContext? = null) {
+        callCount++
+        calls += "$operation ${context?.attributeId ?: "*"}"
         faults.check(tenantId, operation)
     }
 
@@ -330,8 +350,10 @@ internal class KernelVault(
         store.reseal(tx, tenantId, context, token, sealKeyId, sealed, lookups)
     }
 
-    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
-        store.eraseTenant(tx, tenantId, limit)
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
+        called(tenantId, "eraseTenant")
+        return store.eraseTenant(tx, tenantId, limit)
+    }
 
     private companion object {
         const val TOKEN_BYTES = 32

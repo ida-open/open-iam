@@ -123,7 +123,7 @@ internal class ReadValidations(
     private fun StandKey.ofObject(typeId: String, id: UUID) = when (this) {
         is StandKey.Position -> this.typeId == typeId && objectId == id
         is StandKey.Edges -> this.typeId == typeId && sourceId == id
-        is StandKey.Assignments, is StandKey.Link, is StandKey.Offers -> false
+        is StandKey.Assignments, is StandKey.Link, is StandKey.Offers, is StandKey.Protection -> false
     }
 }
 

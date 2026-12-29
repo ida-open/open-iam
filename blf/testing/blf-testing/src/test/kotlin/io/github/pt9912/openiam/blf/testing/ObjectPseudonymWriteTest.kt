@@ -255,7 +255,8 @@ class ObjectPseudonymWriteTest {
 
     /**
      * Die Wiederholung liefert das erste Ergebnis, auch nach einem Schlüsselwechsel, ohne Formbildung, Verweis und
-     * Version. Ein anderer Klartext unter derselben `commandId` ist `COMMAND_ID_CONFLICT`.
+     * Version. Für `mail` und `pin` wird jeweils der Schlüsselzustand abgefragt und der MAC berechnet.
+     * Ein anderer Klartext unter derselben `commandId` ist `COMMAND_ID_CONFLICT`.
      *
      * @spec SPEC-443 Nr. 3
      * @spec SPEC-443 Nr. 4
@@ -270,7 +271,7 @@ class ObjectPseudonymWriteTest {
             world.calls.clear()
             assertEquals(result, world.component.create(world.admin, creation))
             assertEquals(before, world.effects())
-            assertEquals(emptyList<String>(), world.calls.filterNot { it == "mac" || it == "keys" })
+            assertEquals(listOf("keyState", "mac", "keyState", "mac"), world.calls)
         }
         for (attribute in listOf("mail", "pin")) {
             val other = creation.copy(properties = creation.properties + (attribute to text("anders")))

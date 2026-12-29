@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.AttributeContext
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.Decimal
@@ -41,6 +42,7 @@ import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyRecord
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyWork
 import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
+import io.github.pt9912.openiam.blf.testing.ReceivedSignal
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import java.math.BigDecimal
@@ -236,6 +238,20 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
         }
     }
 
+    fun signals(): List<ReceivedSignal> {
+        receiver.export()
+        return receiver.received()
+    }
+
+    /** Jede Lesung sieht den festgeschriebenen Stand über eine neue Verbindung. */
+    fun grantStatus(grantId: UUID) = query(
+        "SELECT status FROM blf_reidentification_grant WHERE tenant_id = '${tenant.value}' AND grant_id = '$grantId'",
+    ).single()
+
+    fun grantEvents(): List<AuditEventDraft> = app.unitOfWork.execute(scope) { tx ->
+        app.auditChain.records(tx, scope, null, 1000).map { it.event.draft }.filter { it.action == "REIDENTIFICATION" }
+    }
+
     /** Die Ereignisse `PSEUDONYM_KEY_CHANGE` als Kennung und Grund, in der Reihenfolge der Kette. */
     fun keyEvents(): List<String> = query("SELECT object_id || ' ' || reason_code FROM blf_audit WHERE tenant_id = " +
         "'${tenant.value}' AND action = 'PSEUDONYM_KEY_CHANGE' ORDER BY sequence")
@@ -284,6 +300,9 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
         private val GRANTS = listOf("object.create", "object.update", "object.read", "object.delete",
             "relation.create", "relation.read").map { Grant("write", it, TYPE) } + Grant("write", "schema.read", typeId = null) +
             Grant("query", "pseudonym.query", TYPE) +
+            Grant("ask", "pseudonym.reidentify.request", TYPE) +
+            Grant("readValues", "attribute.read", TYPE) +
+            Grant("approve", "pseudonym.reidentify.approve", TYPE) +
             Grant("runs", "pseudonymization.run.read", typeId = null) +
             Grant("runs", "pseudonymization.run.resume", typeId = null)
 
@@ -306,6 +325,11 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
 /** Schlüsselverwaltung, deren Aufruf [failing] scheitert. */
 internal class FailingKeys(private val keys: PseudonymKeyProvider) : PseudonymKeyProvider by keys {
     @Volatile var failing: String? = null
+
+    /** Ein Szenario kann die Folge der Zufallsbytes für seine Token vorgeben. */
+    var tokenBytes: (Int) -> ByteArray = keys::randomBytes
+
+    override fun randomBytes(n: Int) = tokenBytes(n)
 
     private fun <T> call(name: String, work: () -> T): T {
         check(name != failing) { "Schlüsselverwaltung nicht verfügbar" }

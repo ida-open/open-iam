@@ -15,7 +15,8 @@ interface SecretVault {
 }
 
 /** Aufbau der Fälle von `SecretProvider`: der Port und die Verwahrung dahinter. */
-class SecretProviderSubject(val provider: SecretProvider, val vault: SecretVault)
+class SecretProviderSubject(val provider: SecretProvider, val vault: SecretVault) :
+    ContractEnvironment by environmentOf(vault)
 
 /** Fälle des Ports `SecretProvider` (`portId` [PORT_ID]) nach SPEC-500 (`SPV-CT`). */
 object SecretProviderContract {
@@ -64,7 +65,7 @@ object SecretProviderContract {
 
     /** Je ein Wert der vier Arten, derselbe `name` in zwei `scope`: `resolve` liefert je Referenz ihren Wert. */
     private fun resolvesEachReference(subject: SecretProviderSubject) = with(subject) {
-        values.forEach { (ref, value) -> vault.put(ref, value) }
+        fixtureCall { values.forEach { (ref, value) -> vault.put(ref, value) } }
         values.forEach { (ref, value) -> expect(ref, value) }
     }
 
@@ -72,27 +73,29 @@ object SecretProviderContract {
     private fun resolvesTheChangedValue(subject: SecretProviderSubject) = with(subject) {
         val first = SecretValue.Password("pw-a-1c44")
         val second = SecretValue.Password("pw-b-92e0")
-        vault.put(password, first)
+        fixtureCall { vault.put(password, first) }
         expect(password, first)
-        vault.put(password, second)
+        fixtureCall { vault.put(password, second) }
         expect(password, second)
-        vault.put(password, first)
+        fixtureCall { vault.put(password, first) }
         expect(password, first)
     }
 
     /** Unbekannte Referenz, nicht erreichbare Verwahrung: eine Ausnahme ohne Wert in der Meldung, nie ein Leerwert. */
     private fun refusesWithoutLeaking(subject: SecretProviderSubject) = with(subject) {
-        values.forEach { (ref, value) -> vault.put(ref, value) }
+        fixtureCall { values.forEach { (ref, value) -> vault.put(ref, value) } }
         val secrets = listOf("pw-1-0f3a9c", "pw-2-71be4d", "tok-8c21d0", "cid-5e07aa", "csec-39b1f6")
         val unknown = SecretRef("contract-scope-1", "unknown")
         refuses(runCatching { provider.resolve(unknown) }, "die unbekannte Referenz", secrets)
         val unread = SecretRef("contract-scope-3", "never-read")
-        vault.put(unread, SecretValue.Password("pw-3-aa6d08"))
-        vault.setReachable(false)
-        val attempt = attemptWithException("resolve bei nicht erreichbarer Verwahrung", includeErrorMessage = false) {
-            provider.resolve(unread)
+        fixtureCall { vault.put(unread, SecretValue.Password("pw-3-aa6d08")) }
+        duringOutage(vault::setReachable) {
+            val what = "resolve bei nicht erreichbarer Verwahrung"
+            val attempt = attemptWithException(what, includeErrorMessage = false) {
+                provider.resolve(unread)
+            }
+            refuses(attempt, "die Referenz bei nicht erreichbarer Verwahrung", secrets + "pw-3-aa6d08")
         }
-        refuses(attempt, "die Referenz bei nicht erreichbarer Verwahrung", secrets + "pw-3-aa6d08")
     }
 
     private fun refuses(attempt: Result<SecretValue>, what: String, secrets: List<String>) {

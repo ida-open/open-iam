@@ -15,7 +15,8 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.testing.AssignedIdentity
 import io.github.pt9912.openiam.blf.testing.IdentityAssignment
-import io.github.pt9912.openiam.blf.testing.ReidentificationFixture
+import io.github.pt9912.openiam.blf.testing.ReidentificationObjectRights
+import io.github.pt9912.openiam.blf.testing.ReidentificationUnboundAssignments
 import io.github.pt9912.openiam.blf.testing.ReidentificationIdentityObservations
 import io.github.pt9912.openiam.blf.testing.ReidentificationResolutionObservations
 import io.github.pt9912.openiam.blf.testing.ResolutionOutage
@@ -39,7 +40,7 @@ class MemoryReidentification(
     override val commandIdRetention: Duration = Duration.ofDays(7),
     private val personDefect: ReidentificationPersonDefect? = null,
     private val repetitionDefect: RepetitionDefect? = null,
-) : ReidentificationPort, ReidentificationFixture, ReidentificationIdentityObservations,
+) : ReidentificationPort, ReidentificationUnboundAssignments, ReidentificationObjectRights, ReidentificationIdentityObservations,
     ReidentificationResolutionObservations {
     private var now = Instant.parse("2030-06-01T00:00:00Z")
     private var ready = true
@@ -257,7 +258,14 @@ class MemoryReidentification(
         } else it
     }
 
-    private fun requireRead(context: SecurityContext) {
+    override fun readOnlyAt(principal: SecurityContext, target: GrantObject) =
+        principal.copy(permissions = principal.permissions.filterNotTo(mutableSetOf()) {
+            it == READ || it.startsWith("$READ:")
+        } + "$READ:${target.typeId}:${target.id}")
+
+    private fun requireRead(context: SecurityContext, target: GrantObject) {
+        val limited = "$READ:${target.typeId}:${target.id}" in context.permissions
+        if (limited && !objects.isGone(tenantOf(context), target)) return
         if (defect != PseudonymDefect.REID_READ_NOT_REQUIRED) require(context, READ)
     }
 
@@ -413,7 +421,9 @@ class MemoryReidentification(
             if (!afterDelete(RepetitionDefect.REPEAT_AFTER_DELETE_SKIPS_PERMISSION, gone)) require(context, REQUEST)
             val skipsRead = defect == PseudonymDefect.REID_REPEAT_SKIPS_READ_RIGHT ||
                 afterDelete(RepetitionDefect.REPEAT_AFTER_DELETE_SKIPS_READ, gone)
-            if (!skipsRead) requireRead(context)
+            val anyObject = afterDelete(RepetitionDefect.REPEAT_AFTER_DELETE_OBJECT_LEVEL, gone) &&
+                context.permissions.any { it.startsWith("$READ:") }
+            if (!skipsRead && !anyObject) requireRead(context, GrantObject(typeId, objectId))
             if (afterDelete(RepetitionDefect.REQUEST_REPEAT_NEEDS_OBJECT, gone)) denied(ErrorCode.ACCESS_DENIED)
         }
         return idempotent(context, "request", commandId, "$typeId|$objectId|$attributeIds|$purpose", recheck) {
@@ -429,7 +439,7 @@ class MemoryReidentification(
         purpose: ReidentificationPurpose,
     ): UUID {
         if (defect != PseudonymDefect.REID_REQUEST_WITHOUT_PERMISSION) require(context, REQUEST)
-        requireRead(context)
+        requireRead(context, GrantObject(typeId, objectId))
         if (defect == PseudonymDefect.REID_IDENTITY_ON_REQUEST) requireIdentity(context)
         val tenantId = tenantOf(context)
         val ignoreTenant = defect == PseudonymDefect.REID_OBJECT_TENANT_IGNORED
@@ -540,6 +550,9 @@ class MemoryReidentification(
         } else {
             val expiry = if (defect == PseudonymDefect.REID_EXPIRY_FROM_REQUEST) state.expiresAt else now.plus(grantTtl)
             state.copy(
+                attributeIds = if (defect == PseudonymDefect.REID_APPROVE_ALL_ATTRIBUTES) {
+                    objects.of(state.objectRef).let { (it.clear.keys - it.stable).toList() }
+                } else state.attributeIds,
                 status = GrantStatus.APPROVED, approvedBy = approvedActor(context), approvedAt = now, expiresAt = expiry,
             )
         }
@@ -570,7 +583,7 @@ class MemoryReidentification(
 
         fun permission() {
             require(context, REQUEST)
-            requireRead(context)
+            requireRead(context, found.objectRef)
             if (defect == PseudonymDefect.REID_IDENTITY_ON_EXECUTE) requireIdentity(context)
         }
 
@@ -679,10 +692,19 @@ class MemoryReidentification(
             defect == PseudonymDefect.REID_EXECUTE_IGNORES_TENANT
         val grant = grantOf(context, grantId, anyTenant)
         if (defect == PseudonymDefect.REID_EXECUTE_OBSERVES_EXPIRY_BEFORE_PERMISSION) current(grant)
-        val execution = Execution(context, grant)
+        val selected = if (defect == PseudonymDefect.REID_EXECUTE_BY_REQUESTER) {
+            grants.values.lastOrNull {
+                it.tenantId == grant.tenantId && it.objectRef != grant.objectRef &&
+                    it.status == GrantStatus.APPROVED && isRequester(it, context)
+            } ?: grant
+        } else grant
+        val execution = Execution(context, selected)
         execution.steps().forEach { it() }
         if (defect != PseudonymDefect.REID_EXECUTE_REPEATABLE) execution.markUsed()
-        val values = execution.state.attributeIds.filter { it !in execution.target.lost }
+        val attributes = if (defect == PseudonymDefect.REID_EXECUTE_ALL_ATTRIBUTES) {
+            execution.target.clear.keys - execution.target.stable
+        } else execution.state.attributeIds
+        val values = attributes.filter { it !in execution.target.lost }
         return ReidentifiedValues(values.associateWith { ClearValue(execution.target.clear.getValue(it)) })
     }
 }

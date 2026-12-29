@@ -154,7 +154,7 @@ der Pläne dort).
 
 - [slice-808](../done/slice-808-fremde-und-verdeckte-zeilen-in-der-audit-pruefung-melden.md) startet nach
   diesem Slice.
-- [slice-745](../in-progress/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) schreibt
+- [slice-745](../done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) schreibt
   Ereignisse in die Kette der
   Installation und ändert `MemoryPersistence.kt` und `MemoryIssuerAudit.kt`;
   [slice-637](../open/slice-637-portablen-zugang-zu-vermerken-verlangen.md) ändert `MemoryPersistence.kt`,
@@ -163,7 +163,7 @@ der Pläne dort).
   [slice-608](../open/slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md)
   `ProzessHerkunftSpeicherTest.kt`. Nicht nebeneinander; eine Reihenfolge ist nicht nötig. Wer später kommt, übergibt
   seinen Aufbauten die Kennung.
-- [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+- [slice-448](../in-progress/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   führt in Nr. 1 noch drei `append` mit fremdem Ereignis; nach `PERS-CT-18` sind es vier.
 - [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
   [slice-806](../done/slice-806-decideforauthorization-in-process-proof-check-halten.md) teilen keine Datei.

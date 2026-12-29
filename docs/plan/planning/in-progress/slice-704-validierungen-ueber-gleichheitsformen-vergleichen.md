@@ -154,7 +154,7 @@ Bei der Änderung prüft R2 (f) die Rückkehr über eine bestehende Beziehung am
 
 **Paralleler Schnitt** (Plan und Diff ab dem gemeinsamen Vorgänger mit `main`):
 
-- [slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) ergänzt in
+- [slice-563](../done/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) ergänzt in
   `ObjectValidations.kt` allein `is StandKey.Protection -> false` bei `ReadValidations.ofObject`. Beide Prozesshandler
   behalten seine Schutzlagen an `checks.guarded` und der Relationsbefehl seine Sperre am Quelltyp. Hier ändert sich
   die Übergabe an `validation.read`. `ProcessCommandChecks.kt` bleibt bei slice-563. In beiden Fixtures bleiben

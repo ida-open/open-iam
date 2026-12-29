@@ -6,6 +6,7 @@ import com.sun.net.httpserver.HttpsServer
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.testing.ContractEnvironment
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import io.github.pt9912.openiam.iam.api.TargetGrant
@@ -39,7 +40,13 @@ import javax.net.ssl.SSLContext
  * (`GROUP`, Pfad); Konten von Programmen (`service-account-…`) gehören nicht zum Inhalt.
  * Sein Zertifikat für `127.0.0.1` entsteht je Lauf mit `keytool` der laufenden JDK; [anchors] ist allein dieses.
  */
-internal class KeycloakZiel(private val umgebung: KeycloakTestumgebung) : TargetFixture, AutoCloseable {
+internal class KeycloakZiel(private val umgebung: KeycloakTestumgebung) :
+    TargetFixture, ContractEnvironment, AutoCloseable {
+    override fun reachable(): Boolean {
+        umgebung.adminList("/users?max=1")
+        return true
+    }
+
     private val password = UUID.randomUUID().toString()
     private val keys = keystore()
     private val workers = Executors.newCachedThreadPool()

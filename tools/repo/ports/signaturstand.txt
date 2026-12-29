@@ -13,7 +13,7 @@ fun effective(tx: Transaction, tenantId: TenantId, identityId: UUID, at: Instant
 fun unended(tx: Transaction, tenantId: TenantId, identityId: UUID): List<RoleAssignmentCandidate>
 }
 interface PlannedRelationSource {
-fun planned(tx: Transaction, tenantId: TenantId, identityId: UUID, excludedRequestId: String?): List<RelationRef>
+fun planned( tx: Transaction, tenantId: TenantId, identityId: UUID, excludedRequestId: String?, at: Instant, ): List<RelationRef>
 }
 data class Responsible(val identityId: UUID, val dormant: Boolean)
 data class OwnersOfRole(val count: Long, val owners: List<Responsible>)
@@ -1601,6 +1601,7 @@ data class Edges(val typeId: String, val sourceId: UUID, val relationTypeId: Str
 data class Assignments(val identityId: UUID, val roleId: UUID) : StandKey
 data class Link(val identityId: UUID) : StandKey
 data class Offers(val relationTypeId: String) : StandKey
+data class Protection(val typeId: String, val memberId: String) : StandKey
 }
 typealias StandCauses = Map<String, CauseSet>
 interface StandCauseStore {

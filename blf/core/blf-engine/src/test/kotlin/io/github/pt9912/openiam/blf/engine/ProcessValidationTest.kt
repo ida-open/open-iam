@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.RelationRef
@@ -23,11 +25,11 @@ internal class ProcessValidationTest : ProcessValidationFixture() {
 
     /**
      * Die erste Regel liest den geschriebenen Wert, die beiden anderen eine leere Position und eine leere Kantenmenge.
-     * Der Stand des angelegten Objekts führt allein den Urheber der Instanz.
+     * Die Positionen der Anlage tragen den Auslöser des Befehls und die Ersatzmenge der Schutzlage.
      *
      * @spec SPEC-461 Nr. 3 a) und b) Anlegen und Ändern durch einen Prozess am neuen Stand
      * @spec SPEC-401 Nr. 3 e) Abweisung mit Ereignis
-     * @spec SPEC-402 Nr. 7 f) ein angelegtes Objekt bringt keine Menge mit
+     * @spec SPEC-402 Nr. 7 f) und h) (5) Anlage ohne Objektstand, mit Schutzlage des Attributs
      */
     @Test
     fun `Objektbefehle schreiben am zugelassenen neuen Wert und weisen am verletzten ab`() {
@@ -38,7 +40,8 @@ internal class ProcessValidationTest : ProcessValidationFixture() {
         assertEvent(rejected(create("blank" to yes()), ErrorCode.VALIDATION_RULE_REJECTED).event, "OBJECT_CREATE",
             ErrorCode.VALIDATION_RULE_REJECTED, denied)
         val created = checkNotNull(applied(create("blank" to no())).resourceId)
-        assertEquals(setOf(causes(P)), listOf("blank", null).map {
+        val expected = CauseSet.of(setOf(CauseOrigin.COMMAND, CauseOrigin.OPERATION), setOf(P))
+        assertEquals(setOf(expected), listOf("blank", null).map {
             causesOf(StandKey.Position("article", created, it))
         }.toSet())
 

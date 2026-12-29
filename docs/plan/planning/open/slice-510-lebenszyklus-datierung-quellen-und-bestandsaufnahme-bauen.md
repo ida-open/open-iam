@@ -185,7 +185,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `SourcePort.remove` prüft die Urheber in `Link` je betroffener Identität. Unter „Weg vereinigt nicht“ wird dieser
       Fall rot ([ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md), Fitnessfunktion
       zu SEC-53 (k)). Die Quellenverwaltung bindet `Protection` aus
-      [slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md)
+      [slice-563](../done/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md)
       an die Freigabe der
       Quellenkonfiguration, das Entfernen der Quelle und jedes Laufende nach
       [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 a). Je
@@ -291,7 +291,7 @@ der produktive Weg. Beide Zellen laufen in `make test`, T-1 zusätzlich in `make
 ### Abgewiesene Aktionen ohne vorhandenen Mandanten
 
 Weg nach `SPEC-440` Nr. 6 n), mit dem Zähler aus
-[slice-745](../in-progress/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md).
+[slice-745](../done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md).
 Alle Zellen laufen in `make test`.
 
 | Zelle | Aufbau | Erwartung | Rote Mutation |
@@ -496,7 +496,7 @@ Vertrag `TenantErasureParticipant` an, den die Spezifikation festlegt
 Installation ist jede Aktion der Mandantenverwaltung verweigert (`SPEC-384` Nr. 8). Dieser Teil belegt auch
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Negative (Mandantenverwaltung).
 Er zählt abgewiesene Aktionen ohne vorhandenen Mandanten im Zähler aus
-[slice-745](../in-progress/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) (`SPEC-301` Nr. 4, `SPEC-352`
+[slice-745](../done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) (`SPEC-301` Nr. 4, `SPEC-352`
 Nr. 7, `path` `TENANT_ADMINISTRATION`). slice-745 liegt dafür in `done/`; der Weg ist
 `TenantRejectionRecorder` (`SPEC-440` Nr. 6 n)), Zellen Z-1 bis Z-9 aus §3.
 Der Teil mit der Bestandsaufnahme belegt am Port, was

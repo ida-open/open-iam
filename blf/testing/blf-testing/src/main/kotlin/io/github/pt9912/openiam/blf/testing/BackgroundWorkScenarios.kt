@@ -136,14 +136,14 @@ object BackgroundWorkScenarios {
         ContractCase("BGW-SC-01", ::coverage, ::nothingDue),
         ContractCase("BGW-SC-02", ::coverage, ::oneGroupWithRest),
         ContractCase("BGW-SC-03", { subject: BackgroundWorkSubject ->
-            coverage(subject, "$SEEN; parallele Aufrufe werden im Mandanten geprüft")
+            tenantCoverage(subject, "$SEEN; parallele Aufrufe werden im Mandanten geprüft")
         }, ::twoConcurrentCalls),
         ContractCase("BGW-SC-04", ::suspensionCoverage, ::suspendedTenant),
         ContractCase("BGW-SC-05", ::coverage, ::foreignWorkAndScope),
-        ContractCase("BGW-SC-06", ::coverage, ::allTenants),
-        ContractCase("BGW-SC-07", ::coverage, ::failingTenantInAllTenants),
+        ContractCase("BGW-SC-06", ::tenantCoverage, ::allTenants),
+        ContractCase("BGW-SC-07", ::tenantCoverage, ::failingTenantInAllTenants),
         ContractCase("BGW-SC-08", ::coverage, ::beforeReady),
-        ContractCase("BGW-SC-09", ::coverage, ::unknownTenant),
+        ContractCase("BGW-SC-09", ::tenantCoverage, ::unknownTenant),
     )
 
     private val A = ContractTenants.A
@@ -164,6 +164,15 @@ object BackgroundWorkScenarios {
 
     /** Arbeit, die im gesperrten Mandanten weiterläuft (SPEC-301 Nr. 6 a)): Zustellung, Entfernen. */
     private val continuing = setOf(EVENT_DELIVERY, CLEANUP, PROCESS_CLEANUP)
+    private const val NO_TENANT_WORK = "Keine Mandantenarbeit in dieser Umsetzung"
+
+    private fun BackgroundWorkSubject.onlyInstallation() = fixture.ownedWork == setOf(ISSUER_REJECTION_SUMMARY)
+
+    private fun tenantCoverage(subject: BackgroundWorkSubject) = tenantCoverage(subject, SEEN)
+
+    private fun tenantCoverage(subject: BackgroundWorkSubject, note: String) =
+        if (subject.onlyInstallation()) NO_TENANT_WORK else coverage(subject, note)
+
     private fun coverage(subject: BackgroundWorkSubject) = coverage(subject, SEEN)
 
     private fun coverage(subject: BackgroundWorkSubject, note: String): String? {
@@ -178,7 +187,9 @@ object BackgroundWorkScenarios {
 
 
     private fun suspensionCoverage(subject: BackgroundWorkSubject): String? =
-        if (PSEUDONYMIZATION_RUN in subject.fixture.ownedWork &&
+        if (subject.onlyInstallation()) {
+            NO_TENANT_WORK
+        } else if (PSEUDONYMIZATION_RUN in subject.fixture.ownedWork &&
             subject.fixture !is PseudonymKeyReconciliationFixture
         ) {
             "$SEEN_SUSPENDED; der getrennt fällige Schlüsselabgleich bleibt ungeprüft (SPEC-486 Nr. 4 a))"
@@ -215,7 +226,7 @@ object BackgroundWorkScenarios {
                 "ohne Fälliges wurde eine Zeile angelegt oder bearbeitet"
             }
         }
-        setUp(A to TenantState.ACTIVE, B to TenantState.ACTIVE)
+        if (!onlyInstallation()) setUp(A to TenantState.ACTIVE, B to TenantState.ACTIVE)
         for (work in tenantWork()) {
             val single = tenantRun(work, A)
             oracle(single == nothing) { "runDue($work, TENANT) ohne Fälliges liefert $single statt (0, falsch)" }
@@ -234,7 +245,7 @@ object BackgroundWorkScenarios {
      */
     private fun oneGroupWithRest(subject: BackgroundWorkSubject) = with(subject) {
         issuerSummaries()?.let { checkIssuerGroups(it) }
-        setUp(A to TenantState.ACTIVE, B to TenantState.ACTIVE)
+        if (!onlyInstallation()) setUp(A to TenantState.ACTIVE, B to TenantState.ACTIVE)
         for (work in tenantWork()) {
             val size = fixture.groupSize(work)
             fixture.makeDue(work, A, size)
@@ -290,7 +301,7 @@ object BackgroundWorkScenarios {
      * fällig geblieben.
      */
     private fun twoConcurrentCalls(subject: BackgroundWorkSubject) = with(subject) {
-        setUp(A to TenantState.ACTIVE)
+        if (!onlyInstallation()) setUp(A to TenantState.ACTIVE)
         for (work in tenantWork()) {
             val size = fixture.groupSize(work)
             fixture.makeDue(work, A, size)
@@ -368,7 +379,7 @@ object BackgroundWorkScenarios {
         }
     }
 
-    /** Die Arbeit der Umsetzung, die im gesperrten Mandanten ruht; jede Umsetzung führt mindestens eine. */
+    /** Die Arbeit der Umsetzung, die im gesperrten Mandanten ruht bei einer Umsetzung mit Mandantenarbeit. */
     private fun BackgroundWorkSubject.restingWork(): BackgroundWork {
         val work = tenantWork().firstOrNull { it in resting }
         oracle(work != null) { "die Umsetzung führt keine Arbeit, die im gesperrten Mandanten ruht" }
@@ -381,7 +392,7 @@ object BackgroundWorkScenarios {
      * zulässig; ein Prüfpunkt kann auch im Mandanten entstehen.
      */
     private fun foreignWorkAndScope(subject: BackgroundWorkSubject) = with(subject) {
-        setUp(A to TenantState.ACTIVE)
+        if (!onlyInstallation()) setUp(A to TenantState.ACTIVE)
         val foreign = BackgroundWork.entries.filter { it !in fixture.ownedWork }
         oracle(foreign.isNotEmpty()) { "die Umsetzung führt jede Arbeit: kein Fall für fremde Arbeit" }
         for (work in foreign) {
@@ -433,6 +444,7 @@ object BackgroundWorkScenarios {
      * `more` wahr, wenn bei einem Mandanten mehr fällig ist; der gesperrte ruht, der gelöschte bleibt unberührt.
      */
     private fun allTenants(subject: BackgroundWorkSubject) = with(subject) {
+        if (onlyInstallation()) return@with
         val work = restingWork()
         val size = fixture.groupSize(work)
         setUp(D to TenantState.ACTIVE, C to TenantState.DELETED, B to TenantState.SUSPENDED, A to TenantState.ACTIVE)
@@ -457,6 +469,7 @@ object BackgroundWorkScenarios {
      * diesem Code (SPEC-486 Nr. 1 b)); die Einheit des ausgefallenen Mandanten bleibt.
      */
     private fun failingTenantInAllTenants(subject: BackgroundWorkSubject) = with(subject) {
+        if (onlyInstallation()) return@with
         val work = tenantWork().first()
         setUp(C to TenantState.ACTIVE, B to TenantState.ACTIVE, A to TenantState.ACTIVE)
         listOf(A, B, C).forEach { fixture.makeDue(work, it, 1) }
@@ -493,6 +506,23 @@ object BackgroundWorkScenarios {
 
     /** Vor `READY` ist jeder Aufruf `NOT_INITIALIZED`, vor Mandant und Arbeit geprüft (SPEC-428 Nr. 2). */
     private fun beforeReady(subject: BackgroundWorkSubject) = with(subject) {
+        if (onlyInstallation()) {
+            val installation = checkNotNull(issuerSummaries())
+            val due = installation.makeIssuerSummariesDue(1)
+            fixture.setReady(false)
+            expectCode(ErrorCode.NOT_INITIALIZED, "ISSUER_REJECTION_SUMMARY vor READY") { runIssuerSummaries() }
+            expectCode(ErrorCode.NOT_INITIALIZED, "fremder Geltungsraum vor READY") {
+                port.runDue(ISSUER_REJECTION_SUMMARY, WorkScope.AllTenants)
+            }
+            expectCode(ErrorCode.NOT_INITIALIZED, "fremde Arbeit vor READY") {
+                port.runDue(AUDIT_CHECKPOINT, WorkScope.Installation)
+            }
+            oracle(due.size == 1 && installation.dueIssuerSummaries() == due &&
+                installation.processedIssuerSummaries().isEmpty()) { "vor READY hat sich die Zählerzeile geändert" }
+            fixture.setReady(true)
+            checkIssuerGroup(installation, due, 0, WorkResult(1, false))
+            return@with
+        }
         val work = tenantWork().first()
         setUp(A to TenantState.ACTIVE)
         fixture.makeDue(work, A, 1)
@@ -511,6 +541,7 @@ object BackgroundWorkScenarios {
 
     /** Ein Mandant, den das Framework nicht führt oder der `DELETED` ist, ist `TENANT_UNKNOWN`. */
     private fun unknownTenant(subject: BackgroundWorkSubject) = with(subject) {
+        if (onlyInstallation()) return@with
         val work = tenantWork().first()
         setUp(C to TenantState.DELETED)
         fixture.makeDue(work, C, 1)

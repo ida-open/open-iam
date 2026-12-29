@@ -67,9 +67,10 @@ class OperatorBindingAdoptionTest {
     }
 
     /**
-     * Ein Quelltyp ohne Profil ist `OPERATOR_BINDING_INVALID`; weder Stand noch Claim noch Zustand. `SPEC-357` Nr. 2
-     * nennt ein Quellprofil unter `csv`, `successfactors` oder einer anderen Kennung als Programmfehler der Komposition
-     * und kennt weder diesen Fall noch den Code; der Fall hält Fehlercode und Folge des Ist-Stands fest.
+     * Eine unbekannte Quellkennung ohne Profil führt zu `OPERATOR_BINDING_INVALID`. Die Übergabe hinterlässt
+     * weder Bindung noch Belegung noch Version.
+     *
+     * @spec SPEC-357 Nr. 2
      */
     @Test
     fun `unbekannte Quellprofile werden abgewiesen bevor sie einen Wert belegen`() {

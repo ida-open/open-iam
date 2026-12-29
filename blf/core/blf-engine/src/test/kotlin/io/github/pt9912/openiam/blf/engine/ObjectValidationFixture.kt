@@ -57,25 +57,28 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Objektport mit gebundenen Validierungen. `article` führt über `department` (höchstens eine) und `reviewers` zu
- * `unit`, `unit` über `head` zurück zu `article`; `code` ist eindeutig.
+ * Objektport mit gebundenen Validierungen. [resourceType] führt über `department` (höchstens eine) und `reviewers` zu
+ * `unit`, `unit` über `head` zurück zu [resourceType]; `code` ist eindeutig.
  */
-internal abstract class ObjectValidationFixture(protected val probe: ValidationData? = null) {
+internal abstract class ObjectValidationFixture(
+    protected val resourceType: String = "article",
+    protected val probe: ValidationData? = null,
+) {
     protected val tenant = TenantId("validation")
     protected val state = InMemoryState().apply { tenants += tenant }
     private val guardedAttributes = if (probe == null) emptyList() else listOf(
         PropertyDefinition("secret", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
         PropertyDefinition("token", DataType.TEXT, pseudonymization = Pseudonymization.TOKENIZED),
     )
-    private val peer = if (probe == null) emptyList() else listOf(RelationDefinition("peer", "article", 0, 1))
-    private val article = SchemaSnapshot("article", "", listOf(
+    private val peer = if (probe == null) emptyList() else listOf(RelationDefinition("peer", resourceType, 0, 1))
+    private val article = SchemaSnapshot(resourceType, "", listOf(
         PropertyDefinition("blank", DataType.BOOLEAN), PropertyDefinition("code", DataType.TEXT, unique = true),
         PropertyDefinition("score", DataType.INTEGER),
     ) + guardedAttributes, peer + listOf(
         RelationDefinition("department", "unit", 0, 1), RelationDefinition("reviewers", "unit", 0, null),
     ))
     private val unit = SchemaSnapshot("unit", "", listOf(PropertyDefinition("blank", DataType.BOOLEAN)),
-        listOf(RelationDefinition("head", "article", 0, 1)))
+        listOf(RelationDefinition("head", resourceType, 0, 1)))
     private val relationTypes = listOf(article, unit).flatMap { type ->
         type.relationDefinitions.map { RegisteredRelation(type.typeId, it, removedWithTarget = true) }
     }

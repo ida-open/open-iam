@@ -2,6 +2,29 @@
 
 ## Vertrag
 
+`BackgroundWorkScenarios` prüft bei reiner Sammelarbeit den Geltungsraum der Installation und die Abweisung vor
+`READY`. Die Fälle mit Mandantenarbeit nennen deren Fehlen im Teilvermerk. Am Kern und am Double für die
+Sammelarbeit prüft `make test` die Menge dieser Vermerke. Am Kern vergleicht es nach jeder Abweisung in
+`BGW-SC-05` und `BGW-SC-08` alle Spalten einschließlich Fensterende und Höchstzahl.
+
+Bei Broker, Observability, Quelle und Ziel erreichen unerwartete Ausnahmen die gemeinsame Einstufung.
+Der Bericht unterscheidet den Fehler des Mittels in `TGT-CT-06` von der verlorenen Antwort des Ziels.
+Ein erwarteter Fehlercode der Quelle und die Abweisung einer ungeeigneten Brokerkonfiguration erfüllen
+das jeweilige Orakel. Fehler der Transaktion mit `UNAVAILABLE` oder `OUTCOME_UNKNOWN` ergeben `ERROR`.
+
+Bei `MSG-CT-10` nennt der Bericht ausgelassene Prüfungen auch dann, wenn der geprüfte Teil scheitert.
+Nach dem Lesefehler in `TGT-CT-01` ist das Ziel wieder lesbar. Die Brokerprobe verlangt laufende Verbraucher,
+Leserecht, verfügbare Ziele und alle verbliebenen Knoten. `MSG-CT-14` entfernt den führenden Knoten dauerhaft.
+Die Brokerfälle versuchen die Wiederherstellung auch dann, wenn das Mittel beim Auslösen der Störung wirft.
+Bei Observability sind Ausnahmen aus Export und Kontextmittel auch im Hintergrund Fehler des Aufbaus.
+Die Berichte erfassen die Probe der Testinstanz vor und nach dem Fall, etwa beim Broker im Speicher.
+Fehler der Brokersteuerung und der Vorbereitung von Schlüsseln und Rollen sind Fehler des Aufbaus.
+Der Quellenvertrag setzt die Testdaten nach dem simulierten Ausfall vor der Nachprobe wieder ein.
+Eine ausgefallene Instanz führt zu `ERROR`, ein vorher erkannter Vertragsbruch bleibt `FAIL`.
+
+`PRS-CT-01` liest die Vormerkungen im selben Mandanten vor und am Ende einer Vormerkung. Die zweite,
+später endende Vormerkung bleibt sichtbar.
+
 Die Vorschau unterscheidet den Ablauf der Rechenzeit vom Verbrauch des Aufwandskontos. Der Fall prüft
 `TimedOut` über den Vertrag des Speicherdoubles.
 
@@ -17,13 +40,17 @@ Löschung, typgebundene Objektträgerentfernung von Anker, Attribut und Kantenme
 und Erasure. Bei einer Zuweisung belegt er die Entfernung über
 beide Objektbezüge. Die Verknüpfungslage übernimmt den Identitätsanker, vereinigt die Ursachen in beiden
 Mandanten, übersteht Rollback und entfällt mit ihrer Identität. Die Angebotslage beginnt bei OPERATION, bleibt je
-Art und Mandant getrennt und übersteht Objektlöschung sowie konkurrierende Vereinigungen. Der Teil-Vermerk nennt
-die noch ausstehenden Anteile.
+Art und Mandant getrennt und übersteht Objektlöschung sowie konkurrierende Vereinigungen. Die Schutzlage trennt Typ,
+Mitglied und Mandant, beginnt ebenfalls bei OPERATION und übersteht Objektlöschung und konkurrierende Vereinigungen.
+Der Teil-Vermerk nennt die ausstehende Bestätigung.
 
 `make contract-test` führt die Berichte der Port- und Modulvertragsfälle aus `make test` zusammen.
 Maßgeblich sind der aktuelle Testabschluss, die Herkunftszeile je Testkit-Modul und der Stempel
 mit demselben Eingang. Der Bericht hält die Zuordnung zu Modul und Port sowie Teil-Vermerke fest.
 Je registriertem Fall des Policy-Katalogs trägt der Bericht die Ausführung am Double und an `TenantModelPolicy`.
+Für `reidentification` nennt er je Szenario `memory` und `core`, auch beim Wechsel des Leserechts und nach
+dem Löschen des Objekts. Der Bericht grenzt die am Port sichtbaren Teile von Audit, Scanner und
+Schnittstellentest ab. · seit slice-168
 Er gleicht jede weitere Adapterkennung mit der Fallmenge des einmal registrierten Katalogs ab.
 `RCG-CT-01` prüft `RightsChangeGuard` mit unbekannten Urhebern: gegen jede Identität über einen Weg und ohne Weg, neben
 bekannten Handelnden, mit `onlyBy`, ohne Modell, in den unzulässigen Kontexten und im anderen Mandanten.

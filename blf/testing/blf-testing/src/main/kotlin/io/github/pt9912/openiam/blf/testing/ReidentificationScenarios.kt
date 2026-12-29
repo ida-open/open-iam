@@ -146,7 +146,7 @@ object ReidentificationScenarios {
     internal val plain = mapOf("email" to "klartext-1@example.invalid", "phone" to "klartext-2")
     internal val purpose = ReidentificationPurpose.DATA_SUBJECT_REQUEST
     private const val MAX_COMMAND_ID = 128
-    private const val SEEN = "ohne die Ereignisse REIDENTIFICATION, den Scanner und SEC-24 (am Port nicht sichtbar)"
+    private const val SEEN = "ohne Audit, Scanner und Schnittstellentest (am Port nicht sichtbar)"
 
     /** Führt die Szenarien gegen den Adapter [adapterId] aus; [factory] liefert je Szenario einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> ReidentificationSubject): ContractReport =
@@ -194,8 +194,10 @@ object ReidentificationScenarios {
     /** Anforderung und Freigabe führen die Principal-Paare. Die Ausführung liefert die freigegebenen Werte. */
     private fun requestApproveExecute(subject: ReidentificationSubject) = with(Actors(subject)) {
         val otherIssuer = subject.fixture.principal(tenantId, approver.principalId, setOf(APPROVE), issuer = "review-issuer")
-        val grantId = request()
+        val attributes = listOf("email")
+        val grantId = request(attributes)
         val requested = subject.port.read(requester, grantId)
+        checkScope(grantId, objectRef, attributes, purpose, GrantStatus.REQUESTED)
         oracle(requested.status == GrantStatus.REQUESTED && requested.requestedBy.principalId == "requester") {
             "die Freigabe nach request ist ${requested.status} von ${requested.requestedBy.principalId}"
         }
@@ -210,6 +212,7 @@ object ReidentificationScenarios {
         }
         decide(otherIssuer, grantId)
         val approved = subject.port.read(otherIssuer, grantId)
+        checkScope(grantId, objectRef, attributes, purpose, GrantStatus.APPROVED)
         oracle(approved.status == GrantStatus.APPROVED && approved.approvedBy?.principalId == "approver") {
             "die Freigabe nach decide ist ${approved.status}, approvedBy ${approved.approvedBy?.principalId}"
         }
@@ -217,13 +220,43 @@ object ReidentificationScenarios {
             approved.requestedBy == requested.requestedBy &&
                 approved.approvedBy == ActorRecord(otherIssuer.issuer, otherIssuer.principalId),
         ) { "die Freigabe behält requestedBy und führt das Principal-Paar von approvedBy" }
+        val second = secondApproval()
         val result = subject.port.execute(requester, grantId)
-        val expected = plain.mapValues { ClearValue(it.value) }
+        val expected = mapOf("email" to ClearValue(plain.getValue("email")))
         oracle(result.values == expected) { "execute liefert nicht den Klartext der Attribute der Freigabe" }
+        oracle(status(second) == GrantStatus.APPROVED) { "execute verbraucht eine andere Freigabe" }
         val used = subject.port.read(requester, grantId)
         oracle(used.status == GrantStatus.USED && used.usedAt != null) {
             "die Freigabe nach execute ist ${used.status}"
         }
+    }
+
+    private fun Actors.secondApproval(): UUID {
+        val other = subject.fixture.tokenizedObject(
+            tenantId, mapOf("email" to "klartext-3@example.invalid", "phone" to "klartext-4"),
+        )
+        oracle(other.typeId == objectRef.typeId && other.id != objectRef.id) { "zweites Objekt desselben Typs fehlt" }
+        val attributes = plain.keys.toList()
+        val reason = ReidentificationPurpose.LEGAL_OBLIGATION
+        val id = subject.port.request(requester, other.typeId, other.id, attributes, reason, "second")
+        checkScope(id, other, attributes, reason, GrantStatus.REQUESTED)
+        decide(approver, id)
+        checkScope(id, other, attributes, reason, GrantStatus.APPROVED)
+        return id
+    }
+
+    private fun Actors.checkScope(
+        id: UUID,
+        target: GrantObject,
+        attributes: List<String>,
+        reason: ReidentificationPurpose,
+        state: GrantStatus,
+    ) {
+        val grant = subject.port.read(requester, id)
+        oracle(
+            grant.grantId == id && grant.status == state && grant.objectRef == target && grant.purpose == reason &&
+                grant.attributeIds.sorted() == attributes.sorted(),
+        ) { "read liefert nicht die angeforderte Freigabe mit Objekt, Attributen und Zweck in $state" }
     }
 
     /** Der Anfordernde kann mit dem Entscheidungsrecht fristgerecht ablehnen. Seine Freigabe wird abgewiesen. */
@@ -418,13 +451,13 @@ object ReidentificationScenarios {
      * einem rückführbaren; ein Objekt mit stabilem Attribut bleibt für die übrigen Attribute anforderbar.
      */
     private fun stableAttributeIsNotPossible(subject: ReidentificationSubject) = with(Actors(subject)) {
-        val stable = subject.fixture.stableObject(A, "national-id", "klartext-stabil")
+        val stable = subject.fixture.stableObject(A, "nationalId", "klartext-stabil")
         expectDenied(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE, "request für ein stabiles Attribut") {
-            subject.port.request(requester, stable.typeId, stable.id, listOf("national-id"), purpose, "cmd-s1")
+            subject.port.request(requester, stable.typeId, stable.id, listOf("nationalId"), purpose, "cmd-s1")
         }
-        val mixed = subject.fixture.mixedObject(A, plain, mapOf("national-id" to "klartext-stabil"))
+        val mixed = subject.fixture.mixedObject(A, plain, mapOf("nationalId" to "klartext-stabil"))
         expectDenied(ErrorCode.REIDENTIFICATION_NOT_POSSIBLE, "request mit rückführbarem und stabilem Attribut") {
-            subject.port.request(requester, mixed.typeId, mixed.id, listOf("email", "national-id"), purpose, "cmd-s2")
+            subject.port.request(requester, mixed.typeId, mixed.id, listOf("email", "nationalId"), purpose, "cmd-s2")
         }
         val grantId = subject.port.request(requester, mixed.typeId, mixed.id, listOf("email"), purpose, "cmd-s3")
         decide(approver, grantId)

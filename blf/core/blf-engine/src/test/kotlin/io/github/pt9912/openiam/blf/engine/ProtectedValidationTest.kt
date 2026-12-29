@@ -76,7 +76,7 @@ internal class ValidationData : ObservabilityPort {
     override fun log(entry: LogEntry) { records += entry }
 }
 
-internal class ProtectedValidationTest : ProcessValidationFixture(ValidationData()) {
+internal class ProtectedValidationTest : ProcessValidationFixture(probe = ValidationData()) {
     private val data = checkNotNull(probe)
     private val previous = "kPrevious"
     private val current = "kCurrent"

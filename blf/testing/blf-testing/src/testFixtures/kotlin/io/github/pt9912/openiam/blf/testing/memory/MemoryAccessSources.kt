@@ -142,6 +142,7 @@ internal class MemoryPlannedAccess(private val defect: PolicyDefect?, private va
         val relation: RelationRef,
         val requestId: String?,
         val state: State = State.SCHEDULED,
+        val validTo: Instant? = null,
     )
 
     private enum class State { SCHEDULED, ACTIVE, ENDED }
@@ -149,7 +150,9 @@ internal class MemoryPlannedAccess(private val defect: PolicyDefect?, private va
     private val entries = ArrayList<Entry>()
 
     override fun reserve(tenantId: TenantId, identityId: UUID, relation: RelationRef) {
-        entries += Entry(tenantId, identityId, relation, null)
+        val at = Instant.parse("2029-01-02T00:00:00Z")
+        val end = if (relation.relationTypeId == "contract-other-access") at else at.plusSeconds(1)
+        entries += Entry(tenantId, identityId, relation, null, validTo = end)
     }
 
     override fun reserveExisting(tenantId: TenantId, identityId: UUID, relation: RelationRef) {
@@ -186,6 +189,7 @@ internal class MemoryPlannedAccess(private val defect: PolicyDefect?, private va
         tenantId: TenantId,
         identityId: UUID,
         excludedRequestId: String?,
+        at: Instant,
     ): List<RelationRef> {
         accesses.requireScope("planned.planned", tx, TransactionScope.Tenant(tenantId))
         accesses.touch()
@@ -195,6 +199,7 @@ internal class MemoryPlannedAccess(private val defect: PolicyDefect?, private va
             "Identität gehört einem anderen Mandanten"
         }
         val visible = entries.filter { it.identityId == identityId && it.visibleTo(tenantId) && it.listed() }
+            .filter { it.validTo == null || at < it.validTo }
         return when (defect) {
             PolicyDefect.PLANNED_IGNORES_EXCLUSION -> visible.map { it.relation }.distinct()
             PolicyDefect.PLANNED_EXCLUDES_AFTER_UNION -> visible.distinctBy { it.relation }

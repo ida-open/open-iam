@@ -200,7 +200,7 @@ class ModelRightsChangeGuard(
                 is RoleAssignmentCandidate.OpenAssignRequest -> it.permissions
             }
         }.toSet()
-        val access = plannedAccess.planned(tx, handle.tenantId, identity, change.excludedRequestId)
+        val access = plannedAccess.planned(tx, handle.tenantId, identity, change.excludedRequestId, change.at)
         return MutationSubject(identity, index, was, will, permissions, access)
     }
 

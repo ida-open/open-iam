@@ -145,6 +145,22 @@ interface BrokerFixture {
     }
 }
 
+/** Eine Ausnahme aus der Steuerung des Brokers ist ein Fehler des Aufbaus (SPEC-087). */
+internal class BrokerControls(private val broker: BrokerFixture) : BrokerFixture {
+    override val violations get() = fixtureCall { broker.violations }
+    override val leaderNode get() = fixtureCall { broker.leaderNode }
+    override fun violate(violation: TargetViolation) = fixtureCall { broker.violate(violation) }
+    override fun restoreTargets() = fixtureCall { broker.restoreTargets() }
+    override fun setReachable(reachable: Boolean) = fixtureCall { broker.setReachable(reachable) }
+    override fun setStorageFull(full: Boolean) = fixtureCall { broker.setStorageFull(full) }
+    override fun setNodeRunning(index: Int, running: Boolean) = fixtureCall { broker.setNodeRunning(index, running) }
+    override fun removeNode(index: Int) = fixtureCall { broker.removeNode(index) }
+    override fun setConsumersRunning(running: Boolean) = fixtureCall { broker.setConsumersRunning(running) }
+    override fun setReadRight(granted: Boolean) = fixtureCall { broker.setReadRight(granted) }
+    override fun stored(messageId: UUID) = fixtureCall { broker.stored(messageId) }
+    override fun state() = fixtureCall { broker.state() }
+}
+
 /**
  * Aufbau der Fälle von `MessagePublisher`: der Adapter, dessen Empfang die Verarbeitung des übergebenen Ersatzes ruft,
  * und der Broker dahinter. [satisfiesDurability] ist falsch, wenn der Broker Nr. 12 nicht erfüllen kann; dann scheitert

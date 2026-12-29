@@ -51,7 +51,7 @@ Beispiel, weil der Code dahinter nicht gebaut ist.
 |---|---|---|
 | Das Framework initialisieren | Port `FrameworkLifecycle` und das Double `MemoryLifecycle`; keine Umsetzung in `src/main`, die baut [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) | gegen den Port geschrieben, am Double ausgeführt |
 | Mit Spring Boot oder Micronaut verdrahten | `blf-spring-boot-starter` und `blf-micronaut` ohne Quelltext; Bibliotheken von Spring und Micronaut weder im Versionskatalog noch in den Prüfsummen; beides trägt [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) | rahmenneutral, ohne Bibliothek eines Anwendungsframeworks |
-| Den Mandanten eines Aufrufs bestimmen | Port `IssuerRejectionPort` und Double; die Umsetzung baut [slice-745](../in-progress/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) | beide Bindungen im eigenen Driving Adapter, gegen den Port |
+| Den Mandanten eines Aufrufs bestimmen | Port `IssuerRejectionPort` und Double; die Umsetzung baut [slice-745](../done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) | beide Bindungen im eigenen Driving Adapter, gegen den Port |
 | Access Tokens eines Identity Providers annehmen | `blf-security-oidc` ohne Quelltext; ihn baut [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md) | aus Angaben eines bereits geprüften Tokens den Sicherheitskontext bilden |
 | Telemetrie und Protokoll anbinden | Port `ObservabilityPort` und Vertragsfälle `OBS-CT`; `blf-observability-otel` ohne Quelltext, ihn baut slice-512 | eigene Umsetzung des Ports |
 
@@ -211,7 +211,7 @@ beide `docs/user/komposition.md` ändern. Kein anderer Slice in `in-progress/` n
 
 **Berührungen — sie halten den Start nicht an; wer als Zweiter auf `main` geht, zieht nach:**
 
-- [slice-745](../in-progress/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) ändert denselben
+- [slice-745](../done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) ändert denselben
   Abschnitt zum Mandanten und plant dort ein Beispiel. Es zeigt dann allein, wie die Komposition Port und Worker bindet.
 - [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md),
   [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md) und
