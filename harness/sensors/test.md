@@ -123,8 +123,9 @@ den Objektport und beim Anwenden des Löschprotokolls (`SPEC-386`, `SPEC-441`, `
 `AuftragsunterbrechungTest` prüft Entzüge und Erweiterungen bei einer Sperre oder Löschvormerkung während der
 Bearbeitung, auch bei einer wiederholten Transaktion nach `CONFLICT`. Er vergleicht Aufträge, Paar, Konto, Audit und
 Zielaufrufe und prüft das Fortsetzen nach Ablauf der Lease einschließlich der Zählergrenzen sowie die Kennung der
-Anlage und das ausstehende Aktivieren. `StandCauseUpgradePlanTest` vergleicht die historischen Kontopositionen
-mit und ohne das Merkmal der Aktivierung.
+Anlage und das ausstehende Aktivieren. Wirkt der letzte Versuch schon vollständig, bleibt er bei der Übernahme und
+nach der Verifikation gezählt. `StandCauseUpgradePlanTest` vergleicht die historischen
+Kontopositionen mit und ohne das Merkmal der Aktivierung.
 · seit slice-788
 
 ## Testbindung des Transaktionsbudgets

@@ -260,6 +260,33 @@ class AuftragsunterbrechungTest : ProvisioningFixture() {
         assertEquals(ProvisioningLimits.MAX_READ_RETRIES, current().readRetries)
     }
 
+    /**
+     * @spec SPEC-119 Nr. 3 a) der wirksame letzte Versuch bleibt auch nach rein lesender Fortsetzung gezählt
+     * @spec SPEC-301 Nr. 6 a) (1) Unterbrechung vor dem Verifikationslesen oder vor dessen Commit
+     */
+    @ParameterizedTest
+    @EnumSource(Halt::class, names = ["NACH_SCHREIBEN", "VOR_ERGEBNIS"])
+    fun `der wirksame letzte Versuch bleibt bei Übernahme und Verifikation gezählt`(point: Halt) {
+        prepare(revoke = true)
+        val last = ProvisioningLimits.MAX_ATTEMPTS
+        budget(last - 1, 0)
+        stopAt(point) { change(TenantState.SUSPENDED) }
+        run.runProvisioning(tenant)
+        assertEquals(OrderState.IN_PROGRESS, current().state)
+        assertEquals(last, current().attempts)
+        assertTrue(roles().isEmpty())
+        assertEquals(2, target.writes)
+        target.afterWrite = {}
+        resume()
+        val claimed = mutableListOf<Int>()
+        target.onRead = { claimed += current().attempts }
+        run.runProvisioning(tenant)
+        assertEquals(OrderState.VERIFIED, current().state)
+        assertEquals(last, current().attempts)
+        assertEquals(listOf(last), claimed)
+        assertEquals(2, target.writes)
+    }
+
     /** @spec SPEC-301 Nr. 6 a) (1) letzter Versuch mit noch ausstehendem zweitem Entzug */
     @Test
     fun `nach der Sperre kann der letzte Versuch den zweiten Entzug nachholen`() {

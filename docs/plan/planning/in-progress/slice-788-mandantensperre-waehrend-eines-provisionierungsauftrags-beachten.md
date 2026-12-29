@@ -15,6 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung)
 
 **Berührte Spec-Stellen:** `SPEC-301` Nr. 1 f) und Nr. 6 a) · `SPEC-210` · `SPEC-119` Nr. 3 · `SPEC-057` (`SEC-31` (c))
+· `SPEC-483` (`attempts`)
 · `SPEC-253` Nr. 10 b) · `SPEC-319` Nr. 6 · `SPEC-386` Nr. 6 · `SPEC-402` Nr. 7 h) · `SPEC-542` Anm. 10 Nr. 7
 — gelesen, nicht geändert.
 
@@ -129,7 +130,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|---|---|
 | P11 | **laufender Versuch:** Sperre je (a) vor dem ersten Lesen, (b) nach dem Lesen, vor dem ersten schreibenden Aufruf, (c) zwischen zwei schreibenden Aufrufen, (d) nach dem letzten, vor dem Lesen danach, (e) nach diesem Lesen, vor dem Ergebnis; je `SUSPENDED` und `DELETION_PENDING`; auch (b) nach `CONFLICT` mit Aufheben noch vor der Rückgabe von `STOPPED`; dazu ein zweiter Auftrag derselben Gruppe; ein Entzug und eine Erweiterung | kein Zielaufruf, der nach dem Commit der Sperre freigegeben ist, `beforeWrite` ist `STOP`; Auftrag samt Zählern, Paar und Konto wie vor der Sperre, kein Ereignis; der zweite Auftrag wird nicht übernommen; nach dem Aufheben und Ablauf der Lease liest ein Worker zuerst, der Auftrag wird `VERIFIED`, jede Wirkung entsteht einmal | Unit; (b) und (c) E2E | je Stelle: Prüfung entfällt; Prüfung allein vor dem ersten schreibenden Aufruf; Ergebnis trotz Sperre geschrieben; die abgebrochene Freigabe bleibt nach `CONFLICT` maßgeblich |
 | P12 | Sperre, während die Antwort auf eine Anlage aussteht, an einem Ziel ohne Kennzeichen; dasselbe mit Active Directory | Kennung und `activationPending` stehen an Nachweis und Paar, der Auftrag ist unverändert; nach dem Aufheben genau ein Konto, als eigenes erkannt | Unit, E2E | Kennung verworfen; Auftrag mitgeschrieben |
-| P13 | `readRetries` auf der Höchstzahl, Sperre während der Lease vor dem ersten schreibenden Aufruf, Aufheben; eigener Lauf: `attempts` auf der Höchstzahl, Sperre zwischen zwei schreibenden Aufrufen eines Entzugs; Gegenlauf: Sperre begann und endete vor der Übernahme, dann Absturz | der Auftrag läuft weiter, `readRetries` unverändert; der Entzug wird danach `VERIFIED`, der zweite Entzug wirkt einmal; im Gegenlauf `QUARANTINED` mit `RETRIES_EXHAUSTED` | Unit | Ablauf zählt; der weitere Versuch entfällt; jede Sperre in `locks` zählt |
+| P13 | `readRetries` auf der Höchstzahl, Sperre während der Lease vor dem ersten schreibenden Aufruf, Aufheben; eigener Lauf: `attempts` auf der Höchstzahl, Sperre zwischen zwei schreibenden Aufrufen eines Entzugs; Sperre bei vollständig wirksamem letztem Versuch vor dem Lesen oder vor dessen Commit; Gegenlauf: Sperre begann und endete vor der Übernahme, dann Absturz | der Auftrag läuft weiter, `readRetries` unverändert; der Entzug wird danach `VERIFIED`, der zweite Entzug wirkt einmal; nach zwei wirksamen Entzügen bleibt der Versuch auch ohne weiteres Schreiben gezählt; im Gegenlauf `QUARANTINED` mit `RETRIES_EXHAUSTED` | Unit | Ablauf zählt; der weitere Versuch entfällt; Zähler bei der Übernahme gesenkt; jede Sperre in `locks` zählt |
 
 **Grenze, unvermeidbar:** Zwischen dem Commit von `beforeWrite` und dem Senden kann die Sperre festschreiben. Der Aufruf
 geht dann noch hinaus, regulär längstens Verbindungs- plus Anfragezeitgrenze nach der Freigabe; wie lange er wirken
@@ -145,6 +146,7 @@ P11 prüft deshalb Aufrufe, die nach dem Commit der Sperre freigegeben würden, 
 | `SPEC-301` Nr. 6 a) (1): laufender Versuch; `SPEC-301` Nr. 1 f), `SPEC-210`: Zählung | P11, P13 |
 | `SPEC-301` Nr. 6 a) (2): Beleg einer Anlage | P12 |
 | `SPEC-253` Nr. 10 b), `SPEC-319` Nr. 6: `activationPending` am verifizierten Konto | P12 |
+| `SPEC-119` Nr. 3 a), `SPEC-483`: Versuchszähler des erfolgreich abgeschlossenen Auftrags | P13 |
 | `SPEC-386` Nr. 6: Rechtezähler vor der Prüfung des Mandanten | P11 |
 | `SPEC-402` Nr. 7 h): historische Kontopositionen im Einrichtungsstand | `StandCauseUpgradePlanTest` |
 | `SPEC-301` Nr. 6 a) (3): Grenze | Ausnahme: hingenommen, unter der Matrix |

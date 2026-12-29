@@ -81,14 +81,16 @@ object OrderStateMachine {
     fun claim(order: ProvisioningOrder, now: Instant): ProvisioningOrder = claim(order, now, emptyList())
 
     /** Eine Sperre ab Beginn und vor Ende der Lease unterbricht auch den letzten Versuch (SPEC-301 Nr. 6 a)). */
+    internal fun interrupted(order: ProvisioningOrder, locks: List<TenantLock>): Boolean {
+        val until = order.leaseUntil ?: return false
+        return order.state == OrderState.IN_PROGRESS &&
+            locks.any { it.from >= until.minus(ProvisioningLimits.LEASE) && it.from < until }
+    }
+
     internal fun claim(order: ProvisioningOrder, now: Instant, locks: List<TenantLock>): ProvisioningOrder {
         require(isDue(order, now)) { "Auftrag ist nicht fällig" }
         val expired = order.state == OrderState.IN_PROGRESS
-        val until = order.leaseUntil
-        val interrupted = expired && until != null &&
-            locks.any { it.from >= until.minus(ProvisioningLimits.LEASE) && it.from < until }
-        val retryLast = interrupted && order.outcomeUnknown && order.attempts == ProvisioningLimits.MAX_ATTEMPTS
-        val counts = expired && !interrupted && !order.outcomeUnknown
+        val counts = expired && !order.outcomeUnknown && !interrupted(order, locks)
         val readRetries = if (counts) order.readRetries + 1 else order.readRetries
         if (readRetries > ProvisioningLimits.MAX_READ_RETRIES) {
             return quarantine(order, RETRIES_EXHAUSTED, null).copy(readRetries = readRetries)
@@ -100,7 +102,6 @@ object OrderStateMachine {
         val leaseUntil = now.plus(ProvisioningLimits.LEASE)
         return order.copy(
             state = state,
-            attempts = if (retryLast) order.attempts - 1 else order.attempts,
             readRetries = readRetries,
             leaseVersion = order.leaseVersion + 1,
             leaseUntil = leaseUntil,
@@ -181,9 +182,11 @@ object OrderStateMachine {
     /**
      * Vor dem ersten schreibenden Aufruf eines Versuchs: der Versuch zählt, der Ausgang ist bis zum Lesen unbekannt.
      */
-    fun writeStarted(order: ProvisioningOrder): ProvisioningOrder = order.copy(
+    fun writeStarted(order: ProvisioningOrder): ProvisioningOrder = writeStarted(order, retryLast = false)
+
+    internal fun writeStarted(order: ProvisioningOrder, retryLast: Boolean): ProvisioningOrder = order.copy(
         state = OrderState.IN_PROGRESS,
-        attempts = order.attempts + 1,
+        attempts = if (retryLast) order.attempts else order.attempts + 1,
         outcomeUnknown = true,
         version = order.version + 1,
     )
