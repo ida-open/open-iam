@@ -60,7 +60,8 @@ ohne Treffer.
   [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md); der Prozess hält allein Treffer und
   `decisionId`.
 - Keine Stände der Vorschau und kein Modell an `END_ASSIGNMENT` —
-  [slice-789](../open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md); dafür ändern sich zwei Port-Verträge.
+  [slice-789](../open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md);
+  dafür ändern sich zwei Port-Verträge.
 - Keine Validierungen — [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
   [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) haben sie gebaut.
 - Den mittelbaren Pfad über ein berechnetes Attribut prüft
@@ -214,9 +215,11 @@ Zusammenführung vor dem Merge. §7 nennt den Stand und die Ergebnisse einschlie
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.
 
-**Berührung:** [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md) ändert `RulePackage.kt`, `RuleChecker.kt`
+**Berührung:** [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md)
+ändert `RulePackage.kt`, `RuleChecker.kt`
 und `ProcessStepEvaluation.kt` ebenso; er ist weder Vorgänger noch Nachfolger und läuft nicht daneben.
-[slice-789](../open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) ist ebenso kein Nachfolger: Wer als
+[slice-789](../open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md)
+ist ebenso kein Nachfolger: Wer als
 Zweiter auf `main` geht, führt in `AssignmentGate.kt` die Einträge des Kontexts und des Wächters zusammen, geordnet nach
 `SPEC-123`.
 

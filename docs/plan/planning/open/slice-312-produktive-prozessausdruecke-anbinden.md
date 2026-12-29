@@ -44,7 +44,8 @@ zutraf. Der Wert ist geprüft, folgt dem gewählten Kandidaten und trägt die Ur
 
 - Kein `result` in Parametern einer Activity — [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md)
   nutzt denselben Leser und dieselbe Auswertung.
-- Keine Regel mit `REQUEST_ACTION` — [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+- Keine Regel mit `REQUEST_ACTION` —
+  [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 - Kein Vergleich pseudonymisierter Attribute im Feld —
   [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
   Die Abweisung unzulässiger Verwendung

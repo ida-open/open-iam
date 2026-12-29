@@ -38,7 +38,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Vorteile geprüft hat, auch wenn es die Änderung abweist.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-303-plan-review.md), F-2): aus
-[slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md). Dafür ändern sich zwei Port-Verträge.
+[slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+Dafür ändern sich zwei Port-Verträge.
 
 **Ist:** Vorschau und Wächter geben die ausgewerteten Stände nicht zurück. Objektbefehle leiten das Modell aus Code
 und Handelnden ab; `END_ASSIGNMENT` und die Neuberechnung nennen es nicht.
@@ -154,7 +155,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [Planreview](../../../reviews/2026-12-25-slice-789-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-434.
 
-**Berührung:** [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) ist kein Vorgänger. Wer
+**Berührung:** [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
+ist kein Vorgänger. Wer
 als Zweiter auf `main` geht, führt in `AssignmentGate.kt` die Einträge des Kontexts und des Wächters zusammen, geordnet
 nach `SPEC-123`.
 
