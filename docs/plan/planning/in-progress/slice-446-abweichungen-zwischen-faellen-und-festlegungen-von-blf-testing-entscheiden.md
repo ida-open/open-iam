@@ -24,7 +24,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-443` Nr. 7 · `SPEC-357` Nr. 2 · `SPEC-336` Nr. 4 · `SPEC-087` · `SPEC-236` Nr. 5 mit
 der Zeile `PSEUDONYMIZATION_UNAVAILABLE` in `SPEC-120` und `SPEC-235` Nr. 4 · `SPEC-440` Nr. 6 i) · `SPEC-455` Nr. 7 ·
-`SPEC-429` Nr. 11 i) mit `SPEC-299` Nr. 2 c) · `SPEC-388` Nr. 1 e) (2) mit `SPEC-424` Nr. 4 und `SPEC-315` Nr. 6 ·
+`SPEC-429` Nr. 11 und 14 b) · `SPEC-299` Nr. 2 c) und d) · `SPEC-450` Nr. 10 ·
+`SPEC-388` Nr. 1 e) (2) mit `SPEC-424` Nr. 4 und `SPEC-315` Nr. 6 ·
 `SPEC-454` Nr. 12 f) · `SPEC-304` Nr. 1 · `SPEC-386` Nr. 4 c) · `SPEC-081` · `SPEC-542` Anm. 10 · `SPEC-041` d).
 
 **Verantwortlich:** Codex (slice-446)
@@ -125,6 +126,7 @@ eine Entscheidung, weil keiner dieser Slices die Spezifikation entscheidet.
    bestanden“) und `SPEC-299` Nr. 2 c) für den Teilvermerk.
    **Festgelegt** (slice-558 §3, F74, 2026-12-18) in `SPEC-299` Nr. 2 c): `teil` steht allein in den zwei
    genannten Bedingungen; ein Fall, der seine ganze Zeile prüft, und ein nicht ausführbarer Fall führen keines.
+   Ein teilweise geprüfter Fall nennt auch bei einem Vertragsbruch den ausgelassenen Teil.
 9. **Ende der Vormerkung in `planned`:** `AccessSourcesContractTest` (`open-iam-access`) prüft die
    Vormerkungsquelle zu einem übergebenen Zeitpunkt. `PRS-CT-01` prüft Zustand und Ende im selben Mandanten.
    **Festgelegt** (slice-558 §3, F48, 2026-12-18) in `SPEC-388` Nr. 1 e) (2). `planned` nimmt `at`; es rufen allein
@@ -215,6 +217,16 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/` (`Basiskomposition.kt`) | update | Bei Nr. 9 entfällt die Uhr am Konstruktor von `RecordPlannedAccess`. Vor dem Review läuft zusätzlich `make e2e-embedded`. |
 | `ContractReport.kt`, Aufbauten und Ausfallfälle von Schlüssel-, Tresor-, Rollen-, Archiv-, Prozess- und Observability-Ports | update | Nr. 4 und 8, Ausfall vor Nachprobe aufheben, Fehler des Aufbaus trennen, `ERROR` ohne `teil` |
 | `docs/user/eigenen-adapter-schreiben.md`, `harness/README.md`, `harness/sensors/` | update | Öffentliche Verträge und Läufe nachziehen |
+
+**Nacharbeit zum [Review](../../../reviews/2026-12-29-slice-446.md) vom 2026-12-29.** Für Nr. 4 und 8 prüfen die
+Fälle auch den abweichenden Adapter und die gestörte Testinstanz. Die Signaturen bleiben gleich.
+
+| Befund und Dateien | Erwartung im Unit-Test | Rote Mutation |
+|---|---|---|
+| F-1 · `ObservabilityContract.kt`, `EngineContractsTest.kt` | `SPEC-087`, `SPEC-455` Nr. 7 · Export im Fall und im Hintergrund sowie Kontextmittel ergeben bei Ausnahme `ERROR`, der Fehler im Adapterblock ergibt `FAIL` | Export oder Kontextmittel ungeschützt, Exportfehler zum Orakelbruch machen, Block als Mittel einstufen |
+| F-2 · `ProvisioningTargetContract.kt`, `MemoryProvisioningTarget.kt`, `ProvisioningTargetCapabilityTest.kt` | `SPEC-299` Nr. 2 d) (1) · Ziel nach `TGT-CT-01` wieder lesbar, auch nach Orakelbruch | Lesefehler bestehen lassen |
+| F-2 · `MessagingContract.kt`, `MemoryBroker.kt`, `EngineContractsTest.kt` | `SPEC-299` Nr. 2 d) (1), `SPEC-429` Nr. 11 · vor der Nachprobe laufen die angehaltenen Knoten und Verbraucher, die Ziele sind lesbar und wiederhergestellt. Der dauerhaft entfernte Knoten bleibt entfernt. | Knoten, Verbraucher, Leserecht oder Ziel nicht wiederherstellen |
+| F-3 · `ContractCases.kt`, `EngineContractsTest.kt` | `SPEC-299` Nr. 2 c), `SPEC-429` Nr. 14 b) · bei fehlerhafter Annahme von `REQUIRED` ist `MSG-CT-10` ein `FAIL` mit dynamischem Teilvermerk | dynamischen Vermerk auf bestandene Fälle beschränken |
 
 **Bestandsabgleich vor Code.** `AccessSourcesContractDurchstichTest` führt den Katalog der Verantwortungsquelle.
 Der einzige direkte Durchstich von `planned` ist in `AccessReadDurchstichTest`. `MessagingContract.run` wird im
