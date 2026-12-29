@@ -41,14 +41,14 @@ ab und übernimmt nichts daraus.
 Folgepflicht. Es gibt noch kein Release.
 
 **Warum ein eigener Slice:** Die Prüfung liegt allein in `blf-security` und wirkt ohne den IAM-Teil. Die Schutzlage baut
-[slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), die Anbindung in der
+[slice-563](../done/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), die Anbindung in der
 Komposition
 [slice-603](../open/slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Schreiben der Schutzlage —
-  [slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md).
+  [slice-563](../done/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md).
 - Kein produktives Entfernen in der Referenzkomposition und kein Lauf von `CAU-E2E-21` oder `BES-E2E-009` —
   [slice-603](../open/slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md).
 - Keine Prüfung, ob die angegebene Person stimmt oder eine Identität hat —
