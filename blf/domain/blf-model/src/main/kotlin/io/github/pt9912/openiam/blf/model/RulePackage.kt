@@ -45,10 +45,11 @@ data class Rule(val ruleId: String, val typeId: String, val effect: Effect, val 
 /**
  * Auslöser einer Definition mit dem aus Angabe oder Ereignistyp ermittelten Objekttyp (SPEC-462 Nr. 2). [typeId] fehlt
  * bei `RelationChanged.v2`; dort ist der Objekttyp der Quelltyp von [relationTypeId], ohne diese Angabe steht er nicht
- * fest.
+ * fest. [implicitType] ist wahr, wenn allein der feste Typ des Ereignisses [typeId] bestimmt.
  */
 data class Trigger @JvmOverloads constructor(
     val eventType: String, val typeId: String?, val change: String?, val relationTypeId: String? = null,
+    val implicitType: Boolean = false,
 )
 
 /** Schritt einer Definition (SPEC-462); `next` fehlt, wenn der nächste der Liste folgt. */
@@ -121,9 +122,8 @@ class ReadPackage(val content: RulePackage, val canonical: String, val digest: S
  * `processDefinition`. Der gebundene Prozesskern liefert Ereignistypen und Befehlsfelder zur Prüfung (SPEC-457).
  *
  * Grenze: `segregationRules` und `policyModel`, die Wirkung `REQUEST_ACTION`, `when` außer bei `DECIDE` und `REJECT`,
- * Literaltypen außerhalb der geschlossenen Menge, die Funktionen außer [OPERATIONS], Auslöser außer `ObjectChanged.v2`,
- * `RelationChanged.v2` und `RoleAssignmentChanged.v1` sowie deklarierten Typen, der Schritt `INVOKE_ACTIVITY` sowie
- * Befehle außerhalb der Deklarationen oder mit `validFrom` oder `validTo` weisen das Lesen ab,
+ * Literaltypen außerhalb der geschlossenen Menge, die Funktionen außer [OPERATIONS], der Schritt `INVOKE_ACTIVITY`
+ * sowie Befehle außerhalb der Deklarationen oder mit `validFrom` oder `validTo` weisen das Lesen ab,
  * unter einem Auslöser `ObjectChanged.v2` auch ein Befehl, dessen Deklaration nicht `candidate` ist (SPEC-401 Nr. 3
  * b)).
  */
@@ -618,9 +618,9 @@ object RulePackageReader {
         return when (val type = str(trigger, "eventType", triggerPath)) {
             OBJECT_CHANGED -> objectChangedTrigger(trigger, triggerPath)
             RELATION_CHANGED -> relationChangedTrigger(trigger, triggerPath)
-            ROLE_ASSIGNMENT_CHANGED -> roleAssignmentTrigger(trigger, triggerPath, declarations)
-            else -> declaredTrigger(trigger, triggerPath, type, declarations,
-                trigger["typeId"]?.let { strValue(it, "$triggerPath.typeId") })
+            else -> FrameworkEvent.of(type)?.let { frameworkTrigger(trigger, triggerPath, it, declarations) }
+                ?: declaredTrigger(trigger, triggerPath, type, declarations,
+                    trigger["typeId"]?.let { strValue(it, "$triggerPath.typeId") })
         }
     }
 
@@ -643,18 +643,18 @@ object RulePackageReader {
         return Trigger(RELATION_CHANGED, null, change, relationTypeId)
     }
 
-    private fun roleAssignmentTrigger(
-        fields: Map<String, JsonValue>, path: String, declarations: ProcessDeclarations?,
+    private fun frameworkTrigger(
+        fields: Map<String, JsonValue>, path: String, event: FrameworkEvent, declarations: ProcessDeclarations?,
     ): Trigger {
         known(fields, setOf("eventType", "typeId"), path)
-        if (declarations != null && !declarations.emitsFrameworkEvent(ROLE_ASSIGNMENT_CHANGED)) {
+        if (declarations != null && !declarations.emitsFrameworkEvent(event.type)) {
             throw PackageFormatException("$path.eventType", "Erzeugermodul ist nicht eingebunden")
         }
-        val typeId = fields["typeId"]?.let { strValue(it, "$path.typeId") } ?: ROLE_ASSIGNMENT_SUBJECT_TYPE
-        if (typeId != ROLE_ASSIGNMENT_SUBJECT_TYPE) {
-            throw PackageFormatException("$path.typeId", "erwartet $ROLE_ASSIGNMENT_SUBJECT_TYPE")
+        val filter = fields["typeId"]?.let { strValue(it, "$path.typeId") }
+        if (filter != null && filter != event.subjectType) {
+            throw PackageFormatException("$path.typeId", "kein passender Objekttyp")
         }
-        return Trigger(ROLE_ASSIGNMENT_CHANGED, typeId, change = null)
+        return Trigger(event.type, event.subjectType, null, implicitType = filter == null && event.subjectType != null)
     }
 
     /** Jeder Sprung des Schritts [step] an Stelle [index] nennt einen späteren Schritt oder `END`. */
@@ -716,7 +716,10 @@ object RulePackageReader {
         val type = str(fields, "eventType", path)
         val change = fields["change"]?.let { strValue(it, "$path.change") }
         val hasChange = type == OBJECT_CHANGED || type == RELATION_CHANGED
-        if (type.isBlank() || (!hasChange && declarations?.eventTypes?.none { it.type == type } == true)) {
+        val framework = FrameworkEvent.of(type) != null
+        if (type.isBlank() || (!hasChange && declarations?.eventTypes?.none {
+                it.type == type && it.declared != framework
+            } == true)) {
             throw PackageFormatException("$path.eventType", "unbekannter Ereignistyp")
         }
         if (change != null && (!hasChange || change !in CHANGES || (type != OBJECT_CHANGED && change == "UPDATED"))) {

@@ -2,6 +2,11 @@
 
 ## Vertrag
 
+`ArchivwiederanwendungPostgresTest` prüft den Beginn auf `AccessGrantChanged.v1` bei der Wiederanwendung des
+Löscharchivs. Er vergleicht Identität, Urheber und Transaktion der Instanz mit der Outbox-Zeile und prüft nach
+dem Start die Befehlswirkung und den Abschluss. Ohne Governance weist die Übergabe den Auslöser und das Warten
+auf `AccessRequestChanged.v1` ab. Die Broker-Fälle prüfen das Abonnement des Prozesskerns.
+
 `CatchupScenarioDurchstichTest` fährt E2E-042 aus dem Fixture mit PostgreSQL und Broker-Double. Er prüft
 je einen Befehl pro Lauf zwischen Pause und Wiederaufnahme. Er belegt Wertänderung und Relationsentzug
 mit und ohne gespeicherte Zeile, das Leserecht,

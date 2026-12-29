@@ -171,7 +171,7 @@ class KompositionsStartTest {
         val coreTypes = setOf("ObjectChanged.v2", "RelationChanged.v2")
         val expected = mapOf(
             "blf_broker-start_recalculation" to coreTypes,
-            "blf_broker-start_process" to (coreTypes + "RoleAssignmentChanged.v1"),
+            "blf_broker-start_process" to (coreTypes + IAM_PROCESS_EVENTS),
         )
 
         for (durability in listOf(Durability.REQUIRED, Durability.DEVIATION)) assertBrokerBinding(durability, expected)
@@ -531,3 +531,9 @@ class KompositionsStartTest {
         }
     }
 }
+
+/** Ereignisse von Access und Identity in der Basiskomposition (SPEC-465 Nr. 4). */
+val IAM_PROCESS_EVENTS = setOf(
+    "RoleAssignmentChanged.v1", "RoleChanged.v1", "AccessOfferChanged.v1", "AccessGrantChanged.v1",
+    "IdentityLifecycleChanged.v1", "ServiceIdentityResponsibilityLost.v1", "SourceRunHeld.v1",
+)

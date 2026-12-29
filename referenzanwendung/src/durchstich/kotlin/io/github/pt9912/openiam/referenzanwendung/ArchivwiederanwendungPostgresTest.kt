@@ -1,8 +1,11 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.MarkEntry
@@ -27,6 +30,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
 import io.github.pt9912.openiam.blf.policy.Grant
+import io.github.pt9912.openiam.blf.process.StepOutcome
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import java.nio.file.Path
 import java.sql.DriverManager
@@ -40,13 +44,14 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.assertThrows
 
 
 /** Wiederanwendung von Vermerken und Löschungen der Ablage beim Start, geprüft am Bestand in PostgreSQL. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ArchivwiederanwendungPostgresTest {
     private val now = Instant.parse("2099-12-11T00:00:00Z")
-    private val tenants = Mandanten(6)
+    private val tenants = Mandanten(9)
     private val keys = PgLookupKeys()
     private val registry = Basiskomposition.registry(listOf(PrincipalReadTestTypes), "referenzanwendung")
     private val records = PostgresRecordStore()
@@ -261,6 +266,97 @@ class ArchivwiederanwendungPostgresTest {
         val foreign = access.stored(access.other, access.scheduled).fields
         assertEquals(TypedValue.Text("SCHEDULED"), foreign["state"])
         assertEquals(TypedValue.Integer(1), foreign["version"])
+    }
+
+    /**
+     * @spec SPEC-465 Nr. 4
+     * @spec SPEC-005 Nr. 5 b)
+     */
+    @Test
+    fun `ohne Governance scheitert die Übergabe am Ereignistyp von Auslöser und Warten`() {
+        val tenant = tenant()
+        val type = "AccessRequestChanged.v1"
+        val binding = Basiskomposition.PROZESS_DEKLARATIONEN
+        val signing = Freigabe(deklarationen = binding.copy(
+            eventTypes = binding.eventTypes + EventTypeDeclaration(type, declared = false),
+        ))
+        app.allowlistPort.apply(TransactionScope.Tenant(tenant), signing.eintraege)
+        for ((trigger, waitFor, field) in listOf(
+            Triple(type, "ObjectChanged.v2", "trigger"),
+            Triple("RelationChanged.v2", type, "steps[0]"),
+        )) {
+            val file = """{"formatVersion":"1","packageId":"probe","version":"1","processes":[{"id":"lauf",
+                "trigger":{"eventType":"$trigger"},"steps":[{"stepId":"warten","type":"WAIT_FOR_EVENT",
+                "eventType":"$waitFor","timeoutSeconds":"60"}]}]}""".toByteArray()
+            val proof = signing.nachweis(tenant, file)
+            val failure = assertThrows<BlfException> { app.rules.submit(context(tenant), file, proof) }
+            assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, failure.code)
+            assertTrue(failure.message.orEmpty().contains("$.processes[0].$field.eventType"), failure.message)
+        }
+    }
+
+    /**
+     * @spec SPEC-440 Nr. 6 h) Anlage im Commit der Outbox
+     * @spec SPEC-465 Nr. 4 Auslöser AccessGrantChanged.v1
+     * @spec SPEC-124 Instanz mit den Urhebern der Zeile
+     */
+    @Test
+    fun `die archivierte Löschung startet pro Zugriff eine Instanz an der Identität`(@TempDir work: Path) {
+        val access = Zugriffe(tenant(), tenant())
+        val tenant = access.tenant
+        val signing = Freigabe()
+        app.allowlistPort.apply(TransactionScope.Tenant(tenant), signing.eintraege)
+        val file = """{"formatVersion":"1","packageId":"archiv","version":"1","schemaRefs":["identity"],
+            "processes":[{"id":"vermerk","trigger":{"eventType":"AccessGrantChanged.v1"},"steps":[
+              {"stepId":"setzen","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+                "typeId":{"op":"literal","type":"TEXT","value":"identity"},
+                "objectId":{"op":"attr","source":"resource","name":"${'$'}id"},
+                "properties":{"x_department":{"op":"literal","type":"TEXT","value":"geprüft"}}}}]}]}""".toByteArray()
+        val stand = app.rules.submit(context(tenant), file, signing.nachweis(tenant, file)).stand
+        app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
+
+        ArchivePostgresFixture(work.resolve("process-archive")).use { archive ->
+            val checked = archive.archive()
+            checked.append(DeletionEntry(tenant, access.target, now))
+            Basiskomposition({ DriverManager.getConnection(url) }, clock = Clock { now }, registry = registry,
+                identityLookupKeys = keys, identityDeletionArchive = checked, identityMarkArchive = checked).use { ready ->
+                access.assertEnded()
+                verifyInstances(access, "RUNNING")
+                val steps = ready.processes.claim(tenant)
+                assertEquals(2, steps.size)
+                steps.forEach { assertEquals(StepOutcome.STEPPED, ready.processes.step(it)) }
+                verifyInstances(access, "COMPLETED")
+                for (id in access.identities) {
+                    val updated = tx(tenant) { PostgresRegisteredObjectStore(registry.snapshots)
+                        .find(it, tenant, "identity", id, false) }
+                    assertEquals(TypedValue.Text("geprüft"), updated?.properties?.get("x_department"))
+                }
+            }
+        }
+    }
+
+    private fun verifyInstances(access: Zugriffe, status: String) {
+        val query = """SELECT o.aggregate_id, p.subject_id, o.causes, p.causes, p.status, o.xmin = p.xmin
+            FROM blf_process_instance p JOIN blf_outbox o ON p.tenant_id = o.tenant_id
+            AND p.trigger_event_id = o.event_id WHERE p.tenant_id = ? AND o.type = 'AccessGrantChanged.v1'"""
+        val expected = mapOf(access.active to access.identities.first(), access.scheduled to access.identities.last())
+        DriverManager.getConnection(url).use { connection ->
+            connection.prepareStatement(query).use { statement ->
+                statement.setString(1, access.tenant.value)
+                statement.executeQuery().use { rows ->
+                    val remaining = expected.toMutableMap()
+                    while (rows.next()) {
+                        assertEquals(remaining.remove(UUID.fromString(rows.getString(1))), UUID.fromString(rows.getString(2)))
+                        val causes = CauseSetCodec.read(rows.getString(3))
+                        assertTrue(causes.unknown)
+                        assertEquals(causes, CauseSetCodec.read(rows.getString(4)))
+                        assertEquals(status, rows.getString(5))
+                        if (status == "RUNNING") assertTrue(rows.getBoolean(6), "gemeinsamer Commit")
+                    }
+                    assertTrue(remaining.isEmpty(), "fehlende Instanzen $remaining")
+                }
+            }
+        }
     }
 
     private fun tenant(): TenantId = tenants.next().also { tenant ->

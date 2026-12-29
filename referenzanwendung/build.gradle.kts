@@ -186,3 +186,27 @@ tasks.withType<Test>().configureEach {
     inputs.files(manifestRuntimeClasspath).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("openiam.manifest.runtimeClasspath", manifestRuntimeClasspath.asPath)
 }
+
+// SPEC-513 Anm. 6 Nr. 3 nimmt die Spezifikation vom Stempel aus. Der Abgleich läuft in jeder JVM-Matrix.
+val eventTableTest = "io.github.pt9912.openiam.referenzanwendung.FrameworkEventTableTest"
+val eventSpecification = rootProject.layout.projectDirectory.file("spec/specification.md")
+val unitNames = tasks.withType<Test>().names.filter { it.matches(Regex("test|testJdk[0-9]+")) }
+unitNames.forEach { unit ->
+    val stamped = tasks.named<Test>(unit) { filter.excludeTestsMatching(eventTableTest) }
+    val comparison = tasks.register<Test>("eventTable" + unit.replaceFirstChar { it.uppercase() }) {
+        group = "verification"
+        dependsOn(tasks.named("testClasses"))
+        testClassesDirs = sourceSets.test.get().output.classesDirs
+        classpath = sourceSets.test.get().runtimeClasspath
+        javaLauncher.set(stamped.get().javaLauncher)
+        systemProperty("openiam.jvm.test", stamped.get().systemProperties.getValue("openiam.jvm.test")!!)
+        filter.includeTestsMatching(eventTableTest)
+        inputs.file(eventSpecification)
+        doFirst {
+            check(eventSpecification.asFile in inputs.files) { "spec/specification.md fehlt als Eingang von $name" }
+        }
+        systemProperty("openiam.eventSpecification", eventSpecification.asFile.absolutePath)
+        systemProperty("junit.jupiter.execution.timeout.default", "2m")
+    }
+    tasks.named("jvmMatrixTest") { dependsOn(comparison) }
+}

@@ -16,6 +16,15 @@ Aufnahme, Berichte und Wiederverwendung regeln `SPEC-024`, `SPEC-542` Anm. 10 un
 Die Messdateien für [Coverage](coverage-check.md) und die Herkunft für [Spec-Abdeckung](spec-abdeckung.md)
 entstehen im selben Lauf. Die Referenzanwendung übersetzt auch den getrennten Statusdienst des Messarchivs.
 
+## Ereignistypen des Frameworks
+
+Die Unit-Fälle in `blf-model-tests`, `blf-rules` und `blf-testing` prüfen Erzeugerbindung, Typfilter,
+`schemaRefs`, Zugriffe auf das auslösende Objekt, dessen Ableitung aus der Outbox und fehlerhafte Kennungen.
+Bei Ereignissen ohne Objekt prüfen sie den Literalbefehl und das gesendete Ereignis.
+`FrameworkEventTableTest` vergleicht die Namen aus `SPEC-465` Nr. 4 mit Reader, Deklarationsprüfung und
+den IAM-Ereignissen der Basiskomposition. Er läuft für jede Test-JDK im eigenen Gradle-Task der
+Referenzanwendung mit der Spezifikation als Eingang, auch wenn die Testeinheit einen gültigen Stempel hat.
+
 ## Vollständige Einzelschreiberprüfung
 
 `blf-testing:writerFitness` läuft in der JVM-Matrix stets ungestempelt. Die Eingabebindung liest je Modul

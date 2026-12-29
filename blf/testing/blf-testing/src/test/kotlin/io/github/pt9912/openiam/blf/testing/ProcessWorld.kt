@@ -86,13 +86,15 @@ import kotlin.random.Random
  * Mandanten, Zähler und Befehlsablage aus [SatzWelt]. Lokal sind Katalog, Schrittauswertung, Ports der Standwahl,
  * aufgezeichnetes Audit und der Handler `ASSIGN_ROLE`, Ports ohne Vertragsfälle. Die Uhr steht auf [START] plus
  * [offset]. [handlers] stehen neben `ASSIGN_ROLE`; das Feld ihres Schritts nennt [commandFields] je `stepId`, sein Wert
- * ist das auslösende Objekt. Ereignisse des Kerns der Typen [eventTypes] schreibt `OutboxEventWriter` nach [outbox]; er
+ * ist das auslösende Objekt. [literalFields] stellt stattdessen die Felder von `ASSIGN_ROLE` als Literale.
+ * Ereignisse des Kerns der Typen [eventTypes] schreibt `OutboxEventWriter` nach [outbox]; er
  * startet Prozesse in derselben Transaktion. [objects] ist die Objektlesung dafür.
  */
 internal class ProcessWorld(
     private val handlers: List<ProcessCandidateCommandHandler> = emptyList(),
     private val commandFields: Map<String, String> = emptyMap(),
     private val eventTypes: List<EventTypeDeclaration> = emptyList(),
+    private val literalFields: Map<String, UUID> = emptyMap(),
 ) {
     val satz = SatzWelt()
     var offset: Duration = Duration.ZERO
@@ -111,7 +113,9 @@ internal class ProcessWorld(
     val assigned = mutableListOf<Pair<TenantId, UUID>>()
     private val assign = object : ProcessCandidateCommandHandler {
         override val commandType = "ASSIGN_ROLE"
-        override val fields = listOf(FieldDeclaration("identityId", AttributeType.UUID, required = true))
+        override val fields = literalFields.keys.ifEmpty { setOf("identityId") }.map {
+            FieldDeclaration(it, AttributeType.UUID, required = true)
+        }
 
         override fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>):
             CommandResult {
@@ -195,7 +199,7 @@ internal class ProcessWorld(
     var evaluationFailure: RuntimeException? = null
 
     /**
-     * `EVALUATE_RULE` trifft zu; `APPLY_COMMAND` erhält das auslösende Objekt als `identityId`; mit [evaluationFails]
+     * `EVALUATE_RULE` trifft zu. `APPLY_COMMAND` erhält das Literal oder das auslösende Objekt. Mit [evaluationFails]
      * scheitert die Auswertung.
      */
     private val evaluation = object : StepCauseEvaluation {
@@ -235,7 +239,7 @@ internal class ProcessWorld(
         val rule = (furtherRules[stepId] ?: ruleReads)
             ?.let { ExpressionReadCauses(StandReadContribution.Causes(it)) } ?: none
         return if (stepId == "check" || stepId in furtherRules) StepReadCauses(subject, rule) else StepReadCauses(
-            subject, fields = mapOf(commandField(stepId) to none),
+            subject, fields = literalFields.keys.ifEmpty { setOf(commandField(stepId)) }.associateWith { none },
         )
     }
 
@@ -252,8 +256,8 @@ internal class ProcessWorld(
 
         return when (stepId) {
             "check", in furtherRules -> StepInputs(ruleMatches, UUID(0, 1), emptyMap())
-            else -> StepInputs(null, null,
-                mapOf(commandField(stepId) to TypedValue.Text(checkNotNull(subjectId).toString())))
+            else -> StepInputs(null, null, literalFields.ifEmpty { mapOf(commandField(stepId) to checkNotNull(subjectId)) }
+                .mapValues { TypedValue.Text(it.value.toString()) })
         }
     }
 
