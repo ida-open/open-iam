@@ -241,6 +241,21 @@ bereits den Aufruf des Mittels. Auch `refusesPublish` in `MessagingContract.kt` 
 | `MSG-CT-10` · Leserecht entzogen | Ziele lesbar | Leserecht vor dem Block entziehen |
 | `MSG-CT-13` · zweiter Knoten angehalten | Beide angehaltenen Knoten laufen | Knoten vor dem Block anhalten |
 
+**Nacharbeit zur [Verifikation](../../../reviews/2026-12-29-slice-446-verifikation.md) V-1.** Nr. 4 und 8 prüfen
+die Einstufung am öffentlichen Einstieg der betroffenen Kataloge. Nach `SPEC-087` erhält eine unerwartete
+Adapterausnahme `FAIL` mit Klasse und Meldung. Eine gescheiterte Transaktion mit `UNAVAILABLE` oder
+`OUTCOME_UNKNOWN` und ein Fehler des Mittels ergeben `ERROR` ohne Teilvermerk (`SPEC-299` Nr. 2 c)).
+Die Unit-Fälle in `EngineContractsTest.kt` und `AdapterFailureTest.kt` laufen zur Gegenprobe mit den bisherigen
+Verträgen im getrennten Arbeitsbaum. `MemoryContracts.kt` lässt die Kontrolle des Schreibzählers ersetzen.
+
+| Vertrag und Fall | Erwartung | Rote Mutation |
+|---|---|---|
+| `MessagingContract.kt` · `MSG-CT-10`, `-12`, `-13`, `-14` | `verify` mit unerwarteter Ausnahme ergibt das Urteil nach Nr. 4. Bei `FAIL` behält `-10` den Teilvermerk. | Ausnahme als fehlendes Ergebnis melden |
+| `MessagingContract.kt` · `MSG-CT-02`, `-13` | Gewöhnlicher Laufzeitfehler bei `publish` erfüllt das Orakel. Andere Ausnahmen und Ausfälle der Transaktion erreichen den Bericht. | Nur den Typ `RuntimeException` prüfen |
+| `ObservabilityContract.kt` · `OBS-CT-04` | Der Bericht unterscheidet beim zweiten Abmelden den Fehler des Adapters von einer gestörten Transaktion. | Nur den Erfolg der Abmeldung prüfen |
+| `IdentitySourceContract.kt`, `IamCaseHelpers.kt` · `SRC-CT-02`, `-03`, `-04` | Die leere Grundmenge und das gestörte Lesen verlangen den fachlichen Code. Bei `fieldKeys` bleibt ein Fehler des ersten Aufrufs sichtbar. | Transaktionsfehler als falschen Code oder instabile Schlüssel melden |
+| `ProvisioningTargetContract.kt` · `TGT-CT-06` | Verlust der Antwort erlaubt die Wiederholung. Fehler beim Lesen des Schreibzählers und Transaktionsausfälle ergeben `ERROR`. | Jede Ausnahme als verlorene Antwort behandeln |
+
 **Bestandsabgleich vor Code.** `AccessSourcesContractDurchstichTest` führt den Katalog der Verantwortungsquelle.
 Der einzige direkte Durchstich von `planned` ist in `AccessReadDurchstichTest`. `MessagingContract.run` wird im
 Bestand mit `MemoryBroker` aufgerufen. Die Integration mit realem Ziel läuft über `KeycloakZiel`.
