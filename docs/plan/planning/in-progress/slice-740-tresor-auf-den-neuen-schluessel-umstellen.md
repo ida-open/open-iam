@@ -51,8 +51,8 @@ gehört bei der Umstellung zu C8, C10 und M1. Die Rückführung über den Port l
 - Nicht die Rückführung über `ReidentificationPort` nach dem Lauf (`PSEUDO-E2E-009`, `-020`) —
   [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) folgt auf
   [slice-168](../done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) und auf diesen Slice.
-  Hier öffnet
-  `Pseudonymizer.reidentify` den Eintrag; wer von slice-279 und diesem Slice zuerst baut, legt die Funktion an.
+  Die Rückführung aus slice-279 prüft in `GrantVault.recoverOne` den Schlüssel auf Widerruf und
+  Kompromittierung. Der Lauf öffnet über denselben Provider mit eigener Schlüsselprüfung nach `SPEC-241` Nr. 2 b).
 - Nicht der Lauf über 501 Objekte (`PSEUDO-E2E-009`) —
   [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md).
   Der Typ seiner Fixture führt
@@ -118,20 +118,38 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-security/src/main/` · `…/security/pseudonym/` | update | Laufart `REKEY_VAULT` im Laufpfad aus slice-739 |
-| `…/security/pseudonym/`, Öffnen eines Tresoreintrags (`reidentify`, `SPEC-237` Nr. 5) | neu, wenn slice-279 es noch nicht gebaut hat | Der Lauf und C11 öffnen über dieselbe Funktion; slice-279 nutzt sie danach mit. Wer zuerst baut, legt sie an |
+| `…/security/pseudonym/`, `GrantVault` | lesen | Freigaben aus slice-279, abweichende Prüfung im Lauf |
+| `blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml` | update | `opened_count` nullbar an der Lauftabelle für das Ereignis je Lauf des Auftrags |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/`, `DdlFixtureQuellen.kt`, `NeutralesUpgradeIntegrationTest.kt`, `ddl/`, `docs/referenzanwendung/registry-text-upgrade.md` | update | Nachrüstung der Spalte am Bestand, Migrationspaar und erzeugte Stände |
 | `PseudonymVault` (`getForUpdate`, `reseal`), gemeinsame Bildung der Siegelung | lesen | gebaut mit [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) und slice-317 |
-| `PseudonymizationRunView` (`Reidentification.kt`), `AuditPseudonymizationRun` (`AuditIdentityChanges.kt`, beide `blf-api`) | update | Feld `unreadable`, darf fehlen; kein Driven Port ändert sich |
+| `PseudonymizationRunView` (`Reidentification.kt`), `PseudonymizationJobs.kt` | lesen | Sicht und `runView` führen `unreadable` bereits |
+| `AuditPseudonymizationRun` (`AuditIdentityChanges.kt`, `blf-api`) | update | Feld `unreadable`, darf fehlen; kein Driven Port ändert sich |
 | `AuditIdentitySupplement.kt` (`blf-model`) | update | `unreadable` schreiben und lesen; frühere Ereignisse ohne das Feld bleiben lesbar |
-| `tools/repo/ports/driving.tsv` und Signaturstand | update | `make port-signaturen-schreiben` |
-| `PseudonymizationRunScenarios.kt`, `MemoryPseudonymizationRuns.kt` (`blf-testing`), `AuditSupplementVectors.kt` (`blf-persistence-postgresql`, Integration) | update | neues Feld in Sicht und Ereignis |
+| Signaturstand des API-Moduls | update | `make port-signaturen-schreiben` |
+| `PseudonymizationRunScenarios.kt`, `MemoryPseudonymizationRuns.kt` (`blf-testing`), `AuditSupplementVectors.kt` (`blf-persistence-postgresql`, Integration) | update | Sicht behält den Zähler beim Fortsetzen, Ereignis mit und ohne das neue Feld |
 | `blf/core/blf-security/src/test/`, `blf/testing/blf-testing/src/test/` | neu | Unit-Zellen |
 | `referenzanwendung/src/durchstich/` | neu | E2E-Zellen mit zwei Instanzen und gesteuertem Provider |
 | `komposition/Basiskomposition.kt` (`referenzanwendung`) | update | Tresor und Provider am Laufpfad binden |
 | `tools/repo/process-proof/soll.tsv` | update | abgeleiteter Stand, falls sich die Komposition ändert |
 | `docs/user/pseudonymisierung.md` | update | Grenze entfernen; `total`, `unreadable` und ihre Folge |
-| `harness/README.md`, `harness/sensors/durchstich.md` | update | neue Fälle der Targets (`AGENTS.md` §4) |
+| `harness/README.md`, `harness/sensors/` (Test, Vertrag, Integration und Durchstich)` | update | neue Fälle der Targets (`AGENTS.md` §4) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
+
+**Abgleich mit dem Bestand.** `PseudonymizationJobs.ready` lässt allein die Löschung von Formen zu.
+`PurgeGroups.claim` zählt den Versuch bei der Übernahme. Die Rückgabe bei abweichendem aktivem Schlüssel
+kann dieselbe Zeile per Versionsvergleich zurückstellen. `processed` enthält auch Objekte ohne Wert, und
+ein Objekt kann zugleich lesbare und unlesbare Einträge haben. Die Gruppe schreibt daher zusätzlich
+`opened_count` für die seit dem Start oder der letzten Wiederaufnahme geöffneten Objekte mit dem Cursor fest.
+Nur dieser Zähler beginnt bei Wiederaufnahme erneut bei null. C3 und C7 prüfen die Grenze über Instanzwechsel
+und Wiederaufnahme hinweg. Die Nachrüstung prüft die Integration an einer vorhandenen Laufzeile, die ihren
+Fortschritt behält und noch keinen Zähler hat.
+
+**Benannt statt gebaut.** Die Grenze des Workers aus slice-739 entfällt mit allen drei Lieferpunkten.
+Die ausgeschlossenen Teile aus §1 (Regel, Freigabe über den Port, große Gruppe und REST) gehören keinem
+Lieferpunkt an. Den Wechsel stabiler Schlüssel belegt C8, den rückführbaren C3, C7 und C9 bis C11, die
+gleichzeitige Anlage C8 und C9, die Vernichtung nach dem Wechsel C11 und C19 sowie den fehlenden Schlüssel
+C10 und M1. Die Vertraulichkeit im Lauf belegen C7, C10 und C21.
 
 **Matrix nach Klassen.** Die Zellen sind im
 [Planreview](../../../reviews/2026-12-24-slice-739-740-plan-review.md) gelesen, C12 bis C20 im
@@ -174,7 +192,7 @@ M1 und M2 stammen aus dem ungeteilten slice-280. M1 trägt die Vorbedingung aus 
 | Satz | Ausgang |
 |---|---|
 | `SPEC-239` Nr. 7: Systemkontext, Klartext nur im Speicher der Gruppe, keine Ausgabe | C7, C10 (Scanner) |
-| Nr. 7 a): keine Freigabe je Objekt; kein anderer Lauf öffnet einen Eintrag | C3; Probe: Review am Aufrufer von `reidentify` und Tresor |
+| Nr. 7 a): keine Freigabe je Objekt; kein anderer Lauf öffnet einen Eintrag | C3; Probe: Review der Aufrufer von `open` und Tresor |
 | Nr. 7 b): ein Ereignis je Lauf des Auftrags, `objectCount`, Summe | C7 |
 | `SPEC-241` Nr. 2 b): Bindung, neue Siegelung, Suchschlüssel, Objektzustand | C1 bis C3 |
 | Nr. 2 b): fehlender Eintrag, Konflikt | C5 |
@@ -206,7 +224,7 @@ M1 und M2 stammen aus dem ungeteilten slice-280. M1 trägt die Vorbedingung aus 
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md), Fitness Function: `make pseudonymization-e2e-*`, Berichtsprüfung, `make security-negative-test`, `make conformance-check` | Ausnahme: Diese Targets gibt es noch nicht; die Fälle liegen in den Stufen oben. Den formalen Nachweis schneidet [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) zu |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): Kern IAM-frei (`ARCH-NEG-09`); [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): kein Datenbanktreiber im Kern | `make architecture-check` und `make architecture-fixtures` in `make gates` |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): `ARCH-NEG-11`, Zugriff auf Provider und Tresor allein aus `ARC-061`; Abgleich der Verfahren | Review; der Slice führt kein neues Verfahren ein |
-| [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): `PERS-CT`, Driving-Port-Szenarien | `make contract-test`; kein Driven Port ändert sich. Die Sicht des Laufports bekommt `unreadable`; die Szenarien bindet slice-739 |
+| [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): `PERS-CT`, Driving-Port-Szenarien | `make contract-test`; kein Driven Port ändert sich. Die Sicht des Laufports führt `unreadable` bereits; die Szenarien prüfen den Erhalt |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): E2E-031 bis -034 | Ausnahme: anderer Gegenstand |
 | DoD Umstellung / Versuche, Fortschritt und Audit / Betrieb | C1 bis C5, C16 bis C18 / C6, C7, C12 bis C15, C20, M1, M2 / C8 bis C11, C19, C21 |
 
