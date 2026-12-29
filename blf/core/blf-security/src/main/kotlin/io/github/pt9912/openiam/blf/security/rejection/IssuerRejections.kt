@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.IssuerRejectionPort
 import io.github.pt9912.openiam.blf.api.IssuerRejectionSummary
+import io.github.pt9912.openiam.blf.api.LogLevel
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.RecordStore
@@ -21,6 +22,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.FrameworkLog
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -49,9 +51,10 @@ class IssuerRejections(
     private val initialized: () -> Boolean,
     private val limits: RejectionLimits = RejectionLimits(),
     private val groupSize: Int = 500,
-    private val observability: ObservabilityPort? = null,
+    observability: ObservabilityPort? = null,
 ) : IssuerRejectionPort, BackgroundWorkPort {
     private val counters = RejectionCounters(records)
+    private val log = FrameworkLog(observability, clock, IssuerRejections::class.java.name)
     private val installation = TransactionScope.Installation
 
     init {
@@ -89,9 +92,7 @@ class IssuerRejections(
             counters.save(tx, issuer, next, insert = previous == null)
             if (events.isNotEmpty()) audit.append(tx, installation, events)
         }
-        runCatching {
-            observability?.count("blf.issuer.rejections", 1, mapOf("issuer" to issuer, "path" to path))
-        }
+        log.count("blf.issuer.rejections", mapOf("issuer" to issuer, "path" to path))
     }
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
@@ -127,22 +128,31 @@ class IssuerRejections(
         return installationId ?: throw BlfException(ErrorCode.INSTALLATION_CONFIGURATION_INVALID)
     }
 
+    private fun unavailable(failure: RuntimeException): Nothing {
+        val code = ErrorCode.PERSISTENCE_UNAVAILABLE
+        log.log(
+            LogLevel.ERROR, "Ausstellerabweisung konnte nicht erfasst werden",
+            FrameworkLog.scopeFields(installation) + ("code" to code.name),
+        )
+        throw BlfException(code).also { it.initCause(failure) }
+    }
+
     private fun <T> execute(work: (Transaction) -> T): T {
         repeat(TRANSACTION_MAX_ATTEMPTS) { attempt ->
             try {
                 return unit.execute(installation, work)
             } catch (failure: TransactionFailed) {
                 if (failure.kind != TransactionFailed.Kind.CONFLICT || attempt + 1 == TRANSACTION_MAX_ATTEMPTS) {
-                    throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE).also { it.initCause(failure) }
+                    unavailable(failure)
                 }
             } catch (failure: RuntimeException) {
-                throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE).also { it.initCause(failure) }
+                unavailable(failure)
             }
         }
         error("Keine Transaktionsversuche")
     }
 
     private companion object {
-        const val TRANSACTION_MAX_ATTEMPTS = 3
+        const val TRANSACTION_MAX_ATTEMPTS = 5
     }
 }

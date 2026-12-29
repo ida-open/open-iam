@@ -8,7 +8,8 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 ## Vertrag
 
 `IssuerRejectionTest` prüft die Grenze je Aussteller, die Sammelarbeit, die Sperre vor der Uhr,
-Rückrollen und die Metrik nach dem Commit. `IssuerRejectionWorkerTest` prüft Abstand, Fortsetzung, Ende und
+die Fälligkeit unter der Sperre, Rückrollen, Konfliktgrenze, Fehlerlog und Metrik nach dem Commit.
+`IssuerRejectionWorkerTest` prüft Abstand, Fortsetzung, Ende und
 Konfigurationsgrenzen. Die Vertragsfälle zur Erfassung und zur Installationsarbeit laufen auch am Kern.
 
 Schreiber und Nachberechnung prüfen den Herkunftsport vor der ersten Versionswirkung. Die Standwahl prüft

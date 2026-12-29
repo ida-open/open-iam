@@ -233,7 +233,7 @@ class IssuerRejectionTest {
             }
         }
         failure { w.record(target = w.core(unit = conflicts)) }
-        assertEquals(3, attempts)
+        assertEquals(5, attempts)
         checkRow(start, 1)
         assertEquals(1, w.events().size)
         w.db.database.faults.failNextCommit(TransactionFailed.Kind.OUTCOME_UNKNOWN)
@@ -275,6 +275,55 @@ class IssuerRejectionTest {
         assertEquals(List(3) { LockMode.EXCLUSIVE }, locks)
         checkRow(start.plusNanos(3), 1)
         summary(w.events()[1], 1, start.plusNanos(2), start.plusNanos(2))
+    }
+
+    /**
+     * @spec SPEC-352 Nr. 7 g)
+     * @spec SPEC-446 Nr. 3 d)
+     */
+    @Test
+    fun `nach der Auswahl prüft die Arbeit Überhang und Fälligkeit unter der Sperre erneut`() {
+        for (nextWindow in listOf(1, 4)) {
+            val world = IssuerRejectionWorld()
+            repeat(4) { world.record() }
+            world.setNow(end)
+            var selected = false
+            val afterSelection = object : UnitOfWork by world.db.unit {
+                override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+                    val result = world.db.unit.execute(scope, work)
+                    if (!selected) {
+                        selected = true
+                        repeat(nextWindow) { world.record() }
+                    }
+                    return result
+                }
+            }
+            val locks = mutableListOf<LockMode>()
+            val store = object : RecordStore by world.db.records {
+                override fun get(
+                    tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode,
+                ) = world.db.records.get(tx, tenantId, table, key, lock).also { locks += lock }
+            }
+            val collector = world.core(unit = afterSelection, store = store)
+            assertEquals(empty, collector.runDue(work, WorkScope.Installation))
+            assertEquals(listOf(LockMode.EXCLUSIVE), locks)
+            assertEquals(listOf("I"), world.processedIssuerSummaries())
+            world.setNow(end.plusSeconds(3600))
+            assertEquals(if (nextWindow == 4) one else empty, world.run())
+        }
+    }
+
+    /**
+     * @spec SPEC-442 Nr. 3
+     * @spec SPEC-128
+     */
+    @Test
+    fun `das Fehlerprotokoll nennt den Code ohne Angaben zum Aufruf`() {
+        w.setInstallationAuditWritable(false)
+        failure { w.record() }
+        w.metrics.export()
+        val log = w.metrics.received().filterIsInstance<ReceivedSignal.Log>().single()
+        assertEquals(mapOf("scope" to "installation", "code" to "PERSISTENCE_UNAVAILABLE"), log.fields)
     }
 
     private fun summary(draft: AuditEventDraft, count: Long, from: Instant, to: Instant) {

@@ -47,6 +47,7 @@ internal class IssuerRejectionWorld : IssuerRejectionFixture,
     )
 
     var port = core()
+        private set
 
     fun subject() = IssuerRejectionSubject(object : IssuerRejectionPort by port {
         override fun record(issuer: String, principalId: String, tenantId: TenantId?, correlationId: String) =
@@ -84,7 +85,7 @@ internal class IssuerRejectionWorld : IssuerRejectionFixture,
 
     fun counts(): List<ReceivedSignal> {
         metrics.export()
-        return metrics.received()
+        return metrics.received().filterIsInstance<ReceivedSignal.Counter>()
     }
 
     fun run() = port.runDue(BackgroundWork.ISSUER_REJECTION_SUMMARY, WorkScope.Installation)
