@@ -54,9 +54,14 @@ Bei einer vorhandenen externen Bindung dient `$(cd -P .harness/state/tools/gradl
 `tools/repo/gradle.sh` setzt das Gradle-User-Home auf `.cache-gradle/`. Der Cache ist in Git
 und im Doku-Scan ignoriert. Beim Entfernen des Worktrees wird die lokale Ablage mit entfernt.
 
-E2E-Targets laufen je Slice nacheinander. Vor Parallelbetrieb verschiedener Slices müssen die gemeinsame Reservierung
-von CPU und RAM einschließlich der Container und die Isolation je Target-Paar belegt sein. Bis dahin seriell starten.
-Siehe [ADR-0239](../../docs/plan/adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md).
+E2E-Targets laufen je Slice nacheinander. Verschiedene Slices dürfen erst nach dem Isolations- und
+Parallelitätsnachweis je Target-Paar auf diesem Rechner gleichzeitig starten.
+Die RAM-Limits einschließlich der Container gemeinsam reservieren und den verfügbaren RAM nach Reserve prüfen.
+CPU-Limits je Scope und Dienst setzen und prüfen. Ihre Summe darf die Rechnerkapazität übersteigen.
+Bei Engpässen CPU-Zeit und Drosselung je Scope und Dienst mit der Laufzeit vergleichen.
+Wartezeit ab der ersten Startanfrage separat erfassen. Bei Wiederholungen derselben Anfrage zählt der erste Zeitpunkt.
+Siehe [ADR-0239](../../docs/plan/adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) und
+[ADR-0240](../../docs/plan/adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
 
 ## Targets
 

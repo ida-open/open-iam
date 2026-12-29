@@ -39,7 +39,7 @@ die Objekte mit endgültig unlesbaren Einträgen und wann er den alten Schlüsse
 **Zusage:** Mit diesem Teil ist der Migrationsauftrag aus
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) c) gebaut. Der Slice
 entfernt die Grenze, die [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und
-[slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
+[slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
   in der Anwenderdokumentation
 gesetzt haben. Zwei Teile belegen andere: die Gleichheitsauswahl und die Rückführung über ihren Port (unten).
 
@@ -218,7 +218,7 @@ slice-740.
 
 **Start** (`next` → `in-progress`), beide:
 
-1. [slice-739](../in-progress/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
+1. [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
    liegt in `done/`.
 2. Die Lauftabelle aus [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) führt auf
    `main` die nullbare Spalte `unreadable` (`META-INF/open-iam/schema/blf-security.yaml`). Dieser Slice schreibt sie

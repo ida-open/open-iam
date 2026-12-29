@@ -53,7 +53,9 @@ Markdown, den Rahmen nach `SPEC-513` Anm. 6 Satz 3, die Skripte der E2E-Targets)
 E2E-Target nach Nr. 1 dort (`make help` nennt sie) einmal, nacheinander, auf dem Stand, der nach `main` geht: nach dem
 letzten Merge von `main` in den Zweig, vor dem Merge nach `main`. Parallelität zwischen Slices verlangt die
 Nachweise aus [ADR-0239](../../docs/plan/adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md). Ohne sie laufen sie
-seriell. Exit, Commit, Rechnerprofil, Limits, zeitgleiche Targets und Laufzeit stehen in
+seriell. Für die gemeinsame RAM-Reservierung und die CPU-Limits je Scope und Dienst gilt
+[ADR-0240](../../docs/plan/adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
+Exit, Commit, Rechnerprofil, Limits, zeitgleiche Targets, Wartezeit ab erster Anfrage und Laufzeit stehen in
 §7. Ist einer rot, geht der Slice zurück an den Implementer ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b),
 [ADR-0112](../../docs/plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 · seit slice-330 — Durchsetzung: Review; permanent.
