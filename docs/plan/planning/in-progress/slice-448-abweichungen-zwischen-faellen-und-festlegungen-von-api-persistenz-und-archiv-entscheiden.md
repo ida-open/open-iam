@@ -14,6 +14,7 @@ die übrigen Träger der Welle (etwa
 [slice-446](../done/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)).
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
@@ -22,10 +23,11 @@ die übrigen Träger der Welle (etwa
 [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) ·
 [LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) ·
 [LH-QA-03](../../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) ·
+[ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) ·
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5).
 
-**Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) und h), Nr. 4 c) und d), Nr. 6 und Zeile `PERS-CT-12` ·
+**Berührte Spec-Stellen:** `SPEC-082`, `SPEC-460` Nr. 12, `SPEC-441` Nr. 2 g) und h), Nr. 4 c) und d), Nr. 6 und Zeile `PERS-CT-12` ·
 `SPEC-382` Nr. 1 h) · `SPEC-383`
 · `SPEC-387` Nr. 9 b) · `SPEC-403` Nr. 3 · `SPEC-128` · `SPEC-236` g) · `SPEC-446` Nr. 3 h) und i)
 · `SPEC-256` Nr. 2 · `SPEC-470` Nr. 2
@@ -334,6 +336,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `Authorization.kt` (`blf-api`) | update | N2: Prüfung und KDoc an `Resource` |
+| `tools/repo/process-proof/soll.tsv` | update | N2: Hauptkonstruktor von `Resource` nach Abgleich der Typ- und Objektprüfung auf beiden JDKs |
+| `harness/sensors/process-proof-check.md` | update | N2: gehaltene JVM-Form des Konstruktors |
 | `ResourceTest`, `EntryTypesTest`, `CauseSetTest`, `ErrorCodeTest`, `RecalculationJobTest`, `AuditIdentityChangesTest`, `AuditSourceAndTargetChangesTest` (`blf-api`) | update | N2 bis N15c |
 | `JavaCallersTest.java`, `JavaFremdeSignaturen.kt` (`open-iam-api`, Testquellsatz) | update | P1; Prüfung der Voreinstellungen über den Bestand der Interfaces im Hauptquellsatz |
 | `docs/user/autorisierung-einrichten.md` | update | N2: zulässige Felder am API-Typ der Policy |
@@ -349,6 +353,12 @@ früheren JVM-Konstruktoren in Nr. 13 tragen keine Festlegung. P1 nutzt die Klas
 ändert keine Signatur. Die Port-Vertragsfälle, die Freigabe einer inkompatiblen API und die Isolation von
 Mandanten bleiben außerhalb des Schnitts. Gelesen wurden auch `SPEC-301` Nr. 3 c) und 8, `SPEC-463` Nr. 1 a)
 sowie `SPEC-542` Anmerkung 10 Nr. 6 und 7.
+
+**Konstruktorform zu N2.** `make process-proof-check` meldet mit dem bisherigen Eintrag auf beiden JDKs allein
+`FORM` für den Hauptkonstruktor von `Resource`. Auf die Typprüfung folgt die Verzweigung nach Ressourcenart.
+Der erste Zweig verlangt die Objektkennung, der zweite lässt beide Formen zu, die übrigen weisen die Kennung ab.
+Die Deskriptoren und die Konstruktorbrücke bleiben gleich. Die geänderte Sollform gilt allein diesem Körper.
+Das unabhängige Review prüft die Bindung an die Ressourcenarten mit den Fällen aus N2.
 
 **Bestand der Testquellen.** `git ls-files` über die Testquellsätze beider Module. Die Zahlen nennen die
 `@Test`-Methoden und die verschiedenen Kennungen hinter `@spec` je Datei im Stand des Anspruchs und am Ziel.
@@ -385,7 +395,7 @@ Die letzte Spalte nennt die von diesem Slice geprüften Festlegungen.
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-382` Nr. 1 h): Form je Art | N2; `PolicyRequest` gebaut (`PolicyRequestTest`) |
+| `SPEC-382` Nr. 1 h): Form je Art | N2, Konstruktorform mit `make process-proof-check`; `PolicyRequest` gebaut (`PolicyRequestTest`) |
 | `SPEC-128`: Textform der vier Typen | N4 |
 | `SPEC-402` Nr. 1 / `SPEC-204` Nr. 2 / `SPEC-004` i) | N14a / N14b / N14c |
 | `SPEC-204` Nr. 2: Fehlerkatalog | Die Prüfung der Hinweise und Fehlerstellen liegt außerhalb von N14b. |
