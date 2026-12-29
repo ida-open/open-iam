@@ -42,9 +42,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 stehen höchstens `ISSUER_REJECTION_LIMIT` Abweisungen einzeln im Audit der Installation, die weiteren in einem
 Sammelereignis.
 
-**Herkunft:** [wave-004-kern](../wave-004-kern.md) §4 nennt die Obergrenze, aber keinen Slice, der sie baut. Geprüft am
-`slice-179` trägt die Art
-`ISSUER_REJECTION_SUMMARY` und die Mittel im Testkit gebaut.
+**Herkunft:** [wave-004-kern](../wave-004-kern.md) §4 ordnet die Obergrenze diesem Slice zu.
+`slice-179` trägt die Art `ISSUER_REJECTION_SUMMARY` und die Mittel im Testkit.
 
 
 **Bestand:**
@@ -85,36 +84,36 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Erfassung:** `IssuerRejectionPort` hat eine Umsetzung in `blf-security`: Zähler je Aussteller mit festem
+- [x] **Erfassung:** `IssuerRejectionPort` hat eine Umsetzung in `blf-security`: Zähler je Aussteller mit festem
       Fenster, bis zur Zahl je Abweisung ein `ISSUER_TENANT_REJECTED`, darüber allein der Zähler, alles in einer
       Transaktion der Installation. `IRP-SC-01` bis `IRP-SC-03` laufen gegen sie.
-- [ ] **Sammelereignis:** `ISSUER_REJECTION_SUMMARY` entsteht je Aussteller und Fenster genau einmal, durch die
+- [x] **Sammelereignis:** `ISSUER_REJECTION_SUMMARY` entsteht je Aussteller und Fenster genau einmal, durch die
       Hintergrundarbeit oder die nächste Abweisung. Die `BGW-SC`-Szenarien laufen gegen die Umsetzung.
-- [ ] **Komposition:** Die Referenzkomposition bindet Port, Worker, Werte und Metrik `blf.issuer.rejections`; belegt mit
+- [x] **Komposition:** Die Referenzkomposition bindet Port, Worker, Werte und Metrik `blf.issuer.rejections`; belegt mit
       PostgreSQL und in der Anleitung beschrieben.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
+- [x] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
       Teststufe und roter Mutation oder als Ausnahme mit Grund; jede Zelle wird unter ihrer Mutation rot.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Die Komposition bindet einen neuen Worker. Vor dem Review fährt der Implementer zusätzlich `make e2e-embedded`
+- [x] Die Komposition bindet einen neuen Worker. Vor dem Review fährt der Implementer zusätzlich `make e2e-embedded`
       und nennt Exit und Commit im Bericht.
-- [ ] Die Änderungen an `referenzanwendung/` lösen nach `SPEC-542` Anm. 10 Nr. 7 die Läufe der Closure aus.
+- [x] Die Änderungen an `referenzanwendung/` lösen nach `SPEC-542` Anm. 10 Nr. 7 die Läufe der Closure aus.
       Sie fährt alle bestehenden E2E-Targets nacheinander auf dem Stand für `main`. §7 nennt je Target Exit, Commit,
       Rechnerprofil, Limits, zeitgleiche Targets und Laufzeit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -284,7 +283,8 @@ dasteht.
   nächsten Abweisung deren `correlationId` ist oder eine neue, war offen. — **Ausgang:** entfallen, festgelegt in
   `SPEC-352` Nr. 7 f).
 - **Port ohne Aufrufer:** Bis [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md) ruft kein
-  Adapter des Frameworks den Port. Ein eigener Adapter der Anwendung kann ihn nutzen. — **Ausgang:** bei der Closure.
+  Adapter des Frameworks den Port. Ein eigener Adapter der Anwendung kann ihn nutzen. — **Ausgang:** eingetreten.
+  Der OIDC-Adapter in slice-511 übernimmt den Aufruf im Ablehnungsfall.
 
 ## 7. Closure-Notiz
 
@@ -300,7 +300,103 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Abgeschlossen am 29.12.2026.** Die Basiskomposition bindet `IssuerRejectionPort` an `IssuerRejections`.
+Die Erfassung sperrt die Zeile des Ausstellers vor dem Uhrabruf. Der Zähler und die Ereignisse gehören
+zur selben Transaktion der Installation, die Metrik folgt dem Commit. Die Hintergrundarbeit und die
+nächste Abweisung prüfen unter derselben Sperre, ob ein Sammelereignis fällig ist. Bei
+`total > window_limit` und `over_count == 0` ist es bereits geschrieben. Selbst eine nachgehende Uhr
+eröffnet danach ein Fenster frühestens am bisherigen Ende.
+
+**Prüfungen.** Der [Review](../../../reviews/2026-12-29-slice-745.md) ergab fünf Befunde.
+Die [Präzisierung](../../../reviews/2026-12-29-slice-745-spezifikation.md) in `faab3e06d` hält fest, wie
+die Instanzen bei Uhrenversatz ein Fenster schließen und den Zeitbereich bestimmen.
+Die [Nachschau](../../../reviews/2026-12-29-slice-745-nachschau.md) bestätigte F-1 bis F-5 als behoben.
+R24 bis R26 prüfen Abschluss, frühesten und spätesten Messwert und den Fortbestand der Einstellungen.
+R22 und R23 erkennen einen fremden Schlüssel und fehlerhafte Seiten vor der Verarbeitung.
+R19 prüft in `BGW-SC-05` und `BGW-SC-08` nach jeder Abweisung alle Spalten. Die Fälle für Mandantenarbeit
+behalten ihren Teilvermerk am Port der Installation. Die
+[Verifikation](../../../reviews/2026-12-29-slice-745-verifikation.md) deckte die Beschränkung auf
+`Int.MAX_VALUE` auf. Die [Nachverifikation](../../../reviews/2026-12-29-slice-745-nachverifikation.md)
+bestätigte die Korrektur von V-1 mit R27 und R28.
+
+**Steering-Loop-Eintrag, neue Prüfungen in `make test`.** Ein kleiner Vorgabewert im Testkit verdeckte,
+dass der Leser eine im Satzspeicher zulässige Fenstergrenze verwarf. R27 schreibt 2 147 483 648 am Kern,
+öffnet mit der Einstellung 1 neu und prüft das alte Fenster bis zur ersten Abweisung über seiner Grenze.
+R28 setzt den Zähler unmittelbar vor den letzten darstellbaren Wert. Erst der weitere Aufruf nach
+`Long.MAX_VALUE` muss mit `PERSISTENCE_UNAVAILABLE` enden und Zeile, Audit und Metrik unverändert lassen.
+Die Gegenproben verengen getrennt Schreiben und Lesen und lassen die Addition überlaufen.
+Die Beschreibung der Prüfung liegt in `harness/sensors/test.md`.
+Die Fälle stehen in
+`blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/IssuerRejectionWindowTest.kt`.
+
+**Validierung.** Der Validator bestätigte die Teilwirkung für Betrieb und Revision am Port.
+Bei zehn parallelen Abweisungen und der Zahl drei standen drei Einzelereignisse und genau eine
+Zusammenfassung über sieben in der geprüften Installationskette. Die beiden weiteren PostgreSQL-Fälle
+belegen die Zuordnung bei Uhrenversatz und das Nachholen nach Nachrüstung und Neustart.
+Die Zusammenfassung nennt Anzahl und Zeitbereich des Überhangs. Einzelne Personen und Mandanten sind
+daraus nicht wiederherstellbar. Die Metrik beginnt pro Prozess neu.
+Die [Anleitung](../../../user/komposition.md) beschreibt die Bindung und den Start des Workers.
+
+**Grenzen.** Der Anschluss des Adapters mit `ISO-09`, `SEC-112` und `SEC-114` bleibt bei
+[slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md).
+Den gemeinsamen Zähler auf dem Verwaltungsweg prüft
+[slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) in Z-1.
+Beide Wege und die Eingabe aus Text gehören mit `SEC-113` und `E2E-056` zu
+[slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+Für W3 übernimmt [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
+den neuen Worker. Die Festlegung zu `principalId` und der Lebenszyklus bleiben nach §1 bei slice-747
+und slice-522. Die drei Paarungen prüft die Wellen-Closure.
+
+**Register.** Belege zur
+[fehlenden Gegenprobe](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-745.md),
+zum [Randwert](../observations/BEO-ALL/randwert-ohne-fall/evidence/slice-745.md) und zur
+[Laufdauer](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-745.md)
+sind ergänzt. Die [Welle](../wave-004-kern.md) prüft T3 aus
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) erneut.
+
+**Gemeinsamer Stand.** Vor dem Review bestand `make e2e-embedded` auf `c68f09b94` mit Exit 0 und 394 Fällen.
+Vor der Nachschau bestand der zusätzliche Lauf auf `fcfc09ab3` mit Exit 0 und 395 Fällen.
+Die [erste Prüfung](../../../reviews/2026-12-29-slice-745-nachschau-jvm-sollformen.md) und der
+[Abgleich nach der Zusammenführung](../../../reviews/2026-12-29-slice-745-integration-jvm-sollformen.md)
+betreffen die Konstruktoren und die Startprüfung der Basiskomposition.
+Mit dem Code von slice-168 aus `4aa80d7eb` bestanden `make test`, alle 626 Vertragsfälle,
+alle fünf Integrations- und Generatoreinheiten sowie `make stempel-check`.
+`make spec-abdeckung` zählte 4667 Fälle mit Kennung ohne Formbefund. Im Gesamtbestand blieben
+579 Festlegungen ohne Nachweis. Auf `eecc5bc9d` bestand `make gates` einschließlich der Prüfung
+von 3956 Prozessformen je JDK. Keines der 23 Module lag unter der Abdeckungsgrenze.
+Die erzeugten Stempel und die [Matrix](../../../developer/spec-abdeckung.md) stammen vom gemeinsamen Stand.
+
+### E2E-Läufe der Closure
+
+Die Targets liefen nacheinander gemäß `SPEC-542` Anm. 10 Nr. 6 b) und
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
+Seit `4aa80d7eb` änderten sich auf `main` bis `251cf96ad` ausschließlich Markdown unter `docs/` und Stempel.
+Der Abgleich behielt die Matrix und die Stempel des geprüften Baums bei.
+
+| Target | Commit | Exit | Fälle | Wartezeit ab erster Anfrage | Laufzeit |
+|---|---|---|---|---|---|
+| `make e2e-embedded` | `eecc5bc9d` | 0 | 415 | 0,073 s | 1487 s |
+| `make keycloak-e2e-embedded` | `eecc5bc9d` | 0 | 15 | 0,047 s | 174 s |
+
+Beide Läufe dauerten zusammen 1661 Sekunden. Der Rechner hat 20 logische CPUs und rund 31 GiB RAM.
+Nach 2 GiB Reserve blieben rund 29 GiB für gemeinsame Buchungen. Je Scope galten 300 % CPU, 3 GiB RAM,
+kein Swap und ein Zeitlimit von 3600 s. PostgreSQL erhielt 200 % und 1 GiB, jedes Archiv 100 % und 512 MiB.
+Embedded reservierte mit vier Archivplätzen 6 GiB. Mit zwei Archivplätzen und Keycloak (200 % und 1,5 GiB)
+betrug die Reservierung 6,5 GiB. Die CPU-Limits galten je Scope und Dienst gemäß
+[ADR-0240](../../adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
+Die [Paarversuche](../../adr/belege/0239/README.md) nach
+[ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) belegen die Isolation der Arbeitsbäume,
+Gradle-Ablagen, Berichte, Compose-Projekte, Ports, Netze und Volumes auf diesem Rechner.
+
+Mit Embedded überschnitten sich für slice-168 `make e2e-embedded`, `make keycloak-e2e-embedded`,
+`make docs-check-host` und `make slice-mv`. Für slice-448 liefen zeitweise
+`make docs-check-host umzugsbilanz test contract-test integration-test spec-abdeckung stempel-check gates`,
+beim Nachlauf zusätzlich `make process-proof-check` sowie in einer getrennten Kopie `make test`.
+Für slice-704 lief `make docs-check-host`, für slice-740 begann `make slice-mv`.
+Für slice-738 lief
+`make port-signaturen-check test contract-test integration-test spec-abdeckung stempel-check gates`.
+Mit Keycloak überschnitten sich die genannten gemeinsamen Läufe für slice-448 und slice-738 sowie
+`make docs-check-host` für slice-740.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

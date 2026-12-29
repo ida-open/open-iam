@@ -70,7 +70,9 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-563](done/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) §7
   belegt 1735 Sekunden.
   [slice-168](done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) §7
-  belegt 1651 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+  belegt 1651 Sekunden.
+  [slice-745](in-progress/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) §7
+  belegt 1661 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
 - Das Trigger-Audit prüft auch [ADR-0225](../adr/0225-leserecht-des-connectors-belegen.md) (erster
   Re-Evaluierungs-Trigger: ein Ziel, an dem keiner der drei Wege möglich ist). Anlass war SR Linux: Gelten dort Rollen,
   kann eine Rolle ihre eigenen Regeln ohne Hinweis verbergen. Open NET hat am 2026-12-24 an 26.3.3 und 26.7.2 im
