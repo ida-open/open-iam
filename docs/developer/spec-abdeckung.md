@@ -555,7 +555,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SEC-23](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 1 | 0 | 0 | 1 |
 | [SEC-24](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 4 |
 | [SEC-29](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 2 |
-| [SEC-31](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 3 | 0 | 0 | 3 |
+| [SEC-31](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 4 | 0 | 0 | 3 |
 | [SEC-41](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 4 | 0 | 0 | 0 |
 | [SEC-52](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 1 | 0 | 0 | 0 |
 | [SEC-53](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 23 |
@@ -650,7 +650,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-247](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 1 |
 | [SPEC-248](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-249](../../spec/specification.md#3-defaults-und-konstanten) | 0 | 0 | 0 | 6 |
-| [SPEC-253](../../spec/specification.md#spec-253--typdeklaration-und-registrierung) | 120 | 0 | 1 | 2 |
+| [SPEC-253](../../spec/specification.md#spec-253--typdeklaration-und-registrierung) | 120 | 0 | 1 | 3 |
 | [SPEC-254](../../spec/specification.md#spec-254--datentypen-und-typabbildung) | 13 | 0 | 2 | 1 |
 | [SPEC-255](../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich) | 41 | 0 | 0 | 0 |
 | [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 51 | 0 | 65 | 3 |
@@ -667,7 +667,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-293](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
 | [SPEC-299](../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | 58 | 0 | 0 | 0 |
 | [SPEC-300](../../spec/specification.md#spec-300--mandantenkontext-und-isolation) | 82 | 0 | 6 | 4 |
-| [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) | 24 | 0 | 0 | 7 |
+| [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) | 25 | 0 | 0 | 7 |
 | [SPEC-302](../../spec/specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung) | 3 | 0 | 0 | 1 |
 | [SPEC-304](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 7 | 0 | 0 | 0 |
 | [SPEC-308](../../spec/specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung) | 15 | 0 | 0 | 0 |
@@ -676,7 +676,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-312](../../spec/specification.md#spec-312--rezertifizierung) | 1 | 0 | 0 | 0 |
 | [SPEC-314](../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) | 10 | 0 | 1 | 0 |
 | [SPEC-315](../../spec/specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) | 0 | 0 | 0 | 1 |
-| [SPEC-319](../../spec/specification.md#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung) | 10 | 0 | 0 | 0 |
+| [SPEC-319](../../spec/specification.md#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung) | 10 | 0 | 0 | 1 |
 | [SPEC-336](../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel) | 66 | 0 | 0 | 10 |
 | [SPEC-337](../../spec/specification.md#spec-337--organisationsstruktur-und-vorgesetzte) | 5 | 0 | 0 | 0 |
 | [SPEC-338](../../spec/specification.md#spec-338--identitätsart-dienstidentität-und-verantwortliche) | 5 | 0 | 0 | 0 |

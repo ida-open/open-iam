@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung)
 
 **Berührte Spec-Stellen:** `SPEC-301` Nr. 1 f) und Nr. 6 a) · `SPEC-210` · `SPEC-119` Nr. 3 · `SPEC-057` (`SEC-31` (c))
-· `SPEC-253` Nr. 10 b) · `SPEC-319` Nr. 6
+· `SPEC-253` Nr. 10 b) · `SPEC-319` Nr. 6 · `SPEC-386` Nr. 6 · `SPEC-402` Nr. 7 h) · `SPEC-542` Anm. 10 Nr. 7
 — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-788)
@@ -54,7 +54,7 @@ gemeinsamen Eingang für ändernde Transaktionen baut. Dieser Slice ergänzt ihn
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Sperrfolge und keine Prüfung bei der Übernahme —
+- Die Sperrfolge und die Prüfung bei der Übernahme bleiben bestehen —
   [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md).
 - Kein Bestandslauf und keine Drift-Prüfung (`SPEC-301` Nr. 6 a) (1), letzte zwei Sätze) —
   [slice-671](../open/slice-671-bestandslauf-und-vorlage-von-abweichungen.md) für die Bibliothek,
@@ -115,7 +115,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `OrderTransactions.kt` · gemeinsamer Eingang für ändernde Transaktionen; `OrderProcessor.kt` · `read`, `recordDelivered` | update | sperrt nach dem Rechtezähler den Mandantensatz geteilt und schreibt bei jedem Zustand außer `ACTIVE` nichts (Ausnahme: `recordDelivered`, allein Nachweis und Paar); dieselbe Prüfung in eigener kurzer Transaktion am Anfang von `read` |
+| `OrderTransactions.kt` · gemeinsamer Eingang für ändernde Transaktionen; `OrderProcessor.kt` · `read`, `recordDelivered`, `writeTransition` | update | sperrt nach dem Rechtezähler den Mandantensatz geteilt und schreibt bei jedem Zustand außer `ACTIVE` nichts (Ausnahme: `recordDelivered`, allein Nachweis und Paar); dieselbe Prüfung in eigener kurzer Transaktion am Anfang von `read` |
 | `OrderStateMachine.kt` · `claim` | update | Ablauf der Lease nach einer Sperre zählt nicht als lesende Wiederholung; war der unterbrochene Versuch der letzte zulässige, ist einer mehr erlaubt |
 | Fälle in `open-iam-provisioning/src/test/`, Fälle in `referenzanwendung/src/durchstich/` | neu und update | Zellen der Matrix und Sperrprotokoll der ändernden Transaktionen |
 | `durchstich.sql`, `stand-cause-legacy-layouts.yaml`, `LegacyStandCauseSetup.kt`, `StandCauseUpgradePlanTest.kt` | update | P12 braucht `activation_pending` im Konto, seiner Historie und der Deklaration. Die Ergänzung folgt der unveränderten Altform. Der Einrichtungssatz liest auch das historische Profil ohne diese Spalte. Die AD-Probe scheitert sonst beim ersten Schreiben des Kontos in `Accounts.writeAccount`. |
@@ -145,10 +145,28 @@ P11 prüft deshalb Aufrufe, die nach dem Commit der Sperre freigegeben würden, 
 | `SPEC-301` Nr. 6 a) (1): laufender Versuch; `SPEC-301` Nr. 1 f), `SPEC-210`: Zählung | P11, P13 |
 | `SPEC-301` Nr. 6 a) (2): Beleg einer Anlage | P12 |
 | `SPEC-253` Nr. 10 b), `SPEC-319` Nr. 6: `activationPending` am verifizierten Konto | P12 |
+| `SPEC-386` Nr. 6: Rechtezähler vor der Prüfung des Mandanten | P11 |
+| `SPEC-402` Nr. 7 h): historische Kontopositionen im Einrichtungsstand | `StandCauseUpgradePlanTest` |
 | `SPEC-301` Nr. 6 a) (3): Grenze | Ausnahme: hingenommen, unter der Matrix |
 | `SEC-31` (c): Auftrag in Bearbeitung und Zielaufruf | P11; vor der Übernahme: [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) P10 |
 | [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung), Kriterium „Sperre während eines Auftrags“ | P11 (c) und P12, beide auch in E2E |
 | DoD Laufender Versuch / Beleg einer Anlage | P11, P13 / P12 |
+
+### Gegenproben
+
+Alle Mutationen laufen in getrennten Kopien. `AuftragsunterbrechungTest` prüft die Unterbrechungen in der Unit,
+`AuftragssperrfolgeDurchstichTest` die Freigaben und Nachweise am Speicherziel mit PostgreSQL.
+Je Mutation scheitert die zugehörige Prüfung.
+
+| Zelle | Änderung in der Probe | Beobachtung |
+|---|---|---|
+| P11 | Mandant ohne geteilte Sperre, Prüfung vor dem Lesen oder ersten Schreiben entfällt, nur der erste Schreibaufruf prüft, Ergebnis trotz Sperre | Sperrprotokoll, zusätzliche Zielaufrufe oder geänderter Auftrag |
+| P11 | Freigabe der zurückgerollten Transaktion gilt nach dem Konflikt weiter | Der Auftrag ändert sich nach sofortigem Aufheben |
+| P12 | Kennung oder ausstehende Aktivierung entfällt, Auftrag erhält die Kennung während der Sperre | Nachweis oder Paar unvollständig, Auftrag verändert |
+| P13 | Ablauf zählt, letzte Schreibmöglichkeit fehlt, Sperre vor der Übernahme oder ab Leaseende zählt, Sperre zu Leasebeginn entfällt | Zustand, Zähler oder Zahl der Entzüge weicht ab |
+
+Die PostgreSQL-Probe ordnet die Eingriffe dem jeweiligen Testmandanten zu. Die übrigen Mandanten derselben
+Testklasse bleiben ohne Eingriff. Es handelt sich um eine auf diese Klasse begrenzte Probe vor dem Review.
 
 ### Wiederholung der Messung P9
 
