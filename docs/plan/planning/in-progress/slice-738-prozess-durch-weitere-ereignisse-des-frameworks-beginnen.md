@@ -95,6 +95,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `tools/repo/process-proof/soll.tsv` | update | JVM-Form von `ProcessEvents.create` und `ProcessStart.NewStart.matching` |
 | `blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/`, `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/`, `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` | neu bzw. update | F1 bis F7 |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/`, `referenzanwendung/build.gradle.kts` | neu bzw. update | F9 und Abonnement des Prozesskerns |
+| `tools/repo/architecture-referenzanwendung.gradle.kts`, `tools/repo/architecture/beispiele/baum/referenzanwendung/build.gradle.kts`, `harness/sensors/architecture-check.md` | update | Genaue Build-Form mit F9 und Gegenprobe B41 |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | update | F2 und F8 in E2E sowie Abonnements bei der Zustellung |
 | `docs/user/regelpakete.md`, `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Tabelle der Ereignisse, Target-Zeilen, Matrix, Stempel aus den Läufen |
 
@@ -120,6 +121,10 @@ gestellten Feldsatz aus Literalen für den Befehl. `FrameworkEventTableTest` tr�
 dem Stempel aus. F9 läuft deshalb wie der Strukturtest der Typmodule in der JVM-Matrix stets mit dem aktuellen
 Dokument, auch bei gültigen Stempeln der Testeinheiten. Jeder Task prüft die Eingabe, der Fall die
 Laufzeitversion der JVM. Die Probe ändert die Tabelle bei gültigem Stempel.
+
+Die Sollform des Referenz-Builds hält die Task-Bindung. Sie ändert keine Abhängigkeit und nimmt keine Datei
+von der Prüfung aus ([ADR-0069](../../adr/0069-a-check-allein-als-architektur-pruefer.md) Nr. 3 f)).
+B41 weicht allein an der Test-Fixtures-Kante ab (`SPEC-082`, `ARCH-NEG-33`).
 
 **Benannt statt gebaut** zu den Grenzen und Gegenfällen von
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse):
