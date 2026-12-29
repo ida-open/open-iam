@@ -269,6 +269,24 @@ class EngineContractsTest {
         assertTrue(ten.partial.orEmpty().startsWith("bei einem Broker ohne Nr. 12"), "${ten.partial}")
     }
 
+    /**
+     * @spec SPEC-299 Nr. 2 c)
+     * @spec SPEC-429 Nr. 14 b)
+     */
+    @Test
+    fun `MSG-CT-10 nennt die ausgelassenen Teile auch bei zu Unrecht bestaetigtem REQUIRED`() {
+        val result = MessagingContract.run("fehlende Dauerhaftigkeit") { intake ->
+            val timing = MemoryEngineContracts.fastTiming.onManualClock()
+            val broker = MemoryBroker(intake, null, clock = timing.clock)
+            MessagingSubject(broker, broker, false, timing, onClose = broker::close)
+        }
+        val ten = result.cases.single { it.fixtureId == "MSG-CT-10" }
+        assertEquals(Verdict.FAIL, ten.verdict)
+        assertTrue(ten.detail.orEmpty().contains("VERIFIED"), ten.detail)
+        assertTrue(ten.partial.orEmpty().startsWith("bei einem Broker ohne Nr. 12"), ten.partial)
+        assertTrue(result.toJUnitXml().contains("MSG-CT-10 (Teil)"))
+    }
+
     /** Ein Adapter, dessen Broker Nr. 12 nicht erfüllt: `verify` mit `REQUIRED` scheitert stets (Nr. 14 b)). */
     private class WithoutDurability(private val delegate: MemoryBroker) : MessagePublisher by delegate {
         override fun verify(request: BrokerVerification): BrokerVerdict =

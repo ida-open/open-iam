@@ -113,12 +113,17 @@ fun <S> runCases(
 private fun <S> observe(subject: S, case: ContractCase<S>, result: CaseResult): CaseResult {
     val probe = subject as? ContractEnvironment
     if (!reachable(probe)) return result.unavailable("Testinstanz vor dem Fall nicht erreichbar")
-    val observed = try {
+    val outcome = try {
         case.body(subject)
-        result.copy(partial = case.partial ?: fixtureCall { case.partialWhen(subject) })
+        result
     } catch (failure: Throwable) {
         if (isUnreachable(failure)) result.unavailable(describe(failure))
-        else result.copy(verdict = Verdict.FAIL, detail = describe(failure), partial = case.partial)
+        else result.copy(verdict = Verdict.FAIL, detail = describe(failure))
+    }
+    val observed = if (outcome.verdict == Verdict.ERROR) outcome else try {
+        outcome.copy(partial = case.partial ?: fixtureCall { case.partialWhen(subject) })
+    } catch (failure: ContractError) {
+        outcome.unavailable(describe(failure))
     }
     return if (reachable(probe)) observed else observed.unavailable("Testinstanz nach dem Fall nicht erreichbar")
 }

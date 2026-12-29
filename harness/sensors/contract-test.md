@@ -2,6 +2,7 @@
 
 ## Vertrag
 
+Bei `MSG-CT-10` nennt der Bericht ausgelassene Prüfungen auch dann, wenn der geprüfte Teil scheitert.
 Nach dem Lesefehler in `TGT-CT-01` ist das Ziel wieder lesbar. Die Brokerprobe verlangt laufende Verbraucher,
 Leserecht, verfügbare Ziele und alle verbliebenen Knoten. `MSG-CT-14` entfernt den führenden Knoten dauerhaft.
 Bei Observability sind Ausnahmen aus Export und Kontextmittel auch im Hintergrund Fehler des Aufbaus.

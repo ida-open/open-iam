@@ -293,7 +293,9 @@ object MessagingContract {
                 expectInvalid(rig, Durability.REQUIRED, violation)
                 oracle(rig.broker.state() == before) { "verify ändert den Broker bei ${violation.setting}" }
                 val verdict = rig.publisher.verify(BrokerVerification(roles, Durability.DEVIATION))
-                oracle(verdict == BrokerVerdict.VERIFIED) { "mit DEVIATION besteht ${violation.target} nicht: $verdict" }
+                oracle(verdict == BrokerVerdict.VERIFIED) {
+                    "mit DEVIATION besteht ${violation.target} nicht: $verdict"
+                }
             }
         }
         duringOutage(rig.broker::setReadRight) {
