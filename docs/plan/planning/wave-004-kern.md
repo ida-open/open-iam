@@ -136,7 +136,7 @@ vergessen wird.
 | [slice-777](done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) | Gestörten Mandanten in den übrigen Läufen überspringen | SPEC-486, SPEC-531 |
 | [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) | Eingaben einer Activity auf der Ereignisgrundlage | SPEC-401, SPEC-441 |
 | [slice-785](done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) | Provisionierungsaufträge in der festgelegten Sperrfolge bearbeiten | SPEC-386, SPEC-441, SPEC-119, SPEC-365, SPEC-301, SPEC-440 |
-| [slice-788](open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) | Mandantensperre während eines Provisionierungsauftrags beachten | SPEC-301, SPEC-210, SPEC-119 |
+| [slice-788](next/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) | Mandantensperre während eines Provisionierungsauftrags beachten | SPEC-301, SPEC-210, SPEC-119 |
 | [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) | Module mit Activities ohne Driving Ports prüfen | SPEC-082, SPEC-401, SPEC-299 |
 | [slice-804](done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) | Gehaltene Körper ohne Treffer in process-proof-check melden | SPEC-082, SPEC-005 |
 | [slice-806](done/slice-806-decideforauthorization-in-process-proof-check-halten.md) | `decideForAuthorization` und `checkScope` in process-proof-check halten | SPEC-082, SPEC-300, SPEC-382, SPEC-385, SPEC-388 |
@@ -676,7 +676,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     nicht.
   - Sperrfolge der Provisionierung:
     [slice-785](done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) →
-    [slice-788](open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md), dieser auch nach
+    [slice-788](next/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md), dieser auch nach
     der Freigabe von Lastenheft 0.136.0. Beide vor slice-660 (`wave-016-fachdomaenenunabhaengiges-blf`) und nicht neben
     slice-777, slice-785 möglichst davor; slice-297 wartet auf keinen von beiden.
   - Module austragen: slice-296 →

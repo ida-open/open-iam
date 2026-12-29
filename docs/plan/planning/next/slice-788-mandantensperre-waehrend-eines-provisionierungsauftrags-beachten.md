@@ -59,15 +59,15 @@ gemeinsamen Eingang für ändernde Transaktionen baut. Dieser Slice ergänzt ihn
 - Keine Sperrfolge und keine Prüfung bei der Übernahme —
   [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md).
 - Kein Bestandslauf und keine Drift-Prüfung (`SPEC-301` Nr. 6 a) (1), letzte zwei Sätze) —
-  [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) für die Bibliothek,
-  [slice-517](slice-517-drift-pruefung-und-seitenweises-lesen-des-zielbestands-bauen.md) für die Drift-Prüfung und
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) für die Bestandsaufnahme von
+  [slice-671](../open/slice-671-bestandslauf-und-vorlage-von-abweichungen.md) für die Bibliothek,
+  [slice-517](../open/slice-517-drift-pruefung-und-seitenweises-lesen-des-zielbestands-bauen.md) für die Drift-Prüfung und
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) für die Bestandsaufnahme von
   `iam`.
 - Kein ungeklärter Ausgang eines Aufrufs während der Sperre — das Kriterium betrifft Fachdomänen ohne IAM; ihn trägt
-  [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md).
+  [slice-674](../open/slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md).
 - Keine Prüfung in der Bibliothek `blf-provisioning` —
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) (ZL-13).
-- Kein Umzug auf die Bibliothek — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) übernimmt
+  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) (ZL-13).
+- Kein Umzug auf die Bibliothek — [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) übernimmt
   die Zellen.
 
 ## 2. Definition of Done
@@ -162,9 +162,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [Planreview](../../../reviews/2026-12-25-slice-785-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben.
 
-**Reihenfolge zu [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md):** davor; dessen Bindung an
+**Reihenfolge zu [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md):** davor; dessen Bindung an
 die übrigen Slices von `open-iam-provisioning` gilt für diesen nicht. Beginnt
-[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) vorher, entfällt dieser Slice, und P11 bis P13
+[slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) vorher, entfällt dieser Slice, und P11 bis P13
 gehen in dessen Matrix.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
