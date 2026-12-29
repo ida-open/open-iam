@@ -13,7 +13,7 @@ import java.util.UUID
  * Handelnden (SPEC-348 Nr. 4), der Vergleich der Personen (Nr. 5) und die Auflösung der genannten Identität
  * (SPEC-346 Nr. 3 a) bis d), f)). Ohne [defect] gilt die Spezifikation.
  */
-internal class ReidentificationPeople(private val defect: ReidentificationPersonDefect?) {
+class ReidentificationPeople(private val defect: ReidentificationPersonDefect?) {
     private class Row(val assignment: IdentityAssignment, val identity: AssignedIdentity)
 
     /** Wahr, sobald die Identitätsverwaltung eingebunden ist (SPEC-348 Nr. 3). */
@@ -102,7 +102,8 @@ internal class ReidentificationPeople(private val defect: ReidentificationPerson
      * des Mandanten [tenantId] (SPEC-348 Nr. 5), oder `null`.
      */
     fun sameActor(tenantId: String, asked: ActorRecord, approver: SecurityContext): ErrorCode? {
-        if (!bound || defect == ReidentificationPersonDefect.PERSON_UNCHECKED) return null
+        if (!bound && defect != ReidentificationPersonDefect.PERSON_CHECKED_UNBOUND) return null
+        if (defect == ReidentificationPersonDefect.PERSON_UNCHECKED) return null
         val now = actor(approver)
         val same = when (defect) {
             ReidentificationPersonDefect.PERSON_BY_IDENTITY ->

@@ -48,6 +48,9 @@ Der Teil-Vermerk nennt die ausstehende Bestätigung.
 Maßgeblich sind der aktuelle Testabschluss, die Herkunftszeile je Testkit-Modul und der Stempel
 mit demselben Eingang. Der Bericht hält die Zuordnung zu Modul und Port sowie Teil-Vermerke fest.
 Je registriertem Fall des Policy-Katalogs trägt der Bericht die Ausführung am Double und an `TenantModelPolicy`.
+Für `reidentification` nennt er je Szenario `memory` und `core`, auch beim Wechsel des Leserechts und nach
+dem Löschen des Objekts. Der Bericht grenzt die am Port sichtbaren Teile von Audit, Scanner und
+Schnittstellentest ab. · seit slice-168
 Er gleicht jede weitere Adapterkennung mit der Fallmenge des einmal registrierten Katalogs ab.
 `RCG-CT-01` prüft `RightsChangeGuard` mit unbekannten Urhebern: gegen jede Identität über einen Weg und ohne Weg, neben
 bekannten Handelnden, mit `onlyBy`, ohne Modell, in den unzulässigen Kontexten und im anderen Mandanten.

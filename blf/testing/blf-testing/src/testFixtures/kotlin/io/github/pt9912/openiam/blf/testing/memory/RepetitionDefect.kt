@@ -81,6 +81,9 @@ enum class RepetitionDefect {
     /** Die Wiederholung von `request` nach dem Löschen des Objekts fragt das Leserecht nicht. */
     REPEAT_AFTER_DELETE_SKIPS_READ,
 
+    /** Nach dem Löschen genügt das Leserecht an einem anderen Objekt. */
+    REPEAT_AFTER_DELETE_OBJECT_LEVEL,
+
     /** Das Löschen eines Objekts verwirft die Aufzeichnungen, deren Inhalt seine Kennung nennt. */
     DELETE_DROPS_RECORD,
 

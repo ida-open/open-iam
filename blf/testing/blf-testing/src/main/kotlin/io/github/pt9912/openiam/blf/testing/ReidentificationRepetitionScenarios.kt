@@ -14,6 +14,12 @@ import io.github.pt9912.openiam.blf.testing.ReidentificationScenarios.plain
 import io.github.pt9912.openiam.blf.testing.ReidentificationScenarios.purpose
 import java.util.UUID
 
+/** Optionales Leserecht an einem einzelnen Objekt anstelle des uneingeschränkten Leserechts. */
+interface ReidentificationObjectRights {
+    /** Ersetzt das bisherige Leserecht durch das an [target]. Principal und Aktionsrechte bleiben gleich. */
+    fun readOnlyAt(principal: SecurityContext, target: GrantObject): SecurityContext
+}
+
 /**
  * Die Szenarien von `ReidentificationPort` zur Wiederholung einer `commandId` bei gesperrtem Mandanten und nach dem
  * Löschen des Objekts (SPEC-443 Nr. 4, Nr. 5, Nr. 7; SPEC-300 Nr. 3 b) und d)); den Mandantenzustand stellt
@@ -23,15 +29,16 @@ internal object ReidentificationRepetitionScenarios {
     private val attributes = listOf("email")
     private val locked = listOf(TenantState.SUSPENDED, TenantState.DELETION_PENDING)
 
-    private const val NOT_VISIBLE =
-        "Anlegen einer Freigabe durch ein abgewiesenes request am Port nicht sichtbar (Träger slice-168, G-219-2)"
-    private const val OBJECT_LEVEL =
-        "Leserecht je Objekt bei der Wiederholung nach dem Löschen (Typebene) an diesem Port nicht herstellbar " +
-            "(Träger slice-168, G-219-1)"
+    private const val NOT_VISIBLE = "gespeicherte Zeilen eines abgewiesenen request am Port nicht sichtbar"
+    internal const val OBJECT_LEVEL = "Leserecht je Objekt vor und nach dem Löschen mit dieser Fixture nicht herstellbar"
 
     fun cases(seen: String) = listOf(
         ContractCase("PSEUDO-E2E-006.21", "$seen; $NOT_VISIBLE", ::repeatsInALockedTenant),
-        ContractCase("PSEUDO-E2E-006.22", "$seen; $OBJECT_LEVEL", ::repeatsAfterTheObjectIsDeleted),
+        ContractCase(
+            "PSEUDO-E2E-006.22",
+            partialWhen = { if (it.fixture is ReidentificationObjectRights) seen else "$seen; $OBJECT_LEVEL" },
+            body = ::repeatsAfterTheObjectIsDeleted,
+        ),
     )
 
     private fun Actors.requestAs(context: SecurityContext, commandId: String, attributeIds: List<String> = attributes) =
@@ -146,7 +153,12 @@ internal object ReidentificationRepetitionScenarios {
         val first = requestAs(requester, "del.id")
         val approved = request()
         decideAs(approver, approved, "del.d")
+        val rights = subject.fixture as? ReidentificationObjectRights
+        val restricted = if (rights == null) emptyMap() else switchReadRight(rights, first)
         subject.fixture.deleteObject(objectRef)
+        for ((target, limited) in restricted) {
+            denyRequestAndRepeat(limited, "deleted-$target")
+        }
         expectCode(ErrorCode.OBJECT_NOT_FOUND, "neues request mit Leserecht auf Typebene nach dem Löschen") {
             requestAs(requester, "del.fresh")
         }
@@ -167,6 +179,31 @@ internal object ReidentificationRepetitionScenarios {
         oracle(status(approved) == GrantStatus.APPROVED) { "die Wiederholung von decide nach dem Löschen wirkt" }
         expectCode(ErrorCode.ACCESS_DENIED, "Wiederholung von decide ohne Berechtigung nach dem Löschen") {
             decideAs(principal("approver", emptySet()), approved, "del.d")
+        }
+    }
+
+    /** Das erste Recht gilt am vorhandenen Objekt. Mit dem Wechsel gilt allein das zweite. */
+    private fun Actors.switchReadRight(
+        rights: ReidentificationObjectRights,
+        first: UUID,
+    ): Map<String, SecurityContext> {
+        val other = subject.fixture.tokenizedObject(tenantId, plain)
+        oracle(other.typeId == objectRef.typeId && other.id != objectRef.id) { "anderes Objekt des Typs fehlt" }
+        val original = rights.readOnlyAt(requester, objectRef)
+        val switched = rights.readOnlyAt(original, other)
+        requestAs(original, "del.limited")
+        oracle(requestAs(original, "del.id") == first) { "Wiederholung mit Leserecht am vorhandenen Objekt" }
+        subject.port.request(switched, other.typeId, other.id, attributes, purpose, "del.other")
+        denyRequestAndRepeat(switched, "switched")
+        return mapOf("original" to original, "other" to switched)
+    }
+
+    private fun Actors.denyRequestAndRepeat(limited: SecurityContext, label: String) {
+        expectCode(ErrorCode.ACCESS_DENIED, "Wiederholung mit Objektleserecht ($label)") {
+            requestAs(limited, "del.id")
+        }
+        expectCode(ErrorCode.ACCESS_DENIED, "neues request mit Objektleserecht ($label)") {
+            requestAs(limited, "del.fresh-$label")
         }
     }
 }

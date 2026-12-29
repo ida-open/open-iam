@@ -17,6 +17,14 @@ bei abgewiesenen Aufrufen der Sammelarbeit in `BGW-SC-05` und `BGW-SC-08` alle S
 `IssuerRejectionWorkerTest` prüft Abstand, Fortsetzung, Ende und
 Konfigurationsgrenzen. Die Vertragsfälle zur Erfassung und zur Installationsarbeit laufen auch am Kern.
 
+`ContractGateTest` führt die Rückführung am Double und an `DefaultReidentification` mit gemeinsamem Katalog aus.
+Die Fälle unterscheiden den Umfang zweier Freigaben, Personen vor und nach Einbindung der Identitätsverwaltung
+und den Wechsel des Leserechts bei neuer und wiederholter Anforderung vor und nach dem Löschen.
+`PseudonymViolationTest` prüft die Verletzungen am Double. `ReidentificationKernelContractTest` zählt bei
+gesperrtem Mandanten die gespeicherten Freigaben und prüft die Zähler von Provider und Tresor auch bei
+Schlüsselzustand, Zufallsbytes und Mandantenoperationen. `ObjectPseudonymWriteTest` prüft bei Wiederholung
+des Objektbefehls die genaue Folge der Aufrufe für die geschützten Attribute. · seit slice-168
+
 Prozessbefehle prüfen die Schutzlage bei Anlage, Änderung und Entzug, bei unveränderten Werten und Kanten und
 erneut nach den Wächtern. Bei Anlage tragen die Positionen auch die Ersatzmenge der Schutzlage.
 Der Identitätswächter nennt die Verknüpfungslage der Quelle auch bei einer verlangten Beziehung ohne
