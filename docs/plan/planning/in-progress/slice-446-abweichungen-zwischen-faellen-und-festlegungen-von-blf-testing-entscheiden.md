@@ -210,7 +210,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ContractCases.kt` (`runCases`, neu `ContractEnvironment`), Integrationsaufbauten mit eigener Testinstanz außer der Datenbank | update | Nr. 4: Probe der Testinstanz vor und nach dem Fall, das Kriterium `IOException` entfällt (slice-558 §3, F72) |
 | `GuardFixture.kt`, `UnknownCausesGuardTest.kt`, `ModelRightsGuardWorld.kt`, `PendingValueRightsTest.kt`, `AccessReadDurchstichTest.kt` | update | Nr. 9: Umsetzungen und Aufrufer von `planned` mit `at` |
 | `PseudonymKeyContract.kt` | update | Nr. 4: nutzt dieselbe Einstufung; ein vom Fall erwarteter Ausfall bleibt erwartet |
-| `ProvisioningTargetContract.kt`, `IdentitySourceContract.kt`, `KeycloakZiel.kt`, `MessagingContract.kt`, `MemoryBroker.kt` | update | Nr. 4: setzen `ContractEnvironment` um |
+| `ProvisioningTargetContract.kt`, `IdentitySourceContract.kt`, `KeycloakZiel.kt`, `MessagingContract.kt`, `MessagingFixtures.kt`, `MemoryBroker.kt` | update | Nr. 4: Probe der Testinstanz und Abgrenzung von Fehlern der Mittel |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 | `referenzanwendung/` (`Basiskomposition.kt`) | update | Bei Nr. 9 entfällt die Uhr am Konstruktor von `RecordPlannedAccess`. Vor dem Review läuft zusätzlich `make e2e-embedded`. |
 | `ContractReport.kt`, Aufbauten und Ausfallfälle von Schlüssel-, Tresor-, Rollen-, Archiv-, Prozess- und Observability-Ports | update | Nr. 4 und 8, Ausfall vor Nachprobe aufheben, Fehler des Aufbaus trennen, `ERROR` ohne `teil` |

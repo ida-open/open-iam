@@ -55,9 +55,9 @@ object CursorKeyContract {
     private fun keepsEarlierKeysAfterARotation(subject: CursorKeySubject) = with(subject) {
         val first = key("key-1", 1)
         val second = key("key-2", 2)
-        vault.put(A, first)
+        fixtureCall { vault.put(A, first) }
         oracle(same(provider.current(A), first)) { "current liefert nicht den abgelegten Schlüssel" }
-        vault.put(A, second)
+        fixtureCall { vault.put(A, second) }
         expectById(A, first)
         expectById(A, second)
         oracle(same(provider.current(A), second)) { "current nennt nach dem Wechsel nicht den neuen Schlüssel" }
@@ -67,8 +67,10 @@ object CursorKeyContract {
     private fun knowsNoForeignKey(subject: CursorKeySubject) = with(subject) {
         val ofA = key("key-a", 3)
         val ofB = key("key-b", 4)
-        vault.put(A, ofA)
-        vault.put(B, ofB)
+        fixtureCall {
+            vault.put(A, ofA)
+            vault.put(B, ofB)
+        }
         expectById(A, ofA)
         expectById(B, ofB)
         oracle(provider.byId(A, "key-unknown") == null) { "byId mit unbekannter keyId liefert einen Schlüssel" }
@@ -84,9 +86,9 @@ object CursorKeyContract {
     private fun neverSubstitutesAKey(subject: CursorKeySubject) = with(subject) {
         val read = key("key-read", 5)
         val unread = key("key-unread", 6)
-        vault.put(A, read)
+        fixtureCall { vault.put(A, read) }
         expectById(A, read)
-        vault.put(A, unread)
+        fixtureCall { vault.put(A, unread) }
         duringOutage(vault::setReachable) {
             refuses("current($A)") { provider.current(A) }
             refuses("byId($A, ${read.keyId})") { provider.byId(A, read.keyId) }
@@ -103,9 +105,11 @@ object CursorKeyContract {
         val sharedInA = key("key-shared", 7)
         val sharedInB = key("key-shared", 8)
         val onlyInB = key("key-only-b", 9)
-        vault.put(A, sharedInA)
-        vault.put(B, sharedInB)
-        vault.put(B, onlyInB)
+        fixtureCall {
+            vault.put(A, sharedInA)
+            vault.put(B, sharedInB)
+            vault.put(B, onlyInB)
+        }
         expectById(A, sharedInA)
         expectById(B, sharedInB)
         expectById(B, onlyInB)
@@ -134,17 +138,19 @@ object CursorKeyContract {
     private fun rotationStaysInTheTenant(subject: CursorKeySubject) = with(subject) {
         val firstInA = key("key-1", 10)
         val firstInB = key("key-1", 11)
-        vault.put(A, firstInA)
-        vault.put(B, firstInB)
+        fixtureCall {
+            vault.put(A, firstInA)
+            vault.put(B, firstInB)
+        }
         val secondInA = key("key-2", 12)
-        vault.put(A, secondInA)
+        fixtureCall { vault.put(A, secondInA) }
         oracle(same(provider.current(A), secondInA)) { "current($A) nennt nach dem Wechsel nicht den neuen Schlüssel" }
         oracle(same(provider.current(B), firstInB)) { "current($B) ändert sich mit dem Wechsel unter $A" }
         expectById(A, firstInA)
         expectById(B, firstInB)
         oracle(provider.byId(B, secondInA.keyId) == null) { "byId($B) kennt den neuen Schlüssel von $A" }
         val thirdInB = key("key-3", 13)
-        vault.put(B, thirdInB)
+        fixtureCall { vault.put(B, thirdInB) }
         oracle(same(provider.current(B), thirdInB)) { "current($B) nennt nach dem Wechsel nicht den neuen Schlüssel" }
         oracle(same(provider.current(A), secondInA)) { "current($A) ändert sich mit dem Wechsel unter $B" }
         expectById(A, secondInA)

@@ -3,6 +3,7 @@
 ## Vertrag
 
 Die Berichte erfassen die Probe der Testinstanz vor und nach dem Fall, etwa beim Broker im Speicher.
+Fehler der Brokersteuerung und der Vorbereitung von Schlüsseln und Rollen sind Fehler des Aufbaus.
 Der Quellenvertrag setzt die Testdaten nach dem simulierten Ausfall vor der Nachprobe wieder ein.
 Eine ausgefallene Instanz führt zu `ERROR`, ein vorher erkannter Vertragsbruch bleibt `FAIL`.
 

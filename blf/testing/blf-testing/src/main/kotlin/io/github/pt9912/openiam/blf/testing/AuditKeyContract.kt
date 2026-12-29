@@ -122,10 +122,12 @@ object AuditKeyContract {
 
     /** Je ein Schlüssel `ED25519` und `ECDSA_P256` im Mandanten und in der Installation; auch leere Daten. */
     private fun signsWithBothAlgorithms(subject: AuditKeySubject) = with(subject) {
-        custody.introduce(scopeA, "ed", AuditKeyAlgorithm.ED25519, start, null)
-        custody.introduce(scopeA, "ec", AuditKeyAlgorithm.ECDSA_P256, start, null)
-        custody.introduce(installation, "inst", AuditKeyAlgorithm.ED25519, start, null)
-        custody.introduce(installation, "inst-ec", AuditKeyAlgorithm.ECDSA_P256, start, null)
+        fixtureCall {
+            custody.introduce(scopeA, "ed", AuditKeyAlgorithm.ED25519, start, null)
+            custody.introduce(scopeA, "ec", AuditKeyAlgorithm.ECDSA_P256, start, null)
+            custody.introduce(installation, "inst", AuditKeyAlgorithm.ED25519, start, null)
+            custody.introduce(installation, "inst-ec", AuditKeyAlgorithm.ECDSA_P256, start, null)
+        }
         for (keyId in listOf("ed", "ec")) {
             expectSignature(scopeA, keyId, payload, exchanged = true)
             expectSignature(scopeA, keyId, ByteArray(0))
@@ -140,9 +142,11 @@ object AuditKeyContract {
 
     /** Der Schlüssel eines Mandanten steht nicht im Bestand eines anderen und der Installation, `sign` wirft dort. */
     private fun refusesAKeyOfAnotherScope(subject: AuditKeySubject) = with(subject) {
-        custody.introduce(scopeA, "key-a", AuditKeyAlgorithm.ED25519, start, null)
-        custody.introduce(scopeB, "key-b", AuditKeyAlgorithm.ED25519, start, null)
-        custody.introduce(installation, "key-i", AuditKeyAlgorithm.ED25519, start, null)
+        fixtureCall {
+            custody.introduce(scopeA, "key-a", AuditKeyAlgorithm.ED25519, start, null)
+            custody.introduce(scopeB, "key-b", AuditKeyAlgorithm.ED25519, start, null)
+            custody.introduce(installation, "key-i", AuditKeyAlgorithm.ED25519, start, null)
+        }
         for ((owner, keyId) in listOf(scopeA to "key-a", scopeB to "key-b", installation to "key-i")) {
             for (other in listOf(scopeA, scopeB, installation).filter { it != owner }) {
                 oracle(keyId !in byId(other)) { "keys von $other nennt den Schlüssel $keyId von $owner" }
@@ -178,8 +182,10 @@ object AuditKeyContract {
 
     /** Ohne Schlüsselverwaltung wirft jeder Aufruf, für einen Mandanten und die Installation. */
     private fun failsWhenTheKeyManagementIsUnreachable(subject: AuditKeySubject) = with(subject) {
-        custody.introduce(scopeA, "key-a", AuditKeyAlgorithm.ED25519, start, null)
-        custody.introduce(installation, "key-i", AuditKeyAlgorithm.ECDSA_P256, start, null)
+        fixtureCall {
+            custody.introduce(scopeA, "key-a", AuditKeyAlgorithm.ED25519, start, null)
+            custody.introduce(installation, "key-i", AuditKeyAlgorithm.ECDSA_P256, start, null)
+        }
         oracle(byId(scopeA).keys == setOf("key-a") && byId(installation).keys == setOf("key-i")) {
             "keys nennt vor dem Ausfall nicht die angelegten Schlüssel"
         }
@@ -206,14 +212,16 @@ object AuditKeyContract {
         oracle(provider.keys(scopeB).isEmpty() && provider.keys(installation).isEmpty()) {
             "keys eines Geltungsraums ohne angelegten Schlüssel ist nicht die leere Liste"
         }
-        custody.introduce(scopeA, "expired", AuditKeyAlgorithm.ED25519, day(0), day(2))
-        custody.introduce(scopeA, "revoked", AuditKeyAlgorithm.ECDSA_P256, day(1), null)
-        custody.introduce(scopeA, "compromised", AuditKeyAlgorithm.ED25519, day(2), null)
-        custody.introduce(scopeA, "current", AuditKeyAlgorithm.ECDSA_P256, day(3), day(9))
-        custody.introduce(installation, "inst", AuditKeyAlgorithm.ED25519, day(0), null)
-        custody.revoke(scopeA, "revoked", day(4))
-        custody.compromise(scopeA, "compromised", day(5))
-        custody.compromise(installation, "inst", day(6))
+        fixtureCall {
+            custody.introduce(scopeA, "expired", AuditKeyAlgorithm.ED25519, day(0), day(2))
+            custody.introduce(scopeA, "revoked", AuditKeyAlgorithm.ECDSA_P256, day(1), null)
+            custody.introduce(scopeA, "compromised", AuditKeyAlgorithm.ED25519, day(2), null)
+            custody.introduce(scopeA, "current", AuditKeyAlgorithm.ECDSA_P256, day(3), day(9))
+            custody.introduce(installation, "inst", AuditKeyAlgorithm.ED25519, day(0), null)
+            custody.revoke(scopeA, "revoked", day(4))
+            custody.compromise(scopeA, "compromised", day(5))
+            custody.compromise(installation, "inst", day(6))
+        }
         val expected = listOf(
             Triple("expired", day(0), day(2)),
             Triple("revoked", day(1), null),
@@ -255,8 +263,8 @@ object AuditKeyContract {
     /** Dieselbe `keyId` in A, B und der Installation bezeichnet drei Schlüssel (SPEC-222 Nr. 6). */
     private fun resolvesTheKeyIdPerScope(subject: AuditKeySubject) = with(subject) {
         val scopes = listOf(scopeA, scopeB, installation)
-        scopes.forEach { custody.introduce(it, "shared", AuditKeyAlgorithm.ED25519, start, null) }
-        custody.introduce(scopeA, "only-a", AuditKeyAlgorithm.ED25519, start, null)
+        fixtureCall { scopes.forEach { custody.introduce(it, "shared", AuditKeyAlgorithm.ED25519, start, null) } }
+        fixtureCall { custody.introduce(scopeA, "only-a", AuditKeyAlgorithm.ED25519, start, null) }
         oracle(byId(scopeA).keys == setOf("shared", "only-a")) { "keys von A nennt ${byId(scopeA).keys}" }
         oracle(byId(scopeB).keys == setOf("shared")) { "keys von B nennt ${byId(scopeB).keys}" }
         oracle(byId(installation).keys == setOf("shared")) { "keys der Installation nennt ${byId(installation).keys}" }

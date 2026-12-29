@@ -59,8 +59,10 @@ object PseudonymKeyContract {
 
     /** Ein MAC-Schlüssel und ein Siegelschlüssel des Mandanten, damit `mac`, `seal` und `open` etwas haben. */
     private fun PseudonymKeySubject.provision(tenantId: TenantId, macId: String, vaultId: String) {
-        custody.introduce(tenantId, macId, KeyPurpose.MAC, 256, start)
-        custody.introduce(tenantId, vaultId, KeyPurpose.VAULT, 256, start)
+        fixtureCall {
+            custody.introduce(tenantId, macId, KeyPurpose.MAC, 256, start)
+            custody.introduce(tenantId, vaultId, KeyPurpose.VAULT, 256, start)
+        }
     }
 
     /** Führt `seal`, `open` und `mac` des Mandanten aus und liefert den `mac` der Eingabe. */
@@ -74,13 +76,15 @@ object PseudonymKeyContract {
     private fun PseudonymKeySubject.byId(tenantId: TenantId) = provider.keys(tenantId).associateBy { it.keyId }
 
     private fun listsEveryKeyWithItsState(subject: PseudonymKeySubject) = with(subject) {
-        custody.introduce(A, "mac-1", KeyPurpose.MAC, 256, day(0))
-        custody.introduce(A, "mac-2", KeyPurpose.MAC, 384, day(1))
-        custody.introduce(A, "mac-3", KeyPurpose.MAC, 256, day(2))
-        custody.introduce(A, "vault-1", KeyPurpose.VAULT, 256, day(0))
-        custody.retire(A, "mac-1", day(3))
-        custody.revoke(A, "mac-2", day(4))
-        custody.compromise(A, "mac-3", day(5))
+        fixtureCall {
+            custody.introduce(A, "mac-1", KeyPurpose.MAC, 256, day(0))
+            custody.introduce(A, "mac-2", KeyPurpose.MAC, 384, day(1))
+            custody.introduce(A, "mac-3", KeyPurpose.MAC, 256, day(2))
+            custody.introduce(A, "vault-1", KeyPurpose.VAULT, 256, day(0))
+            custody.retire(A, "mac-1", day(3))
+            custody.revoke(A, "mac-2", day(4))
+            custody.compromise(A, "mac-3", day(5))
+        }
         val expected = listOf(
             PseudonymKeyState("mac-1", KeyPurpose.MAC, 256, day(0), retiredAt = day(3)),
             PseudonymKeyState("mac-2", KeyPurpose.MAC, 384, day(1), revokedAt = day(4)),
@@ -110,7 +114,7 @@ object PseudonymKeyContract {
     private fun PseudonymKeySubject.destroyEverything(tenantId: TenantId) {
         var result = provider.destroyKeys(tenantId)
         if (result == KeyDestruction.PENDING) {
-            custody.confirmDestruction(tenantId)
+            fixtureCall { custody.confirmDestruction(tenantId) }
             result = provider.destroyKeys(tenantId)
         }
         oracle(result == KeyDestruction.DESTROYED) { "destroyKeys liefert nach der Bestätigung $result" }
@@ -142,7 +146,7 @@ object PseudonymKeyContract {
         val sealedA = provider.seal(A, "vault-a", bytes("klartext"), aad)
         val macA = worksFor(A, "mac-a", "vault-a")
         val macB = worksFor(B, "mac-b", "vault-b")
-        if (custody.confirmationRequired) {
+        if (fixtureCall { custody.confirmationRequired }) {
             repeat(2) { round ->
                 oracle(provider.destroyKeys(A) == KeyDestruction.PENDING) {
                     "destroyKeys $round vor der Bestätigung ist nicht PENDING"
@@ -150,7 +154,7 @@ object PseudonymKeyContract {
             }
             oracle(byId(A).values.none { it.destroyedAt != null }) { "PENDING ändert den Schlüsselbestand von A" }
             oracle(provider.mac(A, "mac-a", bytes("eingabe")).contentEquals(macA)) { "PENDING sperrt mac von A" }
-            custody.confirmDestruction(A)
+            fixtureCall { custody.confirmDestruction(A) }
         }
         oracle(provider.destroyKeys(A) == KeyDestruction.DESTROYED) {
             "destroyKeys nach der Bestätigung ist nicht DESTROYED"
@@ -170,10 +174,12 @@ object PseudonymKeyContract {
     }
 
     private fun resolvesTheKeyIdPerTenant(subject: PseudonymKeySubject) = with(subject) {
-        custody.introduce(A, "shared", KeyPurpose.MAC, 256, start)
-        custody.introduce(A, "only-a", KeyPurpose.MAC, 256, day(1))
-        custody.introduce(B, "shared", KeyPurpose.MAC, 384, start)
-        custody.introduce(B, "only-b", KeyPurpose.MAC, 256, day(1))
+        fixtureCall {
+            custody.introduce(A, "shared", KeyPurpose.MAC, 256, start)
+            custody.introduce(A, "only-a", KeyPurpose.MAC, 256, day(1))
+            custody.introduce(B, "shared", KeyPurpose.MAC, 384, start)
+            custody.introduce(B, "only-b", KeyPurpose.MAC, 256, day(1))
+        }
         oracle(byId(A).keys == setOf("shared", "only-a")) { "keys von A nennt ${byId(A).keys}" }
         oracle(byId(B).keys == setOf("shared", "only-b")) { "keys von B nennt ${byId(B).keys}" }
         oracle(provider.keyState(A, "shared").bits == 256) { "keyState(A, shared) nennt nicht den Schlüssel von A" }
@@ -192,11 +198,13 @@ object PseudonymKeyContract {
      */
     private fun namesNoActiveKeyAndNoUnknownState(subject: PseudonymKeySubject) = with(subject) {
         provision(A, "mac-a", "vault-a")
-        custody.introduce(B, "mac-b", KeyPurpose.MAC, 256, start)
+        fixtureCall { custody.introduce(B, "mac-b", KeyPurpose.MAC, 256, start) }
         oracle(provider.activeKeyId(A, KeyPurpose.MAC) == "mac-a") { "activeKeyId(A, MAC) nennt nicht mac-a" }
         oracle(provider.activeKeyId(A, KeyPurpose.VAULT) == "vault-a") { "activeKeyId(A, VAULT) nennt nicht vault-a" }
-        custody.revoke(A, "mac-a", day(1))
-        custody.compromise(A, "vault-a", day(1))
+        fixtureCall {
+            custody.revoke(A, "mac-a", day(1))
+            custody.compromise(A, "vault-a", day(1))
+        }
         expectFailure("activeKeyId(A, MAC) mit widerrufenem Schlüssel") { provider.activeKeyId(A, KeyPurpose.MAC) }
         expectFailure("activeKeyId(A, VAULT) mit kompromittiertem Schlüssel") {
             provider.activeKeyId(A, KeyPurpose.VAULT)
@@ -234,7 +242,7 @@ object PseudonymKeyContract {
         val failure = lookup.exceptionOrNull()
             ?: throw ContractViolation("activeKeyId nennt ${lookup.getOrNull()} trotz fehlendem aktivem MAC-Schlüssel")
         if (isUnreachable(failure)) throw failure
-        custody.introduce(B, "minimum", KeyPurpose.MAC, 128, day(4))
+        fixtureCall { custody.introduce(B, "minimum", KeyPurpose.MAC, 128, day(4)) }
         oracle(provider.activeKeyId(B, KeyPurpose.MAC) == "minimum") {
             "activeKeyId nennt den MAC-Schlüssel der Mindestlänge nicht"
         }
@@ -245,15 +253,15 @@ object PseudonymKeyContract {
      * Zwecks ist keiner aktiv (SPEC-236 Nr. 3 und Nr. 3 c)).
      */
     private fun namesNoActiveKeyForARetiredOrDestroyedKey(subject: PseudonymKeySubject) = with(subject) {
-        custody.introduce(B, "vault-b", KeyPurpose.VAULT, 256, start)
+        fixtureCall { custody.introduce(B, "vault-b", KeyPurpose.VAULT, 256, start) }
         oracle(provider.activeKeyId(B, KeyPurpose.VAULT) == "vault-b") { "activeKeyId(B, VAULT) nennt nicht vault-b" }
         val input = bytes("eingabe")
         val expectedMac = provider.mac(B, "mac-b", input)
         val sealed = provider.seal(B, "vault-b", bytes("klartext"), aad)
-        custody.retire(B, "mac-b", day(2))
+        fixtureCall { custody.retire(B, "mac-b", day(2)) }
         expectFailure("activeKeyId(B, MAC) mit ruhendem Schlüssel") { provider.activeKeyId(B, KeyPurpose.MAC) }
         oracle(provider.activeKeyId(B, KeyPurpose.VAULT) == "vault-b") { "die Ruhestellung von mac-b ändert VAULT" }
-        custody.retire(B, "vault-b", day(2))
+        fixtureCall { custody.retire(B, "vault-b", day(2)) }
         expectFailure("activeKeyId(B, VAULT) mit ruhendem Schlüssel") { provider.activeKeyId(B, KeyPurpose.VAULT) }
         oracle(provider.mac(B, "mac-b", input).contentEquals(expectedMac)) {
             "der ruhende MAC-Schlüssel bleibt für den Vergleich lesbar"
@@ -261,7 +269,7 @@ object PseudonymKeyContract {
         oracle(provider.open(B, "vault-b", sealed, aad).contentEquals(bytes("klartext"))) {
             "der ruhende VAULT-Schlüssel bleibt für das Öffnen vorhandener Siegelungen lesbar"
         }
-        custody.introduce(B, "vault-new", KeyPurpose.VAULT, 256, day(3))
+        fixtureCall { custody.introduce(B, "vault-new", KeyPurpose.VAULT, 256, day(3)) }
         oracle(provider.activeKeyId(B, KeyPurpose.VAULT) == "vault-new") { "VAULT nutzt den neuen Schlüssel" }
         excludesKeysBelowTheMinimum(this)
         destroyEverything(B)

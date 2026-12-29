@@ -40,7 +40,7 @@ object MessagingContract {
     private class Rig(val intake: RecordingIntake, val subject: MessagingSubject) :
         AutoCloseable, ContractEnvironment by environmentOf(subject.broker) {
         val timing get() = subject.timing
-        val broker get() = subject.broker
+        val broker: BrokerFixture = BrokerControls(subject.broker)
         val publisher get() = subject.publisher
         private var counter = 0
 
@@ -153,8 +153,8 @@ object MessagingContract {
         runCatching { rig.publisher.publish(message) }.exceptionOrNull() is RuntimeException
 
     private fun refusesPublish(rig: Rig, what: String, impair: () -> Unit, restore: () -> Unit) {
-        fixtureCall(impair)
-        AutoCloseable { fixtureCall(restore) }.use {
+        impair()
+        AutoCloseable { restore() }.use {
             val message = rig.message()
             oracle(publishFails(rig, message)) { "publish gelingt bei $what" }
             oracle(rig.broker.stored(message.messageId) == null) { "bei $what führt der Broker die Nachricht dennoch" }
@@ -356,10 +356,11 @@ object MessagingContract {
             "nicht ausführbar: der Aufbau reicht keine Umsetzung von MessageIntakePort mit anstehender Verarbeitung " +
                 "(SPEC-429 Nr. 11 i))",
         )
-        rig.intake.forwardTo(pending.intake)
-        pending.ready(rig.publisher, if (rig.subject.satisfiesDurability) Durability.REQUIRED else Durability.DEVIATION)
-        val original = pending.pending()
-        val other = pending.types.firstOrNull { it != original.type }
+        rig.intake.forwardTo(fixtureCall { pending.intake })
+        val durability = if (rig.subject.satisfiesDurability) Durability.REQUIRED else Durability.DEVIATION
+        fixtureCall { pending.ready(rig.publisher, durability) }
+        val original = fixtureCall { pending.pending() }
+        val other = fixtureCall { pending.types }.firstOrNull { it != original.type }
         oracle(other != null) { "der Aufbau nennt keinen zweiten Typ der Rolle neben ${original.type}" }
         oracle(original.body.isNotEmpty()) { "die anstehende Nachricht hat keinen Inhalt" }
         val body = original.body.copyOf().also { it[0] = (it[0].toInt() xor 1).toByte() }
@@ -368,18 +369,22 @@ object MessagingContract {
             "verändertem Byte in body" to original.with(body = body),
         )
         for ((what, variant) in variants) {
-            val before = pending.rejections(MISMATCH)
+            val before = fixtureCall { pending.rejections(MISMATCH) }
             rig.publishAcknowledged(variant, what)
-            val after = pending.rejections(MISMATCH)
+            val after = fixtureCall { pending.rejections(MISMATCH) }
             oracle(after > before) { "die Nachricht mit $what wird nicht als $MISMATCH abgewiesen" }
-            oracle(pending.effects(original.messageId) == 0) { "die Nachricht mit $what wirkt" }
+            oracle(fixtureCall { pending.effects(original.messageId) } == 0) {
+                "die Nachricht mit $what wirkt"
+            }
         }
-        val before = pending.rejections(MISMATCH)
+        val before = fixtureCall { pending.rejections(MISMATCH) }
         rig.publishAcknowledged(original, "unveränderter Nachricht")
         observeQuiet(rig.timing)
-        val effects = pending.effects(original.messageId)
+        val effects = fixtureCall { pending.effects(original.messageId) }
         oracle(effects == 1) { "die unveränderte Nachricht wirkt $effects Mal statt genau einmal" }
-        oracle(pending.rejections(MISMATCH) == before) { "die unveränderte Nachricht wird abgewiesen" }
+        oracle(fixtureCall { pending.rejections(MISMATCH) } == before) {
+            "die unveränderte Nachricht wird abgewiesen"
+        }
     }
 
     private fun OutboundMessage.with(type: String = this.type, body: ByteArray = this.body) =
