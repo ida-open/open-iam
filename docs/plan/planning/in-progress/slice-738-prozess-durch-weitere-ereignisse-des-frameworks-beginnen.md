@@ -92,21 +92,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/EventTrigger.kt`, `ProcessKernel.kt`, `ProcessExecutionAuthority.kt` | update | Objekt und Objekttyp je Ereignis aus einer Tabelle |
 | `iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/AssignmentGate.kt` | update | Ereignistypen des Moduls |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `tools/repo/process-proof/soll.tsv` | update | Deklarationen der gebundenen Module |
-| `blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/`, `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/`, `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` | neu | F1 bis F7 |
+| `blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/`, `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/`, `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` | neu bzw. update | F1 bis F7 |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/`, `referenzanwendung/build.gradle.kts` | neu bzw. update | F9 und Abonnement des Prozesskerns |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | update | F2 und F8 in E2E sowie Abonnements bei der Zustellung |
 | `docs/user/regelpakete.md`, `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Tabelle der Ereignisse, Target-Zeilen, Matrix, Stempel aus den Läufen |
 
 **Größe:** acht Kotlin-Dateien im Hauptcode, keine Datenbanktabelle, keine DDL, kein neuer Port.
 
-**Abgleich mit dem Bestand nach slice-736.** `ProcessKernel.create` und `ProcessStart.NewStart.matching` in
-`ProcessExecutionAuthority.kt` lassen den Beginn ohne Objekt für deklarierte Typen zu. F6 erweitert beide Prüfungen
-um die objektlosen Tabellenzeilen. `RulePackageReader` unterscheidet den genannten vom abgeleiteten Typ (F1).
+**Abgleich mit dem Bestand nach slice-736.** `ProcessEvents.create` in `ProcessKernel.kt` und
+`ProcessStart.NewStart.matching` in
+`ProcessExecutionAuthority.kt` lassen den Beginn ohne Objekt für deklarierte Typen und die objektlosen
+Tabellenzeilen zu (F6). `RulePackageReader` unterscheidet den genannten vom abgeleiteten Typ (F1).
 `Basiskomposition.PROZESS_DEKLARATIONEN` bindet die Ereignisse von Identity und Access. Die Broker-Fälle
 `KompositionsStartTest`, `ProzessBrokerDurchstichTest` und `CalculationMessagingDurchstichTest` prüfen das Abonnement.
-`ArchivwiederanwendungPostgresTest` trägt den Beginn aus der Wiederanwendung (F8).
+`ArchivwiederanwendungPostgresTest` trägt F2 und F8. `FrameworkTriggerTest`, `RulePackageReaderTest` und
+`RuleCheckerTest` tragen F1 bis F4. `FrameworkStartTest` trägt F5 bis F7 mit `ProcessWorld` und einem
+gestellten Feldsatz aus Literalen für den Befehl. `FrameworkEventTableTest` trägt F9.
 
-**Gelesen wurden** auch `SPEC-513` Anm. 6 Nr. 3 und
+**Gelesen wurden** auch `SPEC-124` (Urheber der Instanz), `SPEC-513` Anm. 6 Nr. 3 und
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 4. Beide schließen den Pfad `spec/` aus
 dem Stempel aus. F9 läuft deshalb wie der Strukturtest der Typmodule in der JVM-Matrix stets mit dem aktuellen
 Dokument, auch bei gültigen Stempeln der Testeinheiten. Die Probe ändert die Tabelle bei gültigem Stempel.
