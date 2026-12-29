@@ -22,6 +22,7 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 In Arbeit sind
 [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md),
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
+[slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md),
 [slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) und
 [slice-745](slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) in wave-004-kern.
 
