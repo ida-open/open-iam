@@ -125,7 +125,8 @@ und der Vergleich zwischen Kompositionen gehören zum Release-Gate.
 **Prüfgrenze S6:** Der Aufruf erzeugt keine separaten Aufträge, Exporte, Berichte oder Decision Traces.
 Der Scanner prüft den Tabellenexport aller Mandantenzeilen in Anwendung und Tresor, die Fehlerantworten,
 Logausgaben und Telemetrie. Im Tabellenexport sucht er Klartext auch in der Hexdarstellung der Bytes.
-Er öffnet die Siegel mit den Testschlüsseln und vergleicht den jeweiligen Klartext.
+Er öffnet die Siegel mit den Testschlüsseln und vergleicht den jeweiligen Klartext. In Audit, Fehlerantworten,
+Logs und Telemetrie sucht er auch das Token ohne sein Präfix.
 
 **Größe:** 16 Kotlin-Dateien.
 

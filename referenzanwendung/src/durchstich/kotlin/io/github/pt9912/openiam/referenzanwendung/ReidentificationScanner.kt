@@ -38,6 +38,8 @@ internal class ReidentificationScanner(private val world: ProtectedValuesFixture
         assertTrue(rows.getValue("public.obj_$TYPE").isNotEmpty())
         assertTrue(rows.getValue("public.obj_${TYPE}_history").isNotEmpty())
         assertTrue(rows.getValue("public.blf_outbox").isNotEmpty())
+        assertTrue(rows.getValue("public.blf_audit").isNotEmpty())
+        assertTrue(rows.getValue("public.blf_reidentification_grant").isNotEmpty())
         assertEquals(values.size * 2, rows.getValue("blf_vault.blf_vault_entry").size)
         val forms = mutableSetOf<String>()
         for ((id, fields) in values) {
@@ -49,6 +51,7 @@ internal class ReidentificationScanner(private val world: ProtectedValuesFixture
                 } else {
                     assertTrue(form.startsWith("T1."))
                     val entry = checkNotNull(world.entry(attribute, form))
+                    forms += entry.token
                     assertTrue(opened(entry) == plain, "Siegel für $attribute")
                 }
             }
