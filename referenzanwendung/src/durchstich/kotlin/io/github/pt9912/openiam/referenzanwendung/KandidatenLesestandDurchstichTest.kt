@@ -117,7 +117,7 @@ class KandidatenLesestandDurchstichTest {
     }
 
     private fun ProcessStepEvaluation.read(tx: Transaction, stand: RuleStand, graph: Graph, version: Long): Read {
-        val candidate = CandidateSubject(instance(graph.root, "kandidat-$version").copy(version = version), version)
+        val candidate = CandidateSubject(instance(graph.root, "kandidat-$version").copy(version = version), version, evaluatedAttributes = emptySet())
         val ref = StepRef(stand.packageId, stand.version, stand.digest, "lesen", "ziel")
         val read = evaluateWithCauses(tx, tenant, ref, candidate, emptyMap(), context.correlationId)
         val causes = checkNotNull(read.readCauses.rule).stands as StandReadContribution.Causes

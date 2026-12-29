@@ -586,6 +586,10 @@ Nach einer Sperre vor der Übernahme endet die Instanz in `FAILED`. · seit slic
 
 ## Pseudonymisierte Werte aus einem Prozess
 
+Bei der Entscheidung über einen Rollenentzug vergleicht `ProzessPseudonymDurchstichTest` eine ausgerechnete Karte
+ohne Tresoreintrag mit einer gespeicherten. Die Wirkung der Ereignisgrundlage belegen Wahl und einmaliges Ende der
+Zuweisung. Der Test zählt nach der Folgeinstanz die Einträge und Verweise im Tresor.
+
 `ProzessPseudonymDurchstichTest` fährt Prozesse, die neue stabile und rückführbare Werte setzen, mit freigegebenem
 Modell: Der Klartext der Identität der auslösenden Person führt auf die Ereignisgrundlage, auch wenn diese Identität
 ihren Wert allein unter dem abgelösten Schlüssel trägt; sonst wird die geprüfte Form gespeichert. Ein verworfener

@@ -29,7 +29,8 @@ Anlage der Folgeinstanz im Fehlerabschluss fest.
 
 Einträge der Ereignisgrundlage (`originalState`) bildet allein der Commit des Befehlsschritts aus den Kandidaten seiner
 Standwahl; der zweite Konstruktionsort ist das Lesen der Spalte. Die Ortsregeln halten beide, die Kopie eines Eintrags
-und die Aufrufe von Vorbereitung und Abschluss, die Sollform hält den Körper der Bildung.
+und die Aufrufe von Vorbereitung und Abschluss. Die Sollform hält den Körper der Bildung einschließlich
+des Aufrufs zum Vergleich des ausgerechneten Werts mit dem geschriebenen und dem der Ereignisversion.
 Die Ausdrucksrelationen umfassen die tatsächlich gebauten Namensmuster und ihren Verbrauch im Reader und
 Regelziel, die konkrete Enum-Domäne des Datensatzfelds samt Typentscheidung, und die reguläre Datensatzlesung
 bis zum tatsächlichen Modellprüfergebnis. Zur Typentscheidung einer Regel gehören die Prüfung ihres Ergebnisses und

@@ -259,7 +259,7 @@ internal class ProcessStepReadCausesTest {
         }
         in_ { tx ->
             val instance = checkNotNull(world.objects.find(tx, TENANT, PERSON, person, forUpdate = false))
-            val candidate = engine.evaluateWithCauses(tx, TENANT, ref, CandidateSubject(instance, 1), emptyMap(), "c")
+            val candidate = engine.evaluateWithCauses(tx, TENANT, ref, CandidateSubject(instance, 1, evaluatedAttributes = emptySet()), emptyMap(), "c")
             assertEquals(null, candidate.result)
             check(checkNotNull(candidate.observed).inputs.result, candidate.readCauses)
         }

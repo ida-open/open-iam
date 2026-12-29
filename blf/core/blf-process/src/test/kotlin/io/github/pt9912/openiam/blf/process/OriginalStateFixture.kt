@@ -79,7 +79,7 @@ abstract class OriginalStateFixture : StandwahlFixture() {
     override fun candidateNodes(step: StepRef, candidate: CandidateSubject) =
         nodeReads(read.content.stepOf(step), candidate, ::targets).mapValues { (field, nodes) -> reported(field, nodes) }
 
-    override fun currentInputs(step: StepRef) = inputs(step, CandidateSubject(latest(), latest().version)).result
+    override fun currentInputs(step: StepRef) = inputs(step, CandidateSubject(latest(), latest().version, evaluatedAttributes = emptySet())).result
 
     override fun candidateInputs(step: StepRef, candidate: CandidateSubject): CandidateStepInputs {
         trace += "${step.stepId}@${candidate.inputObjectVersion}"

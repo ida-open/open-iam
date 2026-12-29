@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.ObservedCandidateStepInputs
 import io.github.pt9912.openiam.blf.api.ObservedProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCauseEvaluation
+import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RecordedFieldInputs
 import io.github.pt9912.openiam.blf.api.RejectedStand
@@ -82,8 +83,9 @@ import java.util.UUID
  * Objekt eines anderen Mandanten darin ist `EVALUATION_ERROR` vor dem ersten Zugriff.
  *
  * Grenze: Die direkte Auswertung wertet jedes Argument aus. `resultSteps` bleibt leer, solange `result` nicht
- * produktiv angebunden ist (slice-312). `evaluateRecorded` bildet keine Form eines pseudonymisierten Attributs; ein
- * solches Feld ist dort `EVALUATION_ERROR` (slice-641).
+ * produktiv angebunden ist (slice-312). Die erneute Auswertung eines pseudonymisierten Felds liefert
+ * den Klartext allein im Speicher des Schritts. Nur direkte, als erneut ausgewertet gekennzeichnete Positionen
+ * liefern im Vergleich Formen aus diesem Klartext (SPEC-457 Nr. 5 a) und Nr. 6 h)).
  */
 class ProcessStepEvaluation(
     private val stands: RuleStands,
@@ -91,12 +93,35 @@ class ProcessStepEvaluation(
     relations: RelationStore,
     standCauses: StandCauseStore,
     evaluation: PolicyDataSource? = null,
+    clearForms: QueryForms? = null,
     private val ids: () -> UUID = UUID::randomUUID,
 ) : StepCauseEvaluation, ProcessCandidateCauseEvaluation, ObservedProcessCandidateEvaluation {
     private val objects: ObjectStoreReads = objects.checked()
     private val sources = EvaluationSources(this.objects, relations.checked(), standCauses)
     private val candidateReads = CandidateReads(sources)
-    private val views = ProcessEqualityViews(stands, evaluation)
+    private val views = ProcessEqualityViews(stands, evaluation, clearForms)
+
+    /**
+     * Vergleich des Vorschlags mit einer Position für die Eintragsbildung (SPEC-401 Nr. 4 a) (8)).
+     * Bei gewöhnlichen Attributen entscheidet der Prozesskern. Ein unentscheidbarer Vergleich gilt als verschieden.
+     */
+    fun samePseudonym(
+        tx: Transaction, resource: ObjectInstance, attribute: String, previous: ObjectValue, evaluated: Boolean,
+        proposed: ObjectValue,
+    ): Boolean? {
+        val mode = stands.snapshot(resource.typeId)?.propertyDefinitions
+            ?.firstOrNull { it.attributeId == attribute }?.pseudonymization
+        if (mode == null || mode == Pseudonymization.NONE) return null
+        val equality = views.equality(tx, resource.tenantId)
+        return try {
+            val left = equality.operand(resource, attribute, previous, evaluated) ?: return false
+            val right = equality.operand(resource, attribute, proposed, evaluated = true) ?: return false
+            equality.equal(left, right, stands.limits.budget(), proposed = true)
+        } catch (failure: BlfException) {
+            if (failure.code != ErrorCode.EVALUATION_ERROR) throw failure
+            false
+        }
+    }
 
     /** Felder und Validierungen der Prozessbefehle lesen in derselben Sicht (SPEC-238 Nr. 1 a)). */
     fun validations(restricted: RestrictedRelationSource? = null) = ObjectValidations(stands, restricted, views)
@@ -174,6 +199,7 @@ class ProcessStepEvaluation(
         val value = Evaluator.evaluateStep(
             expr, subject, recordedPaths(stands, expr, subject.typeId, inputs.paths), stands.uuidAttributes(subject.typeId),
             bound.decimalChoices, mutableSetOf(), stands.limits.budget(), views.equality(tx, tenantId),
+            inputs.evaluatedAttributes,
         )
         return value?.takeIf { isFieldValue(field, it) }?.let { stands.stored(subject.typeId, field, it) }
             ?: throw BlfException(

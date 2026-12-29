@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (2) und (5) · `SPEC-238` Nr. 1 c) · `SPEC-241` Nr. 1 · `SPEC-242`
-(`PSEUDO-E2E-024` (f)) · `SPEC-457` Nr. 5 — gelesen, nicht geändert.
+(`PSEUDO-E2E-024` (f)) · `SPEC-457` Nr. 5 und Nr. 6 h) — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-787)
 
@@ -43,8 +43,9 @@ wählen.
 Allein diese Zellen brauchen den Vergleich aus
 [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
 
-**Ist:** Ein solcher Vergleich ist `EVALUATION_ERROR` und die Position offen, nie „ungleich“; es entsteht kein falsches
-Ergebnis.
+**Ist:** Der Vergleich verwendet die Gleichheitsformen aus der Suche. Für einen ausgerechneten Wert ohne
+Tresoreintrag ist die Ungleichheit zu einem gespeicherten Token entscheidbar. Ein gespeicherter Klartext nach
+dem Wechsel der Deklaration ergibt weiterhin `EVALUATION_ERROR`.
 
 **Entscheidung des Architects** (Frage aus dem [Planreview](../../../reviews/2026-12-25-slice-787-plan-review.md), F-1;
 der Text steht auf `main`): Die Engine erkennt einen ausgerechneten Wert an der Pflichtangabe
@@ -113,16 +114,30 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `ProcessStandwahl.kt`, `OpenRoutes.kt` in `blf-process` | update | Herkunft an O, N und dem vorigen N, Vergleich in `uncertain` für O20 |
+| `ProcessKernel.kt` (allein `StandwahlPorts` und `bind`), `ProcessStandwahl.kt`, `OpenRoutes.kt` in `blf-process` | update | Herkunft an O, N und dem vorigen N, Vergleich in `uncertain` für O20 |
 | `CandidateSubject` und `RecordedFieldInputs` in `blf-api`, `tools/repo/ports/signaturstand.txt` | update | Herkunft eines ausgerechneten Werts |
-| `OriginalStateValues.kt`, `ProcessVersionHistory.kt`, `OriginalStateRecording.kt` in `blf-process` | update | Herkunft bis zum Kandidaten; Gleichheit in O20 und O23. `OriginalStateRecording.kt` behandelt einen Wert mit gespeicherter Form heute stets als ungleich und weicht damit von `SPEC-401` Nr. 4 a) (2) und (8) ab; O23 behebt das |
-| `ProcessStepEvaluation.kt` und der gemeinsame Vergleich aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) in `blf-engine`; Vertrag für die Formen eines Klartexts neben `PseudonymVersionForms` | update / neu | Vergleich ohne gespeicherte Form |
-| Umsetzung in `blf-security` über `PseudonymEqualityForms`; `Basiskomposition.kt` | update | Bindung |
-| `RecordedFieldEvaluationTest.kt` (`blf-engine`); neue Klasse in `blf-testing` neben `ProcessPseudonymStepTest` | update / neu | O2; O4, O6, O14, O19 bis O23 |
+| `OriginalStateValues.kt`, `ProcessVersionHistory.kt`, `OriginalStateRecording.kt` in `blf-process` | update | Herkunft bis zum Kandidaten; Gleichheit in O20 und O23 nach `SPEC-401` Nr. 4 a) (2) und (8) |
+| `ProcessStepEvaluation.kt`, `ProcessEqualityViews.kt`, `RecordedFieldForms.kt`, `Evaluator.kt` und der gemeinsame Vergleich in `ProtectedEquality.kt` aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) in `blf-engine`; bestehender Vertrag `QueryForms` für die Formen eines Klartexts | update / neu | Vergleich ohne gespeicherte Form |
+| `Basiskomposition.kt` über `PseudonymEqualityForms.forms` aus `blf-security` | update | Bindung |
+| Aufrufer der Pflichtangabe in Tests von `blf-engine`, `blf-process`, `blf-testing` und der Referenzanwendung | update | Gespeicherte Werte mit leerer Herkunftsmenge |
+| `RecordedFieldEvaluationTest.kt`, `ProtectedCalculationTest.kt` (`blf-engine`), `ProcessEqualityTest.kt`, `ProcessPseudonymKernelWorld.kt`, `ProcessOriginalPseudonymTest.kt` (`blf-testing`) | update / neu | O2; O4, O6, O14, O19 bis O23 |
 | `ProzessPseudonymDurchstichTest.kt`, `ProzessPseudonymFixture.kt` | update | O14 |
 | `tools/repo/process-proof/soll.tsv`, `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Sollform, das Delta wird vor dem Fortschreiben gelesen; Matrix; Beschreibung der neuen Fälle; Stempel aus den Läufen |
 
-**Größe:** etwa 11 Kotlin-Dateien, davon 7 im Hauptcode.
+**Abgleich vor dem Bau.** Der vorhandene Vertrag `QueryForms` bindet die Formen des Klartexts in derselben
+Transaktion. Die Bindung in `StandwahlPorts` behält den Konstruktor mit drei Argumenten.
+`ProtectedCalculationTest` bindet den Leser allein an gespeicherte Operanden. `StandwahlObservationTest`
+verwendet den benannten Parameter für die historische Definition. Kein Fall fällt weg. Die Erwartung an das
+ausgerechnete pseudonymisierte Feld in `RecordedFieldEvaluationTest` folgt Nr. 6 h). O19 prüft die Verweise des
+verglichenen Attributs. Die Änderung der Notiz an der Identität schreibt deren Token in eine weitere Version.
+O14 prüft die Auswahl auf O an der Verzweigung und am Befehl sowie das einmalige Ende der Zuweisung. O2 stellt
+die Eingaben vor dem Wechsel der Deklaration am Versionsspeicher des Prozesskerns und an der Auswertung.
+
+**Benannt statt gebaut.** Von den Grenz- und Negativfällen des Bezugs treffen Offenlegung und Ereignisinhalt
+auf die Auswertung (O22), ein Ausfall vor der Wahl auf O4 und die Gleichheit über den Wechsel auf O6 und O20.
+Nicht Teil der Zusage sind Zustellung, Broker, Aktivierung und Freigabe, Fristen, Mandantensperre, Löschung,
+Restore, Abfragen, externe Kennungen, Typregistrierung und Rückführung. Die Wiederholung nach Absturz liegt
+außerhalb der Prüfung des Ausfalls beim Vergleich.
 
 **Gemeinsame Datei mit slice-303.** In `ProcessStepEvaluation.kt` ändert slice-303 die Zulassung der
 Regelwirkung im Zweig `Step.EvaluateRule` von `inputs` und die Behandlung des Treffers in `decided`.
@@ -134,7 +149,9 @@ erhalten: slice-303 übergibt die Ruhenssicht, slice-787 die Quelle für den Ver
 `CandidateSubject` in `ProcessCandidates.kt` und `RecordedFieldInputs` in `ProcessReadCauses.kt` gehören slice-787.
 Dieser führt die Herkunft auch an den Aufrufstellen in `ProcessStandwahl.kt` nach. In `Basiskomposition.kt`
 bindet slice-787 den Vergleich, slice-740 den Tresorlauf. `ProcessCommandStep.kt` bleibt bei slice-303.
-Slice-787 bindet den Vergleich für `OriginalStateRecording` über `ProcessStandwahl`. Für N und `previousN`
+Slice-787 bindet den Vergleich für `OriginalStateRecording` über `ProcessStandwahl`. Im gemeinsamen
+Dateipfad `ProcessKernel.kt` ändert er allein `StandwahlPorts` und
+dessen private Bindung am Dateiende. Den Schrittkern ändert allein slice-303. Für N und `previousN`
 bleibt `evaluatedAttributes` leer, Eingaben über Pfade stammen aus dem gespeicherten Stand.
 
 **Gemeinsamer Fall R3/O6** (Unit, beim später integrierenden Slice): Eine Regel `REQUEST_ACTION` vergleicht
@@ -214,7 +231,8 @@ Zweige samt Arbeitsbäumen die Aufteilung in §3. Bei weiteren Überschneidungen
 bis zur Klärung beim ersten Lauf. Jeder Slice hat einen eigenen Zweig und Arbeitsbaum.
 
 **Zusammenführung.** Wer später integriert, übernimmt zuvor `main`, verbindet die Änderungen aus §3
-und belegt dort R1 bis R3a, D1 bis D4, O2, O4, O6, O14 und O19 bis O23 samt gemeinsamem Fall und Gegenproben.
+und prüft die Bindung der Standwahl zusammen mit dem Audit der Wahl.
+Er belegt dort R1 bis R3a, D1 bis D4, O2, O4, O6, O14 und O19 bis O23 samt gemeinsamem Fall und Gegenproben.
 Die Bindung des Tresorlaufs und die Weitergabe der Unterbrechung aus slice-740 bleiben erhalten.
 Slice-787 verwendet `PseudonymEqualityForms.forms` und lässt den Schreibpfad des Tresorlaufs unverändert.
 Signaturstand und Matrix aus dem gemeinsamen Stand erzeugen, die JVM-Formen für beide JDKs vor der Übernahme
@@ -278,10 +296,10 @@ ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-api`, `blf-engine`,
-`blf-process`, `blf-security` und die Referenzanwendung.
+`blf-process`, `blf-security` über die Bindung in der Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-25, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/tragende-stelle-ohne-fall` und
+**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-25, beim Start am 2026-12-29 gegen das
+[Register](../observations/README.md) wiederholt: `BEO-ALL/tragende-stelle-ohne-fall` und
 `BEO-ALL/szenario-der-nachweisliste-ohne-fall`.
 
 Alle berührten Sub-Areas GF.

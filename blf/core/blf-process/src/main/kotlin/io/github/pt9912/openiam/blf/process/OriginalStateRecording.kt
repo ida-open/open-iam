@@ -8,10 +8,30 @@ import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.Step
 import io.github.pt9912.openiam.blf.model.attributeNodes
+
+/** Vergleich mit dem neuen Feldwert für SPEC-401 Nr. 4 a) (8). Für gewöhnliche Attribute gilt `null`. */
+fun interface ProcessPseudonymComparison {
+    fun same(
+        tx: Transaction, resource: ObjectInstance, attribute: String, previous: ObjectValue, evaluated: Boolean,
+        proposed: ObjectValue,
+    ): Boolean?
+}
+
+internal class OriginalFieldEquality(private val tx: Transaction, private val pseudonyms: ProcessPseudonymComparison?) {
+    fun same(
+        resource: ObjectInstance, attribute: String, proposed: ObjectValue?,
+        previous: ObjectValue? = resource.properties[attribute], evaluated: Boolean = false,
+    ): Boolean {
+        if (previous == null || proposed == null) return previous == proposed
+        return pseudonyms?.same(tx, resource, attribute, previous, evaluated, proposed)
+            ?: sameEffect(previous, proposed)
+    }
+}
 
 /** Eingaben eines Befehlsfelds eines Kandidaten: die Lesungen je `attr`-Knoten und die gelesenen Regelschritte. */
 internal class FieldInputs(nodes: List<CandidateNodeReads>, resultSteps: List<String>) {
@@ -42,6 +62,7 @@ internal class OriginalStateRecording(
     private val possible: OpenRoutes.Fields?,
     private val subject: CandidateSubject?,
     private val paths: OpenRoutes?,
+    private val equality: OriginalFieldEquality,
 ) {
     private val entries = current.originalState.orEmpty()
     private val values = original?.values ?: possible?.values
@@ -61,7 +82,6 @@ internal class OriginalStateRecording(
                 "objectId" in uncertain -> Origin.Fixed(OriginalValue.Open)
                 !names(values) -> Origin.None
                 field in uncertain -> Origin.Fixed(OriginalValue.Open)
-                original == null && field !in possible?.inputs.orEmpty() -> fixedField(field, attributeId, chosen)
                 else -> origin(field, attributeId, chosen)
             }
             Draft(attributeId, origin, adopted(attributeId, chosen))
@@ -105,31 +125,19 @@ internal class OriginalStateRecording(
             fields["typeId"] == TypedValue.Text(locked.typeId)
 
     /**
-     * Herkunft des Werts von O [origin], bei einem anderen offenen Feld [fixedField].
-     * Ist ein anderes Feld offen, vergleicht [fixedField] die einzeln bekannten Werte mit dem Ereignisstand und
-     * dem Stand nach dem Schritt.
-     * Was nach dem Schritt an der Position steht, folgt aus dem wirkenden Befehl,
-     * sonst aus dem gesperrten Stand. Den Wert eines pseudonymisierten Attributs vergleicht das an den beiden
-     * berechneten Werten; mit einer gespeicherten Form ist er ungleich.
+     * Die Position nach dem Schritt stammt aus dem wirkenden Befehl oder dem gesperrten Stand. Ist ihr Wert oder
+     * der Ereigniswert gleich dem von O, genügt der Versionsverweis (SPEC-401 Nr. 4 a) (2), (8)).
      */
-    private fun fixedField(field: String, attributeId: String, chosen: CheckedProcessCandidate): Origin {
+    private fun origin(field: String, attributeId: String, chosen: CheckedProcessCandidate): Origin {
         val value = values?.get(field)
-        val after = if (names(chosen.values)) chosen.values?.get(field) else locked.properties[attributeId]
+        val applied = names(chosen.values)
+        val after = if (applied) chosen.values?.get(field) else locked.properties[attributeId]
         return when {
-            sameEffect(value, after) -> Origin.AfterStep
-            sameEffect(value, event.properties[attributeId]) -> Origin.Fixed(OriginalValue.Version(event.version))
+            equality.same(locked, attributeId, value, after, applied) -> Origin.AfterStep
+            equality.same(event, attributeId, value) -> Origin.Fixed(OriginalValue.Version(event.version))
+            original != null || field in possible?.inputs.orEmpty() -> Origin.Fixed(OriginalValue.Inputs(inputs(field)))
             step.fields[field] is Expr.Literal -> Origin.Fixed(OriginalValue.Inputs(emptyList()))
             else -> Origin.Fixed(OriginalValue.Open)
-        }
-    }
-
-    private fun origin(field: String, attributeId: String, chosen: CheckedProcessCandidate): Origin {
-        val value: ObjectValue? = values?.get(field)
-        val after = if (names(chosen.values)) chosen.values?.get(field) else locked.properties[attributeId]
-        return when {
-            sameEffect(value, after) -> Origin.AfterStep
-            sameEffect(value, event.properties[attributeId]) -> Origin.Fixed(OriginalValue.Version(event.version))
-            else -> Origin.Fixed(OriginalValue.Inputs(inputs(field)))
         }
     }
 

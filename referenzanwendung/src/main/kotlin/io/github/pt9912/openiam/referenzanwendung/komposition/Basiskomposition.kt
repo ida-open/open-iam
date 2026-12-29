@@ -492,7 +492,12 @@ class Basiskomposition(
         standCauses = standCauses,
     )
 
-    private val evaluation = ProcessStepEvaluation(stands, objectStore, relations, standCauses, policySources.evaluation)
+    private val queryForms = pseudonymKeys?.let {
+        QueryForms(PseudonymEqualityForms(it, pseudonymVault, RecordPseudonymKeyStore(securityRecords))::forms)
+    }
+    private val evaluation = ProcessStepEvaluation(
+        stands, objectStore, relations, standCauses, policySources.evaluation, clearForms = queryForms,
+    )
     /**
      * Prozesskern für Instanzanlage und Hintergrundarbeit im lokalen und im Brokerbetrieb, mit den Befehlen der
      * Zuweisungsschranke und der Objektkomponente (SPEC-401 Nr. 3 b)) und mit der Standwahl über die Versionsherkunft
@@ -512,7 +517,7 @@ class Basiskomposition(
             },
             standwahl = StandwahlPorts(
                 { tx, tenantId, typeId, objectId -> objectStore.find(tx, tenantId, typeId, objectId, forUpdate = true) },
-                objectPersistence.versionProvenance, evaluation,
+                objectPersistence.versionProvenance, evaluation, evaluation::samePseudonym,
             ),
             observability = archiveObservability, state = lifecycle::get,
         )
@@ -745,9 +750,7 @@ class Basiskomposition(
     /** Wertauswahl mit derselben Rechte- und Katalogsicht wie die Objektabfrage. */
     val selection = AttributeSelection(
         unitOfWork, objectStore, catalog, authorization, audit, counters, clock, initialized, rightsReads,
-        correlationIds, modelPolicyBound || customPolicy != null, pseudonymKeys?.let {
-            QueryForms(PseudonymEqualityForms(it, pseudonymVault, RecordPseudonymKeyStore(securityRecords))::forms)
-        },
+        correlationIds, modelPolicyBound || customPolicy != null, queryForms,
     )
 
 
