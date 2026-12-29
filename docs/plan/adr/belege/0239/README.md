@@ -22,8 +22,7 @@ Revision. Das Experiment liefert keine Abschlussstempel. Jeder Fachlauf behält 
   Mit Hostreserve von 200 % und 2 GiB braucht das gemischte Paar 2.000 % und 14,5 GiB.
 - Compose-Dateien der Referenzanwendung am gemessenen Commit bestimmen die genauen Image-Digests.
   Der lokale Linux-Versuch verwendet `pgrep` für die Prozessliste und `systemctl --user` für den Scope-Pfad.
-  Vor dem Versuch prüft der Versuchsleiter die Verfügbarkeit beider Hostprogramme. Die beiden Befehle
-  stehen außerhalb des gepinnten Projektwerkzeugsatzes.
+  Das Werkzeuginventar führt beide mit einer optionalen Anwesenheitsprüfung.
   Die Tools verwenden die lokalen Docker- und systemd-Benutzerdienste. Ein Runner mit gemeinsamem Speicherpfad,
   gleicher Portbelegung oder gleichem Volume scheidet aus.
 

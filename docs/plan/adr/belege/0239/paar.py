@@ -167,11 +167,15 @@ class Run:
             if not any(name.startswith(p + "-") for p in self.projects):
                 continue
             fmt = ('{{.Id}} {{.State.Pid}} {{.HostConfig.NanoCpus}} {{.HostConfig.Memory}} '
-                   '{{index .Config.Labels "com.docker.compose.project"}} {{.State.OOMKilled}}')
+                   '{{index .Config.Labels "com.docker.compose.project"}} {{.State.OOMKilled}} '
+                   '[{{json .Mounts}},{{json .NetworkSettings.Networks}},{{json .NetworkSettings.Ports}}]')
             try:
-                ident, pid, nano, mem, project, oom = call("docker", "inspect", "-f", fmt, cid).split()
+                details = call("docker", "inspect", "-f", fmt, cid)
             except sp.CalledProcessError:
+                if cid in call("docker", "ps", "-aq").split():
+                    raise
                 continue
+            ident, pid, nano, mem, project, oom, resources = details.split(maxsplit=6)
             assert oom == "false" and int(nano) > 0 and int(mem) > 0
             self.projects.add(project)
             limits = (int(nano) // 10000000, int(mem))
@@ -182,9 +186,7 @@ class Run:
             total[0] += int(nano) // 10000000
             total[1] += int(mem)
             self.resources.add("container:" + ident)
-            info = json.loads(call("docker", "inspect", "-f",
-                "[{{json .Mounts}},{{json .NetworkSettings.Networks}},{{json .NetworkSettings.Ports}}]", cid))
-            mounts, networks, bindings = info
+            mounts, networks, bindings = json.loads(resources)
             current = {"mount:" + m["Source"] for m in mounts if m["RW"] and m["Source"]}
             current.update("net:" + n["NetworkID"] for n in networks.values() if n["NetworkID"])
             current.update("port:" + b["HostPort"] for items in bindings.values() for b in items or [])
