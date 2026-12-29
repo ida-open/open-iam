@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-security-jdk21
-hash 2897562998c50f6c51f3a7cc6a828981c7bab6647ce7bbd87c856ac324db4306
+hash 18a9d39fe2e792057395f22a969220bdd290e394fa2846b355f581364f0a6172
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111001111110000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000000000000000000000000
 klasse 332fdbefb2d67693 io/github/pt9912/openiam/blf/api/AllowlistChange 111110000000000000000000
@@ -218,4 +218,4 @@ klasse 25762a25498ae301 io/github/pt9912/openiam/blf/security/pseudonym/Readable
 klasse 9fb9a0532440078d io/github/pt9912/openiam/blf/security/pseudonym/RecordPseudonymKeyStore 111111111011100011111111111110111111111100111001111111110101111001101010011100100111100100100001000010010000000010010010011110111111111111111111111101111101111011
 klasse de91e05082fbd676 io/github/pt9912/openiam/blf/security/pseudonym/RecordPseudonymKeyStore$Companion 101
 klasse e1a97f6602e06ae2 io/github/pt9912/openiam/blf/security/pseudonym/RecordPseudonymKeyStoreKt 101111
-klasse 30ba1b34dc7bbe3b io/github/pt9912/openiam/blf/security/rejection/RejectionLimits 11001111111110000000000000010
+klasse 1c50c8e2ee1a3cf8 io/github/pt9912/openiam/blf/security/rejection/RejectionLimits 110010001111111111000000000000001
