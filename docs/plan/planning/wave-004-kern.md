@@ -62,7 +62,8 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-644](done/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) §7 belegt 1459 Sekunden und
   [slice-737](done/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) §7 belegt 1485 Sekunden.
   [slice-646](done/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md) §7 belegt 1510 Sekunden.
-  Alle vier Messungen liegen über der Schwelle von 1200 Sekunden.
+  [slice-777](done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) §7 belegt 1546 Sekunden.
+  Alle fünf Messungen liegen über der Schwelle von 1200 Sekunden.
 - Das Trigger-Audit prüft auch [ADR-0225](../adr/0225-leserecht-des-connectors-belegen.md) (erster
   Re-Evaluierungs-Trigger: ein Ziel, an dem keiner der drei Wege möglich ist). Anlass war SR Linux: Gelten dort Rollen,
   kann eine Rolle ihre eigenen Regeln ohne Hinweis verbergen. Open NET hat am 2026-12-24 an 26.3.3 und 26.7.2 im
@@ -123,7 +124,7 @@ vergessen wird.
 | [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Speichervertrag für die Bestätigung von Ständen mit unbekannten Urhebern | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
 | [slice-642](open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) | Urheber über berechnete Attribute zählen | SPEC-401, SPEC-004 |
 | [slice-775](done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) | Gestörten Mandanten im Prozess-Worker überspringen | SPEC-486, SPEC-454 |
-| [slice-777](in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) | Gestörten Mandanten in den übrigen Läufen überspringen | SPEC-486, SPEC-531 |
+| [slice-777](done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) | Gestörten Mandanten in den übrigen Läufen überspringen | SPEC-486, SPEC-531 |
 | [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) | Eingaben einer Activity auf der Ereignisgrundlage | SPEC-401, SPEC-441 |
 | [slice-785](done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) | Provisionierungsaufträge in der festgelegten Sperrfolge bearbeiten | SPEC-386, SPEC-441, SPEC-119, SPEC-365, SPEC-301, SPEC-440 |
 | [slice-788](open/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) | Mandantensperre während eines Provisionierungsauftrags beachten | SPEC-301, SPEC-210, SPEC-119 |
@@ -636,7 +637,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - `ProcessKernel.kt`: slice-296 →
     [slice-775](done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)
     → slice-642, slice-648, slice-699, slice-774 und slice-767. Daneben slice-775, slice-434 und slice-280 →
-    [slice-777](in-progress/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
+    [slice-777](done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
     (die übrigen Läufe);
     darauf wartet keiner der anderen.
   - Activities: [slice-776](open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md), nach slice-775 und
