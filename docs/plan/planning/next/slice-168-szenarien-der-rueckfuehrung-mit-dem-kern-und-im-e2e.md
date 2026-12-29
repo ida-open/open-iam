@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-484` · `SPEC-441` Nr. 6 · `SPEC-443` Nr. 4 und 5 · `SPEC-300` Nr. 3 d) · `SPEC-346` Nr. 3 f) —
 gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-168)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-03.
 
