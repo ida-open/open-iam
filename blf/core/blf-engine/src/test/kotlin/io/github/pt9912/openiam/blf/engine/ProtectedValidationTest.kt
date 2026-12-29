@@ -142,6 +142,12 @@ internal class ProtectedValidationTest : ProcessValidationFixture(ValidationData
         data.forms[changed.form] = listOf(rotated)
         activate("check", "1", equal)
         noDisclosure(failed(ErrorCode.EVALUATION_ERROR) { port.createRelation(context, edge) })
+    }
+
+    /** @spec SPEC-238 Nr. 1 b), e) Verschiedene Arten und ein unveränderter Wert ohne lesbaren Schlüssel */
+    @Test
+    fun `Vergleichsfehler nennen keine Form in Meldung und Audit`() {
+        activate("check", "1", equal)
         val mixed = seed("article", 3, "secret" to token)
         noDisclosure(failed(ErrorCode.EVALUATION_ERROR) { port.createRelation(context, edge.copy(targetId = mixed.id)) })
         stub.active.clear()
@@ -156,7 +162,7 @@ internal class ProtectedValidationTest : ProcessValidationFixture(ValidationData
      * @spec SPEC-235 Nr. 5
      */
     @Test
-    fun `fehlend geht dem Ausfall vor und nach Behebung gelingt die Beziehung`() {
+    fun `fehlend geht dem Ausfall der Formenquelle vor`() {
         activate("check", "1", equal)
         val absent = seed("article", 3)
         for (broken in listOf(false, true)) {
@@ -165,6 +171,13 @@ internal class ProtectedValidationTest : ProcessValidationFixture(ValidationData
             rejected("RELATION_CREATE", listOf(entry("check", "r0"))) { port.createRelation(context, missing) }
         }
         assertEquals(0, data.views)
+    }
+
+    /** @spec SPEC-238 Nr. 1 f) Nach Behebung des Ausfalls gelingt derselbe Befehl */
+    @Test
+    fun `die Formenquelle ist erst fuer den Vergleich erforderlich`() {
+        activate("check", "1", equal)
+        data.offline = true
         noDisclosure(failed(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) { port.createRelation(context, edge) })
         data.offline = false
         data.forms[changed.form] = listOf(rotated, other)
@@ -191,12 +204,14 @@ internal class ProtectedValidationTest : ProcessValidationFixture(ValidationData
     fun `beide Lesesichten und mehrere Regeln nutzen dieselbe Quellsicht`() {
         data.forms[changed.form] = listOf(rotated, other)
         dormant += RelationRef("peer", first.id, second.id)
-        activate("check", "1", equal, call("ne", local, local))
+        val condition = call("if", call("isNull", attr("secret", "peer")), call("eq", local, local), equal)
+        activate("check", "1", condition, call("ne", local, local))
         rejected("RELATION_CREATE", listOf(entry("check", "r0"), entry("check"))) {
             port.createRelation(context, edge)
         }
         assertEquals(1, data.views)
-        assertEquals(listOf(first.id to old.form, second.id to changed.form, first.id to old.form), data.reads)
+        val source = first.id to old.form
+        assertEquals(listOf(source, second.id to changed.form, source, source), data.reads)
     }
 
     /**
