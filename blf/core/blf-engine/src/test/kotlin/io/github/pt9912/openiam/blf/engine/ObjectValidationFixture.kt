@@ -27,8 +27,10 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RegisteredRelation
+import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationPortAccess
@@ -45,6 +47,7 @@ import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValidationRulesRejected
 import io.github.pt9912.openiam.blf.api.ValueMatch
@@ -57,13 +60,20 @@ import java.util.UUID
  * Objektport mit gebundenen Validierungen. `article` führt über `department` (höchstens eine) und `reviewers` zu
  * `unit`, `unit` über `head` zurück zu `article`; `code` ist eindeutig.
  */
-internal abstract class ObjectValidationFixture {
+internal abstract class ObjectValidationFixture(protected val probe: ValidationData? = null) {
     protected val tenant = TenantId("validation")
     protected val state = InMemoryState().apply { tenants += tenant }
+    private val guardedAttributes = if (probe == null) emptyList() else listOf(
+        PropertyDefinition("secret", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
+        PropertyDefinition("token", DataType.TEXT, pseudonymization = Pseudonymization.TOKENIZED),
+    )
+    private val peer = if (probe == null) emptyList() else listOf(RelationDefinition("peer", "article", 0, 1))
     private val article = SchemaSnapshot("article", "", listOf(
         PropertyDefinition("blank", DataType.BOOLEAN), PropertyDefinition("code", DataType.TEXT, unique = true),
         PropertyDefinition("score", DataType.INTEGER),
-    ), listOf(RelationDefinition("department", "unit", 0, 1), RelationDefinition("reviewers", "unit", 0, null)))
+    ) + guardedAttributes, peer + listOf(
+        RelationDefinition("department", "unit", 0, 1), RelationDefinition("reviewers", "unit", 0, null),
+    ))
     private val unit = SchemaSnapshot("unit", "", listOf(PropertyDefinition("blank", DataType.BOOLEAN)),
         listOf(RelationDefinition("head", "article", 0, 1)))
     private val relationTypes = listOf(article, unit).flatMap { type ->
@@ -77,7 +87,7 @@ internal abstract class ObjectValidationFixture {
         override fun deletionDeclarations(typeId: String) =
             DeletionDeclarations(false, relationTypes.filter { it.definition.targetTypeId == typeId })
     }
-    protected val stands = RuleStands(catalog, ProcessDeclarations(emptyList()))
+    protected val stands = RuleStands(catalog, ProcessDeclarations(emptyList()), observer = probe)
     protected val rows = mutableMapOf<UUID, RelationInstance>()
     protected val dormant = mutableSetOf<RelationRef>()
     protected val restricted = RestrictedRelationSource { _, _, asked -> asked.map { it in dormant } }
@@ -136,6 +146,7 @@ internal abstract class ObjectValidationFixture {
         override fun find(
             tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,
         ): ObjectInstance? {
+            probe?.lastRead = tx
             val read = Find(typeId, objectId, forUpdate)
             finds += read
             beforeFind(read)
@@ -227,7 +238,8 @@ internal abstract class ObjectValidationFixture {
     protected lateinit var creator: BoundObjectCreator
 
     protected fun component(
-        validations: ObjectValidations? = ObjectValidations(stands, restricted), managed: String? = null,
+        validations: ObjectValidations? = ObjectValidations(stands, restricted, probe?.source),
+        managed: String? = null,
         rights: ObjectMutationRights? = null, guards: List<MutationGuard> = emptyList(),
     ) = ObjectComponent(
         InMemoryUnitOfWork(state), objects, OutboxEventWriter(InMemoryOutbox(state)), authorization,
@@ -250,6 +262,16 @@ internal abstract class ObjectValidationFixture {
     )
 
     protected val port = component()
+
+    /** Vorgesehene Beziehung zur frischen Kennung, bevor ein Objekt oder eine Beziehung im Speicher liegt. */
+    protected fun checkNew(resource: ObjectInstance, forms: Map<String, List<EqualityForm>>) {
+        val plan = RelationPlan(emptyList(), listOf(RelationAddition("peer", resource.id) to null))
+        InMemoryUnitOfWork(state).execute(TransactionScope.Tenant(tenant)) { tx ->
+            ObjectValidations(stands, restricted, probe?.source).check(
+                tx, resource, plan, objects, relations, EvaluatedStands(), forms,
+            )
+        }
+    }
     protected val context = SecurityContext(
         principalId = "writer", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value,
         identityId = null, permissions = setOf(

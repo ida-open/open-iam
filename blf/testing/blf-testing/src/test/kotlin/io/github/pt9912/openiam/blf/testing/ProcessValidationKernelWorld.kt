@@ -48,10 +48,15 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.engine.ObjectMutationModel
 import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
-import io.github.pt9912.openiam.blf.engine.ObjectValidations
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RecalculationRights
 import io.github.pt9912.openiam.blf.engine.RuleStands
+import io.github.pt9912.openiam.blf.api.EqualityForm
+import io.github.pt9912.openiam.blf.api.PolicyDataSource
+import io.github.pt9912.openiam.blf.api.PolicyReadView
+import io.github.pt9912.openiam.blf.api.Pseudonymization
+import io.github.pt9912.openiam.blf.testing.memory.MemoryDeterminations
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicyData
 import io.github.pt9912.openiam.blf.process.ProcessCommandModes
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.process.ProcessStepAudit
@@ -77,6 +82,7 @@ import java.util.UUID
 internal class ProcessValidationKernelWorld(
     private val kind: Kind, private vararg val rules: String, maxAttempts: Int = 3,
     private val trigger: Trigger = Trigger.OBJECT, private val only: String? = null,
+    private val protectedValue: Boolean = false, private val setSecret: Boolean = false,
 ) {
     /** Der Befehl schreibt `name` des Artikels bzw. seine Leitung; [verdict] liest den so geschriebenen Namen. */
     enum class Kind(val verdict: String) {
@@ -95,6 +101,28 @@ internal class ProcessValidationKernelWorld(
 
     /** Fehler der nächsten Lesungen der Abteilung über einen Pfad. */
     val failing = ArrayDeque<ErrorCode>()
+
+    /** Fehlende gemeinsame Form bzw. Ausfall an der Sicht. Beide Kandidaten lesen aus derselben Transaktion. */
+    var noKey = false
+    var offline = false
+    var views = 0
+        private set
+    var lookups = 0
+        private set
+
+    private val source = PolicyDataSource { tx, scope, restricted ->
+        views++
+        val base = MemoryPolicyData(null, MemoryDeterminations()).view(tx, scope, restricted)
+        object : PolicyReadView by base {
+            override fun valueEqualityForms(
+                typeId: String, objectId: UUID, attributeId: String, form: String,
+            ): List<EqualityForm>? {
+                lookups++
+                if (offline) throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+                return if (noKey) emptyList() else base.valueEqualityForms(typeId, objectId, attributeId, form)
+            }
+        }
+    }
 
     /** Zahl der angewandten `END_ASSIGNMENT`. */
     var ended = 0
@@ -151,7 +179,9 @@ internal class ProcessValidationKernelWorld(
 
     init {
         val text = PropertyDefinition("name", DataType.TEXT)
-        fixture.declareProperties(ARTICLE, listOf(text))
+        val secret = PropertyDefinition("secret", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC)
+        fixture.declareProperties(ARTICLE, if (protectedValue) listOf(text, secret) else listOf(text))
+        if (protectedValue) fixture.declareRelation(RelationDeclaration("peer", ARTICLE, ARTICLE, max = 1))
         fixture.declareProperties(UNIT, listOf(text))
         fixture.declareProperties(ORDER, listOf(text, PropertyDefinition("target", DataType.UUID),
             PropertyDefinition("unit", DataType.UUID)))
@@ -162,19 +192,19 @@ internal class ProcessValidationKernelWorld(
             fixture.component.processCommands.let { it.objects.handlers(null) + it.relations.handlers(null) } + end)
         catalog = PackageCatalog(TYPES.map { checkNotNull(fixture.snapshot(it)) }, declared)
         val stands = RuleStands(catalog, declared)
+        val evaluation = ProcessStepEvaluation(
+            stands, fixture.storage, MemoryRelationStore(null), MemoryStandCauseStore(), source,
+        )
         val component = fixture.bindComponent(
-            objects = objects, validations = ObjectValidations(stands),
+            objects = objects, validations = evaluation.validations(),
             rights = ObjectMutationRights(stands,
                 { _, _ -> ObjectMutationModel(MODEL, setOf(CalculatedAttributeRef(ARTICLE, "name")), setOf(LEAD)) },
                 { _, _ -> RecalculationRights(null, emptyMap()) }, guard),
         )
         val commands = component.processCommands
         val handlers = commands.objects.handlers(null) + commands.relations.handlers(null) + end
-        val evaluation = ProcessStepEvaluation(
-            stands, fixture.storage, MemoryRelationStore(null), MemoryStandCauseStore(),
-        )
         kernel = ProcessKernel(
-            fixture.unitOfWork, MemoryTenantRegistry(null), records, catalog, evaluation, handlers,
+            evaluation.withViews(fixture.unitOfWork), MemoryTenantRegistry(null), records, catalog, evaluation, handlers,
             ProcessStepAudit(fixture.audit), { now }, ledger = DefaultCommandLedger(fixture.commands, { now }),
             counters = counters,
             commandModes = ProcessCommandModes { tx, tenantId, type, fields ->
@@ -187,7 +217,12 @@ internal class ProcessValidationKernelWorld(
             state = { LifecycleState.READY },
         )
         department = unit("offen")
-        article = create(ARTICLE, "name" to TypedValue.Text("vorher"))
+        article = if (protectedValue) {
+            val main = create(ARTICLE, "name" to TypedValue.Text("vorher"), "secret" to TypedValue.Text("vorher"))
+            val peer = create(ARTICLE, "name" to TypedValue.Text("peer"), "secret" to TypedValue.Text("erlaubt"))
+            fixture.component.createRelation(other, RelationCreation("paar", "peer", main, peer))
+            main
+        } else create(ARTICLE, "name" to TypedValue.Text("vorher"))
         fixture.component.createRelation(other, RelationCreation("abteilung", DEPARTMENT, article, department))
         catalog.activate(TENANT, process(maxAttempts))
         val content = catalog.active.getValue(TENANT).single()
@@ -208,7 +243,7 @@ internal class ProcessValidationKernelWorld(
     }
 
     private fun person(id: String) = fixture.principal(TENANT, id, ObjectRights(
-        readTypes = TYPES, create = TYPES, update = TYPES, createRelation = setOf(DEPARTMENT, MARK),
+        readTypes = TYPES, create = TYPES, update = TYPES, createRelation = setOf(DEPARTMENT, MARK, "peer"),
     ))
 
     private fun create(typeId: String, vararg values: Pair<String, TypedValue>): UUID =
@@ -304,9 +339,10 @@ internal class ProcessValidationKernelWorld(
     data class State(val step: String, val status: String, val attempts: Long)
 
     private fun process(maxAttempts: Int): String {
+        val extra = if (setSecret) ""","secret":${attribute("name")}""" else ""
         val command = when (kind) {
             Kind.OBJECT -> """"commandType":"UPDATE_OBJECT","fields":{"typeId":${text(ARTICLE)},
-                "objectId":${attribute("target")},"properties":{"name":${attribute("name")}}}"""
+                "objectId":${attribute("target")},"properties":{"name":${attribute("name")}$extra}}"""
             Kind.RELATION -> """"commandType":"CREATE_RELATION","fields":{"relationTypeId":${text(LEAD)},
                 "sourceId":${attribute("target")},"targetId":${attribute("unit")}}"""
         }

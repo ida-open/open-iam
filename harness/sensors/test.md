@@ -218,6 +218,12 @@ Modell. · seit slice-615
 
 `PseudonymizedAttributeUseTest` prüft die erlaubten Einzelpfade in `REJECT` mit beiden Arten der Pseudonymisierung
 und die Abweisung anderer Verwendungen mit Regel und Ausdruckspfad (`SPEC-238` Nr. 1).
+`ProtectedValidationTest` prüft die gespeicherten Werte, den gemeinsamen Leseweg bei ruhender Beziehung, den Ausfall
+der Quelle, die öffentliche Löschung einer Beziehung und die Reihenfolge der Fehler in den Prozessbefehlen.
+`ProtectedValidationWriteTest` vergleicht neue Formen bei der Anlage und Änderung eines Objekts am Port und am
+Prozessbefehl. `ProcessValidationStepTest` prüft die Sicht beider Kandidaten und den Rückgriff am Prozesskern.
+`GeschuetzteBerechnungTest` bindet Validierungen mit und ohne Modell und prüft lesbare, vernichtete und tokenisierte
+Werte am Handler der gebauten Komposition.
 
 `blf-model-tests` und `blf-rules` prüfen Form, Typen und Lesewege einer Regel `REJECT`, `blf-catalog` ihre Übergabe und
 Aktivierung. `blf-engine` prüft die Auswertung am geladenen Stand mit und ohne ruhende Beziehungen, die Reihenfolge der

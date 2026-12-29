@@ -63,6 +63,10 @@ von `if` (`REG-E2E-005`). Die Übergabe einer Validierung für `role` scheitert 
 beiden Validierungen und dem Relationsbefehl unten belegt das `REG-E2E-006` bis auf das Löschen des Ziels der
 Vorgesetztenbeziehung. · seit slice-646
 
+Bei pseudonymisierten Werten vergleicht `ValidierungDurchstichTest` eine Quelle mit ihrem Ziel über einen
+Schlüsselwechsel. Anlage, Änderung, Beziehungen und ein Prozessbefehl prüfen den geplanten Stand. Nach der Vernichtung
+des gemeinsamen Schlüssels scheitert der Vergleich auch am unveränderten Wert mit sich selbst (`SPEC-238` Nr. 1).
+
 Der Validierungsfall führt zwei Pakete mit Validierungen, eines mit einem berechneten Attribut und ein
 Berechtigungsmodell am Objektport. Er prüft je Ereignis die ausgewerteten Stände, nach jeder Abweisung jede Zeile
 außerhalb des Audits, das Zurückschreiben am verletzten Objekt, frühere Auditzeilen nach einem neuen Stand und eine

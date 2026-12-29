@@ -1,6 +1,12 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CommandRejected
+import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ProcessCommandContext
+import io.github.pt9912.openiam.blf.api.ProcessRef
 import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.EqualityForm
@@ -262,7 +268,97 @@ class GeschuetzteBerechnungTest {
             "steps":[$action]}]}""".toByteArray()
     }
 
-    private fun seed(app: Basiskomposition, registry: TypeRegistry, token: Boolean): UUID {
+    /**
+     * @spec SPEC-238 Nr. 1 a), e) Der Dekorator filtert die Formen eines vernichteten Schlüssels vor der Validierung
+     * @spec SPEC-461 Nr. 3 a), b) Die Validierung prüft den Wert am Ende des Pfads
+     */
+    @Test
+    fun `Validierungen lesen in der Komposition nur Formen lesbarer Schluessel`() {
+        keys.introduce(id, "k1", KeyPurpose.MAC, 256, now.minusSeconds(30))
+        keys.retire(id, "k1", now.minusSeconds(20))
+        keys.introduce(id, "k2", KeyPurpose.MAC, 256, now.minusSeconds(20))
+        for (model in listOf(false, true)) {
+            validatePair(model, token = false, same = true, destroyed = true)
+            validatePair(model, token = false, same = true)
+            validatePair(model, token = false, same = false)
+        }
+    }
+
+    /** @spec SPEC-238 Nr. 1 Zwei Token werden auch in einer Komposition ohne Formenquelle verglichen */
+    @Test
+    fun `Validierungen vergleichen die Token ohne Quelle oder Modell`() {
+        keys.introduce(id, "k2", KeyPurpose.MAC, 256, now.minusSeconds(20))
+        validatePair(model = false, token = true, same = true)
+        validatePair(model = false, token = true, same = false)
+    }
+
+    private fun validatePair(model: Boolean, token: Boolean, same: Boolean, destroyed: Boolean = false) {
+        val stock = object : PseudonymKeyProvider by keys {
+            override fun keys(tenantId: TenantId) = keys.keys(tenantId).map {
+                if (destroyed && it.keyId == "k1") it.copy(destroyedAt = now) else it
+            }
+        }
+        val type = if (token) TokenTypes else CalculationTypes
+        val modules = if (model) listOf(AccessTypeModule(), type) else listOf(type)
+        val registry = Basiskomposition.registry(modules, "referenzanwendung")
+        val db = installation(Referenzschema.registry(registry))
+        val data = PostgresPolicyDataSource(registry.snapshots)
+        val input = PolicyDataSource { tx, scope, restricted ->
+            object : PolicyReadView by data.view(tx, scope, restricted) {
+                override fun valueEqualityForms(
+                    typeId: String, objectId: UUID, attributeId: String, form: String,
+                ): List<EqualityForm> {
+                    seen += form
+                    return listOf(EqualityForm("k1", form))
+                }
+            }
+        }
+        Basiskomposition(
+            db::open, registry = registry, clock = Clock { now },
+            identityLookupKeys = ModulstartDatenbank.lookupKeys,
+            identityDeletionArchive = ModulstartDatenbank.archive(), identityMarkArchive = ModulstartDatenbank.archive(),
+            persistence = PersistenceSettings(connections = 1), pseudonymKeys = stock,
+            policyDataSource = { input.takeUnless { token } },
+        ).use { app ->
+            app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+                app.tenants.insert(tx, Tenant(id, TenantState.ACTIVE, 1, Instant.EPOCH))
+            }
+            app.allowlistPort.apply(TransactionScope.Tenant(id), freigabe.eintraege)
+            if (model) {
+                val stand = submit(app, tenant, Basiskomposition.zugangsmodell())
+                app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
+            }
+            val file = """{"formatVersion":"1","packageId":"check","version":"1","schemaRefs":["comparison"],
+                "rules":[{"ruleId":"pair","typeId":"comparison","when":{"op":"eq","args":[
+                  {"op":"attr","source":"resource","name":"secret"},
+                  {"op":"attr","source":"resource","name":"secret","path":["manager"]}]},
+                  "effect":{"kind":"REJECT","code":"Equal"}}]}""".toByteArray()
+            val stand = submit(app, tenant, file)
+            val local = seed(app, registry, token, same)
+            app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
+            seen.clear()
+            fun update() = app.unitOfWork.execute(TransactionScope.Tenant(id)) { tx ->
+                val handler = app.objectCommands().single { it.commandType == "UPDATE_OBJECT" }
+                val command = ProcessCommandContext(id, ProcessRef("probe", "apply", "1"), UUID(0, 7),
+                    "change", "change", null, CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()), "check")
+                handler.execute(tx, command, mapOf("typeId" to TypedValue.Text("comparison"),
+                    "objectId" to TypedValue.Text(local.toString()), "properties.answer" to TypedValue.Bool(true)))
+            }
+            when {
+                destroyed -> assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> { update() }.code)
+                same -> assertEquals(ErrorCode.VALIDATION_RULE_REJECTED.name,
+                    assertThrows<CommandRejected> { update() }.reasonCode)
+                else -> assertEquals(CommandResult.Outcome.APPLIED, update().outcome)
+            }
+            assertEquals(if (token) 0 else 2, seen.size)
+            val stored = app.unitOfWork.execute(TransactionScope.Tenant(id)) {
+                checkNotNull(PostgresRegisteredObjectStore(registry.snapshots).find(it, id, "comparison", local, false))
+            }
+            assertEquals(TypedValue.Bool(true).takeUnless { same }, stored.properties["answer"])
+        }
+    }
+
+    private fun seed(app: Basiskomposition, registry: TypeRegistry, token: Boolean, same: Boolean = true): UUID {
         val snapshot = checkNotNull(registry.snapshot("comparison"))
         val local = UUID(0, 3)
         val manager = UUID(0, 4)
@@ -270,7 +366,8 @@ class GeschuetzteBerechnungTest {
         app.unitOfWork.execute(TransactionScope.Tenant(id)) { tx ->
             val objects = PostgresRegisteredObjectStore(registry.snapshots)
             for (objectId in listOf(local, manager)) {
-                val form = if (token) "T1." + "A".repeat(43) else current
+                val basis = if (token) "T1." + "A".repeat(43) else current
+                val form = if (same || objectId == local) basis else basis.dropLast(1) + "E"
                 val stored = ObjectInstance(id, objectId, "comparison", snapshot.version, 1, mapOf(
                     "secret" to PseudonymizedValue(form),
                 ))
