@@ -122,13 +122,14 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
+| `IssuerPorts.kt` in `blf-api` | update | KDoc zum Zähler oberhalb der Zahl |
 | `blf/core/blf-security/src/main/` (Paket für die Abweisungen am Aussteller) | neu | Zähler, Umsetzung von `IssuerRejectionPort`, Umsetzung von `BackgroundWorkPort` für `ISSUER_REJECTION_SUMMARY` |
 | `blf/core/blf-security/src/main/` · `…/security/adapter/driving/` | neu | Worker: nach dem Start und im Abstand `ISSUER_REJECTION_CHECK_INTERVAL` |
 | `blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml` | update | Tabelle `blf_installation_issuer_rejection` mit Index `summary_due_at` |
-| `blf/core/blf-security/src/test/` | neu | Einheitsfälle |
-| `blf/testing/blf-testing/src/test/` | neu | Vertragsläufe `IRP-SC` und `BGW-SC` am Kern |
+| `blf/core/blf-security/src/test/` | neu | Einstellungen und Worker |
+| `blf/testing/blf-testing/src/test/` | neu | Einheitsfälle mit `SatzWelt` und Vertragsläufe `IRP-SC` und `BGW-SC` am Kern |
 | `BackgroundWorkScenarios.kt`, `BackgroundWorkOwnershipTest.kt` in `blf-testing` | update | Ohne Mandantenarbeit prüft `BGW-SC-08` den Aufruf mit `INSTALLATION`. `BGW-SC-06` setzt mit `restingWork()` eine ruhende Arbeit voraus. Wie bei `BGW-SC-07` und `BGW-SC-09` weist der Bericht die fehlende Mandantenarbeit aus. |
-| `blf/testing/blf-testing/src/testFixtures/` (`MemoryIssuerAudit.kt`, `MemoryPersistence.kt`) | update | Sammelereignis des Doubles mit `rejectionSummary`; Tabelle im Bestand, soweit dort aufgezählt |
+| `blf/testing/blf-testing/src/testFixtures/` (`MemoryIssuerAudit.kt`) | update | Sammelereignis des Doubles mit `rejectionSummary` |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (Fixtures unter `ddl/`, Fälle, die Tabellen aufzählen) | update | Neutrales Schema und DDL mit `make integration-ddl-schreiben-blf-persistence-postgresql` |
 | `DdlFixtureQuellen.kt`, Migrationspaar, `NeutralesUpgradeIntegrationTest.kt`, `docs/referenzanwendung/registry-text-upgrade.md` | update | Tabelle im Bestand nachrüsten, Form wie in slice-280. Ist im Bestand ein Nachweis der Modultabellen eingerichtet, spielt der Betreiber das Paar mit `make module-origin-migrate` ein |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Port, Worker, Werte und Metrik binden |
@@ -137,6 +138,13 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/user/komposition.md` | update | „Den Mandanten eines Aufrufs bestimmen“: Port und Worker binden, mit Beispiel nach der Form aus [slice-742](../done/slice-742-code-beispiele-in-der-anleitung-zur-komposition.md); das Beispiel zur Bindung selbst kommt aus [slice-805](../done/slice-805-weitere-beispiele-und-schaubilder-in-der-anleitung-zur-komposition.md) |
 | `ModultabellenNachweisIntegrationTest.kt` | update | Fall je nachgerüsteter Tabelle: Der Nachweis der Modultabellen führt sie nach dem Paar (R20) |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+**Abgleich vor Code.** `PostgresRecordStore.get` ruft `RecordLocks.acquire` vor dem Lesen auch bei fehlender Zeile.
+`SatzWelt` und `MemoryPersistence` laden die Tabellen des Klassenpfads über `RecordDeclarations.load`. Bei R20 bleibt
+der Kern nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1 b) aus der Adapterintegration heraus.
+Auf dem nachgerüsteten Stand ruft der Durchstich den Port und die Arbeit auf. Die Lieferpunkte bleiben auf den Kern
+und die Komposition begrenzt. Die Abweisung vor Zugriff und der Prozessabbruch vor Erfassung liegen wie in §1 bei
+slice-511. R2, R7 und R16 prüfen die Trennung der Ketten, R11 bis R13 den Ausfall.
 
 **Zustandsraum:** Initialisierung (davor, `READY`) × Kennung der Installation (gültig, fehlt) × Zeile (keine, laufendes
 Fenster unter, an und über der Zahl, beendetes Fenster ohne und mit `over_count`) × Zeit (vor dem Ende, genau am Ende) ×
@@ -166,7 +174,7 @@ Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
 | R17 | Neustart zwischen der zweiten und dritten Abweisung; Worker der Komposition nach dem Start und nach dem Abstand, mit gestellter Uhr | die dritte steht einzeln, die vierte nicht; das Sammelereignis entsteht ohne weiteren Aufruf | E2E (PostgreSQL) | Zähler im Speicher; Worker nicht gebunden |
 | R18 | Worker: Aufruf scheitert, danach nicht mehr; `more` wahr; `close` | der Worker läuft weiter; ruft sofort erneut auf; endet | Unit | Faden endet nach dem Fehler; wartet trotz `more` |
 | R19 | `BGW-SC-01` bis `BGW-SC-09` gegen Double und Kern, die allein `ISSUER_REJECTION_SUMMARY` führen, sowie gegen die Umsetzungen mit Mandantenarbeit | grün, Teil-Vermerk zur fehlenden Mandantenarbeit allein an `BGW-SC-03`, `BGW-SC-04`, `BGW-SC-06`, `BGW-SC-07` und `BGW-SC-09`. `BGW-SC-05` prüft die Abweisung von `ALL_TENANTS` und `TENANT` mit unveränderter Zeile, `BGW-SC-08` vor `READY` ebenso `NOT_INITIALIZED` | Vertrag | Prüfung auf `READY` entfällt, `ALL_TENANTS` zugelassen, Teil-Vermerk zur fehlenden Mandantenarbeit auch bei Mandantenarbeit |
-| R20 | Bestand ohne `blf_installation_issuer_rejection`: Migrationspaar, danach vier Abweisungen und die Arbeit nach dem Ende des Fensters | die Tabelle steht mit Index; drei Ereignisse einzeln, ein Sammelereignis mit `count` 1; ein vorher eingerichteter Nachweis der Modultabellen führt sie bei `blf-security` | Integration | Paar fehlt; Index fehlt; Nachweis nicht fortgeschrieben |
+| R20 | Bestand ohne `blf_installation_issuer_rejection`: Migrationspaar, danach vier Abweisungen und die Arbeit nach dem Ende des Fensters | die Tabelle steht mit Index; drei Ereignisse einzeln, ein Sammelereignis mit `count` 1; ein vorher eingerichteter Nachweis der Modultabellen führt sie bei `blf-security` | Integration (Paar, Index und Nachweis), E2E (Erfassung und Arbeit) | Paar fehlt; Index fehlt; Nachweis nicht fortgeschrieben |
 
 **Satztabelle:**
 
