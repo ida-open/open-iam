@@ -44,6 +44,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Rollenpflege und die Änderung der Abbildung und Erstübernahme eines Ziels laufen produktiv als vorgelegte
 Änderung mit Freigabe durch eine zweite Person, über `RoleCatalog` und `TargetConfiguration`.
+Der E2E-Fall zur Rollenfreigabe prüft mit dem produktiven Schreiber von `RoleChanged.v1` den
+Prozessbeginn an `roleId` im selben Commit (`SPEC-465` Nr. 4, slice-738).
 
 **Herkunft:**
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
