@@ -462,7 +462,7 @@ Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder
 `open-iam-provisioning` ändert ([Roadmap](../in-progress/roadmap.md#nächste-wellen): W005, `slice-554` aus W006,
 `slice-519` aus W014). Ausgenommen sind
 [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
-[slice-788](../next/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md): Sie laufen davor, und dieser
+[slice-788](../in-progress/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md): Sie laufen davor, und dieser
 Slice übernimmt Sperrfolge und Mandantensperre mit den Zellen P1 bis P14. Beginnt dieser Slice zuerst, gehen die Zellen
 in seine Matrix.
 
