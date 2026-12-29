@@ -14,7 +14,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Berührte Spec-Stellen:** `SPEC-465` Nr. 1 und Nr. 4 (Tabelle) · `SPEC-005` Nr. 5 und 5 b) · `SPEC-462` Nr. 2 ·
 `SPEC-440` Nr. 6 h) · `SPEC-463` Nr. 1 b) — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-738)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-24.
 
