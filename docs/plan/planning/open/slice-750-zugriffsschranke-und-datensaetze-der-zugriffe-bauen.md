@@ -180,7 +180,7 @@ bestehend mit und ohne Datensatz) × Quelle der Beziehung (Identität, Zielobjek
 | `SPEC-402` Nr. 7 f), Zugriffsschranke | S2, S7 |
 | `SPEC-461` Nr. 3 d) | R3 |
 | `SEC-53` (h) | E1, E2; Verlängerung: Ausnahme, slice-508; `TARGET_DELETED`: Bestand |
-| `SEC-53` (l) | E3; Stand der Angebotslage: [slice-563](../next/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) A1 |
+| `SEC-53` (l) | E3; Stand der Angebotslage: [slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) A1 |
 
 ## 4. Trigger
 
@@ -190,7 +190,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Einplanung** (`open` → `next`): Die Sätze zum Ereignis einer Abweisung in `SPEC-424` Nr. 2 und `SPEC-366` Nr. 1 a)
 stehen auf `main`.
 
-**Start** (`next` → `in-progress`): [slice-563](../next/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md),
+**Start** (`next` → `in-progress`): [slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md),
 [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md) und
 [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) (Entzug ohne Validierung, R3) liegen in `done/`. Das
 Planreview liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.

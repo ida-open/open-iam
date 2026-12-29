@@ -94,7 +94,7 @@ Bedrohung oben mindern beide zusammen; dieser Slice allein schließt sie nicht.
   [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md); `Link`, die
   beiden Fachschreiber mit den nötigen W4-Restore-Wegen und `ARCH-NEG-41`/`-42` trägt
   [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md). Schutzlage und Bestätigung —
-  [slice-563](../next/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
+  [slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
   [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Sie setzen diesen
   Slice voraus.
 
@@ -413,7 +413,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   trägt Prozesslesungen und die vollständige Wirkungsursprungsbindung (SEC-53). Die verbleibenden Standarten
   Offers, Protection und Bestätigung tragen
   [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md),
-  [slice-563](../next/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
+  [slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
   [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Sie schreiben den
   tatsächlichen Teilvermerk zu PERS-CT-29 nach ihren regulären Vertragsläufen fort; der vollständige Vertragsfall
   wird erst bei tatsächlicher Vollständigkeit ausgewiesen. Die drei Paarungen werden an der W4-Closure geprüft.
