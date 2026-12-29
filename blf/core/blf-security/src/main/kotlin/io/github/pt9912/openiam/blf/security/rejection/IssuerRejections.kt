@@ -28,7 +28,9 @@ import java.time.Instant
 import java.util.UUID
 
 /** Installationsweite Einstellungen nach SPEC-533 und SPEC-534. */
-data class RejectionLimits(val limit: Int = 100, val window: Duration = Duration.ofHours(1)) {
+data class RejectionLimits(val limit: Long, val window: Duration = Duration.ofHours(1)) {
+    constructor(limit: Int = 100, window: Duration = Duration.ofHours(1)) : this(limit.toLong(), window)
+
     init {
         if (limit < 1) invalid("ISSUER_REJECTION_LIMIT")
         if (window <= Duration.ZERO) invalid("ISSUER_REJECTION_WINDOW")
@@ -97,7 +99,7 @@ class IssuerRejections(
 
     private fun newWindow(previous: RejectionCounter?, now: Instant): RejectionCounter {
         val start = maxOf(now, previous?.end ?: now)
-        return RejectionCounter(start, start.plus(limits.window), limits.limit.toLong())
+        return RejectionCounter(start, start.plus(limits.window), limits.limit)
     }
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {

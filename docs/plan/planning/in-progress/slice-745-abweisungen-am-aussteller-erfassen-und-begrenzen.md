@@ -132,7 +132,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-security/src/main/` · `…/security/adapter/driving/` | neu | Worker: nach dem Start und im Abstand `ISSUER_REJECTION_CHECK_INTERVAL` |
 | `blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml` | update | Tabelle `blf_installation_issuer_rejection` mit `window_end`, `window_limit` und Index `summary_due_at` |
 | `blf/core/blf-security/src/test/` | neu | Einstellungen und Worker |
-| `blf/testing/blf-testing/src/test/` | neu | Einheitsfälle mit `SatzWelt`, `IssuerRejectionWindowTest` für Rücksprünge und geänderte Einstellungen, `IssuerRejectionPersistenceTest` für Speicherantworten und Sperrfolge, Vertragsläufe `IRP-SC` und `BGW-SC` am Kern |
+| `blf/testing/blf-testing/src/test/` | neu | Einheitsfälle mit `SatzWelt`, `IssuerRejectionWindowTest` für Rücksprünge, geänderte Einstellungen, große Zahlen und Zählerüberlauf, `IssuerRejectionPersistenceTest` für Speicherantworten und Sperrfolge, Vertragsläufe `IRP-SC` und `BGW-SC` am Kern |
 | `BackgroundWorkScenarios.kt`, `BackgroundWorkOwnershipTest.kt` in `blf-testing` | update | Ohne Mandantenarbeit prüft `BGW-SC-08` den Aufruf mit `INSTALLATION`. Bei `BGW-SC-03`, `BGW-SC-04`, `BGW-SC-06`, `BGW-SC-07` und `BGW-SC-09` weist der Bericht die fehlende Mandantenarbeit aus. |
 | `blf/testing/blf-testing/src/testFixtures/` (`MemoryIssuerAudit.kt`) | update | Sammelereignis des Doubles mit `rejectionSummary`, gebundene Einstellungen und Zeitbereich des Überhangs |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (Fixtures unter `ddl/`, Fälle, die Tabellen aufzählen) | update | Neutrales Schema und DDL mit `make integration-ddl-schreiben-blf-persistence-postgresql` |
@@ -179,7 +179,7 @@ Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
 | R12 | Sammelereignis der Arbeit scheitert, danach nicht mehr; andere Zeilen derselben Gruppe | `PERSISTENCE_UNAVAILABLE`, Zeile unverändert; der nächste Lauf fügt genau eines an; schon festgeschriebene Zeilen bleiben | Unit | Zeile trotz Fehler zurückgesetzt; eine Transaktion für die ganze Gruppe |
 | R13 | Konflikt im ersten Versuch; Konflikt bis zum fünften Versuch; Commit mit unbekanntem Ausgang | ein Ereignis, `total` und Metrik je einmal erhöht; `PERSISTENCE_UNAVAILABLE` ohne Wirkung; dabei `PERSISTENCE_UNAVAILABLE` ohne Wiederholung und ohne Metrik | Unit | keine Wiederholung; Metrik je Versuch; unbekannter Ausgang wird wiederholt |
 | R14 | Metrik nach den Abweisungen 1 bis 5, nach dem Sammelereignis, ohne `ObservabilityPort` und mit einem, der wirft | `blf.issuer.rejections` 5 mit `issuer` und `path` `ISSUER`, ohne Principal und Mandant; das Sammelereignis zählt nicht; `record` gelingt | Unit | nur einzeln erfasste gezählt; Fehler der Telemetrie bricht ab |
-| R15 | Zahl 0, −1, 1; Fenster 0, −1 s, 1 s | 0, −1 und 0, −1 s je `INSTALLATION_CONFIGURATION_INVALID` mit dem Parameter; 1 und 1 s gelten; Voreinstellung 100 und 1 Stunde | Unit | Grenze um eins verschoben; Parameter fehlt; andere Voreinstellung |
+| R15 | Zahl 0, −1, 1, große Zahlen in R27 und R28; Fenster 0, −1 s, 1 s | 0, −1 und 0, −1 s je `INSTALLATION_CONFIGURATION_INVALID` mit dem Parameter; 1 und 1 s gelten; Voreinstellung 100 und 1 Stunde | Unit | Grenze um eins verschoben; Parameter fehlt; andere Voreinstellung |
 | R16 | zehn gleichzeitige Abweisungen aus zwei Instanzen, zuerst ohne Zeile; dazu Arbeit und Anfügen eines anderen Ereignisses an dieselbe Kette zugleich | genau 3 einzeln, `over_count` 7, danach ein Sammelereignis mit `count` 7; keine Verklemmung; Prüfung der Kette ohne Befund; `from` liegt nicht nach `to` | E2E (PostgreSQL), Unit für Folge von Sperre, Zeilenschreiben und Aufruf von `AuditWriter.append` | Zeile nicht gesperrt; fehlende Zeile nicht gesperrt; Kettenkopf vor der Zeile gesperrt; Uhr vor der Sperre gelesen |
 | R17 | Neustart zwischen der zweiten und dritten Abweisung; Worker der Komposition nach dem Start und nach dem Abstand, mit gestellter Uhr | die dritte steht einzeln, die vierte nicht; das Sammelereignis entsteht ohne weiteren Aufruf | E2E (PostgreSQL) | Zähler im Speicher; Worker nicht gebunden |
 | R18 | Worker: Aufruf scheitert, danach nicht mehr; `more` wahr; `close` | der Worker läuft weiter; ruft sofort erneut auf; endet | Unit | Faden endet nach dem Fehler; wartet trotz `more` |
@@ -191,6 +191,8 @@ Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
 | R24 | Nach Sammelereignis am Ende E liest die nächste Instanz E minus 1 ms, die erste danach E | Einzelereignis mit Messwert der zweiten Uhr, neuer Beginn E, `total` 1, kein zweites Sammelereignis für das erste Fenster. Weitere Messwerte vor E zählen im neuen Fenster. | Unit und E2E (PostgreSQL) | Abschluss ignoriert oder Beginn vor E |
 | R25 | Überhang zu Sekunden 2, 1, 4, 3, danach Hintergrundarbeit oder Abweisung am Ende | nach zwei Messungen 1 bis 2, am Ende 1 bis 4, Anzahl 4 in Zeile und Ereignis | Unit, umgekehrte Reihenfolge auch E2E (PostgreSQL) | erster statt frühester oder letzter statt spätester Messwert |
 | R26 | Nach drei Abweisungen neue Instanz mit Zahl 4 und zwei Stunden oder Zahl 2 und einer halben Stunde | vierte Abweisung im Überhang, Sammelereignis zu E, danach gelten neue Zahl und Dauer | Unit, erhöhte Werte auch E2E (PostgreSQL) | Ende oder Zahl der neuen Instanz schon im laufenden Fenster |
+| R27 | Zahl 2 147 483 648, Erfassung, erneutes Öffnen mit Zahl 1, Aufbau unmittelbar vor der gespeicherten Zahl | Zahl und zweite Einzelabweisung bleiben erhalten. Die letzte Abweisung an der Grenze steht einzeln, die nächste im Sammelereignis mit Anzahl 1. | Unit am Kern | Verengung auf 32 Bit beim Schreiben oder Lesen |
+| R28 | Zahl und Zähler am Ende des Wertebereichs von `Long` | `Long.MAX_VALUE` gelingt noch, danach `PERSISTENCE_UNAVAILABLE` ohne Änderung an Zeile, Kette und Metrik | Unit am Kern | ungesicherte Erhöhung des Zählers |
 
 **Satztabelle:**
 
@@ -201,22 +203,22 @@ Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
 | `SPEC-300` Nr. 2 e): Fehler des Ports | R1, R11 |
 | `IRP-SC-01` bis `IRP-SC-03` | Vertragszellen in R1 bis R6 und R11; der Teil-Vermerk an `IRP-SC-02` bleibt, die Nutzlast belegt R7 |
 | `SPEC-352` Nr. 7 a): Schlüssel ist der Aussteller | R4; Weg der Verwaltung: Ausnahme, [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
-| Nr. 7 b): Werte | R15; Form im Text der Konfiguration: Ausnahme, [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) mit `E2E-056` (e) |
-| Nr. 7 c), `SPEC-500` CLK-CT-01: Fenster und Uhrenversatz | R5, R24 bis R26 |
-| Nr. 7 d), `SPEC-446` Nr. 5: Tabelle und Index | R3, R24 bis R26; Sollbestand in `ReferenzschemaTest`; Bestand nachrüsten: R20 |
-| Nr. 7 e), `SPEC-386` Nr. 6, `SPEC-446` Nr. 3 d): Reihenfolge der Schritte und Sperren | R2, R3, R5, R6, R16, R22, R24 bis R26 |
-| Nr. 7 f): Sammelereignis | R6, R7, R24 bis R26 |
+| Nr. 7 b), `SPEC-533`: Werte | R15, R27, R28; Form im Text der Konfiguration: Ausnahme, [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) mit `E2E-056` (e) |
+| Nr. 7 c), `SPEC-500` CLK-CT-01: Fenster und Uhrenversatz | R5, R24 bis R27 |
+| Nr. 7 d), `SPEC-446` Nr. 5: Tabelle und Index | R3, R24 bis R28; Sollbestand in `ReferenzschemaTest`; Bestand nachrüsten: R20 |
+| Nr. 7 e), `SPEC-386` Nr. 6, `SPEC-446` Nr. 3 d): Reihenfolge der Schritte und Sperren | R2, R3, R5, R6, R16, R22, R24 bis R28 |
+| Nr. 7 f): Sammelereignis | R6, R7, R24 bis R27 |
 | Nr. 7 g), `SPEC-420`, `SPEC-486` Nr. 1 bis 3, `SPEC-536` | R8, R9, R10, R12, R16, R17, R18, R19. Nr. 1 a) bis c) betreffen nur Mandantenarbeit, die Sammelarbeit läuft allein mit `INSTALLATION`. |
 | `SPEC-486` Nr. 4 | R19, gleichzeitige Aufrufe am Zähler zusätzlich in R16. Die Fälle für Mandantenarbeit einschließlich Nr. 4 a) laufen weiter an deren Umsetzungen. |
-| Nr. 7 h), `SPEC-128`, `SPEC-441` Nr. 1 a), Nr. 2 e), `SPEC-442` Nr. 3 und `SPEC-445`: Ausfall bei der Abweisung | R11, R13; Abbruch des Prozesses vor der Erfassung: Ausnahme, [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md) mit `SEC-114` (e) |
-| Nr. 7 i), `SPEC-455` Nr. 4 und 5 und `SPEC-535`: Metrik | R14; `path` `TENANT_ADMINISTRATION`: Ausnahme, [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
+| Nr. 7 h), `SPEC-128`, `SPEC-441` Nr. 1 a), Nr. 2 e), `SPEC-442` Nr. 3 und `SPEC-445`: Ausfall bei der Abweisung | R11, R13, R28; Abbruch des Prozesses vor der Erfassung: Ausnahme, [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md) mit `SEC-114` (e) |
+| Nr. 7 i), `SPEC-455` Nr. 4 und 5 und `SPEC-535`: Metrik | R14, R28; `path` `TENANT_ADMINISTRATION`: Ausnahme, [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
 | Nr. 7 j): Zugehörigkeit | R2, R7, R16 |
-| Nr. 7 k): Grenze | Ausnahme: beschreibt eine Hinnahme, keine Wirkung |
+| Nr. 7 k): Grenze | R27, R28 für die Wahl der Zahl bis zur technischen Grenze des Satzspeichers (`Long`). Die Hinnahme der Rate und des Informationsverlusts ist keine eigene Wirkung. |
 | Nr. 7 l): Nachweis | `SEC-112` (a) bis (f): Kern in R2, R3, R5 bis R8, R16; über den Adapter [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md). `SEC-114` (a) bis (d): Kern in R11, R12, R17; über den Adapter [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md). `SEC-113`, `E2E-056`: Ausnahme, [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | [ADR-0093](../../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md) Fitness Function (`make test`, `make contract-test`) | Kern in `make test` mit R2 bis R15; `ISO-09`, `SEC-112` und `SEC-114` vollständig in [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md), `SEC-113` und `E2E-056` in [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | `SPEC-441` Nr. 1 a), `SPEC-446` Nr. 3 b) und f) | R22, R23 |
 | `SPEC-082` Struktur-Fitness, [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md), [ADR-0237](../../adr/0237-eintrag-der-auswahlliste-ohne-treffer.md) | R21 |
-| DoD Erfassung / Sammelereignis / Komposition | R1 bis R6, R11, R13, R16, R22, R24 bis R26 / R6 bis R10, R12, R19, R22 bis R26 / R14, R15, R17, R18, R20, R24 bis R26 |
+| DoD Erfassung / Sammelereignis / Komposition | R1 bis R6, R11, R13, R16, R22, R24 bis R28 / R6 bis R10, R12, R19, R22 bis R27 / R14, R15, R17, R18, R20, R24 bis R26 |
 
 ## 4. Trigger
 

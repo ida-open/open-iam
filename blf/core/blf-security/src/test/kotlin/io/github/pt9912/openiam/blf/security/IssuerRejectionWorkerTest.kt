@@ -27,7 +27,7 @@ class IssuerRejectionWorkerTest {
     @Test
     fun `Grenzen und Voreinstellungen der Installation`() {
         assertEquals(RejectionLimits(100, Duration.ofHours(1)), RejectionLimits())
-        assertEquals(1, RejectionLimits(1, Duration.ofSeconds(1)).limit)
+        assertEquals(1L, RejectionLimits(1, Duration.ofSeconds(1)).limit)
         assertEquals(Duration.ofNanos(1), RejectionLimits(window = Duration.ofNanos(1)).window)
         for (invalid in listOf(0, -1)) {
             val limit = assertThrows<InitializationFailed> { RejectionLimits(limit = invalid) }

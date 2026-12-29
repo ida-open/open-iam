@@ -786,8 +786,9 @@ Zeitpunkt der Abweisungen oberhalb der Höchstzahl.
 Die Metrik `blf.issuer.rejections` beginnt im Prozess neu. Mit `engineObservability` zählt sie
 jede festgeschriebene Abweisung mit `issuer` und `path` (`ISSUER`), auch oberhalb der Höchstzahl.
 
-Setzen Sie `issuerRejectionLimits` beim Bau der Komposition auf ein `RejectionLimits` mit `limit` und `window`
-(`Duration`). Fehlt die Installationskennung, meldet der Port `INSTALLATION_CONFIGURATION_INVALID`. Lassen sich
+Setzen Sie `issuerRejectionLimits` beim Bau der Komposition auf ein `RejectionLimits` mit `limit` (positive ganze
+Zahl vom Typ `Long`) und `window` (`Duration`). Fehlt die Installationskennung, meldet der Port
+`INSTALLATION_CONFIGURATION_INVALID`. Lassen sich
 Zähler oder Ereignis nicht festschreiben, geben Sie `PERSISTENCE_UNAVAILABLE` weiter. Schlägt die Sammelarbeit
 fehl, bleibt die betroffene Zeile fällig. Für bestehende Datenbanken gilt die
 [Nachrüstung](../referenzanwendung/registry-text-upgrade.md#zähler-der-abweisungen-am-aussteller-nachrüsten).

@@ -10,7 +10,8 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 `IssuerRejectionTest` prüft die Grenze je Aussteller, die Sammelarbeit, die Sperre vor der Uhr,
 die Fälligkeit unter der Sperre, Gruppengröße, Rückrollen, Konfliktgrenze, Fehlerlog und Metrik nach dem Commit.
 `IssuerRejectionWindowTest` prüft Rücksprünge vor den Fensterbeginn, innere Extremwerte des Überhangs und die
-Bindung der Einstellungen bis zum Fensterwechsel.
+Bindung der Einstellungen bis zum Fensterwechsel. Er prüft Werte oberhalb von `Int.MAX_VALUE` nach erneutem
+Öffnen und die Rücknahme beim Überlauf des Gesamtzählers.
 `IssuerRejectionPersistenceTest` prüft falsche Schlüssel und Seiten, die Sperrfolge bis zum Audit und
 bei abgewiesenen Aufrufen der Sammelarbeit in `BGW-SC-05` und `BGW-SC-08` alle Spalten der Zählerzeile.
 `IssuerRejectionWorkerTest` prüft Abstand, Fortsetzung, Ende und

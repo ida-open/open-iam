@@ -82,7 +82,7 @@ internal class RejectionCounters(private val store: RecordStore) {
         val end = instant("window_end")
         val limit = number("window_limit")
         val total = number("total")
-        check(start < end && limit in 1L..Int.MAX_VALUE.toLong())
+        check(start < end && limit > 0)
         check(total > 0 && count >= 0)
         if (count == 0L) {
             check(row["over_from"] == null && row["over_to"] == null && row["summary_due_at"] == null)
