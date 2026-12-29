@@ -81,7 +81,7 @@ Instanz. `CREATE_OBJECT` hat kein Zielobjekt und trägt die Urheber der Wirkung.
   `Link` , Policy-Bedingung) —
   [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md);
   Schutzlage und Bestätigung —
-  [slice-563](../open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
+  [slice-563](../next/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
   [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Sie setzen diesen
   Slice voraus.
 - Kein Befehl `REQUEST_ASSIGNMENT` und keine Urheber der Stände, die der Antrag prüft (`SPEC-402` Nr. 7 f)): Der

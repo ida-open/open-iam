@@ -41,7 +41,7 @@ Nr. 2 (Konsequenzen, Bau), festgelegt in
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3, Zeile F01c.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-563-plan-review.md), F-1): Die Wege,
-die `Protection` schreiben, trägt [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) in
+die `Protection` schreiben, trägt [slice-786](../open/slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) in
 `wave-005-iam`. Hier bleibt, was in dieser Welle einen Leser oder Schreiber hat.
 
 **Bedrohung, im Wortlaut**
@@ -71,23 +71,23 @@ danach das Merkmal an ihrer eigenen Identität.
   [slice-564](../done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md);
   Wiederanwenden als `unknown` und
   Bindung beim Einschränkungsprotokoll (Nr. 5 und 6) —
-  [slice-565](slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md).
+  [slice-565](../open/slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md).
 - Bestätigung von `unknown` in der Schutzlage (Nr. 2 d)) —
-  [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md), Fall `CNF-02`.
+  [slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md), Fall `CNF-02`.
 - Die Pflicht, beim Entfernen eines Ziels den Handelnden zu nennen —
   [slice-602](../done/slice-602-ziel-nur-mit-handelndem-principal-entfernen.md).
 - Kein Schreibweg der Schutzlage und kein `CAU-E2E-21` e) —
-  [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md): Abbildungen lassen sich vorher nicht ändern,
+  [slice-786](../open/slice-786-ende-des-schutzes-eines-merkmals-festhalten.md): Abbildungen lassen sich vorher nicht ändern,
   und kein Modul schützt ein Merkmal. Bis dahin schreibt kein Weg `Protection`.
-- Kein `SEC-53` (l) im E2E — [slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) baut die
+- Kein `SEC-53` (l) im E2E — [slice-750](../open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) baut die
   Zugriffsschranke, die die Angebotslage liest.
 - Der Weg „Entfernen eines Ziels“ mit `CAU-E2E-21` a) bis d) —
-  [slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md), nach
-  [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md).
+  [slice-603](../open/slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md), nach
+  [slice-786](../open/slice-786-ende-des-schutzes-eines-merkmals-festhalten.md).
 - Die Quellenwege und `SEC-53` (m) —
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
 - Ein Einschränkungsprotokoll, das den letzten schützenden Auftrag überholt —
-  [slice-565](slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md):
+  [slice-565](../open/slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md):
   Das Protokoll gibt es vorher nicht.
 - Direkte Commands einer Person an der eigenen Identität — sie folgen `SPEC-365` Nr. 4 c) und `SPEC-348` unverändert
   ([ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md), Konsequenzen,
@@ -102,7 +102,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Stand** (S1 bis S4): `Protection` in `StandCauseStore` und beiden Adaptern. Der Teil-Vermerk von `PERS-CT-29`
       nennt danach allein die Bestätigung
-      ([slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)).
+      ([slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)).
 - [ ] **Lesung** (P1 bis P7): Ein Prozessbefehl kennt vor der ersten Prüfung eines Wächters die Urheber aus `Protection`
       jedes Mitglieds, das er verlangt, und aus `Link` der Identität an der Quelle einer Beziehung.
 - [ ] **Löschprotokoll** (A1 bis A3): Ein gelöschtes Angebot vereinigt in die Angebotslage jeder Art, die es nennt.
@@ -113,7 +113,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form.
 - [ ] Doku-Update: Die Anwenderdokumentation nennt, dass ein Prozess ein Merkmal nicht an der Identität der Person
       schreibt, die dessen Schutz beendet hat. Die Reihenfolge vor einem Release trägt
-      [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md).
+      [slice-786](../open/slice-786-ende-des-schutzes-eines-merkmals-festhalten.md).
 - [ ] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
       dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
 - [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
@@ -184,12 +184,12 @@ Objekte, zusammen mit den Ständen der Wächter aus
 | `SPEC-402` Nr. 7 f): an einer Identität ihre Verknüpfungslage | P5, P6; bei Attributen [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md) |
 | `SPEC-402` Nr. 7 i) und Nr. 8: `unknown` | P4 |
 | `SPEC-366` Nr. 1 a): Mengen vor der Prüfung, zweite Lesung | P7 |
-| `SPEC-423` Nr. 4 b), [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 b) | A1 bis A3; Wirkung am Prozess: Ausnahme, [slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) |
-| `SPEC-365` Nr. 4 g); [ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 2 und 3: Schreibwege | Ausnahme: [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md); Entfernen eines Ziels [slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md); Quellen [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
+| `SPEC-423` Nr. 4 b), [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 b) | A1 bis A3; Wirkung am Prozess: Ausnahme, [slice-750](../open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) |
+| `SPEC-365` Nr. 4 g); [ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 2 und 3: Schreibwege | Ausnahme: [slice-786](../open/slice-786-ende-des-schutzes-eines-merkmals-festhalten.md); Entfernen eines Ziels [slice-603](../open/slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md); Quellen [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
 | [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md), Fitness Function, Zeile `PERS-CT-29` | S1 bis S3 |
-| [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md), Fitness Function, Zeile `SEC-53` (l) | A1 am Stand; Wirkung am Prozess: Ausnahme, [slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) |
-| [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md), Fitness Function, Einheitsfälle der Schutzlage und der Aktivierung | Ausnahme: [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) |
-| [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md), Fitness Function, Zeile `SEC-53` (m) | P1 am Kern; Ausnahme: [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
+| [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md), Fitness Function, Zeile `SEC-53` (l) | A1 am Stand; Wirkung am Prozess: Ausnahme, [slice-750](../open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) |
+| [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md), Fitness Function, Einheitsfälle der Schutzlage und der Aktivierung | Ausnahme: [slice-786](../open/slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) |
+| [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md), Fitness Function, Zeile `SEC-53` (m) | P1 am Kern; Ausnahme: [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
 | DoD Stand / Lesung / Löschprotokoll | S1 bis S4 / P1 bis P7 / A1 bis A3 |
 
 ## 4. Trigger
@@ -206,9 +206,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [Planreview](../../../reviews/2026-12-25-slice-563-plan-review.md) ist eingearbeitet.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
-[slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) und
-[slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) beginnen.
+[slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
+[slice-750](../open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) und
+[slice-786](../open/slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) beginnen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -232,7 +232,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bis [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) schreibt kein Weg `Protection`. Noch schützt
+- Bis [slice-786](../open/slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) schreibt kein Weg `Protection`. Noch schützt
   kein Modul ein Merkmal, also endet auch kein Schutz. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz

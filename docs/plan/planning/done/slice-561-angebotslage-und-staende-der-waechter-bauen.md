@@ -84,7 +84,7 @@ Policy-Bedingung an `wave-005-iam`, die übrigen Wege an die Slices unten.
   beide voraus (§4).
 - Das Anwenden des Löschprotokolls an einem Angebot
   ([ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 b)) —
-  [slice-563](../open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), weil es `replayDeletion` aus
+  [slice-563](../next/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), weil es `replayDeletion` aus
   [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) voraussetzt.
 - Die Bestätigung von `unknown` in `Offers` und `Link` —
   [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) (Speicher) und
