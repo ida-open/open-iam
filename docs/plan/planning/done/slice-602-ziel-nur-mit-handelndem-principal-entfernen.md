@@ -224,7 +224,8 @@ Nutzer hat den Bau am 2026-12-24 freigegeben (nach Angabe des Koordinators). Das
 Konflikt und schreibt den Signaturstand mit `make port-signaturen-schreiben` neu.
 
 **Bindung nach außen:** [slice-603](../open/slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md) und
-[slice-446](../in-progress/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) starten
+[slice-446](../in-progress/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)
+    starten
 erst, wenn
 dieser Slice in `done/` liegt.
 
@@ -292,7 +293,8 @@ den Wert.
   - [slice-603](../open/slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md): bindet den Teilnehmer und löst
     Identität und Person auf. Bis dahin endet das Entfernen in der Komposition mit `PERSISTENCE_UNAVAILABLE`, bevor der
     Principal geprüft wird.
-  - [slice-446](../in-progress/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) und
+  - [slice-446](../in-progress/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)
+    und
     [slice-748](../open/slice-748-ungueltige-principals-am-driving-port-abweisen.md) nutzen `ActingPrincipal`. Die
     Zeichenprüfung allein ist nur in `blf-model` sichtbar; slice-446 braucht sie für Nr. 12 und macht sie aufrufbar.
   - [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert ebenfalls `Errors.kt`,
