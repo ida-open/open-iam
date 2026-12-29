@@ -393,7 +393,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `JavaCallersTest.java`, `JavaFremdeSignaturen.kt` (`open-iam-api`, Testquellsatz) | update | P1; Klassenkommentar und `PORTS_MIT_VOREINSTELLUNGSSATZ` entfallen für diesen Fall |
 | `docs/user/autorisierung-einrichten.md` | update | N2: zulässige Felder am API-Typ der Policy |
 | `harness/README.md`, `harness/sensors/test.md` | update | Geänderte Fälle am Port und Gegenprobe an den öffentlichen Interfaces |
-| `tools/repo/ports/signaturstand.txt` | prüfen | Nach Änderung von `Authorization.kt` Abweichung mit `make port-signaturen-check` prüfen und bei Bedarf den Textstand über `make port-signaturen-schreiben` erzeugen |
+| `tools/repo/ports/signaturstand.txt` | geprüft | `make port-signaturen-check` meldet nach der Prüfung im Konstruktor keine geänderte Signatur. |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix, Stempel aus den Läufen |
 
 **Abgleich am 29.12.2026:** Die Fälle der Nummern 2, 4, 14, 15 und 18 liegen in den genannten Testklassen.
@@ -431,6 +431,14 @@ sowie `SPEC-542` Anmerkung 10 Nr. 6 und 7.
 | `SPEC-341` Nr. 10 | P1 |
 | F62 | keine Zelle: keine Zusage, vier Fälle ohne Tag |
 | DoD Angleichung | N2 bis P1 |
+
+### Fall → Ziel
+
+Die neue Bezeichnung von N14b deckt auch die Ziffern ab, die das Muster zulässt.
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ErrorCodeTest` „jeder Code hat einen eindeutigen Namen aus Grossbuchstaben und Unterstrichen“ | `ErrorCodeTest` „jeder Code hat einen eindeutigen Namen im Muster des Fehlerkatalogs“ | Ziel hält alles |
 
 ## 4. Trigger
 
