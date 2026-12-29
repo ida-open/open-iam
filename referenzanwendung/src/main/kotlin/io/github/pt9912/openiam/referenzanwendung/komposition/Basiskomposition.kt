@@ -307,14 +307,7 @@ class Basiskomposition(
 
     init {
         require(!modelPolicyBound || customPolicy == null) { "Bei registrierter Rolle gilt das Mandantenmodell" }
-        val pseudonymized = typeRegistry.snapshots.any { type ->
-            type.propertyDefinitions.any { it.pseudonymization != Pseudonymization.NONE }
-        }
-        if (pseudonymized && pseudonymKeys == null) {
-            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "PseudonymKeyProvider")
-        }
-        PseudonymKeyWork.validateInterval(pseudonymKeyCheckInterval)
-        PseudonymKeyWork.validateBatchSize(pseudonymRekeyBatchSize)
+        requirePseudonymizationStart(typeRegistry, pseudonymKeys, pseudonymKeyCheckInterval, pseudonymRekeyBatchSize)
         ProcessWorker.validateThreads(processWorkerThreads)
         RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
         if (eventRetentionDays <= 0) {
@@ -1208,6 +1201,22 @@ internal fun requireBaseStartupPorts(
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DurableMarkArchive")
     }
     return identityRegistered
+}
+
+private fun requirePseudonymizationStart(
+    typeRegistry: TypeRegistry,
+    pseudonymKeys: PseudonymKeyProvider?,
+    pseudonymKeyCheckInterval: Duration,
+    pseudonymRekeyBatchSize: Int,
+) {
+    val pseudonymized = typeRegistry.snapshots.any { type ->
+        type.propertyDefinitions.any { it.pseudonymization != Pseudonymization.NONE }
+    }
+    if (pseudonymized && pseudonymKeys == null) {
+        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "PseudonymKeyProvider")
+    }
+    PseudonymKeyWork.validateInterval(pseudonymKeyCheckInterval)
+    PseudonymKeyWork.validateBatchSize(pseudonymRekeyBatchSize)
 }
 
 private fun requireProvisioningStart(registered: Set<String>, provisioningEnabled: Boolean, assignmentBound: Boolean) {
