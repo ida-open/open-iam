@@ -102,6 +102,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/testing/blf-testing/src/test`: `ReidentificationKernelContractTest.kt`, `ReidentificationKernelFixture.kt` | neu | S1 bis S4 und S8, je Fall ein frischer Aufbau |
+| ebenda, `ObjectPortKernelPseudonyms.kt` | update | Zähler je Backend erfassen auch fehlgeschlagene Versuche und Mandantenoperationen. `ReidentificationKernelContractTest` prüft die Zähler |
 | ebenda, `ContractGateTest.kt` | update | S1, S2 und S3. Ein `GateCatalog` für die Rückführung mit zusätzlichem Adapter `core`. Adaptermenge, Kennungen je Adapter und Teil-Vermerke prüfen, auch mit der bisherigen Fixture |
 | `blf/testing/blf-testing/src/main`: `ReidentificationPersonScenarios.kt`, `ReidentificationRepetitionScenarios.kt` | update | S2, S3; das Leserecht je Objekt als eigenes, zusätzliches Mittel, damit bestehende Fixtures weiter laufen (`SPEC-299` Nr. 2 c)) |
 | `blf/testing/blf-testing/src/main`: `ReidentificationScenarios.kt` | update | S8 im Fall `.1` und gültige Attributkennung `nationalId` statt `national-id` in `.6` (Formprüfung vor der Stabilität). Die Teilnummern bleiben |
@@ -128,14 +129,14 @@ Logausgaben und Telemetrie. Im Tabellenexport sucht er Klartext auch in der Hexd
 Er öffnet die Siegel mit den Testschlüsseln und vergleicht den jeweiligen Klartext. In Audit, Fehlerantworten,
 Logs und Telemetrie sucht er auch das Token ohne sein Präfix.
 
-**Größe:** 16 Kotlin-Dateien.
+**Größe:** 17 Kotlin-Dateien.
 
 **Matrix nach Klassen** (A fordert an, B gibt frei, C hat keine Berechtigung):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| S1 | `ReidentificationScenarios` am Double und am Kern mit `ReidentificationIdentityObservations` und `ReidentificationResolutionObservations`, daneben die bisherige Fixture | Je Adapter alle 24 `PASS` im Bericht. Die Hinweise auf fehlende Beobachtung bei `.16` und `.20` stehen allein bei der bisherigen Fixture. Die Grenzen der Portprüfung bleiben benannt | Unit (`make test`, Bericht `make contract-test`) | Person beim `APPROVE` nicht verglichen (`.19`), Frist mit `<=` (`.3`), zusätzlicher Adapter fehlt im Bericht |
-| S2 | `G-219-1` in `.22`. A fordert O1 erfolgreich an und erhält die `grantId`. Nach Löschen von O1 hat A das Anforderungsrecht für den Typ und das Leserecht allein an O2 desselben Typs. A wiederholt die Anforderung für O1 mit identischer `commandId` und identischem Inhalt | `ACCESS_DENIED`. Bei uneingeschränktem Leserecht für den Typ liefert die Wiederholung die alte `grantId`. Der Teil-Vermerk zum fehlenden Leserecht je Objekt steht nur bei der bisherigen Fixture | Unit (`make test`, Bericht `make contract-test`) | Leserecht am anderen Objekt genügt nach dem Löschen. Am Double `REPEAT_AFTER_DELETE_OBJECT_LEVEL` |
+| S1 | `ReidentificationScenarios` am Double und am Kern mit `ReidentificationIdentityObservations` und `ReidentificationResolutionObservations`, daneben die bisherige Fixture | Je Adapter alle 24 `PASS` im Bericht. Die Hinweise auf fehlende Beobachtung bei `.16` und `.20` stehen allein bei der bisherigen Fixture. Die Grenzen der Portprüfung bleiben benannt | Unit (`make test`, Bericht `make contract-test`) | Person beim `APPROVE` nicht verglichen (`.19`), Frist mit `<=` (`.3`), zusätzlicher Adapter fehlt im Bericht. In `.16` vorgezogene Schlüsselabfrage, ausgelassene Zählung bei `keyState`, `randomBytes`, `destroyKeys` oder `eraseTenant` |
+| S2 | `G-219-1` in `.22`. A fordert O1 erfolgreich an und erhält die `grantId`. A beschränkt das Leserecht auf O1 und danach auf O2 desselben Typs. Vor und nach dem Löschen von O1 prüft A mit beiden Kontexten die Anforderung und die Wiederholung bei gleicher `commandId` und gleichem Inhalt | Am bestehenden O1 greift das Recht für O1. Der Wechsel auf O2 entzieht es. Nach dem Löschen liefern beide Objektleserechte `ACCESS_DENIED`. Bei uneingeschränktem Leserecht für den Typ liefert die Wiederholung die alte `grantId`. Der Teil-Vermerk zum fehlenden Leserecht je Objekt steht nur bei der bisherigen Fixture | Unit (`make test`, Bericht `make contract-test`) | Wechsel behält beide Rechte. Recht am gelöschten Objekt genügt bei Wiederholung oder neuer Anforderung. Recht am anderen Objekt genügt nach dem Löschen (`REPEAT_AFTER_DELETE_OBJECT_LEVEL`) |
 | S3 | `G-217-2`: Zuordnung von A und B zu derselben Person, Identitätsverwaltung nicht eingebunden; B gibt frei | `APPROVED`, Fall in `.19`. Die Fixture bereitet die Zuordnung vor, der Kern erhält den Identitätsport erst mit der Einbindung. Fehlt der Fixture das Mittel zur Vorbereitung, steht ein Teil-Vermerk | Unit (`make test`, Bericht `make contract-test`) | Person auch ohne Einbindung verglichen (`PERSON_CHECKED_UNBOUND`) |
 | S4 | `G-219-2` am Kern. Frisches `request` je in `SUSPENDED` und `DELETION_PENDING` | `TENANT_SUSPENDED`, Zahl der Zeilen in `blf_reidentification_grant` unverändert | Unit (`make test`) | Trotz Abweisung bleibt eine Freigabe gespeichert |
 | S5 | `PSEUDO-E2E-006`: Anforderung, Freigabe, Ausführung; Selbstfreigabe; zweite Ausführung; C ruft `request`, `decide` und `execute`; stabiles Attribut; Ausführung nach `expiresAt` | Codes nach `SPEC-242`; je Versuch von `request`, `decide` und `execute` genau ein Ereignis `REIDENTIFICATION` mit Phase und Ergebnis, abgewiesene mit `REJECTED` und Code; Klartext genau einmal, in der Antwort der Ausführung | E2E | abgewiesener Aufruf ohne Ereignis; zweites Ereignis bei der Ausführung |
@@ -161,7 +162,7 @@ Logs und Telemetrie sucht er auch das Token ohne sein Präfix.
 | `SPEC-242`: Scanner, gesteuerte Uhr | S6; S5, S7 |
 | `SPEC-300` Nr. 3 b) und d) | S4 |
 | `SPEC-446` Nr. 5 (Freigabetabelle) | S4, S7 |
-| `SPEC-443` Nr. 4 und 5, `SPEC-484` Nr. 1 (Wiederholung und Berechtigung) | S2 |
+| `SPEC-126` (Leserecht am Typ nach dem Löschen), `SPEC-443` Nr. 4 und 5, `SPEC-484` Nr. 1 (Wiederholung und Berechtigung) | S2 |
 | `SPEC-346` Nr. 3 f) (ohne eingebundene Identitätsverwaltung) | S3 |
 | `SPEC-299` Nr. 2 b) bis d) und `SPEC-081` (Fallkatalog, Bericht je Umsetzung, Teil-Vermerke) | S1 bis S3, S8 |
 | DoD Port / E2E | S1 bis S4, S8 / S5 bis S7, S9 |
