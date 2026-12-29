@@ -20,6 +20,9 @@ die übrigen Träger der Welle (etwa
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) ·
 [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) ·
+[LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) ·
+[LH-QA-03](../../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) ·
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5).
 
 **Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) und h), Nr. 4 c) und d), Nr. 6 und Zeile `PERS-CT-12` ·
@@ -28,13 +31,14 @@ die übrigen Träger der Welle (etwa
 · `SPEC-256` Nr. 2 · `SPEC-470` Nr. 2
 · `SPEC-222` Nr. 2 c) · `SPEC-314` Nr. 4 b) · `SPEC-123` · `SPEC-382` Nr. 1 b) und Nr. 2 c) · `SPEC-532` Anm. 7 ·
 `SPEC-402` Nr. 1 · `SPEC-204` Nr. 2 · `SPEC-004` i) · `SPEC-239` · `SPEC-501` · `SPEC-366` · `SPEC-483` · `SPEC-514` ·
-`SPEC-515` · `SPEC-530` · `SPEC-349` Nr. 7 · `SPEC-366` Nr. 10 · `SPEC-441` Nr. 2 e) · `SPEC-401` Nr. 3 c) · `SPEC-445`.
+`SPEC-515` · `SPEC-530` · `SPEC-341` Nr. 10 · `SPEC-349` Nr. 7 · `SPEC-366` Nr. 10 · `SPEC-441` Nr. 2 e) ·
+`SPEC-401` Nr. 3 c) · `SPEC-445`.
 
 **Verantwortlich:** Codex (slice-448)
 
 **Autor:** Claude (Planner, Closure von
 [slice-419](../done/wave-011-testabdeckung/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md)).
-**Datum:** 2026-12-13; fortgeschrieben 2026-12-25.
+**Datum:** 2026-12-13; fortgeschrieben 2026-12-25 und 2026-12-29 (Codex, Implementer).
 
 ---
 
@@ -198,8 +202,7 @@ stehen dort in §7.
 14. **Gleichheit, Namensform, Meldung und Aktivierungsursache in `blf-api`:** vier Fälle ohne Tag. `CauseSetTest`
     „gleich sind zwei CauseSet bei gleichen Mengen, unabhaengig von der Reihenfolge“: `SPEC-402` Nr. 1 nennt das
     Vereinigen, nicht die Gleichheit. `ErrorCodeTest` „jeder Code hat einen eindeutigen Namen aus Grossbuchstaben und
-    Unterstrichen“: `SPEC-204` Nr. 2 verlangt `[A-Z][A-Z0-9_]*` und nennt `make usability-check`, das Target gibt es in
-    diesem Repo nicht, den Satz trägt kein Wächter und kein Fall, der Fall prüft ein anderes Muster; „eine
+    Unterstrichen“: `SPEC-204` Nr. 2 verlangt `[A-Z][A-Z0-9_]*` und nennt die Prüfung des Fehlerkatalogs; „eine
     BlfException ohne Meldung traegt den Namen des Codes“: kein Satz nennt die Standardmeldung. `RecalculationJobTest`
     „Aktivierungsursache gehoert zum Paket des Regelstands“: `SPEC-004` i) nennt das Paket der `ruleVersion` und legt
     die
@@ -387,8 +390,20 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `Authorization.kt` (`blf-api`) | update | N2: Prüfung und KDoc an `Resource` |
 | `ResourceTest`, `EntryTypesTest`, `CauseSetTest`, `ErrorCodeTest`, `RecalculationJobTest`, `AuditIdentityChangesTest`, `AuditSourceAndTargetChangesTest` (`blf-api`) | update | N2 bis N15c |
-| `JavaCallersTest.java` und ein gestelltes Interface (`open-iam-api`, Testquellsatz) | update / neu | P1; Klassenkommentar und `PORTS_MIT_VOREINSTELLUNGSSATZ` entfallen für diesen Fall |
+| `JavaCallersTest.java`, `JavaFremdeSignaturen.kt` (`open-iam-api`, Testquellsatz) | update | P1; Klassenkommentar und `PORTS_MIT_VOREINSTELLUNGSSATZ` entfallen für diesen Fall |
+| `docs/user/autorisierung-einrichten.md` | update | N2: zulässige Felder am API-Typ der Policy |
+| `harness/README.md`, `harness/sensors/test.md` | update | Geänderte Fälle am Port und Gegenprobe an den öffentlichen Interfaces |
+| `tools/repo/ports/signaturstand.txt` | prüfen | Nach Änderung von `Authorization.kt` Abweichung mit `make port-signaturen-check` prüfen und bei Bedarf den Textstand über `make port-signaturen-schreiben` erzeugen |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix, Stempel aus den Läufen |
+
+**Abgleich am 29.12.2026:** Die Fälle der Nummern 2, 4, 14, 15 und 18 liegen in den genannten Testklassen.
+In `ErrorCodeTest` bleibt der Fall zur Konfiguration der Pseudonymisierung aus slice-280 bestehen. Die Fälle zu
+früheren JVM-Konstruktoren in Nr. 13 tragen keine Festlegung. P1 nutzt die Klassen des Hauptquellsatzes aus
+`publicInterfaces()`. Der gestellte Port liegt im Testquellsatz. N4 prüft den Wert in jedem Eingabetyp, den
+`previewDigest` an der Vorschau, die als einziger der Typen dieses Feld trägt. Die neue Vorbedingung in N2
+ändert keine Signatur. Die Port-Vertragsfälle, die Freigabe einer inkompatiblen API und die Isolation von
+Mandanten bleiben außerhalb des Schnitts. Gelesen wurden auch `SPEC-301` Nr. 3 c) und 8, `SPEC-463` Nr. 1 a)
+sowie `SPEC-542` Anmerkung 10 Nr. 6 und 7.
 
 **Matrix nach Klassen:**
 
@@ -411,7 +426,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-382` Nr. 1 h): Form je Art | N2; `PolicyRequest` gebaut (`PolicyRequestTest`) |
 | `SPEC-128`: Textform der vier Typen | N4 |
 | `SPEC-402` Nr. 1 / `SPEC-204` Nr. 2 / `SPEC-004` i) | N14a / N14b / N14c |
-| `SPEC-204` Nr. 2: `make usability-check` | Ausnahme: das Target ist nicht gebaut |
+| `SPEC-204` Nr. 2: Fehlerkatalog | Die Prüfung der Hinweise und Fehlerstellen liegt außerhalb von N14b. |
 | F64 | N15a bis N15c |
 | `SPEC-341` Nr. 10 | P1 |
 | F62 | keine Zelle: keine Zusage, vier Fälle ohne Tag |
