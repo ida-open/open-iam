@@ -284,6 +284,7 @@ class ProcessKernel(
     )
     private val claims = ProcessClaimPlanner(::definition, this.evaluation)
     private val booking = ProcessClaimBooking(activation, instances, audit, clock, backoff)
+    private val declaredTypes = declarations.eventTypes.filter { it.declared }.map { it.type }.toSet()
     private val awaiting = ProcessAwaiting(records, clock, eventRetention, claimSize)
     private val dispatcher = execution?.let {
         ProcessDispatch(this.unitOfWork, records, this.counters, tenants, clock, it, claimSize, backoff)
@@ -309,17 +310,19 @@ class ProcessKernel(
     override fun activated(publication: RegularPublication) = activation.activated(publication)
 
     override fun start(tx: Transaction, tenantId: TenantId, entry: OutboxEntry) {
-        events.start(eventAuthority(tx, tenantId), EventTrigger.of(entry))
+        events.start(eventAuthority(tx, tenantId), EventTrigger.of(entry, entry.type in declaredTypes))
     }
 
     override fun process(tx: Transaction, tenantId: TenantId, entry: OutboxEntry) =
-        events.process(eventAuthority(tx, tenantId), EventTrigger.of(entry))
+        events.process(eventAuthority(tx, tenantId), EventTrigger.of(entry, entry.type in declaredTypes))
 
     /** Nimmt den bereits verifizierten Brokereingang in dessen Transaktion auf. */
     fun receive(
         tx: Transaction, tenantId: TenantId, eventId: UUID, type: String, body: ByteArray,
         occurredAt: Instant, causes: CauseSet,
-    ) = events.accept(eventAuthority(tx, tenantId), EventTrigger.read(eventId, type, body, occurredAt, causes, aggregateId = null))
+    ) = events.accept(eventAuthority(tx, tenantId), EventTrigger.read(
+        eventId, type, body, occurredAt, causes, aggregateId = null, declared = type in declaredTypes,
+    ))
 
     private fun eventAuthority(tx: Transaction, tenantId: TenantId) =
         ProcessAuthority.Event(PackageLockAuthority.eventRights(counters, tx, tenantId))
@@ -1037,7 +1040,7 @@ private class ProcessEvents(
     }
 
     private fun create(authority: ProcessAuthority.Event, event: EventTrigger) {
-        if (event.subjectId == null) return
+        if (event.subjectId == null && !event.declared) return
         val tx = authority.tx
         val tenantId = authority.tenantId
         for (stand in catalog.activeStands(tx, tenantId)) {

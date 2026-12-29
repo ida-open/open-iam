@@ -2,6 +2,24 @@
 
 ## Vertrag
 
+Bei Broker, Observability, Quelle und Ziel erreichen unerwartete Ausnahmen die gemeinsame Einstufung.
+Der Bericht unterscheidet den Fehler des Mittels in `TGT-CT-06` von der verlorenen Antwort des Ziels.
+Ein erwarteter Fehlercode der Quelle und die Abweisung einer ungeeigneten Brokerkonfiguration erfüllen
+das jeweilige Orakel. Fehler der Transaktion mit `UNAVAILABLE` oder `OUTCOME_UNKNOWN` ergeben `ERROR`.
+
+Bei `MSG-CT-10` nennt der Bericht ausgelassene Prüfungen auch dann, wenn der geprüfte Teil scheitert.
+Nach dem Lesefehler in `TGT-CT-01` ist das Ziel wieder lesbar. Die Brokerprobe verlangt laufende Verbraucher,
+Leserecht, verfügbare Ziele und alle verbliebenen Knoten. `MSG-CT-14` entfernt den führenden Knoten dauerhaft.
+Die Brokerfälle versuchen die Wiederherstellung auch dann, wenn das Mittel beim Auslösen der Störung wirft.
+Bei Observability sind Ausnahmen aus Export und Kontextmittel auch im Hintergrund Fehler des Aufbaus.
+Die Berichte erfassen die Probe der Testinstanz vor und nach dem Fall, etwa beim Broker im Speicher.
+Fehler der Brokersteuerung und der Vorbereitung von Schlüsseln und Rollen sind Fehler des Aufbaus.
+Der Quellenvertrag setzt die Testdaten nach dem simulierten Ausfall vor der Nachprobe wieder ein.
+Eine ausgefallene Instanz führt zu `ERROR`, ein vorher erkannter Vertragsbruch bleibt `FAIL`.
+
+`PRS-CT-01` liest die Vormerkungen im selben Mandanten vor und am Ende einer Vormerkung. Die zweite,
+später endende Vormerkung bleibt sichtbar.
+
 Die Vorschau unterscheidet den Ablauf der Rechenzeit vom Verbrauch des Aufwandskontos. Der Fall prüft
 `TimedOut` über den Vertrag des Speicherdoubles.
 

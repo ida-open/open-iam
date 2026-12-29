@@ -8,6 +8,39 @@ import org.junit.jupiter.api.assertThrows
 
 /** Form und Typ des Schritts `EMIT_EVENT` beim Lesen eines Regelpakets. */
 class EmitEventStepTest {
+
+    private fun triggered(fields: String): ByteArray = file(emit("melden")).decodeToString()
+        .replace(""""eventType":"ObjectChanged.v2","typeId":"identity"""", fields).toByteArray()
+
+    /**
+     * @spec SPEC-005 Nr. 5 b)
+     * @spec SPEC-462 Nr. 2 a)
+     */
+    @Test
+    fun `deklarierter Auslöser lässt allein den Typfilter zu und hält ihn in der kanonischen Form`() {
+        val event = """"eventType":"Gemeldet.v1""""
+        for (type in listOf(null, "identity")) {
+            val file = triggered(event + type?.let { ""","typeId":"$it"""" }.orEmpty())
+            val read = RulePackageReader.read(file, declarations)
+            assertEquals(Trigger("Gemeldet.v1", type, null), read.content.processes.single().trigger)
+            val root = JsonReader.read(read.canonical) as Map<*, *>
+            val definition = (root["processes"] as List<*>).single() as Map<*, *>
+            val expected = mapOf("eventType" to "Gemeldet.v1", "typeId" to type).filterValues { it != null }
+            assertEquals(expected, definition["trigger"])
+            assertEquals(read.content, RulePackageReader.read(file, null).content)
+        }
+    }
+
+    /** @spec SPEC-462 Nr. 2 a) */
+    @Test
+    fun `Fremdtyp und unzulässige Felder scheitern am Auslöser`() {
+        val event = """"eventType":"Gemeldet.v1""""
+        for ((key, value) in listOf("change" to "CREATED", "relationTypeId" to "chef", "typeId" to "", "typeId" to "a!")) {
+            assertEquals("$.processes[0].trigger.$key", rejected(triggered("""$event,"$key":"$value"""")))
+        }
+        assertEquals("$.processes[0].trigger.eventType", rejected(triggered(""""eventType":"Fremd.v1"""")))
+    }
+
     private val declarations = ProcessDeclarations(emptyList(), listOf(
         EventTypeDeclaration("RoleAssignmentChanged.v1", declared = false),
         EventTypeDeclaration("Gemeldet.v1", declared = true),

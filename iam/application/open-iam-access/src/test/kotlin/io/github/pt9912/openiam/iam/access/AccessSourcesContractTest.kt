@@ -5,7 +5,6 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.TransactionFailed
-import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
@@ -23,6 +22,7 @@ import io.github.pt9912.openiam.blf.testing.PlannedRelationSubject
 import io.github.pt9912.openiam.blf.testing.RoleAssignments
 import io.github.pt9912.openiam.blf.testing.Verdict
 import io.github.pt9912.openiam.iam.access.AccessMemory.Companion.text
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -75,7 +75,7 @@ class AccessSourcesContractTest {
     /**
      * Der Katalogfall `PRS-CT-01` besteht gegen die Vormerkungsquelle: `planned` liefert den vorgemerkten Zugriff und
      * weder einen bestehenden noch einen beendeten, auch nicht zu einem Zugriff, der unter einem anderen Mandanten
-     * bestehend oder beendet ist.
+     * bestehend oder beendet ist. Am Prüfzeitpunkt entfällt die dort endende Vormerkung.
      *
      * @spec SPEC-304 Nr. 1
      * @spec SPEC-388 Nr. 1 e) (2)
@@ -112,6 +112,7 @@ class AccessSourcesContractTest {
         )
     }
 
+    /** @spec SPEC-388 Nr. 1 e) (2) */
     @Test
     fun `Vormerkungsquelle liefert allein geplante Vormerkungen vor ihrem Ende`() {
         val fixture = AccessContractFixture()
@@ -127,7 +128,7 @@ class AccessSourcesContractTest {
         fixture.reserve(tenant, identity, relation(), "ACTIVE")
         fixture.reserve(tenant, identity, relation(), "ENDED")
 
-        val planned = fixture.memory.write(tenant) { fixture.planned.planned(it, tenant, identity, null) }
+        val planned = fixture.memory.write(tenant) { fixture.planned.planned(it, tenant, identity, null, fixture.time) }
 
         assertEquals(setOf(open, later), planned.toSet())
         assertEquals(2, planned.size)
@@ -179,7 +180,7 @@ class AccessSourcesContractTest {
         val relations = (1..MANY).map { RelationRef("access", identity, UUID.randomUUID()) }
         relations.forEach { fixture.reserve(tenant, identity, it) }
 
-        val planned = fixture.memory.write(tenant) { fixture.planned.planned(it, tenant, identity, null) }
+        val planned = fixture.memory.write(tenant) { fixture.planned.planned(it, tenant, identity, null, fixture.time) }
 
         assertEquals(relations.toSet(), planned.toSet())
         assertEquals(MANY, planned.size)
@@ -312,15 +313,15 @@ class AccessSourcesContractTest {
         fixture.request(tenant, identity, "requested", requested)
         fixture.request(tenant, identity, "another", another)
         val plannedWithoutGovernance = RecordPlannedAccess(
-            fixture.memory.records, fixture.memory.objects, Clock { fixture.time },
+            fixture.memory.records, fixture.memory.objects,
         )
 
         fixture.memory.write(tenant) { tx ->
-            assertEquals(listOf(stored), plannedWithoutGovernance.planned(tx, tenant, identity, null))
+            assertEquals(listOf(stored), plannedWithoutGovernance.planned(tx, tenant, identity, null, fixture.time))
             val union = setOf(stored, requested, another)
             val expected = mapOf(null to union, "overlap" to union, "requested" to setOf(stored, another))
             for ((excludedRequest, relations) in expected) {
-                val actual = fixture.planned.planned(tx, tenant, identity, excludedRequest)
+                val actual = fixture.planned.planned(tx, tenant, identity, excludedRequest, fixture.time)
                 assertEquals(relations, actual.toSet())
                 assertEquals(relations.size, actual.size)
             }
@@ -351,7 +352,7 @@ private class AccessContractFixture : RoleAssignments, PlannedAccess {
     val memory = AccessMemory()
     private val requests = AccessContractRequests()
     val roles = RecordEffectiveRoles(memory.records, memory.objects, requests)
-    val planned = RecordPlannedAccess(memory.records, memory.objects, Clock { time }, requests)
+    val planned = RecordPlannedAccess(memory.records, memory.objects, requests)
 
     override fun addIdentity(tenantId: TenantId, identityId: UUID) =
         memory.write(tenantId) { tx -> ensureIdentity(tx, tenantId, identityId) }
@@ -398,7 +399,11 @@ private class AccessContractFixture : RoleAssignments, PlannedAccess {
     ) = requests.role(tenantId, identityId, OpenRoleRequest(requestId, roleId, validFrom, validTo))
 
     override fun reserve(tenantId: TenantId, identityId: UUID, relation: RelationRef) =
-        reserve(tenantId, identityId, relation, "SCHEDULED")
+        reserve(tenantId, identityId, relation, "SCHEDULED", when (relation.relationTypeId) {
+            "contract-other-access" -> time.plus(Duration.ofDays(1))
+            "contract-access" -> time.plus(Duration.ofDays(1)).plusSeconds(1)
+            else -> null
+        })
 
     override fun reserveExisting(tenantId: TenantId, identityId: UUID, relation: RelationRef) =
         reserve(tenantId, identityId, relation, "ACTIVE")
@@ -414,7 +419,7 @@ private class AccessContractFixture : RoleAssignments, PlannedAccess {
             "grant_id" to text(UUID.randomUUID()), "offer_id" to text(UUID.randomUUID()),
             "identity_id" to text(identityId), "target_id" to text(relation.targetId),
             "relation_type_id" to text(relation.relationTypeId), "state" to text(state),
-            "valid_from" to RecordValue.DateTime(time.plusSeconds(5)),
+            "valid_from" to RecordValue.DateTime(time.minusSeconds(5)),
             "valid_to" to validTo?.let { RecordValue.DateTime(it) }, "origin_kind" to text("DIRECT"),
             "origin_causes" to text("{}"), "version" to TypedValue.Integer(1),
         )))

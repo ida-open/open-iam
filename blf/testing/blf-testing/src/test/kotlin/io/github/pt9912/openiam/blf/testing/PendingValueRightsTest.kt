@@ -169,7 +169,7 @@ class PendingValueRightsTest {
 
     private object NoPlannedAccess : PlannedRelationSource {
         override fun planned(
-            tx: Transaction, tenantId: TenantId, identityId: UUID, excludedRequestId: String?,
+            tx: Transaction, tenantId: TenantId, identityId: UUID, excludedRequestId: String?, at: Instant,
         ): List<RelationRef> = emptyList()
     }
 

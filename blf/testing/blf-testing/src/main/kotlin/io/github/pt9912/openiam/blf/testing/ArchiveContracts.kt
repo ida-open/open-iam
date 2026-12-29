@@ -23,10 +23,12 @@ interface ArchiveFaults {
 }
 
 /** Aufbau der Fälle von `DeletionLogArchive`: der Port und die Fehlerinjektion. */
-class DeletionLogSubject(val archive: DeletionLogArchive, val faults: ArchiveFaults)
+class DeletionLogSubject(val archive: DeletionLogArchive, val faults: ArchiveFaults) :
+    ContractEnvironment by environmentOf(faults)
 
 /** Aufbau der Fälle von `DurableMarkArchive`: der Port und die Fehlerinjektion. */
-class MarkArchiveSubject(val archive: DurableMarkArchive, val faults: ArchiveFaults)
+class MarkArchiveSubject(val archive: DurableMarkArchive, val faults: ArchiveFaults) :
+    ContractEnvironment by environmentOf(faults)
 
 private const val MAX_PAGES = 1000
 private const val FIRST_BYTE_SHIFT = 56
@@ -112,15 +114,16 @@ object DeletionLogContract {
     /** Fehler beim Schreiben; Ablage nicht lesbar: `append` ohne Erfolg, eine Ausnahme, nie eine verkürzte Liste. */
     private fun failsWithoutShortening(subject: DeletionLogSubject) = with(subject) {
         archive.append(entry(A, 1, 0))
-        faults.failWrites(true)
         val rejected = entry(A, 2, 1)
-        expectOutageFailure("append bei Fehler beim Schreiben") { archive.append(rejected) }
-        faults.failWrites(false)
+        duringOutage({ faults.failWrites(!it) }) {
+            expectOutageFailure("append bei Fehler beim Schreiben") { archive.append(rejected) }
+        }
         oracle(list(A, epoch, 10).first == listOf(entry(A, 1, 0))) {
             "der gescheiterte append hinterlässt einen Eintrag"
         }
-        faults.setReadable(false)
-        expectOutageFailure("list bei nicht lesbarer Ablage") { archive.list(A, epoch, null, 10) }
+        duringOutage(faults::setReadable) {
+            expectOutageFailure("list bei nicht lesbarer Ablage") { archive.list(A, epoch, null, 10) }
+        }
     }
 
     /** Einträge nur in B und mit derselben Kennung in A und B: unter A nur A; keine Anzahl und kein Cursor verrät B. */
@@ -249,15 +252,16 @@ object MarkArchiveContract {
     /** Fehler beim Schreiben; Ablage nicht lesbar: `append` ohne Erfolg, eine Ausnahme, nie eine verkürzte Liste. */
     private fun failsWithoutShortening(subject: MarkArchiveSubject) = with(subject) {
         archive.append(mark(A, "m1", MarkOp.SET))
-        faults.failWrites(true)
         val rejected = mark(A, "m2", MarkOp.SET)
-        expectOutageFailure("append bei Fehler beim Schreiben") { archive.append(rejected) }
-        faults.failWrites(false)
+        duringOutage({ faults.failWrites(!it) }) {
+            expectOutageFailure("append bei Fehler beim Schreiben") { archive.append(rejected) }
+        }
         oracle(list(A, block, 10).first == listOf(mark(A, "m1", MarkOp.SET))) {
             "der gescheiterte append hinterlässt einen Vermerk"
         }
-        faults.setReadable(false)
-        expectOutageFailure("list bei nicht lesbarer Ablage") { archive.list(A, block, null, 10) }
+        duringOutage(faults::setReadable) {
+            expectOutageFailure("list bei nicht lesbarer Ablage") { archive.list(A, block, null, 10) }
+        }
     }
 
     /** Vermerke nur in B und mit derselben Kennung in A und B: unter A nur A; keine Anzahl und kein Cursor verrät B. */

@@ -37,9 +37,10 @@ object MessagingContract {
         SubscriptionRequest("blf_inst-1_process", listOf(OBJECT_TYPE, RELATION_TYPE, PROCESS_ONLY_TYPE))
     private val roles = listOf(recalculation, process)
 
-    private class Rig(val intake: RecordingIntake, val subject: MessagingSubject) : AutoCloseable {
+    private class Rig(val intake: RecordingIntake, val subject: MessagingSubject) :
+        AutoCloseable, ContractEnvironment by environmentOf(subject.broker) {
         val timing get() = subject.timing
-        val broker get() = subject.broker
+        val broker: BrokerFixture = BrokerControls(subject.broker)
         val publisher get() = subject.publisher
         private var counter = 0
 
@@ -135,28 +136,28 @@ object MessagingContract {
     /** Voller und nicht erreichbarer Broker: `publish` ist ein Fehler, nichts wird geführt; danach geht es wieder. */
     private fun failsWhenFullOrUnreachable(rig: Rig) {
         rig.ready()
-        refusesPublish(rig, "vollem Broker", { rig.broker.setStorageFull(true) }, { rig.broker.setStorageFull(false) })
-        refusesPublish(
-            rig,
-            "nicht erreichbarem Broker",
-            { rig.broker.setReachable(false) },
-            { rig.broker.setReachable(true) },
-        )
+        refusesPublish(rig, "vollem Broker") { available -> rig.broker.setStorageFull(!available) }
+        refusesPublish(rig, "nicht erreichbarem Broker", rig.broker::setReachable)
         val message = rig.message()
         rig.publisher.publish(message)
         rig.awaitDelivery(message, process.name, "nach der Wiederherstellung")
     }
 
-    /** Ein Fehler von `publish` ist jede `RuntimeException` ohne festen Typ (SPEC-429 Nr. 1). */
-    private fun publishFails(rig: Rig, message: OutboundMessage) =
-        runCatching { rig.publisher.publish(message) }.exceptionOrNull() is RuntimeException
+    /** Das Orakel erwartet eine Laufzeitausnahme (SPEC-429 Nr. 1). Ausfälle nach SPEC-087 wertet der Bericht. */
+    private fun publishFails(rig: Rig, message: OutboundMessage): Boolean = try {
+        rig.publisher.publish(message)
+        false
+    } catch (failure: RuntimeException) {
+        if (isUnreachable(failure)) throw failure
+        true
+    }
 
-    private fun refusesPublish(rig: Rig, what: String, impair: () -> Unit, restore: () -> Unit) {
-        impair()
-        val message = rig.message()
-        oracle(publishFails(rig, message)) { "publish gelingt bei $what" }
-        oracle(rig.broker.stored(message.messageId) == null) { "bei $what führt der Broker die Nachricht dennoch" }
-        restore()
+    private fun refusesPublish(rig: Rig, what: String, setAvailable: (Boolean) -> Unit) {
+        duringOutage(setAvailable) {
+            val message = rig.message()
+            oracle(publishFails(rig, message)) { "publish gelingt bei $what" }
+            oracle(rig.broker.stored(message.messageId) == null) { "bei $what führt der Broker die Nachricht dennoch" }
+        }
     }
 
     /** `RETRY` und ein Abbruch der Verarbeitung: der Broker stellt erneut zu, bis `ACKNOWLEDGE` kommt. */
@@ -226,20 +227,18 @@ object MessagingContract {
         val before = rig.message()
         rig.publisher.publish(before)
         roles.forEach { rig.awaitDelivery(before, it.name, "vor dem Ausfall") }
-        rig.broker.setConsumersRunning(false)
         val during = rig.message()
-        rig.publisher.publish(during)
-        rig.broker.setConsumersRunning(true)
+        duringOutage(rig.broker::setConsumersRunning) { rig.publisher.publish(during) }
         roles.forEach { rig.awaitDelivery(during, it.name, "versandt während des Ausfalls") }
     }
 
     /** Eine Nachricht vor dem ersten Empfang einer Rolle geht ihr nicht verloren (SPEC-429 Nr. 5 b)). */
     private fun keepsMessagesSentBeforeTheFirstReceive(rig: Rig) {
-        rig.broker.setConsumersRunning(false)
-        rig.ready()
         val message = rig.message()
-        rig.publisher.publish(message)
-        rig.broker.setConsumersRunning(true)
+        duringOutage(rig.broker::setConsumersRunning) {
+            rig.ready()
+            rig.publisher.publish(message)
+        }
         roles.forEach { rig.awaitDelivery(message, it.name, "versandt vor dem ersten Empfang") }
     }
 
@@ -287,16 +286,20 @@ object MessagingContract {
         }
         oracle(rig.broker.violations.isNotEmpty()) { "der Aufbau nennt kein verletzendes Ziel" }
         for (violation in rig.broker.violations) {
-            rig.broker.violate(violation)
-            val before = rig.broker.state()
-            expectInvalid(rig, Durability.REQUIRED, violation)
-            oracle(rig.broker.state() == before) { "verify ändert den Broker bei ${violation.setting}" }
-            val verdict = rig.publisher.verify(BrokerVerification(roles, Durability.DEVIATION))
-            oracle(verdict == BrokerVerdict.VERIFIED) { "mit DEVIATION besteht ${violation.target} nicht: $verdict" }
-            rig.broker.restoreTargets()
+            AutoCloseable { rig.broker.restoreTargets() }.use {
+                rig.broker.violate(violation)
+                val before = rig.broker.state()
+                expectInvalid(rig, Durability.REQUIRED, violation)
+                oracle(rig.broker.state() == before) { "verify ändert den Broker bei ${violation.setting}" }
+                val verdict = rig.publisher.verify(BrokerVerification(roles, Durability.DEVIATION))
+                oracle(verdict == BrokerVerdict.VERIFIED) {
+                    "mit DEVIATION besteht ${violation.target} nicht: $verdict"
+                }
+            }
         }
-        rig.broker.setReadRight(false)
-        for (durability in Durability.entries) expectInvalid(rig, durability, null)
+        duringOutage(rig.broker::setReadRight) {
+            for (durability in Durability.entries) expectInvalid(rig, durability, null)
+        }
     }
 
     /** Die Namen der Abonnements erreichen die Verarbeitung unverändert, auch in der Schreibweise (Nr. 5 e)). */
@@ -310,13 +313,16 @@ object MessagingContract {
 
     /** Nicht erreichbar: `UNREACHABLE`; danach erreichbar mit verletzter Bedingung: der Fehler (Nr. 11 b)). */
     private fun reportsUnreachableBeforeInvalid(rig: Rig) {
-        rig.broker.setReachable(false)
-        val verdict = rig.publisher.verify(BrokerVerification(roles, Durability.REQUIRED))
-        oracle(verdict == BrokerVerdict.UNREACHABLE) { "verify liefert $verdict bei nicht erreichbarem Broker" }
-        rig.broker.setReachable(true)
-        val violation = rig.broker.violations.firstOrNull()
-        if (violation != null && rig.subject.satisfiesDurability) rig.broker.violate(violation)
-        expectInvalid(rig, Durability.REQUIRED, violation.takeIf { rig.subject.satisfiesDurability })
+        duringOutage(rig.broker::setReachable) {
+            val verdict = rig.publisher.verify(BrokerVerification(roles, Durability.REQUIRED))
+            oracle(verdict == BrokerVerdict.UNREACHABLE) { "verify liefert $verdict bei nicht erreichbarem Broker" }
+        }
+        val violation = rig.broker.violations.firstOrNull().takeIf { rig.subject.satisfiesDurability }
+        if (violation == null) return expectInvalid(rig, Durability.REQUIRED, null)
+        AutoCloseable { rig.broker.restoreTargets() }.use {
+            rig.broker.violate(violation)
+            expectInvalid(rig, Durability.REQUIRED, violation)
+        }
     }
 
     /** Nur ein Knoten kann die Nachricht speichern: `publish` scheitert (Nr. 11 c)). */
@@ -324,21 +330,28 @@ object MessagingContract {
         if (refusesRequired(rig)) return
         rig.ready()
         val others = (0 until BrokerFixture.NODES).filter { it != rig.broker.leaderNode }
-        others.forEach { rig.broker.setNodeRunning(it, false) }
-        val message = rig.message()
-        oracle(publishFails(rig, message)) { "publish gelingt mit einem Knoten" }
-        oracle(rig.broker.stored(message.messageId) == null) { "der Broker führt die Nachricht trotz des Fehlers" }
+        rig.broker.withNodesDown(others) {
+            val message = rig.message()
+            oracle(publishFails(rig, message)) { "publish gelingt mit einem Knoten" }
+            oracle(rig.broker.stored(message.messageId) == null) { "der Broker führt die Nachricht trotz des Fehlers" }
+        }
+    }
+
+    /** Jeder angehaltene Knoten hat seinen eigenen Wiederanlauf, auch bei einem Fehler am nächsten Knoten. */
+    private fun BrokerFixture.withNodesDown(nodes: List<Int>, work: () -> Unit) {
+        val node = nodes.firstOrNull() ?: return work()
+        duringOutage({ setNodeRunning(node, it) }) { withNodesDown(nodes.drop(1), work) }
     }
 
     /** Bestätigt, nicht quittiert, dann fällt der führende Knoten samt Datenträger aus: Die Nachricht kommt an. */
     private fun deliversAfterLeaderLoss(rig: Rig) {
         if (refusesRequired(rig)) return
         rig.ready()
-        rig.broker.setConsumersRunning(false)
         val message = rig.message()
-        rig.publisher.publish(message)
-        rig.broker.removeNode(rig.broker.leaderNode)
-        rig.broker.setConsumersRunning(true)
+        duringOutage(rig.broker::setConsumersRunning) {
+            rig.publisher.publish(message)
+            rig.broker.removeNode(rig.broker.leaderNode)
+        }
         roles.forEach { rig.awaitDelivery(message, it.name, "nach dem Ausfall des führenden Knotens") }
     }
 
@@ -354,10 +367,11 @@ object MessagingContract {
             "nicht ausführbar: der Aufbau reicht keine Umsetzung von MessageIntakePort mit anstehender Verarbeitung " +
                 "(SPEC-429 Nr. 11 i))",
         )
-        rig.intake.forwardTo(pending.intake)
-        pending.ready(rig.publisher, if (rig.subject.satisfiesDurability) Durability.REQUIRED else Durability.DEVIATION)
-        val original = pending.pending()
-        val other = pending.types.firstOrNull { it != original.type }
+        rig.intake.forwardTo(fixtureCall { pending.intake })
+        val durability = if (rig.subject.satisfiesDurability) Durability.REQUIRED else Durability.DEVIATION
+        fixtureCall { pending.ready(rig.publisher, durability) }
+        val original = fixtureCall { pending.pending() }
+        val other = fixtureCall { pending.types }.firstOrNull { it != original.type }
         oracle(other != null) { "der Aufbau nennt keinen zweiten Typ der Rolle neben ${original.type}" }
         oracle(original.body.isNotEmpty()) { "die anstehende Nachricht hat keinen Inhalt" }
         val body = original.body.copyOf().also { it[0] = (it[0].toInt() xor 1).toByte() }
@@ -366,18 +380,22 @@ object MessagingContract {
             "verändertem Byte in body" to original.with(body = body),
         )
         for ((what, variant) in variants) {
-            val before = pending.rejections(MISMATCH)
+            val before = fixtureCall { pending.rejections(MISMATCH) }
             rig.publishAcknowledged(variant, what)
-            val after = pending.rejections(MISMATCH)
+            val after = fixtureCall { pending.rejections(MISMATCH) }
             oracle(after > before) { "die Nachricht mit $what wird nicht als $MISMATCH abgewiesen" }
-            oracle(pending.effects(original.messageId) == 0) { "die Nachricht mit $what wirkt" }
+            oracle(fixtureCall { pending.effects(original.messageId) } == 0) {
+                "die Nachricht mit $what wirkt"
+            }
         }
-        val before = pending.rejections(MISMATCH)
+        val before = fixtureCall { pending.rejections(MISMATCH) }
         rig.publishAcknowledged(original, "unveränderter Nachricht")
         observeQuiet(rig.timing)
-        val effects = pending.effects(original.messageId)
+        val effects = fixtureCall { pending.effects(original.messageId) }
         oracle(effects == 1) { "die unveränderte Nachricht wirkt $effects Mal statt genau einmal" }
-        oracle(pending.rejections(MISMATCH) == before) { "die unveränderte Nachricht wird abgewiesen" }
+        oracle(fixtureCall { pending.rejections(MISMATCH) } == before) {
+            "die unveränderte Nachricht wird abgewiesen"
+        }
     }
 
     private fun OutboundMessage.with(type: String = this.type, body: ByteArray = this.body) =
@@ -392,9 +410,9 @@ object MessagingContract {
 
     private fun expectInvalid(rig: Rig, durability: Durability, violation: TargetViolation?) {
         val outcome = runCatching { rig.publisher.verify(BrokerVerification(roles, durability)) }
-        val failure = outcome.exceptionOrNull() as? BlfException
+        val failure = outcome.exceptionOrNull()
             ?: throw ContractViolation("verify liefert ${outcome.getOrNull()} statt MESSAGING_CONFIGURATION_INVALID")
-        oracle(failure.code == ErrorCode.MESSAGING_CONFIGURATION_INVALID) { "verify scheitert mit ${failure.code}" }
+        if (failure !is BlfException || failure.code != ErrorCode.MESSAGING_CONFIGURATION_INVALID) throw failure
         val text = failure.message.orEmpty()
         val missing = listOfNotNull(violation?.target, violation?.setting).filterNot { text.contains(it) }
         oracle(missing.isEmpty()) { "die Meldung nennt $missing nicht: $text" }

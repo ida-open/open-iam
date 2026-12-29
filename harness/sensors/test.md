@@ -14,6 +14,29 @@ Der Identitätswächter nennt die Verknüpfungslage der Quelle auch bei einer ve
 Der Archivstart prüft die Angebotslage beider genannten Arten, die Wiederholung und den Abbruch mit Rollback.
 Der Speichervertrag prüft die Schutzlage je Typ, Mitglied und Mandant, auch bei konkurrierender erster Vereinigung.
 
+Die Kataloge für Broker, Observability, Quelle und Ziel prüfen die Einstufung abgefangener Ausnahmen.
+Bei `verify` und `fieldKeys` bleibt ein Teilvermerk bei `FAIL` erhalten. Der zweite Aufruf von `unregister`
+und das gestörte Lesen der Quelle unterscheiden Adapterfehler von Transaktionsausfällen. Beim erwarteten
+Fehler von `publish` und bei verlorener Antwort des Ziels bleiben Transaktionsausfälle sichtbar.
+Wirft das Mittel beim Lesen des Schreibzählers, meldet der Fall `ERROR`.
+
+Akzeptiert der Broker ohne Dauerhaftigkeit `REQUIRED`, bleibt der Teilvermerk bei `FAIL` auch im JUnit-Bericht.
+Die Nachprobe prüft die Lesbarkeit des Ziels und die laufenden Brokerknoten auch nach einer Vertragsverletzung.
+Wirft die Brokersteuerung nach dem Eingriff, bleibt der Fall mit der Ursache im Bericht als `ERROR` sichtbar.
+Die Nachprobe prüft freien Speicher, Erreichbarkeit, Verbraucher, Leserecht und den Wiederanlauf beider Knoten.
+Die Observability-Fälle trennen Fehler des Exports und des Kontextmittels von Fehlern im Adapterblock.
+Getrennte Fälle prüfen Vorprobe, Nachprobe und Vertragsbruch beim Ausfall der Testinstanz.
+Die Berichtsproben trennen Ausfälle der Testinstanz vom Fehler des Adapters. Sie prüfen den Ausfall vor und
+nach dem Fall, die Reihenfolge bis zum Schließen und den Erhalt eines Vertragsbruchs bei negativer Nachprobe.
+Die Prozessfälle melden ein werfendes Mittel als `ERROR`, der Bericht führt dann keinen Teilvermerk.
+
+Die Prüfung eigener Vorteile bewertet Vormerkungen zu `RightsChange.at`. Der Fall über denselben Weg in
+`decide` erhält die Erlaubnis erst mit der bestehenden Beziehung.
+
+Die Objektfälle prüfen den Entzug des Digests nach `subjects` mit einem Gegenfall derselben Kennung im zweiten
+Mandanten. Bei einem historischen Token und fehlendem Tresor bleibt die Historie erhalten. Der Katalogfall prüft
+die neue Schlüsselliste beim Aktivieren und die jeweilige historische Version beim Laden.
+
 Schreiber und Nachberechnung prüfen den Herkunftsport vor der ersten Versionswirkung. Die Standwahl prüft
 Eigen- und Fremdpositionen auch bei gleicher Pseudonymform.
 
@@ -243,6 +266,16 @@ Versuch, Rückgriff auf den Stand des Ereignisses, `FAILED` und die Aufzeichnung
 Nr. 3, `SPEC-401` Nr. 3 b), e) und Nr. 4 d), `SPEC-402` Nr. 7). · seit slice-696
 
 ## Testbindung deklarierter Ereignisse
+
+`DeclaredEventCyclesTest` verfolgt den Objekttyp über offene Auslöser bis zum schließenden Sendeschritt.
+Die Prüfung lässt wartende Schritte und Objektänderungen durch Befehle zu. `RulePackageCatalogTest` belegt die
+Übergabe ohne Teilnehmer, die Trennung der Mandanten und die Ablösung des eigenen Stands.
+`ProcessEmitEventTest` prüft die Rücknahme der hörenden Instanzen bei einem Fehler nach dem Anhängen.
+Er beginnt mit und ohne Objekt, an der Zeitgrenze und nach erneuter Zustellung.
+Nach der Löschung bleibt die Objektkennung bis zum ersten Leseversuch erhalten. Ein fremder Typfilter schließt eine
+Definition aus. Drei Zeitpunkte vor, am und nach dem Wirkbeginn erreichen den Brokerweg je zweimal.
+Für unlesbare Inhalte prüfen `ProcessEmitEventTest` und `ProcessBrokerIntakeTest` die Rücknahme beim
+Schreiben sowie die Quittung und den Abweisungszähler des Brokereingangs.
 
 `EmitEventStepTest` liest den Schritt `EMIT_EVENT` mit und ohne Deklarationen und weist Typ, Feld und Sprung mit Pfad
 ab; `DeklarierteEreignistypenTest` weist unzulässige, doppelte und vergebene Namen beim Bau ab.

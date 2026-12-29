@@ -14,7 +14,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Berührte Spec-Stellen:** `SPEC-465` Nr. 1 und Nr. 4 (Tabelle) · `SPEC-005` Nr. 5 und 5 b) · `SPEC-462` Nr. 2 ·
 `SPEC-440` Nr. 6 h) · `SPEC-463` Nr. 1 b) — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-738)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-24.
 
@@ -27,11 +27,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Ein `trigger` nennt jedes Ereignis, das ein eingebundenes Modul nach `SPEC-465` Nr. 4 erzeugt. Die Instanz
 beginnt an dem Objekt, das die Tabelle dort nennt, oder ohne Objekt, wo sie keines nennt.
 
-**Befund:** Der Reader nimmt allein `ObjectChanged.v2`, `RelationChanged.v2` und `RoleAssignmentChanged.v1` an und weist
-die elf übrigen Typen ab. `EventTrigger` nennt für sie kein Objekt, und die Referenzanwendung führt von ihrem Modul
-`open-iam-access` allein `RoleAssignmentChanged.v1` als erzeugten Typ, obwohl es auch `AccessGrantChanged.v1` schreibt.
+**Befund:** Von den Framework-Ereignissen nimmt der Reader `ObjectChanged.v2`, `RelationChanged.v2` und
+`RoleAssignmentChanged.v1` an. Er weist die elf übrigen Framework-Typen ab. `EventTrigger` nennt für sie kein Objekt.
+Die Referenzanwendung führt für `open-iam-access` allein `RoleAssignmentChanged.v1` als erzeugten Typ, obwohl das
+Modul auch `AccessGrantChanged.v1` schreibt.
 
-**Herkunft:** aus [slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)
+**Herkunft:** aus [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)
   geschnitten; der Auftrag
 nannte beides zusammen, und zusammen wären es zwei Reviews.
 
@@ -42,7 +43,7 @@ nannte beides zusammen, und zusammen wären es zwei Reviews.
   Die übrigen Ereignisse schreibt der Slice, der ihre Fachanwendung baut; er fügt dort den E2E-Beginn hinzu. Hier stehen
   ihre Fälle mit gestellten Zeilen in der Stufe Unit.
 - Deklarierte Typen und die Regel gegen Kreise —
-  [slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md).
+  [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md).
 
 ## 2. Definition of Done
 
@@ -137,7 +138,7 @@ gefahren ist noch keine. F9 stammt aus dem Code-Review von slice-296 (F-3) und i
 | Satz | Zelle oder Ausnahme mit Grund |
 |---|---|
 | `SPEC-005` Nr. 5: Menge aus Ereignissen der eingebundenen Module | F1, F2 |
-| `SPEC-005` Nr. 5 b): `trigger` und `WAIT_FOR_EVENT` nennen Typen dieser Menge | F1, F2; deklarierte Typen: [slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) |
+| `SPEC-005` Nr. 5 b): `trigger` und `WAIT_FOR_EVENT` nennen Typen dieser Menge | F1, F2; deklarierte Typen: [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) |
 | `SPEC-465` Nr. 4: Typ gehört zur Menge, wenn sein Modul eingebunden ist | F2, F8 |
 | `SPEC-465` Nr. 4: Namen der Tabelle | F9 |
 | `SPEC-465` Nr. 4, Spalte „Objekt“ je Zeile | F5, F6; `ObjectChanged.v2`, `RelationChanged.v2`, `RoleAssignmentChanged.v1`: Bestand |
@@ -159,7 +160,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 ([Bericht](../../../reviews/2026-12-24-slice-735-bis-738-plan-review.md)).
 
 **Start** (`next` → `in-progress`):
-[slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)
+[slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)
   liegt in
 `done/`; er bringt den Beginn ohne Objekt, und beide ändern `RulePackage.kt`, `RuleChecker.kt` und `EventTrigger.kt`.
 Kein Slice in `in-progress/` nennt in §3 eine dieser Dateien oder `AssignmentGate.kt`.

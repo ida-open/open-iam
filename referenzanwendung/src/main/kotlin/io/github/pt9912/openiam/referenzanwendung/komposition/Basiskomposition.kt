@@ -766,7 +766,7 @@ class Basiskomposition(
         }
         return ReferenceAccessReads(
             RecordEffectiveRoles(accessRecords, objectStore, requests),
-            RecordPlannedAccess(accessRecords, objectStore, clock, requests),
+            RecordPlannedAccess(accessRecords, objectStore, requests),
             RoleResponsibilities(objectStore, owners),
         )
     }

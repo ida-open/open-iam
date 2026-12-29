@@ -59,10 +59,10 @@ class ObjectPortDeletionReplayTest {
     }
 
     /**
-     * Eine Aufzeichnung, deren `subjects` das Objekt nennen, verliert mit dem Löschen den Digest, auch wenn die
-     * Wertemenge des Befehls leer ist; die Wiederholung ist `COMMAND_ID_CONFLICT`. Die Festlegung nennt den Entzug für
-     * Aufzeichnungen, in deren Inhalt Werte des Objekts eingegangen sind, und keinen Altbestand ohne Werte; der Fall
-     * hält den Entzug nach `subjects` fest.
+     * Die leere Wertemenge ändert den Entzug nach `subjects` nicht. Dieselbe Kennung im zweiten Mandanten
+     * behält ihren Digest.
+     *
+     * @spec SPEC-443 Nr. 7
      */
     @Test
     fun `ein Altbestand mit Objekt-Subject wird auch bei unbekanntem Wertanteil entzogen`() {
@@ -72,10 +72,15 @@ class ObjectPortDeletionReplayTest {
         val legacyKey = state.commands.keys.single { it.commandId == empty.commandId }
         val legacy = state.commands.getValue(legacyKey).copy(subjects = listOf(id))
         fixture.inTenant(tenant) { tx -> fixture.commands.put(tx, tenant, legacy) }
+        val other = TenantId("replay-other")
+        val foreign = legacy.copy(key = legacyKey.copy(tenantId = other))
+        fixture.inTenant(other) { tx -> fixture.commands.put(tx, other, foreign) }
+        assertTrue(state.commands.getValue(foreign.key).digest != null)
         component.delete(context, ObjectDeletion("delete", "item", id, 1))
 
         conflict { component.update(context, empty) }
         assertEquals(legacy.copy(digest = null, macKeyId = null), state.commands[legacyKey])
+        assertEquals(foreign, state.commands[foreign.key])
     }
 
     /**

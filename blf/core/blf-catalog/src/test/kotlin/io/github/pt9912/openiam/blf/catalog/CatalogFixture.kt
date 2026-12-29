@@ -348,7 +348,7 @@ internal class CatalogFixture {
         unitOfWork, records, authorization, writer, listOf(identity), activationParticipant, clock, installationId,
         { tenantId ->
             keysFailure?.let { throw it }
-            allowlist.takeIf { tenantId == tenant }.orEmpty()
+            allowlist.takeIf { tenantId in tenantStates }.orEmpty()
         },
         counters,
         maxAttempts = maxAttempts, maxDepth = maxDepth,

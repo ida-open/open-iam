@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ExemptAt
 import io.github.pt9912.openiam.blf.api.OnlyBy
+import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsCheck
@@ -139,12 +140,21 @@ class UnknownCausesGuardTest {
      * `PlannedRelationSource` sie nennt, oder sie ruht.
      *
      * @spec SPEC-386 Nr. 3 und Nr. 4 c)
+     * @spec SPEC-388 Nr. 1 e) (2) Prüfzeitpunkt und fehlende Rechtewirkung der Vormerkung
      */
     @Test
     fun `vorgemerkte und ruhende Beziehungen fuehren zur Identitaet`() {
         val pending = world(holder = null)
         pending.access[OTHER_IDENTITY] = listOf(RelationRef("document_owner", DOCUMENT, OTHER_IDENTITY))
+        pending.accessUntil = freeing.at.plusSeconds(1)
         assertEquals(rejected, pending.check(freeing))
+        assertEquals(nobody, pending.check(freeing.copy(at = freeing.at.plusSeconds(1))))
+
+        pending.state.put("document", DOCUMENT, "name" to TypedValue.Text("frei"))
+        val request = DecisionFixture.request(subject = DecisionFixture.subject(OTHER_IDENTITY))
+        assertEquals(Outcome.DENY, pending.policy.decide(pending.state.view(), request).outcome)
+        pending.state.link("document_owner", DOCUMENT, OTHER_IDENTITY)
+        assertEquals(Outcome.ALLOW, pending.policy.decide(pending.state.view(), request).outcome)
         assertEquals(rejected, world(dormant = true).check(freeing))
     }
 

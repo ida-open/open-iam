@@ -9,6 +9,9 @@ Die Gegenproben unterbrechen die Bindungssitzung und prüfen die Frist der Best�
 Der PostgreSQL-Vertrag prüft die Schutzlage je Typ, Mitglied und Mandant. Gleichzeitige erste Vereinigungen
 am selben Schlüssel erhalten beide Urheber.
 
+Die Vertragsfälle des Keycloak-Connectors prüfen vor und nach jedem Fall die Erreichbarkeit über eine
+Benutzerabfrage an der Admin-API. Der Zugriff umgeht die gezielt eingespielten Störungen des HTTPS-Proxys.
+
 PostgreSQL liest nach Outbox-Bereinigung dieselbe Pseudonymform mit unterschiedlichen Positionsmengen erneut.
 
 Eine Integrationseinheit (`integration-<Projekt>-jdk<z>`) fährt den Quellsatz `integration` eines Adapters gegen die
