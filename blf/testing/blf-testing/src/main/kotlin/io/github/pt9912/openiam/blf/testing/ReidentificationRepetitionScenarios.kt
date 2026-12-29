@@ -30,7 +30,7 @@ internal object ReidentificationRepetitionScenarios {
     private val locked = listOf(TenantState.SUSPENDED, TenantState.DELETION_PENDING)
 
     private const val NOT_VISIBLE = "gespeicherte Zeilen eines abgewiesenen request am Port nicht sichtbar"
-    internal const val OBJECT_LEVEL = "Leserecht je Objekt nach dem Löschen mit dieser Fixture nicht herstellbar"
+    internal const val OBJECT_LEVEL = "Leserecht je Objekt vor und nach dem Löschen mit dieser Fixture nicht herstellbar"
 
     fun cases(seen: String) = listOf(
         ContractCase("PSEUDO-E2E-006.21", "$seen; $NOT_VISIBLE", ::repeatsInALockedTenant),
@@ -183,7 +183,10 @@ internal object ReidentificationRepetitionScenarios {
     }
 
     /** Das erste Recht gilt am vorhandenen Objekt. Mit dem Wechsel gilt allein das zweite. */
-    private fun Actors.switchReadRight(rights: ReidentificationObjectRights, first: UUID): Map<String, SecurityContext> {
+    private fun Actors.switchReadRight(
+        rights: ReidentificationObjectRights,
+        first: UUID,
+    ): Map<String, SecurityContext> {
         val other = subject.fixture.tokenizedObject(tenantId, plain)
         oracle(other.typeId == objectRef.typeId && other.id != objectRef.id) { "anderes Objekt des Typs fehlt" }
         val original = rights.readOnlyAt(requester, objectRef)

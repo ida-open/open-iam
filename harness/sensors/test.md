@@ -12,7 +12,8 @@ Die Fälle unterscheiden den Umfang zweier Freigaben, Personen vor und nach Einb
 und den Wechsel des Leserechts bei neuer und wiederholter Anforderung vor und nach dem Löschen.
 `PseudonymViolationTest` prüft die Verletzungen am Double. `ReidentificationKernelContractTest` zählt bei
 gesperrtem Mandanten die gespeicherten Freigaben und prüft die Zähler von Provider und Tresor auch bei
-Schlüsselzustand, Zufallsbytes und Mandantenoperationen. · seit slice-168
+Schlüsselzustand, Zufallsbytes und Mandantenoperationen. `ObjectPseudonymWriteTest` prüft bei Wiederholung
+des Objektbefehls die genaue Folge der Aufrufe für die geschützten Attribute. · seit slice-168
 
 Schreiber und Nachberechnung prüfen den Herkunftsport vor der ersten Versionswirkung. Die Standwahl prüft
 Eigen- und Fremdpositionen auch bei gleicher Pseudonymform.
