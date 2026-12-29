@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-128` · `SPEC-256` Nr. 1 · `SPEC-420` · `SPEC-441` Nr. 1 a), Nr. 2 e) · `SPEC-442` Nr. 3 · `SPEC-445` ·
 `SPEC-386` Nr. 6 · `SPEC-446` Nr. 3 b), d), f), Nr. 5 · `SPEC-082` (Struktur-Fitness der Prozesswirkung) ·
 `SPEC-455` Nr. 4 und 5 · `SPEC-486` Nr. 1 bis Nr. 4 · `SPEC-533` bis `SPEC-536` · `SEC-112` bis `SEC-114` · `E2E-056` —
-gelesen, nicht geändert.
+`SPEC-352` Nr. 7 c) bis f), `SEC-112` (b) und `E2E-056` (b) präzisiert, `SPEC-500` für Uhrenversatz herangezogen.
 
 **Verantwortlich:** Codex (slice-745)
 
@@ -126,14 +126,15 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
+| `spec/specification.md` und [unabhängige Prüfung](../../../reviews/2026-12-29-slice-745-spezifikation.md) | update und neu | Ende, Zahl und Abschluss je Fenster, Zeitbereich bei Uhrenversatz |
 | `IssuerPorts.kt` in `blf-api` | update | KDoc zum Zähler oberhalb der Zahl |
 | `blf/core/blf-security/src/main/` (Paket für die Abweisungen am Aussteller) | neu | Zähler, Umsetzung von `IssuerRejectionPort`, Umsetzung von `BackgroundWorkPort` für `ISSUER_REJECTION_SUMMARY` |
 | `blf/core/blf-security/src/main/` · `…/security/adapter/driving/` | neu | Worker: nach dem Start und im Abstand `ISSUER_REJECTION_CHECK_INTERVAL` |
-| `blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml` | update | Tabelle `blf_installation_issuer_rejection` mit Index `summary_due_at` |
+| `blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml` | update | Tabelle `blf_installation_issuer_rejection` mit `window_end`, `window_limit` und Index `summary_due_at` |
 | `blf/core/blf-security/src/test/` | neu | Einstellungen und Worker |
-| `blf/testing/blf-testing/src/test/` | neu | Einheitsfälle mit `SatzWelt`, `IssuerRejectionPersistenceTest` für Speicherantworten und Sperrfolge, Vertragsläufe `IRP-SC` und `BGW-SC` am Kern |
+| `blf/testing/blf-testing/src/test/` | neu | Einheitsfälle mit `SatzWelt`, `IssuerRejectionWindowTest` für Rücksprünge und geänderte Einstellungen, `IssuerRejectionPersistenceTest` für Speicherantworten und Sperrfolge, Vertragsläufe `IRP-SC` und `BGW-SC` am Kern |
 | `BackgroundWorkScenarios.kt`, `BackgroundWorkOwnershipTest.kt` in `blf-testing` | update | Ohne Mandantenarbeit prüft `BGW-SC-08` den Aufruf mit `INSTALLATION`. Bei `BGW-SC-03`, `BGW-SC-04`, `BGW-SC-06`, `BGW-SC-07` und `BGW-SC-09` weist der Bericht die fehlende Mandantenarbeit aus. |
-| `blf/testing/blf-testing/src/testFixtures/` (`MemoryIssuerAudit.kt`) | update | Sammelereignis des Doubles mit `rejectionSummary` |
+| `blf/testing/blf-testing/src/testFixtures/` (`MemoryIssuerAudit.kt`) | update | Sammelereignis des Doubles mit `rejectionSummary`, gebundene Einstellungen und Zeitbereich des Überhangs |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/` (Fixtures unter `ddl/`, Fälle, die Tabellen aufzählen) | update | Neutrales Schema und DDL mit `make integration-ddl-schreiben-blf-persistence-postgresql` |
 | `DdlFixtureQuellen.kt`, Migrationspaar, `NeutralesUpgradeIntegrationTest.kt`, `docs/referenzanwendung/registry-text-upgrade.md` | update | Tabelle im Bestand nachrüsten, Form wie in slice-280. Ist im Bestand ein Nachweis der Modultabellen eingerichtet, spielt der Betreiber das Paar mit `make module-origin-migrate` ein |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Port, Worker, Werte und Metrik binden, Startprüfung für Hintergrundarbeit und Restore in ein dateiprivates Objekt auslagern |
@@ -155,7 +156,8 @@ und die Komposition begrenzt. Die Abweisung vor Zugriff und der Prozessabbruch v
 slice-511. R2, R7 und R16 prüfen die Trennung der Ketten, R11 bis R13 den Ausfall.
 
 **Zustandsraum:** Initialisierung (davor, `READY`) × Kennung der Installation (gültig, fehlt) × Zeile (keine, laufendes
-Fenster unter, an und über der Zahl, beendetes Fenster ohne und mit `over_count`) × Zeit (vor dem Ende, genau am Ende) ×
+Fenster unter, an und über der Zahl, beendetes Fenster ohne und mit `over_count`) × Zeit (vor Beginn, vor dem Ende,
+genau am Ende, nach dem Ende, rückläufig) × Einstellungen (gleich, erhöht, gesenkt) ×
 `tenantId` (vorhanden, fehlt) × Aussteller (derselbe, ein anderer) × Transaktion (gelingt, Konflikt, scheitert) ×
 Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
 
@@ -165,7 +167,7 @@ Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
 |---|---|---|---|---|
 | R1 | `record` vor der Initialisierung; ohne `INSTALLATION_ID` | `NOT_INITIALIZED`; `INSTALLATION_CONFIGURATION_INVALID`; je kein Ereignis und keine Zeile | Unit; ohne Kennung auch Vertrag | Prüfung entfällt; Zähler vor der Prüfung erhöht |
 | R2 | Abweisungen 1 bis 3, mit und ohne `tenantId` | je ein `ISSUER_TENANT_REJECTED` mit `actor`, `correlationId`, `objectRef` `TENANT` ohne `version` (`id` leer ohne `tenantId`), `REJECTED`, `ACCESS_DENIED`, `installationId`; Ketten der Mandanten unverändert | Unit; Vertrag | `id` fehlt statt leer; Ereignis in der Kette des Mandanten; Akteur `system` |
-| R3 | Abweisungen 4 und 5 im Fenster | kein Ereignis; `total` 5, `over_count` 2, `over_from` und `over_to` die Zeitpunkte der vierten und fünften, `summary_due_at` Beginn plus Fenster | Unit; Vertrag ohne die Spalten | Zahl um eins verschoben; `over_from` je Abweisung überschrieben; Fälligkeit ab der vierten |
+| R3 | Abweisungen 4 und 5 im Fenster | kein Ereignis; `total` 5, `over_count` 2, `over_from` und `over_to` frühester und spätester Messwert der vierten und fünften, `summary_due_at` Beginn plus Fenster | Unit; Vertrag ohne die Spalten | Zahl um eins verschoben; `over_from` je Abweisung überschrieben; Fälligkeit ab der vierten |
 | R4 | zwei Aussteller im selben Fenster; zwei Principals eines Ausstellers | je Aussteller ein eigener Zähler; die Principals teilen ihn | Unit; Aussteller auch Vertrag | gemeinsamer Zähler; Zähler je Principal |
 | R5 | Abweisung 1 s vor dem Ende; genau am Ende; erste Abweisung zu einer ungeraden Uhrzeit | die erste zählt im alten Fenster; die zweite beginnt ein neues mit `window_start` gleich `now`, `total` 1; kein Raster | Unit; Ende auch Vertrag | Ende eingeschlossen; Fenster auf die volle Stunde gelegt; Fenster gleitet |
 | R6 | Fenster zu Ende, `over_count` 2, die Arbeit lief nicht; nächste Abweisung | zuerst das Sammelereignis, dann das Ereignis der Abweisung, in einer Transaktion; bei `over_count` 0 kein Sammelereignis; das Ereignis der Abweisung trägt die `correlationId` des Aufrufs, das Sammelereignis eine andere | Unit; Reihenfolge auch Vertrag | Reihenfolge vertauscht; Sammelereignis mit `count` 0; Sammelereignis übernimmt die `correlationId` der auslösenden Abweisung |
@@ -186,6 +188,9 @@ Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
 | R21 | JVM-Form mit `RejectionLimits` und ausgelagerter Startprüfung | Haupt- und Maskenkonstruktor sowie `WorkAndRestoreSettings.validate` bleiben im Prüfumfang | `make process-proof-check` je JDK | Bisherige Sollform gegen die geänderten Konstruktoren und die neue Auswahl |
 | R22 | Gesperrte Antwort für einen fremden Aussteller bei Erfassung und Sammlung | `PERSISTENCE_UNAVAILABLE`, unveränderte Zähler, Kette und Metrik, nur Code und Geltungsraum im Log | Unit | Vergleich der Aussteller entfällt |
 | R23 | Zu lange Seite, doppelte Kennung, falsche Ordnung, abweichender Cursor, fehlende oder spätere Fälligkeit, widersprüchlicher Zähler | wie R22 vor der ersten Verarbeitung | Unit | Seitenlänge, Eindeutigkeit, Ordnung, Cursor oder Fälligkeit ungeprüft |
+| R24 | Nach Sammelereignis am Ende E liest die nächste Instanz E minus 1 ms, die erste danach E | Einzelereignis mit Messwert der zweiten Uhr, neuer Beginn E, `total` 1, kein zweites Sammelereignis für das erste Fenster. Weitere Messwerte vor E zählen im neuen Fenster. | Unit und E2E (PostgreSQL) | Abschluss ignoriert oder Beginn vor E |
+| R25 | Überhang zu Sekunden 2, 1, 4, 3, danach Hintergrundarbeit oder Abweisung am Ende | nach zwei Messungen 1 bis 2, am Ende 1 bis 4, Anzahl 4 in Zeile und Ereignis | Unit, umgekehrte Reihenfolge auch E2E (PostgreSQL) | erster statt frühester oder letzter statt spätester Messwert |
+| R26 | Nach drei Abweisungen neue Instanz mit Zahl 4 und zwei Stunden oder Zahl 2 und einer halben Stunde | vierte Abweisung im Überhang, Sammelereignis zu E, danach gelten neue Zahl und Dauer | Unit, erhöhte Werte auch E2E (PostgreSQL) | Ende oder Zahl der neuen Instanz schon im laufenden Fenster |
 
 **Satztabelle:**
 
@@ -197,10 +202,10 @@ Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
 | `IRP-SC-01` bis `IRP-SC-03` | Vertragszellen in R1 bis R6 und R11; der Teil-Vermerk an `IRP-SC-02` bleibt, die Nutzlast belegt R7 |
 | `SPEC-352` Nr. 7 a): Schlüssel ist der Aussteller | R4; Weg der Verwaltung: Ausnahme, [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
 | Nr. 7 b): Werte | R15; Form im Text der Konfiguration: Ausnahme, [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) mit `E2E-056` (e) |
-| Nr. 7 c): Fenster | R5 |
-| Nr. 7 d), `SPEC-446` Nr. 5: Tabelle und Index | R3; Sollbestand in `ReferenzschemaTest`; Bestand nachrüsten: R20 |
-| Nr. 7 e), `SPEC-386` Nr. 6, `SPEC-446` Nr. 3 d): Reihenfolge der Schritte und Sperren | R2, R3, R5, R6, R16, R22 |
-| Nr. 7 f): Sammelereignis | R6, R7 |
+| Nr. 7 c), `SPEC-500` CLK-CT-01: Fenster und Uhrenversatz | R5, R24 bis R26 |
+| Nr. 7 d), `SPEC-446` Nr. 5: Tabelle und Index | R3, R24 bis R26; Sollbestand in `ReferenzschemaTest`; Bestand nachrüsten: R20 |
+| Nr. 7 e), `SPEC-386` Nr. 6, `SPEC-446` Nr. 3 d): Reihenfolge der Schritte und Sperren | R2, R3, R5, R6, R16, R22, R24 bis R26 |
+| Nr. 7 f): Sammelereignis | R6, R7, R24 bis R26 |
 | Nr. 7 g), `SPEC-420`, `SPEC-486` Nr. 1 bis 3, `SPEC-536` | R8, R9, R10, R12, R16, R17, R18, R19. Nr. 1 a) bis c) betreffen nur Mandantenarbeit, die Sammelarbeit läuft allein mit `INSTALLATION`. |
 | `SPEC-486` Nr. 4 | R19, gleichzeitige Aufrufe am Zähler zusätzlich in R16. Die Fälle für Mandantenarbeit einschließlich Nr. 4 a) laufen weiter an deren Umsetzungen. |
 | Nr. 7 h), `SPEC-128`, `SPEC-441` Nr. 1 a), Nr. 2 e), `SPEC-442` Nr. 3 und `SPEC-445`: Ausfall bei der Abweisung | R11, R13; Abbruch des Prozesses vor der Erfassung: Ausnahme, [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md) mit `SEC-114` (e) |
@@ -211,7 +216,7 @@ Auslöser des Sammelereignisses (Arbeit, nächste Abweisung, beide zugleich).
 | [ADR-0093](../../adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md) Fitness Function (`make test`, `make contract-test`) | Kern in `make test` mit R2 bis R15; `ISO-09`, `SEC-112` und `SEC-114` vollständig in [slice-511](../open/slice-511-providerneutrale-authentisierung-bauen.md), `SEC-113` und `E2E-056` in [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | `SPEC-441` Nr. 1 a), `SPEC-446` Nr. 3 b) und f) | R22, R23 |
 | `SPEC-082` Struktur-Fitness, [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md), [ADR-0237](../../adr/0237-eintrag-der-auswahlliste-ohne-treffer.md) | R21 |
-| DoD Erfassung / Sammelereignis / Komposition | R1 bis R6, R11, R13, R16 / R6 bis R10, R12, R19 / R14, R15, R17, R18, R20 |
+| DoD Erfassung / Sammelereignis / Komposition | R1 bis R6, R11, R13, R16, R22, R24 bis R26 / R6 bis R10, R12, R19, R22 bis R26 / R14, R15, R17, R18, R20, R24 bis R26 |
 
 ## 4. Trigger
 
