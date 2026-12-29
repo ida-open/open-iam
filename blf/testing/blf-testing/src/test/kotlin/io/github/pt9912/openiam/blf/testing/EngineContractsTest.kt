@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.MessagePublisher
 import io.github.pt9912.openiam.blf.testing.memory.EngineDefect
 import io.github.pt9912.openiam.blf.testing.memory.MemoryBroker
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
+import io.github.pt9912.openiam.blf.testing.memory.MemoryProcessEngine
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -20,6 +21,27 @@ import org.junit.jupiter.api.Test
 class EngineContractsTest {
     private val report: ContractReport by lazy {
         MemoryEngineContracts.ports.values.map { it(null, ContractTiming()) }.reduce(ContractReport::plus)
+    }
+
+    /**
+     * @spec SPEC-454 Nr. 12 f)
+     * @spec SPEC-087
+     */
+    @Test
+    fun `werfende Mittel der Engine machen den jeweiligen Fall nicht ausfuehrbar`() {
+        val result = ProcessExecutionContract.run("fehlerhafter Aufbau") { steps ->
+            val timing = MemoryEngineContracts.fastTiming.onManualClock()
+            val engine = MemoryProcessEngine(steps, null, clock = timing.clock)
+            val controls = object : ProcessEngineFixture {
+                override fun restart() = error("Neustart")
+                override fun setReachable(reachable: Boolean) = error("Erreichbarkeit")
+            }
+            ProcessExecutionSubject(engine, controls, timing, engine::close)
+        }
+        assertEquals(listOf("PRC-CT-04", "PRC-CT-06"), result.errors.map { it.fixtureId })
+        assertTrue(result.errors.first().detail.orEmpty().contains("Neustart"))
+        assertTrue(result.errors.last().detail.orEmpty().contains("Erreichbarkeit"))
+        assertTrue(result.failures.isEmpty())
     }
 
     /** @spec SPEC-299 Nr. 2 c) */
@@ -146,9 +168,9 @@ class EngineContractsTest {
 
     /**
      * Ohne Umsetzung des Eingangs und anstehende Verarbeitung steht `MSG-CT-15` im Bericht als `ERROR` mit dem Grund
-     * „nicht ausführbar“, nie als `PASS`; die übrigen Fälle desselben Laufs bestehen. Dass der Bericht gegen das Double
-     * mit dem Mittel keinen Teil-Vermerk trägt, nennt kein Satz.
+     * „nicht ausführbar“. Weder dieser Fall noch das vollständige Double führen einen Teil-Vermerk.
      *
+     * @spec SPEC-299 Nr. 2 c)
      * @spec SPEC-429 Nr. 11 i)
      * @spec SPEC-081
      */
@@ -161,6 +183,7 @@ class EngineContractsTest {
         }
         val fifteen = without.cases.single { it.fixtureId == "MSG-CT-15" }
         assertEquals(Verdict.ERROR, fifteen.verdict, "${fifteen.detail}")
+        assertEquals(null, fifteen.partial)
         assertTrue(fifteen.detail.orEmpty().contains("nicht ausführbar"), "${fifteen.detail}")
         assertEquals(listOf("MSG-CT-15"), (without.failures + without.errors).map { it.fixtureId })
         assertEquals(Verdict.PASS, report.cases.single { it.fixtureId == "MSG-CT-15" }.verdict)

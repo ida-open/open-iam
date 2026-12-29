@@ -42,7 +42,8 @@ interface AuditKeyCustody {
 }
 
 /** Aufbau der Fälle von `AuditKeyProvider`: der Port und die Schlüsselverwaltung dahinter. */
-class AuditKeySubject(val provider: AuditKeyProvider, val custody: AuditKeyCustody)
+class AuditKeySubject(val provider: AuditKeyProvider, val custody: AuditKeyCustody) :
+    ContractEnvironment by environmentOf(custody)
 
 /**
  * Fälle des Ports `AuditKeyProvider` (`portId` [PORT_ID]) nach SPEC-458 Nr. 5 und SPEC-304 Nr. 1.
@@ -182,18 +183,18 @@ object AuditKeyContract {
         oracle(byId(scopeA).keys == setOf("key-a") && byId(installation).keys == setOf("key-i")) {
             "keys nennt vor dem Ausfall nicht die angelegten Schlüssel"
         }
-        custody.setReachable(false)
-        expectOutageFailure("keys($scopeA) bei nicht erreichbarer Schlüsselverwaltung") { provider.keys(scopeA) }
-        expectOutageFailure("keys(Installation) bei nicht erreichbarer Schlüsselverwaltung") {
-            provider.keys(installation)
+        duringOutage(custody::setReachable) {
+            expectOutageFailure("keys($scopeA) bei nicht erreichbarer Schlüsselverwaltung") { provider.keys(scopeA) }
+            expectOutageFailure("keys(Installation) bei nicht erreichbarer Schlüsselverwaltung") {
+                provider.keys(installation)
+            }
+            expectOutageFailure("sign($scopeA) bei nicht erreichbarer Schlüsselverwaltung") {
+                provider.sign(scopeA, "key-a", payload)
+            }
+            expectOutageFailure("sign(Installation) bei nicht erreichbarer Schlüsselverwaltung") {
+                provider.sign(installation, "key-i", payload)
+            }
         }
-        expectOutageFailure("sign($scopeA) bei nicht erreichbarer Schlüsselverwaltung") {
-            provider.sign(scopeA, "key-a", payload)
-        }
-        expectOutageFailure("sign(Installation) bei nicht erreichbarer Schlüsselverwaltung") {
-            provider.sign(installation, "key-i", payload)
-        }
-        custody.setReachable(true)
         expectSignature(scopeA, "key-a", payload)
     }
 

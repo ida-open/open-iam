@@ -2,6 +2,9 @@
 
 ## Vertrag
 
+Die Berichte erfassen die Probe der Testinstanz vor und nach dem Fall, etwa beim Broker im Speicher.
+Eine ausgefallene Instanz führt zu `ERROR`, ein vorher erkannter Vertragsbruch bleibt `FAIL`.
+
 `PRS-CT-01` liest die Vormerkungen im selben Mandanten vor und am Ende einer Vormerkung. Die zweite,
 später endende Vormerkung bleibt sichtbar.
 

@@ -17,7 +17,8 @@ interface SystemRoleAssignments {
 }
 
 /** Aufbau der Fälle von `SystemRoleProvider`: der Port und die Quelle der Zuteilung dahinter. */
-class SystemRoleSubject(val provider: SystemRoleProvider, val assignments: SystemRoleAssignments)
+class SystemRoleSubject(val provider: SystemRoleProvider, val assignments: SystemRoleAssignments) :
+    ContractEnvironment by environmentOf(assignments)
 
 /**
  * Fälle des Ports `SystemRoleProvider` (`portId` [PORT_ID]) nach SPEC-500 (`SRP-CT`), SPEC-382 Nr. 3 und
@@ -76,13 +77,14 @@ object SystemRoleContract {
     private fun neverGrantsWhenTheSourceIsUnreachable(subject: SystemRoleSubject) = with(subject) {
         assignments.assign(A, ISSUER, "principal-1")
         expect(A, ISSUER, "principal-1", true)
-        assignments.setReachable(false)
-        for (principalId in listOf("principal-1", "principal-2")) {
-            val roles = attemptWithException("roles($A, $ISSUER, $principalId)") {
-                provider.roles(A, ISSUER, principalId)
-            }.getOrNull() ?: continue
-            oracle(SystemRole.SECURITY_OFFICER !in roles) {
-                "roles($A, $ISSUER, $principalId) liefert bei nicht erreichbarer Quelle $roles"
+        duringOutage(assignments::setReachable) {
+            for (principalId in listOf("principal-1", "principal-2")) {
+                val roles = attemptWithException("roles($A, $ISSUER, $principalId)") {
+                    provider.roles(A, ISSUER, principalId)
+                }.getOrNull() ?: continue
+                oracle(SystemRole.SECURITY_OFFICER !in roles) {
+                    "roles($A, $ISSUER, $principalId) liefert bei nicht erreichbarer Quelle $roles"
+                }
             }
         }
     }

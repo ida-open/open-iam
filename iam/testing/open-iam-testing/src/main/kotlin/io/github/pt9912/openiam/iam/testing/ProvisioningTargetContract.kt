@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.iam.testing
 
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.testing.ContractCase
+import io.github.pt9912.openiam.blf.testing.ContractEnvironment
 import io.github.pt9912.openiam.blf.testing.ContractReport
 import io.github.pt9912.openiam.blf.testing.oracle
 import io.github.pt9912.openiam.blf.testing.runCases
@@ -110,7 +111,9 @@ class ProvisioningTargetSubject(
     val foreign: TargetGrant = TargetGrant("group", "g-foreign"),
     val uniqueMatchKey: Boolean = false,
     val targetDerivedReasonCode: Boolean = false,
-) {
+) : ContractEnvironment {
+    override fun reachable(): Boolean = (fixture as? ContractEnvironment)?.reachable() ?: true
+
     internal var beforeWriteCalledTwice: Boolean? = null
 }
 

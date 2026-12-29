@@ -61,7 +61,7 @@ class ObservabilitySubject(
     val withCurrentContext: (TraceContext, () -> Unit) -> Unit,
     val timing: ContractTiming = ContractTiming(),
     private val onClose: () -> Unit = {},
-) : AutoCloseable {
+) : AutoCloseable, ContractEnvironment by environmentOf(receiver) {
     override fun close() = onClose()
 }
 
@@ -168,20 +168,23 @@ object ObservabilityContract {
 
     /** Empfänger nicht erreichbar und Puffer voll: keine Ausnahme, keine Blockade. */
     private fun neverThrowsOrBlocks(subject: ObservabilitySubject) = with(subject) {
-        receiver.setReachable(false)
-        val signals = bufferCapacity * 2 + 1
-        val emission = Background(timing) {
-            repeat(signals) { n ->
-                port.count("blf.events.rejected", 1, attributes)
-                port.record("blf.object.command.duration", n.toDouble(), attributes)
-                port.log(LogEntry(LogLevel.INFO, Instant.EPOCH, "contract entry", attributes))
-                port.startSpan(SpanStart("contract.span", null, spanAttributes)).end("ok")
-                port.gauge("blf.recalculation.pending") { emptyList() }.unregister()
+        duringOutage(receiver::setReachable) {
+            val signals = bufferCapacity * 2 + 1
+            val emission = Background(timing) {
+                repeat(signals) { n ->
+                    port.count("blf.events.rejected", 1, attributes)
+                    port.record("blf.object.command.duration", n.toDouble(), attributes)
+                    port.log(LogEntry(LogLevel.INFO, Instant.EPOCH, "contract entry", attributes))
+                    port.startSpan(SpanStart("contract.span", null, spanAttributes)).end("ok")
+                    port.gauge("blf.recalculation.pending") { emptyList() }.unregister()
+                }
+                export()
             }
-            export()
+            val outcome = emission.outcomeWhileHeld("der Port blockiert bei vollem Puffer")
+            oracle(outcome.isSuccess) {
+                "der Port wirft bei nicht erreichbarem Empfänger: ${outcome.exceptionOrNull()}"
+            }
         }
-        val outcome = emission.outcomeWhileHeld("der Port blockiert bei vollem Puffer")
-        oracle(outcome.isSuccess) { "der Port wirft bei nicht erreichbarem Empfänger: ${outcome.exceptionOrNull()}" }
     }
 
     /** `read` steigt ohne weiteren Aufruf: steigender Wert; wirft `read`, fehlt allein dieser Wert. */

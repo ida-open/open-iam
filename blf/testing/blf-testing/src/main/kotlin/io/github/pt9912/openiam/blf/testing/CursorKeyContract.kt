@@ -14,7 +14,8 @@ interface CursorKeyVault {
 }
 
 /** Aufbau der Fälle von `CursorKeyProvider`: der Port und die Verwahrung dahinter. */
-class CursorKeySubject(val provider: CursorKeyProvider, val vault: CursorKeyVault)
+class CursorKeySubject(val provider: CursorKeyProvider, val vault: CursorKeyVault) :
+    ContractEnvironment by environmentOf(vault)
 
 /**
  * Fälle des Ports `CursorKeyProvider` (`portId` [PORT_ID]) nach SPEC-500 (`CKP-CT`), SPEC-387 Nr. 7 c) und
@@ -86,10 +87,11 @@ object CursorKeyContract {
         vault.put(A, read)
         expectById(A, read)
         vault.put(A, unread)
-        vault.setReachable(false)
-        refuses("current($A)") { provider.current(A) }
-        refuses("byId($A, ${read.keyId})") { provider.byId(A, read.keyId) }
-        refuses("byId($A, ${unread.keyId})") { provider.byId(A, unread.keyId) }
+        duringOutage(vault::setReachable) {
+            refuses("current($A)") { provider.current(A) }
+            refuses("byId($A, ${read.keyId})") { provider.byId(A, read.keyId) }
+            refuses("byId($A, ${unread.keyId})") { provider.byId(A, unread.keyId) }
+        }
     }
 
     /**

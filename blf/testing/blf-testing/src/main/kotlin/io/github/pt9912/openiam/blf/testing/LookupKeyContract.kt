@@ -16,7 +16,8 @@ interface LookupKeyCustody {
 }
 
 /** Aufbau der Fälle von `LookupKeyProvider`: der Port und die Verwahrung dahinter. */
-class LookupKeySubject(val provider: LookupKeyProvider, val custody: LookupKeyCustody)
+class LookupKeySubject(val provider: LookupKeyProvider, val custody: LookupKeyCustody) :
+    ContractEnvironment by environmentOf(custody)
 
 /** Fälle des Ports `LookupKeyProvider` (`portId` [PORT_ID]) nach SPEC-500 (`LKP-CT`) und SPEC-304 Nr. 1. */
 object LookupKeyContract {
@@ -86,10 +87,13 @@ object LookupKeyContract {
         custody.activate(B, purpose, "lk-b")
         oracle("lk-a" !in provider.readableKeyIds(B, purpose)) { "readableKeyIds von B nennt einen Schlüssel von A" }
         expectFailure("mac(B, lk-a)") { provider.mac(B, "lk-a", bytes("eingabe")) }
-        custody.setReachable(false)
-        expectOutageFailure("readableKeyIds bei nicht erreichbarer Verwahrung") { provider.readableKeyIds(A, purpose) }
-        val payload = bytes("eingabe")
-        expectOutageFailure("mac bei nicht erreichbarer Verwahrung") { provider.mac(A, "lk-a", payload) }
+        duringOutage(custody::setReachable) {
+            expectOutageFailure("readableKeyIds bei nicht erreichbarer Verwahrung") {
+                provider.readableKeyIds(A, purpose)
+            }
+            val payload = bytes("eingabe")
+            expectOutageFailure("mac bei nicht erreichbarer Verwahrung") { provider.mac(A, "lk-a", payload) }
+        }
     }
 
     /**

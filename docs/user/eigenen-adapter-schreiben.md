@@ -272,10 +272,24 @@ und Entfernen einzelner Knoten.
    Lassen Sie `ContractTiming.clock` gegen Ihren Adapter auf der Wanduhr (`ContractClock.wall()`, der Vorgabewert).
    `ManualContractClock` ist für Testdoubles, deren Warten über dieselbe Uhr geht; ein echter Adapter wartet auf der
    Wanduhr.
+   Für Prozessfälle braucht `ProcessEngineFixture` sowohl `restart()` für Engine und Worker als auch
+   `setReachable(Boolean)` für den simulierten Ausfall. Stellt Ihre Fixture eine Testinstanz, können Sie
+   `ContractEnvironment` mit `reachable(): Boolean` umsetzen. Die Aufbauten für Broker, Prozess-Engine,
+   Empfänger, Ziel, Verwahrung, Rollenquelle und Archiv reichen die Probe ihrer Fixture durch.
+   Prüfen Sie direkt an der Testinstanz, ob sie erreichbar ist. Die Probe läuft vor dem Fall und danach
+   vor dem Schließen des Aufbaus. Einen absichtlich ausgelösten Ausfall hebt der Fall zuvor auf.
 3. Rufen Sie auf dem zurückgegebenen `ContractReport` die Methode `assertPassed()` auf. Sie lässt Ihren Test bei
    jedem gescheiterten oder nicht beobachtbaren Fall fehlschlagen. Jeder Fall legt Ausgangszustand, Aufruf und
    Ergebnis fest (Antwort oder Fehler, Zustand, Audit, Outbox, gegebenenfalls Wiederholung). Technische Kennungen
    und Uhrzeiten werden normalisiert verglichen.
+
+Ist die Probe vor dem Fall negativ oder wirft sie, entfällt die Ausführung und der Fall erhält `ERROR`.
+Dasselbe Ergebnis hat eine gescheiterte Nachprobe bei sonst erfolgreichem Fall. Eine Vertragsverletzung
+bleibt dabei `FAIL` mit Hinweis auf die Testinstanz. Unerwartete Ausnahmen des Adapters, auch
+`IOException`, ergeben `FAIL` mit Klasse und Meldung. Die übrigen Anzeigen für `ERROR` sind
+`TransactionFailed` mit `UNAVAILABLE` oder `OUTCOME_UNKNOWN`, Ausnahmen aus Fabrik oder Mitteln und
+abgelaufene Fristen. Bei einem Ausfallaufruf für gewöhnliche Ausnahmen ergibt ein `java.lang.Error`
+ebenfalls `ERROR`. Nicht ausführbare und ganz geprüfte Fälle führen keinen Teilvermerk.
 
 **Erfolg:** Alle Fälle bestehen, auch die [Isolationsfälle](#nachschlagen-isolationsfälle). Ein Port ohne Fall oder ohne
 Isolations-Fall ist ein Fehler Ihres Prüfaufbaus. Der mitgelieferte Adapter besteht dieselben Fälle.

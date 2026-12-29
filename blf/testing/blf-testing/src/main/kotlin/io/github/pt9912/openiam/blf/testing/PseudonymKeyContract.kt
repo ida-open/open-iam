@@ -33,7 +33,8 @@ interface PseudonymKeyCustody {
 }
 
 /** Aufbau der Fälle von `PseudonymKeyProvider`: der Port und die Verwahrung dahinter. */
-class PseudonymKeySubject(val provider: PseudonymKeyProvider, val custody: PseudonymKeyCustody)
+class PseudonymKeySubject(val provider: PseudonymKeyProvider, val custody: PseudonymKeyCustody) :
+    ContractEnvironment by environmentOf(custody)
 
 /** Fälle des Ports `PseudonymKeyProvider` (`portId` [PORT_ID]) nach SPEC-236 Nr. 1 c) und SPEC-304 Nr. 1. */
 object PseudonymKeyContract {
@@ -130,8 +131,9 @@ object PseudonymKeyContract {
     private fun failsWhenTheCustodyIsUnreachable(subject: PseudonymKeySubject) = with(subject) {
         provision(A, "mac-a", "vault-a")
         oracle(byId(A).keys == setOf("mac-a", "vault-a")) { "keys nennt vor dem Ausfall nicht beide Schlüssel" }
-        custody.setReachable(false)
-        expectOutageFailure("keys bei nicht erreichbarer Verwahrung") { provider.keys(A) }
+        duringOutage(custody::setReachable) {
+            expectOutageFailure("keys bei nicht erreichbarer Verwahrung") { provider.keys(A) }
+        }
     }
 
     private fun destroysOneTenantOnly(subject: PseudonymKeySubject) = with(subject) {

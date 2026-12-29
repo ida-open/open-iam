@@ -15,7 +15,8 @@ interface SecretVault {
 }
 
 /** Aufbau der Fälle von `SecretProvider`: der Port und die Verwahrung dahinter. */
-class SecretProviderSubject(val provider: SecretProvider, val vault: SecretVault)
+class SecretProviderSubject(val provider: SecretProvider, val vault: SecretVault) :
+    ContractEnvironment by environmentOf(vault)
 
 /** Fälle des Ports `SecretProvider` (`portId` [PORT_ID]) nach SPEC-500 (`SPV-CT`). */
 object SecretProviderContract {
@@ -88,11 +89,13 @@ object SecretProviderContract {
         refuses(runCatching { provider.resolve(unknown) }, "die unbekannte Referenz", secrets)
         val unread = SecretRef("contract-scope-3", "never-read")
         vault.put(unread, SecretValue.Password("pw-3-aa6d08"))
-        vault.setReachable(false)
-        val attempt = attemptWithException("resolve bei nicht erreichbarer Verwahrung", includeErrorMessage = false) {
-            provider.resolve(unread)
+        duringOutage(vault::setReachable) {
+            val what = "resolve bei nicht erreichbarer Verwahrung"
+            val attempt = attemptWithException(what, includeErrorMessage = false) {
+                provider.resolve(unread)
+            }
+            refuses(attempt, "die Referenz bei nicht erreichbarer Verwahrung", secrets + "pw-3-aa6d08")
         }
-        refuses(attempt, "die Referenz bei nicht erreichbarer Verwahrung", secrets + "pw-3-aa6d08")
     }
 
     private fun refuses(attempt: Result<SecretValue>, what: String, secrets: List<String>) {

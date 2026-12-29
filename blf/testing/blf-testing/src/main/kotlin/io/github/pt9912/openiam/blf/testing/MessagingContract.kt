@@ -37,7 +37,8 @@ object MessagingContract {
         SubscriptionRequest("blf_inst-1_process", listOf(OBJECT_TYPE, RELATION_TYPE, PROCESS_ONLY_TYPE))
     private val roles = listOf(recalculation, process)
 
-    private class Rig(val intake: RecordingIntake, val subject: MessagingSubject) : AutoCloseable {
+    private class Rig(val intake: RecordingIntake, val subject: MessagingSubject) :
+        AutoCloseable, ContractEnvironment by environmentOf(subject.broker) {
         val timing get() = subject.timing
         val broker get() = subject.broker
         val publisher get() = subject.publisher
@@ -152,11 +153,12 @@ object MessagingContract {
         runCatching { rig.publisher.publish(message) }.exceptionOrNull() is RuntimeException
 
     private fun refusesPublish(rig: Rig, what: String, impair: () -> Unit, restore: () -> Unit) {
-        impair()
-        val message = rig.message()
-        oracle(publishFails(rig, message)) { "publish gelingt bei $what" }
-        oracle(rig.broker.stored(message.messageId) == null) { "bei $what führt der Broker die Nachricht dennoch" }
-        restore()
+        fixtureCall(impair)
+        AutoCloseable { fixtureCall(restore) }.use {
+            val message = rig.message()
+            oracle(publishFails(rig, message)) { "publish gelingt bei $what" }
+            oracle(rig.broker.stored(message.messageId) == null) { "bei $what führt der Broker die Nachricht dennoch" }
+        }
     }
 
     /** `RETRY` und ein Abbruch der Verarbeitung: der Broker stellt erneut zu, bis `ACKNOWLEDGE` kommt. */
@@ -310,10 +312,10 @@ object MessagingContract {
 
     /** Nicht erreichbar: `UNREACHABLE`; danach erreichbar mit verletzter Bedingung: der Fehler (Nr. 11 b)). */
     private fun reportsUnreachableBeforeInvalid(rig: Rig) {
-        rig.broker.setReachable(false)
-        val verdict = rig.publisher.verify(BrokerVerification(roles, Durability.REQUIRED))
-        oracle(verdict == BrokerVerdict.UNREACHABLE) { "verify liefert $verdict bei nicht erreichbarem Broker" }
-        rig.broker.setReachable(true)
+        duringOutage(rig.broker::setReachable) {
+            val verdict = rig.publisher.verify(BrokerVerification(roles, Durability.REQUIRED))
+            oracle(verdict == BrokerVerdict.UNREACHABLE) { "verify liefert $verdict bei nicht erreichbarem Broker" }
+        }
         val violation = rig.broker.violations.firstOrNull()
         if (violation != null && rig.subject.satisfiesDurability) rig.broker.violate(violation)
         expectInvalid(rig, Durability.REQUIRED, violation.takeIf { rig.subject.satisfiesDurability })

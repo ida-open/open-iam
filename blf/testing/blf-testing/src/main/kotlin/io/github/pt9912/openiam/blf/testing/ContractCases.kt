@@ -69,12 +69,30 @@ object ContractTenants {
     val C: TenantId = TenantId("contract-c")
 }
 
+/** Optionale Probe der Testinstanz vor und nach einem Fall (SPEC-299 Nr. 2 d) (1)). */
+fun interface ContractEnvironment {
+    fun reachable(): Boolean
+}
+
+internal fun environmentOf(fixture: Any): ContractEnvironment =
+    fixture as? ContractEnvironment ?: ContractEnvironment { true }
+
+/** Ausnahmen der Mittel des Aufrufers machen die Beobachtung des Adapters unmöglich (SPEC-087). */
+internal fun <R> fixtureCall(call: () -> R): R = try {
+    call()
+} catch (failure: Throwable) {
+    throw ContractError("Mittel des Aufrufers: ${describe(failure)}", failure)
+}
+
+/** Hebt den vom Fall ausgelösten Ausfall auch bei einem verletzten Orakel vor der Nachprobe auf. */
+internal fun duringOutage(setReachable: (Boolean) -> Unit, body: () -> Unit) {
+    fixtureCall { setReachable(false) }
+    AutoCloseable { fixtureCall { setReachable(true) } }.use { body() }
+}
+
 /**
- * Führt die Fälle eines Ports aus, je Fall mit einem frischen Aufbau aus [factory]. Ein Fall, dessen Orakel verfehlt
- * wird, eine Ausnahme des Adapters oder ein Fehler im Aufbau ist `FAIL` mit Grund; eine verstrichene Frist
- * ([ContractError]) und eine nicht erreichbare Infrastruktur sind `ERROR`. Ein `java.lang.Error` des Adapters ist
- * `FAIL`, außer der Fall fängt ihn selbst und wirft ihn als [ContractError] weiter (`attemptWithException`): dann ist
- * er `ERROR`. Nie wird ein Fall übersprungen. Ein Aufbau, der [AutoCloseable] ist, wird nach dem Fall geschlossen.
+ * Führt jeden Fall mit frischem Aufbau aus. Die Probe läuft vor dem Fall und danach vor dem Schließen.
+ * Eine ausgefallene Testinstanz ergänzt bei einer Vertragsverletzung die Diagnose. Sonst ergibt sie `ERROR`.
  */
 fun <S> runCases(
     portId: String,
@@ -83,37 +101,45 @@ fun <S> runCases(
     cases: List<ContractCase<S>>,
 ): ContractReport {
     check(cases.map { it.fixtureId }.toSet().size == cases.size) { "doppelter Fall in $portId" }
-    val results = cases.map { case ->
-        try {
-            val subject = factory()
-            try {
-                case.body(subject)
-            } finally {
-                (subject as? AutoCloseable)?.close()
-            }
-            val partial = case.partial ?: case.partialWhen(subject)
-            CaseResult(portId, adapterId, case.fixtureId, Verdict.PASS, partial = partial)
-        } catch (failure: Throwable) {
-            val verdict = if (isUnreachable(failure)) Verdict.ERROR else Verdict.FAIL
-            CaseResult(portId, adapterId, case.fixtureId, verdict, describe(failure), case.partial)
-        }
+    return ContractReport(cases.map { case ->
+        val result = CaseResult(portId, adapterId, case.fixtureId, Verdict.PASS)
+        val subject = runCatching(factory).getOrElse { return@map result.unavailable(describe(it)) }
+        val observed = observe(subject, case, result)
+        val close = runCatching { (subject as? AutoCloseable)?.close() }.exceptionOrNull()
+        if (close == null) observed else observed.unavailable(describe(close))
+    })
+}
+
+private fun <S> observe(subject: S, case: ContractCase<S>, result: CaseResult): CaseResult {
+    val probe = subject as? ContractEnvironment
+    if (!reachable(probe)) return result.unavailable("Testinstanz vor dem Fall nicht erreichbar")
+    val observed = try {
+        case.body(subject)
+        result.copy(partial = case.partial ?: fixtureCall { case.partialWhen(subject) })
+    } catch (failure: Throwable) {
+        if (isUnreachable(failure)) result.unavailable(describe(failure))
+        else result.copy(verdict = Verdict.FAIL, detail = describe(failure), partial = case.partial)
     }
-    return ContractReport(results)
+    return if (reachable(probe)) observed else observed.unavailable("Testinstanz nach dem Fall nicht erreichbar")
+}
+
+private fun reachable(probe: ContractEnvironment?): Boolean =
+    runCatching { probe?.reachable() ?: true }.getOrDefault(false)
+
+private fun CaseResult.unavailable(reason: String): CaseResult {
+    val message = listOfNotNull(detail, reason).joinToString(" · ")
+    return if (verdict == Verdict.FAIL) copy(detail = message)
+    else copy(verdict = Verdict.ERROR, detail = message, partial = null)
 }
 
 private fun describe(failure: Throwable): String =
     if (failure is ContractViolation) failure.message.orEmpty()
     else "${failure::class.java.simpleName}: ${failure.message}"
 
-/**
- * Wahr bei einer verstrichenen Frist, bei `TransactionFailed` mit `UNAVAILABLE` oder `OUTCOME_UNKNOWN` und bei einer
- * `IOException` in der Ursachenkette einer Ausnahme, die den Fall verlässt (SPEC-087: nicht erreichbare Infrastruktur).
- * Die Fälle der Fehlerinjektion fangen ihre `TransactionFailed` selbst; sie erreichen diese Prüfung nicht.
- */
+/** Anzeigen nach SPEC-087 in der Ursachenkette einer Ausnahme, die das Orakel nicht selbst wertet. */
 internal fun isUnreachable(failure: Throwable): Boolean =
     generateSequence(failure) { it.cause?.takeIf { cause -> cause !== it } }.take(16).any {
-        it is ContractError || it is java.io.IOException ||
-            (it is TransactionFailed && it.kind != TransactionFailed.Kind.CONFLICT)
+        it is ContractError || it is TransactionFailed && it.kind != TransactionFailed.Kind.CONFLICT
     }
 
 /**
