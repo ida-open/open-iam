@@ -224,7 +224,7 @@ Schlüssel noch Eindeutigkeit der Folgeinstanz und bleibt unverändert.
      Zelle 2 (D).
    - Träger für das gebundene Double (Spec-Nachschau N-1): Kein offener Slice hält `SPEC-446` Nr. 3 g) in einem
      Vertragsfall (gesucht in `open/`, `next/`, `in-progress/` nach Abbruchzustand, Rückrollen und `MemoryUnitOfWork`;
-     [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+     [slice-448](../in-progress/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
      betrifft die Fälle des PostgreSQL-Adapters, nicht das Double).
      [slice-557](../done/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md) trägt den
      Vertragsfall und den Abbruchzustand des Doubles; dieser Slice hängt nicht von ihm ab.

@@ -51,7 +51,7 @@ gesetzt haben. Zwei Teile belegen andere: die Gleichheitsauswahl und die Rückf�
   [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - Nicht die Rückführung über `ReidentificationPort` nach dem Lauf (`PSEUDO-E2E-009`, `-020`) —
   [slice-795](slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) folgt auf
-  [slice-168](../in-progress/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) und auf diesen Slice.
+  [slice-168](../done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) und auf diesen Slice.
   Hier öffnet
   `Pseudonymizer.reidentify` den Eintrag; wer von slice-279 und diesem Slice zuerst baut, legt die Funktion an.
 - Nicht der Lauf über 501 Objekte (`PSEUDO-E2E-009`) —

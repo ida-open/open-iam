@@ -30,7 +30,7 @@ die übrigen Träger der Welle (etwa
 `SPEC-402` Nr. 1 · `SPEC-204` Nr. 2 · `SPEC-004` i) · `SPEC-239` · `SPEC-501` · `SPEC-366` · `SPEC-483` · `SPEC-514` ·
 `SPEC-515` · `SPEC-530` · `SPEC-349` Nr. 7 · `SPEC-366` Nr. 10 · `SPEC-441` Nr. 2 e) · `SPEC-401` Nr. 3 c) · `SPEC-445`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-448)
 
 **Autor:** Claude (Planner, Closure von
 [slice-419](../done/wave-011-testabdeckung/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md)).
