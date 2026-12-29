@@ -479,6 +479,10 @@ class AuftragssperrfolgeDurchstichTest {
         assertTrue(existing.grants.isEmpty())
         assertEquals(writes + 1, ziel.writes)
         assertEquals(setOf(existing.id, id), ziel.users.keys)
+        verifiedAccounts(ad, id, created)
+    }
+
+    private fun verifiedAccounts(ad: Boolean, id: String, created: UUID) {
         assertEquals(2, accounts())
         val pending = if (ad) "true" else "fehlt"
         assertEquals(List(2) { pending }, query(
