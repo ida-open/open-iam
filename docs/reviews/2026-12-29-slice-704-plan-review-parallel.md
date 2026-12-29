@@ -24,9 +24,18 @@ Review bleibt“ samt Änderungen an den Querverweisen. Die fünf Dateien wurden
 
 **Eingangs-Kontext**
 
-- LH-FA-12 und LH-FA-33, SPEC-238 Nr. 1, SPEC-401 Nr. 3 e) und Nr. 4 d), SPEC-461 Nr. 3, SPEC-542 Anm. 10 Nr. 6 und 7,
-  ARC-004 und ARC-061.
-- ADR-0021, ADR-0027, ADR-0046 im geltenden Umfang, ADR-0102, ADR-0111, ADR-0112, ADR-0163, ADR-0239 und ADR-0240.
+- [LH-FA-12](../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) und
+  [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
+  SPEC-238 Nr. 1, SPEC-401 Nr. 3 e) und Nr. 4 d), SPEC-461 Nr. 3, SPEC-542 Anm. 10 Nr. 6 und 7, ARC-004 und ARC-061.
+- [ADR-0021](../plan/adr/0021-workflow-engine.md),
+  [ADR-0027](../plan/adr/0027-pseudonymisierung-im-framework.md),
+  [ADR-0046](../plan/adr/0046-urheber-und-prozessbefehle.md)
+  im geltenden Umfang, [ADR-0102](../plan/adr/0102-teststufen-unit-integration-e2e.md),
+  [ADR-0111](../plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md),
+  [ADR-0112](../plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md),
+  [ADR-0163](../plan/adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md),
+  [ADR-0239](../plan/adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) und
+  [ADR-0240](../plan/adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
 - `AGENTS.md` §§3 bis 6, `harness/README.md`, `v7.0.0` · `regelwerk/modul-05-planning-harness.md` §WIP-Limit.
 - Planreviews zu slice-704, slice-561, slice-563 und slice-635 sowie die Nachschau zur Integration von slice-739.
 - §§3 und 4 der laufenden Pläne und die Diffs der jeweiligen Zweige ab gemeinsamem Vorgänger mit `main` sowie
@@ -48,7 +57,7 @@ Keine Befunde.
 | `docs/plan/planning/in-progress/` | geprüft, ohne Befund. Die Ausnahmen in den beiden laufenden Plänen gelten nur für die genannten Teile von slice-704. Das Drift-Log hält die Umplanung fest. |
 | `docs/plan/planning/done/` | geprüft, ohne Befund. slice-302, slice-434, slice-561, slice-615 und slice-696 liegen vor. L14, W4 und W5 bleiben im Prüfauftrag. |
 | `docs/plan/planning/` | geprüft, ohne Befund. Der Wellenplan hält die Sperre gegen parallele Änderungen durch slice-561 aufrecht. |
-| `docs/plan/adr/` und `spec/` | geprüft, ohne Befund. R7 hält den Leseweg der dekorierten Quelle, R8 die Ausgabegrenze. Die Zuordnung der Fitness Function von ADR-0163 enthält auch die Anschlussfälle in slice-636. |
+| `docs/plan/adr/` und `spec/` | geprüft, ohne Befund. R7 hält den Leseweg der dekorierten Quelle, R8 die Ausgabegrenze. Die Zuordnung der Fitness Function von [ADR-0163](../plan/adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) enthält auch die Anschlussfälle in slice-636. |
 | `blf/core/blf-engine/` | geprüft, ohne Befund. slice-563 erweitert in `ObjectValidations.kt` nur die Fallunterscheidung in `StandKey.ofObject`. Die Schutzlagen an `checks.guarded` und die Sperre am Quelltyp bleiben neben der Übergabe an `validation.read` erhalten. |
 | `blf/core/blf-rules/` | geprüft, ohne Befund. In `RuleChecker.kt` berührt slice-738 die Prüfung der Auslöser. Die Zulässigkeit der Ausdrücke von `REJECT` gehört zu slice-704. |
 | `blf/testing/blf-testing/` | geprüft, ohne Befund. Für B2 und B3 ist die Standwahl am Prozesskern mit echten Handlern vorgesehen. Die Änderungen von slice-168 an `ObjectPortKernelPseudonyms.kt` greifen dort nicht ein. |

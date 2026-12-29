@@ -240,7 +240,8 @@ Bei einer Überschneidung außerhalb des Schnitts bleibt die betroffene Stelle b
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) und
-[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnen und bevor `wave-004-kern` schließt,
+[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnen und bevor
+`wave-004-kern` schließt,
 damit vor dem ersten Release (`wave-008-release`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
