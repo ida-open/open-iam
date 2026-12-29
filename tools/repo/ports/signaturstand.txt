@@ -1601,6 +1601,7 @@ data class Edges(val typeId: String, val sourceId: UUID, val relationTypeId: Str
 data class Assignments(val identityId: UUID, val roleId: UUID) : StandKey
 data class Link(val identityId: UUID) : StandKey
 data class Offers(val relationTypeId: String) : StandKey
+data class Protection(val typeId: String, val memberId: String) : StandKey
 }
 typealias StandCauses = Map<String, CauseSet>
 interface StandCauseStore {

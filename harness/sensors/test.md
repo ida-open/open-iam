@@ -7,6 +7,8 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 ## Vertrag
 
+Der Speichervertrag prüft die Schutzlage je Typ, Mitglied und Mandant, auch bei konkurrierender erster Vereinigung.
+
 Schreiber und Nachberechnung prüfen den Herkunftsport vor der ersten Versionswirkung. Die Standwahl prüft
 Eigen- und Fremdpositionen auch bei gleicher Pseudonymform.
 

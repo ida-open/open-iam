@@ -17,8 +17,9 @@ Löschung, typgebundene Objektträgerentfernung von Anker, Attribut und Kantenme
 und Erasure. Bei einer Zuweisung belegt er die Entfernung über
 beide Objektbezüge. Die Verknüpfungslage übernimmt den Identitätsanker, vereinigt die Ursachen in beiden
 Mandanten, übersteht Rollback und entfällt mit ihrer Identität. Die Angebotslage beginnt bei OPERATION, bleibt je
-Art und Mandant getrennt und übersteht Objektlöschung sowie konkurrierende Vereinigungen. Der Teil-Vermerk nennt
-die noch ausstehenden Anteile.
+Art und Mandant getrennt und übersteht Objektlöschung sowie konkurrierende Vereinigungen. Die Schutzlage trennt Typ,
+Mitglied und Mandant, beginnt ebenfalls bei OPERATION und übersteht Objektlöschung und konkurrierende Vereinigungen.
+Der Teil-Vermerk nennt die ausstehende Bestätigung.
 
 `make contract-test` führt die Berichte der Port- und Modulvertragsfälle aus `make test` zusammen.
 Maßgeblich sind der aktuelle Testabschluss, die Herkunftszeile je Testkit-Modul und der Stempel

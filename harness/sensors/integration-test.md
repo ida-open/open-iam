@@ -6,6 +6,9 @@ Die Gegenproben unterbrechen die Bindungssitzung und prüfen die Frist der Best�
 
 ## Vertrag
 
+Der PostgreSQL-Vertrag prüft die Schutzlage je Typ, Mitglied und Mandant. Gleichzeitige erste Vereinigungen
+am selben Schlüssel erhalten beide Urheber.
+
 PostgreSQL liest nach Outbox-Bereinigung dieselbe Pseudonymform mit unterschiedlichen Positionsmengen erneut.
 
 Eine Integrationseinheit (`integration-<Projekt>-jdk<z>`) fährt den Quellsatz `integration` eines Adapters gegen die

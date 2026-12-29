@@ -140,15 +140,23 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/ports/blf-api` (`StandCauseStore.kt`), `tools/repo/ports/signaturstand.txt` | update | Art `Protection` am `StandCauseStore`; Signaturstand mit `make port-signaturen-schreiben` |
 | `JdbcStandCauses.kt`, `MemoryStandCauseStore.kt` | update | Schlüssel und Ersatzmenge von `Protection` |
-| `postgresql-base.yaml`, DDL-Stände der Persistenz | update, soweit sich `blf_stand_cause` ändert | `make integration-ddl-schreiben-blf-persistence-postgresql` |
+| `ObjectValidations.kt`, `InMemory.kt`, `open-iam-provisioning` (`Doubles.kt`) | update | Neue Art in den Fallunterscheidungen, bestehender `stand_key` und leere Objektbezüge wie bei `Offers` genügen ohne DDL-Änderung |
 | `StandCauseStoreContract.kt` | update | S1 bis S3, Teil-Vermerk |
-| `blf/core/blf-engine` (`ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt`) | update | Lesung von `Protection` je verlangtem Mitglied, `Link` und Sperre am Relationsbefehl |
-| `iam/application/open-iam-identity` (`IdentityMutationGuard.kt`) | update | nennt `Link` auch beim Relationsbefehl, `lock` hält dabei den Quellstand geteilt |
+| `blf/core/blf-engine` (`ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt`, `ProcessCommandChecks.kt`) | update | Lesung von `Protection` je verlangtem Mitglied, `Link` und Sperre am Relationsbefehl |
+| `iam/application/open-iam-identity` (`IdentityMutationGuard.kt`) | update | nennt `Link` auch beim Relationsbefehl. `IdentityMutationParticipant.lock` hält den Quellstand bei `objectTypeId` gleich `identity` geteilt |
 | `iam/application/open-iam-access` (`AccessMutationParticipant.kt`) | update | `replayDeletion` liest das Angebot und vereinigt in `Offers` |
-| `Basiskomposition.kt` | update | Objektspeicher für das Lesen des Angebots (F-6) |
+| `Basiskomposition.kt`, `ProvisioningModuleStartTest.kt` | update | Objektspeicher für das Lesen des Angebots (F-6), Quelltyp einer Relation für den Wächter |
 | Testquellen der genannten Module, `referenzanwendung/src/durchstich/` | neu | Zellen aus der Matrix |
 | `docs/user/regelpakete.md` | update | Satz aus §2 |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+**Abgleich mit dem Planreview und den Vorgängern.** Der Vertrag zu
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und m) betrifft hier den
+eigenen Vorteil durch Prozessbefehle und unbekannte Auslöser (P1 bis P7). Die Bestätigung, die Schreibwege und die
+Entscheidung am Zugriff aus
+[LH-FA-52](../../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) bleiben bei den
+Trägern in §1. A1 bis A3 prüfen die Vereinigung beim Wiederanwenden. Die Freigabe und Grenzen des Angebots selbst
+berührt das Löschen nach dem Restore nicht.
 
 **Matrix nach Klassen** (U ist die Person der Identität I, V löst den Prozess aus, X ist unbeteiligt):
 
