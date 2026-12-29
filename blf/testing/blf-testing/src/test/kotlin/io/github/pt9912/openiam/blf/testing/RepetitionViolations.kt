@@ -52,6 +52,7 @@ internal object RepetitionViolations {
         RepetitionDefect.DECIDE_REPEAT_NEEDS_OBJECT,
         RepetitionDefect.REPEAT_AFTER_DELETE_SKIPS_PERMISSION,
         RepetitionDefect.REPEAT_AFTER_DELETE_SKIPS_READ,
+        RepetitionDefect.REPEAT_AFTER_DELETE_OBJECT_LEVEL,
         RepetitionDefect.DELETE_DROPS_RECORD,
         RepetitionDefect.DELETE_DROPS_DIGEST,
     )

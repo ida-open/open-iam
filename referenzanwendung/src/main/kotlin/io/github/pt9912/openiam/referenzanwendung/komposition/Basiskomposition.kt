@@ -141,6 +141,9 @@ import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
 import io.github.pt9912.openiam.blf.security.StoredAuditRecovery
 import io.github.pt9912.openiam.blf.security.StoredAuditVerifier
+import io.github.pt9912.openiam.blf.security.adapter.driving.IssuerRejectionWorker
+import io.github.pt9912.openiam.blf.security.rejection.IssuerRejections
+import io.github.pt9912.openiam.blf.security.rejection.RejectionLimits
 import io.github.pt9912.openiam.blf.security.adapter.driving.PseudonymizationRunWorker
 import io.github.pt9912.openiam.blf.security.pseudonym.DefaultPseudonymizationRuns
 import io.github.pt9912.openiam.blf.security.pseudonym.DefaultReidentification
@@ -300,6 +303,7 @@ class Basiskomposition(
     engineObservability: ObservabilityPort? = archiveObservability,
     reidentificationGrantTtl: Duration = GrantLifetime.DEFAULT,
     customPolicy: PolicyPort? = null,
+    issuerRejectionLimits: RejectionLimits = RejectionLimits(),
 ) : AutoCloseable {
     private val prozessDeklarationen = prozessDeklarationen(declaredEventTypes)
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
@@ -309,17 +313,10 @@ class Basiskomposition(
     init {
         require(!modelPolicyBound || customPolicy == null) { "Bei registrierter Rolle gilt das Mandantenmodell" }
         requirePseudonymizationStart(typeRegistry, pseudonymKeys, pseudonymKeyCheckInterval, pseudonymRekeyBatchSize)
-        ProcessWorker.validateThreads(processWorkerThreads)
-        RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
-        if (eventRetentionDays <= 0) {
-            throw InitializationFailed(ErrorCode.EVENT_CONFIGURATION_INVALID, parameter = "EVENT_CAUSES_RETENTION")
-        }
-        if (restore != null && auditKeys == null) {
-            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "AuditKeyProvider")
-        }
-        if (eventCausesCleanupInterval < Duration.ofSeconds(1)) {
-            throw BlfException(ErrorCode.EVENT_CONFIGURATION_INVALID, "EVENT_CAUSES_CLEANUP_INTERVAL")
-        }
+        WorkAndRestoreSettings.validate(
+            processWorkerThreads, eventCausesCleanupBatchSize, eventRetentionDays,
+            restore, auditKeys, eventCausesCleanupInterval,
+        )
     }
 
     private val correlationIds = CorrelationIdForm(correlationIdTokenMaxLength)
@@ -406,6 +403,15 @@ class Basiskomposition(
     private val lifecycle = AtomicReference(LifecycleState.CREATED)
     private val initialized: () -> Boolean = { lifecycle.get() == LifecycleState.READY }
     private val processWorkers = CopyOnWriteArrayList<ProcessWorker>()
+
+    /** Abweisungen am Aussteller und Sammelarbeit im Audit der Installation (SPEC-352 Nr. 7). */
+    val issuerRejections = IssuerRejections(
+        unitOfWork, securityRecords, audit, installationId, clock, initialized,
+        issuerRejectionLimits, eventCausesCleanupBatchSize, engineObservability,
+    )
+
+    /** Der Aufrufer startet den Worker nach dem Aufbau und schließt ihn vor der Komposition. */
+    fun issuerRejectionWorker() = IssuerRejectionWorker(issuerRejections)
     private val tenantAllowlist =
         TenantAllowlist(unitOfWork, catalogRecords, tenants, audit, clock, installationId, initialized)
     val allowlistPort: AllowlistPort = tenantAllowlist
@@ -582,7 +588,7 @@ class Basiskomposition(
     /** Erneute Brokerprüfung für alle eingebundenen Rollen. */
     fun verifyCalculationBroker(): BrokerVerdict? = brokerReception?.verifyBroker()
 
-    private val identityGuard = IdentityMutationGuard(boundIdentity.records)
+    private val identityGuard = IdentityMutationGuard(boundIdentity.records, catalog::sourceTypeOf)
     private val pseudonymEquality = bindPseudonymEquality()
     private val identityPerson = identity?.let { PersonCreation() }
     private val organisationRoot = identity?.let {
@@ -638,7 +644,7 @@ class Basiskomposition(
         boundIdentity.assignmentRevision, catalog, typeRegistry.markings::portAccess, clock, standCauses,
     )
     private val accessParticipant =
-        AccessMutationParticipant(access, accessRecords, catalog, standCauses, events, clock)
+        AccessMutationParticipant(access, accessRecords, catalog, objectStore, standCauses, events, clock)
     private val provisioningParticipant = provisioningRecords?.let { records ->
         ProvisioningMutationParticipant(records, relations, catalog, checkNotNull(provisioningDesiredState), clock,
             audit)
@@ -767,7 +773,7 @@ class Basiskomposition(
         }
         return ReferenceAccessReads(
             RecordEffectiveRoles(accessRecords, objectStore, requests),
-            RecordPlannedAccess(accessRecords, objectStore, clock, requests),
+            RecordPlannedAccess(accessRecords, objectStore, requests),
             RoleResponsibilities(objectStore, owners),
         )
     }
@@ -1207,6 +1213,9 @@ internal fun requireBaseStartupPorts(
     return identityRegistered
 }
 
+private fun CatalogView.sourceTypeOf(relationTypeId: String): String =
+    checkNotNull(relation(relationTypeId)).sourceTypeId
+
 private fun requirePseudonymizationStart(
     typeRegistry: TypeRegistry,
     pseudonymKeys: PseudonymKeyProvider?,
@@ -1229,5 +1238,28 @@ private fun requireProvisioningStart(registered: Set<String>, provisioningEnable
     }
     if (!provisioningEnabled && "account" in registered && !assignmentBound) {
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DesiredStateParticipant")
+    }
+}
+
+private object WorkAndRestoreSettings {
+    fun validate(
+        processWorkerThreads: Int,
+        eventCausesCleanupBatchSize: Int,
+        eventRetentionDays: Int,
+        restore: RestoreNotice?,
+        auditKeys: AuditKeyProvider?,
+        eventCausesCleanupInterval: Duration,
+    ) {
+        ProcessWorker.validateThreads(processWorkerThreads)
+        RuleActivationWork.validateGroupSize(eventCausesCleanupBatchSize)
+        if (eventRetentionDays <= 0) {
+            throw InitializationFailed(ErrorCode.EVENT_CONFIGURATION_INVALID, parameter = "EVENT_CAUSES_RETENTION")
+        }
+        if (restore != null && auditKeys == null) {
+            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "AuditKeyProvider")
+        }
+        if (eventCausesCleanupInterval < Duration.ofSeconds(1)) {
+            throw BlfException(ErrorCode.EVENT_CONFIGURATION_INVALID, "EVENT_CAUSES_CLEANUP_INTERVAL")
+        }
     }
 }

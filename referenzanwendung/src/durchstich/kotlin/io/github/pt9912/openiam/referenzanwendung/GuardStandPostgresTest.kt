@@ -67,6 +67,53 @@ class GuardStandPostgresTest {
         }
     }
 
+    /**
+     * Die Probe setzt den Urheber im Speicher. Die Entfernung einer Quelle trägt slice-510.
+     *
+     * @spec LH-FA-50 Boundary (Hintergrundverarbeitung) g) Eigener Vorteil abgewiesen, fremder Vorteil zugelassen.
+     * @spec SPEC-402 Nr. 7 f) Die Prüfung berücksichtigt den eingetragenen Urheber des Schutzendes.
+     */
+    @Test
+    fun `der Urheber der Schutzlage verhindert nur den eigenen Vorteil`() {
+        for (self in listOf(false, true)) {
+            fixture("protection-$self").use { test ->
+                val principal = if (self) MutationRightsFixture.OTHER_PRINCIPAL else "dritter"
+                val key = StandKey.Protection("identity", "x_department")
+                test.app.unitOfWork.execute(test.scope) { tx ->
+                    PostgresStandCauseStore(test.objects).unite(tx, test.tenant, key, author(principal))
+                }
+                process(test, if (self) ErrorCode.OWN_ADVANTAGE_REJECTED else null)
+                val position = StandKey.Position("identity", test.otherIdentity, "x_department")
+                assertEquals(!self, test.standCause(position).actors.any { it.principalId == principal })
+            }
+        }
+    }
+
+    /**
+     * @spec LH-FA-50 g) Die erste Position führt den Auslöser des Befehls und den Urheber der Schutzlage.
+     * @spec SPEC-402 Nr. 7 f) Eine neu angelegte Identität übernimmt die Schutzlage des verlangten Attributs.
+     */
+    @Test
+    fun `die erste Position der neuen Identität trägt den Urheber der Schutzlage`() {
+        MutationRightsFixture(url, "protection-create", archive.archive()).use { test ->
+            val owner = MutationRightsFixture.OTHER_PRINCIPAL
+            val key = StandKey.Protection("identity", "x_department")
+            test.app.unitOfWork.execute(test.scope) { tx ->
+                PostgresStandCauseStore(test.objects).unite(tx, test.tenant, key, author(owner))
+            }
+            val step = ProcessCommandContext(test.tenant, ProcessRef("paket", "fuehren", "1.0.0"), UUID.randomUUID(),
+                "anlegen", "anlegen", null, author("operator"), UUID.randomUUID().toString())
+            val result = test.app.unitOfWork.execute(test.scope) { tx ->
+                PostgresCounterStore().lock(tx, test.tenant, CounterKey.Rights, CounterMode.EXCLUSIVE)
+                test.app.boundProcessCommand("CREATE_OBJECT").execute(tx, step, mapOf(
+                    "typeId" to TypedValue.Text("identity"), "properties.x_department" to TypedValue.Text(TEAM_VALUE),
+                ))
+            }
+            val position = StandKey.Position("identity", checkNotNull(result.resourceId), "x_department")
+            assertEquals(setOf(owner, "operator"), test.standCause(position).actors.map { it.principalId }.toSet())
+        }
+    }
+
     /** @spec SPEC-402 Nr. 7 i) Der angewandte Sperrvermerk gibt unbekannte Urheber an den Schritt weiter. */
     @Test
     fun `nach dem Entfernen durch den Archivvermerk fehlt die Herkunft im Prozess`() {

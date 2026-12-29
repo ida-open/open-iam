@@ -10,6 +10,9 @@ import io.github.pt9912.openiam.blf.testing.ReidentificationScenarios.REQUEST
 import io.github.pt9912.openiam.blf.testing.ReidentificationScenarios.purpose
 import java.util.UUID
 
+/** Eine Fixture, die Zuordnungen mit [assign] schon vor [bindIdentityManagement] vorbereiten kann. */
+interface ReidentificationUnboundAssignments : ReidentificationFixture
+
 /**
  * Die Szenarien von `ReidentificationPort` zur Person bei der Freigabe und zur genannten Identität (SPEC-348 Nr. 5,
  * SPEC-346 Nr. 3 b), SPEC-239 Nr. 3 c)); die Person je Zuordnung stellt `ReidentificationFixture.assign` her.
@@ -17,14 +20,18 @@ import java.util.UUID
 internal object ReidentificationPersonScenarios {
     private val attributes = listOf("email")
 
-    private const val UNBOUND =
-        "Person ohne eingebundene Identitätsverwaltung (SPEC-346 Nr. 3 f)) an diesem Port nicht herstellbar"
+    internal const val UNBOUND =
+        "Person ohne eingebundene Identitätsverwaltung (SPEC-346 Nr. 3 f)) mit dieser Fixture nicht herstellbar"
     private const val NOT_VISIBLE = "Ereignis IDENTITY_CONTEXT_REJECTED (SPEC-346 Nr. 3 e)) am Port nicht sichtbar"
     private const val ADMINISTRATION = "echter Verwaltungskontext (SPEC-346 Nr. 3 e), wave-005-iam)"
     internal const val NO_LOOKUP_OBSERVATION = "Zugriffe auf Principal-Zuordnungen bei fehlendem Mandanten"
 
     fun cases(seen: String) = listOf(
-        ContractCase("PSEUDO-E2E-006.19", "$seen; $UNBOUND", ::approvalByTheSamePerson),
+        ContractCase(
+            "PSEUDO-E2E-006.19",
+            partialWhen = { if (it.fixture is ReidentificationUnboundAssignments) seen else "$seen; $UNBOUND" },
+            body = ::approvalByTheSamePerson,
+        ),
         ContractCase(
             "PSEUDO-E2E-006.20",
             partialWhen = { subject ->
@@ -70,7 +77,19 @@ internal object ReidentificationPersonScenarios {
      * (SPEC-348 Nr. 4). Ein berechtigter zweiter Principal derselben Person darf die offene Anfrage ablehnen.
      */
     private fun approvalByTheSamePerson(subject: ReidentificationSubject) = with(Actors(subject)) {
+        if (subject.fixture is ReidentificationUnboundAssignments) {
+            val same = person(70)
+            subject.fixture.assign(requester, IdentityAssignment.ACTIVE_PERSON, same)
+            subject.fixture.assign(approver, IdentityAssignment.ACTIVE_PERSON, same)
+            val unbound = request()
+            decide(approver, unbound)
+            oracle(status(unbound) == GrantStatus.APPROVED) { "Person vor der Einbindung verglichen" }
+        }
         subject.fixture.bindIdentityManagement()
+        if (subject.fixture is ReidentificationUnboundAssignments) {
+            val bound = request()
+            expectCode(ErrorCode.REIDENTIFICATION_DENIED, "dieselbe Person nach Einbindung") { decide(approver, bound) }
+        }
         otherPersonsApprove()
         sameIdentityIsDenied()
         sameResponsibleOfTwoIdentitiesIsDenied()

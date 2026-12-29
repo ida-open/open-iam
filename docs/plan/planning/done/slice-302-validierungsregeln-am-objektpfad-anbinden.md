@@ -54,7 +54,7 @@ Prozessbefehl auf einen Typ mit aktiver Validierung endet ohne Wirkung.
   Aufrufform, Leserechten und Ladeaudit. Der in diesem Slice gebaute Kern wird dafür wiederverwendet.
 - Den Vergleich pseudonymisierter Werte über Gleichheitsformen baut
   [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md);
-  [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet `REJECT`
+  [slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet `REJECT`
   daran, einschließlich gesetzter Werte (SPEC-238 Nr. 1 c)).
 - Die benötigten Ausdrucksfamilien folgen den Typ- und Auswertungsregeln aus SPEC-186 und SPEC-460.
   Dieser Slice belegt `REJECT` mit den bereits angebundenen Ausdrücken.
@@ -152,7 +152,7 @@ auf Typen mit aktiver Validierung sind gesperrt, bis slice-696 sie auswertet.
 | Lesesichten mit und ohne ruhende Beziehungen (`ValidationReads`), Auswertung (`ValidationRules`) | gebaut | — |
 | `VALIDATION_RULE_REJECTED` mit `RuleRejection`-Befunden | gebaut | — |
 | Anlage, Änderung, Relation, Rückschreibung, Entzug, Löschung; Audit, Ladeaudit, PostgreSQL-Fall, REG-E2E-013 (Objektteil) | gebaut | — |
-| Vergleich pseudonymisierter Werte über Gleichheitsformen und Aufheben der Pfadsperre für `REJECT` | nicht in diesem Slice | [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) |
+| Vergleich pseudonymisierter Werte über Gleichheitsformen und Aufheben der Pfadsperre für `REJECT` | nicht in diesem Slice | [slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) |
 | Prozessbefehl: Sperre bei aktivem `REJECT` | in diesem Slice, Zeilen PB-1 bis PB-5 | — |
 | Prozessbefehl: Auswertung | nicht in diesem Slice | [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) |
 | Prüfung auf eigene Vorteile bei einer neu angelegten ruhenden Beziehung (Befund F-3 des zweiten Reviews) | nicht in diesem Slice, siehe §6 | slice-623 |
@@ -319,7 +319,7 @@ geschuldeten seriellen `make e2e-embedded` und `make keycloak-e2e-embedded` best
 Unabhängiger Review und Verifikation sind verankert.
 
 Der Vergleich pseudonymisierter Werte über Gleichheitsformen gehört nicht zu diesem Slice.
-[slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet die
+[slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet die
 Validierungen mit eigener DoD daran, nach slice-615 und slice-696; keiner von ihnen hält den Abschluss auf. Bis dahin
 weist die Übergabe eine Validierung, die ein pseudonymisiertes Attribut über einen Relationspfad liest, mit
 `RULE_PACKAGE_REJECTED` ab.
@@ -420,7 +420,7 @@ mit `PORT_NOT_CONFIGURED`.
   [Plan-Tabelle neben dem Code](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-302.md) (V-5).
 - **Folge-Slices:** [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md)
   (Prozessbefehl, auch N-3),
-  [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) (Gleichheitsformen),
+  [slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) (Gleichheitsformen),
   [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md) (Entzug im Writer),
   [slice-706](../open/slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md) (E2E dazu). Bestehende Träger:
   slice-623 (eigene Vorteile bei ruhenden Beziehungen) und slice-569 (Attribut, das der Zieltyp nicht führt).

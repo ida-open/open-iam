@@ -60,7 +60,7 @@ Verknüpfungslagen ohne Träger nennt der Speicher nicht; sie ergänzt
   [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md).
 - Die Stände selbst und die Ersatzmengen — `slice-061`, `slice-315`, `slice-566`,
   [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md) (`Offers`) und
-  [slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) (`Protection`).
+  [slice-563](../done/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) (`Protection`).
 - Kein Bestätigen des unbestimmten Werts selbst —
   [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md), der `confirmers` aus diesem Slice liest.
 
@@ -158,7 +158,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md)
   und
-[slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md)
+[slice-563](../done/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md)
 liegen in `done/`: Sie ändern
 `StandCauseStore.kt`, `JdbcStandCauses.kt` und die Arten von Stand. Der Text des Architects zu `SPEC-441` Nr. 4 g) (7)
 steht nach Freigabe durch den Nutzer seit dem 2026-12-25 auf `main`

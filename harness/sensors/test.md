@@ -7,6 +7,54 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 ## Vertrag
 
+`IssuerRejectionTest` prüft die Grenze je Aussteller, die Sammelarbeit, die Sperre vor der Uhr,
+die Fälligkeit unter der Sperre, Gruppengröße, Rückrollen, Konfliktgrenze, Fehlerlog und Metrik nach dem Commit.
+`IssuerRejectionWindowTest` prüft Rücksprünge vor den Fensterbeginn, innere Extremwerte des Überhangs und die
+Bindung der Einstellungen bis zum Fensterwechsel. Er prüft Werte oberhalb von `Int.MAX_VALUE` nach erneutem
+Öffnen und die Rücknahme beim Überlauf des Gesamtzählers.
+`IssuerRejectionPersistenceTest` prüft falsche Schlüssel und Seiten, die Sperrfolge bis zum Audit und
+bei abgewiesenen Aufrufen der Sammelarbeit in `BGW-SC-05` und `BGW-SC-08` alle Spalten der Zählerzeile.
+`IssuerRejectionWorkerTest` prüft Abstand, Fortsetzung, Ende und
+Konfigurationsgrenzen. Die Vertragsfälle zur Erfassung und zur Installationsarbeit laufen auch am Kern.
+
+`ContractGateTest` führt die Rückführung am Double und an `DefaultReidentification` mit gemeinsamem Katalog aus.
+Die Fälle unterscheiden den Umfang zweier Freigaben, Personen vor und nach Einbindung der Identitätsverwaltung
+und den Wechsel des Leserechts bei neuer und wiederholter Anforderung vor und nach dem Löschen.
+`PseudonymViolationTest` prüft die Verletzungen am Double. `ReidentificationKernelContractTest` zählt bei
+gesperrtem Mandanten die gespeicherten Freigaben und prüft die Zähler von Provider und Tresor auch bei
+Schlüsselzustand, Zufallsbytes und Mandantenoperationen. `ObjectPseudonymWriteTest` prüft bei Wiederholung
+des Objektbefehls die genaue Folge der Aufrufe für die geschützten Attribute. · seit slice-168
+
+Prozessbefehle prüfen die Schutzlage bei Anlage, Änderung und Entzug, bei unveränderten Werten und Kanten und
+erneut nach den Wächtern. Bei Anlage tragen die Positionen auch die Ersatzmenge der Schutzlage.
+Der Identitätswächter nennt die Verknüpfungslage der Quelle auch bei einer verlangten Beziehung ohne
+Änderung.
+Der Archivstart prüft die Angebotslage beider genannten Arten, die Wiederholung und den Abbruch mit Rollback.
+Der Speichervertrag prüft die Schutzlage je Typ, Mitglied und Mandant, auch bei konkurrierender erster Vereinigung.
+
+Die Kataloge für Broker, Observability, Quelle und Ziel prüfen die Einstufung abgefangener Ausnahmen.
+Bei `verify` und `fieldKeys` bleibt ein Teilvermerk bei `FAIL` erhalten. Der zweite Aufruf von `unregister`
+und das gestörte Lesen der Quelle unterscheiden Adapterfehler von Transaktionsausfällen. Beim erwarteten
+Fehler von `publish` und bei verlorener Antwort des Ziels bleiben Transaktionsausfälle sichtbar.
+Wirft das Mittel beim Lesen des Schreibzählers, meldet der Fall `ERROR`.
+
+Akzeptiert der Broker ohne Dauerhaftigkeit `REQUIRED`, bleibt der Teilvermerk bei `FAIL` auch im JUnit-Bericht.
+Die Nachprobe prüft die Lesbarkeit des Ziels und die laufenden Brokerknoten auch nach einer Vertragsverletzung.
+Wirft die Brokersteuerung nach dem Eingriff, bleibt der Fall mit der Ursache im Bericht als `ERROR` sichtbar.
+Die Nachprobe prüft freien Speicher, Erreichbarkeit, Verbraucher, Leserecht und den Wiederanlauf beider Knoten.
+Die Observability-Fälle trennen Fehler des Exports und des Kontextmittels von Fehlern im Adapterblock.
+Getrennte Fälle prüfen Vorprobe, Nachprobe und Vertragsbruch beim Ausfall der Testinstanz.
+Die Berichtsproben trennen Ausfälle der Testinstanz vom Fehler des Adapters. Sie prüfen den Ausfall vor und
+nach dem Fall, die Reihenfolge bis zum Schließen und den Erhalt eines Vertragsbruchs bei negativer Nachprobe.
+Die Prozessfälle melden ein werfendes Mittel als `ERROR`, der Bericht führt dann keinen Teilvermerk.
+
+Die Prüfung eigener Vorteile bewertet Vormerkungen zu `RightsChange.at`. Der Fall über denselben Weg in
+`decide` erhält die Erlaubnis erst mit der bestehenden Beziehung.
+
+Die Objektfälle prüfen den Entzug des Digests nach `subjects` mit einem Gegenfall derselben Kennung im zweiten
+Mandanten. Bei einem historischen Token und fehlendem Tresor bleibt die Historie erhalten. Der Katalogfall prüft
+die neue Schlüsselliste beim Aktivieren und die jeweilige historische Version beim Laden.
+
 Schreiber und Nachberechnung prüfen den Herkunftsport vor der ersten Versionswirkung. Die Standwahl prüft
 Eigen- und Fremdpositionen auch bei gleicher Pseudonymform.
 

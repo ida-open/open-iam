@@ -164,7 +164,10 @@ class ScriptedStepPort : ProcessStepPort {
     }
 }
 
-/** Mittel des Aufrufers hinter dem Prozess-Adapter (SPEC-454 Nr. 12). */
+/**
+ * Beide Mittel sind Pflicht. Wirft eines davon, ist der Fall nicht ausführbar und erhält `ERROR`
+ * (SPEC-454 Nr. 12 f)).
+ */
 interface ProcessEngineFixture {
     /** Startet Engine und Worker neu; was die Engine dauerhaft angenommen hat, bleibt (PRC-CT-04). */
     fun restart()
@@ -193,7 +196,8 @@ object ProcessExecutionContract {
     /** Zahl gescheiterter Aufrufe von PRC-CT-03: mindestens 25 in Folge (SPEC-454 Nr. 12 a)). */
     const val MANY_FAILURES = 25
 
-    private class Rig(val steps: ScriptedStepPort, val subject: ProcessExecutionSubject) : AutoCloseable {
+    private class Rig(val steps: ScriptedStepPort, val subject: ProcessExecutionSubject) :
+        AutoCloseable, ContractEnvironment by environmentOf(subject.engine) {
         init {
             steps.clock = subject.timing.clock
         }
@@ -326,7 +330,7 @@ object ProcessExecutionContract {
         rig.answers(ref, waitOnceFor(delay))
         rig.wake(ref)
         rig.awaitSteps(ref, 1, "erster Aufruf")
-        rig.subject.engine.restart()
+        fixtureCall { rig.subject.engine.restart() }
         rig.awaitEnded(ref, "Aufruf nach dem Neustart")
     }
 
@@ -356,10 +360,11 @@ object ProcessExecutionContract {
 
     /** Engine nicht erreichbar bei `wake` und `cancel`: Ausnahme, nie ein stiller Erfolg. */
     private fun unreachableEngineIsAnException(rig: Rig) {
-        rig.subject.engine.setReachable(false)
-        val ref = rig.newRef()
-        expectOutageFailure("wake bei nicht erreichbarer Engine") { rig.execution.wake(ref) }
-        expectOutageFailure("cancel bei nicht erreichbarer Engine") { rig.execution.cancel(ref) }
+        duringOutage(rig.subject.engine::setReachable) {
+            val ref = rig.newRef()
+            expectOutageFailure("wake bei nicht erreichbarer Engine") { rig.execution.wake(ref) }
+            expectOutageFailure("cancel bei nicht erreichbarer Engine") { rig.execution.cancel(ref) }
+        }
     }
 
     /** Der erste Schritt wartet [delay], jeder weitere endet mit `DONE`. */

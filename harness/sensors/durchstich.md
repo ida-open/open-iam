@@ -8,6 +8,16 @@ dem Start den Entzug der Beziehungen durch `DELETE_RELATION` und den Abschluss.
 Ohne Governance weist die Übergabe den Auslöser und das Warten
 auf `AccessRequestChanged.v1` ab. Die Broker-Fälle prüfen das Abonnement des Prozesskerns.
 
+`IssuerRejectionPostgresTest` prüft die Abweisungen in zwei Instanzen, die Konkurrenz mit Sammelarbeit und
+Kettenzugriff, die Kettenprüfung und den Worker nach Nachrüstung und Neustart. Bei abweichenden Uhren und
+Einstellungen prüft er den Zeitbereich und die erste Abweisung nach dem Sammelereignis.
+
+`GuardStandPostgresTest` prüft den eigenen Vorteil aus der Schutzlage an einer bestehenden Identität und
+die Urheber der ersten Position einer neuen Identität.
+`RelationStandPostgresTest` hält den Quellstand beim Relationsbefehl und beim Entknüpfen in beiden Reihenfolgen.
+Eine Verknüpfung am Ziel trägt keine Urheber zur Kante bei.
+Beim Archivstart prüft er die Angebotslage beider im gelöschten Angebot genannten Arten.
+
 `CatchupScenarioDurchstichTest` fährt E2E-042 aus dem Fixture mit PostgreSQL und Broker-Double. Er prüft
 je einen Befehl pro Lauf zwischen Pause und Wiederaufnahme. Er belegt Wertänderung und Relationsentzug
 mit und ohne gespeicherte Zeile, das Leserecht,
@@ -218,6 +228,12 @@ Die Schlüsselbestandsprobe prüft die Wartekante konkurrierender Siegelbindunge
 wartenden Schreiber. Das neutrale d-migrate-Upgrade fügt die beiden Zustandstabellen hinzu
 und erhält vorhandene Betreiberbindungen.
 
+`ReidentificationDurchstichTest` führt `PSEUDO-E2E-006` am Port der Basiskomposition gegen PostgreSQL aus.
+Er prüft die Freigabe für ein Attribut neben einer zweiten Freigabe, die Abweisungen und je Phase ein Ereignis.
+Der Ablauf wird über eine neue Verbindung gelesen. Der Scanner prüft den Tabellenexport, den Tresor, die
+Fehlerantworten sowie Logs und Telemetrie, auch bei einem Abbruch vor dem Commit. In Audit, Fehlerantworten,
+Logs und Telemetrie sucht er auch das Token ohne sein Präfix. · seit slice-168
+
 `PseudonymPurgeDurchstichTest` fährt die Bereinigung der Suchformen an der Komposition nach einer Wiederherstellung,
 bei Ausfall des Schlüsselanbieters und bei fehlender Formtabelle bis zur Übernahme und Wiederaufnahme. Nach Ablauf der
 Lease zählt der Fall je Lauf ein Start- und ein Abschlussereignis. Die Suche nach einem bekannten Wert findet vor
@@ -231,7 +247,8 @@ bildet, eine Instanz mit älterer Sicht im aktiven, gesperrten und vorgemerkten 
 gesteuerter Uhr. Die Fälle prüfen die angelegten Läufe in `PENDING`. · seit slice-280
 
 Die Access-Probe liest Rollenberechtigungen im halboffenen Gültigkeitsintervall.
-Sie beobachtet vorgemerkte Zugriffe bis vor Ablauf ihrer Gültigkeit sowie Mandantengrenze, Rolle und Identität
+Sie liest vorgemerkte Zugriffe vor und genau am Ende ihrer Gültigkeit bei unveränderter Uhr der Anwendung.
+Sie prüft Mandantengrenze, Rolle und Identität
 in beiden Richtungen, Ruhen nach einem Zuordnungswechsel und die Fehlerweitergabe bei nicht lesbarer Quelle.
 Der Upgrade-Fall lässt d-migrate die Differenz der Access-Modulschemas erzeugen und liest eine Zuweisung aus
 dem Altbestand weiterhin als unbefristet. Der ISO-01-Katalog der Verantwortung

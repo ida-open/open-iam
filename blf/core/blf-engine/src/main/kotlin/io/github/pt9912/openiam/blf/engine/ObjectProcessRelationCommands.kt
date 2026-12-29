@@ -43,8 +43,8 @@ import java.util.UUID
  * `MutationGuard` und die Vorteile der auslösenden Urheber (SPEC-386 Nr. 4, Nr. 8 c), SPEC-402 Nr. 9) und wirkt ganz
  * oder gar nicht. Handelnder des Audits ist [PROCESS_ACTOR] (SPEC-348 Nr. 11); die Ereignisse tragen die `causes` der
  * Prüfung: die des Kontexts, vereinigt mit den Mengen der Kantenmenge und von `$id` der Quelle und jedes genannten
- * Ziels und der Stände, die eine Validierung liest (SPEC-402 Nr. 7 f)). Mit `unknown` führt allein `DELETE_RELATION`
- * aus (SPEC-402 Nr. 8).
+ * Ziels sowie der Schutzlage und der Stände von Wächtern und Validierungen (SPEC-402 Nr. 7 f)). Mit `unknown` führt
+ * allein `DELETE_RELATION` aus (SPEC-402 Nr. 8).
  *
  * Ein wirksamer Befehl wertet die aktiven Validierungen am Objekt der Quelle mit den vorgesehenen Beziehungen aus
  * (SPEC-461 Nr. 3), auch `DELETE_RELATION`. `prepare` liest und rechnet sie vor dem Rechtevergleich und meldet sie
@@ -161,9 +161,9 @@ class ObjectProcessRelationCommands internal constructor(
         val rejection = rejectionTarget(chosen, command)
         checkKnown(chosen, command, rejection)
         val prepared = writer.prepareRelation(tx, tenantId, relationTypeId)
-        mutations.lock(tx, tenantId, MutationTargets(null, setOf(relationTypeId)))
-        val handle = prepared?.let { LoadRejections.model { checkNotNull(rights).guard.open(tx, tenantId) } }
         val declaration = catalog.relation(relationTypeId)
+        mutations.lock(tx, tenantId, MutationTargets(declaration?.sourceTypeId, setOf(relationTypeId)))
+        val handle = prepared?.let { LoadRejections.model { checkNotNull(rights).guard.open(tx, tenantId) } }
         val sourceType = objects.typeOf(tx, tenantId, command.sourceId)
         val observed = declaration?.let { previous(tx, tenantId, command) }
         val source = sourceType?.let { RelationEnd(it, command.sourceId) }
@@ -188,6 +188,7 @@ class ObjectProcessRelationCommands internal constructor(
         val validated = read?.stands(written = emptySet(), created = false).orEmpty()
         val (judged, judgedWrite) = checks.guarded(
             tx, existing, writer.requiredStandCauses(), mutations, command.proposed(plan), validated, persons, rejection,
+            protection = listOf(StandKey.Protection(stored.typeId, relationTypeId)),
             withdrawing = command.kind == Kind.DELETE,
         )
         read?.requireBoundReaders()

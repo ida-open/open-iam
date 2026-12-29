@@ -134,7 +134,7 @@ internal class ModelRightsGuardWorld(
         }
         val planned = object : PlannedRelationSource {
             override fun planned(
-                tx: Transaction, tenantId: TenantId, identityId: UUID, excludedRequestId: String?,
+                tx: Transaction, tenantId: TenantId, identityId: UUID, excludedRequestId: String?, at: Instant,
             ): List<RelationRef> {
                 accesses++
                 return emptyList()

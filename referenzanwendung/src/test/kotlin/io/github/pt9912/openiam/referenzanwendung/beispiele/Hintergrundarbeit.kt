@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.referenzanwendung.Basiskomposition
 class Hintergrundarbeit(anwendung: Basiskomposition) : AutoCloseable {
     private val neuberechnung = anwendung.worker()
     private val prozesse = anwendung.processWorker()
+    private val abweisungen = anwendung.issuerRejectionWorker()
 
     /** Gleicht den Schlüsselbestand ab; ohne Schlüsselverwaltung gibt es ihn nicht. */
     private val schluessel = anwendung.pseudonymizationWorker()
@@ -14,18 +15,21 @@ class Hintergrundarbeit(anwendung: Basiskomposition) : AutoCloseable {
         neuberechnung.start()
         prozesse.start()
         schluessel?.start()
+        abweisungen.start()
     }
 
     /** Die letzten Fehler der Worker, für Ihre Überwachung; ein Fehler hält keinen Worker an. */
     fun letzteFehler(): List<Throwable> = listOfNotNull(
         neuberechnung.lastFailure.get(), prozesse.lastFailure.get(), schluessel?.lastFailure?.get(),
+        abweisungen.lastFailure,
     )
 
     /**
-     * Beendet Neuberechnung und Schlüsselabgleich und wartet auf ihre laufenden Aufrufe. Die Prozesse beendet danach
+     * Beendet Neuberechnung, Schlüsselabgleich und Sammelarbeit. Die Prozesse beendet danach
      * `close` der Komposition, mit einer Frist von 30 Sekunden.
      */
     override fun close() {
+        abweisungen.close()
         schluessel?.close()
         neuberechnung.close()
     }

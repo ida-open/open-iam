@@ -185,13 +185,10 @@ class ObjectPortMutationBoundaryTest {
     }
 
     /**
-     * Der Fall legt keinen Tresor an: Das Löschen eines Objekts, dessen frühere Version ein Token trägt, endet mit
-     * `PSEUDONYMIZATION_UNAVAILABLE`, und die Historie bleibt unverändert. Nr. 1 von SPEC-240 verlangt `release` je
-     * Token jeder Version, den Erfolgsweg prüft der Fall nicht; Nr. 5 von SPEC-236 nennt den fehlgeschlagenen Aufruf
-     * des Tresors, nicht den ungebundenen. Ob ein ungebundener Tresor als ausgefallen gilt, nennt kein Satz; der Fall
-     * hält diese Lesart fest, sie steht offen. Näher am Fall stehen die Zeile `PSEUDONYMIZATION_UNAVAILABLE` der
-     * Fehlercodes (SPEC-120: „Schlüssel oder Tresor nicht verfügbar“) und Nr. 4 von SPEC-235 (Ist die Pseudonymisierung
-     * nicht möglich, scheitert die Mutation); auch sie nennen den ungebundenen Tresor nicht.
+     * Die frühere Version enthält ein Token. Ohne Tresor scheitert die Löschung mit
+     * `PSEUDONYMIZATION_UNAVAILABLE` und die Historie bleibt unverändert.
+     *
+     * @spec SPEC-236 Nr. 5
      */
     @Test
     fun `eine historische Tokenreferenz braucht beim Löschen einen gebundenen Tresor`() {
@@ -203,10 +200,12 @@ class ObjectPortMutationBoundaryTest {
             assertTrue(fixture.storage.updateFixture(tx, tenant, initial.copy(version = 2, properties = values), 1,
                 removedProperties = setOf("note")))
         }
+        val history = state.history
+        assertEquals(2, history.size)
         rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) {
             fixture.bindComponent(vault = null).delete(admin, ObjectDeletion("delete", "item", id, 2))
         }
-        assertEquals(2, state.history.size)
+        assertEquals(history, state.history)
     }
 
     /**
@@ -248,10 +247,8 @@ class ObjectPortMutationBoundaryTest {
     }
 
     /**
-     * Ein Typ mit der Markierung `participantRequired` lässt die Objektlöschung mit `POLICY_UNAVAILABLE` scheitern, bis
-     * die Markierung fehlt. Die Festlegung nennt `participantRequired` als Markierung des Zieltyps (SPEC-440 Nr. 6 i))
-     * und `@ParticipantRequired` für `identity` (SPEC-253 Nr. 12 d)); eine Folge der Markierung für die Löschung nennt
-     * kein Satz. Der Fall hält diese Folge fest, sie steht offen.
+     * Zwischenstand: Ohne `removing` hält der Objektport die Löschung an. Die Markierung allein weist nach
+     * SPEC-440 Nr. 6 i) keine Löschung ab. Träger der Löschanbindung und der Ablösung des Falls ist slice-460.
      */
     @Test
     fun `pflichtiger Modulteilnehmer lässt die Objektlöschung bis zur Löschanbindung offen`() {

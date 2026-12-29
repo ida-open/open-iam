@@ -54,7 +54,7 @@ object StandCauseStoreContract {
 
     private val cases = listOf(
         ContractCase("PERS-CT-29", ::baseCases).partial(
-            "ohne Protection (563), Bestätigung (562)",
+            "ohne Bestätigung (562)",
         ),
         ContractCase("PERS-CT-18", ::scopeIsChecked),
         ContractCase("ISO-01", ::readsStayInTenant),
@@ -119,6 +119,7 @@ object StandCauseStoreContract {
         objectUpdate(subject)
         relationWrites(subject)
         offerCases(subject)
+        protectionCases(subject)
     }
 
     private fun concurrentUnion(subject: StandCauseStoreSubject) = with(subject) {
@@ -168,26 +169,51 @@ object StandCauseStoreContract {
         oracle(read(A, offers) == union(first, unknown)) { "Angebotslage bleibt beim Löschen erhalten" }
         unitOfWork.inTenant(A) { tx -> store.eraseTenant(tx, A, 20) }
         oracle(read(A, offers) == operation && read(B, offers) == union(operation, second)) { "Tilgung je Mandant" }
-        concurrentOffers(subject)
+        concurrentFirstUnion(subject, StandKey.Offers(RELATION_MANY))
     }
 
-    private fun concurrentOffers(subject: StandCauseStoreSubject) = with(subject) {
-        val offers = StandKey.Offers(RELATION_MANY)
+    /** PERS-CT-29 Schutzlage je Typ, Mitglied und Mandant, mit und ohne Einrichtung. */
+    private fun protectionCases(subject: StandCauseStoreSubject) = with(subject) {
+        val name = StandKey.Protection(TYPE, MEMBER)
+        val relation = StandKey.Protection(TYPE, RELATION_MANY)
+        val otherType = StandKey.Protection(OTHER_OBJECT_TYPE, MEMBER)
+        oracle(read(A, name) == operation && read(B, name) == operation) { "Schutzlage ohne Einrichtung" }
+        seedLegacy(A, 78)
+        setup(A)
+        oracle(read(A, name) == operation && read(A, relation) == operation) { "Schutzlage nach Einrichtung" }
+        unite(A, name, first)
+        unite(A, relation, second)
+        unite(A, otherType, unknown)
+        oracle(read(B, name) == operation) { "Schutzlage im anderen Mandanten" }
+        unite(B, name, second)
+        oracle(read(A, name) == union(operation, first)) { "Schutzlage des Attributs" }
+        oracle(read(A, relation) == union(operation, second)) { "Schutzlage der Relationsart" }
+        oracle(read(A, otherType) == unknown) { "gleichnamiges Attribut am anderen Typ" }
+        unitOfWork.inTenant(A) { tx ->
+            oracle(objects.delete(tx, A, TYPE, contractId(78), 1)) { "Objekt mit geschütztem Mitglied löschen" }
+        }
+        oracle(read(A, name) == union(operation, first)) { "Schutzlage bleibt beim Löschen erhalten" }
+        unitOfWork.inTenant(A) { tx -> store.eraseTenant(tx, A, 20) }
+        oracle(read(A, name) == operation && read(B, name) == union(operation, second)) { "Schutzlage nach Tilgung" }
+        concurrentFirstUnion(subject, name)
+    }
+
+    private fun concurrentFirstUnion(subject: StandCauseStoreSubject, key: StandKey) = with(subject) {
         val additional = CauseSet.of(setOf(CauseOrigin.SOURCE_RUN),
             setOf(ActorRecord("https://example.invalid/contract", "source")))
         lateinit var other: Background<Unit>
         unitOfWork.inTenant(A) { tx ->
-            store.unite(tx, A, offers, second)
+            store.unite(tx, A, key, second)
             other = Background(timing) { arrival ->
                 unitOfWork.inTenant(A) { otherTx ->
                     arrival.reached()
-                    store.unite(otherTx, A, offers, additional)
+                    store.unite(otherTx, A, key, additional)
                 }
             }
             oracle(other.stillWaiting()) { "zweite Vereinigung wartet nicht auf den festgeschriebenen Stand" }
         }
         other.result()
-        oracle(read(A, offers) == union(union(operation, second), additional)) {
+        oracle(read(A, key) == union(union(operation, second), additional)) {
             "die beiden festgeschriebenen Transaktionen haben einen Urheber verloren"
         }
     }

@@ -12,12 +12,15 @@ import io.github.pt9912.openiam.blf.api.MutationObjectReference
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RemovalEffect
 import io.github.pt9912.openiam.blf.api.RemovedRelation
 import io.github.pt9912.openiam.blf.api.StandCauseStore
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.iam.access.grant.EndedGrant
 import io.github.pt9912.openiam.iam.access.grant.RecordAccessGrants
@@ -29,7 +32,8 @@ class AccessMutationParticipant(
     private val assignments: AssignmentGate,
     records: RecordStore,
     catalog: CatalogView,
-    stands: StandCauseStore,
+    private val objects: ObjectStoreReads,
+    private val stands: StandCauseStore,
     private val events: EventWriter,
     private val clock: Clock,
     private val ids: () -> UUID = UUID::randomUUID,
@@ -48,6 +52,7 @@ class AccessMutationParticipant(
         causes: CauseSet, correlationId: String,
     ): RemovalEffect {
         requireAccessScope(tx, tenantId)
+        if (typeId == "access_offer") uniteOffer(tx, tenantId, objectId, causes)
         val assignmentEffects = assignments.replayAssignments(tx, tenantId, typeId, objectId, causes, correlationId)
         val ended = grants.endOfObject(tx, tenantId, typeId, objectId, causes)
         val audits = ended.map { grant -> grantEnded(tx, tenantId, grant, causes, correlationId) }
@@ -59,6 +64,16 @@ class AccessMutationParticipant(
         assignments.advanceGrantRevisions(tx, tenantId, onlyScheduled)
         return assignmentEffects.copy(relations = assignmentEffects.relations + relations,
             auditEvents = assignmentEffects.auditEvents + audits)
+    }
+
+    /** Der Archivstart hält das Angebot bis zum Löschen gesperrt (SPEC-125 g), SPEC-423 Nr. 4 b)). */
+    private fun uniteOffer(tx: Transaction, tenantId: TenantId, id: UUID, causes: CauseSet) {
+        val offer = checkNotNull(objects.find(tx, tenantId, "access_offer", id, forUpdate = false))
+        val relation = offer.properties.getValue("relationTypeId") as TypedValue.Text
+        val responsible = offer.properties["responsibleRelationTypeId"] as TypedValue.Text?
+        for (type in listOfNotNull(relation.value, responsible?.value).distinct().sorted()) {
+            stands.unite(tx, tenantId, StandKey.Offers(type), causes)
+        }
     }
 
     private fun grantEnded(tx: Transaction, tenantId: TenantId, grant: EndedGrant, causes: CauseSet,

@@ -170,6 +170,7 @@ class AccessReadDurchstichTest {
         }
     }
 
+    /** @spec SPEC-388 Nr. 1 e) (2) */
     @Test
     fun `Vormerkungen stammen aus den Access-Sätzen des Mandanten`() {
         val a = tenant()
@@ -193,21 +194,23 @@ class AccessReadDurchstichTest {
         access(b, other, "SCHEDULED")
         access(b, relation.copy(sourceId = onlyB), "SCHEDULED")
         read(a) { tx ->
-            assertEquals(setOf(relation, untilFuture), reads.planned.planned(tx, a, shared, "antrag-a").toSet())
-            assertEquals(emptyList<RelationRef>(), reads.planned.planned(tx, a, onlyB, null))
-            assertThrows(ScopeViolation::class.java) { reads.planned.planned(tx, b, shared, null) }
+            assertEquals(setOf(relation, untilFuture), reads.planned.planned(tx, a, shared, "antrag-a", now).toSet())
+            assertEquals(setOf(relation, atEnd, untilFuture),
+                reads.planned.planned(tx, a, shared, null, now.minusSeconds(1)).toSet())
+            assertEquals(emptyList<RelationRef>(), reads.planned.planned(tx, a, onlyB, null, now))
+            assertThrows(ScopeViolation::class.java) { reads.planned.planned(tx, b, shared, null, now) }
         }
-        read(b) { tx -> assertEquals(listOf(other), reads.planned.planned(tx, b, shared, null)) }
+        read(b) { tx -> assertEquals(listOf(other), reads.planned.planned(tx, b, shared, null, now)) }
         val error = assertThrows(BlfException::class.java) { app.accessReads(governance = true) }
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, error.code)
         val bound = app.accessReads(governance = true, requests = Requests(relation, other))
         read(a) { tx ->
-            assertEquals(setOf(relation, other, untilFuture), bound.planned.planned(tx, a, shared, null).toSet())
-            assertEquals(setOf(relation, untilFuture), bound.planned.planned(tx, a, shared, "antrag-a").toSet())
+            assertEquals(setOf(relation, other, untilFuture), bound.planned.planned(tx, a, shared, null, now).toSet())
+            assertEquals(setOf(relation, untilFuture), bound.planned.planned(tx, a, shared, "antrag-a", now).toSet())
         }
         withoutGrantsTable {
             val failure = assertThrows(TransactionFailed::class.java) {
-                read(a) { tx -> reads.planned.planned(tx, a, shared, null) }
+                read(a) { tx -> reads.planned.planned(tx, a, shared, null, now) }
             }
             assertEquals(TransactionFailed.Kind.UNAVAILABLE, failure.kind)
         }

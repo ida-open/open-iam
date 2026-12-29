@@ -36,7 +36,7 @@ import java.util.UUID
 class MutationGuardTest {
     private val welt = IdentityWelt()
     private val observed = RecordSicht(welt.records)
-    private val guard = IdentityMutationGuard(observed)
+    private val guard = IdentityMutationGuard(observed) { if (it == "member") "identity" else "group" }
     private val linked = UUID.randomUUID()
     private val stored = mapOf<String, ObjectValue>(
         "displayName" to TypedValue.Text("Ada"), "mail" to TypedValue.Text("ada@example.org"),
@@ -245,5 +245,20 @@ class MutationGuardTest {
         assertEquals(emptyList<StandKey>(), guard.stands(welt.tenant, unchanged))
         val created = PlannedObjectChange(null, instance("identity", existing, stored), emptyMap())
         assertEquals(emptyList<StandKey>(), guard.stands(welt.tenant, named.copy(objects = listOf(created))))
+    }
+    /** @spec SPEC-402 Nr. 7 f) Eine Verknüpfungslage zählt allein an der Quelle, auch ohne Delta. */
+    @Test
+    fun `verlangte Beziehungen nennen allein die Verknuepfung der Identitaet an der Quelle`() {
+        val group = UUID.randomUUID()
+        val outgoing = RelationRef("member", linked, group)
+        val incoming = RelationRef("owner", group, linked)
+        for (relation in listOf(outgoing, incoming)) {
+            val expected = if (relation == outgoing) listOf(StandKey.Link(linked)) else emptyList()
+            val add = MutationChange(requestedAdditions = listOf(relation))
+            val remove = MutationChange(requestedRemovals = listOf(relation))
+            assertEquals(expected, guard.stands(welt.tenant, add))
+            assertEquals(expected, guard.stands(welt.tenant, remove))
+            assertEquals(expected, guard.stands(welt.tenant, add.copy(requestedRemovals = listOf(relation))))
+        }
     }
 }

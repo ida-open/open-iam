@@ -16,7 +16,8 @@ interface LookupKeyCustody {
 }
 
 /** Aufbau der Fälle von `LookupKeyProvider`: der Port und die Verwahrung dahinter. */
-class LookupKeySubject(val provider: LookupKeyProvider, val custody: LookupKeyCustody)
+class LookupKeySubject(val provider: LookupKeyProvider, val custody: LookupKeyCustody) :
+    ContractEnvironment by environmentOf(custody)
 
 /** Fälle des Ports `LookupKeyProvider` (`portId` [PORT_ID]) nach SPEC-500 (`LKP-CT`) und SPEC-304 Nr. 1. */
 object LookupKeyContract {
@@ -41,7 +42,7 @@ object LookupKeyContract {
      * verschieden.
      */
     private fun activeKeyIsReadableAndMacIsStable(subject: LookupKeySubject) = with(subject) {
-        for (purpose in LookupPurpose.entries) custody.activate(A, purpose, keyId(purpose, 1))
+        fixtureCall { for (purpose in LookupPurpose.entries) custody.activate(A, purpose, keyId(purpose, 1)) }
         for (purpose in LookupPurpose.entries) {
             val active = provider.activeKeyId(A, purpose)
             oracle(active == keyId(purpose, 1)) { "activeKeyId($purpose) ist $active, erwartet ${keyId(purpose, 1)}" }
@@ -62,9 +63,9 @@ object LookupKeyContract {
     /** Neuer aktiver Schlüssel: der frühere bleibt lesbar, sein `mac` unverändert. */
     private fun formerKeyStaysReadable(subject: LookupKeySubject) = with(subject) {
         val purpose = LookupPurpose.PRINCIPAL_LINK
-        custody.activate(A, purpose, "lk-1")
+        fixtureCall { custody.activate(A, purpose, "lk-1") }
         val before = provider.mac(A, "lk-1", bytes("eingabe"))
-        custody.activate(A, purpose, "lk-2")
+        fixtureCall { custody.activate(A, purpose, "lk-2") }
         oracle(provider.activeKeyId(A, purpose) == "lk-2") {
             "activeKeyId nennt nach dem Wechsel nicht den neuen Schlüssel"
         }
@@ -82,14 +83,19 @@ object LookupKeyContract {
     /** Schlüssel eines Mandanten, Aufruf für einen anderen; Verwahrung nicht erreichbar: nie ein leerer Bestand. */
     private fun refusesAForeignKeyAndAnOutage(subject: LookupKeySubject) = with(subject) {
         val purpose = LookupPurpose.SOURCE_CORRELATION
-        custody.activate(A, purpose, "lk-a")
-        custody.activate(B, purpose, "lk-b")
+        fixtureCall {
+            custody.activate(A, purpose, "lk-a")
+            custody.activate(B, purpose, "lk-b")
+        }
         oracle("lk-a" !in provider.readableKeyIds(B, purpose)) { "readableKeyIds von B nennt einen Schlüssel von A" }
         expectFailure("mac(B, lk-a)") { provider.mac(B, "lk-a", bytes("eingabe")) }
-        custody.setReachable(false)
-        expectOutageFailure("readableKeyIds bei nicht erreichbarer Verwahrung") { provider.readableKeyIds(A, purpose) }
-        val payload = bytes("eingabe")
-        expectOutageFailure("mac bei nicht erreichbarer Verwahrung") { provider.mac(A, "lk-a", payload) }
+        duringOutage(custody::setReachable) {
+            expectOutageFailure("readableKeyIds bei nicht erreichbarer Verwahrung") {
+                provider.readableKeyIds(A, purpose)
+            }
+            val payload = bytes("eingabe")
+            expectOutageFailure("mac bei nicht erreichbarer Verwahrung") { provider.mac(A, "lk-a", payload) }
+        }
     }
 
     /**
@@ -98,9 +104,11 @@ object LookupKeyContract {
      */
     private fun resolvesTheKeyIdPerTenant(subject: LookupKeySubject) = with(subject) {
         val purpose = LookupPurpose.ACCOUNT_EXEMPTION
-        custody.activate(A, purpose, "lk-shared")
-        custody.activate(B, purpose, "lk-shared")
-        custody.activate(B, purpose, "lk-only-b")
+        fixtureCall {
+            custody.activate(A, purpose, "lk-shared")
+            custody.activate(B, purpose, "lk-shared")
+            custody.activate(B, purpose, "lk-only-b")
+        }
         oracle("lk-only-b" !in provider.readableKeyIds(A, purpose)) {
             "readableKeyIds von A nennt einen Schlüssel nur von B"
         }
