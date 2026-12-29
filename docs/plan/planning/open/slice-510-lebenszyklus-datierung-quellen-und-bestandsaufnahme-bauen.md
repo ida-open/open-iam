@@ -185,7 +185,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `SourcePort.remove` prüft die Urheber in `Link` je betroffener Identität. Unter „Weg vereinigt nicht“ wird dieser
       Fall rot ([ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md), Fitnessfunktion
       zu SEC-53 (k)). Die Quellenverwaltung bindet `Protection` aus
-      [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) an die Freigabe der
+      [slice-563](../in-progress/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md)
+      an die Freigabe der
       Quellenkonfiguration, das Entfernen der Quelle und jedes Laufende nach
       [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 a). Je
       Weg prüft ein Einheitsfall den Beitrag vorher und nachher: Beim Ausscheiden vereinigt der Schreiber die `causes`,
