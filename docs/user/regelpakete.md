@@ -379,6 +379,22 @@ zugesagt.
 eine geänderte Entscheidung die Instanz auf einen anderen Weg, kann sie denselben Schritt erneut erreichen und erzeugt
 dann ein weiteres Ereignis mit eigener `eventId`. Empfänger dürfen je Instanz nicht mit genau einem rechnen.
 
+**Beginn durch ein deklariertes Ereignis:** Tragen Sie den deklarierten Namen in `trigger.eventType` ein. Mit
+`typeId` beginnt der Prozess nur bei genau diesem Objekttyp. Ohne Filter beginnt er auch ohne Objekt oder bei einem
+gelöschten Objekt. Für `EVALUATE_RULE` und Zugriffe auf `resource` ist eine feste `typeId` erforderlich. Fehlt sie,
+weist der Katalog das Paket bei der Übergabe mit `PROCESS_DEFINITION_INVALID` ab. Liest ein zugelassener Schritt
+ein inzwischen gelöschtes Objekt, scheitert er mit `EVALUATION_ERROR`. Ein Beispiel für einen Auslöser mit Filter
+ist `{"eventType":"Gemeldet.v1","typeId":"identity"}`.
+
+Bei der Übergabe prüft der Katalog das Paket, bei der Aktivierung zusätzlich die übrigen aktiven Pakete des Mandanten.
+Sendet ein Prozess ein Ereignis, das über weitere Sendeschritte wieder zu seinem eigenen Auslöser führen kann,
+weist der Katalog die Definition mit `PROCESS_DEFINITION_INVALID` ab. Der Fehlerpfad nennt den Sendeschritt.
+Dabei zählen nur Ketten mit durchgehend demselben Objekttyp. Ein offener Filter lässt den Typ der Kette unverändert.
+Eine Definition, die ihr eigenes auslösendes Ereignis sendet, bildet bereits allein einen Kreis. `WAIT_FOR_EVENT` setzt
+eine bestehende Instanz fort. Aktivitäten und Verbraucher außerhalb der Prozessdefinitionen liegen außerhalb dieser
+Prüfung. Das gilt auch für Kreise über Änderungen von Objekten, Relationen und Rollenzuweisungen durch Befehle.
+Prüfen Sie solche Rückwirkungen gesondert.
+
 **Warten auf ein Ereignis:** `WAIT_FOR_EVENT` zählt ein passendes Ereignis derselben Korrelationskennung, gleich ob es
 verarbeitet wird, bevor oder nachdem die Instanz besteht. Ein Ereignis, das vor dem auslösenden entstand, zählt nicht.
 Nicht zugesagt ist:
@@ -456,7 +472,13 @@ Objektkomponente. Fehlt der Handler, endet die Aktivierung mit `PROCESS_DEFINITI
 - Alles andere ist ausgeschlossen, etwa Objekte löschen, vom Framework geführte Relationen ändern, andere Zuweisungen
   beenden, den Lebenszyklus ändern oder über Anfragen entscheiden.
 - Für Befehle gelten die übrigen Bedingungen wie für Principals, darunter Funktionstrennung und die Prüfung auf eigene
-  Vorteile; eine Abweisung ist auditiert.
+  Vorteile. Eine Abweisung ist auditiert.
+- Schreibt ein Prozess ein Merkmal, prüft er auch, wer dessen Schutz beendet hat. Zählt diese Person als Auslöser,
+  darf der Prozess das Merkmal an ihrer Identität nicht zu ihrem Vorteil ändern.
+  Es gelten die [Ausnahmen](autorisierung-einrichten.md#ändern-ohne-an-eigenen-vorteilen-zu-scheitern).
+  Gilt etwa die Ausnahme für die Aktivierung eines Regelpakets, das zwei verschiedene Personen mit Identität
+  unterschrieben haben, zählen die Unterzeichnenden und die aktivierende Person für die alleinigen Folgen dieser
+  Aktivierung nicht als Auslöser. Wer auch auf einem Weg ohne Ausnahme zur Änderung beigetragen hat, zählt weiterhin.
 
 **Stand eines Befehls bei `ObjectChanged.v2`:** Hat sich das auslösende Objekt seit dem Ereignis geändert, bildet
 `APPLY_COMMAND` den Befehl zweimal, auf dem Stand des Ereignisses und auf dem aktuellen, je mit Weg und Feldern:

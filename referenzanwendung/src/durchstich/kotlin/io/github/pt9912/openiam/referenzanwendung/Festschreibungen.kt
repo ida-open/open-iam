@@ -3,11 +3,14 @@ package io.github.pt9912.openiam.referenzanwendung
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.PreparedStatement
+import java.sql.ResultSet
+import java.sql.SQLException
 import java.util.concurrent.Callable
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Überschneidung zweier Transaktionen am Commit. Die erste Seite hält in der Transaktion, die in ihre Tabelle einfügt,
@@ -19,6 +22,13 @@ internal class Festschreibungen {
     private val released = CountDownLatch(1)
     private val table = ThreadLocal<String?>()
     private val second = ThreadLocal<Boolean?>()
+    private val lockOrder = mutableListOf<String>()
+    private val deadlocks = AtomicInteger()
+
+    fun deadlockCount(): Int = deadlocks.get()
+
+    /** Die exklusiv gelesenen Prozesstabellen der zweiten Seite nach Abschluss beider Threads. */
+    fun secondLocks(): List<String> = lockOrder.toList()
 
     @Volatile private var secondBackend: Int? = null
 
@@ -71,11 +81,19 @@ internal class Festschreibungen {
             }
         }
         private var inserted = false
+        private var advisory = false
+        private val acquired = mutableListOf<String>()
 
         override fun prepareStatement(sql: String): PreparedStatement {
-            if (second.get() == true) secondBackend = backend
+            if (second.get() == true) {
+                secondBackend = backend
+                if (advisory) {
+                    listOf("blf_process_correlation", "blf_process_instance").firstOrNull { it in sql }?.let(acquired::add)
+                }
+                advisory = sql == "SELECT pg_advisory_xact_lock(?)"
+            }
             if (table.get()?.let { sql.startsWith("INSERT") && it in sql } == true) inserted = true
-            return target.prepareStatement(sql)
+            return Observed(target.prepareStatement(sql))
         }
 
         override fun commit() {
@@ -84,13 +102,32 @@ internal class Festschreibungen {
                 check(released.await(LIMIT, TimeUnit.SECONDS)) { "Die Überschneidung wird nicht freigegeben" }
             }
             inserted = false
-            target.commit()
+            if ("blf_process_correlation" in acquired) lockOrder.addAll(acquired)
+            acquired.clear()
+            advisory = false
+            counted { target.commit() }
         }
 
         override fun rollback() {
             inserted = false
+            acquired.clear()
+            advisory = false
             target.rollback()
         }
+    }
+
+    private inner class Observed(private val statement: PreparedStatement) : PreparedStatement by statement {
+        override fun execute(): Boolean = counted { statement.execute() }
+        override fun executeQuery(): ResultSet = counted { statement.executeQuery() }
+        override fun executeUpdate(): Int = counted { statement.executeUpdate() }
+    }
+
+    /** Beide Seiten melden Verklemmungen vor der Wiederholung durch den Kern. */
+    private fun <T> counted(call: () -> T): T = try {
+        call()
+    } catch (failure: SQLException) {
+        if (failure.sqlState == "40P01") deadlocks.incrementAndGet()
+        throw failure
     }
 
     private companion object {

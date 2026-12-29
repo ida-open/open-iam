@@ -61,7 +61,7 @@ class ObservabilitySubject(
     val withCurrentContext: (TraceContext, () -> Unit) -> Unit,
     val timing: ContractTiming = ContractTiming(),
     private val onClose: () -> Unit = {},
-) : AutoCloseable {
+) : AutoCloseable, ContractEnvironment by environmentOf(receiver) {
     override fun close() = onClose()
 }
 
@@ -91,8 +91,8 @@ object ObservabilityContract {
     private fun traceId(context: TraceContext) = context.traceparent.split("-")[1]
 
     private fun ObservabilitySubject.exported(): List<ReceivedSignal> {
-        export()
-        return receiver.received()
+        fixtureCall { export() }
+        return fixtureCall { receiver.received() }
     }
 
     /**
@@ -145,7 +145,7 @@ object ObservabilityContract {
     private fun spansFollowParentOrRunningContext(subject: ObservabilitySubject) = with(subject) {
         val child = port.startSpan(SpanStart("contract.child", parent, spanAttributes))
         child.end("ok")
-        withCurrentContext(running) {
+        inRunningContext {
             val current = port.currentTraceContext()
             oracle(current != null && traceId(current) == traceId(running)) {
                 "currentTraceContext liefert $current im laufenden Kontext $running"
@@ -166,22 +166,33 @@ object ObservabilityContract {
         }
     }
 
+    /** Der Block prüft den Adapter. Allein eine Ausnahme des Kontextmittels selbst ist ein Fehler des Aufbaus. */
+    private fun ObservabilitySubject.inRunningContext(body: () -> Unit) {
+        var observation: Result<Unit>? = null
+        val context = runCatching {
+            fixtureCall { withCurrentContext(running) { observation = runCatching(body) } }
+        }
+        observation?.getOrThrow()
+        context.getOrThrow()
+        if (observation == null) throw ContractError("withCurrentContext führt den Block nicht aus")
+    }
+
     /** Empfänger nicht erreichbar und Puffer voll: keine Ausnahme, keine Blockade. */
     private fun neverThrowsOrBlocks(subject: ObservabilitySubject) = with(subject) {
-        receiver.setReachable(false)
-        val signals = bufferCapacity * 2 + 1
-        val emission = Background(timing) {
-            repeat(signals) { n ->
-                port.count("blf.events.rejected", 1, attributes)
-                port.record("blf.object.command.duration", n.toDouble(), attributes)
-                port.log(LogEntry(LogLevel.INFO, Instant.EPOCH, "contract entry", attributes))
-                port.startSpan(SpanStart("contract.span", null, spanAttributes)).end("ok")
-                port.gauge("blf.recalculation.pending") { emptyList() }.unregister()
+        duringOutage(receiver::setReachable) {
+            val signals = bufferCapacity * 2 + 1
+            val emission = Background(timing) {
+                repeat(signals) { n ->
+                    port.count("blf.events.rejected", 1, attributes)
+                    port.record("blf.object.command.duration", n.toDouble(), attributes)
+                    port.log(LogEntry(LogLevel.INFO, Instant.EPOCH, "contract entry", attributes))
+                    port.startSpan(SpanStart("contract.span", null, spanAttributes)).end("ok")
+                    port.gauge("blf.recalculation.pending") { emptyList() }.unregister()
+                }
+                fixtureCall { export() }
             }
-            export()
+            emission.outcomeWhileHeld("der Port blockiert bei vollem Puffer").getOrThrow()
         }
-        val outcome = emission.outcomeWhileHeld("der Port blockiert bei vollem Puffer")
-        oracle(outcome.isSuccess) { "der Port wirft bei nicht erreichbarem Empfänger: ${outcome.exceptionOrNull()}" }
     }
 
     /** `read` steigt ohne weiteren Aufruf: steigender Wert; wirft `read`, fehlt allein dieser Wert. */
@@ -214,7 +225,7 @@ object ObservabilityContract {
         val calls = reads.get()
         exported()
         oracle(reads.get() == calls) { "nach unregister ruft der Adapter read weiter ab" }
-        oracle(runCatching { registration.unregister() }.isSuccess) { "das zweite unregister wirft" }
+        registration.unregister()
     }
 
     private fun gauges(signals: List<ReceivedSignal>): Map<String, List<Double>> =

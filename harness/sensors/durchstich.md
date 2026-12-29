@@ -2,6 +2,12 @@
 
 ## Vertrag
 
+`GuardStandPostgresTest` prüft den eigenen Vorteil aus der Schutzlage an einer bestehenden Identität und
+die Urheber der ersten Position einer neuen Identität.
+`RelationStandPostgresTest` hält den Quellstand beim Relationsbefehl und beim Entknüpfen in beiden Reihenfolgen.
+Eine Verknüpfung am Ziel trägt keine Urheber zur Kante bei.
+Beim Archivstart prüft er die Angebotslage beider im gelöschten Angebot genannten Arten.
+
 `CatchupScenarioDurchstichTest` fährt E2E-042 aus dem Fixture mit PostgreSQL und Broker-Double. Er prüft
 je einen Befehl pro Lauf zwischen Pause und Wiederaufnahme. Er belegt Wertänderung und Relationsentzug
 mit und ohne gespeicherte Zeile, das Leserecht,
@@ -231,7 +237,8 @@ bildet, eine Instanz mit älterer Sicht im aktiven, gesperrten und vorgemerkten 
 gesteuerter Uhr. Die Fälle prüfen die angelegten Läufe in `PENDING`. · seit slice-280
 
 Die Access-Probe liest Rollenberechtigungen im halboffenen Gültigkeitsintervall.
-Sie beobachtet vorgemerkte Zugriffe bis vor Ablauf ihrer Gültigkeit sowie Mandantengrenze, Rolle und Identität
+Sie liest vorgemerkte Zugriffe vor und genau am Ende ihrer Gültigkeit bei unveränderter Uhr der Anwendung.
+Sie prüft Mandantengrenze, Rolle und Identität
 in beiden Richtungen, Ruhen nach einem Zuordnungswechsel und die Fehlerweitergabe bei nicht lesbarer Quelle.
 Der Upgrade-Fall lässt d-migrate die Differenz der Access-Modulschemas erzeugen und liest eine Zuweisung aus
 dem Altbestand weiterhin als unbefristet. Der ISO-01-Katalog der Verantwortung
@@ -532,6 +539,16 @@ Ruheeinträge, Zuweisungsschranke ohne Wirkung, eine nebenläufig festgeschriebe
 einer späteren Schemaversion belegt `make test`.
 
 ## Deklarierte Ereignisse aus einem Prozess
+
+`REG-E2E-020` in `ProzessEreignisDurchstichTest` prüft die Ablehnung von Schleifen über Paketgrenzen, die konkurrierende
+Aktivierung und die Trennung nach Mandant. Die Kette von drei Definitionen prüft den gemeinsamen Commit jeder Anlage
+mit dem erzeugenden Schritt und die erneute Zustellung über die Ereignisverarbeitung. Beim Überschneiden von
+`EVENT_PROCESSING` und `EMIT_EVENT` prüft der Fall die Sperrfolge, die einzige Instanz je Definition und die
+Vormerkung beim Sender. Beide Seiten zählen `40P01` vor einer Wiederholung durch den Kern.
+Der Durchstich prüft offene und feste Filter am selben Ereignis. Die Brokerrolle beginnt die Definition beim ersten
+Empfang und lässt die Kennung bei erneuter Zustellung bestehen.
+Der Durchstich liest aktive und eingereichte Stände nach einer Ablehnung und aktiviert die Gegenrichtung für einen
+anderen Objekttyp. Ein abweichender Typfilter verhindert den Beginn bei einem typisierten Ereignis.
 
 `ProzessEreignisDurchstichTest` erzeugt Ereignisse deklarierter Typen über Regelschritt und `BRANCH` in zwei Mandanten
 und liest Umschlag und schreibende Transaktion je Zeile der Outbox. Ein gestellter Fehler am Schrittausgang nimmt die

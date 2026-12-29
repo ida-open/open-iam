@@ -581,7 +581,7 @@ class Basiskomposition(
     /** Erneute Brokerprüfung für alle eingebundenen Rollen. */
     fun verifyCalculationBroker(): BrokerVerdict? = brokerReception?.verifyBroker()
 
-    private val identityGuard = IdentityMutationGuard(boundIdentity.records)
+    private val identityGuard = IdentityMutationGuard(boundIdentity.records, catalog::sourceTypeOf)
     private val pseudonymEquality = bindPseudonymEquality()
     private val identityPerson = identity?.let { PersonCreation() }
     private val organisationRoot = identity?.let {
@@ -637,7 +637,7 @@ class Basiskomposition(
         boundIdentity.assignmentRevision, catalog, typeRegistry.markings::portAccess, clock, standCauses,
     )
     private val accessParticipant =
-        AccessMutationParticipant(access, accessRecords, catalog, standCauses, events, clock)
+        AccessMutationParticipant(access, accessRecords, catalog, objectStore, standCauses, events, clock)
     private val provisioningParticipant = provisioningRecords?.let { records ->
         ProvisioningMutationParticipant(records, relations, catalog, checkNotNull(provisioningDesiredState), clock,
             audit)
@@ -766,7 +766,7 @@ class Basiskomposition(
         }
         return ReferenceAccessReads(
             RecordEffectiveRoles(accessRecords, objectStore, requests),
-            RecordPlannedAccess(accessRecords, objectStore, clock, requests),
+            RecordPlannedAccess(accessRecords, objectStore, requests),
             RoleResponsibilities(objectStore, owners),
         )
     }
@@ -1202,6 +1202,9 @@ internal fun requireBaseStartupPorts(
     }
     return identityRegistered
 }
+
+private fun CatalogView.sourceTypeOf(relationTypeId: String): String =
+    checkNotNull(relation(relationTypeId)).sourceTypeId
 
 private fun requirePseudonymizationStart(
     typeRegistry: TypeRegistry,
