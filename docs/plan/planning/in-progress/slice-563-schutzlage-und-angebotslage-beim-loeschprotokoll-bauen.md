@@ -146,8 +146,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/application/open-iam-identity` (`IdentityMutationGuard.kt`) | update | nennt `Link` auch beim Relationsbefehl. `IdentityMutationParticipant.lock` hält den Quellstand bei `objectTypeId` gleich `identity` geteilt |
 | `iam/application/open-iam-access` (`AccessMutationParticipant.kt`) | update | `replayDeletion` liest das Angebot und vereinigt in `Offers` |
 | `Basiskomposition.kt`, `ProvisioningModuleStartTest.kt` | update | Objektspeicher für das Lesen des Angebots (F-6), Quelltyp einer Relation für den Wächter, Archivstart im Speicher für A1 bis A3 |
-| `ProcessProtectionTest.kt`, `ObjectValidationFixture.kt`, `ProcessValidationFixture.kt`, `MutationGuardTest.kt` | neu, update | P1 bis P5 und P7 mit dem Quelltyp `identity` |
-| `GuardStandPostgresTest.kt`, `RelationStandPostgresTest.kt`, `BoundUpdateCommand.kt` | neu, update | P1, P6 und A1 in der Komposition |
+| `ProcessProtectionTest.kt`, `ProcessValidationTest.kt`, `ObjectValidationFixture.kt`, `ProcessValidationFixture.kt`, `MutationGuardTest.kt` | neu, update | P1 bis P5 und P7 mit dem Quelltyp `identity` |
+| `GuardStandPostgresTest.kt`, `RelationStandPostgresTest.kt`, `BoundUpdateCommand.kt` | neu, update | P1, P5, P6 und A1 in der Komposition |
 | `docs/user/regelpakete.md` | update | Satz aus §2 |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -171,18 +171,20 @@ berührt das Löschen nach dem Restore nicht.
 | P2 | wie P1 mit einer Relationsart, je `CREATE_RELATION`, `REPLACE_RELATION` und `DELETE_RELATION` | wie P1; ein Entzug ohne Vorteil gelingt | Unit | allein Attribute gelesen |
 | P3 | zwei Attribute, U steht allein beim zweiten; Wert gleicht dem gespeicherten (`NO_EFFECT`) | U zählt; beide Positionen enthalten U | Unit | allein das erste Mitglied; Lesung nur bei Änderung |
 | P4 | `unknown` in `Protection`: Schreiben; Entfernen einer Beziehung | `CAUSES_MISSING`; entfernt, die Kantenmenge trägt `unknown` | Unit | `unknown` nicht weitergegeben; auch der Entzug abgewiesen |
-| P5 | Relationsbefehl mit I als Quelle, U allein in `Link` von I; Gegenprobe: I ist allein das Ziel | U zählt; Gegenprobe: `Link` nicht gelesen | Unit | `Link` allein bei Attributen |
+| P5 | Relationsbefehl mit I als Quelle, U allein in `Link` von I; Gegenprobe: I ist allein das Ziel | U zählt; Gegenprobe: `Link` nicht gelesen | Unit und E2E | `Link` allein bei Attributen |
 | P6 | gleichzeitiges Entknüpfen: a) hält den Quellstand zuerst, b) kommt nach der Sperre des Befehls | a) der Befehl wartet, U zählt; b) das Entknüpfen wartet | E2E | ohne Sperre des Quellstands; `Link` vor der Sperre gelesen |
 | P7 | zwischen erster Lesung und letztem Wächter kommt U in `Protection` | `CONFLICT` ohne Wirkung, in der Wiederholung zählt U | Unit | zweite Lesung lässt `Protection` aus |
 | A1 | Löschprotokoll löscht ein Angebot mit zwei verschiedenen Arten; ein anderes Angebot nennt eine davon weiter | beide Lagen tragen `DELETION` und `unknown` | Unit; E2E gegen PostgreSQL, am Stand gelesen | allein `relationTypeId`; Anwenden vereinigt nicht |
 | A2 | Eintrag eines Objekts anderen Typs; Angebot ohne verantwortliche Art | keine bzw. genau eine Lage | Unit | jeder Eintrag schreibt |
 | A3 | Eintrag erneut angewandt; Schreiben der Lage scheitert | keine zweite Wirkung; das Objekt bleibt, der Start endet mit Fehler | Unit | Lage in eigener Transaktion |
 
+Die neue Position und `$id` übernehmen bei Anlage auch die Ersatzmenge `OPERATION` der Schutzlage
+(`SPEC-402` Nr. 7 h) (5), `ProcessValidationTest`).
 P1 und P2 verwenden im Unit-Test den Typ `identity` mit steuerbarem Rechtevergleich. Ein gebundener Wächter
 lässt die Änderung ausdrücklich zu, die Gegenprobe läuft ohne ihn. Die Anlage erhält erst im Schreiber eine neue
 Kennung. Die Zuordnung eines Vorteils an U bei Anlage stellt daher der Rechtevergleich des Unit-Tests her. Im E2E
-prüft P1 beide Ausgänge an einer bestehenden Identität mit einer wirksamen Rolle. Der Schreiber des Schutzes bleibt
-bei den Trägern in §1.
+prüft P1 beide Ausgänge an einer bestehenden Identität mit einer wirksamen Rolle und die Urheber einer neu angelegten Identität. Der Schreiber des Schutzes
+bleibt bei den Trägern in §1.
 
 P6 verwendet einen eigenen Typ `identity` mit frei schreibbarer Beziehung. Das ausgelieferte Typartefakt verwaltet
 alle seine Beziehungen selbst, eine Erweiterung darf keine hinzufügen (`SPEC-253` Nr. 8).

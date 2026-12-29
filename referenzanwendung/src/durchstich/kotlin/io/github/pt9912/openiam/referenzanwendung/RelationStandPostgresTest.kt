@@ -108,6 +108,24 @@ class RelationStandPostgresTest {
         "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
     )
 
+    /** @spec SPEC-402 Nr. 7 f) An der Zielidentität zählt die Verknüpfungslage nicht zum Relationsbefehl. */
+    @Test
+    fun `die Verknüpfung allein am Ziel trägt keine Urheber zur Kante bei`(@TempDir work: Path) {
+        url = installDerivedSchema("relation_target", Referenzschema.registry(registry), work)
+        ArchivePostgresFixture(work.resolve("archiv")).use { archive ->
+            start(archive).use { app ->
+                prepare(app)
+                app.unitOfWork.execute(scope, ::seed)
+                app.unitOfWork.execute(scope, ::unlink)
+                app.unitOfWork.execute(scope) { tx -> create(app, tx, "owner", folder, identity) }
+                app.unitOfWork.execute(scope) { tx ->
+                    assertEquals(setOf(author), stands.read(tx, tenant, StandKey.Link(identity)).actors)
+                    assertEquals(setOf(trigger), stands.read(tx, tenant, StandKey.Edges("folder", folder, "owner")).actors)
+                }
+            }
+        }
+    }
+
     /** @spec SPEC-402 Nr. 7 d) und f) Der wartende Prozess liest den Entknüpfenden nach der Sperre. */
     @Test
     fun `Entknüpfen zuerst bringt den Urheber in die Kantenmenge`(@TempDir work: Path) = compete(work, true)
@@ -199,13 +217,16 @@ class RelationStandPostgresTest {
         stands.unite(tx, tenant, StandKey.Link(identity), CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(author)))
     }
 
-    private fun create(app: Basiskomposition, tx: Transaction) {
+    private fun create(
+        app: Basiskomposition, tx: Transaction, relation: String = "membership",
+        source: UUID = identity, target: UUID = folder,
+    ) {
         PostgresCounterStore().lock(tx, tenant, CounterKey.Rights, CounterMode.EXCLUSIVE)
         val step = ProcessCommandContext(tenant, ProcessRef("paket", "zuordnen", "1.0.0"), UUID.randomUUID(),
             "ausfuehren", "zuordnen", null, CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(trigger)), UUID.randomUUID().toString())
         val result = app.boundProcessCommand("CREATE_RELATION").execute(tx, step, mapOf(
-            "relationTypeId" to TypedValue.Text("membership"), "sourceId" to TypedValue.Text(identity.toString()),
-            "targetId" to TypedValue.Text(folder.toString()),
+            "relationTypeId" to TypedValue.Text(relation), "sourceId" to TypedValue.Text(source.toString()),
+            "targetId" to TypedValue.Text(target.toString()),
         ))
         assertEquals(CommandResult.Outcome.APPLIED, result.outcome)
     }
