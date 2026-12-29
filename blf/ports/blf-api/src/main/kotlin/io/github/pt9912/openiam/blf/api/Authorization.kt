@@ -27,9 +27,9 @@ data class RecordLinks(
 )
 
 /**
- * Gegenstand einer Frage (SPEC-382 Nr. 1 h)). Welche Felder eine Art führt, bestimmt SPEC-382 Nr. 1 und SPEC-383:
- * `OBJECT`, `NEW`, `ALL_OF_TYPE` und `ANY_OF_TYPE` führen einen Typ, `TENANT` (mandantenweit, SPEC-383) und `RECORD`
- * keinen.
+ * Gegenstand einer Frage (SPEC-382 Nr. 1 h)). `OBJECT` braucht Typ und Objekt, `NEW` einen Typ und
+ * wahlweise ein Objekt. `ALL_OF_TYPE` und `ANY_OF_TYPE` führen nur den Typ, `TENANT` und `RECORD` keines
+ * dieser beiden Felder. Andere Kombinationen weist der Konstruktor mit [IllegalArgumentException] ab.
  */
 data class Resource(
     val kind: ResourceKind,
@@ -49,6 +49,12 @@ data class Resource(
 ) {
     init {
         require((kind in TYPED_KINDS) == (typeId != null)) { "allein TENANT und RECORD führen keinen Typ" }
+        when (kind) {
+            ResourceKind.OBJECT -> requireNotNull(objectId) { "OBJECT verlangt eine Objektkennung" }
+            ResourceKind.NEW -> Unit
+            ResourceKind.ALL_OF_TYPE, ResourceKind.ANY_OF_TYPE, ResourceKind.TENANT, ResourceKind.RECORD ->
+                require(objectId == null) { "Diese Ressourcenart führt keine Objektkennung" }
+        }
     }
 
     private companion object {

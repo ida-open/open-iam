@@ -177,7 +177,7 @@ class AuditSourceAndTargetChangesTest {
     }
 
     /**
-     * Die getrennten Puffer für Ein- und Ausgabe gelten so im Code; die Stelle nennt die 32 Bytes des Suchwerts.
+     * Der Suchwert hält eine eigene Kopie der Bytes und gibt nach außen eine Kopie zurück.
      *
      * @spec SPEC-366 Nr. 3 e)
      */
@@ -188,6 +188,7 @@ class AuditSourceAndTargetChangesTest {
         val searchValue = AuditAccountSearchValue(input)
         val draft = inventory.copy(accountRef = searchValue)
         input.fill(0)
+        assertArrayEquals(expected, searchValue.toByteArray())
         requireNotNull(draft.accountRef).toByteArray().fill(42)
 
         assertArrayEquals(expected, searchValue.toByteArray())
@@ -228,8 +229,7 @@ class AuditSourceAndTargetChangesTest {
     }
 
     /**
-     * Dass jeder andere Ausgang als `EXECUTED` und `REJECTED` abgewiesen wird, gilt so im Code; Nr. 3 c) nennt
-     * allein `REJECTED`.
+     * Jeder geprüfte Entwurf erlaubt `EXECUTED` oder die Abweisung mit `REJECTED` und einem Grund.
      *
      * @spec SPEC-366 Nr. 3 c)
      */
@@ -348,8 +348,7 @@ class AuditSourceAndTargetChangesTest {
     }
 
     /**
-     * Dass `actor` der ausgeführten Freigabe nicht der Systemkontext ist, gilt so im Code; die Stelle nennt den
-     * bestätigenden Principal als `confirmedBy`.
+     * Die Freigabe durch den Systemakteur lässt sich allein als Abweisung erfassen.
      *
      * @spec SPEC-483 Nr. 9 b) und d)
      */

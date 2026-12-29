@@ -646,12 +646,24 @@ Die Referenzfälle prüfen Rollen, Modell- und Zielstände im gebundenen Lesesta
 die Zugriffslesesicht im unregistrierten Profil und beide Modellpakete des Messprofils
 mit produktiver Kandidatenprüfung. · seit slice-469
 
+## Prüfungen der Port-Module
+
+In `blf-api` prüfen die Fälle die Kombinationen aus Typ und Objekt je Ressourcenart, Textformen der
+Laufzeiteingaben und der Vorschau, die Gleichheit von `CauseSet`, die Namen und Standardmeldungen der
+Fehlercodes und die Paketbindung eines Auftrags aus einer Aktivierung. Die Audit-Fälle prüfen Freigabekennungen
+je Rückführungsphase, Systemakteure bei Verweisentfernung und Kontofreigabe, die Kopien des Suchwerts und
+die zulässigen Ausgänge der Quellen-, Bestands- und Zielaktionen.
+
 ## Testbindung der Java-Nutzbarkeit von `open-iam-api`
 
 Ein Java-Fall liest jedes öffentliche Interface aus dem Klassenverzeichnis oder Archiv des Hauptquellsatzes von
 `open-iam-api` und prüft jede Operation, die es selbst deklariert: keine `@JvmInline` Value Class in Parameter, Rückgabe
 oder Typargument, kein von Kotlin veränderter Name und kein `suspend` (`SPEC-104`). Gestellte Kotlin-Interfaces des
 Testquellsatzes geben je Zweig der Prüfung eine Gegenprobe. · seit slice-440
+
+Die Prüfung der Voreinstellungen liest für dieselben Interfaces die Hilfsmethoden mit dem Suffix `$default`
+am Interface und in `DefaultImpls`, soweit vorhanden. Eine Operation mit voreingestelltem Parameter im
+Testquellsatz belegt die Erkennung (`SPEC-341` Nr. 10).
 
 ## Grenze
 
