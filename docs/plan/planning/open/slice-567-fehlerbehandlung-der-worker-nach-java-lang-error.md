@@ -224,7 +224,7 @@ mit ihnen [slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-u
 nennt in §3 `ProcessKernel.kt`, `ProcessClaimPlanner.kt`, `ProcessWorker.kt`, `RecalculationRunner.kt`,
 `OrderProcessor.kt` oder die Basiskomposition (Ort: die Pläne in `in-progress/`), namentlich
 [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
-[slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md).
+[slice-788](../in-progress/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md).
 [slice-745](../done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) und
 [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) halten den Start nicht an. Das
 [Planreview](../../../reviews/2026-12-25-slice-567-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
