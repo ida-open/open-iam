@@ -66,7 +66,8 @@ zusätzlich eine Änderung des Lastenhefts.
 - Umzug auf die Bibliothek — [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) übernimmt
   die Reihenfolge und die Zellen.
 - Keine Prüfung des Mandanten während eines laufenden Versuchs —
-  [slice-788](../in-progress/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md). Hier beginnt
+  [slice-788](../in-progress/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md).
+  Hier beginnt
   allein keine Übernahme im gesperrten Mandanten; das verlangt `SPEC-301` Nr. 6 a) schon.
 - Keine Reihenfolge der Ereignisse und Paare in den Relationswegen von `blf-engine` —
   [slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (RE-1).
@@ -399,7 +400,8 @@ kein Deadlock auf. Das kostet Durchsatz, die Werte stehen unten.
     dazu zum roten Lauf [Hintergrundlauf ändert den
     Testaufbau](../observations/BEO-ALL/hintergrundlauf-aendert-den-testaufbau/evidence/slice-785.md).
 - **Folge-Slices:** keiner neu.
-  - [slice-788](../in-progress/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) trägt die Sperre
+  - [slice-788](../in-progress/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md)
+    trägt die Sperre
     des Mandanten während eines Versuchs und wiederholt P9.
   - [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) übernimmt Sperrfolge und Zellen.
   - Zu F-1 entscheidet der Architect, F-6 wartet auf den Betrieb; beide stehen in
@@ -448,7 +450,8 @@ ist kein Nachweis zu [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-per
 oder [LH-QA-06](../../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung);
 diesen führt die Messung nach `SPEC-203`.
 [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) und
-[slice-788](../in-progress/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) wiederholen P9.
+[slice-788](../in-progress/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md)
+wiederholen P9.
 
 ### Läufe
 

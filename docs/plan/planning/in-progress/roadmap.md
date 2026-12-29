@@ -22,8 +22,8 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 In Arbeit sind
 [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md),
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
-[slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md),
-[slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) und
+[slice-738](slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md),
+[slice-740](slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) und
 [slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) in wave-004-kern.
 
 
@@ -180,7 +180,8 @@ Parallele Sessions:
   [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) in `done/`, weil er die
   Zustandsmaschine aus `open-iam-provisioning` in `blf-provisioning` zieht.
   [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
-  [slice-788](../in-progress/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) (`wave-004-kern`)
+  [slice-788](../in-progress/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md)
+  (`wave-004-kern`)
   laufen davor. BLF hängt von keinem IAM-Modul ab (`SPEC-674` Nr. 1).
 - Jede Session beansprucht einen Slice durch den `git mv` auf `main` und nennt in `Verantwortlich:` ihren Zweig.
 - Eine Änderung an einem Port nach M2 ist ein eigener Slice, der den Signaturstand und die betroffenen Adapter nennt.

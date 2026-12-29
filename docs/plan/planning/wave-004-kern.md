@@ -676,7 +676,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     nicht.
   - Sperrfolge der Provisionierung:
     [slice-785](done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) →
-    [slice-788](in-progress/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md), dieser auch nach
+    [slice-788](in-progress/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md),
+    dieser auch nach
     der Freigabe von Lastenheft 0.136.0. Beide vor slice-660 (`wave-016-fachdomaenenunabhaengiges-blf`) und nicht neben
     slice-777, slice-785 möglichst davor; slice-297 wartet auf keinen von beiden.
   - Module austragen: slice-296 →
