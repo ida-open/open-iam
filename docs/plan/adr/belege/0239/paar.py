@@ -1,0 +1,268 @@
+"""Lokale Messprobe für zwei eigene, frisch angelegte Worktrees. Keine Closure."""
+import hashlib
+import signal
+import json
+import os
+import subprocess as sp
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from budget import GIB, EMBEDDED, KEYCLOAK, capacity, demand, reserve
+
+root = Path.cwd()
+out = Path(sys.argv[1]).resolve()
+out.mkdir(mode=0o700, parents=True, exist_ok=True)
+trees = [root.parent / ("adr239-" + letter) for letter in "ab"]
+targets = {"e": ("e2e-embedded", EMBEDDED), "k": ("keycloak-e2e-embedded", KEYCLOAK)}
+host = Path("/sys/fs/cgroup")
+state = Path(os.environ["XDG_RUNTIME_DIR"]) / "adr239-host"
+state.mkdir(mode=0o700, exist_ok=True)
+reserve_cpu = 200
+reserve_ram = 2 * GIB
+
+
+def call(*args, cwd=None):
+    return sp.check_output(args, cwd=cwd, text=True, timeout=30).strip()
+
+
+def log(*fields):
+    print(time.strftime("%FT%T%z"), *fields, flush=True)
+
+
+def check_paths(paths):
+    if len(set(p.resolve() for p in paths)) != len(paths):
+        raise ValueError("geteilte Ablage")
+
+
+def independent(left, right):
+    if left.intersection(right):
+        raise RuntimeError("Geteilte Ressource")
+
+
+def negative():
+    for kind in ("volume", "network", "port", "container"):
+        try:
+            independent({kind + ":1"}, {kind + ":1"})
+        except RuntimeError:
+            continue
+        raise AssertionError(kind)
+    try:
+        check_paths([trees[0], trees[0] / "."])
+    except ValueError:
+        log("PASS Kollisionen: Worktree, Volume, Netz, Port, Container")
+        return
+    raise AssertionError("Worktree")
+
+
+def objects(kind, project):
+    args = {"container": ["ps", "-aq"], "volume": ["volume", "ls", "-q"],
+            "network": ["network", "ls", "-q"]}[kind]
+    return set(call("docker", *args, "--filter", "label=com.docker.compose.project=" + project).split())
+
+
+def metrics(path):
+    stat = dict(line.split() for line in (path / "cpu.stat").read_text().splitlines())
+    events = dict(line.split() for line in (path / "memory.events").read_text().splitlines())
+    return [int((path / "memory.peak").read_text()), int(stat["usage_usec"]),
+            int(stat["throttled_usec"]), int(events["oom_kill"])]
+
+
+def results(tree, label, project):
+    cases = []
+    for report in sorted((tree / "build/e2e/embedded").glob("*/lauf.tsv")):
+        fields = dict(line.split("\t", 1) for line in report.read_text().splitlines())
+        if fields["target"] != targets[label[0]][0]:
+            continue
+        assert fields["commit"] == commit and fields["sauber"] in ("ja", "yes")
+        assert fields["exit"] == "0" and fields["runId"] in project
+        for xml in report.parent.glob("junit/TEST-*.xml"):
+            for case in ET.parse(xml).iter("testcase"):
+                outcome = [e.tag for e in case if e.tag in ("failure", "error", "skipped")]
+                cases.append([report.parent.name, case.attrib["classname"], case.attrib["name"], outcome])
+    assert cases and not any(row[-1] for row in cases)
+    data = json.dumps(sorted(cases), ensure_ascii=False).encode()
+    (out / (label + ".json")).write_bytes(data)
+    log(label, "Fälle", len(cases), hashlib.sha256(data).hexdigest())
+
+
+class Run:
+    def __init__(self, label, tree):
+        self.label = label
+        self.tree = tree
+        self.target, self.parts = targets[label[0]]
+        self.unit = "adr239-" + label + "-" + str(os.getpid())
+        self.started = time.monotonic()
+        self.ports = set()
+        self.projects = set()
+        self.resources = set()
+        self.samples = {}
+        self.finished = False
+        self.aborted = False
+        self.path = None
+        self.base = ""
+        self.seen = set()
+        self.tmp = out / (label + "-tmp")
+        self.tmp.mkdir(mode=0o700)
+        assert call("git", "rev-parse", "HEAD", cwd=tree) == commit
+        assert not call("git", "status", "--porcelain", "--", ".", ":(exclude)stempel", cwd=tree)
+        cpu, ram, available = capacity()
+        budget = (cpu - reserve_cpu, ram - reserve_ram)
+        log(label, "Kapazität", cpu, ram, available, "Budget", budget, "Bedarf", demand(self.parts))
+        if not reserve(state, self.unit, self.parts, budget, available - reserve_ram):
+            raise RuntimeError("Budget belegt")
+        self.file = (out / (label + ".log")).open("w")
+        self.proc = sp.Popen(["systemd-run", "--user", "--scope", "-q", "--unit=" + self.unit,
+                              "-p", "CPUQuota=300%", "-p", "MemoryMax=3G", "-p", "MemorySwapMax=0",
+                              "timeout", "-k", "30s", "3600", "make", self.target], cwd=tree,
+                             start_new_session=True, stdout=self.file, stderr=sp.STDOUT, env=dict(os.environ, TMPDIR=str(self.tmp)))
+
+    def observe(self):
+        if self.path is None:
+            cg = call("systemctl", "--user", "show", self.unit + ".scope", "-p", "ControlGroup", "--value")
+            if not cg:
+                return
+            self.path = host / cg.lstrip("/")
+            assert int((self.path / "memory.max").read_text()) == self.parts[0][1]
+            quota, period = map(int, (self.path / "cpu.max").read_text().split())
+            assert quota * 100 == period * self.parts[0][0]
+            log(self.label, "Scope", cg, quota, period, "MemoryMax", self.parts[0][1])
+        if (self.path / "memory.peak").exists():
+            self.samples["scope"] = metrics(self.path)
+        base = self.tree / "build/e2e/embedded"
+        for report in base.glob("*/lauf.tsv"):
+            fields = dict(line.split("\t", 1) for line in report.read_text().splitlines() if "\t" in line)
+            if fields.get("target") == self.target and "runId" in fields:
+                if fields["runId"] in self.seen:
+                    continue
+                self.seen.add(fields["runId"])
+                self.base = fields["runId"]
+                self.projects.add(self.base)
+        if not self.base and time.monotonic() - self.started > 120:
+            raise RuntimeError("Kein Laufbeleg")
+        if not self.base:
+            return
+        names = call("docker", "ps", "-a", "--format", "{{.ID}} {{.Names}}").splitlines()
+        total = [*self.parts[0]]
+        for row in names:
+            cid, name = row.split()
+            if not any(name.startswith(p + "-") for p in self.projects):
+                continue
+            fmt = ('{{.Id}} {{.State.Pid}} {{.HostConfig.NanoCpus}} {{.HostConfig.Memory}} '
+                   '{{index .Config.Labels "com.docker.compose.project"}} {{.State.OOMKilled}}')
+            try:
+                ident, pid, nano, mem, project, oom = call("docker", "inspect", "-f", fmt, cid).split()
+            except sp.CalledProcessError:
+                continue
+            assert oom == "false" and int(nano) > 0 and int(mem) > 0
+            self.projects.add(project)
+            if ident not in self.resources:
+                self.resources.add(ident)
+                log(self.label, "Container", name, nano, mem)
+            total[0] += int(nano) // 10000000
+            total[1] += int(mem)
+            self.resources.add("container:" + ident)
+            if pid == "0":
+                continue
+            path = host / Path("/proc", pid, "cgroup").read_text().strip().split("::")[1].lstrip("/")
+            assert self.path not in path.parents
+            if (path / "memory.peak").exists():
+                self.samples[name] = metrics(path)
+        assert all(t <= b for t, b in zip(total, demand(self.parts))), total
+        for p in self.projects:
+            for kind in ("volume", "network"):
+                self.resources.update(kind + ":" + s for s in objects(kind, p))
+        for line in call("docker", "ps", "--format", "{{.Names}} {{.Ports}}").splitlines():
+            if any(line.startswith(p + "-") for p in self.projects):
+                self.ports.update(s.split("->")[0] for s in line.split() if "->" in s)
+        self.resources.update("port:" + p for p in self.ports)
+
+    def stop(self):
+        self.aborted = True
+        # Nur die eigene Aufrufkette abbrechen. Die EXIT-Falle räumt das Compose-Projekt auf.
+        os.killpg(self.proc.pid, signal.SIGINT)
+
+    def finish(self):
+        code = self.proc.wait(timeout=45)
+        self.file.close()
+        log(self.label, "Exit", code, "Sekunden", round(time.monotonic() - self.started),
+            "Abbruch", self.aborted, "Timeout", code == 124, "Projekte", sorted(self.projects))
+        log(self.label, "Messung", self.samples)
+        for project in self.projects:
+            for kind in ("container", "network", "volume"):
+                if objects(kind, project):
+                    raise RuntimeError("Reservierung bleibt bestehen: " + project + " " + kind)
+        reserve(state, self.unit, [], None, None, release=True)
+        self.finished = True
+        if self.aborted:
+            assert code != 0
+        else:
+            assert code == 0 and "scope" in self.samples
+            assert all(sample[-1] == 0 for sample in self.samples.values())
+            results(self.tree, self.label, self.seen)
+
+
+def run(labels):
+    active = []
+    running = sp.run(["pgrep", "-ax", "make"], capture_output=True, text=True)
+    other = []
+    for row in running.stdout.splitlines():
+        pid, cmd = row.split(" ", 1)
+        if cmd != "make e2e-embedded" or Path("/proc", pid, "cwd").resolve() != root.parent / "open-iam-739":
+            raise RuntimeError("Anderer Lauf aktiv: " + row)
+        group = Path("/proc", pid, "cgroup").read_text().strip().split("::")[1]
+        limit = int((host / group.lstrip("/") / "memory.max").read_text())
+        other.extend([(300, limit)] + EMBEDDED[1:])
+        log("Begleitlauf", pid, demand(other))
+    if running.returncode not in (0, 1):
+        raise RuntimeError("Prozessprüfung fehlgeschlagen")
+    pair = [part for label in labels for part in targets[label[0]][1]]
+    cpu, ram, available = capacity()
+    if not admit_pair(pair + other, cpu, ram, available):
+        log("WARTEN", demand(pair), "verfügbar", cpu, ram, available)
+        raise SystemExit(75)
+    try:
+        for i, label in enumerate(labels):
+            active.append(Run(label, trees[i]))
+        while not all(job.finished for job in active):
+            time.sleep(3)
+            for job in active:
+                if job.finished:
+                    continue
+                if job.proc.poll() is not None:
+                    job.finish()
+                else:
+                    try:
+                        job.observe()
+                    except FileNotFoundError:
+                        continue
+            if len(active) == 2:
+                left, right = active
+                independent(left.resources, right.resources)
+                if right.label.endswith("abort") and not right.aborted and not left.finished:
+                    if all(j.ports and any(s.startswith("volume:") for s in j.resources) for j in active):
+                        log("Abbruch bei getrennten Ports, Netzen und Volumes", left.resources, right.resources)
+                        right.stop()
+    finally:
+        for job in active:
+            if not job.finished and job.proc.poll() is None:
+                job.stop()
+        for job in active:
+            if not job.finished and job.aborted:
+                job.finish()
+
+
+def admit_pair(parts, cpu, ram, available):
+    need_cpu, need_ram = demand(parts)
+    return need_cpu <= cpu - reserve_cpu and need_ram <= min(ram, available) - reserve_ram
+
+
+if __name__ == "__main__":
+    commit = call("git", "rev-parse", "HEAD", cwd=trees[0])
+    log("Commit", commit)
+    negative()
+    for sub in ("", ".cache-gradle", "build"):
+        check_paths([p / sub for p in trees])
+    for group in sys.argv[2:]:
+        run(group.split(","))

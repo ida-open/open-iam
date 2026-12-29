@@ -110,6 +110,10 @@ Bei Wechsel des Rechners, geänderten CPU- oder RAM-Grenzen, neuen Diensten oder
 das Profil neu prüfen. Bei gegenseitiger Beeinflussung, Speicherabbruch oder nur parallel auftretenden Zeitfehlern
 die betroffene Kombination bis zur erneuten erfolgreichen Prüfung seriell ausführen.
 
+## Belege
+
+[Paarversuch Embedded × Embedded](belege/0239/README.md) mit Startkontrollen, Fallabgleich und Abbruchprobe.
+
 ## Geschichte
 
 - 2026-12-28: Als Proposed vorgelegt und vom Betreiber angenommen. Die gemeinsame Prüfung mit dem Spec-Entwurf

@@ -28,6 +28,17 @@ class DecimalListEvaluationTest {
     private val ends = SchemaSnapshot("end", "", listOf(PropertyDefinition("amount", DataType.DECIMAL)), emptyList())
     private val read = Expr.Attr("amount", listOf("many"))
 
+    /** @spec SPEC-460 Nr. 7 c) Die Nachkommastellen des skalaren Zielattributs begrenzen die Berechnung. */
+    @Test
+    fun `der Einzelwert ueber scale fuehrt zu EVALUATION_ERROR`() {
+        val writer = component(8, 2)
+        val valid = ObjectValue.Decimal(BigDecimal("1.23"))
+        val invalid = ObjectValue.Decimal(BigDecimal("1.231"))
+        val accepted = writer.calculatedChange(root, mapOf("amount" to valid))
+        assertEquals(valid, accepted?.properties?.get("amount"))
+        assertEvaluationError { writer.calculatedChange(root, mapOf("amount" to invalid)) }
+    }
+
     @Test
     fun `berechnete Elemente prüfen Vor- und Nachkommastellen ohne Rundung`() {
         val standard = component(4, 2)
@@ -123,7 +134,10 @@ class DecimalListEvaluationTest {
             "amounts", DataType.LIST, elementType = DataType.DECIMAL, decimal = DecimalDefinition(precision, scale),
             calculated = true, size = maxItems?.let { SizeDefinition(null, it) },
         )
-        val snapshot = SchemaSnapshot("root", "", listOf(attribute), emptyList())
+        val scalar = PropertyDefinition(
+            "amount", DataType.DECIMAL, decimal = DecimalDefinition(precision, scale), calculated = true,
+        )
+        val snapshot = SchemaSnapshot("root", "", listOf(attribute, scalar), emptyList())
         return ObjectComponent(
             InMemoryUnitOfWork(state), InMemoryObjects(state), OutboxEventWriter(InMemoryOutbox(state)),
             PermissionAuthorization(state), InMemoryAudit(state), StubCatalog(listOf(snapshot)), emptyList(),

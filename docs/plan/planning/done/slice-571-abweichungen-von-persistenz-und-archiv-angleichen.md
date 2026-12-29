@@ -343,7 +343,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) wartet
   nicht
   länger auf diesen Slice;
-  [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) wartet
+  [slice-446](../in-progress/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) wartet
   noch auf slice-448.
 - **Risiken aus §6:** zwei eingetreten und erledigt, zwei entfallen; die Ausgänge stehen dort.
 

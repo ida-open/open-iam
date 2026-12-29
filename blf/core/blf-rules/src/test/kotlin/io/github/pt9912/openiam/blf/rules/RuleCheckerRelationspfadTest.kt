@@ -141,7 +141,7 @@ class RuleCheckerRelationspfadTest {
         })
         val schemas = assetSnapshots + (protected.typeId to protected)
         assertRelatedRejection(relatedPackage(), ErrorCode.PROCESS_DEFINITION_INVALID,
-            "$.processes[0].steps[1].fields.properties.title.name", schemas)
+            "$.processes[0].steps[1].fields.properties.title", schemas)
     }
 
     private fun assertRelatedRejection(

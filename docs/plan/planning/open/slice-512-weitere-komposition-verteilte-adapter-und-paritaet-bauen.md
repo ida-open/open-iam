@@ -75,7 +75,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Eine weitere Komposition der Referenzanwendung mit Messaging-Adapter, Prozess-Adapter, Driving Adapter und
 Telemetrie läuft; die Konformitäts- und E2E-Suiten laufen gegen sie und die Basiskomposition mit Ergebnis-Diff.
 Die weitere Komposition übernimmt E2E-042 aus
-[slice-768](slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) und die zweite Ausführung von SEC-05 aus
+[slice-768](../done/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md)
+und die zweite Ausführung von SEC-05 aus
 [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
 
 **Herkunft:**
@@ -127,7 +128,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       zuvor entfernter abgelaufener Outbox-Zeile, entstehen die Aufträge aus den offenen Einträgen genau einmal.
       Die Werte sind neu berechnet und das Recht entfällt. Nach Consumerstart enden die späten Ereignisse mit
       `CAUSES_MISSING` ohne Prozessstart. Der Laufbericht enthält beide Ausgänge. Der Runner übernimmt das Format aus
-      [slice-768](slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) §3 unverändert:
+      [slice-768](../done/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) §3 unverändert:
       `scenario.schema.json`, `command` oder `fault` mit den dort genannten Aktionen und dieselbe Prüfung. Braucht ein
       weiteres Szenario mehr, ergänzt er Schema und Prüfung gemeinsam. Für SEC-05 bindet die weitere Komposition
       dieselben fünf Engine-Grenzen wie 290. Sie führt die dortigen Fixtures (a)–(f) nach SPEC-057 Anm. 1/2 aus und
@@ -205,7 +206,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-process-temporal/src/` | neu | Prozess-Adapter |
 | `blf/adapters/driven/blf-observability-otel/src/` | neu | Telemetrie |
 | `blf/adapters/driving/blf-spring-boot-starter/src/`, `blf-micronaut/src/` | neu | Driving Adapter |
-| `tests/e2e/` | update | Weitere Fixtures im Format aus [slice-768](slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) |
+| `tests/e2e/` | update | Weitere Fixtures im Format aus [slice-768](../done/slice-768-nachholen-nach-verspaetetem-ereignis-am-kern-belegen.md) |
 | `referenzanwendung/src/`, `repo.mk` | update | Weitere Komposition und ihre Targets, `distributed`-Runner für E2E-042 und die SEC-05-Fälle aus 290. |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
@@ -263,9 +264,10 @@ und schreibt nicht in Datenhaltung, Broker oder Engine.
 
 **Verteilter Lauf übernommen am 2026-12-23:** Diese Szenarien verlangt die Spezifikation in beiden Kompositionen; in
 der Basiskomposition tragen sie die genannten Slices, in der weiteren dieser: `SEC-53` (n) bis (p)
-([slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md)), `REG-E2E-003`, `-004` und
-`-007` ([slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md)), `REG-E2E-005` und `-006`
-([slice-646](../in-progress/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md)), `REG-E2E-014`
+([slice-644](../done/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md)),
+`REG-E2E-003`, `-004` und
+`-007` ([slice-645](../done/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md)), `REG-E2E-005` und `-006`
+([slice-646](../done/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md)), `REG-E2E-014`
 ([slice-706](slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md)), `POL-E2E-046`
 ([slice-647](slice-647-gleichzeitige-aenderungen-zum-eigenen-vorteil-in-zielen.md)), `E2E-066`
 ([slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md);
@@ -280,7 +282,7 @@ Dazu kommen: `E2E-001`, `-006`, `-021` und `-036`
 und `-013` ([slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md)), `SUBJ-E2E-001`
 ([slice-713](slice-713-zielobjekte-aus-anwendungstypen-bauen.md)), `REG-E2E-020`
 ([slice-736](../in-progress/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md)) und `POL-E2E-033`
-([slice-737](slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md), P3 in slice-296).
+([slice-737](../done/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md), P3 in slice-296).
 
 Außerdem wiederholt dieser Slice die Szenarien aus
 [slice-751](slice-751-schema-vergleich-und-policy-grundfaelle-im-e2e-belegen.md) bis

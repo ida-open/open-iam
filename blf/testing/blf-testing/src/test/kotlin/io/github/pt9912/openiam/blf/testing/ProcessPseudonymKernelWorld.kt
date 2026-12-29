@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.PackageLockAuthority
+import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
@@ -26,7 +27,9 @@ import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.PublicationParticipation
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.RegularPublication
+import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -67,6 +70,7 @@ internal class ProcessPseudonymKernelWorld(
     maxAttempts: Int = 8,
     transactionAttempts: Int = ProcessKernel.TRANSACTION_MAX_ATTEMPTS,
     checking: Boolean = true,
+    private val compare: PolicyDataSource? = null,
 ) {
     /** Konflikt an der Siegelzeile, am Suchschlüssel, am vorgesehenen Token, gewöhnlicher Konflikt, nichts. */
     enum class Event { SEAL, LOOKUP, TOKEN, PLAIN, NONE }
@@ -107,7 +111,9 @@ internal class ProcessPseudonymKernelWorld(
             tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>,
             fieldProvenance: List<ProcessFieldProvenance>,
         ): PreparedProcessCommand {
-            prepared += (fields.getValue("properties.$attribute") as TypedValue.Text).value
+            if ("properties.$attribute" in fields) {
+                prepared += (fields.getValue("properties.$attribute") as TypedValue.Text).value
+            }
             event = script.removeFirstOrNull() ?: Event.NONE
             when (event) {
                 Event.SEAL -> world.pseudonyms.rows.hiddenSealReads = 1
@@ -160,24 +166,31 @@ internal class ProcessPseudonymKernelWorld(
     private val instance: ProcessExecutionRef by lazy { started() }
     private val order: UUID by lazy {
         world.component.create(acting, ObjectCreation("auftrag", ORDER, texts(
-            "target" to target.toString(), "wert" to first, "note" to "",
+            "target" to target.toString(), "wert" to first, "note" to "", *comparisonFields(),
         ))).objectId
     }
     private var first = "erster"
+
+    private fun comparisonFields() = if (compare == null) emptyArray() else arrayOf("secret" to "gleich")
+
+    fun note() = fixture.state.objects.getValue(Triple(TENANT, ORDER, order)).properties.getValue("note")
+    fun noteVersion() = fixture.state.objects.getValue(Triple(TENANT, ORDER, order)).version
 
     init {
         fixture.declareProperties(ORDER, listOf(
             PropertyDefinition("target", DataType.UUID), PropertyDefinition("wert", DataType.TEXT),
             PropertyDefinition("note", DataType.TEXT),
+            PropertyDefinition("secret", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
         ))
+        if (compare != null) fixture.declareRelation(RelationDeclaration("partner", ORDER, ORDER, max = 1))
         target = world.create("title" to "ziel", "pin" to "vorher")
         val declarations = ProcessDeclarations.of(listOf(update, end))
         val catalog = PackageCatalog(listOf(ORDER, ACCOUNT).map { checkNotNull(fixture.snapshot(it)) }, declarations)
         val evaluation = ProcessStepEvaluation(
-            RuleStands(catalog, declarations), fixture.storage, MemoryRelationStore(null), MemoryStandCauseStore(),
+            RuleStands(catalog, declarations), fixture.storage, MemoryRelationStore(null), MemoryStandCauseStore(), compare,
         )
         kernel = ProcessKernel(
-            work, MemoryTenantRegistry(null), records, catalog, evaluation, listOf(update, end),
+            evaluation.withViews(work), MemoryTenantRegistry(null), records, catalog, evaluation, listOf(update, end),
             ProcessStepAudit(fixture.audit), { now }, transactionAttempts = transactionAttempts,
             ledger = DefaultCommandLedger(fixture.commands, { now }), counters = counters,
             commandModes = ProcessCommandModes { tx, tenantId, type, fields ->
@@ -189,7 +202,7 @@ internal class ProcessPseudonymKernelWorld(
             ),
             state = { LifecycleState.READY },
         )
-        catalog.activate(TENANT, paket(attribute, maxAttempts))
+        catalog.activate(TENANT, paket(attribute, maxAttempts, compare != null))
         val content = catalog.active.getValue(TENANT).single()
         fixture.inTenant(TENANT) { tx ->
             MemoryTenantRegistry(null).insert(tx, Tenant(TENANT, TenantState.ACTIVE, 1, Instant.EPOCH))
@@ -216,11 +229,22 @@ internal class ProcessPseudonymKernelWorld(
     fun foreign(value: String) {
         val version = fixture.state.objects.getValue(Triple(TENANT, ORDER, order)).version
         world.component.update(other,
-            ObjectUpdate("fremd-${++commands}", ORDER, order, version, texts("wert" to value)))
+            ObjectUpdate("fremd-${++commands}", ORDER, order, version, texts("wert" to value,
+                *if (compare != null) arrayOf("secret" to value) else emptyArray())))
     }
 
     private fun started(): ProcessExecutionRef {
         val id = order
+        if (compare != null) {
+            val partner = world.component.create(acting, ObjectCreation("partner", ORDER, texts(
+                "target" to target.toString(), "wert" to first, "note" to "", "secret" to "partner",
+            ))).objectId
+            fixture.inTenant(TENANT) { tx ->
+                val edge = RelationInstance(TENANT, UUID(0, 9), "partner", id, partner, 1)
+                val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("iss", "partner")))
+                MemoryRelationStore(null).insert(tx, TENANT, edge, causes)
+            }
+        }
         val event = fixture.state.outbox.single { it.aggregateId == id }
         fixture.inTenant(TENANT) { tx ->
             kernel.start(tx, TENANT, OutboxEntry(event.eventId, event.aggregateId, now, event.type, event.key,
@@ -272,13 +296,21 @@ internal class ProcessPseudonymKernelWorld(
 
         private fun attribute(name: String) = """{"op":"attr","source":"resource","name":"$name"}"""
 
-        private fun paket(attribute: String, maxAttempts: Int) = """
+        private val COMPARISON = """{"stepId":"merke","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT",
+            "fields":{"typeId":{"op":"literal","type":"TEXT","value":"$ORDER"},
+              "objectId":${attribute("\$id")},"properties":{"note":{"op":"if","args":[{"op":"eq","args":[
+                ${attribute("secret")},{"op":"attr","source":"resource","name":"secret","path":["partner"]}]},
+                {"op":"literal","type":"TEXT","value":"gleich"},{"op":"literal","type":"TEXT","value":"anders"}]}}}},"""
+
+        private fun paket(attribute: String, maxAttempts: Int, compare: Boolean) = """
             {"formatVersion":"1","packageId":"$PACKAGE","version":"1","schemaRefs":["$ACCOUNT","$ORDER"],"rules":[],
              "processes":[{"id":"pflegen","retryPolicy":{"maxAttempts":"$maxAttempts"},
                "trigger":{"eventType":"ObjectChanged.v2","typeId":"$ORDER","change":"CREATED"},
-               "steps":[{"stepId":"setzen","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+               "steps":[${if (compare) COMPARISON else ""}
+                 {"stepId":"setzen","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
                    "typeId":{"op":"literal","type":"TEXT","value":"$ACCOUNT"},
-                   "objectId":${attribute("target")},"properties":{"$attribute":${attribute("wert")}}}},
+                   "objectId":${attribute("target")},"properties":{
+                     "$attribute":${attribute(if (compare) "note" else "wert")}}}},
                  {"stepId":"beenden","type":"APPLY_COMMAND","commandType":"END_ASSIGNMENT","fields":{
                    "assignmentId":{"op":"literal","type":"UUID","value":"${UUID(0, 7)}"}}}]}]}
         """.trimIndent()

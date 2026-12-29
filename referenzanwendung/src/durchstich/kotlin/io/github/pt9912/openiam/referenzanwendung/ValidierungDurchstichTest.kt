@@ -44,7 +44,10 @@ class ValidierungDurchstichTest {
 
     /**
      * Objektteil von REG-E2E-013: zwei Pakete mit Validierungen, eines mit einem berechneten Attribut, das
-     * Berechtigungsmodell und ein neuer Stand eines Pakets.
+     * Berechtigungsmodell und ein neuer Stand eines Pakets. Das Löschen des
+     * Ziels der Führungsbeziehung ist der eigene Fall von slice-460.
+     *
+     * @spec REG-E2E-006 zwei Validierungen und Beziehung an der Quelle
      *
      * @spec SPEC-461 Nr. 3 a), b) und e)
      * @spec SPEC-123 Ausgewertete Regeln a) bis c)

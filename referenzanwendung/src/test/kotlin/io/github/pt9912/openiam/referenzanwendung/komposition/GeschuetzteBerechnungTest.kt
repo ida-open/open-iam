@@ -8,10 +8,14 @@ import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectVersionEvent
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
+import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.Relation
 import io.github.pt9912.openiam.iam.types.access.AccessTypeModule
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPolicyDataSource
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
@@ -35,6 +39,7 @@ import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchemaFile
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
+import io.github.pt9912.openiam.blf.process.StepOutcome
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import java.security.MessageDigest
 import java.time.Instant
@@ -159,6 +164,104 @@ class GeschuetzteBerechnungTest {
         }
     }
 
+    /**
+     * @spec SPEC-238 Nr. 1 a), d), e) Der Schritt wertet über dieselbe dekorierte Sicht mit und ohne Modell aus.
+     * @spec SPEC-457 Nr. 1 und 2
+     */
+    @Test
+    fun `Regel und Befehlsfeld lesen in der laufenden Komposition nur Formen lesbarer Schluessel`() {
+        keys.introduce(id, "k1", KeyPurpose.MAC, 256, now.minusSeconds(30))
+        keys.retire(id, "k1", now.minusSeconds(20))
+        keys.introduce(id, "k2", KeyPurpose.MAC, 256, now.minusSeconds(20))
+        var destroyed = false
+        val stock = object : PseudonymKeyProvider by keys {
+            override fun keys(tenantId: TenantId) = keys.keys(tenantId).map {
+                if (destroyed && it.keyId == "k1") it.copy(destroyedAt = now) else it
+            }
+        }
+        for (model in listOf(false, true)) {
+            for (step in listOf("rule", "field")) {
+                destroyed = true
+                process(model, stock, step, StepOutcome.FAILED)
+                destroyed = false
+                process(model, stock, step, StepOutcome.STEPPED)
+            }
+        }
+    }
+
+    private fun process(model: Boolean, stock: PseudonymKeyProvider, step: String, expected: StepOutcome) {
+        val modules = if (model) listOf(AccessTypeModule(), CalculationTypes) else listOf(CalculationTypes)
+        val registry = Basiskomposition.registry(modules, "referenzanwendung")
+        val db = installation(Referenzschema.registry(registry))
+        val data = PostgresPolicyDataSource(registry.snapshots)
+        val input = PolicyDataSource { tx, scope, restricted ->
+            object : PolicyReadView by data.view(tx, scope, restricted) {
+                override fun valueEqualityForms(
+                    typeId: String, objectId: UUID, attributeId: String, form: String,
+                ): List<EqualityForm> {
+                    seen += form
+                    return listOf(EqualityForm("k1", current))
+                }
+            }
+        }
+        Basiskomposition(
+            db::open, registry = registry, clock = Clock { now },
+            identityLookupKeys = ModulstartDatenbank.lookupKeys,
+            identityDeletionArchive = ModulstartDatenbank.archive(), identityMarkArchive = ModulstartDatenbank.archive(),
+            persistence = PersistenceSettings(connections = 1), pseudonymKeys = stock,
+            policyDataSource = { input },
+        ).use { app ->
+            app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+                app.tenants.insert(tx, Tenant(TenantId(tenant), TenantState.ACTIVE, 1, Instant.EPOCH))
+            }
+            app.allowlistPort.apply(TransactionScope.Tenant(id), freigabe.eintraege)
+            if (model) {
+                val stand = submit(app, tenant, Basiskomposition.zugangsmodell())
+                app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
+            }
+            val stand = submit(app, tenant, processPackage(step))
+            val local = seed(app, registry, token = false)
+            app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
+            app.unitOfWork.execute(TransactionScope.Tenant(id)) { tx ->
+                val body = """{"aggregateVersion":1,"correlationId":"prozess",
+                    "payload":{"typeId":"comparison","change":"CREATED"}}""".toByteArray()
+                app.processes.start(tx, id, OutboxEntry(
+                    UUID(0, 7), local, now, "ObjectChanged.v2", local.toString(), emptyMap(), null, body,
+                    HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(body)),
+                    CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()),
+                ))
+            }
+            seen.clear()
+            val claimed = app.processes.claim(id).single()
+            assertEquals(step, claimed.currentStep)
+            assertEquals(1L, claimed.stepAttempts)
+            assertEquals(expected, app.processes.step(claimed), "$step $expected $model")
+            val answer = app.unitOfWork.execute(TransactionScope.Tenant(id)) { tx ->
+                checkNotNull(PostgresRegisteredObjectStore(registry.snapshots).find(
+                    tx, id, "comparison", local, false,
+                ))
+            }
+            assertEquals(if (step == "field" && expected == StepOutcome.STEPPED) 2L else 1L, answer.version)
+            assertEquals(setOf(current), seen.toSet(), "$step $expected $model")
+            assertEquals(0, seen.size % 2, "$step $expected $model")
+        }
+    }
+
+    private fun processPackage(step: String): ByteArray {
+        val equal = """{"op":"eq","args":[{"op":"attr","source":"resource","name":"secret"},
+            {"op":"attr","source":"resource","name":"secret","path":["manager"]}]}"""
+        val rule = """{"ruleId":"probe","typeId":"comparison","when":$equal,
+            "effect":{"kind":"DECIDE","decision":"YES","explanation":"ok"}}"""
+        val action = if (step == "rule") """{"stepId":"rule","type":"EVALUATE_RULE","ruleId":"probe"}"""
+            else """{"stepId":"field","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+                "objectId":{"op":"attr","source":"resource","name":"${'$'}id"},
+                "typeId":{"op":"literal","type":"TEXT","value":"comparison"},"properties":{"answer":$equal}}}"""
+        return """{"formatVersion":"1","packageId":"probe","version":"1","schemaRefs":["comparison"],
+            "rules":[$rule],"processes":[{"id":"test","retryPolicy":{"maxAttempts":"1"},
+            "trigger":{"eventType":"ObjectChanged.v2","typeId":"comparison","change":"CREATED"},
+            "steps":[$action]}]}""".toByteArray()
+    }
+
     private fun seed(app: Basiskomposition, registry: TypeRegistry, token: Boolean): UUID {
         val snapshot = checkNotNull(registry.snapshot("comparison"))
         val local = UUID(0, 3)
@@ -172,6 +275,10 @@ class GeschuetzteBerechnungTest {
                     "secret" to PseudonymizedValue(form),
                 ))
                 objects.insert(tx, id, stored, emptyMap(), mapOf("secret" to cause, "\$id" to cause))
+                objects.record(tx, id, "comparison", objectId, 1, ObjectVersionProvenance(
+                    cause, ObjectVersionEvent(UUID(0, objectId.leastSignificantBits + 4), now, "prozess"),
+                    changedAttributeIds = setOf("secret"),
+                ))
             }
             app.relations.insert(tx, id, RelationInstance(id, UUID(0, 5), "manager", local, manager, 1), cause)
         }
@@ -213,6 +320,7 @@ private object TokenTypes : TypeModuleProvider {
 @Relation(id = "manager", target = "comparison", min = 0, max = 1)
 private data class Comparison(
     @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val secret: String?,
+    val answer: Boolean?,
     @Calculated val known: Boolean?,
 )
 
@@ -220,5 +328,6 @@ private data class Comparison(
 @Relation(id = "manager", target = "comparison", min = 0, max = 1)
 private data class TokenComparison(
     @Pseudonymized(PseudonymizationMode.TOKENIZED) val secret: String?,
+    val answer: Boolean?,
     @Calculated val known: Boolean?,
 )
