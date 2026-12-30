@@ -12,9 +12,12 @@ import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -26,6 +29,25 @@ import io.github.pt9912.openiam.blf.model.withoutStand
 import io.github.pt9912.openiam.blf.model.PseudonymConflict
 import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
 import java.util.UUID
+
+/**
+ * Prüft den Mandanten ohne Sperre vor der Wahl der Sperrart (SPEC-300 Nr. 3 e)).
+ * [readUnitOfWork] kann den Rechtezähler bereits beim Transaktionsbeginn sperren.
+ */
+fun <T> prepareObjectMutation(
+    tenantId: TenantId, tenants: TenantRegistry, unitOfWork: UnitOfWork, readUnitOfWork: UnitOfWork,
+    prepare: (Transaction) -> T,
+): T {
+    val scope = TransactionScope.Tenant(tenantId)
+    unitOfWork.execute(scope) { tx ->
+        when (tenants.find(tx, tenantId, LockMode.NONE)?.state) {
+            null, TenantState.DELETED -> throw BlfException(ErrorCode.TENANT_UNKNOWN)
+            TenantState.SUSPENDED, TenantState.DELETION_PENDING -> throw BlfException(ErrorCode.TENANT_SUSPENDED)
+            TenantState.ACTIVE -> Unit
+        }
+    }
+    return readUnitOfWork.execute(scope, prepare)
+}
 
 /** Transaktionsgrenze, Wiederholung und Abweisungs-Audit der Objekt- und Relationsports. */
 internal class ObjectTransactions(

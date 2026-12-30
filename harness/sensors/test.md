@@ -21,6 +21,12 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 ## Vertrag
 
+`ObjectMutationPreparationTest` prüft die Vorbereitung eines Objektbefehls an zwei Zugängen zum selben
+Speicher. Die Vorprüfung liest den Mandantensatz ohne Sperre. Bei fehlendem, gelöschtem, gesperrtem
+oder zur Löschung vorgemerktem Mandanten prüft der Fall den Fehlercode und dass der Lesezugang
+geschlossen bleibt. Bei aktivem Mandanten läuft der Leseauftrag nach Abschluss der Vorprüfung in
+einer eigenen Transaktion. Nach einer Sperre prüft der nächste Aufruf den Mandanten erneut.
+
 `RuleGraphCalculationPreviewTest` prüft die Stände bei Abbruch der Vorschau. Die Fälle der Vorteileprüfung
 prüfen, wann das Modell in der Antwort steht und welche Angaben das Ereignis des Befehls übernimmt.
 `PendingValueRightsTest` prüft Lesefehler nach der ersten Rechnung und Ausnahmen im Regelaufruf.
