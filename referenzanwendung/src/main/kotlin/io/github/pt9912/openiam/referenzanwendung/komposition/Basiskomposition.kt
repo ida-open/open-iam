@@ -499,6 +499,7 @@ class Basiskomposition(
     private val evaluation = ProcessStepEvaluation(
         stands, objectStore, relations, standCauses, policySources.evaluation,
         clearForms = equalityForms?.let { QueryForms(it::ruleForms) },
+        restricted = identity?.dormancy,
     )
     /**
      * Prozesskern für Instanzanlage und Hintergrundarbeit im lokalen und im Brokerbetrieb, mit den Befehlen der
@@ -701,7 +702,7 @@ class Basiskomposition(
         readUnitOfWork = rightsReads,
         modelAttributeChecks = modelPolicyBound,
         rightsMutation = protectedMutations,
-        validations = evaluation.validations(identity?.dormancy),
+        validations = evaluation.validations(),
     )
 
     private val archiveDeletionReplay = ArchiveDeletionReplay(checkNotNull(identityDeletionArchive), objects,
@@ -922,9 +923,6 @@ class Basiskomposition(
     }
     val provisioningWork: IamBackgroundWorkPort get() =
         orderProcessor?.admittedWhen(initialized) ?: missingProvisioning()
-
-    private fun missingProvisioning(): Nothing =
-        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "open-iam-provisioning")
 
     /** Worker der Provisionierungsaufträge für alle Mandanten (`ALL_TENANTS`). */
     fun provisioningWorker() = ProvisioningWorker(provisioningWork)
@@ -1231,6 +1229,9 @@ private fun requirePseudonymizationStart(
     PseudonymKeyWork.validateInterval(pseudonymKeyCheckInterval)
     PseudonymKeyWork.validateBatchSize(pseudonymRekeyBatchSize)
 }
+
+private fun missingProvisioning(): Nothing =
+    throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "open-iam-provisioning")
 
 private fun requireProvisioningStart(registered: Set<String>, provisioningEnabled: Boolean, assignmentBound: Boolean) {
     if (provisioningEnabled && "DerivedEffectGuard" in ProvisioningInitializationPorts(registered).requiredPorts()) {

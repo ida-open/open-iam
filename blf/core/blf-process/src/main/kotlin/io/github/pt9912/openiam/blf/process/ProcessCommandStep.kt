@@ -16,7 +16,6 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
-import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.RecordQuery
@@ -92,7 +91,6 @@ internal class ProcessCommandStep(
     private val audit: AuditWriter,
     private val clock: Clock,
     private val evaluate: (Transaction, ProcessInstance, ProcessDefinition, Step) -> BoundStepInputs,
-    private val context: (ProcessInstance, Step) -> ProcessCommandContext,
     private val insert: InstanceInsert,
 ) {
     /** Ausgang der Standwahl ([Gewaehlt]); ohne Standwahl und beim Replay `null`. */
@@ -131,13 +129,10 @@ internal class ProcessCommandStep(
     ): CommandResult {
         val current = continuation.current
         val definition = continuation.definition
-        val stands = ProcessStandwahl.taken(definition, current).branchCauses(definition) +
-            evaluated.reads.contributions(current.results)
-        val context = context(current, definition.step(current.currentStep))
-        return handler.execute(
-            continuation.tx, context.copy(causes = ProcessStandwahl.union(current.causes, stands)),
-            evaluated.inputs.values,
-        )
+        val path = ProcessStandwahl.taken(definition, current)
+        val stands = path.branchCauses(definition) + evaluated.reads.contributions(current.results)
+        val context = commandContext(continuation, path.results, ProcessStandwahl.union(current.causes, stands))
+        return handler.execute(continuation.tx, context, evaluated.inputs.values)
     }
 
     private fun applyPrepared(
@@ -191,7 +186,7 @@ internal class ProcessCommandStep(
             return pathChange(continuation, wahl, chosen, reason, held)
         }
         val prepared = try {
-            stepSource { prepare(tx, current, step, chosen, held, handler) }
+            stepSource { prepare(continuation, step, chosen, held, handler) }
         } catch (source: StepSourceFailure) {
             val rejected = source.failure as? CommandRejected
             val fallback = chosen.kind == ProcessDecisionBasis.Candidate.N &&
@@ -205,7 +200,7 @@ internal class ProcessCommandStep(
             if (chosen.path != wahl.gelaufen.path) {
                 return pathChange(continuation, wahl, chosen, reason, held)
             }
-            stepSource { prepare(tx, current, step, chosen, held, handler) }
+            stepSource { prepare(continuation, step, chosen, held, handler) }
         }
         checkEnding(step, prepared.outcome == CommandResult.Outcome.APPLIED, held)
         val recording = stepSource { wahl.recording?.prepare(chosen, key.commandId) }
@@ -318,20 +313,18 @@ internal class ProcessCommandStep(
     }
 
     private fun prepare(
-        tx: Transaction,
-        current: ProcessInstance,
+        continuation: ContinueProcess,
         step: Step.ApplyCommand,
         chosen: CheckedProcessCandidate,
         held: CounterMode,
         handler: ProcessCandidateCommandHandler,
     ): PreparedProcessCommand {
+        val tx = continuation.tx
+        val current = continuation.current
         chosen.requireBinding(tx, current, step.stepId)
         val values = checkNotNull(chosen.values)
         checkMode(tx, current, step, values, held)
-        val context = context(current, step).copy(
-            causes = chosen.causes,
-            decisionId = chosen.results.lastOrNull()?.decisionId,
-        )
+        val context = commandContext(continuation, chosen.results, chosen.causes)
         return handler.prepare(tx, context, values, chosen.fieldProvenance)
     }
 

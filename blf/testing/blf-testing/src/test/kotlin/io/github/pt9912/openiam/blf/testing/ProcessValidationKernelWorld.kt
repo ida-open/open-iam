@@ -57,6 +57,7 @@ import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDeterminations
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicyData
+import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.process.ProcessCommandModes
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.process.ProcessStepAudit
@@ -83,6 +84,7 @@ internal class ProcessValidationKernelWorld(
     private val kind: Kind, private vararg val rules: String, maxAttempts: Int = 3,
     private val trigger: Trigger = Trigger.OBJECT, private val only: String? = null,
     private val protectedValue: Boolean = false, private val setSecret: Boolean = false,
+    private val action: Condition? = null,
 ) {
     /** Der Befehl schreibt `name` des Artikels bzw. seine Leitung; [verdict] liest den so geschriebenen Namen. */
     enum class Kind(val verdict: String) {
@@ -95,6 +97,8 @@ internal class ProcessValidationKernelWorld(
 
     /** `ObjectChanged.v2` mit Standwahl; `RelationChanged.v2` ohne sie, der Befehl läuft über `execute`. */
     enum class Trigger { OBJECT, RELATION }
+
+    enum class Condition { NAME, MISSING, ALWAYS }
 
     /** Code des Rechtevergleichs für die Änderung, die den genannten Namen schreibt, und ihre Handelnden. */
     var judge: (String?, List<ActorRecord>) -> ErrorCode? = { _, _ -> null }
@@ -184,7 +188,7 @@ internal class ProcessValidationKernelWorld(
         if (protectedValue) fixture.declareRelation(RelationDeclaration("peer", ARTICLE, ARTICLE, max = 1))
         fixture.declareProperties(UNIT, listOf(text))
         fixture.declareProperties(ORDER, listOf(text, PropertyDefinition("target", DataType.UUID),
-            PropertyDefinition("unit", DataType.UUID)))
+            PropertyDefinition("unit", DataType.UUID), PropertyDefinition("missing", DataType.BOOLEAN)))
         fixture.declareRelation(RelationDeclaration(DEPARTMENT, ARTICLE, UNIT, max = 1))
         fixture.declareRelation(RelationDeclaration(LEAD, ARTICLE, UNIT, max = 1))
         fixture.declareRelation(RelationDeclaration(MARK, ORDER, UNIT))
@@ -279,6 +283,17 @@ internal class ProcessValidationKernelWorld(
             (fields.getValue("correlation_id") as TypedValue.Text).value)
     }
 
+    /** Ändert den Auftrag nach dem Regelschritt. */
+    fun reorder(value: String) = change(ORDER, order, "name" to TypedValue.Text(value))
+
+    /** Fachdaten und Nebenwirkungen außerhalb der Instanz. */
+    fun snapshot() = with(fixture.state) {
+        listOf(objects.toMap(), relations.toMap(), jobs.toMap(), outbox.toList(), audit.toList(), recorded())
+    }
+
+    fun results() = (JsonReader.read((row().getValue("results") as RecordValue.Json).value) as List<*>)
+        .map { it as Map<*, *> }
+
     /** Die Person [by] gibt der Abteilung den Namen [name]. */
     fun rename(name: String, by: String = "fremd") =
         change(UNIT, department, "name" to TypedValue.Text(name), by = person(by))
@@ -350,6 +365,7 @@ internal class ProcessValidationKernelWorld(
             Trigger.OBJECT -> """{"eventType":"ObjectChanged.v2","typeId":"$ORDER","change":"CREATED"}"""
             Trigger.RELATION -> """{"eventType":"RelationChanged.v2","relationTypeId":"$MARK"}"""
         }
+        if (action != null) return actionProcess(event, command, maxAttempts, action)
         val rule = if (only == null) "" else """{"ruleId":"weg","typeId":"$ORDER",
             "when":{"op":"eq","args":[${attribute("name")},${text(only)}]},
             "effect":{"kind":"DECIDE","decision":"JA","explanation":"Weg"}}"""
@@ -360,6 +376,25 @@ internal class ProcessValidationKernelWorld(
               "steps":[$branch{"stepId":"setzen","type":"APPLY_COMMAND",$command},
                 {"stepId":"beenden","type":"APPLY_COMMAND","commandType":"END_ASSIGNMENT","fields":{
                   "assignmentId":{"op":"literal","type":"UUID","value":"${UUID(0, 7)}"}}}]}]}"""
+    }
+
+    private fun actionProcess(event: String, command: String, attempts: Int, condition: Condition): String {
+        val whenPart = when (condition) {
+            Condition.NAME -> """"when":{"op":"ne","args":[${attribute("name")},${text("nein")}]},"""
+            Condition.MISSING -> """"when":${attribute("missing")},"""
+            Condition.ALWAYS -> ""
+        }
+        return """{"formatVersion":"1","packageId":"$PACKAGE","version":"1","schemaRefs":["$ARTICLE","$ORDER"],
+          "rules":[{"ruleId":"send","typeId":"$ORDER",$whenPart"effect":{"kind":"REQUEST_ACTION","action":"Send"}},
+             {"ruleId":"skip","typeId":"$ORDER","when":{"op":"eq","args":[${attribute("name")},${text("nie")}]},
+              "effect":{"kind":"DECIDE","decision":"SKIP","explanation":"Nicht senden"}}],
+          "processes":[{"id":"pflegen","retryPolicy":{"maxAttempts":"$attempts"},"trigger":$event,
+            "steps":[{"stepId":"zuerst","type":"EVALUATE_RULE","ruleId":"send"},
+                     {"stepId":"auch","type":"EVALUATE_RULE","ruleId":"skip"},
+                     {"stepId":"weg","type":"BRANCH","on":"zuerst","then":"setzen","otherwise":"zusatz"},
+                     {"stepId":"zusatz","type":"EVALUATE_RULE","ruleId":"skip"},
+                     {"stepId":"setzen","type":"APPLY_COMMAND",$command},
+                     {"stepId":"danach","type":"EVALUATE_RULE","ruleId":"send"}]}]}"""
     }
 
     companion object {

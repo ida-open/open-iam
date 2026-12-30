@@ -102,7 +102,7 @@ class GuardStandPostgresTest {
                 PostgresStandCauseStore(test.objects).unite(tx, test.tenant, key, author(owner))
             }
             val step = ProcessCommandContext(test.tenant, ProcessRef("paket", "fuehren", "1.0.0"), UUID.randomUUID(),
-                "anlegen", "anlegen", null, author("operator"), UUID.randomUUID().toString())
+                "anlegen", "anlegen", null, author("operator"), UUID.randomUUID().toString(), emptyList())
             val result = test.app.unitOfWork.execute(test.scope) { tx ->
                 PostgresCounterStore().lock(tx, test.tenant, CounterKey.Rights, CounterMode.EXCLUSIVE)
                 test.app.boundProcessCommand("CREATE_OBJECT").execute(tx, step, mapOf(
@@ -172,7 +172,7 @@ class GuardStandPostgresTest {
     private fun execute(test: MutationRightsFixture, snapshot: Boolean, backend: CompletableFuture<Int>? = null) {
         val step = ProcessCommandContext(
             test.tenant, ProcessRef("paket", "fuehren", "1.0.0"), UUID.randomUUID(), "setzen", "setzen", null,
-            author("operator"), UUID.randomUUID().toString(),
+            author("operator"), UUID.randomUUID().toString(), emptyList(),
         )
         val port = test.app.boundUpdateCommand()
         val connections = {

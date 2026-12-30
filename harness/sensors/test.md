@@ -7,6 +7,17 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 ## Vertrag
 
+`RequestedActionTest` prüft Form, Typ und Zulassung der Regel im Prozess. `ProcessStepReadCausesTest` prüft
+`REQUEST_ACTION` über ruhende Beziehungen mit beiden Pfadsichten sowie die Grenzen für Schritte, Eingabebytes und
+Zeit je Durchlauf. Die Felder eines Befehls teilen das Eingabebudget. `ProcessRuleAuditTest` prüft die Verzweigung
+ohne Fachschreibung, die Zuordnung zur Instanz nach Standwahl und Wegwechsel sowie jede Abweisung. Das Audit
+der Objekt-, Relations- und Rollenbefehle prüfen auch die Handlerfälle, darunter der Wächter mit eigener Aktion.
+`ProcessCommandStepTest` prüft die Abbildung eines vorgegebenen Resultats ohne Entscheidung an `commandContext`.
+`ProcessUndeterminedAttributeTest` prüft am Handler die erneute Auswertung des Ereignisstands beim Entzug nach
+einer unbestimmten Lesung am gesperrten Stand. `ProcessOriginalPseudonymTest` prüft die Aktion beim Vergleich
+auf O über einen Schlüsselwechsel, bei Schlüsselausfall und bei ruhender Beziehung. Der wirksame Befehl
+nennt die Entscheidung von O im Audit. · seit slice-303
+
 `IssuerRejectionTest` prüft die Grenze je Aussteller, die Sammelarbeit, die Sperre vor der Uhr,
 die Fälligkeit unter der Sperre, Gruppengröße, Rückrollen, Konfliktgrenze, Fehlerlog und Metrik nach dem Commit.
 `IssuerRejectionWindowTest` prüft Rücksprünge vor den Fensterbeginn, innere Extremwerte des Überhangs und die

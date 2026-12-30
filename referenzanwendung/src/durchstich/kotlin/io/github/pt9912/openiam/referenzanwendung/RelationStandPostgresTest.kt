@@ -237,7 +237,7 @@ class RelationStandPostgresTest {
     ) {
         PostgresCounterStore().lock(tx, tenant, CounterKey.Rights, CounterMode.EXCLUSIVE)
         val step = ProcessCommandContext(tenant, ProcessRef("paket", "zuordnen", "1.0.0"), UUID.randomUUID(),
-            "ausfuehren", "zuordnen", null, CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(trigger)), UUID.randomUUID().toString())
+            "ausfuehren", "zuordnen", null, CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(trigger)), UUID.randomUUID().toString(), emptyList())
         val result = app.boundProcessCommand("CREATE_RELATION").execute(tx, step, mapOf(
             "relationTypeId" to TypedValue.Text(relation), "sourceId" to TypedValue.Text(source.toString()),
             "targetId" to TypedValue.Text(target.toString()),

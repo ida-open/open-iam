@@ -1299,7 +1299,7 @@ require(declarations.commands.map { it.commandType }.toSet().size == handlers.si
 }
 }
 data class ProcessRef(val packageId: String, val definitionId: String, val definitionVersion: String)
-data class ProcessCommandContext( val tenantId: TenantId, val process: ProcessRef, val instanceId: UUID, val stepId: String, val commandId: String, val decisionId: UUID?, val causes: CauseSet, val correlationId: String, )
+data class ProcessCommandContext( val tenantId: TenantId, val process: ProcessRef, val instanceId: UUID, val stepId: String, val commandId: String, val decisionId: UUID?, val causes: CauseSet, val correlationId: String, val evaluations: List<AuditEvaluation>, )
 data class CommandResult(val outcome: Outcome, val resourceId: UUID? = null) {
 enum class Outcome { APPLIED, NO_EFFECT }
 }

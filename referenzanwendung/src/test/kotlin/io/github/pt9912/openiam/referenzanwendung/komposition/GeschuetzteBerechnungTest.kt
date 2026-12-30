@@ -356,7 +356,7 @@ class GeschuetzteBerechnungTest {
         app.unitOfWork.execute(TransactionScope.Tenant(id)) { tx ->
             val handler = app.objectCommands().single { it.commandType == "UPDATE_OBJECT" }
             val command = ProcessCommandContext(id, ProcessRef("probe", "apply", "1"), UUID(0, 7),
-                "change", "change", null, CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()), "check")
+                "change", "change", null, CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()), "check", emptyList())
             handler.execute(tx, command, mapOf("typeId" to TypedValue.Text("comparison"),
                 "objectId" to TypedValue.Text(local.toString()), "properties.answer" to TypedValue.Bool(true)))
         }

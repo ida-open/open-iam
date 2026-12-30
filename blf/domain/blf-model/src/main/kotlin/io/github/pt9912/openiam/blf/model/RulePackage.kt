@@ -30,16 +30,21 @@ sealed interface Expr {
     data class Call(val op: String, val args: List<Expr>) : Expr
 }
 
-/** Wirkung einer Regel (SPEC-461); gelesen werden `SET_CALCULATED_ATTRIBUTE`, `REJECT` und `DECIDE`. */
+/** Wirkung einer Regel (SPEC-461). */
 sealed interface Effect {
     data class SetCalculated(val attributeId: String, val value: Expr) : Effect
 
     data class Reject(val code: String) : Effect
 
-    data class Decide(val decision: String, val explanation: String) : Effect
+    /** Die in einem Regelschritt zulässigen Wirkungen (SPEC-462 Nr. 3). */
+    sealed interface Decision : Effect
+
+    data class Decide(val decision: String, val explanation: String) : Decision
+
+    data class RequestAction(val action: String) : Decision
 }
 
-/** Regel; `condition` ist `when` (SPEC-461 Nr. 1), bei `DECIDE` und `REJECT`. */
+/** Regel; `condition` ist `when` (SPEC-461 Nr. 1), bei `DECIDE`, `REQUEST_ACTION` und `REJECT`. */
 data class Rule(val ruleId: String, val typeId: String, val effect: Effect, val condition: Expr? = null)
 
 /**
@@ -121,7 +126,7 @@ class ReadPackage(val content: RulePackage, val canonical: String, val digest: S
  * Prozessdefinitionen liest er nach SPEC-462 Nr. 1 bis 4 und 7 mit der Struktur nach Nr. 8; ein Verstoß darin trägt
  * `processDefinition`. Der gebundene Prozesskern liefert Ereignistypen und Befehlsfelder zur Prüfung (SPEC-457).
  *
- * Grenze: `segregationRules` und `policyModel`, die Wirkung `REQUEST_ACTION`, `when` außer bei `DECIDE` und `REJECT`,
+ * Grenze: `segregationRules` und `policyModel`, `when` bei `SET_CALCULATED_ATTRIBUTE`,
  * Literaltypen außerhalb der geschlossenen Menge, die Funktionen außer [OPERATIONS], der Schritt `INVOKE_ACTIVITY`
  * sowie Befehle außerhalb der Deklarationen oder mit `validFrom` oder `validTo` weisen das Lesen ab,
  * unter einem Auslöser `ObjectChanged.v2` auch ein Befehl, dessen Deklaration nicht `candidate` ist (SPEC-401 Nr. 3
@@ -255,8 +260,13 @@ object RulePackageReader {
         val kind = str(effect, "kind", effectPath)
         if (kind == "DECIDE") return decideRule(fields, effect, ruleId, typeId, path)
         if (kind == "REJECT") return rejectRule(fields, effect, ruleId, typeId, path)
-        if ("when" in fields) throw PackageFormatException("$path.when", "allein bei DECIDE und REJECT")
-        if (kind != "SET_CALCULATED_ATTRIBUTE") unsupportedEffect(kind, effectPath)
+        if (kind == "REQUEST_ACTION") return namedRule(ruleId) {
+            known(effect, setOf("kind", "action"), effectPath)
+            val action = str(effect, "action", effectPath).also { matches(it, CONSTANT, "$effectPath.action") }
+            Rule(ruleId, typeId, Effect.RequestAction(action), condition(fields, path))
+        }
+        if (kind != "SET_CALCULATED_ATTRIBUTE") throw PackageFormatException("$effectPath.kind", "unbekannte Wirkung")
+        if ("when" in fields) throw PackageFormatException("$path.when", "bei SET_CALCULATED_ATTRIBUTE")
         return setCalculatedRule(effect, ruleId, typeId, effectPath)
     }
 
@@ -309,13 +319,6 @@ object RulePackageReader {
             throw PackageFormatException("$effectPath.value", "tiefer als MAX_EXPRESSION_DEPTH")
         }
         return Rule(ruleId, typeId, Effect.SetCalculated(attributeId, value))
-    }
-
-    private fun unsupportedEffect(kind: String, effectPath: String): Nothing {
-        if (kind == "REQUEST_ACTION") {
-            throw PackageFormatException("$effectPath.kind", "$kind ist auf diesem Weg nicht unterstützt")
-        }
-        throw PackageFormatException("$effectPath.kind", "unbekannte Wirkung")
     }
 
     /**
@@ -819,6 +822,13 @@ object RulePackageReader {
     private fun matches(value: String, form: Regex, path: String) {
         if (!form.matches(value)) throw PackageFormatException(path, "hat nicht die verlangte Form")
     }
+}
+
+/** Eine abgewiesene Regel nennt neben dem Feldpfad auch ihre Kennung. */
+private inline fun namedRule(ruleId: String, read: () -> Rule): Rule = try {
+    read()
+} catch (failure: PackageFormatException) {
+    throw PackageFormatException(failure.path, "$ruleId: ${failure.reason}", operation = failure.operation)
 }
 
 /** Ein Verstoß in [block] liegt in einer Prozessdefinition. */

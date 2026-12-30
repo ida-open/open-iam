@@ -118,6 +118,7 @@ internal class ProcessCommandChecks(
     fun rejectionTarget(context: ProcessCommandContext, action: String, typeId: String, objectId: UUID?) =
         ObjectRejectionTarget(
             context.tenantId, PROCESS_ACTOR, context.correlationId, clock, effectIds, action, typeId, objectId,
+            EvaluatedStands(context.evaluations),
         ) { processed(context, it, null) }
 
     /** Das Ereignis mit Paket, Fassung und `decisionId` der Instanz und dem Rechtevermerk der Prüfung. */

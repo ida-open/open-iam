@@ -76,33 +76,33 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Vergleich auf O:** Ein auf O ausgerechneter Wert wird mit den Formen seines Klartexts verglichen, ohne
+- [x] **Vergleich auf O:** Ein auf O ausgerechneter Wert wird mit den Formen seines Klartexts verglichen, ohne
       Tresoreintrag; der Klartext einer gespeicherten Version nie (O2, O6, O14, O19 bis O23;
       A15 aus slice-780, falls slice-780 und slice-699 vorher in `done/` liegen).
-- [ ] **Ausfall:** Fallen die Formen aus, gibt es keine Wahl und keinen gezählten Versuch (O4).
+- [x] **Ausfall:** Fallen die Formen aus, gibt es keine Wahl und keinen gezählten Versuch (O4).
 
 ### Abnahme- und Closure-Pflichten
 
 - [ ] Der später integrierende Slice belegt den gemeinsamen Fall aus §3 und die Zusammenführung nach §4 in §7.
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
+- [x] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
       dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -264,24 +264,90 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Vergleich gespeicherter Eingaben liest je Wert Formen und kann die Standwahl verlangsamen — **Ausgang:** bei der
-  Closure.
+- **Weiter offen.** Die Standwahl liest Formen je verglichenem Wert. Wie viel Zeit das bei vielen
+  gespeicherten Eingaben kostet, bleibt
+  [ungemessen](../observations/BEO-ALL/aufwand-der-formen-je-wert-ungemessen/evidence/slice-787.md).
 
 ## 7. Closure-Notiz
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
-§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
-formulieren — sonst zählt das Register zwei Namen getrennt) ·
-`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
-Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
-wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
-Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
-diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
-aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
-(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
-übernimmt).
+**Ergebnis am 30.12.2026.** Auf der Ereignisgrundlage O unterscheidet `evaluatedAttributes` an
+`CandidateSubject` und `RecordedFieldInputs` die errechneten Werte von gespeichertem Klartext.
+O2 weist gespeicherten Klartext am geschützten Feld ab. O6 vergleicht auch zwei Schreibweisen desselben
+Werts über einen Schlüsselwechsel. O19 erkennt einen errechneten Wert ohne Tresoreintrag als vorhanden und
+sich selbst gleich. O21 erhält die Herkunft bei erneuter Auswertung. O20 und O23 belegen die Wahl zwischen
+Version, gespeicherten Eingaben und offener Position. O4 wartet bei Ausfall der Formen oder verspäteter
+Schlüsselliste ohne Wahl und ohne gezählten Versuch. Nach Freigabe endet die Rolle einmal. Das bestätigt
+die [Validierung](../../../reviews/2026-12-30-slice-787-validierung.md) für den Bedarf des Betriebs.
+O14 belegt den Entzug trotz nachträglich angeglichener Karte und den unveränderten Tresor beim Vergleich.
 
-Entsteht bei der Closure.
+**Befunde.** Die [Nachschau](../../../reviews/2026-12-30-slice-787-nachschau.md) bestätigt die
+[Korrekturen](../../../reviews/2026-12-30-slice-787-korrekturen.md) zu F-1 bis F-3 des
+[Reviews](../../../reviews/2026-12-30-slice-787-review.md). Die Frist für `keys` gilt auch ohne Policy.
+O20 b schließt den Vergleich für ein fremdes Schreibziel aus. O22 prüft auch die allein zur Suche
+ermittelten Formen. Die [Verifikation](../../../reviews/2026-12-30-slice-787-verifikation.md)
+ordnet die Fälle und Mutationen den Lieferpunkten zu. Die
+[Nachverifikation](../../../reviews/2026-12-30-slice-787-nachverifikation.md) schließt V-1 zu O19 nach
+[getrennten Gegenproben](../../../reviews/2026-12-30-slice-787-gegenproben.md) und bestätigt beide Lieferpunkte.
+
+**Lerneintrag für den Steering Loop.** Bei einer Folge von Operatoren muss jede Mutation die Prüfung des
+betroffenen Operators erreichen. O19 brach beim Selbstvergleich schon an `eq` ab. Erst der getrennte
+Ersatz des errechneten Werts durch `null` für `exists` und für `isNull` zeigt am jeweiligen Operator
+`RUNNING` statt `COMPLETED`. Das Protokoll nennt den Operator, an dem die Prüfung scheitert.
+
+**Zusammenführung und Pflichten.** Der [Abgleich](../../../reviews/2026-12-30-slice-787-zusammenfuehrung.md)
+mit den Slices 448, 740 und 788 bestätigt am Hauptkonstruktor die Übergabe desselben Tresors an den
+Vergleich und den Tresorlauf sowie die Weitergabe der Unterbrechung. Der Regelvergleich nutzt `ruleForms`,
+die Auswahl `forms`. Der gemeinsame Fall R3/O6 und die Gegenproben zur Standwahl mit Audit sind gemäß
+§4 beim später integrierenden [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
+§§3 und 4 fällig. A15 liegt bei [slice-780](../open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md).
+Weder dieser Slice noch [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)
+ist abgeschlossen.
+
+**Register.** Die [Welle](../wave-004-kern.md) prüft die drei Paarungen und wägt T3 nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) erneut ab. Die beiden ersten Klassen der
+Liste erreichen mit diesem Slice je drei Belege für den Steering Loop.
+
+- [Zieltyp und Kennung](../observations/BEO-ALL/schluessel-ohne-dimension-des-datenmodells/evidence/slice-787.md)
+- [Länge der Sensorzelle](../observations/BEO-ALL/sensorzelle-nach-merge-zu-lang/evidence/slice-787.md)
+- [Frist des Schlüsselabrufs](../observations/BEO-ALL/frist-deckt-nur-einen-teil-des-weges/evidence/slice-787.md)
+- [Ermittelte Suchformen](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-787.md)
+- [Erreichter Operator](../observations/BEO-ALL/fall-rot-an-anderer-stelle/evidence/slice-787.md)
+- [Leseaufwand](../observations/BEO-ALL/aufwand-der-formen-je-wert-ungemessen/evidence/slice-787.md)
+- [Laufdauer](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-787.md)
+
+**Prüfläufe.** Der Zusatzlauf von `make e2e-embedded` vor dem Review auf `d37eb7fc8` und die Wiederholung
+vor der Nachschau auf `a5b19b607` bestanden mit jeweils 419 Fällen und Exit 0. Auf `2a2c96fb6` endete
+`make -k docs-check-host test contract-test integration-test spec-abdeckung port-signaturen-check gates`
+mit Exit 0. Beide JDKs bestätigten 3958 Formen und je zehn Fälle in `ProcessOriginalPseudonymTest`.
+626 Vertragsfälle bestanden. Die [Matrix](../../../developer/spec-abdeckung.md) in `75016b1aa`
+nennt 4761 Fälle mit Kennung, 576 Festlegungen ohne Nachweis und keinen Befund.
+
+### E2E-Läufe der Closure
+
+| Target | Stand | Exit | Bestanden | Wartezeit ab Anfrage | Laufzeit | RAM samt Diensten |
+|---|---|---|---|---|---|---|
+| `make keycloak-e2e-embedded` | `75016b1aa` | 0 | 15 von 15 | 0,154 s | 191 s | 6,5 GiB |
+| `make e2e-embedded` | `75016b1aa` | 0 | 434 von 434 | 0,232 s | 1685 s | 6 GiB |
+
+Die Läufe starteten nacheinander um 06:07:48 und 06:11:00 MEZ. Der Rechner hatte 20 logische CPUs und
+nach 2 GiB Reserve 31.215.067.136 Byte gemeinsames RAM-Budget. Je Scope galten 300 % CPU und 3 GiB RAM,
+für PostgreSQL 200 % und 1 GiB, je Archiv 100 % und 512 MiB, für Keycloak 200 % und 1,5 GiB.
+CPU-Zeit und Drosselung im Scope betrugen 158,13 s und 5,29 s bei Keycloak, 689,43 s und 4,20 s bei
+Embedded. Die Läufe trennten Arbeitsbäume, Gradle-Ablagen, Compose-Projekte und Berichte gemäß
+[ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) und
+[ADR-0240](../../adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
+
+Bei beiden Starts lief `make e2e-embedded` für slice-636. Bei Keycloak lief zusätzlich
+`make -k test contract-test integration-test spec-abdeckung gates` für slice-795. Bei Embedded liefen
+für slice-303 die Probe `make test` und der gemeinsame Aufruf von `make port-signaturen-schreiben`,
+`make port-signaturen-check test process-proof-check contract-test spec-abdeckung` und
+`make integration-test docs-check-host solid-check`. Auch die Gates von slice-636 und slice-795 liefen
+zeitweise parallel zum Embedded-Lauf.
+
+Der nachfolgende Merge von `170e47c9a` in `96c557546` änderte gegenüber `75016b1aa` ausschließlich
+Markdown unter `docs/`. Damit gilt die Ausnahme in `SPEC-542` Anm. 10 Nr. 6 b). Auf `96c557546` endete
+`make docs-check-host integration-test stempel-check gates` mit Exit 0. Die Stempel von Archiv,
+PostgreSQL, Keycloak und beiden Generatoren sind gültig.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

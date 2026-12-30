@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditProcessSelection
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
@@ -10,6 +11,7 @@ import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.testing.ObjectPseudonymWorld.Companion.TENANT
 import io.github.pt9912.openiam.blf.testing.ProcessPseudonymKernelWorld.State
 import java.time.Instant
+import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -304,6 +306,66 @@ internal class ProcessOriginalPseudonymTest {
         }
     }
 
+    /**
+     * Die erste Schreibung setzt das Pseudonym aus dem Auftragswert. Dieser ist auf O und N verschieden.
+     * Das Konto auf N bringt eigenen Vorteil. Auf O schreibt der Befehl eine Notiz am Auftrag.
+     * Ruht der Pfad, bleibt der Treffer in beiden Fällen aus und beide Wege führen zur Notiz.
+     *
+     * @spec SPEC-238 Nr. 1 O6 auf der Ereignisgrundlage bei REQUEST_ACTION
+     * @spec SPEC-401 Nr. 3 a), Nr. 4 d) und e) Entscheidung des wirksamen Wegs nach eigenem Vorteil
+     * @spec SPEC-123 Ausgewertete Regeln a) und b)
+     * @spec SPEC-340 Nr. 3 d) (3) Treffer nur in beiden Sichten
+     */
+    @Test
+    fun `nur die wirksame Aktion aus dem Vergleich auf O steht am Befehl`() {
+        for (dormant in listOf(false, true)) for (same in listOf(true, false)) {
+            val hit = same && !dormant
+            val partner = if (same) "cafe\u0301-ereignis" else NEW
+            val final = update("beenden", "note", literal("fertig"))
+            val rule = """{"kind":"REQUEST_ACTION","action":"Send"}"""
+            val file = content(call("eq", secret, remote), copy(), final, keep, rule, hit)
+            val original = OriginalPseudonymProcess(Pseudonymization.DETERMINISTIC, partner, null, file,
+                addedIdentity = false, dormant = dormant)
+            ProcessPseudonymKernelWorld("secret", original = original).apply {
+                order(OLD)
+                world.rotate(KeyPurpose.MAC, "mac-2")
+                foreign(NEW)
+                assertEquals("frage", advance().step)
+                assertTrue("inputs" in origin("secret"))
+                steps.advantage = { it.after?.properties?.get("title") == TypedValue.Text("bleibt") }
+                assertEquals(if (dormant) "beenden" else "behalten", advance().step)
+                val before = world.effects()
+                val first = decision()
+                assertEquals(!dormant && !same, first["matched"])
+                val seen = world.fixture.state.audit.size
+                fun later() = world.fixture.state.audit.drop(seen)
+                if (!dormant) {
+                    world.pseudonyms.keys.faults.fail(TENANT, "keys") { IllegalStateException(OLD) }
+                    assertEquals(State("behalten", "RUNNING", 0, 1), advance())
+                    assertEquals(before, world.effects())
+                    assertEquals(State("beenden", "RUNNING", 0), advance())
+                    assertEquals(listOf("PROCESS_STEP_SELECTION"), later().map { it.action })
+                    assertEquals(AuditProcessSelection.Reason.OWN_ADVANTAGE_FALLBACK, selections().last().first)
+                }
+                assertEquals("COMPLETED", advance().status)
+                assertEquals(TypedValue.Text("fertig"), note())
+                val result = decision()
+                assertEquals("O", (result["processBasis"] as Map<*, *>)["candidate"])
+                assertEquals(hit, result["matched"])
+                assertFalse(first["decisionId"] == result["decisionId"])
+                val decision = UUID.fromString(result["decisionId"] as String)
+                val event = later().single { it.action == "OBJECT_UPDATE" }
+                assertEquals(decision, event.decisionId)
+                assertEquals(listOf(AuditEvaluation("pflege", "1", decision, if (hit) listOf("test") else emptyList())),
+                    event.evaluations.orEmpty().filter { it.packageId == "pflege" })
+                noDisclosure()
+            }
+        }
+    }
+
+    private fun ProcessPseudonymKernelWorld.decision() =
+        (JsonReader.read(results()) as List<*>).single() as Map<*, *>
+
     private companion object {
         const val OLD = "café-ereignis"
         const val NEW = "spaeter-1642"
@@ -326,18 +388,25 @@ internal class ProcessOriginalPseudonymTest {
             ${if (id == "beenden") """"next":"END",""" else ""}"fields":{
             "typeId":${literal("auftrag")},"objectId":${attr("\$id")},"properties":{"$attribute":$value$extra}}}"""
 
-        fun content(condition: String, first: String, then: String, otherwise: String) =
-            """{"formatVersion":"1","packageId":"pflege","version":"1","schemaRefs":["account","auftrag"],
-            "rules":[{"ruleId":"test","typeId":"auftrag","when":$condition,
-              "effect":{"kind":"DECIDE","decision":"JA","explanation":"ok"}}],
-            "processes":[{"id":"pflegen","trigger":{"eventType":"ObjectChanged.v2","typeId":"auftrag","change":"CREATED"},
-            "steps":[$first,{"stepId":"frage","type":"EVALUATE_RULE","ruleId":"test"},
-              {"stepId":"weg","type":"BRANCH","on":"frage","then":"beenden",
-              "otherwise":"${if (otherwise.isEmpty()) "END" else "behalten"}"},$then${if (otherwise.isEmpty()) "" else ",$otherwise"}]}]}"""
+        fun content(
+            condition: String, first: String, then: String, otherwise: String,
+            effect: String = """{"kind":"DECIDE","decision":"JA","explanation":"ok"}""", finishOnMatch: Boolean = true,
+        ): String {
+            val alternative = if (otherwise.isEmpty()) "END" else "behalten"
+            val yes = if (finishOnMatch) "beenden" else alternative
+            val no = if (finishOnMatch) alternative else "beenden"
+            val tail = if (otherwise.isEmpty()) "" else ",$otherwise"
+            return """{"formatVersion":"1","packageId":"pflege","version":"1","schemaRefs":["account","auftrag"],
+              "rules":[{"ruleId":"test","typeId":"auftrag","when":$condition,"effect":$effect}],
+              "processes":[{"id":"pflegen",
+                "trigger":{"eventType":"ObjectChanged.v2","typeId":"auftrag","change":"CREATED"},
+                "steps":[$first,{"stepId":"frage","type":"EVALUATE_RULE","ruleId":"test"},
+                  {"stepId":"weg","type":"BRANCH","on":"frage","then":"$yes","otherwise":"$no"},$then$tail]}]}"""
+        }
     }
 }
 
 internal class OriginalPseudonymProcess(
     val mode: Pseudonymization, val peer: String, val initial: String?, val content: String,
-    val addedIdentity: Boolean = true,
+    val addedIdentity: Boolean = true, val dormant: Boolean = false,
 )

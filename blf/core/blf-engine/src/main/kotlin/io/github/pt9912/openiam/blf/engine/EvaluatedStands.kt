@@ -12,9 +12,10 @@ import io.github.pt9912.openiam.blf.api.Transaction
 
 /**
  * Die für einen Befehl bisher ausgewerteten Stände (SPEC-123, „Ausgewertete Regeln“): je Auswertung einer Validierung
- * ein Eintrag, je Berechtigungsmodell einer ohne Regeln. Ein Objekt gehört zu einem Durchlauf eines Befehls.
+ * und eines Regelschritts ein Eintrag, je Berechtigungsmodell einer ohne Regeln. Die Regelschritte stehen in
+ * Schrittfolge vor den Prüfungen desselben Paketstands.
  */
-internal class EvaluatedStands {
+internal class EvaluatedStands(private val decisions: List<AuditEvaluation> = emptyList()) {
     private val validations = mutableListOf<AuditEvaluation>()
     private val models = linkedSetOf<AuditEvaluation>()
 
@@ -27,7 +28,7 @@ internal class EvaluatedStands {
     }
 
     /** Aufsteigend nach Paket und Version, sonst in der Folge der Auswertung; `null` ohne Auswertung. */
-    fun entries(): List<AuditEvaluation>? = (validations + models)
+    fun entries(): List<AuditEvaluation>? = (decisions + validations + models)
         .sortedWith(compareBy({ it.packageId }, { it.rulePackageVersion })).takeIf { it.isNotEmpty() }
 
     /** Der Autorisierungsschritt [step], der das Modell jeder Entscheidung festhält, auch einer verneinten. */

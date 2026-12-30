@@ -34,6 +34,7 @@ import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymKeyState
 import io.github.pt9912.openiam.blf.api.Pseudonymization
+import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
 import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -236,6 +237,7 @@ internal class ProcessPseudonymKernelWorld(
                     calculatedForms += values.map { it.form }
                 }
             },
+            restricted = RestrictedRelationSource { _, _, links -> links.map { original?.dormant == true } },
         )
         kernel = ProcessKernel(
             evaluation.withViews(work), MemoryTenantRegistry(null), records, catalog, evaluation, handlers,
@@ -322,6 +324,8 @@ internal class ProcessPseudonymKernelWorld(
     }
 
     private fun row() = rows().single { it["follow_up_of"] == null }
+
+    fun results() = (row().getValue("results") as RecordValue.Json).value
 
     fun evidence() = (row().getValue("original_state") as RecordValue.Json).value
 

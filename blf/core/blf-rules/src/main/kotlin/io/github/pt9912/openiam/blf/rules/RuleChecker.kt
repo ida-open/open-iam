@@ -40,7 +40,7 @@ data class RuleDependency(
     val readPaths: Set<AttributeRead> = reads.map { AttributeRead(it.typeId, it.attributeId, emptyList()) }.toSet(),
 )
 
-/** Berechnungsgraph, geprüfte Lesewege von `REJECT` und `DECIDE` und die dezimalen Aufrufe nach [DecimalChoices]. */
+/** Berechnungsgraph, Lesewege von Validierung und Entscheidung und Dezimalaufrufe nach [DecimalChoices]. */
 class CheckedPackage(
     val graph: List<RuleDependency>,
     val decimalChoices: Set<Expr>,
@@ -51,9 +51,10 @@ class CheckedPackage(
 /**
  * Typprüfung eines Pakets gegen die Snapshots (SPEC-460 Nr. 5, SPEC-461 Nr. 2, SPEC-463 Nr. 1 b) und Nr. 5) und
  * Prüfung der Abhängigkeiten (SPEC-461 Nr. 2 a) und b)). Ein Verstoß ist [BlfException] mit `RULE_PACKAGE_REJECTED`
- * bzw. `RULE_CYCLE_DETECTED`; die Meldung nennt Paket, Regel und Ausdruckspfad, keinen Wert. Eine Regel `DECIDE` führt
- * ein `when` vom Typ `BOOLEAN` und steht nicht im Berechnungsgraphen (SPEC-461 Nr. 4). Eine Regel `REJECT`
- * hat einen nicht verwalteten Typ und liest keine berechneten Attribute (SPEC-461 Nr. 3 und Nr. 3 f)).
+ * bzw. `RULE_CYCLE_DETECTED`; die Meldung nennt Paket, Regel und Ausdruckspfad, keinen Wert. `DECIDE` und
+ * `REQUEST_ACTION` haben ein optionales `when` vom Typ `BOOLEAN` und stehen nicht im Berechnungsgraphen
+ * (SPEC-461 Nr. 4). Eine Regel `REJECT` hat einen nicht verwalteten Typ und liest keine berechneten
+ * Attribute (SPEC-461 Nr. 3 und Nr. 3 f)).
  *
  * Der Wert eines Attributs mit `pseudonymization` ungleich `NONE` steht in jedem Ausdruck allein in `exists`, `isNull`
  * und in `eq` bzw. `ne` mit demselben Attribut (SPEC-238 Nr. 1, SPEC-186 Nr. 5). Jeder Schritt eines Pfads zum
@@ -62,7 +63,7 @@ class CheckedPackage(
  * Prozessdefinitionen (SPEC-462 Nr. 2 bis 4, SPEC-005 Nr. 2): Ein am Auslöser genannter Typ gehört zu
  * `schemaRefs`. Bei `RelationChanged.v2` gilt der Quelltyp der Relationsart. Steht der Typ nicht fest, führt die
  * Definition kein `EVALUATE_RULE`, und kein Feld liest `resource` (Nr. 2 b)). Die Komposition nennt die
- * Ereignistypen der eingebundenen Module. `EVALUATE_RULE` nennt eine Regel `DECIDE`
+ * Ereignistypen der eingebundenen Module. `EVALUATE_RULE` nennt `DECIDE` oder `REQUEST_ACTION`
  * desselben Pakets zu diesem Typ, und jedes Feld eines Befehls
  * hat über das auslösende Objekt den Typ, den die `ProcessDeclarations` nennen. Bei `CREATE_OBJECT` und `UPDATE_OBJECT`
  * nennt `properties` allein nicht berechnete Attribute des Typs `typeId` mit passendem Typ (SPEC-401 Nr. 1 e)). Ein
@@ -103,7 +104,7 @@ object RuleChecker {
             if (rule.typeId !in pkg.schemaRefs) reject(pkg, rule.ruleId, "$path.typeId", "fehlt in schemaRefs")
             val snapshot = snapshots(rule.typeId) ?: reject(pkg, rule.ruleId, "$path.typeId", "kein registrierter Typ")
             when (val effect = rule.effect) {
-                is Effect.Decide -> {
+                is Effect.Decision -> {
                     rule.condition?.let { condition ->
                         val reads = linkedSetOf<AttributeRead>()
                         decisionReads[rule.ruleId] = reads
@@ -255,8 +256,8 @@ object RuleChecker {
             when (step) {
                 is Step.EvaluateRule -> {
                     val rule: Rule? = pkg.rules.firstOrNull { it.ruleId == step.ruleId }
-                    if (rule == null || rule.effect !is Effect.Decide || rule.typeId != snapshot?.typeId) {
-                        invalid("$stepPath.ruleId", "keine Regel DECIDE des Pakets zum Typ des Auslösers")
+                    if (rule == null || rule.effect !is Effect.Decision || rule.typeId != snapshot?.typeId) {
+                        invalid("$stepPath.ruleId", "keine Entscheidungsregel des Pakets zum Auslösertyp")
                     }
                 }
                 is Step.ApplyCommand -> {
