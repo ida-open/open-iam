@@ -45,20 +45,24 @@ die der Leser unmittelbar liest. `RecalculationRunner` zählt einen Durchlauf oh
 `ObservabilityPort`.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-642-plan-review.md)): Das Warten auf
-die Neuberechnung baut [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md), den letzten Ausgang eines
+die Neuberechnung baut [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
+den letzten Ausgang eines
 Auftrags speichert vorher [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md).
 Dieser Teil braucht keine und schließt die Sicherheitslücke zuerst: Niemand erhält eine Rolle aus eigener Angabe, auch
 ohne Warten.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Kein Warten und kein `RECALCULATION_PENDING` — [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md).
+- Kein Warten und kein `RECALCULATION_PENDING` —
+  [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md).
 - Kein eigener Wert berechneter Attribute auf O —
   [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), weil er die Quellmengen aus
-  [slice-581](../open/slice-581-quellmengen-berechneter-werte-fuehren.md) braucht. Der Schutz vor einer Rolle aus eigener Angabe
+  [slice-581](../open/slice-581-quellmengen-berechneter-werte-fuehren.md) braucht.
+  Der Schutz vor einer Rolle aus eigener Angabe
   hängt nicht daran und ist hier vollständig.
 - Keine Ausnahme nach zwei Unterschriften — die Auswahl nach `SPEC-402` Nr. 9 baut
-  [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md); die Zelle dazu steht dort.
+  [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md);
+  die Zelle dazu steht dort.
 
 ## 2. Definition of Done
 
@@ -281,7 +285,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bis [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) entscheidet ein Schritt mit dem alten Wert,
+- Bis [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md)
+  entscheidet ein Schritt mit dem alten Wert,
   wenn die Neuberechnung noch läuft. Ein Recht aus eigener Angabe entsteht nicht, ein Entzug kann ausbleiben —
   **Ausgang:** bei der Closure.
 

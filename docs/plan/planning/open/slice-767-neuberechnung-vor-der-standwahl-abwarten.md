@@ -41,7 +41,8 @@ einer Aktivierung noch aussteht, wartet er, statt mit dem alten Wert zu entschei
 Versuch.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-642-plan-review.md)): Teil B aus
-[slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), das die Urheber über berechnete Attribute und den
+[slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+das die Urheber über berechnete Attribute und den
 Zähler der Neuberechnung baut.
 
 **Ist, gelesen am 2026-12-25:** Die Wiederholung ohne Versuch mit wachsender Wartezeit, `stepDeferrals`, Zähler und

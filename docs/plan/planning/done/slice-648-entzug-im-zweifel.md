@@ -257,7 +257,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegt in
 `done/`; [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) ist erfüllt.
 Kein Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort:
-die Pläne in `in-progress/`), namentlich [slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+die Pläne in `in-progress/`), namentlich
+[slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-699](../done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) und
 [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md). Das
 [Planreview](../../../reviews/2026-12-25-slice-648-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach

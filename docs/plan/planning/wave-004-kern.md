@@ -824,7 +824,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-617](done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Danach
     [slice-651](done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md)
     ([ADR-0167](../adr/0167-ende-des-wartens-bei-fremder-aenderung.md)), dann nebeneinander:
-    slice-651, slice-633 und slice-582 → [slice-642](next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+    slice-651, slice-633 und slice-582 →
+    [slice-642](next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
     dieser auch nach slice-296 und slice-434. Nach 699 darf 642 gemäß §4 in A die interne
     Abfrage der aktiven Abhängigkeiten samt eigenen Unit-Fällen bauen. Die Abgrenzungen für die
     Basiskomposition, den Prozesskern und die neue Engine-Datei stehen in §4 von 799, 776 und 568.

@@ -313,7 +313,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bis [slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) entzieht der Schritt, statt eine
+- Bis [slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md)
+  entzieht der Schritt, statt eine
   Neuberechnung nach einer Aktivierung abzuwarten. Er nimmt damit höchstens eine Rolle, die der neue Wert erhielte —
   **Ausgang:** eingetreten als Grenze des gebauten Stands, übergeben an slice-642: Zelle W11 verlangt das Warten vor dem
   Entzug, am Befehl und am Regelschritt.
