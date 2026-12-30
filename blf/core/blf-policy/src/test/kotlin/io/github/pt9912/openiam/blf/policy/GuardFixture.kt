@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.policy
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorIdentities
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -85,7 +86,7 @@ internal class GuardWorld(
     val assignments = mutableMapOf<UUID, List<RoleAssignmentCandidate>>(
         IDENTITY to listOf(assignment(PERMISSION)), OTHER_IDENTITY to listOf(assignment(PERMISSION)),
     )
-    var preview: (PreviewSelection) -> PreviewResult = { PreviewResult.Values(emptyList(), 0) }
+    var preview: (PreviewSelection) -> PreviewResult = { PreviewResult.Values(emptyList(), 0, emptyList()) }
 
     /** Ist er gesetzt, wirft das Lesen eines Objekts durch die Sicht, was er liefert. */
     var failure: (() -> Throwable)? = null
@@ -303,3 +304,5 @@ internal object GuardFixture {
         IdentityMembershipChange(emptyList(), emptyList()), null, null,
     )
 }
+
+internal val guardModel = listOf(AuditEvaluation("model", "1", matchedRuleIds = emptyList()))

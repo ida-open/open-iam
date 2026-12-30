@@ -334,6 +334,55 @@ internal class ProcessOriginalStateRecordingTest : OriginalStateFixture() {
         assertEquals(causes(p1, p3), (choice.o.results.single().causes as ResultCauses.Known).causes)
     }
 
+    /** @spec SPEC-457 Nr. 6 c) bis e) Beide Träger melden dieselben unvollständigen oder falsch zugeordneten Bezüge. */
+    @Test
+    fun `auch uebereinstimmende Kandidatenangaben muessen zum Feld passen`() {
+        val result = """{"op":"result","stepId":"pruefen"}"""
+        val target = call("if", result, lit(subject.toString()), lit(OTHER.toString()))
+        steps = process(rule("pruefen"), assign("vergeben", target, lit(role.toString())))
+        for (fields in listOf(emptyMap(), mapOf("roleId" to listOf("pruefen")))) {
+            rows.clear()
+            versions.clear()
+            commands.clear()
+            val id = first("label" to "wert")
+            steps(id)
+            resultSteps = fields
+            assertEquals(StepOutcome.FAILED, stepAssign(id))
+            assertTrue(applied.isEmpty())
+        }
+    }
+
+    /**
+     * @spec SPEC-124 Eintrag eines übersprungenen Regelschritts ohne `matched`
+     * @spec SPEC-401 Nr. 4 a) (5) Fehlender oder fremder Eintrag beim Zurücklesen
+     */
+    @Test
+    fun `nur ein vorhandener Eintrag ohne Ergebnis erlaubt den Ersatzwert auf O`() {
+        val result = call("toText", """{"op":"result","stepId":"pruefen"}""")
+        steps = process(rule("pruefen"), update("schreiben", "label" to call("coalesce", result, lit("Ersatz"))), lesen)
+        conditions = mapOf("pruefen" to equal("enabled", "ja"))
+        fun prepared(value: OriginalValue): UUID {
+            rows.clear()
+            versions.clear()
+            commands.clear()
+            resultSteps = mapOf("properties.label" to listOf("pruefen"))
+            val id = first("label" to "0", "enabled" to "ja")
+            version(2, mapOf("label" to "0", "enabled" to "nein"), p3)
+            steps(id, 2)
+            assertEquals(inputs(OriginalInput.Result("pruefen", true)), entries(id).single().value)
+            storeEntries(id, entries(id).map { it.copy(value = value) })
+            resultSteps = emptyMap()
+            return id
+        }
+        assertEquals("Ersatz", onO(prepared(inputs(OriginalInput.Result("pruefen", null))), "gelesen"))
+        for (bad in listOf(inputs(), inputs(OriginalInput.Result("andere", true)))) {
+            val id = prepared(bad)
+            steps(id)
+            assertEquals(OriginalValue.Open, entries(id).last().value)
+            assertEquals(TypedValue.Text("false"), latest().properties["gelesen"])
+        }
+    }
+
     /**
      * Ein Feld aus Pfadwert, abwesender Position, früherem Eintrag und Regelergebnis. Alle vier stehen im Eintrag; O
      * ergibt danach denselben Wert aus ihnen, obwohl sich jede Quelle geändert hat. Die Regel trifft auf O zu und auf N
@@ -345,7 +394,8 @@ internal class ProcessOriginalStateRecordingTest : OriginalStateFixture() {
     @Test
     fun `der Eintrag nennt jede Art von Eingabe und ergibt denselben Wert erneut`() {
         steps = process(rule("pruefen"), update("schreiben", "kopie" to attr("source")),
-            update("zweiter", "label" to call("coalesce", attr("name", "einheit"), attr("fehlt"), attr("kopie"))), lesen)
+            update("zweiter", "label" to call("coalesce", attr("name", "einheit"), attr("fehlt"), attr("kopie"),
+                call("toText", """{"op":"result","stepId":"pruefen"}"""))), lesen)
         conditions = mapOf("pruefen" to equal("enabled", "ja"))
         resultSteps = mapOf("properties.label" to listOf("pruefen"))
         var unit = other(OTHER, 1)

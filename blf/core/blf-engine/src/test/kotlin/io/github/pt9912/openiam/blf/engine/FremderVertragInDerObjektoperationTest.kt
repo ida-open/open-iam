@@ -76,7 +76,7 @@ class FremderVertragInDerObjektoperationTest {
 
         override fun check(
             tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
-        ): RightsCheck = RightsCheck.Allow(setOf(0))
+        ): RightsCheck = RightsCheck.Allow(setOf(0), emptyList())
     }
     private val snapshot = SchemaSnapshot("note", "", listOf(PropertyDefinition("title", DataType.TEXT)), emptyList())
     private val catalog = CatalogView { snapshot.takeIf { schema -> schema.typeId == it } }

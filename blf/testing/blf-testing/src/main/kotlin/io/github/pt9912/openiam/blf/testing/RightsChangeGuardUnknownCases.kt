@@ -32,9 +32,9 @@ internal object RightsChangeGuardUnknownCases {
     private const val OPEN = "offen"
     private val h = ActorRecord("contract-issuer", "contract-h", identityH, identityH)
     private val restricted = h.copy(onlyBy = OnlyBy.Activation("contract-package"))
-    private val advantage = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
-    private val nobody = RightsCheck.Allow(emptySet())
-    private val onlyH = RightsCheck.Allow(setOf(0))
+    private val advantage = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
+    private val nobody = RightsCheck.Allow(emptySet(), emptyList())
+    private val onlyH = RightsCheck.Allow(setOf(0), emptyList())
 
     /** Eine Zeile des Falls: Eingang und das erwartete Ergebnis; ohne [expected] genügt jedes `Allow`. */
     private class Row(
@@ -85,7 +85,8 @@ internal object RightsChangeGuardUnknownCases {
             locks.acquire(tx, row.tenantId)
             guard.check(tx, guard.open(tx, row.tenantId), change(row), row.actors)
         }
-        val met = if (row.expected == null) actual is RightsCheck.Allow else actual == row.expected
+        val applied = row.unknown || row.actors.any { it.onlyBy == null }
+        val met = matches(actual, row.expected, row.tenantId, applied)
         return if (met) null else "(${row.letter}) liefert $actual, erwartet ${row.expected ?: "Allow"}"
     }
 

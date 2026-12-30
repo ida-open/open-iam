@@ -1,5 +1,10 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.RightsChangeHandle
+import io.github.pt9912.openiam.blf.api.RightsChangeGuard
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.IdentityMembershipChange
@@ -15,6 +20,7 @@ import io.github.pt9912.openiam.blf.api.RightsCheckContext
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ViewRelation
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicySystem
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -40,9 +46,33 @@ class ModelRightsGuardContractTest {
             listOf("PASS", "FAIL"), cases.map { it.verdict.name }, cases.joinToString("\n") { it.detail.orEmpty() },
         )
         assertEquals(
-            "RCG-CT-01 weicht ab: (f) liefert Reject(code=OWN_ADVANTAGE_REJECTED), erwartet Allow",
+            "RCG-CT-01 weicht ab: (f) liefert Reject(code=OWN_ADVANTAGE_REJECTED, evaluations=[AuditEvaluation(" +
+                "packageId=contract, rulePackageVersion=1, decisionId=null, matchedRuleIds=[])]), erwartet Allow",
             cases.last().detail,
         )
+    }
+
+    /**
+     * @spec SPEC-388 Nr. 1 a) Eigene Wächter dürfen Stände weglassen, ein nicht aktiver Stand ist falsch.
+     */
+    @Test
+    fun `ein eigener Waechter darf seine Staende weglassen aber keinen fremden Stand nennen`() {
+        fun run(entries: List<AuditEvaluation>) = RightsChangeGuardContract.run("eigener") {
+            val system = MemoryPolicySystem(null).rightsGuard()
+            val own = object : RightsChangeGuard by system.guard {
+                override fun check(
+                    tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
+                ): RightsCheck = when (val result = system.guard.check(tx, handle, change, actors)) {
+                    is RightsCheck.Allow -> result.copy(evaluations = entries)
+                    is RightsCheck.Reject -> result.copy(evaluations = entries)
+                }
+            }
+            RightsChangeGuardSubject(own, system.otherGuard, system.models, system.unitOfWork, system.locks,
+                system.accesses)
+        }
+        run(emptyList()).assertPassed()
+        val invalid = run(listOf(AuditEvaluation("fremd", "7", matchedRuleIds = emptyList())))
+        assertEquals(listOf("ISO-01", "RCG-CT-01"), invalid.failures.map { it.fixtureId })
     }
 
     /**
@@ -54,12 +84,13 @@ class ModelRightsGuardContractTest {
      */
     @Test
     fun `eine vertragswidrige Lesesicht ist POLICY_UNAVAILABLE, eine fremde Zeile ohne Wirkung`() {
+        val model = listOf(AuditEvaluation("contract", "1", matchedRuleIds = emptyList()))
         val pages = mapOf<(List<ViewRelation>) -> List<ViewRelation>, RightsCheck>(
-            { page: List<ViewRelation> -> page } to RightsCheck.Allow(setOf(0)),
+            { page: List<ViewRelation> -> page } to RightsCheck.Allow(setOf(0), model),
             { page: List<ViewRelation> -> page.map { if (it == page.first()) foreign(it) else it } } to
-                RightsCheck.Allow(setOf(0)),
-            { page: List<ViewRelation> -> page.reversed() } to RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE),
-            { page: List<ViewRelation> -> page.take(1) + page } to RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE),
+                RightsCheck.Allow(setOf(0), model),
+            { page: List<ViewRelation> -> page.reversed() } to RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, model),
+            { page: List<ViewRelation> -> page.take(1) + page } to RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, model),
         )
         for ((page, expected) in pages) {
             var read = 0

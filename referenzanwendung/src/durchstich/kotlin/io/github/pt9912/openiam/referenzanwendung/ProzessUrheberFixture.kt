@@ -228,8 +228,8 @@ internal class ProzessUrheberFixture(
         relations = listOfNotNull(person?.let { RelationAddition(PERSON_LINK, it) },
             unit?.let { RelationAddition(UNIT_LINK, it) }))).objectId
 
-    fun divisor(id: UUID, value: Long) {
-        app.commands.update(u, ObjectUpdate(command(), "identity", id, state("identity", id).version,
+    fun divisor(id: UUID, value: Long, author: SecurityContext = u) {
+        app.commands.update(author, ObjectUpdate(command(), "identity", id, state("identity", id).version,
             mapOf("x_teiler" to TypedValue.Integer(value))))
     }
 
@@ -349,6 +349,12 @@ internal class ProzessUrheberFixture(
     /** Identitäten mit wirksamer Zuweisung von [ROLE]. */
     fun assigned(): List<UUID> = query("SELECT identity_id FROM iam_role_assignment WHERE tenant_id = ? " +
         "AND state = 'ACTIVE' ORDER BY identity_id") { UUID.fromString(it.getString(1)) }
+
+    /** Bestätigte Wahlen von O mit dem Grund für den Entzug im Zweifel. */
+    fun revocationChoices() = query("SELECT payload FROM blf_audit WHERE tenant_id = ? " +
+        "AND action = 'PROCESS_STEP_SELECTION' AND outcome = 'EXECUTED'") {
+        it.getString(1).replace(" ", "")
+    }.count { "\"basisReason\":\"REVOKED_IN_DOUBT\"" in it && "\"candidate\":\"O\"" in it }
 
     /** Ausgang und Grund der Audit-Ereignisse [action] des Prozesses. */
     fun audits(action: String): List<Pair<String, String?>> = query("SELECT outcome, reason_code FROM blf_audit " +

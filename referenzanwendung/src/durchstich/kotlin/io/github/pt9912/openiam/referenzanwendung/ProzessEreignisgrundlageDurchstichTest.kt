@@ -111,6 +111,38 @@ class ProzessEreignisgrundlageDurchstichTest {
 
 
     /**
+     * Die Folgeinstanz würde die Marke „neu“ schreiben. U setzt sie bereits auf diesen Wert. Beim Entzug gilt
+     * damit dieselbe Objektversion wie beim Wegwechsel, auch wenn die Folgeinstanz zuerst läuft.
+     *
+     * @spec SPEC-401 Nr. 4 a) (5), f), h) drittens Z1 Gelöschtes Pfadziel, U ändert die gelesene Position.
+     * @spec SPEC-123 REVOKED_IN_DOUBT beim Wegwechsel und beim Entzug
+     */
+    @Test
+    fun `nach Loeschung des Pfadziels endet die Rolle im Zweifel`() {
+        fixture("zweifel", paket(EXPRESSIONS.getValue("max"), END, ASSIGN)).use { test ->
+            val unit = test.unit(test.x, "a")
+            val member = roleHolder(test, unit)
+            test.write(test.u, MEMBER, member, "anstoss", "neu")
+            test.step()
+            assertEquals(TypedValue.Text("leer"), test.state(MEMBER, member).properties["marke"])
+            test.unrelate(test.x, member, UNIT_LINK)
+            test.relate(test.x, member, UNIT_LINK, test.unit(test.x, "berichte"))
+            test.delete(test.x, UNIT, unit)
+            test.write(test.u, MEMBER, member, "marke", "neu")
+            val locked = test.state(MEMBER, member).version
+            repeat(2) { test.step() }
+            assertEquals(listOf(test.person), test.assigned())
+            assertEquals(listOf("RUNNING", "RUNNING"), test.instances(PROCESS, member).map { it.first })
+            assertEquals(1, test.revocationChoices())
+            test.step()
+            assertEquals(emptyList<UUID>(), test.assigned())
+            assertEquals(listOf("COMPLETED", "RUNNING"), test.instances(PROCESS, member).map { it.first })
+            assertEquals(locked, test.state(MEMBER, member).version)
+            assertEquals(2, test.revocationChoices())
+        }
+    }
+
+    /**
      * Das Ereignis führt zum Entzug der Rolle von U. U ändert danach eine Angabe, die der Weg liest, und schreibt
      * `marke` um; auch die Einheit heißt anders. Auf der Ereignisgrundlage steht der Wert, den der Schritt dort ergab:
      * Der Entzug wirkt. Die Folgeinstanz mit dem Stand von U gibt die Rolle nicht zurück.

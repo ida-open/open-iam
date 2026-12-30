@@ -440,6 +440,7 @@ object RuleChecker {
             is Expr.EnumLiteral -> ValueType(DataType.ENUM, enumeration = EnumExpressionType(null,
                 literals = setOf(expr.value.value)))
             is Expr.ListLiteral -> listType(expr.value)
+            is Expr.Result -> boolean
             is Expr.Attr -> {
                 val start = snapshot ?: fail("", "der Auslöser legt keinen Objekttyp fest")
                 attrType(expr, start, snapshots, reads, use, fail)

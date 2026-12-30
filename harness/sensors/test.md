@@ -7,11 +7,36 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 ## Vertrag
 
+`RuleGraphCalculationPreviewTest` prüft die Stände bei Abbruch der Vorschau. Die Fälle der Vorteileprüfung
+prüfen, wann das Modell in der Antwort steht und welche Angaben das Ereignis des Befehls übernimmt.
+`PendingValueRightsTest` prüft Lesefehler nach der ersten Rechnung und Ausnahmen im Regelaufruf.
+Bei einer `IOException` vor, während und nach der ersten Rechnung prüft er die bis dahin ausgewerteten Stände.
+`RecalculationBlockJobsTest` prüft die Sortierung mit einer Modellkennung vor dem Regelpaket.
+
+Für Regelresultate in Prozessfeldern prüft der Lauf die Unterscheidung beim Laden eines Stands.
+Eine unbekannte Operation im Feld und `result` in einer Regel gelten als Integritätsfehler.
+Der Prozesskern schreibt und liest mit der Engine die Belege zu Regelresultaten und Attributlesungen.
+Er prüft die Urheber über einen ungewählten Zweig und unterscheidet bei der Standwahl auch ein Resultat,
+das nur ein möglicher Weg trägt, von einem auf allen Wegen fehlenden. Für mehrere Felder mit demselben
+Bezug prüft die Bindung der Lesungen den einmaligen Beitrag auch bei leerer oder unbekannter Urhebermenge.
+Der Kern weist unpassende Ergebnislisten am regulären Schritt und am Kandidaten ab. Beim Zurücklesen
+unterscheidet er den fehlenden Eintrag vom Eintrag einer übersprungenen Regel. Die erneute Auswertung
+weist fremde Ergebnisse ab. Die Engine-Fälle verwenden die gebundenen Speicher von `EngineWorld`.
+Die Übergabe prüft Form, Schrittfolge, Ausdruckstiefe und Typ. Auch im Modell ist `result` unzulässig.
+Die Auswertung prüft Feldwerte, Lesungen bei fehlendem Objekt, das gemeinsame Schrittkonto, die Bezüge je Feld
+beider Ausgaben und die erneute Auswertung mit und ohne gespeichertes Ergebnis.
+
 `RequestedActionTest` prüft Form, Typ und Zulassung der Regel im Prozess. `ProcessStepReadCausesTest` prüft
 `REQUEST_ACTION` über ruhende Beziehungen mit beiden Pfadsichten sowie die Grenzen für Schritte, Eingabebytes und
 Zeit je Durchlauf. Die Felder eines Befehls teilen das Eingabebudget. `ProcessRuleAuditTest` prüft die Verzweigung
 ohne Fachschreibung, die Zuordnung zur Instanz nach Standwahl und Wegwechsel sowie jede Abweisung. Das Audit
 der Objekt-, Relations- und Rollenbefehle prüfen auch die Handlerfälle, darunter der Wächter mit eigener Aktion.
+`ProcessRevocationTest` prüft den Entzug auf möglichen Wegen der Ereignisgrundlage, die Reihenfolge
+bestehender Ziele, Sperre und Abweisung, den Halt vor `EMIT_EVENT`, Warten, Weg- und Ergebnisbelege sowie
+Rechtezähler und Folgeinstanz. Auch nach einer abgewiesenen Vergabe wird kein Schreibbefehl im Zweifel
+vorbereitet, selbst wenn er keinen Urheber betrifft. Die Auditfälle prüfen den Grund `REVOKED_IN_DOUBT`
+und die unveränderte Prüfsumme einer bestehenden Auswahl.
+
 `ProcessCommandStepTest` prüft die Abbildung eines vorgegebenen Resultats ohne Entscheidung an `commandContext`.
 `ProcessUndeterminedAttributeTest` prüft am Handler die erneute Auswertung des Ereignisstands beim Entzug nach
 einer unbestimmten Lesung am gesperrten Stand. `ProcessOriginalPseudonymTest` prüft die Aktion beim Vergleich

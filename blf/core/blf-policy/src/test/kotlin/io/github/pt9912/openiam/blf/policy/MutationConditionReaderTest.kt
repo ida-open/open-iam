@@ -268,7 +268,7 @@ class MutationConditionReaderTest {
         }
         val renamed = renaming("b", "c")
         val equalOther = ownedWorld(prohibition(ModelFixture.decimal("1.0")))
-        assertEquals(RightsCheck.Allow(setOf(0)), equalOther.check(renamed, OWN))
+        assertEquals(RightsCheck.Allow(setOf(0), guardModel), equalOther.check(renamed, OWN))
         assertEquals(reject, ownedWorld(prohibition(integer("2"))).check(renamed, OWN))
     }
 
@@ -392,7 +392,7 @@ class MutationConditionReaderTest {
     }
 
     private val ownerPath = listOf(step("document_owner"))
-    private val reject = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+    private val reject = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, guardModel)
 
     private fun ownedWorld(rule: Map<String, Any>) =
         GuardWorld(listOf(rule), DecisionFixture.state().link("document_owner", DOCUMENT, IDENTITY))
@@ -416,7 +416,7 @@ class MutationConditionReaderTest {
             "condition" to op("or", op("containsItem", permissions, text("x")),
                 op("eq", attr("resource", "name"), text("a"))),
         )
-        assertEquals(RightsCheck.Allow(setOf(0)), ownedWorld(same).check(renaming("b", "c"), OWN))
+        assertEquals(RightsCheck.Allow(setOf(0), guardModel), ownedWorld(same).check(renaming("b", "c"), OWN))
         val moved = rule("deny_moved", "object.read", effect = "PROHIBITION") + mapOf(
             "path" to ownerPath, "condition" to op("containsItem", permissions, attr("resource", "name")),
         )
@@ -440,6 +440,6 @@ class MutationConditionReaderTest {
         val setting = change(listOf(updated(document(), document("rank" to TypedValue.Integer(2)))))
         val clearing = change(listOf(updated(document("rank" to TypedValue.Integer(2)), document())))
         assertEquals(reject, ownedWorld(ranked("PROHIBITION")).check(setting, OWN))
-        assertEquals(RightsCheck.Allow(setOf(0)), ownedWorld(ranked("ALLOWANCE")).check(clearing, OWN))
+        assertEquals(RightsCheck.Allow(setOf(0), guardModel), ownedWorld(ranked("ALLOWANCE")).check(clearing, OWN))
     }
 }

@@ -27,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
@@ -49,7 +50,11 @@ class ObjectMutationRightsOrderTest {
     private val state = InMemoryState().apply { tenants += tenant }
     private val phases = mutableListOf<String>()
     private val base = PermissionAuthorization(state)
+    private var authorizationModel: ModelStand? = null
     private val authorization = object : AuthorizationStep by base, MutationAuthorizationStep {
+        override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>) =
+            base.authorize(tx, caller, questions).map { it.copy(model = authorizationModel) }
+
         override fun beginMutation(tx: Transaction, context: SecurityContext): Caller {
             phases += "Mandant"
             return base.resolve(tx, context, LockMode.SHARED)
@@ -96,6 +101,7 @@ class ObjectMutationRightsOrderTest {
     private var advantage = false
     private var refusal = ErrorCode.OWN_ADVANTAGE_REJECTED
     private var evaluatedActors = setOf(0)
+    private var answers = emptyList<AuditEvaluation>()
     private val rightsGuard = object : RightsChangeGuard {
         override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
             requireOwnTenant(tx, tenantId)
@@ -107,7 +113,7 @@ class ObjectMutationRightsOrderTest {
             tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
         ): RightsCheck {
             phases += "Rechte prüfen"
-            return if (advantage) RightsCheck.Reject(refusal) else RightsCheck.Allow(evaluatedActors)
+            return if (advantage) RightsCheck.Reject(refusal, answers) else RightsCheck.Allow(evaluatedActors, answers)
         }
     }
     private val snapshot = SchemaSnapshot("note", "", listOf(PropertyDefinition("title", DataType.TEXT)), emptyList())
@@ -271,13 +277,30 @@ class ObjectMutationRightsOrderTest {
             ErrorCode.POLICY_UNAVAILABLE to listOf(checkStand),
         )
         for ((code, evaluations) in expected) {
+            answers = evaluations.drop(1)
             refusal = code
             assertEquals(code, assertThrows<BlfException> { port.update(caller, update(created)) }.code)
             assertEquals(code.name to evaluations, state.audit.last().let { it.reasonCode to it.evaluations })
         }
+        authorizationModel = ModelStand("policy", "1", 1)
+        val preview = AuditEvaluation("calc", "3", matchedRuleIds = listOf("compute"))
+        val failed = preview.copy(matchedRuleIds = emptyList())
+        answers = listOf(modelStand, preview, failed, failed)
+        val combined = listOf(preview, failed, failed, checkStand, modelStand)
+        for (code in listOf(ErrorCode.POLICY_UNAVAILABLE, ErrorCode.ACCESS_DENIED, ErrorCode.OWN_ADVANTAGE_REJECTED,
+                ErrorCode.POLICY_LIMIT_EXCEEDED)) {
+            refusal = code
+            val expectedCode = if (code == ErrorCode.ACCESS_DENIED) ErrorCode.POLICY_UNAVAILABLE else code
+            assertEquals(expectedCode, assertThrows<BlfException> { port.update(caller, update(created)) }.code)
+            val rejected = state.audit.last()
+            assertEquals("REJECTED" to expectedCode.name, rejected.outcome to rejected.reasonCode)
+            assertEquals(combined, rejected.evaluations)
+        }
         advantage = false
         port.update(caller, update(created))
-        assertEquals(listOf(checkStand, modelStand), state.audit.last().evaluations)
+        assertEquals(combined, state.audit.last().evaluations)
+        authorizationModel = null
+        answers = emptyList()
         evaluatedActors = emptySet()
         val later = mapOf("title" to TypedValue.Text("Neuer"))
         port.update(caller, ObjectUpdate("later", "note", created.objectId, 2, later))

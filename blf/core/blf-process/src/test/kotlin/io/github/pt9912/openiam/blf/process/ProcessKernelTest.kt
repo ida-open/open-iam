@@ -100,9 +100,8 @@ class ProcessKernelTest : ProcessKernelFixture() {
     }
 
     /**
-     * (O): Eine Operation eines Feldausdrucks, die an dieser Stelle nicht zugelassen ist (`result` aus der
-     * geschlossenen Menge, eine unbekannte), wird beim Laden wie ein falscher Digest abgewiesen, auch wenn der Digest
-     * des Stands zur kanonischen Form passt: `RejectedRulePackageLoad` mit dem Stand und `RULE_PACKAGE_INTEGRITY_FAILED`.
+     * (O): Eine unbekannte Operation eines Feldausdrucks wird beim Laden wie ein falscher Digest abgewiesen,
+     * auch wenn der Digest des Stands zur kanonischen Form passt: `RejectedRulePackageLoad` mit dem Stand und `RULE_PACKAGE_INTEGRITY_FAILED`.
      *
      * @spec SPEC-041 d) nicht zugelassene Operation beim Laden wie falscher digest
      * @spec LH-FA-14 Negative · Paket mit nicht zugelassenem Operator wird beim Laden abgelehnt
@@ -110,7 +109,7 @@ class ProcessKernelTest : ProcessKernelFixture() {
     @Test
     fun `eine nicht zugelassene Operation wird beim Laden mit Stand abgewiesen`() {
         val literal = """{"op":"literal","type":"UUID","value":"00000000-0000-0000-0000-000000000001"}"""
-        for (op in listOf("result", "unbekannt")) {
+        for (op in listOf("Result", "unbekannt")) {
             val (loaded, stored) = digested(read.canonical.replaceFirst(literal, """{"args":[],"op":"$op"}"""))
             val failure = assertThrows<RejectedRulePackageLoad> { startWith(loaded, stored) }
             assertEquals(
@@ -124,7 +123,7 @@ class ProcessKernelTest : ProcessKernelFixture() {
     /**
      * N-1: Eine nicht zugelassene Operation entscheidet neben einem anderen Verstoß, gleich welcher zuerst gelesen
      * wird. „davor“: Der Befehl `FREMD` fehlt in den Deklarationen, der Leser weist ihn vor dem Feldausdruck mit
-     * `result` ab. „danach“: Die Regel `r` mit `result` steht vor dem Prozess mit `FREMD`. Ohne Operation ist
+     * `unbekannt` ab. „danach“: Die Regel `r` mit `result` steht vor dem Prozess mit `FREMD`. Ohne Operation ist
      * derselbe fehlende Befehl nicht ladbar.
      *
      * @spec SPEC-041 d) nicht zugelassene Operation neben anderem Verstoß
@@ -136,14 +135,15 @@ class ProcessKernelTest : ProcessKernelFixture() {
         fun foreign(field: String) = """"commandType":"FREMD","fields":{"x":$field}"""
         val text = """{"op":"literal","type":"TEXT","value":"x"}"""
         val cells = mapOf(
-            "davor" to read.canonical.replaceFirst(step, foreign("""{"args":[],"op":"result"}""")),
+            "davor" to read.canonical.replaceFirst(step, foreign("""{"args":[],"op":"unbekannt"}""")),
             "danach" to read.canonical.replaceFirst(step, foreign(text)).replace(
                 """"ruleId":"r","typeId":"identity"}""",
                 """"ruleId":"r","typeId":"identity","when":{"args":[],"op":"result"}}""",
             ),
         )
         for ((cell, changed) in cells) {
-            check(changed.contains("result") && changed.contains("FREMD")) { cell }
+            val operation = if (cell == "davor") "unbekannt" else "result"
+            check(changed.contains(operation) && changed.contains("FREMD")) { cell }
             val (loaded, stored) = digested(changed)
             val failure = assertThrows<RejectedRulePackageLoad> { startWith(loaded, stored) }
             assertEquals(

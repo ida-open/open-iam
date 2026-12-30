@@ -2,6 +2,9 @@
 
 ## Vertrag
 
+Die Fälle für `CalculatedValuePreview` prüfen die Einträge der ausgewerteten Attribute, auch bei Zeitablauf.
+Die Fälle für `RightsChangeGuard` prüfen die Modellangabe getrennt von Entscheidung und Akteurspositionen.
+
 `BackgroundWorkScenarios` prüft bei reiner Sammelarbeit den Geltungsraum der Installation und die Abweisung vor
 `READY`. Die Fälle mit Mandantenarbeit nennen deren Fehlen im Teilvermerk. Am Kern und am Double für die
 Sammelarbeit prüft `make test` die Menge dieser Vermerke. Am Kern vergleicht es nach jeder Abweisung in

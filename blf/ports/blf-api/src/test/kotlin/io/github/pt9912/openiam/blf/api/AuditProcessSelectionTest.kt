@@ -62,6 +62,14 @@ class AuditProcessSelectionTest {
     }
 
     @Test
+    fun `REVOKED_IN_DOUBT nennt allein eine Wahl von O`() {
+        val revoked = executed.copy(basisReason = AuditProcessSelection.Reason.REVOKED_IN_DOUBT)
+        assertThrows<IllegalArgumentException> { draft(revoked) }
+        val original = revoked.copy(candidate = ProcessDecisionBasis.Candidate.O)
+        assertEquals(original, draft(original).processSelection)
+    }
+
+    @Test
     fun `REJECTED nennt EVALUATION_ERROR und PROVENANCE_MISSING ohne Kandidaten`() {
         assertThrows<IllegalArgumentException> { draft(missing, "REJECTED", "OBJECT_NOT_FOUND") }
         assertThrows<IllegalArgumentException> {

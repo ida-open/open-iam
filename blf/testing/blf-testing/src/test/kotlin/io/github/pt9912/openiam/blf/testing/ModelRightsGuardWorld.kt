@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorIdentities
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -61,9 +62,13 @@ internal class ModelRightsGuardWorld(
     private var accesses = 0L
     private var relationCount = 0L
 
-    fun subject() = RightsChangeGuardSubject(guard(), guard(), this, unit, { _, _ -> }, { accesses })
+    fun subject() = RightsChangeGuardSubject(guard(), guard(), this, unit, { _, _ -> }, { accesses }, reportsModel = true)
 
     override fun snapshot(typeId: String) = TYPES.find { it.typeId == typeId }
+
+    override fun activeStand(tenantId: TenantId) = rules[tenantId]?.let {
+        AuditEvaluation("contract", it.size.toString(), matchedRuleIds = emptyList())
+    }
 
     override fun activeModel(tx: Transaction, scope: TransactionScope): RuleStandContent? {
         accesses++
@@ -129,7 +134,7 @@ internal class ModelRightsGuardWorld(
                 tx: Transaction, tenantId: TenantId, change: PlannedChange, selection: PreviewSelection,
             ): PreviewResult {
                 accesses++
-                return PreviewResult.Values(emptyList(), 0)
+                return PreviewResult.Values(emptyList(), 0, emptyList())
             }
         }
         val planned = object : PlannedRelationSource {

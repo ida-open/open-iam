@@ -199,8 +199,12 @@ erschließen soll, aus Validierungen fern, die Ändernde ohne Leserecht auslöse
 3. Bei einem Prozessbefehl finden Sie auch für jeden vorangegangenen Regelschritt des gewählten Wegs einen Eintrag,
    selbst wenn der Befehl abgewiesen wurde. Bei erneuter Auswertung nennt `decisionId` die neue Entscheidung.
    Wird der Befehl abgewiesen, übernimmt die Instanz diese neuen Ergebnisse nicht. Bei einem Treffer enthält
-   `matchedRuleIds` die Regelkennung. Sonst bleibt die Liste leer.
-4. Lesen Sie die Regeln, Codes und Erklärungstexte in der Paketdatei dieser Version; ihr Digest steht im Audit der
+   `matchedRuleIds` die Regelkennung. Sonst bleibt die Liste leer, auch bei einer Wahl im Zweifel ohne `decisionId`.
+4. Bei einer Vorschau vor dem Schreiben finden Sie je ausgewertetem Attribut einen Eintrag, auch für Zwischenwerte.
+   Die Zahl der betroffenen Objekte und die Berechnung mit und ohne ruhende Beziehungen ändern diese Anzahl nicht.
+   Bei mindestens einer erfolgreichen Berechnung steht die rechnende Regel in `matchedRuleIds`, auch bei fehlendem
+   Wert. Scheitern alle Auswertungen des Attributs, ist die Liste leer.
+5. Lesen Sie die Regeln, Codes und Erklärungstexte in der Paketdatei dieser Version; ihr Digest steht im Audit der
    Aktivierung.
 
 **Erfolg:** Sie haben zu jeder Auswertung den Stand und die Regeln.
@@ -293,7 +297,7 @@ Ein Ausdruck ist genau eine dieser Formen:
 ```text
 { "op": "literal", "type": Typ, "value": Wert }
 { "op": "attr",    "source": "resource", "name": Name, "path"?: [relationId, …] }
-{ "op": "result",  "stepId": stepId }                       // nur in Prozessen
+{ "op": "result",  "stepId": stepId }                       // nur in Feldern von APPLY_COMMAND
 { "op": Operator oder Funktion, "args": [Ausdruck, …] }
 ```
 
@@ -403,6 +407,18 @@ in `BRANCH.on` die `stepId` dieser Auswertung an. Bei einem Treffer geht es mit 
 `otherwise`. Liest eine Regel `REQUEST_ACTION` über einen Pfad eine ruhende Beziehung, muss die Bedingung
 mit und ohne diese Beziehung zutreffen. Bei einem berechneten Attribut zählt der gespeicherte Wert.
 Eine Aktion, die Daten ändern soll, braucht einen eigenen Befehl in `APPLY_COMMAND`.
+
+In `fields` und in den Attributen unter `properties` können Sie mit `result` den Treffer eines früher in der
+Schrittliste stehenden `EVALUATE_RULE` lesen. Geben Sie seine `stepId` an. Das Ergebnis ist ein `BOOLEAN`.
+Die Urheber der gelesenen Regel gehen auch dann in die Prüfung des Befehls ein, wenn die Regel keinen Treffer
+hat oder ein `if` den anderen Zweig wählt.
+
+Hat der Prozess den Regelschritt auf diesem Weg übersprungen, fehlt der Wert. Ein Feld ohne Wert führt zu
+`EVALUATION_ERROR`. Dieser Ausdruck setzt für den übersprungenen Schritt `pruefen` den Ersatzwert `false` ein.
+
+```json
+{"op":"coalesce","args":[{"op":"result","stepId":"pruefen"},{"op":"literal","type":"BOOLEAN","value":false}]}
+```
 
 Ohne `next` folgt der nächste Schritt, nach dem letzten `END`. `next`, `then` und `otherwise` nennen einen **späteren**
 Schritt oder `END`. Fristen und Zahlen stehen als Text. Eine Prozessinstanz wertet den Stand aus, an den sie gebunden
@@ -522,8 +538,14 @@ Objektkomponente. Fehlt der Handler, endet die Aktivierung mit `PROCESS_DEFINITI
   Lesung etwa das gespeicherte Ziel einer Beziehung, ist die Position offen. Ein Entzug am aktuellen Stand wirkt.
   Sonst wirkt der aktuelle Stand nur bei erlaubtem Zweig und wenn weder er noch ein möglicher nächster Befehl
   des Ereignisstands eine hinzugekommene Identität betrifft. Bei offener Kennung zählt jede hinzugekommene.
-  Bei Betroffenheit endet der Schritt mit `PROVENANCE_MISSING` und legt bei belegtem Auslöser die Folgeinstanz
-  im selben Abschluss an. Die Auswahl im Audit nennt deren Kennung.
+  Greift nach der Vorbereitung keiner dieser Fälle, prüft die Instanz die möglichen nächsten Befehle auf dem
+  Ereignisstand. Sie folgt bei offenen Bedingungen beiden Zweigen, zuerst `then`, dann `otherwise`.
+  Der erste zulässige `END_ASSIGNMENT` oder `DELETE_RELATION` mit bestehendem Ziel und ohne offenes Befehlsfeld
+  wirkt im Zweifel. Ein Warteschritt zählt zum Weg, danach wählt der Befehl neu. Ein noch ausstehendes
+  `EMIT_EVENT` beendet die Suche auf diesem Weg. Auch ein einschränkendes `UPDATE_OBJECT` wirkt nie im Zweifel.
+  Zur Prüfung eigener Vorteile zählen die Urheber beider Stände. Weist die Vorbereitung den Entzug ab oder
+  fehlt ein bestehendes Ziel auf allen geeigneten Wegen, endet die Instanz mit `PROVENANCE_MISSING`.
+  Bei Betroffenheit und belegtem Auslöser entsteht die Folgeinstanz auch in diesem Fehlerabschluss.
 - Die Versionshistorie nennt die tatsächlich geänderten Attributkennungen. Eine erneut geschriebene
   pseudonymisierte Position zählt auch bei gleicher Speicherform. Ein reguläres Update kann einen bereits fehlenden
   optionalen Pseudonymwert ausdrücklich mit `null` nennen. Die neue Version belegt dann diese Position.
@@ -559,7 +581,8 @@ Diese Auswahl braucht für jede Befehlsart einen Kandidaten-Handler der Komposit
 weisen unter `ObjectChanged.v2` jedes `APPLY_COMMAND` ohne ihn mit `PROCESS_DEFINITION_INVALID` ab.
 
 Wirkt ein anderer Stand als der des Ereignisses, wirkt der Rückgriff, wechselt der Weg, entsteht eine Folgeinstanz
-oder wirkt der Entzug bei einem unbestimmten Attribut (Grund `UNDETERMINED_ATTRIBUTE`), schreibt das Audit
+oder wählt der Prozess einen Entzug im Zweifel (Grund `REVOKED_IN_DOUBT`) oder bei einem unbestimmten Attribut
+(Grund `UNDETERMINED_ATTRIBUTE` oder `ADDED_IDENTITY`), schreibt das Audit
 `PROCESS_STEP_SELECTION` mit `EXECUTED` und dem Feld `processSelection`; beim Wegwechsel nennt es den `BRANCH`. Fehlt
 die Herkunft, schreibt es `PROCESS_STEP_SELECTION` mit `REJECTED`. Werte, die eine
 Regel über Relationen liest, und andere Auslöser wertet der Schritt auf dem aktuellen Stand aus.

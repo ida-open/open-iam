@@ -43,6 +43,7 @@ internal class OpenRoutes(
     private val positions: Set<String>,
     private val evaluate: (Step, Map<String, Boolean>) -> BoundCandidateEvaluation,
 ) {
+    private val revocations = OpenRevocations(definition, current, subject, executed)
     val commands = mutableMapOf<String, Fields>()
     val contributions = mutableListOf<CauseSet>()
     private val recorded = RecordedCauses(current.originalState.orEmpty())
@@ -103,6 +104,7 @@ internal class OpenRoutes(
         val destinations = if (step is Step.Branch && step.on !in unknown) {
             setOf(if (results[step.on]?.matched == true) step.then else step.otherwise)
         } else targets
+        revocations.extend(step, destinations)
         if (ProcessDefinition.END in destinations) bypass = true
         for (target in destinations - ProcessDefinition.END) {
             val prior = incoming[target]
@@ -116,9 +118,11 @@ internal class OpenRoutes(
             evaluate(step, matched(before))
         } catch (read: OpenRead) {
             contributions += current.originalState.orEmpty().filter { it.attributeId == read.position }.map { it.causes }
+            revocations.open(step.stepId, read.position)
             unknown.add(step.stepId)
             return
         }
+        revocations.evaluated(step.stepId, call)
         val inputs = call.evaluated.inputs
         val reads = inputs.ruleDependencies
         contributions += recorded.of(listOfNotNull(reads))
@@ -130,6 +134,8 @@ internal class OpenRoutes(
         )
     }
 
+    fun possibleRevocations(n: CheckedProcessCandidate) = revocations.candidates(n, commands, unknown)
+
     private fun matched(before: Set<String>) = results.filterKeys { it in before }.mapValues { it.value.matched }
 
     private fun command(step: Step.ApplyCommand, before: Set<String>): Fields {
@@ -139,6 +145,7 @@ internal class OpenRoutes(
             contributions += current.originalState.orEmpty().filter { it.attributeId == read.position }.map { it.causes }
             return fixedFields(step)
         }
+        revocations.evaluated(step.stepId, call)
         contributions += call.reads.contributions(results.values.toList())
         val inputs = call.evaluated.inputs
         contributions += recorded.of(inputs.fieldDependencies.values)

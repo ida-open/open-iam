@@ -120,7 +120,7 @@ class RuleActivationRejectionTest {
     /**
      * N-1 am Katalog: Eine nicht zugelassene Operation entscheidet neben einem anderen Verstoß, gleich welcher zuerst
      * gelesen wird. „davor“: Der Befehl `FREMD` fehlt in den Deklarationen, der Leser weist ihn vor dem Feldausdruck mit
-     * `result` ab. „danach“: Die Regel mit `result` steht vor dem Prozess mit `FREMD`.
+     * `unbekannt` ab. „danach“: Die Regel mit `result` steht vor dem Prozess mit `FREMD`.
      *
      * @spec SPEC-041 d) nicht zugelassene Operation neben anderem Verstoß
      * @spec LH-FA-14 Negative · Paket mit nicht zugelassenem Operator wird beim Laden abgelehnt
@@ -131,7 +131,10 @@ class RuleActivationRejectionTest {
         val text = """{"op":"literal","type":"TEXT","value":"x"}"""
         val rule = """"rules":[{"ruleId":"observe","typeId":"$FIRST","when":$result,
             "effect":{"kind":"DECIDE","decision":"SEEN","explanation":"observed"}}],"""
-        val cells = listOf("davor" to foreignCommand("n0", result, ""), "danach" to foreignCommand("n1", text, rule))
+        val cells = listOf(
+            "davor" to foreignCommand("n0", """{"op":"unbekannt","args":[]}""", ""),
+            "danach" to foreignCommand("n1", text, rule),
+        )
         for ((index, cell) in cells.withIndex()) {
             val stand = read { storeLegacyReceipt(it, cell.second, 30L + index, "PUBLISHED") }
             val rejected = assertThrows<RejectedRulePackageLoad> {
