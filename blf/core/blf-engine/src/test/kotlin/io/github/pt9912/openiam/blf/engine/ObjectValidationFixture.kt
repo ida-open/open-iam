@@ -121,8 +121,8 @@ internal abstract class ObjectValidationFixture(
     protected var afterFind: (ObjectInstance) -> Unit = {}
     protected var afterCauses: (StandKey) -> Unit = {}
     private val standCauses = object : StandCauseStore by InMemoryStandCauses(state) {
-        override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey) =
-            InMemoryStandCauses(state).read(tx, tenantId, stand).also { afterCauses(stand) }
+        override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey, usedVersion: Long?) =
+            InMemoryStandCauses(state).read(tx, tenantId, stand, usedVersion).also { afterCauses(stand) }
     }
 
     /** Läuft vor jeder Lesung eines Objekts nach Kennung; [finds] hält die Lesungen in ihrer Folge. */

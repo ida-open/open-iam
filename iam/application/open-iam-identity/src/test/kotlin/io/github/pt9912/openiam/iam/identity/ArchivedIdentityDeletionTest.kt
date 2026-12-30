@@ -138,7 +138,7 @@ class ArchivedIdentityDeletionTest {
         val creation = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "anlage")))
         val deletion = CauseSet.of(setOf(CauseOrigin.APPROVAL), setOf(ActorRecord("https://idp.example", "loeschung")))
         fun causes() = welt.tx { tx ->
-            relations.map { welt.standCauses.read(tx, welt.tenant, StandKey.Edges("identity", it.sourceId, MANAGER)) }
+            relations.map { welt.standCauses.read(tx, welt.tenant, StandKey.Edges("identity", it.sourceId, MANAGER), null) }
         }
         welt.tx { tx -> relations.forEach {
             dormancy.record(tx, welt.tenant, DormantRelationEntry(it.targetId, it, emptyList(), now), creation)

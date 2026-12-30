@@ -861,7 +861,7 @@ internal class ObjectMutationCommandRightsTest {
         val before = state.snapshot()
         val relationsBefore = relationRows.toMap()
         val stand = StandKey.Edges("note", n.id, LINK)
-        val prior = unitOfWork.execute(scope) { tx -> InMemoryStandCauses(state).read(tx, tenant, stand) }
+        val prior = unitOfWork.execute(scope) { tx -> InMemoryStandCauses(state).read(tx, tenant, stand, null) }
         val result = createLink(target = p.id)
         assertExistingRelationGuardOrder(phases, guarded.firstOrNull(), linked)
         assertEquals(RelationWriteResult(linked.relationId, linked.version), result)

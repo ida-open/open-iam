@@ -534,9 +534,9 @@ class KeycloakDurchstichTest {
             assertEquals(verified.verification?.stableId?.let(TypedValue::Text), account.properties["stable_id"])
             assertEquals(listOf(initial, account), objects.versions(tx, scene.tenant, "account", accountId))
             val expected = CauseSet.of(fixtureOperationCauses.origins + verified.causes.origins, verified.causes.actors)
-            assertEquals(expected, stands.read(tx, scene.tenant, StandKey.Position("account", accountId, "external_id")))
-            assertEquals(expected, stands.read(tx, scene.tenant, StandKey.Position("account", accountId, "stable_id")))
-            assertEquals(fixtureOperationCauses, stands.read(tx, scene.tenant, StandKey.Position("account", accountId)))
+            assertEquals(expected, stands.read(tx, scene.tenant, StandKey.Position("account", accountId, "external_id"), null))
+            assertEquals(expected, stands.read(tx, scene.tenant, StandKey.Position("account", accountId, "stable_id"), null))
+            assertEquals(fixtureOperationCauses, stands.read(tx, scene.tenant, StandKey.Position("account", accountId), null))
         }
     }
 

@@ -102,9 +102,9 @@ internal class RelationPathRecalculationTest {
         val missingCauses = expectedCauses("creation-4", "creation-3", "name-4", "edge-2")
         val localCauses = expectedCauses("creation-1", "name-1")
         unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
-            assertEquals(completeCauses, causeStore.read(tx, tenant, StandKey.Position(TYPE, complete.id, "summary")))
-            assertEquals(missingCauses, causeStore.read(tx, tenant, StandKey.Position(TYPE, missing.id, "summary")))
-            assertEquals(localCauses, causeStore.read(tx, tenant, StandKey.Position(TYPE, complete.id, "local")))
+            assertEquals(completeCauses, causeStore.read(tx, tenant, StandKey.Position(TYPE, complete.id, "summary"), null))
+            assertEquals(missingCauses, causeStore.read(tx, tenant, StandKey.Position(TYPE, missing.id, "summary"), null))
+            assertEquals(localCauses, causeStore.read(tx, tenant, StandKey.Position(TYPE, complete.id, "local"), null))
         }
         val before = world.versions(tenant, complete.id)
         val beforeEvents = world.events()
@@ -125,9 +125,9 @@ internal class RelationPathRecalculationTest {
             val summaryAfter = expectedCauses("creation-1", "creation-2", "name-3", "name-1", "edge-0", "edge-1",
                 "confirmation", "source-repeat", "end-repeat", "edge-repeat")
             val localAfter = expectedCauses("creation-1", "name-1", "confirmation", "source-repeat")
-            assertEquals(summaryAfter, causeStore.read(tx, tenant, StandKey.Position(TYPE, complete.id, "summary")))
-            assertEquals(localAfter, causeStore.read(tx, tenant, StandKey.Position(TYPE, complete.id, "local")))
-            assertEquals(missingCauses, causeStore.read(tx, tenant, StandKey.Position(TYPE, missing.id, "summary")))
+            assertEquals(summaryAfter, causeStore.read(tx, tenant, StandKey.Position(TYPE, complete.id, "summary"), null))
+            assertEquals(localAfter, causeStore.read(tx, tenant, StandKey.Position(TYPE, complete.id, "local"), null))
+            assertEquals(missingCauses, causeStore.read(tx, tenant, StandKey.Position(TYPE, missing.id, "summary"), null))
         }
     }
 

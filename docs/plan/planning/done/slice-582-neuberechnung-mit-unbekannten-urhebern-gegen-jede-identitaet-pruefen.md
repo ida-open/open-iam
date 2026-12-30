@@ -69,7 +69,7 @@ fest `false`. Gebaut werden hier (1) und (3). Bei `PROCESSING` ändert der Guard
   liegt erst seit dem 2026-12-22 auf `main`, und der frühere Wert ist nicht bekannt. Entwicklungsbestände mit einem
   Restore seit diesem Tag werden neu aufgesetzt.
 - Kein Bestätigen durch Personen — die Stände bestätigt
-  [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md), den Wert
+  [slice-562](../done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md), den Wert
   [slice-583](../open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md).
 - Keine Prozessbefehle mit unbekannten Urhebern — sie trägt
   [slice-354](../open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) (`SPEC-402` Nr. 8,
@@ -445,7 +445,8 @@ dasteht.
   bei der ersten Berechnung fehlen.
   Träger ist [slice-621](../open/slice-621-urheber-zwischen-aktivierung-und-neuberechnung-zaehlen.md). —
   **Ausgang:** eingetreten und übergeben: slice-621.
-- [slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) prüft Urheber an einem
+- [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)
+  prüft Urheber an einem
   bestehenden Vermerk nach `SPEC-386` Nr. 9 a) (2); der Satz hat sich mit dem Lastenheft 0.115.0 geändert. Wer zuerst
   baut, prüft den geltenden Wortlaut. — **Ausgang:** entfallen. Dieser Slice hat
   zuerst gebaut (V3 bis V5); slice-568 liest den geltenden Wortlaut vor seinem Start.

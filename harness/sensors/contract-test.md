@@ -4,6 +4,10 @@
 
 ## Vertrag
 
+Für `audit-log` umfasst `PERS-CT-07` auch eine Kette aus bisheriger und ausgelassener Prozessauswahl. Der Fall
+prüft die gelesenen Entwürfe, die feste Prüfsumme der ersten Auswahl, den Anschluss der zweiten und ihre
+vollständigen kanonischen Bytes ohne Attribut und Wert.
+
 Die Fälle für `CalculatedValuePreview` prüfen die Einträge der ausgewerteten Attribute, auch bei Zeitablauf.
 Die Fälle für `RightsChangeGuard` prüfen die Modellangabe getrennt von Entscheidung und Akteurspositionen.
 
@@ -47,7 +51,21 @@ beide Objektbezüge. Die Verknüpfungslage übernimmt den Identitätsanker, vere
 Mandanten, übersteht Rollback und entfällt mit ihrer Identität. Die Angebotslage beginnt bei OPERATION, bleibt je
 Art und Mandant getrennt und übersteht Objektlöschung sowie konkurrierende Vereinigungen. Die Schutzlage trennt Typ,
 Mitglied und Mandant, beginnt ebenfalls bei OPERATION und übersteht Objektlöschung und konkurrierende Vereinigungen.
-Der Teil-Vermerk nennt die ausstehende Bestätigung.
+Die Bestätigung prüft je Stand die exklusive Sperre, die erstmalige Anlage, den Vergleich unter der Sperre,
+die Bestätigenden nach wiederholter Bestätigung und die Versionsgrenze bei eigener und geerbter Menge.
+Nach einem abgefangenen Konflikt scheitern leere und belegte Abfrage sowie der Commit mit einem Programmfehler
+ohne festgelegte Ausnahmeklasse. Das gilt auch bei fehlender Sperre und Versionsangabe an einer Kantenmenge.
+Bei Ausfall der Transaktion nach SPEC-087 bleibt die erwartete Abweisung unbeobachtbar.
+Das gilt auch für die konkurrierende Arbeit und die Prüfung des Geltungsraums.
+Bei der Abweisung ohne Sperre, beim widersprüchlichen Update und beim fremden Mandanten muss die
+Ausnahme des geprüften Speicheraufrufs unverändert zurückkommen. Der Abschluss nach Konflikt zählt
+erst, wenn der Vergleich oder die Anlage den Konflikt gemeldet hat und beide Folgeabfragen geprüft sind.
+Bei fehlerhaften Urheberangaben gilt der Programmfehler, bei nichtpositiver Löschgrenze die
+vorgeschriebene `IllegalArgumentException`.
+Die Suche prüft die Seitenfolge, das einzeln unbekannte Attribut und die Ersatzmengen.
+Bei `UndeterminedValue` bleiben Wert und Historie erhalten.
+Der Fall beobachtet auch konkurrierende Schreiber, Rollback,
+Mandantengrenze und das Entfernen aller Angaben mit dem Träger.
 
 `make contract-test` führt die Berichte der Port- und Modulvertragsfälle aus `make test` zusammen.
 Maßgeblich sind der aktuelle Testabschluss, die Herkunftszeile je Testkit-Modul und der Stempel

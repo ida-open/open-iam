@@ -32,6 +32,19 @@ class AuditProcessSelectionTest {
     )
 
     @Test
+    fun `der Rückgriff trägt den Fehlercode und die folgende Sperre darf den Befehl auslassen`() {
+        val fallback = executed.copy(basisReason = AuditProcessSelection.Reason.REJECTED_FALLBACK,
+            candidate = ProcessDecisionBasis.Candidate.O, omitted = true, rejectedCode = "RELATION_INVALID")
+        val limited = fallback.copy(basisReason = AuditProcessSelection.Reason.RETURN_LIMIT, rejectedCode = null)
+        assertEquals(fallback, draft(fallback).processSelection)
+        assertEquals(limited, draft(limited).processSelection)
+        assertThrows<IllegalArgumentException> { draft(fallback.copy(candidate = ProcessDecisionBasis.Candidate.N)) }
+        assertThrows<IllegalArgumentException> { draft(limited.copy(candidate = ProcessDecisionBasis.Candidate.N)) }
+        assertThrows<IllegalArgumentException> { draft(limited.copy(rejectedCode = fallback.rejectedCode)) }
+        assertThrows<IllegalArgumentException> { draft(executed.copy(omitted = true)) }
+    }
+
+    @Test
     fun `eine bestaetigte Auswahl und eine fehlende Herkunft sind gueltig`() {
         assertEquals(executed, draft(executed).processSelection)
         assertEquals(missing, draft(missing, "REJECTED", "EVALUATION_ERROR").processSelection)

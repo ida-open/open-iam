@@ -242,6 +242,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
    `ObjectComponent.kt` für den späteren Import und führt `Basiskomposition.kt` als Aufrufer der
    Sperrlesung und der Typabfrage auf. Die Aufruferliste erteilt kein Schreibrecht. Beide Pfade
    bleiben für 567 und 791 bis zum Abschluss von 799 in `done/` ohne Anspruch und ohne Änderung.
+   [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) §3 B benennt allein
+   `ObjectComponent.kt` für die Sperre aus dem Activity-Kontext. Für 776 bleibt die Datei bis zum
+   Abschluss von 799 und 791 in `done/` und der Übergabe nach §4 von 776 ohne Anspruch und ohne Änderung.
+   [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)
+   §3 B benennt `ObjectComponent.kt` für Schreibvertrag und Relationswege. Die Objektkomponente und
+   gemeinsame Tests bleiben für 568 bis nach 799, 791 und 776 in `done/` und bis zur Übergabe
+   nach §4 von 568 ohne Anspruch und ohne Änderung.
    Bei einem Anspruch oder einer Änderung greift die Sperre.
 
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
@@ -249,11 +256,11 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 **Pfadabgleich am 2026-12-30.** Auf `main` bei `b58b3b6fe` und in den laufenden Zweigen und
 Arbeitsbäumen einschließlich der Prüfbäume sind beide Kotlin-Pfade aus A frei. Die Änderungen an
 `MemoryDatabase.kt` und `PostgresUnitOfWork.kt` in
-[slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
+[slice-562](../done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
 betreffen die Bestätigung von Urhebern. Die drei Portverträge sind unverändert. 562 C hält die
 Laufzeitbindung aus 304 und ändert auch `ObjectMutationCommandRightsTest.kt`, `ObjectValidationFixture.kt`
 und `InMemory.kt`.
-[slice-699](../in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)
+[slice-699](../done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)
 nutzt `RelationCommandsFixture.kt` für die Prozessfälle. Die Basiskomposition geht nach diesen beiden
 Läufen an [slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §3 B.
 
@@ -277,17 +284,18 @@ Pfade. Kein Teil geht vorab nach `main`.
 beide Konstruktorformen, die Testaufbauten und gemeinsamen Nachweise ausdrücklich. Der Implementer
 hält hier Hauptzweig-Commit und übergebene Pfade fest, übernimmt den Stand in den eigenen Zweig
 und wiederholt den Abgleich aus Nr. 3 für alle betroffenen Pfade. Die Ausnahme für A zu 562, 572 und 699 entfällt.
-Die beiden späteren Übergaben nach Nr. 3 bleiben gesperrt.
+Die späteren Übergaben nach Nr. 3 bleiben gesperrt.
 Bei fehlender Übergabe, geändertem Vertrag oder weiterer Überschneidung ruht die betroffene Arbeit.
 Der Implementer meldet sie vor der Änderung und wartet auf Klärung und erneuten Abgleich.
 
 **Berührung:** [slice-063](../open/slice-063-log-der-ablehnungen.md),
-[slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),
+[slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),
 [slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
 [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md),
 [slice-750](../open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) und
 [slice-770](../open/slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md) ändern `ObjectComponent.kt`.
-Keiner läuft daneben.
+Keiner läuft daneben, ausgenommen allein der eigene Unit-Fall von 568 aus §3 A seines Plans
+mit den zugehörigen Sensorangaben. Die Sperre der in Nr. 3 genannten Pfade bleibt bestehen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) beginnt.

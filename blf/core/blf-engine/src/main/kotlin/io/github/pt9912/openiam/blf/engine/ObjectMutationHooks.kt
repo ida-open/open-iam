@@ -46,7 +46,7 @@ internal class ObjectMutationHooks(
     ): ErrorCode? {
         val code = rejection(tx, context) { change }
         for ((key, before) in initial) {
-            val after = store.read(tx, context.tenantId, key)
+            val after = store.read(tx, context.tenantId, key, null)
             if (after.unknown && !before.unknown || !before.actors.containsAll(after.actors)) {
                 throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
             }

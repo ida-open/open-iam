@@ -13148,6 +13148,19 @@ Anm. 10: Teststufen.
    (`make publication-check`, `make bom-check`, `make api-compatibility-check`), der Messlauf
    `make durchstich-abdeckung` (SPEC-540) und `make audit-chain-verify` gegen eine Installation; ihre Pflicht steht
    in ihrer Festlegung.
+
+   **Ausführung von `make e2e-embedded`.** Ein Aufruf bleibt ein Lauf. Der Runner verteilt die Testklassen des
+   aktuellen Stands auf zwei nicht leere, parallel laufende Gruppen, wenn deren Isolation und Parallelbetrieb
+   auf dem Rechner belegt sind und er den RAM für beide samt Steuerung und Diensten gemeinsam reservieren kann.
+   Die Ressourcenprüfung nach Nr. 6 b) gilt für den gesamten Lauf. Jede Gruppe hat eigene Testdienste und
+   getrennte schreibbare Testdaten und Berichte. Fehlen die Voraussetzungen für zwei Gruppen, läuft bei erfüllten
+   Voraussetzungen für eine Gruppe der ganze Bestand seriell. Der Messlauf nach SPEC-540 Anm. 9 bleibt seriell.
+   Vor der Aufteilung ermittelt der Runner die Klassen und Testmethoden des vollständigen Targets. Jede gehört
+   genau einer Gruppe. Er prüft die Ausführung gegen diese Vorgabe und die Ergebnisse gegen die tatsächlich
+   registrierten Fälle einschließlich der einzelnen Parameterinstanzen. Ein gemeinsamer Laufnachweis (SPEC-089)
+   belegt jeden Fall genau einmal. Eine fehlende, fremde, doppelte oder übersprungene Ausführung, ein Fehler
+   oder Abbruch einer Gruppe oder ein fehlgeschlagener Abbau verhindert den Erfolg des Laufs (SPEC-088).
+   Nach Beginn der Gruppenausführung gibt es keinen automatischen seriellen Wiederholungslauf.
 2. **Integrationseinheit:** je Projekt eines Adapters oder Connectors mit dem Quellsatz `integration`
    (`src/integration/`) eine Einheit, Kennung `integration-<Name des Gradle-Projekts>-jdk<z>`; `<z>` ist der Wert
    des Eintrags des Projekts in `gradle/jvm-targets.properties`, ohne Eintrag der Wert von `default`. Mit `default=21`

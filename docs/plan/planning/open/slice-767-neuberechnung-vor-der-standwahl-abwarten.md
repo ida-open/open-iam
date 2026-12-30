@@ -231,7 +231,7 @@ Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`); das betriff
 [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md),
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
 [slice-648](../done/slice-648-entzug-im-zweifel.md) und
-[slice-699](../in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md). Das
+[slice-699](../done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md). Das
 [Planreview](../../../reviews/2026-12-25-slice-767-plan-review.md) ist bestanden und eingearbeitet. Der Nutzer hat den
 Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-774.
 

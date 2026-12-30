@@ -62,8 +62,8 @@ class RecordAccessGrantsTest {
             }
         }
         work.execute(scope) { tx ->
-            assertEquals(origin, stands.read(tx, tenant, outgoing))
-            assertEquals(origin, stands.read(tx, tenant, incoming))
+            assertEquals(origin, stands.read(tx, tenant, outgoing, null))
+            assertEquals(origin, stands.read(tx, tenant, incoming, null))
             assertEquals(null, records.get(tx, tenant, "iam_access_target", listOf(TypedValue.Text(target.toString())), LockMode.NONE))
             val effects = writer.endOfObject(tx, tenant, "device", target, deletion)
             assertEquals(setOf(identity, target), effects.map { it.relation.sourceId }.toSet())
@@ -72,8 +72,8 @@ class RecordAccessGrantsTest {
         }
         work.execute(scope) { tx ->
             val expected = CauseSet.of(origin.origins + deletion.origins, emptySet(), unknown = true)
-            assertEquals(expected, stands.read(tx, tenant, outgoing))
-            assertEquals(expected, stands.read(tx, tenant, incoming))
+            assertEquals(expected, stands.read(tx, tenant, outgoing, null))
+            assertEquals(expected, stands.read(tx, tenant, incoming, null))
             assertEquals(TypedValue.Integer(2), records.get(tx, tenant, "iam_access_target",
                 listOf(TypedValue.Text(target.toString())), LockMode.NONE)?.fields?.get("revision"))
             listOf(first, second).forEach { id ->

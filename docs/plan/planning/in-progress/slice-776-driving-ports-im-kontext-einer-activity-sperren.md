@@ -1,0 +1,363 @@
+# Slice slice-776: Driving Ports im Kontext einer Activity sperren
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
+[LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
+[LH-QA-01](../../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) ·
+[ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md) ·
+[ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md) (Ende des Kontexts)
+
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 3 d) · `SPEC-279` Nr. 1 · `SPEC-057` (`SEC-57`) · `SPEC-486` Nr. 1 b) und Nr.
+3 · `SPEC-531` Nr. 3 · `SPEC-336` Nr. 1 · `SPEC-357` Nr. 2 · `SPEC-484` · `SPEC-300` Nr. 2 e) · `SPEC-128` —
+gelesen, nicht geändert.
+
+**Verantwortlich:** Codex (slice-776)
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-25.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Jede ändernde Operation eines Driving Ports weist einen Aufruf aus dem Ausführungskontext einer Activity mit
+`ACCESS_DENIED` ab, bevor eine Activity laufen kann.
+
+**Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-297-plan-review.md)): Teil A aus
+[slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
+Er liegt davor, damit keine Activity läuft, bevor
+die Ports sie abweisen.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Kein Aufruf einer Activity und keine `ProcessCommands` —
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
+- `SEC-57` mit laufender Activity in `make e2e-embedded` —
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md), weil hier noch keine Activity läuft.
+- `ARCH-NEG-19` mit Regel, Beispiel und Prüfung im Testkit —
+  [slice-781](../open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md), nach
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
+  Erst dort gibt es `ProcessActivity` und ein
+  Modul mit einer Activity. Bis dahin hält das Review die Regel (`SPEC-082`); die Sperre zur Laufzeit wirkt unabhängig
+  davon.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Kontext:** Er gilt für den Thread der Activity und alle, die sie startet, und endet, wenn ihr `execute` endet.
+      G2 bis G4 sind belegt, ihre Mutationen rot.
+- [ ] **Sperre:** Jede ändernde Operation jedes Driving Ports prüft ihn vor jeder Wirkung. G1 und G6 sind belegt, ihre
+      Mutationen rot.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+      in §3 stimmt mit dem gebauten Stand überein.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+### A. Kontext und Übergabe der Freigeberschlüssel
+
+| Datei | Art | Aufgabe |
+|---|---|---|
+| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/ActivityExecutionContext.kt` | neu | Kontext für die Dauer eines Aufrufs. Die an gestartete Threads vererbte Marke wird am Ende für alle ungültig. |
+| `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/TenantAllowlist.kt` | ändern | Die einzige Operation des `AllowlistPort`, `apply`, in beiden Geltungsräumen sperren. |
+| `blf/core/blf-catalog/src/test/kotlin/io/github/pt9912/openiam/blf/catalog/ActivityAllowlistTest.kt` | neu | Unit-Fälle mit `CatalogFixture` und dem echten Port. |
+| `harness/README.md` §Sensors und `harness/sensors/test.md` | ergänzen | Allein die eigenen Fälle bei `make test` im Fall-Commit. |
+
+Der Kontext umschließt den Aufruf auch bei einer Ausnahme. Nur der umschließende Aufruf beendet
+seine Marke. Der Kontext gehört zu `blf-model`. Weder ein neuer Port noch ein Eingriff in
+`TenantRun` oder die Fehlerbehandlung der Worker ist vorgesehen. Den Aufruf von `execute` bindet 297.
+
+`Allowlist.kt` in `blf-api` führt `apply` ohne Sicherheitskontext. Die Angabe `changedBy` bestimmt
+keine Berechtigung. Die Warnung aus `TenantAllowlist.apply` und `warnActor` bleibt auch bei einer
+Abweisung vor der Initialisierung erhalten. Für die Entscheidung hat `NOT_INITIALIZED` Vorrang,
+dann folgt die Sperre vor `objectId`, der Kopie der Einträge, der Gültigkeitsprüfung und der Transaktion.
+Für die Meldung der Abweisung stehen `FrameworkLog.log` und `scopeFields` wie bei `warnActor` bereit.
+`TenantAllowlistInputTest` belegt die Warnung außerhalb des Kontexts und zeigt den Mitschnitt am Logger.
+
+| Zelle | Unit-Fall am selben Port | Erwartung | Rote Mutation |
+|---|---|---|---|
+| A1 · G1 | Mandant und Installation, je vor und nach Initialisierung im Kontext. Gültige Änderung, ungültige Liste, fehlende Installationskennung bzw. gesperrter Mandant. | Vorher `NOT_INITIALIZED`, danach `ACCESS_DENIED` auch bei den anderen Fehlern. Kein Eintritt in die Übernahme, Stand, Aktivierungssperre und Audit unverändert. Ohne Kontext gelingt die gültige Änderung. | Abfrage entfällt, steht vor der Initialisierung oder nach der Prüfung der Installation. Abweisung schreibt Audit. |
+| A2 · G1 | Je Geltungsraum und Initialisierung aus A1 mit und ohne Kontext. `changedBy` fehlt, nennt einen Principal oder keinen. | Bei Activity-Abweisung nennt das Log die Abweisung ohne Inhalt. Genau eine Warnung wegen `changedBy` allein bei mitgegebener Angabe ohne Principal, auch vor der Initialisierung. Jeweils Operation und `tenant_id` bzw. `scope=installation`, kein übergebener Wert. | Meldung entfällt, gibt die Eingabe aus oder verwendet den anderen Geltungsraum. Warnung erst nach der Sperre. |
+| A3 · G2, G3 | Gültige Änderung im Kontext, im gestarteten Plattform-Thread, virtuellen Thread und dessen Kind. Gleichzeitig versucht ein davon unabhängiger Thread dieselbe Operation. | Alle im Kontext abgewiesen, allein die unabhängige Übergabe gelingt. | Kontext nur am ersten Thread, nur an direkten Kindern oder prozessweit. |
+| A4 · G4 | Dasselbe Kind versucht die Änderung vor und nach dem Ende des Aufrufs, je bei Rückkehr und Ausnahme. Erneuter Aufruf auch auf dem ersten Thread. | Vorher gesperrt, danach gelingt die gültige Übergabe. Die ursprüngliche Ausnahme erreicht den Aufrufer. | Nur den ersten Thread frei geben oder nur bei normaler Rückkehr. |
+
+**A1, erster Lesezugriff.** Eine eigene `List<AllowlistEntry>` mit gültigen Einträgen zeichnet
+den ersten Zugriff auf, auch auf `size`, `isEmpty`, `get` oder `iterator`. Für Mandant und
+Installation bleibt der Mitschnitt im Kontext bei `NOT_INITIALIZED` und bei `ACCESS_DENIED` leer.
+Als Gegenprobe gelingt dieselbe Änderung nach der Initialisierung außerhalb des Kontexts und der
+Mitschnitt zeigt den Zugriff. Rote Mutation für A1 ist allein das Vorziehen von `entries.toList()`
+zwischen Initialisierungsprüfung und Sperre. `objectId` bleibt hinter der Sperre. Trotz unverändertem
+Fehlercode meldet die Liste den Zugriff.
+
+**A4, getrenntes Ende.** Zwei unabhängig gestartete Aufrufe mit je einem Kind laufen gleichzeitig
+im Kontext. Beide sind zunächst gesperrt. Nach Rückkehr oder Ausnahme des ersten gelingt die Änderung
+seines Kindes. Der zweite Aufruf und sein Kind bleiben bis zu dessen eigenem Ende gesperrt.
+Bei geschachtelten Aufrufen auf demselben Thread bleiben nach Rückkehr oder Ausnahme des inneren
+Aufrufs der äußere und dessen Kind bis zum äußeren Ende gesperrt. Danach gelingt die Änderung wieder.
+Rote Mutationen sind eine gemeinsame Marke, das Warten auf das Ende aller Aufrufe und das Löschen
+der äußeren Marke beim Verlassen des inneren Aufrufs.
+
+Die Fälle koordinieren laufende und beendete Arbeit über Signale. A belegt die Unit-Fälle mit
+`make test` im Bericht von `blf-catalog` und die roten Mutationen in Wegwerfkopien des committeten
+Stands. Die Erzeugnisse bleiben dort. Die lesende Operation aus G3, die anderen Ports und G6 folgen in B.
+
+### B. Übrige Ports und Gesamtprüfung nach Übergabe
+
+Die folgenden Dateien sind bis zur Übergabe nach §4 gesperrt. Die Nennung begründet keinen Anspruch.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `ObjectComponent.kt`, `RulePackageCatalog.kt`, `AdoptOperatorBindings.kt`, `BrokerMessageIntake.kt` | ändern | Prüfung vor jeder ändernden Operation |
+| `ProcessKernel.kt` mit `advance` und `runDue`, `EventProcessing.kt`, `RuleActivationWork.kt`, `RecalculationRunner.kt`, `RecalculationCatchup.kt`, `IssuerRejections.kt`, `PseudonymKeyWork.kt`, `OrderProcessor.kt` | ändern | Jede Umsetzung von `BackgroundWorkPort` und `IamBackgroundWorkPort` am übergebenen Stand prüfen |
+| `DefaultReidentification.kt`, `GrantTransactions.kt`, `DefaultPseudonymizationRuns.kt` in `blf-security` | ändern | G1d an `request`, `decide`, `execute` und `resume`, G3 an den Lesewegen |
+| `IssuerRejections.kt` in `blf-security` | ändern | G1d auch an `record` vor dem Zähler und vor dem Audit |
+| `Abschalten.kt` in der Referenzanwendung | lesen | Beide Varianten von `admittedWhen` für G1b |
+| neue Klassen in `referenzanwendung/src/test/` | neu | G1b am gebundenen Port. G6 findet die Umsetzungen aller Module über den Klassenpfad. |
+| `docs/user/autorisierung-einrichten.md` | update | Ende des Kontexts, Grenze zu Thread-Pools |
+| neue Klassen in `blf-engine`, `blf-process`, `blf-catalog`, `blf-security` und `open-iam-provisioning` (Tests), je Port-Umsetzung | neu / ergänzen | Zellen der Stufe Unit, einschließlich `OrderProcessor` |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+#### Gegenfälle zum Vorrang der Sperre
+
+Für `runDue` prüfen die Unit-Fälle je Umsetzung aus der Dateitabelle und je unterstützter Arbeit
+die folgenden Paare. Ein unzulässiger Geltungsraum ist für Arbeiten eines Mandanten `Installation`,
+für `IssuerRejections` sind es `Tenant` und `AllTenants`. Eine fremde Arbeit kommt am IAM-Port aus
+einem anderen Modul.
+
+| Zelle | Unit-Fall | Erwartung | Rote Mutation |
+|---|---|---|---|
+| G1a | Eigene und fremde Arbeit jeweils mit zulässigem und unzulässigem Geltungsraum. Im Kontext und bereit. | Immer `ACCESS_DENIED`, vor `TenantRun` und Mandantenliste, kein Arbeitsbeginn. Ohne Kontext liefern die ungültigen Paare `SCHEMA_VALIDATION_FAILED`. | Je Eingang erst `work` oder erst `scope` prüfen, in `TenantRun` verlegen oder die Abweisung in einen Mandantenfehler übersetzen. |
+| G1b | Dieselben Paare im Kontext vor der Initialisierung und nach der Freigabe. Bei `IssuerRejections` auch mit fehlender Installationskennung. | Vorher `NOT_INITIALIZED`, danach `ACCESS_DENIED` auch vor dem Fehler der Kennung. | Sperre vor Bereitschaft oder erst nach der Prüfung der Installationskennung. |
+| G1c | `AdoptOperatorBindings.apply` im Kontext mit gültiger Übergabe bzw. ungültigen Bindungen. `changedBy` fehlt, nennt einen Principal oder keinen. | Immer `ACCESS_DENIED`, Log der Abweisung ohne Inhalt, kein Audit und keine Übernahme. Zusätzlich genau eine Warnung wegen `changedBy` allein bei übergebener Angabe ohne Principal. Sie nennt `operation` und `tenant_id` ohne den Eingabewert. | Abweisung überspringt `warnActor`, warnt doppelt oder nennt den Wert. |
+| G1d | `request`, `decide`, `execute`, `resume` und `record` je vor und nach Initialisierung im Kontext. Gültige und fehlerhafte Eingaben, an `request` auch die Leseprobe aus A1 für `attributeIds`. | `NOT_INITIALIZED` vor `ACCESS_DENIED`, keine Kopie, Transaktion oder Prüfung der Eingaben. Kein Verbrauch der Freigabe, kein neuer Lauf oder Zählereintrag. Die Lesewege `read` und `list` bleiben zugänglich, soweit berechtigt. | Je Eingang Sperre auslassen, erst nach Eingabeprüfung oder `session.consume` prüfen, bei `record` allein das Audit unterdrücken oder alle Lesungen sperren. |
+
+G1a läuft auch direkt an `RecalculationRunner` und `OrderProcessor`. Beide haben dort keine
+Bereitschaftsabfrage. G1b prüft bei diesen beiden die gebundenen Ports mit den beiden Varianten
+von `admittedWhen` aus `Abschalten.kt` in den Unit-Fällen der Referenzanwendung. Die Hüllen bleiben
+unverändert. Bei den übrigen Umsetzungen steht G1b am jeweiligen Eingang. In G1c muss die Meldung
+aus `applyLocked` auch dann erhalten bleiben, wenn die Sperre schon in `apply` vor den Sperren für
+Restore und Mandant greift. Kontrollfälle ohne Kontext halten die einfache Warnung auch dort.
+
+### Matrix beider Abschnitte
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| G1 | je ändernde Operation jedes Driving Ports aus dem Kontext, wo vorgesehen mit berechtigtem Principal | `ACCESS_DENIED`, keine Änderung, kein Audit, Log ohne Inhalt | Unit | je Port die Prüfung entfernen, Audit schreiben oder Eingabe protokollieren |
+| G2 | dieselbe Operation aus einem gestarteten Plattform-Thread, einem virtuellen Thread und dessen Kind, während die Activity läuft | `ACCESS_DENIED` | Unit | Kontext nicht vererbt |
+| G3 | lesende Operation aus dem Kontext; ändernde eines anderen Threads zur selben Zeit | beide gelingen | Unit | Kontext gilt für den ganzen Prozess; jede Operation gesperrt |
+| G4 | ein aus dem Kontext gestarteter Thread lebt weiter, nachdem `execute` zurückkehrte bzw. eine Ausnahme warf (je ein Lauf) | die Operation folgt ihrem Principal | Unit | Ende hebt allein den Eintrag des ersten Threads auf; Ende allein nach normaler Rückkehr |
+| G6 | alle Driving Ports nach `SPEC-279` Nr. 1 in `blf-api` und `open-iam-api`; alle Klassen der Module, die einen davon umsetzen | jede Operation ist als lesend oder ändernd eingeordnet; jede ändernde jeder Umsetzung endet aus dem Kontext mit `ACCESS_DENIED`. Der Fall wird rot bei einem Port ohne Einordnung, einer neuen Operation ohne Einordnung und einer Umsetzung ohne Fall in G1 | Unit, `referenzanwendung` | Umsetzung ohne Prüfung ergänzt; Operation aus der Einordnung entfernt |
+
+Die Prüfung steht in jeder ändernden Operation unmittelbar nach der auf `NOT_INITIALIZED` und vor jeder anderen, bei
+`runDue` vor der Prüfung von `work` und `scope` und vor `TenantRun`.
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-401` Nr. 3 d): jede ändernde Operation jedes Driving Ports | G1, G6; lesende G3 |
+| `SPEC-401` Nr. 3 d): Thread der Activity und gestartete | G2 |
+| `SPEC-401` Nr. 3 d): Ende mit `execute`, auch nach einer Ausnahme | G4 |
+| `SPEC-401` Nr. 3 d): auch nach Ablauf der Frist des Schritts gilt der Kontext bis zum Ende von `execute` | G4: Der Kontext kennt keine Frist; mit laufender Activity Ausnahme, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) |
+| `SPEC-401` Nr. 3 d): kein Import, `ARCH-NEG-19` | Ausnahme: [slice-781](../open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) |
+| `SPEC-401` Nr. 3 d): bestehende Thread-Pools, Threads ohne Übernahme des Kontexts, andere Prozesse, REST | Ausnahme: hingenommene Grenze; Anwenderdokumentation |
+| `SPEC-401` Nr. 3 d): Coroutine | G2: Sie läuft auf dem Thread der Activity oder einem daraus gestarteten; auf einem bestehenden Pool gilt die Grenze darüber |
+| `SPEC-401` Nr. 3 d) Vorrang, kein Audit und Log ohne Inhalt, `SPEC-128` | A1, A2, G1 |
+| `SPEC-336` Nr. 1 Übergabe ohne Sicherheitskontext, Geltungsräume und Warnung | A1, A2. Übrige Regeln der Übernahme bleiben beim Bestand. |
+| `SPEC-486` Nr. 1 b) und Nr. 3, `SPEC-531` Nr. 3. `ACCESS_DENIED` an `runDue` verlässt den Aufruf unverändert | G1a, G1b |
+| `SPEC-357` Nr. 2, Warnung auch bei Abweisung, `SPEC-128` | G1c |
+| `SPEC-484` und `SPEC-300` Nr. 2 e), Änderung an Freigabe, Lauf und Ausstellerzähler | G1d |
+| `SEC-57` | G1, G2 am Port; Import: Ausnahme, [slice-781](../open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md); mit laufender Activity: Ausnahme, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) S1; Outbox-Eintrag ohne `CauseSet`: Bestand |
+| [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Kontext endet nicht mit der Activity, oder er gilt nicht für gestartete Threads“ (`make test`) | G4, G2; `make e2e-embedded`: [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) S1 |
+| [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), übrige Fitness Function | Ausführung und Worker bei [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) §3. Transaktion A3, Konflikt R5, gemeinsame Befehle B1/B2, Abbruch A1, Urheber U1, Fäden und Plätze W4, Warten D5, Sperre A4 und Gruppe W2 mit den dortigen Unit- und E2E-Fällen. |
+| [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md), Fitness Function | `SEC-57` wie oben. Architekturprüfung und Beispiel zu `ARCH-NEG-19` bei 781. Ausgenommen bleiben Autorisierungs-E2E, Typ und Adapterverträge zu `CauseSet`, `REG-E2E-015`, `E2E-027` und weitere Security-Fälle. Der Slice ändert weder Urheber, Ereignisse und Aufbewahrung noch die Ausführung der Prozessbefehle. |
+| DoD Kontext / Sperre | G2 bis G4 / G1, G6. A1 bis A4 am Katalog, G3 lesend und vollständiger Portabgleich in B. |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Einplanung** (`open` → `next`): `SPEC-486` Nr. 1 b) und Nr. 3 nennen auf `main` `ACCESS_DENIED` aus dem
+Ausführungskontext einer Activity. Erfüllt am 2026-12-25.
+
+**Start** (`next` → `in-progress`):
+[slice-775](../done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) und
+[slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegen in
+`done/`. Auch
+[slice-777](../done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
+und [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen dort. Das
+[Planreview](../../../reviews/2026-12-25-slice-776-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau nach Angabe
+des Koordinators am 2026-12-25 freigegeben, nach slice-775 und slice-434.
+
+**Reihenfolge:**
+[slice-804](../done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md)
+geht voraus: Baut dieser Slice einen gehaltenen Körper unter neuem Namen, meldet `make process-proof-check` den alten
+Eintrag.
+
+**Start von A.** Vor dem Anspruch liegen das unabhängige Planreview zum Parallelstart ohne offenen
+blockierenden Befund und ein erneuter Abgleich vor. Der Planner prüft §3 und §4 aller laufenden Pläne
+auf `main` und den Zweigen, `git diff --name-only main...<zweig>` und
+`git status --short --untracked-files=all` in den Arbeitsbäumen einschließlich der Prüfbäume.
+Er hält hier den Stand, die Pfade und das Ergebnis fest. Die drei Kotlin-Pfade in A sind frei,
+die benutzten Verträge von `AllowlistPort`, `FrameworkLog` und `CatalogFixture` unverändert.
+Die Klarstellungen in §4 von 699 und 799 gelten beim erneuten Abgleich auf dem gemeinsamen Stand.
+Nach dem Anspruch auf `main` übernimmt ein eigener Implementer den Slice im eigenen Zweig und
+Arbeitsbaum und wiederholt den Abgleich vor dem ersten Code.
+
+**Vorprüfung am 2026-12-30.** Bei `631cce261` sind die drei Pfade aus A in den Plänen,
+Zweigdiffs und Arbeitsbäumen von 562, 567, 572, 699, 791, 799 und 816 frei. 567 A ändert
+`TenantRun` und dessen Fälle. Die Änderungen an `FrameworkLog.kt` in 567 B bleiben bei 567.
+791 A betrifft die Kommando-Aufzeichnung und den Schlüsselnachweis. 816 ändert den Embedded-Lauf.
+Die Allowlist, der Logger und der Testaufbau für A sind auf den geprüften Ständen unverändert.
+
+**Anspruch für A.** Nach dem [Planreview](../../../reviews/2026-12-30-slice-776-plan-review-parallel.md)
+und der [Nachschau](../../../reviews/2026-12-30-slice-776-plan-review-parallel-r2.md) ohne offenen Befund
+hat der Planner bei `f6f72f147` die Abschnitte 3 und 4 auf `main` und in den Arbeitsbäumen von
+562, 567, 572, 699, 791, 799 und 816, ihre Zweigdiffs und Arbeitsstände einschließlich neuer Dateien,
+die Prüfkopien und den Prüfbaum von 816 erneut abgeglichen. Die Erweiterung der Schlüsselsuche in
+791 und die Embedded-Prüfungen von 816 lassen alle drei Kotlin-Pfade aus A frei. `Allowlist.kt`,
+`FrameworkLog.kt` und `CatalogFixture.kt` sind unverändert. Die Sensoren teilen sich die Läufe
+allein für ihre eigenen Angaben. Für die spätere Arbeit an Prozesskern und Objektkomponente
+gelten die Nennungssperren mit den Klarstellungen auf `main` in §4 von 699 und 799.
+
+**Sperre bis B.** Neben dem eigenen Plan darf A nur die Dateien aus §3 A ändern, in den beiden
+Sensoren allein die eigenen Angaben im Fall-Commit. Die übrigen Ports, Worker, Kompositionen, die
+Referenzanwendung, gemeinsame Tests und Fixtures, Signaturen, Deskriptoren, Sensorzusammenführung,
+Matrix und Stempel bleiben gesperrt. Kein Teil geht vorab auf `main`.
+
+**Übergabe für B.** 562, 699, 572, 799, 567 und 791 liegen auf `main` in `done/`. Kein anderer
+Slice in `in-progress/` nennt in §3 `ProcessKernel.kt` oder ändert Hauptquelltext von `blf-engine`.
+Kein anderer Lauf beansprucht oder ändert die übrigen betroffenen Pfade. Die Koordination übergibt
+den integrierten Stand ausdrücklich. Dazu gehören die Bindungen und Prozesslesung aus 562 und 572,
+die Prozessfortsetzung aus 699, die Objektkomponente aus 799 mit den Importen aus 791,
+`ProcessKernel.kt`, `OrderProcessor.kt`, `PseudonymKeyWork.kt` und der Logger aus 567 sowie
+`RecalculationRunner.kt` nach beiden Übergaben zwischen 567 und 791. Die übrigen Worker, Tests,
+Signaturen, Deskriptoren und gemeinsamen Nachweise gehören zur Übergabe. Die Ausführung der
+Referenztests bleibt bei 816. Vor den Läufen gleicht B die Testauswahl und Nachweise mit dem
+übernommenen Stand ab.
+
+Der Implementer hält hier Hauptzweig-Commit und übergebene Pfade fest, übernimmt den Stand
+in den eigenen Zweig und wiederholt den Abgleich für alle betroffenen Pfade. Er prüft die Liste
+der Portumsetzungen gegen G6, die Fälle und Mutationen aus A erneut am gemeinsamen Stand und
+führt Sensorangaben, Matrix und Stempel aus den Läufen zusammen. Bei einer fehlenden Übergabe,
+geändertem Vertrag oder weiteren Überschneidung meldet er dies vor einer Änderung. Die betroffene
+Arbeit ruht bis zur Klärung und zum erneuten Abgleich.
+
+**Berührung:** `ProcessKernel` steht knapp unter der Grenze der Klassengröße (`SPEC-180`;
+[Review zu slice-784](../../../reviews/2026-12-25-slice-784-review.md), F-5). Der erste Slice, der die Klasse erweitert,
+zieht einen Teil mit eigener Aufgabe heraus, etwa das Ende einer abgelaufenen Übernahme.
+
+**Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) beginnt.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): Die Umsetzungen von `IamBackgroundWorkPort` und die Provisionierung gehen als
+  eigener Slice; [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) wartet dann auf beide.
+- `in-progress` → `open` (blockiert): Eine ändernde Operation lässt sich ohne Änderung ihres Vertrags nicht prüfen; der
+  Architect entscheidet.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, Review und Verifikation liegen vor, und die
+Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Ein später gebauter Driving Port lässt die Prüfung aus; G6 findet Ports, Operationen und Umsetzungen über den
+  Klassenpfad. — **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-model`, die
+Umsetzungen der Driving Ports, `open-iam-provisioning` und die Tests der Referenzanwendung.
+
+**Vorgelagert — offene Beobachtungen sichten:** Im [Register](../observations/README.md) sind
+`BEO-ALL/uebergebener-befund-ohne-traeger` und `BEO-ALL/tragende-stelle-ohne-fall` beim Start
+am 2026-12-30 verkörpert. Die [Nachschau](../../../reviews/2026-12-30-slice-776-plan-review-parallel-r2.md)
+ordnet die Befunde den Fällen in §3 zu.
+
+Alle berührten Sub-Areas GF.

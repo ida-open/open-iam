@@ -133,7 +133,7 @@ class ProvisioningModuleStartTest {
             }
         }
 
-        fun offers(type: String) = work.execute(scope) { tx -> memory.read(tx, tenant, StandKey.Offers(type)) }
+        fun offers(type: String) = work.execute(scope) { tx -> memory.read(tx, tenant, StandKey.Offers(type), null) }
 
         private val counters = MemoryCounterStore(null)
         private val auditLog = MemoryAuditLog(database, "werk")

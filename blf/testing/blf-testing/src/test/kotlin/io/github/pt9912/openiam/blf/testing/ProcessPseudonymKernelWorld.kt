@@ -89,6 +89,7 @@ internal class ProcessPseudonymKernelWorld(
     checking: Boolean = true,
     private val compare: PolicyDataSource? = null,
     private val original: OriginalPseudonymProcess? = null,
+    private val ending: Boolean = true,
 ) {
     /** Konflikt an der Siegelzeile, am Suchschlüssel, am vorgesehenen Token, gewöhnlicher Konflikt, nichts. */
     enum class Event { SEAL, LOOKUP, TOKEN, PLAIN, NONE }
@@ -253,7 +254,7 @@ internal class ProcessPseudonymKernelWorld(
             ),
             observability = observer, state = { LifecycleState.READY },
         )
-        catalog.activate(TENANT, original?.content ?: paket(attribute, maxAttempts, compare != null))
+        catalog.activate(TENANT, original?.content ?: paket(attribute, maxAttempts, compare != null, ending))
         val content = catalog.active.getValue(TENANT).single()
         fixture.inTenant(TENANT) { tx ->
             MemoryTenantRegistry(null).insert(tx, Tenant(TENANT, TenantState.ACTIVE, 1, Instant.EPOCH))
@@ -432,7 +433,10 @@ internal class ProcessPseudonymKernelWorld(
                 ${attribute("secret")},{"op":"attr","source":"resource","name":"secret","path":["partner"]}]},
                 {"op":"literal","type":"TEXT","value":"gleich"},{"op":"literal","type":"TEXT","value":"anders"}]}}}},"""
 
-        private fun paket(attribute: String, maxAttempts: Int, compare: Boolean) = """
+        private fun paket(attribute: String, maxAttempts: Int, compare: Boolean, ending: Boolean): String {
+            val end = if (!ending) "" else """,{"stepId":"beenden","type":"APPLY_COMMAND","commandType":"END_ASSIGNMENT",
+                "fields":{"assignmentId":{"op":"literal","type":"UUID","value":"${UUID(0, 7)}"}}}"""
+            return """
             {"formatVersion":"1","packageId":"$PACKAGE","version":"1","schemaRefs":["$ACCOUNT","$ORDER"],"rules":[],
              "processes":[{"id":"pflegen","retryPolicy":{"maxAttempts":"$maxAttempts"},
                "trigger":{"eventType":"ObjectChanged.v2","typeId":"$ORDER","change":"CREATED"},
@@ -440,9 +444,8 @@ internal class ProcessPseudonymKernelWorld(
                  {"stepId":"setzen","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
                    "typeId":{"op":"literal","type":"TEXT","value":"$ACCOUNT"},
                    "objectId":${attribute("target")},"properties":{
-                     "$attribute":${attribute(if (compare) "note" else "wert")}}}},
-                 {"stepId":"beenden","type":"APPLY_COMMAND","commandType":"END_ASSIGNMENT","fields":{
-                   "assignmentId":{"op":"literal","type":"UUID","value":"${UUID(0, 7)}"}}}]}]}
-        """.trimIndent()
+                     "$attribute":${attribute(if (compare) "note" else "wert")}}}}$end]}]}
+            """.trimIndent()
+        }
     }
 }

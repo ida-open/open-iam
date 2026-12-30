@@ -241,15 +241,22 @@ internal class ProcessVersionHistory(
         return HistoricalFact.Own(java.util.Set.copyOf(reads))
     }
 
+    /** Bei Auswertungsfehlern zählt jede Fremdänderung an einer genannten Position (SPEC-401 Nr. 4 k) (3)). */
+    fun foreignChanges(reads: Set<String>): List<CauseSet> =
+        (event.version + 1..locked.version).mapNotNull { foreignAt(it, reads) }
+
     /** Die Wiederwahl des verlassenen N-Ziels verlangt eine neue relevante Fremdänderung nach dem Rückwechsel. */
-    fun foreignSince(version: Long, reads: Set<String>) = (version + 1..locked.version).any { v ->
+    fun foreignSince(version: Long, reads: Set<String>) =
+        (version + 1..locked.version).any { foreignAt(it, reads) != null }
+
+    private fun foreignAt(v: Long, reads: Set<String>): CauseSet? {
         val relevant = reads.filter { changed(v, it) }
-        if (relevant.isEmpty()) return@any false
+        if (relevant.isEmpty()) return null
         val record = rows.getValue(v).provenance ?: missing(v)
         if (record.changedAttributeIds == null && record.processWrite == null && relevant.any { it in legacyFields }) {
             missing(v)
         }
-        record.processWrite?.instanceId != instanceId
+        return record.causes.takeIf { record.processWrite?.instanceId != instanceId }
     }
 
     /**

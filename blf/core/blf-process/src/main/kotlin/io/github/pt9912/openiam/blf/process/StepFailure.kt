@@ -18,6 +18,9 @@ internal class StepFailure(failure: RuntimeException) {
     /** Das Ereignis, das die Abweisung des Befehls mitführt. */
     val event get() = rejection?.event
 
+    /** Eigener Vorteil von O neben dem maßgeblichen Fehler von N (SPEC-401 Nr. 4 k) (6)). */
+    val additionalRejection = (failure as? StepSourceFailure)?.additionalRejection
+
     /** Die Ladeabweisung eines Regelpakets. */
     val ruleLoad: Boolean get() = source is RejectedRulePackageLoad
 
