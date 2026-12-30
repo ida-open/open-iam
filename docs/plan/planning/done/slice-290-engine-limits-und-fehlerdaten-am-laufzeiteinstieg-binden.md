@@ -232,7 +232,7 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 [slice-738](../done/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) `RulePackage.kt`,
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
 [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
-[slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) die Kompositionen. `TimedOut` nennt die
+[slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) die Kompositionen. `TimedOut` nennt die
 ausgewerteten Regeln, sobald slice-789 das für die übrigen Ergebnisse der Vorschau baut; wer von beiden als Zweiter
 baut, zieht das Feld nach. Keiner ist Vorgänger; keiner
 läuft daneben an denselben Dateien.

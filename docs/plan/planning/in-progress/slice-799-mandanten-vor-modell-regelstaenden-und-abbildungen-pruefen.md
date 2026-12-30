@@ -249,7 +249,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
    §3 B benennt `ObjectComponent.kt` für Schreibvertrag und Relationswege. Die Objektkomponente und
    gemeinsame Tests bleiben für 568 bis nach 799, 791 und 776 in `done/` und bis zur Übergabe
    nach §4 von 568 ohne Anspruch und ohne Änderung.
-   [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) §3 B benennt
+   [slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) §3 B benennt
    `Basiskomposition.kt` für die spätere Verdrahtung. Bis zur Übergabe nach 568 in `done/`
    bleibt die Datei für 642 ohne Anspruch und ohne Änderung.
    Bei einem Anspruch oder einer Änderung greift die Sperre.

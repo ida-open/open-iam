@@ -45,20 +45,20 @@ die der Leser unmittelbar liest. `RecalculationRunner` zählt einen Durchlauf oh
 `ObservabilityPort`.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-642-plan-review.md)): Das Warten auf
-die Neuberechnung baut [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md), den letzten Ausgang eines
-Auftrags speichert vorher [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md).
+die Neuberechnung baut [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md), den letzten Ausgang eines
+Auftrags speichert vorher [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md).
 Dieser Teil braucht keine und schließt die Sicherheitslücke zuerst: Niemand erhält eine Rolle aus eigener Angabe, auch
 ohne Warten.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Kein Warten und kein `RECALCULATION_PENDING` — [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md).
+- Kein Warten und kein `RECALCULATION_PENDING` — [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md).
 - Kein eigener Wert berechneter Attribute auf O —
-  [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), weil er die Quellmengen aus
-  [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) braucht. Der Schutz vor einer Rolle aus eigener Angabe
+  [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), weil er die Quellmengen aus
+  [slice-581](../open/slice-581-quellmengen-berechneter-werte-fuehren.md) braucht. Der Schutz vor einer Rolle aus eigener Angabe
   hängt nicht daran und ist hier vollständig.
 - Keine Ausnahme nach zwei Unterschriften — die Auswahl nach `SPEC-402` Nr. 9 baut
-  [slice-530](slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md); die Zelle dazu steht dort.
+  [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md); die Zelle dazu steht dort.
 
 ## 2. Definition of Done
 
@@ -173,8 +173,8 @@ gesperrte Stand):
 | (3) Satz 3: Urheber zählen über berechnete Attribute in jeder Stufe; N unberührt | W8, W9 |
 | (4) Satz 1: kein Kandidat berechnet selbst | bestehender Fall; W8 |
 | `SPEC-401` Nr. 4 h), erstens, über ein berechnetes Attribut | W8 |
-| (4) „Warten“, (7) und seine Signale | Ausnahme: [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) |
-| `SPEC-004` h), `SPEC-1000`, `SPEC-128`: Zähler und Logeintrag der Neuberechnung | W7; Aufgabe eines Vermerks zählt nicht: Ausnahme, [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
+| (4) „Warten“, (7) und seine Signale | Ausnahme: [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) |
+| `SPEC-004` h), `SPEC-1000`, `SPEC-128`: Zähler und Logeintrag der Neuberechnung | W7; Aufgabe eines Vermerks zählt nicht: Ausnahme, [slice-629](../open/slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „der Leser liest allein ein daraus berechnetes Attribut“ (`make test`, `make e2e-embedded`) | W8 |
 | DoD Urheber / Sichtbar | W8, W9 / W7 |
 
@@ -200,7 +200,7 @@ in `done/` (erfüllt). Dazu liegen dort
 `RecalculationRunner.kt` oder ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`); das
 betrifft [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md),
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
-[slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md),
+[slice-629](../open/slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md),
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
 [slice-648](../done/slice-648-entzug-im-zweifel.md) und
 [slice-699](../done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md). Das
@@ -256,8 +256,8 @@ oder Überschneidung ruht die betroffene Arbeit bis zur Klärung und zum erneute
 zieht einen Teil mit eigener Aufgabe heraus, etwa das Ende einer abgelaufenen Übernahme.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
-[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) beginnen.
+[slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
+[slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) beginnen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -281,7 +281,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bis [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) entscheidet ein Schritt mit dem alten Wert,
+- Bis [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) entscheidet ein Schritt mit dem alten Wert,
   wenn die Neuberechnung noch läuft. Ein Recht aus eigener Angabe entsteht nicht, ein Entzug kann ausbleiben —
   **Ausgang:** bei der Closure.
 

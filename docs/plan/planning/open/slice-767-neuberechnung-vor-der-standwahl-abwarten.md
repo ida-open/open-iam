@@ -41,7 +41,7 @@ einer Aktivierung noch aussteht, wartet er, statt mit dem alten Wert zu entschei
 Versuch.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-642-plan-review.md)): Teil B aus
-[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), das die Urheber über berechnete Attribute und den
+[slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), das die Urheber über berechnete Attribute und den
 Zähler der Neuberechnung baut.
 
 **Ist, gelesen am 2026-12-25:** Die Wiederholung ohne Versuch mit wachsender Wartezeit, `stepDeferrals`, Zähler und
@@ -58,7 +58,7 @@ Frist; das baut [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md) (
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Urheber über berechnete Attribute und kein `blf.recalculation.deferred` —
-  [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
+  [slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
 - Kein eigener Wert berechneter Attribute auf O —
   [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), weil er die Quellmengen aus
   [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) braucht.
@@ -136,7 +136,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/` (neue Klasse) | neu | Warten: Entscheidung und Signal außerhalb von `ProcessKernel`, der nahe an der Grenze von 600 Zeilen steht (`SPEC-178` bis `SPEC-181`) |
 | `ProcessKernel.kt`, `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `StepFailure.kt`, `StepDeferralSignals.kt` ebenda | update | Aufruf vor der Wahl und vor dem Regelergebnis, Buchung ohne Versuch, Grenze |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/`: Abfrage aus [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), ihr Port in `blf-api` | update | offene Einträge, Aktivierungsauftrag und Aufträge je Objekt |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/`: Abfrage aus [slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), ihr Port in `blf-api` | update | offene Einträge, Aktivierungsauftrag und Aufträge je Objekt |
 | `ProcessStepEvaluation.kt` in `blf-engine`, `ProcessReadCauses.kt` in `blf-api`, `signaturstand.txt` | update | Lesungen auch bei gescheiterter Auswertung |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Abfrage an den Prozesskern |
 | `ProcessStepDeferralTest`, `ProcessDeferralWorld`, neue Klasse in `blf-process` | update / neu | W6, W7, W10 und W17 erweitern den Bestand; übrige Zellen der Stufe Unit |
@@ -187,7 +187,7 @@ Double an, ohne Wartezeit.
 
 | Satz | Ausgang |
 |---|---|
-| (3) Satz 3 und (4) Satz 1 | Ausnahme: [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) |
+| (3) Satz 3 und (4) Satz 1 | Ausnahme: [slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) |
 | (4) Satz 2 mit seinen vier Punkten | Ausnahme: [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
 | (4) „Warten“ Satz 1: eigene Schreibung oder Aktivierung, von O oder N gelesen; ohne Versuch und Höchstzahl | W1, W2, W5, W6, W15 |
 | Satz 2: wann sie aussteht | W1, W2; Aufträge eines Zwischenwerts W13; Einträge und Folgeaufträge: Ausnahme, [slice-773](slice-773-warten-ueber-zwischenwerte-mit-frist.md) |
@@ -220,7 +220,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Fassung vom 2026-12-25 auf `main`.
 
 **Start** (`next` → `in-progress`): [slice-774](slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md),
-[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md),
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`. Kein Slice in
