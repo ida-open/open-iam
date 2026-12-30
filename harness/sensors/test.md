@@ -598,6 +598,8 @@ Die Fälle zum Lesestand ändern Zielobjekt, Kante oder Urhebermenge zwischen de
 derselben Transaktion. Sie prüfen gleiche Werte und die vollständige Urhebermenge je verwendeter Version,
 die neue Lesung im nächsten Schritt, am gespeicherten Objekt und in der Berechnung, den Fehler der ersten
 Lesung und den Aufwand an der Grenze.
+Die Abteilung für die Wunschrolle trägt bereits vor der Änderung durch W unbekannte Herkunft.
+Nach der Änderung stehen W und die unbekannte Herkunft gemeinsam am Träger.
 Der Rollenbefehl trifft auf eine vor der Bestätigung gelesene Version und auf die bestätigte. Die Prüfung
 beobachtet `CAUSES_MISSING` und die reguläre Zuweisung auch bei gemeinsamer Lesung derselben Position
 direkt und über den Rückpfad im selben Ausdruck. Beide Operanden tauschen für die Gegenprobe die Plätze.
@@ -607,6 +609,8 @@ An der Rolle zählen die Version und die zusätzlichen Urheber des Eintrags.
 Die Gegenproben zu `PERS-CT-29` verlieren die Versionsangabe
 oder geben alle Urheber als Bestätigende aus. Das Double speichert je Lage den geprüften Zeitpunkt.
 Der Vertrag prüft Abbruch nach Konflikt, Bestätigende je Träger und einzeln unbekannte Attribute.
+Die Gegenprobe bindet einen Adapter mit eigener Ausnahme für Programmfehler. Sie unterscheidet
+eine erfolgreiche Lesung und einen Fehlercode nach Abbruch vom Ausfall der Beobachtung.
 Die Bestätigung am unbestimmten Wert erhält dessen Version und Wert.
 Die Fälle zur Ereignisgrundlage lesen `original_state` nach jedem Schreibschritt: Versionen, Eingaben je Lesung und
 Regelschritt, Urheber und übernommene Urheber, ohne Werte. Der folgende Schritt entscheidet auf O nach dem Eintrag.

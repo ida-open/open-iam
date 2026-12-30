@@ -124,27 +124,29 @@ internal class StandCauseConfirmationCases(
         expectStands(CauseSubject.Member("z", "a"), emptySet(), setOf(StandKey.Protection("z", "a")))
     }
 
+    /** B4, Lesart von slice-562 zu SPEC-441 Nr. 4 g) (6): Die fehlende Sperre verletzt die Aufrufvoraussetzung. */
     private fun conflicts() {
         work.inTenant(A) { tx -> store.lockForConfirm(tx, A, listOf(position)) }
-        val unlocked = runCatching {
+        expectProgramError("Bestätigung mit Sperre einer anderen Transaktion") {
             work.inTenant(A) { tx -> store.confirm(tx, A, position, approvers, version, written) }
         }
-        oracle(unlocked.exceptionOrNull() is IllegalStateException) { "Sperre anderer Transaktion genügt" }
-        val stale = runCatching {
+        expectProgramError("Commit nach abgefangenem Konflikt") {
             work.inTenant(A) { tx ->
                 store.lockForConfirm(tx, A, listOf(position))
                 expectConflict(tx) { store.confirm(tx, A, position, approvers, version, unknown) }
             }
         }
-        oracle(stale.exceptionOrNull() is IllegalStateException) { "Commit nach abgefangenem Konflikt" }
+        work.inTenant(A) { tx ->
+            oracle(store.read(tx, A, position, null) == written) { "Bestätigung trotz abgewiesenem Aufruf" }
+            expectConfirmers(tx, listOf(position), emptySet())
+        }
     }
 
     private fun expectConflict(tx: Transaction, action: () -> Unit) {
-        val failure = runCatching(action).exceptionOrNull()
+        val failure = AbortedTransactions.catching(action)
         oracle((failure as? TransactionFailed)?.kind == TransactionFailed.Kind.CONFLICT) { "kein Konflikt: $failure" }
         for (keys in listOf(emptyList(), listOf(position))) {
-            val read = runCatching { store.confirmers(tx, A, keys) }
-            oracle(read.exceptionOrNull() is IllegalStateException) { "Lesung nach Konflikt: $keys" }
+            expectProgramError("Lesung nach Konflikt: $keys") { store.confirmers(tx, A, keys) }
         }
     }
 
@@ -217,8 +219,7 @@ internal class StandCauseConfirmationCases(
             expectBoundary(tx, anchor, 4)
             expectBoundary(tx, fixture.neighbor, 4)
             oracle(store.read(tx, A, fixture.added, 3) == operation) { "Versionsgrenze außerhalb der Einrichtung" }
-            val invalid = runCatching { store.read(tx, A, fixture.edge, 3) }
-            oracle(invalid.exceptionOrNull() is IllegalArgumentException) { "Versionsangabe an Kantenmenge" }
+            expectProgramError("Versionsangabe an Kantenmenge") { store.read(tx, A, fixture.edge, 3) }
         }
         subject.unite(A, fixture.neighbor, writer)
         work.inTenant(A) { tx ->
@@ -289,13 +290,13 @@ internal class StandCauseConfirmationCases(
         val missing = listOf(StandKey.Offers("concurrent"))
         val collision = blocked("gleichzeitiges Anlegen", { store.lockForConfirm(it, A, missing) },
             { tx -> expectConflict(tx) { store.lockForConfirm(tx, A, missing) } })
-        oracle(collision.outcome().exceptionOrNull() is IllegalStateException) { "Commit nach Anlagekonflikt" }
+        expectProgramError("Commit nach Anlagekonflikt") { collision.result() }
         val instance = ObjectInstance(A, contractId(71), TYPE, "", 1, mapOf(MEMBER to TypedValue.Text("Anlage")))
         val insert = blocked("Anlage", { store.lockForConfirm(it, A, listOf(StandKey.Position(TYPE, instance.id))) },
             { tx -> expectConflict(tx) {
                 subject.objects.insert(tx, A, instance, causes = mapOf("\$id" to writer, MEMBER to writer))
             } })
-        oracle(insert.outcome().exceptionOrNull() is IllegalStateException) { "Commit nach Objektkonflikt" }
+        expectProgramError("Commit nach Objektkonflikt") { insert.result() }
         val value = TypedValue.Text("Änderung")
         val changed = ObjectInstance(A, ID, TYPE, "", 2, mapOf(MEMBER to value))
         val update = blocked("Aktualisierung", { lock(it) }, {

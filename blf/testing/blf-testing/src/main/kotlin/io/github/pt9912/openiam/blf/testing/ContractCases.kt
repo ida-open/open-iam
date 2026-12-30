@@ -165,10 +165,10 @@ internal fun expectScopeViolation(what: String, forbidden: List<String>, call: (
 
 /** Der Aufruf endet mit einem Programmfehler (SPEC-446 Nr. 3 h)): einer Ausnahme ohne Fehlercode. */
 internal fun expectProgramError(what: String, call: () -> Unit) {
-    val failure = runCatching(call).exceptionOrNull()
+    val failure = AbortedTransactions.catching(call)
     oracle(
-        failure != null && failure !is ScopeViolation && failure !is StoreViolation && failure !is BlfException &&
-            failure !is TransactionFailed && failure !is ContractError,
+        failure is Exception && failure !is ScopeViolation && failure !is StoreViolation && failure !is BlfException &&
+            failure !is TransactionFailed,
     ) {
         val found = failure?.let { "Ausnahme ${it::class.java.simpleName}" } ?: "kein Fehler"
         "$what: $found statt eines Programmfehlers"

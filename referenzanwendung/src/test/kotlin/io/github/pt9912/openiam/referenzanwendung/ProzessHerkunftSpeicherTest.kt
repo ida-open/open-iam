@@ -102,7 +102,7 @@ import org.opentest4j.AssertionFailedError
 
 class ProzessHerkunftSpeicherTest {
     /**
-     * @spec CNF-03 Die Abteilung bestimmt die Wunschrolle. Der fremde Schreiber ist bei Wahl von O mit der
+     * @spec CNF-03 Die frühere Abteilung trägt vor und nach W unknown. W ist bei Wahl von O mit der
      * begünstigten Identität verbunden. Bei N schreibt er ohne diesen Bezug.
      * @spec SPEC-994 Nr. 7 Bestätigung ab der zweiten Version und Rollenwirkung am AssignmentGate.
      */
@@ -111,6 +111,7 @@ class ProzessHerkunftSpeicherTest {
         for (path in listOf(false, true)) for (original in listOf(true, false)) for (newFirst in listOf(false, true)) {
             val composition = HerkunftsKomposition(wechsel = true, neuZuerst = newFirst, rueckweg = path)
             val expected = composition.anlegen()
+            composition.unbekannteAbteilung(expected)
             composition.wechseln(expected, original)
             composition.bestaetigen(expected)
             val execution = ProcessExecutionRef(expected.tenantId, expected.instanceId, expected.correlation)
@@ -161,6 +162,7 @@ class ProzessHerkunftSpeicherTest {
         assertEquals(ProcessNext.CONTINUE, composition.advance(execution))
         assertEquals(ProcessNext.CONTINUE, composition.advance(execution))
         if (version == 3L) composition.weitereVersion(expected)
+        composition.unbekannteAbteilung(expected)
         composition.bestaetigen(expected, version)
         composition.advance(execution)
         val attribute = ProzessHerkunftPruefer.ATTRIBUTE
@@ -400,15 +402,22 @@ private class HerkunftsKomposition(
             mapOf(ProzessHerkunftPruefer.ATTRIBUTE to TypedValue.Text("einkauf"))))
     }
 
-    fun bestaetigen(soll: HerkunftsSoll, version: Long = 2L) {
+    fun unbekannteAbteilung(soll: HerkunftsSoll) {
         val stand = StandKey.Position("identity", soll.subject, ProzessHerkunftPruefer.ATTRIBUTE)
         unit.execute(scope) { tx ->
             standCauses.unite(tx, tenant, stand, CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true))
+            assertEquals(true, standCauses.read(tx, tenant, stand, null).unknown)
         }
+    }
+
+    fun bestaetigen(soll: HerkunftsSoll, version: Long = 2L) {
+        val stand = StandKey.Position("identity", soll.subject, ProzessHerkunftPruefer.ATTRIBUTE)
         unit.execute(scope) { tx ->
             val current = checkNotNull(objects.find(tx, tenant, "identity", soll.subject, true))
             val expected = standCauses.lockForConfirm(tx, tenant, listOf(stand)).getValue(stand)
             assertEquals(version, current.version)
+            assertEquals(true, expected.unknown, "unbekannte Herkunft vor der Bestätigung")
+            assertEquals(true, expected.actors.any { it.principalId == "W" })
             assertEquals(false, expected.actors.any { it.principalId == "E" })
             val actors = CauseSet.of(setOf(CauseOrigin.CAUSES_CONFIRMATION),
                 setOf(ActorRecord(Freigabe.ISSUER, "V"), ActorRecord(Freigabe.ISSUER, "F")))

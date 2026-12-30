@@ -49,7 +49,8 @@ Art und Mandant getrennt und übersteht Objektlöschung sowie konkurrierende Ver
 Mitglied und Mandant, beginnt ebenfalls bei OPERATION und übersteht Objektlöschung und konkurrierende Vereinigungen.
 Die Bestätigung prüft je Stand die exklusive Sperre, die erstmalige Anlage, den Vergleich unter der Sperre,
 die Bestätigenden nach wiederholter Bestätigung und die Versionsgrenze bei eigener und geerbter Menge.
-Nach einem abgefangenen Konflikt scheitern auch die leere Abfrage und der Commit.
+Nach einem abgefangenen Konflikt scheitern leere und belegte Abfrage sowie der Commit mit einem Programmfehler
+ohne festgelegte Ausnahmeklasse. Das gilt auch bei fehlender Sperre und Versionsangabe an einer Kantenmenge.
 Die Suche prüft die Seitenfolge, das einzeln unbekannte Attribut und die Ersatzmengen.
 Bei `UndeterminedValue` bleiben Wert und Historie erhalten.
 Der Fall beobachtet auch konkurrierende Schreiber, Rollback,

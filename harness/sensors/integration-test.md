@@ -141,6 +141,7 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   Transaktionen, den Mengenvergleich, die Bestätigenden und die Lesung älterer Positionen. Die Suche erfasst
   auch die Ersatzmengen und ein einzeln unbekanntes Attribut. Bei einem unbestimmten Wert bleiben Objekt
   und Historie erhalten. Der abgefangene Konflikt bricht die Transaktion ab.
+  Lesung und Commit danach melden einen Programmfehler ohne Fehlercode.
   Der Schemawechsel erhält bestehende Mengen und seine Wiederholung die Bestätigungen. Eine SQL-Abfrage
   vergleicht den gespeicherten Zeitpunkt je Art der bestätigten Lage.
   Der Rückstandsvertrag zählt den vollständigen mandantenbezogenen Bestand

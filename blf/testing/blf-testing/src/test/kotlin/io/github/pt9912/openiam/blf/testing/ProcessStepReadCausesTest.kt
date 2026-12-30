@@ -379,12 +379,19 @@ internal class ProcessStepReadCausesTest {
         val actors = CauseSet.of(setOf(CauseOrigin.CAUSES_CONFIRMATION),
             setOf(ActorRecord("iss", "V"), ActorRecord("iss", "F")))
         in_ { tx ->
+            world.standCauses.unite(tx, TENANT, key, CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), true))
+            assertEquals(true, world.standCauses.read(tx, TENANT, key, null).unknown)
+        }
+        in_ { tx ->
             val old = checkNotNull(world.objects.find(tx, TENANT, PERSON, person, true))
             val values = mapOf("label" to TypedValue.Text("b"))
             val current = old.copy(version = 2, properties = old.properties + values)
             check(world.objects.update(tx, TENANT, current, 1, emptyMap(), values, mapOf("label" to causes("W"))))
-            world.standCauses.unite(tx, TENANT, key, CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), true))
+        }
+        in_ { tx ->
             val expected = world.standCauses.lockForConfirm(tx, TENANT, listOf(key)).getValue(key)
+            assertEquals(true, expected.unknown, "unbekannte Herkunft nach W")
+            assertEquals(true, expected.actors.containsAll(causes("W").actors))
             world.standCauses.confirm(tx, TENANT, key, actors, ConfirmedFrom.Version(2), expected)
         }
         val catalog = PackageCatalog(SNAPSHOTS, DECLARATIONS)

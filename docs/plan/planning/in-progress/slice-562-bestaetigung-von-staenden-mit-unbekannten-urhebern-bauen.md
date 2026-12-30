@@ -357,6 +357,19 @@ Auf diesem Stand fährt 562 erneut `make test`, `make contract-test`, `make port
 mit `make spec-abdeckung` neu. Gültige Stempel kommen allein aus den Läufen ihrer Einheiten. Alle Pflichten
 aus §2 gelten auf dem gemeinsamen Stand.
 
+**Ergänzung zu B3, B4, B8 und B9 nach der Nachschau.** `StandCauseConfirmationCases.kt` prüft
+Programmfehler anhand der Ausnahme ohne Fehlercode nach `SPEC-441` Nr. 2 a) und Nr. 4 g) (7).
+Für B4 liest slice-562 die fehlende Sperre in derselben Transaktion als verletzte Aufrufvoraussetzung
+nach Nr. 4 g) (6), also als Programmfehler. Ein abweichendes `expected` unter der Sperre ist `CONFLICT`.
+`ContractCases.kt` reicht Verletzungen des Orakels und Ausfälle der Beobachtung weiter.
+`StandCauseProgramErrorTest.kt` bindet eine eigene Ausnahme über den öffentlichen Vertrag und
+prüft die Unterscheidung zwischen fehlerhafter Lesung nach Abbruch und ausgefallener Beobachtung.
+
+`ProzessHerkunftSpeicherTest.kt` und `ProcessStepReadCausesTest.kt` setzen für den Grundfall
+`unknown` am Stand der ersten Version vor dem Schreiben durch W. Vor der Bestätigung trägt er W und
+`unknown`. Der Rollenfall läuft mit und ohne Rückpfad. Die Zusatzvariante für den ausgerechneten
+Eintrag setzt `unknown` weiterhin nach der Berechnung vor der Bestätigung.
+
 **Matrix nach Klassen.** „Vertrag“ heißt: Double in `make test`, PostgreSQL in
 `make integration-test-blf-persistence-postgresql`.
 
@@ -370,7 +383,7 @@ aus §2 gelten auf dem gemeinsamen Stand.
 | B6 | Gegenstände mit `unknown`: Objekt mit Träger, Objekt allein über die Ersatzmenge, Relationsart, Mitglied; daneben solche ohne `unknown`; `limit` 1 über alle Seiten; Identität der Einrichtung, bei der allein eine Zuweisungslage ohne Träger besteht | jeder genau einmal, in der festgelegten Reihenfolge; die übrigen fehlen; ihr Objekt steht in der Liste | Vertrag | allein eigene Träger; Reihenfolge nach Schlüsseltext |
 | B7 | Stände eines Objekts: `$id`, Position mit und ohne Träger, mit und ohne Wert, Kantenmenge mit und ohne Träger; Zuweisungslage und `Link` je mit und ohne Träger; ein Mitglied außerhalb des Einrichtungsstands; nach B1 an allen; danach ein neuer `unite` mit `unknown` | genau die mit `unknown`; Zuweisungslage und `Link` allein mit Träger; das Mitglied außerhalb fehlt; danach keiner; danach dieser eine | Vertrag | Position ohne Träger fehlt; bestätigter Stand bleibt bestätigt; `members` nicht gelesen |
 | B8 | `read` mit älterer, gleicher und neuerer Version als `confirmedFrom`, ohne Version, ohne Bestätigung; Position ohne eigenen Träger nach der Bestätigung von `$id`; Version zu einer Kantenmenge; Attribut außerhalb des Einrichtungsstands ohne Träger, nach der Bestätigung von `$id` mit älterer Version | allein die ältere bringt `unknown`; ohne eigenen Träger bringt die ältere als die von `$id` `unknown`; an der Kantenmenge Programmfehler; am Attribut außerhalb `OPERATION` ohne `unknown` | Vertrag | Version nicht verglichen; gleiche Version gilt als älter; `confirmedFrom` allein am eigenen Träger; `confirmedFrom` von `$id` gilt für jeden fehlenden Träger |
-| B9 | `CNF-03`: Bestätigung über den Speicher; die Instanz zum Ereignis wählt O mit dem Wert aus Version e, eine andere N; je mit O zuerst und mit N zuerst ausgewertet; dazu ein Pfad, der auf das auslösende Objekt zurückführt; dazu O mit einem ausgerechneten Wert | O: `CAUSES_MISSING`, keine Rolle für P, in beiden Reihenfolgen, auch mit dem Pfad; der ausgerechnete Wert liest mit der Version seines Eintrags und bringt die Urheber des Eintrags mit; N: Zuweisung ohne `unknown` | Unit | die Engine übergibt die Version nicht; sie übergibt die gesperrte; Menge je Stand ohne Version gemerkt |
+| B9 | `CNF-03`: früherer Wert mit `unknown`, W schreibt, Bestätigung über den Speicher; die Instanz zum Ereignis wählt O mit dem Wert aus Version e, eine andere N; je mit O zuerst und mit N zuerst ausgewertet; dazu ein Pfad, der auf das auslösende Objekt zurückführt; dazu O mit einem ausgerechneten Wert | O: `CAUSES_MISSING`, keine Rolle für P, in beiden Reihenfolgen, auch mit dem Pfad; der ausgerechnete Wert liest mit der Version seines Eintrags und bringt die Urheber des Eintrags mit; N: Zuweisung ohne `unknown` | Unit | die Engine übergibt die Version nicht; sie übergibt die gesperrte; Menge je Stand ohne Version gemerkt |
 | B10 | zwei Mandanten mit denselben Kennungen; Rollback; Löschen des Objekts; `eraseTenant`; fremder Geltungsraum | getrennt; nichts bestätigt; Angaben entfallen mit dem Träger; `ScopeViolation` | Vertrag | Schreiben ohne Mandant |
 | B11 | Upgrade einer Datenbank mit Trägern mit und ohne `unknown`, zweimal | Mengen unverändert, B6 findet dieselben Gegenstände; der zweite Lauf ändert nichts | Integration | bestehende Träger mit `unknown` fehlen in der Liste |
 
