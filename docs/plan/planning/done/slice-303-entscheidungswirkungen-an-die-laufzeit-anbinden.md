@@ -58,7 +58,8 @@ ohne Treffer.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine `effects` und kein Decision Trace nach außen —
-  [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md); der Prozess hält allein Treffer und
+  [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md);
+  der Prozess hält allein Treffer und
   `decisionId`.
 - Keine Stände der Vorschau und kein Modell an `END_ASSIGNMENT` —
   [slice-789](../done/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md);

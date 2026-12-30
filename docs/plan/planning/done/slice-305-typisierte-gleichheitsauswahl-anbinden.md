@@ -36,7 +36,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Runtime findet lesbare Objekte nach einem gewöhnlichen oder pseudonymisierten Attribut
 unter der vorgeschriebenen Prüfreihenfolge und mit lesebezogener Seitenbildung.
 
-**Gegenstandsübernahme:** [Slice 304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) enthält diesen
+**Gegenstandsübernahme:** [Slice 304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
+enthält diesen
 vollständigen Liefergegenstand und sämtliche
 zugehörigen Nachweise als Teil des gemeinsamen produktiven Runtime-Ports und trägt dessen Produktabnahme.
 Die ursprünglichen Lieferpunkte bleiben hier als Herkunft der Übernahme erhalten. Der gemeinsame Plan ist am

@@ -57,7 +57,8 @@ nutzt die Formen der geplanten Änderung oder liest die gespeicherten Formen mit
   [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
   [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) bauen sie.
 - Kein `validate` und `evaluate` mit vorgegebenen Werten —
-  [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzt die Bindung aus diesem Slice.
+  [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
+  benutzt die Bindung aus diesem Slice.
 - Kein `when` von `DECIDE` und keine Prozessfelder —
   [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
 - Keine ungezählte Wiederholung bei einem Ausfall im Prozess —

@@ -295,7 +295,8 @@ vergessen wird.
   [Slice 303](done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) die produktiven Regelwirkungen.
   302 und 303 tragen die regulären Schreib- und Prozesswirkungen samt ihrem Ladeaudit; die Validierungen am Befehl eines
   Prozesses trägt [slice-696](done/slice-696-validierungen-am-prozessbefehl-auswerten.md).
-  [Slice 304](in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet den Port mit allen vier Operationen
+  [Slice 304](in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
+  bindet den Port mit allen vier Operationen
   und trägt die Aufrufform- und Ladeauditbelege aus R-19/R-20 für `validate` und `evaluate`; die für
   `analyzeDependencies` trägt [slice-796](done/slice-796-regelabhaengigkeiten-abfragen.md),
   die für `findByAttribute`

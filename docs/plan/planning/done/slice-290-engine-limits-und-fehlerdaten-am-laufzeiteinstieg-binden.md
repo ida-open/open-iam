@@ -59,7 +59,8 @@ Dieser Slice behebt das (G4).
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `BusinessLogicRuntime.evaluate` und `validate` — sie gibt es noch nicht;
-  [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) übernimmt die Einstellungen beim Bau.
+  [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
+  übernimmt die Einstellungen beim Bau.
 - Verhalten der Worker nach `java.lang.Error` — es trägt
   [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 - Nicht `TimedOut` an Aufrufern der Vorschau, die es noch nicht gibt: die Prüfung nach `SPEC-404` trägt
