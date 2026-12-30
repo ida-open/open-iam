@@ -20,7 +20,7 @@ Boundary (Ablage abgeschaltet) ·
 **Berührte Spec-Stellen:** SPEC-123 · SPEC-411 Nr. 2, 3 und 10 · SPEC-428 Nr. 1, 3 a), d) bis g), 4 und 5
 · SPEC-352 Nr. 2, 6 · SPEC-354 · SPEC-422 · SPEC-446 Nr. 1, Nr. 3 und Nr. 5 · SPEC-341 Nr. 1 i) · SPEC-085 (E2E-029) ·
 SPEC-057 (SEC-70) · SPEC-362 Nr. 5 · SPEC-222 Nr. 5 · SPEC-256 Nr. 1 und 11 a) · SPEC-542 Anm. 10 Nr. 7 und 8 ·
-SPEC-441 Nr. 7 · ARCH-NEG-29 — gelesen, nicht geändert.
+SPEC-441 Nr. 7 · SPEC-120 (`PORT_NOT_CONFIGURED`) · ARCH-NEG-29 — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-316)
 
@@ -125,7 +125,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/ports/blf-api/src/main/` (`ArchivePolicy`), Signaturstand | neu, update | Richtlinienobjekt nach SPEC-411 Nr. 10; `make port-signaturen-schreiben` |
 | `blf/core/blf-engine/src/main/` (Prüfung der Angaben; Zustand der abgeschalteten Ablage über `RecordStore`) | neu | SPEC-411 Nr. 10 a) und e) |
-| `StoredAuditVerifier.kt` in der Kettenzone von `blf-security` | update | Kennung vor dem Entfernen des Zustands prüfen (SPEC-354) |
+| `StoredAuditVerifier.kt` in der Kettenzone von `blf-security` | update | Kennung bei jedem Start mit Ablage prüfen (SPEC-354) |
 | `tools/repo/process-proof/soll.tsv` und Beschreibung | update | JVM-Formen der Konstruktoren mit den Archivangaben |
 | `blf/core/blf-engine/src/main/resources/META-INF/open-iam/schema/blf-engine.yaml` | update | Tabelle `blf_installation_archive_state`, eine Zeile |
 | `referenzanwendung/src/main/.../komposition/` (`Basiskomposition.kt`, `ArchiveTransport.kt`, `IdentityArchiveStartup.kt`) | update | Bindung ohne Ablage, Schritt e) vor f), Audit, WARN, `ArchiveReport`, Zählung ohne Transport |
@@ -134,7 +134,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `RecordDurableMarkLedger.kt` in Identity, `ArchiveProbe.kt` im Testquellsatz des Ablageadapters | update | Zähler der Vermerke vom Transport lösen, W3 mit gezieltem Lesefehler |
 | `blf/testing/blf-testing/` (`LifecycleScenarios.kt`, `MemoryLifecycle.kt`, `EntryDefect`, `EntryViolationTest`) | update | Begründung im Lebenszyklusvertrag FLC-SC-04 |
 | `referenzanwendung/src/durchstich/` (`ArchivabschaltungPostgresTest`, `ArchivePostgresFixture`) | neu | E2E-029, Zellen E |
-| `docs/user/betrieb-restore.md`, `harness/README.md` §Sensors, Sensoren für Test, Vertrag, Integration und Durchstich | update | Abschalten, Wiederanschluss und Grenzen für Betreiber; Beschreibung des neuen Falls |
+| `docs/user/betrieb-restore.md`, `docs/user/komposition.md`, `harness/README.md` §Sensors, Sensoren für Test, Vertrag, Integration und Durchstich | update | Abschalten, Wiederanschluss und Grenzen für Betreiber; Beschreibung des neuen Falls |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle; Stempel aus den Läufen |
 
 **Angaben.** Die Komposition nimmt die zwei Schlüssel `archive.disabled` und `archive.disabledJustification` als
@@ -228,7 +228,7 @@ Rückstand; Anwenden bleibt nach dem Wiedereinschalten aus.
 | SPEC-428 Nr. 3 a) Reihenfolge der Prüfungen | A1 bis A10; Ports vor Konfiguration: A1 mit zusätzlich falscher Begründung in einem Fall |
 | SPEC-428 Nr. 3 e) vor f) | T4 |
 | SPEC-352 Nr. 6, SPEC-123 `archiveChange` nur bei `ARCHIVE_DISABLED` | T1, T4 |
-| SPEC-354 Pflicht bei abgeschalteter Ablage | A9 |
+| SPEC-354 Pflicht bei abgeschalteter Ablage und Bindung an die bestehende Kette | A9, T4, T5, W3 |
 | SPEC-446 Nr. 1 und Nr. 5, eine Zeile je Installation | T1, T2, T3 |
 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary (Ablage abgeschaltet) | A1, T1, E2E-029 |
 | E2E-029 „Mandanten löschen“, „der Mandant wird `DELETED`“ | Ausnahme: slice-458 |
@@ -253,7 +253,7 @@ Rückstand; Anwenden bleibt nach dem Wiedereinschalten aus.
 - Für den Schritt e) bezieht der Start eine weitere Transaktion. Die Start- und Schemafälle zählen diese
   Ausleihe, den Registrierungsaufruf in der Erweiterungsfunktion sowie die Tabelle in beiden Profilen mit.
   Beim Anwenden entsteht für eine wiederholte Objektlöschung ein neuer ausstehender Protokolleintrag.
-- Der Verifier prüft beim Wiederanschluss die Bindung der Installation über den Kopf der Kette in der
+- Der Verifier prüft bei jedem Start mit aktiver Ablage die Bindung der Installation über den Kopf der Kette in der
   Transaktion des Zustands. Die Engine erhält die Prüffunktion. Die beiden Konstruktorformen der Komposition
   führen die Archivangaben im JVM-Nachweis.
 - Das H10-Fixture für die Formtabellen richtet die Tabellen von `blf-engine` aus dem Nachweis ein. Deren Umfang
