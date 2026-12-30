@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-catalog-jdk21
-hash 925a5e361654f070d75653b1a95fc030ad6448281e55c835bb30f1d4db1bc375
+hash f9200e0954642864d14382da94dae21086a7dc9c94c0afb1375cda44b7c4d574
 klasse 7c4b09db43e1a577 io/github/pt9912/openiam/blf/api/ActivationJob 111110100000000000101010101100101011000000000000000
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000110011
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111101010101101000000000000000000000000000001010101011001000000
@@ -37,7 +37,7 @@ klasse d75caa1478473fdd io/github/pt9912/openiam/blf/api/DeletionDeclarations 11
 klasse 81119001a4800a7c io/github/pt9912/openiam/blf/api/ErrorCode 1001111111111111111111111111111111111111111111111111111111111111111111111111111111111111
 klasse 49cb40bae41ee47d io/github/pt9912/openiam/blf/api/EventTypeDeclaration 1111000000000000001
 klasse ce984aacd2411012 io/github/pt9912/openiam/blf/api/FieldDeclaration 111110000000000000000000
-klasse d28ca93c06386980 io/github/pt9912/openiam/blf/api/InitializationFailed 110110010110100
+klasse 2f2fcff3ac329f20 io/github/pt9912/openiam/blf/api/InitializationFailed 110110010110100
 klasse 8c7c28b89efaf1c4 io/github/pt9912/openiam/blf/api/KeyAlgorithm 111011
 klasse ccdd1dbee64a3fc3 io/github/pt9912/openiam/blf/api/LockMode 100011
 klasse c54b21fc38a1809e io/github/pt9912/openiam/blf/api/LogLevel 100011

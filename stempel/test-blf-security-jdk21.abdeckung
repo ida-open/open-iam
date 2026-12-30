@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-security-jdk21
-hash 5d4b093f7ee4b7b6422d1d483eb164fc09d17448129020f865215dc46517d741
+hash 190e1573b3156dc2eefd2175fc9648fe92631e204d9bec23512786e7868353d0
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111001111110000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000000000000000000000000
 klasse 332fdbefb2d67693 io/github/pt9912/openiam/blf/api/AllowlistChange 111110000000000000000000
@@ -95,7 +95,7 @@ klasse 154bb9e142230fb3 io/github/pt9912/openiam/blf/api/Governance 111111111010
 klasse cd318fa327374d2d io/github/pt9912/openiam/blf/api/GrantObject 1110000000000000000
 klasse 1df1dec28f80f691 io/github/pt9912/openiam/blf/api/GrantStatus 100011
 klasse 14a022c0ae12bc9a io/github/pt9912/openiam/blf/api/IdentityKind 100011
-klasse d28ca93c06386980 io/github/pt9912/openiam/blf/api/InitializationFailed 110110010110100
+klasse 2f2fcff3ac329f20 io/github/pt9912/openiam/blf/api/InitializationFailed 110110010110100
 klasse 070fe19d2f2c6985 io/github/pt9912/openiam/blf/api/KeyPurpose 111011
 klasse f7031f193a6315fa io/github/pt9912/openiam/blf/api/LifecycleChange 110101000101000101010101010101010111111111111110000000000000000000000000000000000000000000000000000000000000000000000000
 klasse ccdd1dbee64a3fc3 io/github/pt9912/openiam/blf/api/LockMode 100011
