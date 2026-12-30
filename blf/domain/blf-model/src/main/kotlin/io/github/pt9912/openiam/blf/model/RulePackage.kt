@@ -331,19 +331,6 @@ object RulePackageReader {
     /** Wie [containsForeignOperation] für die Regeln eines Modells unter [rules], mit den Operationen der Policy. */
     fun containsForeignPolicyOperation(rules: JsonValue): Boolean = foreign(rules, POLICY_OPERATIONS.keys)
 
-    private fun foreign(json: JsonValue, operations: Set<String>): Boolean = when (json) {
-        is JsonValue.Obj -> {
-            val op = (json.fields["op"] as? JsonValue.Str)?.value
-            when {
-                op == "literal" -> false
-                op != null && op != "attr" && op !in operations -> true
-                else -> json.fields.values.any { foreign(it, operations) }
-            }
-        }
-        is JsonValue.Arr -> json.items.any { foreign(it, operations) }
-        else -> false
-    }
-
     /** Gleiches Ausdrucksformat, mit den Quellen und Funktionen des BLF-Modellprofils. */
     fun readPolicyExpression(json: JsonValue, path: String): Expr = expr(json, path, POLICY_OPERATIONS)
 
@@ -857,6 +844,18 @@ private fun <T> invalidProcess(block: () -> T): T = try {
     )
 }
 
+private fun foreign(json: JsonValue, operations: Set<String>): Boolean = when (json) {
+    is JsonValue.Obj -> {
+        val op = (json.fields["op"] as? JsonValue.Str)?.value
+        when {
+            op == "literal" -> false
+            op != null && op != "attr" && op !in operations -> true
+            else -> json.fields.values.any { foreign(it, operations) }
+        }
+    }
+    is JsonValue.Arr -> json.items.any { foreign(it, operations) }
+    else -> false
+}
 
 private fun known(fields: Map<String, JsonValue>, allowed: Set<String>, path: String) {
     fields.keys.firstOrNull { it !in allowed }

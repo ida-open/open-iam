@@ -157,16 +157,18 @@ abstract class OriginalStateFixture : StandwahlFixture() {
             UndeterminedValue
         } else {
             val args = expr.args.map { value(it, own, targets, results) }
-            when (expr.op) {
-                "toText" -> (args.single() as? TypedValue.Bool)?.let { TypedValue.Text(it.value.toString()) }
-                "coalesce" -> args.firstNotNullOfOrNull { it }
-                "concat" -> args.takeIf { null !in it }
-                    ?.let { TypedValue.Text(it.joinToString("+") { part -> (part as TypedValue.Text).value }) }
-                "max" -> args.takeIf { null !in it }?.maxByOrNull { (it as TypedValue.Text).value }
-                else -> TypedValue.Bool(args[0] == args[1])
-            }
+            applyCall(expr.op, args)
         }
         else -> error("nicht gebraucht")
+    }
+
+    private fun applyCall(op: String, args: List<ObjectValue?>): ObjectValue? = when (op) {
+        "toText" -> (args.single() as? TypedValue.Bool)?.let { TypedValue.Text(it.value.toString()) }
+        "coalesce" -> args.firstNotNullOfOrNull { it }
+        "concat" -> args.takeIf { null !in it }
+            ?.let { TypedValue.Text(it.joinToString("+") { part -> (part as TypedValue.Text).value }) }
+        "max" -> args.takeIf { null !in it }?.maxByOrNull { (it as TypedValue.Text).value }
+        else -> TypedValue.Bool(args[0] == args[1])
     }
 
     override fun outcomeOf(fields: Map<String, ObjectValue>) =

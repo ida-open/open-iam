@@ -38,8 +38,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 zutraf. Der Wert ist geprüft, folgt dem gewählten Kandidaten und trägt die Urheber des Ergebnisses weiter.
 
 **Ist:** Relationspfade, Typprüfung und Herkunft der Felder stehen
-([slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)). Die Engine meldet die gelesenen Regelschritte
-je Befehlsfeld. Der Prozesskern verwendet die Bezüge für die Urheber und die Ereignisgrundlage.
+([slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)).
+Die Engine meldet die gelesenen Regelschritte je Befehlsfeld. Der Prozesskern verwendet die Bezüge
+für die Urheber und die Ereignisgrundlage.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -109,6 +110,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `ProzessHindernisDurchstichTest.kt`, `ProzessUrheberFixture.kt` (`referenzanwendung`) | update | P12, R-2 |
 | `docs/user/regelpakete.md` | update | Befehlsfelder, nicht ausgeführter Regelschritt und `coalesce` |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `tools/repo/process-proof/soll.tsv`, `stempel/` | update, soweit nötig | Matrix, Beschreibung der neuen Fälle, Sollform, Stempel aus den Läufen |
+
+Die Prüfung auf fremde Operationen läuft in einer eigenen Dateifunktion. Der Testaufbau
+`OriginalStateFixture` trennt das Lesen der Argumente von der Auswertung des Aufrufs.
 
 ### Abgleich mit den Vorgängern
 
