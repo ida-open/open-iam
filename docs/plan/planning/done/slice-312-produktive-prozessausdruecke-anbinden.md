@@ -310,6 +310,10 @@ sowie `make test`. Während Embedded liefen auch `make gates` und
 `make -k port-signaturen-schreiben test contract-test integration-test spec-abdeckung stempel-check gates`
 und `make test contract-test integration-test-blf-persistence-postgresql`.
 
+Der Nachzug des Abschlusses von slice-789 aus `79bd6d8f1` ändert gegenüber `ac5c36d5d` nur Markdown unter
+`docs/`. Matrix und Stempel stimmen bytegleich mit dem gemeinsamen Lauf überein. Damit bleibt der E2E-Beleg
+nach `SPEC-542` Anm. 10 Nr. 6 b) und 7 gültig.
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
