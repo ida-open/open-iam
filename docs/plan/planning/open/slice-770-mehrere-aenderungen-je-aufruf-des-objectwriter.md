@@ -39,7 +39,8 @@ Vorteile sieht sie zusammen. Niemand umgeht sie, indem er eine Änderung aufteil
 
 **Herkunft:** Nr. 11 der Tabelle in
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md), Teil „mehrere
-Änderungen“; geschnitten aus [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) nach
+Änderungen“; geschnitten aus
+[slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) nach
 dem [Planreview](../../../reviews/2026-12-25-slice-568-569-plan-review.md) (F-2).
 
 **Ist, gelesen am 2026-12-25:** Der Vertrag führt Änderungen als Liste. `EngineObjectWriter` nimmt genau eine an, und
@@ -140,7 +141,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Einplanung** (`open` → `next`): `SPEC-440` Nr. 6 b) mit der doppelten Nennung steht auf `main`.
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und
-[slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) liegt in `done/`. Kein Slice in
+[slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)
+liegt in `done/`. Kein Slice in
 `in-progress/` ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`). Ein Planreview dieses
 Slice liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
 

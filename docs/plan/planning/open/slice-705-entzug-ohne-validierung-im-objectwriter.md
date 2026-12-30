@@ -58,7 +58,8 @@ Zugriffsdatensätzen, die erst er anlegt. Der Entzug einer Rezertifizierung folg
   Entzug trotz verletzter Validierung.
 - Kein Zurückschreiben berechneter Werte — die Engine schreibt sie auf eigenem Weg ohne Validierung, gebaut und belegt.
 - Keine anderen Vorbedingungen des Schreibpfads und keine mehreren Handelnden —
-  [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md); mehrere Änderungen je Aufruf —
+  [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md);
+  mehrere Änderungen je Aufruf —
   [slice-770](slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md).
 - Keine Prüfung, ob der Aufrufer wirklich einen der Wege nach `SPEC-461` Nr. 3 d) geht: Der `ObjectWriter` sieht allein
   Inhalt und `path` der Änderung; den Weg hält der Aufrufer ein.

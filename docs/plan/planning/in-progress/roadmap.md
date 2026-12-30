@@ -25,8 +25,9 @@ In Arbeit sind
 [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md),
 [slice-799](slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md),
 [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md),
-[slice-791](slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) und
-[slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md) in wave-004-kern.
+[slice-791](slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md),
+[slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md) und
+[slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) in wave-004-kern.
 Ohne Welle läuft [slice-816](slice-816-embedded-tests-in-zwei-gruppen-ausfuehren.md).
 
 

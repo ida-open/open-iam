@@ -85,22 +85,25 @@ sie, wo noch keiner es tut.
   [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) (Nr. 3, 4, 5,
   7, 17)
   und
-  [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) (Nr. 1, 2, 10, 12 bis 16).
+  [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md)
+  (Nr. 1, 2, 10, 12 bis 16).
 - Fälle zu Wegen, die der Hauptquelltext noch nicht führt (etwa der Lauf einer führenden Quelle in Nr. 9 oder der
   fällige Austritt mit `lifecycle-scheduler` in Nr. 11) — der Slice, der den Weg baut, trägt den Fall, für den
   Quellenlauf [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), für den
-  Austritt [slice-623](../open/slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md). §3 nennt vor dem
-  Code, welche Wege der Bestand führt.
+  Austritt [slice-623](../open/slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md).
+  §3 nennt vor dem Code, welche Wege der Bestand führt.
 - `jobs` mit den Urhebern je Auftrag und die Prüfung unbekannter Urheber gegen jede Identität (`SPEC-386` Nr. 3 und
   Nr. 9 a), Fassung nach Lastenheft 0.115.0) —
   [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Stelle
   Nr. 8 wird
   vor dem Start gegen den geltenden Wortlaut gelesen.
 - `validations = NONE` und Beziehungen als Änderung des `ObjectWriter` (Nr. 11) —
-  [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md) lässt beides zu. Hier bleibt `NONE` abgewiesen;
-  der Fall belegt die Reaktion.
-- Mehrere Änderungen je Aufruf (Nr. 11) — [slice-770](../open/slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md) in
-  `wave-005-iam`, unmittelbar vor [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md): Kein Aufrufer in
+  [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md)
+  lässt beides zu. Hier bleibt `NONE` abgewiesen; der Fall belegt die Reaktion.
+- Mehrere Änderungen je Aufruf (Nr. 11) —
+  [slice-770](../open/slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md) in
+  `wave-005-iam`, unmittelbar vor
+  [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md): Kein Aufrufer in
   dieser Welle nutzt sie, und sie brauchen eine gemeinsame Rechteprüfung. Bis dahin weist `ObjectWriter` sie mit
   `IllegalArgumentException` ab; der KDoc am Vertrag nennt diese Grenze.
 - Keine Änderung der Spezifikation — eine Lücke geht als Frage an die Spezifikation (Rückführung in §4).

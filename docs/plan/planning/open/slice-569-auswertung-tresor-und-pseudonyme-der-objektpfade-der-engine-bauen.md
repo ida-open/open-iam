@@ -77,7 +77,8 @@ der Code; ein Fall belegt jede ihrer Reaktionen, wo noch keiner es tut.
   [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) (Nr. 3, 4, 5,
   7, 17)
   und
-  [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (Nr. 6, 8, 9, 11, 18).
+  [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)
+  (Nr. 6, 8, 9, 11, 18).
 - Die Fälle von
   [slice-446](../done/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md),
   Nr. 5 dort (ungebundener Tresor) — sie bleiben dort; beide folgen derselben Festlegung in `SPEC-236` Nr. 5, und
@@ -172,7 +173,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) liegt in `done/`; beide ändern
+[slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)
+liegt in `done/`; beide ändern
 den Hauptquelltext von `blf-engine`. Kein Slice in `in-progress/` ändert ihn (Ort: die Pläne in `in-progress/`).
 Das [Planreview](../../../reviews/2026-12-25-slice-568-569-plan-review.md) ist bestanden und eingearbeitet. Der Nutzer
 hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-568.
