@@ -18,7 +18,7 @@ c)) · [LH-QA-33](../../../../spec/lastenheft.md#lh-qa-33--reproduzierbare-pseud
 **Berührte Spec-Stellen:** `SPEC-242` (`PSEUDO-E2E-005`, `-011`, `-014`, `-015`, `-023`, `-024`) · `SPEC-238` Nr. 1 ·
 `SPEC-401` Nr. 1 b), Nr. 4 c) und f) · `SPEC-461` Nr. 3 b) — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-636)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
