@@ -170,7 +170,7 @@ Die A-Fälle belegen die Hülle. K3 belegt ihren Anschluss am produktiven Einsti
 | `tools/repo/process-proof/soll.tsv`, `tools/repo/ports/signaturstand.txt`, `blf-persistence-postgresql/src/integration/fixtures/ddl/`, `docs/developer/spec-abdeckung.md`, `stempel/` | prüfen bzw. erzeugen | Gemeinsamer Stand nach §4. Kein geänderter Port und kein neues Fachschema vorgesehen. |
 | `blf-engine` mit neu `ModuleWriteSession.kt` | ergänzen | Hält die Bindung der Komposition, schaltet ihre Arbeit nach bestätigter Registrierung frei und sperrt sie nach Verlust. |
 | `referenzanwendung/src/test/` mit `ModulstartDatenbank.kt`, `SperrfolgeAmPortTest.kt` und `RestoreStartReihenfolgeTest.kt` | ergänzen | JDBC-Doppel für die getrennte Sitzung und Bindung am selben Speicher wie die Prüfkomposition. |
-| `blf-persistence-postgresql` mit `PostgresModuleInventory.kt` und neu `ModuleSchemaExclusion.kt` | ergänzen | K4 bindet den Ausschluss an die Artefakte des Schemawechsels. |
+| `blf-persistence-postgresql` mit `PostgresModuleInventory.kt`, `AdvisoryLockKeys.kt`, `PostgresModuleUseStore.kt` und neu `ModuleSchemaExclusion.kt` | ergänzen | K4 bindet den Ausschluss an die Artefakte des Schemawechsels. |
 
 **Abgleich nach der Übergabe.** Beide Kompositionen sind frei. Die Übergabe enthält alle in §3 B
 vorausgesetzten Einstiege. Die Anwendung öffnet über `connections` frische physische Sitzungen.
@@ -179,6 +179,15 @@ Die Modellkomposition liest vor `attach` über einen Lesesnapshot. `IdentityArch
 registriert bereits vor den weiteren Schritten. `ManifestWiringTest` prüft die JVM-Aufrufreihenfolge,
 `ManifestStructureTest` die unveränderten Kernfunktionen. Der Startfall von 816 teilt mit K3 bis K8
 die Hilfsfunktion in `DerivedSchemaProbe.kt`, deren vorhandener Parameter `modules` ausreicht.
+Bei K4 zählen die Namen der Zuordnung vor und nach dem Wechsel. Auch bei einem Altbestand ohne
+eingerichteten Nachweis liefern die beiden Inventare einer Modulmigration diese Namen.
+Nur für einen zulässigen Altwechsel ohne bestimmbare Zuordnung versucht der Adapter einen
+installationsweiten Ausschluss. Bindung, Schutz, Austragen und namentliche Schemawechsel halten dafür
+eine gemeinsame Sperre. K4 prüft beide Richtungen. Der Ausschluss liefert keinen Herkunftsnachweis.
+Für die Übernahme bleiben die vollständigen Unterlagen Pflicht. Ein widersprüchlicher Bestand hält
+die Migration an. Die getrennte Übernahme aus den Unterlagen zur Sicherung bleibt bei 771.
+Die Berechnungsstand- und Vermerkergänzungen sowie die Ersteinrichtung der Urheberträger ändern
+nur Tabellen des Adaptergrundschemas. Ihre Wartungsbedingungen bleiben bestehen.
 Die gemeinsame Sensorfassung übernimmt die Beiträge aus 304, 562 und 699.
 
 **Abgleich.** Auf dem übernommenen Stand mit `git grep` alle Aufrufer von `UnitOfWork`, `rightsSnapshot`,
