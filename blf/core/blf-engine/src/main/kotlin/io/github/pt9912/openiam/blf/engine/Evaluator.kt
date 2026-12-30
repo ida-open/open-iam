@@ -52,6 +52,21 @@ object Evaluator {
     ): ObjectValue? = evaluate(expr, Input(resource, related, uuidAttributes, budget, decimalChoices, equality = equality))
         .value.objectValue()
 
+    /** Eine typwidrige Lesung überträgt den Befund an jeden Elternknoten (SPEC-456 Nr. 2 b)). */
+    internal fun rejects(
+        expr: Expr, resource: ObjectInstance, related: Map<List<String>, ResolvedRelationPath>,
+        uuidAttributes: Set<String>, budget: ExpressionBudget, decimalChoices: Set<Expr>, views: ValidationViews,
+    ): Boolean {
+        val result = evaluate(expr, Input(resource, related, uuidAttributes, budget, decimalChoices,
+            equality = views.equality, invalid = views.invalid))
+        if (result.invalid) return false
+        return when (val value = result.value.objectValue()) {
+            null -> true
+            is TypedValue.Bool -> value.value
+            else -> throw BlfException(ErrorCode.EVALUATION_ERROR, "Validierung liefert keinen Wahrheitswert")
+        }
+    }
+
     /** Fachlich gelesene direkte Attributpositionen des erfolgreichen Auswertungsaufrufs. */
     internal class ObservedValue(val value: ObjectValue?, val positions: List<String>)
 
@@ -147,14 +162,20 @@ object Evaluator {
         val equality: ProtectedEquality? = null,
         val evaluatedAttributes: Set<String> = candidate?.evaluatedAttributes.orEmpty(),
         val results: ResultReads? = null,
+        val invalid: Set<String> = emptySet(),
         val rule: Boolean = false,
     ) {
         var open: RuntimeException? = null
+        private val countedPaths = mutableSetOf<List<String>>()
+
+        fun charge(key: List<String>, path: ResolvedRelationPath) {
+            if (!path.countOnce || countedPaths.add(key)) budget.inputBytes(path.inputBytes)
+        }
     }
 
     private class Evaluated(
         val value: ExpressionValue?, val reads: List<CandidateRead>, val uuid: Boolean = false,
-        val operand: ProtectedEquality.Operand? = null,
+        val operand: ProtectedEquality.Operand? = null, val invalid: Boolean = false,
     )
 
     private fun evaluate(expr: Expr, input: Input, depth: Int): Evaluated {
@@ -172,7 +193,7 @@ object Evaluator {
                 val args = expr.args.map { evaluate(it, input, depth + 1) }
                 if (input.open != null) return Evaluated(null, emptyList())
                 val result = evaluatedCall(expr, args, input)
-                if (expr in input.decimalChoices) {
+                if (!result.invalid && expr in input.decimalChoices) {
                     Evaluated(DecimalChoices.widened(result.value.objectValue()).expressionValue(), result.reads)
                 } else result
             }
@@ -193,6 +214,13 @@ object Evaluator {
     }
 
     private fun readAttribute(expr: Expr.Attr, input: Input): Evaluated {
+        if (expr.name in input.invalid && (expr.path.isEmpty() ||
+                input.related[expr.path]?.targets.orEmpty().any { it === input.resource })
+        ) {
+            input.related[expr.path]?.failure?.let { throw it }
+            input.budget.step()
+            return Evaluated(null, emptyList(), invalid = true)
+        }
         if (expr.path.isEmpty()) {
             val resource = input.resource
                 ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Auslösendes Objekt fehlt")
@@ -204,7 +232,7 @@ object Evaluator {
         }
         val path = input.related[expr.path]
             ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Vorbereiteter Relationspfad fehlt")
-        input.budget.inputBytes(path.inputBytes)
+        input.charge(expr.path, path)
         path.failure?.let { throw it }
         input.stands?.let { stands ->
             stands += path.edgeStands
@@ -245,6 +273,7 @@ object Evaluator {
     }
 
     private fun evaluatedCall(expr: Expr.Call, args: List<Evaluated>, input: Input): Evaluated {
+        if (args.any { it.invalid }) return Evaluated(null, emptyList(), invalid = true)
         val values = args.map { it.value }
         val reads = java.util.List.copyOf(args.flatMap { it.reads }.distinct())
         if (UndeterminedValue.expressionValue() in values) return Evaluated(UndeterminedValue.expressionValue(), reads)
@@ -358,9 +387,9 @@ internal class ExpressionBudget(
     }
 
     /** Das auslösende Objekt gehört einmal zur Eingabe, auch bei mehreren Feldern im Schritt. */
-    fun subject(resource: ObjectInstance, uuidAttributes: Set<String>) {
+    fun subject(resource: ObjectInstance, uuidAttributes: Set<String>, names: Set<String>? = null) {
         if (counted) return
-        input(resource, uuidAttributes)
+        inputBytes(sizeOf(resource, uuidAttributes, names))
         counted = true
     }
 
@@ -407,8 +436,10 @@ internal class ExpressionBudget(
         private const val ENGINE_MAX_INPUT_BYTES = 1_048_576L
         private const val ENGINE_MAX_VALUE_BYTES = 1_048_576L
 
-        fun sizeOf(resource: ObjectInstance, uuidAttributes: Set<String>): Long =
-            resource.properties.entries.sumOf { (name, value) -> sizeOf(value, name in uuidAttributes) }
+        fun sizeOf(resource: ObjectInstance, uuidAttributes: Set<String>, names: Set<String>? = null): Long =
+            resource.properties.entries.sumOf { (name, value) ->
+                if (names == null || name in names) sizeOf(value, name in uuidAttributes) else 0L
+            }
 
         private fun sizeOf(value: ObjectValue, uuid: Boolean): Long = when (value) {
             is TypedValue.Text -> if (uuid) 16 else utf8Bytes(value.value)

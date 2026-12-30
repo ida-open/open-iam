@@ -56,7 +56,7 @@ class RuleGraphCalculationPreview(
             val view = data.view(tx, scope, restricted)
             val before = MutationReadView(view, tenantId, change, after = false)
             val after = MutationReadView(view, tenantId, change, after = true)
-            val active = activeDefinitions(tx, tenantId)
+            val active = stands.active(tx, tenantId).definitions()
             val requested = selection.affectedAttributes + selection.pendingCandidates.map { it.attribute() }
             val dependencies = readDependencies(
                 requested.mapTo(mutableSetOf()) { AttributeRef(it.typeId, it.attributeId) },
@@ -80,20 +80,6 @@ class RuleGraphCalculationPreview(
         } catch (failure: Exception) {
             budget.failed(failure)
         }
-    }
-
-    private fun activeDefinitions(tx: Transaction, tenantId: TenantId): Map<CalculatedAttributeRef, PreviewRule> {
-        val rules = stands.active(tx, tenantId).flatMap { stand ->
-            val byRule = stand.graph.associateBy { it.ruleId }
-            stand.rules.mapNotNull { rule ->
-                val effect = rule.effect as? Effect.SetCalculated ?: return@mapNotNull null
-                val output = CalculatedAttributeRef(rule.typeId, effect.attributeId)
-                output to PreviewRule(byRule.getValue(rule.ruleId), effect.value, stand.decimalChoices,
-                    AuditEvaluation(stand.stand.packageId, stand.stand.version, matchedRuleIds = listOf(rule.ruleId)))
-            }
-        }
-        check(rules.map { it.first }.distinct().size == rules.size)
-        return rules.toMap()
     }
 
     private fun previewed(
@@ -320,3 +306,17 @@ private fun Collection<ResolvedRelationPath>.requireReadable() {
 
 private class PreviewLimit : RuntimeException()
 private class PreviewMissing : RuntimeException()
+
+internal fun List<LoadedStand>.definitions(): Map<CalculatedAttributeRef, PreviewRule> {
+    val rules = flatMap { stand ->
+        val byRule = stand.graph.associateBy { it.ruleId }
+        stand.rules.mapNotNull { rule ->
+            val effect = rule.effect as? Effect.SetCalculated ?: return@mapNotNull null
+            val output = CalculatedAttributeRef(rule.typeId, effect.attributeId)
+            output to PreviewRule(byRule.getValue(rule.ruleId), effect.value, stand.decimalChoices,
+                AuditEvaluation(stand.stand.packageId, stand.stand.version, matchedRuleIds = listOf(rule.ruleId)))
+        }
+    }
+    check(rules.map { it.first }.distinct().size == rules.size)
+    return rules.toMap()
+}

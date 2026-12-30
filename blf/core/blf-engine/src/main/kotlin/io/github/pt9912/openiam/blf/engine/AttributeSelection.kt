@@ -105,17 +105,8 @@ class AttributeSelection(
     }
 
     private fun record(context: SecurityContext, query: AttributeQuery, code: ErrorCode?) {
-        val event = AuditEventDraft(
-            tenantId = query.tenantId,
-            auditId = UUID.randomUUID(),
-            actor = Actor(context.issuer, context.principalId),
-            action = "PSEUDONYM_QUERY",
-            objectRef = ObjectRef("ATTRIBUTE", query.typeId, query.attributeId, null),
-            occurredAt = clock.now(),
-            correlationId = query.correlationId,
-            outcome = if (code == null) "EXECUTED" else "REJECTED",
-            reasonCode = code?.name,
-        )
+        val event = queryEvent(context, query.tenantId, query.correlationId, query.typeId,
+            query.attributeId, clock, code)
         transactions.execute(query.tenantId, query.correlationId) { tx ->
             counters.lock(tx, query.tenantId, CounterKey.Rights, CounterMode.SHARED)
             audit.append(tx, TransactionScope.Tenant(query.tenantId), listOf(event))
@@ -213,3 +204,12 @@ private val withoutQueryAudit = setOf(
 )
 
 private fun fail(code: ErrorCode): Nothing = throw BlfException(code)
+
+internal fun queryEvent(
+    context: SecurityContext, tenant: TenantId, correlation: String, type: String, attribute: String, clock: Clock,
+    code: ErrorCode?,
+) = AuditEventDraft(
+    tenantId = tenant, auditId = UUID.randomUUID(), actor = Actor(context.issuer, context.principalId),
+    action = "PSEUDONYM_QUERY", objectRef = ObjectRef("ATTRIBUTE", type, attribute, null), occurredAt = clock.now(),
+    correlationId = correlation, outcome = if (code == null) "EXECUTED" else "REJECTED", reasonCode = code?.name,
+)

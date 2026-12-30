@@ -12,6 +12,16 @@ Rolle. Der Lauf prüft die Abweisung beider Rollen am Elternauftrag und an der F
 Ein neuer Kern liest das ausgelassene Feld oder die Sperre am Branch. Eine konkurrierende Schreibung nach der
 Prüfung lässt den Versuch zurückrollen. Im nächsten Durchlauf lässt der Prozess den Befehl aus.
 
+`RuntimeContractPostgresTest` fährt die Szenarien des Laufzeitports mit PostgreSQL vor und nach dem Start.
+Alle vier Operationen bleiben nach einem Startfehler oder dem Schließen gesperrt. Der Einstieg mit Modell
+wird vor der Initialisierung und nach dem Schließen geprüft. Kein solcher Aufruf darf eine Verbindung
+aus dem Vorrat beziehen.
+`RuntimePostgresTest` prüft Validierung und Simulation, gelesene Eigenschaften und Pfade, Gleichheitsabfragen,
+Integritätsfehler beim Laden sowie die unveränderten Objekte, Aufträge und Outbox auch bei ungültiger Korrelation.
+Die Simulation prüft das Recht am Altwert vor dem Vergleich. Ein gesperrtes Pfadziel führt mit und ohne Simulation
+zur Abweisung. Die Policy verbirgt
+Attribute über `HIDE`. Objektlesungen und Gleichheitsabfragen weist sie über `DENY` ab.
+
 `ValidierungDurchstichTest` vergleicht die ausgewerteten Stände am Objektbefehl eines Principals und eines
 Prozesses. Mehrere betroffene Objekte und eine ruhende Beziehung ergeben einen Eintrag der Vorschau.
 
@@ -672,7 +682,8 @@ Bestand. Die gewöhnliche benannte Objektänderung auf dem eingerichteten Store 
 in der fortgeschriebenen Position und die benachbarte Position sowie den Anker. Der gebundene Telemetrieport
 beobachtet die Zählung je Mandant mit Bestand, einschließlich der Wiederkehr ohne erneute Zählung oder Urheberänderung.
 Der Legacy-Fall hält Identität, Rolle und Konto mit ihren historischen Attributen und Relationsarten fest und
-beobachtet die Ersatzmenge einer späteren Position.
+beobachtet die Ersatzmenge einer späteren Position. Die Trägerlesungen der Durchstiche verwenden den aktuellen
+Stand in ihrer Transaktion. Die Bestätigungsfelder gehören zum gebundenen Zielkatalog.
 
 ## Beispiele der Anleitung zur Komposition
 

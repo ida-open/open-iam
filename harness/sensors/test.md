@@ -1,5 +1,19 @@
 # `make test` — übersetzt die Projekte und fährt ihre Unit-Testeinheiten auf der JVM-Matrix
 
+Das Testkit prüft die Engine mit den Speicherports aus `EngineWorld` auf Schema, Leserechte und Regelbefunde.
+Die Simulation prüft Rechte vor Altwertvergleich und Eingabebudget, die Stellenzahl berechneter Dezimalwerte
+und die Wirkung unbestimmter Zwischenergebnisse bei ruhenden Beziehungen.
+Auch über der Schritt- und Tiefengrenze verlangt die Laufzeit Leserechte an allen Pfadzielen.
+Die Ziele haben verschiedene eindeutige Codes. Die Fälle prüfen
+den gemeldeten Grenznamen mit Berechtigung und das Audit der abgewiesenen Gleichheitsabfragen.
+Für die Eingabegröße zählen die Fälle den gelesenen Namen je Weg und das Ergebnis einer Berechnung
+bei der anschließenden Entscheidung. Ein verborgenes Nebenfeld ändert weder Wirkung noch Audit.
+Ein lokaler Verbraucher simuliert die Zuweisung einer Redaktionsrolle und prüft Version, Abhängigkeit und Folgeaktion.
+Die Laufzeitfälle prüfen die Abweisung einer unbekannten oder für `evaluate` ungeeigneten Regelkennung.
+Ein fehlendes und ein verborgenes Ziel ergeben auch bei beschränkter Kardinalität denselben Relationsbefund.
+Die Simulation weist auch einen unbekannten Enumerationswert und eine verkürzte UUID ab.
+Bei einem Typbefund prüft die Validierung das Abfragerecht am unabhängigen Vergleich und protokolliert ihn.
+
 Der Fall `CatchupScenarioTest` prüft das Fixture E2E-042 gegen sein Schema, einschließlich der Pflichtfelder,
 begründeter Ausnahmen, Aktionsnamen und fremder Felder.
 Er prüft die vollständige Schrittfolge vor dem Aufteilen in Varianten
@@ -608,8 +622,28 @@ Auditkennung und Ereignishash. Für die Installationskette prüfen sie die Bindu
 Der Objektbefehl bindet die gewählten Feldbelege an die tatsächlich geänderte Version. Die Standwahl prüft die
 Übernahme je Attribut, die fremde Herkunft über eine eigene Feldkopie und fehlende Belege aktiver Bestandsinstanzen.
 Die Fälle zum Lesestand ändern Zielobjekt, Kante oder Urhebermenge zwischen den Auswertungen beider Kandidaten in
-derselben Transaktion. Sie prüfen gleiche Werte und Urheber, die neue Lesung im nächsten Schritt, am gespeicherten
-Objekt und in der Berechnung, den Fehler der ersten Lesung und den Aufwand an der Grenze.
+derselben Transaktion. Sie prüfen gleiche Werte und die vollständige Urhebermenge je verwendeter Version,
+die neue Lesung im nächsten Schritt, am gespeicherten Objekt und in der Berechnung, den Fehler der ersten
+Lesung und den Aufwand an der Grenze.
+Die Abteilung für die Wunschrolle trägt bereits vor der Änderung durch W unbekannte Herkunft.
+Nach der Änderung stehen W und die unbekannte Herkunft gemeinsam am Träger.
+Der Rollenbefehl trifft auf eine vor der Bestätigung gelesene Version und auf die bestätigte. Die Prüfung
+beobachtet `CAUSES_MISSING` und die reguläre Zuweisung auch bei gemeinsamer Lesung derselben Position
+direkt und über den Rückpfad im selben Ausdruck. Beide Operanden tauschen für die Gegenprobe die Plätze.
+Der gebundene Speicher sieht jede verwendete Version der Position einmal. Der Prozesskern berechnet einen Eintrag
+von O aus den Eingaben des Objektbefehls.
+An der Rolle zählen die Version und die zusätzlichen Urheber des Eintrags.
+Die Gegenproben zu `PERS-CT-29` verlieren die Versionsangabe
+oder geben alle Urheber als Bestätigende aus. Das Double speichert je Lage den geprüften Zeitpunkt.
+Der Vertrag prüft Abbruch nach Konflikt, Bestätigende je Träger und einzeln unbekannte Attribute.
+Die Gegenprobe bindet einen Adapter mit eigener Ausnahme für Programmfehler. Sie unterscheidet
+eine erfolgreiche Lesung und einen Fehlercode nach Abbruch vom Ausfall der Beobachtung.
+Die Ausfallproben spielen `UNAVAILABLE` und `OUTCOME_UNKNOWN` beim Öffnen, bei der Bestätigung,
+an Folgeabfragen, beim Abschluss und in konkurrierenden Transaktionen ein. Sie prüfen den Bericht
+auch bei fehlgeschlagenem Aufbau, ungültiger Löschgrenze und fremdem Mandanten.
+Weitere Gegenproben verlegen eine Abweisung auf das Öffnen, Sperren, Vereinigen oder den Abschluss
+oder tauschen die weitergegebene Ausnahme aus.
+Die Bestätigung am unbestimmten Wert erhält dessen Version und Wert.
 Die Fälle zur Ereignisgrundlage lesen `original_state` nach jedem Schreibschritt: Versionen, Eingaben je Lesung und
 Regelschritt, Urheber und übernommene Urheber, ohne Werte. Der folgende Schritt entscheidet auf O nach dem Eintrag.
 Die Wahlfälle lesen Wirkung, Herkunft und Audit bei offener Position und bei fehlendem Versionsbeleg.

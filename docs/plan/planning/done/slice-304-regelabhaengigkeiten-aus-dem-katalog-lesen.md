@@ -23,8 +23,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) ·
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4
 
-**Berührte Spec-Stellen:** `SPEC-025` · `SPEC-029` · `SPEC-033` · `SPEC-041` i) · `SPEC-042` h) · `SPEC-238` Nr. 1 b)
-und c) · `SPEC-456` Nr. 1 bis Nr. 6 · `SPEC-460` · `SPEC-461` Nr. 3 und Nr. 5 · `SPEC-466` (`REG-E2E-012`) · `SPEC-085`
+**Berührte Spec-Stellen:** `SPEC-001` · `SPEC-025` · `SPEC-029` · `SPEC-033` · `SPEC-041` i) · `SPEC-042` h) ·
+`SPEC-238` Nr. 1 b) und c), Nr. 3 e) · `SPEC-126` · `SPEC-428` Nr. 2 · `SPEC-440` Nr. 2 ·
+`SPEC-456` Nr. 1 bis Nr. 7 · `SPEC-460` · `SPEC-461` Nr. 3 bis Nr. 5 · `SPEC-466` (`REG-E2E-012`) · `SPEC-085`
 (`E2E-019`, `E2E-039`) · `SPEC-057` (`SEC-79`) · `SPEC-542` Anm. 10 Nr. 6 und 7 — gelesen, nicht geändert.
 Träger der Lastenheft-Positionen in §2 nach
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md), von
@@ -79,26 +80,26 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Prüfung:** `validate` liefert Schema- und Regelbefunde nach `SPEC-456` Nr. 2, ohne zu schreiben (E1 bis E4, E9,
+- [x] **Prüfung:** `validate` liefert Schema- und Regelbefunde nach `SPEC-456` Nr. 2, ohne zu schreiben (E1 bis E4, E9,
       E11, V1, V4).
-- [ ] **Auswertung und Simulation:** `evaluate` liefert Trace, Wirkungen und betroffene Objekte, ohne zu schreiben und
+- [x] **Auswertung und Simulation:** `evaluate` liefert Trace, Wirkungen und betroffene Objekte, ohne zu schreiben und
       ohne Aussage über nicht lesbare Werte (E5 bis E10, E12, V2 bis V6, P1 bis P4).
-- [ ] **Bindung:** `BusinessLogicRuntime` antwortet in der Basiskomposition mit allen vier Operationen, und
+- [x] **Bindung:** `BusinessLogicRuntime` antwortet in der Basiskomposition mit allen vier Operationen, und
       `RuntimeScenarios.run` besteht ganz gegen sie mit PostgreSQL (L1, N1, B1).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Wegen der Portbindung in `referenzanwendung/` fährt der Implementer vor dem Review zusätzlich
+- [x] Wegen der Portbindung in `referenzanwendung/` fährt der Implementer vor dem Review zusätzlich
       `make e2e-embedded`. Die Closure fährt alle bestehenden E2E-Targets nacheinander auf dem Stand für `main`
       (`SPEC-542` Anm. 10 Nr. 6 b) und 7). §7 nennt je Target Exit, Commit, Rechnerprofil, Limits, gleichzeitig
       laufende Targets, Wartezeit und Laufzeit.
-- [ ] Die Positionen
+- [x] Die Positionen
 [LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
       Happy,
   [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
@@ -107,15 +108,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und der ihren Wortlaut prüft; die
       mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht
       mehr unter „Ohne Nachweis“.
-- [ ] `REG-E2E-012`, `E2E-019` und `SEC-79` laufen vollständig in `make e2e-embedded`; dazu `E2E-039` an `validate` und
+- [x] `REG-E2E-012`, `E2E-019` und `SEC-79` laufen vollständig in `make e2e-embedded`; dazu `E2E-039` an `validate` und
       `evaluate`.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -127,16 +128,47 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Umsetzung von `BusinessLogicRuntime`) | neu | vier Operationen; `validate`, `evaluate` und Simulation |
-| ebenda, `ObjectValidations.kt`, `ValidationRules.kt`, `RuleGraphCalculationPreview.kt` | update | gemeinsamer Kern für Port und Objektbefehl; Wirkungen; betroffene Objekte |
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/`: `BlfModelComposition.kt`, `Basiskomposition.kt` | update | Port gebunden |
-| neue Klasse in `blf-engine`, `src/test/` | neu | Zellen der Stufe Unit |
-| `blf/testing/blf-testing`: `MemoryRuntime.kt`, `RuntimeScenarios.kt` | update | unbekannte `ruleId` (E6) in Double und Vertragsfall |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Klasse, dazu `RuntimeSubject` mit PostgreSQL) | neu | Zellen der Stufe E2E; `RuntimeScenarios.run` ganz |
-| `docs/user/`, `tools/repo/process-proof/soll.tsv` | update | Anleitung zur Prüfung und Simulation; Sollform, falls der Lauf sie nennt |
-| `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` mit `RuleRuntime.kt`, `RuntimeAccess.kt`, `RuntimeImage.kt` und `RuntimeChange.kt` | neu | vier Operationen; `validate`, `evaluate` und Simulation |
+| ebenda, `ObjectValidations.kt`, `ValidationRules.kt`, `RuleGraphCalculationPreview.kt`, `Evaluator.kt`, `ProtectedEquality.kt`, `AttributeSelection.kt`, `PreviewTargets.kt`, `RelationExpressionReads.kt`, `CalculatedChange.kt`, `ObjectSnapshotValidation.kt` | update | gemeinsamer Kern für Port und Objektbefehl; Wirkungen; betroffene Objekte |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/`: `BlfModelComposition.kt`, `Basiskomposition.kt`, `RuntimeBinding.kt` | update, neu | Port gebunden, auch vor der Freigabe aufrufbar |
+| `blf-engine`, `src/test/` mit `ObjectValidationFixture.kt`, `RuleRuntimeFixture.kt`, `RuleRuntimeTest.kt`, `RuntimeSimulationTest.kt` und `blf-testing`, `LocalRuntimeTest.kt`, `RuntimeBoundaryTest.kt` sowie Umzug laut Tabelle | neu, update | Zellen der Stufe Unit |
+| `blf/testing/blf-testing`: `MemoryRuntime.kt`, `RuntimeScenarios.kt`, `RuntimeSupport.kt`, `RuntimeReadScenarios.kt`, `RuntimeFixture.kt`, Verbraucher `BeispielLaufzeit.kt` | update | unbekannte `ruleId` (E6) in Double und Vertragsfall, zulässige Paket- und Korrelationsdaten |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (`RuntimePostgresTest.kt`, `RuntimeDatabase.kt`, `RuntimeContractPostgresTest.kt`, `ProtectedValuesFixture.kt`) | neu, update | Zellen der Stufe E2E; `RuntimeScenarios.run` ganz |
+| `docs/user/regelpakete.md`, `tools/repo/process-proof/soll.tsv`, `harness/sensors/process-proof-check.md` | update | Anleitung zur Prüfung und Simulation, Sollform der beiden Konstruktoren |
+| `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `harness/sensors/contract-test.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
 
-**Größe:** etwa zehn Kotlin-Dateien (Schätzung), 26 Zellen.
+**Größe:** Engine, Testkit und Referenzanwendung. Die Zellen folgen unten.
+**Abgleich vor Code auf `56f985663`.** §4 erneut geprüft. Die drei gemeinsamen Engine-Dateien fehlen in beiden
+Diffs und §3 der laufenden Geschwister. Prüfung, Auswertung und Bindung nutzen die drei Komponenten aus §1.
+Die Übernahme nach §4 ist gegen beide Git-Blobs geprüft. Der Sollwert für `OriginalStateRecording.inputs`
+aus 648 bleibt erhalten. Der Auswerter führt `invalid` neben `rule` und `open`.
+In der Basiskomposition ist der Konstruktor selbst der Start.
+Eine vom Aufrufer vorab erzeugbare Bindung antwortet vor dem Start mit `NOT_INITIALIZED` und übernimmt
+beim Start einmalig den Port der Instanz. Im anderen Einstieg hat der Aufrufer den Port vor `initialize`.
+Die gemeinsame E2E-Fixture ergänzt optionale Eigenschaften für die Datentypen von E5 und die Bindung der
+Prozessausführung zur Beobachtung von Folgeaktionen (V5).
+In den Vorgängern bleibt keine offene Lieferzusage dieser drei Punkte.
+`RuntimeSupport` erhält eine UUID als Korrelation, zulässige REJECT-Codes und die Typkennung `contract_type`.
+BLR-SC-03 verlangt die Abweisung der unbekannten Regelkennung auf beiden JDKs auch im Beispieladapter.
+Die Berechnung schreibt NOTE. Der Schreibtest setzt und entfernt REF.
+Die Bedingung FLAG_SET hat für ein fehlendes Flag den Wert falsch. Der PostgreSQL-Aufbau setzt die Regeln so um.
+
+**Gelesen wurden** dazu `SPEC-126`, `SPEC-440`, `SPEC-441`, `SPEC-442` und `SPEC-463`.
+Die Prüfung und die Simulation teilen das Bild der geplanten Relation und die Auswertung der Validierungen mit dem
+Objektbefehl. Die Leserechte folgen den aufgelösten Pfaden vor der Auswertung. Bei einem Typbefund markiert der
+Auswerter den betroffenen Teilbaum und prüft unabhängige Argumente weiter. Die Simulation bestimmt betroffene
+Berechnungen über `PreviewTargets`. Ein Prüfaufbau in der Engine registriert einen eigenen Typ und wertet sein
+veröffentlichtes Paket lokal zweimal aus (L1 zusätzlich Unit, Mutation: wechselnde Wirkung).
+
+**Benannt statt gebaut.** Zu den Boundary- und Negative-Kriterien aus dem Bezug gelten die Grenzen von §1.
+Bei FA-09 hält L1 den Aufruf vor Initialisierung. API-Wechsel, verbotene Abhängigkeiten, fehlende Ports und
+Restore bleiben außerhalb. Bei FA-12 halten E6 und V3 die Standwahl. Gleichzeitige Veröffentlichung, Entzug,
+Zurückschreiben und Abweisung verbotener Pakete und Adapter liegen außerhalb. Bei FA-21 hält E6 die Fehlersemantik
+der Regelwahl, außerhalb bleiben Release, ABI und fremde Adapter. Bei FA-33 halten E9, E12 und P3/P4 Vergleich und
+Abweisung ohne Abfragerecht. Klartextgrenzen beim Anlegen, Paketannahme, Abfragearten und Adresse, Umstellung,
+Schlüsselwechsel, -verlust und -vernichtung, konkurrierende Anlage, Policy bei Anlage, Abbildung, Rückführung
+und Löschen liegen außerhalb. QA-07 und QA-11 gelten hier für den lokalen Laufzeitaufruf (E4, P1 bis P4, E7, V5).
+
 
 **Matrix nach Klassen**:
 
@@ -218,6 +250,80 @@ Die Prüfungen der übrigen Komponenten bleiben bei ihren Trägern.
 | [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) und [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) | Selbsttest mit gestellten Bäumen und Mutationen, Erzeuger über dem Bestand und Prüfmodus | `make spec-abdeckung` schreibt die Matrix. `make gates` prüft Form, Aktualität und Selbsttests. |
 | ebenda | Review der Tags und der Zuordnung fehlender Nachweise | Jede Position aus §2 gegen den Fall lesen. |
 
+### Korrekturen aus dem Review
+
+Der Abgleich des gemeinsamen Stands zeigt im Testaufbau von `RuleRuntimeFixture` Doubles ohne Vertragslauf.
+Die Unit-Fälle liegen deshalb bei `EngineWorld` in `blf-testing` und nutzen die in `MemoryContracts` geprüften
+Speicherports nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+und [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md).
+Die Getter in `ObjectValidationFixture` entfallen.
+Die Laufzeit dokumentiert die gemeinsame Transaktion. Die E2E-Fälle tragen die Zuordnung zum Kriterium
+nach [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md).
+Die Zeilen in `AttributeSelection`, `RuntimeReadScenarios` und `RuntimeSupport` halten die Quellform.
+
+| Zelle | Ergänzung | Erwartung | Stufe | Rote Mutation |
+|---|---|---|---|---|
+| E8 | gleiche und ungleiche Vorgabe ohne Recht am Altwert, mit und ohne Sicht auf das abhängige Objekt | immer `ACCESS_DENIED`, mit Recht nur tatsächliche Änderungen | E2E | Vergleich ohne Leserecht |
+| E4 | fehlender Altwert, Entfernen, reine Vorgabe ohne Altwertvergleich | Recht vor der Auswahl weiterer Eingaben, reine Vorgabe frei | Unit | Recht erst bei Änderung oder auch für reine Vorgabe |
+| E4, E9 | verweigertes Ziel unter und über dem Eingabebudget, auch mit Gleichheitsabfrage | gleicher Fehler und gleiches Ablehnungsaudit, mit Recht Budgetfehler | Unit | Budget vor Rechten |
+| E5 | berechneter Dezimalwert innerhalb und außerhalb der Stellenzahl | Wirkung bzw. `EVALUATION_ERROR` | Unit | berechneter Wert ungeprüft |
+| E5 | abweichende Zwischenergebnisse wegen einer ruhenden Kante | `EVALUATION_BASIS_DORMANT` trotz gleicher Bedingung für Entscheidung und Folgeaktion | Unit | nur Endergebnis verglichen |
+| N1, P2 | Zustandsbild bei ungültiger Korrelation und gesperrtes Pfadziel auch ohne Simulation | keine Änderung, `ACCESS_DENIED` bei gesperrtem Ziel | E2E | Schreibwirkung oder Recht nur in Simulation |
+| E2 | fehlendes und mit `DENY` verweigertes Relationsziel | gleicher Befund | Unit | Kardinalität zählt gesperrtes Ziel |
+
+### Korrekturen aus der Nachschau
+
+Der Abgleich von `RelationExpressionReads` mit der Rechteprüfung zeigt, dass die Schritt- und Tiefengrenze
+beim Vorablesen vor den erreichten Attributen liegen. Für die Laufzeit wird die betroffene Grenze am Pfad
+vermerkt. Die Rechteprüfung behält die Identitäten und verfolgt die verbleibenden Relationsschritte bis zum Ziel.
+Die Rechnung selbst bleibt begrenzt. `RuntimeBoundaryTest` und `RuleRuntimeFixture` stellen im Testkit
+die mehrfach erreichbaren Ziele bereit. Die Zeile zu `make test` und die Sensorbeschreibung folgen den Fällen.
+
+| Zelle | Ergänzung | Erwartung | Stufe | Rote Mutation |
+|---|---|---|---|---|
+| E4, E9 | gesperrtes Attribut am ersten oder zweiten Pfadziel, Überschreiten von `maxSteps` | `ACCESS_DENIED` auch mit weiterem Ziel, mit Recht Budgetfehler, je korrektes Audit beim Vergleich | Unit | Pfadziele beim zweiten Ziel verwerfen |
+| E4, E9 | gesperrtes Pfadziel nach Senken von `maxDepth` | `ACCESS_DENIED`, mit Recht Budgetfehler, je korrektes Audit beim Vergleich | Unit | Auflösen vor dem ersten Ziel abbrechen |
+
+### Eingabegröße am Laufzeitport
+
+Aus `SPEC-043` a) bis c), `SPEC-186` Nr. 3 und `SPEC-456` Nr. 6 folgt für die Umsetzung am Laufzeitport
+die folgende Zählweise. Je Regelauswertung und Durchlauf zählen am Ausgangsobjekt die direkt gelesenen Namen
+einmal. Für jeden Pfad zählt an jedem erreichten Ziel die Menge der dort gelesenen Namen einmal je Weg.
+Unterschiedliche Wege zu demselben Objekt zählen getrennt. Reine Zwischenstationen tragen bei der Größe
+null Byte bei. Schritte und Tiefe zählen weiterhin. Jede neu berechnete Regel hat ihr eigenes Budget.
+Die Folgeregel zählt den gelesenen berechneten Wert als Eingabe. Ein Feld, das diese Regel nicht liest,
+entscheidet selbst an der Grenze weder über die Wirkung noch über eine Abweisung oder das Audit.
+
+Die Engine ergänzt `RuntimeInputs.kt` und passt `RuntimeImage.kt`, `RelationExpressionReads.kt`,
+`ValidationRules.kt` und `Evaluator.kt` an. Das Testkit ergänzt `RuntimeInputSizeTest.kt` am Aufbau von
+`RuleRuntimeFixture`. Zeile und Sensor zu `make test` nennen die Eingabegrenze.
+
+| Zelle | Ergänzung | Erwartung | Stufe | Rote Mutation |
+|---|---|---|---|---|
+| B1, E4 | 128 und 129 Byte direkt und am Ziel, verborgenes Nebenfeld fehlt, ist wahr oder falsch | bis zur Grenze Erfolg, darüber Budgetfehler. Beim Lesen des gesperrten Nebenfelds stets `ACCESS_DENIED` | Unit | gesamtes Objekt oder kein Ziel zählt |
+| B1, E9 | Gleichheitsvergleich mit Vorgabe und verborgenem Nebenfeld | Audit allein abhängig von gelesenen Eingaben und Rechten | Unit | gesamtes Ziel zählt |
+| B1, E5 | Wiederholung, getrennte Wege und neu berechneter Wert | je Weg und Regel nur gelesene Namen zählen | Unit | Pfad doppelt oder Ergebnis ungeprüft |
+
+### Fall → Ziel
+
+Die Fälle wechseln aus `blf-engine` nach `blf-testing`, jeweils im Quellsatz `test`.
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `RuleRuntimeTest` „die erste verletzte Vorbedingung entscheidet an beiden Operationen“ | `RuleRuntimeTest` „die erste verletzte Vorbedingung entscheidet an beiden Operationen“ | Ziel hält alles |
+| `RuleRuntimeTest` „Schema und alle Regeln melden ihre Befunde nebeneinander“ | `RuleRuntimeTest` „Schema und alle Regeln melden ihre Befunde nebeneinander“ | Ziel hält alles |
+| `RuleRuntimeTest` „ein fehlendes und ein verborgenes neues Ziel ergeben denselben Befund“ | `RuleRuntimeTest` „ein fehlendes und ein verborgenes neues Ziel ergeben denselben Befund“ | Ziel hält alles |
+| `RuleRuntimeTest` „falscher Typ ersetzt weder einen Wert noch den Fehler eines anderen Arguments“ | `RuleRuntimeTest` „falscher Typ ersetzt weder einen Wert noch den Fehler eines anderen Arguments“ | Ziel hält alles |
+| `RuleRuntimeTest` „auch ein entfernter gesperrter Wert geht dem Fehler des ersten Ausdrucks vor“ | `RuleRuntimeTest` „auch ein entfernter gesperrter Wert geht dem Fehler des ersten Ausdrucks vor“ | Ziel hält alles |
+| `RuleRuntimeTest` „die Leseberechtigung des Ergebnisses genügt nicht für die Eingabe“ | `RuleRuntimeTest` „die Leseberechtigung des Ergebnisses genügt nicht für die Eingabe“ | Ziel hält alles |
+| `RuleRuntimeTest` „beide Operationen nutzen das vorgegebene Schrittbudget“ | `RuleRuntimeTest` „beide Operationen nutzen das vorgegebene Schrittbudget“ | Ziel hält alles |
+| `RuleRuntimeTest` „Paket und Regel wählen die zutreffenden Wirkungen in Paketfolge“ | `RuleRuntimeTest` „Paket und Regel wählen die zutreffenden Wirkungen in Paketfolge“ | Ziel hält alles |
+| `RuntimeSimulationTest` „alle Wertformen und die Relation gelten allein für die Simulation“ | `RuntimeSimulationTest` „alle Wertformen und die Relation gelten allein für die Simulation“ | Ziel hält alles |
+| `RuntimeSimulationTest` „ungültige Änderung erreicht den Ausdruck nicht“ | `RuntimeSimulationTest` „ungültige Änderung erreicht den Ausdruck nicht“ | Ziel hält alles |
+| `RuntimeSimulationTest` „der Vergleich liest die Formen des Vorschlags und des Gegenübers“ | `RuntimeSimulationTest` „der Vergleich liest die Formen des Vorschlags und des Gegenübers“ | Ziel hält alles |
+| `RuntimeSimulationTest` „der unabhängige Vergleich neben dem Typbefund verlangt das Recht und liest die Formen“ | `RuntimeSimulationTest` „der unabhängige Vergleich neben dem Typbefund verlangt das Recht und liest die Formen“ | Ziel hält alles |
+| `RuntimeSimulationTest` „eine unzulässige Vorgabe verlangt das Abfragerecht vor der Typprüfung“ | `RuntimeSimulationTest` „eine unzulässige Vorgabe verlangt das Abfragerecht vor der Typprüfung“ | Ziel hält alles |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -292,25 +398,106 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Simulation könnte ein Objekt nennen, das der Aufrufer nicht lesen darf (E8) — **Ausgang:** bei der Closure.
-- Eine Wirkung im Ergebnis könnte neben der Antwort eine Fachwirkung auslösen (V5) — **Ausgang:** bei der Closure.
-- Port und Objektbefehl könnten verschieden prüfen (E11) — **Ausgang:** bei der Closure.
+- Die Simulation könnte ein Objekt nennen, das der Aufrufer nicht lesen darf (E8).
+  **Ausgang:** entfallen. E8 prüft die Liste und `restrictedToReadable` getrennt. Auch mit gesetztem Hinweis
+  fällt die zusätzliche Kennung des verborgenen Ziels in der Gegenprobe auf.
+- Eine Wirkung im Ergebnis könnte neben der Antwort eine Fachwirkung auslösen (V5).
+  **Ausgang:** entfallen. V5 und E5 vergleichen Effektjournal und Tabellen. Ein geweckter Prozess und eine
+  Änderung am Objekt färben die Fälle rot. Das vorgeschriebene Abfrageaudit bleibt erhalten.
+- Port und Objektbefehl könnten verschieden prüfen (E11).
+  **Ausgang:** entfallen. E11 vergleicht die Abweisungen der gemeinsamen Validierungen. Die Gegenprobe
+  verliert eine der beiden Abweisungen beim Befehl. Eindeutigkeit prüft erst der Schreibbefehl.
 
 ## 7. Closure-Notiz
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
-§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
-formulieren — sonst zählt das Register zwei Namen getrennt) ·
-`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
-Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
-wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
-Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
-diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
-aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
-(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
-übernimmt).
+**Ergebnis am 30.12.2026.** Die Basiskomposition bindet alle vier Operationen von `BusinessLogicRuntime`.
+`validate` meldet Schema- und Regelbefunde. `evaluate` erklärt die Entscheidung und nennt in der Simulation
+die Wirkungen und die lesbaren betroffenen Objekte. [Anleitung](../../../user/regelpakete.md) und
+[Übergabe](../../../reviews/2026-12-30-slice-304-uebergabe.md) beschreiben den Zugriff und die Prüfungen.
 
-Entsteht bei der Closure.
+**Was funktioniert hat.** `RuntimeScenarios.run` bestand vollständig mit PostgreSQL. Die zehn Fälle von
+`RuntimePostgresTest` und der Vertragslauf belegen mit der Gleichheitsauswahl aus slice-797
+`REG-E2E-012`, `E2E-019`, `SEC-79` und den Anteil von `E2E-039` an beiden Operationen. Die
+[Verifikation](../../../reviews/2026-12-30-slice-304-verifikation.md) bestätigt alle drei Lieferpunkte.
+Die [ergänzenden Gegenproben](../../../reviews/2026-12-30-slice-304-gegenproben.md) erreichen auch
+die Prüfung der Liste, wenn ein anderer Fehler den kombinierten Versuch schon vorher beendet.
+
+**Was anders lief.** Das [Review](../../../reviews/2026-12-30-slice-304-review.md) fand unter anderem
+eine Auskunft über den gespeicherten Wert. Die
+[Auslegung zum Altwert](../../../reviews/2026-12-30-slice-304-auslegung-altwert.md)
+verlangt Leserecht vor einem Vergleich, von dem die Liste der Betroffenen abhängt. Nach der
+[Korrektur](../../../reviews/2026-12-30-slice-304-korrekturen.md) sah die
+[Nachschau](../../../reviews/2026-12-30-slice-304-nachschau.md) F-3 an der Schrittgrenze erneut und F-11
+an einem verborgenen Nebenfeld. Die
+[Auslegung zur Eingabegröße](../../../reviews/2026-12-30-slice-304-auslegung-eingabegroesse.md)
+zählt am Port je Regel und Weg die gelesenen Werte. Die
+[zweite Korrektur](../../../reviews/2026-12-30-slice-304-korrekturen-2.md) erhält außerdem die Ziele
+für die Rechteprüfung. Mit der [zweiten Nachschau](../../../reviews/2026-12-30-slice-304-nachschau-2.md)
+sind F-1 bis F-11 geschlossen. Die Laufzeit der Rechteprüfung über alle erreichbaren Ziele wurde nicht gemessen.
+
+**Lerneintrag für den Steering Loop.** Bei der Prüfung der Vertraulichkeit zählt auch die Wahl zwischen
+Ergebnis und Fehler als Auskunft. `RuntimeInputSizeTest` hält die lesbare Eingabe bei 128 oder 129 Byte
+fest und variiert ein verborgenes Nebenfeld an Quelle und Ziel. Ohne Lesung dieses Felds bleibt die
+Antwort gleich. Liest die Regel es, geht die Verweigerung dem Budgetfehler vor. Für Schrittzahl und Tiefe
+prüft `RuntimeBoundaryTest` den Vorrang auch mit mehreren Zielen und beim Vergleich das Abfrageaudit.
+
+**Validierung und Folge-Slice.** Der Validator bestätigte die Vorschau einer Objektänderung unter
+veröffentlichten Regeln. Die vollständige Liste enthält die Quelle und zwei Abhängige, die eingeschränkte
+Liste die Quelle und einen Abhängigen. Der Beleg bleibt nach Modul 8 repo-extern. Die
+[Matrix](../../../developer/spec-abdeckung.md) führt für die beiden Happy-Kriterien und
+[LH-QA-11](../../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz)
+je einen bestandenen Unit-Fall. Für `SPEC-025`, `SPEC-029`, `SPEC-033` und `SPEC-456` sind es 2, 2, 1 und 34.
+Keine der sieben Positionen steht unter „Ohne Nachweis“.
+
+Die Simulation einer **Regeländerung vor Aktivierung** bleibt gesondert nachzuweisen. Neben dem aktiven
+Stand 2 gelingt die Vorschau mit dem früheren Stand 1. Für den nie aktivierten Stand 3 verlangt
+`SPEC-456` Nr. 3 ausdrücklich `RULE_SNAPSHOT_UNAVAILABLE`.
+[slice-815](../open/slice-815-simulation-von-regelaenderungen-vor-aktivierung-klaeren.md)
+klärt Zugang und Nachweis für den geänderten Regelentwurf. Die Gesamtanforderung bleibt insoweit offen.
+Den Wechsel während einer Auswertung trägt
+[slice-709](../open/slice-709-regelpaket-und-prozess-im-e2e-belegen.md) S1, die weitere Komposition slice-512.
+
+### Prüfungen des gemeinsamen Stands
+
+Vor dem Review bestand `make e2e-embedded` auf `1d62c3f3e`, nach den Korrekturen auf `639022cbd` und
+`2746f4644` erneut. Die Verifikation prüfte den Lieferbaum von `4c04b1ffa`. Der Diff von `cee6dedbd`
+bis dorthin und der von `b49f5dfac` bis `8c6d855ec` haben mit `git diff --binary` und
+`git hash-object --stdin` denselben Prüfwert `ebe20f105c94337f6c5121db39ee75e78cc52ab9`.
+Die Übernahme von `main` änderte ausschließlich Dokumentation zu 699 und 572.
+
+Auf `8c6d855ec` endete `make gates stempel-check` mit Exit 0. Die Selbstprobe und 53 von 53 Einheiten
+bestanden, darunter die drei Integrationen und beide Generatoren mit gültigem Stempel.
+Die [Abschlussprüfungen](../../../reviews/2026-12-30-slice-304-abschluss.md) belegen beide ungefilterten
+E2E-Läufe nacheinander am selben Commit. Alle 485 Fälle bestanden ohne Auslassungen.
+
+| Target | Commit | Exit | Fälle | Wartezeit ab Anfrage | Laufzeit | Gleichzeitig laufende Prüfungen |
+|---|---|---:|---:|---:|---:|---|
+| `make e2e-embedded` | `8c6d855ec` | 0 | 470 | 0,281 s | 2579 s | Gates von 304, Prüfungen von 562 und 699 einschließlich zweier Embedded-Läufe, externes Gate von a-check |
+| `make keycloak-e2e-embedded` | `8c6d855ec` | 0 | 14 + 1 | 0,639 s | 232 s | Zwei Embedded-Läufe von 699 und dessen PostgreSQL-Integration mit Stempelprüfung |
+
+Auf `legion7i16` mit 20 logischen CPUs und 31 GiB RAM blieben 2 GiB Reserve. Je Lauf hatte der Scope
+300 % CPU und 4 GiB, PostgreSQL 200 % und 1 GiB, jeder Archivplatz 100 % und 512 MiB. Der erste Lauf
+buchte mit vier Archivplätzen 7 GiB. Der zweite buchte mit zwei Archivplätzen und exklusivem Keycloak
+(200 %, 1,5 GiB) 7,5 GiB. Die Scopes nutzten 1563,065 bzw. 180,318 CPU-Sekunden bei 135,468 bzw.
+5,175 Sekunden Drosselung. Dienstmessungen und Isolation stehen im Abschlussbericht nach
+[ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) und
+[ADR-0240](../../adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
+
+**Register und Risiken.** §6 schließt alle drei Risiken. Mit 2811 Sekunden ohne Wartezeit überschreiten
+die Läufe die Schwelle von 1200 Sekunden. Die [Welle](../wave-004-kern.md) wägt T3 nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) erneut ab und prüft die drei Paarungen.
+
+- [KDoc zum Lesestand](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-304.md)
+- [Doubles](../observations/BEO-ALL/fake-eines-ports-ohne-vertragslauf/evidence/slice-304.md)
+- [Anforderungsbezug](../observations/BEO-ALL/neuer-fall-ohne-tag/evidence/slice-304.md)
+- [N1 und P2](../observations/BEO-ALL/satz-der-festlegung-fehlt-in-der-satztabelle/evidence/slice-304.md)
+- [Zulässige Verweigerung](../observations/BEO-ALL/pflichtfall-aufbau-nicht-herstellbar/evidence/slice-304.md)
+- [Zeilenlänge](../observations/BEO-ALL/kotlin-zeile-ueber-120-zeichen/evidence/slice-304.md)
+- [Verborgene Werte](../observations/BEO-ALL/verborgener-wert-bestimmt-die-antwort/evidence/slice-304.md)
+- [Nachschau](../observations/BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder/evidence/slice-304.md)
+- [Einstieg für den Entwurf](../observations/BEO-ALL/zugesagte-handlung-ohne-port/evidence/slice-304.md)
+- [Fall zur Regeländerung](../observations/BEO-ALL/zusage-ohne-prueffall/evidence/slice-304.md)
+- [E2E-Laufzeit](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-304.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

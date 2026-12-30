@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -64,6 +66,7 @@ class MemoryDatabase(
  * `MemoryUnitOfWork` schreibt nichts fest.
  */
 class MemoryTransaction(override val scope: TransactionScope, val database: MemoryDatabase) : Transaction {
+    internal val confirmationLocks = mutableSetOf<Pair<TenantId, StandKey>>()
     internal val writes = LinkedHashMap<Key, Any>()
     @Volatile
     private var closed = false

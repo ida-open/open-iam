@@ -60,7 +60,7 @@ c) gilt hier nicht als belegt.
   [slice-636](../done/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - Keine REST-Abbildung der Läufe — `SPEC-252` gehört zum REST-Adapter.
 - Keine gemeinsame Behandlung von `java.lang.Error` im Worker —
-  [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+  [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
   Der Lauf mit Lease entsteht hier; B17 und
   B18 trägt, wer als Zweiter auf `main` geht.
 
@@ -204,7 +204,7 @@ Der Eintrag des eigenen Tokens entfällt. Eine Freigabe je Token und Objekt läs
 | `SPEC-486` Nr. 1 bis 3: Gruppe, `processed`, `more`, alle Mandanten, Fehler | B8, B9, B15, B18, B19 |
 | `SPEC-486` Nr. 1 b): `Error` beendet allein die Arbeit in seinem Mandanten, Unterbrechung vor der Gruppe | B18, B19 |
 | `SPEC-486` Nr. 4 und 4 a) | B15 |
-| `SPEC-486` Nr. 5 | B17, B18 am Lauf mit Lease; die gemeinsame Behandlung im Worker: Ausnahme, [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) |
+| `SPEC-486` Nr. 5 | B17, B18 am Lauf mit Lease; die gemeinsame Behandlung im Worker: Ausnahme, [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) |
 | `PSEUDO-E2E-008` | B14 |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md), Fitness Function: `make pseudonymization-e2e-*`, Berichtsprüfung, `make security-negative-test`, `make conformance-check` | Ausnahme: Diese Targets gibt es noch nicht; die Fälle liegen in den Stufen oben. Den formalen Nachweis schneidet [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) zu |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): Kern IAM-frei (`ARCH-NEG-09`); [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): kein Datenbanktreiber im Kern | `make architecture-check` und `make architecture-fixtures` in `make gates` |
@@ -331,7 +331,7 @@ Der Lese-Schritt bleibt bei der Welle. Weitere Belege betreffen
 die Szenarien des Laufports am Kern,
 [slice-636](../done/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md)
 die Gleichheit in Regeln nach Vernichtung und
-[slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
+[slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
 die gemeinsame Fehlerbehandlung der Worker.
 
 **Laufbelege.** Der Zusatzlauf von `make e2e-embedded` vor dem Abschlussreview auf `b8c61385a` endete nach

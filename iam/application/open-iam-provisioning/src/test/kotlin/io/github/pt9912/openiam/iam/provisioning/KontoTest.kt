@@ -47,10 +47,10 @@ class KontoTest : ProvisioningFixture() {
         assertEquals(OrderState.VERIFIED, verified.state)
         assertEquals(causes, verified.causes)
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            assertEquals(verified.causes, objects.standCauses.read(tx, tenant, StandKey.Position("account", account.id)))
+            assertEquals(verified.causes, objects.standCauses.read(tx, tenant, StandKey.Position("account", account.id), null))
             for (attribute in account.properties.keys) {
                 assertEquals(verified.causes,
-                    objects.standCauses.read(tx, tenant, StandKey.Position("account", account.id, attribute)))
+                    objects.standCauses.read(tx, tenant, StandKey.Position("account", account.id, attribute), null))
             }
         }
     }
@@ -151,8 +151,8 @@ class KontoTest : ProvisioningFixture() {
         assertEquals(1, accounts().size)
         val expected = CauseSet.of(causes.origins + further.origins, causes.actors + further.actors)
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            assertEquals(expected, objects.standCauses.read(tx, tenant, StandKey.Position("account", after.id, "state")))
-            assertEquals(causes, objects.standCauses.read(tx, tenant, StandKey.Position("account", after.id)))
+            assertEquals(expected, objects.standCauses.read(tx, tenant, StandKey.Position("account", after.id, "state"), null))
+            assertEquals(causes, objects.standCauses.read(tx, tenant, StandKey.Position("account", after.id), null))
         }
     }
 

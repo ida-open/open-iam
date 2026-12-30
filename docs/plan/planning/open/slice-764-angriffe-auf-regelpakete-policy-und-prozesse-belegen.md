@@ -137,7 +137,7 @@ sie nicht, wird der Slice an seinen Liefer-Punkten geteilt.
 
 **Start** (`next` → `in-progress`): Der Operator gibt den Bau eigens frei.
 [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und
-[slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
+[slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
 liegt in `done/`: `SEC-02` ruft `evaluate` und
 `validate` nach der Änderung des gespeicherten Inhalts.
 

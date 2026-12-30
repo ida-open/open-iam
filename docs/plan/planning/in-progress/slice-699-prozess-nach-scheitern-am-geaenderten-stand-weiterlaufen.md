@@ -348,6 +348,20 @@ liest §3 dann gegen den Stand auf `main`. [slice-642](../open/slice-642-urheber
 `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessWegwechsel.kt`,
 `OriginalState.kt` oder `ObjectProcessRelationCommands.kt`.
 
+Beim erneuten Abgleich sind ausschließlich folgende Nennungen späterer Arbeit ohne Anspruch zulässig.
+[slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) §3 B benennt
+`ProcessKernel.kt` für die Übernahme,
+[slice-791](../in-progress/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) §3 B
+`ProcessStandwahl.kt` für die Prüfung der Lesungen und
+[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) §3 B
+`ProcessKernel.kt` für die Sperre von `advance` und `runDue`. Diese Pfade bleiben für die Genannten
+bis zur Integration von 699 in `done/` und bis zur jeweiligen Übergabe ohne Anspruch und ohne Änderung.
+776 übernimmt den Prozesskern erst nach 567.
+[slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) §3 B
+benennt `ObjectProcessRelationCommands.kt` für die Ereignisfolge beim Relationsbefehl. Die Datei
+und ihre Fälle bleiben für 568 bis nach 699 und der Übergabe nach §4 von 568 ohne Anspruch und
+ohne Änderung. Bei einem Anspruch oder einer Änderung greift die Sperre.
+
 **Startabgleich am 2026-12-30 auf `main` bei `cee6dedbd`.** Alle sechs Vorgänger und slice-648 liegen in
 `done/`. Der vierte Gegenfall nennt die entfernte Befehlsangabe und die Zahl 0 als Divisor am Regelschritt.
 Die sechs Dateien sind frei. Geprüft sind §3 und §4 von slice-304 und slice-562 auf dem Hauptzweig und in
@@ -355,10 +369,10 @@ ihren Arbeitsbäumen, `git diff --name-only main...<zweig>` und `git status --sh
 Dateien sowie die Prüfbäume von 304. Die Ausschlüsse der [Welle](../wave-004-kern.md) greifen nicht.
 
 **Grenzen der Parallelität.** Die Laufzeit und ihre Testfälle bleiben bei
-[slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), die Versionslesung,
+[slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), die Versionslesung,
 `StandCauseStore.kt`, `postgresql-base.yaml`, `ProcessStepEvaluation.kt`, `ProcessCommandChecks.kt`,
 `ProzessUrheberFixture.kt` und die Fälle der Bestätigung bei
-[slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+[slice-562](../done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
 Auch `ObjectProcessRelationCommandsTest.kt` bleibt bei 562 für die Lesungen mit Versionsangabe.
 699 prüft den bisherigen Relationsstand in einer eigenen Testklasse und nutzt die Fixture unverändert.
 Benötigt er einen dieser Pfade, meldet er das vor der Änderung und

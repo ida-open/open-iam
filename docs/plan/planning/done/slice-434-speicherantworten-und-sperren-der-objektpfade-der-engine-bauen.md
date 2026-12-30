@@ -48,9 +48,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 [Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md), Zeile slice-434): Die achtzehn
 Stellen sind drei Liefer-Punkte zu groß für einen Lauf. Dieser Slice baut die Stellen zu Antworten der Speicher und
 Sperren, **Nr. 3, 4, 5, 7 und 17**;
-[slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) baut Nr. 6, 8, 9, 11 und
-18
-(Rechte und Prüfungen),
+[slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)
+baut Nr. 6, 8, 9, 11 und 18 (Rechte und Prüfungen),
 [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md)
 Nr. 1, 2, 10 und 12 bis 16 (Auswertung, Tresor, Pseudonyme). Tabelle und Liste unten bleiben hier vollständig, weil
 beide Folge-Slices auf sie zeigen.
@@ -160,9 +159,9 @@ Stelle in der Tabelle darunter
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Stellen Nr. 6, 8, 9, 11 und 18 —
-  [slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md); die Stellen Nr. 1, 2,
-  10 und
-  12 bis 16 — [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
+  [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md);
+  die Stellen Nr. 1, 2, 10 und 12 bis 16 —
+  [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
   Schnitt vom
   2026-12-19, je Gruppe ein Lauf.
 - Keine Änderung des Hauptcodes über das hinaus, was eine festgelegte Reaktion verlangt — wo die Spezifikation das Ist
@@ -463,13 +462,13 @@ Spezifikation.
   V-4 ohne Eintrag: im Slice behoben.
 - **Folge-Slices:**
   - F-2, Leser außerhalb von `blf-engine`:
-    [slice-791](../open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) für `blf-process` und
+    [slice-791](../in-progress/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) für `blf-process` und
     `blf-security`, [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) für die IAM-Module.
   - F-3, Aufwand beim Nachlesen: slice-791 §6. Er trifft allein bei einem Verstoß des Adapters zu und endet immer.
   - V-3 lässt für slice-791 nichts übrig.
   - Policy und Neuberechnung: [slice-762](../done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) und
     [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md). Übrige Stellen aus §1:
-    [slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) und
+    [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) und
     [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md).
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slices und Belege im Register liegen vor. Die
   Prüfung der Wellen-Closure steht aus.

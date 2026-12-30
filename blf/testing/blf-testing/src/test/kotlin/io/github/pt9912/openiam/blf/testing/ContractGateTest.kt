@@ -142,6 +142,7 @@ class ContractGateTest {
     /**
      * @spec SPEC-299 Nr. 2 c)
      * @spec SPEC-441 Nr. 6 Vertragsfall PERS-CT-12 (due nach eigener Änderung in derselben Transaktion)
+     * @spec PERS-CT-29 Sperre, Bestätigung und Suche nach unbekannten Urhebern
      * @spec SPEC-441 Nr. 9 Vertragsfall PERS-CT-30 (Schutz und Ausschluss von Modulen)
      */
     @Test
@@ -220,6 +221,7 @@ class ContractGateTest {
             "counter-store" to "PERS-CT-28", "recalculation-store" to "PERS-CT-28",
         )
         assertTrue(partial.containsAll(requiredPartial.intersect(observed)), "$partial")
+        assertTrue(report.cases.none { it.portId == "stand-cause-store" && it.partial != null }, "$partial")
         assertTrue(report.cases.none { it.portId == "tenant-registry" && it.partial != null }, "$partial")
         val recordPartial = report.cases.filter { it.portId == "record-store" && it.partial != null }
         assertEquals(listOf("PERS-CT-28"), recordPartial.map { it.fixtureId }.distinct(), "$partial")

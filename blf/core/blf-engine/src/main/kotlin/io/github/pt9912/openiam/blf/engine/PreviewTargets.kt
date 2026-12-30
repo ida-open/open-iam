@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.PlannedChange
+import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -18,8 +19,10 @@ internal class PreviewTargets(
     private val before: RelationStore,
     private val after: RelationStore,
 ) {
-    fun affected(change: PlannedChange, definitions: Map<CalculatedAttributeRef, PreviewRule>):
-        Set<CalculatedObjectAttributeRef> {
+    fun affected(
+        change: PlannedChange, definitions: Map<CalculatedAttributeRef, PreviewRule>,
+        changed: (PlannedObjectChange) -> Collection<String> = ::differences,
+    ): Set<CalculatedObjectAttributeRef> {
         val affected = mutableSetOf<CalculatedObjectAttributeRef>()
         val inputs = ArrayDeque<CalculatedObjectAttributeRef>()
         val readers = definitions.flatMap { (output, rule) ->
@@ -29,9 +32,7 @@ internal class PreviewTargets(
         }.groupBy({ it.first }, { it.second })
         for (entry in change.objects) {
             val current = entry.after ?: checkNotNull(entry.before)
-            val properties = entry.before?.properties.orEmpty().keys + entry.after?.properties.orEmpty().keys
-            val changed = properties.filter { entry.before?.properties?.get(it) != entry.after?.properties?.get(it) }
-            changed.forEach { inputs += CalculatedObjectAttributeRef(current.typeId, current.id, it) }
+            changed(entry).forEach { inputs += CalculatedObjectAttributeRef(current.typeId, current.id, it) }
             if (entry.before == null || entry.after == null) {
                 definitions.keys.filter { it.typeId == current.typeId }.forEach {
                     add(it, current.id, affected, inputs)
@@ -83,4 +84,9 @@ internal class PreviewTargets(
     }
 
     private data class Read(val output: CalculatedAttributeRef, val path: List<String>)
+}
+
+private fun differences(entry: PlannedObjectChange): Collection<String> {
+    val properties = entry.before?.properties.orEmpty().keys + entry.after?.properties.orEmpty().keys
+    return properties.filter { entry.before?.properties?.get(it) != entry.after?.properties?.get(it) }
 }

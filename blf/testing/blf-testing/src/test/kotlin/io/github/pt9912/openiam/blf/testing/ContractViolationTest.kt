@@ -461,6 +461,8 @@ class ContractViolationTest {
         v("counter-store", Defect.COUNTER_EXPECTED_IGNORED, "PERS-CT-02", "PERS-CT-15", "ISO-03", "PERS-CT-28"),
         v("counter-store", Defect.COUNTER_ADVANCE_RETURNS_OLD, "PERS-CT-15"),
         v("counter-store", Defect.COUNTER_EXPECTED_AFTER_ADVANCE, "PERS-CT-02", "PERS-CT-15"),
+        v("stand-cause-store", Defect.STAND_CAUSE_IGNORES_VERSION, "PERS-CT-29"),
+        v("stand-cause-store", Defect.STAND_CAUSE_ALL_ACTORS_CONFIRM, "PERS-CT-29"),
         v("stand-cause-store", Defect.STAND_CAUSE_CONSERVATIVE_READ, "PERS-CT-29", "ISO-01", "ISO-03"),
         v("stand-cause-store", Defect.STAND_CAUSE_REFUSES_INSTALLATION, "PERS-CT-18"),
         v("stand-cause-store", Defect.ERASE_COUNT_IS_LIMIT, "PERS-CT-29", "PERS-CT-18", "ISO-03"),

@@ -59,7 +59,7 @@ class JdbcStandCausesTest {
         val store = PostgresStandCauseStore(noObjects())
         val tx = JdbcTransaction(TransactionScope.Tenant(tenant), jdbc.connection)
         jdbc.carrier(tenant, propertyKey, second, false)
-        assertEquals(second, store.read(tx, tenant, property))
+        assertEquals(second, store.read(tx, tenant, property, null))
         jdbc.lock(tenant, propertyKey)
         jdbc.carrier(tenant, propertyKey, second, false)
         val united = CauseSet.of(first.origins + second.origins, first.actors + second.actors)
@@ -78,21 +78,21 @@ class JdbcStandCausesTest {
         val jdbc = StandJdbcProbe()
         val access = JdbcStandCauses(jdbc.connection, tenant)
         jdbc.carrier(tenant, anchorKey)
-        assertEquals(unknown, access.read(anchor))
+        assertEquals(unknown, access.read(anchor, null))
         jdbc.carrier(tenant, edgeKey)
         jdbc.carrier(tenant, anchorKey, first, false)
-        assertEquals(first, access.read(edge))
+        assertEquals(first, access.read(edge, null))
         jdbc.carrier(tenant, assignmentKey)
         jdbc.carrier(tenant, """["position","identity","$id",null]""", second, false)
-        assertEquals(second, access.read(assignment))
+        assertEquals(second, access.read(assignment, null))
         jdbc.carrier(tenant, propertyKey)
         jdbc.carrier(tenant, anchorKey, unknown, true)
         jdbc.select(SETUP_READ, listOf(tenant.value, type), listOf(listOf("""["name","owner"]""")))
-        assertEquals(unknown, access.read(property))
+        assertEquals(unknown, access.read(property, null))
         jdbc.carrier(tenant, """["position","device","$id","later"]""")
         jdbc.carrier(tenant, anchorKey, unknown, true)
         jdbc.select(SETUP_READ, listOf(tenant.value, type), listOf(listOf("""["name","owner"]""")))
-        assertEquals(operation, access.read(StandKey.Position(type, id, "later")))
+        assertEquals(operation, access.read(StandKey.Position(type, id, "later"), null))
         jdbc.lock(tenant, edgeKey)
         jdbc.carrier(tenant, edgeKey)
         jdbc.carrier(tenant, anchorKey, first, false)
@@ -115,9 +115,9 @@ class JdbcStandCausesTest {
             jdbc.select(SETUP_READ, listOf(tenant.value, type), listOf(listOf("""["name","owner"]""")))
         }
         missing(edgeKey)
-        assertEquals(unknown, access.read(edge))
+        assertEquals(unknown, access.read(edge, null))
         missing(laterKey)
-        assertEquals(operation, access.read(later))
+        assertEquals(operation, access.read(later, null))
         jdbc.lock(tenant, laterKey)
         missing(laterKey)
         val united = CauseSet.of(operation.origins + second.origins, second.actors)
@@ -245,10 +245,10 @@ private const val TABLES_READ = "SELECT table_class.relname FROM pg_class table_
     "JOIN pg_namespace scope ON scope.oid = table_class.relnamespace " +
     "WHERE scope.nspname = 'public' AND table_class.relkind IN ('r', 'p')"
 private const val CATALOG_READ = "WITH managed AS ("
-private const val CARRIER_READ = "SELECT causes, setup FROM blf_stand_cause WHERE tenant_id = ? AND stand_key = ?"
+private const val CARRIER_READ = "SELECT causes, setup, confirmed_from, confirmed_by FROM blf_stand_cause WHERE tenant_id = ? AND stand_key = ?"
 private const val SETUP_READ = "SELECT members FROM blf_stand_cause_setup WHERE tenant_id = ? AND type_id = ?"
 private const val CARRIER_WRITE = "INSERT INTO blf_stand_cause (tenant_id, stand_key, object_type_id, object_id, " +
-    "related_object_id, causes, setup) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (tenant_id, stand_key) " +
+    "related_object_id, causes, setup, confirmed_from) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (tenant_id, stand_key) " +
     "DO UPDATE SET causes = excluded.causes, setup = excluded.setup"
 
 /** JDBC-Auftragsprobe mit erwarteter Anweisung, Parameterbindung und vorgegebenen gelesenen Zeilen. */
@@ -290,10 +290,10 @@ private class StandJdbcProbe {
     }
 
     fun carrier(tenant: TenantId, key: String, causes: CauseSet? = null, setup: Boolean = false) =
-        select(CARRIER_READ, listOf(tenant.value, key), causes?.let { listOf(listOf(CauseSetCodec.write(it), setup)) }.orEmpty())
+        select(CARRIER_READ, listOf(tenant.value, key), causes?.let { listOf(listOf(CauseSetCodec.write(it), setup, null, null)) }.orEmpty())
 
     fun write(tenant: TenantId, key: String, type: String, id: UUID, related: UUID?, causes: CauseSet, setup: Boolean) =
-        update(CARRIER_WRITE, listOf(tenant.value, key, type, id, related, CauseSetCodec.write(causes), setup))
+        update(CARRIER_WRITE, listOf(tenant.value, key, type, id, related, CauseSetCodec.write(causes), setup, null))
 
     fun select(sql: String, values: List<Any?>, rows: List<List<Any?>> = emptyList()) {
         steps += Step(sql, values, "executeQuery", rows)

@@ -264,7 +264,7 @@ internal class ProzessUrheberFixture(
     }
 
     fun causes(stand: StandKey): CauseSet = app.unitOfWork.execute(scope) { tx ->
-        PostgresStandCauseStore(objects).read(tx, tenant, stand)
+        PostgresStandCauseStore(objects).read(tx, tenant, stand, null)
     }
 
     /** Versetzt [MEMBER] in den Bestand vor der Einrichtung und richtet die Träger danach ein. */
