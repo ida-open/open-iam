@@ -600,8 +600,9 @@ die neue Lesung im nächsten Schritt, am gespeicherten Objekt und in der Berechn
 Lesung und den Aufwand an der Grenze.
 Der Rollenbefehl trifft auf eine vor der Bestätigung gelesene Version und auf die bestätigte. Die Prüfung
 beobachtet `CAUSES_MISSING` und die reguläre Zuweisung auch bei gemeinsamer Lesung derselben Position
-direkt und über den Rückpfad im selben Ausdruck. Der gebundene Speicher sieht jede verwendete Version
-der Position einmal. Der Prozesskern berechnet einen Eintrag von O aus den Eingaben des Objektbefehls.
+direkt und über den Rückpfad im selben Ausdruck. Beide Operanden tauschen für die Gegenprobe die Plätze.
+Der gebundene Speicher sieht jede verwendete Version der Position einmal. Der Prozesskern berechnet einen Eintrag
+von O aus den Eingaben des Objektbefehls.
 An der Rolle zählen die Version und die zusätzlichen Urheber des Eintrags.
 Die Gegenproben zu `PERS-CT-29` verlieren die Versionsangabe
 oder geben alle Urheber als Bestätigende aus. Das Double speichert je Lage den geprüften Zeitpunkt.

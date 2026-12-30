@@ -120,7 +120,8 @@ class ProzessHerkunftSpeicherTest {
             assertEquals(1, composition.spur.audits.size, name)
             if (path) {
                 val versions = composition.rollenLesungen
-                assertEquals(true, listOf(1L, 2L) in versions, name)
+                val old = if (newFirst) listOf(2L, 1L) else listOf(1L, 2L)
+                assertEquals(true, old in versions, name)
                 assertEquals(true, listOf(2L, 2L) in versions, name)
             }
             val audit = composition.spur.audits.single().value
@@ -174,6 +175,7 @@ class ProzessHerkunftSpeicherTest {
             assertEquals(0L, composition.zuweisungen())
             return
         }
+        assertEquals("EXECUTED", composition.spur.audits.single().value.outcome)
         val prepared = composition.spur.preparations.single()
         assertEquals(TypedValue.Text(composition.neueRolle.toString()), prepared.fields["roleId"])
         assertEquals(false, prepared.context.causes.unknown)
@@ -545,10 +547,13 @@ private class HerkunftsKomposition(
     private fun rolle(role: UUID): String {
         val original = """{"op":"literal","type":"UUID","value":"$role"}"""
         if (!wechsel) return original
-        if (rueckweg) return """{"op":"if","args":[{"op":"eq","args":[
-            {"op":"attr","source":"resource","name":"x_department"},
-            {"op":"attr","source":"resource","name":"x_department","path":["zurueck"]}]},
-            {"op":"literal","type":"UUID","value":"$neueRolle"},$original]}"""
+        if (rueckweg) {
+            val direkt = """{"op":"attr","source":"resource","name":"x_department"}"""
+            val pfad = """{"op":"attr","source":"resource","name":"x_department","path":["zurueck"]}"""
+            val vergleich = if (neuZuerst) "$pfad,$direkt" else "$direkt,$pfad"
+            return """{"op":"if","args":[{"op":"eq","args":[$vergleich]},
+                {"op":"literal","type":"UUID","value":"$neueRolle"},$original]}"""
+        }
         return """{"op":"if","args":[{"op":"eq","args":[
             {"op":"attr","source":"resource","name":"x_department"},
             {"op":"literal","type":"TEXT","value":"dokumentation"}]},$original,

@@ -278,7 +278,8 @@ F-5 und F-6 binden in `ProzessHerkunftSpeicherTest.kt` den Rückpfad im selben A
 regulären Objektbefehl. Auf O nennt der Befehl die auslösende Identität, auf N eine andere.
 Der Prozesskern bildet aus den gespeicherten Eingaben den Eintrag mit einem zusätzlichen Urheber.
 Bei Ereignisversion 1 hat der Eintrag Version 2. Die Bestätigung ab Version 2 lässt die Zuweisung zu,
-die Bestätigung ab Version 3 führt zu `CAUSES_MISSING`.
+die Bestätigung ab Version 3 führt zu `CAUSES_MISSING`. Bei der Rollenwahl mit Rückpfad steht der direkte
+Wert links, wenn O zuerst ausgewertet wird, sonst rechts. Damit fallen beide Kürzungen der Versionsliste auf.
 
 **Stand und Prüfpfade von B.** Ausgang ist `cee6dedbd` auf `main` mit dem Delta aus A und den
 Komponenten oben. Die Trägerwerte und Ersatzmengen stehen in `StandCarrier.kt`, die Seitensuche in
