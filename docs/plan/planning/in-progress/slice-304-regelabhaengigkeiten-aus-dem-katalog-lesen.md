@@ -128,15 +128,37 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Umsetzung von `BusinessLogicRuntime`) | neu | vier Operationen; `validate`, `evaluate` und Simulation |
-| ebenda, `ObjectValidations.kt`, `ValidationRules.kt`, `RuleGraphCalculationPreview.kt` | update | gemeinsamer Kern für Port und Objektbefehl; Wirkungen; betroffene Objekte |
+| ebenda, `ObjectValidations.kt`, `ValidationRules.kt`, `RuleGraphCalculationPreview.kt`, `Evaluator.kt`, `ProtectedEquality.kt`, `AttributeSelection.kt` | update | gemeinsamer Kern für Port und Objektbefehl; Wirkungen; betroffene Objekte |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/`: `BlfModelComposition.kt`, `Basiskomposition.kt` | update | Port gebunden |
-| neue Klasse in `blf-engine`, `src/test/` | neu | Zellen der Stufe Unit |
-| `blf/testing/blf-testing`: `MemoryRuntime.kt`, `RuntimeScenarios.kt` | update | unbekannte `ruleId` (E6) in Double und Vertragsfall |
+| neue Klassen in `blf-engine`, `src/test/` | neu | Zellen der Stufe Unit |
+| `blf/testing/blf-testing`: `MemoryRuntime.kt`, `RuntimeScenarios.kt`, `RuntimeSupport.kt`, `RuntimeReadScenarios.kt` | update | unbekannte `ruleId` (E6) in Double und Vertragsfall, zulässige Paket- und Korrelationsdaten |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Klasse, dazu `RuntimeSubject` mit PostgreSQL) | neu | Zellen der Stufe E2E; `RuntimeScenarios.run` ganz |
 | `docs/user/`, `tools/repo/process-proof/soll.tsv` | update | Anleitung zur Prüfung und Simulation; Sollform, falls der Lauf sie nennt |
-| `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
+| `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `harness/sensors/contract-test.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
 
-**Größe:** etwa zehn Kotlin-Dateien (Schätzung), 26 Zellen.
+**Größe:** Engine, Testkit und Referenzanwendung. Die Zellen folgen unten.
+**Abgleich vor Code auf `56f985663`.** §4 erneut geprüft. Die drei gemeinsamen Engine-Dateien fehlen in beiden
+Diffs und §3 der laufenden Geschwister. Prüfung, Auswertung und Bindung nutzen die drei Komponenten aus §1.
+Die Bindung folgt der Übergabe nach §4. In den Vorgängern bleibt keine offene Lieferzusage dieser drei Punkte.
+`RuntimeSupport` erhält eine UUID als Korrelation, zulässige REJECT-Codes und für die Berechnung ein eigenes Ziel.
+Die Bedingung FLAG_SET hat für ein fehlendes Flag den Wert falsch. Der PostgreSQL-Aufbau setzt die Regeln so um.
+
+**Gelesen wurden** dazu `SPEC-126`, `SPEC-440`, `SPEC-441`, `SPEC-442` und `SPEC-463`.
+Die Prüfung und die Simulation teilen das Bild der geplanten Relation und die Auswertung der Validierungen mit dem
+Objektbefehl. Die Leserechte folgen den aufgelösten Pfaden vor der Auswertung. Bei einem Typbefund markiert der
+Auswerter den betroffenen Teilbaum und prüft unabhängige Argumente weiter. Die Simulation bestimmt betroffene
+Berechnungen über `PreviewTargets`. Ein Prüfaufbau in der Engine registriert einen eigenen Typ und wertet sein
+veröffentlichtes Paket lokal zweimal aus (L1 zusätzlich Unit, Mutation: wechselnde Wirkung).
+
+**Benannt statt gebaut.** Zu den Boundary- und Negative-Kriterien aus dem Bezug gelten die Grenzen von §1.
+Bei FA-09 hält L1 den Aufruf vor Initialisierung. API-Wechsel, verbotene Abhängigkeiten, fehlende Ports und
+Restore bleiben außerhalb. Bei FA-12 halten E6 und V3 die Standwahl. Gleichzeitige Veröffentlichung, Entzug,
+Zurückschreiben und Abweisung verbotener Pakete und Adapter liegen außerhalb. Bei FA-21 hält E6 die Fehlersemantik
+der Regelwahl, außerhalb bleiben Release, ABI und fremde Adapter. Bei FA-33 halten E9, E12 und P3/P4 Vergleich und
+Abweisung ohne Abfragerecht. Klartextgrenzen beim Anlegen, Paketannahme, Abfragearten und Adresse, Umstellung,
+Schlüsselwechsel, -verlust und -vernichtung, konkurrierende Anlage, Policy bei Anlage, Abbildung, Rückführung
+und Löschen liegen außerhalb. QA-07 und QA-11 gelten hier für den lokalen Laufzeitaufruf (E4, P1 bis P4, E7, V5).
+
 
 **Matrix nach Klassen**:
 
