@@ -5,6 +5,8 @@
 `ProzessfortsetzungDurchstichTest` führt einen Prozess mit einer aktiven Rollenzuweisung bis zum Entzug.
 Der Lauf prüft eine spätere Änderung bei einem eindeutigen Feld im Klartext und in beiden Pseudonymisierungsarten,
 die Abweisung der Zuweisung an den Inhaber, das Entfernen der Eingabe und den Regelfehler bei Division durch null.
+Er vergleicht alle Rollenzuweisungen des Inhabers und prüft im Audit die vollständige Folge von Vergabe,
+gegebenenfalls Abweisung wegen eigenen Vorteils und Entzug mit Rolle, Empfänger, Ergebnis und Grund.
 Ein neuer Kern liest das ausgelassene Feld oder die Sperre am Branch. Eine konkurrierende Schreibung nach der
 Prüfung lässt den Versuch zurückrollen. Im nächsten Durchlauf lässt der Prozess den Befehl aus.
 

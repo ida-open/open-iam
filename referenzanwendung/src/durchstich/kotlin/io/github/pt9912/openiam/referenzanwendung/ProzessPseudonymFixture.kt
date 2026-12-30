@@ -189,6 +189,23 @@ internal class ProzessPseudonymFixture(
         "SELECT governance FROM blf_audit WHERE tenant_id = ? AND action = 'ROLE_ASSIGNMENT_CHANGE' ORDER BY sequence",
     ) { AuditJson.readGovernance(it.getString(1))?.transition }
 
+    data class AssignmentAudit(
+        val transition: String, val holder: String?, val role: String?, val outcome: String, val reason: String?,
+    )
+
+    /** Jede Zuweisung und jeder abgewiesene Versuch in der Reihenfolge des Audits. */
+    fun assignmentAudit(): List<AssignmentAudit> = query(
+        "SELECT governance, outcome, reason_code FROM blf_audit WHERE tenant_id = ? " +
+            "AND action = 'ROLE_ASSIGNMENT_CHANGE' ORDER BY sequence",
+    ) {
+        val event = checkNotNull(AuditJson.readGovernance(it.getString(1)))
+        AssignmentAudit(event.transition, event.identityId, event.roleId, it.getString(2), it.getString(3))
+    }
+
+    fun assignedRoles(holder: UUID): List<String> = query(
+        "SELECT role_id FROM iam_role_assignment WHERE tenant_id = ? AND identity_id = '$holder'",
+    ) { it.getString(1) }
+
     fun statuses(order: UUID): List<String> = query(
         "SELECT status FROM blf_process_instance WHERE tenant_id = ? AND subject_id = '$order'",
     ) { it.getString(1) }

@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.process.StepOutcome
+import io.github.pt9912.openiam.referenzanwendung.ProzessPseudonymFixture.AssignmentAudit
 import io.github.pt9912.openiam.referenzanwendung.ProzessPseudonymFixture.Companion.ORDER
 import java.nio.file.Path
 import java.sql.Connection
@@ -47,10 +48,17 @@ class ProzessfortsetzungDurchstichTest {
             ObjectUpdate("wechsel", ORDER, order, stored(ORDER, order).version, mapOf(name to value)))
     }
 
-    private fun ProzessPseudonymFixture.complete(owner: UUID, order: UUID) {
+    private fun ProzessPseudonymFixture.complete(owner: UUID, order: UUID, rejected: Boolean = false) {
         assertEquals("COMPLETED" to 0L, instance(order))
         assertEquals("ENDED", assignment(owner))
-        assertEquals(listOf("CREATE", "END"), transitions())
+        val old = Basiskomposition.ROLLE_BERICHTE.toString()
+        assertEquals(listOf(old), assignedRoles(owner))
+        val expected = buildList {
+            add(AssignmentAudit("CREATE", "$owner", old, "EXECUTED", null))
+            if (rejected) add(AssignmentAudit("CREATE", "$owner", "$SECOND", "REJECTED", "OWN_ADVANTAGE_REJECTED"))
+            add(AssignmentAudit("END", "$owner", old, "EXECUTED", null))
+        }
+        assertEquals(expected, assignmentAudit())
     }
 
     private fun ProzessPseudonymFixture.choices(): List<Map<*, *>> =
@@ -148,12 +156,11 @@ class ProzessfortsetzungDurchstichTest {
             ))).objectId
             alter(order, "x_other", value?.let { TypedValue.Text(it.toString()) })
             drain()
-            complete(owner, order)
-            val code = choices().single { it["stepId"] == "vergabe" }["rejectedCode"] as String
-            when (name) {
-                "gleich" -> assertEquals("OWN_ADVANTAGE_REJECTED", code)
-                "entfernt" -> assertEquals("EVALUATION_ERROR", code)
-                else -> assertTrue(code.isNotBlank())
+            complete(owner, order, rejected = name == "gleich")
+            val code = when (name) {
+                "gleich" -> "OWN_ADVANTAGE_REJECTED"
+                "entfernt" -> "EVALUATION_ERROR"
+                else -> "OBJECT_NOT_FOUND"
             }
             assertOmitted("vergabe", code)
         }

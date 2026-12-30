@@ -408,6 +408,8 @@ der Ereignisstand scheitert. Er prüft das Auslassen ohne Anwendung, die Reihenf
 Vorteileprüfung, die Zählung beim Schreibfehler und den Schutz vor einer späteren Zuweisung nach dem alten Wert.
 Bei einer Relationsänderung bleibt der abgewiesene Befehl im gewöhnlichen Fehlerpfad. Unter ObjectChanged.v2
 prüft der Lauf auch die fehlende Ereignisversion und das einschränkende UPDATE_OBJECT als einzigen Folgeschritt.
+Bei ausgeschlossenen Fehlern, einem Konflikt beim Schreiben und fehlendem Entzug vergleicht der Lauf den
+tatsächlich vorbereiteten Wert von O und N bei Änderungen durch die betroffene Person und durch einen Dritten.
 Die Vorbereitung einer Ersetzung meldet für dasselbe Ergebnis APPLIED, ob die
 bisherige Beziehung besteht. Die Instanz liest die Kennzeichen für Rückwechsel und Auslassen wieder ein.
 Die Auditfälle prüfen den Fehlercode, das Auslassen, die bisherige Prüfsumme und den Anschluss an die Kette.

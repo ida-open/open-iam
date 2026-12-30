@@ -105,12 +105,21 @@ class ProcessRejectionTest : OriginalStateFixture() {
         finish(id)
     }
 
+    /** p2 ist die betroffene Person. Bei einer Änderung durch p3 wird der Wert von N vorbereitet. */
+    private fun expectField(value: String) {
+        rejectFields = { ctx, fields ->
+            if (ctx.stepId == "kopie") assertEquals(TypedValue.Text(value), fields["properties.ziel"])
+            null
+        }
+    }
+
     /** R5a und R6. Weder der gleiche Wert noch eine fehlende Entziehung lösen die Fortsetzung aus. */
     @Test
-    fun `gleiche Kandidaten oder fehlender Entzug bleiben beim gescheiterten Versuch`() = each(listOf(true, false)) { same ->
-        if (same) command(write, revoke) else command(write)
+    fun `gleiche Kandidaten oder fehlender Entzug bleiben beim gescheiterten Versuch`() = each(listOf(null, p2, p3)) { by ->
+        if (by == null) command(write, revoke) else command(write)
         val id = first(source to "wert")
-        if (!same) version(2, mapOf(source to "neu"), p2)
+        if (by != null) version(2, mapOf(source to "neu"), by)
+        expectField(if (by == p3) "neu" else "wert")
         prepareFailure = CommandRejected(collision)
         assertEquals(StepOutcome.RETRY, stepAssign(id))
         assertEquals(1L, instance(id).stepAttempts)
@@ -172,10 +181,12 @@ class ProcessRejectionTest : OriginalStateFixture() {
     @Test
     fun `Ausfälle und ausgenommene Abweisungen lassen den Schritt offen oder scheitern endgültig`() {
         val deferred = listOf("POLICY_UNAVAILABLE", "POLICY_LIMIT_EXCEEDED", "PSEUDONYMIZATION_UNAVAILABLE")
-        each(deferred + listOf("CAUSES_MISSING", "PORT_NOT_CONFIGURED", "OBJECT_VERSION_CONFLICT")) { code ->
+        val codes = deferred + listOf("CAUSES_MISSING", "PORT_NOT_CONFIGURED", "OBJECT_VERSION_CONFLICT")
+        each(codes.flatMap { listOf(it to p2, it to p3) }) { (code, by) ->
             command(write, revoke)
             val id = first(source to "alt")
-            version(2, mapOf(source to "neu"), p2)
+            version(2, mapOf(source to "neu"), by)
+            expectField(if (by == p3) "neu" else "alt")
             prepareFailure = CommandRejected(code)
             val terminal = code == "CAUSES_MISSING"
             assertEquals(if (terminal) StepOutcome.FAILED else StepOutcome.RETRY, stepAssign(id), code)
@@ -186,10 +197,11 @@ class ProcessRejectionTest : OriginalStateFixture() {
 
     /** R12. Die Anwendung meldet die Kollision zunächst beim Schreiben und erst beim nächsten Durchlauf vorher. */
     @Test
-    fun `erst eine Abweisung der Vorbereitung löst das Auslassen aus`() {
+    fun `erst eine Abweisung der Vorbereitung löst das Auslassen aus`() = each(listOf(p2, p3)) { by ->
         command(write, revoke)
         val id = first(source to "frei")
-        version(2, mapOf(source to "belegt"), p2)
+        version(2, mapOf(source to "belegt"), by)
+        expectField(if (by == p3) "belegt" else "frei")
         applyFailure = CommandRejected(collision)
         assertEquals(StepOutcome.RETRY, stepAssign(id))
         assertEquals(1L, instance(id).stepAttempts)
