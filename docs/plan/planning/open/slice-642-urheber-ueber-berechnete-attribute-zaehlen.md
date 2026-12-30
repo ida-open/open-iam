@@ -158,7 +158,7 @@ betrifft [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bau
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md),
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
-[slice-648](../next/slice-648-entzug-im-zweifel.md) und
+[slice-648](../in-progress/slice-648-entzug-im-zweifel.md) und
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md). Das
 [Planreview](../../../reviews/2026-12-25-slice-642-plan-review.md) ist mit der
 [Nachschau](../../../reviews/2026-12-25-slice-642-plan-nachschau.md) bestanden; ihre Befunde sind eingearbeitet. Der

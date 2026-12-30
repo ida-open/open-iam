@@ -190,7 +190,7 @@ Pläne dort).
 - [slice-589](../open/slice-589-uebergaben-zu-fehlerhaften-vermerken-anwenden.md) ändert ebenfalls `Audit.kt`; nicht
   nebeneinander.
 - [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
-  [slice-648](../next/slice-648-entzug-im-zweifel.md) und
+  [slice-648](../in-progress/slice-648-entzug-im-zweifel.md) und
   [slice-789](../in-progress/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) ändern
   `docs/user/betrieb-audit.md`
   an anderer Stelle; [slice-707](../open/slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) ergänzt in

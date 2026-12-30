@@ -61,7 +61,7 @@ in beiden Sichten nach `SPEC-340` Nr. 3 d) (3). Nur wenn beide Sichten die Aktio
   [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md).
 - Keine Änderung an den Ausgängen einer offenen Position —
   [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
-  [slice-648](../next/slice-648-entzug-im-zweifel.md); hier entsteht nur ein weiterer Grund für sie.
+  [slice-648](../in-progress/slice-648-entzug-im-zweifel.md); hier entsteht nur ein weiterer Grund für sie.
 
 ## 2. Definition of Done
 
@@ -202,7 +202,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet;
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
-[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md), [slice-648](../next/slice-648-entzug-im-zweifel.md),
+[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md), [slice-648](../in-progress/slice-648-entzug-im-zweifel.md),
 [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md),
 [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md),
 [slice-626](slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) (`attributeIds`),

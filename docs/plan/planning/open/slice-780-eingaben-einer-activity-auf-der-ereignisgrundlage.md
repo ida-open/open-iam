@@ -73,7 +73,7 @@ einem Wert über eine Relation bleibt; der Ausweg steht in der Anwenderdokumenta
   [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md).
 - Keine anderen offenen Positionen und keine Ausgänge —
   [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md)
-  und [slice-648](../next/slice-648-entzug-im-zweifel.md).
+  und [slice-648](../in-progress/slice-648-entzug-im-zweifel.md).
 - Keine Feststellung an berechneten Attributen —
   [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md). Bis dahin gilt ein Parameter, der eines
   liest, als nicht feststellbar.

@@ -58,7 +58,7 @@ führt.
   Der Befehl hat bis dahin keinen Handler.
 - Kein Weiterlaufen, wenn O eine offene Position liest, außer am ausgelassenen Feld: Dafür gelten die Ausgänge aus
   [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
-  [slice-648](../next/slice-648-entzug-im-zweifel.md).
+  [slice-648](../in-progress/slice-648-entzug-im-zweifel.md).
 - Keine ungezählte Wiederholung bei einem Ausfall —
   [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md);
   hier steht allein, dass ein Ausfall kein Weiterlaufen auslöst.
@@ -126,7 +126,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`, `ProcessCommandStep.kt` | update | Voraussetzungen, Wahl von O nach einem Scheitern, Auslassen, Zählung, Urheber von O und N |
-| Suche nach einem erreichbaren Entzug auf dem Weg von O; vorhanden aus slice-641 oder slice-651 | update | beide Ziele eines `BRANCH`, hinter Warteschritt, `EMIT_EVENT` und `INVOKE_ACTIVITY`. Die Suche aus [slice-648](../next/slice-648-entzug-im-zweifel.md) endet dagegen an `EMIT_EVENT` und `INVOKE_ACTIVITY` (`SPEC-401` Nr. 4 k) (1)); beide Regeln bleiben getrennt; der Planner nennt die Datei beim Start |
+| Suche nach einem erreichbaren Entzug auf dem Weg von O; vorhanden aus slice-641 oder slice-651 | update | beide Ziele eines `BRANCH`, hinter Warteschritt, `EMIT_EVENT` und `INVOKE_ACTIVITY`. Die Suche aus [slice-648](../in-progress/slice-648-entzug-im-zweifel.md) endet dagegen an `EMIT_EVENT` und `INVOKE_ACTIVITY` (`SPEC-401` Nr. 4 k) (1)); beide Regeln bleiben getrennt; der Planner nennt die Datei beim Start |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | `EVALUATE_RULE` hält das Resultat von O; `OWN_ADVANTAGE_REJECTED` beendet nicht mehr in jedem Fall |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessWegwechsel.kt`, `OriginalState.kt`, `ProcessInstances.kt`, `ProcessTransitions.kt` | update | `afterRejection`, `omitted`, ihr Lesen und Schreiben |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessRelationCommands.kt` | update | `REPLACE_RELATION` meldet, ob die bisherige Beziehung besteht |
@@ -190,7 +190,7 @@ nicht dort, trägt [slice-297](slice-297-registrierte-prozess-activities-ausfueh
 | Satz | Ausgang |
 |---|---|
 | `SPEC-401` Nr. 4 k) (1): Entzug, Weg, `BRANCH`, Warteschritt, `EMIT_EVENT`, Activity | R6, Z1; Activity: Z1a, Ausnahme [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md), wenn er nach diesem Slice baut |
-| (1): O liest keine offene Position | Ausnahme: [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und [slice-648](../next/slice-648-entzug-im-zweifel.md); ausgelassenes Feld R15 (d) |
+| (1): O liest keine offene Position | Ausnahme: [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und [slice-648](../in-progress/slice-648-entzug-im-zweifel.md); ausgelassenes Feld R15 (d) |
 | (1): N abgewiesen oder nicht auswertbar; eigener Vorteil zuerst nach d) | R1 bis R4; R9 |
 | (1): O gewählt und abgewiesen; gleiche Kandidaten mit eigenem Vorteil | nach c) R9, nach d) Z8; R9, R9a |
 | (1): N abgewiesen, O ungeprüft ausgelassen | R5 (b) |
@@ -231,7 +231,7 @@ der Vorlage unter `docs/reviews/`. Der Text der Spezifikation ist gegengelesen
 liegt auf `main`; der Nutzer hat ihn am 2026-12-25 angenommen und den Bau nach Angabe des Koordinators am selben Tag
 freigegeben. slice-651 geht voraus, weil er dieselben Dateien ändert und V4 dort den Fall zu Z6 festlegt. Der Planner
 liest §3 dann gegen den Stand auf `main`. [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
-[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md), [slice-648](../next/slice-648-entzug-im-zweifel.md),
+[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md), [slice-648](../in-progress/slice-648-entzug-im-zweifel.md),
 [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
 [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) ändern dieselben Dateien. Kein Slice in
 `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessWegwechsel.kt`,
