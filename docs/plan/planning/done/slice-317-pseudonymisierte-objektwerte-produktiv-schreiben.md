@@ -238,7 +238,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-440` Nr. 2 d) und Nr. 5 c), g) bis m) | O2, O13; O7, O9, O11, L3 |
 | `SPEC-443` Nr. 3 und 4: MAC nach Berechtigung, Version und Schema; Wiederholung | O7, O13 |
 | `PSEUDO-E2E-001`, `-002`: gleiche und verschiedene Klartexte | O1, O3 mit E |
-| `PSEUDO-E2E-011`; `SEC-25` (a) und (d) am Schreibweg | (a) O15, (b) O16, je mit E; Relation unter einer Validierung: [slice-636](../next/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| `PSEUDO-E2E-011`; `SEC-25` (a) und (d) am Schreibweg | (a) O15, (b) O16, je mit E; Relation unter einer Validierung: [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | `PSEUDO-E2E-024` (a) bis (h) | Ausnahme: (a) bis (c), (g) und (h) [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), (d) und (e) slice-636, (f) slice-641 |
 | `SEC-23` (a) und (d) am Schreibweg; `SEC-530` (b) | O18; O11 |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 1 (`VLT-CT-07`, `VLT-CT-01` bis `-06`; `make contract-test`, `make integration-test-blf-persistence-postgresql`) | Vorleistung: [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md); hier bleiben sie grün |
@@ -517,7 +517,7 @@ gemeinsam mit Formen, Tresor, Audit und Outbox.
   |---|---|
   | Migrationsauftrag und Gleichheitsabfrage, wenn der neue Schlüssel einer Instanz fehlt | [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), Zelle M1 |
   | Entzüge eines Auftrags bei Ausfall des Tresors (`SPEC-239` Nr. 2) | [slice-665](../open/slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md), T2 und T3 |
-  | Relation unter einer Validierung (`PSEUDO-E2E-011`) | [slice-636](../next/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), E3 |
+  | Relation unter einer Validierung (`PSEUDO-E2E-011`) | [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), E3 |
   | Neuer Wert im Prozessbefehl | [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), P1 bis P17 |
 
 - **An den Architect, nach dem Merge und vor dem Bau von slice-650:** F-7: In `SPEC-366` Nr. 1 a) ist der Bezug von

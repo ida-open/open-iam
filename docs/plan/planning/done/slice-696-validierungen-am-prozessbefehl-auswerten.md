@@ -78,7 +78,7 @@ die gelesenen Stände. `ObjectComponent` reicht die Validierungen an beide Handl
 - Kein `DECIDE` und kein `REQUEST_ACTION` —
   [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 - Keine Szenarien `PSEUDO-E2E-024` (d) und (e) —
-  [slice-636](../next/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
+  [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - Kein eigener Vorteil einer neuen, ruhenden Beziehung —
   [slice-623](../open/slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md).
 - Kein Weiterlaufen mit O, wenn N ohne eigenen Vorteil an einer Validierung scheitert, und keines nach einem endgültigen
@@ -335,7 +335,7 @@ prüfen, slice-641 auch `ObjectProcessObjectCommands.kt` und `ProzessStandwahlPo
 neben ihnen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-636](../next/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) beginnt, bevor
+[slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) beginnt, bevor
 [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) beginnt, bevor
 `wave-004-kern`
 schließt und damit vor dem ersten Release (`wave-008-release`): Bis dahin ist ein Prozessbefehl auf Typen mit aktiver

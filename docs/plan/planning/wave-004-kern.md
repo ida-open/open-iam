@@ -129,7 +129,7 @@ vergessen wird.
 | [slice-789](open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) | Stände der Vorschau und des Modells im Audit nennen | SPEC-123, SPEC-386, SPEC-388 |
 | [slice-641](done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | Offene Positionen auf der Ereignisgrundlage behandeln | SPEC-401 |
 | [slice-787](in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) | Pseudonymisierte Werte auf der Ereignisgrundlage | SPEC-401, SPEC-238, SPEC-242, SPEC-457 |
-| [slice-636](next/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
+| [slice-636](in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
 | [slice-168](done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) | Szenarien der Rückführung mit dem Kern und im E2E | SPEC-239, SPEC-242, SPEC-484 |
 | [slice-795](open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) | Läufe der Pseudonymisierung mit dem Kern und im E2E belegen | SPEC-239, SPEC-241, SPEC-242 |
 | [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Speichervertrag für die Bestätigung von Ständen mit unbekannten Urhebern | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
@@ -733,7 +733,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     freigegeben. Neben slice-563 und slice-738 gilt für slice-704 der abgegrenzte Schnitt in §§3 und 4 seines
     Plans. Der jeweils spätere Lauf belegt die Zusammenführung vor dem Merge nach `main`.
     [slice-632](done/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630 und
-    liegt vor slice-739; [slice-636](next/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
+    liegt vor slice-739; [slice-636](in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
     slice-317, slice-302, slice-696, slice-704, slice-635 und slice-739. slice-304 folgt slice-704, slice-796 und
     slice-797. Schlüsselwechsel: slice-280 und slice-632 → slice-739 → slice-740, dieser vor slice-795 und slice-524.
     slice-279 → slice-168 → [slice-795](open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md),

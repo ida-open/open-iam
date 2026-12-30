@@ -60,7 +60,7 @@ Dieser baut den Schreibweg am Objektport; `prepare` braucht zusätzlich eine For
 - Kein Wert auf der Ereignisgrundlage ohne Tresoreintrag (`PSEUDO-E2E-024` (f)) —
   [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md).
 - Keine Szenarien `PSEUDO-E2E-024` (d) und (e) — sie brauchen Validierung und ungezählten Versuch;
-  [slice-636](../next/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) trägt sie.
+  [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) trägt sie.
 
 ## 2. Definition of Done
 
@@ -362,7 +362,7 @@ Tresor.
 - **Träger des Übrigen:**
   [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
   (Zählung bei `PSEUDONYMIZATION_UNAVAILABLE`, samt den Fällen aus V-1),
-  [slice-636](../next/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) (P6 mit echter
+  [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) (P6 mit echter
   Validierung als E9, `PSEUDO-E2E-024` (e) als E10),
   [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) (Validierungen am Prozessbefehl),
   [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) (`PSEUDO-E2E-024` (f)) und
