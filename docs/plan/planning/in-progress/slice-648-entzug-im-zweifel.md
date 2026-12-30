@@ -159,7 +159,7 @@ gesperrte Stand):
 | Z3 | zwei mögliche Entzüge, je `END_ASSIGNMENT` und `DELETE_RELATION`, der erste ohne bestehendes Ziel; beide mit Ziel | der zweite; der aus `then`; der andere bleibt; der Rechtezähler steigt genau einmal | Unit | erster ohne Prüfung; `otherwise` zuerst; verworfene Vorbereitung wirkt |
 | Z4 | kein möglicher Entzug mit bestehendem Ziel | `FAILED` mit `PROVENANCE_MISSING` | Unit | `REVOKED_IN_DOUBT` ohne Wirkung |
 | Z5 | ein Feld des Entzugs liest die offene Position | `FAILED` | Unit | Ziel wird aus dem heutigen Wert gebildet |
-| Z6 | möglicher Befehl ist `UPDATE_OBJECT` | `FAILED` | Unit | jeder einschränkende Befehl wirkt |
+| Z6 | möglicher Befehl ist `UPDATE_OBJECT`, auch nach abgewiesener Vergabe ohne Betroffenheit | `FAILED`, keine Vorbereitung der Schreibung | Unit | jeder einschränkende Befehl wirkt |
 | Z7 | `BRANCH`, der nicht von der offenen Position abhängt, führt vom Entzug weg | kein Entzug | Unit | jeder `BRANCH` nimmt beide Ziele |
 | Z8 | Entzug hebt ein Verbot zu Gunsten eines Urhebers von O bzw. allein von N auf | `FAILED`, keine Wirkung, die Abweisung im Audit | Unit | Prüfung entfällt; nur Urheber von O zählen |
 | Z9 | Auditereignis zu Z1 und Z2 | `candidate` ist O, kein Wert, keine Urheberliste; Hashes bestehender Ereignisse unverändert | Unit | Grund nach c) steht darin; Wert steht darin |

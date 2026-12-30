@@ -240,6 +240,18 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
         val id = startOpen(branch("frage", "sperren", "behalten"),
             update("sperren", "marke" to lit("gesperrt"), next = "halt"), keep)
         assertFailed(id)
+        assertTrue(contexts.isEmpty())
+        assertEquals(4L, latest().version)
+    }
+
+    /** @spec SPEC-401 Nr. 4 a) (5), d) Z6 Kein Urheber ist das Ziel des Schreibbefehls. */
+    @Test
+    fun `nach abgewiesener Vergabe bleibt auch ein erlaubtes UPDATE_OBJECT aus`() {
+        val id = startOpen(branch("frage", "sperren", "behalten"),
+            update("sperren", "marke" to lit("gesperrt"), next = "halt"), keep, changedBy = p3)
+        denyGrant = true
+        assertFailed(id)
+        assertEquals(listOf("behalten"), contexts.map { it.stepId })
         assertEquals(4L, latest().version)
     }
 
