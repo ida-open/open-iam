@@ -109,6 +109,29 @@ Aussagen-Berührung steht hier gar nicht.
 
 ### A. Schutz innerhalb der laufenden Transaktion
 
+**Abgleich vor A** auf `main` bei `b49f5dfac` am 2026-12-30. Der Implementer hat §4 auf den
+Arbeitsbäumen von 304 samt beiden Prüfbäumen, 562, 699, dem Hauptzweig und dem eigenen Zweig wiederholt.
+Beide neuen Pfade sind frei. `Persistence.kt` und `ModuleUseStore.kt` legen dieselben Verträge fest.
+`MemoryDatabase.kt` in 562 ergänzt die Sperren für Urheberbestätigungen unabhängig von der Modulbindung.
+`blf-testing` bindet die Engine im Testquellsatz ein. Vorhandene Fälle bleiben am Ort.
+
+**Gelesen wurden** auch `SPEC-441` Nr. 2 a), b) und e). In `MemoryModuleUseStore.kt` nimmt
+`Binding.protect` die geteilten Sperren auf die Arbeitstransaktion und prüft dann den Zustand der Bindung.
+`Binding.close` gibt deren eigene Sperren frei. In `MemoryDatabase.kt` gibt `MemoryUnitOfWork.execute` die
+Sperren der Arbeitstransaktion im `finally` frei. Deshalb prüft A3 nach dem Schließen beide Namen zunächst
+bei laufender Arbeit und erneut nach der Rückkehr bzw. der Ausnahme.
+
+**Benannt statt gebaut.** Von den Lieferpunkten prüft A den Transaktionsschutz innerhalb der Bindung.
+Start und Anschluss aus 316 und 564, Austragen mit dem Nachweis aus 771, Einbindung des Ports aus 772
+und Aufwand aus 560 folgen in B gemäß Satztabelle. Die Ausschlüsse in §1 gelten für beide Teile.
+Die folgenden Grenzen berühren keine weitergehende Zusage der DoD.
+
+| Anforderung | Grenz- und Negativfälle außerhalb des Wegs |
+|---|---|
+| [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) | Über die Vertragsfälle aus 772 hinaus bleiben eigene Driving und Driven Adapter, Verstöße gegen Fehler- oder Idempotenzsemantik und ausschließlich interne Ports bei den jeweiligen Portprüfungen. Entscheid und Höhe der Versionsanhebung sowie ein ungenehmigter ABI-Bruch gehören zur Releaseprüfung. |
+| [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) | Die Sperre während eines Auftrags und dessen ungeklärter Ausgang, Löschfrist, Rücknahme, erneute Löschung nach Restore und ausstehende Schlüsselvernichtung bleiben bei der Mandantenverwaltung. Dasselbe gilt für fehlende Berechtigung, Datenzugriff, Sperren des eigenen Mandanten und verbotene Zustandswechsel einschließlich Kennungswiederverwendung und zu kurzer Frist. K8 betrifft das Löschprotokoll nach Austragung, der Löschlauf liegt bei slice-510. |
+| [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | Payload-Scanner und Prüfung des Löschumfangs bleiben außerhalb des Modulschutzes. K7 und K11 verhindern die Austragung bei belegten Tabellen. |
+
 | Datei | Art | Aufgabe |
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ModuleWriteUnitOfWork.kt` | neu | Der Kern umhüllt eine `UnitOfWork` mit dem `ModuleUse` derselben Installation. In `execute` erhält `protect` vor `work` exakt dessen Transaktion. |
