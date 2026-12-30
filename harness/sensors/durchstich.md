@@ -49,6 +49,10 @@ die Abdeckungsmessung verwenden einen Prozess. Eine ungültige Gruppenfreigabe b
 Die Testplattform bestimmt vor der Aufteilung Klassen und Methoden des gesamten Quellsatzes mit denselben
 Tag-Ausschlüssen. Gradle verteilt Klassen auf die Prozesse. Jeder Prozess bindet vor der Testausführung
 seine eigene PostgreSQL-Adresse, sein Compose-Projekt und sein Archiv.
+Beide Gruppen schreiben temporäre Testdaten in ihr eigenes Verzeichnis. Der beim JVM-Start gelesene
+Standardpfad ist im Parallelbetrieb schreibgeschützt. Tests verwenden dafür `@TempDir` oder einen
+expliziten Pfad innerhalb der eigenen Gruppe. Zum Nachweis gehören die Messungen der gestarteten
+Archivprojekte und der Containerkennungen der Schemageneratoren.
 
 Der Abgleich prüft die Methoden gegen diese Auswahl. Er zählt auch jede zur Laufzeit registrierte Instanz
 und vergleicht die bestandenen Fälle je Klasse und Anzeigename einschließlich der Häufigkeit mit den

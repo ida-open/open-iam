@@ -54,7 +54,7 @@ if [ "$aufruf" = beginn ]; then
 fi
 
 [ -f "$ablage/lauf.tsv" ] || die "$ablage/lauf.tsv fehlt — e2e-lauf.sh beginn"
-if [ "$komposition" = embedded ] && [ "$code" = 0 ]; then
+if [ "$komposition" = embedded ] && [ "$task" = durchstichTest ] && [ "$code" = 0 ]; then
 	for file in "$junit"/*.xml; do
 		[ -s "$file" ] || die "JUnit-Bericht fehlt"
 		cp -- "$file" "$ablage/junit/" || die "JUnit-Bericht nicht kopierbar"

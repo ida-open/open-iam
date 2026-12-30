@@ -84,6 +84,11 @@ else
 fi
 echo "$groups" >"$work/groups"
 mkdir "$work/jvm"
+# Die JVM speichert den Startwert von java.io.tmpdir. Schreibzugriff gibt es nur in den Gruppenverzeichnissen.
+if [ "$groups" = 2 ]; then
+	chmod 0555 "$work/jvm"
+	[ ! -w "$work/jvm" ] || exit 2
+fi
 if [ -n "$control" ]; then
 	[[ "$control" =~ ^embedded-[0-9]+-[0-9]+$ && "$(< /proc/self/cgroup)" == *"/$control.scope" ]] || exit 2
 	echo "$work" >"${XDG_RUNTIME_DIR:?}/adr239-host/$control.work"
@@ -91,7 +96,8 @@ fi
 export OPENIAM_EMBEDDED_PROJECT="$project"
 evidence="$root/build/e2e/embedded/durchstichTest"
 export OPENIAM_EMBEDDED_GENERATORS="$evidence/generators"
-mkdir "$OPENIAM_EMBEDDED_GENERATORS"
+export OPENIAM_EMBEDDED_ARCHIVES="$evidence/archives"
+mkdir "$OPENIAM_EMBEDDED_GENERATORS" "$OPENIAM_EMBEDDED_ARCHIVES"
 schema_generator="$(bash "$root/tools/repo/durchstich-schema.sh" "$work")"
 for ((group = 1; group <= groups; group++)); do
 	dir="$work/$group"

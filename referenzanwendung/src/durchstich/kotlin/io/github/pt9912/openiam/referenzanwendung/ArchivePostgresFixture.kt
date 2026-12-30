@@ -112,7 +112,12 @@ internal class ArchivePostgresFixture(private val isolatedDirectory: Path? = nul
 
     fun stop() { run("stop", "archive") }
 
-    fun start() { run("up", "-d", "--wait", "--pull", "never", "archive") }
+    fun start() {
+        System.getenv("OPENIAM_EMBEDDED_ARCHIVES")?.let { root ->
+            Files.writeString(Path.of(root).resolve(project), project)
+        }
+        run("up", "-d", "--wait", "--pull", "never", "archive")
+    }
 
     override fun close() {
         try {

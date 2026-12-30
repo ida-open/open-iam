@@ -217,7 +217,8 @@ def check_samples(stats, run, groups):
         project = "/" + run + ("-g2" if group else "")
         if project + "-postgres-1" not in stats:
             raise RuntimeError("Messung von PostgreSQL fehlt: " + project)
-    if not any(key.endswith("-archive-1") for key in stats):
+    archives = {"/" + path.name + "-archive-1" for path in (REPORT / "archives").glob("*")}
+    if not archives or not archives.issubset(stats):
         raise RuntimeError("Messung des Archivs fehlt")
 
 
@@ -282,7 +283,7 @@ def monitor(proc, unit, parts, previous, mode):
             pass
     stats["control"] = sample(control, CONTROL)
     elapsed = time.monotonic() - started
-    print("Laufzeit_s", round(elapsed, 2), "Exit", proc.returncode, "Messung", stats, flush=True)
+    print("Prozesszeit_s", round(elapsed, 2), "Exit", proc.returncode, "Messung", stats, flush=True)
     if not run or "build" not in stats:
         raise RuntimeError("Lauf oder Scope nicht beobachtet")
     if mode == "abort":
@@ -338,8 +339,10 @@ def execute(mode, closure):
     grant = STATE / (name + ".grant")
     used = STATE / (name + ".used")
     parts = book(name, mode, closure)
+    started = time.monotonic()
     proc = None
     try:
+        (REPORT / "lauf.tsv").unlink(missing_ok=True)
         env = os.environ.copy()
         env.pop("OPENIAM_EMBEDDED_SLOT", None)
         env["OPENIAM_EMBEDDED_CONTROL"] = name
@@ -369,6 +372,8 @@ def execute(mode, closure):
         reserve(STATE, name, [], None, None, release=True)
     if mode != "abort":
         publish(result)
+    result["elapsed"] = time.monotonic() - started
+    print("Laufzeit_s", round(result["elapsed"], 2), flush=True)
     return result
 
 
