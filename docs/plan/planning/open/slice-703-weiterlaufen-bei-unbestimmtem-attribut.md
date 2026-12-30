@@ -50,7 +50,8 @@ angenommen. Den Bau hat er nicht freigegeben.
 [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) wirkt O bei
 unbestimmtem
 Attribut allein, wenn der nächste Befehl ein Entzug ist. Nach
-[slice-699](../next/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) läuft der Prozess nach einem
+[slice-699](../next/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)
+läuft der Prozess nach einem
 Scheitern weiter, aber nicht bei `EVALUATION_BASIS_DORMANT`. Ob eine Änderung fremd ist, stellen
 [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) und
 [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) fest.

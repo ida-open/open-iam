@@ -83,7 +83,8 @@ die gelesenen Stände. `ObjectComponent` reicht die Validierungen an beide Handl
   [slice-623](../open/slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md).
 - Kein Weiterlaufen mit O, wenn N ohne eigenen Vorteil an einer Validierung scheitert, und keines nach einem endgültigen
   eigenen Vorteil ([ADR-0208](../../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md)) —
-  [slice-699](../next/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md). Er folgt auf diesen Slice.
+  [slice-699](../next/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md).
+  Er folgt auf diesen Slice.
 - Keine Validierung bei `ASSIGN_ROLE`, `END_ASSIGNMENT` und `REQUEST_ASSIGNMENT`: Sie schreiben keine nicht verwaltete
   Relation (`SPEC-461` Nr. 3 a)).
 

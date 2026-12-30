@@ -130,7 +130,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `OpenRoutes.kt`, `OpenRevocations.kt`, `ProcessStandwahl.kt` in `blf-process` | abgleichen / ergänzen | Eigene Suche für k) (1) auf O, bei noch nicht ausgeführter Regel beide Ziele eines `BRANCH`, auch hinter Warteschritt und `EMIT_EVENT`. Z1a liegt bei slice-297. Die Auswahl nach a) (5) und (7) bleibt getrennt. |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | `EVALUATE_RULE` hält das Resultat von O; `OWN_ADVANTAGE_REJECTED` beendet nicht mehr in jedem Fall |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessWegwechsel.kt`, `OriginalState.kt`, `OriginalStateRecording.kt`, `OriginalStateValues.kt`, `ProcessInstances.kt`, `ProcessTransitions.kt` | update | `afterRejection`, `omitted`, ihr Lesen und Schreiben, Gültigkeit nach einer Fremdversion und `adoptedCauses` |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessRelationCommands.kt`, `ProcessCandidates.kt` in `blf-api`, `ObjectProcessRelationCommandsTest.kt` | prüfen / ergänzen | Vorbereiteter Befehl für `REPLACE_RELATION` meldet, ob die bisherige Beziehung unter der Sperre besteht. Normale Ersetzung nach Nr. 1 bleibt erhalten. |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessRelationCommands.kt`, `ProcessCandidates.kt` in `blf-api`, eigener Test auf Basis von `RelationCommandsFixture` | prüfen / ergänzen | Vorbereiteter Befehl für `REPLACE_RELATION` meldet, ob die bisherige Beziehung unter der Sperre besteht. Normale Ersetzung nach Nr. 1 bleibt erhalten. |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditProcessSelection.kt`, `tools/repo/ports/signaturstand.txt` | update | `REJECTED_FALLBACK`, `rejectedCode`, `omitted`; bestehende Aufrufformen bleiben |
 | `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/AuditProcessSupplement.kt`, `AuditStoredDraft.kt` | update | kanonische Bytes nur bei Werten |
 | `ProcessStandwahlTest.kt`, `ProcessCommandStepTest.kt`, `ProcessWegwechselTest.kt`, `StandwahlFixture.kt`, `ProcessUndeterminedAttributeTest.kt`, `ProcessOriginalStateRecordingTest.kt`, `ProcessInstancesTest.kt` und neue Fälle zum Weiterlaufen in `blf-process` | prüfen / ergänzen | Unit-Zellen R1 bis R16 und Z1 bis Z8, insbesondere V8 aus slice-651 |
@@ -228,7 +228,8 @@ heißt: Der Schritt ist erledigt, kein Versuch gezählt, die Rolle endet genau e
 | Z8 | N nützt U, der Eintrag von U steht allein in einem Stand, den nur N liest; O verletzt eine Validierung (W5 aus slice-696); danach folgt ein Entzug. Eigener Lauf: kein Entzug danach | ausgelassen, weiter, `rejectedCode = VALIDATION_RULE_REJECTED`; ohne Entzug gescheiterter Versuch mit dem Fehler von O | Unit | k) gilt allein für ein nach c) gewähltes O; `rejectedCode` nennt den Fehler von N |
 | D1 | `POL-E2E-064` mit seinen drei genannten Mutationen | wie dort | E2E | wie dort |
 
-Z1a gilt, wenn [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) in `done/` liegt. Liegt er noch
+Z1a gilt, wenn [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) in `done/` liegt.
+Liegt er noch
 nicht dort, trägt [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) die Zelle.
 
 **Satztabelle:**
@@ -299,6 +300,8 @@ Dateien sowie die Prüfbäume von 304. Die Ausschlüsse der [Welle](../wave-004-
 `StandCauseStore.kt`, `postgresql-base.yaml`, `ProcessStepEvaluation.kt`, `ProcessCommandChecks.kt`,
 `ProzessUrheberFixture.kt` und die Fälle der Bestätigung bei
 [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+Auch `ObjectProcessRelationCommandsTest.kt` bleibt bei 562 für die Lesungen mit Versionsangabe.
+699 prüft den bisherigen Relationsstand in einer eigenen Testklasse.
 699 nutzt die Fixture unverändert. Benötigt er einen dieser Pfade, meldet er das vor der Änderung und
 wartet dort auf Übergabe. In `docs/user/regelpakete.md` ändert er nur den Prozessabschnitt.
 
@@ -343,7 +346,8 @@ dasteht.
 - Liest N ein unbestimmtes Attribut oder endet die Auswertung von N mit `EVALUATION_BASIS_DORMANT`, baut dieser Slice
   das Weiterlaufen nicht; der Versuch scheitert bis dahin.
   [ADR-0212](../../adr/0212-weiterlaufen-bei-unbestimmtem-attribut.md) ist am 2026-12-23 angenommen, der Bau liegt in
-  [slice-703](../open/slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) — **Ausgang:** entfallen, Folge-Slice angelegt.
+  [slice-703](../open/slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) —
+  **Ausgang:** entfallen, Folge-Slice angelegt.
 - Eine Instanz, die bisher mit `FAILED` auffiel, endet nun regulär, und Ausgelassenes zeigt allein das Audit. Die
   Entscheidung nimmt das an; die Anwenderdokumentation nennt es — **Ausgang:** bei der Closure.
 

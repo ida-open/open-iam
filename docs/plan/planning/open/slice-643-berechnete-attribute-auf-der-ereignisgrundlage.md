@@ -156,7 +156,8 @@ gesperrte Stand):
 In den Zellen zum Vergleich ist `s` `DETERMINISTIC`, K1 der ältere, K2 der neuere `MAC`-Schlüssel; der lesende Schritt
 verwendet `exists(s)`, nicht `eq`, sofern die Zelle nichts anderes nennt.
 
-C24 braucht das Auslassen ([slice-699](../next/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)) und den
+C24 braucht das Auslassen
+([slice-699](../next/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)) und den
 Vergleich ausgerechneter Werte
 ([slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md)); beide
 liegen vor dem Start in `done/` (§4).
