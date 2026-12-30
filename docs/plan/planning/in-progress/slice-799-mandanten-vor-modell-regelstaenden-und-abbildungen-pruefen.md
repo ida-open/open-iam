@@ -116,9 +116,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 Die Funktion führt je Aufruf die Vorprüfung in `unitOfWork` aus. Sie öffnet die Lesetransaktion erst
 nach erfolgreichem Abschluss der Vorprüfung. Sie reicht deren Leseauftrag an `readUnitOfWork` weiter.
-Bei einem Fehler bleibt die Wiederholung bei `ObjectTransactions.attempts`. Die Tests protokollieren
-Beginn und Ende über zwei unterscheidbare Zugänge zum Speicherdouble, dazu Transaktion, Geltungsraum,
-Kennung und Sperrart von `find` sowie den Eintritt in den Leseauftrag.
+Bei einem Fehler bleibt die Wiederholung bei `ObjectTransactions.attempts`. Die Fälle prüfen
+Beginn und Ende an zwei verschiedenen Zugängen zum Speicherdouble sowie die Transaktion, den Raum,
+die Kennung und die Sperrart von `find` und den Eintritt in den Leseauftrag.
 
 | Zelle | Fall | Erwartung | Stufe | Rote Mutation |
 |---|---|---|---|---|
@@ -126,9 +126,26 @@ Kennung und Sperrart von `find` sowie den Eintritt in den Leseauftrag.
 | A2 | A ist `SUSPENDED` oder `DELETION_PENDING`, der Leseauftrag würde scheitern | `TENANT_SUSPENDED` mit derselben Zugriffsfolge wie A1, kein Beginn der Lesetransaktion | Unit | Einen Zustand auslassen oder den Lesezugang vor der Prüfung öffnen |
 | A3 | A aktiv, danach neuer Aufruf nach Sperrung von A | Erst `find` mit `NONE` in A, danach in eigener Transaktion in A genau ein Leseauftrag mit unverändertem Ergebnis. Zweiter Aufruf wie A2. | Unit | `SHARED`, Lesen in der Vorprüfung, vertauschte Zugänge oder Wiederverwendung des ersten Ergebnisses |
 
-Der Implementer belegt A durch `make test` mit dem Bericht von `blf-testing` und rote Mutationen in
-Wegwerfkopien des committeten Stands. Die Erzeugnisse dieser Läufe bleiben dort. Die Fälle an den
-Driving Ports und der Nachweis der Wiederholung im selben Aufruf folgen in B.
+**Beleg für A am 2026-12-30.** Geprüft wurde die Wegwerfkopie des committeten Stands auf
+`c329ab525` von `main` mit dem Pfadabgleich dieses Plans und den Änderungen der Dateitabelle A.
+`make test` endete mit Exit 0. Die Berichte von `blf-testing` auf JDK 21 und 25 zeigen je fünf
+bestandene Fälle von `ObjectMutationPreparationTest`. Im zweiten Lauf erhielt jede Mutation eine
+eigene Kopie der Funktion und der Fälle in den beiden Kotlin-Dateien. Die unveränderten Fälle
+blieben auf beiden JDKs grün. `make test` endete in der Gegenprobe mit Exit 2. Die Berichte nennen
+auf jedem JDK genau 45 fehlgeschlagene Fälle aus den folgenden 16 Varianten.
+
+| Änderung an `prepareObjectMutation` | Rote Fälle je JDK |
+|---|---|
+| Fehlenden oder gelöschten Satz zulassen, jeweils einzeln | A1 für den jeweiligen Zustand |
+| `SUSPENDED` zulassen | A2 für die Sperre und A3 nach der Sperre |
+| `DELETION_PENDING` zulassen | A2 für die Löschvormerkung |
+| B an `find` übergeben, Installationsraum für die Vorprüfung oder B für Raum und Kennung | jeweils A1 bis A3 |
+| Lesezugang vor der Prüfung öffnen, Zugänge vertauschen, `find` wiederholen oder mit `SHARED` aufrufen | jeweils A1 bis A3 |
+| Leseauftrag in der Vorprüfung, in einer verschachtelten Transaktion, im Installationsraum oder doppelt ausführen | jeweils A3 |
+| Erfolgreiche Vorprüfung beim nächsten Aufruf wiederverwenden | A3 nach der Sperre |
+
+Die Erzeugnisse beider Läufe bleiben im Prüfbaum. Die Fälle an den Driving Ports und der Nachweis
+der Wiederholung im selben Aufruf folgen in B.
 
 ### B. Anschluss nach der Übergabe der Basiskomposition
 
