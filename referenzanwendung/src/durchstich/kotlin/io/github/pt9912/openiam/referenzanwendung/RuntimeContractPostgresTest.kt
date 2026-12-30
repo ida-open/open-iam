@@ -61,15 +61,16 @@ internal class RuntimeContractPostgresTest {
      */
     @Test
     fun `der ganze Laufzeitvertrag gilt mit dem produktiven Katalog und PostgreSQL`(@TempDir work: Path) {
-        val model = BlfModelComposition({ throw AssertionError("Datenzugriff") }, "local")
-        model.use { assertNotReady(it.runtime) }
-        assertNotReady(model.runtime)
         val failed = RuntimeBinding()
         assertThrows<InitializationFailed> { Basiskomposition({ error("kein Zugriff") }, runtime = failed) }
         assertInactive(failed)
         val template = "runtime_base"
         val registry = TypeRegistry.register("referenzanwendung", listOf(ArticleTypes))
         val url = installDerivedSchema(template, Referenzschema.registry(registry), work)
+        val model = BlfModelComposition({ DriverManager.getConnection(url) }, "local",
+            lease = { { throw AssertionError("Datenzugriff") } })
+        model.use { assertNotReady(it.runtime) }
+        assertNotReady(model.runtime)
         countWrites(url)
         var previous: Subject? = null
         var position = 0
