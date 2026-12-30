@@ -46,7 +46,7 @@ internal class RouteEvaluations {
 /**
  * Mögliche Wege nach SPEC-401 Nr. 4 a) (5). Die Vorgängerzahl gilt für den Definitionsgraphen. Auch ein
  * ausgeschiedener Zweig gibt seine Kanten frei, trägt aber nichts zur Eingabe seines Nachfolgers bei.
- * Die Vereinigung am Zusammenlauf kennzeichnet auch ein Ergebnis, das auf einem der Wege fehlt.
+ * [OpenRevocations] bestimmt die erreichbaren Kanten auch für Befehle hinter einer Meldung.
  */
 internal class OpenRoutes(
     private val definition: ProcessDefinition,
@@ -61,10 +61,11 @@ internal class OpenRoutes(
     val commands = mutableMapOf<String, Fields>()
     val contributions = mutableListOf<CauseSet>()
     private val recorded = RecordedCauses(current.originalState.orEmpty())
-    val results = linkedMapOf<String, ProcessInstance.StepResult>()
-    private val unknown = mutableSetOf<String>()
-    private val incoming = mutableMapOf<String, Set<String>>()
-    private val visited = linkedSetOf<String>()
+    private val evaluated = linkedMapOf<String, ProcessInstance.StepResult>()
+
+    /** Ergebnisse auf Wegen zum fälligen Befehl für die Aufzeichnung in originalState. */
+    var results: Map<String, ProcessInstance.StepResult> = emptyMap()
+        private set
     var bypass = false
         private set
 
@@ -83,19 +84,20 @@ internal class OpenRoutes(
         }.toMap()
         val counts = successors.values.flatten().groupingBy { it }.eachCount().toMutableMap()
         val ready = ArrayDeque(steps.keys.filter { it !in counts })
-        incoming[definition.steps.first().stepId] = emptySet()
+        var remaining = steps.size
         while (ready.isNotEmpty()) {
             val id = ready.removeFirst()
             val step = steps.getValue(id)
             val targets = successors.getValue(id)
-            incoming[id]?.let { visit(step, it, targets) }
+            remaining--
+            if (revocations.reaches(id)) visit(step, targets)
             for (target in targets - ProcessDefinition.END) {
                 val count = counts.getValue(target) - 1
                 counts[target] = count
                 if (count == 0) ready.addLast(target)
             }
         }
-        check(visited.containsAll(incoming.keys)) { "Zyklus in gebundener Definition" }
+        check(remaining == 0) { "Zyklus in gebundener Definition" }
     }
 
     private fun successors(step: Step, following: String) = when (step) {
@@ -103,73 +105,57 @@ internal class OpenRoutes(
         else -> setOf(next(step) ?: following)
     }
 
-    private fun visit(step: Step, before: Set<String>, targets: Set<String>) {
+    private fun visit(step: Step, targets: Set<String>) {
         val id = step.stepId
-        check(visited.add(id))
         if (step is Step.ApplyCommand && (id == current.currentStep || id !in executed)) {
-            if (id != current.currentStep) bypass = true
+            val before = evaluated.filterKeys { revocations.visible(id, it) }
+            if (id == current.currentStep) results = before else bypass = true
             commands[id] = command(step, before)
             revocations.reached(step)
             return
         }
-        val after = if (step is Step.EvaluateRule) {
-            decide(step, before)
-            before + id
-        } else before
-        val destinations = if (step is Step.Branch && step.on !in unknown) {
-            setOf(if (results[step.on]?.matched == true) step.then else step.otherwise)
-        } else targets
-        revocations.extend(step, destinations)
-        if (ProcessDefinition.END in destinations) bypass = true
-        for (target in destinations - ProcessDefinition.END) {
-            val prior = incoming[target]
-            if (prior != null) unknown += (prior - after) + (after - prior)
-            incoming[target] = prior.orEmpty() + after
-        }
+        if (step is Step.EvaluateRule) decide(step, evaluated.filterKeys { revocations.visible(id, it) })
+        if (revocations.extend(step, targets)) bypass = true
     }
 
-    private fun decide(step: Step.EvaluateRule, before: Set<String>) {
+    private fun decide(step: Step.EvaluateRule, before: Map<String, ProcessInstance.StepResult>) {
         val call = try {
-            evaluate(step, matched(before))
+            evaluate(step, before.mapValues { it.value.matched })
         } catch (read: OpenRead) {
             val direct = conditions[step.ruleId]?.attributeNodes().orEmpty().map { it.attr }
                 .filter { it.path.isEmpty() && it.name != Expr.Attr.ID }.map { it.name }.toSet() + read.position
             contributions += current.originalState.orEmpty().filter { it.attributeId in direct }.map { it.causes }
-            val actual = read.binding(definition, step).contributions(results.values.toList())
+            val actual = read.binding(definition, step).contributions(before.values.toList())
             contributions += actual
             revocations.open(step.stepId, direct, actual)
-            unknown.add(step.stepId)
             return
         }
         revocations.evaluated(step.stepId, call)
         val inputs = call.evaluated.inputs
         val reads = inputs.ruleDependencies
         contributions += recorded.of(listOfNotNull(reads))
-        val causes = call.reads.resultCauses(results.values.toList())
+        val causes = call.reads.resultCauses(before.values.toList())
         contributions.add(causes.causes)
-        if (reads?.resultSteps.orEmpty().any { it in unknown }) unknown.add(step.stepId)
-        results[step.stepId] = ProcessInstance.StepResult(
+        evaluated[step.stepId] = ProcessInstance.StepResult(
             step.stepId, inputs.result.matched == true, inputs.result.decisionId, causes = causes,
         )
     }
 
     fun possibleRevocations(n: CheckedProcessCandidate) = revocations.candidates(n, commands)
 
-    private fun matched(before: Set<String>) = results.filterKeys { it in before }.mapValues { it.value.matched }
-
-    private fun command(step: Step.ApplyCommand, before: Set<String>): Fields {
+    private fun command(step: Step.ApplyCommand, before: Map<String, ProcessInstance.StepResult>): Fields {
         val call = try {
-            evaluate(step, matched(before))
+            evaluate(step, before.mapValues { it.value.matched })
         } catch (read: OpenRead) {
             contributions += current.originalState.orEmpty().filter { it.attributeId == read.position }.map { it.causes }
             return fixedFields(step)
         }
         revocations.evaluated(step.stepId, call)
-        contributions += call.reads.contributions(results.values.toList())
+        contributions += call.reads.contributions(before.values.toList())
         val inputs = call.evaluated.inputs
         contributions += recorded.of(inputs.fieldDependencies.values)
         val uncertain = inputs.fieldDependencies.filterValues { reads ->
-            reads.resultSteps.any { it in unknown }
+            reads.resultSteps.any { revocations.uncertain(step.stepId, it) }
         }.keys
         return Fields(inputs.result.values, uncertain, call.fieldInputs())
     }
