@@ -379,6 +379,15 @@ An `RecalculationRunner.kt` übergibt die Koordination die Änderung und den Imp
 Der zweite übernimmt vor der Änderung den integrierten Stand des ersten.
 Vor dem Einbau der Wiederaufnahme müssen W4, W5 und W14 grün und deren Mutationen rot sein. W15 bleibt geschuldet.
 
+**Übergabe der Worker am 2026-12-31.** Die Koordination übergibt den Stand
+`a49c6856ba03a388797b777d23da2dd094cb2b5c` auf `main` mit 562 und 699 in `done/`.
+Freigegeben sind die Workerpfade aus §3 B mit gemeinsamer Behandlung in `blf-model`, dem
+Prozesskern samt Prozessfortsetzung aus 699, `ProcessClaimPlanner.kt`, Neuberechnung samt
+Fällen aus 562, Pseudonymisierung, Aussteller und Provisionierung sowie die zugehörigen Prüfungen.
+`RecalculationRunner.kt` geht zuerst an 567, danach an 791. Die beiden Kompositionen mit
+Worker-Fabriken, Konstruktorformen und ihren Tests, `Hintergrundarbeit.kt`, Anleitung und
+gemeinsame Nachweise bleiben bis zur gesonderten Übergabe nach 572 und 799 gesperrt.
+
 **Übergabe beider Kompositionen.** Bis zur Übergabe bleiben `Basiskomposition.kt` und
 `BlfModelComposition.kt` samt Fällen aus 572 B für diese Arbeit gesperrt. Erst nach 572 und 799 in
 `done/` übernimmt B beide Kompositionen mit den Worker-Fabriken, Konstruktorformen, Tests,
