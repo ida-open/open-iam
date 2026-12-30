@@ -90,7 +90,8 @@ class MemoryStandCauseStore : StandCauseStore {
 
     override fun confirmers(tx: Transaction, tenantId: TenantId, keys: List<StandKey>): List<ActorRecord> {
         tx.requireScope(tenantId)
-        return keys.flatMap { (tx.memory().get(carrierKey(tenantId, it)) as StandCarrier?)?.confirmedBy.orEmpty() }
+        val memory = tx.memory()
+        return keys.flatMap { (memory.get(carrierKey(tenantId, it)) as StandCarrier?)?.confirmedBy.orEmpty() }
             .distinct()
     }
 

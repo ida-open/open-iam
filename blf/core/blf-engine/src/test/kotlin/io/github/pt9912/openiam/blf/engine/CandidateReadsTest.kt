@@ -51,8 +51,10 @@ internal class CandidateReadsTest {
             ) = listOf(RelationInstance(tenantId, id, relationTypeId, sourceId, id, ++calls))
         },
         object : StandCauseStore by InMemoryStandCauses(state) {
-            override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey, usedVersion: Long?) =
-                CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("iss", "${++calls}")))
+            override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey, usedVersion: Long?): CauseSet {
+                check(usedVersion == null)
+                return CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("iss", "${++calls}")))
+            }
         },
     ))
 
@@ -66,15 +68,6 @@ internal class CandidateReadsTest {
 
     private fun causes(tx: Transaction, tenant: TenantId = first, attribute: String = "name") = reads.of(tx)
         .standCauses.read(tx, tenant, StandKey.Position("typ", id, attribute), null).actors.single().principalId.toLong()
-
-    /** @spec SPEC-441 Nr. 4 g) (7) Der Lesestand trennt aktuelle und verwendete Versionen. */
-    @Test
-    fun `dieselbe Position ist je Version genau einmal gebunden`() {
-        val tx = transaction()
-        fun caller(version: Long?) = reads.of(tx).standCauses
-            .read(tx, first, StandKey.Position("typ", id, "name"), version).actors.single().principalId
-        assertEquals(listOf("1", "2", "3", "2", "1", "3"), listOf(2L, null, 1L, null, 2L, 1L).map(::caller))
-    }
 
     private fun every(tx: Transaction, tenant: TenantId = first) =
         listOf(target(tx, tenant), edges(tx, tenant), causes(tx, tenant))

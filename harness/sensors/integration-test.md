@@ -139,8 +139,10 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   Objektträgerentfernung mit beiden Objektbezügen eines Zuweisungsschlüssels, die Verknüpfungslage und die
   begrenzte Erasure auf den echten PostgreSQL-Tabellen. Die Bestätigung prüft das Warten konkurrierender
   Transaktionen, den Mengenvergleich, die Bestätigenden und die Lesung älterer Positionen. Die Suche erfasst
-  auch die Ersatzmengen. Bei einem unbestimmten Wert bleiben Objekt und Historie erhalten.
-  Der Schemawechsel erhält bestehende Mengen und seine Wiederholung die Bestätigungen.
+  auch die Ersatzmengen und ein einzeln unbekanntes Attribut. Bei einem unbestimmten Wert bleiben Objekt
+  und Historie erhalten. Der abgefangene Konflikt bricht die Transaktion ab.
+  Der Schemawechsel erhält bestehende Mengen und seine Wiederholung die Bestätigungen. Eine SQL-Abfrage
+  vergleicht den gespeicherten Zeitpunkt je Art der bestätigten Lage.
   Der Rückstandsvertrag zählt den vollständigen mandantenbezogenen Bestand
   auch bei begrenzter Leseseite und nach Archivbestätigung, Abbruch und Objekttilgung.
   Der Einrichtungsdurchstich prüft den gebundenen vorherigen Katalog, den gemeinsamen Abschluss sowie die

@@ -265,6 +265,21 @@ geänderte Durchstiche und Prozessnachweise. Die Angaben stehen jeweils im Commi
 (`AGENTS.md` §4). Die Angaben von 304 zur Laufzeit bleiben bei 304. Beide Zweige erzeugen ihre Matrix
 und ihre Stempel aus eigenen Läufen.
 
+**Nacharbeit zum Review.** Für F-2 bis F-4 prüft `StandCauseConfirmationCases.kt` beide Adapter nach
+einem abgefangenen Konflikt, die Bestätigenden getrennt je Schlüssel und die Seiten bei bekanntem
+`$id` und unbekanntem Attribut. Die zweite Bestätigung erhält eine eigene Versionsgrenze.
+Eine neu gespeicherte Nachbarposition übernimmt die Grenze von `$id`, aber keine Bestätigenden.
+Für F-7 beobachten `StandCauseTimeTest.kt` und `StandCauseUpgradeIntegrationTest.kt` die gespeicherten
+Zeitpunkte je Trägerart nach dem Commit.
+
+F-1 verlegt die Versionsprobe zum vertragsgebundenen Speicher in `ProcessStepReadCausesTest.kt`.
+Die Aufzeichnung delegiert jede Lesung unverändert und hält die verwendeten Versionen fest.
+F-5 und F-6 binden in `ProzessHerkunftSpeicherTest.kt` den Rückpfad im selben Ausdruck und einen
+regulären Objektbefehl. Auf O nennt der Befehl die auslösende Identität, auf N eine andere.
+Der Prozesskern bildet aus den gespeicherten Eingaben den Eintrag mit einem zusätzlichen Urheber.
+Bei Ereignisversion 1 hat der Eintrag Version 2. Die Bestätigung ab Version 2 lässt die Zuweisung zu,
+die Bestätigung ab Version 3 führt zu `CAUSES_MISSING`.
+
 **Stand und Prüfpfade von B.** Ausgang ist `cee6dedbd` auf `main` mit dem Delta aus A und den
 Komponenten oben. Die Trägerwerte und Ersatzmengen stehen in `StandCarrier.kt`, die Seitensuche in
 `JdbcUnknownStands.kt`. Die Behandlung des Anlagekonflikts bindet `PostgresRegisteredObjectStore.kt`

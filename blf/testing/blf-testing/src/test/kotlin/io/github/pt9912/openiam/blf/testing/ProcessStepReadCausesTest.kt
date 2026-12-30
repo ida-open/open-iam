@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.StandReadContribution
 import io.github.pt9912.openiam.blf.api.StandReadContribution.Causes
@@ -367,12 +368,12 @@ internal class ProcessStepReadCausesTest {
     }
 
     /**
-     * @spec CNF-03 Der Pfad liest dieselbe Position aus der aktuellen Version. O verwendet einen ausgerechneten
-     * Wert aus Version 1 bei Eingangsstand 2, N liest die bestätigte Version 2.
+     * @spec CNF-03 Der Pfad liest dieselbe Position aus der aktuellen Version. O liest die Ereignisversion 1,
+     * N die bestätigte Version 2. Die Aufzeichnung beobachtet die Aufrufe am gebundenen Speicher.
      * @spec SPEC-441 Nr. 4 g) (7) Ein Stand mit zwei Versionen im selben Auswertungsschritt.
      */
     @Test
-    fun `direkter ausgerechneter Wert und zurückführender Pfad lesen ihre eigene Version`() {
+    fun `direkter Wert und zurückführender Pfad lesen ihre eigene Version`() {
         connect("zurueck", person, person, "kante")
         val key = StandKey.Position(PERSON, person, "label")
         val actors = CauseSet.of(setOf(CauseOrigin.CAUSES_CONFIRMATION),
@@ -392,16 +393,20 @@ internal class ProcessStepReadCausesTest {
             "schemaRefs":["$PERSON","$DEPARTMENT"],"rules":[],
             "processes":[{"id":"lesen","trigger":{"eventType":"ObjectChanged.v2","typeId":"$PERSON"},
             "steps":[$step]}]}""")
-        val engine = ProcessStepEvaluation(RuleStands(catalog, DECLARATIONS), world.objects, world.relations,
-            world.standCauses)
+        val forwarded = mutableListOf<Long?>()
+        val recording = object : StandCauseStore by world.standCauses {
+            override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey, usedVersion: Long?): CauseSet {
+                if (stand == key && tenantId == TENANT) forwarded.add(usedVersion)
+                return world.standCauses.read(tx, tenantId, stand, usedVersion)
+            }
+        }
+        val engine = ProcessStepEvaluation(RuleStands(catalog, DECLARATIONS), world.objects, world.relations, recording)
         val ref = StepRef(stand.packageId, stand.version, stand.digest, "lesen", "step")
         for (order in listOf(listOf(1L, 2L), listOf(2L, 1L))) in_ { tx ->
-            val current = checkNotNull(world.objects.find(tx, TENANT, PERSON, person, false))
-            for (version in order) {
-                val values = if (version == 1L) mapOf("label" to TypedValue.Text("a")) else current.properties
-                val candidate = CandidateSubject(current.copy(properties = values), 2,
-                    if (version == 1L) mapOf("label" to version) else emptyMap(),
-                    if (version == 1L) setOf("label") else emptySet())
+            forwarded.clear()
+            val versions = world.objects.versions(tx, TENANT, PERSON, person).associateBy { it.version }
+            for (version in order + order) {
+                val candidate = CandidateSubject(versions.getValue(version), version, evaluatedAttributes = emptySet())
                 val result = engine.evaluateWithCauses(tx, TENANT, ref, candidate, emptyMap(), "c")
                 val fields = result.readCauses.fields
                 val direct = (fields.getValue("first").stands as Causes).causes
@@ -413,6 +418,10 @@ internal class ProcessStepReadCausesTest {
                 assertEquals(version, result.fieldNodes.getValue("first").single().reads.single().version)
                 assertEquals(2L, result.fieldNodes.getValue("second").single().reads.single().version)
             }
+            assertEquals(listOf(1L, 2L), forwarded.map { checkNotNull(it) }.sorted())
+            forwarded.clear()
+            engine.evaluateWithCauses(tx, TENANT, ref, person, emptyMap(), "c")
+            assertEquals(listOf<Long?>(null), forwarded)
         }
     }
 

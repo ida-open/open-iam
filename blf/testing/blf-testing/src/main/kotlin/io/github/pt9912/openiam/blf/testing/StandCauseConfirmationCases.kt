@@ -133,11 +133,18 @@ internal class StandCauseConfirmationCases(
         val stale = runCatching {
             work.inTenant(A) { tx ->
                 store.lockForConfirm(tx, A, listOf(position))
-                store.confirm(tx, A, position, approvers, version, unknown)
+                expectConflict(tx) { store.confirm(tx, A, position, approvers, version, unknown) }
             }
         }
-        oracle((stale.exceptionOrNull() as? TransactionFailed)?.kind == TransactionFailed.Kind.CONFLICT) {
-            "veraltete Menge ohne Konflikt"
+        oracle(stale.exceptionOrNull() is IllegalStateException) { "Commit nach abgefangenem Konflikt" }
+    }
+
+    private fun expectConflict(tx: Transaction, action: () -> Unit) {
+        val failure = runCatching(action).exceptionOrNull()
+        oracle((failure as? TransactionFailed)?.kind == TransactionFailed.Kind.CONFLICT) { "kein Konflikt: $failure" }
+        for (keys in listOf(emptyList(), listOf(position))) {
+            val read = runCatching { store.confirmers(tx, A, keys) }
+            oracle(read.exceptionOrNull() is IllegalStateException) { "Lesung nach Konflikt: $keys" }
         }
     }
 
@@ -150,13 +157,20 @@ internal class StandCauseConfirmationCases(
         oracle(store.read(tx, A, anchor, null) == unknown) { "anderer Träger mitbestätigt" }
     }
 
+    private fun expectConfirmers(tx: Transaction, keys: List<StandKey>, expected: Set<ActorRecord>) {
+        val actual = store.confirmers(tx, A, keys)
+        oracle(actual.size == expected.size && actual.toSet() == expected) {
+            "Bestätigende $keys: $actual statt $expected"
+        }
+    }
+
     private fun verify(keys: List<StandKey>) {
         work.inTenant(A) { tx ->
             for (stand in keys) {
                 oracle(store.read(tx, A, stand, null) == confirmed) { "Urheber nach Bestätigung von $stand" }
-                oracle(store.confirmers(tx, A, listOf(stand)).toSet() == approvers.actors) { "Bestätigende von $stand" }
+                expectConfirmers(tx, listOf(stand), approvers.actors)
             }
-            oracle(store.confirmers(tx, A, keys).size == 2) { "mehrfach genannte Bestätigende" }
+            expectConfirmers(tx, keys, approvers.actors)
             oracle(store.read(tx, A, anchor, 1) == unknown) { "unbestätigte Position" }
         }
         work.inTenant(B) { tx ->
@@ -168,11 +182,27 @@ internal class StandCauseConfirmationCases(
         subject.unite(A, position, unknown)
         expectStands(target, members, setOf(anchor, fixture.neighbor, position))
         work.inTenant(A) { tx ->
+            expectConfirmers(tx, listOf(position), approvers.actors)
             val expected = store.lockForConfirm(tx, A, listOf(position)).getValue(position)
-            store.confirm(tx, A, position, later, version, expected)
-            val all = store.confirmers(tx, A, listOf(position, fixture.edge))
-            oracle(all.toSet() == approvers.actors + later.actors && all.size == 3) { "zweite Bestätigung: $all" }
+            store.confirm(tx, A, position, later, ConfirmedFrom.Version(6), expected)
         }
+        work.inTenant(A) { tx ->
+            val all = approvers.actors + later.actors
+            expectConfirmers(tx, listOf(position), all)
+            expectConfirmers(tx, listOf(fixture.edge), approvers.actors)
+            expectConfirmers(tx, listOf(position, fixture.edge), all)
+            expectConfirmers(tx, listOf(fixture.edge, position), all)
+            oracle(store.read(tx, A, position, null) == CauseSet.of(confirmed.origins, writer.actors + all)) {
+                "Urheber nach zweiter Bestätigung"
+            }
+        }
+    }
+
+    private fun expectBoundary(tx: Transaction, stand: StandKey.Position, from: Long) {
+        val now = store.read(tx, A, stand, null)
+        val old = CauseSet.of(now.origins, now.actors, unknown = true)
+        oracle(!now.unknown && store.read(tx, A, stand, from - 1) == old && store.read(tx, A, stand, from) == now &&
+            store.read(tx, A, stand, from + 1) == now) { "Versionsgrenze an $stand" }
     }
 
     private fun versions() {
@@ -183,18 +213,24 @@ internal class StandCauseConfirmationCases(
         expectStands(target, members, emptySet())
         work.inTenant(A) { tx ->
             oracle(target !in store.unknownSubjects(tx, A, null, 100)) { "Objekt nach Bestätigung" }
-            for (stand in listOf(position, anchor, fixture.neighbor)) {
-                val now = store.read(tx, A, stand, null)
-                val old = CauseSet.of(now.origins, now.actors, unknown = true)
-                oracle(!now.unknown && store.read(tx, A, stand, 3) == old && store.read(tx, A, stand, 4) == now &&
-                    store.read(tx, A, stand, 5) == now) { "Versionsgrenze an $stand" }
-            }
+            expectBoundary(tx, position, 6)
+            expectBoundary(tx, anchor, 4)
+            expectBoundary(tx, fixture.neighbor, 4)
             oracle(store.read(tx, A, fixture.added, 3) == operation) { "Versionsgrenze außerhalb der Einrichtung" }
             val invalid = runCatching { store.read(tx, A, fixture.edge, 3) }
             oracle(invalid.exceptionOrNull() is IllegalArgumentException) { "Versionsangabe an Kantenmenge" }
         }
+        subject.unite(A, fixture.neighbor, writer)
+        work.inTenant(A) { tx ->
+            expectBoundary(tx, fixture.neighbor, 4)
+            expectConfirmers(tx, listOf(anchor), approvers.actors)
+            expectConfirmers(tx, listOf(fixture.neighbor), emptySet())
+        }
         subject.unite(A, fixture.neighbor, unknown)
         expectStands(target, members, setOf(fixture.neighbor))
+        work.inTenant(A) { tx ->
+            oracle(store.unknownSubjects(tx, A, null, 1) == listOf(target)) { "Objekt mit unbekanntem Nachbarn" }
+        }
     }
 
     /** Die Bestätigung einer Menge erhält den unbestimmten Wert und seine Version (ADR-0158 Nr. 6). */
@@ -211,12 +247,15 @@ internal class StandCauseConfirmationCases(
         }
         expectStands(item, fields, setOf(stand))
         work.inTenant(A) { tx ->
+            val after = CauseSubject.Object(fixture.otherAssignment.roleId)
+            oracle(store.unknownSubjects(tx, A, after, 1) == listOf(item)) { "Objekt mit unbestimmtem Wert fehlt" }
             val locked = store.lockForConfirm(tx, A, listOf(stand))
             oracle(locked[stand] == written) { "Urheber der unbestimmten Position" }
             store.confirm(tx, A, stand, approvers, ConfirmedFrom.Version(instance.version), written)
         }
         expectStands(item, fields, emptySet())
         work.inTenant(A) { tx ->
+            oracle(item !in store.unknownSubjects(tx, A, null, 100)) { "Objekt mit bestätigtem Wert" }
             oracle(store.read(tx, A, stand, instance.version) == confirmed) { "Bestätigung am unbestimmten Wert" }
             oracle(subject.objects.find(tx, A, TYPE, id, false) == instance &&
                 subject.objects.versions(tx, A, TYPE, id) == listOf(instance)) { "unbestimmter Wert verändert" }
@@ -249,12 +288,14 @@ internal class StandCauseConfirmationCases(
         blocked("Vereinigung", { lock(it) }, { store.unite(it, A, position, unknown) }).result()
         val missing = listOf(StandKey.Offers("concurrent"))
         val collision = blocked("gleichzeitiges Anlegen", { store.lockForConfirm(it, A, missing) },
-            { store.lockForConfirm(it, A, missing) })
-        oracle(collision.isConflict()) { "gleichzeitiges Anlegen ohne Konflikt" }
+            { tx -> expectConflict(tx) { store.lockForConfirm(tx, A, missing) } })
+        oracle(collision.outcome().exceptionOrNull() is IllegalStateException) { "Commit nach Anlagekonflikt" }
         val instance = ObjectInstance(A, contractId(71), TYPE, "", 1, mapOf(MEMBER to TypedValue.Text("Anlage")))
         val insert = blocked("Anlage", { store.lockForConfirm(it, A, listOf(StandKey.Position(TYPE, instance.id))) },
-            { subject.objects.insert(it, A, instance, causes = mapOf("\$id" to writer, MEMBER to writer)) })
-        oracle(insert.isConflict()) { "Anlage ohne Konflikt" }
+            { tx -> expectConflict(tx) {
+                subject.objects.insert(tx, A, instance, causes = mapOf("\$id" to writer, MEMBER to writer))
+            } })
+        oracle(insert.outcome().exceptionOrNull() is IllegalStateException) { "Commit nach Objektkonflikt" }
         val value = TypedValue.Text("Änderung")
         val changed = ObjectInstance(A, ID, TYPE, "", 2, mapOf(MEMBER to value))
         val update = blocked("Aktualisierung", { lock(it) }, {
