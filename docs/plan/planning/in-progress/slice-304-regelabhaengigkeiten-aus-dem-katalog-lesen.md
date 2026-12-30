@@ -284,6 +284,26 @@ die mehrfach erreichbaren Ziele bereit. Die Zeile zu `make test` und die Sensorb
 | E4, E9 | gesperrtes Attribut am ersten oder zweiten Pfadziel, Überschreiten von `maxSteps` | `ACCESS_DENIED` auch mit weiterem Ziel, mit Recht Budgetfehler, je korrektes Audit beim Vergleich | Unit | Pfadziele beim zweiten Ziel verwerfen |
 | E4, E9 | gesperrtes Pfadziel nach Senken von `maxDepth` | `ACCESS_DENIED`, mit Recht Budgetfehler, je korrektes Audit beim Vergleich | Unit | Auflösen vor dem ersten Ziel abbrechen |
 
+### Eingabegröße am Laufzeitport
+
+Aus `SPEC-043` a) bis c), `SPEC-186` Nr. 3 und `SPEC-456` Nr. 6 folgt für die Umsetzung am Laufzeitport
+die folgende Zählweise. Je Regelauswertung und Durchlauf zählen am Ausgangsobjekt die direkt gelesenen Namen
+einmal. Für jeden Pfad zählt an jedem erreichten Ziel die Menge der dort gelesenen Namen einmal je Weg.
+Unterschiedliche Wege zu demselben Objekt zählen getrennt. Reine Zwischenstationen tragen bei der Größe
+null Byte bei. Schritte und Tiefe zählen weiterhin. Jede neu berechnete Regel hat ihr eigenes Budget.
+Die Folgeregel zählt den gelesenen berechneten Wert als Eingabe. Ein Feld, das diese Regel nicht liest,
+entscheidet selbst an der Grenze weder über die Wirkung noch über eine Abweisung oder das Audit.
+
+Die Engine ergänzt `RuntimeInputs.kt` und passt `RuntimeImage.kt`, `RelationExpressionReads.kt`,
+`ValidationRules.kt` und `Evaluator.kt` an. Das Testkit ergänzt `RuntimeInputSizeTest.kt` am Aufbau von
+`RuleRuntimeFixture`. Zeile und Sensor zu `make test` nennen die Eingabegrenze.
+
+| Zelle | Ergänzung | Erwartung | Stufe | Rote Mutation |
+|---|---|---|---|---|
+| B1, E4 | 128 und 129 Byte direkt und am Ziel, verborgenes Nebenfeld fehlt, ist wahr oder falsch | bis zur Grenze Erfolg, darüber Budgetfehler. Beim Lesen des gesperrten Nebenfelds stets `ACCESS_DENIED` | Unit | gesamtes Objekt oder kein Ziel zählt |
+| B1, E9 | Gleichheitsvergleich mit Vorgabe und verborgenem Nebenfeld | Audit allein abhängig von gelesenen Eingaben und Rechten | Unit | gesamtes Ziel zählt |
+| B1, E5 | Wiederholung, getrennte Wege und neu berechneter Wert | je Weg und Regel nur gelesene Namen zählen | Unit | Pfad doppelt oder Ergebnis ungeprüft |
+
 ### Fall → Ziel
 
 Die Fälle wechseln aus `blf-engine` nach `blf-testing`, jeweils im Quellsatz `test`.
