@@ -62,7 +62,10 @@ internal abstract class RuleRuntimeFixture {
             PropertyDefinition("score", DataType.INTEGER),
             PropertyDefinition("secret", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
             PropertyDefinition("token", DataType.TEXT, pseudonymization = Pseudonymization.TOKENIZED),
-        ), listOf(RelationDefinition("peer", "article", 0, 1), RelationDefinition("department", "unit", 0, 1))),
+        ), listOf(
+            RelationDefinition("peer", "article", 0, 1), RelationDefinition("department", "unit", 0, 1),
+            RelationDefinition("readers", "article", 0, 2),
+        )),
         SchemaSnapshot("unit", "", listOf(PropertyDefinition("blank", DataType.BOOLEAN)), emptyList()),
     ))
     protected val dormant = mutableSetOf<RelationRef>()

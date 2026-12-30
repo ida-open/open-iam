@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.engine.EngineLimits
+import io.github.pt9912.openiam.blf.engine.EvaluationBudgetExceeded
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -101,6 +102,63 @@ internal class RuntimeBoundaryTest : RuleRuntimeFixture() {
         for (id in expected) {
             failed(ErrorCode.EVALUATION_BASIS_DORMANT) { runtime.evaluate(allowed, changed.copy(ruleId = id)) }
         }
+    }
+
+    /**
+     * @spec SPEC-456 Nr. 6 a) und b) alle erreichten Ziele auch jenseits der Schrittgrenze
+     * @spec SPEC-043 f) berechtigt gilt die Schrittgrenze
+     * @spec SPEC-238 Nr. 3 e) Vergleich mit einer eigenen Vorgabe auch bei Abweisung
+     */
+    @Test
+    fun `das zweite Ziel nimmt der Rechteprüfung auch an der Schrittgrenze keine Eingabe`() {
+        limits = EngineLimits(maxSteps = 3)
+        val condition = call("isEmpty", attr("code", "readers"))
+        install(rule("check", deny, condition), rule("decide", decide, condition))
+        link("readers", first, peer, 1)
+        failure = { q -> PolicyDecision(PolicyDecision.Outcome.HIDE).takeIf { q.resource.attributeId == "code" } }
+        checkBoth(ErrorCode.ACCESS_DENIED)
+        val other = seed("article", 3, "code" to TypedValue.Text("x"))
+        link("readers", first, other, 2)
+        for (blocked in listOf(peer.id, other.id)) {
+            failure = { q -> PolicyDecision(PolicyDecision.Outcome.DENY).takeIf {
+                q.resource.objectId == blocked && q.resource.attributeId == "code"
+            } }
+            checkBoth(ErrorCode.ACCESS_DENIED)
+        }
+        checkPathLimit(condition, "maxSteps")
+    }
+
+    /**
+     * @spec SPEC-456 Nr. 6 a) und b) das Pfadziel verlangt auch bei gesenkter Grenze ein Leserecht
+     * @spec SPEC-043 e) ein tieferer Ausdruck bleibt ladbar
+     * @spec SPEC-238 Nr. 3 e) die Ablehnung der Abfrage trägt den Fehlercode
+     */
+    @Test
+    fun `eine niedrigere Tiefengrenze umgeht kein Pfadrecht`() {
+        limits = EngineLimits(maxDepth = 1)
+        val condition = call("exists", attr("code", "peer"))
+        install(rule("check", deny, condition), rule("decide", decide, condition))
+        link("peer", first, peer, 1)
+        failure = { q -> PolicyDecision(PolicyDecision.Outcome.DENY).takeIf { q.resource.objectId == peer.id } }
+        checkBoth(ErrorCode.ACCESS_DENIED)
+        checkPathLimit(condition, "maxDepth")
+    }
+
+    private fun checkPathLimit(condition: String, limit: String) {
+        val same = call("eq", attr("secret"), attr("secret"))
+        val both = call("and", condition, same)
+        install(rule("check", deny, both), rule("decide", decide, both), version = "2")
+        val request = input.copy(properties = mapOf("secret" to clear))
+        failed(ErrorCode.ACCESS_DENIED, 1) { runtime.validate(allowed, request) }
+        failed(ErrorCode.ACCESS_DENIED, 1) { runtime.evaluate(allowed, simulate("secret" to clear)) }
+        failure = { null }
+        val exceeded = ErrorCode.EVALUATION_BUDGET_EXCEEDED
+        assertEquals(limit, (failed(exceeded, 1) { runtime.validate(allowed, request) } as EvaluationBudgetExceeded).limit)
+        val error = failed(exceeded, 1) { runtime.evaluate(allowed, simulate("secret" to clear)) }
+        assertEquals(limit, (error as EvaluationBudgetExceeded).limit)
+        assertTrue(state.audit.all { it.action == "PSEUDONYM_QUERY" && it.outcome == "REJECTED" })
+        assertEquals(listOf("ACCESS_DENIED", "ACCESS_DENIED", exceeded.name, exceeded.name),
+            state.audit.map { it.reasonCode })
     }
 
     private fun calculated(expression: String) =
