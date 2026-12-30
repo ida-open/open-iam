@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) · [ADR-0021](../../adr/0021-workflow-engine.md) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md)
 
-**Berührte Spec-Stellen:** `SPEC-123` („Ausgewertete Regeln“) · `SPEC-340` Nr. 3 d) (3) ·
+**Berührte Spec-Stellen:** `SPEC-043` · `SPEC-123` („Ausgewertete Regeln“) · `SPEC-340` Nr. 3 d) (3) ·
 `SPEC-401` Nr. 3 und 4 · `SPEC-456` · `SPEC-461` Nr. 1, 4 und
 5 · `SPEC-462` Nr. 3 · `SPEC-466` (`REG-E2E-013`) · `SPEC-457` Nr. 1, 5 und 6 · `SPEC-491` Nr. 2.
 Die Spezifikation bleibt unverändert.
@@ -115,12 +115,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `Basiskomposition.kt`, `ProcessStepEvaluation.kt`, `RelationExpressionReads.kt`, `ValidationReads.kt` | Bindung und Auswertung, Pfadlesung prüfen | R3a mit `identity?.dormancy` für unmittelbar gelesene Beziehungen; beide Lesungen berücksichtigen |
+| `Basiskomposition.kt`, `ProcessStepEvaluation.kt`, `RelationExpressionReads.kt`, `ValidationReads.kt` | Bindung und Auswertung, Pfadlesung prüfen | R3a mit `identity?.dormancy` für unmittelbar gelesene Beziehungen; beide Lesungen berücksichtigen, Grenzen je Durchlauf |
 | `RulePackage.kt` (`blf-model`), `RuleChecker.kt` (`blf-rules`), `ProcessStepEvaluation.kt` (`blf-engine`) | update | R1 bis R3 |
 | `Process.kt` (`blf-api`), `tools/repo/ports/signaturstand.txt` | update | Feld an `ProcessCommandContext`, ohne Vorgabewert; dazu die Testdateien, die ihn bilden |
 | `ProcessKernel.kt`, `ProcessCommandStep.kt` (`blf-process`) | update | Einträge aus den Resultaten der Instanz bzw. des Kandidaten |
 | `ProcessCommandChecks.kt`, `EvaluatedStands.kt` (`blf-engine`), `AssignmentGate.kt` (`open-iam-access`) | update | Einträge in jedes Ereignis |
-| `RequestedActionTest`, `ProcessStepReadCausesTest`, `ProcessRuleAuditTest`, `ProcessValidationKernelWorld` | update / neu | R1 bis R3a und D1 bis D3 im Kern |
+| `RequestedActionTest`, `ProcessStepReadCausesTest`, `ProcessRuleAuditTest`, `ProcessValidationKernelWorld` | update / neu | R1 bis R3b und D1 bis D3 im Kern |
 | `ProcessCommandAuditTest`, `ProcessValidationFixture`, `ObjectProcessRelationCommandsTest`, `AssignmentGateTest`, `ProcessCommandStepTest`, `ProcessUndeterminedAttributeTest` | update / neu | D1 bis D3 an Handlern und Kontext, auch eine Neuauswertung bei unbestimmtem Attribut und getrennt ein vorgegebenes Resultat ohne Entscheidung |
 | `ValidierungDurchstichTest` | update | R3 und D4 in der Referenzanwendung |
 | `docs/user/regelpakete.md`, `docs/user/betrieb-audit.md` | update | `REQUEST_ACTION`; was `evaluations` bei einem Prozess nennt |
@@ -154,7 +154,9 @@ Der geänderte Kontext ist der interne Handlervertrag nach `SPEC-401` Nr. 3 b).
 
 **Gemeinsame Datei mit slice-787.** In `ProcessStepEvaluation.kt` ändert slice-303 die Zulassung der
 Regelwirkung im Zweig `Step.EvaluateRule` von `inputs` und die Behandlung des Treffers in `decided`.
-Slice-303 bindet für R3a die zweite Pfadsicht in `inputs` und führt die Lesungen zusammen. Slice-787 liefert
+Slice-303 bindet für R3a die zweite Pfadsicht in `inputs` und führt die Lesungen zusammen. Jede
+Auswertung der Bedingung erhält ihr eigenes Budget nach `SPEC-043`. Die Felder eines Befehls teilen
+weiterhin ein Budget nach `SPEC-460` Nr. 11. Slice-787 liefert
 die Herkunft der Eingaben und die Gleichheit in beiden Pfadsichten im lokalen `evaluate` sowie in
 `evaluateRecorded`. Beide Änderungen am Konstruktor und an seiner Bindung in `Basiskomposition.kt` bleiben
 erhalten: slice-303 übergibt die Ruhenssicht, slice-787 die Quelle für den Vergleich.
@@ -183,6 +185,7 @@ oder behandeln den Ausfall als Ungleichheit.
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | R3a | `REQUEST_ACTION` erreicht eine ruhende Beziehung. Die Bedingung trifft mit und ohne die ruhende Beziehung zu, allein in einer der beiden Sichten oder in keiner. | Treffer allein bei Zustimmung beider Sichten | Unit | die Auswertung einer Sicht genügt |
+| R3b | Beide Sichten der Aktion am Objekt und am Kandidaten erreichen zusammen mehr Schritte, Eingabebytes oder Laufzeit als erlaubt, jede für sich hält die Grenze ein. Eine Sicht überschreitet die Schrittgrenze. | Beide Sichten dürfen ihre Grenze ausschöpfen. Überschreitet eine sie, scheitert die Auswertung mit `maxSteps`. Die Felder eines Befehls teilen sich die Grenze. | Unit | gemeinsames Budget der Sichten, neues Budget je Feld |
 | R1 | Paket mit `REQUEST_ACTION`: gültig, mit und ohne `when`; `action` mit 1 und 64 Zeichen, fehlend, leer, mit 65 Zeichen, mit unzulässigem Zeichen; Feld `decision` daneben; `when` nicht `BOOLEAN`; `when` mit unzulässig verwendetem pseudonymisiertem Attribut | gültig gelesen; sonst `RULE_PACKAGE_REJECTED` mit Regel und Feldpfad | Unit | Form ungeprüft; `when` ohne Typprüfung |
 | R2 | `EVALUATE_RULE` nennt `REQUEST_ACTION`; nennt `REJECT` bzw. `SET_CALCULATED_ATTRIBUTE`; Regel eines anderen Typs | zulässig; je `PROCESS_DEFINITION_INVALID` | Unit | jede Wirkung zulässig |
 | R3 | `REQUEST_ACTION` mit `when` wahr, falsch, ohne Wert, ohne `when`; danach `BRANCH` | trifft zu, nicht, nicht, zu; der Weg folgt; `decisionId` an der Instanz; keine Version, keine Zeile der Outbox, kein Auftrag, kein Audit aus der Auswertung | Unit, E2E | fehlender Wert trifft zu; Auswertung erzeugt eine Wirkung |
@@ -196,6 +199,7 @@ oder behandeln den Ausfall als Ungleichheit.
 | Satz | Ausgang |
 |---|---|
 | `SPEC-340` Nr. 3 d) (3) bei `REQUEST_ACTION` im Prozess | R3a |
+| `SPEC-340` Nr. 3 d) letzter Absatz, `SPEC-043` a) bis d) im Prozess | R3b für Schritte, Eingabebytes und Zeit mit Testuhr |
 | `SPEC-461` Nr. 1 und 4 zu `REQUEST_ACTION` | R1, R3; zu `DECIDE` gebaut |
 | `SPEC-461` Nr. 5: `effects` | Ausnahme: [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
 | `SPEC-462` Nr. 3 Satz 1 bis 3 | R2, R3 |
@@ -206,7 +210,7 @@ oder behandeln den Ausfall als Ungleichheit.
 | ebenda: Funktionstrennungsregeln | Ausnahme: [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) |
 | ebenda b), c) | D1, D2 |
 | `REG-E2E-013` | Prozessteil D4; Objektteil gebaut (`ValidierungDurchstichTest`) |
-| DoD Wirkung / Audit | R1 bis R3a / D1 bis D4 |
+| DoD Wirkung / Audit | R1 bis R3b / D1 bis D4 |
 
 ## 4. Trigger
 
@@ -235,7 +239,7 @@ Zweige samt Arbeitsbäumen die Aufteilung in §3. Bei weiteren Überschneidungen
 bis zur Klärung beim ersten Lauf. Jeder Slice hat einen eigenen Zweig und Arbeitsbaum.
 
 **Zusammenführung.** Wer später integriert, übernimmt zuvor `main`, verbindet die Änderungen aus §3
-und belegt dort R1 bis R3a, D1 bis D4, O2, O4, O6, O14 und O19 bis O23 samt gemeinsamem Fall und Gegenproben.
+und belegt dort R1 bis R3b, D1 bis D4, O2, O4, O6, O14 und O19 bis O23 samt gemeinsamem Fall und Gegenproben.
 Die Bindung des Tresorlaufs und die Weitergabe der Unterbrechung aus slice-740 bleiben erhalten.
 Slice-787 verwendet `PseudonymEqualityForms.forms` und lässt den Schreibpfad des Tresorlaufs unverändert.
 Signaturstand und Matrix aus dem gemeinsamen Stand erzeugen, die JVM-Formen für beide JDKs vor der Übernahme
