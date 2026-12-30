@@ -81,7 +81,7 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   belegt 1997 Sekunden.
   [slice-636](done/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) §7
   belegt 2031 Sekunden.
-  [slice-789](in-progress/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) §7
+  [slice-789](done/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) §7
   belegt 2059 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
 - Die Wellen-Closure prüft für den Steering Loop die jeweils dritten Belege zur
   [Länge der Sensorzelle](observations/BEO-ALL/sensorzelle-nach-merge-zu-lang/evidence/slice-787.md)
@@ -137,7 +137,7 @@ vergessen wird.
 | [slice-784](done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) | Fäden, Abschalten und Mandantensperre im Prozess-Worker | SPEC-454, SPEC-1010, SPEC-428, SPEC-301 |
 | [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md) | Registrierte Prozess-Activities ausführen | SPEC-401, SPEC-454, SPEC-462 |
 | [slice-303](done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) | Entscheidungswirkungen an der Laufzeit | SPEC-456, SPEC-461, SPEC-462 |
-| [slice-789](in-progress/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) | Stände der Vorschau und des Modells im Audit nennen | SPEC-123, SPEC-386, SPEC-388 |
+| [slice-789](done/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) | Stände der Vorschau und des Modells im Audit nennen | SPEC-123, SPEC-386, SPEC-388 |
 | [slice-641](done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | Offene Positionen auf der Ereignisgrundlage behandeln | SPEC-401 |
 | [slice-787](done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) | Pseudonymisierte Werte auf der Ereignisgrundlage | SPEC-401, SPEC-238, SPEC-242, SPEC-457 |
 | [slice-636](done/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
@@ -737,7 +737,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Vergleich), dieser auch nach slice-302 und slice-696. slice-615 und slice-633 →
     [slice-635](done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-296, slice-775 und
     slice-434 → slice-303;
-    slice-434 → [slice-789](in-progress/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md);
+    slice-434 → [slice-789](done/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md);
     beide warten nicht aufeinander, slice-615 und slice-635 sind keine Vorgänger. Für slice-303 und slice-787
     gilt die Aufteilung in §§3 und 4 beider Pläne. Der später integrierende Slice belegt R3/O6 auf dem gemeinsamen
     Stand vor der Übernahme in `main`. slice-704 und slice-635 dürfen nach
