@@ -230,7 +230,7 @@ Der Test hält die Activity über ein Double an, ohne Wartezeit (`SOLID-ZEIT-01`
 | V5 | Validierung aus [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md): `UPDATE_OBJECT`, danach ein Befehl, der eine aktive Validierung verletzt; Gegenlauf ohne Verletzung | nichts wirkt, `VALIDATION_RULE_REJECTED` erfasst; im Gegenlauf wirken beide | Unit | allein `prepare` der Standwahl wertet aus |
 | V6 | aus [slice-648](../done/slice-648-entzug-im-zweifel.md): Eine Position auf O ist offen, und der einzige mögliche Entzug liegt hinter `INVOKE_ACTIVITY`; das Ziel besteht | `FAILED` mit `PROVENANCE_MISSING`; kein Entzug, die Activity läuft nicht. Liegt slice-648 noch nicht in `done/`, ergänzt er die Zelle | Unit | die Suche läuft über die Activity hinweg |
 | V7 | aus [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md): `EVALUATE_RULE`, danach `INVOKE_ACTIVITY` mit zwei Befehlen; dazu eine Wiederholung allein des Abschlusses | die Ereignisse beider Befehle nennen den Regelschritt mit seiner `decisionId`, nach der Wiederholung dieselben | Unit | Befehle einer Activity ohne Einträge |
-| V8 | aus [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md), dort Z1a; gilt, wenn er schon in `done/` liegt, sonst trägt er die Zelle: Entzug hinter `INVOKE_ACTIVITY`; Entzug allein in einer Activity | der erste lässt weiterlaufen, der zweite nicht | Unit | die Suche endet an der Activity; der Befehl einer Activity zählt als Entzug |
+| V8 | aus [slice-699](../in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md), dort Z1a; gilt, wenn er schon in `done/` liegt, sonst trägt er die Zelle: Entzug hinter `INVOKE_ACTIVITY`; Entzug allein in einer Activity | der erste lässt weiterlaufen, der zweite nicht | Unit | die Suche endet an der Activity; der Befehl einer Activity zählt als Entzug |
 
 Der Abschluss sperrt den Rechtezähler erhöhend, wenn ein Befehl das verlangt, sonst bei mehreren Befehlen ausschließlich
 ohne Erhöhung, bei höchstens einem geteilt. Hält er ihn erhöhend, genügt das jedem Befehl. Was aus `execute` der
@@ -301,7 +301,7 @@ von `blf-engine` oder `blf-rules` (Ort: die Pläne in `in-progress/`); das betri
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
 [slice-648](../done/slice-648-entzug-im-zweifel.md),
-[slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
+[slice-699](../in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
 [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md),
 [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md) und
 [slice-777](../done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md).

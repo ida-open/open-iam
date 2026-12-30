@@ -156,7 +156,8 @@ gesperrte Stand):
 In den Zellen zum Vergleich ist `s` `DETERMINISTIC`, K1 der ältere, K2 der neuere `MAC`-Schlüssel; der lesende Schritt
 verwendet `exists(s)`, nicht `eq`, sofern die Zelle nichts anderes nennt.
 
-C24 braucht das Auslassen ([slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)) und den
+C24 braucht das Auslassen
+([slice-699](../in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)) und den
 Vergleich ausgerechneter Werte
 ([slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md)); beide
 liegen vor dem Start in `done/` (§4).
@@ -208,7 +209,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md),
 [slice-626](slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) (`attributeIds`),
 [slice-584](slice-584-berechnete-werte-geloeschter-objekte-tilgen.md),
-[slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) und
+[slice-699](../in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) und
 [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md)
 (beide für C24) liegen in `done/`.
 
