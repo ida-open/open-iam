@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 3 · `SPEC-531` Nr. 3 · `SPEC-336` Nr. 1 · `SPEC-357` Nr. 2 · `SPEC-484` · `SPEC-300` Nr. 2 e) · `SPEC-128` —
 gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-776)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
@@ -254,6 +254,16 @@ Zweigdiffs und Arbeitsbäumen von 562, 567, 572, 699, 791, 799 und 816 frei. 567
 791 A betrifft die Kommando-Aufzeichnung und den Schlüsselnachweis. 816 ändert den Embedded-Lauf.
 Die Allowlist, der Logger und der Testaufbau für A sind auf den geprüften Ständen unverändert.
 
+**Anspruch für A.** Nach dem [Planreview](../../../reviews/2026-12-30-slice-776-plan-review-parallel.md)
+und der [Nachschau](../../../reviews/2026-12-30-slice-776-plan-review-parallel-r2.md) ohne offenen Befund
+hat der Planner bei `f6f72f147` die Abschnitte 3 und 4 auf `main` und in den Arbeitsbäumen von
+562, 567, 572, 699, 791, 799 und 816, ihre Zweigdiffs und Arbeitsstände einschließlich neuer Dateien,
+die Prüfkopien und den Prüfbaum von 816 erneut abgeglichen. Die Erweiterung der Schlüsselsuche in
+791 und die Embedded-Prüfungen von 816 lassen alle drei Kotlin-Pfade aus A frei. `Allowlist.kt`,
+`FrameworkLog.kt` und `CatalogFixture.kt` sind unverändert. Die Sensoren teilen sich die Läufe
+allein für ihre eigenen Angaben. Für die spätere Arbeit an Prozesskern und Objektkomponente
+gelten die Nennungssperren mit den Klarstellungen auf `main` in §4 von 699 und 799.
+
 **Sperre bis B.** Neben dem eigenen Plan darf A nur die Dateien aus §3 A ändern, in den beiden
 Sensoren allein die eigenen Angaben im Fall-Commit. Die übrigen Ports, Worker, Kompositionen, die
 Referenzanwendung, gemeinsame Tests und Fixtures, Signaturen, Deskriptoren, Sensorzusammenführung,
@@ -343,8 +353,9 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-model`, die
 Umsetzungen der Driving Ports, `open-iam-provisioning` und die Tests der Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-25, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/uebergebener-befund-ohne-traeger` und
-`BEO-ALL/tragende-stelle-ohne-fall`.
+**Vorgelagert — offene Beobachtungen sichten:** Im [Register](../observations/README.md) sind
+`BEO-ALL/uebergebener-befund-ohne-traeger` und `BEO-ALL/tragende-stelle-ohne-fall` beim Start
+am 2026-12-30 verkörpert. Die [Nachschau](../../../reviews/2026-12-30-slice-776-plan-review-parallel-r2.md)
+ordnet die Befunde den Fällen in §3 zu.
 
 Alle berührten Sub-Areas GF.
