@@ -167,13 +167,27 @@ jedes geschützte Attribut. Für `validate` eines neuen Objekts zusätzlich das 
 pseudonymisierten Attributs vor, den eine Regel vergleicht, brauchen Sie außerdem
 [`pseudonym.query`](pseudonymisierung.md#nach-einem-pseudonymisierten-wert-suchen).
 
-**Schritte (`BusinessLogicRuntime`):**
+In der Referenzanwendung erhalten Sie den lokalen Port über `Basiskomposition.runtime` oder
+`BlfModelComposition.runtime`. Sie können für einen Start der Basiskomposition eine `RuntimeBinding()` vorab
+erzeugen und als `runtime` übergeben. Verwenden Sie für jeden Start eine eigene Bindung. Vor `READY`,
+nach fehlgeschlagenem Start und nach dem Schließen liefert der Port `NOT_INITIALIZED`.
 
-1. `validate` nennt, welche Validierungen eine Änderung abweisen würden.
-2. `evaluate` wertet `DECIDE`- und `REQUEST_ACTION`-Regeln aus, mit `simulate` auf dem Stand mit Ihrer Änderung.
+1. Rufen Sie `validate(context, request)` für ein neues Objekt ohne `objectId` auf. Geben Sie für die Änderung
+   eines gespeicherten Objekts seine Kennung mit. Die Antwort führt die Schemafehler in `schemaViolations`
+   und die Abweisungen der aktiven Validierungen mit Regel und Code in `rejections`. Die Prüfung umfasst
+   die Relationen. Eindeutigkeit prüft erst der Schreibbefehl.
+2. Geben Sie bei `evaluate(context, request)` das Objekt und das Paket an. Ohne `rulePackageVersion` gilt der
+   aktive Stand. Sie können einen früher aktivierten Stand und mit `ruleId` eine einzelne Regel
+   `DECIDE` oder `REQUEST_ACTION` des Typs wählen.
+3. Setzen Sie für eine Vorschau `simulate = true`. Geben Sie die Änderung als `change` mit. Ein Eintrag
+   mit dem Wert `null` entfernt die Eigenschaft. Die Antwort nennt auch Abweisungen der aktiven
+   Validierungen und die lesbaren betroffenen Objekte. Bei einer eingeschränkten Liste gilt
+   `restrictedToReadable = true`.
 
-**Erfolg:** Die Antwort nennt Ergebnis, Paket, Version und `decisionId`; abgewiesene Regeln stehen mit ihrem `code` in
-`rejections`. Nichts wird gespeichert.
+Der Trace nennt Paket, Version, `decisionId`, die zutreffenden Regeln und deren Wirkungen in Paketfolge.
+Die Abfrage ändert kein Objekt und löst keine Folgeaktion aus. Sie erhalten `persisted = false`.
+Für die Gleichheitsabfrage eines vorgegebenen pseudonymisierten Werts und für einen Integritätsfehler
+beim Laden entsteht ein Audit-Ereignis.
 
 **Wenn es scheitert:** `ACCESS_DENIED` (eine ausgewertete Regel liest etwas, das Sie nicht lesen dürfen; Sie erhalten
 dann weder Teilergebnis noch Regelkennung), `OBJECT_NOT_FOUND`, `SCHEMA_VALIDATION_FAILED`,

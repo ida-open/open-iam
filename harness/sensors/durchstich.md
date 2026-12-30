@@ -2,6 +2,10 @@
 
 ## Vertrag
 
+`RuntimeContractPostgresTest` fährt die Szenarien des Laufzeitports mit PostgreSQL vor und nach dem Start.
+`RuntimePostgresTest` prüft Validierung und Simulation, gelesene Eigenschaften und Pfade, Gleichheitsabfragen,
+Integritätsfehler beim Laden sowie die unveränderten Objekte, Aufträge und Outbox.
+
 `ValidierungDurchstichTest` vergleicht die ausgewerteten Stände am Objektbefehl eines Principals und eines
 Prozesses. Mehrere betroffene Objekte und eine ruhende Beziehung ergeben einen Eintrag der Vorschau.
 

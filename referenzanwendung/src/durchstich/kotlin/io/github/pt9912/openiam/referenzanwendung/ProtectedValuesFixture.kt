@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.PolicyPort
+import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymKeyState
 import io.github.pt9912.openiam.blf.api.PseudonymizationMode
@@ -106,10 +107,11 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
     fun replica(
         provider: PseudonymKeyProvider, interval: Duration = PseudonymKeyWork.PSEUDONYM_KEY_CHECK_INTERVAL,
         policy: PolicyPort? = null, batchSize: Int = 500, destination: String = url, notice: RestoreNotice? = null,
+        execution: ProcessExecution? = null,
     ) = Basiskomposition(
         { DriverManager.getConnection(destination.substringBefore('?'), RUNTIME_ROLE, "") },
         customPolicy = policy, archiveObservability = events, engineObservability = events,
-        restore = notice, auditKeys = notice?.let { FixturePublicAuditKeys() },
+        processExecution = execution, restore = notice, auditKeys = notice?.let { FixturePublicAuditKeys() },
         grants = GRANTS, registry = registry, clock = Clock { now.also { clockReads.incrementAndGet() } },
         identityLookupKeys = ReferenzStartarchiv.keys,
         identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
@@ -404,11 +406,18 @@ private object ProtectedProbeTypes : TypeModuleProvider {
     override val types = listOf(ProtectedProbe::class.java)
 }
 
+private enum class ProbeStatus { OPEN, CLOSED }
+
 @ObjectType(ProtectedValuesFixture.TYPE)
 @Relation(id = ProtectedValuesFixture.LINK, target = ProtectedValuesFixture.TYPE, min = 0, max = 1)
 private data class ProtectedProbe(
     @Indexed val name: String,
     @Calculated val label: String?,
+    val code: String?,
+    val uid: UUID?,
+    val status: ProbeStatus?,
+    val numbers: List<Long>?,
+    @Decimal(precision = 8, scale = 2) val amounts: List<BigDecimal>?,
     @Indexed val level: Long?,
     @Indexed val flag: Boolean?,
     @Indexed val date: LocalDate?,
