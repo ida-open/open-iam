@@ -117,7 +117,7 @@ internal class RuntimeBoundaryTest : RuleRuntimeFixture() {
         link("readers", first, peer, 1)
         failure = { q -> PolicyDecision(PolicyDecision.Outcome.HIDE).takeIf { q.resource.attributeId == "code" } }
         checkBoth(ErrorCode.ACCESS_DENIED)
-        val other = seed("article", 3, "code" to TypedValue.Text("x"))
+        val other = seed("article", 3, "code" to TypedValue.Text("other"))
         link("readers", first, other, 2)
         for (blocked in listOf(peer.id, other.id)) {
             failure = { q -> PolicyDecision(PolicyDecision.Outcome.DENY).takeIf {

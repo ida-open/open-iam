@@ -3,7 +3,8 @@
 Das Testkit prüft die Engine mit den Speicherports aus `EngineWorld` auf Schema, Leserechte und Regelbefunde.
 Die Simulation prüft Rechte vor Altwertvergleich und Eingabebudget, die Stellenzahl berechneter Dezimalwerte
 und die Wirkung unbestimmter Zwischenergebnisse bei ruhenden Beziehungen.
-Auch über der Schritt- und Tiefengrenze verlangt die Laufzeit Leserechte an allen Pfadzielen. Die Fälle prüfen
+Auch über der Schritt- und Tiefengrenze verlangt die Laufzeit Leserechte an allen Pfadzielen.
+Die Ziele haben verschiedene eindeutige Codes. Die Fälle prüfen
 den gemeldeten Grenznamen mit Berechtigung und das Audit der abgewiesenen Gleichheitsabfragen.
 Ein lokaler Verbraucher simuliert die Zuweisung einer Redaktionsrolle und prüft Version, Abhängigkeit und Folgeaktion.
 Die Laufzeitfälle prüfen die Abweisung einer unbekannten oder für `evaluate` ungeeigneten Regelkennung.
