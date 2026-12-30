@@ -185,7 +185,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 namentlich [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),
 [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md),
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
-[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), [slice-648](slice-648-entzug-im-zweifel.md),
+[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), [slice-648](../next/slice-648-entzug-im-zweifel.md),
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
 [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) und
 [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md). Das

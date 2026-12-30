@@ -292,7 +292,7 @@ Datei dieses Slice.
 
 **Bindung nach außen:** Dieser Slice geht den übrigen Slices an `ProcessKernel.kt` voraus:
 [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
-[slice-648](../open/slice-648-entzug-im-zweifel.md),
+[slice-648](../next/slice-648-entzug-im-zweifel.md),
 [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
 [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
 [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md).
