@@ -140,7 +140,8 @@ die ganze Installation.
    Geben Sie beides an, müssen Schalter und Verweis übereinstimmen.
 2. Binden Sie keinen Ablage-Port und keine `ArchiveDatabaseConfiguration`. Übergeben Sie Ihre `INSTALLATION_ID`
    ausdrücklich als `installationId`. Der Vorgabewert der Referenzanwendung für den aktiven Betrieb greift bei
-   Abschaltung nicht. Verwenden Sie beim Wiederanschluss dieselbe Kennung.
+   Abschaltung nicht. Verwenden Sie beim Wiederanschluss und bei jedem weiteren Start dieselbe
+   Kennung.
 3. Initialisieren Sie.
 
 **Erfolg:** Der Bericht nennt `archive = DISABLED` mit Begründung; jede Initialisierung meldet außerdem einen
@@ -179,7 +180,7 @@ währenddessen gelöschten Mandanten bleiben in der Ablage; entfernen Sie sie se
 | Fehlerkennung | Ursache |
 |---|---|
 | `PORT_NOT_CONFIGURED` | Im aktiven Profil fehlt ein erforderlicher Ablage-Port |
-| `INSTALLATION_CONFIGURATION_INVALID` | Bei der Abschaltung fehlt die Installationskennung, ist ungültig oder weicht von der vorhandenen Kette ab |
+| `INSTALLATION_CONFIGURATION_INVALID` | Die Kennung ist ungültig, weicht von der vorhandenen Kette ab oder fehlt bei der Abschaltung |
 | `ARCHIVE_CONFIGURATION_INVALID` | Angabe fehlt oder ist ungültig, Tabelle fehlt oder ist nicht lesbar, oder die Datenbank ist die Datenhaltung. Mit `tenantId` und einer Kategorie in `parameter`: Ein Vermerk der Ablage ist ungültig oder widerspricht dem Bestand |
 | `ARCHIVE_UNAVAILABLE` | Datenbank nicht erreichbar oder beim Anwenden nicht lesbar |
 | `TRANSPORT_NOT_SECURED` | Verbindung nicht absicherbar |
@@ -194,7 +195,9 @@ getrennt zurückholen.
 1. Stellen Sie die Datenhaltung aus der Sicherung wieder her, **nicht** die Ablage. Enthält die Sicherung noch
    keinen Bestandsnachweis der Tabellen,
    [übernehmen Sie ihn](#installierte-objekt--und-relationstabellen-übernehmen), bevor Sie eine Instanz starten.
-2. Stellen Sie sicher, dass die Ablage lesbar ist. Ohne sie bedient das Framework nichts.
+2. Bei aktiver Ablage muss die Instanz sie vor dem ersten Zugriff lesen können. Haben Sie die Ablage
+   [ausdrücklich abgeschaltet](#ohne-ablage-betreiben), prüfen Sie selbst, welche Löschungen und Sperren
+   Sie nach dem Restore erneut durchsetzen müssen.
 3. Halten Sie je Mandant und für die Installation die letzte bekannte Nummer des Audit-Prüfpunkts bereit (Metrik
    `blf.audit.checkpoint` oder Logeintrag); damit wird die Lücke genau ausgewiesen. Ohne sie wählt das Framework die
    neue Nummer aus `restoredAt` so hoch, dass die Lücke alle verlorenen Nummern umfasst; nennen Sie dann bei jeder
@@ -290,9 +293,11 @@ Validierung verletzen; prüfen Sie die im Audit entfernten Beziehungen.
 
 ### Ohne die Restore-Angabe
 
-**Ohne die Restore-Angabe** erkennt das Framework einen Restore nicht. Es wendet die Ablage dennoch an, aber:
+**Ohne die Restore-Angabe** erkennt das Framework einen Restore nicht. Eine aktive Ablage wendet es dennoch an.
+Bei [abgeschalteter Ablage](#ohne-ablage-betreiben) entfällt dieser Schutz. Die fehlende Restore-Angabe wirkt sich
+in beiden Betriebsarten auf Audit und offene Vorgänge aus.
 
-- es weist keine Lücke im Audit aus,
+- Das Framework weist keine Lücke im Audit aus,
 - offene Öffnungen des Startzustands wirken bis zu ihrem Ende, auch inzwischen geschlossene,
 - offene Anforderungen, Läufe, Zuordnungen und Bindungen des Sicherungsstands bleiben bestehen,
 - vorgelegte Starts von Rezertifizierungskampagnen bleiben offen, und **Kampagnen mit automatischem Entzug und

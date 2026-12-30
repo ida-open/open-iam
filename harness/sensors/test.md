@@ -1027,7 +1027,9 @@ Die Installationsprüfung meldet Audit-Daten ohne Mandantensatz und verwirft bei
 
 ## Ablage beim Start
 
-Die Engine prüft Richtlinie und Konfiguration. Die Komposition prüft Portpflicht, Installationskennung,
-Zustandswechsel, Rückstand ohne Transport und den Lesefehler nach dem Wiedereinschalten. Im Speicher stehen die
+Die Engine prüft Länge und Zeichen der Entscheidungsreferenz für Richtlinie und Konfiguration getrennt.
+Die Komposition prüft Portpflicht, Zustandswechsel, Rückstand ohne Transport und den Lesefehler nach dem
+Wiedereinschalten. Eine fremde Installationskennung scheitert bei vorhandener Abschaltzeile, nach einem Lesefehler
+ohne diese Zeile und nach erfolgreichem Wiederanschluss. Im Speicher stehen die
 Restore-Schritte und der Abbruch beim Schreiben des Zustands oder des Installationsereignisses unter Test.
 Das Testkit prüft die Begründung der Abschaltung im Lebenszyklusvertrag mit eingespielten Verletzungen.

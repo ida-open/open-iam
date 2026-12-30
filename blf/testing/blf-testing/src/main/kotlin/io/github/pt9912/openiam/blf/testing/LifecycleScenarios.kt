@@ -204,7 +204,9 @@ object LifecycleScenarios {
     private fun LifecycleSubject.checksConfiguration(configuration: LifecycleConfigurationFixture) {
         for (invalid in listOf(null, "", "x".repeat(129), "mit Abstand", "ä")) {
             configuration.configureArchive(enabled = false, justification = invalid)
-            expectConfigurationFailure(initial, ErrorCode.ARCHIVE_CONFIGURATION_INVALID, "archive.disabledJustification")
+            expectConfigurationFailure(
+                initial, ErrorCode.ARCHIVE_CONFIGURATION_INVALID, "archive.disabledJustification",
+            )
         }
         configuration.configureArchive(enabled = true, justification = "x")
         expectConfigurationFailure(initial, ErrorCode.ARCHIVE_CONFIGURATION_INVALID, "archive.disabledJustification")

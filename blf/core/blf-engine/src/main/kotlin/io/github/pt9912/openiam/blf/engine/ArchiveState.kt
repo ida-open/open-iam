@@ -59,8 +59,8 @@ class ArchiveState(
     }
 
     private fun enable(tx: Transaction, row: Record?): ArchiveReport.Enabled {
+        requireInstallationBinding(tx)
         if (row != null) {
-            requireInstallationBinding(tx)
             if (!records.delete(tx, null, TABLE, KEY, row)) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         }
         return ArchiveReport.Enabled(reenabled = row != null)

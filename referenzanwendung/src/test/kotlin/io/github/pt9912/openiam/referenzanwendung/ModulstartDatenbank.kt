@@ -67,6 +67,8 @@ internal class ModulstartDatenbank {
     }
 
     private fun query(sql: String, parameter: Any?, pending: Set<String>): ResultSet = when {
+        sql == "SELECT sequence, audit_id, event_hash, installation_id, root_hash " +
+            "FROM blf_installation_audit_head WHERE singleton = TRUE" -> row(null)
         sql == "SELECT manifest, digest FROM $REPLAY WHERE singleton" -> row(installed[REPLAY])
         sql == "SELECT manifest, stand, digest FROM $ORIGIN" -> row(installed[ORIGIN])
         sql.startsWith("SELECT ") && sql.endsWith(" FROM blf_tenant ORDER BY convert_to(tenant_id, 'UTF8')") ->

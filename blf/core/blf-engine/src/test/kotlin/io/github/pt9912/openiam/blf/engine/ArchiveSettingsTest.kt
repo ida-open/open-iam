@@ -52,15 +52,20 @@ class ArchiveSettingsTest {
         }
     }
 
-    /** @spec SPEC-411 Nr. 10 a) · Länge und Zeichen der Entscheidungsreferenz */
+    /** @spec SPEC-411 Nr. 10 a) · Länge und Zeichen der Referenz in Konfiguration und Code */
     @Test
     fun `die Referenz ist weder Freitext noch ein leerer oder zu langer Verweis`() {
         val alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:/-"
         for (reason in listOf("x", alphabet, reference.repeat(16))) {
-            val settings = ArchiveSettings(mapOf(flag to "true", key to reason), null)
-            assertEquals(reason, settings.validate("Werk", false, false, false)?.justification)
+            val configured = ArchiveSettings(mapOf(flag to "true", key to reason), null)
+            val policy = ArchiveSettings(emptyMap(), ArchivePolicy(true, reason))
+            for (settings in listOf(configured, policy)) {
+                assertEquals(reason, settings.validate("Werk", false, false, false)?.justification)
+            }
         }
         for (invalid in listOf(null, "", "x".repeat(129), " ", "ä", "a\nb", "a+b", "a ")) {
+            val configured = if (invalid == null) mapOf(flag to "true") else mapOf(flag to "true", key to invalid)
+            reject(key, ArchiveSettings(configured, null))
             reject(key, ArchiveSettings(emptyMap(), ArchivePolicy(true, invalid)))
         }
     }

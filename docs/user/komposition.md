@@ -63,8 +63,9 @@ flowchart LR
 JVM-Prozess; Broker und Workflow-Server brauchen Sie nicht.
 
 **Voraussetzungen:** eine [unterstützte Java-Version](#nachschlagen-java--und-kotlin-versionen), eine
-PostgreSQL-Datenhaltung und eine **zweite, getrennte** Datenbank für die Ablage, eine Schlüsselverwaltung und ein
-Identity Provider mit OIDC.
+PostgreSQL-Datenhaltung, eine Schlüsselverwaltung und ein Identity Provider mit OIDC. Für dieses Beispiel mit
+aktiver Ablage brauchen Sie außerdem eine **zweite, getrennte** Datenbank. Die Betriebsanleitung erklärt, wann
+Sie die [Ablage ausdrücklich abschalten](betrieb-restore.md#ohne-ablage-betreiben) können.
 
 **Schritte:**
 
@@ -194,8 +195,9 @@ installiertes Modul, das jetzt fehlt, scheitert der Start mit `PORT_NOT_CONFIGUR
    [ihre Verträge](eigenen-adapter-schreiben.md#nachschlagen-besonderheiten-je-port) selbst um.
 2. Ergänzen Sie die [Zielkonfiguration](#zielsysteme-in-die-komposition-aufnehmen) und, bei Prozessen, deren
    [Ereignistypen und Activities](#prozesse-ausführen).
-3. [Richten Sie die Ablage ein](betrieb-restore.md#ablage-außerhalb-der-datenhaltung-einrichten) und, wenn Sie einen
-   Messaging-Adapter binden, [den Broker](betrieb-messaging.md#dauerhaftigkeit-im-messaging-broker).
+3. [Richten Sie die Ablage ein](betrieb-restore.md#ablage-außerhalb-der-datenhaltung-einrichten) oder
+   [schalten Sie sie ausdrücklich ab](betrieb-restore.md#ohne-ablage-betreiben). Binden Sie einen Messaging-Adapter,
+   richten Sie auch [den Broker](betrieb-messaging.md#dauerhaftigkeit-im-messaging-broker) ein.
 4. [Sichern Sie die Auslöser des Betreibers ab](betrieb-restore.md#auslöser-des-betreibers-absichern) und planen Sie
    den regelmäßigen Aufruf des
    [Aufbewahrungsverfahrens](betrieb-audit.md#das-aufbewahrungsverfahren-ausführen) ein; das Framework plant keinen
@@ -374,7 +376,7 @@ Arbeit zu warten.
 | Zielsystem, führende Quelle, Aussteller oder Telemetrie fällt aus | Nicht geprüft; der Fehler zeigt sich am Auftrag oder Aufruf |
 | Datenbankschema passt nicht zu den Typen | Nicht geprüft |
 | Befund der Audit-Prüfung nach einem Restore | Kein Fehler; werten Sie ihn selbst aus |
-| Ablage nicht erreichbar | Eine neu gestartete Instanz bedient nichts: Jede Initialisierung wendet die Ablage an, weil sie einen Restore nicht selbst erkennt |
+| Ablage nicht erreichbar | Bei aktiver Ablage scheitert die Initialisierung. Eine ausdrücklich abgeschaltete Ablage wendet die Instanz beim Start nicht an |
 | Erneuter Aufruf nach `READY` | Liefert den ersten Bericht ohne Wirkung |
 | Mehrere Instanzen | Dürfen gleichzeitig initialisieren; jede nimmt offene Aufträge wieder auf |
 

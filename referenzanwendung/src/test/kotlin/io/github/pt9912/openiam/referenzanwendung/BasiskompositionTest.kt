@@ -911,7 +911,7 @@ class BasiskompositionTest {
 
 class ArchivbetriebTest {
     /**
-     * @spec SPEC-411 Nr. 10 b) bis e) · wiederholte Meldung, anderer Verweis, Rückstand und Wiederanschluss
+     * @spec SPEC-411 Nr. 10 b) bis d) · wiederholte Meldung, anderer Verweis und Rückstand
      * @spec SPEC-352 Nr. 6 · Ereignisse der Installation
      * @spec SPEC-123 · archiveChange
      * @spec SPEC-422 · keine Altersmetrik bei abgeschalteter Ablage
@@ -968,6 +968,7 @@ class ArchivbetriebTest {
      * @spec SPEC-354 · abweichende Kennung lässt den Zustand stehen
      * @spec SPEC-411 Nr. 10 e) · Warnung und Entfernen genau einmal vor dem Anwenden
      * @spec SPEC-428 Nr. 3 e), f) und Nr. 4 · Lesefehler lässt den Rückstand erhalten
+     * @spec SPEC-354 · Kennung vor dem Wiederanschluss und nach dem Lesefehler
      */
     @Test
     fun `Lesefehler nach dem Wiedereinschalten verschiebt allein Anwenden und Transport`() {
@@ -981,9 +982,7 @@ class ArchivbetriebTest {
                     .recordDeletion(tx, tenant, pending)
             }
         }
-        val mismatch = assertThrows<InitializationFailed> { installation.start(installationId = "Andere").close() }
-        assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, mismatch.code)
-        assertEquals("INSTALLATION_ID", mismatch.parameter)
+        rejectOtherInstallation(installation)
         assertEquals(1, installation.database.rows("blf_installation_archive_state").size)
         val observer = ArchiveSignals { error("Kein Transport bei gescheitertem Anwenden") }
         val logs = observer.logs
@@ -993,6 +992,7 @@ class ArchivbetriebTest {
         assertEquals(ErrorCode.ARCHIVE_UNAVAILABLE, failure.code)
         assertEquals(LogLevel.WARN, logs.single().level)
         assertTrue(installation.database.rows("blf_installation_archive_state").isEmpty())
+        rejectOtherInstallation(installation)
         assertEquals(false, installation.database.rows("blf_deletion_log").single()["archived"])
         assertFalse(Thread.getAllStackTraces().keys.any { it.name == "archive-delivery" && it.isAlive })
         val next = ArchiveSignals { assertTrue(installation.database.rows("obj_identity").isEmpty()) }
@@ -1006,6 +1006,23 @@ class ArchivbetriebTest {
             assertEquals(0, next.logs.count { it.level == LogLevel.WARN })
             assertEquals(1, installation.database.rows("blf_installation_audit_event").size)
         }
+    }
+
+    /** @spec SPEC-354 · die Kette bindet die Kennung auch nach erfolgreichem Wiederanschluss */
+    @Test
+    fun `die Installation bleibt nach dem Wiederanschluss an die Kennung ihrer Kette gebunden`() {
+        val installation = Bestandsinstallation()
+        installation.disabled(MemoryObservability(null), ArchivePolicy(true, "CHG"), emptyMap()).close()
+        installation.start(installationId = "Werk").use { assertEquals(ArchiveReport.Enabled(true), it.archive) }
+        assertTrue(installation.database.rows("blf_installation_archive_state").isEmpty())
+        rejectOtherInstallation(installation)
+        installation.start(installationId = "Werk").use { assertEquals(ArchiveReport.Enabled(false), it.archive) }
+    }
+
+    private fun rejectOtherInstallation(installation: Bestandsinstallation) {
+        val mismatch = assertThrows<InitializationFailed> { installation.start(installationId = "Andere").close() }
+        assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, mismatch.code)
+        assertEquals("INSTALLATION_ID", mismatch.parameter)
     }
 
     private class ArchiveSignals(
