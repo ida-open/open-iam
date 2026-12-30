@@ -38,6 +38,8 @@ desselben Ergebnisses und der Beitrag mehrerer Eingänge einer offenen Bedingung
 Der Fall einer Regel allein auf O prüft den jüngsten Urheber ohne eigenen Eintrag. In der Engine prüft
 `ProcessStepReadCausesTest` die direkte Lesung und den Relationspfad vor und nach der offenen Position.
 Bei Verzweigungen hinter dem Befehl zählt `ProcessRevocationTest` die Übernahme der Kantenmengen vor dem Befehl.
+Bei der Auswahl selbst begrenzen die Fälle die Zugriffe auf den Schritt hinter den Zusammenläufen.
+Das gilt bei einer bestätigten Schreibung oder Meldung und bei widersprüchlichen Verzweigungen.
 Auch nach einer abgewiesenen Vergabe wird kein Schreibbefehl im Zweifel
 vorbereitet, selbst wenn er keinen Urheber betrifft. Die Auditfälle prüfen den Grund `REVOKED_IN_DOUBT`
 und die unveränderte Prüfsumme einer bestehenden Auswahl. Bei einem nur auf einem Weg vorhandenen Ergebnis

@@ -229,7 +229,8 @@ internal class ProcessStandwahl(
         val blocked = returnLimited(current, definition, ground.gelaufen, n, versions)
         val onlyRevocations = (affected || blocked) && (n.values == null || step.commandType !in REVOCATIONS)
         val revocations = paths.possibleRevocations(n).map { originalCandidate(tx, current, bound, ground, it) }
-        if (onlyRevocations && !revocations.iterator().hasNext()) {
+            .iterator()
+        if (onlyRevocations && !revocations.hasNext()) {
             throw ProvenanceMissing(
                 "offene Position", versions.locked.version,
                 if (affected) ground.trigger() else null,
@@ -241,7 +242,7 @@ internal class ProcessStandwahl(
             o, subject, paths)
         return Wahl(n, null, Grund.FOREIGN_CHANGE, ground.gelaufen, versions.event.version,
             versions.locked.version, null, recording, if (affected) ground.trigger() else null,
-            revocations, onlyRevocations, affected)
+            revocations.asSequence(), onlyRevocations, affected)
     }
 
     /** Grund der Wahl nach c); `null` bei gleichem Weg und gleichen Feldern. */

@@ -537,6 +537,62 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
         assertEquals(prefix.size, scans)
     }
 
+    private fun afterJoins(effect: String?) {
+        val chain = (1..6).flatMap { i ->
+            val to = if (i < 6) "test${i + 1}" else if (effect == null) "zweite" else "wirkung"
+            listOf(rule("test$i"), branch("test$i", "links$i", "rechts$i", "wahl$i"),
+                rule("links$i", to), rule("rechts$i", to))
+        }
+        val tail = if (effect != null) listOf(effect, rule("zweite"), branch("zweite", "entzug", "behalten"))
+        else listOf(rule("zweite"), branch("zweite", "nochmal", "behalten"),
+            branch("zweite", "halt", "entzug", "nochmal"))
+        steps = process(*(chain + tail).toTypedArray(), end, keep)
+        conditions = ((1..6).map { "test$it" } + "zweite").associateWith { equal("label", "3") }
+        val id = first("label" to "0", "marke" to "0")
+        val current = instance(id).copy(currentStep = "behalten")
+        val tx = object : Transaction { override val scope = TransactionScope.Tenant(tenant) }
+        val locked = CandidateSubject(latest(), 1, evaluatedAttributes = emptySet())
+        val history = ProcessVersionHistory(versions, latest(), latest(), id, emptySet()) { emptySet() }
+        val selector = ProcessStandwahl({ _, _, _, _ -> latest() }, provenanceStore, candidates, commandLedger) {
+            _, _, _ -> null
+        }
+        val n = CheckedProcessCandidate.locked(tx, current, "behalten",
+            selector.candidate(tx, current, definition, Candidate.N, locked, 1), history)
+        val values = object : Map<String, ObjectValue> by latest().properties {
+            override fun get(key: String) = if (key == "label") throw OpenRead(key) else latest().properties[key]
+        }
+        val o = locked.copy(instance = latest().copy(properties = values))
+        val observed = if (effect == null) "zweite" else "wirkung"
+        var inspections = 0
+        val counted = definition.copy(steps = object : AbstractList<Step>() {
+            override val size get() = definition.steps.size
+            override fun get(index: Int) = definition.steps[index].also { if (it.stepId == observed) inspections++ }
+        })
+        val routes = OpenRoutes(counted, current, n.path, o, setOf("label"), emptyMap()) { step, results ->
+            evaluateCandidateWithCauses(candidates, tx, definition, current, step, o, results)
+        }
+        routes.search()
+        inspections = 0
+        val chosen = routes.possibleRevocations(n).toList()
+        if (effect == null) assertTrue(chosen.isEmpty())
+        else assertEquals(n.path.dropLast(1) + "entzug", chosen.single().path)
+        assertTrue(inspections <= 1, "$observed bei der Auswahl $inspections-mal aufgesucht")
+    }
+
+    /** @spec SPEC-401 Nr. 4 a) (5) Z16 b) Nach den Zusammenläufen ist die Schreibung auf dem letzten Weg bestätigt. */
+    @Test
+    fun `die Auswahl nach den Zusammenlaeufen besucht die Schreibung hoechstens einmal`() =
+        afterJoins(update("wirkung", "marke" to lit("0")))
+
+    /** @spec SPEC-401 Nr. 4 a) (5) Z16 b) Nach den Zusammenläufen ist die Meldung auf dem letzten Weg bestätigt. */
+    @Test
+    fun `die Auswahl nach den Zusammenlaeufen besucht die Meldung hoechstens einmal`() =
+        afterJoins(emit.replace("melden", "wirkung").replace("entzug", "zweite"))
+
+    /** @spec SPEC-401 Nr. 4 a) (5) Z16 b) Dem Zusammenlauf folgt eine widersprüchliche Verzweigung. */
+    @Test
+    fun `die Auswahl prueft den Widerspruch hinter den Zusammenlaeufen hoechstens einmal`() = afterJoins(null)
+
     private companion object {
         const val END = "END_ASSIGNMENT"
         const val DELETE = "DELETE_RELATION"

@@ -101,7 +101,7 @@ Auswertung. Satz für `SPEC-043` f), am Ende:
 | `SPEC-460` Nr. 11 | G4, G5 |
 | `SPEC-388` Nr. 1 d) zu `EVALUATION_TIMEOUT` | T4 |
 | SEC-05 (a) bis (f), Basiskomposition | S1 bis S6; weitere Komposition: Ausnahme, slice-512 |
-| `BusinessLogicRuntime.evaluate` | Ausnahme: [slice-304](../plan/planning/open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) übernimmt die Einstellungen |
+| `BusinessLogicRuntime.evaluate` | Ausnahme: [slice-304](../plan/planning/in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) übernimmt die Einstellungen |
 
 ## Wortlaute für den Plan
 
@@ -114,7 +114,7 @@ Auswertung. Satz für `SPEC-043` f), am Ende:
 **§1, nicht in diesem Slice:**
 
 > - `BusinessLogicRuntime.evaluate` und `validate` — sie gibt es noch nicht;
->   [slice-304](../plan/planning/open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) übernimmt die
+>   [slice-304](../plan/planning/in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) übernimmt die
 >   Einstellungen beim Bau.
 > - Verhalten der Worker nach `java.lang.Error` — es trägt
 >   [slice-567](../plan/planning/open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).

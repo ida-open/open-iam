@@ -36,7 +36,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Runtime findet lesbare Objekte nach einem gewöhnlichen oder pseudonymisierten Attribut
 unter der vorgeschriebenen Prüfreihenfolge und mit lesebezogener Seitenbildung.
 
-**Gegenstandsübernahme:** [Slice 304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) enthält diesen
+**Gegenstandsübernahme:** [Slice 304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
+enthält diesen
 vollständigen Liefergegenstand und sämtliche
 zugehörigen Nachweise als Teil des gemeinsamen produktiven Runtime-Ports und trägt dessen Produktabnahme.
 Die ursprünglichen Lieferpunkte bleiben hier als Herkunft der Übernahme erhalten. Der gemeinsame Plan ist am
@@ -148,7 +149,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Gegenstand:** übernommen von [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
+- **Gegenstand:** übernommen von [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
   — der gemeinsam nachgeprüfte Runtime-Plan bindet alle vier Methoden des bestehenden Ports. Der vollständige
   Suchpfad einschließlich E2E-039, SEC-29, lesebezogener Seiten und bestätigtem Pseudonymaudit steht in dessen §2.
   Der [Nachschaubericht](../../../reviews/2026-12-21-wave-004-runtime-strang-302-305-umplanung-nachschau.md)
@@ -162,7 +163,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Beobachtungs-Register:**
   [Beleg](../observations/BEO-ALL/trigger-nennt-slice-der-ihn-nicht-traegt/evidence/slice-305.md)
   zur Zuordnung der Runtime-Bindung. Ausgang: die Planungslücke ist geschlossen, die fachliche Lieferung in 304 offen.
-- **Folge-Slices:** [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
+- **Folge-Slices:** [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
 - **Risiken aus §6:** Beide entfallen als eigene Risiken dieses Slice und stehen in 304 §6 bis zu deren Produktabnahme.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung

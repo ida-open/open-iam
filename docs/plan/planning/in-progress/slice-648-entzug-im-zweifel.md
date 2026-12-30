@@ -110,6 +110,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`, die Suche nach möglichen Befehlen aus [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | update | zweiter Ausgang |
 | `ProcessWegwechsel.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `OpenRoutes.kt`, `OpenRevocations.kt` (`blf-process`) | update | Weg zum Warteschritt, Ausführung, Grund |
+| `RouteConditions.kt` (`blf-process`) | neu | Z16 b), Bedingungen aller Wege beim Zusammenlauf und erste passende Wahl |
 | `ProcessFieldEvidence.kt` (`blf-process`) | update | Beleg `NOT_EVALUATED` (Z2) |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditProcessSelection.kt`, `tools/repo/ports/signaturstand.txt` | update | neuer Grund |
 | `ProcessReadCauses.kt` (`blf-api`), `ProcessStepEvaluation.kt`, `Evaluator.kt` (`blf-engine`) | update | Z8, neueste Träger auch bei offener Bedingung im selben Aufruf |
@@ -122,7 +123,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Abgleich vor Code (2026-12-30).** `OpenRoutes.search` aus slice-641 führt beide Wege auch über
 `EMIT_EVENT` für die Betroffenheit. Für den Entzug hält die Suche jede Kantenmenge einmal fest.
-Der erste mögliche Weg je Ziel folgt der Reihenfolge `then`, `otherwise` mit gemeinsamem Anfang auf dem Stapel.
+Die Kanten tragen die möglichen Belegungen der offenen Verzweigungen in einem reduzierten geordneten
+binären Entscheidungsdiagramm. Für jedes Ziel gilt die erste Belegung in der Reihenfolge `then`, `otherwise`.
 Die festgestellten Regelresultate und der gelaufene Anfang binden den Weg vor jeder bestätigten Wirkung.
 `ProcessCommandStep.candidate` bindet die Vorbereitung an Schritt und Transaktion. Die
 Vorrangprüfung für N bleibt vor dem Entzug. Z15 hat deshalb einen gesperrten oder abgewiesenen N-Zweig.
@@ -164,7 +166,11 @@ offenen Eingabe die übrigen Positionen. Dieselbe Auswertung meldet die Urheber 
 am internen Abbruch. Z8 prüft in der Engine die direkte Lesung und die Kantenmenge samt Pfadziel vor
 oder nach der offenen Position. Z16 b) zählt in einer kurzen Reihe von Zusammenläufen die Übernahme der
 Kantenmengen. Wiederholte Abfragen hinter dem nächsten Befehl erzeugen davor keine weiteren Wege im Speicher.
-Gegenproben lassen die Träger weg oder übernehmen dieselbe Kantenmenge mehrfach.
+Nach den Zusammenläufen prüft Z16 b) die Auswahl selbst vor bereits bestätigter Schreibung oder Meldung,
+auf dem jeweils letzten möglichen Weg. Eine widersprüchliche Verzweigung lässt kein Ziel übrig. Die Auswahl
+greift dabei höchstens einmal auf den beobachteten Eintrag der Schrittliste zu. Die Prüfung auf ein erstes
+Ziel und die Vorbereitung verwenden denselben Iterator. Gegenproben lassen die Träger weg, übernehmen dieselbe
+Kantenmenge mehrfach oder durchsuchen den Schritt nach dem Zusammenlauf wiederholt.
 
 **Z2 am folgenden Schreibschritt.** Die offene Position stammt aus der Kopie über das gelöschte Pfadziel
 (`SPEC-401` Nr. 4 a) (5)). Beim Wegwechsel und beim Entzug fehlt dem Resultat die Entscheidung. Am folgenden

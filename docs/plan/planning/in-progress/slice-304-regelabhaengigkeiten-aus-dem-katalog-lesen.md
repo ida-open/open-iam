@@ -25,15 +25,15 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-025` · `SPEC-029` · `SPEC-033` · `SPEC-041` i) · `SPEC-042` h) · `SPEC-238` Nr. 1 b)
 und c) · `SPEC-456` Nr. 1 bis Nr. 6 · `SPEC-460` · `SPEC-461` Nr. 3 und Nr. 5 · `SPEC-466` (`REG-E2E-012`) · `SPEC-085`
-(`E2E-019`, `E2E-039`) · `SPEC-057` (`SEC-79`) — im Slice nicht geändert; der Text zu `SPEC-025` und `SPEC-456` Nr. 3
-geht vorher auf `main` (§4). Träger der Lastenheft-Positionen in §2 nach
+(`E2E-019`, `E2E-039`) · `SPEC-057` (`SEC-79`) · `SPEC-542` Anm. 10 Nr. 6 und 7 — gelesen, nicht geändert.
+Träger der Lastenheft-Positionen in §2 nach
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md), von
 `SPEC-025`, `SPEC-029` und `SPEC-033` nach
 [slice-491](../done/wave-015-restabdeckung/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md)
 und von `SPEC-456` nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-304)
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-09; neu geschnitten am 2026-12-25.
 
@@ -60,13 +60,15 @@ vor.
 - Nicht `findByAttribute` und nicht der Gegenstand von
   [slice-305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md) —
   [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md); hier wird die Komponente gebunden.
-- Nicht `E2E-020` und nicht `E2E-010` — [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)
+- Nicht `E2E-020` und nicht `E2E-010` —
+  [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)
   und, für die Gleichheitsauswahl, [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md).
 - Nicht die Einstellung der Grenzen einer Auswertung —
   [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
 - Nicht `processBasis` und nicht die gespeicherte Entscheidung (`SPEC-456` Nr. 5 a)): Sie entstehen im Prozess,
   [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
-- Nicht die weitere Komposition — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+- Nicht die weitere Komposition —
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
 ## 2. Definition of Done
 
@@ -80,7 +82,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Prüfung:** `validate` liefert Schema- und Regelbefunde nach `SPEC-456` Nr. 2, ohne zu schreiben (E1 bis E4, E9,
       E11, V1, V4).
 - [ ] **Auswertung und Simulation:** `evaluate` liefert Trace, Wirkungen und betroffene Objekte, ohne zu schreiben und
-      ohne Aussage über nicht lesbare Werte (E5 bis E10, V2 bis V6, P1 bis P4).
+      ohne Aussage über nicht lesbare Werte (E5 bis E10, E12, V2 bis V6, P1 bis P4).
 - [ ] **Bindung:** `BusinessLogicRuntime` antwortet in der Basiskomposition mit allen vier Operationen, und
       `RuntimeScenarios.run` besteht ganz gegen sie mit PostgreSQL (L1, N1, B1).
 
@@ -92,8 +94,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Der Diff ändert `referenzanwendung/`: Die Closure fährt alle E2E-Targets nacheinander auf dem Stand für `main`;
-      §7 nennt je Target Exit und Commit (`SPEC-542` Anm. 10 Nr. 6 b)).
+- [ ] Wegen der Portbindung in `referenzanwendung/` fährt der Implementer vor dem Review zusätzlich
+      `make e2e-embedded`. Die Closure fährt alle bestehenden E2E-Targets nacheinander auf dem Stand für `main`
+      (`SPEC-542` Anm. 10 Nr. 6 b) und 7). §7 nennt je Target Exit, Commit, Rechnerprofil, Limits, gleichzeitig
+      laufende Targets, Wartezeit und Laufzeit.
 - [ ] Die Positionen
 [LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
       Happy,
@@ -163,7 +167,7 @@ Aussagen-Berührung steht hier gar nicht.
 | P3 | `SEC-79`: Leserechte ohne `pseudonym.query`, Kandidat gleich und ungleich dem gespeicherten Wert, je `validate` und `evaluate` mit `simulate`; ohne `simulate` gibt der Aufruf keinen Wert vor | je `ACCESS_DENIED`, gleich für beide; je Aufruf ein `PSEUDONYM_QUERY` `REJECTED` | E2E | Recht nicht geprüft; Audit fehlt |
 | P4 | `SEC-79`: P1 bis P3 mit den Rechten; dazu Ausfall des Audits bei P3 | gelingt, bei P3 ein `PSEUDONYM_QUERY` `EXECUTED` vor der Antwort; beim Ausfall kein Ergebnis | E2E | Antwort vor dem Audit |
 | N1 | `E2E-039` an `validate` und `evaluate`: Kennungen wie in Q12 von [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), je im Kontext und in der Eingabe | `SCHEMA_VALIDATION_FAILED` ohne Audit, der Wert steht in keinem Log | E2E | Kennung allein im Kontext geprüft |
-| B1 | Ist [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) in `done/`: eingestellte, kleinere Grenze, je `validate` und `evaluate` | der Port wertet mit den eingestellten Grenzen aus | Unit | Vorgabe |
+| B1 | eingestellte, kleinere Grenze, je `validate` und `evaluate` | der Port wertet mit den eingestellten Grenzen aus | Unit | Vorgabe |
 
 **Satztabelle:**
 
@@ -195,6 +199,25 @@ Aussagen-Berührung steht hier gar nicht.
 | `E2E-039` | N1; Gleichheitsauswahl: [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), Q12 |
 | DoD Prüfung / Auswertung und Simulation / Bindung | E1 bis E4, E9, E11, V1, V4 / E5 bis E10, E12, V2 bis V6, P1 bis P4 / L1, N1, B1 |
 
+**Fitness Functions der Entscheidungen im Bezug.** Die Zeilen nennen die Stufe und den Bezug zur Portbindung.
+Die Prüfungen der übrigen Komponenten bleiben bei ihren Trägern.
+
+| Entscheidung | Prüfung und Stufe | Bezug |
+|---|---|---|
+| [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) | Regel-E2E 003 bis 007 und 014 in beiden Kompositionen | Bestehende Regelwege. Der neue Weg ist 012 (V1 bis V4). |
+| ebenda | Paketprüfung vor Veröffentlichung und Sicherheitsnegativtest zu ungültigen Paketen und Ressourcen | Außerhalb der Portbindung. B1 prüft die Grenze am Aufruf. |
+| [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) | Persistenz-Vertragsfälle und Vertragsfälle der Driving Ports der IAM-Module | Keine neue Umsetzung dieser Ports. Der Laufzeitvertrag läuft mit dem Double und in L1 mit PostgreSQL. |
+| ebenda | E2E 031 bis 034 in beiden Kompositionen | Bestehende Wege, kein Ersatz für V1 bis V6. |
+| ebenda | Architekturprüfung der Importe von Driving Adaptern, Persistenzadaptern, Kern und IAM-Modulen | `make architecture-check` prüft auch den Kern der Laufzeit. |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) | Architekturprüfung und Beispiele für `keys` | `make architecture-check`, `make architecture-fixtures` |
+| ebenda | Unit an Komposition und Start mit vernichtetem Schlüssel bzw. fehlender Quelle | Bestehende Startfälle bei der Bindung erhalten. |
+| ebenda | Unit der Engine zu Werten, Sicht, früherer Version und Ausfall | E9 ergänzt den vorgegebenen Wert am Port. Frühere Objektversionen gehören zum Prozess. |
+| ebenda | Unit des Prozesskerns zu Wiederholung und Frist | Kein Prozessschritt im Aufruf. |
+| ebenda | Vertragsfall `PDS-CT-07` und Integration mit PostgreSQL | Keine Änderung der Persistenz. |
+| ebenda | E2E der Pseudonymisierung 011, 014 und 023 | P1 bis P4 ergänzen die Leserechte am Port. |
+| [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) und [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) | Selbsttest mit gestellten Bäumen und Mutationen, Erzeuger über dem Bestand und Prüfmodus | `make spec-abdeckung` schreibt die Matrix. `make gates` prüft Form, Aktualität und Selbsttests. |
+| ebenda | Review der Tags und der Zuordnung fehlender Nachweise | Jede Position aus §2 gegen den Fall lesen. |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -216,13 +239,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
+**Startabgleich am 2026-12-30 auf `main` (`7075c365e`).** Alle fünf Vorgänger liegen in `done/`.
+`SPEC-025` verweist für die Eingaben auf `SPEC-456`. Dort trägt `ProposedChange` je Attribut `ObjectValue?`.
+Nr. 3 und `REG-E2E-012` verlangen für die nicht geführte `ruleId` den Fehler `SCHEMA_VALIDATION_FAILED`.
+Die Diffs `git diff --name-only main...slice-316` und `git diff --name-only main...slice-648` und jeweils §3
+der beiden laufenden Pläne enthalten keine der drei Dateien aus Nr. 4.
+
+**Reihenfolge der Bindung.** Zuerst entstehen die Laufzeit im Kern, das Double und die Vertragsfälle.
+`Basiskomposition.kt` samt beiden Konstruktor-Deskriptoren in `tools/repo/process-proof/soll.tsv` bleibt nach §4 von
+[slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md) bei diesem Slice.
+Erst nach ausdrücklicher Übergabe des auf `main` integrierten Stands von 316 übernimmt 304 diesen Stand in
+seinen Zweig und bindet dort den Port.
+
 **Berührung:** [slice-312](../done/slice-312-produktive-prozessausdruecke-anbinden.md) und
 [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md)
 ändern gemeinsame Dateien und laufen
 nicht daneben; sie sind keine Vorgänger.
 [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md)
-ist ebenso keiner: Schließt er
-später, trägt er B1 als weiteren Weg in seiner Zelle G1.
+liegt in `done/`. B1 prüft seine Grenzen an beiden neuen Wegen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -282,8 +316,10 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-engine` und die
 Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Gesichtet am 2026-12-25, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`,
-`BEO-ALL/szenario-der-nachweisliste-ohne-fall`.
+**Vorgelagert — offene Beobachtungen sichten:** Am 2026-12-30 im [Register](../observations/README.md)
+`BEO-ALL/szenario-der-nachweisliste-ohne-fall` und `BEO-ALL/satz-der-festlegung-fehlt-in-der-satztabelle`
+geprüft. L1 verlangt den ganzen Lauf von `RuntimeScenarios.run` mit PostgreSQL. E6 und V3 prüfen die
+nicht geführte Regel, E12 den Vorrang der Rechte bei unpassendem Wert. Die Regel zu
+`BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus` gilt nach Schritt 18 der Implementer-Anleitung.
 
 Alle berührten Sub-Areas GF.

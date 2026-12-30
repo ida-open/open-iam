@@ -41,14 +41,14 @@ welchen Pfad liest und welches sie schreibt. Das ist die Operation `analyzeDepen
 
 **Bindung:** `BusinessLogicRuntime` ist nach diesem Slice noch nicht gebunden. Die Komponente ist über die
 Basiskomposition erreichbar; den Port bindet
-[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md),
+[slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md),
 wenn
 alle vier Operationen gebaut sind.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Nicht die Bindung von `BusinessLogicRuntime`, nicht `validate` und `evaluate` —
-  [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
+  [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
 - Nicht `findByAttribute` — [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md).
 - Aus `SEC-93` nur der Teil mit `schema.read`: Die Teile zu `process.read` und `recalculation.resume` gehören zu anderen
   Ports.
@@ -152,7 +152,7 @@ Der Schutz umfasst die isolierte Lesung nach A2, A3 und A5. Schreibende Operatio
 | Nr. 7: `rulePackageVersion` ohne `packageId` | A2 |
 | Nr. 7: je Regel Attribut, Typ, Pfad; `writes`; Reihenfolge | A4; A1 |
 | Nr. 7: ohne Werte und Ausdrücke; liest keine Objekte | A7 |
-| Nr. 7: Fehler | A2, A3, A6; `NOT_INITIALIZED` am Port: Ausnahme, [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), L1; `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `PERSISTENCE_UNAVAILABLE`: A3 und A6 in Unit je mit dem gestellten Ausfall |
+| Nr. 7: Fehler | A2, A3, A6; `NOT_INITIALIZED` am Port: Ausnahme, [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), L1; `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`, `PERSISTENCE_UNAVAILABLE`: A3 und A6 in Unit je mit dem gestellten Ausfall |
 | `SPEC-041` i) am Weg `analyzeDependencies`; `SPEC-442` am lesenden Aufruf | A6 |
 | `SPEC-042` h) | A2 |
 | `REG-E2E-017`: ohne Paket, ein Paket, frühere, nie aktivierte Version | A1 |
@@ -186,7 +186,7 @@ daneben. [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md
 `Basiskomposition.kt`; beide liegen beim Start auf `main`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.
+[slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -244,7 +244,7 @@ Die persönliche Abnahme steht aus.
 **Grenze** · `BLR-SC-09` belegt für die bedingungslose Aktion der Fixture den leeren Eintrag.
 [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
 öffnet den Paketleser für `REQUEST_ACTION`.
-[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
+[slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
 bindet die Abfrage an den öffentlichen Port.
 
 **Läufe** · `make stempel-check` meldete auf `dae769deb` gültige Stempel für alle Integrations- und
