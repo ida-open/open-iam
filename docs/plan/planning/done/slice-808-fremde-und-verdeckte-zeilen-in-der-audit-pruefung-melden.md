@@ -200,7 +200,7 @@ Pläne dort).
 - [slice-791](../open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) nimmt die Prüfung der Kette aus
   seiner Hülle
   aus, damit eine fremde Zeile gemeldet wird; das bleibt so.
-- [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md),
+- [slice-567](../next/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md),
   [slice-745](../done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) und
   [slice-806](../done/slice-806-decideforauthorization-in-process-proof-check-halten.md) teilen keine Datei des
   Hauptcodes;

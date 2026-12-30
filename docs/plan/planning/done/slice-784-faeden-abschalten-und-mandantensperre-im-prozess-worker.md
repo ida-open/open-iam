@@ -53,7 +53,7 @@ Eine Übernahme, deren Lease nach einer Sperre des Mandanten abläuft, zählt al
   Worker mit der Frist und nennt
   die Zahl der noch laufenden Aufrufe, die `unfinished` aufnimmt.
 - Keine Behandlung von `java.lang.Error` im Worker —
-  [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+  [slice-567](../next/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 
 ## 2. Definition of Done
 
@@ -224,7 +224,7 @@ Angabe des Koordinators am 2026-12-25 freigegeben. Er wartet weder auf
   [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
   [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) ändern `ProcessKernel.kt`; sie laufen nicht
   neben diesem Slice.
-- [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) ändert `ProcessWorker.kt` und
+- [slice-567](../next/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) ändert `ProcessWorker.kt` und
   die Übernahme; er folgt diesem Slice und gilt für jeden Faden.
 - [slice-699](../in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
   [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
@@ -260,7 +260,7 @@ dasteht.
 - Ein geordnetes Abschalten kostet auch übernommene, noch nicht begonnene Schritte einen Versuch; beim letzten endet die
   Instanz `FAILED`, und ein Entzug bleibt aus. Das Abschalten gibt sie nicht zurück; dass ein wartender Schritt nie
   seinen letzten Versuch verliert, baut
-  [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
+  [slice-567](../next/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
   (`SPEC-486` Nr. 5 e)). — **Ausgang:** weiter offen, Träger slice-567 (W15). Bis dahin rät die Anleitung zu mehr als
   einem erlaubten Versuch.
 - Die Frist begrenzt allein das Warten auf die Prozess-Worker; das Ende von Archivtransport und Brokerrollen begrenzt
@@ -329,7 +329,7 @@ Versuch.
 - **Folge-Slices:** keiner neu.
   - [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) trägt Frist und Zählung
     aller Worker, die Frist für Archivtransport und Brokerrollen und den sichtbaren Startfehler.
-  - [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) trägt mit W15 den letzten Versuch
+  - [slice-567](../next/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) trägt mit W15 den letzten Versuch
     eines wartenden Schritts beim Abschalten.
   - `ProcessKernel` steht knapp unter der Grenze der Klassengröße (F-5). Den Hinweis tragen slice-567,
     [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und

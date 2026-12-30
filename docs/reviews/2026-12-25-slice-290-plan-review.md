@@ -117,7 +117,7 @@ Auswertung. Satz für `SPEC-043` f), am Ende:
 >   [slice-304](../plan/planning/done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) übernimmt die
 >   Einstellungen beim Bau.
 > - Verhalten der Worker nach `java.lang.Error` — es trägt
->   [slice-567](../plan/planning/open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+>   [slice-567](../plan/planning/next/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 
 **§2 Liefer-Punkte:**
 

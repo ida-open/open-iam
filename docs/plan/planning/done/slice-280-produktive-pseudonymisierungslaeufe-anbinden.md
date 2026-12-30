@@ -71,7 +71,7 @@ ab. Ein Release zwischen A und C gibt es nicht (Entscheidung des Nutzers, 2026-1
 - Keine einzelne Rückführung — [slice-279](../done/slice-279-produktive-rueckfuehrung-anbinden.md).
 - Keine Schlüsselverwahrung — sie ist Sache des Betreibers hinter dem Port.
 - Keine Behandlung von `java.lang.Error` im Worker (`SPEC-486` Nr. 5) —
-  [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+  [slice-567](../next/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 - Kein Überspringen eines Mandanten, der anders als mit `PERSISTENCE_UNAVAILABLE` scheitert (`SPEC-486` Nr. 1 b)
   und c)) — [slice-777](../done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md).
 

@@ -87,9 +87,9 @@ wenn die Plattform den Prozess vorher beendet. Die Instanz endet `FAILED`, und e
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Ausstellerzähler und Pseudonymisierungslauf selbst — die Umsetzung liegt bei 745 und 739.
-- `EVENT_DELIVERY` — [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md).
+- `EVENT_DELIVERY` — [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md).
 - Quellenlauf —
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
 - Limits und Fehlerdaten am Laufzeiteinstieg —
   [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
 - Keine Zeitsteuerung für `ProvisioningWorker`.
@@ -234,11 +234,11 @@ Für den Worker ohne eigenen Faden gilt W8.
 | `SPEC-486` Nr. 5 a), `SPEC-283` Nr. 7, Fäden, keine Einheit mehr, Zeile, Rückruf, `halt(1)`, ohne Rückruf | W1, W6, W7 sowie W10 an beiden Kompositionen |
 | Nr. 5 b): Zeile, Wartezeit, neuer Faden, Ende über die Zählung; Worker ohne eigenen Faden | W2, W9, W11; W8 |
 | Nr. 5 e), `SPEC-004` j), `SPEC-454` Nr. 7: eigene Gruppe, ein Platz je Replikat und Arbeit | W4, W5, W14, W15 |
-| `SPEC-428` Nr. 7: Einheit mit Lease nach der Frist; `SPEC-486` Nr. 5 e): beim Abschalten | W15 allein für `PROCESS_STEP`, weil `RecalculationWorker.close` ohne Frist wartet; die Gruppengrenze für `RECALCULATION` belegen W4 und W14; letzter Versuch des laufenden Schritts: `ProcessLifecycleTest` (die Lease läuft ab) und W2 (Ende nach der Höchstzahl); Frist der Neuberechnung: Ausnahme, [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
+| `SPEC-428` Nr. 7: Einheit mit Lease nach der Frist; `SPEC-486` Nr. 5 e): beim Abschalten | W15 allein für `PROCESS_STEP`, weil `RecalculationWorker.close` ohne Frist wartet; die Gruppengrenze für `RECALCULATION` belegen W4 und W14; letzter Versuch des laufenden Schritts: `ProcessLifecycleTest` (die Lease läuft ab) und W2 (Ende nach der Höchstzahl); Frist der Neuberechnung: Ausnahme, [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
 | Nr. 5 f): Prüfung nach dem letzten Versuch, zweite Transaktion nur bei unverändertem Stand | W5 |
-| ebenda: `DOMAIN_PROVISIONING_ORDER`, Neuableitung, Quellenlauf | Ausnahme: [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md), [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md); die Neuableitung trägt der Slice ihres Workers |
+| ebenda: `DOMAIN_PROVISIONING_ORDER`, Neuableitung, Quellenlauf | Ausnahme: [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md), [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md); die Neuableitung trägt der Slice ihres Workers |
 | Nr. 5 c): Arbeit hält an, übrige laufen; Neustart nimmt sie wieder auf | W3, W6, W8 sowie W12a an beiden Kompositionen |
-| ebenda: Beginn eines Quellenlaufs, Probelauf | Ausnahme: [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
+| ebenda: Beginn eines Quellenlaufs, Probelauf | Ausnahme: [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
 | Nr. 5 d), `SPEC-128` | W11 |
 | `SPEC-531` Nr. 5, `SPEC-993` | W8, W12 und W12a |
 | `SPEC-992`, `SPEC-455` Nr. 2 c) und Nr. 5 | W12 und W12a |
@@ -269,7 +269,7 @@ in §3 beanspruchen oder diese Pfade ändern. Das betrifft insbesondere
 [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
 [slice-788](../done/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md).
 [slice-745](../done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) und
-[slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) halten den Start nicht an. Das
+[slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) halten den Start nicht an. Das
 [Planreview](../../../reviews/2026-12-25-slice-567-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-777 und slice-784.
 
@@ -305,7 +305,7 @@ Die betroffene Arbeit ruht bis zur Klärung und zum erneuten Abgleich.
 **Abgleich am 2026-12-30.** Bei `c329ab525` liegen die Vorgänger einschließlich 735, 785 und 788 in
 `done/`. In den Plänen, Zweigdiffs und Arbeitsbäumen von 562, 699, 572 und 799 sind die beiden
 Kotlin-Pfade aus A frei. `FrameworkLog`, `WorkResult` und die verwendeten Fehlerklassen bleiben gleich.
-[slice-791](slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) A hat eigene Kotlin-Pfade.
+[slice-791](../open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) A hat eigene Kotlin-Pfade.
 Die Überschneidung in den Sensoren beschränkt sich auf die eigenen Angaben.
 
 **Start von B an den Workern.** Erst nach 562 und 699 in `done/` übernimmt B den
@@ -329,7 +329,7 @@ eigenen Übergabe gesperrt. Vor der Integration sind beide Übergaben und sämtl
 - `ProcessKernel` steht knapp unter der Grenze der Klassengröße (`SPEC-180`;
   [Review zu slice-784](../../../reviews/2026-12-25-slice-784-review.md), F-5). Der erste Slice, der die Klasse
   erweitert, zieht einen Teil mit eigener Aufgabe heraus, etwa das Ende einer abgelaufenen Übernahme.
-- [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md): Die eigene Gruppe einer Activity und die
+- [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md): Die eigene Gruppe einer Activity und die
   nach Nr. 5 e) sind dieselbe Grenze. Wer als Zweiter baut, nutzt die des Ersten.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

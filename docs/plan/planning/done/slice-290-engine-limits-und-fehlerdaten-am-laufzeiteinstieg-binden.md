@@ -62,7 +62,7 @@ Dieser Slice behebt das (G4).
   [slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
   übernimmt die Einstellungen beim Bau.
 - Verhalten der Worker nach `java.lang.Error` — es trägt
-  [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+  [slice-567](../next/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 - Nicht `TimedOut` an Aufrufern der Vorschau, die es noch nicht gibt: die Prüfung nach `SPEC-404` trägt
   [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md), die nach `SPEC-648` Nr. 7
   [slice-539](../open/slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md).
@@ -231,7 +231,7 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
 [slice-738](../done/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) `RulePackage.kt`,
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
-[slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
+[slice-567](../next/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
 [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) die Kompositionen. `TimedOut` nennt die
 ausgewerteten Regeln, sobald slice-789 das für die übrigen Ergebnisse der Vorschau baut; wer von beiden als Zweiter
 baut, zieht das Feld nach. Keiner ist Vorgänger; keiner

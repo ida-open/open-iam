@@ -165,7 +165,7 @@ der Pläne dort).
   seinen Aufbauten die Kennung.
 - [slice-448](../done/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   führt in Nr. 1 noch drei `append` mit fremdem Ereignis; nach `PERS-CT-18` sind es vier.
-- [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
+- [slice-567](../next/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
   [slice-806](../done/slice-806-decideforauthorization-in-process-proof-check-halten.md) teilen keine Datei.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
