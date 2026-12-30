@@ -133,7 +133,7 @@ Kotlin-Datei; Matrix, Sensor-Beschreibungen und Stempel entstehen nach dem letzt
 **Gemeinsame Dateien mit späteren Slices:** `ProcessStepEvaluation.kt` mit
 [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
 [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
-[slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md); `ProcessStandwahl.kt` mit
+[slice-312](../next/slice-312-produktive-prozessausdruecke-anbinden.md); `ProcessStandwahl.kt` mit
 [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Alle folgen diesem
 Slice oder
 gleichen beim Merge ab.

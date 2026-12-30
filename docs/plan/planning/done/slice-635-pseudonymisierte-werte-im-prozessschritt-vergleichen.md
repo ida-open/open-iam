@@ -49,7 +49,7 @@ läuft. Prozessfelder und Entscheidungsregeln dürfen den Vergleich über Relati
   baut sie;
   hier prüft ein Fall den Code bis zum Prozesskern.
 - Kein `result` und keine Eingaben daraus —
-  [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md). Keine
+  [slice-312](../next/slice-312-produktive-prozessausdruecke-anbinden.md). Keine
   Wirkung `REQUEST_ACTION` — [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 
 ## 2. Definition of Done
@@ -129,7 +129,7 @@ Nach dem Abgleich prüft `make process-proof-check` jede der 3955 Formen je JDK 
 
 **Größe:** etwa 13 Kotlin-Dateien, davon rund 6 mit einer Zeile. **Gemeinsame Dateien:** `ProcessStepEvaluation.kt`
 und `RuleChecker.kt` mit [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
-[slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md), die danach folgen.
+[slice-312](../next/slice-312-produktive-prozessausdruecke-anbinden.md), die danach folgen.
 
 **Matrix nach Klassen:**
 
@@ -189,7 +189,7 @@ liegt in
 erfüllt. [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt
 auf `main`. Kein Slice in `in-progress/` nennt in §3 `ProcessStepEvaluation.kt` oder `Evaluator.kt` (Ort: Pläne in
 `in-progress/`), namentlich [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
-[slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md) und
+[slice-312](../next/slice-312-produktive-prozessausdruecke-anbinden.md) und
 [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md). Das
 [Planreview](../../../reviews/2026-12-25-slice-635-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau nach Angabe
 des Koordinators am 2026-12-25 freigegeben, nach slice-615 und slice-434.

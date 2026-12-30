@@ -42,7 +42,7 @@ zutraf. Der Wert ist geprüft, folgt dem gewählten Kandidaten und trägt die Ur
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Kein `result` in Parametern einer Activity — [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md)
+- Kein `result` in Parametern einer Activity — [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md)
   nutzt denselben Leser und dieselbe Auswertung.
 - Keine Regel mit `REQUEST_ACTION` —
   [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).

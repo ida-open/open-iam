@@ -55,7 +55,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [x] **Szenarien:** `SEC-53` (n), (o) und (p) laufen mit ihren Gegenproben in `make e2e-embedded`, ausgenommen
-      „`result` im Feld“ ([slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md));
+      „`result` im Feld“ ([slice-312](../next/slice-312-produktive-prozessausdruecke-anbinden.md));
       jede übrige dort genannte
       Mutation wird rot.
 
@@ -119,7 +119,7 @@ greift die Standwahl nicht, und keine Handlung von U löst den Prozess aus. Die 
 | `SEC-53` (n): Ablauf und Orakel; Gegenproben | N1; N2 |
 | `SEC-53` (o): Ablauf und Orakel; Gegenprobe | N3; N4 |
 | `SEC-53` (p): Ablauf und Orakel; Gegenprobe | N5; N6 |
-| Teilfall „`result` im Feld“ in (n) | Ausnahme: [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md), Zelle R-2; liegt er vorher ohne R-2 in `done/`, trägt dieser Slice die Zelle |
+| Teilfall „`result` im Feld“ in (n) | Ausnahme: [slice-312](../next/slice-312-produktive-prozessausdruecke-anbinden.md), Zelle R-2; liegt er vorher ohne R-2 in `done/`, trägt dieser Slice die Zelle |
 | DoD Szenarien | N1 bis N6 |
 
 ## 4. Trigger
@@ -173,7 +173,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 **Lieferung.** N1 und N3 belegen die Zuweisung an U nach einem beseitigten Hindernis vor dem ersten Versuch und
 nach einem gezählten Fehlversuch. N2 und N4 belegen die Abweisung, sobald der Zweig das Ergebnis verwendet oder
 der Rollenbefehl die Beziehung liest. N5 und N6 trennen den Beitrag von U zum konsumierten Ereignis vom Beitrag
-von X. Den Feldzugriff auf `result` trägt [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md)
+von X. Den Feldzugriff auf `result` trägt [slice-312](../next/slice-312-produktive-prozessausdruecke-anbinden.md)
 in R-2. Die verteilte Wiederholung liegt bei
 [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
