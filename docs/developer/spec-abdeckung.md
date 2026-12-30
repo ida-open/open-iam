@@ -185,7 +185,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) Boundary | 1 | 0 | 0 | 0 |
 | [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) Happy | 0 | 0 | 0 | 1 |
 | [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) Negative | 0 | 0 | 0 | 1 |
-| [LH-FA-12](../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) | 0 | 0 | 0 | 1 |
+| [LH-FA-12](../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) | 0 | 0 | 0 | 2 |
 | [LH-FA-14](../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) Negative | 14 | 0 | 0 | 0 |
 | [LH-FA-15](../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) | 7 | 0 | 0 | 0 |
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) | 4 | 0 | 1 | 0 |
@@ -510,7 +510,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [REG-E2E-006](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 0 | 0 | 2 |
 | [REG-E2E-007](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 0 | 0 | 3 |
 | [REG-E2E-012](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 0 | 0 | 3 |
-| [REG-E2E-013](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 0 | 0 | 1 |
+| [REG-E2E-013](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 0 | 0 | 2 |
 | [REG-E2E-016](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 0 | 0 | 1 |
 | [REG-E2E-017](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 0 | 0 | 1 |
 | [REG-E2E-018](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 4 | 0 | 0 | 0 |
@@ -609,7 +609,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-104](../../spec/specification.md#spec-104--api--abi--und-consumer-gates) | 7 | 0 | 0 | 0 |
 | [SPEC-119](../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) | 23 | 0 | 0 | 6 |
 | [SPEC-120](../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | 2 | 0 | 0 | 0 |
-| [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 85 | 0 | 2 | 7 |
+| [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 90 | 0 | 2 | 8 |
 | [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 87 | 0 | 1 | 13 |
 | [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 35 | 0 | 0 | 5 |
 | [SPEC-126](../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) | 3 | 0 | 0 | 0 |
@@ -677,7 +677,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-300](../../spec/specification.md#spec-300--mandantenkontext-und-isolation) | 82 | 0 | 6 | 4 |
 | [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) | 28 | 0 | 0 | 7 |
 | [SPEC-302](../../spec/specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung) | 3 | 0 | 0 | 1 |
-| [SPEC-304](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 7 | 0 | 0 | 0 |
+| [SPEC-304](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 8 | 0 | 0 | 0 |
 | [SPEC-308](../../spec/specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung) | 15 | 0 | 0 | 0 |
 | [SPEC-309](../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke) | 19 | 0 | 0 | 3 |
 | [SPEC-310](../../spec/specification.md#spec-310--zugriffsanfragen-und-genehmigung) | 1 | 0 | 0 | 0 |
@@ -714,7 +714,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-385](../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) | 116 | 0 | 0 | 7 |
 | [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 295 | 0 | 0 | 35 |
 | [SPEC-387](../../spec/specification.md#spec-387--berechtigungsabfragen) | 120 | 0 | 0 | 0 |
-| [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 222 | 0 | 2 | 3 |
+| [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 231 | 0 | 2 | 4 |
 | [SPEC-389](../../spec/specification.md#spec-389--fehlercodes-der-autorisierung) | 4 | 0 | 0 | 0 |
 | [SPEC-390](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
 | [SPEC-391](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
@@ -1428,7 +1428,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) Boundary | 0 | 2 |
 | [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) Happy | 0 | 1 |
 | [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) Negative | 0 | 1 |
-| [LH-FA-12](../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) | 0 | 1 |
+| [LH-FA-12](../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) | 0 | 2 |
 | [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | 0 | 4 |
 | [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Happy | 0 | 3 |
 | [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Negative | 0 | 7 |
@@ -1455,7 +1455,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [REG-E2E-006](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 2 |
 | [REG-E2E-007](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 3 |
 | [REG-E2E-012](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 3 |
-| [REG-E2E-013](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 1 |
+| [REG-E2E-013](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 2 |
 | [REG-E2E-016](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 1 |
 | [REG-E2E-017](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 1 |
 | [REG-E2E-020](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 2 |
