@@ -435,7 +435,7 @@ nicht selbst, sondern `make e2e-report` aus seinem Laufnachweis ([Sensor](e2e-re
 
 Gradle schreibt JUnit XML unter `referenzanwendung/build/test-results/durchstichTest/`. Vor dem Start legt
 [`e2e-lauf.sh`](../../tools/repo/e2e-lauf.sh) den Laufnachweis `build/e2e/embedded/durchstichTest/lauf.tsv` an (Lauf,
-Target, Komposition, `runId` gleich dem ersten Compose-Projekt, Commit, Hash des Arbeitsbaums, ob der Stand außerhalb von
+Target, Komposition, `runId` des ersten Compose-Projekts, Commit, Hash des Arbeitsbaums, ob der Stand außerhalb von
 `stempel/` ohne Änderungen ist, Gradle-Distribution) und entfernt die Berichte eines früheren Laufs; nach dem Abbau
 kopiert es die JUnit-Berichte nach `junit/` daneben und hängt den Exit an. Bricht das Skript vor Gradle ab, fehlt die
 Zeile `exit`. Dasselbe tut

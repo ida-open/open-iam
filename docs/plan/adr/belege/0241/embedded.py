@@ -42,10 +42,11 @@ def select(held, total, available, parallel, trial, waiting):
 
 
 def profile(cpu, ram):
-    return json.loads(json.dumps(dict(cpu=cpu, ram=ram, parts=TWO,
-        boot=owner(os.getpid())[2], runner=call("git", "rev-parse", "HEAD:tools/repo/durchstich.sh"),
-        compose=[call("git", "rev-parse", f"HEAD:referenzanwendung/{file}")
-                 for file in ("compose.yaml", "compose-archive.yaml")])))
+    files = ("tools/repo/durchstich.sh", "tools/repo/durchstich-schema.sh", "referenzanwendung/build.gradle.kts",
+             "referenzanwendung/compose.yaml", "referenzanwendung/compose-archive.yaml",
+             "docs/plan/adr/belege/0241/embedded.py")
+    return dict(cpu=cpu, ram=ram, parts=[list(part) for part in TWO], boot=owner(os.getpid())[2],
+                inputs=call("git", "ls-tree", "HEAD", "--", *files))
 
 
 def book(name, mode, closure):
@@ -133,6 +134,18 @@ def resources(run):
 
 
 def inspect_services(run, groups, stats):
+    generators = call("docker", "ps", "-q", "--filter", "label=openiam.embedded=" + run).split()
+    if len(generators) > groups:
+        raise RuntimeError("Zu viele gleichzeitige Generatoren")
+    for generator in generators:
+        try:
+            item = json.loads(call("docker", "inspect", generator))[0]
+            pid = item["State"]["Pid"]
+            if pid:
+                stats["schema-" + generator] = sample(scope_of(pid), (100, GIB))
+        except (FileNotFoundError, sp.CalledProcessError):
+            if generator in call("docker", "ps", "-q").split():
+                raise
     ids = call("docker", "ps", "-q", "--filter", "name=^/" + run + "-").split()
     if not ids:
         return
@@ -173,6 +186,7 @@ def stop(proc):
 def monitor(proc, unit, parts, previous, mode):
     run, stats = None, {}
     aborted = False
+    interrupted_worker = None
     started = time.monotonic()
     path = scope_of("self").parent / (unit + ".scope")
     while proc.poll() is None:
@@ -196,6 +210,11 @@ def monitor(proc, unit, parts, previous, mode):
                         pid = int((group / "pid").read_text())
                         if scope_of(pid) != path:
                             raise RuntimeError("Testprozess außerhalb des eigenen Scopes")
+                        other_pid = int((other.parent / "pid").read_text())
+                        if pid == other_pid or scope_of(other_pid) != path:
+                            raise RuntimeError("Fehlender zweiter Testprozess")
+                        interrupted_worker = pid
+                        print("Abbruchprobe: beende Fork", pid, "neben", other_pid, flush=True)
                         os.kill(pid, signal.SIGTERM)
                         aborted = True
         try:
@@ -207,11 +226,11 @@ def monitor(proc, unit, parts, previous, mode):
     if not run or "build" not in stats:
         raise RuntimeError("Lauf oder Scope nicht beobachtet")
     if mode == "abort":
-        if not aborted or proc.returncode == 0 or metadata().get("exit") == "0":
+        if not aborted or proc.returncode in (0, 124) or metadata().get("exit") == "0":
             raise RuntimeError("Fehlgeschlagene Abbruchprobe")
     elif proc.returncode or metadata().get("exit") != "0":
         raise RuntimeError("Embedded-Lauf fehlgeschlagen")
-    return dict(run=run, metadata=metadata(), elapsed=elapsed, metrics=stats)
+    return dict(run=run, metadata=metadata(), elapsed=elapsed, metrics=stats, interrupted=interrupted_worker)
 
 
 def run(mode, closure):
@@ -307,6 +326,7 @@ def qualify():
     tmp.write_text(json.dumps(before))
     tmp.replace(PROFILE)
     print("Freigabe:", len(results["trial"]["cases"]), "gleiche Fälle, Abbruch geprüft")
+
 
 
 def interrupted(signum, frame):
