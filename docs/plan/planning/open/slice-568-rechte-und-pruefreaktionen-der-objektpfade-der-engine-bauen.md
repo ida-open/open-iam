@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-382` Nr. 7 · `SPEC-004` d) und h) · `SPEC-361` Nr. 2 ·
 `SPEC-440` Nr. 5 l) und Nr. 6 b) · `SPEC-366` Nr. 1 a) · `SPEC-356` Nr. 7.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-568)
 
 **Autor:** Claude (Planner, Schnitt aus
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md)). **Datum:**
@@ -276,6 +276,16 @@ den Slice im eigenen Zweig und Arbeitsbaum. Er wiederholt den Abgleich vor dem e
 562 ergänzt beim Lesen der Position in `BlockBaselineWorld` die Versionsangabe `null`.
 Der Aufruf von `position()` bleibt gleich. A greift weder unmittelbar auf den Urheberspeicher
 zu noch ändert es den Aufbau. Die späteren Änderungen am Läufer bleiben bei 567, 791 und 776.
+
+**Anspruch für A am 2026-12-30.** Die [Nachschau](../../../reviews/2026-12-30-slice-568-plan-review-A-r2.md)
+schließt F-1 aus dem [Planreview](../../../reviews/2026-12-30-slice-568-plan-review-A.md).
+Bei `ed4773c22` hat der Planner §§3 und 4 auf `main` und in den Arbeitsbäumen von 562, 567, 572,
+699, 776, 791, 799 und 816, die Zweigdiffs, Arbeitsstände einschließlich neuer Dateien,
+die Prüfkopien und den Prüfbaum von 816 erneut abgeglichen. Der Pfad von
+`RecalculationUnknownRejectionTest.kt` ist frei. Die in A verwendeten Verträge bleiben unverändert,
+auch `position()` in 562. Die beiden Sensoren teilen sich die Läufe allein für die eigenen Angaben.
+Beim nächsten Abgleich von 699 und 799 gelten die Klarstellungen in ihrem jeweiligen §4 auf `main`.
+Die Nennungen der Prozessbefehle und der Objektkomponente in §3 B begründen keinen Anspruch.
 
 **Sperre bis B.** Außer dem eigenen Plan darf A nur die neue Testklasse und im Fall-Commit die
 eigenen Angaben in den beiden Sensoren ändern. Kein Anspruch auf Hauptcode, Portverträge, gemeinsame
