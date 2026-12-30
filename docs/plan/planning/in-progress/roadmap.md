@@ -20,7 +20,8 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
 In Arbeit sind
-[slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) und
+[slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md),
+[slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) und
 [slice-795](slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) in wave-004-kern.
 
 
