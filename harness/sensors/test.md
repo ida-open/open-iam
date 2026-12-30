@@ -42,6 +42,8 @@ der Objekt-, Relations- und Rollenbefehle prüfen auch die Handlerfälle, darunt
 bestehender Ziele, Sperre und Abweisung, den Halt vor `EMIT_EVENT`, Warten, Weg- und Ergebnisbelege sowie
 Rechtezähler und Folgeinstanz. Zusammenläufe vor einer bereits bestätigten Wirkung, die wiederholte Verzweigung
 desselben Ergebnisses und der Beitrag mehrerer Eingänge einer offenen Bedingung gehören zum Entzug.
+Für eine auf O offene Rollenkennung prüft der Test den offenen Eintrag und den aktuellen Wert als
+gültige UUID. Der Entzug kommt in diesem Fall nicht zur Vorbereitung.
 Der Fall einer Regel allein auf O prüft den jüngsten Urheber ohne eigenen Eintrag. In der Engine prüft
 `ProcessStepReadCausesTest` die direkte Lesung und den Relationspfad vor und nach der offenen Position.
 Bei Verzweigungen hinter dem Befehl zählt `ProcessRevocationTest` die Übernahme der Kantenmengen vor dem Befehl.
