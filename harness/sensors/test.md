@@ -1,6 +1,8 @@
 # `make test` — übersetzt die Projekte und fährt ihre Unit-Testeinheiten auf der JVM-Matrix
 
-Die Engine prüft Schema, Leserechte, Regelbefunde und Simulation.
+Das Testkit prüft die Engine mit den Speicherports aus `EngineWorld` auf Schema, Leserechte und Regelbefunde.
+Die Simulation prüft Rechte vor Altwertvergleich und Eingabebudget, die Stellenzahl berechneter Dezimalwerte
+und die Wirkung unbestimmter Zwischenergebnisse bei ruhenden Beziehungen.
 Ein lokaler Verbraucher simuliert die Zuweisung einer Redaktionsrolle und prüft Version, Abhängigkeit und Folgeaktion.
 Die Laufzeitfälle prüfen die Abweisung einer unbekannten oder für `evaluate` ungeeigneten Regelkennung.
 Ein fehlendes und ein verborgenes Ziel ergeben auch bei beschränkter Kardinalität denselben Relationsbefund.

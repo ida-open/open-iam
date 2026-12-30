@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.blf.engine
+package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.Effect
@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.SchemaViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.EngineLimits
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -77,7 +78,7 @@ internal class RuleRuntimeTest : RuleRuntimeFixture() {
      */
     @Test
     fun `ein fehlendes und ein verborgenes neues Ziel ergeben denselben Befund`() {
-        failure = { q -> PolicyDecision(PolicyDecision.Outcome.HIDE).takeIf { q.resource.objectId == peer.id } }
+        failure = { q -> PolicyDecision(PolicyDecision.Outcome.DENY).takeIf { q.action == "object.read" && q.resource.objectId == peer.id } }
         for (target in listOf(peer.id, UUID.randomUUID())) {
             val proposed = input.copy(addRelations = listOf(
                 RelationAddition("peer", first.id), RelationAddition("peer", target),
@@ -164,7 +165,6 @@ internal class RuleRuntimeTest : RuleRuntimeFixture() {
     @Test
     fun `Paket und Regel wählen die zutreffenden Wirkungen in Paketfolge`() {
         install(rule("old", decide))
-        former = stub.active.getValue(tenant).removeAt(0)
         val negative = call("not", flag)
         install(rule("z", decide, flag), rule("a", notify, flag), rule("b", decide, negative),
             rule("c", notify, negative), rule("d", deny), rule("unit", decide, type = "unit"), version = "2")

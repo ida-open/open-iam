@@ -1,4 +1,4 @@
-package io.github.pt9912.openiam.blf.engine
+package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.DecimalDefinition
@@ -101,9 +101,9 @@ internal class RuntimeSimulationTest : RuleRuntimeFixture() {
         assertEquals(listOf(denied("pack", "check"), denied("pack", "other")),
             runtime.validate(allowed, validation).rejections)
         assertEquals(listOf("first", "second"), runtime.evaluate(allowed, simulation).trace.matchedRuleIds)
-        assertEquals(2, data.views)
-        assertTrue(data.reads.isNotEmpty())
-        assertEquals(setOf(peer.id to replacement.form), data.reads.toSet())
+        assertEquals(2, views)
+        assertTrue(reads.isNotEmpty())
+        assertEquals(setOf(peer.id to replacement.form), reads.toSet())
         assertEquals(setOf("secret", "token"), event.toSet())
         assertEquals(4, state.audit.size)
         assertTrue(state.audit.all { it.action == "PSEUDONYM_QUERY" && it.outcome == "EXECUTED" })
@@ -128,7 +128,7 @@ internal class RuntimeSimulationTest : RuleRuntimeFixture() {
         assertEquals("TYPE_MISMATCH", result.schemaViolations.single().code)
         assertEquals(listOf(denied("pack", "extra")), result.rejections)
         assertEquals(listOf("secret"), event)
-        assertEquals(listOf(peer.id to replacement.form), data.reads.toList())
+        assertEquals(listOf(peer.id to replacement.form), reads.toList())
         assertEquals(listOf("REJECTED", "EXECUTED"), state.audit.map { it.outcome })
     }
 
