@@ -49,7 +49,7 @@ abstract class OriginalStateFixture : StandwahlFixture() {
     protected var reached: Map<String, () -> List<ObjectInstance>> = emptyMap()
     protected val masked = mutableSetOf<String>()
 
-    /** `resultSteps` je Feld; der Knoten `result` ist in den Ausdrücken noch nicht lesbar. */
+    /** Gestellte `resultSteps` je Feld. */
     protected var resultSteps = emptyMap<String, List<String>>()
 
     /** Urheber der Lesungen eines Schritts an einer Version; ohne Angabe [NO_ACTOR]. */
@@ -81,13 +81,17 @@ abstract class OriginalStateFixture : StandwahlFixture() {
 
     override fun currentInputs(step: StepRef) = inputs(step, CandidateSubject(latest(), latest().version, evaluatedAttributes = emptySet())).result
 
-    override fun candidateInputs(step: StepRef, candidate: CandidateSubject): CandidateStepInputs {
+    override fun candidateInputs(
+        step: StepRef, candidate: CandidateSubject, results: Map<String, Boolean>,
+    ): CandidateStepInputs {
         trace += "${step.stepId}@${candidate.inputObjectVersion}"
-        return inputs(step, candidate)
+        return inputs(step, candidate, results)
     }
 
-    private fun inputs(step: StepRef, candidate: CandidateSubject): CandidateStepInputs {
-        fun of(expr: Expr) = value(expr, candidate.instance::directly, ::targets)
+    private fun inputs(
+        step: StepRef, candidate: CandidateSubject, results: Map<String, Boolean> = emptyMap(),
+    ): CandidateStepInputs {
+        fun of(expr: Expr) = value(expr, candidate.instance::directly, ::targets, results)
         requireDetermined(step, candidate)
         return when (val bound = read.content.stepOf(step)) {
             is Step.ApplyCommand -> CandidateStepInputs(
@@ -125,7 +129,7 @@ abstract class OriginalStateFixture : StandwahlFixture() {
         recordedInputs += inputs
         recordedFailure?.let { throw it }
         val expr = (read.content.stepOf(step) as Step.ApplyCommand).fields.getValue(field)
-        return value(expr, inputs.subject::directly, inputs.paths::getValue)
+        return value(expr, inputs.subject::directly, inputs.paths::getValue, inputs.results)
             ?: throw BlfException(ErrorCode.EVALUATION_ERROR, field)
     }
 
@@ -139,7 +143,9 @@ abstract class OriginalStateFixture : StandwahlFixture() {
     /** Mehrere Endobjekte ergeben den Text ihrer Werte mit `|`, ein fehlender als `-`; keines ergibt keinen Wert. */
     private fun value(
         expr: Expr, own: (String) -> ObjectValue?, targets: (List<String>) -> List<ObjectInstance>,
+        results: Map<String, Boolean> = emptyMap(),
     ): ObjectValue? = when (expr) {
+        is Expr.Result -> results[expr.stepId]?.let { TypedValue.Bool(it) }
         is Expr.Literal -> expr.value
         is Expr.Attr -> if (expr.path.isEmpty()) own(expr.name) else {
             val values = targets(expr.path).map { it.properties[expr.name] }
@@ -150,8 +156,9 @@ abstract class OriginalStateFixture : StandwahlFixture() {
         is Expr.Call -> if (expr.attributeNodes().any { value(it.attr, own, targets) == UndeterminedValue }) {
             UndeterminedValue
         } else {
-            val args = expr.args.map { value(it, own, targets) }
+            val args = expr.args.map { value(it, own, targets, results) }
             when (expr.op) {
+                "toText" -> (args.single() as? TypedValue.Bool)?.let { TypedValue.Text(it.value.toString()) }
                 "coalesce" -> args.firstNotNullOfOrNull { it }
                 "concat" -> args.takeIf { null !in it }
                     ?.let { TypedValue.Text(it.joinToString("+") { part -> (part as TypedValue.Text).value }) }

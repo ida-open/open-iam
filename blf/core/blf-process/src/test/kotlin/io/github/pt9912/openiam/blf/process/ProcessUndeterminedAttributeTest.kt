@@ -57,10 +57,10 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
     /** Läuft beim Anwenden jedes Befehls. */
     private var onApply: () -> Unit = {}
 
-    override fun candidateInputs(step: StepRef, candidate: CandidateSubject): CandidateStepInputs {
+    override fun candidateInputs(step: StepRef, candidate: CandidateSubject, results: Map<String, Boolean>): CandidateStepInputs {
         if (candidate.inputObjectVersion == latest().version) lockedFailure?.let { throw it }
         eventFailure?.takeIf { step.stepId == it.first && candidate.inputObjectVersion == 1L }?.let { throw it.second }
-        return super.candidateInputs(step, candidate)
+        return super.candidateInputs(step, candidate, results)
             .also { decisions[step.stepId to candidate.inputObjectVersion] = it.result.decisionId }
     }
 

@@ -27,6 +27,8 @@ sealed interface Expr {
         }
     }
 
+    data class Result(val stepId: String) : Expr
+
     data class Call(val op: String, val args: List<Expr>) : Expr
 }
 
@@ -160,9 +162,6 @@ object RulePackageReader {
         "ne" to 2..2,
     ) + NumericExpressions.arithmetic + NumericExpressions.ordering + TextExpressions.operations +
         CollectionExpressions.operations + DateExpressions.operations
-
-    /** Die übrigen Operatoren und Funktionen der geschlossenen Menge (SPEC-186 Nr. 2 und 3). */
-    private val NOT_SUPPORTED = setOf("result")
 
     private val POLICY_OPERATIONS = OPERATIONS
 
@@ -313,7 +312,6 @@ object RulePackageReader {
             .also { matches(it, ATTRIBUTE_ID, "$effectPath.attributeId") }
         val value = expr(
             effect["value"] ?: throw PackageFormatException("$effectPath.value", "fehlt"), "$effectPath.value",
-            allowRelationPaths = true,
         )
         if (depth(value) > MAX_EXPRESSION_DEPTH) {
             throw PackageFormatException("$effectPath.value", "tiefer als MAX_EXPRESSION_DEPTH")
@@ -323,10 +321,12 @@ object RulePackageReader {
 
     /**
      * Wahr, wenn unter `rules` oder `processes` von [root] ein Knoten eine Operation (`op`) außer `literal`, `attr` und
-     * [OPERATIONS] nennt, gleich ob das Lesen ihn erreicht (SPEC-041 d)). Den Wert eines Literals liest sie nicht.
+     * [OPERATIONS] nennt. In Prozessen ist außerdem `result` erlaubt. Die Prüfung umfasst auch beim Lesen nicht
+     * erreichte Knoten, ausgenommen den Inhalt von Literalen (SPEC-041 d)).
      */
     fun containsForeignOperation(root: JsonValue.Obj): Boolean =
-        listOf("rules", "processes").any { key -> root.fields[key]?.let { foreign(it, OPERATIONS.keys) } == true }
+        root.fields["rules"]?.let { foreign(it, OPERATIONS.keys) } == true ||
+            root.fields["processes"]?.let { foreign(it, OPERATIONS.keys + "result") } == true
 
     /** Wie [containsForeignOperation] für die Regeln eines Modells unter [rules], mit den Operationen der Policy. */
     fun containsForeignPolicyOperation(rules: JsonValue): Boolean = foreign(rules, POLICY_OPERATIONS.keys)
@@ -420,7 +420,7 @@ object RulePackageReader {
 
     private fun expr(
         json: JsonValue, path: String, policyOperations: Map<String, IntRange>? = null, level: Int = 1,
-        allowRelationPaths: Boolean = false, sink: ExpressionSink? = null,
+        priorRules: Set<String>? = null, sink: ExpressionSink? = null,
     ): Expr {
         if (policyOperations != null && level > MAX_EXPRESSION_DEPTH) {
             throw PackageFormatException(path, "tiefer als MAX_EXPRESSION_DEPTH")
@@ -430,7 +430,16 @@ object RulePackageReader {
         val before = sink?.count ?: 0
         val result = when (val op = str(fields, "op", path)) {
             "literal" -> literalExpression(fields, path, sink)
-            "attr" -> attributeExpression(fields, path, policyOperations != null, allowRelationPaths, sink)
+            "attr" -> attributeExpression(fields, path, policyOperations != null, sink)
+            "result" -> {
+                if (priorRules == null) {
+                    throw PackageFormatException("$path.op", "result nur im Prozess", operation = true)
+                }
+                known(fields, setOf("op", "stepId"), path)
+                val stepId = str(fields, "stepId", path)
+                if (stepId !in priorRules) throw PackageFormatException("$path.stepId", "kein früheres EVALUATE_RULE")
+                Expr.Result(stepId)
+            }
             in operations -> {
                 sink.knownFields(fields, setOf("op", "args"), path)
                 val args = sink.check {
@@ -442,11 +451,9 @@ object RulePackageReader {
                             throw PackageFormatException("$path.args", "falsche Zahl")
                         }
                     }
-                    Expr.Call(op, arguments(items, path, policyOperations, level, allowRelationPaths, sink))
+                    Expr.Call(op, arguments(items, path, policyOperations, level, priorRules, sink))
                 }
             }
-            in NOT_SUPPORTED ->
-                throw PackageFormatException("$path.op", "$op ist auf diesem Weg nicht unterstützt", operation = true)
             else -> throw PackageFormatException("$path.op", "unbekannte Operation", operation = true)
         }
         sink.settle(before)
@@ -455,9 +462,9 @@ object RulePackageReader {
 
     private fun arguments(
         items: List<JsonValue>, path: String, policyOperations: Map<String, IntRange>?, level: Int,
-        allowRelationPaths: Boolean, sink: ExpressionSink?,
+        priorRules: Set<String>?, sink: ExpressionSink?,
     ): List<Expr> = items.mapIndexedNotNull { index, arg ->
-        sink.check { expr(arg, "$path.args[$index]", policyOperations, level + 1, allowRelationPaths, sink) }
+        sink.check { expr(arg, "$path.args[$index]", policyOperations, level + 1, priorRules, sink) }
     }
 
     private fun literalExpression(
@@ -471,11 +478,11 @@ object RulePackageReader {
     }
 
     private fun attributeExpression(
-        fields: Map<String, JsonValue>, path: String, policy: Boolean, allowRelationPaths: Boolean,
+        fields: Map<String, JsonValue>, path: String, policy: Boolean,
         sink: ExpressionSink?,
     ): Expr.Attr? {
         sink.check {
-            if ("path" in fields && !allowRelationPaths) {
+            if ("path" in fields && policy) {
                 throw PackageFormatException("$path.path", "auf diesem Weg nicht unterstützt")
             }
         }
@@ -491,7 +498,7 @@ object RulePackageReader {
             attributeName(fields, path, source, policy)
         }
         val relations = sink.check {
-            fields["path"]?.takeIf { allowRelationPaths }?.let { relationPath(it, "$path.path") }.orEmpty()
+            fields["path"]?.takeUnless { policy }?.let { relationPath(it, "$path.path") }.orEmpty()
         }
         if (source == null || name == null || relations == null) return null
         return Expr.Attr(if (source == "resource") name else "$source.$name", relations)
@@ -583,8 +590,13 @@ object RulePackageReader {
         known(fields, setOf("id", "trigger", "steps", "retryPolicy", "timeoutPolicy"), path)
         val id = str(fields, "id", path).also { matches(it, RULE_ID, "$path.id") }
         val trigger = trigger(fields, path, declarations)
+        val priorRules = mutableSetOf<String>()
         val steps = arr(fields["steps"] ?: throw PackageFormatException("$path.steps", "fehlt"), "$path.steps")
-            .mapIndexed { index, item -> step(item, "$path.steps[$index]", declarations) }
+            .mapIndexed { index, item ->
+                val current = step(item, "$path.steps[$index]", declarations, priorRules)
+                if (current is Step.EvaluateRule) priorRules.add(current.stepId)
+                current
+            }
         if (steps.isEmpty()) throw PackageFormatException("$path.steps", "leer")
         steps.groupBy { it.stepId }.filterValues { it.size > 1 }.keys.firstOrNull()?.let {
             throw PackageFormatException("$path.steps", "stepId $it ist doppelt")
@@ -681,7 +693,9 @@ object RulePackageReader {
         }
     }
 
-    private fun step(json: JsonValue, path: String, declarations: ProcessDeclarations?): Step {
+    private fun step(
+        json: JsonValue, path: String, declarations: ProcessDeclarations?, priorRules: Set<String>,
+    ): Step {
         val fields = obj(json, path)
         val stepId = str(fields, "stepId", path).also { matches(it, RULE_ID, "$path.stepId") }
         val next = fields["next"]?.let { strValue(it, "$path.next") }
@@ -698,7 +712,7 @@ object RulePackageReader {
                 known(fields, setOf("stepId", "type", "on", "then", "otherwise"), path)
                 Step.Branch(stepId, str(fields, "on", path), str(fields, "then", path), str(fields, "otherwise", path))
             }
-            "APPLY_COMMAND" -> commandStep(fields, path, stepId, next, declarations)
+            "APPLY_COMMAND" -> commandStep(fields, path, stepId, next, declarations, priorRules)
             "WAIT_FOR_EVENT" -> waitForEvent(fields, path, stepId, next, declarations)
             "WAIT_FOR_TIMER" -> {
                 known(fields, setOf("stepId", "type", "next", "durationSeconds"), path)
@@ -745,6 +759,7 @@ object RulePackageReader {
 
     private fun commandStep(
         fields: Map<String, JsonValue>, path: String, stepId: String, next: String?, declarations: ProcessDeclarations?,
+        priorRules: Set<String>,
     ): Step.ApplyCommand {
         known(fields, setOf("stepId", "type", "next", "commandType", "fields"), path)
         val commandType = str(fields, "commandType", path)
@@ -761,17 +776,18 @@ object RulePackageReader {
                 throw PackageFormatException("$path.fields.${it.name}", "fehlt")
             }
         }
-        val read = values.mapValues { (name, value) -> boundedRelationExpression(value, "$path.fields.$name") } +
+        fun field(name: String, value: JsonValue) = boundedRelationExpression(value, "$path.fields.$name", priorRules)
+        val read = values.mapValues { (name, value) -> field(name, value) } +
             properties.entries.associate { (attributeId, value) ->
                 matches(attributeId, ATTRIBUTE_ID, "$path.fields.$PROPERTIES.$attributeId")
-                "$PROPERTIES.$attributeId" to boundedRelationExpression(value, "$path.fields.$PROPERTIES.$attributeId")
+                "$PROPERTIES.$attributeId" to field("$PROPERTIES.$attributeId", value)
             }
         return Step.ApplyCommand(stepId, next, commandType, read)
     }
 
     /** Ein Regelausdruck oder Befehlsfeld mit Pfad unter der gemeinsamen Ausdruckstiefengrenze (SPEC-460 Nr. 11). */
-    private fun boundedRelationExpression(json: JsonValue, path: String): Expr {
-        val expression = expr(json, path, allowRelationPaths = true)
+    private fun boundedRelationExpression(json: JsonValue, path: String, priorRules: Set<String>? = null): Expr {
+        val expression = expr(json, path, priorRules = priorRules)
         if (depth(expression) > MAX_EXPRESSION_DEPTH) {
             throw PackageFormatException(path, "tiefer als MAX_EXPRESSION_DEPTH")
         }
@@ -802,7 +818,7 @@ object RulePackageReader {
     /** Tiefe nach SPEC-460 Nr. 11: 1 plus Argumenttiefe oder die Zahl der Relationsschritte bei `attr`. */
     fun depth(expr: Expr): Int = when (expr) {
         is Expr.Literal, is Expr.DecimalLiteral, is Expr.DateTimeLiteral, is Expr.DateLiteral,
-        is Expr.EnumLiteral, is Expr.ListLiteral -> 1
+        is Expr.EnumLiteral, is Expr.ListLiteral, is Expr.Result -> 1
         is Expr.Attr -> 1 + expr.path.size
         is Expr.Call -> 1 + expr.args.maxOf(::depth)
     }

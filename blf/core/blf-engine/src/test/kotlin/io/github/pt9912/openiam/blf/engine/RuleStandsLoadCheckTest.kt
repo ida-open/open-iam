@@ -163,7 +163,7 @@ internal class RuleStandsLoadCheckTest {
     /**
      * N-1: Eine nicht zugelassene Operation entscheidet neben einem anderen Verstoß, gleich welcher zuerst gelesen
      * wird. „davor“: Der Befehl des Schritts fehlt in den Deklarationen, der Leser weist ihn vor dem Feldausdruck mit
-     * `result` ab. „danach“: Die Regel mit `result` steht vor dem Prozess mit dem fehlenden Befehl. Ohne Operation
+     * `unbekannt` ab. „danach“: Die Regel mit `result` steht vor dem Prozess mit dem fehlenden Befehl. Ohne Operation
      * ist derselbe fehlende Befehl nicht ladbar, ebenso ein Literal, dessen Wert die Form einer Operation hat.
      *
      * @spec SPEC-041 d) nicht zugelassene Operation neben anderem Verstoß
@@ -172,7 +172,7 @@ internal class RuleStandsLoadCheckTest {
     @Test
     fun `nicht zugelassene Operation neben anderem Verstoss wird mit Stand abgewiesen`() {
         val cells = mapOf(
-            "davor" to command(field = """{"op":"result","args":[]}""", rules = ""),
+            "davor" to command(field = """{"op":"unbekannt","args":[]}""", rules = ""),
             "danach" to command(
                 field = """{"op":"literal","type":"TEXT","value":"x"}""",
                 rules = """"rules":[{"ruleId":"r","typeId":"identity","when":{"op":"result","args":[]},

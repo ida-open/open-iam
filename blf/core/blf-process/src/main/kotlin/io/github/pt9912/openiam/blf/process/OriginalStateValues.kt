@@ -13,7 +13,9 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Step
-import io.github.pt9912.openiam.blf.model.attributeNodes
+import io.github.pt9912.openiam.blf.model.AttributeNode
+import io.github.pt9912.openiam.blf.model.ResultNode
+import io.github.pt9912.openiam.blf.model.inputNodes
 
 /** Wert eines Eintrags in `originalState` auf O. */
 internal sealed interface RecordedValue {
@@ -69,11 +71,12 @@ internal class OriginalStateValues(
         val stepId = entry.commandId.removePrefix("${current.instanceId}:").substringBeforeLast(':')
         val step = definition.steps.firstOrNull { it.stepId == stepId } as? Step.ApplyCommand ?: unreadable()
         val field = PROPERTIES + entry.attributeId
-        val nodes = step.fields[field]?.attributeNodes() ?: unreadable()
+        val required = step.fields[field]?.inputNodes() ?: unreadable()
+        val nodes = required.filterIsInstance<AttributeNode>()
         val expressions = inputs.filterIsInstance<OriginalInput.Expression>()
         val results = inputs.filterIsInstance<OriginalInput.Result>()
         if (expressions.map { it.expressionPath }.sorted() != nodes.map { it.expressionPath }.sorted() ||
-            results.map { it.stepId }.toSet().size != results.size
+            results.map { it.stepId } != required.filterIsInstance<ResultNode>().map { it.stepId }
         ) unreadable()
         val attributes = nodes.associate { it.expressionPath to it.attr }
         val direct = mutableMapOf<String, OriginalRead>()

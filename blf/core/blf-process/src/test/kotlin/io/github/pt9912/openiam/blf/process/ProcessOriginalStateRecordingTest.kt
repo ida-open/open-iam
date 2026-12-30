@@ -345,7 +345,8 @@ internal class ProcessOriginalStateRecordingTest : OriginalStateFixture() {
     @Test
     fun `der Eintrag nennt jede Art von Eingabe und ergibt denselben Wert erneut`() {
         steps = process(rule("pruefen"), update("schreiben", "kopie" to attr("source")),
-            update("zweiter", "label" to call("coalesce", attr("name", "einheit"), attr("fehlt"), attr("kopie"))), lesen)
+            update("zweiter", "label" to call("coalesce", attr("name", "einheit"), attr("fehlt"), attr("kopie"),
+                call("toText", """{"op":"result","stepId":"pruefen"}"""))), lesen)
         conditions = mapOf("pruefen" to equal("enabled", "ja"))
         resultSteps = mapOf("properties.label" to listOf("pruefen"))
         var unit = other(OTHER, 1)

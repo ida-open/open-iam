@@ -326,11 +326,11 @@ abstract class StandwahlFixture {
     /** Je Kandidatenauswertung die Transaktion und die ausgewertete Objektversion, in der Reihenfolge der Aufrufe. */
     protected val evaluatedIn = mutableListOf<Pair<Transaction, Long>>()
 
-    protected val candidates: ProcessCandidateCauseEvaluation = withCandidateCauses({ tx, _, step, candidate, _, _ ->
+    protected val candidates: ProcessCandidateCauseEvaluation = withCandidateCauses({ tx, _, step, candidate, results, _ ->
         evaluatedIn += tx to candidate.inputObjectVersion
         chooseFailure?.let { throw it }
         candidateVersion = candidate.inputObjectVersion
-        candidateInputs(step, candidate)
+        candidateInputs(step, candidate, results)
     }, { ref, candidate -> candidateNodes(ref, candidate) }, { ref, field, inputs -> recordedValue(ref, field, inputs) },
     ) { ref, _ -> candidateReads(ref, candidateVersion) }
 
@@ -340,7 +340,7 @@ abstract class StandwahlFixture {
     protected open fun recordedValue(step: StepRef, field: String, inputs: RecordedFieldInputs): ObjectValue =
         inputs.subject.properties.getValue("owner")
 
-    protected open fun candidateInputs(step: StepRef, candidate: CandidateSubject): CandidateStepInputs {
+    protected open fun candidateInputs(step: StepRef, candidate: CandidateSubject, results: Map<String, Boolean>): CandidateStepInputs {
         val instance = candidate.instance
         fun read(attribute: String) = CandidateRead("identity", instance.id, candidate.positionVersions[attribute] ?: candidate.inputObjectVersion, attribute)
         return if (step.stepId == "check") {

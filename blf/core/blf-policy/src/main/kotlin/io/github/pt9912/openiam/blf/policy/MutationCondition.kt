@@ -67,6 +67,7 @@ internal class MutationConditionReader(
         step()
         return when (expression) {
             null -> fixed(true)
+            is Expr.Result -> error("result nur im Prozess")
             is Expr.Attr -> readAttribute(expression.name)
             is Expr.Call -> evaluate(expression, expression.args.map(::read))
             is Expr.Literal -> MutationCondition.Fixed(expressions.checked(expression.value))

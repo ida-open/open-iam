@@ -7,6 +7,10 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 ## Vertrag
 
+Für Regelresultate in Prozessfeldern prüft der Lauf die Unterscheidung beim Laden eines Stands.
+Eine unbekannte Operation im Feld und `result` in einer Regel gelten als Integritätsfehler.
+Der Fall zu den Eingaben der Ereignisgrundlage führt ein Regelresultat neben Attributlesungen.
+
 `RequestedActionTest` prüft Form, Typ und Zulassung der Regel im Prozess. `ProcessStepReadCausesTest` prüft
 `REQUEST_ACTION` über ruhende Beziehungen mit beiden Pfadsichten sowie die Grenzen für Schritte, Eingabebytes und
 Zeit je Durchlauf. Die Felder eines Befehls teilen das Eingabebudget. `ProcessRuleAuditTest` prüft die Verzweigung
