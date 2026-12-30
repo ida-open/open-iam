@@ -169,7 +169,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Auditausfall mit einer erneuten Abweisung und liest anschließend Lease, Arbeitszähler und Audit aus PostgreSQL.
 - **Beobachtungs-Register:**
   [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-311.md).
-- **Folge-Slices:** [Slice 304](../next/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) trägt
+- **Folge-Slices:** [Slice 304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) trägt
   den Audit-Nachweis am Runtime-Einstieg für Abhängigkeiten. Die produktive Standwahl liegt bei
   [Slice 057](../done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
 - **Risiken aus §6:** Die zugehörigen Zustands- und Fehlerproben sind im Verifikationsbericht erfasst.

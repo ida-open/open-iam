@@ -58,7 +58,7 @@ ohne Treffer.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine `effects` und kein Decision Trace nach außen —
-  [slice-304](../next/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md); der Prozess hält allein Treffer und
+  [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md); der Prozess hält allein Treffer und
   `decisionId`.
 - Keine Stände der Vorschau und kein Modell an `END_ASSIGNMENT` —
   [slice-789](../done/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md);
@@ -206,7 +206,7 @@ oder behandeln den Ausfall als Ungleichheit.
 | `SPEC-340` Nr. 3 d) (3) bei `REQUEST_ACTION` im Prozess | R3a |
 | `SPEC-340` Nr. 3 d) letzter Absatz, `SPEC-043` a) bis d) im Prozess | R3b für Schritte, Eingabebytes und Zeit mit Testuhr |
 | `SPEC-461` Nr. 1 und 4 zu `REQUEST_ACTION` | R1, R3; zu `DECIDE` gebaut |
-| `SPEC-461` Nr. 5: `effects` | Ausnahme: [slice-304](../next/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
+| `SPEC-461` Nr. 5: `effects` | Ausnahme: [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
 | `SPEC-462` Nr. 3 Satz 1 bis 3 | R2, R3 |
 | `SPEC-123` „Ausgewertete Regeln“ a), `SPEC-401` Nr. 3 a): `evaluations` | D1 bis D3. Ausnahme bei offener Position auf O: den Entzug im Zweifel baut [slice-648](../in-progress/slice-648-entzug-im-zweifel.md), das Resultat bei unbestimmter Lesung auf N und die neue Wahl am Befehl [slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md) Z11. |
 | `SPEC-462` Nr. 5 g): dieselben Einträge an jedem Befehl einer Activity | Ausnahme: [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) (V7); liegt er vorher auf `main`, trägt dieser Slice die Zelle |
@@ -254,7 +254,7 @@ Sensorbeschreibungen zusammenführen, Stempel allein durch die Läufe erzeugen. 
 Zusammenführung vor dem Merge. §7 nennt den Stand und die Ergebnisse einschließlich Gates und E2E-Abschlussläufen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-304](../next/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.
+[slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.
 
 **Berührung:** [slice-312](../done/slice-312-produktive-prozessausdruecke-anbinden.md)
 ändert `RulePackage.kt`, `RuleChecker.kt`

@@ -50,7 +50,7 @@ Die produktiven Prüfwege für `REJECT`, `DECIDE` und `REQUEST_ACTION` sind
 [Slice 302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
 [Slice 303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) zugeordnet. Ihre
 öffentlichen `validate` - und `evaluate` -Einstiege trägt
-[Slice 304](../next/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
+[Slice 304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
 mit Aufrufform und Ladeaudit aus R-20; dort wird auch `analyzeDependencies` nachgewiesen.
 [Slice 311](../done/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) übernimmt R-20
 für Prozessschritt und Aktivierungsarbeit.

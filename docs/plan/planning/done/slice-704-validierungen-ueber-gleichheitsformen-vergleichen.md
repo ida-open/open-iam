@@ -57,7 +57,7 @@ nutzt die Formen der geplanten Änderung oder liest die gespeicherten Formen mit
   [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
   [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) bauen sie.
 - Kein `validate` und `evaluate` mit vorgegebenen Werten —
-  [slice-304](../next/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzt die Bindung aus diesem Slice.
+  [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzt die Bindung aus diesem Slice.
 - Kein `when` von `DECIDE` und keine Prozessfelder —
   [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
 - Keine ungezählte Wiederholung bei einem Ausfall im Prozess —
@@ -199,9 +199,9 @@ Ausfall und Fehler.
 | „Zwei Formen `T1` sind genau bei gleicher Form gleich“ | R2 (c), R4 (c) |
 | a) Leseweg, eine Sicht, Mandant, Transaktion | R7, C1, C2 |
 | b) nur genannte Werte, nichts in der Ausgabe | R7, R8; fremder Mandant: gemeinsamer Vergleich, Pfade bleiben im Mandanten |
-| b) Leserechte und `pseudonym.query` des Aufrufs | Ausnahme: gilt für `validate` und `evaluate` — [slice-304](../next/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
+| b) Leserechte und `pseudonym.query` des Aufrufs | Ausnahme: gilt für `validate` und `evaluate` — [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
 | c) Satz 1: gesetzter Wert mit den Formen der Mutation | R2, B1, B2 |
-| c) Satz 2: Wert aus `validate` oder `change` | Ausnahme: [slice-304](../next/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
+| c) Satz 2: Wert aus `validate` oder `change` | Ausnahme: [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
 | c) Satz 3: Wert auf der Ereignisgrundlage aus gespeicherten Eingaben | Ausnahme: [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O6, O14) |
 | d) Formen des gelesenen Werts | R1; frühere Version mit [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | e) nicht entscheidbar, auch an derselben Position; fehlender Wert geht vor | R3, R5 |
@@ -263,7 +263,7 @@ Bei einer Überschneidung außerhalb des Schnitts bleibt die betroffene Stelle b
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-636](../done/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) und
-[slice-304](../next/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnen und bevor
+[slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnen und bevor
 `wave-004-kern` schließt,
 damit vor dem ersten Release (`wave-008-release`).
 
@@ -341,7 +341,7 @@ inhaltlich zu weiten noch einen fehlenden Tag.
 **Risiken und Träger.** §6 nennt beide Ausgänge. Den Entzug mit `NONE` bei beiden Vergleichsfehlern prüft
 [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md) in N1 (c). Vorgegebene Werte
 bei `validate` und `evaluate` sowie Leserechte und `pseudonym.query` trägt
-[slice-304](../next/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) mit E4, E9 und P1 bis P4.
+[slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) mit E4, E9 und P1 bis P4.
 Die vollständigen Szenarien einschließlich E2 zum Schlüsselwechsel und E3 zum Ausfall der Schlüsselquelle
 trägt [slice-636](../done/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 
