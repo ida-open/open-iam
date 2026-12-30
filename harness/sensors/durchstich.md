@@ -604,6 +604,25 @@ die Schlüsselverwaltung her, der in einer zweiten Transaktion zuerst festschrei
 mit nur einer erlaubten Transaktion. Weitere Fälle setzen ein geführtes Attribut nach einem Schlüsselwechsel und lassen
 die Tresorfunktionen zum Suchen und Einfügen mit einem SQL-Fehler enden. · seit slice-650
 
+## Gleichheit pseudonymisierter Werte in Regeln
+
+`PseudonymRegelvergleichDurchstichTest` prüft zulässige Ausdrücke und das aktive Paket nach abgewiesenen
+Ausdrücken. Der Vergleich über eine Relation läuft über einen Schlüsselwechsel, bei Widerruf, Kompromittierung
+und Vernichtung sowie vor und nach `PURGE_KEY_FORMS`. Der Schlüsselanbieter wirft bei `keys` oder wartet bis zum
+Fristablauf. Dieselbe Relation lässt sich nach der Störung anlegen.
+
+`PseudonymProzessvergleichDurchstichTest` unterscheidet den Ereigniswert vom geltenden Wert beim Rollenentzug.
+Fehlt ein gemeinsamer Schlüssel, prüft der Fall den Fehlercode am Auswertungsport und den Fehlversuch der
+Prozessinstanz. Bei Ausfall der Schlüsselliste oder beschädigter Form prüft er Fälligkeit, Versuche und Zähler
+bis zur Wiederherstellung sowie den einmaligen Entzug der Rolle oder der Relation. Nach dem Löschen des Objekts
+sind dessen Formen aus beiden Ablagen entfernt.
+
+`ProzessPseudonymDurchstichTest` setzt vor dem Einfügen eines Tokens denselben Wert in einer zweiten
+Transaktion. Die erneute Validierung weist den Befehl ab. Fällt der Siegelschlüssel aus, wartet der Schritt und
+schreibt danach den späteren Wert einmal. `PseudonymVergleichSpeicher` sucht die Klartexte in den Tabellen des
+Mandanten, den dekodierten Ereignissen und dem Archiv. In Audit, Entscheidungsspuren, Beobachtungssignalen und
+Fehlerantworten sucht er auch die Formen. · seit slice-636
+
 ## Eigene Schreibungen auf der Ereignisgrundlage
 
 U ändert `anstoss`. Die Kopie nach `marke` greift, oder X hat dort denselben Wert schon gesetzt. In beiden Fällen

@@ -55,7 +55,7 @@ class PseudonymRegelvergleichDurchstichTest {
             world.app.commands.createRelation(world.caller, RelationCreation("link-$source", LINK, source, target))
 
         fun rejected(expected: ErrorCode, work: () -> Any): BlfException {
-            fun data() = world.rows().filterKeys { "audit" !in it }
+            fun data() = db.rows().filterKeys { "audit" !in it }
             val before = data()
             val failure = assertThrows<BlfException> { work() }
             db.errorResponse(failure)
@@ -75,7 +75,9 @@ class PseudonymRegelvergleichDurchstichTest {
             world.rotate(KeyPurpose.MAC, "mac-1", "mac-2")
             mark()
             val third = world.create("nick" to K)
+            val different = world.create("nick" to L)
             link(third, first)
+            link(different, first)
             assertTrue(world.form(first, "nick").startsWith("D1.mac-1."))
             assertTrue(world.form(third, "nick").startsWith("D1.mac-2."))
             for (table in db.tables(TYPE, "nick")) {
@@ -84,6 +86,7 @@ class PseudonymRegelvergleichDurchstichTest {
             }
             publish()
             same(third)
+            assertEquals(2L, world.update(different, "name" to "zulässig"))
             return third
         }
     }
@@ -111,7 +114,7 @@ class PseudonymRegelvergleichDurchstichTest {
         publish()
         same(equal)
         assertEquals(2L, world.update(different, "name" to "erlaubt"))
-        val snapshot = world.rows().getValue("public.blf_rule_package_state")
+        val snapshot = db.rows().getValue("public.blf_rule_package_state")
         assertTrue(snapshot.isNotEmpty())
         val literal = """{"op":"literal","type":"TEXT","value":"literal"}"""
         val invalid = listOf(
@@ -125,7 +128,7 @@ class PseudonymRegelvergleichDurchstichTest {
             db.errorResponse(failure)
             assertEquals(ErrorCode.RULE_PACKAGE_REJECTED, failure.code)
             assertTrue(path in failure.message.orEmpty(), failure.message)
-            assertEquals(snapshot, world.rows().getValue("public.blf_rule_package_state"))
+            assertEquals(snapshot, db.rows().getValue("public.blf_rule_package_state"))
             same(equal)
         }
     }
@@ -134,7 +137,7 @@ class PseudonymRegelvergleichDurchstichTest {
      * @spec PSEUDO-E2E-014 Regel vor und nach PURGE_KEY_FORMS
      * @spec PSEUDO-E2E-005 D1 ohne gemeinsamen Schlüssel
      * @spec SPEC-238 Nr. 1 d), e)
-     * @spec LH-FA-33 c) Wechsel des Schlüssels
+     * @spec LH-FA-33 Boundary c) Wechsel des Schlüssels
      */
     @Test
     fun `der vernichtete Schlüssel zählt schon vor dem Löschen der Formen nicht mehr`() = probe("regel-loeschen") {
@@ -179,7 +182,7 @@ class PseudonymRegelvergleichDurchstichTest {
             val provider = object : PseudonymKeyProvider by world.keys {
                 override fun keys(tenantId: TenantId) = world.keys.run {
                     entered.countDown()
-                    check(release.await(10, TimeUnit.SECONDS))
+                    release.await(10, TimeUnit.SECONDS)
                     keys(tenantId)
                 }
             }
@@ -196,7 +199,7 @@ class PseudonymRegelvergleichDurchstichTest {
                     world.keys.failing = null
                 }
                 val edge = replica.commands.createRelation(world.caller, command)
-                assertTrue(world.rows().getValue("public.rel_$LINK").single().contains(edge.relationId.toString()))
+                assertTrue(db.rows().getValue("public.rel_$LINK").single().contains(edge.relationId.toString()))
             }
         }
     }

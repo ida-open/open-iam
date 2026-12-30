@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.Sha256
+import java.sql.Connection
 import java.sql.DriverManager
 import java.util.Base64
 import java.util.UUID
@@ -20,14 +21,28 @@ internal class PseudonymVergleichSpeicher(private val url: String, private val t
         forms.addAll(values)
     }
 
+    /** Hält historische und aktuelle Formen vor dem Löschen für die spätere Prüfung der Ausgaben fest. */
+    fun rememberForms(tables: List<String>) {
+        for (table in tables) forms.addAll(query("SELECT form FROM $table WHERE tenant_id = ?"))
+    }
+
     fun errorResponse(failure: Exception) {
         errors += failure.toString()
     }
 
-    fun query(sql: String): List<String> = DriverManager.getConnection(url).use { admin ->
+    fun query(sql: String): List<String> = DriverManager.getConnection(url).use { read(it, sql) }
+
+    private fun read(admin: Connection, sql: String): List<String> =
         admin.prepareStatement(sql).use { statement ->
             statement.setString(1, tenant.value)
             statement.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
+        }
+
+    fun rows(): Map<String, List<String>> = DriverManager.getConnection(url).use { admin ->
+        val tables = read(admin, "SELECT table_schema || '.' || table_name FROM information_schema.columns " +
+            "WHERE column_name = 'tenant_id' AND table_schema IN ('public', 'blf_vault') AND ? <> ''")
+        tables.associateWith { table ->
+            read(admin, "SELECT row_to_json(t)::text FROM $table AS t WHERE tenant_id = ? ORDER BY 1")
         }
     }
 
@@ -43,6 +58,7 @@ internal class PseudonymVergleichSpeicher(private val url: String, private val t
     fun purge(app: Basiskomposition, type: String, attribute: String) {
         val work = checkNotNull(app.pseudonymizationWork)
         val tables = tables(type, attribute)
+        rememberForms(tables)
         fun old(table: String) = query("SELECT form FROM $table WHERE tenant_id = ? AND key_id = 'mac-1'")
         for (table in tables) assertTrue(old(table).isNotEmpty(), table)
         repeat(20) {
@@ -59,11 +75,8 @@ internal class PseudonymVergleichSpeicher(private val url: String, private val t
 
     /** Neben den Textspalten zählen bytea in Hex-Darstellung und die dekodierten Ereignisse. */
     fun scan(canaries: List<String>, signals: List<*>) {
-        val tables = query("SELECT table_schema || '.' || table_name FROM information_schema.columns " +
-            "WHERE column_name = 'tenant_id' AND table_schema IN ('public', 'blf_vault') AND ? <> ''")
         val visible = (errors + signals.map { it.toString() }).toMutableList()
-        for (table in tables) {
-            val rows = query("SELECT row_to_json(t)::text FROM $table AS t WHERE tenant_id = ?")
+        for ((table, rows) in rows()) {
             checkText(table, rows, canaries)
             if ("audit" in table || "decision" in table || "trace" in table) visible += rows
             for (row in rows) FORM.findAll(row).mapTo(forms) { it.value }
