@@ -154,7 +154,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|---|---|
 | W13a | `LinkageError` in A, normale Ausnahme in B, Erfolg bzw. zweiter `Error` in C. Gegenlauf mit Ausnahme vor dem ersten `Error`. | Alle drei laufen. Identischer erster `Error` hat Vorrang. Allein die normale Ausnahme zählt und erzeugt das WARN-Signal. | Unit | Sofort abbrechen, letzten Fehler oder normale Ausnahme vorziehen, `Error` als Scheitern zählen |
 | W13b | Geworfener `OutOfMemoryError` in A bzw. in B nach einem `LinkageError` in A. Einzelaufruf mit beiden Arten. | Sofort derselbe Fehler, kein weiterer Mandant, kein Mandantensignal. Auch ein zweiter Aufruf auf demselben Faden startet unbelastet. | Unit | VM-Fehler aufschieben, ersten Fehler über den Aufruf hinaus halten |
-| W13c | Nach gewöhnlichem `Error` in A folgt in B jeweils `NOT_INITIALIZED` oder `InterruptedException`. Fehler des Meldewegs in M18. | Sofortiger Ausgang bleibt erhalten, kein C, Unterbrechungszeichen beim Abbruch gesetzt. | Unit | Früheren Fehler anstelle des sofortigen Ausgangs werfen, Fehler des Meldewegs als Mandantenfehler behandeln |
+| W13c | Nach gewöhnlichem `Error` in A folgt in B jeweils `NOT_INITIALIZED`, `InterruptedException` oder ein weiterer `Error` bei gesetztem Unterbrechungszeichen. M18 prüft den Meldeweg auch nach dem ersten `Error`. | Sofortiger Ausgang bleibt erhalten, kein C, Unterbrechungszeichen beim Abbruch gesetzt. | Unit | Früheren Fehler anstelle des sofortigen Ausgangs werfen, Fehler des Meldewegs als Mandantenfehler behandeln |
 
 Die Proben werfen vorbereitete Fehlerobjekte. A belegt W13 am Modell mit `make test` im Bericht von
 `blf-model-tests` und roten Mutationen in Wegwerfkopien des committeten Stands. Die Erzeugnisse bleiben
@@ -307,6 +307,11 @@ Die betroffene Arbeit ruht bis zur Klärung und zum erneuten Abgleich.
 Kotlin-Pfade aus A frei. `FrameworkLog`, `WorkResult` und die verwendeten Fehlerklassen bleiben gleich.
 [slice-791](../in-progress/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) A hat eigene Kotlin-Pfade.
 Die Überschneidung in den Sensoren beschränkt sich auf die eigenen Angaben.
+
+**Abgleich des Implementers vor A.** Auf `main` bei `a56478e38` sind die beiden Kotlin-Pfade und ihre
+Verträge frei. Geprüft sind §3 und §4 der laufenden Pläne auf dem Hauptzweig und den Zweigen von
+562, 567, 572, 699, 791 und 799, ihre Zweigdiffs und die Arbeitsbäume einschließlich der Prüfkopien.
+Die gemeinsamen Sensorpfade betreffen getrennte Fälle. Der Planentwurf zu 816 betrifft den E2E-Lauf.
 
 **Start von B an den Workern.** Erst nach 562 und 699 in `done/` übernimmt B den
 Prozesskern mit der Prozessfortsetzung aus 699 und die Fälle der Neuberechnung aus 562.
