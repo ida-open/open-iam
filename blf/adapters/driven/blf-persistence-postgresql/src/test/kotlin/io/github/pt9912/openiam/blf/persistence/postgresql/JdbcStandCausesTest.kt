@@ -248,9 +248,8 @@ private const val CATALOG_READ = "WITH managed AS ("
 private const val CARRIER_READ = "SELECT causes, setup, confirmed_from, confirmed_by FROM blf_stand_cause WHERE tenant_id = ? AND stand_key = ?"
 private const val SETUP_READ = "SELECT members FROM blf_stand_cause_setup WHERE tenant_id = ? AND type_id = ?"
 private const val CARRIER_WRITE = "INSERT INTO blf_stand_cause (tenant_id, stand_key, object_type_id, object_id, " +
-    "related_object_id, causes, setup, confirmed_from, confirmed_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (tenant_id, stand_key) " +
-    "DO UPDATE SET causes = excluded.causes, setup = excluded.setup, " +
-    "confirmed_from = excluded.confirmed_from, confirmed_by = excluded.confirmed_by"
+    "related_object_id, causes, setup, confirmed_from) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (tenant_id, stand_key) " +
+    "DO UPDATE SET causes = excluded.causes, setup = excluded.setup"
 
 /** JDBC-Auftragsprobe mit erwarteter Anweisung, Parameterbindung und vorgegebenen gelesenen Zeilen. */
 private class StandJdbcProbe {
@@ -294,7 +293,7 @@ private class StandJdbcProbe {
         select(CARRIER_READ, listOf(tenant.value, key), causes?.let { listOf(listOf(CauseSetCodec.write(it), setup, null, null)) }.orEmpty())
 
     fun write(tenant: TenantId, key: String, type: String, id: UUID, related: UUID?, causes: CauseSet, setup: Boolean) =
-        update(CARRIER_WRITE, listOf(tenant.value, key, type, id, related, CauseSetCodec.write(causes), setup, null, null))
+        update(CARRIER_WRITE, listOf(tenant.value, key, type, id, related, CauseSetCodec.write(causes), setup, null))
 
     fun select(sql: String, values: List<Any?>, rows: List<List<Any?>> = emptyList()) {
         steps += Step(sql, values, "executeQuery", rows)

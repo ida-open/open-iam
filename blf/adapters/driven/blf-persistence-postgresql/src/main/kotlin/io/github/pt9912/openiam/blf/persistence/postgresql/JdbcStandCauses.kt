@@ -63,7 +63,21 @@ internal class JdbcStandCauses(private val connection: Connection, private val t
         check(tenantId to stand in tx.confirmationLocks)
         val current = carrier(stand)
         if (current == null || current.causes != expected || !expected.unknown) conflict(tx)
-        write(stand, current.confirmed(stand, actors, confirmedFrom))
+        val next = current.confirmed(stand, actors, confirmedFrom)
+        connection.prepareStatement(
+            "UPDATE blf_stand_cause SET causes = ?, confirmed_from = ?, confirmed_by = ? " +
+                "WHERE tenant_id = ? AND stand_key = ?",
+        ).use {
+            it.setString(1, CauseSetCodec.write(next.causes))
+            it.setString(2, when (confirmedFrom) {
+                is ConfirmedFrom.Time -> confirmedFrom.time.toString()
+                is ConfirmedFrom.Version -> confirmedFrom.version.toString()
+            })
+            it.setString(3, CauseSetCodec.write(CauseSet.of(actors.origins, next.confirmedBy)))
+            it.setString(4, tenantId.value)
+            it.setString(5, key(stand))
+            if (it.executeUpdate() != 1) conflict(tx)
+        }
     }
 
     private fun conflict(tx: JdbcTransaction): Nothing =
@@ -100,10 +114,9 @@ internal class JdbcStandCauses(private val connection: Connection, private val t
     private fun write(stand: StandKey, carrier: StandCarrier) {
         connection.prepareStatement(
             "INSERT INTO blf_stand_cause (tenant_id, stand_key, object_type_id, object_id, " +
-                "related_object_id, causes, setup, confirmed_from, confirmed_by) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (tenant_id, stand_key) " +
-                "DO UPDATE SET causes = excluded.causes, setup = excluded.setup, " +
-                "confirmed_from = excluded.confirmed_from, confirmed_by = excluded.confirmed_by",
+                "related_object_id, causes, setup, confirmed_from) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (tenant_id, stand_key) " +
+                "DO UPDATE SET causes = excluded.causes, setup = excluded.setup",
         ).use {
             it.setString(1, tenantId.value)
             it.setString(2, key(stand))
@@ -112,14 +125,7 @@ internal class JdbcStandCauses(private val connection: Connection, private val t
             it.setObject(5, (stand as? StandKey.Assignments)?.roleId)
             it.setString(6, CauseSetCodec.write(carrier.causes))
             it.setBoolean(7, carrier.setup)
-            it.setString(8, when (val from = carrier.confirmedFrom) {
-                is ConfirmedFrom.Time -> from.time.toString()
-                is ConfirmedFrom.Version -> from.version.toString()
-                null -> null
-            })
-            it.setString(9, if (carrier.confirmedBy.isEmpty()) null else CauseSetCodec.write(
-                CauseSet.of(setOf(CauseOrigin.CAUSES_CONFIRMATION), carrier.confirmedBy),
-            ))
+            it.setString(8, (carrier.confirmedFrom as? ConfirmedFrom.Version)?.version?.toString())
             it.executeUpdate()
         }
     }

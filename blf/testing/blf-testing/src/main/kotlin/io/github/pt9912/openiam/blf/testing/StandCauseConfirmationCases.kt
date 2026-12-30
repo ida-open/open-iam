@@ -223,9 +223,9 @@ internal class StandCauseConfirmationCases(
         val collision = blocked("gleichzeitiges Anlegen", { store.lockForConfirm(it, A, missing) },
             { store.lockForConfirm(it, A, missing) })
         oracle(collision.isConflict()) { "gleichzeitiges Anlegen ohne Konflikt" }
-        val instance = ObjectInstance(A, contractId(71), TYPE, "", 1, emptyMap())
+        val instance = ObjectInstance(A, contractId(71), TYPE, "", 1, mapOf(MEMBER to TypedValue.Text("Anlage")))
         val insert = blocked("Anlage", { store.lockForConfirm(it, A, listOf(StandKey.Position(TYPE, instance.id))) },
-            { subject.objects.insert(it, A, instance, causes = mapOf("\$id" to writer)) })
+            { subject.objects.insert(it, A, instance, causes = mapOf("\$id" to writer, MEMBER to writer)) })
         oracle(insert.isConflict()) { "Anlage ohne Konflikt" }
         val value = TypedValue.Text("Änderung")
         val changed = ObjectInstance(A, ID, TYPE, "", 2, mapOf(MEMBER to value))
