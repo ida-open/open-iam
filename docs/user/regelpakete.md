@@ -278,7 +278,9 @@ Lässt sich ein Regelstand nicht laden, wirkt kein solcher Befehl. Für den Proz
   sind, endet jeder dieser Befehle außer `DELETE_RELATION` mit `CAUSES_MISSING`, bis zwei Personen den Stand bestätigt
   haben.
 - **Der eigene Vorteil geht vor.** Verletzt derselbe Befehl eine Validierung und würde er zugleich einem seiner
-  Urheber ein Recht geben, meldet das Audit für diese Prüfung allein `OWN_ADVANTAGE_REJECTED`.
+  Urheber ein Recht geben, hat bei der Vorbereitung `OWN_ADVANTAGE_REJECTED` Vorrang. Bei `ObjectChanged.v2`
+  führt diese Abweisung am aktuellen Stand zur Prüfung des Ereignisstands. Für den verworfenen Versuch am
+  aktuellen Stand entsteht kein Wirkungs-Audit.
 
 Bei `ObjectChanged.v2` kann die Instanz nach einer Abweisung in der Vorbereitung ohne Fehlversuch weiterlaufen.
 Sie kann etwa den zulässigen Entzug auf dem Ereignisstand ausführen oder den Befehl vor einem späteren Entzug
