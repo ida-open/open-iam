@@ -274,7 +274,7 @@ Rückstand; Anwenden bleibt nach dem Wiedereinschalten aus.
 | Slice | Gemeinsam | Folge |
 |---|---|---|
 | [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), [slice-073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md), [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) | `Basiskomposition.kt` | gehen voraus; [slice-073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) dürfen tauschen |
-| [slice-572](../next/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) | `Basiskomposition.kt`, `IdentityArchiveStartup.kt` | folgt; seine Bindung umhüllt den hier geordneten Startweg |
+| [slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) | `Basiskomposition.kt`, `IdentityArchiveStartup.kt` | folgt; seine Bindung umhüllt den hier geordneten Startweg |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
@@ -295,13 +295,13 @@ liegt auf `main`, und kein anderer Slice ändert zugleich `Basiskomposition.kt`.
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 dieser
 Slice, danach
-der Teil von [slice-572](../next/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md),
+der Teil von [slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md),
 der die Kompositionen bindet.
 [slice-073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) dürfen
 tauschen;
 dieser Slice liegt in jedem Fall vor
-[slice-572](../next/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), weil
+[slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), weil
 dessen Bindung den hier geordneten Startweg umhüllt. Das
 [Planreview](../../../reviews/2026-12-25-slice-316-plan-review.md) ist eingearbeitet, die Nachschau bestanden. Der
 Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-280, slice-073 und slice-615.

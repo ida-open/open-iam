@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Austragen entfernt einen Eintrag nur, wenn dieser Nachweis vollständig ist und jede zugeordnete Tabelle leer.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-572-plan-review.md)): Teil A aus
-[slice-572](../next/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
+[slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
 
 **Ist, gelesen am 2026-12-25:** `ModuleRegistry.deregister` prüft die Tabellen, die das Modul in der eingesetzten
 Version anlegt (`PostgresInstallationModules`). Daten in einer früheren oder nur historischen Tabelle sieht der Lauf
@@ -49,9 +49,9 @@ gibt es nicht.
 
 - Kein Schutz gegen gleichzeitig schreibende Prozesse —
   [slice-772](../done/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) baut den Port,
-  [slice-572](../next/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) bindet ihn.
+  [slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) bindet ihn.
 - Keine Änderung an `Basiskomposition.kt` — sie bindet erst
-  [slice-572](../next/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
+  [slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
 - Kein Löschen früherer Tabellen — DDL führt der Betreiber nach `SPEC-256` aus.
 
 ## 2. Definition of Done
@@ -187,10 +187,10 @@ tut allein die Übernahme.
 | `SPEC-256` Nr. 1: Registrierung in der Laufzeit verändert den Nachweis nicht | H11 |
 | `SPEC-256` Nr. 1: bestehende Tabellen behalten ihre Zuordnung | H12 |
 | `SPEC-256` Nr. 1: keine Zuordnung von Daten an ein ausgetragenes Artefakt | H13 |
-| `SPEC-256` Nr. 1: Ausschluss laufender Bindungen und Werkzeugläufe bei einer Änderung | Ausnahme: [slice-572](../next/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md); bis dahin gilt die Anleitung, alle Instanzen anzuhalten |
+| `SPEC-256` Nr. 1: Ausschluss laufender Bindungen und Werkzeugläufe bei einer Änderung | Ausnahme: [slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md); bis dahin gilt die Anleitung, alle Instanzen anzuhalten |
 | `SPEC-441` Nr. 9, `PERS-CT-33`: ohne Nachweis keine Leere | H4, Vertragsfall in beiden Adaptern |
 | `SPEC-428` Nr. 8 b): Leerheit über alle Mandanten, `IN_USE` | H2, H3, H4 |
-| `SPEC-428` Nr. 8 b): Ausschluss laufender Schreiber | Ausnahme: [slice-572](../next/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) |
+| `SPEC-428` Nr. 8 b): Ausschluss laufender Schreiber | Ausnahme: [slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) |
 | [ADR-0137](../../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md) Nr. 4: unvollständiger Nachweis verhindert das Austragen | H4, H7, H8, H9 |
 | DoD Nachweis / Bestand / Austragen | H1, H5, H7, H11 / H7 bis H10 / H1 bis H6 |
 
@@ -325,7 +325,7 @@ bleibt der Eintrag mit `IN_USE`. Einen vorhandenen Bestand übernehmen `make mod
 - **Folge-Slices:** keiner neu.
   [slice-772](../done/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md)
   liest den Nachweis
-  für `provenEmpty`, [slice-572](../next/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
+  für `provenEmpty`, [slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
   sperrt laufende
   Schreiber und Werkzeugläufe aus. Ergänzt sind außerdem
   [slice-610](../open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md),

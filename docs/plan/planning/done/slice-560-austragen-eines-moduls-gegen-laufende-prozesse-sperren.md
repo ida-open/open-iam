@@ -46,7 +46,7 @@ und ein Löschlauf ohne das Modul erkennt dessen Daten nicht (fail-open gegen
 **Ziel:** Die Entscheidung zum Austragen gegen laufende Instanzen festlegen, einschließlich der Belege für eine
 leere Installationstabelle bzw. ein Altbestand-Layout, der Lebensdauer der Bindung und des gemeinsamen Portvertrags.
 Der eigenständige Bau mit Port, Migration, Kompositionen, Nachweisen und Betriebsanleitung liegt in
-[slice-572](../next/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
+[slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -94,7 +94,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `spec/specification.md` und `spec/architecture.md` | update | Port, Lebensdauer, Tabellenherkunft und Prüforakel mit allen betroffenen Listen und Kanten |
 | `docs/plan/adr/` | neu und Index | Teilweise Ablösung der bisherigen Entscheidung zum Austragen |
-| Plan für 560 und [slice-572](../next/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) | Planschnitt | §4 verlangt bei Änderung an einem Port getrennte Festlegung und Umsetzung |
+| Plan für 560 und [slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) | Planschnitt | §4 verlangt bei Änderung an einem Port getrennte Festlegung und Umsetzung |
 
 **Abgleich 2026-12-21:** Der Operator hat die Entscheidung R2 mit
 [ADR-0137](../../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md) angenommen und den
@@ -109,7 +109,7 @@ Die parallelen Läufe 289 und 308 bearbeiten ihre eigenen Produkt- und Prüfpfad
 Index- und Planänderungen werden in der Integrationsfolge abgestimmt; 560 liefert ausschließlich Dokumente.
 
 **Gegenstand des Bauplans.** Die folgenden Erwartungen gehören zur Entscheidung. Ihre Ausführung und Nachweise
-liegen bei [slice-572](../next/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
+liegen bei [slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
 
 | Bestand / Vertrag | Erwartung an den Bau | Gegenprobe im Bau |
 |---|---|---|
@@ -132,7 +132,7 @@ liegt in `done/`; mit ihm stehen
 das Modulverzeichnis und `ModuleRegistry.deregister` im Hauptquelltext von `blf/core/blf-engine`.
 
 **Rückführungen.** Der im Ausgangsplan genannte Portbedarf ist eingetreten.
-[slice-572](../next/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) übernimmt den Bau.
+[slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) übernimmt den Bau.
 
 - `in-progress` → `next`, wenn das gemeinsame Review einen weiteren eigenständigen Entscheidungsgegenstand feststellt.
 - `in-progress` → `open`, wenn der Operator die Folgeentscheidung nach Review und Nachschau nicht annimmt.
@@ -216,7 +216,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Zwei offen bleibende Risiken erhalten eigene Belege in
   `BEO-ALL/aufwand-der-modulschreibbindung-ungemessen` und
   `BEO-ALL/modultabellenherkunft-nach-restore-unbelegt`.
-- **Folge-Slices:** [slice-572](../next/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
+- **Folge-Slices:** [slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
   übernimmt Port,
   Installation, Umstieg sowie sämtliche produktbezogenen Vertrags-, Integrations-, Mess- und E2E-Nachweise.
   Der Bauplan hält die Frage nach dem verbindlichen Produktaufbau und den Abgleich seines Nachweiswegs
