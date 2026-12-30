@@ -93,15 +93,16 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/testing/blf-testing/src/test`: `PseudonymizationRunPortTest.kt`, `ContractGateTest.kt` | update | L1. Den bestehenden Lauf mit `RunFixture` für den zusätzlichen Adapter `core` des `GateCatalog` nutzen. Der Port bleibt einmal registriert |
-| `referenzanwendung/src/durchstich/`: `TresorumstellungDurchstichTest.kt` | neu | L2 bis L4, L6; eigener Mandant, dessen Typ genau 501 Objekte führt |
+| `referenzanwendung/src/durchstich/`: `TresorumstellungDurchstichTest.kt` | neu | L2 bis L4, L6; eigener Mandant je Fall, L2 und L4 mit genau 501 Objekten, L3 mit einem |
 | ebenda, `PseudonymRekeyDurchstichTest.kt` aus [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) zu `PSEUDO-E2E-020` | update | L5, L6 · C11 führt bereits beide Attribute eines Objekts über den Port zurück. Ein zweites mit eigenem Klartext und der Scanner kommen hinzu |
 | ebenda, `ProtectedValuesDurchstichTest.kt`, `ProtectedValuesFixture.kt` | update | Stabiler Wechsel mit Gleichheitsabfrage am Port. `beforeClaim` hält vor der Übernahme, `heldAtCommit` nach dem Commit der ersten Gruppe |
 | `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/durchstich.md`, `harness/sensors/contract-test.md` | update | neue Fälle der Targets |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix; Stempel schreibt allein der Lauf |
-| ebenda, `ReidentificationScanner.kt` | update | L6 · gemeinsame Suche nach Text, Form und Bytefolge sowie Öffnen des Tresoreintrags |
+| `referenzanwendung/src/durchstich/`: `ReidentificationScanner.kt` | update | L6 · gemeinsame Suche nach Text, Form und Bytefolge sowie Öffnen des Tresoreintrags |
 
 **Abgleich vor Code.** In L1 teilen sich der Einzeltest und der Katalog den Lauf mit `RunFixture`. In L2 und L4
-steht der Lauf für `pin` an. Der unabhängige Lauf für `phone` wird wie in `PseudonymRekeyDurchstichTest.pinFirst` getrennt gesteuert und vor der
+steht der Lauf für `pin` an. Der unabhängige Lauf für `phone` wird mit `ProtectedValuesFixture.pinFirst` getrennt
+gesteuert und vor der
 Vernichtung ebenfalls abgeschlossen. Für die Gleichheitsabfrage wechseln Such- und Siegelschlüssel zusammen.
 Die Reihenfolge der Objekte folgt den vorzeichenlosen Kennungen. L3 und L4 unterbrechen den Tresor beim
 gebundenen Lesen. L6 prüft die Ausgaben und die gespeicherten Zeilen des Mandanten nach jedem der Fälle.
@@ -123,7 +124,7 @@ Die übrigen Kriterien außerhalb der Szenarien und die weitere Komposition blei
 | L3 | Tresor fällt aus bis `QUARANTINED`; `resume` ohne und mit `pseudonymization.run.resume` | ohne Recht `ACCESS_DENIED`, der Lauf bleibt `QUARANTINED`; mit Recht `COMPLETED` | E2E | Recht nicht geprüft |
 | L4 | Ausfall nach dem Commit der ersten Gruppe bis `QUARANTINED`, danach `resume` | `COMPLETED`; genau zwei Ereignisse `MIGRATION` mit 500 und 1 | E2E | Wiederaufnahme beginnt von vorn |
 | L5 | Ende von `PSEUDO-E2E-020` nach der Vernichtung von V0 und V1 | `execute` liefert je Objekt den Klartext | E2E | Eintrag bleibt unter V0 gesiegelt |
-| L6 | Scanner nach L2 bis L5 | Canary und Formen fehlen an den jeweils für sie genannten Orten nach `SPEC-242`, der Klartext liegt im Tresor allein versiegelt | E2E | Klartext im Laufereignis |
+| L6 | Scanner nach L2 bis L5 | Canary und Formen fehlen an den jeweils für sie genannten Orten nach `SPEC-242`, der Klartext liegt im Tresor allein versiegelt | E2E | Klartext oder Token im Migrationsereignis |
 
 **Satztabelle:**
 
@@ -134,7 +135,7 @@ Die übrigen Kriterien außerhalb der Szenarien und die weitere Komposition blei
 | `PSEUDO-E2E-009.1` bis `.11` | L1 |
 | `PSEUDO-E2E-020`: Rückführung am Ende | L5; übrige Schritte [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), C11 |
 | `SPEC-241` Nr. 3: gleiche Ergebnisse vor, während und nach dem Lauf | L2 |
-| `SPEC-239` Nr. 7 b) | L2, L4 |
+| `SPEC-239` Nr. 7 b) | L2, L3, L4 |
 | `SPEC-242`: Scanner | L6 |
 | `SPEC-299` Nr. 2 b) bis d) und `SPEC-081` (Fallkatalog, Bericht je Umsetzung, Teil-Vermerke) | L1 |
 | DoD Port / E2E | L1 / L2 bis L6 |
