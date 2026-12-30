@@ -275,8 +275,10 @@ internal class ProcessOriginalPseudonymTest {
                 assertEquals("frage", advance().step)
                 removePeer()
                 assertEquals("beenden", advance().step)
+                val prior = evidence()
                 world.pseudonyms.keys.faults.fail(TENANT, "keys") { IllegalStateException(OLD) }
                 assertEquals("COMPLETED", advance().status, final)
+                assertEquals(prior, evidence(), final)
                 val written = world.fixture.state.objects.values.single { it.properties["secret"] == TypedValue.Text("fremd") }
                 assertEquals("account", written.typeId)
                 assertEquals(objectId != null, written.id == target)

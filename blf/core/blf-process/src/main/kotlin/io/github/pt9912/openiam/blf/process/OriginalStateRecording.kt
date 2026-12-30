@@ -73,13 +73,15 @@ internal class OriginalStateRecording(
 
     /** Einträge für den Fall, dass [chosen] wirkt. */
     fun prepare(chosen: CheckedProcessCandidate, commandId: String): Prepared {
-        val fields = if (names(values) || names(n.values) || "objectId" in uncertain) {
+        val openTarget = "objectId" in uncertain &&
+            ("typeId" in uncertain || values?.get("typeId") == TypedValue.Text(locked.typeId))
+        val fields = if (names(values) || names(n.values) || openTarget) {
             step.fields.keys.filter { it.startsWith(PROPERTIES) }
         } else emptyList()
         val drafts = fields.map { field ->
             val attributeId = field.removePrefix(PROPERTIES)
             val origin = when {
-                "objectId" in uncertain -> Origin.Fixed(OriginalValue.Open)
+                openTarget -> Origin.Fixed(OriginalValue.Open)
                 !names(values) -> Origin.None
                 field in uncertain || paths?.uncertainOnBypass(attributeId, values?.get(field), equality) == true ->
                     Origin.Fixed(OriginalValue.Open)
