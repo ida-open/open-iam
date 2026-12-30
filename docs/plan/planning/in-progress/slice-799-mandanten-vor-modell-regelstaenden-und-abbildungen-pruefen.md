@@ -260,7 +260,7 @@ Arbeitsbäumen einschließlich der Prüfbäume sind beide Kotlin-Pfade aus A fre
 betreffen die Bestätigung von Urhebern. Die drei Portverträge sind unverändert. 562 C hält die
 Laufzeitbindung aus 304 und ändert auch `ObjectMutationCommandRightsTest.kt`, `ObjectValidationFixture.kt`
 und `InMemory.kt`.
-[slice-699](../in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)
+[slice-699](../done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)
 nutzt `RelationCommandsFixture.kt` für die Prozessfälle. Die Basiskomposition geht nach diesen beiden
 Läufen an [slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §3 B.
 
