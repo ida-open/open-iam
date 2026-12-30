@@ -1034,6 +1034,12 @@ laufen am Double, und kein Fall prüft ein Token.
 
 ## Testbindung der Freigeberschlüssel
 
+`ActivityAllowlistTest` prüft am Port des Katalogs die Abweisung aus dem Ausführungskontext einer Activity
+für Mandant und Installation vor dem Lesen der Liste, den Vorrang der Initialisierung und die Logmeldungen.
+Die Fälle trennen unabhängige und geschachtelte Aufrufe, prüfen die Vererbung auf Plattform- und virtuelle Threads
+und übergeben nach Rückkehr und Ausnahme auf denselben Threads erneut.
+· seit slice-776
+
 `TenantAllowlistInputTest` in `blf-catalog` prüft an der Übernahme über den Aufbau im Speicher den Urheber im Ereignis,
 den Logeintrag je Übergabe und die ausgeschlossenen Zeichen von `keyId` und `principal`, danach eine Aktivierung gegen
 den bisherigen Stand. Das Audit des Aufbaus weist ein Ereignis ab, das `AuditJson.requireAppendable` nicht zulässt.

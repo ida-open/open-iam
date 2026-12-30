@@ -25,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.model.ActingPrincipal
+import io.github.pt9912.openiam.blf.model.ActivityExecutionContext
 import io.github.pt9912.openiam.blf.model.FrameworkLog
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -51,6 +52,13 @@ class TenantAllowlist(
         val principal = ActingPrincipal.of(changedBy)
         if (changedBy != null && principal == null) warnActor(scope)
         if (!initialized()) throw BlfException(ErrorCode.NOT_INITIALIZED)
+        if (ActivityExecutionContext.isActive()) {
+            log.log(
+                LogLevel.WARN, "Aufruf aus einer Activity abgewiesen",
+                FrameworkLog.scopeFields(scope) + ("operation" to "applyAllowlist") + ("code" to "ACCESS_DENIED"),
+            )
+            throw BlfException(ErrorCode.ACCESS_DENIED)
+        }
         val objectId = objectId(scope)
         val supplied = entries.toList()
         val valid = ApprovalKeys.validAllowlist(supplied)
