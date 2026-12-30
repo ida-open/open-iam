@@ -15,6 +15,7 @@ object PostgresReplayCatalogSetup {
     fun newInstallation(
         inventory: PostgresReplayInventory, modules: PostgresModuleInventory? = null,
     ): String = buildString {
+        append(ModuleSchemaExclusion.script(modules?.artifactNames))
         appendLine("LOCK TABLE blf_installation_replay_catalog IN ACCESS EXCLUSIVE MODE;")
         append(lockAndCheck(inventory))
         appendLine("INSERT INTO blf_installation_replay_catalog (singleton, manifest, digest)")
@@ -30,6 +31,7 @@ object PostgresReplayCatalogSetup {
         val installed = PostgresReplayInventory.parse(backupManifest)
         if (PostgresReplayInventory.parse(migrationManifest).manifest != installed.manifest) invalidReplayCatalog()
         transaction(connection) {
+            ModuleSchemaExclusion.before(connection, null)
             connection.createStatement().use { statement ->
                 statement.execute(lockAndCheck(installed))
                 ProvisioningScript.execute(connection, catalogDdl)
@@ -51,9 +53,11 @@ object PostgresReplayCatalogSetup {
         }
         transaction(connection) {
             val database = JdbcRecordSql(connection)
+            ModuleSchemaExclusion.before(connection, installed.artifactNames)
             val present = ModuleOriginProof.exists(database)
-            if (!present) ProvisioningScript.execute(connection, originDdl)
             val previous = if (present) validProof(database) else null
+            if (previous != null) ModuleSchemaExclusion.before(connection, previous.artifactNames)
+            if (!present) ProvisioningScript.execute(connection, originDdl)
             ModuleOriginProof.publish(connection, previous, installed)
         }
     }
@@ -76,6 +80,7 @@ object PostgresReplayCatalogSetup {
         var proven = false
         transaction(connection) {
             val database = JdbcRecordSql(connection)
+            ModuleSchemaExclusion.before(connection, modules.previous.artifactNames + modules.target.artifactNames)
             val previous = installedModules(database, modules)
             ProvisioningScript.execute(connection, ddl)
             if (previous != null) ModuleOriginProof.publish(connection, previous, modules.target)
@@ -106,6 +111,7 @@ object PostgresReplayCatalogSetup {
         modules: PostgresModuleMigration? = null,
     ) {
         transaction(connection) {
+            ModuleSchemaExclusion.before(connection, modules?.let { it.previous.artifactNames + it.target.artifactNames })
             val proven = installedModules(JdbcRecordSql(connection), modules)
             connection.createStatement().use { statement ->
                 statement.execute("LOCK TABLE blf_installation_replay_catalog IN ACCESS EXCLUSIVE MODE")

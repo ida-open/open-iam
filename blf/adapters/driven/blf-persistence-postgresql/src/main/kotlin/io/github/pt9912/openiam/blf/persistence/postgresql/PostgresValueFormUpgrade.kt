@@ -60,10 +60,13 @@ private class ValueFormUpgradeRun(private val connection: Connection) {
 
     fun run(tables: List<ValueFormTable>, sentUntil: Instant): ValueFormUpgradeResult {
         database.execute("SET LOCAL search_path TO public", emptyList())
-        database.execute("SELECT pg_advisory_xact_lock(?)", listOf(AdvisoryLockKeys.valueFormUpgrade()))
         val before = PostgresCatalogDigest.tables(connection)
         val missing = tables.filter { it.name !in before }.sortedBy { it.name }
         if (missing.isEmpty()) return ValueFormUpgradeResult(emptyList(), emptyList())
+        ModuleSchemaExclusion.forTables(connection, missing.map { it.objects }.filter { it in before })
+        check(connection.tryLock("pg_try_advisory_xact_lock", AdvisoryLockKeys.valueFormUpgrade())) {
+            "Übernahme der Wertformen belegt"
+        }
         val qualified = before.sorted().joinToString { "public.${identifier(it)}" }
         database.execute("LOCK TABLE $qualified IN ACCESS EXCLUSIVE MODE", emptyList())
         val stock = PostgresCatalogDigest.tables(connection)

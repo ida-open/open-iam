@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.persistence.postgresql.ModuleSchemaExclusion
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCatalogDigest
 import java.nio.file.Files
 import java.nio.file.Path
@@ -136,6 +137,7 @@ object RegistryTextUpgrade {
         override fun digest(): String = RegistryTextUpgrade.catalogDigest(connection, plan.tables)
 
         override fun withExclusiveAccess(tables: List<String>, install: (UpgradeDdl) -> Unit) {
+            ModuleSchemaExclusion.forTables(connection, plan.tables)
             val qualified = tables.joinToString { "public.$it" }
             connection.createStatement().use { statement ->
                 statement.execute("SET LOCAL search_path TO public")

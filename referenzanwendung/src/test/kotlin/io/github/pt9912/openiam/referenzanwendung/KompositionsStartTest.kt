@@ -88,7 +88,7 @@ class KompositionsStartTest {
             assertInstanceOf(PostgresConnectionPool::class.java, database.leaseBindings.single())
             assertEquals(4, database.startLeases)
             assertEquals(database.startLeases, database.moduleStore.confirmations)
-            assertEquals(database.startLeases * database.moduleStore.artifacts.size, database.moduleStore.protections)
+            assertEquals(database.startLeases * (database.moduleStore.artifacts.size + 1), database.moduleStore.protections)
             assertEquals(Referenzschema.module.toSet() + "referenzanwendung",
                 database.moduleStore.artifacts)
             assertEquals(0, database.closes)

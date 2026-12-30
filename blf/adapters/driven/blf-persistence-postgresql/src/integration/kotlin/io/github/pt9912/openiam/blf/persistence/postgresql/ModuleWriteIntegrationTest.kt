@@ -1,9 +1,15 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.testing.ContractTenants
+import java.sql.Connection
 import java.sql.DriverManager
+import java.sql.SQLException
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -24,6 +30,138 @@ class ModuleWriteIntegrationTest {
             val current = checkNotNull(tenants.find(tx, tenant, LockMode.SHARED))
             assertThrows<IllegalStateException> { tenants.update(tx, current, current.version) }
             assertEquals(current, tenants.find(tx, tenant, LockMode.SHARED))
+        }
+    }
+    /** @spec SPEC-256 Nr. 1 · K4 Sperrung der Namen beider Stände vor der ersten wartenden Sperre */
+    @Test
+    fun `Übernahme und Migration schließen die bisherigen und die neuen Artefakte aus`(db: PersistenzTestumgebung) {
+        val layouts = Modulnachweis.ressourcen() + Modulnachweis.typen()
+        fun inventory(name: String) = Modulnachweis.zuordnung(layouts + CurrentModuleLayout(name, null, emptyList()))
+        val previous = inventory("bisher")
+        val target = inventory("neu")
+        val migration = PostgresModuleMigration(previous, target)
+        val catalog = PostgresReplayInventory.fromSnapshots(DdlFixtureQuellen.registryStoreTypes)
+        val paths = listOf<(Connection) -> Unit>(
+            { PostgresReplayCatalogSetup.adoptModules(it, target.manifest, target.manifest, "") },
+            { PostgresReplayCatalogSetup.migrateModules(it, migration, "SELECT 1") },
+            { PostgresReplayCatalogSetup.migrate(it, catalog, catalog, "SELECT 1", migration) },
+        )
+        for (path in paths) {
+            val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+            connect(url) { PostgresReplayCatalogSetup.adoptModules(it, previous.manifest, previous.manifest, "") }
+            for (name in listOf("bisher", "neu")) {
+                occupied(url, name) {
+                    competingRead(url, "blf_installation_module_origin") { connect(url, path) }
+                }
+                assertEquals(previous.manifest, manifest(url))
+            }
+            store(url).bind(setOf("unbeteiligt")).use { connect(url, path) }
+            assertEquals(target.manifest, manifest(url))
+        }
+    }
+
+    /** @spec SPEC-256 Nr. 1 · K4 auch das erzeugte Installationsskript schützt den neuen Namen */
+    @Test
+    fun `die erste Veröffentlichung schließt die Namen der Installation aus`(db: PersistenzTestumgebung) {
+        val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+        db.sql(url, "DELETE FROM blf_installation_replay_catalog")
+        val catalog = PostgresReplayInventory.fromSnapshots(DdlFixtureQuellen.registryStoreTypes)
+        val inventory = Modulnachweis.zuordnung(Modulnachweis.ressourcen() + Modulnachweis.typen())
+        val script = PostgresReplayCatalogSetup.newInstallation(catalog, inventory)
+        occupied(url, Modulnachweis.TYPEN) {
+            competingRead(url, "blf_installation_replay_catalog") {
+                connect(url) { connection -> connection.createStatement().use { it.execute(script) } }
+            }
+        }
+        db.sql(url, script)
+        assertEquals(inventory.manifest, manifest(url))
+    }
+
+    /** @spec SPEC-256 Nr. 1 · K4 ein Altwechsel ohne Zuordnung und eine benannte Änderung in beiden Richtungen */
+    @Test
+    fun `Formtabellen verlangen alle Eigentümer und ohne Inventar den Ausschluss jeder Bindung`(
+        db: PersistenzTestumgebung,
+    ) {
+        val url = Formtabellennachweis.vorher(db)
+        for (layout in Formtabellennachweis.typen) {
+            occupied(url, layout.artifactName) { Formtabellennachweis.uebernehmen(url) }
+        }
+        store(url).bind(setOf("unbeteiligt")).use { Formtabellennachweis.uebernehmen(url) }
+        val old = Formtabellennachweis.vorher(db)
+        db.sql(old, "DELETE FROM blf_installation_module_origin")
+        occupied(old, "anderes-modul") { Formtabellennachweis.uebernehmen(old) }
+        connect(old) { owner ->
+            owner.autoCommit = false
+            ModuleSchemaExclusion.forTables(owner, setOf("obj_contract_object"))
+            val unavailable = assertThrows<TransactionFailed> { store(old).bind(setOf("weiteres")).close() }
+            assertEquals(TransactionFailed.Kind.UNAVAILABLE, unavailable.kind)
+            work(old).execute(TransactionScope.Installation) { tx -> assertFalse(store(old).tryExclude(tx, "weiteres")) }
+            assertThrows<IllegalStateException> { Formtabellennachweis.uebernehmen(old) }
+            owner.rollback()
+        }
+        Formtabellennachweis.uebernehmen(old)
+    }
+
+    /** @spec SPEC-256 Nr. 1 · K4 die Prozessaktivierung kennt das betroffene Ressourcenmodul */
+    @Test
+    fun `die Einrichtung der Prozessaktivierung verlangt ein freies Prozessmodul`(db: PersistenzTestumgebung) {
+        val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+        db.sql(url, "DROP TABLE blf_process_abort, blf_process_effective")
+        fun upgrade() = connect(url) {
+            ProcessActivationUpgradeFixture.install(it, PersistenzTestumgebung.ddl("prozessaktivierung"))
+        }
+        occupied(url, "blf-process", ::upgrade)
+        store(url).bind(setOf("blf-catalog")).use { upgrade() }
+    }
+
+    private fun manifest(url: String): String = DriverManager.getConnection(url).use { connection ->
+        connection.createStatement().use { statement ->
+            statement.executeQuery("SELECT manifest FROM blf_installation_module_origin").use { rows ->
+                check(rows.next())
+                rows.getString(1)
+            }
+        }
+    }
+
+    private fun connect(url: String, action: (Connection) -> Unit) {
+        DriverManager.getConnection(url).use { connection ->
+            connection.createStatement().use { it.execute("SET lock_timeout = '800ms'") }
+            action(connection)
+        }
+    }
+
+    private fun competingRead(url: String, table: String, action: () -> Unit) = connect(url) { reader ->
+        reader.autoCommit = false
+        reader.createStatement().use { it.execute("LOCK TABLE $table IN ACCESS SHARE MODE") }
+        try {
+            action()
+        } finally {
+            reader.rollback()
+        }
+    }
+
+    private fun work(url: String) = PostgresUnitOfWork { DriverManager.getConnection(url) }
+
+    private fun store(url: String) = PostgresModuleUseStore { DriverManager.getConnection(url) }
+
+    private fun occupied(url: String, name: String, action: () -> Unit) {
+        fun rejected() {
+            val failure = assertThrows<Exception> { action() }
+            if (failure is SQLException) assertEquals("P0001", failure.sqlState)
+            assertTrue("belegt" in failure.message.orEmpty(), failure.toString())
+        }
+        val use = store(url)
+        use.bind(setOf(name)).use { binding ->
+            rejected()
+            work(url).execute(TransactionScope.Tenant(ContractTenants.A)) { tx ->
+                binding.protect(tx)
+                binding.close()
+                rejected()
+            }
+        }
+        work(url).execute(TransactionScope.Installation) { tx ->
+            assertTrue(use.tryExclude(tx, name))
+            rejected()
         }
     }
 }

@@ -1,6 +1,9 @@
 # `make integration-test` — fährt die Integrations- und Generator-Einheiten der Adapter gegen ihr echtes System
 
 Die Rechte-Lesesicht erlaubt die gemeinsame Sperre des Mandantensatzes und verweigert seine Änderung.
+Beim Schemawechsel prüft der Lauf, dass Bindungen, laufende Arbeit und Werkzeugläufe die Änderung vor
+wartenden Tabellensperren verhindern. Er erfasst beide Seiten der Zuordnung und die ältere Einrichtung
+ohne Nachweis.
 Beim Austragen prüft der Lauf die belegte und die aktive Leerheit unter demselben Ausschluss.
 
 Der PostgreSQL-Lauf prüft auch den Ausschluss von Modulen und den Verlust der Bindungssitzung während einer offenen

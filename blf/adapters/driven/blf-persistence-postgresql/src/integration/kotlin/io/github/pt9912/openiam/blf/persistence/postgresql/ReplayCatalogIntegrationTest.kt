@@ -11,6 +11,7 @@ import java.sql.SQLException
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -43,6 +44,19 @@ class ReplayCatalogIntegrationTest {
         val failure = assertThrows<InitializationFailed> { adopt(url, incomplete) }
         assertEquals("replaySubjectCatalog", failure.parameter)
         assertEquals(TransactionFailed.Kind.UNAVAILABLE, assertThrows<TransactionFailed> { read(url, id) }.kind)
+        val use = PostgresModuleUseStore { DriverManager.getConnection(url) }
+        use.bind(setOf("altbestand")).use { binding ->
+            assertThrows<IllegalStateException> { adopt(url, archive) }
+            work(url).execute(scope) { tx ->
+                binding.protect(tx)
+                binding.close()
+                assertThrows<IllegalStateException> { adopt(url, archive) }
+            }
+        }
+        work(url).execute(TransactionScope.Installation) { tx ->
+            assertTrue(use.tryExclude(tx, "altbestand"))
+            assertThrows<IllegalStateException> { adopt(url, archive) }
+        }
         adopt(url, archive)
         val expected = ReplaySubject("blatt", setOf("enthaelt"))
         assertEquals(expected, read(url, id))

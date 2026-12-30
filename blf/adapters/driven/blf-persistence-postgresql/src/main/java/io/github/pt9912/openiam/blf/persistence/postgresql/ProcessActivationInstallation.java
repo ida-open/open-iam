@@ -23,6 +23,7 @@ final class ProcessActivationInstallation {
         try {
             try (Statement statement = connection.createStatement()) {
                 statement.execute("SET LOCAL search_path TO public");
+                ModuleSchemaExclusion.INSTANCE.before(connection, Set.of("blf-process"));
                 statement.execute(LOCK);
                 CheckedInstallation checked = preflight(statement, schema);
                 checked.execute();

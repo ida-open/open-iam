@@ -1,7 +1,8 @@
 # `make test` — übersetzt die Projekte und fährt ihre Unit-Testeinheiten auf der JVM-Matrix
 
 Die Modulregistrierung prüft Portpflicht, leere Menge, Bindung vor dem Eintrag, Freigabe nach Commit und
-Verlust bei laufender Komposition. Die Startprobe zählt die gesonderte Sitzung und ihre Bestätigungen.
+Verlust bei laufender Komposition. Die Startprobe zählt die gesonderte Sitzung, ihre Bestätigungen
+und den gemeinsamen Schutz vor einem Altwechsel.
 Der Werkzeuglauf prüft den Ausschluss vor der Lesung, beide Leerheitsnachweise und den Commit (K1 bis K3, K10).
 
 Der Speichervertrag von `AuditLog` prüft in `PERS-CT-07` auch die Kette einer bisherigen und einer ausgelassenen
