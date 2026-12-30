@@ -15,12 +15,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) ·
 [ADR-0158](../../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6.
 
-**Berührte Spec-Stellen:** `SPEC-994` Nr. 1, 7 und 11 (`CNF-03`) · `SPEC-402` Nr. 2 (`CAUSES_CONFIRMATION`) und Nr. 7
+**Berührte Spec-Stellen:** `SPEC-994` Nr. 1, 2, 7 und 11 (`CNF-03`) · `SPEC-402` Nr. 2 (`CAUSES_CONFIRMATION`) und Nr. 7
 b), d) und h) · `SPEC-441` Nr. 4 g) und Nr. 9 (`PERS-CT-29`) · `SPEC-457` Nr. 5 a) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
-**Autor:** Claude (Planner). **Datum:** 2026-12-19; fortgeschrieben 2026-12-25.
+**Autor:** Claude (Planner). **Datum:** 2026-12-19. Parallelstart geplant am 2026-12-30 (Codex, Planner).
 
 ---
 
@@ -56,7 +56,7 @@ Verknüpfungslagen ohne Träger nennt der Speicher nicht; sie ergänzt
 
 - Kein Driving Port, keine Vorschau, keine Vorlage, keine Rechte —
   [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md). Bis dahin ruft niemand `confirm`.
-- Keine Bindung in der Referenzanwendung und kein `POL-E2E-003` —
+- Keine Bindung des Bestätigungsports in der Referenzanwendung und kein `POL-E2E-003` —
   [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md).
 - Die Stände selbst und die Ersatzmengen — `slice-061`, `slice-315`, `slice-566`,
   [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md) (`Offers`) und
@@ -86,8 +86,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
-      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+- [ ] Die Aufrufer unter `referenzanwendung/` lösen nach `SPEC-542` Anm. 10 Nr. 6 b) und 7 alle bestehenden
+      E2E-Targets aus. Die Closure fährt sie nacheinander nach dem letzten Merge von `main` auf dem Stand für
+      `main`. §7 nennt je Target Exit, Commit, Rechnerprofil, Limits, gleichzeitig laufende Targets, Wartezeit
+      ab erster Anfrage und Laufzeit. Ändert sich Start oder Verdrahtung der Komposition, fährt der Implementer
+      zusätzlich vor dem Review `make e2e-embedded`
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
@@ -105,17 +108,79 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
+### A. Daten für den Speichervertrag
+
+Nur die beiden Dateien im Paket `io.github.pt9912.openiam.blf.testing` unter
+`blf/testing/blf-testing/src/main/kotlin/` gehören zum Parallelstart.
+
+| Datei | Art | Aufgabe |
+|---|---|---|
+| `StandCauseConfirmationFixture.kt` | neu | Gemeinsamer Aufbau über `StandCauseStoreSubject` mit `legacyObject`, `recordSetup`, `unite` und regulären Objekt- und Relationsschreibern |
+| `StandCauseStoreContract.kt` | ändern | Die laufenden Fälle von `PERS-CT-29` beziehen ihre Eingänge aus diesem Aufbau. Die Sollmengen bleiben unabhängig davon im Vertragsfall. |
+
+Der Aufbau liefert die Position mit bekanntem Schreiber und `unknown`, die Nachbarposition ohne eigenen Träger,
+das Mitglied außerhalb des Einrichtungsstands und die Kantenmenge. Für Identität und Rolle stellt er die
+Zuweisungs- und Verknüpfungslagen bereit, für Relationsart und Mitglied die Angebots- und Schutzlage in A und B.
+`baseCases`, `relationWrites`, `assignmentRemoval`, `linkCases`, `offerCases` und `protectionCases` prüfen diese
+Eingänge an beiden Adaptern. Die Fallfolge, Transaktionsgrenzen, Abfragen, Zusicherungen, Kennungen und der
+Teilvermerk bleiben erhalten. Nur bereits aufgerufene Aufbauten werden herausgelöst. In B verwenden die
+Bestätigungsfälle B1, B2, B6 bis B8 und B10 dieselben Aufbauten.
+
+Der Implementer prüft den committeten Stand in einer Wegwerfkopie mit `make test`, `make contract-test` und
+`make integration-test-blf-persistence-postgresql`. Er vergleicht die Berichte für `stand-cause-store` einschließlich
+des Teilvermerks. Gegenproben lassen beim Aufbau den bekannten Schreiber oder die Vereinigung mit `unknown` an
+`Offers` weg. Die vorhandenen Mengenprüfungen müssen an beiden Adaptern rot werden. Die Läufe und die geprüften
+Dateien hält er in §3 fest. Er übernimmt weder Stempel noch andere Erzeugnisse aus der Kopie. A bleibt auf dem
+eigenen Zweig und erfüllt für sich keinen Lieferpunkt.
+
+### B. Speichervertrag und Prozesslesung nach der Übergabe von 648 und 316
+
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `StandCauseStore.kt` in `blf-api`, `tools/repo/ports/signaturstand.txt` | update | Operationen, `CauseSubject`; der Kommentar zu den Folgeteilen entfällt |
-| `JdbcStandCauses.kt`, `PostgresStandCauseStore.kt`, `postgresql-base.yaml` | update | Sperre, Vergleich, Spalten für `confirmedFrom`, `confirmedBy` und das Finden von `unknown` |
-| In-Memory-Persistenz und Vertragsfall zu `PERS-CT-29` in `blf-testing` | update | dieselben Fälle an beiden |
-| DDL-Fixtures der Persistenz, `docs/referenzanwendung/registry-text-upgrade.md` und ein Upgrade-Target in `repo.mk` | update / neu | bestehende Datenbanken erhalten die Spalten |
-| `ProcessStepEvaluation.kt`, `CandidateReads.kt` (`blf-engine`) | update | die verwendete Version an `read`; Schlüssel der gemerkten Menge mit Version |
-| alle übrigen Aufrufer von `StandCauseStore.read` | update | `usedVersion` hat keinen Standardwert; wer den aktuellen Stand liest, übergibt `null` |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung, Stempel |
+| `blf-api` mit `StandCauseStore.kt` und `Causes.kt`, `tools/repo/ports/signaturstand.txt` | ändern | Signaturen nach `SPEC-441` Nr. 4 g), `CauseSubject` nach `SPEC-994` Nr. 2, eigener Ursprung `CAUSES_CONFIRMATION` neben `CONFIRMATION` |
+| `blf-persistence-postgresql` mit `JdbcStandCauses.kt`, `PostgresStandCauseStore.kt` und Transaktionsbindung | ändern | Sperre, Vergleich, `confirmedFrom` als Objektversion bzw. Zeitpunkt, `confirmedBy` und Finden über Träger und Ersatzmengen |
+| `blf-testing` mit `MemoryStandCauseStore.kt`, `StandCauseStoreContract.kt`, Aufbau aus A, `StandCauseContractProbe.kt`, `ContractViolationTest.kt` und `ContractGateTest.kt` | ändern / prüfen | Gleiches Verhalten und vollständiger `PERS-CT-29` an beiden Adaptern, Teilvermerk erst nach vollständiger Abdeckung entfernen |
+| `postgresql-base.yaml`, `DdlFixtureQuellen.kt`, `src/integration/fixtures/ddl/` der Persistenz, `JdbcStandCausesTest.kt`, `PersistenzVertragsfaelleTest.kt`, `StandCauseUpgradeIntegrationTest.kt` | ändern / ergänzen | Spalten, Bestandsmigration, Ableitungen und Integrationsfälle B1 bis B8, B10 und B11 |
+| `repo.mk`, `Referenzschema.kt`, Upgrade der Urheberträger in Persistenz und Referenzanwendung, `docs/referenzanwendung/registry-text-upgrade.md` | ergänzen | Upgrade für vorhandene Träger, neues Target und Betriebsanleitung. Erstinstallation und gebundene Wiederholung mitprüfen. |
+| `blf-engine` mit `ProcessStepEvaluation.kt`, `CandidateReads.kt`, `CandidateReadsTest.kt`, `blf-testing` mit `CandidateReadStandTest.kt`, `ProcessStepReadCausesTest.kt` und Prozessfall für B9 | ändern / ergänzen | Verwendete Version je Lesung und in beiden Schlüsseln der gemerkten Mengen, auch hinter offenen Bedingungen |
+| `ObjectWriteBack.kt`, `ProcessCommandChecks.kt`, `ObjectMutationHooks.kt` in der Engine, `AssignmentGate.kt` in Access | ändern | Aktuelle Standlesungen einzeln gegen `SPEC-441` Nr. 4 g) (7) prüfen |
+| Alle übrigen Aufrufer, Dekoratoren und Doubles von `StandCauseStore` in BLF, IAM und Referenzanwendung einschließlich Test-, Fixture-, Integrations- und Durchstichquellen | ändern | Pflichtparameter `usedVersion` ohne Default und ohne alte Überladung, auch in `InMemory.kt`, `ObjectValidationFixture.kt`, `AssignmentGateTest.kt`, `Doubles.kt`, `ProzessUrheberFixture.kt` und `ProvisioningModuleStartTest.kt` |
+| `tools/repo/process-proof/`, `harness/README.md` §Sensors, `harness/sensors/` mit `test.md`, `contract-test.md`, `integration-test.md`, bei Änderung auch `process-proof-check.md` und `durchstich.md` | prüfen / ändern | Sollform für beide JDKs prüfen. Jede geänderte Target-Zeile und Beschreibung im Commit der neuen Fälle bzw. Bindung. |
+| `docs/developer/spec-abdeckung.md`, `stempel/` | erzeugen | Erzeugnisse des eigenen Zweigs. In C aus Läufen auf dem gemeinsamen Stand. |
 
-**Größe:** etwa 12 Kotlin-Dateien, davon 6 im Hauptcode.
+**Abgleich nach der Übergabe.** Alle Aufrufer und Implementierungen mit `git grep` über `StandCauseStore`,
+`StandKey` und die konkreten Adapter neu erfassen und gegen die Quellsätze prüfen. Die Signatur betrifft auch
+die Durchstiche und Testdoubles außerhalb der beiden Adapter. `null` gilt allein für aktuelle Lesungen.
+B9 prüft zusätzlich mit Z8 von slice-648, dass `OpenConditionReads` bei Abbruch alle gelesenen Positionen und
+Kanten meldet. Der neueste Träger bleibt maßgeblich. Eine ältere verwendete Position bringt daneben `unknown`
+mit. Gegenprobe im Unit-Fall ist der Verlust der weiteren Eingänge nach der ersten offenen Position.
+
+**Nachweise in B.** Auf dem integrierten Stand von 648 und 316 erzeugt 562 den Signaturstand mit
+`make port-signaturen-schreiben` und die DDL mit `make integration-ddl-schreiben-blf-persistence-postgresql`.
+Das Delta muss die Signaturen der Vorgänger, das Archivschema und dessen Migrationspaar erhalten.
+`make port-signaturen-check` und `make process-proof-check` prüfen den Zweig. In
+`tools/repo/process-proof/soll.tsv` zieht 562 nur die geprüften eigenen Deskriptoren nach. §4 grenzt sie ab.
+
+In `harness/README.md` §Sensors beschreibt 562 die eigenen Fälle von `make test`, `make contract-test`,
+`make integration-test` und der Persistenz-Targets in deren Zeilen. Die zugehörigen Beschreibungen unter
+`harness/sensors/` erhalten eigene Absätze zu Bestätigung, Versionslesung und Upgrade. Dasselbe gilt für
+geänderte Durchstiche und Prozessnachweise. Die Angaben stehen jeweils im Commit der neuen Fälle oder Bindung
+(`AGENTS.md` §4). Die Angaben von 304 zur Laufzeit bleiben bei 304. Beide Zweige erzeugen ihre Matrix
+und ihre Stempel aus eigenen Läufen.
+
+### C. Zusammenführung nach der Übergabe von 304
+
+Auf dem übernommenen Stand von 304 gleicht 562 die Aufrufer samt Testdoubles erneut ab. In
+`harness/README.md` und den Sensorbeschreibungen, insbesondere `test.md`, `contract-test.md` und
+`durchstich.md`, führt 562 die Angaben zur Laufzeit und zur Bestätigung je Target zusammen. Er prüft die
+Signaturen und DDL erneut gegen ihre Quellen und die Sollform für beide JDKs gegen das gemeinsame Delta.
+Die Auswertung muss die Laufzeitfälle von 304 und die offenen Bedingungen aus Z8 von 648 neben B9 tragen.
+Die Verträge der Laufzeit und der Urheberträger müssen im Bericht erhalten sein.
+
+Auf diesem Stand fährt 562 erneut `make test`, `make contract-test`, `make port-signaturen-check`,
+`make process-proof-check` und `make integration-test-blf-persistence-postgresql`. Er erzeugt die Matrix
+mit `make spec-abdeckung` neu. Gültige Stempel kommen allein aus den Läufen ihrer Einheiten. Alle Pflichten
+aus §2 gelten auf dem gemeinsamen Stand.
 
 **Matrix nach Klassen.** „Vertrag“ heißt: Double in `make test`, PostgreSQL in
 `make integration-test-blf-persistence-postgresql`.
@@ -144,11 +209,14 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-457` Nr. 5 a): gemerkte Menge je Version | B9 |
 | `SPEC-994` Nr. 1 Satz 1 und 2 | B1, B6, B7 |
 | `SPEC-994` Nr. 7, `SPEC-402` Nr. 7 d) | B8, B9 |
-| `SPEC-994` Nr. 2 bis 6, 8 bis 10; Nr. 6: Rechtezähler ausschließlich | Ausnahme: [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md); Rechtezähler C3 (`CNF-04`) |
-| `PERS-CT-29`, Teil der Bestätigung | B1 bis B5, B10 |
+| `SPEC-994` Nr. 2 Reihenfolge und Gegenstand | B6, B7 |
+| `SPEC-994` Nr. 2 übrige Sätze, Nr. 3 bis 6, 8 bis 10; Nr. 6: Rechtezähler ausschließlich | Ausnahme: [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md); Rechtezähler C3 (`CNF-04`) |
+| `PERS-CT-29`, Bestätigung, Finden und Version | B1 bis B8, B10 |
 | `CNF-03` | B9 |
 | übrige `CNF`-Fälle, `CAU-E2E-22` | Ausnahme: `CNF-07` und `CAU-E2E-22` [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md), die anderen [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) |
-| [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md), Fitness Function: Sperre, Vergleich, `confirmedFrom` | B2 bis B4, B8, B9; übrige Zeilen: Ausnahme, [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) und [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md) |
+| [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md), Fitness Function | `PERS-CT-29` B1 bis B8, B10 (Vertrag), `CNF-03` B9 (Unit). Ausnahmen wie oben für `CNF-01/02/04/05/06` (Unit) und `CNF-07`, `CAU-E2E-22` (E2E). |
+| [ADR-0158](../../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6 | B1 und B7 auch für eine Position mit `UndeterminedValue`. Der Wert bleibt unbestimmt. Rote Mutation ersetzt ihn bei der Bestätigung. |
+| Deren Fitness Function außerhalb des Speichervertrags | Quellmengen `PERS-CT-34/35` (Vertrag und Integration) in slice-581, `TGT-CT-18` (Vertrag) in slice-586, E2E zu Tilgung (`E2E-063/064`) in slice-584/585, `POL-E2E-047` in slice-509, `PROV-E2E-023` in slice-587 |
 | DoD Bestätigen / Finden / Ab Version | B1 bis B5, B10 / B6, B7, B11 / B8, B9 |
 
 ## 4. Trigger
@@ -162,10 +230,53 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 liegen in `done/`: Sie ändern
 `StandCauseStore.kt`, `JdbcStandCauses.kt` und die Arten von Stand. Der Text des Architects zu `SPEC-441` Nr. 4 g) (7)
 steht nach Freigabe durch den Nutzer seit dem 2026-12-25 auf `main`
-([Review](../../../reviews/2026-12-25-spec-994-unbekannte-urheber-review.md)). Kein Slice in `in-progress/` nennt in §3
-`StandCauseStore.kt`, `postgresql-base.yaml` oder `ProcessStepEvaluation.kt` (Ort: die Pläne in `in-progress/`). Das
-[Planreview](../../../reviews/2026-12-25-slice-562-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
-Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-561 und slice-563.
+([Review](../../../reviews/2026-12-25-spec-994-unbekannte-urheber-review.md)).
+Das [Planreview](../../../reviews/2026-12-25-slice-562-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau
+nach Angabe des Koordinators am 2026-12-25 nach slice-561 und slice-563 freigegeben.
+
+**Start von A.** Vor dem Anspruch müssen der unabhängige Planreview zum Parallelstart ohne blockierenden
+Befund und der Abgleich der beiden Pfade aus §3 A vorliegen. Der Planner prüft auf `main` und den Zweigen
+aller laufenden Slices jeweils §3, `git diff --name-only main...<zweig>` sowie `git status --short` in den
+Arbeitsbäumen einschließlich neuer Dateien. Er hält das Ergebnis hier fest. Kein anderer Lauf beansprucht
+die beiden Pfade. Kein anderer Plan in Arbeit nennt in §3 `StandCauseStore.kt`, `postgresql-base.yaml`
+oder `ProcessStepEvaluation.kt`. Die einzige Ausnahme für A ist die Prozessauswertung von
+[slice-648](../in-progress/slice-648-entzug-im-zweifel.md) einschließlich ihrer Übernahme durch
+[slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md) und
+[slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
+Der Anspruch liegt vor dem Bau auf `main`. Der Implementer arbeitet in eigenem Zweig und Arbeitsbaum.
+
+**Pfadabgleich am 2026-12-30.** Auf `main` bei `56f985663` und in den Arbeitsbäumen von 648, 316 und 304
+beanspruchen weder die Pläne noch die Änderungen gegenüber dem gemeinsamen Vorgänger die beiden Dateien aus
+§3 A. Der Plan auf dem Zweig von 648 nennt in §3 die Prozessauswertung für Z8. Die Änderung liegt auch im
+Diff von 316. Vor dem Anspruch ist der Abgleich auf den dann vorliegenden Ständen zu wiederholen.
+
+**Sperre bis B.** Neben dem eigenen Plan darf 562 in A allein die beiden Dateien aus §3 A ändern.
+Port, Signaturen, Schema, DDL, Upgrade, Prozessauswertung und -nachweis, Referenzanwendung, Sensoren,
+Matrix und Stempel bleiben unberührt. Die Integration auf `main` folgt 648 → 316 → 304 → 562.
+Kein Teil geht allein nach `main`.
+
+**Übergaben.** Für B und C hält der Implementer hier die ausdrückliche Übergabe durch die Koordination
+mit integriertem Hauptzweig-Commit und übergebenen Pfaden fest. Vor der ersten Änderung übernimmt er
+diesen Stand in den eigenen Zweig und wiederholt den Abgleich aus A für alle betroffenen Pfade.
+Fehlt die Übergabe oder zeigt der Abgleich einen neuen Konflikt, bleibt die betroffene Arbeit gesperrt.
+Der Implementer meldet die Sperre vor einer Änderung.
+
+**Start von B.** 648 und 316 liegen auf `main` in `done/`. Die Übergabe umfasst aus 648 die Prozesslesung,
+Z8 und `ProzessUrheberFixture.kt`, aus 316 die DDL-Fixtures mit Archivschema und
+`ProvisioningModuleStartTest.kt`, aus beiden die Signaturen und Nachweise. Für `StandCauseStore.kt`,
+`postgresql-base.yaml` und `ProcessStepEvaluation.kt` gilt die Sperre ohne Ausnahme. Kein anderer laufender
+Slice darf sie in §3 nennen oder im Zweig bzw. Arbeitsbaum ändern.
+
+**Grenze zu 304 in B.** Alle von 304 beanspruchten Produkt- und Testpfade bleiben bei 304, insbesondere
+`Evaluator.kt`, `ObjectValidations.kt`, `ValidationRules.kt`, `RuleGraphCalculationPreview.kt`,
+`ProtectedEquality.kt`, `AttributeSelection.kt`, `Basiskomposition.kt`, `BlfModelComposition.kt` und die
+Laufzeitfälle im Testkit und in der Referenzanwendung. In `tools/repo/process-proof/soll.tsv` hält 304
+die zugehörigen Deskriptoren einschließlich beider Konstruktoren der Basiskomposition. Auf identischen Nachweispfaden
+beschränkt sich 562 in B auf die eigenen Deskriptoren, Sensorangaben und Erzeugnisse nach §3 B. Die
+gemeinsame Fassung entsteht erst in C.
+
+**Start von C.** Auch 304 liegt auf `main` in `done/`. Die Übergabe umfasst seine Laufzeitbindung,
+Testfälle, Deskriptoren, Sensoren und Erzeugnisse. Erst danach führt 562 die Stände nach §3 C zusammen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) und
@@ -227,10 +338,12 @@ ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-api`, `blf-engine`,
-die Persistenz und `blf-testing`.
+die Persistenz, `blf-testing`, IAM, Referenzanwendung, Werkzeuge, Sensoren und Dokumentation.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-25, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/aufrufer-oder-sperre-ohne-vertrag` und
-`BEO-ALL/szenario-der-nachweisliste-ohne-fall`.
+**Vorgelagert — offene Beobachtungen sichten:** [Register](../observations/README.md) am 2026-12-30
+erneut gesichtet. `BEO-ALL/start-vor-erfuelltem-trigger` betrifft die Prüfungen in §4,
+`BEO-ALL/aufrufer-oder-sperre-ohne-vertrag` die Aufruferliste und B2 bis B4,
+`BEO-ALL/szenario-der-nachweisliste-ohne-fall` die Satztabelle und
+`BEO-ALL/kern-ohne-neue-spalte-nach-dem-upgrade` die Betriebsanleitung zu B11.
 
 Alle berührten Sub-Areas GF.
