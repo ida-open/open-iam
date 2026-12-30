@@ -1,5 +1,8 @@
 # `make integration-test` — fährt die Integrations- und Generator-Einheiten der Adapter gegen ihr echtes System
 
+Die Rechte-Lesesicht erlaubt die gemeinsame Sperre des Mandantensatzes und verweigert seine Änderung.
+Beim Austragen prüft der Lauf die belegte und die aktive Leerheit unter demselben Ausschluss.
+
 Der PostgreSQL-Lauf prüft auch den Ausschluss von Modulen und den Verlust der Bindungssitzung während einer offenen
 Transaktion. Die Bindung belegt für eine nichtleere Modulmenge eine eigene physische Verbindung außerhalb des Vorrats.
 Die Gegenproben unterbrechen die Bindungssitzung und prüfen die Frist der Bestätigung sowie die Freigabe.
