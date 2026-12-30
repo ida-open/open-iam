@@ -254,7 +254,8 @@ class ArchivabschaltungPostgresTest {
                     live.await { signals.pendingWarning() }
                     assertFalse(live.exists(id))
                     assertEquals(1, live.number("blf_deletion_log WHERE NOT archived"))
-                    assertEquals(301.0, checkNotNull(signals.age).invoke().single { it.attributes["kind"] == "deletion" }.value)
+                    val samples = checkNotNull(signals.age) { "Altersmetrik nach Ausfall abgemeldet" }.invoke()
+                    assertEquals(301.0, samples.single { it.attributes["kind"] == "deletion" }.value)
                     assertEquals(ArchiveReport.Enabled(false), app.archive)
                     assertTrue(live.events().isEmpty())
                     assertEquals(0, live.number(STATE))
@@ -270,8 +271,9 @@ class ArchivabschaltungPostgresTest {
     @Test
     fun `die Datenhaltung als Archiv endet vor dem Eintragen von Modulen`(@TempDir work: Path) {
         ArchivePostgresFixture(work.resolve("geteilte-datenbank")).use { shared ->
-            shared.sql(generatePostgresDdl(work, Referenzschema.registry(registry).toByteArray()))
             val archive = shared.archive()
+            shared.sql(generatePostgresDdl(work, Referenzschema.registry(registry).toByteArray()))
+            assertEquals(ErrorCode.ARCHIVE_CONFIGURATION_INVALID, assertThrows<BlfException> { shared.archive() }.code)
             val connection = shared.dataConnection()
             val failure = assertThrows<InitializationFailed> {
                 Basiskomposition(connection, registry = registry, identityLookupKeys = keys,
@@ -349,11 +351,12 @@ class ArchivabschaltungPostgresTest {
             val before = events().map { it.auditId }
             start(null, bound, bound, signals = signals).use { app ->
                 assertEquals(ArchiveReport.Enabled(reenabled), app.archive)
-                assertEquals(pending, app.pendingArchiveEntries)
                 assertEquals(if (reenabled) 1 else 0, signals.warnings())
                 assertEquals(before, events().map { it.auditId })
                 assertEquals(0, number(STATE))
-                use(app)
+                val result = use(app)
+                assertEquals(pending, app.pendingArchiveEntries)
+                result
             }
         }
 
