@@ -61,6 +61,22 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+# Die Buchung aus embedded.py gehört dem lebenden Steuerprozess und genau seinem Zwei-Gruppen-Profil.
+valid_booking() {
+	local stat expected limits
+	local -a fields
+	[[ -s "$state/$slot.json" && -r "/proc/$owner/stat" ]] || return 1
+	stat="$(<"/proc/$owner/stat")" || return 1
+	# Nach dem geklammerten Prozessnamen folgen Zustand (Feld 3) und Startzeit (Feld 22).
+	read -r -a fields <<<"${stat##*) }"
+	[[ "${fields[0]}" != Z && "${fields[0]}" != X && "${fields[19]}" =~ ^[0-9]+$ ]] || return 1
+	limits="${OPENIAM_EMBEDDED_LIMITS:-}"
+	[[ "$limits" =~ ^[1-9][0-9]*,\ [1-9][0-9]*$ ]] || return 1
+	printf -v expected '{"owner": [%s, %s, "%s"], "limits": [%s], "kind": "embedded"}' \
+		"$owner" "${fields[19]}" "$(< /proc/sys/kernel/random/boot_id)" "$limits"
+	[[ "$(<"$state/$slot.json")" == "$expected" ]]
+}
+
 # Die Freigabe gehört genau einem Target im gestarteten Scope. Eine Kopie des Namens genügt nicht.
 slot="${OPENIAM_EMBEDDED_SLOT:-}"
 control="${OPENIAM_EMBEDDED_CONTROL:-}"
@@ -71,7 +87,7 @@ elif [ -n "$slot" ]; then
 	owner="${BASH_REMATCH[1]}"
 	state="${XDG_RUNTIME_DIR:?}/adr239-host"
 	[[ "$slot" = "$control" && "$(< /proc/self/cgroup)" == *"/$slot.scope" ]] &&
-		[[ -s "$state/$slot.json" && -d "/proc/$owner" ]] &&
+		valid_booking &&
 		[[ "$(<"$state/$slot.grant")" == "$root" ]] &&
 		mkdir "$state/$slot.used" || {
 		echo "durchstich: ungültige Gruppenfreigabe" >&2

@@ -65,6 +65,87 @@ class Reservierung(unittest.TestCase):
         self.capacity = self.enterContext(patch.object(embedded, "capacity", return_value=(200, 32 * GIB, 30 * GIB)))
         self.sleep = self.enterContext(patch.object(embedded.time, "sleep", side_effect=AssertionError("Warten")))
 
+    def test_profile_binding(self):
+        with patch.object(embedded, "call", return_value="tree") as command, \
+                patch.object(embedded, "clean", return_value=True) as clean:
+            current = embedded.profile(*self.capacity.return_value[:2])
+
+            def choose(expected, **changes):
+                embedded.PROFILE.write_text(json.dumps({**current, **changes}))
+                self.assertIs(embedded.book("auto", "auto", False), expected)
+                self.assertEqual(embedded.read_slot(self.state / "auto.json"), demand(expected))
+                embedded.reserve(self.state, "auto", [], None, None, release=True)
+
+            choose(TWO)
+            for key, value in (("ram", 31 * GIB), ("cpu", 300), ("boot", "other"), ("parts", [])):
+                with self.subTest(key=key):
+                    choose(ONE, **{key: value})
+            command.return_value = "other"
+            choose(ONE)
+            command.return_value = "tree"
+            clean.return_value = False
+            choose(ONE)
+
+    def test_competing_starts(self):
+        import fcntl
+        import multiprocessing
+
+        def capacity():
+            with (self.state / "lock").open("a") as lock:
+                with self.assertRaises(BlockingIOError):
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return 200, demand(TWO)[1] + 2 * GIB, 30 * GIB
+
+        context = multiprocessing.get_context("fork")
+        barrier = context.Barrier(2)
+        self.capacity.side_effect = capacity
+        self.sleep.side_effect = BlockingIOError("Warten")
+
+        def attempt(name):
+            barrier.wait(timeout=10)
+            try:
+                result = embedded.book(name, "trial", False)
+                self.assertIs(result, TWO)
+                status = 0
+            except BlockingIOError as error:
+                self.assertEqual(str(error), "Warten")
+                status = 2
+            barrier.wait(timeout=10)
+            raise SystemExit(status)
+
+        jobs = [context.Process(target=attempt, args=(name,)) for name in ("left", "right")]
+        for job in jobs:
+            job.start()
+        for job in jobs:
+            job.join(timeout=15)
+        self.assertEqual(sorted(job.exitcode for job in jobs), [0, 2])
+        self.assertEqual(len(list(self.state.glob("*.json"))), 1)
+
+    def test_shared_resources(self):
+        def row(name, port):
+            return {"Name": "/" + name + "-postgres-1",
+                    "Config": {"Labels": {"com.docker.compose.project": name}},
+                    "HostConfig": {"NanoCpus": 2000000000, "Memory": GIB},
+                    "State": {"Pid": os.getpid(), "OOMKilled": False},
+                    "Mounts": [{"Source": "/" + name, "RW": True}],
+                    "NetworkSettings": {"Networks": {name: {"NetworkID": name}},
+                                        "Ports": {"5432/tcp": [{"HostPort": port}]}}}
+
+        first, second = row("probe", "32000"), row("probe-g2", "32001")
+
+        def inspect():
+            with patch.object(embedded, "call", side_effect=["a b", json.dumps([first, second])]), \
+                    patch.object(embedded, "sample", return_value={}):
+                embedded.inspect_services("probe", 2, {})
+
+        inspect()
+        for field in ("Mounts", "Networks", "Ports"):
+            left, right = ((first, second) if field == "Mounts" else
+                           (first["NetworkSettings"], second["NetworkSettings"]))
+            with self.subTest(field=field), patch.dict(right, {field: left[field]}):
+                with self.assertRaisesRegex(RuntimeError, "Gemeinsam genutzte Testressource"):
+                    inspect()
+
     def test_priority(self):
         waiting = self.state / "closure.waiting"
         waiting.write_text(json.dumps(self.identity))

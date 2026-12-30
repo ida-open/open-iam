@@ -352,6 +352,7 @@ def execute(mode, closure):
         if parts == TWO:
             grant.write_text(str(ROOT))
             env["OPENIAM_EMBEDDED_SLOT"] = name
+            env["OPENIAM_EMBEDDED_LIMITS"] = ", ".join(map(str, demand(parts)))
         cpu, ram = parts[0]
         proc = sp.Popen(["systemd-run", "--user", "--scope", "-q", "--unit=" + name + ".scope",
                          "-p", f"CPUQuota={cpu}%", "-p", f"MemoryMax={ram}", "-p", "MemorySwapMax=0",

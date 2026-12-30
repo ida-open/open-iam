@@ -46,6 +46,8 @@ Ohne Nachweis seriell ausführen.
 Der [Budget-Runner](../../docs/plan/adr/belege/0241/embedded.py) startet dasselbe Target bei freigegebenem
 Profil und gemeinsam reserviertem RAM mit zwei Testprozessen. Der direkte Aufruf ohne Gruppenfreigabe und
 die Abdeckungsmessung verwenden einen Prozess. Eine ungültige Gruppenfreigabe bricht vor dem Aufbau ab.
+Vor dem Gruppenstart vergleicht das Skript die Buchung mit Prozesskennung, Prozessstart, Systemstart
+und den vom Runner übergebenen Gesamtlimits. Der Freigabepfad gehört zum Arbeitsbaum und ist einmal einlösbar.
 Die Testplattform bestimmt vor der Aufteilung Klassen und Methoden des gesamten Quellsatzes mit denselben
 Tag-Ausschlüssen. Gradle verteilt Klassen auf die Prozesse. Jeder Prozess bindet vor der Testausführung
 seine eigene PostgreSQL-Adresse, sein Compose-Projekt und sein Archiv.

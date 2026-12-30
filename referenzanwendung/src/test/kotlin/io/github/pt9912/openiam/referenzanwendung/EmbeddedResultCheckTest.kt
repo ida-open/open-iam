@@ -58,11 +58,37 @@ class EmbeddedResultCheckTest {
         reject(first, second)
     }
 
-    private fun reject(a: String, b: String, methods: String = "a\nb\n") {
+    /** @spec SPEC-542 Anm. 10 Nr. 1 Eine ausgewählte Methode ohne Registrierung fällt vor dem XML-Abgleich auf. */
+    @Test
+    fun `eine Methode ohne Instanz fehlt auch bei übereinstimmenden Berichten`() {
+        prepare()
+        Files.writeString(run.resolve("selection-1"), "a\nc\n")
+        reject(first + "method\tc\tA\tweitere\t1\n", second, "a\nb\nc\n")
+    }
+
+    /** @spec SPEC-542 Anm. 10 Nr. 1 Eine fremde Registrierung trotz passender XML-Zeile gehört nicht zur Auswahl. */
+    @Test
+    fun `eine zusätzliche Instanz einer fremden Methode fällt auf`() {
+        prepare()
+        report("B", "drei", "fremd")
+        reject(first, second + instance("c/1", "B", "fremd"))
+    }
+
+    /** @spec SPEC-542 Anm. 10 Nr. 1 Die Zuordnung darf keine Gruppe ohne Fälle lassen. */
+    @Test
+    fun `eine leere Gruppe fällt vor dem Vergleich der Laufzeiten auf`() {
+        prepare()
+        Files.writeString(run.resolve("selection-2"), "")
+        Files.delete(run.resolve("B.xml"))
+        val failure = reject(first, "", "a\n")
+        check(failure.message.orEmpty().startsWith("Leere Gruppe"))
+    }
+
+    private fun reject(a: String, b: String, methods: String = "a\nb\n"): IllegalStateException {
         Files.writeString(run.resolve("methods"), methods)
         Files.writeString(run.resolve("1/events"), a)
         Files.writeString(run.resolve("2/events"), b)
-        assertThrows(IllegalStateException::class.java) { checkEmbeddedResults(run, 2, run) }
+        return assertThrows(IllegalStateException::class.java) { checkEmbeddedResults(run, 2, run) }
     }
 
     private val first = "method\ta\tA\tvorlage\t1\n" + instance("a/1", "A", "eins") + instance("a/2", "A", "zwei")

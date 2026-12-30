@@ -2,6 +2,8 @@
 
 Der Ergebnisabgleich für Embedded prüft die Testauswahl gegen die registrierten Fälle und JUnit-Berichte.
 Die Gegenfälle decken Lücken, doppelte Fälle, geteilte Klassen und fehlende zeitliche Überschneidung ab.
+Auch bei passendem XML fallen eine Methode ohne Instanz, eine Instanz ohne Methode und eine geteilte Klasse auf.
+Eine leere Gruppe scheitert bereits vor dem Vergleich der Laufzeiten.
 
 Das Testkit prüft die Engine mit den Speicherports aus `EngineWorld` auf Schema, Leserechte und Regelbefunde.
 Die Simulation prüft Rechte vor Altwertvergleich und Eingabebudget, die Stellenzahl berechneter Dezimalwerte
