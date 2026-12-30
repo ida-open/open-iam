@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.model.CanonicalJson
 import java.util.UUID
 
 /** Urheberträger in derselben Überlagerung und mit denselben Sperren wie der Objektbestand. */
@@ -59,7 +60,7 @@ class MemoryStandCauseStore : StandCauseStore {
     override fun lockForConfirm(tx: Transaction, tenantId: TenantId, keys: List<StandKey>): Map<StandKey, CauseSet> {
         tx.requireScope(tenantId)
         val memory = tx.memory()
-        return keys.distinct().sortedBy { it.toString() }.associateWith { stand ->
+        return keys.distinct().sortedBy(::confirmationOrder).associateWith { stand ->
             val key = carrierKey(tenantId, stand)
             val missing = memory.get(key) == null
             memory.lock(key, LockMode.EXCLUSIVE)
@@ -191,6 +192,16 @@ class MemoryStandCauseStore : StandCauseStore {
         const val SETUP = "stand-cause-setup"
         val OPERATION = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
         val UNKNOWN = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true)
+
+        /** Die Schlüsselordnung unterscheidet die Kennungsposition auch vom Attribut mit dem Namen null. */
+        fun confirmationOrder(stand: StandKey): String = CanonicalJson.write(when (stand) {
+            is StandKey.Position -> listOf("position", stand.typeId, stand.objectId.toString(), stand.attributeId)
+            is StandKey.Edges -> listOf("edges", stand.typeId, stand.sourceId.toString(), stand.relationTypeId)
+            is StandKey.Assignments -> listOf("assignments", stand.identityId.toString(), stand.roleId.toString())
+            is StandKey.Protection -> listOf("protection", stand.typeId, stand.memberId)
+            is StandKey.Offers -> listOf("offers", stand.relationTypeId)
+            is StandKey.Link -> listOf("link", stand.identityId.toString())
+        })
 
         fun carrierKey(tenantId: TenantId, stand: StandKey) = Key(CARRIER, tenantId.value, stand)
 

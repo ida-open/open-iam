@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
-
 import io.github.pt9912.openiam.blf.model.storedObjectAfterWrite
 import io.github.pt9912.openiam.blf.model.requireStoredObjectWrite
 import io.github.pt9912.openiam.blf.model.requireStoredObjectValues
