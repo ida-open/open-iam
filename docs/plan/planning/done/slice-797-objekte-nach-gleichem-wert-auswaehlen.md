@@ -41,16 +41,16 @@ einem Wert gleicht, auch wenn das Attribut pseudonymisiert ist. Das ist die Oper
 
 **Bindung:** `BusinessLogicRuntime` ist nach diesem Slice noch nicht gebunden. Die Komponente ist über die
 Basiskomposition erreichbar; den Port bindet
-[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), wenn
+[slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), wenn
 alle vier Operationen gebaut sind.
 
-**Übernimmt** aus [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) den Gegenstand von
+**Übernimmt** aus [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) den Gegenstand von
 [slice-305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md) mit allen Abnahmepflichten.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Nicht die Bindung von `BusinessLogicRuntime`, nicht `validate` und `evaluate` samt ihrem Teil von `E2E-039` —
-  [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
+  [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
 - Nicht `analyzeDependencies` — [slice-796](../done/slice-796-regelabhaengigkeiten-abfragen.md).
 - Nicht der REST-Teil von `PSEUDO-E2E-004` und nicht die Abfragearten Teiltext, Bereich, Muster und Sortierung:
   `AttributeQuery` hat dafür kein Feld, sie entstehen erst an der Schnittstelle —
@@ -165,9 +165,9 @@ sind zulässig.
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-025`: Wertform des Suchwerts und von `change` | Q3; `change`: [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), E5 |
+| `SPEC-025`: Wertform des Suchwerts und von `change` | Q3; `change`: [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), E5 |
 | `SPEC-456` Nr. 1: Kontext, `tenantId`; schreibt nichts | Q1, Q12, Q20; Q8 |
-| `SPEC-456` Nr. 1, `SPEC-238` Nr. 3 c), `REG-E2E-012`: abweichende `schemaVersion` | Q2 (e), Q21; `validate` und `evaluate`: [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), V4 |
+| `SPEC-456` Nr. 1, `SPEC-238` Nr. 3 c), `REG-E2E-012`: abweichende `schemaVersion` | Q2 (e), Q21; `validate` und `evaluate`: [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), V4 |
 | `SPEC-238` Nr. 3, erster Absatz: Kennung und `version`; Zusage je Attribut | Q3, Q13; Q5 |
 | a) Formen aller lesbaren Schlüssel; kein Tresoreintrag; kein Klartext | Q8; Q8, Q13; Q10 |
 | a) `addressUse` | Q11; Adresse einer Anfrage am Adapter: Ausnahme, [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
@@ -177,10 +177,10 @@ sind zulässig.
 | c) Reihenfolge, Seiten, `nextCursor` | Q6, Q17 |
 | d) Eindeutigkeit ist keine Auswahl | Ausnahme: grenzt ab, ändert nichts |
 | e) `pseudonym.query`; Audit je Aufruf und Folgeseite | Q7, Q14; Q9, Q15, Q16 |
-| e) Ausnahmen vom Audit: Kennung, Kontext, Ausfall der Datenhaltung | Q1, Q12, Q20; Q9; `NOT_INITIALIZED`: [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), L1 |
+| e) Ausnahmen vom Audit: Kennung, Kontext, Ausfall der Datenhaltung | Q1, Q12, Q20; Q9; `NOT_INITIALIZED`: [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), L1 |
 | e) Ereignis ohne Wert, Form und Treffer; festgeschrieben vor der Antwort | Q10; Q9 |
 | `SPEC-288`: 1000, ohne Angabe 100, unter 1 | Q19, Q16 |
-| `SPEC-042` h), `E2E-039` | Q1, Q12; `evaluate`: [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), N1; Command: gebaut |
+| `SPEC-042` h), `E2E-039` | Q1, Q12; `evaluate`: [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), N1; Command: gebaut |
 | `PSEUDO-E2E-004` / `PSEUDO-E2E-016` | Q5, Q11, Q13 / Q9, Q14 bis Q16 |
 | `PSEUDO-E2E-016`: Teiltextabfrage | Ausnahme: [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), siehe b) |
 | `SEC-73` / `SEC-29` (f), (g) / `E2E-010` | Q9, Q10, Q14 / Q17; Rest: Ausnahme, [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) und [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) / Q18 |
@@ -210,7 +210,7 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 den Aufbau.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.
+[slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -272,7 +272,7 @@ bestätigt den Nutzen in der Basiskomposition. Die persönliche Abnahme steht au
 [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md)
 prüft die Auswahl bei der Umstellung des Tresors. Die fünf Principals aus Q17 stehen bereit für
 [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md).
-[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet den öffentlichen Port.
+[slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet den öffentlichen Port.
 [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md)
 trägt die REST-Prüfung.
 

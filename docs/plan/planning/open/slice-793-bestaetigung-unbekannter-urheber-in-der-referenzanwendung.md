@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Danach wirkt ein Prozess wieder, nur nicht zum Vorteil der beiden.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-562-plan-review.md), F-4): aus
-[slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+[slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
 
 **Welle:** nach [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) und vor
 [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md), der die Bestätigung in `CAU-E2E-21` e) nutzt. Der
@@ -49,7 +49,8 @@ Nutzer hat die Verschiebung nach `wave-005-iam` nach Angabe des Koordinators am 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Port und kein Anwendungsfall — [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md).
-- Kein Speichervertrag — [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+- Kein Speichervertrag —
+  [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
 - Kein `CAU-E2E-21` e) nach der Bestätigung —
   [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md).
 - Kein REST-Zugang — die Referenzanwendung hat noch keinen; ihn baut
