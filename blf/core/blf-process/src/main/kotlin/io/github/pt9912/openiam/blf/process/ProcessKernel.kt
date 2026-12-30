@@ -1040,7 +1040,7 @@ private class ProcessEvents(
     }
 
     private fun create(authority: ProcessAuthority.Event, event: EventTrigger) {
-        if (event.subjectId == null && !event.declared) return
+        if (!event.canStart) return
         val tx = authority.tx
         val tenantId = authority.tenantId
         for (stand in catalog.activeStands(tx, tenantId)) {

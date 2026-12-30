@@ -1533,7 +1533,9 @@ constructor( decisionId: UUID, packageId: String, rulePackageVersion: String, in
 data class ProposedChange( val properties: Map<String, ObjectValue?>, val addRelations: List<RelationAddition>, val removeRelations: List<RelationRemoval>, ) {
 override fun toString(): String = "ProposedChange(properties=${properties.keys})"
 }
-data class EvaluationRequest( val tenantId: TenantId, val correlationId: String, val packageId: String, val rulePackageVersion: String?, val ruleId: String?, val schemaVersion: String?, val typeId: String, val objectId: UUID, val simulate: Boolean = false, val change: ProposedChange? = null, )
+data class EvaluationRequest( val tenantId: TenantId, val correlationId: String, val packageId: String, val rulePackageVersion: String?, val ruleId: String?, val schemaVersion: String?, val typeId: String, val objectId: UUID, val simulate: Boolean = false, val change: ProposedChange? = null, ) {
+override fun toString(): String = "EvaluationRequest(typeId=$typeId, objectId=$objectId, correlationId=$correlationId)"
+}
 data class AffectedObject(val typeId: String, val objectId: UUID)
 data class EvaluationResult( val trace: DecisionTrace, val affectedObjects: List<AffectedObject>, val restrictedToReadable: Boolean, val rejections: List<RuleRejection>, )
 data class DependencyRequest( val tenantId: TenantId, val correlationId: String, val packageId: String? = null, val rulePackageVersion: String? = null, )
@@ -1543,7 +1545,7 @@ data class RuleDependencies( val packageId: String, val rulePackageVersion: Stri
 data class DependencyGraph(val rules: List<RuleDependencies>)
 enum class AddressUse { NONE, VALUE, OTHER }
 data class AttributeQuery( val tenantId: TenantId, val typeId: String, val attributeId: String, val value: ObjectValue, val addressUse: AddressUse, val cursor: String?, val limit: Int?, val schemaVersion: String, val correlationId: String, ) {
-override fun toString(): String = "AttributeQuery(typeId=$typeId, attributeId=$attributeId, addressUse=$addressUse, correlationId=$correlationId)"
+override fun toString(): String = "AttributeQuery(typeId=$typeId, attributeId=$attributeId, correlationId=$correlationId)"
 }
 data class ObjectPageItem(val id: UUID, val version: Long)
 data class ObjectPage(val items: List<ObjectPageItem>, val nextCursor: String? = null)

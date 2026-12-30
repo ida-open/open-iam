@@ -187,7 +187,7 @@ namentlich [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verw
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), [slice-648](slice-648-entzug-im-zweifel.md),
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
-[slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) und
+[slice-787](../in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) und
 [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md). Das
 [Planreview](../../../reviews/2026-12-25-slice-791-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-434 und slice-296.

@@ -141,7 +141,7 @@ Mutation: Die Meldung des gescheiterten Vergleichs nennt die Form.
 | `PSEUDO-E2E-014`: Eindeutigkeit, Auswahl, gleichzeitige Anlagen, `TOKENIZED`, `REKEY_VAULT` | Ausnahme: anderer Gegenstand (§1); Träger [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), die Auswahl nach dessen §1 |
 | `PSEUDO-E2E-015`: Regel `eq` nach Widerruf und nach Kompromittierung | E11; die übrigen Teile [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
 | `PSEUDO-E2E-023` (a) bis (f), Löschen | E4 bis E8 |
-| `PSEUDO-E2E-024` (d), (e) | E9, E10; (a) bis (c), (g) und (h) [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), erledigt; (f) [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md), O14 |
+| `PSEUDO-E2E-024` (d), (e) | E9, E10; (a) bis (c), (g) und (h) [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), erledigt; (f) [slice-787](../in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md), O14 |
 | `SPEC-242`: Test-Provider, gesteuerte Zeit ohne reales Warten | E3, E6 und die Fixture |
 | `SPEC-242`: Scanner | jeder Fall; E8 nach dem Löschen |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile E2E | E2 bis E7 |
@@ -156,7 +156,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
 [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
 [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md),
-[slice-704](../in-progress/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
+[slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
 [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und
 [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
 liegen in `done/`: Alle Fälle

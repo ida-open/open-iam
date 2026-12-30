@@ -49,12 +49,13 @@ Rest wartet darauf nicht.
 
 Die pseudonymisierten Werte (O2 bis O4, O6, O14) gehen nach dem
 [Planreview](../../../reviews/2026-12-25-slice-641-plan-review.md) (F-1) an
-[slice-787](../open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md).
+[slice-787](../in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine pseudonymisierten Werte auf O (O2 bis O4, O6, O14) —
-  [slice-787](../open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); sie brauchen den Vergleich aus
+  [slice-787](../in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md);
+  sie brauchen den Vergleich aus
   [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
   Bis dahin ist ein solcher Vergleich
   `EVALUATION_ERROR` und die Position offen.
@@ -141,7 +142,7 @@ gesperrte Stand):
 | O11 | offen, eine hinzugekommene Identität ist betroffen: a) Auslöser belegt, b) nicht belegt, c) Vorbereitung weist N mit `OWN_ADVANTAGE_REJECTED` ab, d) zu diesem Ereignis besteht schon eine Folgeinstanz | `FAILED` mit `PROVENANCE_MISSING`, keine Wirkung; a) und c) genau eine Folgeinstanz im selben Commit, vom Audit genannt, Korrelationen vor der Instanz gesperrt; b) keine; d) keine zweite | Unit; a) auch E2E | N wirkt; Rückgriff auf O; Folgeinstanz fehlt, entsteht doppelt oder in eigenem Commit |
 | O12 | U ändert `s`, der Prozess kopiert `s` nach `c`; dasselbe, wenn ein Dritter `c` vorher setzt und die Schreibung ohne Wirkung bleibt; ein Schritt liest `c` | U zählt beide Male als hinzugekommen, die Rolle endet; `adoptedCauses` geht nicht in die Prüfung auf eigene Vorteile ein | Unit, E2E | Feld wird nicht gelesen; es zählt auch für O |
 | O13 | keine fremde Änderung nach dem Ereignis | keine Position offen, O und N gleich | Unit | jede Eingabe über einen Pfad gilt als offen |
-| O16 | N führt einen `UPDATE_OBJECT` aus, und offen ist, was O schrieb: a) O erreicht ihn nur bei einem der möglichen Werte; b) das Feld mit dem Objekt liest eine offene Position; c) wie a), aber O trägt den Wert dort schon; d) O erreicht den Schritt auf beiden Wegen, sein Feld liest mit `coalesce` ein `result`, das nur einer ausführt. Ein späterer Schritt liest die Position | a), b) und d) Eintrag `open`, Position offen; c) Eintrag mit Wert, nicht offen, kein Entzug im Zweifel; a) und c) mit den Urhebern beider Wege. An einem pseudonymisierten Attribut gilt c) erst mit [slice-787](../open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); bis dahin ist die Position offen | Unit | Eintrag ohne Wert; O liest den Wert des Ereignisses; c) gilt als offen; Urheber eines Wegs fehlen; Wert des zuerst besuchten Wegs |
+| O16 | N führt einen `UPDATE_OBJECT` aus, und offen ist, was O schrieb: a) O erreicht ihn nur bei einem der möglichen Werte; b) das Feld mit dem Objekt liest eine offene Position; c) wie a), aber O trägt den Wert dort schon; d) O erreicht den Schritt auf beiden Wegen, sein Feld liest mit `coalesce` ein `result`, das nur einer ausführt. Ein späterer Schritt liest die Position | a), b) und d) Eintrag `open`, Position offen; c) Eintrag mit Wert, nicht offen, kein Entzug im Zweifel; a) und c) mit den Urhebern beider Wege. An einem pseudonymisierten Attribut gilt c) erst mit [slice-787](../in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); bis dahin ist die Position offen | Unit | Eintrag ohne Wert; O liest den Wert des Ereignisses; c) gilt als offen; Urheber eines Wegs fehlen; Wert des zuerst besuchten Wegs |
 | O17 | eigene Version ohne Eintrag; Eintrag außerhalb der belegten Versionen; N wäre `END_ASSIGNMENT` | `FAILED` mit `PROVENANCE_MISSING`, die Rolle bleibt, keine Folgeinstanz | Unit | fehlender Beleg gilt als offen |
 | O18 | a) viele aufeinanderfolgende `BRANCH`, die von der offenen Position abhängen und jeweils wieder zusammenlaufen; b) ein Befehl, dessen Identität je Weg verschieden ist, eine davon hinzugekommen; c) ein Feld liest ein `result`, das kein möglicher Weg ausführt | a) jeder Schritt höchstens einmal besucht, jeder mögliche nächste Befehl gefunden; b) gilt als betroffen, N wirkt nicht; c) das Resultat fehlt und ist nicht offen | Unit | Suche je Weg; allein der erste Weg zählt; ein nie ausgeführtes Resultat gilt als offen |
 
@@ -161,7 +162,7 @@ nicht auf `main` liegt. Wer von beiden als Zweiter auf `main` geht, ergänzt O16
 | (5) „Offen“: offener Weg, offenes Objekt, gleicher Wert | O16 |
 | (5) „Mögliche Wege“: einmaliger Besuch, Regelresultat nur auf einem Weg | O9 und O18 für die Betroffenheit auch über `EMIT_EVENT` hinweg, O16 d) für das Regelresultat; allein die Suche nach einem Entzug hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`: Ausnahme, [slice-648](../open/slice-648-entzug-im-zweifel.md) |
 | `SPEC-124`: `value` bei offenem Weg | O16 |
-| (5) „Offen“: pseudonymisiert, Schlüssel vernichtet; `PSEUDONYMIZATION_UNAVAILABLE` | Ausnahme: [slice-787](../open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O2 bis O4) |
+| (5) „Offen“: pseudonymisiert, Schlüssel vernichtet; `PSEUDONYMIZATION_UNAVAILABLE` | Ausnahme: [slice-787](../in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O2 bis O4) |
 | (5) „Offen“: berechnetes Attribut aus einer offenen Position | Ausnahme: [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) (C17) |
 | (5): Suche nach möglichen Wegen | O9, O18 |
 | (1) und g): fehlender Beleg ist nicht offen | O17 |
@@ -171,10 +172,10 @@ nicht auf `main` liegt. Wer von beiden als Zweiter auf `main` geht, ergänzt O16
 | (5) erster Ausgang | O8, O9, O10 |
 | (5) zweiter Ausgang | Ausnahme: [slice-648](../open/slice-648-entzug-im-zweifel.md) |
 | (5) dritter Ausgang, auch nach Abweisung; Folgeinstanz mit dem Commit von `FAILED` | O11 |
-| (2) letzter Satz; `PSEUDO-E2E-024` (f) | Ausnahme: [slice-787](../open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O6, O14) |
+| (2) letzter Satz; `PSEUDO-E2E-024` (f) | Ausnahme: [slice-787](../in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O6, O14) |
 | `SPEC-123`: `followUpInstanceId` am Commit von `FAILED` | O11 |
 | `SPEC-124`: `adoptedCauses` zählt allein für c) | O12 |
-| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Eingabe gelöscht, getilgt, pseudonymisiert …“ (`make test`, `make e2e-embedded`) | O1, O5, O8, O9, O11; „pseudonymisiert“ [slice-787](../open/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); Activity [slice-780](../open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md); Ausgang „möglicher Entzug von O“ [slice-648](../open/slice-648-entzug-im-zweifel.md); „getilgt“ [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
+| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Eingabe gelöscht, getilgt, pseudonymisiert …“ (`make test`, `make e2e-embedded`) | O1, O5, O8, O9, O11; „pseudonymisiert“ [slice-787](../in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); Activity [slice-780](../open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md); Ausgang „möglicher Entzug von O“ [slice-648](../open/slice-648-entzug-im-zweifel.md); „getilgt“ [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „U ändert `s` nach dem Auslöser …“ | O12 bei direkter Lesung; über ein berechnetes Attribut [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
 | DoD Erkennen / Ausgang / Übernommene Angaben | O1, O5, O13, O16 bis O18 / O8 bis O11, O18 / O12 |
 

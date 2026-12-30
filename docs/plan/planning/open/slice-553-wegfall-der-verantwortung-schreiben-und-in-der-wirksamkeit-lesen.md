@@ -40,6 +40,8 @@ oder `lost` wahr setzt, schreibt Wegfalleintrag, `RESPONSIBLE_LOST` und `Service
 (`SPEC-343`) und erhöht die `assignmentRevision` der Dienstidentität, alles in seiner Transaktion. Eine Dienstidentität
 mit `lost` wahr ist ohne wirksame Verantwortliche, auch nach der Rückkehr der Verantwortlichen nach `ACTIVE`, bis jemand
 benannt ist; der Bericht nach Nr. 7 liefert `effective`, `lostAt` und die Wegfalleinträge.
+Der E2E-Fall zum Wegfall prüft mit dem produktiven Schreiber von `ServiceIdentityResponsibilityLost.v1`
+den Prozessbeginn an `serviceIdentityId` im selben Commit (`SPEC-465` Nr. 4, slice-738).
 
 Herkunft: Code-Review F-1 von
 [slice-370](../done/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md). Die Ablage

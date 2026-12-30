@@ -38,7 +38,6 @@ import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
 import io.github.pt9912.openiam.blf.engine.RecalculationRights
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymEqualityForms
-import io.github.pt9912.openiam.blf.testing.ObjectPseudonymWorld.Companion.ACCOUNT
 import io.github.pt9912.openiam.blf.testing.ObjectPseudonymWorld.Companion.TENANT
 import io.github.pt9912.openiam.blf.testing.ObjectPseudonymWorld.Companion.texts
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -50,8 +49,8 @@ import java.util.UUID
  * es der der Identitäten tut; die Prüfung eigener Vorteile entscheidet [advantage]. [guarded], [checked] und
  * [participated] halten fest, was Wächter, Prüfung und Teilnehmer sahen.
  */
-internal class ProcessPseudonymWorld {
-    val world = ObjectPseudonymWorld()
+internal class ProcessPseudonymWorld(val world: ObjectPseudonymWorld = ObjectPseudonymWorld()) {
+    private val counted = CalculatedAttributeRef(world.typeId, "nick")
     val guarded = mutableListOf<MutationChange>()
     val checked = mutableListOf<PlannedObjectChange>()
     val participated = mutableListOf<PlannedObjectChange>()
@@ -109,7 +108,7 @@ internal class ProcessPseudonymWorld {
         listOf(participant), guards = listOf(guard), equality = equality,
         rights = ObjectMutationRights(
             RuleStands(world.fixture, ProcessDeclarations(emptyList())),
-            { _, _ -> ObjectMutationModel(ModelStand("policy", "1", 1), setOf(COUNTED), emptySet()) },
+            { _, _ -> ObjectMutationModel(ModelStand("policy", "1", 1), setOf(counted), emptySet()) },
             { _, _ -> RecalculationRights(null, emptyMap()) }, rightsGuard,
         ).takeIf { checking },
     )
@@ -119,7 +118,7 @@ internal class ProcessPseudonymWorld {
         private val type = if (id == null) "CREATE_OBJECT" else "UPDATE_OBJECT"
         private val handler = component.processCommands.objects.handlers(null).single { it.commandType == type }
             as ProcessCandidateCommandHandler
-        private val fields: Map<String, ObjectValue> = texts("typeId" to ACCOUNT) +
+        private val fields: Map<String, ObjectValue> = texts("typeId" to world.typeId) +
             texts(*values).mapKeys { "properties.${it.key}" } +
             (if (id == null) emptyMap() else texts("objectId" to id.toString()))
         private val provenance = values.map { ProcessFieldProvenance(it.first, emptyList(), emptyList(), emptyList()) }
@@ -149,7 +148,6 @@ internal class ProcessPseudonymWorld {
     }
 
     companion object {
-        private val COUNTED = CalculatedAttributeRef(ACCOUNT, "nick")
         private val TRIGGER = ActorRecord("https://idp.example", "ausloesend", UUID(0, 1), UUID(0, 101))
         private val CONTEXT = ProcessCommandContext(
             TENANT, ProcessRef("paket", "pflegen", "1.2.0"), UUID(0, 50), "pflege", "${UUID(0, 50)}:pflege:0",

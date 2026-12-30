@@ -210,8 +210,7 @@ class AuditIdentityChangesTest {
     }
 
     /**
-     * Dass `grantId` bei `TARGET_APPLY` und `MIGRATION` fehlt, gilt so im Code; Nr. 5 nennt `grantId?` ohne
-     * Bedingung.
+     * Die vier fachlichen Phasen können eine Freigabe führen, die beiden technischen Phasen nicht.
      *
      * @spec SPEC-239 Nr. 5 und Nr. 7 b)
      * @spec SPEC-239 Nr. 2 und Nr. 7 (Systemkontext der technischen Phasen)
@@ -241,7 +240,13 @@ class AuditIdentityChangesTest {
             val change = requireNotNull(technical.reidentification)
             assertThrows<IllegalArgumentException> { change.copy(grantId = id) }
         }
-        assertEquals(id, reidentification.copy(grantId = id).grantId)
+        val business = listOf(
+            AuditReidentificationPhase.REQUESTED, AuditReidentificationPhase.APPROVED,
+            AuditReidentificationPhase.REJECTED, AuditReidentificationPhase.EXECUTED,
+        )
+        for (phase in business) {
+            assertEquals(id, reidentification.copy(phase = phase, grantId = id).grantId)
+        }
         assertThrows<IllegalArgumentException> { reidentification.copy(purpose = AuditReidentificationPurpose.MIGRATION) }
         assertThrows<IllegalArgumentException> { reidentification.copy(objectCount = 1) }
         assertEquals(0L, migration.reidentification?.objectCount)
@@ -279,10 +284,9 @@ class AuditIdentityChangesTest {
     }
 
     /**
-     * Dass `actor` einer ausgeführten Entfernung nicht der Systemkontext ist, gilt so im Code; Nr. 7 nennt den
-     * Akteur nicht.
+     * Die Abweisung hält den Systemakteur fest. Beginn und Abschluss schließen ihn aus.
      *
-     * @spec SPEC-501 Nr. 7 a), b), d) und e)
+     * @spec SPEC-501 Nr. 7 a), b) und d) Akteur, Anzahl und Abweisung ohne Suchwerte
      */
     @Test
     fun `Verweisentfernung unterscheidet Abschluss und Abweisung ohne Suchwerte`() {
@@ -293,6 +297,7 @@ class AuditIdentityChangesTest {
         assertEquals(completed, start.copy(referenceRemoval = completed).referenceRemoval)
         val system = Actor("system", "worker")
         assertThrows<IllegalArgumentException> { start.copy(actor = system) }
+        assertThrows<IllegalArgumentException> { start.copy(referenceRemoval = completed, actor = system) }
         assertThrows<IllegalArgumentException> { removal.copy(count = 0) }
         assertThrows<IllegalArgumentException> { completed.copy(count = 0) }
         val notRemoved = removalEntry.copy(outcome = AuditReferenceRemovalOutcome.NOT_FOUND)
@@ -304,6 +309,7 @@ class AuditIdentityChangesTest {
             outcome = "REJECTED", reasonCode = "ACCESS_DENIED", actor = system, objectRef = ref("TARGET_REFERENCE", "-"),
             referenceRemoval = AuditReferenceRemoval("-", 1, false),
         )
+        assertEquals(system, denied.actor)
         assertNull(denied.referenceRemoval?.references)
     }
 

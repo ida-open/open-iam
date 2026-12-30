@@ -36,7 +36,10 @@ import java.util.UUID
  * weist ab, wenn [beneficiary] unter den Handelnden ist, bzw. mit [outage]; [judged] hält die Handelnden je Vergleich.
  * [MODEL] ist das Modell, nach dem er entscheidet.
  */
-internal abstract class ProcessValidationFixture(resourceType: String = "article") : ObjectValidationFixture(resourceType) {
+internal abstract class ProcessValidationFixture(
+    resourceType: String = "article",
+    probe: ValidationData? = null,
+) : ObjectValidationFixture(resourceType, probe) {
     protected var beneficiary: ActorRecord? = null
     protected var outage: ErrorCode? = null
     protected val judged = mutableListOf<List<ActorRecord>>()

@@ -19,11 +19,13 @@ import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.RulePackage
 import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.RulePackageReader
+import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.function.Executable
 
 class RuleCheckerTest {
     /** Die Befehle der Fälle: beide Felder Pflicht. */
@@ -380,6 +382,70 @@ class RuleCheckerTest {
         val error = assertThrows<BlfException> { RuleChecker.check(loaded, snapshots, declarations) }
         assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, error.code)
         assertTrue(error.message.orEmpty().contains("trigger.eventType"))
+    }
+
+    /**
+     * @spec SPEC-463 Nr. 1 b)
+     * @spec SPEC-462 Nr. 2 a)
+     * @spec SPEC-465 Nr. 4
+     */
+    @Test
+    fun `schemaRefs bindet den am Auslöser genannten Typ, der feste Typ genügt ohne Angabe`() {
+        val events = mapOf(
+            "IdentityLifecycleChanged.v1" to "identity", "RoleChanged.v1" to "role",
+            "AccessRequestChanged.v1" to "identity", "SodConflictDetected.v1" to "identity",
+            "DeputyshipChanged.v1" to "identity", "AccessOfferChanged.v1" to "access_offer",
+            "AccessGrantChanged.v1" to "identity", "ServiceIdentityResponsibilityLost.v1" to "identity",
+            "RoleAssignmentChanged.v1" to "identity",
+        )
+        assertAll(events.map { (event, type) ->
+            Executable {
+                val bound = declarations.copy(eventTypes = listOf(EventTypeDeclaration(event, false)))
+                val registered = mapOf(type to identity.copy(typeId = type))
+                fun read(filter: String) = RulePackageReader.read(
+                    """{"formatVersion":"1","packageId":"p","version":"1","processes":[{"id":"lauf",
+                       "trigger":{"eventType":"$event"$filter},"steps":[
+                       {"stepId":"warten","type":"WAIT_FOR_TIMER","durationSeconds":"60"}]}]}""".toByteArray(), bound,
+                ).content
+                val implicit = read("")
+                RuleChecker.check(implicit, registered::get, bound)
+                val named = read(""","typeId":"$type"""")
+                RuleChecker.check(named.copy(schemaRefs = listOf(type)), registered::get, bound)
+                val withRule = process("berichte", attr("\$id"), bound, """{"eventType":"$event"}""")
+                RuleChecker.check(withRule.copy(schemaRefs = listOf(type),
+                    rules = listOf(withRule.rules.first().copy(typeId = type))), registered::get, bound)
+                val failure = assertThrows<BlfException> { RuleChecker.check(named, registered::get, bound) }
+                assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, failure.code)
+                assertTrue(failure.message.orEmpty().contains("trigger.typeId"))
+                val missing = assertThrows<BlfException> { RuleChecker.check(implicit, registered::get, declarations) }
+                assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, missing.code)
+                assertTrue(missing.message.orEmpty().contains("trigger.eventType"))
+            }
+        })
+    }
+
+    /** @spec SPEC-462 Nr. 2 b) */
+    @Test
+    fun `Ereignisse ohne Objekt erlauben weder Regelschritt noch Zugriff auf resource`() {
+        assertAll(listOf("RecertificationCampaignChanged.v1", "RecertificationEscalated.v1", "SourceRunHeld.v1").map { type ->
+            Executable {
+                val bound = declarations.copy(eventTypes = listOf(EventTypeDeclaration(type, false)))
+                val pkg = process("berichte", attr("\$id"), bound, """{"eventType":"$type"}""")
+                val definition = pkg.processes.single()
+                assertAll(definition.steps.zip(listOf("ruleId", "fields.identityId")).map { (step, field) ->
+                    Executable {
+                        val single = pkg.copy(processes = listOf(definition.copy(steps = listOf(step))))
+                        val error = assertThrows<BlfException> { RuleChecker.check(single, snapshots, bound) }
+                        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, error.code)
+                        assertTrue(error.message.orEmpty().contains("$.processes[0].steps[0].$field"), error.message)
+                    }
+                })
+                val valid = process("berichte", literal("UUID", "6f1c2a9e-3b57-4d0a-9c1e-8a4f2b7d5e11"), bound,
+                    """{"eventType":"$type"}""")
+                val command = valid.processes.single().steps.takeLast(1)
+                RuleChecker.check(valid.copy(processes = listOf(definition.copy(steps = command))), snapshots, bound)
+            }
+        })
     }
 
     /** @spec SPEC-462 Nr. 2 b) und Nr. 3 */

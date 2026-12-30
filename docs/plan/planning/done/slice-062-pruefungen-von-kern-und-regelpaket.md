@@ -48,7 +48,7 @@ Neuberechnung aus R-20 und den Nachweis der Abweisung aus R-21.
 
 Die produktiven Prüfwege für `REJECT`, `DECIDE` und `REQUEST_ACTION` sind
 [Slice 302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
-[Slice 303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) zugeordnet. Ihre
+[Slice 303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) zugeordnet. Ihre
 öffentlichen `validate` - und `evaluate` -Einstiege trägt
 [Slice 304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
 mit Aufrufform und Ladeaudit aus R-20; dort wird auch `analyzeDependencies` nachgewiesen.

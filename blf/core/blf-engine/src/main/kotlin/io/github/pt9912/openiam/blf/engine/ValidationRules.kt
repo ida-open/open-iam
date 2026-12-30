@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.model.Rule
 internal data class ValidationViews(
     val all: Map<List<String>, ResolvedRelationPath>,
     val withoutDormant: Map<List<String>, ResolvedRelationPath>? = null,
+    val equality: ProtectedEquality? = null,
 )
 
 internal data class ValidationFindings(
@@ -74,6 +75,7 @@ internal object ValidationRules {
             rejected = listOfNotNull(prepared.all, prepared.withoutDormant).map { related ->
                 rejects(Evaluator.evaluate(
                     condition, resource, related, uuidAttributes, limits.budget(), stand.decimalChoices,
+                    prepared.equality,
                 ))
             }.any { it }
         } finally {

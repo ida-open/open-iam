@@ -315,8 +315,8 @@ Attributs und in den Feldern eines Befehls samt `properties`:
 Alles andere wird bei Übergabe und Aktivierung abgewiesen: jede andere Funktion, der Vergleich mit einem Literal oder
 einem anderen Attribut, die Weitergabe des Werts durch `if` oder `coalesce` und der Wert selbst als Ergebnis. Der
 Fehlercode ist in einer Regel `RULE_PACKAGE_REJECTED`, in einem Prozess `PROCESS_DEFINITION_INVALID`; die Meldung nennt
-die Stelle im Ausdruck. Der aktive Stand bleibt. In `SET_CALCULATED_ATTRIBUTE`, im `when` von `DECIDE` und in
-Feldern von `APPLY_COMMAND` samt `properties` darf der Ausdruck über eine Relation auf das Attribut zugreifen. Jeder
+die Stelle im Ausdruck. Der aktive Stand bleibt. In `SET_CALCULATED_ATTRIBUTE`, im `when` von `DECIDE` oder `REJECT` und
+in Feldern von `APPLY_COMMAND` samt `properties` darf der Ausdruck über eine Relation auf das Attribut zugreifen. Jeder
 Schritt des Pfads darf dabei höchstens ein Ziel haben. Eine Sammlung bleibt für diese Werte gesperrt.
 
 `eq` und `ne` vergleichen stabile Pseudonyme auch nach einem Schlüsselwechsel. Sie benötigen einen gemeinsamen
@@ -324,6 +324,11 @@ lesbaren Schlüssel. Fehlt er, endet die Auswertung mit `EVALUATION_ERROR`. Ein 
 gleiche Werte also nicht verschieden. Bei einem Ausfall des Schlüsselbestands meldet die Auswertung
 `PSEUDONYMIZATION_UNAVAILABLE`. Sie schreibt in beiden Fällen keinen berechneten Wert. Das gilt auch beim Vergleich
 eines stabilen Pseudonyms mit sich selbst. Zwei Token vergleicht die Regel direkt.
+
+Eine Validierung prüft den vorgesehenen Stand. Setzt die Änderung einen neuen Wert, zählt er auch dann, wenn
+der Pfad zum geänderten Objekt zurückführt. Ein Vergleich ohne gemeinsamen lesbaren Schlüssel, etwa nach dessen
+Vernichtung, und ein Ausfall des Schlüsselbestands lassen die Änderung scheitern. Fehlt ein Wert, liefert der Vergleich
+kein Ergebnis. Steht er selbst als `when` der Validierung, weist sie die Änderung mit `VALIDATION_RULE_REJECTED` ab.
 
 Im Prozess gilt die gelesene Form. Vergleicht ein Schritt die Ereignisversion mit einem Objekt am Ende eines
 Relationspfads, bleibt der Wert aus dem Ereignis auch nach einer Zwischenänderung für diese Version maßgeblich. Bei der
@@ -358,6 +363,25 @@ Ereignistypen stehen unter [Ereignistypen](betrieb-messaging.md#nachschlagen-ere
 Bei `RelationChanged.v2` ist das Objekt an der **Quelle** der Relation das auslösende. Sein Typ folgt aus
 `relationTypeId`; ohne diese Angabe darf die Definition weder eine Regel auswerten noch `resource` lesen
 (`PROCESS_DEFINITION_INVALID`).
+
+**Beginn durch ein Ereignis des Frameworks.** Für `trigger` und `WAIT_FOR_EVENT` muss das
+[erzeugende Modul](betrieb-messaging.md#nachschlagen-ereignistypen) an der Initialisierung teilnehmen.
+Andernfalls meldet die Paketprüfung `PROCESS_DEFINITION_INVALID` am Feld `eventType`. Bei einem festen
+Objekttyp können Sie `typeId` weglassen. Geben Sie ihn an, muss er dem Tabelleneintrag entsprechen und in
+`schemaRefs` stehen. Bei einem Ereignis ohne Objekt sind `typeId`, `EVALUATE_RULE` und Zugriffe auf
+`resource` unzulässig. Die Instanz kann etwa einen Befehl mit Literalen ausführen. Erzeugt sie ein Ereignis,
+steht ihre Instanzkennung in `aggregateId` und im Inhalt fehlt `typeId`.
+
+| Ereignis | Objekt | Objekttyp |
+|---|---|---|
+| `ObjectChanged.v2` | `aggregateId` | `payload.typeId` |
+| `RelationChanged.v2` | `payload.sourceId` | Quelltyp der Relationsart |
+| `IdentityLifecycleChanged.v1`, `RoleAssignmentChanged.v1`, `AccessGrantChanged.v1`, `AccessRequestChanged.v1`, `SodConflictDetected.v1` | `payload.identityId` | `identity` |
+| `DeputyshipChanged.v1` | `payload.representedIdentityId` | `identity` |
+| `ServiceIdentityResponsibilityLost.v1` | `payload.serviceIdentityId` | `identity` |
+| `RoleChanged.v1` | `payload.roleId` | `role` |
+| `AccessOfferChanged.v1` | `payload.offerId` | `access_offer` |
+| `RecertificationCampaignChanged.v1`, `RecertificationEscalated.v1`, `SourceRunHeld.v1` | keines | — |
 
 | `type` eines Schritts | Felder |
 |---|---|

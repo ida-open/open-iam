@@ -21,12 +21,12 @@ import java.util.UUID
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Objektport des Kerns mit dem Typ [ACCOUNT]: `mail` und `nick` stabil, `phone` und `pin` rückführbar, `slug` und
- * `title` ohne Pseudonym; `mail`, `phone` und `slug` sind eindeutig, `nick` hat 2 bis 20 Zeichen.
+ * Objektport des Kerns mit dem Typ [typeId] (Vorgabe [ACCOUNT]): `mail` und `nick` stabil, `phone` und `pin` rückführbar,
+ * `slug` und `title` ohne Pseudonym; `mail`, `phone` und `slug` sind eindeutig, `nick` hat 2 bis 20 Zeichen.
  */
-internal class ObjectPseudonymWorld {
+internal class ObjectPseudonymWorld(val typeId: String = ACCOUNT) {
     val fixture = ObjectPortKernelFixture().apply {
-        declareProperties(ACCOUNT, listOf(
+        declareProperties(typeId, listOf(
             property("mail", Pseudonymization.DETERMINISTIC, unique = true),
             property("nick", Pseudonymization.DETERMINISTIC, SizeDefinition(2, 20)),
             property("phone", Pseudonymization.TOKENIZED, unique = true),
@@ -39,15 +39,15 @@ internal class ObjectPseudonymWorld {
     var component = fixture.component
     private var commands = 0
 
-    fun admin(tenantId: TenantId): SecurityContext = setOf(ACCOUNT).let {
+    fun admin(tenantId: TenantId): SecurityContext = setOf(typeId).let {
         fixture.principal(tenantId, "operator", ObjectRights(readTypes = it, create = it, update = it, delete = it))
     }
 
     fun creation(vararg values: Pair<String, String>) =
-        ObjectCreation("anlage-${++commands}", ACCOUNT, texts(*values))
+        ObjectCreation("anlage-${++commands}", typeId, texts(*values))
 
     fun change(id: UUID, vararg values: Pair<String, String?>, version: Long = current(id).version) = ObjectUpdate(
-        "aenderung-${++commands}", ACCOUNT, id, version,
+        "aenderung-${++commands}", typeId, id, version,
         values.associate { (attribute, value) -> attribute to value?.let(::text) },
     )
 
@@ -58,7 +58,7 @@ internal class ObjectPseudonymWorld {
         component.update(admin, change(id, *values)).version
 
     fun current(id: UUID, tenantId: TenantId = TENANT): ObjectInstance =
-        fixture.state.objects.getValue(Triple(tenantId, ACCOUNT, id))
+        fixture.state.objects.getValue(Triple(tenantId, typeId, id))
 
     fun form(id: UUID, attribute: String): String =
         (current(id).properties.getValue(attribute) as PseudonymizedValue).form

@@ -2,6 +2,12 @@
 
 ## Vertrag
 
+`ArchivwiederanwendungPostgresTest` prüft den Beginn auf `AccessGrantChanged.v1` bei der Wiederanwendung des
+Löscharchivs. Er vergleicht Identität, Urheber und Transaktion der Instanz mit der Outbox-Zeile und prüft nach
+dem Start den Entzug der Beziehungen durch `DELETE_RELATION` und den Abschluss.
+Ohne Governance weist die Übergabe den Auslöser und das Warten
+auf `AccessRequestChanged.v1` ab. Die Broker-Fälle prüfen das Abonnement des Prozesskerns.
+
 `IssuerRejectionPostgresTest` prüft die Abweisungen in zwei Instanzen, die Konkurrenz mit Sammelarbeit und
 Kettenzugriff, die Kettenprüfung und den Worker nach Nachrüstung und Neustart. Bei abweichenden Uhren und
 Einstellungen prüft er den Zeitbereich und die erste Abweisung nach dem Sammelereignis.
@@ -72,6 +78,10 @@ prüft der Fall das berechnete Attribut ohne Ersatz, mit Ersatz und mit einem fe
 von `if` (`REG-E2E-005`). Die Übergabe einer Validierung für `role` scheitert mit der Regelkennung. Zusammen mit den
 beiden Validierungen und dem Relationsbefehl unten belegt das `REG-E2E-006` bis auf das Löschen des Ziels der
 Vorgesetztenbeziehung. · seit slice-646
+
+Bei pseudonymisierten Werten vergleicht `ValidierungDurchstichTest` eine Quelle mit ihrem Ziel über einen
+Schlüsselwechsel. Anlage, Änderung, Beziehungen und ein Prozessbefehl prüfen den geplanten Stand. Nach der Vernichtung
+des gemeinsamen Schlüssels scheitert der Vergleich auch am unveränderten Wert mit sich selbst (`SPEC-238` Nr. 1).
 
 Der Validierungsfall führt zwei Pakete mit Validierungen, eines mit einem berechneten Attribut und ein
 Berechtigungsmodell am Objektport. Er prüft je Ereignis die ausgewerteten Stände, nach jeder Abweisung jede Zeile

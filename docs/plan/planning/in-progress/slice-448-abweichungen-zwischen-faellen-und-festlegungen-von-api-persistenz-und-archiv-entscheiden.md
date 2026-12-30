@@ -14,27 +14,37 @@ die übrigen Träger der Welle (etwa
 [slice-446](../done/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)).
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) ·
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) ·
 [LH-QA-34](../../../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) ·
+[LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) ·
+[LH-QA-03](../../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) ·
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a) ·
+[ADR-0149](../../adr/0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md) ·
+[ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) ·
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5).
 
-**Berührte Spec-Stellen:** `SPEC-441` Nr. 2 g) und h), Nr. 4 c) und d), Nr. 6 und Zeile `PERS-CT-12` ·
+**Berührte Spec-Stellen:** `SPEC-082`, `SPEC-460` Nr. 12,
+`SPEC-441` Nr. 2 g) und h), Nr. 4 c) und d), Nr. 6 und Zeile `PERS-CT-12` ·
 `SPEC-382` Nr. 1 h) · `SPEC-383`
 · `SPEC-387` Nr. 9 b) · `SPEC-403` Nr. 3 · `SPEC-128` · `SPEC-236` g) · `SPEC-446` Nr. 3 h) und i)
 · `SPEC-256` Nr. 2 · `SPEC-470` Nr. 2
 · `SPEC-222` Nr. 2 c) · `SPEC-314` Nr. 4 b) · `SPEC-123` · `SPEC-382` Nr. 1 b) und Nr. 2 c) · `SPEC-532` Anm. 7 ·
 `SPEC-402` Nr. 1 · `SPEC-204` Nr. 2 · `SPEC-004` i) · `SPEC-239` · `SPEC-501` · `SPEC-366` · `SPEC-483` · `SPEC-514` ·
-`SPEC-515` · `SPEC-530` · `SPEC-349` Nr. 7 · `SPEC-366` Nr. 10 · `SPEC-441` Nr. 2 e) · `SPEC-401` Nr. 3 c) · `SPEC-445`.
+`SPEC-515` · `SPEC-530` · `SPEC-341` Nr. 10 · `SPEC-349` Nr. 7 · `SPEC-366` Nr. 10 · `SPEC-441` Nr. 2 e) ·
+`SPEC-401` Nr. 3 c) · `SPEC-445` · `SPEC-025` · `SPEC-238` Nr. 3 a) · `SPEC-456` Nr. 3 ·
+`SPEC-542` Anm. 10 Nr. 1, 6 und 7.
 
 **Verantwortlich:** Codex (slice-448)
 
 **Autor:** Claude (Planner, Closure von
 [slice-419](../done/wave-011-testabdeckung/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md)).
-**Datum:** 2026-12-13; fortgeschrieben 2026-12-25.
+**Datum:** 2026-12-13; fortgeschrieben 2026-12-25 und 2026-12-29 (Codex, Implementer).
 
 ---
 
@@ -47,23 +57,15 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Rest dieses Slice:** Nr. 2, 4, 14, 15 und 18. Der Hauptcode erfüllt die Festlegungen bis auf die Prüfung von
-`objectId` an `Resource`; sonst ändern sich Fälle, KDocs und Tags. Nr. 13 ist erfüllt: Die vier Fälle bleiben ohne
-Tag, und ihre KDocs nennen den Grund (F62). Kein Fall entfällt.
+**Gegenstand:** Nr. 2, 4, 14, 15 und 18. `Resource` prüft `typeId` und `objectId` beim Bilden. Die Fälle und
+Tags der Port-Module gelten den Festlegungen aus §3. Die vier Fälle aus Nr. 13 tragen keinen Tag und nennen in
+ihren KDocs den Grund (F62). Kein Fall entfällt. Zu Nr. 2 gehören auch die beiden Zuordnungen der Ressourcenarten
+im gebauten Hauptartefakt (F-1 im [Review](../../../reviews/2026-12-29-slice-448.md)).
 
-**Ziel:** Je Stelle aus der Liste unten steht danach eine Entscheidung: Die Spezifikation legt die Reaktion fest, oder
-der Fall prüft nur noch, was die Stelle sagt, oder der Fall entfällt mit Entscheidung als Ziel der Umzugsbilanz. Die
-Stellen sind beim Review und der Verifikation von slice-419 aufgefallen (Abweichungen 1 bis 6 des Reviews, V-2 bis V-5
-der Verifikation); dort bekam keine eine Entscheidung, weil der Slice nur Kommentare ändert. Die KDocs der Fälle nennen
-das Ist („gilt so im Code“, „die Spezifikation nennt … nicht“) ohne Nummer des Trägers; die Entscheidung löst sie auf
-oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“). Es sind elf Fälle: sechs
-ohne Tag, fünf mit Tag. Die Nummern 9 bis 12 kamen mit der Closure von slice-445 dazu (`blf-security`, Review F-1 bis
-F-6, Verifikation V-1 bis V-5, Abweichungen): sieben Fälle mit Tag, deren KDoc das Ist nennt; sie stehen hier, weil
-`SPEC-441` Nr. 2 g) und `SPEC-128` schon in Nr. 1 und Nr. 4 entschieden werden. Die Nummern 13 bis 17 hat die Closure
-von
-[slice-449](../done/wave-011-testabdeckung/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md)
-ergänzt: Fälle, deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle; die Fälle ohne Tag
-stehen dort in §7.
+**Ziel:** Die Festlegungen aus slice-558 binden Abweichungen zwischen den Fällen und der Spezifikation an
+prüfbare Aussagen. Die Liste enthält auch die Entscheidungen der anderen Modulgruppen, auf die der Schnitt
+am Ende dieses Abschnitts verweist. Nr. 1 bis 8 stammen aus dem Review und der Verifikation von slice-419,
+Nr. 9 bis 12 aus slice-445, Nr. 13 bis 17 aus slice-449.
 
 1. **Mandant des Entwurfs aus `seal`:** `PostgresAuditLogTest` „ein Entwurf eines anderen Mandanten führt zu keinem
    Ereignis-Insert“ (ohne Tag) erwartet `IllegalStateException` nach zwei ausgeführten Statements (Kopf anlegen, Kopf
@@ -76,17 +78,10 @@ stehen dort in §7.
    gehört zur Kette von `scope`; sonst wirft `append` nach `seal` und vor dem Schreiben von Ereignis und Kopf
    `ScopeViolation`, die Ausnahme steht an Nr. 2 g) (2). `PERS-CT-18` nennt drei `append` mit fremdem Ereignis. Der Fall
    erwartet `ScopeViolation` statt `IllegalStateException`; die zwei Statements davor rollen zurück.
-2. **`typeId` je Art und Typ bei `TENANT` und `RECORD`:** `ResourceTest` (zwei Fälle mit Tag): `OBJECT`, `NEW`,
-   `ALL_OF_TYPE` und `ANY_OF_TYPE` ohne `typeId` ergeben `IllegalArgumentException` (`SPEC-382` Nr. 1 h)); `TENANT`
-   und `RECORD` mit `typeId` oder `objectId` ebenso (Tag `SPEC-383`). `SPEC-382` Nr. 1 führt `typeId?` wahlfrei;
-   `SPEC-387` Nr. 9 b) (1) nennt „Fehlt … `typeId` bei `OBJECT`, `NEW`, `ALL_OF_TYPE` oder `ANY_OF_TYPE`“ für die
-   Modelldatei; `SPEC-383` ordnet `T` und `R(art)` den Arten zu, sagt nicht, dass sie keinen Typ führen. Lesart A: Die
-   Pflicht je Art folgt aus der Art, die Abweisung im API-Typ steht in der Spezifikation. Lesart B: Die
-   Spezifikation schweigt zur Abweisung im API-Typ; der erste Fall behält den Tag für die Arten, der zweite verliert
-   `SPEC-383`.
-   **Festgelegt** (slice-558 §3, F51, 2026-12-18): Lesart A mit `SPEC-382` Nr. 1 h): `typeId` genau bei `OBJECT`, `NEW`,
-   `ALL_OF_TYPE` und `ANY_OF_TYPE`, `objectId` Pflicht bei `OBJECT`, wahlfrei bei `NEW`, sonst nicht; eine andere Form
-   ist `IllegalArgumentException` beim Bilden. Beide Fälle tragen `SPEC-382` Nr. 1 h) statt `SPEC-383`.
+2. **Typ- und Objektkennung je Art** (slice-558 §3, F51). `Resource` prüft nach `SPEC-382` Nr. 1 h)
+   `typeId` genau bei `OBJECT`, `NEW`, `ALL_OF_TYPE` und `ANY_OF_TYPE`. `objectId` ist Pflicht bei `OBJECT`,
+   wahlfrei bei `NEW`, sonst unzulässig. Andere Kombinationen ergeben beim Bilden `IllegalArgumentException`.
+   Die beiden Fälle in `ResourceTest` decken alle Kombinationen ab.
 3. **Rollback und Prüfung beim Verleihen:** `PostgresConnectionPoolTest` (zwei Fälle mit Tag `Nr. 2 h) (2)`): ein
    scheiterndes Rollback bei der Rückgabe und eine Ausnahme der Prüfung machen die Verbindung unbrauchbar.
    `SPEC-441` Nr. 2 h) (2): „eine, die die Prüfung nicht besteht, deren letzte Verwendung mit einem Fehler der
@@ -95,16 +90,10 @@ stehen dort in §7.
    Fehler der Verwendung und ein Ergebnis `false`; die Fälle halten das Ist und verlieren den Tag.
    **Festgelegt** (slice-558 §3, F52, 2026-12-18): Lesart A, ausdrücklich in `SPEC-441` Nr. 2 h) (2): Ein scheiterndes
    Zurückrollen bei der Rückgabe ist ein Fehler der Verbindung, eine Ausnahme der Prüfung heißt nicht bestanden.
-4. **Textform der Typen des Einlesens:** `EntryTypesTest` „die Textform der Vorschau nennt weder Wert noch
-   `previewDigest`“ (Tag `SPEC-403` Nr. 3, trägt den Teil „Wert“) und „die Textform der Eingaben der Laufzeit nennt
-   keinen Wert“ (ohne Tag). `SPEC-403` Nr. 3: „Der Wert steht allein in der Antwort, nie in Log, Trace, Audit oder
-   Ereignis; Eingaben zeigt die Vorschau nicht“; `SPEC-128` (letzter Satz): „Logeinträge, Spans und Fehlerantworten
-   tragen keine Attributwerte (nur Kennungen)“. Lesart A: `toString` ist ein Weg ins Log; die Sätze tragen beide Fälle.
-   Lesart B: `toString` ist kein genannter Weg, die Spezifikation schweigt; beide Fälle bleiben Ist, der Tag am ersten
-   Fall entfällt.
-   **Festgelegt** (slice-558 §3, F53, 2026-12-18): Lesart A mit `SPEC-128`: Die Textform von `ValidationRequest`,
-   `EvaluationRequest` samt `change`, `AttributeQuery` und `UndeterminedPreview` nennt weder Attributwert noch
-   `previewDigest`. Beide Fälle tragen `SPEC-128`.
+4. **Textform der Eingaben und der Vorschau** (slice-558 §3, F53). `EntryTypesTest` prüft nach `SPEC-128`
+   die Textform von `ValidationRequest`, `EvaluationRequest` samt `change`, `AttributeQuery` und
+   `UndeterminedPreview` auf die Beschränkung auf Kennungen. Attributwerte, `previewDigest`, `simulate` und
+   `addressUse` erscheinen nicht im Text.
 5. **`limit` unter 1 beim Löschen des Mandanten:** `RecordErasureTest` „limit 0 und darunter ist ein Programmfehler
    vor jedem Zugriff“ (ohne Tag). `SPEC-441` Nr. 4 d): „`eraseTenant` jedes Speichers entfernt höchstens `limit`
    Datensätze des Mandanten und nennt ihre Zahl“; `SPEC-236` g) (Tresor): „`eraseTenant` verlangt `limit` größer als
@@ -195,40 +184,16 @@ stehen dort in §7.
     die Spezifikation keinen früheren Konstruktor, keine frühere Signatur und keine frühere Voreinstellung der
     Port-Module zu, auch nicht für Java-Aufrufer; ab dem Release gilt `SPEC-079`. Die vier Fälle entfallen mit Ziel F62
     in der Umzugsbilanz oder bleiben ohne Tag.
-14. **Gleichheit, Namensform, Meldung und Aktivierungsursache in `blf-api`:** vier Fälle ohne Tag. `CauseSetTest`
-    „gleich sind zwei CauseSet bei gleichen Mengen, unabhaengig von der Reihenfolge“: `SPEC-402` Nr. 1 nennt das
-    Vereinigen, nicht die Gleichheit. `ErrorCodeTest` „jeder Code hat einen eindeutigen Namen aus Grossbuchstaben und
-    Unterstrichen“: `SPEC-204` Nr. 2 verlangt `[A-Z][A-Z0-9_]*` und nennt `make usability-check`, das Target gibt es in
-    diesem Repo nicht, den Satz trägt kein Wächter und kein Fall, der Fall prüft ein anderes Muster; „eine
-    BlfException ohne Meldung traegt den Namen des Codes“: kein Satz nennt die Standardmeldung. `RecalculationJobTest`
-    „Aktivierungsursache gehoert zum Paket des Regelstands“: `SPEC-004` i) nennt das Paket der `ruleVersion` und legt
-    die
-    Gleichheit nahe, sagt sie nicht; der Fall „Aktivierungsursache weist ungueltige Paketkennungen ab“ trägt einen Tag
-    und nennt im KDoc, dass die Prüfung der Form „so im Code gilt“. Lesart A: Die Spezifikation legt je Satz fest
-    (Gleichheit, Namensform mit Träger, Standardmeldung, Bindung der Ursache an das Paket); die Fälle bekommen den Tag.
-    Lesart B: Die Sätze bleiben offen; die Fälle bleiben Ist, die Namensform in `SPEC-204` Nr. 2 verliert oder erhält
-    ihren Träger.
-    **Festgelegt** (slice-558 §3, F63, 2026-12-18): Lesart A: `SPEC-402` Nr. 1 nennt die Gleichheit von `CauseSet`
-    (Mengen und `unknown`); `SPEC-204` Nr. 2 nennt `ErrorCode` mit Muster und Träger in `make test` und die Meldung
-    einer `BlfException` ohne eigene; `SPEC-004` i) bindet einen Auftrag aus einer Aktivierung an das Paket seiner
-    `ruleVersion`. Der Fall zum Muster prüft `[A-Z][A-Z0-9_]*`.
-15. **Ist-Anteile getaggter Audit-Fälle:** Die Tags tragen den genannten Teil, das KDoc nennt den Rest „gilt so im
-    Code“. `AuditIdentityChangesTest` „Rückführung bindet Zweck und Bezug an die Phase und zählt Objekte allein bei
-    Migration“: `grantId` fehlt bei `TARGET_APPLY` und `MIGRATION`, `SPEC-239` Nr. 5 nennt `grantId?` ohne Bedingung;
-    „Verweisentfernung unterscheidet Abschluss und Abweisung ohne Suchwerte“: `actor` einer ausgeführten Entfernung ist
-    nicht der Systemkontext, `SPEC-501` Nr. 7 nennt den Akteur nicht (die Abweisung trägt `SPEC-501` Nr. 3).
-    `AuditSourceAndTargetChangesTest` „Suchwert bleibt nach Änderungen am Eingabe- und Ausgabepuffer gleich“: getrennte
-    Puffer, `SPEC-366` Nr. 3 e) nennt die 32 Bytes des Suchwerts; „Quellenlauf Bestandsaufnahme und gewöhnliche
-    Zielaktionen prüfen ihre Ergebnisse“: jeder andere Ausgang als `EXECUTED` und `REJECTED` wird abgewiesen, `SPEC-366`
-    Nr. 3 c) nennt allein `REJECTED`, `SPEC-123` d) die Menge allgemein; „Kontofreigabe unterscheidet bestätigte Ziele
-    und Abweisung“: `actor` ist nicht der Systemkontext, `SPEC-483` Nr. 9 d) nennt `confirmedBy`. Lesart A: Die
-    Spezifikation nennt jeden Rest; der Tag deckt ihn. Lesart B: Der Rest bleibt Ist; das KDoc nennt die Nummer dieses
-    Slice, bis die Entscheidung steht.
-    **Festgelegt** (slice-558 §3, F64, 2026-12-18): Lesart A: `SPEC-239` Nr. 5 (`grantId` allein bei `REQUESTED`,
-    `APPROVED`, `REJECTED`, `EXECUTED`), `SPEC-501` Nr. 7 a) und `SPEC-483` Nr. 9 d) (`actor` ist der Aufrufer, bei
-    `STARTED`, `COMPLETED` bzw. `EXECUTED` nie ein Systemkontext; die Abweisung eines Systemkontexts trägt ihn als
-    `actor`), `SPEC-366` Nr. 3 e) (eigene Kopie der Bytes) und c) (Ausgänge `EXECUTED` oder `REJECTED` für die genannten
-    Ereignisse).
+14. **Gleichheit, Namensform, Meldung und Aktivierungsursache** (slice-558 §3, F63). `CauseSetTest` prüft die
+    Gleichheit nach Mengen und `unknown` (`SPEC-402` Nr. 1), `ErrorCodeTest` das Muster `[A-Z][A-Z0-9_]*` und den
+    Namen als Standardmeldung jedes Codes (`SPEC-204` Nr. 2). `RecalculationJobTest` belegt die Paketbindung
+    der Aktivierungsursache an `ruleVersion` (`SPEC-004` i)).
+15. **Audit-Fälle** (slice-558 §3, F64). `AuditIdentityChangesTest` belegt `grantId` allein bei `REQUESTED`,
+    `APPROVED`, `REJECTED`, `EXECUTED` (`SPEC-239` Nr. 5) und den Ausschluss des Systemakteurs bei `STARTED`
+    und `COMPLETED` einer Verweisentfernung (`SPEC-501` Nr. 7 a)). `AuditSourceAndTargetChangesTest` prüft
+    diesen Ausschluss bei `EXECUTED` einer Kontofreigabe (`SPEC-483` Nr. 9 d)). In beiden Fällen trägt die
+    Abweisung des Systemakteurs ihn als `actor`. Derselbe Test der Quellen und Ziele prüft die Trennung der
+    Suchwertpuffer und die zulässigen Ausgänge der erfassten Aktionen (`SPEC-366` Nr. 3 e) und c)).
 16. **Einstellungen, Einrichtung und Bindung der Persistenz:** fünf Fälle ohne Tag. `PersistenceSettingsTest` „die
     Meldung nennt den Wert, der ungueltig ist“ und im KDoc des getaggten Falls „die Untergrenzen sind gueltig …“ die
     Ausnahme `IllegalArgumentException` mit dem Code am Anfang der Meldung: `SPEC-514`, `SPEC-515` und `SPEC-530` nennen
@@ -261,20 +226,11 @@ stehen dort in §7.
     anderen `23505` als `UNAVAILABLE`. Zwei gleichzeitige `insert` desselben Mandantensatzes prüft `PERS-CT-11`
     (`TenantRegistryContract`) gegen Adapter und Double; die zweite endet mit `CONFLICT`.
 
-18. **Voreinstellung an Ports ohne Satz, Lesart von „nach `SPEC-341` Nr. 10“ (festgelegt, F49):**
-    `JavaCallersTest` `keineOperationTraegtEineVoreinstellung` (`open-iam-api`) prüft vierzehn Ports, für die ein Satz
-    „ohne Voreinstellung“ im Wortlaut steht (`SPEC-301` Nr. 8, `SPEC-314` Nr. 8, `SPEC-341` Nr. 10). `SPEC-349` Nr. 7
-    und `SPEC-366` Nr. 10 verlangen für `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort` samt drei Teilen,
-    `InventoryPort`, `TargetMappingPort`, `TargetAdoptionPort`, `ProvisioningOrderPort` und die fünf Verträge „Typen und
-    Kennungen nach `SPEC-341` Nr. 10“. Lesart A: Der Verweis schließt den Satz zur Voreinstellung ein; dann prüft die
-    Schleife alle Ports von `PORTS`. Lesart B: Der Verweis nennt nur Typen und Kennungen; dann bleibt eine
-    Voreinstellung an diesen Ports zulässig und der Fall prüft nur die vierzehn. `SPEC-366` Nr. 10 verweist selbst auf
-    `SPEC-441` Nr. 10 und `SPEC-181`, was für B spricht (vgl. slice-440 Nr. 7).
-    **Festgelegt** (slice-558 §3, F49, 2026-12-18): Lesart A mit `SPEC-341` Nr. 10. Keine Operation der Ports und
-    Verträge in `open-iam-api` trägt eine Voreinstellung, auch wo ihre Signaturen allein Typen und Kennungen nach
-    dieser Nummer nennen; die Prüfung erfasst jede Operation jedes Ports und Vertrags in `open-iam-api`, und `PORTS`
-    führt sie alle. Lesart B ist verworfen: Kotlin- und
-    Java-Aufrufer sähen verschiedene Verträge.
+18. **Voreinstellungen an den Ports und Verträgen** (slice-558 §3, F49). `JavaCallersTest` prüft die im
+    Modul `open-iam-api` deklarierten Operationen aller öffentlichen Interfaces mit `publicInterfaces()`.
+    Jede Operation der Ports und Verträge ist ohne Voreinstellung eines Parameters, auch wenn ihre Signatur
+    allein Typen und Kennungen nach `SPEC-341` Nr. 10 nennt. Ein gestelltes Kotlin-Interface belegt die Erkennung.
+    Eine Java-Probe unterscheidet die Fundorte am Interface und an der Hilfsklasse.
 
 19. **Doppelter Relationsschlüssel auf der Altform:** `ObjektUndRelationsspeicherIntegrationTest` „ein doppelter
 Schluessel der Relation ist keine RELATION_INVALID“ ruft `RelationStore.insert` zweimal mit derselben Relation auf
@@ -385,37 +341,87 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
+| `Runtime.kt` (`blf-api`) | update | N4: `EvaluationRequest` und `AttributeQuery` geben allein Kennungen aus |
 | `Authorization.kt` (`blf-api`) | update | N2: Prüfung und KDoc an `Resource` |
+| `tools/repo/process-proof/ExpressionProofPolicy.java` | update | N2: Initialisierung der typgebundenen Arten und Zuordnung der Arten zu den Zweigen der Objektprüfung |
+| `tools/repo/process-proof/soll.tsv` | update | N2: Hauptkonstruktor von `Resource`, Initialisierung von `TYPED_KINDS` und Hilfsklasse `Resource$WhenMappings` auf beiden JDKs |
+| `harness/sensors/process-proof-check.md` | update | N2: Konstruktor und beide Zuordnungen der Arten |
 | `ResourceTest`, `EntryTypesTest`, `CauseSetTest`, `ErrorCodeTest`, `RecalculationJobTest`, `AuditIdentityChangesTest`, `AuditSourceAndTargetChangesTest` (`blf-api`) | update | N2 bis N15c |
-| `JavaCallersTest.java` und ein gestelltes Interface (`open-iam-api`, Testquellsatz) | update / neu | P1; Klassenkommentar und `PORTS_MIT_VOREINSTELLUNGSSATZ` entfallen für diesen Fall |
+| `JavaCallersTest.java`, `JavaFremdeSignaturen.kt` (`open-iam-api`, Testquellsatz) | update | P1; Prüfung der Voreinstellungen über den Bestand der Interfaces im Hauptquellsatz |
+| `docs/user/autorisierung-einrichten.md` | update | N2: zulässige Felder am API-Typ der Policy |
+| `harness/README.md`, `harness/sensors/test.md` | update | Geänderte Fälle am Port und Gegenprobe an den öffentlichen Interfaces |
+| `tools/repo/ports/signaturstand.txt` | update | N4: `make port-signaturen-schreiben` erfasst die geänderten Textformen, `make port-signaturen-check` prüft den Stand. |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix, Stempel aus den Läufen |
+
+**Abgleich am 29.12.2026:** Die Fälle der Nummern 2, 4, 14, 15 und 18 liegen in den genannten Testklassen.
+In `ErrorCodeTest` bleibt der Fall zur Konfiguration der Pseudonymisierung aus slice-280 bestehen. Die Fälle zu
+früheren JVM-Konstruktoren in Nr. 13 tragen keine Festlegung. P1 nutzt die Klassen des Hauptquellsatzes aus
+`publicInterfaces()`. Der gestellte Port liegt im Testquellsatz. N4 prüft die vollständige Textform der Eingaben
+und der Vorschau. Die Textform der Auswertung enthält allein `typeId`, `objectId` und `correlationId`,
+die der Attributabfrage allein `typeId`, `attributeId` und `correlationId`. Die Vorbedingung in N2 und
+die Textformen in N4 ändern keine aufrufbare Signatur.
+Die Port-Vertragsfälle, die Freigabe einer inkompatiblen API und die Isolation von
+Mandanten bleiben außerhalb des Schnitts. Gelesen wurden auch `SPEC-301` Nr. 3 c) und 8, `SPEC-463` Nr. 1 a)
+sowie `SPEC-542` Anmerkung 10 Nr. 6 und 7.
+
+**Konstruktorform zu N2.** `make process-proof-check` prüft auf beiden JDKs den Hauptkonstruktor von `Resource`.
+`Resource.<clinit>` belegt die Menge der Arten mit Typ. Der Konstruktor liest für die Objektprüfung die Tabelle
+aus `Resource$WhenMappings`. Ihr Initialisierer bindet `OBJECT` an die Pflicht, `NEW` an die Wahl und die übrigen
+Arten an das Verbot. Die Deskriptoren und die Konstruktorbrücke bleiben gleich.
+Das unabhängige Review prüft die Bindung an die Ressourcenarten mit den Fällen aus N2.
+
+**Bestand der Testquellen.** `git ls-files` über die Testquellsätze beider Module. Die Zahlen nennen die
+`@Test`-Methoden und die verschiedenen Kennungen hinter `@spec` je Datei im Stand des Anspruchs und am Ziel.
+Die letzte Spalte nennt die von diesem Slice geprüften Festlegungen.
+
+| Datei | Fälle | Kennungen | Festlegungen |
+|---|---|---|---|
+| `ResourceTest.kt` | 2 | 2 → 1 | N2, `SPEC-382` Nr. 1 h) |
+| `EntryTypesTest.kt` | 6 | 2 | N4, `SPEC-128` zur Textform ersetzt `SPEC-403` Nr. 3 |
+| `CauseSetTest.kt` | 10 | 4 | N14a, `SPEC-402` Nr. 1 |
+| `ErrorCodeTest.kt` | 9 | 11 → 12 | N14b, `SPEC-204` Nr. 2 |
+| `RecalculationJobTest.kt` | 2 | 1 → 2 | N14c, `SPEC-004` i) |
+| `AuditIdentityChangesTest.kt` | 13 | 9 | N15a und N15b, `SPEC-239` Nr. 5 und `SPEC-501` Nr. 7 a) sowie F62 ohne Tag |
+| `AuditSourceAndTargetChangesTest.kt` | 15 | 8 | N15b und N15c, `SPEC-483` Nr. 9 d) und `SPEC-366` Nr. 3 e) und c) sowie F62 ohne Tag |
+| `AuditEventDraftTest.kt` | 13 | 15 | F62 ohne Tag, geprüft und unverändert |
+| `JavaCallersTest.java` | 33 → 34 | 9 | P1, `SPEC-341` Nr. 10 |
+| `JavaFremdeSignaturen.kt` | 0 | 0 | Testdaten für P1 |
 
 **Matrix nach Klassen:**
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | N2 | `Resource` je Art: `typeId` und `objectId` je vorhanden und fehlend, 24 Formen; Tag `SPEC-382` Nr. 1 h) an beiden Fällen, `SPEC-383` entfällt | bilden lassen sich allein `OBJECT` mit beiden, `NEW` mit Typ und mit oder ohne Objekt, `ALL_OF_TYPE` und `ANY_OF_TYPE` allein mit Typ, `TENANT` und `RECORD` ohne beide; sonst `IllegalArgumentException` | Unit | Prüfung von `objectId` bei `ALL_OF_TYPE` entfernt; Pflicht bei `OBJECT` entfernt; bei `NEW` verlangt |
-| N4 | Textform von `ValidationRequest`, `EvaluationRequest` mit `change`, `AttributeQuery`, `UndeterminedPreview` mit gesetztem Wert und Digest; Tag `SPEC-128` | weder Wert noch `previewDigest` | Unit | je Typ die Textform der Datenklasse; bei `EvaluationRequest` die von `ProposedChange` |
+| N2 Form | Zuordnungen der Ressourcenarten nach `SPEC-382` Nr. 1 h) im Nachweis nach `SPEC-460` Nr. 12 | Beide Initialisierer stimmen mit der Sollform überein | `make process-proof-check` | Bei gleichem Konstruktor `OBJECT` und `RECORD` in der Verzweigung vertauschen bzw. `NEW` in `TYPED_KINDS` durch `RECORD` ersetzen. Jeweils `FORM` am betroffenen Initialisierer auf beiden JDKs. |
+| N4 | Textform von `ValidationRequest`, `EvaluationRequest` mit `change`, `AttributeQuery`, `UndeterminedPreview` mit gesetztem Wert und Digest; Tag `SPEC-128` | allein Kennungen, weder Wert noch `previewDigest`, `simulate` oder `addressUse` | Unit | je Typ und für `ProposedChange` die Textform der Datenklasse. Zusätzlich einzeln `simulate`, `addressUse`, Attributwert und `previewDigest` ausgeben. |
 | N14a | `CauseSet` in anderer Reihenfolge, mit anderem `unknown`; Tag `SPEC-402` Nr. 1 | gleich; ungleich | Unit | Vergleich als Liste; `unknown` nicht verglichen |
 | N14b | jeder Name von `ErrorCode` gegen genau `[A-Z][A-Z0-9_]*`, dazu Proben `X1`, `X_` und `1X`, `x`, `X-`; Meldung einer `BlfException` ohne eigene; Tag `SPEC-204` Nr. 2 | jeder Name passt; Proben passen bzw. passen nicht; Meldung ist der Name | Unit | Muster des Falls auf `[A-Z][A-Z_]*[A-Z]` zurückgesetzt; Meldung leer |
 | N14c | Auftrag aus einer Aktivierung mit fremdem und mit gleichem Paket; Tag `SPEC-004` i) | `IllegalArgumentException`; bildet sich | Unit | Prüfung entfernt; jede Aktivierung abgewiesen |
 | N15a | `grantId` bei `TARGET_APPLY`, `MIGRATION` und bei den vier übrigen Phasen; Tag `SPEC-239` Nr. 5 | wirft; bildet sich | Unit | Bedingung entfernt; `grantId` überall abgewiesen |
 | N15b | Verweisentfernung mit Systemakteur bei `STARTED`, `COMPLETED` und `REJECTED`; Kontofreigabe bei `EXECUTED` und `REJECTED`; Tags `SPEC-501` Nr. 7 a), `SPEC-483` Nr. 9 d) | wirft bei `STARTED`, `COMPLETED` und `EXECUTED`; `REJECTED` trägt ihn | Unit | allein `STARTED` geprüft; Systemakteur auch bei `REJECTED` verboten |
 | N15c | Suchwert nach Änderung des Eingabe- und des Ausgabepuffers; Ausgang außerhalb von `EXECUTED` und `REJECTED`; Tags `SPEC-366` Nr. 3 e) und c) | unverändert; wirft | Unit | Kopie entfernt; Ausgang ungeprüft |
-| P1 | jedes Interface aus `publicInterfaces()`; Gegenprobe: ein gestelltes Interface des Testquellsatzes mit Voreinstellung; Tag `SPEC-341` Nr. 10 | kein Befund; Gegenprobe genau ein Befund | Unit | Voreinstellung an einem Parameter von `SourcePortRuns`; Prüfung liest `DefaultImpls` nicht |
+| P1 | jedes Interface aus `publicInterfaces()`; Gegenprobe: Kotlin-Interface mit Voreinstellung und Java-Probe mit verschiedenen Namen an beiden Fundorten im Testquellsatz; Tag `SPEC-341` Nr. 10 | kein Befund im Hauptquellsatz; in der Kotlin-Probe genau ein Name, in der Java-Probe beide Namen | Unit | Voreinstellung an einem Parameter von `SourcePortRuns`; Prüfung überspringt `DefaultImpls` oder das Interface |
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-382` Nr. 1 h): Form je Art | N2; `PolicyRequest` gebaut (`PolicyRequestTest`) |
-| `SPEC-128`: Textform der vier Typen | N4 |
+| `SPEC-382` Nr. 1 h): Form je Art | N2, Konstruktor und beide Zuordnungen mit `make process-proof-check`; `PolicyRequest` gebaut (`PolicyRequestTest`) |
+| `SPEC-128`: allein Kennungen in der Textform der vier Typen samt `change` | N4 |
 | `SPEC-402` Nr. 1 / `SPEC-204` Nr. 2 / `SPEC-004` i) | N14a / N14b / N14c |
-| `SPEC-204` Nr. 2: `make usability-check` | Ausnahme: das Target ist nicht gebaut |
+| `SPEC-204` Nr. 2: Fehlerkatalog | Die Prüfung der Hinweise und Fehlerstellen liegt außerhalb von N14b. |
 | F64 | N15a bis N15c |
 | `SPEC-341` Nr. 10 | P1 |
 | F62 | keine Zelle: keine Zusage, vier Fälle ohne Tag |
 | DoD Angleichung | N2 bis P1 |
+
+### Fall → Ziel
+
+Die neue Bezeichnung von N14b deckt auch die Ziffern ab, die das Muster zulässt.
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ErrorCodeTest` „jeder Code hat einen eindeutigen Namen aus Grossbuchstaben und Unterstrichen“ | `ErrorCodeTest` „jeder Code hat einen eindeutigen Namen im Muster des Fehlerkatalogs“ | Ziel hält alles |
 
 ## 4. Trigger
 
@@ -451,10 +457,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Festlegungen ändern das Ist des Hauptcodes (etwa F51); dann ändern sich die Stempel der Einheit des Moduls und
-  jeder Einheit, die es im Klassenpfad nennt, und die drei Integrationsstempel. — **Ausgang:** bei Closure.
-- `blf-api` ist Eingang jeder Test-Einheit; eine Änderung von `ResourceTest` oder `EntryTypesTest` ändert alle
-  Stempel der Test-Einheiten. — **Ausgang:** bei Closure.
+- Der Konstruktor von `Resource` wirkt auf Aufrufer im gesamten Bestand. Die Unit- und Integrationsläufe
+  prüfen die Verwendung und erneuern die Stempel der betroffenen Einheiten. — **Ausgang:** bei Closure.
+- Ein anderer Port-Stand beim Merge kann die Stempel entwerten. — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

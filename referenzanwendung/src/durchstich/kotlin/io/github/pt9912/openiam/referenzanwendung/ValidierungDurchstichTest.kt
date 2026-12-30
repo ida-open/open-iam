@@ -3,29 +3,38 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationCreation
 import io.github.pt9912.openiam.blf.api.RelationDeletion
 import io.github.pt9912.openiam.blf.api.RuleRejection
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValidationRulesRejected
+import io.github.pt9912.openiam.blf.policy.Grant
+import io.github.pt9912.openiam.blf.policy.GrantPolicy
+import io.github.pt9912.openiam.blf.process.StepOutcome
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LINK
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.OTHER_LINK
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TYPE
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.util.UUID
 
 /** Validierungen eines Regelpakets am Objektport der Basiskomposition über PostgreSQL. */
+@ExtendWith(ReferenzStartarchiv::class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ValidierungDurchstichTest {
     private lateinit var url: String
@@ -40,6 +49,115 @@ class ValidierungDurchstichTest {
     @AfterAll
     fun closeArchive() {
         if (::archive.isInitialized) archive.close()
+    }
+
+    /**
+     * @spec LH-FA-33 Boundary c) Gleichheit stabiler Pseudonyme in Validierungen über einen Schlüsselwechsel
+     * @spec SPEC-238 Nr. 1 a), c) bis e) Vergleich mit dem geplanten und dem gespeicherten Wert am Relationspfad
+     * @spec SPEC-461 Nr. 3 a), b) Ein Prozess vergleicht dieselben Werte wie der Objektbefehl
+     */
+    @Test
+    fun `Validierungen folgen dem geschuetzten Wert vor und nach einem Schluesselwechsel`(@TempDir work: Path) {
+        val registry = Referenzschema.registry(ProtectedValuesFixture.registry)
+        val database = installDerivedSchema("validation_forms", registry, work)
+        ProtectedValuesFixture.install(database)
+        ProtectedValuesFixture(database, "validation-forms").use { test ->
+            val same = "Name-77"
+            val other = "Name-33"
+            val check = ErrorCode.VALIDATION_RULE_REJECTED
+            val target = test.create("nick" to same)
+            val linked = test.create("nick" to same)
+            val link = ProtectedValuesFixture.LINK
+            val commands = test.app.commands
+            fun connect(source: UUID) = RelationCreation("pair-$source", link, source, target)
+            commands.createRelation(test.caller, connect(linked))
+            test.rotate(KeyPurpose.MAC, "mac-1", "mac-2")
+            val rotated = test.create("nick" to same)
+            val free = test.create("nick" to other)
+            assertNotEquals(test.form(target, "nick"), test.form(rotated, "nick"))
+            val signing = Freigabe()
+            test.app.allowlistPort.apply(test.scope, signing.eintraege)
+            test.activateCheck(signing, "1")
+            test.unchanged(check) { commands.createRelation(test.caller, connect(rotated)) }
+            val edge = commands.createRelation(test.caller, connect(free))
+            val remove = RelationDeletion("remove", link, edge.relationId, 1)
+            val deletion = listOf("object.update", "object.read", "relation.delete").map {
+                Grant("write", it, ProtectedValuesFixture.TYPE)
+            }
+            test.replica(test.keys, policy = GrantPolicy(deletion)).use { permitted ->
+                test.unchanged(check) { permitted.commands.deleteRelation(test.caller, remove) }
+            }
+
+            fun create(value: String) = commands.create(test.caller, test.creation("nick" to value)
+                .copy(relations = listOf(RelationAddition(link, target)))).objectId
+            test.unchanged(check) { create(same) }
+            val fresh = create(other)
+            test.unchanged(check) { test.update(fresh, "nick" to same) }
+            assertEquals(2L, test.update(linked, "nick" to other))
+            assertEquals(test.form(fresh, "nick"), test.form(linked, "nick"))
+            test.processChange(signing, fresh, same) { create(other) }
+
+            val destroyed = object : PseudonymKeyProvider by test.keys {
+                override fun keys(tenantId: TenantId) = test.keys.keys(tenantId).map {
+                    if (it.keyId == "mac-1") it.copy(destroyedAt = test.now) else it
+                }
+            }
+            test.replica(destroyed).use { replica ->
+                test.unchanged(ErrorCode.EVALUATION_ERROR) {
+                    replica.commands.createRelation(test.caller, connect(rotated))
+                }
+                test.activateCheck(signing, "2")
+                val change = test.change(target, "name" to "neu")
+                test.unchanged(ErrorCode.EVALUATION_ERROR) { replica.commands.update(test.caller, change) }
+            }
+        }
+    }
+
+    private fun ProtectedValuesFixture.unchanged(expected: ErrorCode, work: () -> Any) {
+        fun state() = rows().filterKeys { "audit" !in it }
+        val before = state()
+        assertEquals(expected, code(call = work))
+        assertEquals(before, state())
+    }
+
+    private fun ProtectedValuesFixture.activate(signer: Freigabe, content: String) {
+        val bytes = content.toByteArray()
+        val admin = caller.copy(permissions = setOf("iam-admin"))
+        replica(keys, policy = GrantPolicy(Basiskomposition.GRANTS)).use { application ->
+            val stand = application.rules.submit(admin, bytes, signer.nachweis(tenant, bytes)).stand
+            application.rules.activate(admin, stand.packageId, stand.version, stand.digest)
+        }
+    }
+
+    private fun ProtectedValuesFixture.activateCheck(signer: Freigabe, version: String) {
+        val type = ProtectedValuesFixture.TYPE
+        val link = ProtectedValuesFixture.LINK
+        val local = """{"op":"attr","source":"resource","name":"nick"}"""
+        val path = """{"op":"attr","source":"resource","name":"nick","path":["$link"]}"""
+        val (op, other) = if (version == "1") "eq" to path else "ne" to local
+        activate(signer, """{"formatVersion":"1","packageId":"check","version":"$version","schemaRefs":["$type"],
+          "rules":[{"ruleId":"pair","typeId":"$type","when":{"op":"$op","args":[$local,$other]},
+          "effect":{"kind":"REJECT","code":"Equal"}}]}""")
+    }
+
+    /** Die Anlage löst einen Änderungsbefehl an [target] aus. Die Abweisung beendet den einzigen Versuch. */
+    private fun ProtectedValuesFixture.processChange(
+        signer: Freigabe, target: UUID, value: String, trigger: () -> UUID,
+    ) {
+        val type = ProtectedValuesFixture.TYPE
+        activate(signer, """{"formatVersion":"1","packageId":"process","version":"1","schemaRefs":["$type"],
+          "rules":[],"processes":[{"id":"test","retryPolicy":{"maxAttempts":"1"},
+          "trigger":{"eventType":"ObjectChanged.v2","typeId":"$type","change":"CREATED"},
+          "steps":[{"stepId":"apply","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+          "typeId":${text(type)},"objectId":${uuid(target)},"properties":{"nick":${text(value)}}}}]}]}""")
+        val version = current(target)
+        trigger()
+        val before = rows().getValue("public.blf_audit")
+        val step = app.processes.claim(tenant).single()
+        assertEquals(StepOutcome.FAILED, app.processes.step(step))
+        val audit = rows().getValue("public.blf_audit") - before.toSet()
+        assertTrue(audit.any { ErrorCode.VALIDATION_RULE_REJECTED.name in it && "OBJECT_UPDATE" in it })
+        assertEquals(version, current(target))
     }
 
     /**

@@ -68,6 +68,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Mandantenverwaltung mit Löschfrist (`TenantAdministrationPort`, `ARC-073`), Quellenlauf mit
 `open-iam-source-csv` und Bestandsaufnahme der Ziele laufen produktiv in der Referenzanwendung. Den Löschlauf der
 Mandanten führt die Zeitsteuerung `ARC-060` aus.
+Der E2E-Fall zum Quellenlauf prüft mit dem produktiven Schreiber von `SourceRunHeld.v1` den Prozessbeginn
+ohne Objekt im selben Commit (`SPEC-465` Nr. 4, slice-738).
 
 **Schnitt vom 2026-12-23:** Lebenszyklus, Datierung, Austritt und Ruheeinträge der Identität trägt
 [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md), samt dem Grundlauf der

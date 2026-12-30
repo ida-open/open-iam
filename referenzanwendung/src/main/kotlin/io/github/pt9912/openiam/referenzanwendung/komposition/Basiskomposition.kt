@@ -90,7 +90,6 @@ import io.github.pt9912.openiam.blf.engine.ObjectMutationModelSource
 import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
 import io.github.pt9912.openiam.blf.engine.ObjectProcessObjectCommands
 import io.github.pt9912.openiam.blf.engine.ObjectProcessRelationCommands
-import io.github.pt9912.openiam.blf.engine.ObjectValidations
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.PseudonymVersionForms
@@ -105,6 +104,7 @@ import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.engine.VerifiedBrokerEvent
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.engine.requireParticipantPorts
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditChainStore
@@ -492,13 +492,13 @@ class Basiskomposition(
         standCauses = standCauses,
     )
 
+    private val evaluation = ProcessStepEvaluation(stands, objectStore, relations, standCauses, policySources.evaluation)
     /**
      * Prozesskern für Instanzanlage und Hintergrundarbeit im lokalen und im Brokerbetrieb, mit den Befehlen der
      * Zuweisungsschranke und der Objektkomponente (SPEC-401 Nr. 3 b)) und mit der Standwahl über die Versionsherkunft
      * der Objektpersistenz (Nr. 4); er entsteht beim ersten Zugriff, weil die Objektkomponente nach ihm steht.
      */
     val processes: ProcessKernel by lazy {
-        val evaluation = ProcessStepEvaluation(stands, objectStore, relations, standCauses, policySources.evaluation)
         ProcessKernel(
             evaluation.withViews(unitOfWork), tenants, processRecords, catalog, evaluation,
             listOf(access.assign, access.end) + objectCommands(),
@@ -705,7 +705,7 @@ class Basiskomposition(
         readUnitOfWork = rightsReads,
         modelAttributeChecks = modelPolicyBound,
         rightsMutation = protectedMutations,
-        validations = ObjectValidations(stands, identity?.dormancy),
+        validations = evaluation.validations(identity?.dormancy),
     )
 
     private val archiveDeletionReplay = ArchiveDeletionReplay(checkNotNull(identityDeletionArchive), objects,
@@ -987,8 +987,11 @@ class Basiskomposition(
         /** `INSTALLATION_ID` der Referenzanwendung (SPEC-354). */
         const val INSTALLATION_ID = "referenzanwendung"
 
-        /** Befehle und Ereignistypen der gebundenen Handler; Katalog, Regelstände und Broker lesen Pakete damit. */
+        /** Befehle und Ereignistypen der gebundenen Module; Katalog, Regelstände und Broker lesen Pakete damit. */
         val PROZESS_DEKLARATIONEN: ProcessDeclarations = AssignmentGate.DECLARATIONS.copy(
+            eventTypes = AssignmentGate.DECLARATIONS.eventTypes + listOf(
+                "IdentityLifecycleChanged.v1", "ServiceIdentityResponsibilityLost.v1", "SourceRunHeld.v1",
+            ).map { EventTypeDeclaration(it, declared = false) },
             commands = AssignmentGate.DECLARATIONS.commands + ObjectProcessRelationCommands.DECLARATIONS +
                 ObjectProcessObjectCommands.DECLARATIONS,
         )

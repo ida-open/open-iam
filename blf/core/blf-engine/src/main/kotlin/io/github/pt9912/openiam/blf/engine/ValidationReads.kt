@@ -23,16 +23,17 @@ internal class ValidationReads(
     private val objects: ObjectStoreReads,
     private val relations: RelationStore?,
     private val restricted: RestrictedRelationSource?,
+    private val equality: ProtectedEquality,
 ) {
     fun views(stand: LoadedStand, rule: Rule, resource: ObjectInstance): ValidationViews {
         val paths = stand.validationReads[rule.ruleId].orEmpty().map { it.path }.filter { it.isNotEmpty() }.distinct()
-        if (paths.isEmpty()) return ValidationViews(emptyMap())
+        if (paths.isEmpty()) return ValidationViews(emptyMap(), equality = equality)
         val reads = RelationExpressionReads(tx, stands, objects, relations)
         val all = reads.resolve(resource, paths)
         val dormant = dormant(resource.tenantId, reads.pathRelations.toList())
-        if (dormant.isEmpty()) return ValidationViews(all)
+        if (dormant.isEmpty()) return ValidationViews(all, equality = equality)
         val without = RelationExpressionReads(tx, stands, objects, relations, excluded = dormant)
-        return ValidationViews(all, without.resolve(resource, paths))
+        return ValidationViews(all, without.resolve(resource, paths), equality)
     }
 
     /**
