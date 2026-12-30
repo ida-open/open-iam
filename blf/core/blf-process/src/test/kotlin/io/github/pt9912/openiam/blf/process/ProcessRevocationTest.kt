@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditProcessSelection.Reason
@@ -25,14 +26,16 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Die Kopie aus dem Pfad ist nach dessen Löschung auf O offen. N liest den höheren Wert. */
+/** Entzug auf möglichen Wegen bei offener Position auf O und bekanntem Wert am gesperrten Stand. */
 internal class ProcessRevocationTest : OriginalStateFixture() {
-    private val identity = lit(subject.toString())
+    private fun uuid(value: UUID) = """{"op":"literal","type":"UUID","value":"$value"}"""
+
+    private val identity = uuid(subject)
     private val copy = update("kopieren", "label" to call("max", attr("zahl", "einheit"), attr("quelle")))
-    private val keep = assign("behalten", identity, lit(otherRole.toString()), next = "halt")
-    private val end = assign("entzug", identity, lit(role.toString()), END, "halt")
+    private val keep = assign("behalten", identity, uuid(otherRole), next = "halt")
+    private val end = assign("entzug", identity, uuid(role), END, "halt")
     private val relation = """{"stepId":"loesen","type":"APPLY_COMMAND","commandType":"DELETE_RELATION",
-        "next":"halt","fields":{"relationTypeId":${lit("gruppe")},"sourceId":$identity,"targetId":${lit("$OTHER")}}}"""
+        "next":"halt","fields":{"relationTypeId":${lit("gruppe")},"sourceId":$identity,"targetId":${uuid(OTHER)}}}"""
     private val emit = """{"stepId":"melden","type":"EMIT_EVENT","eventType":"Gemeldet.v1","next":"entzug"}"""
     private val missing = mutableSetOf<String>()
     private val rejected = mutableSetOf<String>()
@@ -142,7 +145,7 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
         val wait = """{"stepId":"warten","type":"WAIT_FOR_EVENT",
             "eventType":"RoleAssignmentChanged.v1","timeoutSeconds":"60"}"""
         val id = startOpen(branch("frage", "warten", "behalten"), wait,
-            assign("entzug", identity, lit(role.toString()), END, "schreiben"),
+            assign("entzug", identity, uuid(role), END, "schreiben"),
             update("schreiben", "marke" to lit("danach"), next = "halt"), keep)
         steps(id)
         val child = assertChosen(id)
@@ -227,13 +230,46 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
         assertEquals(followUps(id).single().instanceId, selections().single().processSelection?.followUpInstanceId)
     }
 
-    /** @spec SPEC-401 Nr. 4 a) (5) Z5 Das offene Feld schließt den Entzug aus. */
+    /** @spec SPEC-401 Nr. 4 a) (5) Z5 Nach Löschung des Pfadziels ist die Rollenkennung auf O offen. */
     @Test
     fun `die Rolle des Entzugs darf nicht aus einer offenen Position stammen`() {
-        val id = startOpen(branch("frage", "entzug", "behalten"),
-            assign("entzug", identity, attr("label"), END, "halt"), keep)
+        val prior = UUID(0, 0xb3)
+        val unit = other(UUID(0, 7), 1, "rolle" to "$prior")
+        reached = mapOf("einheit" to { listOf(unit) })
+        val select = call("if", call("eq", attr("quelle"), lit("alt")), attr("rolle", "einheit"), uuid(otherRole))
+        steps = process(update("kopieren", "rolle" to select), rule("frage"), branch("frage", "entzug", "behalten"),
+            assign("entzug", identity, attr("rolle"), END, "halt"), keep)
+        ruleCondition = call("eq", attr("rolle"), uuid(prior))
+        conditions = mapOf("frage" to Expr.Call("eq", listOf(
+            Expr.Attr("rolle"), Expr.Literal(AttributeType.UUID, TypedValue.Text("$prior")),
+        )))
+        val id = first("rolle" to "$role", "quelle" to "alt")
+        version(2, mapOf("rolle" to "$role", "quelle" to "neu"), p3)
+        steps(id)
+        assertEquals(TypedValue.Text("$otherRole"), latest().properties["rolle"])
+        val entry = entries(id).single()
+        assertEquals("rolle", entry.attributeId)
+        val inputs = entry.value as OriginalValue.Inputs
+        related.clear()
+        reached = mapOf("einheit" to { emptyList() })
+        version(4, mapOf("rolle" to "$role", "quelle" to "neu"), p2)
+        val tx = object : Transaction { override val scope = TransactionScope.Tenant(tenant) }
+        val own = versions.mapValues { it.value.instance }
+        val original = OriginalStateValues(
+            tx, instance(id), definition, own.getValue(1L), own, provenanceStore, candidates,
+        )
+        assertEquals(RecordedValue.Open, original.of(entry, inputs))
+        assertEquals(role, UUID.fromString((latest().properties.getValue("rolle") as TypedValue.Text).value))
+        steps(id)
+        assertEquals("behalten", instance(id).currentStep)
+        applied.clear()
+        commands.clear()
+        appended.clear()
+        contexts.clear()
+        lastPrepared = null
         assertFailed(id)
         assertTrue(contexts.isEmpty())
+        assertNull(lastPrepared)
     }
 
     /** @spec SPEC-401 Nr. 4 a) (5) Z6 Auch ein einschränkender Schreibbefehl wirkt nicht im Zweifel. */
@@ -331,7 +367,7 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
     private fun third(limited: Boolean, possible: Boolean) {
         if (limited) conditions = mapOf("frage" to equal("label", "6"))
         val id = startOpen(branch("frage", "entzug", "behalten"),
-            if (possible) end else assign("entzug", identity, lit("$role"), next = "halt"), keep, changedBy = p3)
+            if (possible) end else assign("entzug", identity, uuid(role), next = "halt"), keep, changedBy = p3)
         denyGrant = !limited
         if (limited) {
             assertEquals("entzug", instance(id).currentStep)
