@@ -1,10 +1,20 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.AttributeContext
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.RelationAddition
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.referenzanwendung.ProzessPseudonymFixture.Companion.ALIAS
 import io.github.pt9912.openiam.referenzanwendung.ProzessPseudonymFixture.Companion.CARD
 import io.github.pt9912.openiam.referenzanwendung.ProzessPseudonymFixture.Companion.NOTE
+import io.github.pt9912.openiam.referenzanwendung.ProzessPseudonymFixture.Companion.PROBE
 import io.github.pt9912.openiam.referenzanwendung.ProzessPseudonymFixture.Companion.TEAM
+import io.github.pt9912.openiam.referenzanwendung.PseudonymVergleichSpeicher.Companion.K
+import io.github.pt9912.openiam.referenzanwendung.PseudonymVergleichSpeicher.Companion.L
 import java.nio.file.Path
 import java.util.Base64
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -267,6 +277,76 @@ class ProzessPseudonymDurchstichTest {
             assertEquals(2L to 1L, stored(target).version to references(target), function)
         }
     }
+
+    /**
+     * Beim Siegeln der vorbereiteten Form schreibt ein zweiter Befehl denselben Klartext am Partner.
+     * Die Wiederholung prüft die Verschiedenheit erneut und weist ab.
+     *
+     * @spec PSEUDO-E2E-024 (d)
+     * @spec SPEC-237 Nr. 4
+     * @spec SPEC-461 Nr. 3 b)
+     */
+    @Test
+    fun `das fremde Token führt zur erneuten Validierung`() =
+        world("prozess-gleich", ProzessPseudonymFixture.setzenMitVergleich(true)) {
+            own()
+            val partner = app.commands.create(caller, ObjectCreation("partner", PROBE, emptyMap())).objectId
+            val target = app.commands.create(caller, ObjectCreation("ziel", PROBE, mapOf("kennung" to TypedValue.Text(L)),
+                relations = listOf(RelationAddition("partner", partner)))).objectId
+            val before = stored(PROBE, target)
+            val order = order(target, "setzen", L.removePrefix("canary-"))
+            change(order, "x_value" to K.removePrefix("canary-"))
+            val reads = keys.sealReads.get()
+            keys.onSeal = {
+                app.commands.update(caller, ObjectUpdate("fremd", PROBE, partner, 1, mapOf("kennung" to TypedValue.Text(K))))
+            }
+            drain()
+
+            assertEquals(4, keys.sealReads.get() - reads)
+            assertEquals("RUNNING" to 1L, instance(order))
+            assertEquals(listOf("VALIDATION_RULE_REJECTED"), rejections())
+            assertEquals(emptyList<String>(), selections())
+            assertEquals(before, stored(PROBE, target))
+            assertEquals(2L, vaultEntries())
+            for (id in listOf(partner, target)) {
+                val form = (stored(PROBE, id).properties.getValue("kennung") as PseudonymizedValue).form
+                val entry = app.unitOfWork.execute(TransactionScope.Tenant(tenant)) {
+                    app.pseudonymVault.get(it, tenant, AttributeContext(tenant, PROBE, "kennung"), form.removePrefix("T1."))
+                }
+                assertEquals(1L, entry?.refCount)
+            }
+            scan()
+        }
+
+    /**
+     * @spec PSEUDO-E2E-024 (e) Bei fehlendem Siegelschlüssel bleibt der spätere Stand gewählt.
+     * @spec SPEC-124
+     * @spec SPEC-684
+     */
+    @Test
+    fun `nach Ausfall des Siegelschlüssels wirkt der spätere Stand einmal`() =
+        world("prozess-warten", ProzessPseudonymFixture.setzenMitVergleich(false)) {
+            own()
+            val target = identity()
+            val before = stored(target)
+            val order = order(target, "setzen", L.removePrefix("canary-"))
+            change(order, "x_value" to K.removePrefix("canary-"))
+            keys.vaultUnavailable = true
+            deferred(order) {
+                assertEquals(before, stored(target))
+                assertEquals(emptyList<String>(), selections() + rejections())
+                assertEquals(0L to false, vaultEntries() to sealed())
+            }
+            keys.vaultUnavailable = false
+            drain()
+            assertEquals("COMPLETED" to 0L, instance(order))
+            assertEquals(0L, deferrals(order))
+            assertEquals(listOf("FOREIGN_CHANGE N"), selections())
+            assertEquals(before.version + 1, stored(target).version)
+            assertEquals(1L to 1L, references(target) to vaultEntries())
+            assertEquals(form(target, CARD), form(identity(CARD to K), CARD))
+            scan()
+        }
 
     companion object {
         private lateinit var url: String
