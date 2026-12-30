@@ -156,7 +156,7 @@ Je Teil dazu Matrix, `harness/README.md` §Sensors, Sensor-Beschreibung und Stem
 
 **§4 Start:**
 
-> [slice-303](../plan/planning/in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
+> [slice-303](../plan/planning/done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
 > [slice-615](../plan/planning/done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 > [slice-704](../plan/planning/done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) und die
 > Slices zu

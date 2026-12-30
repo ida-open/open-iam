@@ -59,7 +59,7 @@ Ursache dieselbe ist (Lücke im selben Slice).
   schreibt kein Prozess eine Attributposition des auslösenden Objekts, der Fall ist hier nicht aufbaubar.
 - Prüfung der Rückkehrbereiche auf `CREATE_OBJECT` bei der Paketzulassung —
   [slice-313](../done/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md) hat sie geliefert.
-- Der Ausdruck `result` — [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md).
+- Der Ausdruck `result` — [slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md).
 
 ## 2. Definition of Done
 

@@ -161,8 +161,8 @@ Aussagen-Berührung steht hier gar nicht.
 [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md),
 `ProcessStepEvaluation.kt` mit
   [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
-[slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
-[slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md).
+[slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
+[slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md).
 
 **Matrix nach Klassen** (U ist die betroffene Person, X eine unbeteiligte; O ist die Ereignisgrundlage, N der
 gesperrte Stand):
@@ -210,7 +210,7 @@ einen Fall (E12 bis E16).
 | E6 | Attribut mit gespeicherter Form: Text der Spalte enthält weder Wert noch Form; die Position wird als Eingabe geführt |
 | E7 | Kopie einer Kopie: der zweite Eintrag verweist auf den ersten, wenn sein Wert in keiner der beiden Versionen steht |
 | E8 | allein die Regel von O liest die Angabe von U; mit bekannter Menge weist die Prüfung auf eigene Vorteile O ab, mit `unknown` endet der Befehl ebenso ohne Rolle |
-| E9 | ein Feld mit Pfadwert, abwesender direkter Position und früherem Eintrag; `result` am Double, weil die Engine den Knoten erst mit [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md) auswertet; die Regel trifft allein auf O zu |
+| E9 | ein Feld mit Pfadwert, abwesender direkter Position und früherem Eintrag; `result` am Double, weil die Engine den Knoten erst mit [slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md) auswertet; die Regel trifft allein auf O zu |
 | E10 | je unmittelbar, über den Weg und über einen früheren Eintrag bei `NO_EFFECT`; Gegenproben mit Wirkung, ohne fremde Änderung und mit wirkendem O |
 | E11 | O und N nennen verschiedene Objekte, je einmal; zwei Schritte schreiben dieselbe Position, der jüngere Wert gilt, die Urheber beider zählen |
 | E12 bis E16 | Engine: Pfade und Lesungen je Knoten am ausgewerteten Feld; Kern: dieselben Einträge in der Spalte und der gleiche Wert danach |
@@ -269,7 +269,7 @@ gesperrte Stand liest nach einer Schreibung ohne Wirkung die gewachsenen Urheber
 | (4), (5) | Ausnahme: [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md), [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md), [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), [slice-648](../open/slice-648-entzug-im-zweifel.md); `adoptedCauses` festhalten E10 |
 | (5), Punkt „Offen“: Scheitert die erneute Auswertung, ist die Position offen; ein fehlender oder nicht nachgewiesener Stand macht sie nicht offen | E21, E23; das Verhalten bei offener Position [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) |
 | `SPEC-457` Nr. 6 g): Knoten je einmal, in der Reihenfolge der Auswertung, `reads` je Lesung und Weg; Prüfung vor der Fachwirkung | E12 bis E16, E19 |
-| `SPEC-457` Nr. 6 h): allein auf den Eingaben, ohne Lesung; fehlender Wert, leere Liste, fehlender Pfad; fremder Mandant; Form des Schreibers | E5, E9, E20, E22 und die Engine-Fälle zu E12 bis E16; pseudonymisiert [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md), `results` in der Engine [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md) |
+| `SPEC-457` Nr. 6 h): allein auf den Eingaben, ohne Lesung; fehlender Wert, leere Liste, fehlender Pfad; fremder Mandant; Form des Schreibers | E5, E9, E20, E22 und die Engine-Fälle zu E12 bis E16; pseudonymisiert [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md), `results` in der Engine [slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md) |
 | (6): neue Instanz mit leerer Liste; ohne Liste gilt die bisherige Regel | B1 |
 | (6): (7) gilt ohne Liste nicht; ein unbestimmtes Attribut auf N ist dort ein gescheiterter Versuch | [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) V6; bis dahin bestehendes Verhalten |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function | Ausnahme: Träger in §1 von [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md); Speicherung [slice-640](../done/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) |
@@ -412,7 +412,7 @@ Angaben O dafür las. Spätere Schritte lesen Wert und Urheber daraus.
 
   | Teil | Träger |
   |---|---|
-  | `result` in der erneuten Auswertung der Engine (V-3) | [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md), Zelle R-1 |
+  | `result` in der erneuten Auswertung der Engine (V-3) | [slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md), Zelle R-1 |
   | Sollform in `tools/repo/process-proof/soll.tsv` für weitere Änderungen an Standwahl und Befehlsschritt; das Delta wird vor dem Fortschreiben gelesen | [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md), [slice-648](../open/slice-648-entzug-im-zweifel.md), [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md), je §3 |
   | Pseudonymisiertes Attribut mit abweichendem Wert auf O: bis dahin offen, die Instanz endet ohne Wirkung, auch bei einem Entzug | [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) |
 

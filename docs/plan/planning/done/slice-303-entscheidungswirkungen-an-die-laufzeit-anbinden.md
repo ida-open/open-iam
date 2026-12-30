@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 5 · `SPEC-462` Nr. 3 · `SPEC-466` (`REG-E2E-013`) · `SPEC-457` Nr. 1, 5 und 6 · `SPEC-491` Nr. 2.
 Die Spezifikation bleibt unverändert.
 
-**Verantwortlich:** Codex (slice-303)
+**Verantwortlich:** Codex (slice-303, Zusammenführung und Abschluss auf slice-303checks)
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-09; fortgeschrieben 2026-12-25.
 
@@ -48,7 +48,7 @@ Wegs. `ProcessCommandChecks` und `AssignmentGate` übernehmen sie ins Audit.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-303-plan-review.md), F-2): Die Stände
 der Vorschau und das Modell an `END_ASSIGNMENT` trägt
-[slice-789](../next/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md).
+[slice-789](../in-progress/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md).
 
 **Entscheidung des Architects** (Frage 1; `SPEC-401` Nr. 3 a), `SPEC-123` a)): `ProcessCommandContext` trägt
 `evaluations[]` ohne Vorgabewert. Es zählen die Resultate, die für den Befehl gelten, also nicht die eines verlassenen
@@ -61,14 +61,14 @@ ohne Treffer.
   [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md); der Prozess hält allein Treffer und
   `decisionId`.
 - Keine Stände der Vorschau und kein Modell an `END_ASSIGNMENT` —
-  [slice-789](../next/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md);
+  [slice-789](../in-progress/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md);
   dafür ändern sich zwei Port-Verträge.
 - Keine Validierungen — [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
   [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) haben sie gebaut.
 - Den mittelbaren Pfad über ein berechnetes Attribut prüft
   [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) mit der Neuberechnung auf O.
   R3a trägt die unmittelbaren Pfade.
-- Keine Prozessausdrücke mit `result` — [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md).
+- Keine Prozessausdrücke mit `result` — [slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md).
 
 ## 2. Definition of Done
 
@@ -79,31 +79,31 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Wirkung:** Eine Regel `REQUEST_ACTION` ist im Paket zulässig und im Schritt auswertbar; sie schreibt nichts.
-- [ ] **Audit:** Jedes Ereignis eines Prozessbefehls nennt die vorher ausgeführten `EVALUATE_RULE` der Instanz.
+- [x] **Wirkung:** Eine Regel `REQUEST_ACTION` ist im Paket zulässig und im Schritt auswertbar; sie schreibt nichts.
+- [x] **Audit:** Jedes Ereignis eines Prozessbefehls nennt die vorher ausgeführten `EVALUATE_RULE` der Instanz.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Der später integrierende Slice belegt den gemeinsamen Fall aus §3 und die Zusammenführung nach §4 in §7.
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Der später integrierende Slice belegt den gemeinsamen Fall aus §3 und die Zusammenführung nach §4 in §7.
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Der Implementer belegt wegen der Verdrahtung vor dem Review zusätzlich `make e2e-embedded` mit Exit und
+- [x] Der Implementer belegt wegen der Verdrahtung vor dem Review zusätzlich `make e2e-embedded` mit Exit und
       Commit. Die Abschlussläufe bleiben geschuldet.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -211,7 +211,7 @@ oder behandeln den Ausfall als Ungleichheit.
 | `SPEC-123` „Ausgewertete Regeln“ a), `SPEC-401` Nr. 3 a): `evaluations` | D1 bis D3. Ausnahme bei offener Position auf O: den Entzug im Zweifel baut [slice-648](../open/slice-648-entzug-im-zweifel.md), das Resultat bei unbestimmter Lesung auf N und die neue Wahl am Befehl [slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md) Z11. |
 | `SPEC-462` Nr. 5 g): dieselben Einträge an jedem Befehl einer Activity | Ausnahme: [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) (V7); liegt er vorher auf `main`, trägt dieser Slice die Zelle |
 | `REQUEST_ASSIGNMENT` | Ausnahme: [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md), der seinen Handler baut |
-| ebenda: Bestimmung vor dem Schreiben; Modell an `END_ASSIGNMENT` | Ausnahme: [slice-789](../next/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) |
+| ebenda: Bestimmung vor dem Schreiben; Modell an `END_ASSIGNMENT` | Ausnahme: [slice-789](../in-progress/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) |
 | ebenda: Funktionstrennungsregeln | Ausnahme: [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) |
 | ebenda b), c) | D1, D2 |
 | `REG-E2E-013` | Prozessteil D4; Objektteil gebaut (`ValidierungDurchstichTest`) |
@@ -256,10 +256,10 @@ Zusammenführung vor dem Merge. §7 nennt den Stand und die Ergebnisse einschlie
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.
 
-**Berührung:** [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md)
+**Berührung:** [slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md)
 ändert `RulePackage.kt`, `RuleChecker.kt`
 und `ProcessStepEvaluation.kt` ebenso; er ist weder Vorgänger noch Nachfolger und läuft nicht daneben.
-[slice-789](../next/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md)
+[slice-789](../in-progress/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md)
 ist ebenso kein Nachfolger: Wer als
 Zweiter auf `main` geht, führt in `AssignmentGate.kt` die Einträge des Kontexts und des Wächters zusammen, geordnet nach
 `SPEC-123`.
@@ -286,24 +286,100 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- `evaluations` wächst mit der Zahl der `EVALUATE_RULE` einer Instanz und vergrößert jedes Ereignis — **Ausgang:** bei
-  der Closure.
+- `evaluations` wächst mit der Zahl der `EVALUATE_RULE` einer Instanz und vergrößert jedes Ereignis — **Ausgang:**
+  weiter offen. Die
+  [Beobachtung](../observations/BEO-ALL/umfang-der-regelauswertungen-im-audit-ungemessen/evidence/slice-303.md)
+  erfasst die ungemessene Größe bei langen Folgen von Regeln und Befehlen.
 
 ## 7. Closure-Notiz
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
-§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
-formulieren — sonst zählt das Register zwei Namen getrennt) ·
-`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
-Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
-wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
-Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
-diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
-aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
-(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
-übernimmt).
+**Ergebnis am 30.12.2026.** R1 bis R3b belegen die Paketprüfung und die Verzweigung nach
+`REQUEST_ACTION`. Die Auswertung selbst schreibt keine Fachdaten. Bei einer unmittelbar gelesenen
+ruhenden Beziehung müssen beide Sichten der Aktion zustimmen. D1 bis D4 belegen die Einträge des
+gewählten Wegs auch bei Abweisung. Das Ereignis nennt für jede Auswertung mit Entscheidung deren
+`decisionId`, die Regel nur bei einem Treffer. Die [Validierung](../../../reviews/2026-12-30-slice-303-validierung.md)
+bestätigt den Nutzen für den Betrieb. Nach dem Wechsel des Pakets lässt sich am früheren Ereignis
+weiterhin die damals gültige Version ablesen. Ein Wechsel während der Auswertung liegt außerhalb von D4.
 
-Entsteht bei der Closure.
+**Belege.** Die [Übergabe](../../../reviews/2026-12-30-slice-303-uebergabe.md) ordnet die Gegenproben
+den Fällen zu. Die [Nachschau](../../../reviews/2026-12-30-slice-303-nachschau.md) bestätigt die
+[Korrekturen](../../../reviews/2026-12-30-slice-303-korrekturen.md) zu F-1 bis F-4 aus dem
+[Review](../../../reviews/2026-12-30-slice-303-review.md). Die Anleitungen nennen das Audit als Quelle.
+D3 trennt die Bildung des Kontexts aus einem vorgegebenen Resultat von der erneuten Wahl auf O.
+Die [Verifikation](../../../reviews/2026-12-30-slice-303-verifikation.md) fand ein geteiltes Budget
+und Abweichungen zwischen §3 und den Aufrufwegen von R2 und D2. Die
+[Nachverifikation](../../../reviews/2026-12-30-slice-303-nachverifikation.md) bestätigt nach den
+[Gegenproben](../../../reviews/2026-12-30-slice-303-gegenproben.md) die Korrekturen zu V-1 und V-2.
+
+**Lerneintrag für den Steering Loop.** Bei zwei Auswertungen auf demselben Lesestand muss der Fall
+auch die Grenze je Durchlauf prüfen. In R3b verbrauchen die beiden Sichten drei und zwei Schritte
+bei einer Grenze von drei. Jede Sicht darf sie ausschöpfen. Das gemeinsame Budget scheiterte erst
+in der zweiten Sicht. Dieselbe Probe trifft Eingabebytes und Zeit am Objekt und am Kandidaten.
+Umgekehrt müssen die Felder eines Befehls zusammen in die Grenze passen. Die Gegenprobe mit einem
+Budget je Feld lässt 25 Byte bei einer Grenze von 24 durch.
+
+**Zusammenführung mit [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md).**
+[Review](../../../reviews/2026-12-30-slice-303-merge-review.md),
+[Nachschau](../../../reviews/2026-12-30-slice-303-merge-nachschau.md) und
+[Verifikation](../../../reviews/2026-12-30-slice-303-merge-verifikation.md) bestätigen gemeinsam
+R1 bis R3b, D1 bis D4, O2, O4, O6, O14 und O19 bis O23. Der Vergleich nutzt `ruleForms`, die Suche
+`forms`. Die Bindung des Tresorlaufs, sein Schreibpfad und die Weitergabe der Unterbrechung bleiben erhalten.
+Der [Abgleich](../../../reviews/2026-12-30-slice-303-zusammenfuehrung.md) belegt Signaturen, Sensoren,
+Konstruktorform und die Gegenproben. In `ProcessOriginalPseudonymTest` bestanden auf beiden JDKs elf Fälle.
+
+**Gemeinsamer Fall R3/O6.** Die Wahl folgt dem Vergleich auf O auch bei Schlüsselwechsel und zwei
+Schreibweisen desselben Werts. Beim Wegwechsel steht zunächst nur `PROCESS_STEP_SELECTION` im Audit.
+Der nächste wirksame Befehl nennt die Entscheidung von O. Bei ruhender Beziehung fehlt der Treffer
+in der zweiten Sicht. Beim Schlüsselausfall wartet der Prozess ohne Wahl und ohne gezählten Versuch.
+Die getrennten Eingriffe am Vergleichswert, am Resultat des Befehls, an der zweiten Sicht und am
+Fehlerausgang machten jeweils diesen Fall rot.
+
+**Register.** [wave-004-kern](../wave-004-kern.md) prüft die drei Paarungen und wägt T3 nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) erneut ab. Die beiden Abschlussläufe
+dauerten zusammen 1818 Sekunden. Die Klasse zur abweichenden Falltabelle erreicht mit R2 und D2
+den dritten Beleg für den Steering Loop der Welle.
+
+- [Anforderungsbezug](../observations/BEO-ALL/neuer-fall-ohne-tag/evidence/slice-303.md)
+- [Paketwechsel](../observations/BEO-ALL/kriteriums-tag-an-einem-baustein-fall/evidence/slice-303.md)
+- [Aussage des KDoc](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-303.md)
+- [Instanzansicht](../observations/BEO-ALL/anleitung-verweist-auf-nicht-sichtbare-daten/evidence/slice-303.md)
+- [Vorbedingung des Entzugs](../observations/BEO-ALL/pflichtfall-aufbau-nicht-herstellbar/evidence/slice-303.md)
+- [Budget je Sicht](../observations/BEO-ALL/budget-ueber-mehrere-durchlaeufe-geteilt/evidence/slice-303.md)
+- [Aufrufwege von R2 und D2](../observations/BEO-ALL/falltabelle-beschreibt-anderen-ablauf/evidence/slice-303.md)
+- [Vergleich auf O](../observations/BEO-ALL/fall-rot-an-anderer-stelle/evidence/slice-303.md)
+- [Vertragszelle des Prozesssensors](../observations/BEO-ALL/sensorzelle-nach-merge-zu-lang/evidence/slice-303.md)
+- [Ereignisgröße](../observations/BEO-ALL/umfang-der-regelauswertungen-im-audit-ungemessen/evidence/slice-303.md)
+- [Laufdauer](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-303.md)
+
+### Prüfläufe
+
+Vor dem Review bestand `make e2e-embedded` auf `675036e42` mit Exit 0 und 419 Fällen.
+Die beiden Abschlussläufe starteten auf dem sauberen gemeinsamen Stand nacheinander.
+
+| Target | Stand | Start MEZ | Exit | Bestanden | Wartezeit ab Anfrage | Laufzeit | RAM samt Diensten |
+|---|---|---|---|---|---|---|---|
+| `make e2e-embedded` | `97db41d7e` | 06:31:17 | 0 | 435 von 435 | 0,164 s | 1637 s | 6 GiB |
+| `make keycloak-e2e-embedded` | `97db41d7e` | 06:58:37 | 0 | 15 von 15 | 0,178 s | 181 s | 6,5 GiB |
+
+Der Rechner hatte 20 logische CPUs und nach 2 GiB Reserve 31.215.067.136 Byte gemeinsames RAM-Budget.
+Je Scope galten 300 % CPU und 3 GiB RAM, für PostgreSQL 200 % und 1 GiB, je Archiv 100 % und 512 MiB,
+für Keycloak 200 % und 1,5 GiB. CPU-Zeit und Drosselung im Scope betrugen 647,69 s und 6,01 s bei
+Embedded, 149,85 s und 4,93 s bei Keycloak. Die Läufe trennten Arbeitsbäume, Caches, Dienste und
+Berichte gemäß [ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) und
+[ADR-0240](../../adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
+
+Bei beiden Starts liefen `make gates` und in einer getrennten Probe `make e2e-embedded` für slice-636.
+Beim Start von Embedded lief außerdem `make e2e-embedded` für slice-787, beim Start von Keycloak
+die Probe `make e2e-embedded` für slice-795. Zeitweise liefen während Embedded auch die Prüfungen
+`make -k solid-check spec-abdeckung gates` für slice-795 und `make -k test spec-abdeckung gates` für slice-636.
+
+Die Übernahme von `9317b3b42` in `6dc23eadc` änderte gegenüber `97db41d7e` ausschließlich Markdown
+unter `docs/`. Es gilt die Ausnahme in `SPEC-542` Anm. 10 Nr. 6 b). Auf `6dc23eadc` endete
+`make -k docs-check-host test contract-test integration-test spec-abdeckung port-signaturen-check gates`
+mit Exit 0. 626 Vertragsfälle bestanden, auf beiden JDKs stimmten 3957 Formen überein.
+`make stempel-check` bestätigte alle Stempel einschließlich Archiv, Persistenz, Keycloak und beider
+Generatoren. Die [Matrix](../../../developer/spec-abdeckung.md) nennt 4779 gekennzeichnete Fälle,
+576 Festlegungen ohne Nachweis im Gesamtbestand und keinen Befund.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
