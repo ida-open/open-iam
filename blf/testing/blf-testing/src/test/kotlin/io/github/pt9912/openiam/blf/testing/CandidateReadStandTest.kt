@@ -178,7 +178,7 @@ internal class CandidateReadStandTest {
                 assertEquals(o.everyActor(), engine.candidate(tx, "felder", 1).everyActor(), late)
                 val n = engine.candidate(tx, "felder", 2)
                 val changed = stand == StandKey.Position(PERSON, person)
-                assertEquals(changed, late in n.everyActor(), late)
+                assertEquals(if (changed) o.everyActor() + late else o.everyActor(), n.everyActor(), late)
                 assertEquals(changed, late in engine.candidate(tx, "abteilung", 2).everyActor(), late)
             }
             in_ { tx -> assertTrue(late in engine.candidate(tx, "felder", 1).everyActor()) }
