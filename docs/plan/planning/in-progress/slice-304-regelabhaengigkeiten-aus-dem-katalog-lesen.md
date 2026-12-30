@@ -246,10 +246,23 @@ Die Diffs `git diff --name-only main...slice-316` und `git diff --name-only main
 der beiden laufenden Pläne enthalten keine der drei Dateien aus Nr. 4.
 
 **Reihenfolge der Bindung.** Zuerst entstehen die Laufzeit im Kern, das Double und die Vertragsfälle.
-`Basiskomposition.kt` samt beiden Konstruktor-Deskriptoren in `tools/repo/process-proof/soll.tsv` bleibt nach §4 von
-[slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md) bei diesem Slice.
-Erst nach ausdrücklicher Übergabe des auf `main` integrierten Stands von 316 übernimmt 304 diesen Stand in
-seinen Zweig und bindet dort den Port.
+§4 von [slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md) schließt gleichzeitige
+Änderungen an `Basiskomposition.kt` aus. Das gilt auch für beide Konstruktoren in `tools/repo/process-proof/soll.tsv`.
+316 hat beide Stellen ausdrücklich und exklusiv an 304 übergeben. Eine weitere Änderung durch 316 setzt die
+ausdrückliche Rückgabe durch 304 voraus. Bis zur erneuten Übergabe ruht dann die Arbeit von 304 an diesen Stellen.
+
+Vor der ersten Änderung übernimmt 304 den übergebenen Zweigstand von 316 mit den Änderungen von 648 in seinen Zweig.
+Ausgehend von `main` bei `fd878a861` sind die beiden Dateien im übergebenen Stand an ihren Git-Blobs erkennbar.
+304 prüft beide vor der Bindung. Bei Abweichung bleibt die Bindung bis zur Klärung gesperrt.
+
+| Datei | Git-Blob |
+|---|---|
+| `Basiskomposition.kt` | `a6ad35df1c3466a3f4f638998fdd9648e5bae81b` |
+| `tools/repo/process-proof/soll.tsv` | `796d07f65848b918202f25ea2679ffbc159c1ab0` |
+
+Die Integration auf `main` folgt 648 → 316 → 304 → 562. Nach der Integration von 316 übernimmt 304 den
+Hauptzweig, gleicht die übergebenen Stellen samt eigener Bindung ab und prüft den gemeinsamen Stand erneut mit
+`make gates`. Der zusätzliche Lauf vor dem Review und alle E2E-Läufe an der Closure nach §2 bleiben Pflicht.
 
 **Berührung:** [slice-312](../done/slice-312-produktive-prozessausdruecke-anbinden.md) und
 [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md)
