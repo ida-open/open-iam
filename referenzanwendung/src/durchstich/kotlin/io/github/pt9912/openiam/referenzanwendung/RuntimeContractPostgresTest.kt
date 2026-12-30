@@ -1,10 +1,15 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.AddressUse
+import io.github.pt9912.openiam.blf.api.AttributeQuery
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.BusinessLogicRuntime
 import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.DependencyRequest
 import io.github.pt9912.openiam.blf.api.EffectKind
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.EvaluationRequest
 import io.github.pt9912.openiam.blf.api.Indexed
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -56,6 +61,9 @@ internal class RuntimeContractPostgresTest {
      */
     @Test
     fun `der ganze Laufzeitvertrag gilt mit dem produktiven Katalog und PostgreSQL`(@TempDir work: Path) {
+        val model = BlfModelComposition({ throw AssertionError("Datenzugriff") }, "local")
+        model.use { assertNotReady(it.runtime) }
+        assertNotReady(model.runtime)
         val failed = RuntimeBinding()
         assertThrows<InitializationFailed> { Basiskomposition({ error("kein Zugriff") }, runtime = failed) }
         assertInactive(failed)
@@ -84,14 +92,27 @@ internal class RuntimeContractPostgresTest {
     }
 
     private fun assertInactive(port: RuntimeBinding) {
+        assertNotReady(port)
+        assertThrows<IllegalStateException> {
+            Basiskomposition({ throw AssertionError("Datenzugriff") }, runtime = port)
+        }
+    }
+
+    private fun assertNotReady(port: BusinessLogicRuntime) {
         val id = ContractTenants.A
         val caller = SecurityContext("test", "USER", "issuer", null, null, emptySet(), Instant.EPOCH, "invalid")
         val request = ValidationRequest(id, "invalid", RuntimeWorld.TYPE, null, null,
             emptyMap(), emptyList(), emptyList())
-        assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> { port.validate(caller, request) }.code)
-        assertThrows<IllegalStateException> {
-            Basiskomposition({ throw AssertionError("Datenzugriff") }, runtime = port)
+        val evaluate = EvaluationRequest(id, "invalid", "a", null, null, null, RuntimeWorld.TYPE, UUID.randomUUID())
+        val query = AttributeQuery(id, RuntimeWorld.TYPE, "ref", TypedValue.Text("x"), AddressUse.NONE,
+            null, null, "schema", "invalid")
+        fun refuses(call: () -> Any) {
+            assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> { call() }.code)
         }
+        refuses { port.validate(caller, request) }
+        refuses { port.evaluate(caller, evaluate) }
+        refuses { port.analyzeDependencies(caller, DependencyRequest(id, "invalid")) }
+        refuses { port.findByAttribute(caller, query) }
     }
 
     /** Jede Änderung einer Zeile des Mandanten außerhalb des Audits zählt einzeln, auch ein Zurücksetzen. */
