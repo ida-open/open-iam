@@ -262,6 +262,68 @@ geänderte Durchstiche und Prozessnachweise. Die Angaben stehen jeweils im Commi
 (`AGENTS.md` §4). Die Angaben von 304 zur Laufzeit bleiben bei 304. Beide Zweige erzeugen ihre Matrix
 und ihre Stempel aus eigenen Läufen.
 
+**Stand und Prüfpfade von B.** Ausgang ist `cee6dedbd` auf `main` mit dem Delta aus A und den
+Komponenten oben. Die Trägerwerte und Ersatzmengen stehen in `StandCarrier.kt`, die Seitensuche in
+`JdbcUnknownStands.kt`. Die Behandlung des Anlagekonflikts bindet `PostgresRegisteredObjectStore.kt`
+und `PostgresStores.kt` an den Abbruch der Transaktion. `PostgresStandCauseConfirmationUpgrade.kt`
+und `tools/repo/stand-cause-confirmation-upgrade.sh` ergänzen die beiden Felder. Die Abgrenzung des
+Objekts folgt [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) c)
+und `SPEC-300` Nr. 4 c). Die Objektkennung ist installationsweit eindeutig.
+Der Fall `typedRemoval` verwendet dieselbe Kennung unter verschiedenen Typen als künstliche Probe des
+Löschschlüssels. Er beschreibt keinen Fachbestand für die Suche.
+
+`StandCauseConfirmationCases.kt` ergänzt `PERS-CT-29` im selben Vertrag für beide Adapter. Die Fälle
+für B1 und B7 lesen bei `UndeterminedValue` den Stand und nach der Bestätigung Objekt und Historie.
+`CauseSetTest.kt` grenzt den neuen Ursprung ab. `Defect.kt` und `StandCauseContractProbe.kt` liefern die
+Gegenantworten für `ContractViolationTest.kt`. B9 verteilt sich auf `CandidateReadsTest.kt`,
+`CandidateReadStandTest.kt`, `ProcessStepReadCausesTest.kt` und `ProzessHerkunftSpeicherTest.kt`.
+Die Änderung der Wunschrolle läuft über `ObjectComponent.update`, damit die Folgeinstanz ihr Ereignis
+erhält. Die DML-Probe in `PostgresSchemaIntegrationTest.kt` braucht für das gewöhnliche Vereinigen keine
+zusätzlichen Änderungsrechte an den Bestätigungsfeldern.
+
+`make port-signaturen-schreiben`, `make port-signaturen-check` und
+`make integration-ddl-schreiben-blf-persistence-postgresql` liefen erfolgreich. Die DDL für das Archiv
+und dessen Upgrade bleiben erhalten. Die Sollformen von `tools/repo/process-proof/soll.tsv` passen
+unverändert zu `make process-proof-check` auf JDK 21 und 25. Die Matrix kommt aus `make spec-abdeckung`.
+
+**Gegenproben in B.** Jede Wegwerfkopie enthält einen eigenen Gradle-Cache und die Änderungen aus
+§3 A und B auf `cee6dedbd`. In den Kopien aktiviert jeweils eine zusätzliche Testmethode für die
+Dauer des bestehenden Falls genau eine Mutation. Die regulären Aufrufe bleiben als Kontrolle im
+gleichen Lauf. `make integration-test-blf-persistence-postgresql` meldete auf JDK 21 die folgenden
+Abweichungen in `PersistenzVertragsfaelleTest` und dem Upgrade. `make test` meldete sie am Double
+über `ContractGateTest` sowie in den Prozessfällen. Beide Läufe endeten wie erwartet mit Exit 2.
+
+| Zelle | Änderung in der Kopie | Verletzte Prüfung |
+|---|---|---|
+| B1 | W verwerfen oder den Anker mitbestätigen | Menge der Position bzw. unveränderter Nachbar |
+| B1/B7 | `UndeterminedValue` bei Bestätigung durch Text ersetzen | unveränderte Objektversion und Geschichte |
+| B2 | Bei fehlendem Träger `OPERATION` zurückgeben oder die Menge vor dem Sperren lesen | Ersatzmenge je Art bzw. Menge nach wartender Sperre |
+| B3 | Sperre teilen oder den Konflikt beim Anlegen weglassen | zweite Sperre wartet nicht bzw. gleichzeitiges Anlegen ohne Konflikt |
+| B4 | Vergleich mit `expected` weglassen | veraltete Menge ohne Konflikt |
+| B5 | Alle Urheber als Bestätigende melden | Bestätigende der Position |
+| B6 | Träger der Einrichtung auslassen oder Reihenfolge umkehren | erste Seite liefert Relationsart bzw. Mitglied anstelle des Objekts |
+| B7 | `members` weglassen oder nach Bestätigung keine Vereinigung mehr schreiben | fehlende Stände nach Einrichtung bzw. beim erneuten `unknown` |
+| B8 | Version weglassen, Gleichheit als älter werten, Grenze von `$id` weglassen oder auf alle Attribute vererben | Versionsgrenze an `name`, an `code` bzw. außerhalb des Einrichtungsstands |
+| B9 | Version weglassen oder durch Version 2 ersetzen, lokalen oder gemeinsamen Lesestand ohne Versionsschlüssel führen, Lesungen bei offener Bedingung auf einen Stand verkürzen | Grund der Ablehnung bzw. Menge der direkten Position, der Rückkehr über den Pfad oder der offenen Bedingung |
+| B10 | Bestätigung ohne Mandantengrenze schreiben | anderer Mandant verändert |
+| B11 | unbekannte Träger beim Upgrade löschen | Seite leer statt Relationsart `missing` |
+
+Bei B9 zeigten JDK 21 und 25 denselben Befund. Die falsche Version und der gemeinsame Lesestand ohne
+Version ließen im Fall O die Ablehnung wegen `CAUSES_MISSING` entfallen. Der mit der begünstigten Identität
+verbundene W bestimmt die Wahl von O. Deshalb griff unter der Mutation die weitere Schranke mit
+`OWN_ADVANTAGE_REJECTED`. Die Prüfung beobachtet den Grund und die ausbleibende Zuweisung getrennt.
+Bei N sind die Rollenzuweisung, der genaue Rollenschlüssel und die Urheber W, V und F belegt.
+
+**Prüfstand vor C.** `make test` auf JDK 21 und 25 und `make contract-test` waren einschließlich
+der Prüfung des unbestimmten Werts grün. `make integration-test-blf-persistence-postgresql` lief vor
+dieser Ergänzung grün. In der PostgreSQL-Kopie bestanden die regulären Kontrollfälle einschließlich
+der Ergänzung neben den absichtlich roten Varianten. Die Bestätigungsfelder lagen zu diesem Zeitpunkt
+bereits vor. Die folgenden Änderungen seit dem grünen Integrationslauf betreffen
+`StandCauseConfirmationCases.kt`, die Reihenfolge der Prüfungen in `StandCauseUpgradeIntegrationTest.kt`,
+die Sortierung der Sperrschlüssel in `MemoryStandCauseStore.kt`, eine Leerzeile in `PostgresStores.kt`,
+die Sensorangaben, die Matrix und die Stempel. Die nächste Prüfung der Integration ohne Mutationen
+steht in C zusammen mit dem Lauf auf dem gemeinsamen Stand.
+
 ### C. Zusammenführung nach der Übergabe von 304
 
 Auf dem übernommenen Stand von 304 gleicht 562 die Aufrufer samt Testdoubles erneut ab. In
@@ -414,8 +476,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- `unknownSubjects` liest über alle Objekte der Einrichtung; die Rückprüfung nennt den Plan der Abfrage auf
-  PostgreSQL — **Ausgang:** bei der Closure.
+- `unknownSubjects` liest über alle Objekte der Einrichtung. **Befund B** aus `EXPLAIN ANALYZE` in
+  `StandCauseUpgradeIntegrationTest.kt` für einen bekannten und einen unbekannten Träger.
+  PostgreSQL wählt `Index Scan` über `ix_blf_stand_cause_related_object` mit `tenant_id` als Bedingung.
+  Es filtert auf `unknown` und den Cursor. `Sort`, `Unique` und `Limit` liefern die Seite.
+  Der kleine Bestand belegt den Abfrageplan des Falls. Bei großen Mandanten können Filter und Sortierung
+  je Seite den ganzen Mandantenbestand betreffen. **Ausgang** bei der Closure.
 
 ## 7. Closure-Notiz
 
