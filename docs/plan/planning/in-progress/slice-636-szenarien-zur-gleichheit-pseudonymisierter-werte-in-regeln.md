@@ -92,13 +92,29 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `PseudonymRegelDurchstichTest.kt` | neu | E1, E2, E3, E11, auf `ProtectedValuesFixture` |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `PseudonymRegelvergleichDurchstichTest.kt` | neu | E1, E2, E3, E11, auf `ProtectedValuesFixture` |
 | ebenda, `PseudonymProzessvergleichDurchstichTest.kt` | neu | E4 bis E8 mit Rolle und `END_ASSIGNMENT` |
 | ebenda, `ProzessPseudonymDurchstichTest.kt` | update | E9, E10 neben (a) bis (c), (g), (h) |
-| ebenda, `ProtectedValuesFixture.kt`, `ProzessPseudonymFixture.kt` | update | Regelpaket, Ausfall über `FailingKeys`, beschädigte Form |
+| ebenda, `ProtectedValuesFixture.kt`, `ProzessPseudonymFixture.kt` | update | Berechneter Text als Ziel, Regelpaket, Ausfall und konkurrierender Befehl |
+| ebenda, `PseudonymVergleichSpeicher.kt`, `ReferenzStartarchiv.kt` | neu bzw. update | Tabellen beider Ablagen, Scanner samt Archiv, Fehlerinjektion |
 | `harness/sensors/durchstich.md`, `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md` | update | Neue Fälle, Matrix |
 
-**Größe:** etwa 5 Kotlin-Dateien.
+**Größe:** etwa 7 Kotlin-Dateien.
+
+**Abgleich vor dem Bau:** `PseudonymRegelDurchstichTest` trägt die Typ- und Policyfälle aus dem Bestand.
+Die neuen Fälle laufen in eigenen Mandanten. Der Scanner prüft auch den dekodierten Rumpf der Outbox. In E9
+und E10 setzt der Ausdruck den Testwert aus zwei Teilen zusammen, damit der Auftrag selbst den Klartext des
+pseudonymisierten Attributs weder im Auslöser noch in der Historie führt. Die zweite Transaktion in E9
+schreibt das Partnerobjekt im Zeitfenster zwischen Vorbereitung und Festschreiben der Form.
+
+**Benannt statt gebaut:** Die Kriterien zu Regeln, gemeinsamem Schlüssel und Ausfall des Zusatzwissens aus
+[LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) prüfen E1 bis E11
+im Umfang der Satztabelle. Die übrigen Grenzen und Verbote zu Wertebereich, Abfragen und Rechten, Bestandswechsel,
+Eindeutigkeit, Migration, Kennungen, Rückführung, Löschprotokoll, Mandantentrennung und Restore gehören zu den
+anderen Szenarien in `SPEC-242`. Der Release-Nachweis je Komposition bleibt außerhalb der Basiskomposition offen.
+Die Übergaben aus slice-635 (Prozessvergleich), slice-650 (P6, P7) und slice-704 (Regeln) sind erfasst.
+
+**Gelesen wurden** außerdem `SPEC-124`, `SPEC-128`, `SPEC-166`, `SPEC-236` Nr. 3, `SPEC-237` Nr. 4 und `SPEC-684`.
 
 **Aufbau zu E4 bis E8:** Ein Prozess desselben Regelpakets vergibt P zuvor die Rolle mit `ASSIGN_ROLE`. X löst das
 Ereignis aus, indem X O von L auf K ändert. X und P sind verschiedene Personen. In (b) und (c) ändert P danach O auf
