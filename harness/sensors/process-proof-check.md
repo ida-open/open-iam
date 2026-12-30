@@ -37,7 +37,8 @@ Quelltyps an den Identitätswächter und den Objektspeicher an den Teilnehmer f�
 Die Auswahl hält auch `WorkAndRestoreSettings.validate` mit der Prüfung der Worker- und Restore-Einstellungen,
 die der Konstruktor der Basiskomposition nach `requirePseudonymizationStart` und vor dem Aufbau des
 Verbindungsvorrats aufruft. Die Deskriptoren beider Konstruktorformen führen die Schlüsselkonfiguration der
-Ablage und das Richtlinienobjekt.
+Ablage, das Richtlinienobjekt und `RuntimeBinding`. Der Konstruktor der Basiskomposition reserviert den
+Laufzeitport und veröffentlicht die Implementierung nach `ModuleRegistry.start`.
 Die Sollform hält die Übergabe der möglichen Felder und offenen Positionen an die Eintragsbildung und die
 Anlage der Folgeinstanz im Fehlerabschluss fest. Bei einem `result` hält `OriginalStateRecording.inputs`
 den Abruf der Regelresultate am fälligen Befehl über `OpenRoutes.getResults` und `Map.get` fest.
