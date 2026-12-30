@@ -25,11 +25,13 @@ class EmbeddedResultCheckTest {
     fun `die Klasse allein genügt nicht und zwei Gruppen müssen sich überschneiden`() {
         prepare()
         reject(first, second, "a\nb\nc\n")
-        reject(first, second.replace("\tB\t", "\tA\t"))
         reject(first, second.replace("\t2\n", "\t4\n"))
         reject(first + second, second)
         reject(second, first)
         reject(first, "")
+        report("A", "eins", "zwei", "drei")
+        Files.delete(run.resolve("B.xml"))
+        reject(first, second.replace("\tB\t", "\tA\t"))
     }
 
     /** @spec SPEC-542 Anm. 10 Nr. 1 Jede registrierte Instanz braucht genau einen Start und einen Erfolg. */
