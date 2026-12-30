@@ -68,6 +68,13 @@ Schlüssel.**
 
 ## Ablage außerhalb der Datenhaltung
 
+Die Referenzanwendung liest beim Start in beiden Betriebsarten `blf_installation_archive_state` in der Datenhaltung.
+Fehlt sie im Bestand, halten Sie alle Schreiber an und sichern Sie die Datenbank. Das
+[Vorwärtsskript](../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/archive-state-upgrade/up.sql)
+legt die Tabelle für `blf-engine` an. Führen Sie es mit `make module-origin-migrate` nach der
+[Anleitung zum Nachweis der Modultabellen](../referenzanwendung/registry-text-upgrade.md#nachweis-der-modultabellen)
+aus. Die neue Tabelle ist anfangs leer.
+
 ### Ablage außerhalb der Datenhaltung einrichten
 
 **Wann:** vor der ersten Initialisierung. Ein Restore setzt die Datenhaltung zurück; damit Gelöschtes und bestimmte
@@ -128,8 +135,12 @@ die ganze Installation.
    ```
 
    Im Code dasselbe mit `ArchivePolicy` (`disabled`, `justification`). Die Begründung ist ein Verweis auf Ihre
-   Entscheidung, 1 bis 128 Zeichen aus `[A-Za-z0-9._:/-]`.
-2. Binden Sie keinen Ablage-Port und keine `ArchiveDatabaseConfiguration`, und setzen Sie `INSTALLATION_ID`.
+   Entscheidung, 1 bis 128 Zeichen aus `[A-Za-z0-9._:/-]`. In der Referenzanwendung nimmt `Basiskomposition`
+   die Schlüssel als Textwerte in `archiveConfiguration` oder die Richtlinie in `archivePolicy` entgegen.
+   Geben Sie beides an, müssen Schalter und Verweis übereinstimmen.
+2. Binden Sie keinen Ablage-Port und keine `ArchiveDatabaseConfiguration`. Übergeben Sie Ihre `INSTALLATION_ID`
+   ausdrücklich als `installationId`. Der Vorgabewert der Referenzanwendung für den aktiven Betrieb greift bei
+   Abschaltung nicht. Verwenden Sie beim Wiederanschluss dieselbe Kennung.
 3. Initialisieren Sie.
 
 **Erfolg:** Der Bericht nennt `archive = DISABLED` mit Begründung; jede Initialisierung meldet außerdem einen
@@ -138,11 +149,13 @@ Logeintrag `WARN` und das Ereignis `ARCHIVE_DISABLED` im Audit der Installation.
 **Wenn es scheitert:** Abschaltung ohne gültige Begründung, Begründung ohne Abschaltung, abgeschaltet bei angebundener
 Ablage oder widersprüchliche Angaben sind `ARCHIVE_CONFIGURATION_INVALID`.
 
-**Folgen:** Nichts wird nach einem Restore erneut angewendet. **Ein Restore kann Löschungen, auch von Mandanten,
+**Folgen:** Die Initialisierung wendet die Ablage nicht an. Mit Restore-Angabe erfasst und prüft sie
+die Wiederherstellung weiterhin im Audit. **Ein Restore kann Löschungen, auch von Mandanten,
 Sperren und Sperrvermerke führender Quellen, Zurückhaltungen und Ausnehmungen rückgängig machen. Den Datenschutz
 stellen dann Sie sicher.**
-Löschungen und Vermerke wirken sonst wie gewohnt; ihre ausstehenden Einträge wachsen in der Datenhaltung. Stellen Sie
-alle Instanzen gleich ein, sonst ist die Ablage lückenhaft.
+Löschungen und Vermerke bleiben als ausstehende Einträge in der Datenhaltung. Prüfen Sie beim Start
+`pendingArchiveEntries`. Bei abgeschalteter Ablage fehlen die Altersmetrik `blf.archive.pending.age` und der
+Logeintrag zum Rückstand. Stellen Sie alle Instanzen gleich ein, sonst ist die Ablage lückenhaft.
 
 ### Die Ablage wieder einschalten
 
@@ -150,8 +163,13 @@ alle Instanzen gleich ein, sonst ist die Ablage lückenhaft.
    Abschalt-Angaben.
 2. Initialisieren Sie.
 
-**Erfolg:** Der Bericht nennt die Ablage als eingeschaltet mit `reenabled`, dazu ein Logeintrag `WARN`; die
-ausstehenden Einträge stehen danach in der Ablage.
+Beim ersten Wiederanschluss entfernt der Start den Abschaltzustand und warnt mit `WARN`. Bei Erfolg meldet
+`archive` dann `Enabled(reenabled = true)`. Der Start wendet zuerst den Archivbestand an. Nach der Freigabe
+überträgt der Hintergrunddienst den Rückstand. Prüfen Sie den Fortschritt über `blf.archive.pending.age`.
+
+Scheitert das Lesen beim Anwenden, bleibt der Rückstand erhalten. Beheben Sie die Ursache und starten Sie
+erneut. Der Bericht nennt dann `Enabled(reenabled = false)`, weil der vorherige Start den Abschaltzustand
+bereits entfernt hat.
 
 **Grenzen:** Was ein Restore inzwischen entfernt hat, erreicht die Ablage nie. Vermerke aus der Zeit davor zu einem
 währenddessen gelöschten Mandanten bleiben in der Ablage; entfernen Sie sie selbst.
@@ -160,7 +178,8 @@ währenddessen gelöschten Mandanten bleiben in der Ablage; entfernen Sie sie se
 
 | Fehlerkennung | Ursache |
 |---|---|
-| `PORT_NOT_CONFIGURED` | Weder Ablage angebunden noch ausdrücklich abgeschaltet |
+| `PORT_NOT_CONFIGURED` | Im aktiven Profil fehlt ein erforderlicher Ablage-Port |
+| `INSTALLATION_CONFIGURATION_INVALID` | Bei der Abschaltung fehlt die Installationskennung, ist ungültig oder weicht von der vorhandenen Kette ab |
 | `ARCHIVE_CONFIGURATION_INVALID` | Angabe fehlt oder ist ungültig, Tabelle fehlt oder ist nicht lesbar, oder die Datenbank ist die Datenhaltung. Mit `tenantId` und einer Kategorie in `parameter`: Ein Vermerk der Ablage ist ungültig oder widerspricht dem Bestand |
 | `ARCHIVE_UNAVAILABLE` | Datenbank nicht erreichbar oder beim Anwenden nicht lesbar |
 | `TRANSPORT_NOT_SECURED` | Verbindung nicht absicherbar |

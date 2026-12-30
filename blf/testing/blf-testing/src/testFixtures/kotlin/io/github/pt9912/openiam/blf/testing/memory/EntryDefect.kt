@@ -336,6 +336,9 @@ enum class EntryDefect {
 
     /** Meldet eine ungültige Ablagekonfiguration mit dem Broker-Code. */
     LIFE_ARCHIVE_RETURNS_MESSAGING_CODE,
+    LIFE_ARCHIVE_INVALID_REFERENCE,
+    LIFE_ARCHIVE_IGNORES_ENABLED_REFERENCE,
+    LIFE_ARCHIVE_REJECTS_LONGEST_REFERENCE,
 
     /** Meldet eine ungültige Verbrauchererklärung mit dem Broker-Code. */
     LIFE_CONSUMERS_RETURN_MESSAGING_CODE,

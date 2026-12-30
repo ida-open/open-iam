@@ -3,8 +3,11 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AllowlistPort
+import io.github.pt9912.openiam.blf.api.ArchivePolicy
+import io.github.pt9912.openiam.blf.api.ArchiveReport
 import io.github.pt9912.openiam.blf.api.AuditChainStore
 import io.github.pt9912.openiam.blf.api.AuditKeyProvider
+import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BindingKind
@@ -15,9 +18,11 @@ import io.github.pt9912.openiam.blf.api.ChainVerification
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.Endpoint as BindingEndpoint
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
 import io.github.pt9912.openiam.blf.api.IntakeResult
@@ -31,6 +36,7 @@ import io.github.pt9912.openiam.blf.api.MessageIntakePort
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectCommandPort
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
+import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
@@ -49,8 +55,8 @@ import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
 import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.RecordStore
-import io.github.pt9912.openiam.blf.api.ReidentificationPort
 import io.github.pt9912.openiam.blf.api.RegularPublication
+import io.github.pt9912.openiam.blf.api.ReidentificationPort
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.Responsible
 import io.github.pt9912.openiam.blf.api.RestoreNotice
@@ -60,6 +66,7 @@ import io.github.pt9912.openiam.blf.api.SchemaQueryPort
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecretRef
+import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.TargetRemovalParticipant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
@@ -75,6 +82,8 @@ import io.github.pt9912.openiam.blf.catalog.snapshot.SchemaQuery
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.ActorPersons
 import io.github.pt9912.openiam.blf.engine.ArchiveDeletionReplay
+import io.github.pt9912.openiam.blf.engine.ArchiveSettings
+import io.github.pt9912.openiam.blf.engine.ArchiveState
 import io.github.pt9912.openiam.blf.engine.AttributeSelection
 import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
 import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
@@ -85,6 +94,7 @@ import io.github.pt9912.openiam.blf.engine.DependencyAnalysis
 import io.github.pt9912.openiam.blf.engine.EngineInitializationPorts
 import io.github.pt9912.openiam.blf.engine.EngineLimits
 import io.github.pt9912.openiam.blf.engine.EventProcessing
+import io.github.pt9912.openiam.blf.engine.ModuleRegistry
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.ObjectMutationModelSource
 import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
@@ -104,7 +114,6 @@ import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.engine.VerifiedBrokerEvent
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.engine.requireParticipantPorts
-import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditChainStore
@@ -141,8 +150,6 @@ import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
 import io.github.pt9912.openiam.blf.security.StoredAuditRecovery
 import io.github.pt9912.openiam.blf.security.StoredAuditVerifier
 import io.github.pt9912.openiam.blf.security.adapter.driving.IssuerRejectionWorker
-import io.github.pt9912.openiam.blf.security.rejection.IssuerRejections
-import io.github.pt9912.openiam.blf.security.rejection.RejectionLimits
 import io.github.pt9912.openiam.blf.security.adapter.driving.PseudonymizationRunWorker
 import io.github.pt9912.openiam.blf.security.pseudonym.DefaultPseudonymizationRuns
 import io.github.pt9912.openiam.blf.security.pseudonym.DefaultReidentification
@@ -151,6 +158,8 @@ import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymEqualityForms
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyWork
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteForms
 import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
+import io.github.pt9912.openiam.blf.security.rejection.IssuerRejections
+import io.github.pt9912.openiam.blf.security.rejection.RejectionLimits
 import io.github.pt9912.openiam.iam.access.AccessInitializationPorts
 import io.github.pt9912.openiam.iam.access.AccessMutationParticipant
 import io.github.pt9912.openiam.iam.access.AssignmentGate
@@ -213,6 +222,8 @@ import io.github.pt9912.openiam.referenzanwendung.komposition.RestoreStep
 import io.github.pt9912.openiam.referenzanwendung.komposition.admittedWhen
 import io.github.pt9912.openiam.referenzanwendung.komposition.closeAll
 import io.github.pt9912.openiam.referenzanwendung.komposition.closeWithin
+import io.github.pt9912.openiam.referenzanwendung.komposition.initialize
+import io.github.pt9912.openiam.referenzanwendung.komposition.pendingArchiveCount
 import java.security.KeyStore
 import java.sql.Connection
 import java.time.Duration
@@ -268,7 +279,7 @@ class Basiskomposition(
     secrets: SecretProvider? = null,
     targets: List<ZielKonfiguration> = emptyList(),
     assignmentParticipant: DesiredStateParticipant? = null,
-    installationId: String = INSTALLATION_ID,
+    installationId: String? = null,
     allowlist: (TenantId) -> List<AllowlistEntry> = { emptyList() },
     val persistence: PersistenceSettings = PersistenceSettings(),
     lease: (() -> Connection) -> () -> Connection = { it },
@@ -303,6 +314,8 @@ class Basiskomposition(
     reidentificationGrantTtl: Duration = GrantLifetime.DEFAULT,
     customPolicy: PolicyPort? = null,
     issuerRejectionLimits: RejectionLimits = RejectionLimits(),
+    archiveConfiguration: Map<String, String> = emptyMap(),
+    archivePolicy: ArchivePolicy? = null,
 ) : AutoCloseable {
     private val prozessDeklarationen = prozessDeklarationen(declaredEventTypes)
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
@@ -322,9 +335,12 @@ class Basiskomposition(
 
     private val ledger = DefaultCommandLedger(PostgresCommandStore(), clock, commandRetentionDays)
     private val configuredTargets = binden(targets, secrets, provisioningEnabled)
+    private val archiveSettings = ArchiveSettings(archiveConfiguration, archivePolicy)
+    private val effectiveId = installationId ?: INSTALLATION_ID
     private val identityRegistered = requireBaseStartupPorts(
         typeRegistry,
         lookupKeysBound = identityLookupKeys != null,
+        archiveEnabled = !archiveSettings.disabled,
         deletionArchiveBound = identityDeletionArchive != null,
         markArchiveBound = identityMarkArchive != null,
         provisioningEnabled = provisioningEnabled,
@@ -340,13 +356,16 @@ class Basiskomposition(
     private val engineParticipant = requireParticipantPorts(
         enginePorts, listOf(EngineInitializationPorts.POLICY_DATA_SOURCE.bind(policySources.evaluation)),
     )
+    private val archiveDecision = archiveSettings.validate(
+        installationId, identityDeletionArchive != null, identityMarkArchive != null, databaseConfigured = false,
+    )
     private val pool = PostgresConnectionPool(connections, persistence)
     private val connectionsForWork = lease(pool)
     val unitOfWork: UnitOfWork = PostgresUnitOfWork(connectionsForWork)
     private val rightsReads = if (modelPolicyBound) PostgresUnitOfWork.rightsSnapshot(connectionsForWork) else unitOfWork
     val tenants: TenantRegistry = PostgresTenantRegistry()
     val relations: RelationStore = PostgresRelationStore(registry?.snapshots)
-    val auditChain: AuditChainStore = PostgresAuditChainStore(installationId)
+    val auditChain: AuditChainStore = PostgresAuditChainStore(effectiveId)
     val pseudonymVault: PseudonymVault = PostgresPseudonymVault()
 
     /** Der Aufrufer bindet die Initialisierungsprüfung des Frameworks beim Aufbau der OIDC-Komposition. */
@@ -391,7 +410,7 @@ class Basiskomposition(
         tenants, customPolicy ?: if (modelPolicyBound) policyWithRoles() else GrantPolicy(grants), policyData, clock,
     ).let { base -> identity?.let { IdentityReadAuthorization(base, it.principals::resolveActor) } ?: base }
     private val counters = PostgresCounterStore()
-    private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
+    private val audit = ChainedAuditWriter(PostgresAuditLog(effectiveId), effectiveId, clock)
     /** Betreiberübergabe nach Schema- und Mandanteninitialisierung. */
     val operatorBindings = AdoptOperatorBindings(unitOfWork, securityRecords, tenants, counters, audit, clock,
         sourceProfiles, targetRemoval)
@@ -405,14 +424,14 @@ class Basiskomposition(
 
     /** Abweisungen am Aussteller und Sammelarbeit im Audit der Installation (SPEC-352 Nr. 7). */
     val issuerRejections = IssuerRejections(
-        unitOfWork, securityRecords, audit, installationId, clock, initialized,
+        unitOfWork, securityRecords, audit, effectiveId, clock, initialized,
         issuerRejectionLimits, eventCausesCleanupBatchSize, engineObservability,
     )
 
     /** Der Aufrufer startet den Worker nach dem Aufbau und schließt ihn vor der Komposition. */
     fun issuerRejectionWorker() = IssuerRejectionWorker(issuerRejections)
     private val tenantAllowlist =
-        TenantAllowlist(unitOfWork, catalogRecords, tenants, audit, clock, installationId, initialized)
+        TenantAllowlist(unitOfWork, catalogRecords, tenants, audit, clock, effectiveId, initialized)
     val allowlistPort: AllowlistPort = tenantAllowlist
     private val processObjectSnapshots = registry?.snapshots ?: listOf(IDENTITY)
     private val catalog: RulePackageCatalog = RulePackageCatalog(
@@ -421,7 +440,7 @@ class Basiskomposition(
             override fun declarations(): ProcessDeclarations = processes.declarations()
 
             override fun activated(publication: RegularPublication) = processes.activated(publication)
-        }, clock, installationId,
+        }, clock, effectiveId,
         tenantAllowlist, counters, legacyKeys = allowlist, registry = typeRegistry,
         activationJobs = jobs::insertActivation,
         modelCompiler = tenantPolicy, maxDepth = engineLimits.maxDepth,
@@ -586,7 +605,7 @@ class Basiskomposition(
             put(BrokerKernelRole.RECALCULATION, CalculationBrokerRole(counters, tenants, objectStore, scheduler))
             processBrokerHandler?.let { put(BrokerKernelRole.PROCESS, it) }
         }
-        ReferenceBrokerReception(messaging, installationId, prozessDeklarationen, roles, unitOfWork, outbox, clock)
+        ReferenceBrokerReception(messaging, effectiveId, prozessDeklarationen, roles, unitOfWork, outbox, clock)
     }
 
     /** Der Adapter liefert seine unveränderte Nachricht mit dem registrierten Abonnement an diesen Eingang. */
@@ -659,20 +678,13 @@ class Basiskomposition(
             put("open-iam-provisioning", ProvisioningInitializationPorts(registered))
         }
         put("open-iam-access", AccessInitializationPorts("account" in registered))
-        put("open-iam-identity", IdentityInitializationPorts(true, "account" in registered))
+        put("open-iam-identity", IdentityInitializationPorts(!archiveSettings.disabled, "account" in registered))
     }
     val moduleRegistry = referenceModuleRegistry(
         unitOfWork, typeRegistry, resources.keys, typeArtifacts, participantsByModule,
         initializationParticipants = initializers,
     )
     private val mutationParticipants = participantsByModule.values.filterNotNull() + furtherParticipants
-    private val replayBinding = ReplaySubjectBinding(
-        unitOfWork, tenants, objectStore, counters, mutationParticipants, typeRegistry.snapshots,
-    )
-    private val identityArchiveStartup = IdentityArchiveStartup(
-        checkNotNull(identityDeletionArchive), checkNotNull(identityMarkArchive),
-        unitOfWork, tenants, moduleRegistry::requireReplayBinding, replayBinding::applicable,
-    )
 
     private val objects = ObjectComponent(
         unitOfWork = unitOfWork,
@@ -704,12 +716,6 @@ class Basiskomposition(
         rightsMutation = protectedMutations,
         validations = evaluation.validations(),
     )
-
-    private val archiveDeletionReplay = ArchiveDeletionReplay(checkNotNull(identityDeletionArchive), objects,
-        moduleRegistry, tenants, typeRegistry.snapshots, archiveObservability)
-    private val sourceMarkReplay =
-        SourceMarkArchiveReplay(unitOfWork, checkNotNull(identityMarkArchive), identityRecords,
-        standCauses, tenants, counters, audit, clock, archiveObservability)
 
     val commands: ObjectCommandPort = object : ObjectCommandPort by objects {}
 
@@ -830,10 +836,10 @@ class Basiskomposition(
         var running = 0
         closeAll(listOf(
             { brokerReception?.stopAccepting() },
-            { archiveTransport.stopAccepting() },
+            { activeArchive?.transport?.stopAccepting() },
             { running = closeWithin(timeout, System::nanoTime, processWorkers.map { it::close }) },
             { lifecycle.set(LifecycleState.CLOSED) },
-            { archiveTransport.close() },
+            { activeArchive?.transport?.close() },
             { brokerReception?.close() },
             { pool.close() },
         ))
@@ -872,38 +878,24 @@ class Basiskomposition(
     private val markLedger = RecordDurableMarkLedger(identityRecords)
     val durableMarkLedger: DurableMarkLedger = markLedger
 
-    /** Ohne das Provisionierungsmodul bleiben die Vermerke der Ausnehmungen in der Ablage (SPEC-362 Nr. 6 d)). */
-    private val exemptionReplay = provisioningRecords?.let { records ->
-        AccountExemptionArchiveReplay(unitOfWork, checkNotNull(identityMarkArchive), records, markLedger, tenants,
-            counters, audit, clock, archiveObservability)
-    }
-
-    private val markReplay = MarkReplay(
-        MarkCategory.entries.filter { it != MarkCategory.ACCOUNT_EXEMPTION || exemptionReplay != null }.toSet(),
-        { id, categories ->
-            if (MarkCategory.ACCOUNT_EXEMPTION in categories) exemptionReplay?.apply(id)
-            sourceMarkReplay.apply(id)
-        },
-        { category ->
-            archiveObservability?.log(LogEntry(LogLevel.INFO, clock.now(), "Archived marks without their module",
-                mapOf("category" to category.name)))
-        },
+    private val activeArchive = if (archiveSettings.disabled) null else ActiveArchive(
+        checkNotNull(identityDeletionArchive), checkNotNull(identityMarkArchive), unitOfWork, tenants, moduleRegistry,
+        objectStore, objects, counters, mutationParticipants, typeRegistry, identityRecords, standCauses,
+        provisioningRecords, markLedger, audit, clock, archiveObservability,
     )
 
-    private val archiveTransport = ArchiveTransport(
-        unitOfWork, tenants, DeletionArchiveDelivery(unitOfWork, objectStore, checkNotNull(identityDeletionArchive)),
-        MarkArchiveDelivery(unitOfWork, tenants, markLedger, checkNotNull(identityMarkArchive)), clock,
-        archiveObservability,
+    private val archiveState = ArchiveState(
+        unitOfWork, engineRecords, audit, auditChain, effectiveId, clock, archiveObservability,
     )
 
     /** Schritte mit Restore-Angabe; der Signierer der Prüfpunkte ist dann gebunden. */
     private val restoreInitialization by lazy {
         val keys = checkNotNull(auditKeys)
         val recovery = StoredAuditRecovery(
-            unitOfWork, auditChain, tenants, audit, keys, installationId, clock, archiveObservability,
+            unitOfWork, auditChain, tenants, audit, keys, effectiveId, clock, archiveObservability,
         )
         val verifier = StoredAuditVerifier(
-            PostgresUnitOfWork.readOnlySnapshot(connectionsForWork), auditChain, tenants, keys, installationId,
+            PostgresUnitOfWork.readOnlySnapshot(connectionsForWork), auditChain, tenants, keys, effectiveId,
         ) { true }
         RestoreInitialization(unitOfWork, tenants, recovery, recovery::includesInstallation, verifier,
             archiveObservability, clock)
@@ -914,6 +906,9 @@ class Basiskomposition(
 
     /** Vollständiger ausstehender Archivbestand am Initialisierungseinstieg vor dem Hintergrundtransport. */
     val pendingArchiveEntries: Long
+
+    /** Zustand der Ablage nach der Erfassung der Installationseinstellungen. */
+    val archive: ArchiveReport
     val unapprovedAssignments: UnapprovedAssignments = RecordEffectiveRoles(accessRecords, objectStore)
 
     /** Umsetzung von `IamBackgroundWorkPort` für `PROVISIONING_ORDER` (SPEC-531). */
@@ -954,12 +949,15 @@ class Basiskomposition(
             val restoreStep = restore?.let { notice ->
                 RestoreStep(notice, restoreInitialization, participants.map { it.participant } + operatorBindings)
             }
-            val prepared = identityArchiveStartup.initialize(moduleRegistry, participants, restoreStep,
-                replayDeletions = archiveDeletionReplay::apply,
-                replayMarks = markReplay)
+            val prepared = activeArchive?.startup.initialize(moduleRegistry, participants, restoreStep,
+                replayDeletions = activeArchive?.deletions?.let { it::apply },
+                replayMarks = activeArchive?.marks,
+                recordSettings = { archiveState.record(archiveDecision) },
+            )
+            archive = prepared.archive
             auditVerification = prepared.auditVerification
             pendingArchiveEntries = try {
-                archiveTransport.pendingCount()
+                pendingArchiveCount(unitOfWork, tenants, objectStore::countPendingDeletions, markLedger::pendingCount)
             } catch (failure: TransactionFailed) {
                 throw InitializationFailed(ErrorCode.PERSISTENCE_UNAVAILABLE).also { it.initCause(failure) }
             }
@@ -967,7 +965,7 @@ class Basiskomposition(
                 processes.restoreExecutions()
                 brokerReception?.start()
                 lifecycle.set(LifecycleState.READY)
-                archiveTransport.start()
+                activeArchive?.transport?.start()
             }
         } catch (failure: RuntimeException) {
             close()
@@ -1168,6 +1166,56 @@ class Basiskomposition(
     }
 }
 
+/** Nur die aktive Ablage bindet Verbindungsprüfung, Anwenden und Transport für dieselben beiden Ports. */
+private class ActiveArchive(
+    deletionArchive: PostgresArchive,
+    markArchive: PostgresArchive,
+    work: UnitOfWork,
+    tenants: TenantRegistry,
+    modules: ModuleRegistry,
+    store: ObjectStore,
+    objects: ObjectComponent,
+    counters: CounterStore,
+    participants: List<MutationParticipant>,
+    registry: TypeRegistry,
+    identityRecords: RecordStore,
+    standCauses: StandCauseStore,
+    provisioningRecords: RecordStore?,
+    ledger: RecordDurableMarkLedger,
+    audit: AuditWriter,
+    clock: Clock,
+    observer: ObservabilityPort?,
+) {
+    private val binding = ReplaySubjectBinding(work, tenants, store, counters, participants, registry.snapshots)
+    val startup = IdentityArchiveStartup(
+        deletionArchive, markArchive, work, tenants, modules::requireReplayBinding, binding::applicable,
+    )
+    val deletions = ArchiveDeletionReplay(deletionArchive, objects, modules, tenants, registry.snapshots, observer)
+    private val source = SourceMarkArchiveReplay(
+        work, markArchive, identityRecords, standCauses, tenants, counters, audit, clock, observer,
+    )
+    private val exemptions = provisioningRecords?.let {
+        AccountExemptionArchiveReplay(work, markArchive, it, ledger, tenants, counters, audit, clock, observer)
+    }
+
+    /** Ohne Provisionierung bleiben die Vermerke der Ausnehmungen in der Ablage (SPEC-362 Nr. 6 d)). */
+    val marks = MarkReplay(
+        MarkCategory.entries.filter { it != MarkCategory.ACCOUNT_EXEMPTION || exemptions != null }.toSet(),
+        { id, categories ->
+            if (MarkCategory.ACCOUNT_EXEMPTION in categories) exemptions?.apply(id)
+            source.apply(id)
+        },
+        { category ->
+            observer?.log(LogEntry(LogLevel.INFO, clock.now(), "Archived marks without their module",
+                mapOf("category" to category.name)))
+        },
+    )
+    val transport = ArchiveTransport(
+        work, tenants, DeletionArchiveDelivery(work, store, deletionArchive),
+        MarkArchiveDelivery(work, tenants, ledger, markArchive), clock, observer,
+    )
+}
+
 /** Die Quellenführung prüft, ob der Vorschlag den gespeicherten Wert beibehält. */
 private fun PseudonymEqualityForms.forSourceManagedValues(guard: IdentityMutationGuard) =
     PseudonymValueEquality { tx, attribute, objectId, mode, stored, proposed ->
@@ -1191,6 +1239,7 @@ internal fun requireBaseStartupPorts(
     markArchiveBound: Boolean,
     provisioningEnabled: Boolean = true,
     assignmentParticipantBound: Boolean = false,
+    archiveEnabled: Boolean = true,
 ): Boolean {
     val identityRegistered = registry.snapshot("identity") != null
     if (!identityRegistered && registry.snapshot("role") != null) {
@@ -1198,11 +1247,11 @@ internal fun requireBaseStartupPorts(
     }
     val registered = registry.snapshots.map { it.typeId }.toSet()
     requireProvisioningStart(registered, provisioningEnabled, assignmentParticipantBound)
-    val requirements = IdentityInitializationPorts(true, "account" in registered).requiredPorts()
+    val requirements = IdentityInitializationPorts(archiveEnabled, "account" in registered).requiredPorts()
     if ("LookupKeyProvider" in requirements && !lookupKeysBound) {
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "LookupKeyProvider")
     }
-    if (!deletionArchiveBound) {
+    if (archiveEnabled && !deletionArchiveBound) {
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DeletionLogArchive")
     }
     if ("DurableMarkArchive" in requirements && !markArchiveBound) {

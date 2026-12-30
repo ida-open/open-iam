@@ -1,7 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
-import io.github.pt9912.openiam.blf.api.EmptyModuleProof
 import io.github.pt9912.openiam.blf.api.DirectoryFacts
+import io.github.pt9912.openiam.blf.api.EmptyModuleProof
 import io.github.pt9912.openiam.blf.api.InstallationManifestRead
 import io.github.pt9912.openiam.blf.api.InstallationManifestStore
 import io.github.pt9912.openiam.blf.api.InstallationManifestWrite
@@ -62,7 +62,8 @@ class ManifestWiringTest {
         val registrations = calls.filter { it.owner != registry.name && it.target.startsWith(internalName(registry) + ".register:") }
         assertEquals(listOf(helper), registrations.map { it.owner })
         val initializations = calls.filter { it.target.startsWith(helper.replace('.', '/') + ".registerForInitialization:") }
-        assertEquals(setOf(IdentityArchiveStartup::class.java.name, BlfModelComposition::class.java.name), initializations.map { it.owner }.toSet())
+        assertEquals(setOf(IdentityArchiveStartup::class.java.name + "Kt", BlfModelComposition::class.java.name),
+            initializations.map { it.owner }.toSet())
         assertEquals(3, initializations.size)
     }
 

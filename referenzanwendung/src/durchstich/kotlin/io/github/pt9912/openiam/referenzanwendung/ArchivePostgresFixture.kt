@@ -89,6 +89,18 @@ internal class ArchivePostgresFixture(private val isolatedDirectory: Path? = nul
         """.trimIndent())
     }
 
+    /** Zweite Verbindung zu derselben Datenbank für die Gegenprobe zur Trennung der Datenhaltung. */
+    fun dataConnection(): () -> java.sql.Connection {
+        val url = "jdbc:postgresql://127.0.0.1:${port()}/archive"
+        val properties = java.util.Properties().apply {
+            setProperty("sslmode", "verify-full")
+            setProperty("sslrootcert", trustFile.toString())
+            setProperty("user", WRITER)
+            setProperty("password", writerPassword)
+        }
+        return { java.sql.DriverManager.getConnection(url, properties) }
+    }
+
     fun archive() = PostgresArchive(configuration(), secrets, ArchiveTlsProfile(roots))
 
     fun configuration() = ArchiveDatabaseConfiguration("127.0.0.1", port(), "archive", "abl", writerRef, purgerRef)

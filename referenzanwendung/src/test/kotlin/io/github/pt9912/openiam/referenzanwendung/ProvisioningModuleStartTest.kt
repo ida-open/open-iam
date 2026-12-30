@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.ArchiveReport
+import io.github.pt9912.openiam.referenzanwendung.komposition.initialize
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
@@ -194,7 +196,7 @@ class ProvisioningModuleStartTest {
             val replay = ArchiveDeletionReplay(deletions, port, modules, tenants, types.snapshots, null)
             val prepared = IdentityArchiveStartup(deletions, marks, work, tenants, modules::requireReplayBinding, probe::applicable,
                 { deletions.list(tenant, Instant.MIN, null, 1) },
-                { marks.list(tenant, MarkCategory.SOURCE_BLOCK, null, 1) }).initialize(modules, replayDeletions = replay::apply,
+                { marks.list(tenant, MarkCategory.SOURCE_BLOCK, null, 1) }).initialize(modules, recordSettings = { ArchiveReport.Enabled(false) }, replayDeletions = replay::apply,
                     replayMarks = MarkReplay(emptySet(), { _, _ -> }, {}))
             modules.start(prepared.registration) { ready = true }
         }

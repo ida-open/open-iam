@@ -17,9 +17,9 @@ Boundary (Ablage abgeschaltet) ·
 [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) ·
 [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md).
 
-**Berührte Spec-Stellen:** SPEC-411 Nr. 2 und Nr. 10 · SPEC-428 Nr. 1 und Nr. 3 a), e) und f) · SPEC-352 Nr. 6 ·
-SPEC-354 · SPEC-422 · SPEC-446 Nr. 1 und Nr. 5 · SPEC-341 Nr. 1 i) · SPEC-085 (E2E-029) · SPEC-057 (SEC-70) · SPEC-362
-Nr. 5 · SPEC-222 Nr. 5 · SPEC-542 Anm. 10 Nr. 7 — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** SPEC-123 · SPEC-411 Nr. 2, Nr. 3 und Nr. 10 · SPEC-428 Nr. 1, Nr. 3 a), d) bis g), Nr. 4 und 5
+· SPEC-352 Nr. 2, 6 · SPEC-354 · SPEC-422 · SPEC-446 Nr. 1, Nr. 3 und Nr. 5 · SPEC-341 Nr. 1 i) · SPEC-085 (E2E-029) ·
+SPEC-057 (SEC-70) · SPEC-362 Nr. 5 · SPEC-222 Nr. 5 · SPEC-542 Anm. 10 Nr. 7 — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-316)
 
@@ -127,9 +127,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/main/resources/META-INF/open-iam/schema/blf-engine.yaml` | update | Tabelle `blf_installation_archive_state`, eine Zeile |
 | `referenzanwendung/src/main/.../komposition/` (`Basiskomposition.kt`, `ArchiveTransport.kt`, `IdentityArchiveStartup.kt`) | update | Bindung ohne Ablage, Schritt e) vor f), Audit, WARN, `ArchiveReport`, Zählung ohne Transport |
 | DDL-Fixtures der Persistenz, `DdlFixtureQuellen.kt`, `NeutralesUpgradeIntegrationTest.kt` | update | Generierte Modultabelle und Migrationspaar |
-| `referenzanwendung/src/test/` (`ArchivstartTest`, `ModulstartDatenbank`), `blf/core/blf-engine/src/test/` | update, neu | Zellen A und T (Unit) |
+| `referenzanwendung/src/test/` (`ArchivstartTest`, `ArchivbetriebTest`, `ModulstartDatenbank`, `KompositionsStartTest`, `ManifestWiringTest`, `ReferenzschemaTest`, `ReferenzschemaOfflineProfileTest`, `RestoreStartReihenfolgeTest`, `BasiskompositionTest`, `ProvisioningModuleStartTest`, `SperrfolgeAmPortTest`), `blf/core/blf-engine/src/test/` | update, neu | Zellen A und T (Unit) |
+| `RecordDurableMarkLedger.kt` in Identity, `ArchiveProbe.kt` im Testquellsatz des Ablageadapters | update | Zähler der Vermerke vom Transport lösen, W3 mit gezieltem Lesefehler |
 | `blf/testing/blf-testing/` (`LifecycleScenarios.kt`, `MemoryLifecycle.kt`, `EntryDefect`, `EntryViolationTest`) | update | Begründung im Lebenszyklusvertrag FLC-SC-04 |
-| `referenzanwendung/src/durchstich/` (neue Testklasse neben `ArchivwiederanwendungPostgresTest`) | neu | E2E-029, Zellen E |
+| `referenzanwendung/src/durchstich/` (`ArchivabschaltungPostgresTest`, `ArchivePostgresFixture`) | neu | E2E-029, Zellen E |
 | `docs/user/betrieb-restore.md`, `harness/README.md` §Sensors, Sensoren für Test, Vertrag, Integration und Durchstich | update | Abschalten, Wiederanschluss und Grenzen für Betreiber; Beschreibung des neuen Falls |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle; Stempel aus den Läufen |
 
@@ -246,7 +247,12 @@ Rückstand; Anwenden bleibt nach dem Wiedereinschalten aus.
   `RecordStore.get` sperrt den leeren Schlüssel. Kein neuer Persistenzport.
 - Die Startwerte kommen über `archiveConfiguration` (Schlüssel als Text) und `archivePolicy`. Für die Abschaltung
   muss die Komposition die Installationskennung ausdrücklich erhalten. Das aktive Profil behält die Referenzkennung.
-- Gelesen wurden auch SPEC-123 (Auditfelder), SPEC-446 Nr. 3 (Sperre), SPEC-428 Nr. 4 und 5 (Fehler, Instanzen),
+- Für den Schritt e) bezieht der Start eine weitere Transaktion. Die Start- und Schemafälle zählen diese
+  Ausleihe, den Registrierungsaufruf in der Erweiterungsfunktion sowie die Tabelle in beiden Profilen mit.
+  Beim Anwenden entsteht für eine wiederholte Objektlöschung ein neuer ausstehender Protokolleintrag.
+- `RecordDurableMarkLedger.pendingCount` ist für die Komposition sichtbar. Der Transport und der Start verwenden
+  denselben Zähler über Modulgrenzen hinweg.
+- Gelesen wurden auch
   der Plan zu slice-315, das Planreview und die Beobachtung aus §8. Zu den Grenzen von 315 kommt hier der
   Abschaltweg hinzu. Bericht des gesamten Lebenszyklus, Löschen des Mandanten und weitere Protokolle bleiben bei §1.
 - **Benannt statt gebaut** sind die übrigen Grenz- und Negativfälle zur Objektmutation und zu Löschhindernissen,

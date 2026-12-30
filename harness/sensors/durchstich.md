@@ -695,3 +695,11 @@ am Port und das Suchereignis. Der Scanner prüft die Klartexte und die Formen vo
 auch in den Ausgaben und den Fehlern der Eindeutigkeitsprüfung. `PseudonymSignals` erfasst Logeinträge,
 Spanbeginn und Ergebnis, Zähler und Verteilungen vor der Puffergrenze des Testadapters. Bei Momentwerten
 erfasst es den Namen bei der Anmeldung und sämtliche Messwerte jedes Abrufs durch den Adapter.
+
+## Abschalten und Wiederanschließen der Ablage
+
+`ArchivabschaltungPostgresTest` prüft die Abweisungen, mehrfache und gleichzeitige Starts, Installationsaudit,
+Warnungen, Rückstand und Restore mit und ohne Angabe. Er belegt die Löschung eines Objekts und das Wirken
+der Vermerke aus `E2E-029`. Den Löschlauf eines Mandanten deckt er nicht ab. Zu `SEC-70` prüft er das Abschalten,
+den Ausfall im Betrieb, die Datenhaltung als Ablage und das Zurücksetzen ohne Angabe. Der Zugriff vor oder während
+der Initialisierung gehört nicht zu diesem Fall.

@@ -685,6 +685,7 @@ init {}
 data class DeliveryReturn(val justification: String)
 data class BrokerConsumers(val consumerIds: List<String>)
 data class InitializationRequest( val restore: RestoreNotice? = null, val deliveryReturn: DeliveryReturn? = null, val brokerConsumers: BrokerConsumers? = null, )
+data class ArchivePolicy(val disabled: Boolean = false, val justification: String? = null)
 sealed interface ArchiveReport {
 data class Enabled(val reenabled: Boolean) : ArchiveReport
 data class Disabled(val justification: String) : ArchiveReport

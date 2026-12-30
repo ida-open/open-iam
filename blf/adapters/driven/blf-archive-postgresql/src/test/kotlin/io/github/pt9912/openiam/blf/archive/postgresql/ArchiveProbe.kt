@@ -15,6 +15,8 @@ internal class ArchiveProbe : ArchiveSessions {
 
     var failure: Pair<Phase, SQLException>? = null
     var archiveDatabase = true
+    var unreadable = false
+    var onDelivery: (DeletionEntry) -> Unit = {}
     var deletionRows = emptyList<ArchiveDeletionRow>()
     var markRows = emptyList<ArchiveMarkRow>()
     val storedDeletions = mutableListOf<DeletionEntry>()
@@ -54,6 +56,7 @@ internal class ArchiveProbe : ArchiveSessions {
         override fun commit() {
             failAt(Phase.COMMIT)
             committedDeletions.addAll(deletions)
+            deletions.forEach { onDelivery(it.entry) }
             committedMarks.addAll(marks)
             existingDeletions.addAll(deletions.map { it.entry.tenantId })
             purgedTenants.addAll(purges)
@@ -94,6 +97,7 @@ internal class ArchiveProbe : ArchiveSessions {
         }
 
         override fun readDeletions(query: ArchiveDeletionQuery): List<ArchiveDeletionRow> {
+            if (unreadable) throw SQLException("Lesefehler", "08006")
             deletionQueries += query
             return deletionRows + storedDeletions.filter { it.tenantId == query.tenantId }
                 .map { ArchiveDeletionRow(it.objectId, ArchiveTimestamp.from(it.deletedAt)) }
@@ -130,6 +134,16 @@ internal fun ArchiveProbe.archive(
 
 /** Neue PostgreSQL-Prüfsitzung mit eigenem Vermerk- und Löschbestand für die Unit-Startfälle. */
 fun startProbeArchive(): PostgresArchive = ArchiveProbe().archive()
+
+/** Die Verbindungsprüfung gelingt, das Lesen der Löschungen meldet einen Verbindungsabbruch. */
+fun unreadableProbeArchive(): PostgresArchive = ArchiveProbe().apply { unreadable = true }.archive()
+
+/** Meldet jede bestätigte Übertragung im Test der Wiederanbindung. */
+fun deliveryProbeArchive(stored: List<DeletionEntry>, delivered: (DeletionEntry) -> Unit): PostgresArchive =
+    ArchiveProbe().apply {
+        storedDeletions += stored
+        onDelivery = delivered
+    }.archive()
 
 /** Prüfsitzung, deren Ablage die genannten Löscheinträge schon führt. */
 fun startProbeArchive(stored: List<DeletionEntry>): PostgresArchive =

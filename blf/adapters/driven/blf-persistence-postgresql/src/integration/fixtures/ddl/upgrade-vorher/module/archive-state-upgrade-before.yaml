@@ -1,0 +1,12 @@
+name: open-iam
+schema_format: '1.0'
+tables:
+  blf_installation_module_lock:
+    columns:
+      lock_key: { required: true, type: text }
+    primary_key: [lock_key]
+  blf_installation_module:
+    columns:
+      module_name: { required: true, type: text }
+    primary_key: [module_name]
+version: '1.0.0'

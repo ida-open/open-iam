@@ -56,7 +56,7 @@ class RecordDurableMarkLedger(private val records: RecordStore) : DurableMarkLed
     }
 
     /** Vollständiger Rückstand der Vermerke aus der Datenhaltung. */
-    internal fun pendingCount(tx: Transaction, tenantId: TenantId): Long =
+    fun pendingCount(tx: Transaction, tenantId: TenantId): Long =
         records.count(tx, tenantId, PENDING, RecordQuery(limit = 1))
 
     /** Eine begrenzte, nach Entstehungszeit geordnete Seite von bereits festgeschriebenen Merkmalen. */

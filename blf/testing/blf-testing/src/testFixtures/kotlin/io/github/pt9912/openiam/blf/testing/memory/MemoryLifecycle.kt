@@ -232,9 +232,18 @@ class MemoryLifecycle(
         return if (defect == EntryDefect.LIFE_VERIFICATION_DUPLICATES_CHAIN) dropped + dropped.take(1) else dropped
     }
 
+    private fun invalidReference(config: ArchiveConfiguration): Boolean {
+        val value = config.justification
+        if (config.enabled) return value != null && defect != EntryDefect.LIFE_ARCHIVE_IGNORES_ENABLED_REFERENCE
+        if (value == null) return true
+        if (defect == EntryDefect.LIFE_ARCHIVE_INVALID_REFERENCE) return false
+        if (defect == EntryDefect.LIFE_ARCHIVE_REJECTS_LONGEST_REFERENCE && value.length == 128) return true
+        return !Regex("[A-Za-z0-9._:/-]{1,128}").matches(value)
+    }
+
     private fun checkConfiguration(request: InitializationRequest) {
         val config = archiveConfiguration
-        if (config != null && !config.enabled && config.justification == null) {
+        if (config != null && invalidReference(config)) {
             val code = if (defect == EntryDefect.LIFE_ARCHIVE_RETURNS_MESSAGING_CODE) {
                 ErrorCode.MESSAGING_CONFIGURATION_INVALID
             } else ErrorCode.ARCHIVE_CONFIGURATION_INVALID

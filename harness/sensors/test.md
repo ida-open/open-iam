@@ -991,3 +991,10 @@ Verhalten zweier Instanzen an PostgreSQL führt `TenantAllowlistInstallationPost
 · seit slice-743
 
 Die Installationsprüfung meldet Audit-Daten ohne Mandantensatz und verwirft bei Registerfehlern alle Befunde.
+
+## Ablage beim Start
+
+Die Engine prüft Richtlinie und Konfiguration. Die Komposition prüft Portpflicht, Installationskennung,
+Zustandswechsel, Rückstand ohne Transport und den Lesefehler nach dem Wiedereinschalten. Im Speicher stehen die
+Restore-Schritte und der Abbruch beim Schreiben des Zustands oder des Installationsereignisses unter Test.
+Das Testkit prüft die Begründung der Abschaltung im Lebenszyklusvertrag mit eingespielten Verletzungen.

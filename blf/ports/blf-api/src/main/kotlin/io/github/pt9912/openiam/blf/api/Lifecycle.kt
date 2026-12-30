@@ -49,6 +49,9 @@ data class InitializationRequest(
     val brokerConsumers: BrokerConsumers? = null,
 )
 
+/** Betriebsrichtlinie für die Ablage der ganzen Installation (SPEC-411 Nr. 10). */
+data class ArchivePolicy(val disabled: Boolean = false, val justification: String? = null)
+
 /** Zustand der Ablage im Bericht (SPEC-428 Nr. 1, SPEC-411 Nr. 10). */
 sealed interface ArchiveReport {
     data class Enabled(val reenabled: Boolean) : ArchiveReport

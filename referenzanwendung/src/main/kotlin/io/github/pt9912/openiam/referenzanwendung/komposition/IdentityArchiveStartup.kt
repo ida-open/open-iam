@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung.komposition
 
+import io.github.pt9912.openiam.blf.api.ArchiveReport
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ChainVerification
 import io.github.pt9912.openiam.blf.api.DeletionEntry
@@ -23,10 +24,7 @@ import io.github.pt9912.openiam.blf.engine.RestoreInitialization
 import io.github.pt9912.openiam.referenzanwendung.registerForInitialization
 import java.time.Instant
 
-/**
- * Führt die Schritte des Starts zwischen Datenhaltung und Ablage in ihrer Reihenfolge aus (SPEC-428 Nr. 3 c), d), f)
- * und g)): Ablage erreichbar, Module eintragen, Restore erfassen, Ablage anwenden, Ketten prüfen.
- */
+/** Verbindung und Wiederanwendung bei angebundener Ablage (SPEC-428 Nr. 3 c), f)). */
 internal class IdentityArchiveStartup(
     private val unitOfWork: UnitOfWork,
     private val tenants: TenantRegistry,
@@ -66,31 +64,17 @@ internal class IdentityArchiveStartup(
         requireDeletionBinding,
     )
 
-    fun initialize(
-        modules: ModuleRegistry,
-        participants: Collection<BoundInitializationParticipant> = emptyList(),
-        restore: RestoreStep? = null,
-        replayDeletions: ((TenantId) -> Unit)? = null,
-        replayMarks: MarkReplay,
-    ): PreparedStart {
-        requireReachable()
-        val registration = modules.registerForInitialization(participants)
-        val recorded = restore?.record()
-        applyArchive(replayDeletions, replayMarks)
-        return PreparedStart(registration, recorded?.let { restore.verify(it) })
-    }
-
     fun check(replayMarks: MarkReplay) {
         requireReachable()
         applyArchive(null, replayMarks)
     }
 
-    private fun requireReachable() = withCode {
+    fun requireReachable() = withCode {
         checkDeletionArchive()
         checkSeparateMarkArchive?.invoke()
     }
 
-    private fun applyArchive(replayDeletions: ((TenantId) -> Unit)?, replayMarks: MarkReplay) = withCode {
+    fun applyArchive(replayDeletions: ((TenantId) -> Unit)?, replayMarks: MarkReplay) = withCode {
         val active = unitOfWork.execute(TransactionScope.Installation) { tenants.list(it, null) }
             .filter { it.state != TenantState.DELETED }
         val waiting = mutableSetOf<MarkCategory>()
@@ -120,8 +104,29 @@ internal class IdentityArchiveStartup(
     }
 }
 
-/** Freigabe für den Start und die Prüfung der Audit-Ketten; ohne Restore-Angabe fehlt diese (SPEC-482 Nr. 5). */
-internal class PreparedStart(val registration: RegisteredComposition, val auditVerification: List<ChainVerification>?)
+/** Beide Betriebsarten durchlaufen dieselben Restore-Schritte (SPEC-428 Nr. 3 c) bis g)). */
+internal fun IdentityArchiveStartup?.initialize(
+    modules: ModuleRegistry,
+    participants: Collection<BoundInitializationParticipant> = emptyList(),
+    restore: RestoreStep? = null,
+    replayDeletions: ((TenantId) -> Unit)? = null,
+    replayMarks: MarkReplay?,
+    recordSettings: () -> ArchiveReport,
+): PreparedStart {
+    this?.requireReachable()
+    val registration = modules.registerForInitialization(participants)
+    val recorded = restore?.record()
+    val archive = recordSettings()
+    check((this == null) == (archive is ArchiveReport.Disabled))
+    this?.applyArchive(replayDeletions, checkNotNull(replayMarks))
+    return PreparedStart(registration, recorded?.let { restore.verify(it) }, archive)
+}
+
+internal class PreparedStart(
+    val registration: RegisteredComposition,
+    val auditVerification: List<ChainVerification>?,
+    val archive: ArchiveReport,
+)
 
 /** Die Restore-Angabe des Betreibers mit den Schritten und Teilnehmern, die sie anwenden. */
 internal class RestoreStep(

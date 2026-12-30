@@ -157,3 +157,8 @@ Der Kern durchläuft die Szenarien von
 `BackgroundWorkPort` für `PSEUDONYMIZATION_RUN`. Die Fixture misst entfernte Gruppen und Abgleiche getrennt und hält
 die erste Gruppe nach der Übernahme an. Je Szenario zählt der Bericht des Kerns die Übernahmen am Formenspeicher gegen
 die abgeschlossenen Läufe im Datensatzspeicher. · seit slice-739
+
+## Konfiguration der Ablage
+
+Der Bericht des Lebenszyklusvertrags umfasst in `FLC-SC-04` bei gebundener Konfigurations-Fixture Länge und
+Zeichen der Begründung sowie eine Begründung bei eingeschalteter Ablage.
