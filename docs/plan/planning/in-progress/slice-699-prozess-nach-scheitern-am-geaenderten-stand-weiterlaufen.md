@@ -84,40 +84,40 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Weiterlaufen und Auslassen:** Die Wahl nach `SPEC-401` Nr. 4 k) (1) bis (4) und (6); R1 bis R10, R12, R13, R16,
+- [x] **Weiterlaufen und Auslassen:** Die Wahl nach `SPEC-401` Nr. 4 k) (1) bis (4) und (6); R1 bis R10, R12, R13, R16,
       Z1 bis Z6 und Z8 sind grün, ihre Mutationen rot.
-- [ ] **Spätere Schritte:** `omitted` und `afterRejection` stehen dauerhaft an der Instanz und gelten nach
+- [x] **Spätere Schritte:** `omitted` und `afterRejection` stehen dauerhaft an der Instanz und gelten nach
       `SPEC-401` Nr. 4 k) (5) und (7); R11 und R15 sind grün, auch nach einem Neustart, ihre Mutationen rot.
-- [ ] **Nachweis:** Das Audit nennt das Weiterlaufen ohne Wert und Attribut, bestehende Prüfsummen bleiben gleich (R14,
+- [x] **Nachweis:** Das Audit nennt das Weiterlaufen ohne Wert und Attribut, bestehende Prüfsummen bleiben gleich (R14,
       Z7); `POL-E2E-064`, R1, R4 und R9 laufen in `make e2e-embedded`.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Bestand: Vor dem Start liest der Planner jeden Fall, der nach einem Scheitern oder einem eigenen Vorteil `FAILED`
+- [x] Bestand: Vor dem Start liest der Planner jeden Fall, der nach einem Scheitern oder einem eigenen Vorteil `FAILED`
       erwartet, auf einen späteren Entzug. Folgt einer, kehrt sich die Erwartung um, sonst bleibt der Fall unverändert
       grün; „Fall → Ziel“ nennt die ersetzten (`make umzugsbilanz`).
-- [ ] `docs/user/regelpakete.md` und `docs/user/auftraege-und-warteschlangen.md` nennen, wann ein Prozess weiterläuft,
+- [x] `docs/user/regelpakete.md` und `docs/user/auftraege-und-warteschlangen.md` nennen, wann ein Prozess weiterläuft,
       was er auslässt, dass die Instanz dann regulär endet, wo das Audit es zeigt, dass jemand Ausgelassenes von Hand
       nachträgt und welche Grenzen gelten. `docs/user/betrieb-audit.md` erklärt Grund, Fehlercode und Kennzeichen.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Ändert der Bau Start oder Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal zusätzlich
+- [x] Ändert der Bau Start oder Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal zusätzlich
       vor dem Review; die Läufe an der Closure bleiben geschuldet.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -424,8 +424,14 @@ dasteht.
   [ADR-0212](../../adr/0212-weiterlaufen-bei-unbestimmtem-attribut.md) ist am 2026-12-23 angenommen, der Bau liegt in
   [slice-703](../open/slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) —
   **Ausgang:** entfallen, Folge-Slice angelegt.
-- Eine Instanz, die bisher mit `FAILED` auffiel, endet nun regulär, und Ausgelassenes zeigt allein das Audit. Die
-  Entscheidung nimmt das an; die Anwenderdokumentation nennt es — **Ausgang:** bei der Closure.
+- Ausgelassene Befehle können bei einem regulären Abschluss der Instanz unbemerkt bleiben.
+  **Ausgang** · weiter offen. Die
+  [Anleitung zu Prozessinstanzen](../../../user/auftraege-und-warteschlangen.md#prozessinstanzen)
+  verweist zur Prüfung der Nacharbeit auf `omitted` im Audit.
+  [ADR-0208](../../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md) Nr. 6 ist seit
+  23.12.2026 angenommen. Eine Vergabe der ausgelassenen Rolle oder Beziehung von Hand nach
+  `REJECTED_FALLBACK` mit `omitted` löst die erneute Prüfung der Entscheidung aus.
+  [Beleg](../observations/BEO-ALL/regulaeres-ende-trotz-ausgelassenem-befehl/evidence/slice-699.md).
 
 ## 7. Closure-Notiz
 
@@ -441,7 +447,138 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Abschluss am 31.12.2026.** Auf `098611043` bestanden alle 491 Fälle der beiden Abschlussläufe.
+
+Bei einer nachträglich geänderten Angabe kann die Instanz den noch erreichbaren Entzug auf der
+Ereignisgrundlage ausführen. Die Wahl wahrt die Prüfung eigener Vorteile. Die Instanz schreibt
+den früheren Wert eines ausgelassenen Feldes nicht zurück. Bei einer Ersetzung zählt die unter
+der Sperre vorliegende Beziehung. Ein erst beim Schreiben bemerkter Konflikt verwirft den Schritt.
+
+Bei der späteren Lesung zählen die Weichen des Wegs und die verwendeten Regelresultate. Eine spätere
+fremde Schreibung am Feld hebt die Sperre auf. Eine Änderung der Notiz lässt sie bestehen.
+`afterRejection` bleibt beim Wegwechsel erhalten. Die Schritte mit `omitted` sind im Audit erkennbar.
+Bei einer Instanz ohne `originalState` gilt für die spätere Lesung die gewöhnliche Wahl.
+Die Prüfung des Neustarts betrifft den bestätigten Stand.
+
+**Review und Verifikation.** Der [Erstbericht](../../../reviews/2026-12-30-slice-699-review.md)
+nennt F-1 bis F-13. Die [erste Nachschau](../../../reviews/2026-12-30-slice-699-nachschau-1.md)
+ordnet die Korrekturen zu und nennt F-14 bis F-17. Die
+[zweite Nachschau](../../../reviews/2026-12-30-slice-699-nachschau-2.md) prüft diese und nennt
+F-18 und F-19. Die [dritte Nachschau](../../../reviews/2026-12-30-slice-699-nachschau-3.md)
+bestätigt die Korrekturen an Weiche und Vorschau. Die
+[vierte Nachschau](../../../reviews/2026-12-30-slice-699-nachschau-4.md) schließt F-20 zur
+Zuordnung des historischen Kopierbelegs. Damit überschritt die Zahl der Nachschauen die Grenze
+aus Schritt 22 des Implementer-Ablaufs. Die zweite Nachschau nennt außerdem die wiederholte
+Auswertung mit `awk` nach drei lesenden Python-Aufrufen ohne die vorgesehenen Grenzen.
+
+Die [Zusammenführung mit slice-562](../../../reviews/2026-12-30-slice-699-zusammenfuehrung.md)
+ist ohne Befund geprüft. Die [Verifikation](../../../reviews/2026-12-30-slice-699-verifikation.md)
+fand V-1 zur Nachweisstufe von R14. Die
+[Nachschau zu V-1](../../../reviews/2026-12-30-slice-699-nachschau-v1.md) und die
+[Nachverifikation](../../../reviews/2026-12-30-slice-699-nachverifikation.md) bestätigen die
+Korrektur. Alle drei Lieferpunkte sind im Prüfumfang der Verifikation belegt.
+
+**Validierung.** Die [Validierung](../../../reviews/2026-12-30-slice-699-validierung.md)
+bestätigt die Rechtewirkung im geprüften Umfang. Bei einer Versetzung erhält die betroffene Person
+durch eine spätere eigene Änderung weder die neue Rolle noch behält sie die bisherige.
+Eine zulässige Änderung durch einen Dritten kann zur einmaligen Vergabe führen.
+Der Betrieb prüft auch nach einem regulären Ende die Auslassung im Audit und entscheidet nach
+dem aktuellen Stand, ob eine Nacharbeit noch erforderlich und zulässig ist.
+
+**D-1.** Die [Nachschau](../../../reviews/2026-12-30-slice-699-nachschau-d1.md)
+auf `0c0fd9de1` bestätigt die Unterscheidung beim Rollenwechsel mit und ohne ausstehenden Entzug.
+Auf `098611043` trennt die Anleitung den abgewiesenen Kandidaten vom maßgeblichen Fehler des
+Schritts. Die [zweite Nachschau](../../../reviews/2026-12-30-slice-699-nachschau-d1-2.md)
+bestätigt die Unterscheidung zwischen erfolgreichem Rückgriff, Auslassen, gezähltem Versuch
+und endgültigem Scheitern. Die [Nachverifikation zu D-1](../../../reviews/2026-12-30-slice-699-nachverifikation-d1.md)
+bestätigt die Korrektur. Die [Nachvalidierung](../../../reviews/2026-12-30-slice-699-nachvalidierung-d1.md)
+schließt D-1. Die Anleitung erklärt, wann eine abgewiesene Vergabe den Prozess beendet
+und wann der Entzug trotzdem folgt.
+
+**Abgrenzung.** Z1a übernimmt
+[slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) in V8,
+die Eingaben der Activity bei Auslassung übernimmt
+[slice-780](../open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md).
+`REQUEST_ASSIGNMENT` mit einem späteren Entzug liegt bei
+[slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md) in S5.
+Für das unbestimmte Attribut gilt die Zuordnung in §6.
+
+### Prüfstände
+
+Auf `341e195b0` nach Übernahme von `c8ce827ac` blieben die neu erzeugten Portsignaturen
+unverändert. Beide JDKs meldeten je 361 bestandene Prozessfälle. `make integration-test` erbrachte
+die zuvor fehlenden Nachweise für Archiv und Keycloak. Auf `a1d66ca36` kamen die erzeugte
+[Matrix](../../../developer/spec-abdeckung.md) und die Stempel hinzu.
+
+Die Korrektur von V-1 bindet R14 an `PERS-CT-07` des Ports `audit-log`. Auf `d87bc172d`
+bestanden alle 637 Vertragsfälle. In der Integration bestanden acht Archiv-, 269 Persistenz-
+und zehn Keycloak-Fälle. `make gates` und `make stempel-check` endeten mit Exit 0.
+Die Prozessprüfung meldete je 4056 Formen auf JDK 21 und 25 ohne Befund. Die Matrix nennt
+4991 Fälle mit Kennung und 565 Festlegungen ohne Nachweis. Die Umzugsbilanz bestätigt die
+vollständige Übernahme der vier in §3 genannten Fälle.
+Auf `0e26db9ef` kamen die erzeugten Stempel und Messdateien hinzu. Die Nachverifikation
+bestätigt alle 58 Einheiten einschließlich der drei Integrationen und der beiden Generatoren.
+Start und Verdrahtung der Komposition blieben unverändert. Die Koordination prüft `make gates`
+auf `main` bei der Integration.
+
+**Abschlussläufe.** Die [Abschlussprüfungen](../../../reviews/2026-12-31-slice-699-abschluss.md)
+belegen die Laufkennungen, Prüfsummen, Zeiten und Messwerte je Scope und Dienst. Auf `legion7i16`
+standen bei 2000 % CPU und 33.362.550.784 Byte RAM nach 2 GiB Reserve 31.215.067.136 Byte für
+alle Buchungen zur Verfügung. Die CPU-Grenzen gelten je Scope und Dienst. Jeder Gradle-Scope
+hatte 300 % und 4 GiB. Mit Diensten und Beobachtung betrug die Buchung für Embedded 7,25 GiB,
+für Keycloak 7,75 GiB. Kein Fall wurde übersprungen.
+
+| Target | Commit | Exit | Fälle | Wartezeit ab erster Anfrage | Laufzeit | Gleichzeitig laufende Targets |
+|---|---|---|---|---|---|---|
+| `make e2e-embedded` | `098611043` | 0 | 476 | 876,060 s | 1968 s | `gates` von odata-recorder |
+| `make keycloak-e2e-embedded` | `098611043` | 0 | 14 + 1 | 0,256 s | 190 s | `gates` von odata-recorder, `schema-validate`, `schema-generate` |
+
+Die beiden Läufe dauern zusammen 2158 Sekunden ohne Wartezeit und überschreiten damit die
+Schwelle von 1200 Sekunden. Die [Welle](../wave-004-kern.md) wägt T3 nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) erneut ab.
+
+**Übergaben nach §4.** Die Koordination übergibt nach der Integration auf `main` den Prozesskern
+mit der Prozessfortsetzung an 567 für die Worker. Die Kompositionen bleiben bis zur gesonderten
+Übergabe nach 572 und 799 gesperrt. 791 übernimmt die Standwahl und die Prozessfälle nach 572
+und 799. 776 übernimmt den Prozesskern nach 567 und 791. 568 übernimmt nach 776 unter anderem
+`ObjectProcessRelationCommands.kt` mit der Ereignisfolge und den Fällen des Relationsbefehls.
+Für alle vier gelten die übrigen Voraussetzungen aus §4 des jeweiligen Plans, der Abgleich auf
+dem integrierten Stand und die ausdrückliche Übergabe der Pfade durch die Koordination.
+
+### Steering-Loop-Eintrag
+
+**Geschärfte Prüfregel für den Vertragsnachweis.** Bei einer vorgeschriebenen Vertragsstufe
+muss die Mutation im Primärbericht des benannten Ports genau den vorgesehenen Fall treffen.
+Für R14 ändert die zusätzliche Angabe von `omitted` bei `false` die bisherige Prüfsumme.
+Der Bericht des Testkits enthält genau einen Fehlschlag bei `audit-log/PERS-CT-07`.
+Der rote Testlauf sperrt die Zusammenfassung. Die grüne Fassung belegt denselben Fall im
+Vertragsbericht und in der PostgreSQL-Integration. Die Unterscheidung der Berichte folgt
+[ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md).
+
+**Register.** Für F-4, F-14 und F-19 gibt es einen gemeinsamen Beleg zur Vorschau am Warteziel.
+Der Eintrag zu den Nachrunden erfasst die Wiederkehr der Klasse. V-1 gehört zur bestehenden
+Klasse der Nachweise auf einem anderen Weg. Das Betriebsrisiko aus §6 bleibt offen.
+Die [Wellen-Closure](../wave-004-kern.md) prüft die drei Paarungen und die Auslöser von
+[ADR-0208](../../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md).
+
+- [Offene Position](../observations/BEO-ALL/offene-position-beendet-die-suche-vor-dem-entzug/evidence/slice-699.md)
+- [Urheber bei Abbruch](../observations/BEO-ALL/urheber-bei-abgebrochener-auswertung-verloren/evidence/slice-699.md)
+- [Vorschau am Warteziel](../observations/BEO-ALL/vorschau-legt-kuenftige-verzweigung-fest/evidence/slice-699.md)
+- [Fehlercode](../observations/BEO-ALL/auswahl-und-versuchszaehlung-teilen-den-fehlercode/evidence/slice-699.md)
+- [Weichen](../observations/BEO-ALL/lesungen-des-wegs-und-frueherer-befehle-vertauscht/evidence/slice-699.md)
+- [Anforderung im Durchstich](../observations/BEO-ALL/neuer-fall-ohne-tag/evidence/slice-699.md)
+- [Rollen bei der Versetzung](../observations/BEO-ALL/falltabelle-beschreibt-anderen-ablauf/evidence/slice-699.md)
+- [Ersetzung und fehlende Liste](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-699.md)
+- [Reichweite der Tags](../observations/BEO-ALL/tag-nennt-mehr-als-der-fall-prueft/evidence/slice-699.md)
+- [Anleitung](../observations/BEO-ALL/behauptung-ohne-bedingung-der-tragenden-stelle/evidence/slice-699.md)
+- [Länge der Hauptquellen](../observations/BEO-ALL/kotlin-zeile-ueber-120-zeichen/evidence/slice-699.md)
+- [Geänderte Dateien](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-699.md)
+- [Stellen im Plankopf](../observations/BEO-ALL/kopf-des-plans-hinter-diff-und-dod/evidence/slice-699.md)
+- [Nachrunden](../observations/BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder/evidence/slice-699.md)
+- [Nacharbeit im Audit](../observations/BEO-ALL/regulaeres-ende-trotz-ausgelassenem-befehl/evidence/slice-699.md)
+- [Vertragsstufe R14](../observations/BEO-ALL/dod-messung-auf-anderem-weg-erhoben/evidence/slice-699.md)
+- [Ausnahme am Fehlerweg](../observations/BEO-ALL/ausnahme-steht-nicht-an-der-allgemeinen-regel/evidence/slice-699.md)
+- [Laufdauer](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-699.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

@@ -92,11 +92,18 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-304](done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) §7
   belegt 2811 Sekunden.
   [slice-562](done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) §7
-  belegt 2163 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+  belegt 2163 Sekunden.
+  [slice-699](in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) §7
+  belegt 2158 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
 - Das Trigger-Audit zu [ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)
   prüft, ob nach `REVOKED_IN_DOUBT` eine Zuweisung von Hand wieder angelegt wurde. In diesem Fall ist zu prüfen,
   ob der Prozess zu oft ohne Grund entzieht
   ([Beobachtung](observations/BEO-ALL/entzug-im-zweifel-mit-manueller-wiedervergabe/observation.md)).
+- Das Trigger-Audit zu [ADR-0208](../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md)
+  prüft mehr als drei Auswahlen mit `REJECTED_FALLBACK` am selben Schritt einer Instanz, die Vergabe einer
+  ausgelassenen Rolle oder Beziehung von Hand nach `REJECTED_FALLBACK` mit `omitted` und die Verfügbarkeit
+  einer lesbaren Relationshistorie
+  ([Beobachtung](observations/BEO-ALL/regulaeres-ende-trotz-ausgelassenem-befehl/observation.md)).
 - Die Wellen-Closure prüft für den Steering Loop die jeweils dritten Belege zur
   [Länge der Sensorzelle](observations/BEO-ALL/sensorzelle-nach-merge-zu-lang/evidence/slice-787.md)
   und zur [Objektzuordnung](observations/BEO-ALL/schluessel-ohne-dimension-des-datenmodells/evidence/slice-787.md).
