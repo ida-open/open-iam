@@ -112,7 +112,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Größe:** etwa 6 Kotlin-Dateien und die Beispiele. **Gemeinsame Dateien:** `Basiskomposition.kt` und `soll.tsv` mit
 [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md), `Basiskomposition.kt` auch mit
-[slice-316](../next/slice-316-explizite-archivabschaltung-anbinden.md).
+[slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md).
 
 **Abgleich mit dem Stand vor dem Bau (2026-12-24, `4ce502cbe`):**
 

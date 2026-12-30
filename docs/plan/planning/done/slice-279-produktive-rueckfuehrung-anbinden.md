@@ -209,7 +209,7 @@ eingearbeitet.
 Tresoreintrags, wer zuerst baut, legt es an.
 [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md),
 [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und
-[slice-316](../next/slice-316-explizite-archivabschaltung-anbinden.md)
+[slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md)
 erzeugen DDL-Stände; wer später auf `main` geht, erzeugt
 sie neu.
 

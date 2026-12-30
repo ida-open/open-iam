@@ -229,7 +229,7 @@ Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach 
 **Berührungen:** [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert
 `DdlFixtureQuellen.kt` und die DDL-Stände und geht voraus. Dieser Slice darf vorher beginnen, erzeugt die Stände aber
 erst nach dem Merge von [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und nimmt
-dessen Lauftabelle auf. [slice-316](../next/slice-316-explizite-archivabschaltung-anbinden.md) ergänzt danach eine
+dessen Lauftabelle auf. [slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md) ergänzt danach eine
 Tabelle in `blf-engine.yaml` und erzeugt die Stände neu.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
@@ -329,7 +329,7 @@ bleibt der Eintrag mit `IN_USE`. Einen vorhandenen Bestand übernehmen `make mod
   [slice-610](../open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md),
   [slice-745](../done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md),
   [slice-279](../done/slice-279-produktive-rueckfuehrung-anbinden.md),
-  [slice-316](../next/slice-316-explizite-archivabschaltung-anbinden.md) und
+  [slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md) und
   [slice-606](../open/slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md).
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Die Belege im Register liegen vor. Die Prüfung
   der Wellen-Closure steht aus.
