@@ -187,6 +187,7 @@ def monitor(proc, unit, parts, previous, mode):
     run, stats = None, {}
     aborted = False
     interrupted_worker = None
+    continuation = 0
     started = time.monotonic()
     path = scope_of("self").parent / (unit + ".scope")
     while proc.poll() is None:
@@ -215,8 +216,21 @@ def monitor(proc, unit, parts, previous, mode):
                             raise RuntimeError("Fehlender zweiter Testprozess")
                         interrupted_worker = pid
                         print("Abbruchprobe: beende Fork", pid, "neben", other_pid, flush=True)
+                        before_abort = other.read_text().count("pass\t")
+                        killed_at = time.monotonic()
                         os.kill(pid, signal.SIGTERM)
                         aborted = True
+            if mode == "abort" and aborted:
+                if time.monotonic() - killed_at > 90:
+                    raise RuntimeError("Kein Fortschritt nach Abbruch des ersten Forks")
+                if not Path(f"/proc/{interrupted_worker}").exists() and other.exists():
+                    completed = other.read_text().count("pass\t")
+                    if completed > before_abort:
+                        if scope_of(other_pid) != path:
+                            raise RuntimeError("Fremder zweiter Testprozess")
+                        print("Zweiter Fork arbeitet weiter:", before_abort, "auf", completed, flush=True)
+                        continuation = completed - before_abort
+                        stop(proc)
         try:
             proc.wait(timeout=2)
         except sp.TimeoutExpired:
@@ -226,11 +240,12 @@ def monitor(proc, unit, parts, previous, mode):
     if not run or "build" not in stats:
         raise RuntimeError("Lauf oder Scope nicht beobachtet")
     if mode == "abort":
-        if not aborted or proc.returncode in (0, 124) or metadata().get("exit") == "0":
+        if not continuation or proc.returncode in (0, 124) or metadata().get("exit") == "0":
             raise RuntimeError("Fehlgeschlagene Abbruchprobe")
     elif proc.returncode or metadata().get("exit") != "0":
         raise RuntimeError("Embedded-Lauf fehlgeschlagen")
-    return dict(run=run, metadata=metadata(), elapsed=elapsed, metrics=stats, interrupted=interrupted_worker)
+    return dict(run=run, metadata=metadata(), elapsed=elapsed, metrics=stats,
+                interrupted=interrupted_worker, continuation=continuation)
 
 
 def run(mode, closure):
