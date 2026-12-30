@@ -186,6 +186,19 @@ mehrerer Zuweisungen. R9 belegt keinen Wechsel von Hand oder per Anfrage angeleg
 Die Ausnahmen aus §1 gelten auch für die Satztabelle.
 
 **Größe:** drei Liefer-Punkte. Keine neue Tabelle oder Spalte.
+**Bauabgleich bei `2b630e52b`.** Gegenüber dem Startabgleich gibt es unter `blf/`, `referenzanwendung/`
+und `spec/` kein Delta. Die Übergaben von slice-617, slice-641, slice-648, slice-650, slice-651, slice-696 und
+slice-434 passen zu den Grenzen aus §1 und „Benannt statt gebaut“ in §3. Die drei Lieferpunkte betreffen die
+Schrittwahl, die gespeicherte Fortsetzung und deren Nachweis. Die Matrix unten bindet ihre Fälle an
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) und
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und h).
+
+| Weitere Stelle | Änderung | Grund |
+|---|---|---|
+| `ProcessRejection.kt`, `ProcessVersionHistory.kt`, `StepSourceFailure` in `ProcessStepSource.kt`, `StepFailure.kt` | ergänzen | Wege zu Entzügen, gelesene Positionen, Abweisung von O neben dem Fehler von N |
+| `ProcessRejectionTest.kt`, `OriginalStateFixture.kt`, `ProcessPreviousRelationTest.kt` | ergänzen | R1 bis R16 und Z1 bis Z8, gesperrte bisherige Beziehung |
+| `ProcessRejectionIntegrationTest.kt`, Durchstiche zur Prozessfortsetzung | ergänzen | R11, R12 und R15 nach der Stufentrennung unten |
+
 
 **Zustandsraum:** Befehlsart (acht) × Kandidat (N gewählt, O gewählt, beide gleich) × Ausgang von N (wirkt, abgewiesen,
 nicht auswertbar, eigener Vorteil, Ausfall, nicht eingerichtet, Versionskonflikt) × Ausgang von O (wirkt, abgewiesen,
