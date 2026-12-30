@@ -20,7 +20,9 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
 In Arbeit sind
-[slice-312](slice-312-produktive-prozessausdruecke-anbinden.md) und
+[slice-312](slice-312-produktive-prozessausdruecke-anbinden.md),
+[slice-316](slice-316-explizite-archivabschaltung-anbinden.md),
+[slice-648](slice-648-entzug-im-zweifel.md) und
 [slice-789](slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) in wave-004-kern.
 
 
