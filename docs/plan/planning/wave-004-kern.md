@@ -130,8 +130,8 @@ vergessen wird.
 | [slice-776](open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) | Driving Ports im Kontext einer Activity sperren | SPEC-401, SPEC-082 |
 | [slice-784](done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) | Fäden, Abschalten und Mandantensperre im Prozess-Worker | SPEC-454, SPEC-1010, SPEC-428, SPEC-301 |
 | [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md) | Registrierte Prozess-Activities ausführen | SPEC-401, SPEC-454, SPEC-462 |
-| [slice-303](in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) | Entscheidungswirkungen an der Laufzeit | SPEC-456, SPEC-461, SPEC-462 |
-| [slice-789](next/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) | Stände der Vorschau und des Modells im Audit nennen | SPEC-123, SPEC-386, SPEC-388 |
+| [slice-303](done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) | Entscheidungswirkungen an der Laufzeit | SPEC-456, SPEC-461, SPEC-462 |
+| [slice-789](in-progress/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) | Stände der Vorschau und des Modells im Audit nennen | SPEC-123, SPEC-386, SPEC-388 |
 | [slice-641](done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | Offene Positionen auf der Ereignisgrundlage behandeln | SPEC-401 |
 | [slice-787](done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) | Pseudonymisierte Werte auf der Ereignisgrundlage | SPEC-401, SPEC-238, SPEC-242, SPEC-457 |
 | [slice-636](in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
@@ -155,7 +155,7 @@ vergessen wird.
 | [slice-771](done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) | Herkunft der Modultabellen im Installationsstand nachweisen | SPEC-256, SPEC-428 |
 | [slice-772](done/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) | `ModuleUseStore` mit Vertragsfall und PostgreSQL-Adapter bauen | SPEC-441 und PERS-CT-30 |
 | [slice-316](open/slice-316-explizite-archivabschaltung-anbinden.md) | Explizite Archivabschaltung und Wiederanschluss | SPEC-352, SPEC-411, SPEC-428 |
-| [slice-312](open/slice-312-produktive-prozessausdruecke-anbinden.md) | Produktive Prozessausdrücke | SPEC-457, SPEC-460, SPEC-462 |
+| [slice-312](in-progress/slice-312-produktive-prozessausdruecke-anbinden.md) | Produktive Prozessausdrücke | SPEC-457, SPEC-460, SPEC-462 |
 | [slice-648](open/slice-648-entzug-im-zweifel.md) | Entzug im Zweifel ausführen | SPEC-401, SPEC-123 |
 | [slice-790](open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md) | Entzug im Zweifel neben einem unbestimmten Attribut ausführen | SPEC-401, SPEC-124, SPEC-462 |
 | [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) | Prozess nach einem Scheitern am geänderten Stand weiterlaufen lassen | SPEC-401, SPEC-123, SPEC-124 |
@@ -284,7 +284,7 @@ vergessen wird.
 ### Anschlussbedingungen aus der Roadmap
 
 - Für `CO-008` R-19 liefern [Slice 302](done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
-  [Slice 303](in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) die produktiven Regelwirkungen.
+  [Slice 303](done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) die produktiven Regelwirkungen.
   302 und 303 tragen die regulären Schreib- und Prozesswirkungen samt ihrem Ladeaudit; die Validierungen am Befehl eines
   Prozesses trägt [slice-696](done/slice-696-validierungen-am-prozessbefehl-auswerten.md).
   [Slice 304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet den Port mit allen vier Operationen
@@ -307,7 +307,8 @@ vergessen wird.
   am produktiven Prozessport und Nachrichteneingang.
 - [Slice 311](done/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) trägt den Ladeaudit
   aus R-20 für Prozessschritt und Aktivierungsarbeit.
-- [Slice 312](open/slice-312-produktive-prozessausdruecke-anbinden.md) vervollständigt den Prozesskontext für R-19
+- [Slice 312](in-progress/slice-312-produktive-prozessausdruecke-anbinden.md) vervollständigt den Prozesskontext
+  für R-19
   um Relationen und frühere Regelergebnisse als Werte.
 - [Slice 313](done/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md) trägt die Prüfung bei
   der Paketzulassung nach [ADR-0098](../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md).
@@ -730,7 +731,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Vergleich), dieser auch nach slice-302 und slice-696. slice-615 und slice-633 →
     [slice-635](done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-296, slice-775 und
     slice-434 → slice-303;
-    slice-434 → [slice-789](next/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md);
+    slice-434 → [slice-789](in-progress/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md);
     beide warten nicht aufeinander, slice-615 und slice-635 sind keine Vorgänger. Für slice-303 und slice-787
     gilt die Aufteilung in §§3 und 4 beider Pläne. Der später integrierende Slice belegt R3/O6 auf dem gemeinsamen
     Stand vor der Übernahme in `main`. slice-704 und slice-635 dürfen nach

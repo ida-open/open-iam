@@ -213,8 +213,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
-**Berührung:** [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
-[slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md),
+**Berührung:** [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
+[slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md),
 [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
 [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md),
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
@@ -223,7 +223,7 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
 [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),
 [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) und
-[slice-789](../next/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md)
+[slice-789](../in-progress/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md)
 ändern dieselben Auswertungsdateien,
 [slice-762](../done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) und ebenfalls slice-789
 `ModelRightsChangeGuard.kt`, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md),

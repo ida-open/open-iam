@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Vorteile geprüft hat, auch wenn es die Änderung abweist.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-303-plan-review.md), F-2): aus
-[slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+[slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 Dafür ändern sich zwei Port-Verträge.
 
 **Ist:** Vorschau und Wächter geben die ausgewerteten Stände nicht zurück. Objektbefehle leiten das Modell aus Code
@@ -52,7 +52,7 @@ Person selbst ([Planreview](../../../reviews/2026-12-25-slice-789-plan-review.md
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine `EVALUATE_RULE` der Instanz in `evaluations` —
-  [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+  [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 - Keine Funktionstrennungsregeln in `evaluations` —
   [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md).
 - Kein Eintrag bei `ASSIGN_ROLE`: Dort entscheidet kein Modell (`SPEC-309` Nr. 3 h)).
@@ -137,7 +137,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-123` a): Bestimmung vor dem Schreiben, einmal je Änderung und Attribut | V1, V2 |
 | ebenda: Modell der Prüfung auf eigene Vorteile, einmal je Änderung | V1, V5, V6 |
 | ebenda: „in wie vielen Prüfungen“ | Ausnahme: [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) (V4) |
-| ebenda: `EVALUATE_RULE`; Funktionstrennungsregeln | Ausnahme: [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md); [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) |
+| ebenda: `EVALUATE_RULE`; Funktionstrennungsregeln | Ausnahme: [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md); [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) |
 | `SPEC-123` c): abgewiesene Änderung | V3, V5, V6 |
 | `SPEC-388` Nr. 1 a): `evaluations` an `Allow` und `Reject`; Übernahme; leere Liste zulässig | V1, V3; V5, V6; V7 |
 | ebenda: unbekannte Antwort abgewiesen | Ausnahme: die Menge der Antworten ist im Bau geschlossen |
@@ -157,7 +157,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [Planreview](../../../reviews/2026-12-25-slice-789-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-434.
 
-**Berührung:** [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
+**Berührung:** [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
 ist kein Vorgänger. Wer
 als Zweiter auf `main` geht, führt in `AssignmentGate.kt` die Einträge des Kontexts und des Wächters zusammen, geordnet
 nach `SPEC-123`.
