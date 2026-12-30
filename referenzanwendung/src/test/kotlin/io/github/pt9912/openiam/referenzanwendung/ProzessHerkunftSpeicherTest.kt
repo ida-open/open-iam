@@ -1,8 +1,12 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.AuthorizationStep
+import io.github.pt9912.openiam.blf.api.Caller
+import io.github.pt9912.openiam.blf.api.MutationAuthorizationStep
+import io.github.pt9912.openiam.blf.api.MutationCaller
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.ConfirmedFrom
-import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
 import io.github.pt9912.openiam.blf.api.CandidateStepInputsWithCauses
 import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
@@ -106,6 +110,7 @@ class ProzessHerkunftSpeicherTest {
             val execution = ProcessExecutionRef(expected.tenantId, expected.instanceId, expected.correlation)
             assertEquals(ProcessNext.CONTINUE, composition.advance(execution))
             composition.advance(execution)
+            assertEquals(1, composition.spur.audits.size, "O=$original, N zuerst=$newFirst")
             val audit = composition.spur.audits.single().value
             if (original) {
                 assertEquals("CAUSES_MISSING", audit.reasonCode)
@@ -255,8 +260,18 @@ private class HerkunftsKomposition(private val wechsel: Boolean = false, private
             state = { LifecycleState.READY },
         )
     }
+    private val writers = object : AuthorizationStep by authorization, MutationAuthorizationStep {
+        override fun beginMutation(tx: Transaction, context: SecurityContext): Caller =
+            authorization.resolve(tx, context, LockMode.SHARED)
+
+        override fun completeMutation(tx: Transaction, context: SecurityContext, caller: Caller) =
+            MutationCaller(caller, ActorRecord(context.issuer, context.principalId,
+                context.identityId?.let(UUID::fromString)))
+    }
+
     private val objectPort = ObjectComponent(
-        unit, objects, events, authorization, audit, catalog, listOf(IdentityLifecycleRecorder(records, clock)),
+        unit, objects, events, if (wechsel) writers else authorization, audit, catalog,
+        listOf(IdentityLifecycleRecorder(records, clock)),
         clock, ledger = ledger, counters = counters, relations = relations,
         standCauses = standCauses, validations = ObjectValidations(RuleStands(catalog, declarations)),
     )
@@ -292,16 +307,9 @@ private class HerkunftsKomposition(private val wechsel: Boolean = false, private
         unit.execute(scope) { tx ->
             standCauses.unite(tx, tenant, stand, CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true))
         }
-        unit.execute(scope) { tx ->
-            val before = checkNotNull(objects.find(tx, tenant, "identity", soll.subject, true))
-            val values = mapOf(attribute to TypedValue.Text("vertrieb"))
-            val next = before.copy(version = before.version + 1, properties = before.properties + values)
-            val writer = ActorRecord(Freigabe.ISSUER, "W", if (original) soll.subject else null)
-            val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(writer))
-            check(objects.update(tx, tenant, next, before.version, emptyMap(), values, mapOf(attribute to causes)))
-            objects.record(tx, tenant, "identity", soll.subject, next.version,
-                ObjectVersionProvenance(causes, changedAttributeIds = setOf(attribute)))
-        }
+        val writer = context().copy(principalId = "W", identityId = if (original) soll.subject.toString() else null)
+        objectPort.update(writer, ObjectUpdate("wechsel", "identity", soll.subject, soll.version,
+            mapOf(attribute to TypedValue.Text("vertrieb"))))
         unit.execute(scope) { tx ->
             val current = checkNotNull(objects.find(tx, tenant, "identity", soll.subject, true))
             val expected = standCauses.lockForConfirm(tx, tenant, listOf(stand)).getValue(stand)
