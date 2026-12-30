@@ -39,7 +39,8 @@ die der Konstruktor der Basiskomposition nach `requirePseudonymizationStart` und
 Verbindungsvorrats aufruft. Die Deskriptoren beider Konstruktorformen führen die Schlüsselkonfiguration der
 Ablage und das Richtlinienobjekt.
 Die Sollform hält die Übergabe der möglichen Felder und offenen Positionen an die Eintragsbildung und die
-Anlage der Folgeinstanz im Fehlerabschluss fest.
+Anlage der Folgeinstanz im Fehlerabschluss fest. Bei einem `result` hält `OriginalStateRecording.inputs`
+den Abruf der Regelresultate am fälligen Befehl über `OpenRoutes.getResults` und `Map.get` fest.
 
 Einträge der Ereignisgrundlage (`originalState`) bildet allein der Commit des Befehlsschritts aus den Kandidaten seiner
 Standwahl; der zweite Konstruktionsort ist das Lesen der Spalte. Die Ortsregeln halten beide, die Kopie eines Eintrags
