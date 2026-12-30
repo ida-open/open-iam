@@ -78,13 +78,15 @@ Versuch. Die Abnahme braucht einen neuen Vergleich am selben unveränderten Stan
 |---|---|---|
 | Unterverzeichnis 0241 in `docs/plan/adr/belege/` | neu | A, C. Budget-Runner mit Profilen und Reservierung aus `docs/plan/adr/belege/0239/budget.py`, Start- und Fehlerproben, Vergleich und Messbericht |
 | `tools/repo/durchstich.sh` | Änderung | A, C. Eine Laufkennung, Einrichtung und geprüfter Abbau der Umgebungen vor Erfolg |
+| `tools/repo/durchstich-schema.sh` und `DerivedSchemaProbe.kt` | Änderung | A. Generatorcontainer dem Embedded-Lauf zuordnen und ihren Bedarf in die Reservierung aufnehmen |
 | `tools/repo/gradle.sh` | bei Bedarf | A. Daten der Gruppen an den bestehenden Embedded-Task reichen |
 | `referenzanwendung/build.gradle.kts` | Änderung | A, B, C. Testauswahl, Forks, Abgleich und gemeinsamer JUnit-Bericht |
 | `tools/repo/architecture-referenzanwendung.gradle.kts` und `tools/repo/architecture/beispiele/baum/referenzanwendung/build.gradle.kts` | Änderung | Sollform und Gegenbeispiel B41 synchron halten, allein die Testkante bleibt verschieden |
 | `referenzanwendung/src/durchstich/` | neu | A, B. Launcher-Listener mit Registrierung und Hilfen für Gruppenzuordnung, Prozessumgebung und Prüfung der Fälle |
+| `EmbeddedResultCheck.kt` und `EmbeddedResultCheckTest.kt` im Quellsatz test der Referenzanwendung | neu | B, C. Abgleich der Ereignisse mit Auswahl und Berichten, eigene Gegenfälle für beide Betriebsarten |
 | `ArchivePostgresFixture.kt` und `ReferenzStartarchiv.kt` im selben Quellsatz | Änderung | A. Archiv, eigenständige Archivdienste und Verzeichnisse je Fork |
 | Weitere Hilfen für die Ausführung unter `referenzanwendung/` | bei Bedarf neu | B, C. Soll vor der Verteilung erheben und mit den Ergebnissen abgleichen |
-| `harness/README.md`, `harness/sensors/durchstich.md`, `docs/developer/bauen-und-testen.md` | Änderung | A bis C. Bedienung und Grenzen des Targets |
+| `harness/README.md`, `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `docs/developer/bauen-und-testen.md` | Änderung | A bis C. Bedienung und Grenzen des Targets |
 
 Der Budget-Runner ruft das bestehende Target auf. Der Make-Aufruf und die Skripte unter `tools/repo/` brauchen
 dafür kein Python. Kein neuer Eintrag in der Laufliste, keine feste Klassenliste und kein zweiter Test-Task.
