@@ -21,8 +21,9 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
 In Arbeit sind
 [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
-[slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) und
-[slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) in wave-004-kern.
+[slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
+[slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) und
+[slice-799](slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md) in wave-004-kern.
 
 
 
