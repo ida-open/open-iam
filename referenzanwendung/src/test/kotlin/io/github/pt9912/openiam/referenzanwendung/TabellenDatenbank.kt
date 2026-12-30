@@ -493,6 +493,8 @@ internal class SqlLauf(
         sql == "SELECT setting FROM pg_settings WHERE name = 'statement_timeout'" ->
             Ergebnis(state, columns = listOf("setting" to "int8"), rows = listOf(listOf(0L)))
         sql == "SELECT set_config('statement_timeout', ?, true)" -> Ergebnis(state)
+        sql == "SELECT pg_try_advisory_lock_shared(?)" || sql == "SELECT pg_try_advisory_xact_lock_shared(?)" ->
+            Ergebnis(state, columns = listOf("locked" to "bool"), rows = listOf(listOf(true)))
         sql == "SELECT pg_advisory_unlock_shared(?)" ->
             Ergebnis(state, columns = listOf("pg_advisory_unlock_shared" to "bool"), rows = listOf(listOf(true)))
         else -> null

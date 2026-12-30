@@ -78,10 +78,10 @@ internal class ModulstartDatenbank {
     }
 
     private fun query(sql: String, parameter: Any?, pending: Set<String>): ResultSet = when {
-        sql == "SELECT pg_try_advisory_lock_shared(?)" -> result("bound", "true")
+        sql == "SELECT pg_try_advisory_lock_shared(?)" -> result("bound", "1")
         sql == "SELECT pg_try_advisory_xact_lock_shared(?)" -> {
             protections++
-            result("protected", "true")
+            result("protected", "1")
         }
         sql == "SELECT sequence, audit_id, event_hash, installation_id, root_hash " +
             "FROM blf_installation_audit_head WHERE singleton = TRUE" -> row(null)
