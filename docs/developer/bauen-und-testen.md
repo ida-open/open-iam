@@ -63,6 +63,27 @@ Wartezeit ab der ersten Startanfrage separat erfassen. Bei Wiederholungen dersel
 Siehe [ADR-0239](../../docs/plan/adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) und
 [ADR-0240](../../docs/plan/adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
 
+### Embedded mit zwei Testprozessen
+
+Der [lokale Runner](../plan/adr/belege/0241/embedded.py) ruft `make e2e-embedded` im Arbeitsbaum auf.
+Er benötigt Linux mit cgroup v2, einen systemd-Benutzerdienst, Python 3, GNU timeout und Docker Compose.
+Den Runner von der Wurzel des Arbeitsbaums aus unter einem eigenen Speicher- und CPU-Limit starten.
+
+```bash
+systemd-run --user --scope -p MemoryMax=256M -p CPUQuota=100% \
+  timeout -k 60s 6000 python3 -IB docs/plan/adr/belege/0241/embedded.py auto --closure
+```
+
+Für einen Vorlauf entfällt `--closure`. Vor der ersten parallelen Nutzung am Rechner mit `qualify` anstelle
+von `auto --closure` und 18000 Sekunden Zeitgrenze den Abbruch, die beiden Gruppen und die serielle Kontrolle
+am selben sauberen Stand prüfen. Die Messdaten liegen unter `build/embedded-profile/`. Nach einer Freigabe
+wählt `auto` die Gruppen nach verfügbarem RAM. Bei Platz für nur eine Gruppe, fehlendem Nachweis oder im
+Modus `serial` laufen alle Klassen in einem Prozess. Die erste Gruppe verwendet den Projektnamen des
+Laufnachweises, die zweite erhält den Zusatz `-g2`. Der direkte Aufruf von `make e2e-embedded` ohne Runner
+arbeitet seriell. Die Messung unter `make durchstich-abdeckung` bleibt ein serieller Lauf.
+Die Freigabe betrifft nur Gruppen innerhalb eines Targets. Für überlappende Aufrufe verschiedener Slices
+gilt weiterhin der Nachweis für das Paar der benutzten Profile.
+
 ## Targets
 
 | Target | Wirkung | Netz |
@@ -81,7 +102,7 @@ Siehe [ADR-0239](../../docs/plan/adr/0239-parallele-e2e-laeufe-nach-rechnerbudge
 | `make build-checksums` | ergänzt die Prüfsummen nach geänderten Abhängigkeiten | ja |
 | `make compose-pin-check` | prüft, dass jedes Image der versionierten Compose-Dateien per Digest gepinnt ist; Teil von `make gates` | nein |
 | `make integration-test` | fährt nach `make test` und `make contract-test` die Integrations- und Generator-Einheiten der Adapter gegen ihre Testumgebung aus `src/integration/compose.yaml`, übernimmt gestempelte; `make integration-test-<Projekt>` je Adapter; kein Gate ([Sensor](../../harness/sensors/integration-test.md)) | beim ersten Lauf |
-| `make e2e-embedded` | fährt die E2E der Referenzanwendung gegen PostgreSQL und separate TLS-Ablage aus Docker Compose, ohne die Fälle mit Keycloak; kein Gate ([Sensor](../../harness/sensors/durchstich.md)) | beim ersten Lauf |
+| `make e2e-embedded` | fährt die E2E in einer oder zwei isolierten Gruppen der Referenzanwendung gegen PostgreSQL und separate TLS-Ablage aus Docker Compose, ohne die Fälle mit Keycloak; kein Gate ([Sensor](../../harness/sensors/durchstich.md)) | beim ersten Lauf |
 | `make keycloak-e2e-embedded` | fährt die E2E gegen PostgreSQL und Keycloak aus Docker Compose in zwei Läufen: die Provisionierung (Tag `keycloak`), dann den ganzen Weg (Tag `ganzer-weg`); kein Gate | beim ersten Lauf |
 | `make durchstich-abdeckung` | fährt nach `make test` die Integrationseinheiten und E2E-Targets mit dem Agent von JaCoCo und berichtet je Modul Zeilen und Zweige dieser Läufe allein und vereinigt mit `make test`, ohne Schwelle; kein Gate ([Sensor](../../harness/sensors/durchstich-abdeckung.md)) | beim ersten Lauf |
 | `make spec-abdeckung` | fährt `make test` und schreibt die [Matrix](spec-abdeckung.md) samt Integrationsnachweisen je geprüfter Einheit und die Fallliste. [Sensor](../../harness/sensors/spec-abdeckung.md) | nein |
@@ -473,7 +494,7 @@ Start- und Stoppsignal. Der bisherige Einstieg
 `LifecycleScenarios.run` führt die Basisszenarien aus. `make contract-test` erfasst den vollständigen Katalog.
 
 Die Referenzanwendung (`referenzanwendung/`, kein Artefakt) trägt die E2E im Quellsatz `src/durchstich/kotlin`.
-`make e2e-embedded` startet PostgreSQL aus `referenzanwendung/compose.yaml` unter einem Projektnamen je Lauf, mit einem
+`make e2e-embedded` startet PostgreSQL aus `referenzanwendung/compose.yaml` je Gruppe separat, mit einem
 vom Host vergebenen Port an `127.0.0.1`, fährt die Fälle ohne die Tags `keycloak` und `ganzer-weg` und entfernt die
 Umgebung danach. Das Image holt Docker beim ersten Lauf, den JDBC-Treiber `make build-fetch`; danach laufen die E2E
 ohne Netz. `make test` übersetzt sie,

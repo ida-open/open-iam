@@ -1,0 +1,334 @@
+"""Lokaler Start von make e2e-embedded unter dem gemeinsamen Rechnerbudget."""
+import argparse
+import fcntl
+import json
+import os
+import re
+import signal
+import subprocess as sp
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "0239"))
+from budget import EMBEDDED, GIB, admit, capacity, demand, owner, read_slot, reserve
+
+CONTROL = (100, GIB // 4)
+ONE = [(300, 4 * GIB), *EMBEDDED[1:], (100, GIB), CONTROL]
+TWO = [(600, 8 * GIB), *EMBEDDED[1:], *EMBEDDED[1:], (100, GIB), (100, GIB), CONTROL]
+ROOT = Path(__file__).resolve().parents[5]
+STATE = Path(os.environ["XDG_RUNTIME_DIR"]) / "adr239-host"
+REPORT = ROOT / "build/e2e/embedded/durchstichTest"
+PROFILE = STATE / "embedded.proof"
+
+
+def call(*args):
+    return sp.check_output(args, timeout=30, text=True, cwd=ROOT).strip()
+
+
+def select(held, total, available, parallel, trial, waiting):
+    budget = (0, total - 2 * GIB)
+    free = available - 2 * GIB
+    minimum = TWO if trial else ONE
+    if budget[1] < demand(minimum)[1]:
+        raise RuntimeError(f"RAM-Fehlbedarf {demand(minimum)[1] - budget[1]} Bytes")
+    if waiting:
+        return None
+    if parallel and admit(held, TWO, budget, free):
+        return TWO
+    if not trial and admit(held, ONE, budget, free):
+        return ONE
+    return None
+
+
+def profile(cpu, ram):
+    return json.loads(json.dumps(dict(cpu=cpu, ram=ram, parts=TWO,
+        boot=owner(os.getpid())[2], runner=call("git", "rev-parse", "HEAD:tools/repo/durchstich.sh"),
+        compose=[call("git", "rev-parse", f"HEAD:referenzanwendung/{file}")
+                 for file in ("compose.yaml", "compose-archive.yaml")])))
+
+
+def book(name, mode, closure):
+    trial = mode in ("trial", "abort")
+    queue = STATE / (name + ".waiting")
+    identity = owner(os.getpid())
+    started = time.monotonic()
+    try:
+        while True:
+            with (STATE / "lock").open("a") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                if closure and not queue.exists():
+                    queue.write_text(json.dumps(identity))
+                pending = False
+                for entry in STATE.glob("*.waiting"):
+                    who = json.loads(entry.read_text())
+                    try:
+                        active = owner(who[0]) == who
+                    except (FileNotFoundError, ValueError):
+                        active = False
+                    if not active:
+                        entry.unlink()
+                    elif entry != queue:
+                        pending = True
+                # Weitere E2E-Profile benötigen einen eigenen Paarbeleg.
+                busy = any(not p.name.startswith(("check-", "impl-")) for p in STATE.glob("*.json"))
+                held = [read_slot(path) for path in STATE.glob("*.json")]
+                cpu, ram, available = capacity()
+                approved = PROFILE.exists() and json.loads(PROFILE.read_text()) == profile(cpu, ram)
+                parallel = trial or (mode == "auto" and approved)
+                parts = select(held, ram, available, parallel, trial, busy or (pending and not closure))
+                if parts:
+                    with (STATE / (name + ".json")).open("x") as stream:
+                        json.dump(dict(owner=identity, limits=demand(parts)), stream)
+                    reason = ("Versuch" if trial else "Freigabe" if parts == TWO else
+                              "Kontrolle" if mode == "serial" else "RAM" if approved else "keine Freigabe")
+                    print("Profil", reason, parts, "Wartezeit_s", round(time.monotonic() - started, 3),
+                          "RAM", ram, "verfügbar", available, "belegt", held, flush=True)
+                    return parts
+            time.sleep(3)
+    finally:
+        with (STATE / "lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            queue.unlink(missing_ok=True)
+
+
+def metadata():
+    try:
+        return dict(line.split("\t", 1) for line in (REPORT / "lauf.tsv").read_text().splitlines() if "\t" in line)
+    except FileNotFoundError:
+        return {}
+
+
+def scope_of(pid):
+    relative = Path(f"/proc/{pid}/cgroup").read_text().strip().split("::")[1].lstrip("/")
+    return Path("/sys/fs/cgroup") / relative
+
+
+def sample(path, limits):
+    cpu, ram = limits
+    quota, period = map(int, (path / "cpu.max").read_text().split())
+    if int((path / "memory.max").read_text()) != ram or quota * 100 != cpu * period:
+        raise RuntimeError(f"Abweichendes Limit für {path}")
+    stat = dict(line.split() for line in (path / "cpu.stat").read_text().splitlines())
+    events = dict(line.split() for line in (path / "memory.events").read_text().splitlines())
+    if int(events["oom_kill"]):
+        raise RuntimeError(f"Speicherabbruch in {path}")
+    return dict(peak=int((path / "memory.peak").read_text()), cpu_us=int(stat["usage_usec"]),
+                throttle_us=int(stat["throttled_usec"]))
+
+
+def resources(run):
+    if call("docker", "ps", "-aq", "--filter", "label=openiam.embedded=" + run):
+        return {"schema-generator"}
+    result = set()
+    for kind in ("container", "network", "volume"):
+        rows = call("docker", kind, "ls", *(["-a"] if kind == "container" else []),
+                    "--filter", "label=com.docker.compose.project",
+                    "--format", '{{.Label "com.docker.compose.project"}}' if kind == "container" else "{{.Name}}")
+        for row in rows.splitlines():
+            project = row.split("_", 1)[0]
+            if re.fullmatch(re.escape(run) + r"(?:-g2)?(?:-iam-[0-9a-f]{8})?", project):
+                result.add(project)
+    return result
+
+
+def inspect_services(run, groups, stats):
+    ids = call("docker", "ps", "-q", "--filter", "name=^/" + run + "-").split()
+    if not ids:
+        return
+    try:
+        rows = json.loads(call("docker", "inspect", *ids))
+    except sp.CalledProcessError:
+        if set(ids) <= set(call("docker", "ps", "-q").split()):
+            raise
+        return
+    allocations = [list(EMBEDDED[1:]) for _ in range(groups)]
+    current = [set() for _ in range(groups)]
+    for row in rows:
+        project = row["Config"]["Labels"]["com.docker.compose.project"]
+        group = int(project.startswith(run + "-g2"))
+        host = row["HostConfig"]
+        limits = (host["NanoCpus"] // 10_000_000, host["Memory"])
+        allocations[group].remove(limits)
+        if row["State"]["OOMKilled"]:
+            raise RuntimeError("Speicherabbruch " + row["Name"])
+        try:
+            stats[row["Name"]] = sample(scope_of(row["State"]["Pid"]), limits)
+        except FileNotFoundError:
+            continue
+        net = row["NetworkSettings"]
+        current[group].update(("file", m["Source"]) for m in row["Mounts"] if m["RW"] and m["Source"])
+        current[group].update(("net", n["NetworkID"]) for n in net["Networks"].values() if n["NetworkID"])
+        current[group].update(("port", b["HostPort"]) for items in net["Ports"].values() for b in items or [])
+    if groups == 2 and current[0] & current[1]:
+        raise RuntimeError("Gemeinsam genutzte Testressource")
+
+
+def stop(proc):
+    if proc.poll() is None:
+        os.killpg(proc.pid, signal.SIGTERM)
+        proc.wait(timeout=45)
+
+
+def monitor(proc, unit, parts, previous, mode):
+    run, stats = None, {}
+    aborted = False
+    started = time.monotonic()
+    path = scope_of("self").parent / (unit + ".scope")
+    while proc.poll() is None:
+        try:
+            stats["build"] = sample(path, parts[0])
+        except FileNotFoundError:
+            pass
+        current = metadata().get("runId")
+        if current and current != previous and re.fullmatch(r"openiam-durchstich-\d+-\d+", current):
+            if run and run != current:
+                raise RuntimeError("Geänderte Laufkennung")
+            run = current
+            inspect_services(run, 2 if parts == TWO else 1, stats)
+            if mode == "abort" and not aborted:
+                work = STATE / (unit + ".used") / "work"
+                if work.exists() and work.read_text().strip():
+                    group = Path(work.read_text().strip()) / "1"
+                    journal = group / "events"
+                    other = group.parent / "2" / "events"
+                    if all(p.exists() and "start\t" in p.read_text() for p in (journal, other)):
+                        pid = int((group / "pid").read_text())
+                        if scope_of(pid) != path:
+                            raise RuntimeError("Testprozess außerhalb des eigenen Scopes")
+                        os.kill(pid, signal.SIGTERM)
+                        aborted = True
+        try:
+            proc.wait(timeout=2)
+        except sp.TimeoutExpired:
+            pass
+    elapsed = time.monotonic() - started
+    print("Laufzeit_s", round(elapsed, 2), "Exit", proc.returncode, "Messung", stats, flush=True)
+    if not run or "build" not in stats:
+        raise RuntimeError("Lauf oder Scope nicht beobachtet")
+    if mode == "abort":
+        if not aborted or proc.returncode == 0 or metadata().get("exit") == "0":
+            raise RuntimeError("Fehlgeschlagene Abbruchprobe")
+    elif proc.returncode or metadata().get("exit") != "0":
+        raise RuntimeError("Embedded-Lauf fehlgeschlagen")
+    return dict(run=run, metadata=metadata(), elapsed=elapsed, metrics=stats)
+
+
+def run(mode, closure):
+    name = f"embedded-{os.getpid()}-{time.monotonic_ns()}"
+    previous = metadata().get("runId")
+    grant = STATE / (name + ".grant")
+    used = STATE / (name + ".used")
+    parts = book(name, mode, closure)
+    proc = None
+    try:
+        env = os.environ.copy()
+        env.pop("OPENIAM_EMBEDDED_SLOT", None)
+        if parts == TWO:
+            grant.write_text(str(ROOT))
+            env["OPENIAM_EMBEDDED_SLOT"] = name
+        cpu, ram = parts[0]
+        proc = sp.Popen(["systemd-run", "--user", "--scope", "-q", "--unit=" + name + ".scope",
+                         "-p", f"CPUQuota={cpu}%", "-p", f"MemoryMax={ram}", "-p", "MemorySwapMax=0",
+                         "timeout", "-k", "30s", "5400", "make", "e2e-embedded"],
+                        cwd=ROOT, env=env, start_new_session=True)
+        result = monitor(proc, name, parts, previous, mode)
+        if parts == TWO and not used.exists():
+            raise RuntimeError("Gruppenfreigabe nicht eingelöst")
+        if mode != "abort":
+            result["cases"] = cases(REPORT)
+            result["groups"] = len(list(REPORT.glob("group-*.tsv")))
+            if result["groups"] != (2 if parts == TWO else 1):
+                raise RuntimeError("Fehlender Gruppenbeleg")
+        return result
+    except BaseException:
+        if parts == TWO:
+            PROFILE.unlink(missing_ok=True)
+        raise
+    finally:
+        if proc:
+            stop(proc)
+        grant.unlink(missing_ok=True)
+        if used.exists():
+            (used / "work").unlink(missing_ok=True)
+            used.rmdir()
+        current = metadata().get("runId")
+        if current and current != previous and resources(current):
+            raise RuntimeError("Reste der Testumgebung, Reservierung bleibt bestehen: " + name)
+        reserve(STATE, name, [], None, None, release=True)
+
+
+def cases(report):
+    import xml.etree.ElementTree as xml
+    rows = []
+    for path in (report / "junit").glob("*.xml"):
+        for test in xml.parse(path).findall("./testcase"):
+            if any(test.find(key) is not None for key in ("failure", "error", "skipped")):
+                raise RuntimeError("Kein bestandener Test: " + test.attrib["name"])
+            rows.append((test.attrib["classname"], test.attrib["name"]))
+    identities = []
+    for path in report.glob("group-*.tsv"):
+        for line in path.read_text().splitlines():
+            event, uid, owner_class, display, _ = line.split("\t")
+            if event == "pass":
+                identities.append((uid, owner_class, display))
+    if sorted(rows) != sorted((c, name) for _, c, name in identities):
+        raise RuntimeError("Fallprotokolle und JUnit-Berichte weichen ab")
+    if len(set(uid for uid, _, _ in identities)) != len(identities):
+        raise RuntimeError("Doppelte Fallidentität")
+    if not rows:
+        raise RuntimeError("Leere Testmenge")
+    return sorted(identities)
+
+
+def qualify():
+    PROFILE.unlink(missing_ok=True)
+    before = profile(*capacity()[:2])
+    if call("git", "status", "--porcelain", "--", ".", ":(exclude)stempel"):
+        raise RuntimeError("Geänderter Stand")
+    commit = call("git", "rev-parse", "HEAD")
+    results = {}
+    for mode in ("abort", "trial", "serial"):
+        result = run(mode, False)
+        data = result["metadata"]
+        if data.get("commit") != commit or data.get("sauber") != "ja":
+            raise RuntimeError("Abweichender Stand")
+        results[mode] = result
+        evidence = ROOT / "build" / "embedded-profile"
+        evidence.mkdir(exist_ok=True)
+        (evidence / (mode + ".json")).write_text(json.dumps(result, indent=2))
+    if len({r["metadata"]["artifactDigest"] for r in results.values()}) != 1:
+        raise RuntimeError("Abweichende Eingänge")
+    if results["serial"]["cases"] != results["trial"]["cases"]:
+        raise RuntimeError("Abweichende Fälle")
+    if before != profile(*capacity()[:2]):
+        raise RuntimeError("Geändertes Rechnerprofil")
+    tmp = PROFILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(before))
+    tmp.replace(PROFILE)
+    print("Freigabe:", len(results["trial"]["cases"]), "gleiche Fälle, Abbruch geprüft")
+
+
+def interrupted(signum, frame):
+    raise SystemExit(128 + signum)
+
+
+def main():
+    signal.signal(signal.SIGTERM, interrupted)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=["auto", "serial", "qualify"], default="auto", nargs="?")
+    parser.add_argument("--closure", action="store_true")
+    args = parser.parse_args()
+    STATE.mkdir(mode=0o700, exist_ok=True)
+    if os.environ.get("OPENIAM_DURCHSTICH_ABDECKUNG"):
+        raise RuntimeError("Abdeckung über make durchstich-abdeckung ausführen")
+    with (ROOT / ".cache-gradle" / "embedded.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if args.mode == "qualify":
+            qualify()
+        else:
+            run(args.mode, args.closure)
+
+
+if __name__ == "__main__":
+    main()

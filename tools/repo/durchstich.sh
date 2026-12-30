@@ -1,47 +1,120 @@
 #!/usr/bin/env bash
-# durchstich.sh — Laufskript von make e2e-embedded: startet PostgreSQL aus referenzanwendung/compose.yaml und faehrt die
-# Faelle des Quellsatzes durchstich ohne die Tags keycloak und ganzer-weg dagegen.
-# Zusage: Projektname je Lauf (openiam-durchstich-<pid>-<zufall>), Port vom Host vergeben; zwei Klone stoeren einander
-# nicht. Die Umgebung wird beim Ende entfernt, auch nach einem Fehler, samt Volume. Exit-Code ist der von gradle.sh;
-# scheitert e2e-lauf.sh vor oder nach gradle.sh, ist er 2.
-# Laufnachweis: tools/repo/e2e-lauf.sh legt ihn vor dem Start unter build/e2e/embedded/durchstichTest/ an (runId ist der
-# Projektname) und schliesst ihn nach gradle.sh mit dessen Exit und den JUnit-Berichten; bricht der Lauf vorher ab, fehlt
-# die Zeile exit.
-# Kopplung: Das Image ist per Digest gepinnt (make compose-pin-check); fehlt es lokal, holt Compose es beim Start.
+# Ein Laufnachweis umfasst die Auswahl des Quellsatzes durchstich ohne keycloak und ganzer-weg.
+# Der Budget-Runner bindet eine zweite Umgebung an seinen lebenden Scope und eine einmalige Reservierung.
+# Jede Gruppe hat ein eigenes Compose-Projekt. Die erste trägt die Laufkennung.
 set -euo pipefail
 
-# Der Aufruf nennt das Skript mit Verzeichnisanteil.
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 project="openiam-durchstich-$$-$RANDOM"
 bash "$root/tools/repo/e2e-lauf.sh" beginn embedded e2e-embedded durchstichTest "$project"
 base="$root/referenzanwendung/compose.yaml"
 archive="$root/referenzanwendung/compose-archive.yaml"
-compose=(docker compose -p "$project" -f "$base" -f "$archive")
-schema_work="$(mktemp -d)"
-OPENIAM_ARCHIVE_DIR="$schema_work/archive"
-mkdir "$OPENIAM_ARCHIVE_DIR"
-export OPENIAM_ARCHIVE_DIR
+work="$(mktemp -d)"
+groups=1
+started=0
+# Auch die von Fixtures angelegten Archive und Hilfscontainer müssen vor dem Erfolg verschwunden sein.
+verify_cleanup() {
+	local names kind remaining
+	names="$(docker ps -aq --filter "label=openiam.embedded=$project")" || return 2
+	[ -z "$names" ] || return 2
+	names="$(docker ps -a --filter label=com.docker.compose.project --format '{{.Label "com.docker.compose.project"}}')" ||
+		return 2
+	remaining="^${project}(-g2)?(-iam-[0-9a-f]{8})?(_|$)"
+	if grep -Eq "$remaining" <<<"$names"; then return 2; fi
+	for kind in network volume; do
+		names="$(docker "$kind" ls --filter label=com.docker.compose.project --format '{{.Name}}')" || return 2
+		if grep -Eq "$remaining" <<<"$names"; then return 2; fi
+	done
+}
+# Beim Abbruch können eigenständige Archivdienste der Fixtures noch vorhanden sein.
+cleanup_group() {
+	local group="$1" name resources child result=0
+	name="$(<"$work/$group/project")"
+	resources="$(docker ps -a --filter label=com.docker.compose.project --format '{{.Label "com.docker.compose.project"}}')" ||
+		result=2
+	while IFS= read -r child; do
+		[[ "$child" =~ ^$name-iam-[0-9a-f]{8}$ ]] || continue
+		OPENIAM_ARCHIVE_DIR="$work/$group/archive" docker compose -p "$child" -f "$base" -f "$archive" \
+			down -v --remove-orphans || result=2
+	done <<<"$resources"
+	compose "$group" down -v --remove-orphans || result=2
+	return "$result"
+}
+
+compose() {
+	local group="$1" name
+	shift
+	name="$(<"$work/$group/project")"
+	OPENIAM_ARCHIVE_DIR="$work/$group/archive" docker compose -p "$name" -f "$base" -f "$archive" "$@"
+}
 
 cleanup() {
-	"${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
-	rm -rf "$schema_work"
+	local group result=0
+	for ((group = 1; group <= started; group++)); do
+		cleanup_group "$group" || result=2
+	done
+	verify_cleanup || result=2
+	rm -rf "$work" || result=2
+	return "$result"
 }
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-schema_generator="$(bash "$root/tools/repo/durchstich-schema.sh" "$schema_work")"
-"${compose[@]}" up -d --wait postgres
-"${compose[@]}" exec -T postgres psql -v ON_ERROR_STOP=1 -1 -U postgres -d durchstich -f - \
-	<"$schema_work/durchstich.sql" >/dev/null
-address="$("${compose[@]}" port postgres 5432)"
-[ -n "$address" ] || {
-	echo "durchstich: kein Port fuer postgres" >&2
-	exit 2
-}
+# Die Freigabe gehört genau einem Target im gestarteten Scope. Eine Kopie des Namens genügt nicht.
+slot="${OPENIAM_EMBEDDED_SLOT:-}"
+if [ -n "${OPENIAM_DURCHSTICH_ABDECKUNG:-}" ]; then
+	echo "durchstich: seriell für die Abdeckungsmessung"
+elif [ -n "$slot" ]; then
+	[[ "$slot" =~ ^embedded-([0-9]+)-[0-9]+$ ]] || exit 2
+	owner="${BASH_REMATCH[1]}"
+	state="${XDG_RUNTIME_DIR:?}/adr239-host"
+	[[ "$(< /proc/self/cgroup)" == *"/$slot.scope" ]] &&
+		[[ -s "$state/$slot.json" && -d "/proc/$owner" ]] &&
+		[[ "$(<"$state/$slot.grant")" == "$root" ]] &&
+		mkdir "$state/$slot.used" || {
+		echo "durchstich: ungültige Gruppenfreigabe" >&2
+		exit 2
+	}
+	groups=2
+	echo "durchstich: zwei Gruppen im reservierten Scope $slot"
+else
+	echo "durchstich: seriell ohne zweite reservierte Umgebung"
+fi
+echo "$groups" >"$work/groups"
+mkdir "$work/jvm"
+if [ "$groups" = 2 ]; then echo "$work" >"$state/$slot.used/work"; fi
+export OPENIAM_EMBEDDED_PROJECT="$project"
+schema_generator="$(bash "$root/tools/repo/durchstich-schema.sh" "$work")"
+for ((group = 1; group <= groups; group++)); do
+	dir="$work/$group"
+	mkdir -p "$dir/archive" "$dir/tmp"
+	name="$project"
+	if [ "$group" -gt 1 ]; then name="$project-g$group"; fi
+	echo "$name" >"$dir/project"
+	started="$group"
+	compose "$group" up -d --wait postgres
+	compose "$group" exec -T postgres psql -v ON_ERROR_STOP=1 -1 -U postgres -d durchstich -f - \
+		<"$work/durchstich.sql" >/dev/null
+	address="$(compose "$group" port postgres 5432)"
+	[ -n "$address" ] || exit 2
+	echo "jdbc:postgresql://$address/durchstich?user=postgres" >"$dir/url"
+done
 rc=0
-OPENIAM_DURCHSTICH_JDBC_URL="jdbc:postgresql://$address/durchstich?user=postgres" \
+OPENIAM_EMBEDDED_RUN="$work" \
+	OPENIAM_DURCHSTICH_JDBC_URL="$(<"$work/1/url")" \
 	OPENIAM_DURCHSTICH_SCHEMA_GENERATOR="$schema_generator" \
-	OPENIAM_ARCHIVE_COMPOSE_PROJECT="$project" \
 	OPENIAM_ARCHIVE_COMPOSE_FILES="$base:$archive" \
 	bash "$root/tools/repo/gradle.sh" durchstich || rc=$?
+if [ "$rc" = 0 ] && [ ! -f "$work/verified" ]; then
+	echo "durchstich: Prüfung des Fallbestands fehlt" >&2
+	rc=2
+fi
+evidence="$root/build/e2e/embedded/durchstichTest"
+for ((group = 1; group <= groups; group++)); do
+	if [ -f "$work/$group/events" ]; then cp "$work/$group/events" "$evidence/group-$group.tsv"; fi
+done
+trap - EXIT
+cleanup || rc=2
 bash "$root/tools/repo/e2e-lauf.sh" ende embedded durchstichTest "$rc"
 exit "$rc"

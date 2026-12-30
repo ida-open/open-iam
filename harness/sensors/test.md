@@ -1,5 +1,8 @@
 # `make test` — übersetzt die Projekte und fährt ihre Unit-Testeinheiten auf der JVM-Matrix
 
+Der Ergebnisabgleich für Embedded prüft die Testauswahl gegen die registrierten Fälle und JUnit-Berichte.
+Die Gegenfälle decken Lücken, doppelte Fälle, geteilte Klassen und fehlende zeitliche Überschneidung ab.
+
 Das Testkit prüft die Engine mit den Speicherports aus `EngineWorld` auf Schema, Leserechte und Regelbefunde.
 Die Simulation prüft Rechte vor Altwertvergleich und Eingabebudget, die Stellenzahl berechneter Dezimalwerte
 und die Wirkung unbestimmter Zwischenergebnisse bei ruhenden Beziehungen.
