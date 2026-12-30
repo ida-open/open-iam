@@ -17,7 +17,7 @@ Boundary (Ablage abgeschaltet) ·
 [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) ·
 [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md).
 
-**Berührte Spec-Stellen:** SPEC-123 · SPEC-411 Nr. 2, Nr. 3 und Nr. 10 · SPEC-428 Nr. 1, Nr. 3 a), d) bis g), Nr. 4 und 5
+**Berührte Spec-Stellen:** SPEC-123 · SPEC-411 Nr. 2, 3 und 10 · SPEC-428 Nr. 1, 3 a), d) bis g), 4 und 5
 · SPEC-352 Nr. 2, 6 · SPEC-354 · SPEC-422 · SPEC-446 Nr. 1, Nr. 3 und Nr. 5 · SPEC-341 Nr. 1 i) · SPEC-085 (E2E-029) ·
 SPEC-057 (SEC-70) · SPEC-362 Nr. 5 · SPEC-222 Nr. 5 · SPEC-542 Anm. 10 Nr. 7 — gelesen, nicht geändert.
 
