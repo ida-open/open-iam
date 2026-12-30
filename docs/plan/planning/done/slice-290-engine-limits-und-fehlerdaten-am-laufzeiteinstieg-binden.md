@@ -223,7 +223,7 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
 [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),
 [slice-787](../in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) und
-[slice-789](../open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md)
+[slice-789](../next/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md)
 ändern dieselben Auswertungsdateien,
 [slice-762](../done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md) und ebenfalls slice-789
 `ModelRightsChangeGuard.kt`, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md),

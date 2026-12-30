@@ -54,12 +54,12 @@ Person selbst ([Planreview](../../../reviews/2026-12-25-slice-789-plan-review.md
 - Keine `EVALUATE_RULE` der Instanz in `evaluations` —
   [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 - Keine Funktionstrennungsregeln in `evaluations` —
-  [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md).
+  [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md).
 - Kein Eintrag bei `ASSIGN_ROLE`: Dort entscheidet kein Modell (`SPEC-309` Nr. 3 h)).
 - Keine Stände von `DerivedEffectGuard` —
-  [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) baut ihn.
+  [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) baut ihn.
 - Keine `effects` und kein Decision Trace nach außen —
-  [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
+  [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
 
 ## 2. Definition of Done
 
@@ -117,7 +117,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Größe:** etwa 10 Kotlin-Dateien im Hauptquelltext, 6 im Testkit (Schätzung).
 
-**Matrix nach Klassen** (V4 trägt [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md)):
+**Matrix nach Klassen** (V4 trägt [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md)):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
@@ -134,13 +134,13 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|
 | `SPEC-123` a): Bestimmung vor dem Schreiben, einmal je Änderung und Attribut | V1, V2 |
 | ebenda: Modell der Prüfung auf eigene Vorteile, einmal je Änderung | V1, V5, V6 |
-| ebenda: „in wie vielen Prüfungen“ | Ausnahme: [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) (V4) |
-| ebenda: `EVALUATE_RULE`; Funktionstrennungsregeln | Ausnahme: [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md); [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) |
+| ebenda: „in wie vielen Prüfungen“ | Ausnahme: [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) (V4) |
+| ebenda: `EVALUATE_RULE`; Funktionstrennungsregeln | Ausnahme: [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md); [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) |
 | `SPEC-123` c): abgewiesene Änderung | V3, V5, V6 |
 | `SPEC-388` Nr. 1 a): `evaluations` an `Allow` und `Reject`; Übernahme; leere Liste zulässig | V1, V3; V5, V6; V7 |
 | ebenda: unbekannte Antwort abgewiesen | Ausnahme: die Menge der Antworten ist im Bau geschlossen |
 | `SPEC-388` Nr. 1 d): je Attribut; Zwischenwert; gescheitert; Abbruch | V2; V3 |
-| `SPEC-404` Nr. 7 | Ausnahme: [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) |
+| `SPEC-404` Nr. 7 | Ausnahme: [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) |
 | DoD Prüfung / Ereignis | V1 bis V3, V7 / V1, V3, V5, V6 |
 
 ## 4. Trigger
