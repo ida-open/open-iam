@@ -280,6 +280,10 @@ den Broker im Speicher gegen die Umsetzung des Eingangs. Die Szenarien von `Proc
 Der Engine-Fall zum bestehenden Neuberechnungsvermerk prüft bei neu geschriebenen Eingaben den Fehlercode
 `POLICY_UNAVAILABLE` und ausbleibende Änderungen am Vermerk. Bei `Allow` liefert dieselbe Berechnung den
 neuen Wert und entfernt den Vermerk mit seiner gespeicherten Version.
+`RecalculationUnknownRejectionTest` vergleicht im Testkit `ACCESS_DENIED` mit `POLICY_UNAVAILABLE` am Läufer.
+Nach jeder Abweisung prüft er den gespeicherten Auftrag samt Versuchszähler und die ausbleibende Fachwirkung
+mit und ohne Vermerk. Nach erneuter Fälligkeit durch den Test und Freigabe prüft er den neuen Wert ohne
+Vermerk und bei vollständig neu geschriebener Eingabe das Ende des Vermerks.
 
 Die regulären Runner-Fälle beobachten Standard-Lease, Wiederholungstermine, Backoff und das Ende nach
 acht Versuchen. Ein delegierender Testport meldet Lease-CAS bei Übernahme, Abschluss und Fehler als
