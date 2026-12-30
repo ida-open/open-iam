@@ -271,6 +271,19 @@ Die Zeilen in `AttributeSelection`, `RuntimeReadScenarios` und `RuntimeSupport` 
 | N1, P2 | Zustandsbild bei ungültiger Korrelation und gesperrtes Pfadziel auch ohne Simulation | keine Änderung, `ACCESS_DENIED` bei gesperrtem Ziel | E2E | Schreibwirkung oder Recht nur in Simulation |
 | E2 | fehlendes und mit `DENY` verweigertes Relationsziel | gleicher Befund | Unit | Kardinalität zählt gesperrtes Ziel |
 
+### Korrekturen aus der Nachschau
+
+Der Abgleich von `RelationExpressionReads` mit der Rechteprüfung zeigt, dass die Schritt- und Tiefengrenze
+beim Vorablesen vor den erreichten Attributen liegen. Für die Laufzeit wird die betroffene Grenze am Pfad
+vermerkt. Die Rechteprüfung behält die Identitäten und verfolgt die verbleibenden Relationsschritte bis zum Ziel.
+Die Rechnung selbst bleibt begrenzt. `RuntimeBoundaryTest` und `RuleRuntimeFixture` stellen im Testkit
+die mehrfach erreichbaren Ziele bereit. Die Zeile zu `make test` und die Sensorbeschreibung folgen den Fällen.
+
+| Zelle | Ergänzung | Erwartung | Stufe | Rote Mutation |
+|---|---|---|---|---|
+| E4, E9 | gesperrtes Attribut am ersten oder zweiten Pfadziel, Überschreiten von `maxSteps` | `ACCESS_DENIED` auch mit weiterem Ziel, mit Recht Budgetfehler, je korrektes Audit beim Vergleich | Unit | Pfadziele beim zweiten Ziel verwerfen |
+| E4, E9 | gesperrtes Pfadziel nach Senken von `maxDepth` | `ACCESS_DENIED`, mit Recht Budgetfehler, je korrektes Audit beim Vergleich | Unit | Auflösen vor dem ersten Ziel abbrechen |
+
 ### Fall → Ziel
 
 Die Fälle wechseln aus `blf-engine` nach `blf-testing`, jeweils im Quellsatz `test`.
