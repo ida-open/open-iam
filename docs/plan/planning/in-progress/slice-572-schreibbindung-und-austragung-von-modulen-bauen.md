@@ -177,6 +177,24 @@ Dateien stehen vor der Änderung oder im selben Commit in dieser Tabelle. Das gi
 Die Registrierung ist bei nichtleerer Menge die erste geschützte Schreibtransaktion. Vorher sind nur Lesungen
 zulässig. Erst ihr bestätigter Commit gibt weitere Schreibvorgänge frei.
 
+**Gelesen wurden** auf `main` bei `c8ce827ac` zusätzlich `SPEC-446` Nr. 1 und 2 sowie folgende Wege.
+
+- **K3.** Die `Basiskomposition` veröffentlicht `RuleRuntime` über `RuntimeBinding`, die
+  `BlfModelComposition` gibt den Port direkt aus. K3 verfolgt `validate`, `evaluate`,
+  `findByAttribute` und `analyzeDependencies` über `RuleRuntime`, `AttributeSelection` und
+  `DependencyAnalysis`. Auch als Leseweg bleibt die reguläre `unitOfWork` geschützt.
+  Auf eine Lesung kann eine eigene Schreibtransaktion folgen (`RuleRuntime.record`,
+  `AttributeSelection.record` oder `ObjectTransactions.reject`). K3 prüft an einer
+  auditpflichtigen Abfrage den Verlust zwischen Lesung und Audit. Die Schreibtransaktion
+  scheitert vor dem Rechtezähler und hinterlässt kein Ereignis. Nach erkanntem Verlust
+  melden alle vier Operationen in beiden Kompositionen `NOT_INITIALIZED`.
+- **K4.** `Referenzschema.standCauseUpgrade` ruft für `stand-cause-confirmation-upgrade`
+  `PostgresStandCauseConfirmationUpgrade.install` auf. Das erzeugte DDL (Fixture `urheberbestaetigung/up.sql`)
+  ergänzt allein `confirmed_by` und `confirmed_from` in `blf_stand_cause`, einer Tabelle des
+  Adaptergrundschemas für `StandCauseStore`. Es ändert weder Modultabellen noch ihre Zuordnung
+  (`SPEC-256` Nr. 1). Für diesen Schritt gibt es daher keinen betroffenen Artefaktnamen für
+  Belegungsfall und Mutation. Alle Schreiber bleiben für das Upgrade wie vorgeschrieben angehalten.
+
 **Schreibwege:**
 
 | Weg | Behandlung |
@@ -198,8 +216,8 @@ Schreibt heute ein Weg über `rightsSnapshot`, stellt der Implementer ihn auf `u
 |---|---|---|---|---|
 | K1 | leere Modulmenge mit und ohne Port, nichtleere ohne Port | Start ohne Portaufruf, Sitzung oder Registrierungscommit bei leerer Menge, sonst `PORT_NOT_CONFIGURED` mit `ModuleUseStore` | Unit | Port immer bzw. nie verlangt, leere Menge eingetragen |
 | K2 | Binden scheitert, Bestätigen beim Eintragen scheitert, Registrierungscommit bleibt unbestätigt | Bei Binde- und Bestätigungsfehler `PORT_UNAVAILABLE` ohne Eintrag. Keine weitere Schreibfreigabe ohne bestätigten Commit. Keine Sperre bleibt nach den Rücknahmen. | Unit | Eintragen vor der Bindung, Freigabe vor Commit, Bindung bleibt offen |
-| K3 | je schreibfähigem Einstieg der Kompositionen vor und nach Verlust, einschließlich Registrierung, Rücknahmen, Worker und Broker | Schutz vor Facharbeit und Rechtezähler. Betroffene Transaktion `UNAVAILABLE` ohne Fachwirkung, danach Driving Ports `NOT_INITIALIZED`. Startfehler siehe K2, gescheiterte Broker-Rücknahme `PERSISTENCE_UNAVAILABLE`. | Unit, dazu E2E für Objektbefehl und Worker | ein Weg ohne Hülle, Schutz erst nach dem Zähler, erneute Freigabe nach Verlust |
-| K4 | je Upgrade und Bereitstellung bei laufender Bindung, offenem Schutz nach deren Ende oder Werkzeuglauf, je betroffener Name vor bzw. nach der Änderung, dazu freier Bestand | ohne Warten und ohne Änderung bei Belegung, sonst Schema und Nachweis gemeinsam veröffentlicht | Integration am Adapter, zusätzlich E2E für Einstiege der Anwendung | Ausschluss fehlt, kommt nach der Tabellensperre oder erfasst nur den Zielstand |
+| K3 | je schreibfähigem Einstieg der Kompositionen vor und nach Verlust, einschließlich Registrierung, Rücknahmen, Worker und Broker | Schutz vor Facharbeit und Rechtezähler. Betroffene Transaktion `UNAVAILABLE` ohne Fachwirkung, danach Driving Ports `NOT_INITIALIZED`. Startfehler siehe K2, gescheiterte Broker-Rücknahme `PERSISTENCE_UNAVAILABLE`. | Unit, dazu E2E für Objektbefehl, Worker und Laufzeitport in `ModuleWritePostgresTest.kt` | ein Weg ohne Hülle, insbesondere beim getrennten Audit, Schutz erst nach dem Zähler, erneute Freigabe nach Verlust |
+| K4 | je Upgrade und Bereitstellung mit betroffenen Artefakten bei laufender Bindung, offenem Schutz nach deren Ende oder Werkzeuglauf, je betroffener Name vor bzw. nach der Änderung, dazu freier Bestand | ohne Warten und ohne Änderung bei Belegung, sonst Schema und Nachweis gemeinsam veröffentlicht | Integration am Adapter, zusätzlich E2E für Einstiege der Anwendung | Ausschluss fehlt, kommt nach der Tabellensperre oder übergeht einen betroffenen Namen des Ausgangs- oder Zielstands |
 | K5 | zwei Instanzen, eine beendet; Werkzeug; danach die zweite beendet | `IN_USE`, dann bei Leere `DEREGISTERED` | E2E | eine Bindung genügt nicht zum Halten |
 | K6 | Werkzeug prüft, während eine Instanz startet, auch ohne Verzeichniszeile. Danach startet ein neues Replikat mit denselben Namen. | Der erste Start scheitert mit `PORT_UNAVAILABLE` ohne Schreiben. Nach Werkzeugende trägt das neue Replikat das Modul wieder ein und schreibt. Der Eintrag gilt auch im zweiten Mandanten. Die alte verlorene Bindung aus K3 bleibt unwirksam. | E2E | Ausschluss nur auf der Verzeichniszeile, erneutes Schreiben ohne Registrierung, alte Bindung durch neue ersetzt |
 | K7 | Modul mit Daten, alle Instanzen beendet | `IN_USE`, Eintrag und Merkmal unverändert | E2E | Leerheit nicht geprüft |
