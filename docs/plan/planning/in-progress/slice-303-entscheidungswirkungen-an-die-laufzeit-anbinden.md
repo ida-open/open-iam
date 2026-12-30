@@ -142,9 +142,10 @@ den Befehlsschritt ist in beiden JDKs `ProcessKernel$commands$3`. `AuthorityRule
 Kante genau einmal. `missingProvisioning` steht bei `requireProvisioningStart` außerhalb der Klasse,
 damit die Bindung der zweiten Sicht in `Basiskomposition` die Klassengrenze einhält.
 
-**Benannt statt gebaut.** Von den Grenzfällen zu
+**Benannt statt gebaut.** D4 belegt für
 [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
-prüft D4 den früheren Paketstand. Nicht zugesagt sind der Wechsel während einer laufenden Auswertung, Entzug
+den früheren Paketstand im Audit nach abgeschlossener Auswertung. Der Fall trägt die Anforderung ohne
+Kriterium. Außerhalb von D4 liegen der Wechsel während einer laufenden Auswertung, Entzug
 und Zurückschreiben trotz Validierung, das Verbot berechneter Attribute in Validierungen oder von Kundencode
 und Adapterlogik. Von
 [LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
