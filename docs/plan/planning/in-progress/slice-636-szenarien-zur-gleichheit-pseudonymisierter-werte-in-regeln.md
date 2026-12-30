@@ -96,11 +96,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `PseudonymRegelvergleichDurchstichTest.kt` | neu | E1, E2, E3, E11, auf `ProtectedValuesFixture` |
 | ebenda, `PseudonymProzessvergleichDurchstichTest.kt` | neu | E4 bis E8 mit Rolle und `END_ASSIGNMENT` |
 | ebenda, `ProzessPseudonymDurchstichTest.kt` | update | E9, E10 neben (a) bis (c), (g), (h) |
+| ebenda, `PseudonymSignals.kt` | gemeinsam mit slice-795 | Signale beider Testaufbauten vor der Puffergrenze erfassen |
 | ebenda, `ProtectedValuesFixture.kt`, `ProzessPseudonymFixture.kt` | update | Berechneter Text als Ziel, Regelpaket, Ausfall und konkurrierende Schreibung |
 | ebenda, `PseudonymVergleichSpeicher.kt`, `ReferenzStartarchiv.kt` | neu bzw. update | Tabellen beider Ablagen, Scanner samt Archiv, Fehlerinjektion |
 | `harness/sensors/durchstich.md`, `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md` | update | Neue Fälle, Matrix |
 
-**Größe:** etwa 7 Kotlin-Dateien.
+**Größe:** 8 Kotlin-Dateien, davon eine gemeinsame Testhilfe.
 
 **Abgleich vor dem Bau:** `PseudonymRegelDurchstichTest` trägt die Typ- und Policyfälle aus dem Bestand.
 Die neuen Fälle laufen in eigenen Mandanten. Der Scanner prüft auch den dekodierten Rumpf der Outbox. In E9
