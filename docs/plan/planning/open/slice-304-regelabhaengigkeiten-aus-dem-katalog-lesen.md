@@ -65,7 +65,7 @@ vor.
 - Nicht die Einstellung der Grenzen einer Auswertung —
   [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
 - Nicht `processBasis` und nicht die gespeicherte Entscheidung (`SPEC-456` Nr. 5 a)): Sie entstehen im Prozess,
-  [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+  [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 - Nicht die weitere Komposition — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
 ## 2. Definition of Done
@@ -182,7 +182,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Nr. 3 a), b); b) auch Wertform, `null`, unbekanntes Attribut und falscher Typ | V2; E5, E8, E12, V5 |
 | Nr. 4: Fehler | E1, E3, E4, E10, E12, L1, V2 bis V4, P1 bis P4 |
 | Nr. 5: `persisted` falsch, kein eigener Datensatz, kein `processBasis` | E5, V2 |
-| Nr. 5: festgehaltene Entscheidung; a) | Ausnahme: [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
+| Nr. 5: festgehaltene Entscheidung; a) | Ausnahme: [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
 | Nr. 6 a), b): Leserechte, auch über Pfade, nicht erreichte Zweige und Eingaben neu berechneter Attribute; Ausfall der Policy | E4, E12, P1, P2; E4 |
 | Nr. 6 c) | E9, E12, P3, P4 |
 | Nr. 6 d) | Ausnahme: nennt, was nicht verborgen bleibt |
@@ -202,7 +202,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): alle:
 
-1. [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
+1. [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
    [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
    [slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
    [slice-796](../done/slice-796-regelabhaengigkeiten-abfragen.md) und

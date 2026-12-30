@@ -298,7 +298,7 @@ Ersatz des errechneten Werts durch `null` für `exists` und für `isNull` zeigt 
 mit den Slices 448, 740 und 788 bestätigt am Hauptkonstruktor die Übergabe desselben Tresors an den
 Vergleich und den Tresorlauf sowie die Weitergabe der Unterbrechung. Der Regelvergleich nutzt `ruleForms`,
 die Auswahl `forms`. Der gemeinsame Fall R3/O6 und die Gegenproben zur Standwahl mit Audit sind gemäß
-§4 beim später integrierenden [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
+§4 beim später integrierenden [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
 §§3 und 4 fällig. A15 liegt bei [slice-780](../open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md).
 Weder dieser Slice noch [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)
 ist abgeschlossen.

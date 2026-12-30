@@ -120,7 +120,7 @@ Transaktion der Abfrage. Zwei neue Fälle in der Engine prüfen die Projektion u
 Das Vertragskit nutzt Test-Fixtures, die in der Referenzanwendung vorliegen.
 
 **Benannt statt gebaut:** Die Freigabe von `REQUEST_ACTION` trägt
-[slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+[slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 `RulePackageReader` weist diese Wirkung ab. Der Vertragsaufbau bildet die bedingungslose Aktion
 der Fixture als Regel ohne Lese- und Schreibzugriff ab. Er belegt die Projektion dieses leeren Eintrags.
 Der Durchstich prüft die drei vom Leser angenommenen Wirkungen. Die Bindung des Ports trägt 304.
@@ -172,7 +172,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Plan dort nennt sie in §3. Der Nutzer hat den Bau
 nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
-**Berührung:** [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
+**Berührung:** [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
 [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md),
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
@@ -242,7 +242,7 @@ Die [Validierung](../../../reviews/2026-12-28-slice-796-validierung.md) bestäti
 Die persönliche Abnahme steht aus.
 
 **Grenze** · `BLR-SC-09` belegt für die bedingungslose Aktion der Fixture den leeren Eintrag.
-[slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
+[slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
 öffnet den Paketleser für `REQUEST_ACTION`.
 [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
 bindet die Abfrage an den öffentlichen Port.

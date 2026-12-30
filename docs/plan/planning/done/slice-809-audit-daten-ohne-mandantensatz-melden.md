@@ -219,7 +219,7 @@ Kein anderer Slice in
 - [slice-766](../open/slice-766-angriffe-auf-audit-kette-und-berechtigungsabfragen-belegen.md) führt `SEC-13` ohne (l);
   (l)
   belegt O1.
-- [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
+- [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
   [slice-648](../open/slice-648-entzug-im-zweifel.md) und
   [slice-789](../next/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) ändern
   `docs/user/betrieb-audit.md`
