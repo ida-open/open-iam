@@ -215,7 +215,8 @@ internal class ProcessStandwahl(
         val versions = ground.versions
         val definition = bound.definition
         val subject = checkNotNull(versions.overlay)
-        val paths = OpenRoutes(definition, current, ground.gelaufen.path, subject, versions.open) { node, results ->
+        val paths = OpenRoutes(definition, current, ground.gelaufen.path, subject, versions.open,
+            bound.conditions) { node, results ->
             ground.evaluations.read(node) {
                 evaluateCandidateWithCauses(evaluation, tx, definition, current, node, subject, results)
             }

@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.OpenConditionReads
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -116,12 +117,15 @@ object Evaluator {
         stands: MutableSet<StandKey>? = null,
         equality: ProtectedEquality? = null,
         results: ResultReads? = null,
+        rule: Boolean = false,
     ): CandidateValue {
         val positions = if (observe) linkedSetOf<String>() else null
-        val result = evaluate(expr, Input(
+        val input = Input(
             subject.instance, related, uuidAttributes, budget, decimalChoices, positions, subject, stands,
-            equality.takeIf { expr is Expr.Call }, results = results,
-        ))
+            equality.takeIf { expr is Expr.Call }, results = results, rule = rule,
+        )
+        val result = evaluate(expr, input)
+        input.open?.let { throw it }
         return CandidateValue(result.value.objectValue(), result.reads, java.util.List.copyOf(positions.orEmpty()))
     }
 
@@ -143,7 +147,10 @@ object Evaluator {
         val equality: ProtectedEquality? = null,
         val evaluatedAttributes: Set<String> = candidate?.evaluatedAttributes.orEmpty(),
         val results: ResultReads? = null,
-    )
+        val rule: Boolean = false,
+    ) {
+        var open: RuntimeException? = null
+    }
 
     private class Evaluated(
         val value: ExpressionValue?, val reads: List<CandidateRead>, val uuid: Boolean = false,
@@ -160,9 +167,10 @@ object Evaluator {
             is Expr.EnumLiteral -> Evaluated(expr.value.expressionValue(), emptyList())
             is Expr.ListLiteral -> Evaluated(expr.value, emptyList())
             is Expr.Result -> Evaluated(checkNotNull(input.results).read(expr.stepId).expressionValue(), emptyList())
-            is Expr.Attr -> readAttribute(expr, input)
+            is Expr.Attr -> conditionAttribute(expr, input)
             is Expr.Call -> {
                 val args = expr.args.map { evaluate(it, input, depth + 1) }
+                if (input.open != null) return Evaluated(null, emptyList())
                 val result = evaluatedCall(expr, args, input)
                 if (expr in input.decimalChoices) {
                     Evaluated(DecimalChoices.widened(result.value.objectValue()).expressionValue(), result.reads)
@@ -173,6 +181,15 @@ object Evaluator {
         if (value is ExpressionCollection) input.budget.valueBytes(CollectionExpressions.sizeBytes(value))
         else input.budget.value(value.objectValue(), result.uuid)
         return result
+    }
+
+    /** Bei offener Bedingung lesen auch die weiteren Eingänge ihren Stand. Der Aufruf liefert keinen Wert. */
+    private fun conditionAttribute(expr: Expr.Attr, input: Input): Evaluated = try {
+        readAttribute(expr, input)
+    } catch (failure: RuntimeException) {
+        if (!input.rule || failure !is OpenConditionReads) throw failure
+        if (input.open == null) input.open = failure
+        Evaluated(null, emptyList())
     }
 
     private fun readAttribute(expr: Expr.Attr, input: Input): Evaluated {

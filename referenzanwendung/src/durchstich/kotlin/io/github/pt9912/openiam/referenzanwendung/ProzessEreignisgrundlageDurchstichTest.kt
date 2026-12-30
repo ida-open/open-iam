@@ -114,6 +114,8 @@ class ProzessEreignisgrundlageDurchstichTest {
      * Die Folgeinstanz würde die Marke „neu“ schreiben. U setzt sie bereits auf diesen Wert. Beim Entzug gilt
      * damit dieselbe Objektversion wie beim Wegwechsel, auch wenn die Folgeinstanz zuerst läuft.
      *
+     * @spec LH-FA-04 Entzug bei gelöschtem Pfadziel
+     * @spec LH-FA-50 g) Entzug nach Änderung durch U
      * @spec SPEC-401 Nr. 4 a) (5), f), h) drittens Z1 Gelöschtes Pfadziel, U ändert die gelesene Position.
      * @spec SPEC-123 REVOKED_IN_DOUBT beim Wegwechsel und beim Entzug
      */

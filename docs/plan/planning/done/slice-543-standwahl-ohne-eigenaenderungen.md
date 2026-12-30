@@ -80,7 +80,7 @@ deshalb erst nach der Objektsperre vor der Wahl.
   Positionsbeleg
   endet
   hier nach `SPEC-401` Nr. 4 g).
-- Der Ausdruck `result` — [slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md);
+- Der Ausdruck `result` — [slice-312](../done/slice-312-produktive-prozessausdruecke-anbinden.md);
   `resultSteps` in
   `CandidateDependencies` bleibt bis dahin leer.
 - Objekte, die eine Regel über Relationen liest, und andere Auslöser als `ObjectChanged.v2` —

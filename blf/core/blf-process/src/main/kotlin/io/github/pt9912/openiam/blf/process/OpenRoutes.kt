@@ -4,12 +4,25 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.OpenConditionReads
+import io.github.pt9912.openiam.blf.api.StepReadCauses
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.Step
+import io.github.pt9912.openiam.blf.model.attributeNodes
 
 /** Eine gelesene offene Position auf O, getrennt vom fehlenden Beleg nach g). */
-internal class OpenRead(val position: String) : RuntimeException()
+internal class OpenRead(val position: String) : RuntimeException(), OpenConditionReads {
+    private var received: StepReadCauses? = null
+
+    override fun record(causes: StepReadCauses) {
+        check(received == null)
+        received = causes
+    }
+
+    fun binding(definition: ProcessDefinition, step: Step.EvaluateRule) =
+        ReadBinding(definition, step, received ?: causesMissing(step.stepId))
+}
 
 /** Der gemeinsame Anfang und die Suche teilen sich je Schritt die Auswertung oder die offene Lesung. */
 internal class RouteEvaluations {
@@ -41,6 +54,7 @@ internal class OpenRoutes(
     private val executed: List<String>,
     private val subject: CandidateSubject,
     private val positions: Set<String>,
+    private val conditions: Map<String, Expr>,
     private val evaluate: (Step, Map<String, Boolean>) -> BoundCandidateEvaluation,
 ) {
     private val revocations = OpenRevocations(definition, current, subject, executed)
@@ -117,8 +131,12 @@ internal class OpenRoutes(
         val call = try {
             evaluate(step, matched(before))
         } catch (read: OpenRead) {
-            contributions += current.originalState.orEmpty().filter { it.attributeId == read.position }.map { it.causes }
-            revocations.open(step.stepId, read.position)
+            val direct = conditions[step.ruleId]?.attributeNodes().orEmpty().map { it.attr }
+                .filter { it.path.isEmpty() && it.name != Expr.Attr.ID }.map { it.name }.toSet() + read.position
+            contributions += current.originalState.orEmpty().filter { it.attributeId in direct }.map { it.causes }
+            val actual = read.binding(definition, step).contributions(results.values.toList())
+            contributions += actual
+            revocations.open(step.stepId, direct, actual)
             unknown.add(step.stepId)
             return
         }
@@ -134,7 +152,7 @@ internal class OpenRoutes(
         )
     }
 
-    fun possibleRevocations(n: CheckedProcessCandidate) = revocations.candidates(n, commands, unknown)
+    fun possibleRevocations(n: CheckedProcessCandidate) = revocations.candidates(n, commands)
 
     private fun matched(before: Set<String>) = results.filterKeys { it in before }.mapValues { it.value.matched }
 

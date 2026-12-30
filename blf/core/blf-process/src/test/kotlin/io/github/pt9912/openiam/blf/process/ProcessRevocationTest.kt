@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditProcessSelection.Reason
 import io.github.pt9912.openiam.blf.api.CandidateDependencies
+import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.ObjectRef
@@ -16,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.Step
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -386,6 +388,153 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
             branch("zweite", "melden", "andere", "wahl"), emit, emit.replace("melden", "andere"), end, keep, count = 2)
         assertFailed(id)
         assertTrue(emitted.isEmpty())
+    }
+
+    private fun afterEffect(action: String, emittedAlready: Boolean) {
+        conditions = mapOf("zweite" to equal("label", "3"))
+        val id = startOpen(branch("frage", "zusatz", "wirkung"), rule("zusatz"), action,
+            rule("zweite"), branch("zweite", "entzug", "behalten", "wahl"), end, keep, changedBy = p3)
+        assertEquals("wirkung", instance(id).currentStep)
+        steps(id)
+        val effects = if (emittedAlready) 1 else 0
+        assertEquals(effects, emitted.size)
+        version(5, mapOf("label" to "7", "quelle" to "5", "marke" to "0"), p2)
+        applied.clear()
+        commands.clear()
+        appended.clear()
+        steps(id, 2)
+        assertEquals("entzug", instance(id).currentStep)
+        assertTrue(applied.isEmpty())
+        assertEquals("wahl", selections().single().processSelection?.branchStepId)
+        steps(id)
+        assertEquals(listOf(Reason.REVOKED_IN_DOUBT, Reason.REVOKED_IN_DOUBT),
+            selections().map { it.processSelection?.basisReason })
+        assertEquals(1, applied.size)
+        assertEquals(effects, emitted.size)
+        assertEquals(1, rightsAdvances)
+        assertEquals(5L, followUps(id).single().triggerObjectVersion)
+    }
+
+    /** @spec SPEC-401 Nr. 4 a) (5) Z17 Der kürzere gelaufene Weg bleibt vor der bestätigten Schreibung erhalten. */
+    @Test
+    fun `der gelaufene Weg fuehrt trotz laengerem then vor der Schreibung zum Entzug`() =
+        afterEffect(update("wirkung", "marke" to lit("0")), false)
+
+    /** @spec SPEC-401 Nr. 4 a) (5) Z17 Die bestätigte Meldung wirkt auf dem gelaufenen Weg genau einmal. */
+    @Test
+    fun `der gelaufene Weg fuehrt trotz laengerem then vor der Meldung zum Entzug`() =
+        afterEffect(emit.replace("melden", "wirkung").replace("entzug", "zweite"), true)
+
+    /** @spec SPEC-401 Nr. 4 a) (5), e) Z17 Nur der Weg über zusatz kann das wahre Ergebnis liefern. */
+    @Test
+    fun `ein fehlendes Regelergebnis fuehrt nur nach otherwise`() {
+        conditions = mapOf("frage" to equal("label", "6"))
+        val id = startOpen(branch("frage", "wahl", "zusatz"), rule("zusatz"),
+            branch("zusatz", "entzug", "behalten", "wahl"), end, keep)
+        steps(id)
+        val child = assertChosen(id)
+        assertEquals("zusatz", instance(id).currentStep)
+        steps(id)
+        assertEnded(id, child)
+        val result = instance(id).results.single { it.stepId == "zusatz" }
+        assertTrue(result.matched)
+        assertTrue(result.decisionId != null)
+    }
+
+    /** @spec SPEC-401 Nr. 4 a) (5) Z7 Keine Regel trifft auf demselben Weg zugleich zu und nicht zu. */
+    @Test
+    fun `zwei Verzweigungen derselben Regel treffen dieselbe Entscheidung`() {
+        val id = startOpen(branch("frage", "wahl", "behalten"),
+            branch("frage", "halt", "entzug", "wahl"), end, keep)
+        assertFailed(id)
+        assertTrue(contexts.isEmpty())
+    }
+
+    private fun mixedInputs(bothOpen: Boolean) {
+        val author = actor("p4", UUID(0, 4))
+        rejected += author.principalId
+        readBy = { step, version -> if (step == "wissen" && version == 1L) causes(author) else null }
+        val fields = if (bothOpen) listOf("label", "marke") else listOf("marke", "label")
+        val arguments = fields.map { Expr.Attr(it) }
+        conditions = mapOf("frage" to Expr.Call("eq", arguments))
+        ruleCondition = call("eq", attr(fields.first()), attr(fields.last()))
+        val unit = other(UUID(0, 7), 1, "zahl" to "1")
+        reached = mapOf("einheit" to { listOf(unit) })
+        val value = if (bothOpen) call("max", attr("zahl", "einheit"), attr("quelle")) else lit("klar")
+        steps = process(update("wissen", "marke" to value), copy, rule("frage"),
+            branch("frage", "entzug", "behalten"), end, keep)
+        val id = first("label" to "0", "quelle" to "3", "marke" to "0")
+        version(2, mapOf("label" to "0", "quelle" to "5", "marke" to "0"), p3)
+        steps(id, 2)
+        assertTrue(author in entries(id).first { it.attributeId == "marke" }.causes.actors)
+        assertTrue(author !in entries(id).first { it.attributeId == "label" }.causes.actors)
+        related.clear()
+        reached = mapOf("einheit" to { emptyList() })
+        version(5, mapOf("label" to "6", "quelle" to "5", "marke" to "7"), p2)
+        steps(id)
+        applied.clear()
+        commands.clear()
+        appended.clear()
+        contexts.clear()
+        assertFailed(id)
+        assertTrue(author in contexts.single().causes.actors)
+        assertEquals("OWN_ADVANTAGE_REJECTED", appended.single { it.action == "ROLE_ASSIGNMENT_CHANGE" }.reasonCode)
+    }
+
+    /** @spec SPEC-401 Nr. 4 a) (3), (5) Z8 Der Urheber des bekannten Eingangs verhindert den eigenen Vorteil. */
+    @Test
+    fun `auch der bekannte Eingang einer offenen Bedingung zaehlt`() = mixedInputs(false)
+
+    /** @spec SPEC-401 Nr. 4 a) (3), (5) Z8 Beide offenen Eingänge der Bedingung zählen. */
+    @Test
+    fun `auch der zweite offene Eingang der Bedingung zaehlt`() = mixedInputs(true)
+
+    /** @spec SPEC-401 Nr. 4 a) (5) Z8 Der neueste Träger gehört nur zur zweiten Bedingung auf O. */
+    @Test
+    fun `die nur auf O gelesene Regel nennt den neuesten Urheber ohne eigenen Eintrag`() {
+        val author = actor("p4", UUID(0, 4))
+        rejected += author.principalId
+        readBy = { step, version -> if (step == "zweite" && version == 1L) causes(author) else null }
+        conditions = mapOf("zweite" to Expr.Call("eq", listOf(Expr.Attr("marke"), Expr.Attr("label"))))
+        val id = startOpen(branch("frage", "zweite", "behalten"), rule("zweite"),
+            branch("zweite", "entzug", "behalten", "wahl"), end, keep)
+        assertTrue(entries(id).none { it.attributeId == "marke" || author in it.causes.actors })
+        assertFailed(id)
+        assertEquals(listOf("zweite@1"), trace.filter { it.startsWith("zweite@") })
+        assertTrue(author in contexts.single().causes.actors)
+        assertEquals("OWN_ADVANTAGE_REJECTED", appended.single { it.action == "ROLE_ASSIGNMENT_CHANGE" }.reasonCode)
+    }
+
+    /** @spec SPEC-401 Nr. 4 a) (5) Z16 b) Jede Kantenmenge gelangt einmal vom Graphen in die Suche. */
+    @Test
+    fun `spaetere Verzweigungen vervielfachen die Zusammenlaeufe vor dem Befehl nicht`() {
+        val chain = (1..6).flatMap { i ->
+            val to = if (i == 6) "entzug" else "test${i + 1}"
+            listOf(rule("test$i"), branch("test$i", "links$i", "rechts$i", "wahl$i"),
+                rule("links$i", to), rule("rechts$i", to))
+        }
+        val later = (1..6).map { i ->
+            val to = if (i == 6) "halt" else "danach${i + 1}"
+            branch("test$i", to, "halt", "danach$i")
+        }
+        steps = process(*chain.toTypedArray(), end.replace("halt", "danach1"), *later.toTypedArray())
+        val id = first("label" to "0")
+        val subject = CandidateSubject(latest(), 1, evaluatedAttributes = emptySet())
+        val routes = OpenRevocations(definition, instance(id), subject, emptyList())
+        val prefix = definition.steps.takeWhile { it.stepId != "entzug" }
+        var scans = 0
+        prefix.forEachIndexed { index, step ->
+            val targets = if (step is Step.Branch) setOf(step.then, step.otherwise)
+            else setOf(next(step) ?: definition.steps[index + 1].stepId)
+            val counted = object : Set<String> by targets {
+                override fun iterator(): Iterator<String> {
+                    scans++
+                    return targets.iterator()
+                }
+            }
+            routes.extend(step, counted)
+        }
+        assertEquals(prefix.size, scans)
     }
 
     private companion object {

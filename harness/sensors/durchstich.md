@@ -645,8 +645,8 @@ Position nennt allein V, den Auslöser des Prozesses.
 
 Ein nach dem Kopieren gelöschtes Pfadziel öffnet die Position. Der Durchstich vergleicht Entzug, Vergabe
 und Zurückweisung bei hinzugekommener Identität am Rollenbestand, Instanzstatus und Audit.
-Führt der aktuelle Stand zur Vergabe und der mögliche Weg zum Entzug, prüft der Fall das Ende der Rolle,
-die Folgeinstanz und `REVOKED_IN_DOUBT` an Wegwechsel und Entzug.
+U setzt `marke` auf „neu“. Führt der aktuelle Stand zur Vergabe und der mögliche Weg zum Entzug, prüft der Fall
+das Ende der Rolle, genau eine Folgeinstanz und `REVOKED_IN_DOUBT` an Wegwechsel und Entzug.
 
 `ProzessEreignisgrundlageDurchstichTest` fährt eine Instanz, deren erster Befehl ein Attribut aus Kopie, Literal, `max`
 oder Pfadwert schreibt; das Ereignis führt danach zum Entzug der Rolle. Ändert die betroffene Person vor und nach dieser

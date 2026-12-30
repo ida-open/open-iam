@@ -152,10 +152,14 @@ abstract class StandwahlFixture {
     /** Auslöser der Definition. */
     protected var trigger = """{"eventType": "ObjectChanged.v2", "typeId": "identity"}"""
 
+    /** Bedingung der gebundenen Regel r für die Ermittlung ihrer direkten Eingänge. */
+    protected var ruleCondition: String? = null
+
     protected val read by lazy {
+        val condition = ruleCondition?.let { """ "when":$it,""" }.orEmpty()
         RulePackageReader.read(
             """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"],
-            "rules": [{"ruleId": "r", "typeId": "identity",
+            "rules": [{"ruleId": "r", "typeId": "identity",$condition
               "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
             "processes": [{"id": "d", "trigger": $trigger,
             "steps": $steps}]}""".toByteArray(),
@@ -348,7 +352,12 @@ abstract class StandwahlFixture {
         evaluatedIn += tx to candidate.inputObjectVersion
         chooseFailure?.let { throw it }
         candidateVersion = candidate.inputObjectVersion
-        candidateInputs(step, candidate, results)
+        try {
+            candidateInputs(step, candidate, results)
+        } catch (read: OpenRead) {
+            if (this.read.content.stepOf(step) is Step.EvaluateRule) read.record(candidateReads(step, candidateVersion))
+            throw read
+        }
     }, { ref, candidate -> candidateNodes(ref, candidate) }, { ref, field, inputs -> recordedValue(ref, field, inputs) },
     ) { ref, _ -> candidateReads(ref, candidateVersion) }
 

@@ -17,8 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) ·
 [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) Nr. 1, 4 und 5
 
-**Berührte Spec-Stellen:** `SPEC-401` Nr. 3 a) bis c), e), Nr. 4 a) (5), d) bis f), h) dritter Fall und i) ·
-`SPEC-124` (`results`) · `SPEC-441`
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 3 a) bis c), e), Nr. 4 a) (3), (5), d) bis f), h) dritter Fall und i) ·
+`SPEC-402` Nr. 7 d), e) · `SPEC-457` Nr. 6 · `SPEC-124` (`results`) · `SPEC-462` Nr. 3 · `SPEC-441`
 Nr. 4 f) · `SPEC-123` (`REVOKED_IN_DOUBT`) · `SPEC-542` Anm. 10 Nr. 7 — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-648)
@@ -112,6 +112,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `ProcessWegwechsel.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `OpenRoutes.kt`, `OpenRevocations.kt` (`blf-process`) | update | Weg zum Warteschritt, Ausführung, Grund |
 | `ProcessFieldEvidence.kt` (`blf-process`) | update | Beleg `NOT_EVALUATED` (Z2) |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditProcessSelection.kt`, `tools/repo/ports/signaturstand.txt` | update | neuer Grund |
+| `ProcessReadCauses.kt` (`blf-api`), `ProcessStepEvaluation.kt`, `Evaluator.kt` (`blf-engine`) | update | Z8, neueste Träger auch bei offener Bedingung im selben Aufruf |
+| `ProcessStepReadCausesTest.kt` (`blf-testing`) | update | Z8, direkte Eingabe und Relationspfad in der Engine |
 | `StandwahlFixture.kt`, `ProcessCommandStepTest.kt`, `ProcessRevocationTest.kt`, `AuditProcessSelectionSupplementTest.kt`, `AuditProcessSelectionTest.kt`, `ProcessOriginalPseudonymTest.kt`, `ProcessResultKernelTest.kt` | update / neu | Zellen der Stufe Unit |
 | `ProzessEreignisgrundlageDurchstichTest.kt`, `ProzessUrheberFixture.kt` | update | Z1, wie slice-641 |
 | `docs/user/betrieb-audit.md`, `docs/user/auftraege-und-warteschlangen.md`, `docs/user/regelpakete.md` | update | Bedeutung des Grunds und was zu prüfen ist |
@@ -119,8 +121,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Abgleich vor Code (2026-12-30).** `OpenRoutes.search` aus slice-641 führt beide Wege auch über
-`EMIT_EVENT` für die Betroffenheit. Für den Entzug vermerkt dieselbe Suche den ersten freien Weg in der Reihenfolge
-`then`, `otherwise`. `ProcessCommandStep.candidate` bindet die Vorbereitung an Schritt und Transaktion. Die
+`EMIT_EVENT` für die Betroffenheit. Für den Entzug hält die Suche jede Kantenmenge einmal fest.
+Der erste mögliche Weg je Ziel folgt der Reihenfolge `then`, `otherwise` mit gemeinsamem Anfang auf dem Stapel.
+Die festgestellten Regelresultate und der gelaufene Anfang binden den Weg vor jeder bestätigten Wirkung.
+`ProcessCommandStep.candidate` bindet die Vorbereitung an Schritt und Transaktion. Die
 Vorrangprüfung für N bleibt vor dem Entzug. Z15 hat deshalb einen gesperrten oder abgewiesenen N-Zweig.
 `ProcessStepAudit` sammelt bereits alle Entwürfe. Der Fehlerabschluss in `ProcessKernel.fail` schreibt zusätzlich
 zum Auswahlereignis die vom Handler mitgegebene Abweisung. Das Testkit prüft die offene Position vor dem
@@ -145,6 +149,22 @@ Schritt die Vorbereitung und setzt den Weg fest. `apply` folgt allein am fällig
 **Abgleich mit slice-312.** Das nur auf einem Weg vorhandene Regelresultat macht den daraus geschriebenen Wert
 auf O offen. `ProcessResultKernelTest` prüft den Eintrag und anschließend Z1 mit Entzug und Z6 mit
 Schreibbefehl. Die feste Verzweigung überspringt den Regelschritt weiterhin auf allen Wegen.
+
+**Zusammenläufe und Eingaben der offenen Bedingung.** Z17 prüft auch den gelaufenen Weg vor einer bestätigten
+Schreibung oder Meldung sowie eine nur auf einem Weg ausgewertete Regel vor dem nächsten Branch. Z7 schließt
+entgegengesetzte Ergebnisse derselben Regel auf einem Weg aus. Z8 nennt den Urheber einer weiteren direkten
+Eingabe der offenen Bedingung, einmal bei einem bekannten Wert und einmal bei zwei offenen Eingaben.
+Gegenproben verwerfen am Zusammenlauf die Unterscheidung nach dem gelaufenen Anfang, erlauben bei fehlendem
+Resultat auch `then`, lösen die Bindung der ersten Verzweigung oder berücksichtigen allein den ersten offenen
+Eingang der Bedingung.
+
+**Träger und Kantenmengen.** Z8 prüft außerdem eine zweite offene Bedingung nur auf O. Dort stammt ein
+Urheber allein aus dem neuesten Stand der gelesenen Position. Die Auswertung liest auch nach der ersten
+offenen Eingabe die übrigen Positionen. Dieselbe Auswertung meldet die Urheber über `OpenConditionReads`
+am internen Abbruch. Z8 prüft in der Engine die direkte Lesung und die Kantenmenge samt Pfadziel vor
+oder nach der offenen Position. Z16 b) zählt in einer kurzen Reihe von Zusammenläufen die Übernahme der
+Kantenmengen. Wiederholte Abfragen hinter dem nächsten Befehl erzeugen davor keine weiteren Wege im Speicher.
+Gegenproben lassen die Träger weg oder übernehmen dieselbe Kantenmenge mehrfach.
 
 **Z2 am folgenden Schreibschritt.** Die offene Position stammt aus der Kopie über das gelöschte Pfadziel
 (`SPEC-401` Nr. 4 a) (5)). Beim Wegwechsel und beim Entzug fehlt dem Resultat die Entscheidung. Am folgenden
@@ -185,6 +205,8 @@ gesperrte Stand):
 | Satz 5: Folgeinstanz nach f) | Z1, Z15 |
 | Satz 6: Urheber von O und N | Z8 |
 | dritter Ausgang: `UPDATE_OBJECT` wirkt nicht im Zweifel; Abweisung nach d) | Z6, Z8 |
+| `SPEC-402` Nr. 7 d), e) und `SPEC-457` Nr. 6, neueste Träger aller Eingänge im selben Aufruf | Z8 |
+| `SPEC-462` Nr. 3, fehlendes Ergebnis führt nach `otherwise`, gleiche Regel ergibt dieselbe Richtung | Z7, Z17 |
 | `SPEC-401` Nr. 4 a) (5): beide Wege mit demselben Wert sind nicht offen; Suche je Schritt höchstens einmal, ohne einen Weg zu verlieren | Z16, Z17 |
 | `SPEC-401` Nr. 4 h), drittens, letzter Satz | Z1 |
 | (7), alle Sätze; `SPEC-401` Nr. 4 h), zwölftens; `SPEC-462` Nr. 3 und 4 | Ausnahme: [slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md), [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
