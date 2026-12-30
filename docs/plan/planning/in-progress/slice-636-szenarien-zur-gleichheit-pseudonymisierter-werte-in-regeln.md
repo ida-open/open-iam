@@ -16,7 +16,8 @@ c)) · [LH-QA-33](../../../../spec/lastenheft.md#lh-qa-33--reproduzierbare-pseud
 [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) (Fitness Function, Zeile E2E)
 
 **Berührte Spec-Stellen:** `SPEC-242` (`PSEUDO-E2E-005`, `-011`, `-014`, `-015`, `-023`, `-024`) · `SPEC-238` Nr. 1 ·
-`SPEC-401` Nr. 1 b), Nr. 4 c) und f) · `SPEC-461` Nr. 3 b) — gelesen, nicht geändert.
+`SPEC-401` Nr. 1 b), Nr. 4 c) und f) · `SPEC-461` Nr. 3 b) · `SPEC-124` · `SPEC-128` · `SPEC-166` · `SPEC-236`
+Nr. 3 · `SPEC-237` Nr. 4 · `SPEC-684` · `SPEC-542` Anm. 10 Nr. 7 — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-636)
 
@@ -114,7 +115,14 @@ Eindeutigkeit, Migration, Kennungen, Rückführung, Löschprotokoll, Mandantentr
 anderen Szenarien in `SPEC-242`. Der Release-Nachweis je Komposition bleibt außerhalb der Basiskomposition offen.
 Die Übergaben aus slice-635 (Prozessvergleich), slice-650 (P6, P7) und slice-704 (Regeln) sind erfasst.
 
-**Gelesen wurden** außerdem `SPEC-124`, `SPEC-128`, `SPEC-166`, `SPEC-236` Nr. 3, `SPEC-237` Nr. 4 und `SPEC-684`.
+**Gelesen wurden** außerdem `SPEC-087` (Fehlerinjektion) und `SPEC-007` (Versuche).
+
+**Beobachtung von E5:** Der Worker bucht einen gescheiterten Versuch. Der Fall prüft den Fehlercode zusätzlich
+am Auswertungsport mit demselben Katalog, demselben Schlüsselanbieter und der Ereignisversion aus PostgreSQL.
+
+**Zeit in E3 und E6:** Die Frist für `keys` läuft an der monotonen Uhr der Komposition. Die Testhilfe hält den
+Aufruf bis zum Abbruch an der Frist fest. Die Rückstellungen im Prozess folgen der gestellten Uhr. Nach jedem
+Durchlauf setzt der Test sie auf den in der Instanz eingetragenen nächsten Termin.
 
 **Aufbau zu E4 bis E8:** Ein Prozess desselben Regelpakets vergibt P zuvor die Rolle mit `ASSIGN_ROLE`. X löst das
 Ereignis aus, indem X O von L auf K ändert. X und P sind verschiedene Personen. In (b) und (c) ändert P danach O auf
