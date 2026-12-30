@@ -14,6 +14,7 @@ internal data class ValidationViews(
     val withoutDormant: Map<List<String>, ResolvedRelationPath>? = null,
     val equality: ProtectedEquality? = null,
     val invalid: Set<String> = emptySet(),
+    val runtime: RuntimeInputs? = null,
 )
 
 internal data class ValidationFindings(
@@ -71,7 +72,8 @@ internal object ValidationRules {
         try {
             rejected = listOfNotNull(prepared.all, prepared.withoutDormant).map { related ->
                 Evaluator.rejects(
-                    condition, resource, related, uuidAttributes, limits.budget(), stand.decimalChoices,
+                    condition, resource, related, uuidAttributes,
+                    prepared.runtime?.budget(limits, resource, uuidAttributes) ?: limits.budget(), stand.decimalChoices,
                     prepared,
                 )
             }.any { it }

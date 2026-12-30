@@ -74,7 +74,8 @@ internal class RuntimeImage(
     }
 
     private fun prepare(source: ObjectInstance, reads: Collection<AttributeRead>, expr: Expr?): ValidationViews {
-        val resolver = RelationExpressionReads(tx, stands, proposal.reads, proposal.planned, authorizing = resource)
+        val projection = RuntimeInputs(resource, reads, definitions)
+        val resolver = RelationExpressionReads(tx, stands, proposal.reads, proposal.planned, authorizing = projection)
         val paths = reads.map { it.path }.filter { it.isNotEmpty() }.distinct()
         val all = resolver.resolve(source, paths)
         val without = resolver.withoutDormant(tenant, restricted)?.resolve(source, paths)
@@ -90,7 +91,7 @@ internal class RuntimeImage(
             for (target in targets) requirePosition(target, read.attributeId)
         }
         expr?.let { queries(it, source, all) }
-        return ValidationViews(all, without, equality, proposal.invalid)
+        return ValidationViews(all, without, equality, proposal.invalid, projection)
     }
 
     private fun queries(expr: Expr, source: ObjectInstance, paths: Map<List<String>, ResolvedRelationPath>) {
@@ -149,14 +150,16 @@ internal class RuntimeImage(
         expr: Expr, source: ObjectInstance, views: ValidationViews, decimals: Set<Expr>, without: Boolean,
     ): ObjectValue? {
         val paths = if (without) views.withoutDormant ?: views.all else views.all
-        val related = paths.mapValues { (_, path) ->
-            if (path.failure != null) path else path.copy(
-                targets = path.targets.map { computed(it, expr, path, paths) },
+        val projection = checkNotNull(views.runtime)
+        val related = paths.mapValues { (key, path) ->
+            if (path.failure != null) path else projection.calculated(
+                key, path, path.targets.map { computed(it, expr, path, paths) },
             )
         }
         val local = computed(source, expr, null, paths)
-        return Evaluator.evaluate(expr, local, related, stands.uuidAttributes(source.typeId),
-            stands.limits.budget(), decimals, equality)
+        val uuids = stands.uuidAttributes(source.typeId)
+        return Evaluator.evaluate(expr, local, related, uuids,
+            projection.budget(stands.limits, local, uuids), decimals, equality)
     }
 
     private fun computed(

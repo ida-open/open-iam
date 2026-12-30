@@ -166,6 +166,7 @@ object Evaluator {
         val rule: Boolean = false,
     ) {
         var open: RuntimeException? = null
+        val countedPaths = mutableSetOf<List<String>>()
     }
 
     private class Evaluated(
@@ -227,7 +228,7 @@ object Evaluator {
         }
         val path = input.related[expr.path]
             ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Vorbereiteter Relationspfad fehlt")
-        input.budget.inputBytes(path.inputBytes)
+        if (!path.countOnce || input.countedPaths.add(expr.path)) input.budget.inputBytes(path.inputBytes)
         path.failure?.let { throw it }
         input.stands?.let { stands ->
             stands += path.edgeStands
@@ -382,9 +383,9 @@ internal class ExpressionBudget(
     }
 
     /** Das auslösende Objekt gehört einmal zur Eingabe, auch bei mehreren Feldern im Schritt. */
-    fun subject(resource: ObjectInstance, uuidAttributes: Set<String>) {
+    fun subject(resource: ObjectInstance, uuidAttributes: Set<String>, names: Set<String>? = null) {
         if (counted) return
-        input(resource, uuidAttributes)
+        inputBytes(sizeOf(resource, uuidAttributes, names))
         counted = true
     }
 
@@ -431,8 +432,10 @@ internal class ExpressionBudget(
         private const val ENGINE_MAX_INPUT_BYTES = 1_048_576L
         private const val ENGINE_MAX_VALUE_BYTES = 1_048_576L
 
-        fun sizeOf(resource: ObjectInstance, uuidAttributes: Set<String>): Long =
-            resource.properties.entries.sumOf { (name, value) -> sizeOf(value, name in uuidAttributes) }
+        fun sizeOf(resource: ObjectInstance, uuidAttributes: Set<String>, names: Set<String>? = null): Long =
+            resource.properties.entries.sumOf { (name, value) ->
+                if (names == null || name in names) sizeOf(value, name in uuidAttributes) else 0L
+            }
 
         private fun sizeOf(value: ObjectValue, uuid: Boolean): Long = when (value) {
             is TypedValue.Text -> if (uuid) 16 else utf8Bytes(value.value)

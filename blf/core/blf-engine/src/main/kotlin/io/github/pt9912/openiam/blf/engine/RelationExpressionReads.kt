@@ -30,6 +30,7 @@ internal data class ResolvedRelationPath(
     val uuidAttributes: Set<String> = emptySet(),
     val collectionEnd: SchemaSnapshot? = null,
     val edgeStands: Set<StandKey.Edges> = emptySet(),
+    val countOnce: Boolean = false,
 )
 
 /**
@@ -42,7 +43,7 @@ internal class RelationExpressionReads(
     private val objects: ObjectStoreReads,
     private val relations: RelationStore?,
     private val excluded: Set<RelationRef> = emptySet(),
-    private val authorizing: ObjectInstance? = null,
+    private val authorizing: RuntimeInputs? = null,
 ) {
     private val touched = linkedSetOf<ReadObject>()
     private val followed = linkedSetOf<RelationRef>()
@@ -79,14 +80,14 @@ internal class RelationExpressionReads(
         path: List<String>,
         prefetch: ExpressionBudget,
     ): ResolvedRelationPath {
-        val input = PathInput(prefetch, authorizing)
+        val input = PathInput(prefetch, authorizing?.resource)
         var sources = listOf(start)
         var typeId = start.typeId
         var multiple = false
         val edgeStands = linkedSetOf<StandKey.Edges>()
         return try {
             input.step(1 + path.size)
-            for (relationId in path) {
+            for ((index, relationId) in path.withIndex()) {
                 val definition = stands.snapshot(typeId)?.relationDefinitions?.singleOrNull {
                     it.relationId == relationId
                 } ?: invalidPath()
@@ -94,6 +95,7 @@ internal class RelationExpressionReads(
                 typeId = definition.targetTypeId
                 val targetUuids = stands.uuidAttributes(typeId)
                 val visited = mutableSetOf<UUID>()
+                val names = authorizing?.prefetched(path, index, typeId)
                 sources = buildList {
                     for (source in sources) {
                         if (input.alreadyChecked(source, visited)) continue
@@ -106,7 +108,7 @@ internal class RelationExpressionReads(
                             val target = readTarget(source, definition, edge)
                             touched += ReadObject(target.typeId, target.id)
                             followed += edge.mutationRef()
-                            add(input.retain(target, targetUuids))
+                            add(input.retain(target, targetUuids, names))
                         }
                     }
                 }
@@ -116,7 +118,7 @@ internal class RelationExpressionReads(
                 input.bytes, failure = input.exceeded,
                 uuidAttributes = stands.uuidAttributes(typeId),
                 collectionEnd = if (multiple) stands.snapshot(typeId) ?: invalidPath() else null,
-                edgeStands = edgeStands,
+                edgeStands = edgeStands, countOnce = authorizing != null,
             )
         } catch (failure: BlfException) {
             ResolvedRelationPath(emptyList(), input.bytes, failure, edgeStands = edgeStands)
@@ -170,9 +172,9 @@ private class PathInput(private val prefetch: ExpressionBudget, private val auth
 
     fun step(depth: Int = 1) = measure { prefetch.step(depth) }
 
-    fun retain(target: ObjectInstance, uuids: Set<String>): ObjectInstance {
+    fun retain(target: ObjectInstance, uuids: Set<String>, names: Set<String>?): ObjectInstance {
         measure {
-            val size = ExpressionBudget.sizeOf(target, uuids)
+            val size = ExpressionBudget.sizeOf(target, uuids, names)
             bytes += size
             prefetch.inputBytes(size)
         }
