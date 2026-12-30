@@ -40,6 +40,11 @@ Der Fall einer Regel allein auf O prüft den jüngsten Urheber ohne eigenen Eint
 Bei Verzweigungen hinter dem Befehl zählt `ProcessRevocationTest` die Übernahme der Kantenmengen vor dem Befehl.
 Bei der Auswahl selbst begrenzen die Fälle die Zugriffe auf den Schritt hinter den Zusammenläufen.
 Das gilt bei einer bestätigten Schreibung oder Meldung und bei widersprüchlichen Verzweigungen.
+Für getrennte und zusammenlaufende Wege vergleicht der Test die erreichbaren Befehle, den ersten
+Entzugsweg und die Sichtbarkeit eines Regelresultats am fälligen Befehl mit der direkten Ausführung.
+Bei einer nur auf dem anderen Weg zutreffenden Regel prüft er den Wegwechsel bis zum ausgeführten Entzug.
+Bei gleichen Zielen einer frühen Verzweigung und späterer Abfrage derselben Regel prüft er die
+Reihenfolge der Entzüge gegen die direkte Ausführung und die tatsächlich gelöste Relation.
 Auch nach einer abgewiesenen Vergabe wird kein Schreibbefehl im Zweifel
 vorbereitet, selbst wenn er keinen Urheber betrifft. Die Auditfälle prüfen den Grund `REVOKED_IN_DOUBT`
 und die unveränderte Prüfsumme einer bestehenden Auswahl. Bei einem nur auf einem Weg vorhandenen Ergebnis

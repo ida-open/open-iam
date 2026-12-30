@@ -160,6 +160,22 @@ Gegenproben verwerfen am Zusammenlauf die Unterscheidung nach dem gelaufenen Anf
 Resultat auch `then`, lösen die Bindung der ersten Verzweigung oder berücksichtigen allein den ersten offenen
 Eingang der Bedingung.
 
+**Getrennte Wege.** Z17 prüft auch den Wegwechsel bis zum Entzug, wenn eine zutreffende Regel allein
+auf dem getrennten Weg zur Vergabe liegt. Ohne diese Regel folgt die Verzweigung `otherwise`. Ein Vergleich
+mit der direkten Ausführung für beide Antworten der offenen Regel prüft die Menge erreichbarer Befehle,
+den ersten Entzugsweg und die am fälligen Befehl sichtbaren Ergebnisse. Er variiert die Richtung des
+ersten Sprungs, den Zusammenlauf vor der zweiten Verzweigung, die Bezugsregel, ihr Ergebnis und die
+Richtung zum Entzug. Eine gemeinsame Kantenwahl bestimmt aus den Ankünften die möglichen Befehle.
+Für den Entzug gilt zusätzlich die Bedingung, dass keine frühere Wirkung aussteht. Gegenproben verwenden
+ein fremdes positives Ergebnis, lassen eine widersprüchliche Wahl zu oder übernehmen am fälligen Befehl
+das Ergebnis eines getrennten Zweigs.
+
+**Gleiches Ziel.** Z3 prüft eine erste Verzweigung mit demselben Ziel für beide Antworten, danach eine
+zweite offene Regel und eine erneute Verzweigung zur ersten Regel. Die Reihenfolge `then` vor `otherwise` gilt
+ab der ersten Wahl. Gegen die direkte Ausführung beider Regeln steht die Relation vor der Zuweisung. Der
+Prozess löst die Relation genau einmal. Eine Gegenprobe bindet die erste Antwort erst beim späteren Sprung
+zu verschiedenen Zielen.
+
 **Träger und Kantenmengen.** Z8 prüft außerdem eine zweite offene Bedingung nur auf O. Dort stammt ein
 Urheber allein aus dem neuesten Stand der gelesenen Position. Die Auswertung liest auch nach der ersten
 offenen Eingabe die übrigen Positionen. Dieselbe Auswertung meldet die Urheber über `OpenConditionReads`
@@ -212,7 +228,7 @@ gesperrte Stand):
 | Satz 6: Urheber von O und N | Z8 |
 | dritter Ausgang: `UPDATE_OBJECT` wirkt nicht im Zweifel; Abweisung nach d) | Z6, Z8 |
 | `SPEC-402` Nr. 7 d), e) und `SPEC-457` Nr. 6, neueste Träger aller Eingänge im selben Aufruf | Z8 |
-| `SPEC-462` Nr. 3, fehlendes Ergebnis führt nach `otherwise`, gleiche Regel ergibt dieselbe Richtung | Z7, Z17 |
+| `SPEC-462` Nr. 3, fehlendes Ergebnis führt auch auf getrennten Wegen nach `otherwise`, gleiche Regel ergibt dieselbe Richtung | Z7, Z17 |
 | `SPEC-401` Nr. 4 a) (5): beide Wege mit demselben Wert sind nicht offen; Suche je Schritt höchstens einmal, ohne einen Weg zu verlieren | Z16, Z17 |
 | `SPEC-401` Nr. 4 h), drittens, letzter Satz | Z1 |
 | (7), alle Sätze; `SPEC-401` Nr. 4 h), zwölftens; `SPEC-462` Nr. 3 und 4 | Ausnahme: [slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md), [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |

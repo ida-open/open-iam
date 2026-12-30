@@ -9,7 +9,7 @@ import io.github.pt9912.openiam.blf.process.RouteConditions.Companion.ALL
 import io.github.pt9912.openiam.blf.process.RouteConditions.Companion.NONE
 
 /**
- * Der Graph der möglichen Entzüge ohne ausstehende Wirkung. [OpenRoutes] liefert die Kanten und einmalig
+ * Die Wege auf O und der Teil davon ohne ausstehende Wirkung. [OpenRoutes] liefert die Kanten und einmalig
  * ausgewertete Regeln und Felder. Bei der Auswahl werden weder Werte noch Urheber neu gelesen.
  */
 internal class OpenRevocations(
@@ -25,8 +25,13 @@ internal class OpenRevocations(
         val rules: List<Step.EvaluateRule>,
     )
 
-    /** prefixes nennt je nächstem gelaufenem Schritt die noch genau passenden Anfänge. */
-    private class Incoming(var possible: Int = NONE, val prefixes: MutableMap<String, Int> = mutableMapOf())
+    /**
+     * [possible] nennt alle Ankünfte, [eligible] die ohne ausstehende Wirkung und [prefixes] je nächstem
+     * gelaufenem Schritt die noch genau passenden Anfänge.
+     */
+    private class Incoming(var possible: Int = NONE, var eligible: Int = possible) {
+        val prefixes = mutableMapOf<String, Int>()
+    }
 
     private class Record(val step: Step, val possible: Int, val left: Int)
     private val conditions = RouteConditions()
@@ -34,6 +39,7 @@ internal class OpenRevocations(
         executed.firstOrNull()?.let { prefixes[it] = ALL }
     })
     private val following = executed.zipWithNext().toMap()
+    private val evaluatedOn = mutableMapOf<String, Int>()
     private val free = mutableMapOf<String, Int>()
     private val matched = mutableMapOf<String, Int>()
     private val records = mutableListOf<Record>()
@@ -52,38 +58,52 @@ internal class OpenRevocations(
         carriers[id] = causes
     }
 
+    fun reaches(id: String) = id in incoming
+
+    /** Ein Regelschritt ist nur sichtbar, wenn einer seiner Wege hier ankommt. */
+    fun visible(id: String, rule: String) =
+        conditions.intersect(incoming.getValue(id).possible, evaluatedOn[rule] ?: NONE) != NONE
+
+    /** Auf manchen Wegen fehlt das Ergebnis oder die Regel selbst liest eine offene Position. */
+    fun uncertain(id: String, rule: String): Boolean {
+        val arrivals = incoming.getValue(id).possible
+        val present = conditions.intersect(arrivals, evaluatedOn[rule] ?: NONE)
+        return present != NONE && (present != arrivals || rule in openReads)
+    }
+
     fun reached(step: Step.ApplyCommand) {
-        if (step.commandType in ProcessStandwahl.REVOCATIONS) {
-            incoming[step.stepId]?.let { targets[step.stepId] = it.possible }
-        }
+        val eligible = incoming.getValue(step.stepId).eligible
+        if (eligible != NONE && step.commandType in ProcessStandwahl.REVOCATIONS) targets[step.stepId] = eligible
     }
 
     /** Die topologische Suche liefert je Schritt eine Kantenmenge. Jede Kante trägt alle passenden Belegungen. */
-    fun extend(step: Step, destinations: Set<String>) {
-        val source = incoming.remove(step.stepId) ?: return
+    fun extend(step: Step, destinations: Set<String>): Boolean {
+        val source = checkNotNull(incoming.remove(step.stepId))
         if (step !is Step.Branch) advance(step, source)
-        if (source.possible == NONE) return
-        val left = if (step is Step.Branch && step.then != step.otherwise) decide(step, source.possible) else NONE
+        val left = if (step is Step.Branch) decide(step, source.possible) else NONE
         records += Record(step, source.possible, left)
+        var ends = false
         for (target in destinations) {
-            if (target == ProcessDefinition.END) continue
             val ways = when {
                 step !is Step.Branch || step.then == step.otherwise -> source.possible
                 target == step.then -> left
                 else -> conditions.intersect(source.possible, left.inv())
             }
-            if (ways != NONE) merge(target, ways, source.prefixes)
+            if (ways == NONE) continue
+            if (target == ProcessDefinition.END) ends = true else merge(target, ways, source)
         }
+        return ends
     }
 
-    /** Eine Schreibung oder Meldung passiert nur der gelaufene Anfang einschließlich dieses Schritts. */
+    /** Nach einer Schreibung oder Meldung erlaubt nur der bis dahin gelaufene Anfang einen Entzug im Zweifel. */
     private fun advance(step: Step, source: Incoming) {
         val id = step.stepId
         val aligned = source.prefixes[id] ?: NONE
         source.prefixes.clear()
         if (aligned != NONE) following[id]?.let { source.prefixes[it] = aligned }
-        if (step is Step.EmitEvent || step is Step.ApplyCommand) source.possible = aligned
+        if (step is Step.EmitEvent || step is Step.ApplyCommand) source.eligible = aligned
         if (step is Step.EvaluateRule) {
+            evaluatedOn[id] = source.possible
             when (evaluations[id]?.evaluated?.inputs?.result?.matched) {
                 true -> matched[id] = source.possible
                 false -> Unit
@@ -92,7 +112,7 @@ internal class OpenRevocations(
         }
     }
 
-    /** Auf den Wegen ohne Auswertung gilt otherwise. Die erste unterscheidende Wahl bindet eine offene Regel. */
+    /** Auf den Wegen ohne Auswertung gilt otherwise. Auch bei gleichem Ziel bindet die erste Wahl eine offene Regel. */
     private fun decide(branch: Step.Branch, possible: Int): Int {
         val on = branch.on
         val open = free[on] ?: NONE
@@ -106,10 +126,11 @@ internal class OpenRevocations(
         return conditions.intersect(possible, yes)
     }
 
-    private fun merge(target: String, ways: Int, prefixes: Map<String, Int>) {
+    private fun merge(target: String, ways: Int, source: Incoming) {
         val next = incoming.getOrPut(target) { Incoming() }
         next.possible = conditions.union(next.possible, ways)
-        for ((id, paths) in prefixes) {
+        next.eligible = conditions.union(next.eligible, conditions.intersect(ways, source.eligible))
+        for ((id, paths) in source.prefixes) {
             val aligned = conditions.intersect(paths, ways)
             if (aligned != NONE) next.prefixes[id] = conditions.union(next.prefixes[id] ?: NONE, aligned)
         }
@@ -127,7 +148,7 @@ internal class OpenRevocations(
             val step = record.step
             if (step is Step.Branch) {
                 val yes = holds(record.left)
-                if (step.then != step.otherwise) answers[step.on] = yes else answers.putIfAbsent(step.on, false)
+                answers[step.on] = yes
                 val target = if (yes) step.then else step.otherwise
                 branches += ProcessStandwahl.Abzweig(step.stepId, target, path.size)
             } else {

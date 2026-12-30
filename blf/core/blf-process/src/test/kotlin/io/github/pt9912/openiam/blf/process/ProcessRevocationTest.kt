@@ -299,6 +299,35 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
         assertTrue(contexts.isEmpty())
     }
 
+    /** @spec SPEC-401 Nr. 4 a) (5) Z3 Auch bei gleichem Ziel zählt die erste Antwort für die Reihenfolge. */
+    @Test
+    fun `die erste Wahl mit gleichem Ziel bindet die wiederholte Verzweigung vor dem Entzug`() {
+        conditions = mapOf("frage" to equal("label", "6"), "zweite" to equal("label", "6"))
+        val id = startOpen(rule("zweite"), branch("frage", "wahl", "wahl"),
+            branch("zweite", "nochmal", "loesen", "wahl"), branch("frage", "behalten", "entzug", "nochmal"),
+            end, relation, keep, count = 2)
+        steps(id)
+        assertEquals(listOf("loesen"), contexts.map { it.stepId })
+        val child = assertChosen(id, "wahl")
+        assertEquals(true, instance(id).results.single { it.stepId == "frage" }.matched)
+        assertEnded(id, child, "loesen")
+    }
+
+    /** @spec SPEC-401 Nr. 4 a) (5) Z3 Beide Antworten der ersten Regel erreichen dieselbe zweite Wahl. */
+    @Test
+    fun `die Reihenfolge nach gleichlautenden Zielen folgt der direkten Ausfuehrung`() {
+        conditions = mapOf("frage" to equal("label", "3"), "zweite" to equal("label", "3"))
+        steps = process(rule("frage"), rule("zweite"), branch("frage", "wahl", "wahl"),
+            branch("zweite", "nochmal", "loesen", "wahl"), branch("frage", "behalten", "entzug", "nochmal"),
+            end, relation, keep)
+        val id = first("label" to "0")
+        val answers = listOf(true, false)
+        val paths = answers.flatMap { answer -> answers.map { direct(answer, it) } }
+        val ordered = paths.map { it.last() }.filter { it != "behalten" }.distinct()
+        val chosen = selection(id, paths.last().last())
+        assertEquals(ordered, chosen.paths.map { it.last() })
+    }
+
     private fun third(limited: Boolean, possible: Boolean) {
         if (limited) conditions = mapOf("frage" to equal("label", "6"))
         val id = startOpen(branch("frage", "entzug", "behalten"),
@@ -549,20 +578,25 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
         steps = process(*(chain + tail).toTypedArray(), end, keep)
         conditions = ((1..6).map { "test$it" } + "zweite").associateWith { equal("label", "3") }
         val id = first("label" to "0", "marke" to "0")
-        val current = instance(id).copy(currentStep = "behalten")
+        selection(id, "behalten", if (effect == null) "zweite" else "wirkung")
+    }
+
+    private class Selection(val commands: Set<String>, val paths: List<List<String>>, val results: Set<String>)
+
+    private fun selection(id: UUID, due: String, observed: String? = null): Selection {
+        val current = instance(id).copy(currentStep = due)
         val tx = object : Transaction { override val scope = TransactionScope.Tenant(tenant) }
         val locked = CandidateSubject(latest(), 1, evaluatedAttributes = emptySet())
         val history = ProcessVersionHistory(versions, latest(), latest(), id, emptySet()) { emptySet() }
         val selector = ProcessStandwahl({ _, _, _, _ -> latest() }, provenanceStore, candidates, commandLedger) {
             _, _, _ -> null
         }
-        val n = CheckedProcessCandidate.locked(tx, current, "behalten",
+        val n = CheckedProcessCandidate.locked(tx, current, due,
             selector.candidate(tx, current, definition, Candidate.N, locked, 1), history)
         val values = object : Map<String, ObjectValue> by latest().properties {
             override fun get(key: String) = if (key == "label") throw OpenRead(key) else latest().properties[key]
         }
         val o = locked.copy(instance = latest().copy(properties = values))
-        val observed = if (effect == null) "zweite" else "wirkung"
         var inspections = 0
         val counted = definition.copy(steps = object : AbstractList<Step>() {
             override val size get() = definition.steps.size
@@ -574,9 +608,10 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
         routes.search()
         inspections = 0
         val chosen = routes.possibleRevocations(n).toList()
-        if (effect == null) assertTrue(chosen.isEmpty())
-        else assertEquals(n.path.dropLast(1) + "entzug", chosen.single().path)
+        if (observed == "zweite") assertTrue(chosen.isEmpty())
+        if (observed == "wirkung") assertEquals(n.path.dropLast(1) + "entzug", chosen.single().path)
         assertTrue(inspections <= 1, "$observed bei der Auswahl $inspections-mal aufgesucht")
+        return Selection(routes.commands.keys, chosen.map { it.path }, routes.results.keys)
     }
 
     /** @spec SPEC-401 Nr. 4 a) (5) Z16 b) Nach den Zusammenläufen ist die Schreibung auf dem letzten Weg bestätigt. */
@@ -592,6 +627,66 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
     /** @spec SPEC-401 Nr. 4 a) (5) Z16 b) Dem Zusammenlauf folgt eine widersprüchliche Verzweigung. */
     @Test
     fun `die Auswahl prueft den Widerspruch hinter den Zusammenlaeufen hoechstens einmal`() = afterJoins(null)
+
+    /** @spec SPEC-401 Nr. 4 a) (5), e) Z17 Die zutreffende Regel führt allein auf dem anderen Weg zur Vergabe. */
+    @Test
+    fun `der Entzug folgt otherwise auch bei zutreffender Regel im getrennten Zweig`() {
+        conditions = mapOf("frage" to equal("label", "6"))
+        val id = startOpen(branch("frage", "zusatz", "wahl"), rule("zusatz", "behalten"),
+            branch("zusatz", "halt", "entzug", "wahl"), end, keep, count = 2)
+        steps(id)
+        val child = assertChosen(id)
+        assertEquals(listOf("frage"), instance(id).results.map { it.stepId })
+        assertEnded(id, child)
+    }
+
+    /** Die direkte Ausführung kennt nur die Regeln des gerade gelaufenen Weges. */
+    private fun direct(answer: Boolean, extra: Boolean): List<String> {
+        val path = mutableListOf<String>()
+        val matched = mutableMapOf<String, Boolean>()
+        var step = definition.steps.first()
+        while (true) {
+            if (step is Step.Branch) {
+                step = definition.step(if (matched[step.on] == true) step.then else step.otherwise)
+                continue
+            }
+            path += step.stepId
+            if (step is Step.ApplyCommand) return path
+            check(step is Step.EvaluateRule)
+            matched[step.stepId] = if (step.stepId == "frage") answer else extra
+            step = definition.step(next(step) ?: definition.following(step))
+        }
+    }
+
+    private fun compare(firstExtra: Boolean, onward: String, on: String, extra: Boolean, revokeIf: Boolean) {
+        val initial = if (firstExtra) branch("frage", "zusatz", "wahl") else branch("frage", "wahl", "zusatz")
+        val last = if (revokeIf) branch(on, "entzug", "behalten", "wahl") else branch(on, "behalten", "entzug", "wahl")
+        steps = process(rule("frage"), initial, rule("zusatz", onward), last, end, keep)
+        conditions = mapOf("frage" to equal("label", "3"), "zusatz" to equal("marke", if (extra) "0" else "1"))
+        val id = first("label" to "0", "marke" to "0")
+        val paths = listOf(direct(true, extra), direct(false, extra))
+        val expected = paths.filter { it.last() == "entzug" }.take(1)
+        val due = paths.last().last()
+        val observed = selection(id, due)
+        val context = "$initial / $on / $onward / $extra / $last"
+        assertEquals(expected, observed.paths, context)
+        assertEquals(paths.map { it.last() }.toSet(), observed.commands, context)
+        assertEquals(paths.any { it.last() == due && "zusatz" in it }, "zusatz" in observed.results, context)
+    }
+
+    /**
+     * @spec SPEC-401 Nr. 4 a) (5) Z17 Befehle und erster Entzugsweg mit und ohne Zusammenlauf
+     * @spec SPEC-462 Nr. 3 Z17 Bezugsregel auf keinem, einem oder beiden Wegen zur Verzweigung
+     */
+    @Test
+    fun `die Suche stimmt fuer getrennte und zusammenlaufende Wege mit der direkten Ausfuehrung ueberein`() {
+        val answers = listOf(true, false)
+        for (firstExtra in answers) for (onward in listOf("behalten", "wahl")) {
+            for (on in listOf("zusatz", "frage")) for (extra in answers) for (revokeIf in answers.reversed()) {
+                ProcessRevocationTest().compare(firstExtra, onward, on, extra, revokeIf)
+            }
+        }
+    }
 
     private companion object {
         const val END = "END_ASSIGNMENT"
