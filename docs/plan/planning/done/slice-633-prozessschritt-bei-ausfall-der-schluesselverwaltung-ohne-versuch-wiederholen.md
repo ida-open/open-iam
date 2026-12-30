@@ -199,7 +199,7 @@ Geänderte Fälle tragen `@spec`; der neue Name eines Falls steht unter „Fall 
 | `SPEC-382` Nr. 7: Prozessschritt bei Policy-Codes mit der Wartezeit aus `stepDeferrals` | D3 |
 | `SPEC-401` Nr. 3 e): Abweisung mit diesem Code erfasst je Durchlauf ihr Ereignis; jede andere zählt | D7, D6 |
 | `SPEC-454` Nr. 3 c): `WAIT` mit der Wartezeit | D3 am Ergebnis von `advance` |
-| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „Prozesskern-Tests, Ausfall“: `keys` fällt über die Höchstzahl hinaus aus, beschädigte Form, Entzug genau einmal | D1 bis D5, D8; mit echtem `keys` in [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „Prozesskern-Tests, Ausfall“: `keys` fällt über die Höchstzahl hinaus aus, beschädigte Form, Entzug genau einmal | D1 bis D5, D8; mit echtem `keys` in [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | DoD Wiederholung / Sichtbarkeit | D1 bis D7, D9 / D8 |
 
 ## 4. Trigger

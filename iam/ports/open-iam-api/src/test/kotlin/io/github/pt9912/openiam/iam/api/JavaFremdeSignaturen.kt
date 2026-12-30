@@ -55,3 +55,8 @@ interface GestelltSuspend {
 interface GestelltJava {
     fun take(value: String): List<String>
 }
+
+/** Die Hilfsmethode für den voreingestellten Parameter muss in der Prüfung von `JavaCallersTest` auffallen. */
+interface GestellteVoreinstellung {
+    fun take(value: String = "probe")
+}

@@ -394,7 +394,7 @@ kamen zum selben Ergebnis.
   eigenem Ausgang, keine Initialisierung der Komposition; die Menge in §3 gilt der Komposition.
 - Nachschau F-1 (`CONFLICT` neben `PERSISTENCE_UNAVAILABLE` aus `SPEC-441` Nr. 2 e)) und F-2 (Zeile von `SPEC-445`
   ohne die Grenze der Wechsel): Spec-Schärfung, Träger
-  [slice-448](../in-progress/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  [slice-448](../done/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   Nr. 21 (`3cdafa91f`), mit beiden Lesarten; der Slice entscheidet schon `SPEC-441` und liegt in derselben Welle.
 - Nachschau F-3 (Auslöser „gefundene Aufzeichnung“ der Grenze ohne Fall): geschlossen ohne neuen Fall. Den Auslöser
   „Ergebnis des Schritts“ prüft seit dem Merge `f90ea2ba9` der Fall von slice-544 oben; beide Auslöser laufen durch

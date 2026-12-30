@@ -38,7 +38,7 @@ Audit-Ereignis, stellt die Siegelzeile um und legt in derselben Transaktion die 
 |---|---|---|
 | A | dieser | Abgleich, Audit-Ereignis, Siegelzeile, Lauftabelle, Anlage beider Laufarten |
 | B | [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) | Laufpfad, `PURGE_KEY_FORMS`, `list`, `read`, `resume`, Neuanlage nach einem Restore |
-| C | [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) | `REKEY_VAULT`, Audit der Umstellung |
+| C | [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) | `REKEY_VAULT`, Audit der Umstellung |
 
 **Grenze dieses Teils, für Plan und Doku:** Die Läufe entstehen in `PENDING` und bleiben dort, bis B und C gebaut sind.
 Niemand arbeitet sie ab, und kein Port zeigt sie. Bis dahin gilt:
@@ -59,11 +59,11 @@ ab. Ein Release zwischen A und C gibt es nicht (Entscheidung des Nutzers, 2026-1
 
 - Kein Ausführen eines Laufs und kein `PseudonymizationRunPort` —
   [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
-  [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md);
+  [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md);
   ein Befund dort hält den Abgleich nicht
   auf.
 - Nicht die Regel `eq` aus `PSEUDO-E2E-015` — sie trägt
-  [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), der ohnehin nach
+  [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), der ohnehin nach
   [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)
   startet.
 - Nicht die Gleichheitsauswahl nach K aus `PSEUDO-E2E-015`, solange `findByAttribute` fehlt — wer von diesem Slice und
@@ -188,7 +188,7 @@ Unit läuft in `make test`, Integration in der PostgreSQL-Einheit, E2E in `make 
 | Nr. 7 d): allein der Abgleich wechselt, Bedingungen, Läufe in derselben Transaktion | A3, A4, A5, A13; Abweisung des Bestands: `PseudonymSiegelTest` |
 | Nr. 7 e): Vorrang der wartenden Sperre | Ausnahme: `PSEUDO-E2E-021` ([slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md)); hier ändert sich keine Sperre |
 | `SPEC-241` Nr. 2: Felder des Laufs, `PENDING`, `sealKeyId`, `destroyedKeyId`; `total`, `unreadable` und `cursor` bei der Anlage leer | A3, A12, A15 |
-| Nr. 2: `total` zählen, `unreadable` und `cursor` fortschreiben | Ausnahme: Träger [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) |
+| Nr. 2: `total` zählen, `unreadable` und `cursor` fortschreiben | Ausnahme: Träger [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) |
 | Nr. 2 a): Anlässe; nicht bei der ersten Erfassung | A1, A3 |
 | Nr. 2 a): Gruppen, Lease, Quarantäne | Ausnahme: Teil B und C (§1) |
 | `SPEC-486` Nr. 1: Abgleich zählt eine Einheit, bleibt im gesperrten Mandanten bearbeitbar; `more` | A6, A14 |
@@ -196,7 +196,7 @@ Unit läuft in `make test`, Integration in der PostgreSQL-Einheit, E2E in `make 
 | `SPEC-495`: 60 s, 1 s bis 300 s | A7, A16 |
 | `PSEUDO-E2E-015`: alles außer Regel, Auswahl und dem Ruhen der Läufe | A9, 301 s auch A7 |
 | `PSEUDO-E2E-015`: Läufe gesperrter und vorgemerkter Mandanten ruhen | Ausnahme: Hier führt niemand Läufe aus; Träger [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md), B9 |
-| `PSEUDO-E2E-015`: Regel `eq` | Ausnahme: Träger [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), Zelle E11 |
+| `PSEUDO-E2E-015`: Regel `eq` | Ausnahme: Träger [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), Zelle E11 |
 | `PSEUDO-E2E-015`: Gleichheitsauswahl | Ausnahme mit Bedingung nach §1: [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), wenn er später schließt; sonst Teilfall in A9 |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md), Fitness Function: `make pseudonymization-e2e-*`, Berichtsprüfung, `make security-negative-test`, `make conformance-check` | Ausnahme: Diese Targets gibt es noch nicht; die Fälle liegen in den Stufen oben. Den formalen Nachweis schneidet [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) zu |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): Kern IAM-frei (`ARCH-NEG-09`); [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): kein Datenbanktreiber im Kern | `make architecture-check` und `make architecture-fixtures` in `make gates` |
@@ -257,7 +257,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
   bis dahin mit `PSEUDONYMIZATION_UNAVAILABLE`. — **Ausgang:** weiter offen, wie akzeptiert, ohne Folge-Slice. A17
   belegt, dass der nächste Abgleich nach der Korrektur die Vernichtung nachholt und andere Schlüssel nicht warten.
 - Zwischen A und C stehen Läufe in `PENDING`, und ein Betreiber hält den Wechsel für abgeschlossen. — **Ausgang:**
-  weiter offen bis [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md). Der Satz in
+  weiter offen bis [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md). Der Satz in
   `docs/user/pseudonymisierung.md` steht: Ein Lauf in `PENDING` erlaubt keine Vernichtung. Ein Release gibt es bis
   dahin nicht (§1).
 - Die Lauftabelle trägt Felder für Lease und Versuche, die erst B benutzt; passen sie nicht, braucht B ein weiteres
@@ -266,7 +266,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
   Rückführung.
 - Bei vielen Anlässen sammeln sich bis C mehrere Läufe je Attribut. Jeder wird später abgearbeitet; der Aufwand ist
   nicht gemessen. — **Ausgang:** weiter offen; das trägt
-  [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) §6.
+  [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) §6.
 - Der Umfang bleibt groß (17 Zellen). Reicht er für einen Lauf nicht, geht der Worker mit A7, A14 und A16 in einen
   eigenen Slice. — **Ausgang:** entfallen; der Worker ist hier gebaut, kein Teil ist abgespalten.
 
@@ -316,12 +316,12 @@ bleiben in `PENDING`, bis slice-739 und slice-740 sie ausführen (§1).
 - **Folge-Slices:**
   - Läufe ausführen:
     [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
-    und [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md).
+    und [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md).
   - Übrige Mandanten bei jedem anderen Fehler (Review F-3) und die Frist in `heldAtCommit` (Nachschau F-1):
     [slice-777](../done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md).
   - Aus `PSEUDO-E2E-015` die Gleichheitsauswahl:
     [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md), er schließt später; die Regel `eq`:
-    [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
+    [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slices und Belege im Register liegen vor. Die
   Prüfung der Wellen-Closure steht aus.
 - **Risiken aus §6:** eines eingetreten, eines entfallen, vier weiter offen; Ausgänge dort.

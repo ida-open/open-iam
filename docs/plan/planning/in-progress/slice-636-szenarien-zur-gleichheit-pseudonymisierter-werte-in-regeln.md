@@ -18,7 +18,7 @@ c)) · [LH-QA-33](../../../../spec/lastenheft.md#lh-qa-33--reproduzierbare-pseud
 **Berührte Spec-Stellen:** `SPEC-242` (`PSEUDO-E2E-005`, `-011`, `-014`, `-015`, `-023`, `-024`) · `SPEC-238` Nr. 1 ·
 `SPEC-401` Nr. 1 b), Nr. 4 c) und f) · `SPEC-461` Nr. 3 b) — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-636)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
@@ -138,7 +138,7 @@ Mutation: Die Meldung des gescheiterten Vergleichs nennt die Form.
 | `PSEUDO-E2E-005`: Typdeklarationen; Anfrage an die Policy | Ausnahme: Träger [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), Y1, Y2, P1 bis P7 |
 | `PSEUDO-E2E-011`: Relation bei Ausfall von `keys` und nach Wiederherstellung | E3; die übrigen Teile [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
 | `PSEUDO-E2E-014`: Regel `eq` vor und nach der Vernichtung | E2 |
-| `PSEUDO-E2E-014`: Eindeutigkeit, Auswahl, gleichzeitige Anlagen, `TOKENIZED`, `REKEY_VAULT` | Ausnahme: anderer Gegenstand (§1); Träger [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), die Auswahl nach dessen §1 |
+| `PSEUDO-E2E-014`: Eindeutigkeit, Auswahl, gleichzeitige Anlagen, `TOKENIZED`, `REKEY_VAULT` | Ausnahme: anderer Gegenstand (§1); Träger [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), die Auswahl nach dessen §1 |
 | `PSEUDO-E2E-015`: Regel `eq` nach Widerruf und nach Kompromittierung | E11; die übrigen Teile [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
 | `PSEUDO-E2E-023` (a) bis (f), Löschen | E4 bis E8 |
 | `PSEUDO-E2E-024` (d), (e) | E9, E10; (a) bis (c), (g) und (h) [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), erledigt; (f) [slice-787](../in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md), O14 |
@@ -189,7 +189,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die übrigen Teile von `PSEUDO-E2E-014` trägt
-  [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md),
+  [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md),
   die zu Typdeklaration und Policy aus `PSEUDO-E2E-005`
   [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md). —
   **Ausgang:**

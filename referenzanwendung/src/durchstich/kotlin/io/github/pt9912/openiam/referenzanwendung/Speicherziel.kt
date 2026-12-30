@@ -29,14 +29,28 @@ import java.util.concurrent.atomic.AtomicInteger
  * über seine Kennung gefundener Benutzer behält seinen Namen.
  */
 internal class Speicherziel : ProvisioningTarget {
-    class User(val id: String, val username: String, val marker: String) {
+    class User(val id: String, val username: String, val marker: String?) {
         val grants: MutableSet<TargetGrant> = ConcurrentHashMap.newKeySet()
     }
 
-    override val targetType = "keycloak"
+    override var targetType = "keycloak"
+    var withMarker = true
+
+    /** Falls gesetzt, erhält jeder Entzug seine eigene Freigabe und meldet anschließend die Wirkung. */
+    @Volatile
+    var afterRevocation: (() -> Unit)? = null
     val users = ConcurrentHashMap<String, User>()
     private val called = AtomicInteger()
     private val written = AtomicInteger()
+    private val halted = AtomicInteger()
+
+    val stops get() = halted.get()
+
+    private fun stopped(session: ApplySession): Boolean {
+        if (session.beforeWrite() == WriteDecision.PROCEED) return false
+        halted.incrementAndGet()
+        return true
+    }
 
     /** Zahl der Aufrufe von `readState` und `apply`. */
     val calls get() = called.get()
@@ -76,18 +90,27 @@ internal class Speicherziel : ProvisioningTarget {
         val obj = command.obj
         val user = obj.externalId?.let(users::get) ?: create(obj, session) ?: return STOPPED
         val wanted = obj.assignments ?: user.grants.toList()
+        val revoked = afterRevocation
+        if (revoked != null) {
+            for (grant in user.grants - wanted.toSet()) {
+                if (stopped(session)) return STOPPED
+                check(user.grants.remove(grant))
+                written.incrementAndGet()
+                revoked()
+            }
+        }
         for (change in listOf({ user.grants.retainAll(wanted.toSet()) }, { user.grants.addAll(wanted) })) {
             if (wanted.toSet() == user.grants) break
-            if (session.beforeWrite() == WriteDecision.STOP) return STOPPED
+            if (stopped(session)) return STOPPED
             if (change()) written.incrementAndGet()
         }
         return ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, user.id)
     }
 
     private fun create(obj: TargetObject, session: ApplySession): User? {
-        val marker = obj.creation.firstOrNull()?.marker ?: UUID.randomUUID().toString()
-        if (obj.creation.isEmpty()) session.recordCreation(CreationProof(marker))
-        if (session.beforeWrite() == WriteDecision.STOP) return null
+        val marker = if (withMarker) obj.creation.firstOrNull()?.marker ?: UUID.randomUUID().toString() else null
+        if (marker != null && obj.creation.isEmpty()) session.recordCreation(CreationProof(marker))
+        if (stopped(session)) return null
         check(named(obj) == null) { "Der Name ist im Ziel vergeben" }
         val user = User(UUID.randomUUID().toString(), checkNotNull(name(obj)), marker)
         users[user.id] = user

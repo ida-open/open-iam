@@ -123,11 +123,20 @@ prüfen, was ein Worker ohne gültige Lease noch festhält; `ProvisioningModuleS
 Abweisung des regulären Löschbefehls für eine Identität (`SPEC-125`, `SPEC-119`, `SPEC-365`).
 
 `SperrfolgeTest` zeichnet je Transaktion der Provisionierung die Sperren auf und vergleicht ihre Folge: Rechtezähler,
-Mandantensatz der Übernahme, Konto, Paar, Auftrag, Nachweis der Anlage, Kettenkopf. `AuftragstransaktionenTest` prüft
+Mandantensatz, Konto, Paar, Auftrag, Nachweis der Anlage, Kettenkopf. `AuftragstransaktionenTest` prüft
 die Art der Sperre am Rechtezähler, den Neubeginn nach einer Änderung des Kontos, die Wiederholung bei `CONFLICT`, den
 nach der Auswahl gesperrten Mandanten, die Lease nach einer Wartezeit und das Überholen während eines Zielaufrufs.
 `SperrfolgeAmPortTest` der Referenzanwendung vergleicht dieselbe Folge beim Ändern einer Identität mit zwei Zielen über
 den Objektport und beim Anwenden des Löschprotokolls (`SPEC-386`, `SPEC-441`, `SPEC-301`). · seit slice-785
+
+`AuftragsunterbrechungTest` prüft Entzüge und Erweiterungen bei einer Sperre oder Löschvormerkung während der
+Bearbeitung, auch bei einer wiederholten Transaktion nach `CONFLICT`. Er vergleicht Aufträge, Paar, Konto, Audit und
+Zielaufrufe und prüft das Fortsetzen nach Ablauf der Lease einschließlich der Zählergrenzen sowie die Kennung der
+Anlage und das ausstehende Aktivieren. Wirkt der letzte Versuch schon vollständig, bleibt er bei der Übernahme und
+nach der Verifikation gezählt. Weitere Fälle prüfen die Schreibfreigabe nach erneutem Lesen und weiteren Sperren,
+das Löschen der Freigabe und das Lesen älterer Sätze. `StandCauseUpgradePlanTest` vergleicht die historischen
+Kontopositionen mit und ohne das Merkmal der Aktivierung.
+· seit slice-788
 
 ## Testbindung des Transaktionsbudgets
 
@@ -579,6 +588,12 @@ Fälligkeit, Grenzen des Abstands, gleichzeitige Aufrufe und Unterbrechen. `Pseu
 `blf-security` hält den Faden: Arbeit und Geltungsraum, Leerlauf, Fortsetzen nach einem Ausfall und Ende.
 · seit slice-280
 
+`RekeyProgressTest`, `RekeyAttemptTest` und `RekeyEntriesTest` prüfen Gesamtzahl, Fortschritt, Wiederaufnahme,
+Schlüsselabweichung, Quarantänegrund, mehrere Versionen und das Ereignis je Lauf des Migrationsauftrags.
+Der Abbruch während der Gruppe lässt den nächsten Mandanten unberührt. Nach Reparatur eines unlesbaren Eintrags
+durch ein anderes Objekt prüft der Rückführungsport den ursprünglichen Wert mit Antrag und Freigabe.
+`PseudonymViolationTest` erkennt den Verlust von `unreadable` beim Fortsetzen. · seit slice-740
+
 `PurgeGroupsTest` prüft die Löschgruppen je Mandant und Schlüssel, Fortschritt, Gruppengrenze, Wiederholung,
 Quarantäne und den Abbruch vor der Übernahme bei unterbrochenem Schlüsselabgleich. Der letzte Versuch bestimmt den
 Fehlercode, auch beim Wechsel zwischen Leaseablauf und Datenhaltungsfehler. Während des Backoffs zeigen `list` und
@@ -692,12 +707,27 @@ Die Referenzfälle prüfen Rollen, Modell- und Zielstände im gebundenen Lesesta
 die Zugriffslesesicht im unregistrierten Profil und beide Modellpakete des Messprofils
 mit produktiver Kandidatenprüfung. · seit slice-469
 
+## Prüfungen der Port-Module
+
+In `blf-api` prüfen die Fälle die Kombinationen aus Typ und Objekt je Ressourcenart. Die Textformen der
+Laufzeiteingaben samt Änderung und der Vorschau enthalten allein Kennungen (`SPEC-128`). Die Fälle vergleichen
+den ganzen Text bei Auswertung mit und ohne Simulation und bei jeder Verwendung der Anfrageadresse. Sie prüfen
+auch die Gleichheit von `CauseSet`, die Namen und Standardmeldungen der Fehlercodes und die Paketbindung
+eines Auftrags aus einer Aktivierung. Die Audit-Fälle prüfen Freigabekennungen
+je Rückführungsphase, Systemakteure bei Verweisentfernung und Kontofreigabe, die Kopien des Suchwerts und
+die zulässigen Ausgänge der Quellen-, Bestands- und Zielaktionen.
+
 ## Testbindung der Java-Nutzbarkeit von `open-iam-api`
 
 Ein Java-Fall liest jedes öffentliche Interface aus dem Klassenverzeichnis oder Archiv des Hauptquellsatzes von
 `open-iam-api` und prüft jede Operation, die es selbst deklariert: keine `@JvmInline` Value Class in Parameter, Rückgabe
 oder Typargument, kein von Kotlin veränderter Name und kein `suspend` (`SPEC-104`). Gestellte Kotlin-Interfaces des
 Testquellsatzes geben je Zweig der Prüfung eine Gegenprobe. · seit slice-440
+
+Die Prüfung der Voreinstellungen liest für dieselben Interfaces die Hilfsmethoden mit dem Suffix `$default`
+am Interface und in `DefaultImpls`, soweit vorhanden. Eine Operation mit voreingestelltem Parameter im
+Testquellsatz belegt die Erkennung (`SPEC-341` Nr. 10). Der Java-Fall unterscheidet die beiden Fundorte mit
+eigenen Methodennamen. Gibt Kotlin dieselbe Hilfsmethode an beiden Orten aus, zählt ihr Name einmal.
 
 ## Grenze
 

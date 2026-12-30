@@ -203,7 +203,7 @@ Eingaben mit P9 (d).
 | (2) letzter Satz; `SPEC-238` Nr. 1 c) Satz 3 | O6, O14, O19 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Teil „pseudonymisiert“ | O2; vernichteter Schlüssel [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | `SPEC-241` Nr. 1: gespeicherte Versionen behalten nach dem Release den Klartext | O2 |
-| `PSEUDO-E2E-024` (f) | O14; die übrigen Fälle: Ausnahme, [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) und [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| `PSEUDO-E2E-024` (f) | O14; die übrigen Fälle: Ausnahme, [slice-650](../done/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) und [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | `SPEC-457` Nr. 5 a): `evaluatedAttributes`, jeder andere Klartext ohne Form | O6, O2 |
 | `SPEC-457` Nr. 6 h): dasselbe an gespeicherten Eingaben, Ergebnis als Klartext | O21 |
 | `SPEC-457` Nr. 5 a): Klartext allein im Speicher des Schritts | O22 |

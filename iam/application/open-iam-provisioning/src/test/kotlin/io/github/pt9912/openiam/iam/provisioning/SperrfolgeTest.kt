@@ -49,6 +49,7 @@ class SperrfolgeTest : ProvisioningFixture() {
     fun `der Rechtezähler steht in jeder ändernden Transaktion des Workers zuerst`() {
         log.changing.filter { it !in others }.forEach {
             assertTrue(it.steps.first().startsWith("+rights "), "${it.steps}")
+            assertEquals("+tenant SHARED", it.steps[1])
             assertEquals(tenant, it.tenantId)
         }
     }
@@ -100,12 +101,12 @@ class SperrfolgeTest : ProvisioningFixture() {
         assertEquals(
             listOf(
                 locks("rights SHARED", "tenant SHARED", "pair kc@1 SHARED", "order kc@1#1 EXCLUSIVE"),
-                locks("rights SHARED", "pair kc@1 EXCLUSIVE", "order kc@1#1 EXCLUSIVE", "creation kc@1 EXCLUSIVE"),
-                locks("rights SHARED", "order kc@1#1 EXCLUSIVE", "creation kc@1 EXCLUSIVE"),
-                locks("rights SHARED", "pair kc@1 EXCLUSIVE", "order kc@1#1 EXCLUSIVE", "creation kc@1 EXCLUSIVE"),
-                locks("rights SHARED", "order kc@1#1 EXCLUSIVE"),
-                locks("rights SHARED", "order kc@1#1 EXCLUSIVE"),
-                locks("rights ADVANCE", "object account EXCLUSIVE", "pair kc@1 EXCLUSIVE", "order kc@1#1 EXCLUSIVE",
+                locks("rights SHARED", "tenant SHARED", "pair kc@1 EXCLUSIVE", "order kc@1#1 EXCLUSIVE", "creation kc@1 EXCLUSIVE"),
+                locks("rights SHARED", "tenant SHARED", "order kc@1#1 EXCLUSIVE", "creation kc@1 EXCLUSIVE"),
+                locks("rights SHARED", "tenant SHARED", "pair kc@1 EXCLUSIVE", "order kc@1#1 EXCLUSIVE", "creation kc@1 EXCLUSIVE"),
+                locks("rights SHARED", "tenant SHARED", "order kc@1#1 EXCLUSIVE"),
+                locks("rights SHARED", "tenant SHARED", "order kc@1#1 EXCLUSIVE"),
+                locks("rights ADVANCE", "tenant SHARED", "object account EXCLUSIVE", "pair kc@1 EXCLUSIVE", "order kc@1#1 EXCLUSIVE",
                     "creation kc@1 EXCLUSIVE", "audit"),
             ),
             log.changing.map(Ablauf::locks),
@@ -163,7 +164,7 @@ class SperrfolgeTest : ProvisioningFixture() {
 
         processor(*emptyArray()).runProvisioning(tenant)
 
-        assertEquals(locks("rights SHARED", "order kc@1#1 EXCLUSIVE"),
+        assertEquals(locks("rights SHARED", "tenant SHARED", "order kc@1#1 EXCLUSIVE"),
             log.containing("=order kc@1#1 RETRYABLE").locks)
     }
 
@@ -182,7 +183,7 @@ class SperrfolgeTest : ProvisioningFixture() {
         run.runProvisioning(tenant)
 
         val delivered = log.changing.first()
-        assertEquals(locks("rights SHARED", "pair kc@1 EXCLUSIVE", "order kc@1#1 EXCLUSIVE",
+        assertEquals(locks("rights SHARED", "tenant SHARED", "pair kc@1 EXCLUSIVE", "order kc@1#1 EXCLUSIVE",
             "creation kc@1 EXCLUSIVE"), delivered.locks)
         assertEquals(listOf("creation kc@1"), delivered.writes)
     }
@@ -200,7 +201,7 @@ class SperrfolgeTest : ProvisioningFixture() {
 
         assertTrue(pair().activationPending)
         val pending = log.changing.first { it.writes == listOf("pair kc@1") }
-        assertEquals(locks("rights SHARED", "pair kc@1 EXCLUSIVE", "order kc@1#1 EXCLUSIVE"), pending.locks)
+        assertEquals(locks("rights SHARED", "tenant SHARED", "pair kc@1 EXCLUSIVE", "order kc@1#1 EXCLUSIVE"), pending.locks)
     }
 
     /** Fährt den Auftrag eines verwalteten Kontos nach [arrange]; die Transaktion, die ihn nach [state] führt. */
@@ -218,7 +219,7 @@ class SperrfolgeTest : ProvisioningFixture() {
             target.rejectApply = ConnectorFailure(ErrorClass.PERMANENT, "INSUFFICIENT_RIGHTS")
         }
 
-        assertEquals(locks("rights SHARED", "order kc@1#1 EXCLUSIVE", "audit"), end.locks)
+        assertEquals(locks("rights SHARED", "tenant SHARED", "order kc@1#1 EXCLUSIVE", "audit"), end.locks)
     }
 
     /** @spec SPEC-386 Nr. 6 vorübergehender Fehler */
@@ -226,7 +227,7 @@ class SperrfolgeTest : ProvisioningFixture() {
     fun `die Wiederholung nach einem gescheiterten Lesen`() {
         val end = outcome(OrderState.RETRYABLE) { target.unavailable = true }
 
-        assertEquals(locks("rights SHARED", "order kc@1#1 EXCLUSIVE"), end.locks)
+        assertEquals(locks("rights SHARED", "tenant SHARED", "order kc@1#1 EXCLUSIVE"), end.locks)
     }
 
     /** @spec SPEC-386 Nr. 6 unbekannter Ausgang */
@@ -234,7 +235,7 @@ class SperrfolgeTest : ProvisioningFixture() {
     fun `der Abgleich nach einem unbekannten Ausgang`() {
         val end = outcome(OrderState.RECONCILING) { target.loseNextWriteResponse = true }
 
-        assertEquals(locks("rights SHARED", "order kc@1#1 EXCLUSIVE"), end.locks)
+        assertEquals(locks("rights SHARED", "tenant SHARED", "order kc@1#1 EXCLUSIVE"), end.locks)
     }
 
     /** @spec SPEC-386 Nr. 6 überholter Auftrag während des Versuchs */
@@ -248,7 +249,7 @@ class SperrfolgeTest : ProvisioningFixture() {
             }
         }
 
-        assertEquals(locks("rights SHARED", "order kc@1#1 EXCLUSIVE", "audit"), end.locks)
+        assertEquals(locks("rights SHARED", "tenant SHARED", "order kc@1#1 EXCLUSIVE", "audit"), end.locks)
     }
 
     /** @spec SPEC-386 Nr. 6 Folgetransaktion nach gescheitertem VERIFIED */
@@ -259,7 +260,7 @@ class SperrfolgeTest : ProvisioningFixture() {
             audit.failOn = { if (it.outcome == "VERIFIED") IllegalStateException("Anfügen") else null }
         }
 
-        assertEquals(locks("rights SHARED", "order kc@1#1 EXCLUSIVE"), end.locks)
+        assertEquals(locks("rights SHARED", "tenant SHARED", "order kc@1#1 EXCLUSIVE"), end.locks)
         assertTrue(log.transactions.indexOf(end) > log.transactions.indexOf(log.containing("=order kc@1#1 VERIFIED")))
     }
 
@@ -271,7 +272,7 @@ class SperrfolgeTest : ProvisioningFixture() {
         run.runProvisioning(tenant)
 
         val end = log.containing("=order kc@1#1 VERIFIED")
-        assertEquals(locks("rights SHARED", "object account EXCLUSIVE", "pair kc@1 EXCLUSIVE",
+        assertEquals(locks("rights SHARED", "tenant SHARED", "object account EXCLUSIVE", "pair kc@1 EXCLUSIVE",
             "order kc@1#1 EXCLUSIVE", "audit"), end.locks.filter { !it.startsWith("creation") })
     }
 

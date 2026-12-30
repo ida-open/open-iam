@@ -71,7 +71,7 @@ bleiben, wie sie sind. Das Aufheben der Sperre endet als `CONFLICT`, bis der Bes
 - Keine Antwort ohne Mandant (`typeOf`, `Record`, Zählungen) — nicht erkennbar, Grenze in `SPEC-300` Nr. 5.
 - Keine geänderte Sperrfolge und keine Mandantensperre an Aufträgen —
   [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
-  [slice-788](../in-progress/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md).
+  [slice-788](../done/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md).
 
 ## 2. Definition of Done
 
@@ -211,7 +211,7 @@ Abschalten seit dem 2026-12-25.
 liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 eine der Hauptcode-Dateien aus §3 (Ort: die Pläne in
 `in-progress/`), namentlich
 [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
-[slice-788](../in-progress/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md).
+[slice-788](../done/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md).
 Der Nutzer hat den Bau am
 2026-12-25 freigegeben.
 

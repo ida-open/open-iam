@@ -514,6 +514,12 @@ Zuweisung, Aktivierung und Überholen fest, und keine dabei offene Transaktion d
 hält eine offen. Ein nach der Auswahl gesperrter Mandant behält seinen Auftrag unverändert; der Mandant dahinter läuft.
 · seit slice-785
 
+Bei Sperre oder Löschvormerkung prüft `AuftragssperrfolgeDurchstichTest` das `STOP` vor dem ersten Schreiben und
+zwischen zwei Entzügen. Der Entzug wartet. Die gelieferte Kennung steht während der Sperre am Nachweis der
+Anlage und nach dem Aufheben am Paar. Der Worker führt beide Aufträge am Speicherziel zu Ende. Active Directory prüft
+hier das ausstehende Aktivieren am Paar und nach der Verifikation an beiden Konten. Bei einem Ziel ohne
+Aktivierungsmerkmal bleibt die Kontospalte leer. · seit slice-788
+
 ## Start mit Restore-Angabe
 
 `RestoreAngabePostgresTest` stellt die Datenhaltung als Kopie der Datenbank wieder her, während die Ablage ihren Stand
@@ -644,3 +650,12 @@ Für eine eingefügte Zeile mit fremder Installationskennung meldet die Operator
 
 Die Operator-Prüfung meldet Audit-Daten ohne Mandantensatz. Ein gleichzeitig angelegter Mandant bleibt im Lesebild
 seiner Kette zugeordnet.
+
+## Tresor beim Schlüsselwechsel
+
+`PseudonymRekeyDurchstichTest` bindet die Basiskomposition an PostgreSQL. Die Fälle prüfen den Eintragszugriff
+bei konkurrierenden Änderungen, Übernahmen, Auswahl, Eindeutigkeit, unvollständige Schlüsselsichten und den
+Schlüsselstand je Lauf bis zur Vernichtung einschließlich Wiederherstellung und Rückführung. Zwei Instanzen
+legen mit verschiedenen aktiven MAC-Schlüsseln gleichzeitig neue Werte vor und während des Laufs an.
+Bei fehlendem Schlüssel bleiben Cursor und beide Tresortabellen bis zur Quarantäne unverändert. Nach
+Wiederaufnahme prüft der Fall den letzten Cursor, den Fortschritt und die Rückführung. · seit slice-740

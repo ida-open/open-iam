@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import java.time.Duration
@@ -77,21 +78,29 @@ object OrderStateMachine {
      * unbekanntem Ausgang und eine abgelaufene Lease in `IN_PROGRESS` lesen zuerst (`RECONCILING`); eine abgelaufene
      * Lease ohne gesendeten Aufruf zählt als lesende Wiederholung (SPEC-119 Nr. 3 a)).
      */
-    fun claim(order: ProvisioningOrder, now: Instant): ProvisioningOrder {
+    fun claim(order: ProvisioningOrder, now: Instant): ProvisioningOrder = claim(order, now, emptyList())
+
+    /** Eine Sperre ab Beginn und vor Ende der Lease unterbricht auch den letzten Versuch (SPEC-301 Nr. 6 a)). */
+    internal fun claim(order: ProvisioningOrder, now: Instant, locks: List<TenantLock>): ProvisioningOrder {
         require(isDue(order, now)) { "Auftrag ist nicht fällig" }
-        val expired = order.state == OrderState.IN_PROGRESS
-        val readRetries = if (expired && !order.outcomeUnknown) order.readRetries + 1 else order.readRetries
+        val inProgress = order.state == OrderState.IN_PROGRESS
+        val interrupted = wasInterrupted(order.leaseUntil, locks)
+        val sent = inProgress && order.outcomeUnknown
+        val retryLast = sent && interrupted && order.attempts >= ProvisioningLimits.MAX_ATTEMPTS
+        val counts = !interrupted && !sent && hadLease(order)
+        val readRetries = if (counts) order.readRetries + 1 else order.readRetries
         if (readRetries > ProvisioningLimits.MAX_READ_RETRIES) {
             return quarantine(order, RETRIES_EXHAUSTED, null).copy(readRetries = readRetries)
         }
         val state = when {
-            expired || order.outcomeUnknown || order.state == OrderState.RECONCILING -> OrderState.RECONCILING
+            inProgress || order.outcomeUnknown || order.state == OrderState.RECONCILING -> OrderState.RECONCILING
             else -> OrderState.IN_PROGRESS
         }
         val leaseUntil = now.plus(ProvisioningLimits.LEASE)
         return order.copy(
             state = state,
             readRetries = readRetries,
+            retryAfterSuspension = order.retryAfterSuspension || retryLast,
             leaseVersion = order.leaseVersion + 1,
             leaseUntil = leaseUntil,
             nextRunAt = leaseUntil,
@@ -99,10 +108,17 @@ object OrderStateMachine {
         )
     }
 
+    private fun wasInterrupted(until: Instant?, locks: List<TenantLock>): Boolean =
+        until != null && locks.any { it.from >= until.minus(ProvisioningLimits.LEASE) && it.from < until }
+
+    private fun hadLease(order: ProvisioningOrder): Boolean =
+        order.state == OrderState.IN_PROGRESS || order.state == OrderState.RECONCILING && order.leaseUntil != null
+
     /** Überholt (SPEC-225 Nr. 3 b)): ohne weitere Zielwirkung nach `DISCARDED`. */
     fun discard(order: ProvisioningOrder): ProvisioningOrder =
         order.copy(
             state = OrderState.DISCARDED,
+            retryAfterSuspension = false,
             lastReasonCode = SUPERSEDED,
             leaseUntil = null,
             version = order.version + 1,
@@ -111,6 +127,7 @@ object OrderStateMachine {
     /** Der gelesene Istzustand entspricht der Vorgabe. */
     fun verified(order: ProvisioningOrder, verification: Verification): ProvisioningOrder = order.copy(
         state = OrderState.VERIFIED,
+        retryAfterSuspension = false,
         outcomeUnknown = false,
         externalId = verification.externalId ?: order.externalId,
         verification = verification,
@@ -173,7 +190,8 @@ object OrderStateMachine {
      */
     fun writeStarted(order: ProvisioningOrder): ProvisioningOrder = order.copy(
         state = OrderState.IN_PROGRESS,
-        attempts = order.attempts + 1,
+        attempts = Math.incrementExact(order.attempts),
+        retryAfterSuspension = false,
         outcomeUnknown = true,
         version = order.version + 1,
     )
@@ -299,6 +317,7 @@ object OrderStateMachine {
     /** Dauerhafter Fehler ohne Wiederholung (SPEC-119 Nr. 3, Fehlercode nach SPEC-139). */
     fun quarantine(order: ProvisioningOrder, reasonCode: String?, errorCode: String?): ProvisioningOrder = order.copy(
         state = OrderState.QUARANTINED,
+        retryAfterSuspension = false,
         lastReasonCode = reasonCode,
         lastErrorCode = errorCode,
         leaseUntil = null,

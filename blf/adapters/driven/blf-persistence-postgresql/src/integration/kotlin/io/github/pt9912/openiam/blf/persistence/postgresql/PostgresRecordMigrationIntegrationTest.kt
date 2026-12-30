@@ -167,8 +167,10 @@ class PostgresRecordMigrationIntegrationTest {
     /**
      * Der Hinweg `account-creation-upgrade` ergänzt gelieferte Kennung, ausstehendes erstes Aktivieren und die Tabelle
      * der Ausnehmungen und macht die Zielvorgabe des Auftrags optional: Nachweis, Paar und Auftrag des Bestands
-     * behalten ihre Werte, die neuen Spalten bleiben SQL-NULL, und der Katalog gleicht dem einer Neuinstallation.
+     * behalten ihre Werte. `order-suspension-upgrade` ergänzt das Merkmal für einen weiteren Versuch nach Sperre.
+     * Die neuen Spalten bleiben SQL-NULL, und der Katalog gleicht dem einer Neuinstallation.
      *
+     * @spec SPEC-451 Nr. 5 und Nr. 7 leeres Merkmal für einen weiteren Versuch am Bestand
      * @spec SPEC-365 Nr. 3 a) die Spalten der gelieferten Kennung am Bestand
      */
     @Test
@@ -196,6 +198,10 @@ class PostgresRecordMigrationIntegrationTest {
                 assertEquals(before.getValue(PAIR) + ("activation_pending" to null), singleRow(installed, PAIR))
                 assertEquals(before.getValue(ORDER).mapValues { it.value?.toString() },
                     singleRow(installed, ORDER).mapValues { it.value?.toString() })
+                statement.execute(PersistenzTestumgebung.hinweg("order-suspension-upgrade"))
+                val expected = before.getValue(ORDER).mapValues { it.value?.toString() } +
+                    ("retry_after_suspension" to null)
+                assertEquals(expected, singleRow(installed, ORDER).mapValues { it.value?.toString() })
                 assertEquals(1, statement.executeUpdate("UPDATE $ORDER SET desired = NULL"), "ein bereinigter Auftrag")
                 statement.execute(
                     "INSERT INTO $CREATION (tenant_id, target_id, object_id, delivered_id, created_at) " +

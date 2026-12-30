@@ -174,6 +174,9 @@ internal object AuditSupplementVectors {
         vector("pseudonymization", "PSEUDONYMIZATION_RUN", ObjectRef("PSEUDONYMIZATION_RUN", null, firstId.toString(), null)) {
             it.copy(pseudonymizationRun = AuditPseudonymizationRun(firstId, 0, 4))
         },
+        vector("rekey", "PSEUDONYMIZATION_RUN", ObjectRef("PSEUDONYMIZATION_RUN", null, firstId.toString(), null)) {
+            it.copy(pseudonymizationRun = AuditPseudonymizationRun(firstId, 3, 4, 2))
+        },
         vector("rights", "OBJECT_UPDATE", identity) {
             it.copy(rightsChange = AuditRightsChange(listOf("x_risk"), emptyList()))
         },

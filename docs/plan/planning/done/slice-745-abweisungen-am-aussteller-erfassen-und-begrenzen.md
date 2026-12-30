@@ -243,7 +243,7 @@ Wer als Zweiter auf `main` geht, bindet den neuen Worker an die Behandlung.
 - [slice-743](../done/slice-743-freigabeschluessel-der-installation-uebernehmen.md) und jeder andere Slice, der
   eine Tabelle hinzufügt, schreibt dieselben Schema-Fixtures neu; sie werden neu erzeugt, nicht von Hand gemischt.
 - [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
-  [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern `blf-security.yaml` und den
+  [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern `blf-security.yaml` und den
   Worker aus slice-280.
   [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md)
   bringt mit `AUDIT_CHECKPOINT` eine weitere Arbeit in das Modul.

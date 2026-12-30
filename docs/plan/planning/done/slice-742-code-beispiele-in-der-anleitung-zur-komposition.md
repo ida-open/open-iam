@@ -235,7 +235,7 @@ Keycloak (B7) nennt deshalb bei der Übergabe, wer handelt. Das
   fort; der Text zur Hintergrundarbeit sagt es.
 - [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
   [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
-  [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern nach ihren Plänen
+  [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern nach ihren Plänen
   `docs/user/pseudonymisierung.md`, nicht diese Anleitung. Ändern sie die Verdrahtung, übersetzt ihr Lauf die Beispiele
   mit.
 

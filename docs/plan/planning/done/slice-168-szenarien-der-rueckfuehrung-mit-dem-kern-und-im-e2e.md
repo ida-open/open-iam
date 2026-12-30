@@ -49,9 +49,9 @@ gelieferte Umfang (S8, S9).
   Der Port der Rückführung kennt
   keine Aufträge.
 - Nicht die Läufe `REKEY_VAULT` und `PURGE_KEY_FORMS` und nicht `PSEUDO-E2E-009` —
-  [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md): Sie brauchen
+  [slice-795](../in-progress/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md): Sie brauchen
   [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
-  [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), die Rückführung nicht.
+  [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), die Rückführung nicht.
 - Nicht die weitere Komposition und nicht der Teil von `SEC-24` (d) über die Schnittstelle nach `SPEC-252` —
   [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Keine eigenen Kernfälle zu Berechtigung, Frist, Schlüsselzustand und Wiederholung —
@@ -183,7 +183,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
-[slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) wartet auf diesen Slice.
+[slice-795](../in-progress/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md)
+folgt auf diesen Slice.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -256,9 +257,9 @@ Die Schnittstelle für `SEC-24` (d) und die weitere Komposition prüft
 [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) mit RF-1.
 Den Auftrag aus (e) übernimmt
 [slice-664](../open/slice-664-pseudonymisierte-werte-im-provisionierungsauftrag-aufloesen.md).
-Den Tresor stellt [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) um.
+Den Tresor stellt [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) um.
 Die Läufe und die Rückführung danach prüft
-[slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md).
+[slice-795](../in-progress/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md).
 
 **Register.** Ergänzt sind die Belege zum
 [Abweichung am Double](../observations/BEO-ALL/double-und-adapter-weichen-an-randform-ab/evidence/slice-168.md),

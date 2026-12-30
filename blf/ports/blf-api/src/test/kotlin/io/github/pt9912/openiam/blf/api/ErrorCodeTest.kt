@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.api
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -110,17 +111,19 @@ class ErrorCodeTest {
         pseudonymCodes.forEach { assertEquals(it, ErrorCode.valueOf(it).name) }
     }
 
+    /** @spec SPEC-204 Nr. 2 Namen der Fehlercodes und Muster des Bezeichners */
     @Test
-    fun `jeder Code hat einen eindeutigen Namen aus Grossbuchstaben und Unterstrichen`() {
+    fun `jeder Code hat einen eindeutigen Namen im Muster des Fehlerkatalogs`() {
         val names = ErrorCode.entries.map { it.name }
         assertEquals(names.size, names.toSet().size)
-        assertTrue(names.all { Regex("[A-Z][A-Z_]*[A-Z]").matches(it) }, "$names")
+        val pattern = Regex("[A-Z][A-Z0-9_]*")
+        (names + listOf("X", "X1", "X_")).forEach { assertTrue(pattern.matches(it), it) }
+        listOf("", "1X", "x", "X-").forEach { assertFalse(pattern.matches(it), it) }
     }
 
+    /** @spec SPEC-204 Nr. 2 Standardmeldung für jeden Fehlercode */
     @Test
     fun `eine BlfException ohne Meldung traegt den Namen des Codes`() {
-        val codes = referenceCodes + sourceCodes + iamPortCodes + queryCodes + identityCodes +
-            pseudonymCodes + bindingCodes
-        codes.forEach { assertEquals(it, BlfException(ErrorCode.valueOf(it)).message) }
+        ErrorCode.entries.forEach { assertEquals(it.name, BlfException(it).message) }
     }
 }

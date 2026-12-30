@@ -531,6 +531,11 @@ Attribut als Vorschau, `POST …/confirm`); jede Antwort des REST-Adapters, jede
    verzögert keinen Entzug durch Zwischenspeicher, trennt Mandanten und verweigert nicht aktive Identitäten. Beim
    Anlegen erhält sie für pseudonymisierte Attribute keinen Wert, allein ihre Kennung in `proposedProtected`; behandeln
    Sie ihn als vorhanden und unbekannt.
+
+   Wenn Sie eine `Resource` selbst bilden, geben Sie bei `OBJECT` sowohl `typeId` als auch `objectId` an.
+   Bei `NEW` ist `typeId` erforderlich und `objectId` optional. `ALL_OF_TYPE` und `ANY_OF_TYPE` führen von diesen
+   Feldern nur `typeId`, `TENANT` und `RECORD` keines. Andere Kombinationen weist der Konstruktor mit
+   `IllegalArgumentException` ab, bevor die Policy entscheidet.
 2. Weisen Sie das mit den Vertragsfällen nach.
 3. Bestimmen Sie selbst, wie ihre Festlegungen entstehen.
 

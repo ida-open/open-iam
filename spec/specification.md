@@ -3648,10 +3648,13 @@ im Mandanten (Nr. 3 d)). Der Driving Port `TenantAdministrationPort` liegt in `o
        endet der Versuch: `beforeWrite` liefert `STOP`, es folgt kein Zielaufruf, und der Auftrag bleibt unverändert.
        Nach `RESUME` übernimmt ihn ein Worker mit dem Ablauf der Lease wie nach einem Absturz (SPEC-119 Nr. 3). Das Ende
        des Versuchs ist keine Abweisung nach SPEC-677 Nr. 2 und kein Fehler nach SPEC-357 Nr. 5; Zustand, Zähler und
-       Codes ändern sich nicht, und kein Audit-Ereignis entsteht. Begann nach `locks` (Nr. 1 f)) eine Sperre zwischen
-       dem Beginn der Lease (`leaseUntil` abzüglich `ORDER_LEASE_DURATION`) und `leaseUntil`, zählt dieser Ablauf nicht
-       als lesende Wiederholung, und war der unterbrochene Versuch der letzte zulässige, darf der Auftrag einen weiteren
-       beginnen. Ein laufender Bestandslauf und eine laufende Drift-Prüfung lesen den Zustand des Mandanten ebenso vor
+       Codes ändern sich nicht, und kein Audit-Ereignis entsteht. Begann nach `locks` (Nr. 1 f)) mindestens eine Sperre
+       ab Beginn der Lease (`leaseUntil` abzüglich `ORDER_LEASE_DURATION`) und vor `leaseUntil`, zählt dieser Ablauf
+       nicht als lesende Wiederholung. Ein in dieser Übernahme gezählter Versuch bleibt gezählt. War er der letzte
+       zulässige, steht dem Auftrag bei der Übernahme nach Ablauf der Lease genau ein weiterer Versuch zu, auch wenn
+       der unterbrochene selbst ein weiterer war (SPEC-119 Nr. 3, Versuche). Wurde in dieser Übernahme kein Versuch
+       gezählt, entsteht durch die Sperre kein Anspruch auf einen weiteren.
+       Ein laufender Bestandslauf und eine laufende Drift-Prüfung lesen den Zustand des Mandanten ebenso vor
        jedem Lesen des Ziels und in jeder Transaktion, in der sie schreiben; bei jedem anderen als `ACTIVE` halten sie
        an und schreiben nichts. Ein so angehaltener Bestandslauf beginnt nach `RESUME` von vorn.
      - (2) **Beleg einer Anlage** ([LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung) b)): Die Kennung, die ein vor
@@ -9329,7 +9332,7 @@ berechneter Wert“) und [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)
 | `SPEC-162` | `TARGET_CONNECT_TIMEOUT` | 5 s | Timeout-Budget für den Verbindungsaufbau zum Zielsystem (SPEC-094, SPEC-678 Nr. 1) |
 | `SPEC-163` | `TARGET_REQUEST_TIMEOUT` | 30 s | Timeout-Budget je Aufruf an das Zielsystem (SPEC-094, SPEC-678 Nr. 1) |
 | `SPEC-164` | `ORDER_LEASE_DURATION` | 300 s | Dauer, für die ein Worker einen Provisionierungsauftrag hält; Verlängern und Fencing nach SPEC-119 Nr. 3. Mit eingebundener Provisionierung ist die Summe aus `TARGET_CONNECT_TIMEOUT` und `TARGET_REQUEST_TIMEOUT` für jedes Ziel kleiner (jede Angabe in `ConnectorBinding`, SPEC-678 Nr. 1); sonst scheitert die Initialisierung mit `INSTALLATION_CONFIGURATION_INVALID` und `ORDER_LEASE_DURATION` in `parameter` (SPEC-428 Nr. 3 a)) |
-| `SPEC-165` | `PROVISIONING_MAX_ATTEMPTS` | 8 | Höchstzahl der Versuche eines Provisionierungsauftrags, außer für `iam` mit höchstens einem weiteren nach SPEC-677 Nr. 2 h) (2); nach Erschöpfung `QUARANTINED` mit `RETRIES_EXHAUSTED` (SPEC-119 Nr. 3) |
+| `SPEC-165` | `PROVISIONING_MAX_ATTEMPTS` | 8 | Reguläre Höchstzahl der Versuche eines Provisionierungsauftrags. Nach einer Mandantensperre gilt für jede Fachdomäne SPEC-301 Nr. 6 a) (1). Wegen einer unbeantworteten Rückfrage steht nur Fachdomänen außer `iam` höchstens ein weiterer Versuch zu (SPEC-677 Nr. 2 h) (2)). Nach Erschöpfung gilt SPEC-119 Nr. 3, Versuche c) |
 | `SPEC-166` | `PROVISIONING_BACKOFF` | Anfangswartezeit 2 s, Faktor 2, Höchstwartezeit 300 s, Jitter ±20 % auf das Backoff; die Höchstwartezeit gilt nach dem Jitter (das Ergebnis liegt nie darüber) | Exponentielles Backoff mit Jitter zwischen den Wiederholungen; nennt das Ziel ein `Retry-After` r, gilt die Wartezeit min(max(Backoff, r), Höchstwartezeit), für jede Antwort des Ziels mit einem r, auch bei unbekanntem Ausgang und nicht lesbarem Istzustand; antwortet das Ziel in einem `apply` mehrmals, zählt allein das r der Antwort, die das Ergebnis bestimmt (SPEC-137 Nr. 11 c) (3), SPEC-678 Nr. 1); ein r über der Höchstwartezeit ergibt genau die Höchstwartezeit, auf r wird kein Jitter angewandt (SPEC-119 Nr. 3) |
 | `SPEC-213` | `JOB_RETRY_POLICY` | Lease `ORDER_LEASE_DURATION` (SPEC-164); Backoff wie `PROVISIONING_BACKOFF` (SPEC-166); Höchstversuche `MAX_RECALC_ATTEMPTS` (SPEC-007); Zustandsübergänge und Ergebnisse eines Auftrags nur per Compare-and-Set auf die `leaseVersion` des übernehmenden Workers | Wiederholung, Lease und Fencing der Recalculation-Aufträge (SPEC-004); ein Worker, dessen Schreibversuch am Compare-and-Set scheitert, verwirft sein Ergebnis |
 | `SPEC-214` | `PROCESS_RETRY_DEFAULTS` | Je Step Höchstversuche `MAX_RECALC_ATTEMPTS` (SPEC-007), Backoff wie SPEC-166, Timeout je Step `ORDER_LEASE_DURATION` (SPEC-164); `WAIT_FOR_EVENT` und `WAIT_FOR_TIMER` tragen ihre Frist in der Definition | Defaults von `retryPolicy` und `timeoutPolicy` einer Prozessdefinition, die keine eigenen Werte nennt (SPEC-005, SPEC-124); erschöpfte Policy oder Timeout führt nach `FAILED` |
@@ -19566,14 +19569,21 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
    der Quarantäne läuft über `RECONCILING`; ein `apply` folgt nur, wenn der gelesene Istzustand vom Sollzustand
    abweicht, und nie direkt aus dem unbekannten Ausgang.
 
-   **Versuche:** Die Versuche sind von 1 bis `PROVISIONING_MAX_ATTEMPTS` (SPEC-165) nummeriert, außer für `iam` mit
-   höchstens einem weiteren nach SPEC-677 Nr. 2 h) (2); ein Versuch ist ein Übergang nach `IN_PROGRESS`, in dem ein
-   schreibender Aufruf abgesetzt wird.
+   **Versuche:** Ein Versuch ist ein Übergang nach `IN_PROGRESS`, in dem ein schreibender Aufruf abgesetzt wird.
+   Der Zähler `attempts` zählt ab 1 auch über die reguläre Höchstzahl `PROVISIONING_MAX_ATTEMPTS` hinaus, wenn ein
+   weiterer Versuch nach SPEC-165 zulässig ist.
 
-   - a) Der Versuchszähler wird vor dem schreibenden Aufruf per Compare-and-Set auf die `leaseVersion` persistiert; ein
-     Absturz nach dem Absenden zählt deshalb als Versuch. Läuft eine Lease in `IN_PROGRESS` ab, ohne dass ein
-     schreibender Aufruf abgesetzt wurde, zählt das gegen `PROVISIONING_MAX_READ_RETRIES` (SPEC-210), sodass ein
-     Auftrag, der den Worker wiederholt abstürzen lässt, in jedem Fall die Quarantäne erreicht.
+   - a) Der Worker zählt den Versuch einmal je Übernahme beim ersten `PROCEED` und speichert den Zähler vor dem
+     Aufruf per Compare-and-Set auf die `leaseVersion` (für `UNKNOWN` ohne `PROCEED` gilt SPEC-677 Nr. 9). Ein Absturz
+     nach dem Absenden lässt den Versuch gezählt. Läuft die Lease ohne schreibenden Aufruf in dieser Übernahme ab,
+     zählt das gegen `PROVISIONING_MAX_READ_RETRIES` (SPEC-210), außer nach SPEC-301 Nr. 6 a) (1).
+     Steht dem Auftrag nach SPEC-301 Nr. 6 a) (1) ein weiterer Versuch zu, setzt der Worker bei der Übernahme
+     `retryAfterSuspension` am Auftrag auf wahr. Das gilt für jede Fachdomäne. Der Worker liest zuerst den Istzustand.
+     Erreicht der Auftrag damit `VERIFIED`, bleibt der Versuchszähler unverändert. Bis zum nächsten Versuch bleibt
+     das Kennzeichen auch über weitere Übernahmen, vorübergehende Lesefehler und Abstürze erhalten. Die Grenze der
+     lesenden Wiederholungen gilt weiter. Der Compare-and-Set, der den nächsten Versuch zählt, setzt das Kennzeichen
+     auf falsch, beim ersten `PROCEED` also vor dem Aufruf. Es wird auch bei `VERIFIED`, `DISCARDED`, `QUARANTINED`
+     und beim Zurücksetzen des Versuchszählers falsch.
    - b) Lesende Wiederholungen (Fehler vor dem ersten schreibenden Aufruf, nicht lesbarer Istzustand, gescheiterte
      Transaktion des Übergangs nach `VERIFIED` nach SPEC-253 Nr. 10 c); bei nicht verfügbarem Tresor nach SPEC-239 Nr. 2
      c)) zählen nicht als Versuch, sondern gegen `PROVISIONING_MAX_READ_RETRIES` (SPEC-210); ein Fehler
@@ -20769,7 +20779,8 @@ ProvisioningOrder {
   tenantId, orderId, commandId, targetId, bindingId, subjectTypeId, subjectId, subjectPersonIds, desiredVersion,
   mappingVersion, desired?: TargetObject,       // darin assignments?: List<Int>, Stellen nach Nr. 8
   causes,
-  state, attempts, readRetries, nextRunAt, leaseVersion, leaseUntil?, outcomeUnknown, visibleUntil?,
+  state, attempts, readRetries, retryAfterSuspension, nextRunAt, leaseVersion, leaseUntil?,
+  outcomeUnknown, visibleUntil?,
   externalId?, stableId?, lastErrorCode?, lastReasonCode?,
   verification?: { verifiedAt, externalId?, state?, assignments: List<Int> },      // Stellen nach Nr. 8
   correlationId, traceContext?, createdAt, version,
@@ -20804,7 +20815,9 @@ TargetPair { tenantId, targetId, targetType, subjectId, subjectTypeId, desiredVe
    führt sie nach (SPEC-674 Nr. 4 b)).
 5. **Fälligkeit und Lease:** Solange ein Worker die Lease hält, ist `nextRunAt` gleich `leaseUntil`. Fällig ist so
    jeder Auftrag in `PENDING`, `RETRYABLE`, `RECONCILING` oder `IN_PROGRESS` mit `nextRunAt` ≤ `now`. Übernommen ist er
-   mit gelungenem Compare-and-Set auf `leaseVersion` und `version`.
+   mit gelungenem Compare-and-Set auf `leaseVersion` und `version`. `retryAfterSuspension` ist wahr, solange nach
+   SPEC-119 Nr. 3 ein weiterer Versuch wegen einer Mandantensperre aussteht. Anfangs ist es falsch. Ein leerer
+   Wert in `retry_after_suspension` gilt als falsch.
 6. **Entstehen:** Aufträge entstehen in der Transaktion der Änderung (SPEC-225 Nr. 3). Änderungen von Objekten und
    Relationen, auch zurückgeschriebene berechnete Werte, erreichen `open-iam-provisioning` über `MutationParticipant`
    (SPEC-341 Nr. 1 c)). Beim Anwenden eines Löschprotokolleintrags bestimmt dieser Teilnehmer nach der tatsächlichen
@@ -33147,7 +33160,8 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
    ProvisioningOrder {
      tenantId: TenantId, orderId: UUID, domainId: Text, bindingId: Text, resourceId: UUID, desiredVersion: Long,
      kind: RESTRICTING | EXTENDING | NEUTRAL, adoption: Boolean, operations: List<WriteOperation>, state: OrderState,
-     attempts: Int, readRetries: Int, nextAttemptAt: Instant?, leaseOwner: Text?, leaseUntil: Instant?,
+     attempts: Int, readRetries: Int, retryAfterSuspension: Boolean,
+     nextAttemptAt: Instant?, leaseOwner: Text?, leaseUntil: Instant?,
      leaseVersion: Long, results: List<OperationResult>, outcomeUnknown: Boolean, visibleUntil: Instant?,
      waitingSince: Instant?, code: ErrorCode?, reasonCode: Text?, lockId: UUID?, version: Long,
      createdAt: Instant, firstTargetCallAt: Instant?, closedAt: Instant?, targetTime: Duration, timesComplete: Boolean
@@ -35324,9 +35338,10 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
        `VERIFIED` gilt auch Nr. 8 c). Läuft das Sichtbarkeitsfenster noch, gilt SPEC-138 Nr. 5. Sonst wartet er nach
        (1), auch aus `RECONCILING`. Wartete er schon nach Nr. 4 und zeigt das Lesen weder, dass sein Teil fehlt, noch,
        dass er dauerhaft ist, bleibt der `reasonCode` `NOT_PERSISTED`. War es der letzte zulässige Versuch, wartet er
-       ebenso, und nach der Antwort steht ihm genau ein weiterer Versuch zu. Danach sind die Versuche erschöpft, auch
-       wenn dieser wieder ohne Antwort endet. Ein Aufruf mit unbekanntem Ausgang bleibt dabei in `calls`, und Nr. 3 gilt
-       weiter.
+       ebenso, und nach der Antwort steht ihm genau ein weiterer Versuch zu. Wegen einer unbeantworteten Rückfrage
+       erhält er diesen Versuch bis zum Zurücksetzen des Versuchszählers nur einmal, auch wenn er erneut ohne Antwort
+       endet. Eine Unterbrechung durch eine Mandantensperre folgt unabhängig davon SPEC-301 Nr. 6 a) (1).
+       Ein Aufruf mit unbekanntem Ausgang bleibt dabei in `calls`, und Nr. 3 gilt weiter.
      - (3) **`HELD`:** Scheitert die Rückfrage beim Übergang nach `HELD`, wartet der Auftrag nach (1). Scheitert sie bei
        der Prüfung nach Nr. 6 d), bleibt er `HELD`.
      - (4) **Log:** Je Übernahme entsteht ein Logeintrag der Stufe `WARN` mit `tenant_id`, Fachdomäne, `orderId` und dem
@@ -36423,7 +36438,8 @@ Löschumfangs nach [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwa
    `blf_prov_removal_release` (höchstens einer je Ressource), `blf_prov_inventory_run`, `blf_prov_inventory_finding`
    (nicht geführte Objekte je Lauf: Klasse, `externalKey`, `ownership`). Die Fachdomäne `iam` nutzt für Aufträge ihre
    Tabellen nach SPEC-451; ihre Zielbindungen stehen in `blf_prov_binding`. Die Spalten der Umsetzung in
-   `blf_prov_binding` sind leer allein bei einer Bindung ohne Klassen. `blf_prov_order` führt `lockId`. Für `iam` ist
+   `blf_prov_binding` sind leer allein bei einer Bindung ohne Klassen. `blf_prov_order` führt `retry_after_suspension`
+   nach SPEC-119 Nr. 3. `blf_prov_order` führt `lockId`. Für `iam` ist
    sie stets leer, und die Tabellen nach SPEC-451 ändern sich nicht. `blf_prov_order` führt `waiting_since`, leer ohne
    Warten. `blf_prov_order` führt `adoption` und die Zeiten des Auftrags (SPEC-674 Nr. 3). Außer für `iam`
    hält die Bibliothek mit der Übernahmeabsicht fest, ob die
@@ -37734,3 +37750,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-28 | E2E-Läufe verschiedener Slices bei belegter Isolation und reserviertem Rechnerbudget zulassen (SPEC-542 Anm. 10 Nr. 6 b)). |
 | 2026-12-29 | Abweisungen je Aussteller bei abweichenden Uhren und Rücksprüngen (SPEC-352 Nr. 7 c) bis f), `SEC-112`, `E2E-056`). Ende und Zahl bleiben je Fenster fest, ein zusammengefasstes Fenster bleibt geschlossen. Der Zeitbereich reicht vom frühesten bis zum spätesten Messwert der Abweisungen oberhalb der Zahl ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)). |
 | 2026-12-29 | E2E-Läufe verschiedener Slices reservieren gemeinsam RAM. CPU-Limits gelten je Scope und Dienst. Überbuchung ist zulässig. Der Beleg trennt Wartezeit und Laufzeit (SPEC-542 Anm. 10 Nr. 6 b)). |
+| 2026-12-29 | Klargestellt, Mandantensperre im letzten zulässigen Versuch eines Provisionierungsauftrags. Der Versuch bleibt gezählt. Für jede Fachdomäne hält `retryAfterSuspension` fest, ob ein weiterer Versuch aussteht. Allein für andere Fachdomänen als `iam` gilt daneben die einmalige Ausnahme bei einer Rückfrage ohne Antwort (SPEC-301 Nr. 6 a) (1), SPEC-119 Nr. 3, SPEC-165, SPEC-451, SPEC-674 Nr. 3, SPEC-677 Nr. 2 h) (2), SPEC-679 Nr. 3) ([LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |

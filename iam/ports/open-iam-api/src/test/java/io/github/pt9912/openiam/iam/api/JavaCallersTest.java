@@ -54,11 +54,11 @@ import org.junit.jupiter.api.Test;
  * {@code suspend}. Die Spezifikation sagt die Java-Nutzbarkeit den Ports zu (SPEC-104) und für einen Vertrag nur diese
  * beiden Punkte.
  *
- * <p>Der Test hält außerdem: Keine Operation der Ports trägt eine Voreinstellung, für die die Spezifikation es sagt (die
- * Ports stehen am Fall; eine Voreinstellung an einem anderen Port oder Vertrag bleibt grün), dreizehn Ports ohne
- * Teil-Interface tragen höchstens elf Operationen, und {@code SourcePort} besteht allein aus drei Teilen. Nicht in der
- * Probe mit Proxy: {@code IdentitySource}, {@code TargetReferencePort} und {@code IamBackgroundWorkPort}. Value Class und
- * {@code suspend} prüft ein Fall über jedes öffentliche Interface des Moduls per Reflection, mit Gegenprobe je Merkmal.
+ * <p>Die Operationen der öffentlichen Interfaces von {@code open-iam-api} tragen keine Voreinstellungen.
+ * Dreizehn Ports ohne Teil-Interface tragen höchstens elf Operationen. {@code SourcePort} besteht allein aus
+ * drei Teilen. Nicht in der Probe mit Proxy: {@code IdentitySource}, {@code TargetReferencePort} und
+ * {@code IamBackgroundWorkPort}. Value Class und {@code suspend} prüft ein Fall über jedes öffentliche Interface
+ * des Moduls per Reflection, mit Gegenprobe je Merkmal.
  *
  * <p>Grenze: Der Proxy prüft die Aufrufbarkeit, keine Wirkung; der Kontext trägt für alle Operationen denselben
  * Mandanten, auch für die der Mandantenverwaltung.
@@ -506,39 +506,57 @@ class JavaCallersTest {
         assertFalse(declared(AccessRequestPort.class).isEmpty());
     }
 
-    private static final List<Class<?>> PORTS_MIT_VOREINSTELLUNGSSATZ = List.of(TenantAdministrationPort.class,
-            IdentityPort.class, OrganisationPort.class, DormancyPort.class, IdentityLifecyclePort.class,
-            RoleCatalogPort.class, RoleAssignmentPort.class, AccessOfferPort.class, AccessGrantPort.class,
-            AccessRequestPort.class, SodExceptionPort.class, RecertificationPort.class, DeputyPort.class,
-            AccessReportPort.class);
-
     /**
-     * Die Schleife läuft über die vierzehn Ports, für die die Spezifikation es sagt: {@code TenantAdministrationPort}
-     * (SPEC-301 Nr. 8), die vier Driving Ports von Identität, Organisation, Ruhe und Lebenszyklus (SPEC-341 Nr. 10) und
-     * die neun Ports von Zugriff und Governance (SPEC-314 Nr. 8). Für die übrigen Ports und die fünf Verträge dieser
-     * Datei liest der Fall die Verweise auf SPEC-341 Nr. 10 als Verweis auf Typen und Kennungen, nicht auf den Satz zur
-     * Voreinstellung; das ist eine Lesart, keine Festlegung, und eine Voreinstellung dort bleibt grün.
+     * Die Prüfung liest die im jeweiligen Interface oder in seiner Kotlin-Hilfsklasse deklarierten Methoden.
+     * Außerhalb des Moduls geerbte Operationen erfasst sie nicht.
      *
      * @spec SPEC-301 Nr. 8 TenantAdministrationPort ohne Voreinstellung eines Parameters
      * @spec SPEC-301 Nr. 3 c) permitted von list ohne Voreinstellung
      * @spec SPEC-314 Nr. 8 die neun Ports nach Nr. 1 ohne Voreinstellung eines Parameters
-     * @spec SPEC-341 Nr. 10 die vier Driving Ports ohne Voreinstellung eines Parameters
+     * @spec SPEC-341 Nr. 10 keine Voreinstellung eines Parameters an den Ports und Verträgen des Moduls
      */
     @Test
-    void keineOperationTraegtEineVoreinstellung() throws ClassNotFoundException {
-        for (Class<?> port : PORTS_MIT_VOREINSTELLUNGSSATZ) {
-            List<Class<?>> carriers = new java.util.ArrayList<>(List.of(port));
-            try {
-                carriers.add(Class.forName(port.getName() + "$DefaultImpls"));
-            } catch (ClassNotFoundException absent) {
-                // Ohne Hilfsklasse gibt es dort keine Operation mit Voreinstellung.
-            }
-            for (Class<?> carrier : carriers) {
-                for (Method method : carrier.getDeclaredMethods()) {
-                    assertFalse(method.getName().contains("$default"), carrier.getName() + "." + method.getName());
+    void keineOperationTraegtEineVoreinstellung() throws Exception {
+        List<Class<?>> interfaces = publicInterfaces();
+        assertTrue(interfaces.containsAll(List.of(TenantAdministrationPort.class, IdentityPort.class,
+                RoleAssignmentPort.class, SourcePortRuns.class, ApplySession.class)), interfaces.toString());
+        for (Class<?> port : interfaces) {
+            assertEquals(Set.of(), defaultMethods(port), port.getName());
+        }
+    }
+
+    /** @spec SPEC-341 Nr. 10 Gegenprobe an einer Operation mit voreingestelltem Parameter */
+    @Test
+    void diePruefungErkenntEineVoreinstellung() {
+        assertEquals(Set.of("take$default"), defaultMethods(GestellteVoreinstellung.class));
+        assertEquals(Set.of("direct$default", "helper$default"), defaultMethods(GestellteTraeger.class));
+    }
+
+    /** Verschiedene Namen machen beide Fundorte unabhängig vom Ausgabeformat des Kotlin-Compilers sichtbar. */
+    private interface GestellteTraeger {
+        static int direct$default() { return 1; }
+
+        final class DefaultImpls {
+            static int helper$default() { return 2; }
+        }
+    }
+
+    private static Set<String> defaultMethods(Class<?> port) {
+        List<Class<?>> carriers = new ArrayList<>(List.of(port));
+        try {
+            carriers.add(Class.forName(port.getName() + "$DefaultImpls", false, port.getClassLoader()));
+        } catch (ClassNotFoundException absent) {
+            // Der Compiler kann die Hilfsmethoden direkt am Interface ablegen.
+        }
+        Set<String> findings = new HashSet<>();
+        for (Class<?> carrier : carriers) {
+            for (Method method : carrier.getDeclaredMethods()) {
+                if (method.getName().endsWith("$default")) {
+                    findings.add(method.getName());
                 }
             }
         }
+        return findings;
     }
 
     /**

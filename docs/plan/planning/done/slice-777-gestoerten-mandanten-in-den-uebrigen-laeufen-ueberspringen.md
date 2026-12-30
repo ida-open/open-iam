@@ -229,7 +229,7 @@ reicht dort ebenfalls den Beobachtungs-Adapter an; wer zweiter ist, nutzt ihn. s
 prüft am Anfang jeder Operation `runDue` den
 Kontext einer Activity. Beide laufen nacheinander, gleich in welcher Folge; die Prüfung steht vor `TenantRun`.
 [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
-[slice-788](../in-progress/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md)
+[slice-788](../done/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md)
 ändern `OrderProcessor.kt`;
 sie laufen nicht neben diesem Slice, nach Möglichkeit liegt slice-785 davor.
 
