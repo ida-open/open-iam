@@ -1,0 +1,291 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.FieldDeclaration
+import io.github.pt9912.openiam.blf.api.LifecycleState
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
+import io.github.pt9912.openiam.blf.api.ProcessCommandContext
+import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
+import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.api.WorkResult
+import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.process.ProcessKernel
+import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
+import java.time.Duration
+import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.api.assertThrows
+
+/** W4, W5, W14 und W15 über den Entzug am gebundenen Speicher. */
+@Timeout(20)
+internal class ProcessLeaseTest {
+    private val ended = mutableListOf<UUID>()
+    private val world = ProcessWorld(listOf(End()))
+    private val active = AtomicReference(LifecycleState.READY)
+    private var kernel = world.kernel(state = active::get)
+    private val tenant = world.tenant("gruppe", file(3))
+    private val scope = WorkScope.Tenant(tenant)
+
+    private fun create(t: TenantId = tenant): ProcessExecutionRef = world.startWaiting(kernel, t)
+
+    private fun row(ref: ProcessExecutionRef) = world.instances(ref.tenantId).single {
+        it.fields["instance_id"] == RecordValue.Uuid(ref.instanceId)
+    }
+
+    private fun subject(ref: ProcessExecutionRef) = (row(ref).fields.getValue("subject_id") as RecordValue.Uuid).value
+    private fun attempts(ref: ProcessExecutionRef) = (row(ref).fields.getValue("step_attempts") as TypedValue.Integer).value
+    private fun status(ref: ProcessExecutionRef) = world.field(row(ref), "status")
+    private fun group() = kernel.runDue(BackgroundWork.PROCESS_STEP, scope)
+
+    /** Stellt Reihenfolge und bereits verbrauchte Versuche vor dem Aufruf ein. */
+    private fun set(ref: ProcessExecutionRef, seconds: Long, used: Long, expired: Boolean = false) {
+        val at = world.clock.now().plusSeconds(seconds)
+        val fields = mapOf(
+            "next_run_at" to RecordValue.DateTime(at), "step_attempts" to TypedValue.Integer(used),
+            "lease_version" to TypedValue.Integer(used), "lease_until" to if (expired) RecordValue.DateTime(at) else null,
+        )
+        world.satz.unit.execute(TransactionScope.Tenant(ref.tenantId)) { tx ->
+            check(world.satz.records.update(tx, ref.tenantId, ProcessKernel.TABLE,
+                listOf(RecordValue.Uuid(ref.instanceId)), Record(emptyMap()), Record(fields)))
+        }
+    }
+
+    private fun three() = List(3) { create() }.sortedBy { it.instanceId.toString() }
+
+    /** @spec SPEC-486 Nr. 5 e) Einzelübernahme auch für den fälligen Entzug hinter dem Fehler */
+    @Test
+    fun `hinter dem Fehler verlieren die beiden übrigen Entzüge nur einen Versuch`() {
+        for (error in listOf(LinkageError(), StackOverflowError())) ProcessLeaseTest().retry(error)
+    }
+
+    private fun retry(problem: Error) {
+        val (a, b, c) = three()
+        val broken = subject(a)
+        fun restart() {
+            if (problem is VirtualMachineError) {
+                assertEquals(WorkResult(0, false), group())
+                kernel = world.kernel()
+            }
+        }
+        world.beforeEvaluation = { if (it == broken) throw problem }
+        assertSame(problem, assertThrows<Error> { group() })
+        assertEquals(listOf(1L, 1L, 1L), listOf(a, b, c).map(::attempts))
+        assertEquals(emptyList<UUID>(), ended)
+        world.offset = LEASE
+        restart()
+        assertSame(problem, assertThrows<Error> { group() })
+        assertEquals(listOf(2L, 1L, 1L), listOf(a, b, c).map(::attempts))
+        restart()
+        assertEquals(WorkResult(1, true), group())
+        assertEquals(WorkResult(1, false), group())
+        assertEquals(listOf(subject(b), subject(c)), ended)
+        repeat(2) {
+            world.offset += LEASE
+            restart()
+            assertSame(problem, assertThrows<Error> { group() })
+        }
+        assertEquals("FAILED", status(a))
+    }
+
+    /** @spec SPEC-486 Nr. 5 e) Fälligkeit vor Kennung bei einer abgelaufenen oder letzten Lease */
+    @Test
+    fun `die früher fällige größere Kennung läuft vor der Grenze`() {
+        val (c, b, a) = three()
+        set(a, -3, 0)
+        set(b, -2, 2)
+        set(c, -1, 0)
+        val before = row(b)
+        assertEquals(WorkResult(1, true), group())
+        assertEquals(listOf(subject(a)), ended)
+        assertEquals(before, row(b))
+        assertEquals(WorkResult(1, true), group())
+        assertEquals(listOf(subject(a), subject(b)), ended)
+        assertEquals(WorkResult(1, false), group())
+    }
+
+    /** @spec SPEC-486 Nr. 5 f) Fehler bei der erneuten Prüfung über beide Eingänge */
+    @Test
+    fun `der Prüffehler beendet allein die erschöpfte Instanz ohne weiteres Laden`() {
+        for (advance in listOf(false, true)) for (error in listOf(LinkageError(), StackOverflowError())) {
+            val a = create()
+            val b = create()
+            val before = row(b)
+            set(a, -1, 3, expired = true)
+            val audit = world.audited.toList()
+            var calls = 0
+            world.beforeEvaluation = { calls++; throw error }
+            assertSame(error, assertThrows<Error> { if (advance) kernel.advance(a) else group() })
+            assertEquals(1, calls)
+            assertEquals(audit, world.audited)
+            assertEquals("FAILED", status(a))
+            assertEquals(before, row(b))
+            world.beforeEvaluation = {}
+            if (error is VirtualMachineError) kernel = world.kernel()
+            assertEquals(WorkResult(1, false), group())
+            assertEquals("COMPLETED", status(b))
+        }
+    }
+
+    /** @spec SPEC-486 Nr. 5 f) Nach gescheiterter Folge prüft der nächste Aufruf erneut */
+    @Test
+    fun `scheitert die weitere Transaktion ist die nächste Prüfung möglich`() {
+        val a = create()
+        set(a, -1, 3, expired = true)
+        val problem = LinkageError()
+        var called = false
+        var fail = false
+        kernel = world.kernel(object : UnitOfWork {
+            override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+                if (fail) {
+                    fail = false
+                    called = true
+                    throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+                }
+                return world.satz.unit.execute(scope, work)
+            }
+        })
+        val before = row(a)
+        world.beforeEvaluation = { fail = true; throw problem }
+        assertSame(problem, assertThrows<Error> { group() })
+        assertEquals(true, called)
+        assertEquals(before, row(a))
+        world.beforeEvaluation = {}
+        group()
+        assertEquals("FAILED", status(a))
+    }
+
+    /** @spec SPEC-486 Nr. 5 e) Belegter Platz zählt beim Rest nicht mit */
+    @Test
+    fun `der zweite Faden arbeitet hinter der gesperrten Lease weiter`() {
+        val (a, b, d) = three()
+        set(a, -3, 1, expired = true)
+        set(b, -2, 1, expired = true)
+        val held = subject(a)
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val before = row(b)
+        world.beforeEvaluation = {
+            if (it == held) {
+                entered.countDown()
+                release.await()
+            }
+        }
+        Executors.newSingleThreadExecutor().use { pool ->
+            val first = pool.submit<WorkResult> { group() }
+            try {
+                entered.await()
+                assertEquals(WorkResult(1, false), group())
+                assertEquals(before, row(b))
+                assertEquals("COMPLETED", status(d))
+            } finally {
+                release.countDown()
+            }
+            first.get()
+        }
+        assertEquals(WorkResult(1, false), group())
+    }
+
+    /**
+     * @spec SPEC-486 Nr. 5 e) Nach dem Schließen vor dem letzten Versuch
+     * @spec SPEC-428 Nr. 7 Der späte Schritt wirkt nicht
+     */
+    @Test
+    fun `zwei Fäden lassen den letzten Versuch beim Abschalten für den neuen Kern übrig`() {
+        for (max in listOf(3, 1)) ProcessLeaseTest().shutdown(max)
+    }
+
+    private fun shutdown(max: Int) {
+        val other = world.tenant("anderer", file(3))
+        val blocked = subject(create(other))
+        val a = create()
+        val b = create()
+        if (max == 1) world.activate(tenant, file(max), Actor("test", "wechsel"))
+        val c = create()
+        set(a, -3, 0)
+        set(b, -2, 0)
+        set(c, -1, max - 1L)
+        val saved = row(c)
+        val held = setOf(subject(a), blocked)
+        val entered = CountDownLatch(2)
+        val release = CountDownLatch(1)
+        world.beforeEvaluation = { if (it in held) { entered.countDown(); release.await() } }
+        val worker = ProcessWorker(kernel, Duration.ofMillis(10), threads = 2).start()
+        try {
+            entered.await()
+            active.set(LifecycleState.SHUTTING_DOWN)
+            assertEquals(2, worker.close(Duration.ZERO))
+            active.set(LifecycleState.CLOSED)
+            assertEquals(saved, row(c))
+            assertEquals(listOf(1L, 1L), listOf(a, b).map(::attempts))
+        } finally {
+            release.countDown()
+            worker.close()
+        }
+        assertEquals(emptyList<UUID>(), ended)
+        kernel = world.kernel()
+        world.beforeEvaluation = {}
+        world.offset = LEASE
+        repeat(3) { assertEquals(WorkResult(1, it != 2), group()) }
+        assertEquals(subject(c), ended.first())
+        assertEquals(setOf(subject(a), subject(b), subject(c)), ended.toSet())
+    }
+
+    /** Entzug als Double: Er vermerkt das Objekt, wenn der Schritt ihn anwendet. */
+    private inner class End : ProcessCandidateCommandHandler {
+        override val commandType = "END_ASSIGNMENT"
+        override val fields = listOf(FieldDeclaration("identityId", AttributeType.UUID, required = true))
+
+        override fun execute(
+            tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>,
+        ): CommandResult = error("unter der Standwahl nicht erwartet")
+
+        override fun prepare(
+            tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>,
+            fieldProvenance: List<ProcessFieldProvenance>,
+        ): PreparedProcessCommand = Prepared(UUID.fromString((fields.getValue("identityId") as TypedValue.Text).value))
+
+        override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
+            ended += (prepared as Prepared).subject
+            return CommandResult(CommandResult.Outcome.APPLIED)
+        }
+    }
+
+    private class Prepared(val subject: UUID) : PreparedProcessCommand {
+        override val outcome = CommandResult.Outcome.APPLIED
+    }
+
+
+    private fun file(max: Int) = """
+        {"formatVersion":"1","packageId":"entzug","version":"$max","schemaRefs":["identity"],
+         "rules":[{"ruleId":"gesehen","typeId":"identity",
+           "effect":{"kind":"DECIDE","decision":"SEEN","explanation":"test"}}],
+         "processes":[{"id":"entzug",
+           "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"CREATED"},
+           "retryPolicy":{"maxAttempts":"$max"},"timeoutPolicy":{"stepTimeoutSeconds":"30"},
+           "steps":[{"stepId":"revoke","type":"APPLY_COMMAND","commandType":"END_ASSIGNMENT",
+             "fields":{"identityId":{"op":"attr","source":"resource","name":"${'$'}id"}}}]}]}
+    """.trimIndent()
+
+    private companion object {
+        val LEASE: Duration = Duration.ofSeconds(30)
+    }
+}

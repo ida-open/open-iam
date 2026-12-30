@@ -25,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.snapshot.SnapshotForm
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
@@ -144,10 +145,12 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
     fun runner(claimSize: Int, rights: RecalculationRightsSource = { _, _ -> RecalculationRights(null, emptyMap()) },
         guard: RightsChangeGuard? = null,
         checks: TenantFailureChecks? = null,
+        maxAttempts: Int = RecalculationRunner.MAX_RECALC_ATTEMPTS,
+        unit: UnitOfWork = world.memoryUnitOfWork,
     ): RecalculationRunner = RecalculationRunner(
-        world.memoryUnitOfWork, checks?.failing(world.tenants) ?: world.tenants,
+        unit, checks?.failing(world.tenants) ?: world.tenants,
         world.jobs, world.objects, stands, component, clock, world.counters,
-        rights, claimSize = claimSize, leaseDuration = LEASE, guard = guard,
+        rights, claimSize = claimSize, leaseDuration = LEASE, maxAttempts = maxAttempts, guard = guard,
         observability = checks,
     )
 

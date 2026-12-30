@@ -30,6 +30,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.ExpiredLeaseSlot
 import io.github.pt9912.openiam.blf.model.FrameworkLog
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
@@ -90,6 +91,7 @@ class RecalculationRunner(
 
     private val jobs = jobs.checked()
     private val objects = objects.checked()
+    private val expired = ExpiredLeaseSlot(clock)
     private val priority = RecalculationPriority(this.jobs)
     private val productiveRights = guard?.let { RecalculationRightCheck(it, this.jobs, clock) }
     private val preparation = RecalculationPreparation(
@@ -126,18 +128,30 @@ class RecalculationRunner(
     }
 
     private fun runTenant(tenantId: TenantId, unknownIsError: Boolean): WorkResult {
-        val batch = claimBatch(tenantId, unknownIsError) ?: return WorkResult(0, more = false)
-        val processed = batch.claimed.count { process(it) !in setOf(JobOutcome.DISCARDED, JobOutcome.RESTING) }
-        return WorkResult(processed, more = hasDueJobs(tenantId, batch.deferred))
+        val result = expired.during { attempt ->
+            val batch = claimBatch(tenantId, unknownIsError, attempt) ?: return@during null
+            val count = batch.claimed.count { process(it) !in setOf(JobOutcome.DISCARDED, JobOutcome.RESTING) }
+            count to batch.deferred
+        } ?: return WorkResult(0, false)
+        return WorkResult(result.first, more = hasDueJobs(tenantId, result.second))
     }
 
     /** Sucht im aktiven Mandanten fällige, frei sperrbare Arbeit außer den gelesenen, unverändert gelassenen. */
     private fun hasDueJobs(tenantId: TenantId, deferred: Set<RecalculationJob>): Boolean = persistence {
         retrying(TransactionScope.Tenant(tenantId)) { tx ->
             counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
-            active(tx, tenantId) && jobs.due(tx, tenantId, clock.now(), limit = deferred.size + 1).any {
-                it !in deferred
+            if (!active(tx, tenantId)) return@retrying false
+            val skipped = deferred.toMutableSet()
+            var candidates = jobs.due(tx, tenantId, clock.now(), limit = skipped.size + 1)
+            while (candidates.any { it !in skipped }) {
+                for (job in candidates) {
+                    if (job in skipped) continue
+                    if (job.status != RecalculationStatus.IN_PROGRESS || !expired.busy()) return@retrying true
+                    skipped += job
+                }
+                candidates = jobs.due(tx, tenantId, clock.now(), limit = skipped.size + 1)
             }
+            false
         }
     }
 
@@ -146,26 +160,27 @@ class RecalculationRunner(
      * Geliefert werden die übernommenen mit ihrer neuen `leaseVersion`.
      */
     fun claim(tenantId: TenantId, unknownIsError: Boolean = true): List<RecalculationJob>? =
-        claimBatch(tenantId, unknownIsError)?.claimed
+        expired.during { claimBatch(tenantId, unknownIsError, it)?.claimed }
 
-    private fun claimBatch(tenantId: TenantId, unknownIsError: Boolean): ClaimBatch? =
+    private fun claimBatch(tenantId: TenantId, unknownIsError: Boolean, slot: ExpiredLeaseSlot.Attempt): ClaimBatch? =
         messmarke(EngineMarke.QUEUE_CLAIM, ergebnis = {
             when {
                 it == null -> "SKIPPED"
                 it.claimed.isEmpty() -> "EMPTY"
                 else -> "OK"
             }
-        }, anzahl = { it?.claimed?.size ?: -1 }) { claimJobs(tenantId, unknownIsError) }
+        }, anzahl = { it?.claimed?.size ?: -1 }) { claimJobs(tenantId, unknownIsError, slot) }
 
-    private fun claimJobs(tenantId: TenantId, unknownIsError: Boolean): ClaimBatch? = persistence {
+    private fun claimJobs(tenantId: TenantId, unknownIsError: Boolean, slot: ExpiredLeaseSlot.Attempt): ClaimBatch? = persistence {
         retrying(TransactionScope.Tenant(tenantId)) { tx ->
             counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
+            slot.release()
             val tenant = tenants.find(tx, tenantId, LockMode.SHARED)
             if (tenant == null || tenant.state == TenantState.DELETED) {
                 if (unknownIsError) throw BlfException(ErrorCode.TENANT_UNKNOWN) else return@retrying null
             }
             if (tenant.state != TenantState.ACTIVE) return@retrying null
-            claimDue(tx, tenantId)
+            claimDue(tx, tenantId, slot)
         }
     }
 
@@ -176,44 +191,82 @@ class RecalculationRunner(
      * und unverändert“). Ist die Gruppe voll, bleibt jeder weitere gelesene Auftrag unberührt fällig, gleich wie viele
      * neue das Fenster einer Runde enthält.
      */
-    private fun claimDue(tx: Transaction, tenantId: TenantId): ClaimBatch {
-        val now = clock.now()
-        val claimed = mutableListOf<RecalculationJob>()
-        val unchanged = mutableSetOf<RecalculationJob>()
+    private fun claimDue(tx: Transaction, tenantId: TenantId, slot: ExpiredLeaseSlot.Attempt): ClaimBatch {
+        val group = Group(tx, slot)
         val seen = mutableSetOf<UUID>()
-        var written = 0
-        var limit = claimSize
-        while (claimed.size + written < claimSize) {
-            val fresh = jobs.due(tx, tenantId, now, limit).filter { it.jobId !in seen }
+        while (group.remaining > 0) {
+            val limit = group.unchanged.size + group.remaining
+            val fresh = jobs.due(tx, tenantId, group.now, limit).filter { it.jobId !in seen }
             if (fresh.isEmpty()) break
             for (job in fresh) {
-                if (claimed.size + written >= claimSize) break
                 seen += job.jobId
-                if (job.attempts >= maxAttempts) {
-                    if (recoverExhausted(tx, job)) written++ else unchanged += job
-                } else {
-                    val taken = job.copy(
-                        status = RecalculationStatus.IN_PROGRESS,
-                        attempts = job.attempts + 1,
-                        leaseVersion = job.leaseVersion + 1,
-                        leaseUntil = now.plus(leaseDuration),
-                    )
-                    if (jobs.update(tx, tenantId, taken, job.leaseVersion)) claimed += taken else unchanged += job
-                }
+                if (!group.add(job)) return group.batch()
             }
-            limit = unchanged.size + claimSize - claimed.size - written
         }
-        return ClaimBatch(claimed, unchanged)
+        return group.batch()
+    }
+
+    private inner class Group(private val tx: Transaction, private val slot: ExpiredLeaseSlot.Attempt) {
+        val now = clock.now()
+        private val claimed = mutableListOf<RecalculationJob>()
+        val unchanged = mutableSetOf<RecalculationJob>()
+        private var written = 0
+        val remaining get() = claimSize - claimed.size - written
+
+        fun batch() = ClaimBatch(claimed, unchanged)
+
+        /** Falsch beendet das Lesen an der Gruppengrenze (SPEC-486 Nr. 5 e)). */
+        fun add(job: RecalculationJob): Boolean {
+            val elapsed = job.status == RecalculationStatus.IN_PROGRESS
+            val alone = elapsed || job.attempts == maxAttempts - 1
+            if (elapsed && expired.busy()) return skip(job)
+            if (alone && remaining < claimSize) return false
+            val duration = if (job.attempts >= maxAttempts) ORDER_LEASE_DURATION else leaseDuration
+            if (elapsed && !slot.reserve(now.plus(duration))) return skip(job)
+            if (job.attempts >= maxAttempts) {
+                if (!recoverExhausted(tx, job, slot)) return skip(job)
+                written++
+            } else {
+                val taken = job.copy(
+                    status = RecalculationStatus.IN_PROGRESS, attempts = job.attempts + 1,
+                    leaseVersion = job.leaseVersion + 1, leaseUntil = now.plus(leaseDuration),
+                )
+                if (!jobs.update(tx, job.tenantId, taken, job.leaseVersion)) return skip(job)
+                claimed += taken
+            }
+            return !alone && remaining > 0
+        }
+
+        private fun skip(job: RecalculationJob): Boolean {
+            slot.release()
+            unchanged += job
+            return true
+        }
     }
 
     /**
      * Die abgelaufene letzte Lease prüft den Ladevorgang erneut und erfasst dessen Ausgang (SPEC-442 Nr. 3). Wahr, wenn
      * der Ausgang geschrieben ist; bleibt der Auftrag unverändert, falsch.
      */
-    private fun recoverExhausted(tx: Transaction, job: RecalculationJob): Boolean {
-        val failure = if (job.status == RecalculationStatus.IN_PROGRESS) expireFailure(tx, job) else JobFailure()
+    private fun recoverExhausted(tx: Transaction, job: RecalculationJob, slot: ExpiredLeaseSlot.Attempt): Boolean {
+        val failure = if (job.status == RecalculationStatus.IN_PROGRESS) {
+            slot.verify({ finishExpired(job) }) { expireFailure(tx, job) }
+        } else JobFailure()
         if (failure == null) return false
         return recordFailure(tx, job, failure) != JobOutcome.DISCARDED
+    }
+
+    /** Die Folge-Transaktion prüft den gesperrten Stand ohne erneutes Laden der Regeln (SPEC-486 Nr. 5 f)). */
+    private fun finishExpired(job: RecalculationJob) {
+        retrying(TransactionScope.Tenant(job.tenantId)) { tx ->
+            counters.lock(tx, job.tenantId, CounterKey.Rights, CounterMode.SHARED)
+            if (!active(tx, job.tenantId)) return@retrying
+            val current = jobs.find(tx, job.tenantId, job.jobId, forUpdate = true) ?: return@retrying
+            val deadline = current.leaseUntil ?: return@retrying
+            if (held(job, current) && current.attempts == job.attempts && deadline == job.leaseUntil &&
+                deadline <= clock.now()
+            ) recordFailure(tx, current, JobFailure())
+        }
     }
 
     /**

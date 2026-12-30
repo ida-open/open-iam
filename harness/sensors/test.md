@@ -736,6 +736,12 @@ Vorrang vor einer früheren oder späteren Ausnahme. Nur die Ausnahme zählt und
 Ein VM-Fehler, fehlende Bereitschaft, Fadenabbruch oder ein `Error` beim Zählen beendet den Lauf sofort.
 Der Einzelaufruf reicht beide Fehlerarten weiter. Ein neuer Lauf beginnt unbelastet. · seit slice-567
 
+`RecalculationLeaseTest` und `ProcessLeaseTest` prüfen die Gruppengrenze vor dem letzten Versuch,
+die Einzelübernahme nach Ablauf der Lease, die Wirkung eines Fehlers in der abschließenden Prüfung
+und das Verhalten der übrigen fälligen Einheiten. Der Prozessfall umfasst auch das Abschalten,
+den fälligen Entzug und die Prüfung in `advance`. `ExpiredLeaseSlotTest` prüft die Belegung bis zur
+Frist, die weitere Transaktion und die Sperre nach einem VM-Fehler. · seit slice-567
+
 `TenantFailureChecks` in `blf-testing` prüft Mandantenausfälle bei Neuberechnung, Nachholen, Regelaktivierung,
 Ereignisverarbeitung und Pseudonymisierung. `IamBackgroundWorkPortTest` prüft sie für die Provisionierung.
 Die Fälle prüfen den Weiterlauf für andere Mandanten, Zähler und Logfelder mit und ohne Fehlercode sowie

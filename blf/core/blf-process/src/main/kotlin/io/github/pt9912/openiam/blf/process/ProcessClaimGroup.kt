@@ -1,0 +1,99 @@
+package io.github.pt9912.openiam.blf.process
+
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.model.ExpiredLeaseSlot
+import io.github.pt9912.openiam.blf.process.ProcessActivation.Decision
+import java.time.Instant
+import java.util.UUID
+
+/** Die Fälligkeit bestimmt die Gruppe, die Kennung danach die Sperrfolge (SPEC-486 Nr. 5 e)). */
+internal class ProcessClaimGroup(
+    private val activation: ProcessActivation,
+    private val tx: Transaction,
+    private val now: Instant,
+    private val limit: Int,
+    private val slot: ExpiredLeaseSlot.Attempt,
+) {
+    private val decisions = mutableMapOf<ProcessInstance, Decision>()
+    val candidates = mutableMapOf<UUID, ProcessClaim>()
+    private val marked = mutableSetOf<UUID>()
+
+    /** Wahr, wenn hinter der ausgewählten Gruppe bearbeitbare Instanzen folgen. */
+    fun select(
+        due: Sequence<ProcessInstance>, plan: (ProcessInstance, Decision) -> ProcessClaim,
+    ): Boolean {
+        var single = false
+        for (current in due) {
+            val elapsed = current.leaseUntil?.let { it <= now } == true
+            if (elapsed && slot.blockedByOther()) continue
+            if (single || decisions.size == limit) return true
+            val decision = activation.abortFor(tx, current)
+            if (decision is Decision.Marked) {
+                marked += current.instanceId
+            } else {
+                val candidate = plan(current, decision)
+                if (candidate is ProcessClaimPlan && candidate.counted) {
+                    single = elapsed || candidate.lastAttempt
+                    if (single && decisions.isNotEmpty()) return true
+                    if (elapsed && !slot.reserve(now.plus(candidate.duration))) {
+                        single = false
+                        continue
+                    }
+                }
+                candidates[current.instanceId] = candidate
+            }
+            decisions[current] = decision
+        }
+        return false
+    }
+
+    fun book(
+        tenantId: TenantId, more: Boolean, booking: ProcessClaimBooking,
+        clearCommands: (Transaction, ProcessInstance) -> Unit,
+        lockPackage: (Transaction, TenantId, String) -> ProcessAuthority.Package,
+        finishAbort: (AbortProcess) -> AuditEventDraft,
+    ): Due {
+        val ordered = decisions.keys.sortedBy { it.instanceId.toString() }
+        ordered.filter { it.instanceId in marked || candidates[it.instanceId]?.terminal == true }
+            .forEach { clearCommands(tx, it) }
+        val holds = ordered.map { it.packageId }.distinct().sorted().associateWith { lockPackage(tx, tenantId, it) }
+        val claimed = mutableListOf<ProcessInstance>()
+        val deferred = mutableListOf<ClaimDeferral>()
+        val audits = mutableListOf<AuditEventDraft>()
+        var progressed = 0
+        for (current in ordered) {
+            val hold = holds.getValue(current.packageId)
+            val decision = activation.abortFor(hold.tx, current)
+            if (decision is Decision.Marked) {
+                if (current.instanceId !in marked) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+                audits += finishAbort(AbortProcess.checked(activation, hold, current))
+                progressed++
+            } else {
+                val candidate = candidates[current.instanceId]
+                if (candidate == null || decision != decisions.getValue(current)) {
+                    throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+                }
+                if (candidate is ClaimDeferral) {
+                    booking.defer(hold, candidate, now)
+                    deferred += candidate
+                } else if (candidate is ProcessClaimPlan) {
+                    val taken = booking.claim(hold, candidate, now)
+                    if (taken != null) claimed += taken
+                    else if (candidate.waitChanges != null || candidate.invalidCauses) progressed++
+                }
+            }
+        }
+        booking.append(tx, tenantId, audits, deferred)
+        val taken = claimed.associateBy { it.instanceId }
+        val byDue = decisions.keys.mapNotNull { taken[it.instanceId] }
+        return Due(byDue, progressed + deferred.size, more, deferred)
+    }
+}
+
+internal data class Due(
+    val claimed: List<ProcessInstance>, val progressed: Int, val more: Boolean,
+    val deferred: List<ClaimDeferral> = emptyList(),
+)
