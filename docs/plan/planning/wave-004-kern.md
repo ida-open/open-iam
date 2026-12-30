@@ -570,8 +570,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   560 und die Annahme der Folgeentscheidung zum Austragen. Der Bau belegt den externen Vertrag, die geschützten
   Schreibwege und die Austragung am installierten Stand.
   Nach 772 und 316 darf 572 gemäß §4 seines Plans allein die Hülle um die Transaktion und die Fälle aus
-  §3 A vorziehen. Die Basiskomposition bleibt bei 304. B setzt die bestätigte Übergabe der auf `main`
-  integrierten Stände von 304, 562 und 699 voraus. Die Integration folgt 304 → 562 → 699 → 572.
+  §3 A vorziehen. B setzt die bestätigte Übergabe der auf `main` integrierten Stände von 304, 562
+  und 699 voraus. Die Basiskomposition bleibt bis zur Integration von 572 für 799 gesperrt.
+  Die Integration folgt 304 → 562 → 699 → 572 → 799.
   564 liefert den Modulentscheid für den Löschlauf. 315 belegt bei offenem Löschprotokolleintrag die erfolgreiche
   Wiederanwendung, bevor die Initialisierung `READY` erreicht.
   [slice-510](open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)
@@ -858,8 +859,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     `RuleChecker.kt` ändern.
     [slice-798](open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) ändert allein Tests und Testkit,
     wartet auf zwei Sätze der Spezifikation und folgt auf
-    [slice-799](open/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md); der startet nach
-    slice-434 und nicht neben Slices, die `ObjectComponent.kt` oder `Basiskomposition.kt` ändern. slice-312 steht
+    [slice-799](open/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md).
+    Nach slice-434 darf 799 gemäß §4 seines Plans neben 562, 699 und 572 allein die Vorprüfung und
+    Lesetransaktion mit eigenen Fällen aus §3 A bauen. `ObjectComponent.kt` bleibt frei.
+    Erst nach der Übergabe des integrierten Stands von 572 übernimmt 799 in §3 B die Basiskomposition,
+    die gemeinsamen Tests und Nachweise. Neben B darf kein anderer Lauf `ObjectComponent.kt` oder
+    `Basiskomposition.kt` beanspruchen. slice-312 steht
     außerhalb der Kette: Er startet nach slice-296, slice-775 und slice-434, vor oder nach slice-303, aber nicht neben
     slice-303, slice-615, slice-635 oder slice-704, weil sie dieselben Auswertungsdateien ändern. slice-290 steht
     außerhalb der Kette: Er startet nach slice-434, vor oder nach slice-303, aber nicht neben Slices, die dieselben
