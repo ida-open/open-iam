@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import io.github.pt9912.openiam.blf.testing.StandCauseConfirmationFixture.Companion.ID
@@ -76,6 +77,7 @@ internal class StandCauseConfirmationCases(
         }
         verify(keys)
         versions()
+        undetermined()
         concurrency()
         erase(keys)
     }
@@ -193,6 +195,32 @@ internal class StandCauseConfirmationCases(
         }
         subject.unite(A, fixture.neighbor, unknown)
         expectStands(target, members, setOf(fixture.neighbor))
+    }
+
+    /** Die Bestätigung einer Menge erhält den unbestimmten Wert und seine Version (ADR-0158 Nr. 6). */
+    private fun undetermined() {
+        val id = contractId(72)
+        val instance = ObjectInstance(A, id, TYPE, "", 1,
+            mapOf(MEMBER to TypedValue.Text("Bestand"), "summary" to UndeterminedValue))
+        val stand = StandKey.Position(TYPE, id, "summary")
+        val item = CauseSubject.Object(id)
+        val fields = setOf(StandMember.Attribute(MEMBER), StandMember.Attribute("summary"))
+        work.inTenant(A) { tx ->
+            subject.objects.insert(tx, A, instance,
+                causes = mapOf("\$id" to writer, MEMBER to writer, "summary" to written))
+        }
+        expectStands(item, fields, setOf(stand))
+        work.inTenant(A) { tx ->
+            val locked = store.lockForConfirm(tx, A, listOf(stand))
+            oracle(locked[stand] == written) { "Urheber der unbestimmten Position" }
+            store.confirm(tx, A, stand, approvers, ConfirmedFrom.Version(instance.version), written)
+        }
+        expectStands(item, fields, emptySet())
+        work.inTenant(A) { tx ->
+            oracle(store.read(tx, A, stand, instance.version) == confirmed) { "Bestätigung am unbestimmten Wert" }
+            oracle(subject.objects.find(tx, A, TYPE, id, false) == instance &&
+                subject.objects.versions(tx, A, TYPE, id) == listOf(instance)) { "unbestimmter Wert verändert" }
+        }
     }
 
     private fun <T> blocked(

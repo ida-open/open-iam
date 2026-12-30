@@ -47,7 +47,8 @@ Art und Mandant getrennt und übersteht Objektlöschung sowie konkurrierende Ver
 Mitglied und Mandant, beginnt ebenfalls bei OPERATION und übersteht Objektlöschung und konkurrierende Vereinigungen.
 Die Bestätigung prüft je Stand die exklusive Sperre, die erstmalige Anlage, den Vergleich unter der Sperre,
 die Bestätigenden und die Grenze der verwendeten Version. Die Suche prüft die Seitenfolge und die Stände eines
-Gegenstands einschließlich der Ersatzmengen. Der Fall beobachtet auch konkurrierende Schreiber, Rollback,
+Gegenstands einschließlich der Ersatzmengen. Bei `UndeterminedValue` bleiben Wert und Historie erhalten.
+Der Fall beobachtet auch konkurrierende Schreiber, Rollback,
 Mandantengrenze und das Entfernen aller Angaben mit dem Träger.
 
 `make contract-test` führt die Berichte der Port- und Modulvertragsfälle aus `make test` zusammen.

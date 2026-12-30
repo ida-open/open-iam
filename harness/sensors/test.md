@@ -586,7 +586,7 @@ Schritt, am gespeicherten Objekt und in der Berechnung, den Fehler der ersten Le
 Der Rollenbefehl trifft auf eine vor der Bestätigung gelesene Version und auf die bestätigte. Die Prüfung
 beobachtet `CAUSES_MISSING` und die reguläre Zuweisung. Ein zurückführender Pfad und ein ausgerechneter Wert
 lesen dieselbe Position in verschiedenen Versionen. Die Gegenproben zu `PERS-CT-29` verlieren die Versionsangabe
-oder geben alle Urheber als Bestätigende aus.
+oder geben alle Urheber als Bestätigende aus. Die Bestätigung am unbestimmten Wert erhält dessen Version und Wert.
 Die Fälle zur Ereignisgrundlage lesen `original_state` nach jedem Schreibschritt: Versionen, Eingaben je Lesung und
 Regelschritt, Urheber und übernommene Urheber, ohne Werte. Der folgende Schritt entscheidet auf O nach dem Eintrag.
 Die Wahlfälle lesen Wirkung, Herkunft und Audit bei offener Position und bei fehlendem Versionsbeleg.

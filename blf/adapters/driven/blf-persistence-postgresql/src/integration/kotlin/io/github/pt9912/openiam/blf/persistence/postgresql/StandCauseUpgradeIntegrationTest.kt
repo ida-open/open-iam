@@ -204,8 +204,8 @@ class StandCauseUpgradeIntegrationTest {
             setOf(ActorRecord("test", "V"), ActorRecord("test", "F")))
         unit.execute(scope) { tx ->
             assertEquals(OPERATION, causes.read(tx, tenant, known, null))
-            assertEquals(UNKNOWN, causes.read(tx, tenant, missing, null))
             assertEquals(listOf(subject), causes.unknownSubjects(tx, tenant, null, 2))
+            assertEquals(UNKNOWN, causes.read(tx, tenant, missing, null))
             assertEquals(listOf(missing), causes.unknownStands(tx, tenant, subject, emptySet()))
             assertTrue(causes.confirmers(tx, tenant, listOf(known, missing)).isEmpty())
             causes.lockForConfirm(tx, tenant, listOf(missing))
