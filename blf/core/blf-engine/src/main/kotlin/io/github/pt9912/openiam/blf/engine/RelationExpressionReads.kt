@@ -85,7 +85,7 @@ internal class RelationExpressionReads(
         var multiple = false
         val edgeStands = linkedSetOf<StandKey.Edges>()
         return try {
-            prefetch.step(1 + path.size)
+            input.step(1 + path.size)
             for (relationId in path) {
                 val definition = stands.snapshot(typeId)?.relationDefinitions?.singleOrNull {
                     it.relationId == relationId
@@ -93,14 +93,16 @@ internal class RelationExpressionReads(
                 multiple = multiple || definition.max != 1
                 typeId = definition.targetTypeId
                 val targetUuids = stands.uuidAttributes(typeId)
+                val visited = mutableSetOf<UUID>()
                 sources = buildList {
                     for (source in sources) {
-                        if (multiple) prefetch.step()
+                        if (input.alreadyChecked(source, visited)) continue
+                        if (multiple) input.step()
                         touched += ReadObject(source.typeId, source.id)
                         edgeStands += StandKey.Edges(source.typeId, source.id, relationId)
                         for (edge in edges(source, definition)) {
                             if (edge.mutationRef() in excluded) continue
-                            if (multiple) prefetch.step()
+                            if (multiple) input.step()
                             val target = readTarget(source, definition, edge)
                             touched += ReadObject(target.typeId, target.id)
                             followed += edge.mutationRef()
@@ -162,17 +164,28 @@ private class PathInput(private val prefetch: ExpressionBudget, private val auth
     var exceeded: EvaluationBudgetExceeded? = null
         private set
 
+    /** Nach der Grenze genügt ein Weg je Quelle des aktuellen Schritts für die Eingaberechte. */
+    fun alreadyChecked(source: ObjectInstance, visited: MutableSet<UUID>) =
+        exceeded != null && !visited.add(source.id)
+
+    fun step(depth: Int = 1) = measure { prefetch.step(depth) }
+
     fun retain(target: ObjectInstance, uuids: Set<String>): ObjectInstance {
-        val size = ExpressionBudget.sizeOf(target, uuids)
-        bytes += size
-        if (exceeded == null) {
-            try {
-                prefetch.inputBytes(size)
-            } catch (failure: EvaluationBudgetExceeded) {
-                if (authorizing == null) throw failure
-                exceeded = failure
-            }
+        measure {
+            val size = ExpressionBudget.sizeOf(target, uuids)
+            bytes += size
+            prefetch.inputBytes(size)
         }
         return if (exceeded == null || target === authorizing) target else target.copy(properties = emptyMap())
+    }
+
+    private inline fun measure(work: () -> Unit) {
+        if (exceeded != null) return
+        try {
+            work()
+        } catch (failure: EvaluationBudgetExceeded) {
+            if (authorizing == null) throw failure
+            exceeded = failure
+        }
     }
 }
