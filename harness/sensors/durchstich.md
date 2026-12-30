@@ -655,3 +655,9 @@ Schlüsselstand je Lauf bis zur Vernichtung einschließlich Wiederherstellung un
 legen mit verschiedenen aktiven MAC-Schlüsseln gleichzeitig neue Werte vor und während des Laufs an.
 Bei fehlendem Schlüssel bleiben Cursor und beide Tresortabellen bis zur Quarantäne unverändert. Nach
 Wiederaufnahme prüft der Fall den letzten Cursor, den Fortschritt und die Rückführung. · seit slice-740
+
+`TresorumstellungDurchstichTest` vergleicht Objekt und Historie, Abfrage und Rückführung vor dem Lauf, vor der
+Übernahme, nach dem Commit der ersten Gruppe und nach Abschluss. Nach der Vernichtung prüft er die Rückführung
+jedes Objekts. Der Ausfall vor und nach einer Gruppe prüft Wiederaufnahmerecht und Objektzahl je Lauf.
+`ReidentificationScanner` durchsucht auch diese Fälle und den Wechsel über mehrere Siegelschlüssel in
+`PseudonymRekeyDurchstichTest`. Beim stabilen Wechsel fragt `ProtectedValuesDurchstichTest` über den Port ab.

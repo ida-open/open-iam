@@ -126,6 +126,7 @@ class ProtectedValuesDurchstichTest {
      * seine, und die Eindeutigkeit gilt über beide. Der Eintrag eines erneut gesetzten Tokens wird unter dem neuen
      * Siegelschlüssel geführt und behält den Suchschlüssel des früheren.
      *
+     * @spec PSEUDO-E2E-009 stabil
      * @spec SPEC-235 Nr. 7 a) und c)
      * @spec SPEC-236 Nr. 7 c)
      * @spec SPEC-253 Nr. 6
@@ -140,6 +141,7 @@ class ProtectedValuesDurchstichTest {
         val second = world.create("nick" to "ada", "pin" to "1234")
         assertTrue(world.form(second, "nick").startsWith("D1.mac-2."))
         assertEquals(held, world.form(first, "nick"))
+        assertEquals(setOf(first, second), world.selectByText("nick", "ada"))
         assertEquals(setOf(first, second), world.byForms("nick", listOf(EqualityForm("mac-1", held))).toSet())
         val entry = checkNotNull(world.entry(second, "pin"))
         assertEquals(world.form(first, "pin"), world.form(second, "pin"))

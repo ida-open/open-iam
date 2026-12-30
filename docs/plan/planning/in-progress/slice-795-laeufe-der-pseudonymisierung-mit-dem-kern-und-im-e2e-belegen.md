@@ -95,7 +95,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/test`: `PseudonymizationRunPortTest.kt`, `ContractGateTest.kt` | update | L1. Den bestehenden Lauf mit `RunFixture` für den zusätzlichen Adapter `core` des `GateCatalog` nutzen. Der Port bleibt einmal registriert |
 | `referenzanwendung/src/durchstich/`: `TresorumstellungDurchstichTest.kt` | neu | L2 bis L4, L6; eigener Mandant, dessen Typ genau 501 Objekte führt |
 | ebenda, `PseudonymRekeyDurchstichTest.kt` aus [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) zu `PSEUDO-E2E-020` | update | L5, L6 · C11 führt bereits beide Attribute eines Objekts über den Port zurück. Ein zweites mit eigenem Klartext und der Scanner kommen hinzu |
-| ebenda, `ProtectedValuesDurchstichTest.kt`, `ProtectedValuesFixture.kt` | update | Stabiler Wechsel mit Gleichheitsabfrage am Port. `beforeClaim` hält vor der Übernahme, ein Interrupt nach dem Commit der ersten Gruppe am zweiten Lesepunkt |
+| ebenda, `ProtectedValuesDurchstichTest.kt`, `ProtectedValuesFixture.kt` | update | Stabiler Wechsel mit Gleichheitsabfrage am Port. `beforeClaim` hält vor der Übernahme, `heldAtCommit` nach dem Commit der ersten Gruppe |
 | `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/durchstich.md`, `harness/sensors/contract-test.md` | update | neue Fälle der Targets |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix; Stempel schreibt allein der Lauf |
 | ebenda, `ReidentificationScanner.kt` | update | L6 · gemeinsame Suche nach Text, Form und Bytefolge sowie Öffnen des Tresoreintrags |
