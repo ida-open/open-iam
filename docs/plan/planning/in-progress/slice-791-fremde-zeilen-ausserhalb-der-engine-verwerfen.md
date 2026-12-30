@@ -176,7 +176,8 @@ eigenen, volle Seite fremder).
 | S4 | `RekeyVault.migrate` erhält fremde Version allein und neben eigenen | Verlauf wie ohne fremde Version, kein Tresorzugriff und keine Änderung der Zählung aus der fremden Zeile | Unit | Fremde Version zur Tokenwahl verwenden, mit der fremden auch eigene Versionen verwerfen |
 
 **Aufrufer außerhalb von `blf-engine` und `blf-policy`;** die der IAM-Module stehen in
-[slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) (Suche nach den Speicheraufrufen auf `main` bei
+[slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md)
+(Suche nach den Speicheraufrufen auf `main` bei
 `c329ab525`, vor dem Bau gegen die laufenden Zweige und bei jeder Übergabe zu wiederholen):
 
 | Aufrufer | Ausgang |
@@ -269,7 +270,8 @@ Die betroffene Arbeit ruht bis zur Klärung und zum erneuten Abgleich.
 Plänen, Zweigdiffs und Arbeitsbäumen von 562, 699, 572 und 799 sind die vier Kotlin-Pfade aus A frei.
 Die Bestätigung in `MemoryDatabase.kt` aus 562 ändert den Vertrag von `CommandStore`, `AuditChainStore`
 und `UnitOfWork` nicht. 699 belegt eigene Auditfälle und die Prozesspfade. 572 und 799 bauen in A
-an Transaktionen mit eigenen Tests. [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
+an Transaktionen mit eigenen Tests.
+[slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
 A bleibt bei `TenantRun` und dessen Fällen. Die Sensorangaben der anderen Läufe bleiben erhalten.
 
 **Start von B.** 562, 699, 572 und 799 liegen auf `main` in `done/`. Die Übergabe umfasst die
@@ -281,7 +283,8 @@ vergibt die Koordination den Zugriff an 567 und 791 nacheinander. Der zweite üb
 Übernahme erneut zusammen. Vorher belegt keiner durch seine Planung den Pfad für den anderen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) beginnt und bevor `wave-004-kern` schließt, damit
+[slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md)
+beginnt und bevor `wave-004-kern` schließt, damit
 vor dem ersten Release.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

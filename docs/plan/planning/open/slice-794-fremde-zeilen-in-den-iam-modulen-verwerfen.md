@@ -207,7 +207,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 beantwortet (§1). `SPEC-225` Nr. 2 und `SPEC-441` Nr. 1 b) führen den Text zum
 Abschalten seit dem 2026-12-25.
 
-**Start** (`next` → `in-progress`): [slice-791](../in-progress/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md)
+**Start** (`next` → `in-progress`):
+[slice-791](../in-progress/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md)
 liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 eine der Hauptcode-Dateien aus §3 (Ort: die Pläne in
 `in-progress/`), namentlich
 [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
