@@ -46,7 +46,8 @@ class TresorumstellungDurchstichTest {
     }
 
     /**
-     * Die drei Abfragen umfassen beide Seiten der Gruppengrenze. Vor der Vernichtung enden beide Attributläufe.
+     * Die Stichprobe umfasst beide Seiten der Gruppengrenze. Nach der Vernichtung des alten Siegelschlüssels
+     * liefern Abfrage und Rückführung für jedes Objekt dieselbe Kennung und denselben Klartext.
      *
      * @spec LH-FA-33 Boundary Wechsel des Schlüssels, rückführbar
      * @spec SPEC-241 Nr. 2 a), b), e) und Nr. 3
@@ -100,7 +101,10 @@ class TresorumstellungDurchstichTest {
             }
             replica(destroyed).use { on ->
                 finish(on)
-                for ((id, plain) in values) assertEquals(ClearValue(plain), recover(id, "pin", on))
+                for ((id, plain) in values) {
+                    assertEquals(setOf(id), selectByText("pin", plain, on))
+                    assertEquals(ClearValue(plain), recover(id, "pin", on))
+                }
             }
             assertEquals(state, objectRows())
             migrations(run, 501L)
