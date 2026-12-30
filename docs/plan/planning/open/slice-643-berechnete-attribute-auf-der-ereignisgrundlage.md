@@ -158,7 +158,7 @@ verwendet `exists(s)`, nicht `eq`, sofern die Zelle nichts anderes nennt.
 
 C24 braucht das Auslassen ([slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)) und den
 Vergleich ausgerechneter Werte
-([slice-787](../in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md)); beide
+([slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md)); beide
 liegen vor dem Start in `done/` (§4).
 
 **Teststufen von C7 und C9:** Die Fitness Function von
@@ -208,7 +208,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-626](slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) (`attributeIds`),
 [slice-584](slice-584-berechnete-werte-geloeschter-objekte-tilgen.md),
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) und
-[slice-787](../in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md)
+[slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md)
 (beide für C24) liegen in `done/`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
