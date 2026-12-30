@@ -680,6 +680,11 @@ Ursache und Schrittart, neben einem Entzug, über eine Gruppe hinaus und bis zur
 scheiternden Mandanten je Arbeit. `WorkRoundsTest` in `blf-process` hält den Takt des Workers mit gestellter Zeit,
 `ProcessWorkerTest` seine Bindung daran. · seit slice-775
 
+Bei `TenantRunTest` laufen nach einem `LinkageError` die übrigen Mandanten. Am Ende hat der erste `Error`
+Vorrang vor einer früheren oder späteren Ausnahme. Nur die Ausnahme zählt und erzeugt eine Warnung.
+Ein VM-Fehler, fehlende Bereitschaft, Fadenabbruch oder ein `Error` beim Zählen beendet den Lauf sofort.
+Der Einzelaufruf reicht beide Fehlerarten weiter. Ein neuer Lauf beginnt unbelastet. · seit slice-567
+
 `TenantFailureChecks` in `blf-testing` prüft Mandantenausfälle bei Neuberechnung, Nachholen, Regelaktivierung,
 Ereignisverarbeitung und Pseudonymisierung. `IamBackgroundWorkPortTest` prüft sie für die Provisionierung.
 Die Fälle prüfen den Weiterlauf für andere Mandanten, Zähler und Logfelder mit und ohne Fehlercode sowie
