@@ -28,6 +28,7 @@ internal class RuntimeChange(
     private val schema: SchemaSnapshot,
     val request: ValidationRequest,
 ) {
+    private val declared = schema.relationDefinitions.associateBy { it.relationId }
     private val definitions = schema.propertyDefinitions.associateBy { it.attributeId }
     val findings = mutableListOf<SchemaViolation>()
     val invalid = mutableSetOf<String>()
@@ -71,7 +72,6 @@ internal class RuntimeChange(
         definitions[name]?.pseudonymization != Pseudonymization.NONE
 
     private fun plan(): RelationPlan {
-        val declared = schema.relationDefinitions.associateBy { it.relationId }
         val hidden = mutableSetOf<RelationAddition>()
         val added = request.addRelations.withIndex().distinctBy { it.value }.mapNotNull { (index, addition) ->
             val target = declared[addition.relationTypeId]?.targetTypeId
@@ -82,15 +82,7 @@ internal class RuntimeChange(
             if (!valid) relationError("addRelations[$index]")
             addition.takeIf { exists }
         }
-        val removed = request.removeRelations.withIndex().distinctBy { it.value }.mapNotNull { (index, removal) ->
-            val row = if (before == null || removal.relationTypeId !in declared) null else
-                relations.find(tx, request.tenantId, removal.relationTypeId, removal.relationId)
-                    ?.takeIf { it.sourceId == before.id }
-            val target = declared[removal.relationTypeId]?.targetTypeId
-            val valid = row != null && target != null && access.readable(target, row.targetId)
-            if (!valid) relationError("removeRelations[$index]")
-            row.takeIf { valid }
-        }.filterNot { row -> added.any { it.relationTypeId == row.relationTypeId && it.targetId == row.targetId } }
+        val removed = removals(added)
         val requested = schema.relationDefinitions.flatMap { relation ->
             val type = relation.relationId
             if (removed.none { it.relationTypeId == type } && added.none { it.relationTypeId == type } &&
@@ -102,6 +94,18 @@ internal class RuntimeChange(
             entries
         }
         return RelationPlan(removed, requested)
+    }
+
+    private fun removals(added: List<RelationAddition>): List<RelationInstance> {
+        return request.removeRelations.withIndex().distinctBy { it.value }.mapNotNull { (index, removal) ->
+            val row = if (before == null || removal.relationTypeId !in declared) null else
+                relations.find(tx, request.tenantId, removal.relationTypeId, removal.relationId)
+                    ?.takeIf { it.sourceId == before.id }
+            val target = declared[removal.relationTypeId]?.targetTypeId
+            val valid = row != null && target != null && access.readable(target, row.targetId)
+            if (!valid) relationError("removeRelations[$index]")
+            row.takeIf { valid }
+        }.filterNot { row -> added.any { it.relationTypeId == row.relationTypeId && it.targetId == row.targetId } }
     }
 
     private fun existing(type: String): List<RelationInstance> = buildList {

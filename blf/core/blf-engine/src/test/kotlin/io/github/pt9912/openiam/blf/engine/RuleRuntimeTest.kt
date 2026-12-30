@@ -72,6 +72,23 @@ internal class RuleRuntimeTest : RuleRuntimeFixture() {
     }
 
     /**
+     * @spec SPEC-126 Die Kardinalität verrät die Existenz eines nicht lesbaren Relationsziels nicht
+     * @spec SPEC-456 Nr. 2 Zielprüfung mit RELATION_INVALID
+     */
+    @Test
+    fun `ein fehlendes und ein verborgenes neues Ziel ergeben denselben Befund`() {
+        failure = { q -> PolicyDecision(PolicyDecision.Outcome.HIDE).takeIf { q.resource.objectId == peer.id } }
+        for (target in listOf(peer.id, UUID.randomUUID())) {
+            val proposed = input.copy(addRelations = listOf(
+                RelationAddition("peer", first.id), RelationAddition("peer", target),
+            ))
+            val result = runtime.validate(allowed, proposed)
+            assertFalse(result.valid)
+            assertEquals(listOf(SchemaViolation("addRelations[1]", "RELATION_INVALID")), result.schemaViolations)
+        }
+    }
+
+    /**
      * @spec SPEC-456 Nr. 2 b) Typbefund, fehlender Wert und Fehler im unabhängigen Argument
      * @spec SPEC-460 Nr. 10 b) kein Kurzschluss
      */
