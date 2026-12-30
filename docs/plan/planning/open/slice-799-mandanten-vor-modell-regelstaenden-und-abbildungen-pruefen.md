@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-300` Nr. 3 b), d) und e) · `SPEC-386` Nr. 6 · `SPEC-440` Nr. 5 a) und b) ·
 `SPEC-441` Nr. 3 · `SPEC-302` · `SPEC-304` Nr. 1 (`ISO-07`) · `SPEC-542` Anm. 10 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-799)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25. Parallelstart geplant von Codex am 2026-12-30.
 
@@ -249,6 +249,13 @@ und `InMemory.kt`.
 nutzt `RelationCommandsFixture.kt` für die Prozessfälle. Die Basiskomposition geht nach diesen beiden
 Läufen an [slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §3 B.
 
+Nach dem [Planreview zum Parallelstart](../../../reviews/2026-12-30-slice-799-plan-review-parallel.md)
+ohne offenen Befund hat der Planner auf `main` bei `453a57b01` Pläne, Zweigdiffs und Arbeitsbäume von
+562, 699 und 572 einschließlich der Prüfbäume erneut abgeglichen. Die Korrekturen von 699 an der
+Prozessfortsetzung betreffen keinen der beiden Kotlin-Pfade aus A. Beide sind frei, die verwendeten
+Portverträge unverändert. Die Überschneidung in `harness/README.md` und `harness/sensors/test.md`
+bleibt auf die eigenen Angaben aus §3 A begrenzt.
+
 **Sperre bis B.** Der Anspruch liegt vor dem Bau auf `main`. Ein eigener Implementer übernimmt 799
 in eigenem Zweig und Arbeitsbaum und wiederholt den Abgleich vor dem ersten Code. A darf neben dem
 eigenen Plan allein die Dateien aus §3 A ändern, auf den beiden Sensorpfaden ausschließlich die
@@ -270,8 +277,8 @@ Der Implementer meldet sie vor der Änderung und wartet auf Klärung und erneute
 [slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
 [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md),
 [slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) und
-[slice-770](slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md) ändern `ObjectComponent.kt`; keiner läuft
-daneben.
+[slice-770](slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md) ändern `ObjectComponent.kt`.
+Keiner läuft daneben.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) beginnt.
