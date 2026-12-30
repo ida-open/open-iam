@@ -47,7 +47,8 @@ und führt die Befehle, die sie gibt, nach ihrer Rückkehr gemeinsam mit dem End
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-297-plan-review.md)): Den
 Ausführungskontext und die Sperre der Driving Ports baut
-[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md). Wie die Activity zur Transaktion steht,
+[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
+Wie die Activity zur Transaktion steht,
 entscheidet [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md). Mehrere Fäden im Worker, das Abschalten
 mit Frist und die Sperre des Mandanten, die nicht als Versuch zählt, baut
 [slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md) (nach dem zweiten
@@ -289,7 +290,8 @@ Activity kommt, trägt nie eine Bedeutung für den Kern: Jede Ausnahme ist ein g
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
+**Start** (`next` → `in-progress`):
+[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
 [slice-784](../done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md),
 [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) und
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) liegen in `done/`. Kein Slice in `in-progress/` nennt

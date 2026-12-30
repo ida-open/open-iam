@@ -43,7 +43,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Activity.
 
 **Ist:** `SPEC-082` sagt, dass `architecture-check` `ARCH-NEG-19` nicht abweist; das Review hält die Regel. Zur Laufzeit
-sperrt [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) jede ändernde Operation, unabhängig von
+sperrt [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md)
+jede ändernde Operation, unabhängig von
 dieser Regel.
 
 **Festgelegt** (Architect, 2026-12-25): Das Modul einer Activity ist der Ort, aus dem die Klasse der registrierten
@@ -144,7 +145,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 das Modul einer Activity, den Einstieg des Testkits und `ARCH-NEG-19` in dieser Form. Erfüllt am 2026-12-25.
 
 **Start** (`next` → `in-progress`): [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) und
-[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) liegen in `done/`. Kein Slice in
+[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md)
+liegen in `done/`. Kein Slice in
 `in-progress/` ändert `.a-check.yml` (Ort: die Pläne in `in-progress/`). Das
 [Planreview](../../../reviews/2026-12-25-slice-781-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben.

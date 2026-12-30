@@ -40,7 +40,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `ACCESS_DENIED` ab, bevor eine Activity laufen kann.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-297-plan-review.md)): Teil A aus
-[slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md). Er liegt davor, damit keine Activity läuft, bevor
+[slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
+Er liegt davor, damit keine Activity läuft, bevor
 die Ports sie abweisen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -51,7 +52,8 @@ die Ports sie abweisen.
   [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md), weil hier noch keine Activity läuft.
 - `ARCH-NEG-19` mit Regel, Beispiel und Prüfung im Testkit —
   [slice-781](../open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md), nach
-  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md): Erst dort gibt es `ProcessActivity` und ein
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
+  Erst dort gibt es `ProcessActivity` und ein
   Modul mit einer Activity. Bis dahin hält das Review die Regel (`SPEC-082`); die Sperre zur Laufzeit wirkt unabhängig
   davon.
 
