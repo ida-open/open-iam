@@ -76,7 +76,11 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-788](done/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) §7
   belegt 1717 Sekunden.
   [slice-787](done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) §7
-  belegt 1876 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+  belegt 1876 Sekunden.
+  [slice-795](done/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) §7
+  belegt 1997 Sekunden.
+  [slice-636](done/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) §7
+  belegt 2031 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
 - Die Wellen-Closure prüft für den Steering Loop die jeweils dritten Belege zur
   [Länge der Sensorzelle](observations/BEO-ALL/sensorzelle-nach-merge-zu-lang/evidence/slice-787.md)
   und zur [Objektzuordnung](observations/BEO-ALL/schluessel-ohne-dimension-des-datenmodells/evidence/slice-787.md).
@@ -134,9 +138,9 @@ vergessen wird.
 | [slice-789](in-progress/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) | Stände der Vorschau und des Modells im Audit nennen | SPEC-123, SPEC-386, SPEC-388 |
 | [slice-641](done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | Offene Positionen auf der Ereignisgrundlage behandeln | SPEC-401 |
 | [slice-787](done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) | Pseudonymisierte Werte auf der Ereignisgrundlage | SPEC-401, SPEC-238, SPEC-242, SPEC-457 |
-| [slice-636](in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
+| [slice-636](done/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
 | [slice-168](done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) | Szenarien der Rückführung mit dem Kern und im E2E | SPEC-239, SPEC-242, SPEC-484 |
-| [slice-795](in-progress/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) | Läufe der Pseudonymisierung mit dem Kern und im E2E belegen | SPEC-239, SPEC-241, SPEC-242 |
+| [slice-795](done/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) | Läufe der Pseudonymisierung mit dem Kern und im E2E belegen | SPEC-239, SPEC-241, SPEC-242 |
 | [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Speichervertrag für die Bestätigung von Ständen mit unbekannten Urhebern | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
 | [slice-642](open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) | Urheber über berechnete Attribute zählen | SPEC-401, SPEC-004 |
 | [slice-775](done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) | Gestörten Mandanten im Prozess-Worker überspringen | SPEC-486, SPEC-454 |
@@ -154,9 +158,9 @@ vergessen wird.
 | [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) | Neuberechnung vor der Standwahl abwarten | SPEC-401, SPEC-124 |
 | [slice-771](done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) | Herkunft der Modultabellen im Installationsstand nachweisen | SPEC-256, SPEC-428 |
 | [slice-772](done/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) | `ModuleUseStore` mit Vertragsfall und PostgreSQL-Adapter bauen | SPEC-441 und PERS-CT-30 |
-| [slice-316](open/slice-316-explizite-archivabschaltung-anbinden.md) | Explizite Archivabschaltung und Wiederanschluss | SPEC-352, SPEC-411, SPEC-428 |
+| [slice-316](in-progress/slice-316-explizite-archivabschaltung-anbinden.md) | Explizite Archivabschaltung und Wiederanschluss | SPEC-352, SPEC-411, SPEC-428 |
 | [slice-312](in-progress/slice-312-produktive-prozessausdruecke-anbinden.md) | Produktive Prozessausdrücke | SPEC-457, SPEC-460, SPEC-462 |
-| [slice-648](open/slice-648-entzug-im-zweifel.md) | Entzug im Zweifel ausführen | SPEC-401, SPEC-123 |
+| [slice-648](in-progress/slice-648-entzug-im-zweifel.md) | Entzug im Zweifel ausführen | SPEC-401, SPEC-123 |
 | [slice-790](open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md) | Entzug im Zweifel neben einem unbestimmten Attribut ausführen | SPEC-401, SPEC-124, SPEC-462 |
 | [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) | Prozess nach einem Scheitern am geänderten Stand weiterlaufen lassen | SPEC-401, SPEC-123, SPEC-124 |
 | [slice-448](done/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen der Port-Module angleichen (Nr. 2, 4, 13–15, 18) | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470, SPEC-222, SPEC-314, SPEC-123, SPEC-532, SPEC-402, SPEC-204, SPEC-004, SPEC-239, SPEC-501, SPEC-366, SPEC-483, SPEC-514, SPEC-515, SPEC-530 |
@@ -319,7 +323,7 @@ vergessen wird.
   Gleichheitsbindung für den Quellschutz in Slice 301 und die Laufzeitsuche in Slice 797.
   [Slice 315](done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) benötigt die Pflichtbindung aus
   Slice 301 und den Zuweisungspfad aus Slice 300. Welle 004 schließt mit aktiver Archivwiederanwendung.
-  [Slice 316](open/slice-316-explizite-archivabschaltung-anbinden.md) ergänzt die ausdrückliche Betriebsoption.
+  [Slice 316](in-progress/slice-316-explizite-archivabschaltung-anbinden.md) ergänzt die ausdrückliche Betriebsoption.
 - [Slice 319](done/slice-319-portable-neuberechnungsbasis-speichern.md) trägt den Ausgangswert des
   Neuberechnungsvermerks. Slice 291 setzt den portablen Blockspeicher voraus.
 - [Slice 318](done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) liefert den erfassten
@@ -650,7 +654,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - `Basiskomposition.kt`: [slice-280](done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) (sein
     letzter Schritt) → [slice-073](done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) →
     [slice-615](done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) →
-    [slice-316](open/slice-316-explizite-archivabschaltung-anbinden.md) →
+    [slice-316](in-progress/slice-316-explizite-archivabschaltung-anbinden.md) →
     [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md); slice-073 und slice-615 dürfen
     tauschen. slice-296 liegt vor allen auf `main`.
   - `ProcessKernel.kt`: slice-296 →
@@ -740,11 +744,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Plans. Der jeweils spätere Lauf belegt die Zusammenführung vor dem Merge nach `main`.
     [slice-632](done/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630 und
     liegt vor slice-739.
-    [slice-636](in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
+    [slice-636](done/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
     slice-317, slice-302, slice-696, slice-704, slice-635 und slice-739. slice-304 folgt slice-704, slice-796 und
     slice-797. Schlüsselwechsel: slice-280 und slice-632 → slice-739 → slice-740, dieser vor slice-795 und slice-524.
     slice-279 → slice-168 →
-    [slice-795](in-progress/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md),
+    [slice-795](done/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md),
     dieser auch nach slice-739. slice-168 startet erst, wenn der Text zum Umfang einer Freigabe (`SPEC-239` Nr. 3 b),
     `SEC-24` (d)) auf `main` liegt. [slice-279](done/slice-279-produktive-rueckfuehrung-anbinden.md)
     folgt slice-280.
@@ -767,7 +771,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dieser auch nach slice-280, →
     [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md); slice-617, slice-296 und slice-775 →
     [slice-641](done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →
-    [slice-648](open/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651. slice-648, slice-642 und slice-767 →
+    [slice-648](in-progress/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651.
+    slice-648, slice-642 und slice-767 →
     [slice-790](open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md), dieser vor slice-643. slice-641
     und slice-635 → [slice-787](done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); slice-648,
     slice-699 und slice-780 warten nicht darauf. Die letzten Teile liegen in

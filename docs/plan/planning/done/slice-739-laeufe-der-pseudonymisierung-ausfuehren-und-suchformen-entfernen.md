@@ -53,11 +53,11 @@ c) gilt hier nicht als belegt.
   Auch M2 (b) gehört dorthin: `PURGE_KEY_FORMS`
   ruft den Provider nicht auf.
 - Nicht die Szenarien des Laufports mit der Fixture des Kerns (`PSEUDO-E2E-009.*`) —
-  [slice-795](../in-progress/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md)
+  [slice-795](../done/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md)
   führt sie in seiner DoD; hier
   liegen eigene Fälle zu `list`, `read` und `resume`.
 - Nicht die Wirkung auf Regeln nach der Vernichtung —
-  [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
+  [slice-636](../done/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - Keine REST-Abbildung der Läufe — `SPEC-252` gehört zum REST-Adapter.
 - Keine gemeinsame Behandlung von `java.lang.Error` im Worker —
   [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
@@ -188,7 +188,7 @@ Der Eintrag des eigenen Tokens entfällt. Eine Freigabe je Token und Objekt läs
 | Nr. 2: Vernichtung vor der Sicherung erfasst | B13c |
 | `PSEUDO-E2E-012`: vernichteter `MAC`-Schlüssel | B13a |
 | `PSEUDO-E2E-012`: vernichteter `VAULT`-Schlüssel; übriger Ablauf | Ausnahme: Träger [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), Zelle C19; [slice-707](../open/slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) |
-| Nr. 3: Nutzung endet, Formen entfallen, der Lauf entfernt sie | B4, B14; Regeln [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| Nr. 3: Nutzung endet, Formen entfallen, der Lauf entfernt sie | B4, B14; Regeln [slice-636](../done/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | Nr. 3: Reihenfolge bei `TOKENIZED` und Tresorschlüssel | Ausnahme: Grenze aus §1; Träger [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) |
 | Nr. 4: Kette unverändert prüfbar | B14 |
 | `SPEC-241` Nr. 2 a): Gruppen, eine Transaktion je Gruppe, Wiederholung, Lease, Fencing, Quarantäne | B1, B2, B5 bis B7a; mehrere fällige Läufe eines Mandanten B18 b) und d) |
@@ -209,7 +209,7 @@ Der Eintrag des eigenen Tokens entfällt. Eine Freigabe je Token und Objekt läs
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md), Fitness Function: `make pseudonymization-e2e-*`, Berichtsprüfung, `make security-negative-test`, `make conformance-check` | Ausnahme: Diese Targets gibt es noch nicht; die Fälle liegen in den Stufen oben. Den formalen Nachweis schneidet [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) zu |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): Kern IAM-frei (`ARCH-NEG-09`); [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): kein Datenbanktreiber im Kern | `make architecture-check` und `make architecture-fixtures` in `make gates` |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): `ARCH-NEG-11`, Zugriff auf Provider und Tresor allein aus `ARC-061`; Abgleich der Verfahren | Review; der Slice führt kein neues Verfahren ein |
-| [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): Driving-Port-Szenarien je Umsetzung | B15; die des Laufports [slice-795](../in-progress/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) |
+| [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): Driving-Port-Szenarien je Umsetzung | B15; die des Laufports [slice-795](../done/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): `PERS-CT` | `make contract-test`; der Port der Persistenz ändert sich nicht |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): E2E-031 bis -034 | Ausnahme: anderer Gegenstand |
 | DoD Laufpfad / Sicht / Restore und Komposition | B1 bis B9, B16a, B16b, B17 bis B19 / B10 bis B12 / B13a bis B15 |
@@ -327,9 +327,9 @@ Der Lese-Schritt bleibt bei der Welle. Weitere Belege betreffen
 
 **Folge-Slices.** Die Abgrenzung aus §1 bleibt bestehen.
 [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) trägt die Tresorumstellung,
-[slice-795](../in-progress/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md)
+[slice-795](../done/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md)
 die Szenarien des Laufports am Kern,
-[slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md)
+[slice-636](../done/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md)
 die Gleichheit in Regeln nach Vernichtung und
 [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
 die gemeinsame Fehlerbehandlung der Worker.

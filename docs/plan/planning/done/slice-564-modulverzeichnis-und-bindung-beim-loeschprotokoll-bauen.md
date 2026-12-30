@@ -215,7 +215,7 @@ Ihre Teilnehmerpflichten und die Prüfung der Archive gelten deshalb auch im kle
 Modellaufbau des Messprofils B bleibt der Typkomposition des Frameworks zugeordnet. Die Referenzanwendung
 benutzt die unterstützte Konfiguration mit beiden Archiven. Die ausdrückliche installationsweite Abschaltung
 mit ihren eigenen Audit- und Berichtspflichten trägt
-[Slice 316](../open/slice-316-explizite-archivabschaltung-anbinden.md).
+[Slice 316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md).
 
 Der Startfall in §2 verwendet die Referenzkomposition mit und ohne das Ressourcenschema der Provisionierung.
 Die vollständige Variante bindet den RecordStore, DesiredStateRecorder und OrderProcessor der Provisionierung.

@@ -18,9 +18,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) Nr. 1, 4 und 5
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (5), d) bis f) und h) dritter Fall · `SPEC-124` (`results`) · `SPEC-441`
-Nr. 4 f) · `SPEC-123` (`REVOKED_IN_DOUBT`) — gelesen, nicht geändert.
+Nr. 4 f) · `SPEC-123` (`REVOKED_IN_DOUBT`) · `SPEC-542` Anm. 10 Nr. 7 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-648)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23; fortgeschrieben 2026-12-25.
 
@@ -40,22 +40,24 @@ der Prozess, statt zu enden. Eine Person kann einen fälligen Entzug damit nicht
 Eingabe löscht oder ändert. Das Audit nennt den Grund `REVOKED_IN_DOUBT`.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-648-plan-review.md), F-1): Den Entzug
-neben einem unbestimmten Attribut trägt [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md).
+neben einem unbestimmten Attribut trägt
+[slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine anderen Befehle im Zweifel: Ein `UPDATE_OBJECT` wirkt nicht im Zweifel, auch wenn es etwas einschränkt
   (`SPEC-401` Nr. 4 a) (5)).
-- Keine offenen berechneten Attribute — [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md);
+- Keine offenen berechneten Attribute —
+  [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md);
   hier entsteht die offene Position aus einer direkten Eingabe.
 - Kein unbestimmtes Attribut auf N, auch nicht am `EVALUATE_RULE` —
-  [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md); ob O das Attribut aus der
-  Ereignisversion trägt, sagt erst die Abfrage aus [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
-- Kein Vergleich gleicher Werte an einem pseudonymisierten Attribut —
-  [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md);
-  bis dahin gilt die Position als offen,
-  auch wenn beide Wege denselben Wert ergeben, und eine Rolle kann im Zweifel enden.
-- Kein Halt vor `INVOKE_ACTIVITY` im Test — [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) führt
+  [slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md); ob O das Attribut aus der
+  Ereignisversion trägt, sagt erst die Abfrage aus
+  [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
+- Den Vergleich gleicher Werte an einem pseudonymisierten Attribut trägt
+  [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md).
+- Kein Halt vor `INVOKE_ACTIVITY` im Test —
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) führt
   den Schritt ein und ergänzt die Zelle.
 - Kein Wiederherstellen einer im Zweifel entzogenen Rolle: Das macht die Folgeinstanz, wenn die Regel sie ergibt.
 
@@ -144,7 +146,7 @@ gesperrte Stand):
 
 | Satz | Ausgang |
 |---|---|
-| (5) „Entzug im Zweifel“ Satz 1: bei irgendeinem Wert, auch über Warteschritte, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`, kein Feld liest eine offene Position | Z1, Z2, Z5, Z13, Z17; Teil `INVOKE_ACTIVITY`: Ausnahme, [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) (V6) |
+| (5) „Entzug im Zweifel“ Satz 1: bei irgendeinem Wert, auch über Warteschritte, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`, kein Feld liest eine offene Position | Z1, Z2, Z5, Z13, Z17; Teil `INVOKE_ACTIVITY`: Ausnahme, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) (V6) |
 | (5): der erste zutreffende Punkt | Z14 |
 | Satz 2: abhängiger `BRANCH` nimmt beide Ziele, jeder andere folgt O | Z1, Z7 |
 | Satz 3 und 4: Reihenfolge und bestehendes Ziel; ohne Ziel der nächste Punkt | Z3, Z4 |
@@ -154,9 +156,9 @@ gesperrte Stand):
 | dritter Ausgang: `UPDATE_OBJECT` wirkt nicht im Zweifel; Abweisung nach d) | Z6, Z8 |
 | `SPEC-401` Nr. 4 a) (5): beide Wege mit demselben Wert sind nicht offen; Suche je Schritt höchstens einmal, ohne einen Weg zu verlieren | Z16, Z17 |
 | `SPEC-401` Nr. 4 h), drittens, letzter Satz | Z1 |
-| (7), alle Sätze; `SPEC-401` Nr. 4 h), zwölftens; `SPEC-462` Nr. 3 und 4 | Ausnahme: [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md), [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
+| (7), alle Sätze; `SPEC-401` Nr. 4 h), zwölftens; `SPEC-462` Nr. 3 und 4 | Ausnahme: [slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md), [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
 | `SPEC-124`: Resultat im Zweifel; `SPEC-441` Nr. 4 f): `NOT_EVALUATED` | Z2 |
-| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Zwölftens“ | Ausnahme: [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md) |
+| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Zwölftens“ | Ausnahme: [slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md) |
 | `SPEC-123`: Grund an jedem Commit, Vorrang, keine Werte, bestehende Hashes | Z2, Z9 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Möglicher Entzug hinter einem Warteschritt …“ (`make test`) | Z2, Z3, Z5, Z6 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Entzug im Zweifel hebt ein Verbot … auf“ (`make test`) | Z8 |
@@ -172,16 +174,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegt in
 `done/`; [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) ist erfüllt.
 Kein Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort:
-die Pläne in `in-progress/`), namentlich [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
-[slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) und
-[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md). Das
+die Pläne in `in-progress/`), namentlich [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) und
+[slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md). Das
 [Planreview](../../../reviews/2026-12-25-slice-648-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-641.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): Z2 geht als eigener Slice zum Warteschritt, vor
-  [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md).
+  [slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md).
 - `in-progress` → `open` (blockiert): Der Prozessnachweis (`make process-proof-check`) lässt den Weg von O nicht zu,
   ohne eine festgelegte Form zu ändern.
 
@@ -243,7 +245,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-process` und die
 Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/tragende-stelle-ohne-fall`.
+**Vorgelagert — offene Beobachtungen sichten:** Am 2026-12-30 im [Register](../observations/README.md)
+`BEO-ALL/tragende-stelle-ohne-fall` geprüft. Die Gegenproben betreffen auch die Reihenfolge der Ziele,
+den Abbruch der Suche und die Bedingung für die Folgeinstanz.
 
 Alle berührten Sub-Areas GF.

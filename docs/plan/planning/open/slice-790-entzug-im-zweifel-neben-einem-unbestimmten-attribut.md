@@ -40,7 +40,7 @@ offene Position, entzieht der Prozess im Zweifel wie sonst auch, statt den Versu
 `EVALUATE_RULE`.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-648-plan-review.md), F-1): aus
-[slice-648](slice-648-entzug-im-zweifel.md), dazu C15 aus
+[slice-648](../in-progress/slice-648-entzug-im-zweifel.md), dazu C15 aus
 [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md). Ob O das Attribut aus der Ereignisversion
 trägt, sagt erst die Abfrage aus [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
 
@@ -49,7 +49,7 @@ trägt, sagt erst die Abfrage aus [slice-642](slice-642-urheber-ueber-berechnete
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Entzug im Zweifel ohne unbestimmtes Attribut und keine Suche nach möglichen Wegen —
-  [slice-648](slice-648-entzug-im-zweifel.md).
+  [slice-648](../in-progress/slice-648-entzug-im-zweifel.md).
 - Kein berechnetes Attribut, das selbst auf O offen ist, und keine Quellmengen —
   [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md).
 - Kein Warten auf eine Neuberechnung selbst — [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md)
@@ -109,7 +109,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Matrix nach Klassen** (Nummern aus [slice-648](slice-648-entzug-im-zweifel.md) und
+**Matrix nach Klassen** (Nummern aus [slice-648](../in-progress/slice-648-entzug-im-zweifel.md) und
 [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md); O ist die Ereignisgrundlage, N der gesperrte
 Stand):
 
@@ -140,7 +140,7 @@ Stand):
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-648](slice-648-entzug-im-zweifel.md),
+**Start** (`next` → `in-progress`): [slice-648](../in-progress/slice-648-entzug-im-zweifel.md),
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) liegen in `done/`. Kein Slice in `in-progress/`
 nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort: die Pläne in `in-progress/`).
