@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-242` (`PSEUDO-E2E-009`, `-020`) · `SPEC-239` Nr. 7 b) · `SPEC-241` Nr. 2 und Nr. 3 ·
 `SPEC-484` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-795)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
@@ -40,13 +40,14 @@ gelingt nach jeder Vernichtung, und die Szenarien von `PseudonymizationRunPort` 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Nicht die übrigen Schritte von `PSEUDO-E2E-020` und nicht die Fälle mit kleiner Gruppengröße —
-  [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) (C11 bis C15).
+  [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) (C11 bis C15).
 - Nicht die Szenarien der Rückführung —
   [slice-168](../done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md).
 - Nicht `BGW-SC` mit dem Kern und nicht `list`, `read` und `resume` als eigene Kernfälle —
   [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
    (B10 bis B12, B15).
-- Nicht die weitere Komposition — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+- Die weitere Komposition gehört zu
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Keine Änderung am Hauptcode; ein Befund geht an den Slice, der die Stelle gebaut hat.
 
 ## 2. Definition of Done
@@ -93,7 +94,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/testing/blf-testing/src/test`: `PseudonymizationRunPortTest.kt`, `ContractGateTest.kt` | update | L1. Den bestehenden Lauf mit `RunFixture` für den zusätzlichen Adapter `core` des `GateCatalog` nutzen. Der Port bleibt einmal registriert |
 | `referenzanwendung/src/durchstich/`: `TresorumstellungDurchstichTest.kt` | neu | L2 bis L4, L6; eigener Mandant, dessen Typ genau 501 Objekte führt |
-| ebenda, die Klasse aus [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) zu `PSEUDO-E2E-020` | update | L5 |
+| ebenda, die Klasse aus [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) zu `PSEUDO-E2E-020` | update | L5 |
 | ebenda, `ProtectedValuesDurchstichTest.kt`, `ProtectedValuesFixture.kt` | update | Tag; Haltepunkte über die Beobachtung von `commit` |
 | `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/durchstich.md`, `harness/sensors/contract-test.md` | update | neue Fälle der Targets |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix; Stempel schreibt allein der Lauf |
@@ -118,7 +119,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `PSEUDO-E2E-009`, stabil | bestehender Fall in `ProtectedValuesDurchstichTest`; er bekommt den Tag |
 | `PSEUDO-E2E-009`, rückführbar; zweiter Fall; dritter Fall | L2; L3; L4 |
 | `PSEUDO-E2E-009.1` bis `.11` | L1 |
-| `PSEUDO-E2E-020`: Rückführung am Ende | L5; übrige Schritte [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), C11 |
+| `PSEUDO-E2E-020`: Rückführung am Ende | L5; übrige Schritte [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), C11 |
 | `SPEC-241` Nr. 3: gleiche Ergebnisse vor, während und nach dem Lauf | L2 |
 | `SPEC-239` Nr. 7 b) | L2, L4 |
 | `SPEC-242`: Scanner | L6 |
@@ -133,13 +134,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-168](../done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md),
 [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
-[slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md)
+[slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md)
 liegen in `done/`: L2 bis L5 führen über den Port
 der Rückführung zurück,
 [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
   baut
 den Laufpfad,
-[slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) `REKEY_VAULT` und die Klasse zu
+[slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) `REKEY_VAULT` und die Klasse zu
 `PSEUDO-E2E-020`. Kein anderer Slice wartet auf diesen.
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 

@@ -1164,12 +1164,14 @@ private class Fenced : RuntimeException("Lease nicht mehr gehalten")
 private class Resting : RuntimeException()
 /**
  * Ports der Standwahl nach SPEC-401 Nr. 4; ohne sie wirkt ein Befehl ohne Standwahl. [objects] liest das auslösende
- * Objekt am gesperrten Stand (`EXCLUSIVE`).
+ * Objekt am gesperrten Stand (`EXCLUSIVE`). [pseudonyms] vergleicht geschützte Positionen beim Aufbau der
+ * Ereignisgrundlage.
  */
-class StandwahlPorts(
+class StandwahlPorts @JvmOverloads constructor(
     val objects: LockedObjects,
     val versions: ObjectVersionProvenanceStore,
     val evaluation: ProcessCandidateEvaluation,
+    val pseudonyms: ProcessPseudonymComparison? = null,
 )
 
 private fun StandwahlPorts.bind(
@@ -1177,6 +1179,7 @@ private fun StandwahlPorts.bind(
 ) = ProcessStandwahl(
     objects, versions,
     evaluation as? ProcessCandidateCauseEvaluation ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED), ledger,
+    pseudonyms,
 ) { tx, tenant, id ->
     instances.read(tx, tenant, id, LockMode.NONE)?.let { writer -> definition(tx, writer) }
 }

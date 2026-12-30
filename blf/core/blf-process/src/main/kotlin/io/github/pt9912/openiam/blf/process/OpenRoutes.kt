@@ -56,17 +56,9 @@ internal class OpenRoutes(
     class Fields(val values: Map<String, ObjectValue>, val uncertain: Set<String>, val inputs: Map<String, FieldInputs>)
 
     /** Fehlt der Schritt auf einem Weg, bleibt dort der Wert vor dem Schritt stehen. */
-    fun uncertain(command: Fields?): Set<String> {
-        if (command == null) return emptySet()
-        if (!bypass) return command.uncertain
-        val uncertain = command.uncertain.toMutableSet()
-        for ((key, value) in command.values) {
-            if (!key.startsWith("properties.")) continue
-            val id = key.removePrefix("properties.")
-            if (id in positions || value != subject.instance.properties[id]) uncertain.add(key)
-        }
-        return uncertain
-    }
+    fun uncertainOnBypass(id: String, value: ObjectValue?, equality: OriginalFieldEquality): Boolean =
+        bypass && (id in positions || !equality.same(subject.instance, id, value,
+            evaluated = id in subject.evaluatedAttributes))
 
     fun search() {
         val steps = definition.steps.associateBy { it.stepId }

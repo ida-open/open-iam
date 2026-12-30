@@ -97,6 +97,11 @@ unverändert. Ohne Schlüssel scheitern Zuordnungen von Principals mit
 > während einer Löschvormerkung. Entziehen Sie dringende Zugriffe **vorher im Framework** und warten Sie, bis die
 > [Aufträge](ziele-und-quellen.md#provisionierungsaufträge-überwachen-und-entscheiden) erledigt sind.
 >
+> **Laufende Provisionierungsaufträge** bleiben unverändert. Ab dem Festschreiben der Sperre gibt der Worker
+> keinen weiteren Aufruf am Ziel frei. Ein bereits freigegebener Aufruf kann noch gesendet werden und wirken. So
+> kann etwa die erste von zwei Rollen schon entzogen sein, während die zweite bis zum Aufheben bestehen bleibt.
+> [Wie der Auftrag weiterläuft](auftraege-und-warteschlangen.md#provisionierung).
+>
 > **Rezertifizierungskampagnen, deren Frist in der Sperre abläuft,** entziehen danach dauerhaft nicht automatisch;
 > jemand muss [von Hand entscheiden](zugriffe-verwalten.md#wenn-der-automatische-entzug-entfällt).
 >

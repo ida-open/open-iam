@@ -334,7 +334,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 ändern die Doubles und Verträge in `blf-testing`, die auch
 dieser Slice ändert.
 
-[slice-448](../in-progress/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+[slice-448](../done/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
 ist
 kein Vorgänger; beide haben keine gemeinsame Datei. Dazu:
 [slice-420](../done/wave-011-testabdeckung/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md) liegt in

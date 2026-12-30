@@ -110,7 +110,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-security` | neu | Kernport, Freigabezustand und Fehlerabbildung |
 | `DefaultAuthorizationStep` | anbinden | Zugangsprüfung im Kern |
 | `DefaultCommandLedger` und `ChainedAuditWriter` | anbinden | Wiederholung und Commit des Audits |
-| `blf-security` · `…/security/pseudonym/`, Öffnen eines Tresoreintrags (`reidentify`, `SPEC-237` Nr. 5) | neu, wenn [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) es noch nicht gebaut hat | Beide Slices öffnen über dieselbe Funktion; wer zuerst baut, legt sie an, der andere nutzt sie. Keiner ist Vorgänger des anderen |
+| `blf-security` · `…/security/pseudonym/`, Öffnen eines Tresoreintrags (`reidentify`, `SPEC-237` Nr. 5) | neu, wenn [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) es noch nicht gebaut hat | Beide Slices öffnen über dieselbe Funktion; wer zuerst baut, legt sie an, der andere nutzt sie. Keiner ist Vorgänger des anderen |
 | Schemaressource in `blf-security` | erweitern | Mandantenbezogene Freigabe und persistierte Zeitgrenze |
 | `RecordStore` und `UnitOfWork` | anbinden | Bedingte Zustandswechsel und Commit vor Ausgabe |
 | Basiskomposition | anbinden | Objekt-, Schlüssel-, Tresor- und Auditpfad |
@@ -154,7 +154,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Satz | Ausgang |
 |---|---|
 | `SPEC-239` Nr. 1; `SPEC-484` Nr. 1: Berechtigungen, Leserecht je Attribut | G2 |
-| `SPEC-239` Nr. 2 und Nr. 7: Pfad des Auftrags, Lauf | Ausnahme: [slice-664](../open/slice-664-pseudonymisierte-werte-im-provisionierungsauftrag-aufloesen.md); [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) |
+| `SPEC-239` Nr. 2 und Nr. 7: Pfad des Auftrags, Lauf | Ausnahme: [slice-664](../open/slice-664-pseudonymisierte-werte-im-provisionierungsauftrag-aufloesen.md); [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) |
 | `SPEC-239` Nr. 3 a), f), g); `SPEC-247` | G4, G11 |
 | `SPEC-239` Nr. 3 c); `SPEC-348`: Vier-Augen-Regel, entscheidende Handlung | G3 |
 | `SPEC-239` Nr. 3 d), e): einmal, Klartext allein in der Antwort | G1, G5, G6, G8, G12 |
@@ -166,7 +166,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-484` Nr. 3 und 4: Läufe | Ausnahme: [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) |
 | `SPEC-441` Nr. 6: Tabelle; Löschen des Mandanten | G13 |
 | [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Happy | G1 |
-| `SPEC-237` Nr. 5: widerrufener und kompromittierter Schlüssel | G9; Lauf `REKEY_VAULT`: Ausnahme, [slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) (C4); Auftrag: Ausnahme, [slice-665](../open/slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md) (T19) |
+| `SPEC-237` Nr. 5: widerrufener und kompromittierter Schlüssel | G9; Lauf `REKEY_VAULT`: Ausnahme, [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) (C4); Auftrag: Ausnahme, [slice-665](../open/slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md) (T19) |
 | `SPEC-239` Nr. 3 h): Freigabe nach dem Löschen, ihre Grenze | G10, G14 |
 | `SPEC-239` Nr. 4 a) und c): Bestehen des Objekts, geltender Stand, alle oder keines | G9, G10, G14 |
 
@@ -204,8 +204,8 @@ eingearbeitet.
 
 **Berührungen:**
 [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md) und
-[slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern ebenfalls `blf-security`; mit
-[slice-740](../in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) gemeinsam ist allein das Öffnen eines
+[slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) ändern ebenfalls `blf-security`; mit
+[slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) gemeinsam ist allein das Öffnen eines
 Tresoreintrags, wer zuerst baut, legt es an.
 [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md),
 [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und

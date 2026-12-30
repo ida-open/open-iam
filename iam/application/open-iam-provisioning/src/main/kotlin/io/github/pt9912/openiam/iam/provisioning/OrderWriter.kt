@@ -91,7 +91,7 @@ internal class OrderWriter(
      */
     fun eraseSource(tx: Transaction, current: ProvisioningOrder, causes: CauseSet,
         correlationId: String): AuditEventDraft? {
-        val erased = current.copy(desired = null, externalId = null,
+        val erased = current.copy(desired = null, externalId = null, retryAfterSuspension = false,
             verification = current.verification?.copy(externalId = null, assignments = emptyList(), stableId = null))
         val closed = current.state == OrderState.VERIFIED || current.state == OrderState.DISCARDED
         if (closed && erased == current) return null

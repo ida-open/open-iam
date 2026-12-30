@@ -97,10 +97,11 @@ internal fun readReidentification(value: Any) = readAuditFields(value) {
 
 private fun pseudonymizationRunFields(value: AuditPseudonymizationRun) = auditFields(
     "runId" to value.runId.toString(), "processed" to value.processed, "total" to value.total,
+    "unreadable" to value.unreadable,
 )
 
 internal fun readPseudonymizationRun(value: Any) = readAuditFields(value) {
-    AuditPseudonymizationRun(uuid("runId"), number("processed"), optionalNumber("total"))
+    AuditPseudonymizationRun(uuid("runId"), number("processed"), optionalNumber("total"), optionalNumber("unreadable"))
 }
 
 internal fun readRightsChange(value: Any) = readAuditFields(value) {

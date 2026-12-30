@@ -17,7 +17,7 @@ import io.github.pt9912.openiam.blf.model.attributeNodes
 
 /** Wert eines Eintrags in `originalState` auf O. */
 internal sealed interface RecordedValue {
-    data class Known(val value: ObjectValue?) : RecordedValue
+    data class Known(val value: ObjectValue?, val evaluated: Boolean = false) : RecordedValue
 
     /** Die Position ist bei der Lesung auf O offen nach SPEC-401 Nr. 4 a) (5). */
     data object Open : RecordedValue
@@ -52,7 +52,7 @@ internal class OriginalStateValues(
             when (source) {
                 is OriginalValue.Version ->
                     RecordedValue.Known(ownVersion(source.version).properties[entry.attributeId])
-                is OriginalValue.Inputs -> RecordedValue.Known(evaluated(entry, source.inputs))
+                is OriginalValue.Inputs -> RecordedValue.Known(evaluated(entry, source.inputs), evaluated = true)
                 OriginalValue.Open -> RecordedValue.Open
             }
         } catch (_: Unreadable) {
@@ -87,12 +87,14 @@ internal class OriginalStateValues(
                 paths.once(attribute.path, expression.reads.map(::target))
             }
         }
-        val properties = direct.mapNotNull { (name, read) -> directValue(read)?.let { name to it } }.toMap()
+        val resolved = direct.mapValues { directValue(it.value) }
+        val properties = resolved.mapNotNull { (name, known) -> known.value?.let { name to it } }.toMap()
         return evaluation.evaluateRecorded(
             tx, current.tenantId, current.stepRef(stepId), field,
             RecordedFieldInputs(
                 event.copy(properties = properties), paths,
                 results.mapNotNull { result -> result.matched?.let { result.stepId to it } }.toMap(),
+                resolved.filterValues { it.evaluated }.keys,
             ),
         )
     }
@@ -102,12 +104,12 @@ internal class OriginalStateValues(
         if (getOrPut(key) { value } != value) unreadable()
     }
 
-    private fun directValue(read: OriginalRead): ObjectValue? = when (read) {
-        is OriginalRead.Entry -> (known[read] as? RecordedValue.Known ?: unreadable()).value
+    private fun directValue(read: OriginalRead): RecordedValue.Known = when (read) {
+        is OriginalRead.Entry -> known[read] as? RecordedValue.Known ?: unreadable()
         is OriginalRead.Position -> {
             if (!isOwn(read)) unreadable()
             val version = ownVersion(read.version)
-            if (read.attributeId == Expr.Attr.ID) null else version.properties[read.attributeId]
+            RecordedValue.Known(if (read.attributeId == Expr.Attr.ID) null else version.properties[read.attributeId])
         }
     }
 

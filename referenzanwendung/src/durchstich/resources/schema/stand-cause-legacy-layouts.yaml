@@ -7,6 +7,7 @@ tables:
       id: { required: true, type: uuid }
       schema_version: { required: true, type: text }
       version: { required: true, type: biginteger }
+      activation_pending: { type: boolean }
       external_id: { type: text }
       service_account: { type: boolean }
       stable_id: { type: text }
@@ -19,6 +20,7 @@ tables:
       id: { required: true, type: uuid }
       schema_version: { required: true, type: text }
       version: { required: true, type: biginteger }
+      activation_pending: { type: boolean }
       external_id: { type: text }
       service_account: { type: boolean }
       stable_id: { type: text }

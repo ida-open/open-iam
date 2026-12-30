@@ -371,6 +371,7 @@ tables:
       lease_until: { timezone: true, type: datetime }
       lease_version: { required: true, type: biginteger }
       next_run_at: { required: true, timezone: true, type: datetime }
+      opened_count: { type: biginteger }
       processed: { required: true, type: biginteger }
       run_id: { required: true, type: uuid }
       seal_key_id: { max_length: 64, type: text }
@@ -710,6 +711,7 @@ tables:
       order_id: { required: true, type: text }
       outcome_unknown: { required: true, type: boolean }
       read_retries: { required: true, type: biginteger }
+      retry_after_suspension: { type: boolean }
       state: { required: true, type: text }
       subject_id: { required: true, type: text }
       subject_person_ids: { required: true, type: json }

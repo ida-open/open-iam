@@ -270,6 +270,9 @@ class MemoryPseudonymizationRuns(
         val processed = if (defect == PseudonymDefect.RUN_RESUME_RESETS_PROCESSED) 0 else run.processed
         val anyTenant = defect == PseudonymDefect.RUN_IGNORES_TENANT
         val index = runs.indexOfFirst { it.second.runId == runId && (anyTenant || it.first == tenantId) }
-        runs[index] = runs[index].first to run.copy(status = PseudonymizationRunStatus.PENDING, processed = processed)
+        runs[index] = runs[index].first to run.copy(
+            status = PseudonymizationRunStatus.PENDING, processed = processed,
+            unreadable = if (defect == PseudonymDefect.RUN_RESUME_RESETS_UNREADABLE) 0 else run.unreadable,
+        )
     }
 }

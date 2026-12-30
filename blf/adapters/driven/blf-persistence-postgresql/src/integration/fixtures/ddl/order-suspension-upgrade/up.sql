@@ -1,0 +1,1 @@
+ALTER TABLE "iam_provisioning_order" ADD COLUMN "retry_after_suspension" BOOLEAN;

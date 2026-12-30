@@ -112,7 +112,8 @@ class PurgeGroupsTest {
             "type_id" to TypedValue.Text("person"), "attribute_id" to TypedValue.Text("mail"),
             (if (vault) "seal_key_id" else "destroyed_key_id") to TypedValue.Text(key),
             "status" to TypedValue.Text("PENDING"), "processed" to TypedValue.Integer(0),
-            "started_at" to RecordValue.DateTime(source.now), "next_run_at" to RecordValue.DateTime(source.now),
+            "started_at" to RecordValue.DateTime(source.now),
+            "next_run_at" to RecordValue.DateTime(if (vault) source.now.plusSeconds(60) else source.now),
             "attempts" to TypedValue.Integer(0), "lease_version" to TypedValue.Integer(0),
             "causes" to TypedValue.Text("{}"),
         )
@@ -159,7 +160,7 @@ class PurgeGroupsTest {
      * @spec SPEC-486 Nr. 1
      */
     @Test
-    fun `zwei Schlüssel bleiben getrennt, allein der nächste löschbare Lauf ist Rest`() {
+    fun `zwei Schlüssel bleiben getrennt, der erst später fällige Tresorlauf ist kein Rest`() {
         create()
         seed(key = "one")
         seed(key = "two")

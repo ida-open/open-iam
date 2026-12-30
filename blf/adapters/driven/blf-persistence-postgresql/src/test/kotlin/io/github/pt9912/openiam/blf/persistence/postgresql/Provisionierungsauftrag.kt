@@ -64,6 +64,7 @@ data class Provisionierungsauftrag(
         "state" to text(state),
         "attempts" to TypedValue.Integer(0),
         "read_retries" to TypedValue.Integer(0),
+        "retry_after_suspension" to TypedValue.Bool(false),
         "next_run_at" to RecordValue.DateTime(zeitpunkt),
         "lease_version" to TypedValue.Integer(0),
         "lease_until" to null,

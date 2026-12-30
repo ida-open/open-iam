@@ -14,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
+import io.github.pt9912.openiam.blf.api.PseudonymVault
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.Tenant
@@ -36,9 +37,9 @@ import java.util.concurrent.ConcurrentHashMap
  * Fälliger Abgleich des Schlüsselbestands als Arbeit `PSEUDONYMIZATION_RUN` (SPEC-236 Nr. 4, SPEC-486). Die Fälligkeit
  * gilt je Instanz und Mandant: beim ersten Aufruf nach der Initialisierung, danach im Abstand [interval]. Auch ein
  * Abgleich, dessen Provider ausfällt, ist bearbeitet; scheitert die Datenhaltung, bleibt er fällig. `more` nennt
- * weitere fällige Gruppen. [objects] bindet die Löschung der Gleichheitsformen. [types] sind die registrierten Typen,
+ * weitere fällige Gruppen. [objects] bindet die Läufe, [vault] den Tresor. [types] sind die registrierten Typen,
  * deren Attribute Läufe erhalten. Die Transaktion
- * sperrt zuerst den Rechtezähler, dann den Mandantensatz (SPEC-386 Nr. 6); die Aufrufe am Provider liegen vor ihr.
+ * sperrt zuerst den Rechtezähler, dann den Mandantensatz (SPEC-386 Nr. 6); der Abgleich liest den Provider vor ihr.
  * Ein [interval] außerhalb von 1 s bis 300 s (SPEC-495) weist der Bau als [InitializationFailed] mit
  * `PSEUDONYMIZATION_CONFIGURATION_INVALID` ab.
  */
@@ -56,13 +57,16 @@ class PseudonymKeyWork(
     observability: ObservabilityPort? = null,
     objects: ObjectStore? = null,
     batchSize: Int = 500,
+    vault: PseudonymVault? = null,
 ) : BackgroundWorkPort {
+    private val log = FrameworkLog(observability, clock, PseudonymKeyWork::class.java.name)
     private val groups = objects?.let {
-        PurgeGroups(unitOfWork, tenants, counters, records, it, RunEvents(audit, clock), clock, batchSize)
+        PseudonymizationGroups(
+            unitOfWork, tenants, counters, records, it, RunEvents(audit, clock), clock, batchSize, interval,
+            RekeyVault(it, vault, keys, RecordPseudonymKeyStore(records), batchSize, log),
+        )
     }
-    private val tenantRun = TenantRun(
-        FrameworkLog(observability, clock, PseudonymKeyWork::class.java.name), clock, "blf.work.tenant.failed",
-    )
+    private val tenantRun = TenantRun(log, clock, "blf.work.tenant.failed")
 
     private val reconciliation = PseudonymKeyReconciliation(
         RecordPseudonymKeyStore(records), PseudonymizationRunRecords(records, types, clock), audit, clock,

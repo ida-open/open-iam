@@ -33,6 +33,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RuleStands
+import io.github.pt9912.openiam.blf.engine.QueryForms
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDeterminations
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicyData
@@ -90,11 +91,12 @@ internal class ProcessEqualityTest {
     private val observer = MemoryObservability(null)
     private val engine = ProcessStepEvaluation(
         RuleStands(catalog, declarations, observer = observer), world.objects, world.relations, world.standCauses, source,
+        QueryForms { _, _, _, _ -> setOf(old) },
     )
     private val work = engine.withViews(world.memoryUnitOfWork)
     private val original = person(local, next).copy(version = 3)
     private val manager = person(target, old)
-    private val candidate = CandidateSubject(original, 3, mapOf("secret" to 2))
+    private val candidate = CandidateSubject(original, 3, mapOf("secret" to 2), evaluatedAttributes = emptySet())
     private val expected = mapOf("same" to TypedValue.Bool(true), "different" to TypedValue.Bool(false))
 
     init {
@@ -140,7 +142,7 @@ internal class ProcessEqualityTest {
     /** @spec SPEC-238 Nr. 1 a), d) Eine Sicht für beide Kandidaten, je Feld die Position des Kandidaten */
     @Test
     fun `der Vergleich benutzt die Ereignisposition auch nach einer Zwischenänderung`() {
-        val alternate = CandidateSubject(person(local, other).copy(version = 4), 4)
+        val alternate = CandidateSubject(person(local, other).copy(version = 4), 4, evaluatedAttributes = emptySet())
         work.execute(scope) { tx ->
             fun compare(value: CandidateSubject) =
                 engine.evaluate(tx, tenant, ref("note"), value, emptyMap(), "c").result.values
@@ -217,6 +219,28 @@ internal class ProcessEqualityTest {
         assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, assertThrows<BlfException> { compare() }.code)
     }
 
+    /**
+     * Die Deklaration nennt ein geschütztes Feld. Die frühere Objektversion und das Pfadziel tragen gleichen
+     * Klartext. Weder die direkte Position noch das Pfadziel darf damit am Vergleich teilnehmen.
+     *
+     * @spec SPEC-457 Nr. 6 h) O2
+     * @spec SPEC-238 Nr. 1 e)
+     */
+    @Test
+    fun `gespeicherter Klartext bleibt nach dem Wechsel der Deklaration ohne Form`() = work.execute(scope) { tx ->
+        val text = mapOf("secret" to TypedValue.Text("vorher"))
+        val here = original.copy(properties = text)
+        val there = manager.copy(properties = text)
+        for ((direct, related) in listOf(here to there, here to manager, original to there)) {
+            assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> { field(tx, direct, related) }.code)
+        }
+        fun recorded(peer: ObjectInstance) = engine.evaluateRecorded(tx, tenant, ref("note"), "same",
+            RecordedFieldInputs(here, mapOf(listOf("boss") to listOf(peer)), emptyMap(), setOf("secret")))
+        assertEquals(TypedValue.Bool(true), recorded(manager))
+        assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> { recorded(there) }.code)
+        assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> { recorded(here) }.code)
+    }
+
     /** @spec SPEC-238 Nr. 1 a), f) Die Sicht endet auch nach einem abgebrochenen Vergleich. */
     @Test
     fun `jeder Versuch liest seine eigene Sicht`() {
@@ -252,7 +276,7 @@ internal class ProcessEqualityTest {
 
     private fun field(tx: Transaction, owner: ObjectInstance, boss: ObjectInstance) =
         engine.evaluateRecorded(tx, tenant, ref("note"), "same",
-            RecordedFieldInputs(owner, mapOf(listOf("boss") to listOf(boss)), emptyMap()))
+            RecordedFieldInputs(owner, mapOf(listOf("boss") to listOf(boss)), emptyMap(), evaluatedAttributes = emptySet()))
 
     private fun stored() = work.execute(scope) { tx ->
         engine.evaluate(tx, tenant, ref("check"), local, emptyMap(), "c").matched

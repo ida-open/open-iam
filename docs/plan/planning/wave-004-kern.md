@@ -72,7 +72,9 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-168](done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) §7
   belegt 1651 Sekunden.
   [slice-745](done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) §7
-  belegt 1661 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+  belegt 1661 Sekunden.
+  [slice-788](done/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) §7
+  belegt 1717 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
 - Das Trigger-Audit prüft auch [ADR-0225](../adr/0225-leserecht-des-connectors-belegen.md) (erster
   Re-Evaluierungs-Trigger: ein Ziel, an dem keiner der drei Wege möglich ist). Anlass war SR Linux: Gelten dort Rollen,
   kann eine Rolle ihre eigenen Regeln ohne Hinweis verbergen. Open NET hat am 2026-12-24 an 26.3.3 und 26.7.2 im
@@ -113,7 +115,7 @@ vergessen wird.
 | [slice-737](done/slice-737-prozesse-ohne-eigenen-vorteil-im-e2e-belegen.md) | Prozesse ohne eigenen Vorteil im E2E belegen | SPEC-399, SPEC-386 |
 | [slice-635](done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) | Pseudonymisierte Werte im Prozessschritt vergleichen | SPEC-238, SPEC-401, SPEC-457 |
 | [slice-704](done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) | Validierungen über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-461, SPEC-235 |
-| [slice-740](in-progress/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) | Tresor auf den neuen Schlüssel umstellen | SPEC-239, SPEC-241 |
+| [slice-740](done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) | Tresor auf den neuen Schlüssel umstellen | SPEC-239, SPEC-241 |
 | [slice-738](done/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) | Prozess durch weitere Ereignisse des Frameworks beginnen | SPEC-465, SPEC-462 |
 | [slice-563](done/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) | Schutzlage und Angebotslage beim Löschprotokoll bauen | SPEC-402, SPEC-365, [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 und 2 |
 | [slice-290](done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) | Grenzen der Auswertung einstellen und überall durchsetzen | SPEC-043, SPEC-047, SPEC-127, SPEC-460 |
@@ -127,16 +129,16 @@ vergessen wird.
 | [slice-789](open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) | Stände der Vorschau und des Modells im Audit nennen | SPEC-123, SPEC-386, SPEC-388 |
 | [slice-641](done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | Offene Positionen auf der Ereignisgrundlage behandeln | SPEC-401 |
 | [slice-787](in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) | Pseudonymisierte Werte auf der Ereignisgrundlage | SPEC-401, SPEC-238, SPEC-242, SPEC-457 |
-| [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
+| [slice-636](in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
 | [slice-168](done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) | Szenarien der Rückführung mit dem Kern und im E2E | SPEC-239, SPEC-242, SPEC-484 |
-| [slice-795](open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) | Läufe der Pseudonymisierung mit dem Kern und im E2E belegen | SPEC-239, SPEC-241, SPEC-242 |
+| [slice-795](in-progress/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) | Läufe der Pseudonymisierung mit dem Kern und im E2E belegen | SPEC-239, SPEC-241, SPEC-242 |
 | [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Speichervertrag für die Bestätigung von Ständen mit unbekannten Urhebern | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
 | [slice-642](open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) | Urheber über berechnete Attribute zählen | SPEC-401, SPEC-004 |
 | [slice-775](done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) | Gestörten Mandanten im Prozess-Worker überspringen | SPEC-486, SPEC-454 |
 | [slice-777](done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) | Gestörten Mandanten in den übrigen Läufen überspringen | SPEC-486, SPEC-531 |
 | [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) | Eingaben einer Activity auf der Ereignisgrundlage | SPEC-401, SPEC-441 |
 | [slice-785](done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) | Provisionierungsaufträge in der festgelegten Sperrfolge bearbeiten | SPEC-386, SPEC-441, SPEC-119, SPEC-365, SPEC-301, SPEC-440 |
-| [slice-788](in-progress/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) | Mandantensperre während eines Provisionierungsauftrags beachten | SPEC-301, SPEC-210, SPEC-119 |
+| [slice-788](done/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) | Mandantensperre während eines Provisionierungsauftrags beachten | SPEC-301, SPEC-210, SPEC-119 |
 | [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) | Module mit Activities ohne Driving Ports prüfen | SPEC-082, SPEC-401, SPEC-299 |
 | [slice-804](done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) | Gehaltene Körper ohne Treffer in process-proof-check melden | SPEC-082, SPEC-005 |
 | [slice-806](done/slice-806-decideforauthorization-in-process-proof-check-halten.md) | `decideForAuthorization` und `checkScope` in process-proof-check halten | SPEC-082, SPEC-300, SPEC-382, SPEC-385, SPEC-388 |
@@ -152,7 +154,7 @@ vergessen wird.
 | [slice-648](open/slice-648-entzug-im-zweifel.md) | Entzug im Zweifel ausführen | SPEC-401, SPEC-123 |
 | [slice-790](open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md) | Entzug im Zweifel neben einem unbestimmten Attribut ausführen | SPEC-401, SPEC-124, SPEC-462 |
 | [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) | Prozess nach einem Scheitern am geänderten Stand weiterlaufen lassen | SPEC-401, SPEC-123, SPEC-124 |
-| [slice-448](in-progress/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen der Port-Module angleichen (Nr. 2, 4, 13–15, 18) | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470, SPEC-222, SPEC-314, SPEC-123, SPEC-532, SPEC-402, SPEC-204, SPEC-004, SPEC-239, SPEC-501, SPEC-366, SPEC-483, SPEC-514, SPEC-515, SPEC-530 |
+| [slice-448](done/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen der Port-Module angleichen (Nr. 2, 4, 13–15, 18) | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470, SPEC-222, SPEC-314, SPEC-123, SPEC-532, SPEC-402, SPEC-204, SPEC-004, SPEC-239, SPEC-501, SPEC-366, SPEC-483, SPEC-514, SPEC-515, SPEC-530 |
 | [slice-366](done/slice-366-principal-quellen-im-modellausdruck-belegen.md) | Principal-Quellen im Modellausdruck belegen | SPEC-460, SPEC-384 |
 | [slice-799](open/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md) | Mandanten vor Modell, Regelständen und Abbildungen prüfen | SPEC-300, SPEC-386, SPEC-440 |
 | [slice-798](open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) | Mandantenkontext, Mandantengrenze und Leserechte im E2E belegen | SPEC-057, SPEC-085, SPEC-126, SPEC-300 |
@@ -676,7 +678,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     nicht.
   - Sperrfolge der Provisionierung:
     [slice-785](done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) →
-    [slice-788](in-progress/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md),
+    [slice-788](done/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md),
     dieser auch nach
     der Freigabe von Lastenheft 0.136.0. Beide vor slice-660 (`wave-016-fachdomaenenunabhaengiges-blf`) und nicht neben
     slice-777, slice-785 möglichst davor; slice-297 wartet auf keinen von beiden.
@@ -731,17 +733,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     freigegeben. Neben slice-563 und slice-738 gilt für slice-704 der abgegrenzte Schnitt in §§3 und 4 seines
     Plans. Der jeweils spätere Lauf belegt die Zusammenführung vor dem Merge nach `main`.
     [slice-632](done/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630 und
-    liegt vor slice-739; [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
+    liegt vor slice-739.
+    [slice-636](in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
     slice-317, slice-302, slice-696, slice-704, slice-635 und slice-739. slice-304 folgt slice-704, slice-796 und
     slice-797. Schlüsselwechsel: slice-280 und slice-632 → slice-739 → slice-740, dieser vor slice-795 und slice-524.
-    slice-279 → slice-168 → [slice-795](open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md),
+    slice-279 → slice-168 →
+    [slice-795](in-progress/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md),
     dieser auch nach slice-739. slice-168 startet erst, wenn der Text zum Umfang einer Freigabe (`SPEC-239` Nr. 3 b),
     `SEC-24` (d)) auf `main` liegt. [slice-279](done/slice-279-produktive-rueckfuehrung-anbinden.md)
     folgt slice-280.
     slice-280 geht nach slice-735 und slice-296 auf `main`, die Bindung an die Antwort zu `total` ist erfüllt
-    (`SPEC-241` Nr. 2 e)); bis slice-740 in `done/` liegt, gilt die Grenze aus slice-280 §1: kein Vernichten eines
-    Schlüssels bis slice-739, danach keines eines Tresorschlüssels und eines `MAC`-Schlüssels allein in einem Mandanten
-    ohne rückführbares Attribut; kein Release. slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für slice-633
+    (`SPEC-241` Nr. 2 e)). Für die Vernichtung gilt die
+    [Betriebsanleitung](../../user/pseudonymisierung.md#einen-schlüssel-wechseln-oder-vernichten).
+    slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für slice-633
     und slice-635; an `Basiskomposition.kt` gleicht ab, wer als Zweiter nach `main` geht. slice-615 startet, wenn
     slice-735 und slice-296 auf `main` liegen: gemeinsam sind `Basiskomposition.kt` und `soll.tsv`, mit slice-296 auch
     `RuleChecker.kt`. Planreview bestanden; der Nutzer hat den Bau am 2026-12-24 freigegeben.

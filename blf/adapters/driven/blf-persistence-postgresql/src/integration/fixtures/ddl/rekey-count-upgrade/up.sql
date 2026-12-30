@@ -1,0 +1,1 @@
+ALTER TABLE "blf_pseudonymization_run" ADD COLUMN "opened_count" BIGINT;

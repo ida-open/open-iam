@@ -49,7 +49,7 @@ den neuen Vergleich ergäbe falsche Ergebnisse.
 
 **Schnitt:** Die frühere Fassung dieses Slice trug auch Speicher, Lesesicht, Start, Prozessschritt und Szenarien. Sie
 liegen jetzt in [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) bis
-[slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
+[slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -64,7 +64,7 @@ liegen jetzt in [slice-630](../done/slice-630-gleichheitsformen-je-wert-speicher
 - Kein `validate` und `evaluate` mit vorgegebenen Werten —
   [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
 - Kein Regelteil von `PSEUDO-E2E-005` (Pakete, Vergleich ohne gemeinsamen lesbaren Schlüssel) —
-  [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) führt ihn gegen
+  [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) führt ihn gegen
   PostgreSQL; hier
   liegen die Teile zu Typdeklaration und Policy-Port.
 - Keine Änderung am Vergleich der Policy (`SPEC-385` Nr. 4 a)) — gebaut; sein Ausgang „unbekannt“ gilt in Regeln nicht.
@@ -103,7 +103,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] **E2E-Szenarien:** Die Teile von `PSEUDO-E2E-005` zu Typdeklaration und Policy-Port laufen in
       `make e2e-embedded`. Jeder ihrer Teilfälle hat einen Fall mit roter Mutation (§3, Zellen Y1, Y2 und P1 bis P7);
       sein `@spec`-Tag nennt die Kennung. Den Regelteil trägt
-      [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
+      [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - [x] `make gates` grün.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -267,7 +267,7 @@ Die geänderte Verdrahtung verlangt den zusätzlichen Lauf vor dem Review nach �
 
 | Satz | Ausgang |
 |---|---|
-| [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) „Boundary (Regeln)“ | U1 bis U4; Veröffentlichung mit [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) „Boundary (Regeln)“ | U1 bis U4; Veröffentlichung mit [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | ebenda „Negative (Wert für die Policy)“ | P1 bis P7 |
 | [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung): Änderung am Pfadende stößt die Neuberechnung an | U1 (Graph nennt Pfad und Attribut); Auslösung unverändert, bestehende Fälle |
 | `SPEC-238` Nr. 1 Satz 1: zulässige Formen über Pfade; jede andere abgewiesen | U1 bis U4 |
@@ -295,7 +295,7 @@ Die geänderte Verdrahtung verlangt den zusätzlichen Lauf vor dem Review nach �
 | `PSEUDO-E2E-005`: Typdeklaration mit Zahl, mit `@Calculated` | Y1, Y2 |
 | `PSEUDO-E2E-005`: Anlage bei eigener, aufzeichnender Policy, beide Arten; keine Anfrage mit Klartext oder Form; `proposedProtected` | P1, P2, P3 |
 | `PSEUDO-E2E-005`: Anlage bei der ausgelieferten mit Verbot bzw. allein Erlaubnis, beide Arten; `ACCESS_DENIED` | P4, P5 / P6, P7 |
-| `PSEUDO-E2E-005`: Pakete, Vergleich ohne gemeinsamen lesbaren Schlüssel; `-011`, `-014` | [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| `PSEUDO-E2E-005`: Pakete, Vergleich ohne gemeinsamen lesbaren Schlüssel; `-011`, `-014` | [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | DoD Vergleich / Wege / Übergabe | V1 bis V9, S1, S2 / W1 bis W4, C1 bis C3 / U1 bis U5 |
 
 ### Fall → Ziel

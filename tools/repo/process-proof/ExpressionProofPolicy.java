@@ -21,7 +21,7 @@ final class ExpressionProofPolicy {
             POLICY + "ModelCaseReader$CaseState", POLICY + "ModelCaseReader$Entries",
             POLICY + "ModelCaseReader$RecordRef",
             POLICY + "ModelCaseReader$RequestResource", POLICY + "ModelCaseReader$AskedRequest", POLICY + "ModelCase",
-            POLICY + "ModelRule", POLICY + "ModelEvaluation$WhenMappings",
+            POLICY + "ModelRule", POLICY + "ModelEvaluation$WhenMappings", API + "Resource$WhenMappings",
             POLICY + "ModelInputs", POLICY + "ModelValues",
             MODEL + "ExpressionValue$Portable", API + "TypedValue$Text", API + "TypedValue$Bool");
 
@@ -64,7 +64,8 @@ final class ExpressionProofPolicy {
             Map.entry(API + "PropertyDefinition", Set.of("<init>", "getAttributeId", "getDataType",
                     "getEnumValues", "getElementType", "getPseudonymization")),
             Map.entry(API + "SchemaSnapshot", Set.of("<init>", "getTypeId", "getPropertyDefinitions")),
-            Map.entry(API + "Resource", Set.of("<init>", "getKind", "getRecordKind", "getRecordId", "getFields")),
+            Map.entry(API + "Resource", Set.of("<init>", "<clinit>", "getKind", "getRecordKind", "getRecordId",
+                    "getFields")),
             Map.entry(API + "PolicyRequest", Set.of("<init>", "getResource")),
             Map.entry(API + "ModelTestResult", Set.of("<init>", "getActual", "getExpected", "getPassed")),
             Map.entry(API + "ModelCheckReport", Set.of("<init>", "getTestResults")));

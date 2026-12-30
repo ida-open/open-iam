@@ -80,7 +80,7 @@ internal class ProcessStepEvaluationTest {
     fun `Kandidat liest allein seine Grundlage und nennt die Positionen mit Version`() {
         val stored = subject(TypedValue.Bool(true))
         val candidate = ObjectInstance(TENANT, stored, TYPE, "", 4, mapOf("eligible" to TypedValue.Bool(false)))
-        val subject = CandidateSubject(candidate, 4, mapOf("eligible" to 3))
+        val subject = CandidateSubject(candidate, 4, mapOf("eligible" to 3), evaluatedAttributes = emptySet())
         world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
             val rule = candidates.evaluate(tx, TENANT, ref(bound, "auswahl", "check"), subject, emptyMap(), "c")
             assertEquals(true, rule.result.matched)
@@ -116,7 +116,7 @@ internal class ProcessStepEvaluationTest {
         val step = ref(bound, "auswahl", "check").copy(digest = "kein-stand")
         assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> {
             world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
-                candidates.evaluate(tx, TENANT, step, CandidateSubject(foreign, 1), emptyMap(), "c")
+                candidates.evaluate(tx, TENANT, step, CandidateSubject(foreign, 1, evaluatedAttributes = emptySet()), emptyMap(), "c")
             }
         }.code)
     }
@@ -211,7 +211,7 @@ internal class ProcessStepEvaluationTest {
 
     /** Code und gelesene Attribute, wenn der Schritt an einem unbestimmten Wert scheitert, sonst `null`. */
     private fun undetermined(step: StepRef, values: Map<String, ObjectValue>): Pair<ErrorCode, List<String>>? {
-        val candidate = CandidateSubject(ObjectInstance(TENANT, UUID(0, 9), TYPE, "", 2, values), 2)
+        val candidate = CandidateSubject(ObjectInstance(TENANT, UUID(0, 9), TYPE, "", 2, values), 2, evaluatedAttributes = emptySet())
         val failure = assertThrows<BlfException> {
             world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
                 candidates.evaluate(tx, TENANT, step, candidate, emptyMap(), "c")
@@ -273,7 +273,7 @@ internal class ProcessStepEvaluationTest {
         world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
             assertEquals(expected, run(tx, step, full).values)
             val candidate = ObjectInstance(TENANT, full, TYPE, "", 4, values)
-            val command = candidates.evaluate(tx, TENANT, step, CandidateSubject(candidate, 4), emptyMap(), "c")
+            val command = candidates.evaluate(tx, TENANT, step, CandidateSubject(candidate, 4, evaluatedAttributes = emptySet()), emptyMap(), "c")
             assertEquals(expected, command.result.values)
             assertEquals(
                 mapOf(
@@ -313,7 +313,7 @@ internal class ProcessStepEvaluationTest {
             }
             val assign = ref(bound, "ohne_eingabe", "assign")
             assertFailure(assign, id, ErrorCode.EVALUATION_ERROR)
-            val candidate = CandidateSubject(ObjectInstance(TENANT, id, TYPE, "", 2, properties), 2)
+            val candidate = CandidateSubject(ObjectInstance(TENANT, id, TYPE, "", 2, properties), 2, evaluatedAttributes = emptySet())
             assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> {
                 world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
                     candidates.evaluate(tx, TENANT, assign, candidate, emptyMap(), "c")
@@ -342,7 +342,7 @@ internal class ProcessStepEvaluationTest {
         ))
         world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx -> world.objects.insertFixture(tx, TENANT, event) }
         val step = ref(item, "pflege", "update")
-        val subject = CandidateSubject(event, 1)
+        val subject = CandidateSubject(event, 1, evaluatedAttributes = emptySet())
         fun run(limits: EngineLimits) = world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
             val candidates: ProcessCandidateEvaluation = ProcessStepEvaluation(
                 RuleStands(activeCatalog, DECLARATIONS, limits), objects, world.relations, world.standCauses,

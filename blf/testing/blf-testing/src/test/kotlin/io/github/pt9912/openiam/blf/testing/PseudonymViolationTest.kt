@@ -264,6 +264,7 @@ class PseudonymViolationTest {
             "PSEUDO-E2E-009.4", "PSEUDO-E2E-009.9", "PSEUDO-E2E-009.11",
         ),
         v("pseudonymization-run", PseudonymDefect.RUN_RESUME_RESETS_PROCESSED, "PSEUDO-E2E-009.4"),
+        v("pseudonymization-run", PseudonymDefect.RUN_RESUME_RESETS_UNREADABLE, "PSEUDO-E2E-009.4"),
         v(
             "reidentification", PseudonymDefect.REID_EXPIRY_INCLUSIVE,
             "PSEUDO-E2E-006.2", "PSEUDO-E2E-006.3", "PSEUDO-E2E-006.24",

@@ -48,12 +48,14 @@ class ObservedCandidateStepInputs(
 
 /**
  * Grundlage eines Kandidaten (SPEC-457 Nr. 5 a)): [instance] liefert die direkten Lesungen; eine Position ohne Eintrag
- * in [positionVersions] gilt mit [inputObjectVersion].
+ * in [positionVersions] gilt mit [inputObjectVersion]. [evaluatedAttributes] nennt die Positionen aus erneuter
+ * Auswertung auf O. N trägt die leere Menge.
  */
 data class CandidateSubject(
     val instance: ObjectInstance,
     val inputObjectVersion: Long,
     val positionVersions: Map<String, Long> = emptyMap(),
+    val evaluatedAttributes: Set<String>,
 )
 
 /**

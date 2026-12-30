@@ -6,6 +6,10 @@ Die Gegenproben unterbrechen die Bindungssitzung und prüfen die Frist der Best�
 
 ## Vertrag
 
+Das Migrationspaar `order-suspension-upgrade` ergänzt nach der Kontoanlage die Spalte für einen weiteren Versuch.
+`PostgresRecordMigrationIntegrationTest` vergleicht Werte und Katalog der aufgerüsteten Tabelle mit dem Bestand
+und dem Neuaufbau. · seit slice-788
+
 Das Migrationspaar `issuer-rejection-upgrade` ergänzt den Zähler der Aussteller samt Fensterende und Höchstzahl.
 PostgreSQL vergleicht den Katalog samt Fälligkeitsindex mit der Neuinstallation und prüft die Fortschreibung
 des Modulnachweises.
@@ -46,7 +50,7 @@ aus der ausgelieferten Ressource, bei der Persistenz aus dem Task `ddlAbleitung`
 aus dem Snapshot und den Modulkopien im Testquelltext ableitet (Paare `auftrag-aktuell`, `auftrag-historisch`,
 `berechnungsstand`, `berechnungsstand-vorher`, `formtabellen-vorher`, `grundschema`, `listenobjekt`, `policydaten`,
 `referenzschema`, `satztabellen`, `schemaableitung`, `upgrade-vorher`, `urheberstaende`, `urheberstaende-vorher`;
-Migrationspaare `access-read-upgrade`, `account-creation-upgrade`, `auftrag-praezision`,
+Migrationspaare `access-read-upgrade`, `account-creation-upgrade`, `order-suspension-upgrade`, `auftrag-praezision`,
 `auftrag-upgrade`, `formtabelle-code`, `formtabelle-email`, `formtabelle-mobilephone`, `identity-revision-upgrade`,
 `process-original-state-upgrade`, `process-start-key-upgrade`, `process-step-deferrals-upgrade`,
 `process-waiting-upgrade`, `pseudonym-state-upgrade`, `pseudonymization-run-upgrade`,
@@ -212,10 +216,11 @@ gewöhnlichen Startschlüssel ohne Ereignisversion, Urheber, Belegfelder und Zah
 vier Belegfeldern ohne Wert und liest Einträge, leere Listen, 0 und keinen
 Wert je so, wie sie geschrieben sind. Nach `process-step-deferrals-upgrade` allein behält eine Instanz mit
 Belegfeldern ihre Werte und beginnt an `step_deferrals` ohne Wert; Bestand und neue Zeile nehmen danach Zahlen an.
-Der Hinweg `pseudonymization-run-upgrade` erhält erfassten Schlüsselstand und Siegelzeile und ergibt für beide und die
-leere Lauftabelle den Katalog von `referenzschema`; Läufe beider Arten liest und schreibt der Satzspeicher ohne `total`,
-`unreadable` und `cursor`.
+Der Hinweg `pseudonymization-run-upgrade` erhält erfassten Schlüsselstand und Siegelzeile.
 Der anschließende Hinweg `reidentification-grant-upgrade` ergänzt die leere Freigabetabelle der Rückführung.
+Nach `issuer-rejection-upgrade` ergänzt `rekey-count-upgrade` die Spalte `opened_count` ohne Wert an bestehenden
+Läufen beider Arten. Der Katalog der Tabellen für Schlüsselstand, Siegel, Läufe und Freigaben gleicht dem der
+Neuinstallation. Die Auditvektoren prüfen Ereignisse mit und ohne `unreadable`. · seit slice-740
 Eine Folgeanlage mit derselben Triggerkennung kommt hinzu, eine wiederholte
 Folgeanlage und ein wiederholter gewöhnlicher Schlüssel scheitern am eindeutigen Index. Auf `referenzschema` scheitert
 dieselbe Folgeanlage aus einem zweiten Schritt (gleiche Elterninstanz, gleiches Ereignis) am eindeutigen Index, die zu

@@ -16,9 +16,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0233](../../adr/0233-rueckfrage-an-die-fachdomaene-ohne-antwort.md) ·
 [ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md)
 
-**Berührte Spec-Stellen:** `SPEC-119` Nr. 3 · `SPEC-165` · `SPEC-674` Nr. 3 · `SPEC-675` Nr. 5 f) · `SPEC-677` Nr. 2 h),
-Nr. 4, Nr. 6 c) und d) und Nr. 9 e) · `SPEC-678` Nr. 1 · `SPEC-679` Nr. 2 · `SPEC-681` · `SPEC-682` (`PRV-CT-70`,
-`PRV-CT-222`, `PRV-CT-223`) · `SPEC-1004` — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-119` Nr. 3 · `SPEC-165` · `SPEC-301` Nr. 6 a) (1) · `SPEC-674` Nr. 3
+· `SPEC-675` Nr. 5 f) · `SPEC-677` Nr. 2 h), Nr. 4, Nr. 6 c) und d) und Nr. 9 e) · `SPEC-678` Nr. 1
+· `SPEC-679` Nr. 2 und Nr. 3 · `SPEC-681` · `SPEC-682` (`PRV-CT-70`, `PRV-CT-222`, `PRV-CT-223`) · `SPEC-1004`.
+Für W2 prüft der Architect den Speichervertrag in `SPEC-674` und `SPEC-679` (je Nr. 3) vor dem Bau.
 
 **Verantwortlich:** —
 
@@ -99,7 +100,7 @@ gegen den Bestand gelesen.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-provisioning/` <!-- d-check:ignore (geplante Datei) --> | update | Ausnahme je Rückfrage, Warten, Meldung, weiterer Versuch, Schreibregeln zu `results` |
-| `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | nur, falls der eine weitere Versuch einen eigenen Stand am Auftrag braucht |
+| `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Verbrauch der Ausnahme für eine ausgebliebene Fachantwort nach dem Neustart erkennen |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> und sein Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector | update | `PRV-CT-222`, `PRV-CT-223`, Zusatz zu `PRV-CT-70` |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) -->, `docs/user/auftraege-und-warteschlangen.md` | update | dritter Liefer-Punkt |
 | `harness/README.md` §Sensors, `harness/sensors/`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
@@ -122,11 +123,20 @@ gegen den Bestand gelesen.
 | R-10 | `PRV-CT-223`, `PRV-CT-70`: drei Operationen; die zweite endet mit `REJECTED`, `UNKNOWN`, Absturz nach `PROCEED`, zwei Zielaufrufen mit gemischtem Ausgang | `FAILED`, `UNKNOWN`, `UNKNOWN`, `UNKNOWN`; die dritte fehlt; `decide` liefert dieselbe Liste; kein Feldwert, kein Mitglied, keine Kennung des Ziels; ein Lesen des Ziels ändert die Liste nicht | Unit | teilweise gewirkter Aufruf als `FAILED`; Lesen setzt `UNKNOWN` auf `APPLIED` |
 | R-11 | synthetischer Personenname im Text jeder Ausnahme | steht in keinem Log, Audit und Fehler; je Übernahme genau ein Logeintrag `WARN` mit `tenant_id`, Fachdomäne, `orderId` und Namen des Vertrags | Unit | Text im Logeintrag; kein Eintrag; Vertrag fehlt |
 | W1 | `RestoreHold.state` wirft; `split` wirft; je reiner Entzug, gemischter Auftrag, Erweiterung | reiner Entzug `VERIFIED`; vom gemischten allein der Entzug gesendet, danach `RETRYABLE` mit `DOMAIN_CHECK_FAILED`; die Erweiterung sendet nichts. Bei `split` läuft allein der reine Entzug | Unit | alle warten; Ausnahme gilt als `NONE` |
-| W2 | drei Operationen, die Rückfrage wirft im letzten zulässigen Versuch vor der zweiten; zweiter Lauf: auch im weiteren Versuch vor der dritten | `VERIFIED` ohne Entscheidung; `QUARANTINED` mit `RETRIES_EXHAUSTED` | Unit | kein weiterer Versuch; beliebig viele |
+| W2 | drei Operationen, die Rückfrage wirft im letzten zulässigen Versuch vor der zweiten; zweiter Lauf: auch im weiteren Versuch vor der dritten | `VERIFIED` ohne Entscheidung; `QUARANTINED` mit `RETRIES_EXHAUSTED` | Unit | kein weiterer Versuch; beliebig viele, Verbrauch nach einer Mandantensperre verloren (siehe W2 unten) |
 | W3 | `PRV-CT-223`: Operation mit `FAILED` erneut gesendet; Absturz darin; Absturz direkt nach dem Ende des Aufrufs | `UNKNOWN` während des Aufrufs und nach dem Absturz; nie ein fehlender Eintrag bei `outcomeUnknown = false`; eigener Lauf: `UNKNOWN` ohne `PROCEED` nach verlorener Lease ergibt keinen Eintrag | Unit | `FAILED` bleibt stehen; Ausgang in eigener Transaktion; Eintrag trotz verlorener Lease |
 | W4 | `AttemptValues`; die Änderung wirkt, ist nicht `PERSISTED`; je selbst gesendet und vorgefunden; dann wirft `ReleaseCheck`, je auch bei nicht lesbarem Ziel | `reasonCode` bleibt `NOT_PERSISTED`, `waitingSince` unverändert | Unit | `DOMAIN_CHECK_FAILED`; `NOT_PERSISTED` bleibt nur nach eigenem Senden |
 | W5 | `state` wirft dauernd bei zwei Aufträgen in `HELD` desselben Mandanten | beide `HELD`; je Höchstwartezeit ein Logeintrag `WARN` | Unit | kein Eintrag; je Arbeitslauf einer |
 | W6 | Connector nennt `DOMAIN_CHECK_FAILED` in `reasonCodes` (`SPEC-678` Nr. 1) | `CONNECTOR_CONFIGURATION_INVALID` | Unit | allein `NOT_PERSISTED` ist vorbehalten |
+
+**W2 mit ZL-13 aus [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).** Ein Auftrag
+außerhalb von `iam` hat mehrere Operationen. In Lauf A unterbricht je eine Mandantensperre die Schreibversuche 8 und 9.
+In Lauf B bleibt nach einem Schreiben in Versuch 8 die Fachantwort aus. Nach der Antwort unterbricht eine
+Mandantensperre Versuch 9. In beiden Läufen hebt der Test die letzte Sperre auf, lässt das Lesen vorübergehend
+scheitern und startet den Worker neu. Er lädt jeweils `attempts = 9`, `retryAfterSuspension = true` und den Grund
+des Lesefehlers. In Versuch 10 bleibt nach einem Schreiben erneut die Fachantwort aus. Nur A erhält nach der Antwort
+Versuch 11. B endet mit `QUARANTINED` und `RETRIES_EXHAUSTED`. Die Gegenprobe entscheidet allein anhand des Zählers,
+des Sperrkennzeichens und des letzten Grundes und behandelt beide Läufe gleich.
 
 **Satztabelle:**
 
@@ -138,6 +148,7 @@ gegen den Bestand gelesen.
 | `SPEC-677` Nr. 6 c) und d): `RestoreHold`, `HELD` | W1, W5, R-8 |
 | `SPEC-674` Nr. 3: Ausnahme aus `ProvisioningAuthority`; Text der Ausnahme | R-9; R-11 |
 | `SPEC-675` Nr. 5 f): `outcomeUnknown`, `results` | R-5, R-6, R-10; Signatur: Ausnahme, [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) |
+| `SPEC-301` Nr. 6 a) (1), `SPEC-674` und `SPEC-679` jeweils Nr. 3, `SPEC-677` Nr. 2 h) (2) — Verbrauch der Ausnahme nach Neustart | W2 mit ZL-13 |
 | `SPEC-679` Nr. 2: Schreibregeln zu `results` | R-10, W3 |
 | `SPEC-678` Nr. 1: vorbehaltener Grund | W6 |
 | `SPEC-119` Nr. 3, `SPEC-165`, `SPEC-681`: Zustand, Code und Grund | R-1, R-2, W2 |
@@ -188,6 +199,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
+- Nach der Mandantensperre ist der Verbrauch der einmaligen Ausnahme aus dem letzten Grund allein nicht erkennbar.
+  Der Architect klärt vor dem Bau, wie der Speichervertrag den Verbrauch bis zum Zurücksetzen des Zählers
+  dauerhaft unterscheidbar macht (W2 mit ZL-13, Spezifikationsreview zu slice-788, F-1). **Ausgang** bei der Closure.
 - Eine Rückfrage, die hängt statt zu werfen, hält den Arbeitslauf weiter auf; die Anleitung verlangt eine eigene
   Zeitgrenze der Fachdomäne — **Ausgang:** bei der Closure.
 

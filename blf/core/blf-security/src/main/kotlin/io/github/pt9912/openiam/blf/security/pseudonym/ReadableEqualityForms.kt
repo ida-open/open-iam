@@ -57,8 +57,8 @@ class ReadableEqualityForms(
         }
 
         private fun load(tenant: TenantId): Set<String> {
-            val timeout = deadline?.let { it - nanoTime() } ?: MAX_NANOS
-            val states = reader?.read(tenant, minOf(timeout, MAX_NANOS))
+            val timeout = deadline?.let { it - nanoTime() } ?: KeysWithinDeadline.MAX_NANOS
+            val states = reader?.read(tenant, timeout)
                 ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
             return states.filter { it.purpose == KeyPurpose.MAC && it.destroyedAt == null }
                 .mapTo(HashSet()) { it.keyId }
@@ -91,10 +91,5 @@ class ReadableEqualityForms(
             forms.within(timeoutMillis) {
                 if (view is BudgetedPolicyReadView) view.withinPolicyBudget(timeoutMillis, work) else work()
             }
-    }
-
-    private companion object {
-        const val POLICY_MAX_DURATION_MS = 1_000L
-        val MAX_NANOS = TimeUnit.MILLISECONDS.toNanos(POLICY_MAX_DURATION_MS)
     }
 }

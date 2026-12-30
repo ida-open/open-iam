@@ -197,7 +197,7 @@ DATA_SUBJECT_REQUEST, SECURITY_INCIDENT, LEGAL_OBLIGATION, OPERATIONAL_SUPPORT, 
 data class AuditReidentification( val phase: AuditReidentificationPhase, val purpose: AuditReidentificationPurpose, val attributeIds: List<String>, val grantId: UUID? = null, val objectCount: Long? = null, ) {
 init {}
 }
-data class AuditPseudonymizationRun(val runId: UUID, val processed: Long, val total: Long?) {
+data class AuditPseudonymizationRun( val runId: UUID, val processed: Long, val total: Long?, val unreadable: Long? = null, ) {
 init {}
 }
 data class AuditRightsChange(val attributeIds: List<String>, val relationTypeIds: List<String>)
@@ -1322,7 +1322,7 @@ class ObservedCandidateStepInputs( val inputs: CandidateStepInputs, ruleReads: L
 val ruleReads: List<CandidateRead>? = ruleReads?.let { java.util.List.copyOf(it) }
 val fieldReads: Map<String, List<CandidateRead>> = java.util.Map.copyOf( fieldReads.mapValues { (_, reads) -> java.util.List.copyOf(reads) }, )
 }
-data class CandidateSubject( val instance: ObjectInstance, val inputObjectVersion: Long, val positionVersions: Map<String, Long> = emptyMap(), )
+data class CandidateSubject( val instance: ObjectInstance, val inputObjectVersion: Long, val positionVersions: Map<String, Long> = emptyMap(), val evaluatedAttributes: Set<String>, )
 data class CandidateStepInputs( val result: StepInputs, val ruleDependencies: CandidateDependencies? = null, val fieldDependencies: Map<String, CandidateDependencies> = emptyMap(), )
 data class CandidateDependencies(val reads: List<CandidateRead>, val resultSteps: List<String> = emptyList())
 data class CandidateRead(val typeId: String, val objectId: UUID, val version: Long, val attributeId: String)
@@ -1388,7 +1388,8 @@ val reads: List<CandidateRead> = java.util.List.copyOf(reads)
 class CandidateStepInputsWithCauses @JvmOverloads constructor( val result: CandidateStepInputs?, val observed: ObservedCandidateStepInputs?, val readCauses: StepReadCauses, fieldNodes: Map<String, List<CandidateNodeReads>> = emptyMap(), ) {
 val fieldNodes: Map<String, List<CandidateNodeReads>> = java.util.Map.copyOf( fieldNodes.mapValues { (_, nodes) -> java.util.List.copyOf(nodes) }, )
 }
-class RecordedFieldInputs( val subject: ObjectInstance, paths: Map<List<String>, List<ObjectInstance>>, results: Map<String, Boolean>, ) {
+class RecordedFieldInputs( val subject: ObjectInstance, paths: Map<List<String>, List<ObjectInstance>>, results: Map<String, Boolean>, evaluatedAttributes: Set<String>, ) {
+val evaluatedAttributes: Set<String> = java.util.Set.copyOf(evaluatedAttributes)
 val paths: Map<List<String>, List<ObjectInstance>> = java.util.Map.copyOf(paths)
 val results: Map<String, Boolean> = java.util.Map.copyOf(results)
 }
@@ -1533,7 +1534,9 @@ constructor( decisionId: UUID, packageId: String, rulePackageVersion: String, in
 data class ProposedChange( val properties: Map<String, ObjectValue?>, val addRelations: List<RelationAddition>, val removeRelations: List<RelationRemoval>, ) {
 override fun toString(): String = "ProposedChange(properties=${properties.keys})"
 }
-data class EvaluationRequest( val tenantId: TenantId, val correlationId: String, val packageId: String, val rulePackageVersion: String?, val ruleId: String?, val schemaVersion: String?, val typeId: String, val objectId: UUID, val simulate: Boolean = false, val change: ProposedChange? = null, )
+data class EvaluationRequest( val tenantId: TenantId, val correlationId: String, val packageId: String, val rulePackageVersion: String?, val ruleId: String?, val schemaVersion: String?, val typeId: String, val objectId: UUID, val simulate: Boolean = false, val change: ProposedChange? = null, ) {
+override fun toString(): String = "EvaluationRequest(typeId=$typeId, objectId=$objectId, correlationId=$correlationId)"
+}
 data class AffectedObject(val typeId: String, val objectId: UUID)
 data class EvaluationResult( val trace: DecisionTrace, val affectedObjects: List<AffectedObject>, val restrictedToReadable: Boolean, val rejections: List<RuleRejection>, )
 data class DependencyRequest( val tenantId: TenantId, val correlationId: String, val packageId: String? = null, val rulePackageVersion: String? = null, )
@@ -1543,7 +1546,7 @@ data class RuleDependencies( val packageId: String, val rulePackageVersion: Stri
 data class DependencyGraph(val rules: List<RuleDependencies>)
 enum class AddressUse { NONE, VALUE, OTHER }
 data class AttributeQuery( val tenantId: TenantId, val typeId: String, val attributeId: String, val value: ObjectValue, val addressUse: AddressUse, val cursor: String?, val limit: Int?, val schemaVersion: String, val correlationId: String, ) {
-override fun toString(): String = "AttributeQuery(typeId=$typeId, attributeId=$attributeId, addressUse=$addressUse, correlationId=$correlationId)"
+override fun toString(): String = "AttributeQuery(typeId=$typeId, attributeId=$attributeId, correlationId=$correlationId)"
 }
 data class ObjectPageItem(val id: UUID, val version: Long)
 data class ObjectPage(val items: List<ObjectPageItem>, val nextCursor: String? = null)

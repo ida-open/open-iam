@@ -484,7 +484,7 @@ nach der Übernahme trägt dort ZL-4.
 | `SPEC-119` Nr. 3, `SPEC-210`, `SPEC-013` | Ablauf ohne schreibenden Aufruf zählt als lesende Wiederholung und trägt `CONNECTOR_RETRYABLE` | ZL-8 |
 | `SPEC-119` Nr. 3 | „Verlorene Lease“: Logeinträge und Zähler | Ausnahme: slice-716 (ZL-9, ZL-10) |
 | `SPEC-674` Nr. 3, `SPEC-128` | `leaseOwner` ist die Kennung der Instanz, je Initialisierung neu, mit Logeintrag | ZL-11 |
-| `SPEC-301` Nr. 6 a) (1) bis (3), Nr. 1 f), `SPEC-210` | Nach einer Sperre des Mandanten kein Zielaufruf, Auftrag unverändert, Beleg einer Anlage, Zählung | ZL-13; für `iam` slice-785, slice-788 und slice-660 |
+| `SPEC-301` Nr. 6 a) (1) bis (3), Nr. 1 f), `SPEC-210` | Nach einer Sperre des Mandanten kein Zielaufruf, Auftrag unverändert, Beleg einer Anlage, Zählung | ZL-13; zusammen mit einer unbeantworteten Rückfrage nach dem Neustart [slice-802](slice-802-warten-wenn-die-fachdomaene-nicht-antwortet.md) W2; für `iam` slice-785, slice-788 und slice-660 |
 | `SPEC-164` | Summe der Zeitgrenzen kleiner als die Lease | Ausnahme: slice-716 (ZG-7) |
 | `SPEC-678` Nr. 1, „Zeitgrenzen je Ziel“ | Eintrag der Zielbindung vor `timeouts` der Einbindung, auch für eine spätere Zielbindung; jede Session trägt die geltenden Werte | ZG-10; Wirkung auf Startprüfung und Rest, Abweisung ungültiger Werte: Ausnahme, slice-716 (ZG-7, ZL-5); `iam`: slice-660 (ZG-9) |
 | `SPEC-678` Nr. 1 | Die Bibliothek bricht den Connector nicht ab; jüngere Aufträge warten bis zum Ablauf der Lease, auch ein Entzug; danach übernimmt ein anderer Worker | ZL-2, „Laufender Aufruf“ |
