@@ -17,23 +17,23 @@ import java.util.UUID
 /** Aufbau und Anfragen der Szenarien von `BusinessLogicRuntime`. */
 internal object RuntimeSupport {
     const val PACKAGE = "contract-package"
-    const val CORRELATION = "contract-correlation"
+    const val CORRELATION = "00000000-0000-0000-0000-000000000304"
     val first: UUID = UUID(0L, 1L)
     val second: UUID = UUID(0L, 2L)
 
-    /** Eine Entscheidung und eine Aktion, die immer zutreffen, eine Entscheidung nach `FLAG`, zwei Abweisungen. */
+    /** Eine Entscheidung und eine Aktion, die immer zutreffen, eine Entscheidung nach `FLAG`, eine Abweisung und eine Berechnung. */
     val activeRules = listOf(
         RuntimeRuleSeed("d1", EffectKind.DECIDE, decision = "ALLOW", explanation = "because"),
         RuntimeRuleSeed("a1", EffectKind.REQUEST_ACTION, action = "NOTIFY"),
         RuntimeRuleSeed("d2", EffectKind.DECIDE, RuleCondition.FLAG_SET, decision = "REVIEW", explanation = "flagged"),
-        RuntimeRuleSeed("j2", EffectKind.REJECT, RuleCondition.FLAG_SET, code = "R-2"),
+        RuntimeRuleSeed("j2", EffectKind.REJECT, RuleCondition.FLAG_SET, code = "R_2"),
         RuntimeRuleSeed("c1", EffectKind.SET_CALCULATED_ATTRIBUTE, attributeId = RuntimeWorld.NOTE),
     )
 
     /** Der frühere Stand: eine Entscheidung und eine Abweisung, die immer zutrifft. */
     val earlierRules = listOf(
         RuntimeRuleSeed("rv1", EffectKind.DECIDE, decision = "OLD", explanation = "earlier"),
-        RuntimeRuleSeed("rj0", EffectKind.REJECT, code = "R-0"),
+        RuntimeRuleSeed("rj0", EffectKind.REJECT, code = "R_0"),
     )
 
     val standardPackage = RuntimePackageSeed(
@@ -47,7 +47,7 @@ internal object RuntimeSupport {
             RuntimeVersionSeed(
                 "9",
                 listOf(
-                    RuntimeRuleSeed("f1", EffectKind.REJECT, code = "R-F"),
+                    RuntimeRuleSeed("f1", EffectKind.REJECT, code = "R_F"),
                     RuntimeRuleSeed("f2", EffectKind.DECIDE, decision = "FOREIGN", explanation = "foreign"),
                 ),
             ),

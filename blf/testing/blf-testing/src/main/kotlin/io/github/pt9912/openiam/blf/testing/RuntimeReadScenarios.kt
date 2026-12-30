@@ -39,7 +39,7 @@ internal object RuntimeReadScenarios {
             A,
             RuntimePackageSeed(
                 OTHER_PACKAGE,
-                listOf(RuntimeVersionSeed("1", listOf(RuntimeRuleSeed("b1", EffectKind.DECIDE, decision = "X")))),
+                listOf(RuntimeVersionSeed("1", listOf(RuntimeRuleSeed("b1", EffectKind.DECIDE, decision = "X", explanation = "other")))),
                 "1",
             ),
         )
@@ -63,7 +63,7 @@ internal object RuntimeReadScenarios {
         twoPackages()
         val context = full()
         val active = expected(PACKAGE, "2", activeRules)
-        val other = expected(OTHER_PACKAGE, "1", listOf(RuntimeRuleSeed("b1", EffectKind.DECIDE, decision = "X")))
+        val other = expected(OTHER_PACKAGE, "1", listOf(RuntimeRuleSeed("b1", EffectKind.DECIDE, decision = "X", explanation = "other")))
         oracle(port.analyzeDependencies(context, dependencies()).rules == active + other) {
             "analyzeDependencies ohne packageId nennt nicht die Regeln aller aktiven Stände in der Ordnung"
         }

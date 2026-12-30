@@ -255,6 +255,9 @@ class MemoryRuntime(private val defect: DrivingDefect?) : BusinessLogicRuntime, 
         tenantId: TenantId,
     ): EvaluationResult {
         val kinds = setOf(EffectKind.DECIDE, EffectKind.REQUEST_ACTION)
+        if (request.ruleId != null && used.rules.none { it.ruleId == request.ruleId && it.kind in kinds }) {
+            throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+        }
         val chosen = used.rules.filter { rule ->
             val selected = if (request.ruleId != null && defect != RT_EVALUATE_IGNORES_RULE_ID) {
                 rule.ruleId == request.ruleId

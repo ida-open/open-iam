@@ -1,5 +1,7 @@
 # `make contract-test` — Vertragsberichte mit Prüfnachweis zusammenführen
 
+`BLR-SC-03` prüft auch die Abweisung einer unbekannten oder für `evaluate` ungeeigneten Regelkennung.
+
 ## Vertrag
 
 Die Fälle für `CalculatedValuePreview` prüfen die Einträge der ausgewerteten Attribute, auch bei Zeitablauf.
