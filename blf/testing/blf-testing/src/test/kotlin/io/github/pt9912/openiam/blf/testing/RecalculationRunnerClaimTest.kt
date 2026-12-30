@@ -187,14 +187,28 @@ internal class RecalculationRunnerClaimTest {
         assertEquals(RecalculationStatus.COMPLETED, fixture.jobs(tenant).single { it.jobId == job.jobId }.status)
         val audit = world.state.audit.single { it.objectRef.version == after.version }
         assertEquals("REJECTED", audit.outcome)
-        assertEquals(listOf(AuditEvaluation("mixed", "1", matchedRuleIds = listOf("display", "other"))), audit.evaluations)
+        val rules = listOf(AuditEvaluation("mixed", "1", matchedRuleIds = listOf("display", "other")))
+        assertEquals(rules, audit.evaluations)
         assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED.name, audit.reasonCode)
         fixture.inTenant(tenant) { tx ->
             assertEquals(initialDisplay, store.read(tx, tenant, display))
             val expected = CauseSet.of(fixtureOperationCauses.origins + job.causes.origins + inputCause.origins,
                 job.causes.actors + inputCause.actors)
             assertEquals(expected, store.read(tx, tenant, StandKey.Position(job.typeId, job.objectId, "other")))
+            world.jobs.insert(tx, tenant, job.copy(jobId = UUID(1, 3), causeVersion = after.version,
+                nextRunAt = fixture.now))
         }
+
+        // Der Folgeauftrag findet beide Werte unverändert und hält denselben Vermerk.
+        val count = world.state.audit.size
+        verdict = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, emptyList())
+        assertEquals(WorkResult(1, false), runner.runDue(BackgroundWork.RECALCULATION, scope))
+        assertEquals(after, world.versions(tenant, job.objectId).last())
+        assertEquals(retained, world.state.blocks.single { it.key.attributeId == "display" })
+        val unchanged = world.state.audit.drop(count).single()
+        assertEquals("REJECTED", unchanged.outcome)
+        assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED.name, unchanged.reasonCode)
+        assertEquals(rules, unchanged.evaluations)
     }
 
     /**

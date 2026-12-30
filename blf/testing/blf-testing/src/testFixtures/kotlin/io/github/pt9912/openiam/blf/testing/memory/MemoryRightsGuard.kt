@@ -143,12 +143,23 @@ internal class MemoryRightsGuard(
         if (defect == PolicyDefect.GUARD_CACHES_BY_CHANGE) {
             relations.singleOrNull()?.relation?.let { key -> decided[key]?.let { return it } }
         }
-        val evaluated = actors.indices.filter { (tenantId to actors[it]) in models.identities }.toSet()
         val stand = models.activeStand(tenantId)
+        val result = evaluate(tenantId, change, actors, stand)
+        if (defect == PolicyDefect.GUARD_CACHES_BY_CHANGE && stand != null) {
+            relations.singleOrNull()?.relation?.let { decided[it] = result }
+        }
+        return result
+    }
+
+    private fun evaluate(
+        tenantId: TenantId, change: RightsChange, actors: List<ActorRecord>, stand: AuditEvaluation?,
+    ): RightsCheck {
+        val relations = change.planned.relations
+        val evaluated = actors.indices.filter { (tenantId to actors[it]) in models.identities }.toSet()
         val active = stand != null
         val applied = change.unknown || evaluated.isNotEmpty()
         val entries = if (applied) listOfNotNull(stand) else emptyList()
-        val result = when {
+        return when {
             relations.any { missing(tenantId, it.relation) } -> RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, emptyList())
             relations.any { givesAdvantage(tenantId, it, actors) } ->
                 RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, entries)
@@ -158,10 +169,6 @@ internal class MemoryRightsGuard(
             active || defect == PolicyDefect.GUARD_REPORTS_ACTORS_WITHOUT_MODEL -> RightsCheck.Allow(evaluated, entries)
             else -> RightsCheck.Allow(emptySet(), emptyList())
         }
-        if (defect == PolicyDefect.GUARD_CACHES_BY_CHANGE && active) {
-            relations.singleOrNull()?.relation?.let { decided[it] = result }
-        }
-        return result
     }
 
     private fun missing(tenantId: TenantId, relation: RelationRef): Boolean {

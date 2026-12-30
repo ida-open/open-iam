@@ -30,9 +30,8 @@ import org.junit.jupiter.api.Test
 
 class RuleGraphPreviewContractTest {
     /**
-     * @spec SPEC-304 Nr. 1 Isolation und Schreibfreiheit der ausgelieferten Vorschau
+     * @spec SPEC-304 Nr. 1 Isolation und Schreibfreiheit der ausgelieferten Vorschau (CVP-CT-01)
      * @spec SPEC-388 Nr. 1 d) Ausgewertete Stände einschließlich Zeitablauf
-     * @spec CVP-CT-01
      */
     @Test
     fun `die Vorschau der Engine besteht die Vertragsfaelle`() {
