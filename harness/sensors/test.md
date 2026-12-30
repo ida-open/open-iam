@@ -24,7 +24,8 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 `ForeignCommandRecordTest` prüft das Verwerfen fremder Kommandoaufzeichnungen vor Frist und Digest,
 den Ausfall bei einem anderen Schlüssel desselben Mandanten und die Wiedergabe mit wertgleicher Kopie.
 `AuditIssuerKeyRecordTest` prüft den Schlüsselnachweis hinter gemischten und vollständig fremden Seiten,
-die Grenze vor der Filterung und den Abbruch bei wiederkehrender Position. Beide prüfen die Warnung ohne Daten.
+die Grenze vor der Filterung und den Abbruch bei wiederkehrender Position trotz eigenem Treffer.
+Beide prüfen die Warnung ohne Daten.
 
 `RuleGraphCalculationPreviewTest` prüft die Stände bei Abbruch der Vorschau. Die Fälle der Vorteileprüfung
 prüfen, wann das Modell in der Antwort steht und welche Angaben das Ereignis des Befehls übernimmt.

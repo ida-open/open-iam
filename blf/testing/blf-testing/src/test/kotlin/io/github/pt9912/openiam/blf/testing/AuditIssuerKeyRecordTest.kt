@@ -70,11 +70,26 @@ class AuditIssuerKeyRecordTest {
     @Test
     fun `Wiederkehr einer vollen fremden Seite beendet die Suche beim ersten wiederholten Cursor`() {
         for (count in listOf(100, 200)) {
-            val pages = pages(count, hit = 0, foreign = 1..count, reads = count / 100 + 1, repeatFirst = true)
+            val pages = pages(count, hit = 0, foreign = 1..count, reads = count / 100 + 1, fault = Fault.REPEATED_PAGE)
             val failure = assertThrows(BlfException::class.java) { pages.recorded() }
             assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
             assertEquals(listOf(null) + (100..count step 100).map { UUID(0, it.toLong()) }, pages.cursors)
         }
+    }
+
+    /**
+     * Die erste Seite enthält allein fremde Zeilen. Eine kurze Seite endet an derselben Position
+     * und enthält vor ihr einen eigenen Treffer.
+     *
+     * @spec SPEC-441 Nr. 1 a) und Nr. 7 a) Fortschritt vor Auswertung
+     * @spec SPEC-480 Nr. 6 f) (2) Lesefehler statt Treffer
+     */
+    @Test
+    fun `ein eigener Treffer vor dem wiederholten Cursor bestätigt die Abweichung nicht`() {
+        val pages = pages(101, hit = 101, foreign = 1..100, reads = 2, fault = Fault.REPEATED_END)
+        val failure = assertThrows(BlfException::class.java) { pages.recorded() }
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals(listOf(null, UUID(0, 100)), pages.cursors)
     }
 
     /**
@@ -89,7 +104,7 @@ class AuditIssuerKeyRecordTest {
         assertTrue(full.recorded())
         assertEquals(listOf<UUID?>(null), full.cursors)
 
-        val extra = pages(101, hit = 2, foreign = 1..1, extra = true)
+        val extra = pages(101, hit = 2, foreign = 1..1, fault = Fault.EXTRA_ROW)
         assertStoreWarning("Die Datenhaltung antwortete vertragswidrig") {
             val failure = assertThrows(BlfException::class.java) { extra.recorded() }
             assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
@@ -97,8 +112,10 @@ class AuditIssuerKeyRecordTest {
         assertEquals(listOf<UUID?>(null), extra.cursors)
     }
 
+    private enum class Fault { NONE, REPEATED_PAGE, REPEATED_END, EXTRA_ROW }
+
     private fun pages(
-        count: Int, hit: Int, foreign: IntRange, reads: Int = 1, repeatFirst: Boolean = false, extra: Boolean = false,
+        count: Int, hit: Int, foreign: IntRange, reads: Int = 1, fault: Fault = Fault.NONE,
     ): Pages {
         val db = AuditPruefBestand()
         val tenant = TenantId("audit-own")
@@ -111,17 +128,16 @@ class AuditIssuerKeyRecordTest {
             }
             db.append(draft, COMMITTED)
         }
-        return Pages(db, tenant, foreign, reads, repeatFirst, extra)
+        return Pages(db, tenant, foreign, reads, fault)
     }
 
-    /** Die Lesung ersetzt am Ereignis nur den Mandanten. Der letzte Abruf kann die erste Seite wiederholen. */
+    /** Am Ereignis tauscht die Probe nur den Mandanten aus. [fault] steuert die Seitenbildung. */
     private class Pages(
         private val db: AuditPruefBestand,
         private val tenant: TenantId,
         private val foreign: IntRange,
         private val reads: Int,
-        private val repeatFirst: Boolean,
-        private val extra: Boolean,
+        private val fault: Fault,
     ) : AuditChainStore by db.store {
         val cursors = mutableListOf<UUID?>()
 
@@ -133,9 +149,17 @@ class AuditIssuerKeyRecordTest {
             cursors += after
             assertTrue(cursors.size <= reads, "Unerwartete weitere Lesung")
             assertEquals(100, limit)
-            val start = if (repeatFirst && cursors.size == reads) null else after
-            val size = if (extra) limit + 1 else limit
-            return db.store.records(tx, scope, start, size).map { row ->
+            val page = when (fault) {
+                Fault.NONE -> db.store.records(tx, scope, after, limit)
+                Fault.EXTRA_ROW -> db.store.records(tx, scope, after, limit + 1)
+                Fault.REPEATED_PAGE ->
+                    db.store.records(tx, scope, if (cursors.size == reads) null else after, limit)
+                Fault.REPEATED_END -> {
+                    val rows = db.store.records(tx, scope, after, limit)
+                    if (after == null) rows else rows + db.store.records(tx, scope, null, limit).last()
+                }
+            }
+            return page.map { row ->
                 val draft = row.event.draft
                 if (draft.auditId.leastSignificantBits.toInt() in foreign) {
                     row.copy(event = row.event.copy(draft = draft.copy(tenantId = TenantId("audit-foreign"))))
