@@ -109,7 +109,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`, die Suche nach möglichen Befehlen aus [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | update | zweiter Ausgang |
-| `ProcessWegwechsel.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `OpenRoutes.kt`, `OpenRevocations.kt` (`blf-process`) | update | Weg zum Warteschritt, Ausführung, Grund |
+| `ProcessWegwechsel.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `OpenRoutes.kt` (`blf-process`) | update | Weg zum Warteschritt, Ausführung, Grund |
+| `OpenRevocations.kt` (`blf-process`) | neu | Entzugswege, Reihenfolge und Belege |
 | `RouteConditions.kt` (`blf-process`) | neu | Z16 b), Bedingungen aller Wege beim Zusammenlauf und erste passende Wahl |
 | `ProcessFieldEvidence.kt` (`blf-process`) | update | Beleg `NOT_EVALUATED` (Z2) |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditProcessSelection.kt`, `tools/repo/ports/signaturstand.txt` | update | neuer Grund |
@@ -160,6 +161,12 @@ Gegenproben verwerfen am Zusammenlauf die Unterscheidung nach dem gelaufenen Anf
 Resultat auch `then`, lösen die Bindung der ersten Verzweigung oder berücksichtigen allein den ersten offenen
 Eingang der Bedingung.
 
+**Offene Rollenkennung.** Z5 nutzt in beiden Zweigen des kopierenden Ausdrucks eine UUID. Die Lesung auf O
+stammt aus einem gelöschten Pfadziel. Der Test prüft den offenen Wert des Eintrags und die gültige UUID
+der Rolle am gesperrten Stand. Die Gegenprobe liest die Befehlsfelder am gesperrten Stand und bereitet
+den Entzug dieser Rolle vor. Die Handler des Kernfalls sind Doubles. Der Fall prüft die Auswahl vor
+der Handlerwirkung und ersetzt keine Typprüfung eines Pakets.
+
 **Getrennte Wege.** Z17 prüft auch den Wegwechsel bis zum Entzug, wenn eine zutreffende Regel allein
 auf dem getrennten Weg zur Vergabe liegt. Ohne diese Regel folgt die Verzweigung `otherwise`. Ein Vergleich
 mit der direkten Ausführung für beide Antworten der offenen Regel prüft die Menge erreichbarer Befehle,
@@ -205,7 +212,7 @@ gesperrte Stand):
 | Z2 | möglicher Entzug hinter einem Warteschritt, der Weg weicht vom gelaufenen ab | Weg zum Warteschritt mit diesem Grund; das Resultat der offenen Regel steht ohne `decisionId` und `processBasis`, mit den Urhebern des Wegs; nach dem Ereignis Entzug mit diesem Grund, genau einmal; der Feld- und Wegbeleg des festgehaltenen Resultats beim späteren `UPDATE_OBJECT` nennt `NOT_EVALUATED`, der Aufruf wählt neu | Unit | nur der unmittelbar nächste Befehl zählt; Grund fehlt beim zweiten Commit; eine Kennung wird erzeugt; Resultat gilt als fehlende Herkunft |
 | Z3 | zwei mögliche Entzüge, je `END_ASSIGNMENT` und `DELETE_RELATION`, der erste ohne bestehendes Ziel; beide mit Ziel | der zweite; der aus `then`; der andere bleibt; der Rechtezähler steigt genau einmal | Unit | erster ohne Prüfung; `otherwise` zuerst; verworfene Vorbereitung wirkt |
 | Z4 | kein möglicher Entzug mit bestehendem Ziel | `FAILED` mit `PROVENANCE_MISSING` | Unit | `REVOKED_IN_DOUBT` ohne Wirkung |
-| Z5 | ein Feld des Entzugs liest die offene Position | `FAILED` | Unit | Ziel wird aus dem heutigen Wert gebildet |
+| Z5 | `roleId` des Entzugs liest die offene Position, heutiger Wert ist eine UUID | `FAILED` ohne Vorbereitung | Unit | Ziel wird aus dem heutigen Wert gebildet |
 | Z6 | möglicher Befehl ist `UPDATE_OBJECT`, auch nach abgewiesener Vergabe ohne Betroffenheit | `FAILED`, keine Vorbereitung der Schreibung | Unit | jeder einschränkende Befehl wirkt |
 | Z7 | `BRANCH`, der nicht von der offenen Position abhängt, führt vom Entzug weg | kein Entzug | Unit | jeder `BRANCH` nimmt beide Ziele |
 | Z8 | Entzug hebt ein Verbot zu Gunsten eines Urhebers von O bzw. allein von N auf | `FAILED`, keine Wirkung, die Abweisung im Audit | Unit | Prüfung entfällt; nur Urheber von O zählen |

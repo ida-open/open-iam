@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditProcessSelection.Reason
@@ -18,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Expr
+import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Step
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -25,99 +27,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Die Kopie aus dem Pfad ist nach dessen Löschung auf O offen. N liest den höheren Wert. */
-internal class ProcessRevocationTest : OriginalStateFixture() {
-    private val identity = lit(subject.toString())
-    private val copy = update("kopieren", "label" to call("max", attr("zahl", "einheit"), attr("quelle")))
-    private val keep = assign("behalten", identity, lit(otherRole.toString()), next = "halt")
-    private val end = assign("entzug", identity, lit(role.toString()), END, "halt")
-    private val relation = """{"stepId":"loesen","type":"APPLY_COMMAND","commandType":"DELETE_RELATION",
-        "next":"halt","fields":{"relationTypeId":${lit("gruppe")},"sourceId":$identity,"targetId":${lit("$OTHER")}}}"""
-    private val emit = """{"stepId":"melden","type":"EMIT_EVENT","eventType":"Gemeldet.v1","next":"entzug"}"""
-    private val missing = mutableSetOf<String>()
-    private val rejected = mutableSetOf<String>()
-    private var denyGrant = false
-    override fun relationCommands() = true
-    override fun advances(type: String) = type == DELETE || (denyGrant && type == "ASSIGN_ROLE")
-
-    override fun rejection(type: String, context: ProcessCommandContext, identity: UUID): CommandRejected? {
-        if (type != END && type != DELETE) {
-            if (denyGrant && type == "ASSIGN_ROLE") return CommandRejected("OWN_ADVANTAGE_REJECTED")
-            return super.rejection(type, context, identity)
-        }
-        if (context.causes.actors.none { it.principalId in rejected }) return null
-        return CommandRejected("OWN_ADVANTAGE_REJECTED", AuditEventDraft(
-            tenant, UUID.randomUUID(), ProcessCommandStep.PROCESS_ACTOR, "ROLE_ASSIGNMENT_CHANGE",
-            ObjectRef("OBJECT", "identity", identity.toString(), null), now, context.correlationId,
-            "REJECTED", "OWN_ADVANTAGE_REJECTED", "p", "1", evaluations = context.evaluations,
-        ))
-    }
-
-    override fun outcomeOf(fields: Map<String, ObjectValue>): CommandResult.Outcome =
-        if (contexts.last().stepId in missing) CommandResult.Outcome.NO_EFFECT else super.outcomeOf(fields)
-
-    private fun startOpen(
-        vararg route: String, changedBy: ActorRecord = p2, count: Int = 1, initial: String = "0",
-    ): UUID {
-        val unit = other(UUID(0, 7), 1, "zahl" to "1")
-        reached = mapOf("einheit" to { listOf(unit) })
-        steps = process(copy, rule("frage"), *route)
-        conditions = mapOf("frage" to equal("label", "3")) + conditions
-        val id = first("label" to "0", "quelle" to "3", "marke" to initial)
-        version(2, mapOf("label" to "0", "quelle" to "5", "marke" to initial), p3)
-        steps(id)
-        assertTrue(entries(id).single().value is OriginalValue.Inputs)
-        related.clear()
-        reached = mapOf("einheit" to { emptyList() })
-        version(4, mapOf("label" to "6", "quelle" to "5", "marke" to initial), changedBy)
-        steps(id, count)
-        applied.clear()
-        commands.clear()
-        appended.clear()
-        contexts.clear()
-        trace.clear()
-        rightsAdvances = 0
-        return id
-    }
-
-    private fun assertFailed(id: UUID) {
-        assertEquals(StepOutcome.FAILED, stepAssign(id))
-        assertEquals(ProcessKernel.FAILED, instance(id).status)
-        assertTrue(applied.isEmpty())
-        assertTrue(commands.isEmpty())
-        assertEquals(0, rightsAdvances)
-        val audit = selections().single()
-        assertEquals("REJECTED", audit.outcome)
-        assertEquals("EVALUATION_ERROR", audit.reasonCode)
-        assertEquals(Reason.PROVENANCE_MISSING, audit.processSelection?.basisReason)
-        assertNull(audit.processSelection?.candidate)
-    }
-
-    private fun assertChosen(id: UUID, branchId: String = "weg"): UUID {
-        val child = followUps(id).single()
-        assertEquals(ProcessInstance.FollowUpOf(id, "behalten"), child.followUpOf)
-        assertEquals(4L, child.triggerObjectVersion)
-        assertEquals(executedSelection(id, Candidate.O, Reason.REVOKED_IN_DOUBT, 4,
-            child.instanceId, "behalten", branchId), observed())
-        assertTrue(applied.isEmpty())
-        assertTrue(commands.isEmpty())
-        assertEquals(0, rightsAdvances)
-        return child.instanceId
-    }
-
-    private fun assertEnded(id: UUID, child: UUID, step: String = "entzug") {
-        assertEquals(step, instance(id).currentStep)
-        steps(id)
-        assertEquals(1, rightsAdvances)
-        assertEquals(step, contexts.last().stepId)
-        assertEquals("$id:$step:1", commands.keys.single().commandId)
-        assertEquals(child, followUps(id).single().instanceId)
-        assertEquals(executedSelection(id, Candidate.O, Reason.REVOKED_IN_DOUBT, 4, step = step), observed().drop(1))
-        assertEquals(1, applied.size)
-        if (step == "entzug") assertEquals(TypedValue.Text("$role"), applied.single()["roleId"])
-        else assertEquals(TypedValue.Text("$OTHER"), applied.single()["targetId"])
-    }
-
+/** Entzug auf möglichen Wegen bei offener Position auf O und bekanntem Wert am gesperrten Stand. */
+internal class ProcessRevocationTest : ProcessRevocationFixture() {
     /**
      * @spec SPEC-401 Nr. 4 a) (5), e), f), h) drittens Z1
      * @spec SPEC-123 Z9 REVOKED_IN_DOUBT am Wegwechsel und am Entzug
@@ -142,7 +53,7 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
         val wait = """{"stepId":"warten","type":"WAIT_FOR_EVENT",
             "eventType":"RoleAssignmentChanged.v1","timeoutSeconds":"60"}"""
         val id = startOpen(branch("frage", "warten", "behalten"), wait,
-            assign("entzug", identity, lit(role.toString()), END, "schreiben"),
+            assign("entzug", identity, uuid(role), END, "schreiben"),
             update("schreiben", "marke" to lit("danach"), next = "halt"), keep)
         steps(id)
         val child = assertChosen(id)
@@ -227,13 +138,46 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
         assertEquals(followUps(id).single().instanceId, selections().single().processSelection?.followUpInstanceId)
     }
 
-    /** @spec SPEC-401 Nr. 4 a) (5) Z5 Das offene Feld schließt den Entzug aus. */
+    /** @spec SPEC-401 Nr. 4 a) (5) Z5 Nach Löschung des Pfadziels ist die Rollenkennung auf O offen. */
     @Test
     fun `die Rolle des Entzugs darf nicht aus einer offenen Position stammen`() {
-        val id = startOpen(branch("frage", "entzug", "behalten"),
-            assign("entzug", identity, attr("label"), END, "halt"), keep)
+        val prior = UUID(0, 0xb3)
+        val unit = other(UUID(0, 7), 1, "rolle" to "$prior")
+        reached = mapOf("einheit" to { listOf(unit) })
+        val select = call("if", call("eq", attr("quelle"), lit("alt")), attr("rolle", "einheit"), uuid(otherRole))
+        steps = process(update("kopieren", "rolle" to select), rule("frage"), branch("frage", "entzug", "behalten"),
+            assign("entzug", identity, attr("rolle"), END, "halt"), keep)
+        ruleCondition = call("eq", attr("rolle"), uuid(prior))
+        conditions = mapOf("frage" to Expr.Call("eq", listOf(
+            Expr.Attr("rolle"), Expr.Literal(AttributeType.UUID, TypedValue.Text("$prior")),
+        )))
+        val id = first("rolle" to "$role", "quelle" to "alt")
+        version(2, mapOf("rolle" to "$role", "quelle" to "neu"), p3)
+        steps(id)
+        assertEquals(TypedValue.Text("$otherRole"), latest().properties["rolle"])
+        val entry = entries(id).single()
+        assertEquals("rolle", entry.attributeId)
+        val inputs = entry.value as OriginalValue.Inputs
+        related.clear()
+        reached = mapOf("einheit" to { emptyList() })
+        version(4, mapOf("rolle" to "$role", "quelle" to "neu"), p2)
+        val tx = object : Transaction { override val scope = TransactionScope.Tenant(tenant) }
+        val own = versions.mapValues { it.value.instance }
+        val original = OriginalStateValues(
+            tx, instance(id), definition, own.getValue(1L), own, provenanceStore, candidates,
+        )
+        assertEquals(RecordedValue.Open, original.of(entry, inputs))
+        assertEquals(role, UUID.fromString((latest().properties.getValue("rolle") as TypedValue.Text).value))
+        steps(id)
+        assertEquals("behalten", instance(id).currentStep)
+        applied.clear()
+        commands.clear()
+        appended.clear()
+        contexts.clear()
+        lastPrepared = null
         assertFailed(id)
         assertTrue(contexts.isEmpty())
+        assertNull(lastPrepared)
     }
 
     /** @spec SPEC-401 Nr. 4 a) (5) Z6 Auch ein einschränkender Schreibbefehl wirkt nicht im Zweifel. */
@@ -322,7 +266,7 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
             end, relation, keep)
         val id = first("label" to "0")
         val answers = listOf(true, false)
-        val paths = answers.flatMap { answer -> answers.map { direct(answer, it) } }
+        val paths = answers.flatMap { answer -> answers.map { definition.direct(answer, it) } }
         val ordered = paths.map { it.last() }.filter { it != "behalten" }.distinct()
         val chosen = selection(id, paths.last().last())
         assertEquals(ordered, chosen.paths.map { it.last() })
@@ -331,7 +275,7 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
     private fun third(limited: Boolean, possible: Boolean) {
         if (limited) conditions = mapOf("frage" to equal("label", "6"))
         val id = startOpen(branch("frage", "entzug", "behalten"),
-            if (possible) end else assign("entzug", identity, lit("$role"), next = "halt"), keep, changedBy = p3)
+            if (possible) end else assign("entzug", identity, uuid(role), next = "halt"), keep, changedBy = p3)
         denyGrant = !limited
         if (limited) {
             assertEquals("entzug", instance(id).currentStep)
@@ -597,20 +541,17 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
             override fun get(key: String) = if (key == "label") throw OpenRead(key) else latest().properties[key]
         }
         val o = locked.copy(instance = latest().copy(properties = values))
-        var inspections = 0
-        val counted = definition.copy(steps = object : AbstractList<Step>() {
-            override val size get() = definition.steps.size
-            override fun get(index: Int) = definition.steps[index].also { if (it.stepId == observed) inspections++ }
-        })
+        val steps = ObservedSteps(definition.steps, observed)
+        val counted = definition.copy(steps = steps)
         val routes = OpenRoutes(counted, current, n.path, o, setOf("label"), emptyMap()) { step, results ->
             evaluateCandidateWithCauses(candidates, tx, definition, current, step, o, results)
         }
         routes.search()
-        inspections = 0
+        steps.inspections = 0
         val chosen = routes.possibleRevocations(n).toList()
         if (observed == "zweite") assertTrue(chosen.isEmpty())
         if (observed == "wirkung") assertEquals(n.path.dropLast(1) + "entzug", chosen.single().path)
-        assertTrue(inspections <= 1, "$observed bei der Auswahl $inspections-mal aufgesucht")
+        assertTrue(steps.inspections <= 1, "$observed bei der Auswahl ${steps.inspections}-mal aufgesucht")
         return Selection(routes.commands.keys, chosen.map { it.path }, routes.results.keys)
     }
 
@@ -640,31 +581,13 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
         assertEnded(id, child)
     }
 
-    /** Die direkte Ausführung kennt nur die Regeln des gerade gelaufenen Weges. */
-    private fun direct(answer: Boolean, extra: Boolean): List<String> {
-        val path = mutableListOf<String>()
-        val matched = mutableMapOf<String, Boolean>()
-        var step = definition.steps.first()
-        while (true) {
-            if (step is Step.Branch) {
-                step = definition.step(if (matched[step.on] == true) step.then else step.otherwise)
-                continue
-            }
-            path += step.stepId
-            if (step is Step.ApplyCommand) return path
-            check(step is Step.EvaluateRule)
-            matched[step.stepId] = if (step.stepId == "frage") answer else extra
-            step = definition.step(next(step) ?: definition.following(step))
-        }
-    }
-
     private fun compare(firstExtra: Boolean, onward: String, on: String, extra: Boolean, revokeIf: Boolean) {
         val initial = if (firstExtra) branch("frage", "zusatz", "wahl") else branch("frage", "wahl", "zusatz")
         val last = if (revokeIf) branch(on, "entzug", "behalten", "wahl") else branch(on, "behalten", "entzug", "wahl")
         steps = process(rule("frage"), initial, rule("zusatz", onward), last, end, keep)
         conditions = mapOf("frage" to equal("label", "3"), "zusatz" to equal("marke", if (extra) "0" else "1"))
         val id = first("label" to "0", "marke" to "0")
-        val paths = listOf(direct(true, extra), direct(false, extra))
+        val paths = listOf(definition.direct(true, extra), definition.direct(false, extra))
         val expected = paths.filter { it.last() == "entzug" }.take(1)
         val due = paths.last().last()
         val observed = selection(id, due)
@@ -687,9 +610,130 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
             }
         }
     }
+}
 
-    private companion object {
-        const val END = "END_ASSIGNMENT"
-        const val DELETE = "DELETE_RELATION"
+private const val END = "END_ASSIGNMENT"
+private const val DELETE = "DELETE_RELATION"
+
+/** Schrittdefinitionen, Handler-Vorgaben und gemeinsame Prüfungen für den Entzug im Zweifel. */
+internal abstract class ProcessRevocationFixture : OriginalStateFixture() {
+    protected fun uuid(value: UUID) = """{"op":"literal","type":"UUID","value":"$value"}"""
+
+    protected val identity = uuid(subject)
+    protected val copy = update("kopieren", "label" to call("max", attr("zahl", "einheit"), attr("quelle")))
+    protected val keep = assign("behalten", identity, uuid(otherRole), next = "halt")
+    protected val end = assign("entzug", identity, uuid(role), END, "halt")
+    protected val relation = """{"stepId":"loesen","type":"APPLY_COMMAND","commandType":"DELETE_RELATION",
+        "next":"halt","fields":{"relationTypeId":${lit("gruppe")},"sourceId":$identity,"targetId":${uuid(OTHER)}}}"""
+    protected val emit = """{"stepId":"melden","type":"EMIT_EVENT","eventType":"Gemeldet.v1","next":"entzug"}"""
+    protected val missing = mutableSetOf<String>()
+    protected val rejected = mutableSetOf<String>()
+    protected var denyGrant = false
+    override fun relationCommands() = true
+    override fun advances(type: String) = type == DELETE || (denyGrant && type == "ASSIGN_ROLE")
+
+    override fun rejection(type: String, context: ProcessCommandContext, identity: UUID): CommandRejected? {
+        if (type != END && type != DELETE) {
+            if (denyGrant && type == "ASSIGN_ROLE") return CommandRejected("OWN_ADVANTAGE_REJECTED")
+            return super.rejection(type, context, identity)
+        }
+        if (context.causes.actors.none { it.principalId in rejected }) return null
+        return CommandRejected("OWN_ADVANTAGE_REJECTED", AuditEventDraft(
+            tenant, UUID.randomUUID(), ProcessCommandStep.PROCESS_ACTOR, "ROLE_ASSIGNMENT_CHANGE",
+            ObjectRef("OBJECT", "identity", identity.toString(), null), now, context.correlationId,
+            "REJECTED", "OWN_ADVANTAGE_REJECTED", "p", "1", evaluations = context.evaluations,
+        ))
     }
+
+    override fun outcomeOf(fields: Map<String, ObjectValue>): CommandResult.Outcome =
+        if (contexts.last().stepId in missing) CommandResult.Outcome.NO_EFFECT else super.outcomeOf(fields)
+
+    protected fun startOpen(
+        vararg route: String, changedBy: ActorRecord = p2, count: Int = 1, initial: String = "0",
+    ): UUID {
+        val unit = other(UUID(0, 7), 1, "zahl" to "1")
+        reached = mapOf("einheit" to { listOf(unit) })
+        steps = process(copy, rule("frage"), *route)
+        conditions = mapOf("frage" to equal("label", "3")) + conditions
+        val id = first("label" to "0", "quelle" to "3", "marke" to initial)
+        version(2, mapOf("label" to "0", "quelle" to "5", "marke" to initial), p3)
+        steps(id)
+        assertTrue(entries(id).single().value is OriginalValue.Inputs)
+        related.clear()
+        reached = mapOf("einheit" to { emptyList() })
+        version(4, mapOf("label" to "6", "quelle" to "5", "marke" to initial), changedBy)
+        steps(id, count)
+        applied.clear()
+        commands.clear()
+        appended.clear()
+        contexts.clear()
+        trace.clear()
+        rightsAdvances = 0
+        return id
+    }
+
+    protected fun assertFailed(id: UUID) {
+        assertEquals(StepOutcome.FAILED, stepAssign(id))
+        assertEquals(ProcessKernel.FAILED, instance(id).status)
+        assertTrue(applied.isEmpty())
+        assertTrue(commands.isEmpty())
+        assertEquals(0, rightsAdvances)
+        val audit = selections().single()
+        assertEquals("REJECTED", audit.outcome)
+        assertEquals("EVALUATION_ERROR", audit.reasonCode)
+        assertEquals(Reason.PROVENANCE_MISSING, audit.processSelection?.basisReason)
+        assertNull(audit.processSelection?.candidate)
+    }
+
+    protected fun assertChosen(id: UUID, branchId: String = "weg"): UUID {
+        val child = followUps(id).single()
+        assertEquals(ProcessInstance.FollowUpOf(id, "behalten"), child.followUpOf)
+        assertEquals(4L, child.triggerObjectVersion)
+        assertEquals(executedSelection(id, Candidate.O, Reason.REVOKED_IN_DOUBT, 4,
+            child.instanceId, "behalten", branchId), observed())
+        assertTrue(applied.isEmpty())
+        assertTrue(commands.isEmpty())
+        assertEquals(0, rightsAdvances)
+        return child.instanceId
+    }
+
+    protected fun assertEnded(id: UUID, child: UUID, step: String = "entzug") {
+        assertEquals(step, instance(id).currentStep)
+        steps(id)
+        assertEquals(1, rightsAdvances)
+        assertEquals(step, contexts.last().stepId)
+        assertEquals("$id:$step:1", commands.keys.single().commandId)
+        assertEquals(child, followUps(id).single().instanceId)
+        assertEquals(executedSelection(id, Candidate.O, Reason.REVOKED_IN_DOUBT, 4, step = step), observed().drop(1))
+        assertEquals(1, applied.size)
+        if (step == "entzug") assertEquals(TypedValue.Text("$role"), applied.single()["roleId"])
+        else assertEquals(TypedValue.Text("$OTHER"), applied.single()["targetId"])
+    }
+}
+
+/** Die direkte Ausführung kennt nur die Regeln des gerade gelaufenen Weges. */
+private fun ProcessDefinition.direct(answer: Boolean, extra: Boolean): List<String> {
+    val path = mutableListOf<String>()
+    val matched = mutableMapOf<String, Boolean>()
+    var step = steps.first()
+    while (true) {
+        if (step is Step.Branch) {
+            step = this.step(if (matched[step.on] == true) step.then else step.otherwise)
+            continue
+        }
+        path += step.stepId
+        if (step is Step.ApplyCommand) return path
+        check(step is Step.EvaluateRule)
+        matched[step.stepId] = if (step.stepId == "frage") answer else extra
+        step = this.step(next(step) ?: following(step))
+    }
+}
+
+/** Die Schrittliste zählt ausschließlich Zugriffe auf den beobachteten Eintrag. */
+private class ObservedSteps(
+    private val source: List<Step>, private val observed: String?,
+) : AbstractList<Step>() {
+    var inspections = 0
+    override val size get() = source.size
+    override fun get(index: Int) = source[index].also { if (it.stepId == observed) inspections++ }
 }
