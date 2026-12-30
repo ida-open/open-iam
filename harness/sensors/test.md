@@ -6,6 +6,8 @@ und die Wirkung unbestimmter Zwischenergebnisse bei ruhenden Beziehungen.
 Auch über der Schritt- und Tiefengrenze verlangt die Laufzeit Leserechte an allen Pfadzielen.
 Die Ziele haben verschiedene eindeutige Codes. Die Fälle prüfen
 den gemeldeten Grenznamen mit Berechtigung und das Audit der abgewiesenen Gleichheitsabfragen.
+Für die Eingabegröße zählen die Fälle den gelesenen Namen je Weg und das Ergebnis einer Berechnung
+bei der anschließenden Entscheidung. Ein verborgenes Nebenfeld ändert weder Wirkung noch Audit.
 Ein lokaler Verbraucher simuliert die Zuweisung einer Redaktionsrolle und prüft Version, Abhängigkeit und Folgeaktion.
 Die Laufzeitfälle prüfen die Abweisung einer unbekannten oder für `evaluate` ungeeigneten Regelkennung.
 Ein fehlendes und ein verborgenes Ziel ergeben auch bei beschränkter Kardinalität denselben Relationsbefund.
