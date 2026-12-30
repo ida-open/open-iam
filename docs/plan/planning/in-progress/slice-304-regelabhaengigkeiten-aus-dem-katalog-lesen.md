@@ -134,13 +134,14 @@ Aussagen-Berührung steht hier gar nicht.
 | neue Klassen in `blf-engine`, `src/test/`, `ObjectValidationFixture.kt` und `blf-testing`, `LocalRuntimeTest.kt` | neu, update | Zellen der Stufe Unit |
 | `blf/testing/blf-testing`: `MemoryRuntime.kt`, `RuntimeScenarios.kt`, `RuntimeSupport.kt`, `RuntimeReadScenarios.kt`, `RuntimeFixture.kt`, Verbraucher `BeispielLaufzeit.kt` | update | unbekannte `ruleId` (E6) in Double und Vertragsfall, zulässige Paket- und Korrelationsdaten |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (`RuntimePostgresTest.kt`, `RuntimeDatabase.kt`, `RuntimeContractPostgresTest.kt`, `ProtectedValuesFixture.kt`) | neu, update | Zellen der Stufe E2E; `RuntimeScenarios.run` ganz |
-| `docs/user/`, `tools/repo/process-proof/soll.tsv` | update | Anleitung zur Prüfung und Simulation; Sollform, falls der Lauf sie nennt |
+| `docs/user/`, `tools/repo/process-proof/soll.tsv`, `harness/sensors/process-proof-check.md` | update | Anleitung zur Prüfung und Simulation; Sollform, falls der Lauf sie nennt |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `harness/sensors/contract-test.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
 
 **Größe:** Engine, Testkit und Referenzanwendung. Die Zellen folgen unten.
 **Abgleich vor Code auf `56f985663`.** §4 erneut geprüft. Die drei gemeinsamen Engine-Dateien fehlen in beiden
 Diffs und §3 der laufenden Geschwister. Prüfung, Auswertung und Bindung nutzen die drei Komponenten aus §1.
-Die Bindung folgt der Übergabe nach §4. In der Basiskomposition ist der Konstruktor selbst der Start.
+Die Übernahme nach §4 ist gegen beide Git-Blobs geprüft. Der Sollwert für `OriginalStateRecording.inputs`
+aus 648 bleibt erhalten. Der Auswerter führt `invalid` neben `rule` und `open`. In der Basiskomposition ist der Konstruktor selbst der Start.
 Eine vom Aufrufer vorab erzeugbare Bindung antwortet vor dem Start mit `NOT_INITIALIZED` und übernimmt
 beim Start einmalig den Port der Instanz. Im anderen Einstieg hat der Aufrufer den Port vor `initialize`.
 Die gemeinsame E2E-Fixture ergänzt optionale Eigenschaften für die Datentypen von E5 und die Bindung der
