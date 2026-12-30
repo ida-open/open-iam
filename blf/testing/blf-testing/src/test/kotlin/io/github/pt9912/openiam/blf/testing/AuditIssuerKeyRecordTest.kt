@@ -29,6 +29,124 @@ import org.junit.jupiter.api.Test
  */
 class AuditIssuerKeyRecordTest {
     /**
+     * @spec SPEC-300 Nr. 5 kein fremder Treffer und Warnung ohne Daten
+     * @spec SPEC-480 Nr. 6 f) (1) Ereignis des genannten Mandanten
+     */
+    @Test
+    fun `die einzige passende Abweichung eines fremden Mandanten zählt nicht`() {
+        val pages = pages(1, hit = 1, foreign = 1..1)
+        assertStoreWarning("Die Datenhaltung lieferte fremde Audit-Einträge") {
+            assertFalse(pages.recorded())
+        }
+        assertEquals(listOf<UUID?>(null), pages.cursors)
+    }
+
+    /**
+     * Die gelieferte Position der letzten Zeile bleibt als interner Cursor erhalten, auch bei einer
+     * vollständig fremden Seite. Erst die nächste Lesung liefert den eigenen Treffer oder das Ende.
+     *
+     * @spec SPEC-300 Nr. 5 Weiterlesen hinter fremden Einträgen
+     * @spec SPEC-441 Nr. 7 a) after
+     * @spec SPEC-480 Nr. 6 f) (1) eigener Treffer
+     */
+    @Test
+    fun `hinter gemischter und vollständig fremder Seite folgt die Lesung ab dem gelieferten Ende`() {
+        for (foreign in listOf(100..100, 1..100)) {
+            for (hit in listOf(true, false)) {
+                val count = if (hit) 101 else 100
+                val pages = pages(count, hit = 101, foreign = foreign, reads = 2)
+                assertEquals(hit, pages.recorded())
+                assertEquals(listOf(null, UUID(0, 100)), pages.cursors)
+            }
+        }
+    }
+
+    /**
+     * Die erste Seite kehrt unmittelbar oder hinter einer zweiten vollen fremden Seite wieder.
+     *
+     * @spec SPEC-441 Nr. 1 a) und Nr. 7 a) Fortschritt der Kettenlesung
+     * @spec SPEC-480 Nr. 6 f) (2) Lesefehler
+     */
+    @Test
+    fun `Wiederkehr einer vollen fremden Seite beendet die Suche beim ersten wiederholten Cursor`() {
+        for (count in listOf(100, 200)) {
+            val pages = pages(count, hit = 0, foreign = 1..count, reads = count / 100 + 1, repeatFirst = true)
+            val failure = assertThrows(BlfException::class.java) { pages.recorded() }
+            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+            assertEquals(listOf(null) + (100..count step 100).map { UUID(0, it.toLong()) }, pages.cursors)
+        }
+    }
+
+    /**
+     * Vor der Grenze liegen eine fremde Zeile und ein eigener Treffer. Die Grenze gilt für die gelieferte Seite.
+     *
+     * @spec SPEC-441 Nr. 1 a) und Nr. 7 a) Höchstzahl
+     * @spec SPEC-480 Nr. 6 f) (1) und (2) eigener Treffer oder Lesefehler
+     */
+    @Test
+    fun `die gelieferte Seite wird vor Filterung und Treffer auf Überlänge geprüft`() {
+        val full = pages(100, hit = 2, foreign = 1..1)
+        assertTrue(full.recorded())
+        assertEquals(listOf<UUID?>(null), full.cursors)
+
+        val extra = pages(101, hit = 2, foreign = 1..1, extra = true)
+        assertStoreWarning("Die Datenhaltung antwortete vertragswidrig") {
+            val failure = assertThrows(BlfException::class.java) { extra.recorded() }
+            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        }
+        assertEquals(listOf<UUID?>(null), extra.cursors)
+    }
+
+    private fun pages(
+        count: Int, hit: Int, foreign: IntRange, reads: Int = 1, repeatFirst: Boolean = false, extra: Boolean = false,
+    ): Pages {
+        val db = AuditPruefBestand()
+        val tenant = TenantId("audit-own")
+        val scope = TransactionScope.Tenant(tenant)
+        for (number in 1..count) {
+            val draft = if (number == hit) {
+                policy(db, scope, number.toLong(), PolicyChangeParameter.TOKEN_RSA_MIN_BITS)
+            } else {
+                db.draft(scope, number.toLong())
+            }
+            db.append(draft, COMMITTED)
+        }
+        return Pages(db, tenant, foreign, reads, repeatFirst, extra)
+    }
+
+    /** Die Lesung ersetzt am Ereignis nur den Mandanten. Der letzte Abruf kann die erste Seite wiederholen. */
+    private class Pages(
+        private val db: AuditPruefBestand,
+        private val tenant: TenantId,
+        private val foreign: IntRange,
+        private val reads: Int,
+        private val repeatFirst: Boolean,
+        private val extra: Boolean,
+    ) : AuditChainStore by db.store {
+        val cursors = mutableListOf<UUID?>()
+
+        fun recorded() = AuditIssuerKeyRecord(db.unit, this) { true }.isRecorded(tenant, ISSUER, BITS)
+
+        override fun records(
+            tx: Transaction, scope: TransactionScope, after: UUID?, limit: Int,
+        ): List<AuditRecord> {
+            cursors += after
+            assertTrue(cursors.size <= reads, "Unerwartete weitere Lesung")
+            assertEquals(100, limit)
+            val start = if (repeatFirst && cursors.size == reads) null else after
+            val size = if (extra) limit + 1 else limit
+            return db.store.records(tx, scope, start, size).map { row ->
+                val draft = row.event.draft
+                if (draft.auditId.leastSignificantBits.toInt() in foreign) {
+                    row.copy(event = row.event.copy(draft = draft.copy(tenantId = TenantId("audit-foreign"))))
+                } else {
+                    row
+                }
+            }
+        }
+    }
+
+    /**
      * Vertragsfälle `IKR-SC-01` (Treffer online und im Archiv) und `IKR-SC-02` (Lesestörung); dazu die Suche über die
      * erste Seite hinaus, an einem fremden Parameter vorbei, und die Abweisung vor der Initialisierung.
      * `SPEC-480` Nr. 6 f) (1) nennt den Port und seine Lesegrenzen, nicht die Abweisung vor der Initialisierung.

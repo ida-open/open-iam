@@ -46,11 +46,21 @@ class AuditIssuerKeyRecord(
     }
 
     private fun search(tx: Transaction, scope: TransactionScope.Tenant, issuer: String, minBits: Int): Boolean {
+        val cursors = mutableSetOf<UUID>()
         var after: UUID? = null
         do {
             val page = chain.records(tx, scope, after, PAGE_SIZE)
-            if (page.any { matches(it, issuer, minBits) }) return true
-            after = page.lastOrNull()?.event?.draft?.auditId
+            val last = page.lastOrNull()?.event?.draft?.auditId
+            if (page.size > PAGE_SIZE || (last != null && !cursors.add(last))) {
+                LOG.log(System.Logger.Level.WARNING, "Die Datenhaltung antwortete vertragswidrig")
+                throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+            }
+            val own = page.filter { it.event.draft.tenantId == scope.tenantId }
+            if (own.size < page.size) {
+                LOG.log(System.Logger.Level.WARNING, "Die Datenhaltung lieferte fremde Audit-Einträge")
+            }
+            if (own.any { matches(it, issuer, minBits) }) return true
+            after = last
         } while (page.size == PAGE_SIZE)
         return false
     }
@@ -64,6 +74,8 @@ class AuditIssuerKeyRecord(
     }
 
     companion object {
+        private val LOG = System.getLogger(AuditIssuerKeyRecord::class.java.name)
+
         /** Höchstzahl vollständiger Transaktionsversuche bei einem Konflikt (SPEC-445). */
         const val TRANSACTION_MAX_ATTEMPTS = 5
         private const val PAGE_SIZE = 100

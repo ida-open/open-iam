@@ -29,6 +29,14 @@ class DefaultCommandLedger(
 
     override fun lookup(tx: Transaction, key: CommandKey, digest: ((String?) -> String)?): CommandReplay? {
         val record = store.lock(tx, key.tenantId, key) ?: return null
+        if (record.key.tenantId != key.tenantId) {
+            LOG.log(System.Logger.Level.WARNING, "Die Datenhaltung lieferte eine fremde Kommandoaufzeichnung")
+            return null
+        }
+        if (record.key != key) {
+            LOG.log(System.Logger.Level.WARNING, "Die Datenhaltung antwortete vertragswidrig")
+            throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+        }
         if (key.caller is CommandCaller.Principal) {
             if (clock.now().isAfter(record.createdAt.plus(retention))) return null
             if (record.digest == null || requireNotNull(digest)(record.macKeyId) != record.digest) {
@@ -60,6 +68,8 @@ class DefaultCommandLedger(
     }
 
     companion object {
+        private val LOG = System.getLogger(DefaultCommandLedger::class.java.name)
+
         /** `COMMAND_ID_RETENTION` in ganzen Tagen (SPEC-444). */
         const val DEFAULT_RETENTION_DAYS = 7
     }
