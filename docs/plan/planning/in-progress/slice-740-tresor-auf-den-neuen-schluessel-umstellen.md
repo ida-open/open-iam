@@ -13,11 +13,16 @@ Boundary „Wechsel des Schlüssels“, „gleichzeitige Anlage“ und „Vernic
 fehlt einer Instanz“) · [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) ·
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) ·
-[ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md)
+[ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) ·
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) ·
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) ·
+[ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) ·
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)
 
 **Berührte Spec-Stellen:** `SPEC-236` Nr. 5, 7 und 8 j) · `SPEC-239` Nr. 7 ·
 `SPEC-237` Nr. 5 · `SPEC-240` Nr. 3 · `SPEC-486` Nr. 1 b) ·
 `SPEC-241` Nr. 2 b), c), e), f) und Nr. 3 · `SPEC-242` (`PSEUDO-E2E-012`, `-014`, `-020`) · `SPEC-123` · `SPEC-484` ·
+`SPEC-542` Anm. 10 Nr. 1 und 7 ·
 `SPEC-004` · `SPEC-057` (`SEC-25`, `SEC-116`) · `ARC-061` — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-740)
@@ -70,47 +75,47 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] **Umstellung:** `REKEY_VAULT` siegelt jeden Eintrag neu und ergänzt seine Suchschlüssel, ohne einen gültigen zu
+- [x] **Umstellung:** `REKEY_VAULT` siegelt jeden Eintrag neu und ergänzt seine Suchschlüssel, ohne einen gültigen zu
       verlieren und ohne den Objektzustand zu ändern; einen Eintrag unter einem vernichteten Schlüssel lässt er liegen
       und zählt ihn (C1 bis C5, C16 bis C18).
-- [ ] **Versuche, Fortschritt und Audit:** Gezählte und nicht gezählte Versuche sind getrennt; Laufereignis und Ereignis
+- [x] **Versuche, Fortschritt und Audit:** Gezählte und nicht gezählte Versuche sind getrennt; Laufereignis und Ereignis
       `MIGRATION` nennen Ausgang und Zahl ohne Werte; die Sicht nennt `processed`, `total` und `unreadable`
       (C6, C6a, C7, C12 bis C15, C20, M1, M2).
-- [ ] **Betrieb:** `PSEUDO-E2E-014` mit Auswahl, ohne Regel und `PSEUDO-E2E-020` laufen in der Basiskomposition; `make
+- [x] **Betrieb:** `PSEUDO-E2E-014` mit Auswahl, ohne Regel und `PSEUDO-E2E-020` laufen in der Basiskomposition; `make
       e2e-embedded` belegt `SEC-25`, `SEC-116` und aus `PSEUDO-E2E-012` den Teil „vernichteter `VAULT`-Schlüssel“ (C8
       bis C11, C19, C21).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot, auf committetem
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot, auf committetem
       Stand in einer Wegwerfkopie; die Satztabelle in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5); `make
       spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main`
       in den Zweig.
-- [ ] Die Kriterien aus **Bezug** tragen je mindestens einen bestandenen Fall mit `@spec`-Tag, der Kennung, Kriterium
+- [x] Die Kriterien aus **Bezug** tragen je mindestens einen bestandenen Fall mit `@spec`-Tag, der Kennung, Kriterium
       und Teil nennt; den Teil Anlage von „neuer Schlüssel fehlt einer Instanz“ belegt
       [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) (L7).
-- [ ] `docs/user/pseudonymisierung.md` führt die Grenze aus slice-280 und slice-739 nicht mehr. Sie nennt `total` als
+- [x] `docs/user/pseudonymisierung.md` führt die Grenze aus slice-280 und slice-739 nicht mehr. Sie nennt `total` als
       Richtwert und die Folge von `unreadable` größer 0: Solche Werte findet allein der frühere `MAC`-Schlüssel, bis
       jemand den Wert neu setzt; wird auch er vernichtet, entsteht für denselben Klartext ein neues Token, und die
       Eindeutigkeit gilt gegenüber dem alten nicht mehr.
-- [ ] `make port-signaturen-check` ist grün; der Stand ändert sich allein um `unreadable` nach `SPEC-484` und `SPEC-123`
+- [x] `make port-signaturen-check` ist grün; der Stand ändert sich allein um `unreadable` nach `SPEC-484` und `SPEC-123`
       ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)).
-- [ ] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
+- [x] Der Slice ändert die Verdrahtung der Komposition: Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor
       dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
+- [x] Der Diff ändert `referenzanwendung/` und damit einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt
       jedes E2E-Target nacheinander auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -296,25 +301,105 @@ Verifikation und Lerneintrag.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offene Risiken werden bei Closure aufgelöst.
 
-- Eine übernommene Lease verdoppelt Fortschritt oder die Zahl im Ereignis `MIGRATION`. — **Ausgang:** bei der Closure
-  (C3, C7).
-- Der Abschluss eines Laufs wird mit einem Schlüsselwechsel verwechselt, obwohl `sealKeyId` die frühere Zeile zeigt. —
-  **Ausgang:** bei der Closure (C11).
-- Läufe, die seit slice-280 in `PENDING` liegen, tragen ein älteres `sealKeyId` als die Zeile. Sie laufen wie jeder
-  andere; der Aufwand für mehrere Läufe je Attribut ist nicht gemessen. — **Ausgang:** bei der Closure.
-- Die Zählung der Objekte vor der ersten Gruppe läuft über `ObjectStore.page` und muss mit der Gruppe in die Lease von
-  300 s passen (`SPEC-164`). Ihre Dauer an einem großen Bestand ist nicht gemessen; reicht die Lease nicht, endet der
-  Lauf in der Quarantäne, und es braucht eine Zähloperation am Port mit eigener ADR. — **Ausgang:** bei der Closure; §7
-  nennt eine Messung mit Objektzahl und Dauer.
-- Die Übergabe der Auswahl aus slice-797 könnte ohne Träger bleiben. — **Ausgang:** Die Teilfälle stehen in §3.
-  §7 nennt die Nachweise für C8, C10 und M1 samt Gegenproben.
+- **Doppelte Zählung nach Übernahme entfällt.** C3 belegt die Fortsetzung am gespeicherten Cursor und die
+  wirkungslose Rückkehr des früheren Halters. C7 trennt die geöffneten Objekte vor und nach Wiederaufnahme.
+- **Verwechslung von Abschluss und Wechsel entfällt.** C11 unterscheidet abgeschlossene Läufe unter V0 von
+  den Läufen des Wechsels auf V1. Die
+  [Anleitung](../../../user/pseudonymisierung.md#einen-schlüssel-wechseln-oder-vernichten)
+  verlangt den Abgleich je Attribut und berücksichtigt Sicherungen.
+- **Aufwand für mehrere wartende Läufe je Attribut weiter offen.** Auch Aufträge mit früherer Siegelkennung
+  beanspruchen Gruppen. Die [Beobachtung](../observations/BEO-ALL/aufwand-der-tresorlaeufe/evidence/slice-740.md)
+  erfasst den Rückstand.
+- **Dauer bis zur ersten Gruppe bei hoher Last weiter offen.** §7 belegt eine Messung innerhalb der Lease.
+  Viele Versionen und aufwendige Provider bleiben in derselben
+  [Beobachtung](../observations/BEO-ALL/aufwand-der-tresorlaeufe/evidence/slice-740.md).
+  Wiederholter Ablauf der Lease kann bis zur Quarantäne führen. Eine Zähloperation am Port braucht eine eigene ADR.
+- **Fehlender Träger der Auswahl entfällt.** C8, C10 und M1 belegen die Auswahl aus slice-797 mit den Gegenproben
+  in §7.
 
 ## 7. Closure-Notiz
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
 `grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
 
-Entsteht bei der Closure.
+**Ergebnis.** In `RekeyVault.kt` liest `migrate` alle Versionen je Objekt. `migrateEntry` bindet den Eintrag mit
+`getForUpdate`. Bei einem vernichteten Siegelschlüssel bleibt der Eintrag ungeöffnet. Der Lauf zählt das
+betroffene Objekt in `unreadable`. In `PseudonymizationGroups.kt` schreibt `commit` den Fortschritt mit der
+Gruppe fest. C3 ergibt nach der Übernahme die Folge 2, 4, 5. C7 trennt im Audit die geöffneten Objekte von
+den erreichten. Bestehende Schemata brauchen vor dem Workerstart die Spalte `opened_count`.
+
+**Review und Verifikation.** Die [Nachschau](../../../reviews/2026-12-29-slice-740-nachschau.md) schließt
+beide Befunde des [Reviews](../../../reviews/2026-12-29-slice-740.md) auf `e990dc272`. In C6a brechen alle fünf
+Unterbrechungen den Mandantenlauf ab. In C18 liefert der Port nach der Reparatur den Klartext am ursprünglichen
+Objekt. Beide JDKs erkannten das verschluckte Signal an jeder Stelle und die falsche Bindung der Zusatzdaten.
+Die [Verifikation](../../../reviews/2026-12-29-slice-740-verifikation.md) fand Lücken beim Vergleich des
+Tresors und der Zuordnung der Kriterien. Die
+[Nachverifikation](../../../reviews/2026-12-29-slice-740-nachverifikation.md)
+bestätigt die Korrekturen. In C9 erkennt die Probe drei statt zwei Referenzen, wie in §3 auf `e4bff7855`
+präzisiert. Die [Validierung](../../../reviews/2026-12-30-slice-740-validierung.md) bestätigt den Nutzen im
+Betrieb und die Grenze nach einem Restore mit vernichtetem Schlüssel.
+
+**Auswahl und Gegenproben.** Bei C8 findet die Suche vor der Vernichtung auch das ältere Objekt. Die
+Beschränkung auf den neuen Schlüssel verliert diesen Treffer. C10 verweigert die Suche bei fehlendem S2.
+Eine zugelassene Suche macht den Fall rot. Bei M1 findet B die bisherigen Treffer. Der Verlust des Tokens
+auf B fällt auf. Bei MAC und VAULT erkennt M1 jeweils einen vorgezogenen Cursor, eine geänderte Referenz am
+zweiten Eintrag und drei statt vier verarbeitete Objekte nach der Wiederaufnahme.
+
+**Lerneintrag für den Steering Loop.** Bei zugesagtem Stillstand prüft der Fall nach jedem Versuch auch die
+gespeicherte Position und alle betroffenen Zeilen. Die Sicht am Port lässt den Cursor aus. Ein Vergleich des
+ersten Tokens übergeht Änderungen am zweiten. Der Abschluss nach Wiederaufnahme muss zusätzlich belegen,
+dass der Lauf das letzte Objekt erreicht hat und kein Objekt dazwischen übersprang.
+
+**Messung.** Auf `4da7591eb` dauerte die Zählung mit Schlüsselprüfung auf PostgreSQL bei 10.001 Objekten
+ohne Wert im Zielattribut 42,21 ms. Der gesamte Aufruf einschließlich der ersten 500 Objekte dauerte
+141,16 ms bei 300 s Lease. Das ist eine Einzelmessung.
+
+**Register und Folgepflichten.** Die Closure der [Welle](../wave-004-kern.md) prüft die drei Paarungen und
+wägt T3 nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) erneut ab.
+Mit dem Beleg zu den Kriteriums-Tags erreicht diese Klasse drei Vorgänge. Die Welle liest die Belege zu
+
+- [Kriteriums-Tags](../observations/BEO-ALL/kriteriums-tag-an-einem-baustein-fall/evidence/slice-740.md),
+- [Prüflücken](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-740.md),
+- [Fadenabbruch](../observations/BEO-ALL/weitere-einheit-nach-fadenabbruch/evidence/slice-740.md),
+- [Umzugsplanung](../observations/BEO-ALL/plan-nach-code/evidence/slice-740.md),
+- [Plankopf](../observations/BEO-ALL/kopf-des-plans-hinter-diff-und-dod/evidence/slice-740.md),
+- [Laufaufwand](../observations/BEO-ALL/aufwand-der-tresorlaeufe/evidence/slice-740.md) und
+- [Durchstichdauer](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-740.md).
+
+Die Aufteilung aus §1 bleibt bestehen. slice-795 trägt die vollständige Folge mit 501 Objekten, slice-636
+die Gleichheit in Regeln und slice-463 die weiteren konkurrierenden Anlagen und Löschungen beim Siegelwechsel.
+
+**Laufbelege.** Der Zusatzlauf von `make e2e-embedded` vor dem Review auf `d7988ef3c` bestand mit Exit 0
+und 424 Fällen. Nach Übernahme von `db49db37c` aus `main` endeten `make docs-check-host umzugsbilanz test`,
+`make contract-test integration-test spec-abdeckung` und `make gates` im gemeinsamen Aufruf auf `a1d07332c`
+mit Exit 0. Die 626 Vertragsfälle bestanden. Beide JDKs bestätigten 3.960 Formen. Der Hauptkonstruktor
+von `Basiskomposition` übergibt den Tresor aus Platz 58 an `PseudonymKeyWork`. Der Vergleich mit slice-448
+bestätigte die zusätzlichen Anweisungen, Sprünge und Ausnahmegrenzen auf beiden JDKs.
+Die [Matrix](../../../developer/spec-abdeckung.md) in `d391d4769` hat 4.732 Fälle mit Kennung,
+577 Festlegungen ohne Nachweis und 0 Befunde. Archiv, PostgreSQL und Keycloak liefen frisch, beide
+DDL-Stempel galten. Auf diesem Stand bestätigte `make stempel-check port-signaturen-check` mit Exit 0
+alle Integrations- und Generatorstempel und die Signaturen.
+
+### E2E-Läufe der Closure
+
+Die Targets liefen am 30.12.2026 nacheinander auf sauberem Stand. Beide Läufe hatten keine Auslassungen.
+
+| Target | Commit | Exit | Fälle | Wartezeit ab Anfrage | Laufzeit | RAM samt Diensten |
+|---|---|---|---|---|---|---|
+| `make keycloak-e2e-embedded` | `d391d4769` | 0 | 15 | 0,237 s | 185 s | 6,5 GiB |
+| `make e2e-embedded` | `d391d4769` | 0 | 427 | 0,230 s | 1.516 s | 6 GiB |
+
+Der Rechner hatte 20 logische CPUs und nach 2 GiB Reserve 31.215.067.136 Byte RAM-Budget. Je Scope galten
+300 % CPU und 3 GiB RAM. PostgreSQL erhielt 200 % und 1 GiB, jedes Archiv 100 % und 512 MiB, Keycloak
+200 % und 1,5 GiB. Die Messung im Scope ergab bei Keycloak 154,44 s CPU-Zeit und 5,31 s Drosselung,
+bei Embedded 609,01 s und 4,38 s. Arbeitsbäume, Gradle-Ablagen, Compose-Projekte und Berichte waren getrennt
+gemäß [ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) und
+[ADR-0240](../../adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
+
+Beim Start beider Läufe lief die Embedded-Probe von slice-787. Bei Keycloak liefen außerdem
+`make gates` von slice-788 und `make process-proof-check docs-check-host` von slice-787.
+Bei Embedded liefen außerdem `make e2e-embedded` von slice-788 und
+`make test contract-test integration-test spec-abdeckung port-signaturen-check gates` von slice-787.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

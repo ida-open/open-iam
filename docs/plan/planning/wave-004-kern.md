@@ -739,9 +739,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     `SEC-24` (d)) auf `main` liegt. [slice-279](done/slice-279-produktive-rueckfuehrung-anbinden.md)
     folgt slice-280.
     slice-280 geht nach slice-735 und slice-296 auf `main`, die Bindung an die Antwort zu `total` ist erfüllt
-    (`SPEC-241` Nr. 2 e)); bis slice-740 in `done/` liegt, gilt die Grenze aus slice-280 §1: kein Vernichten eines
-    Schlüssels bis slice-739, danach keines eines Tresorschlüssels und eines `MAC`-Schlüssels allein in einem Mandanten
-    ohne rückführbares Attribut; kein Release. slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für slice-633
+    (`SPEC-241` Nr. 2 e)). Für die Vernichtung gilt die
+    [Betriebsanleitung](../../user/pseudonymisierung.md#einen-schlüssel-wechseln-oder-vernichten).
+    slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für slice-633
     und slice-635; an `Basiskomposition.kt` gleicht ab, wer als Zweiter nach `main` geht. slice-615 startet, wenn
     slice-735 und slice-296 auf `main` liegen: gemeinsam sind `Basiskomposition.kt` und `soll.tsv`, mit slice-296 auch
     `RuleChecker.kt`. Planreview bestanden; der Nutzer hat den Bau am 2026-12-24 freigegeben.
