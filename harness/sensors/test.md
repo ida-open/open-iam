@@ -38,6 +38,25 @@ beider Ausgaben und die erneute Auswertung mit und ohne gespeichertes Ergebnis.
 Zeit je Durchlauf. Die Felder eines Befehls teilen das Eingabebudget. `ProcessRuleAuditTest` prüft die Verzweigung
 ohne Fachschreibung, die Zuordnung zur Instanz nach Standwahl und Wegwechsel sowie jede Abweisung. Das Audit
 der Objekt-, Relations- und Rollenbefehle prüfen auch die Handlerfälle, darunter der Wächter mit eigener Aktion.
+`ProcessRevocationTest` prüft den Entzug auf möglichen Wegen der Ereignisgrundlage, die Reihenfolge
+bestehender Ziele, Sperre und Abweisung, den Halt vor `EMIT_EVENT`, Warten, Weg- und Ergebnisbelege sowie
+Rechtezähler und Folgeinstanz. Zusammenläufe vor einer bereits bestätigten Wirkung, die wiederholte Verzweigung
+desselben Ergebnisses und der Beitrag mehrerer Eingänge einer offenen Bedingung gehören zum Entzug.
+Der Fall einer Regel allein auf O prüft den jüngsten Urheber ohne eigenen Eintrag. In der Engine prüft
+`ProcessStepReadCausesTest` die direkte Lesung und den Relationspfad vor und nach der offenen Position.
+Bei Verzweigungen hinter dem Befehl zählt `ProcessRevocationTest` die Übernahme der Kantenmengen vor dem Befehl.
+Bei der Auswahl selbst begrenzen die Fälle die Zugriffe auf den Schritt hinter den Zusammenläufen.
+Das gilt bei einer bestätigten Schreibung oder Meldung und bei widersprüchlichen Verzweigungen.
+Für getrennte und zusammenlaufende Wege vergleicht der Test die erreichbaren Befehle, den ersten
+Entzugsweg und die Sichtbarkeit eines Regelresultats am fälligen Befehl mit der direkten Ausführung.
+Bei einer nur auf dem anderen Weg zutreffenden Regel prüft er den Wegwechsel bis zum ausgeführten Entzug.
+Bei gleichen Zielen einer frühen Verzweigung und späterer Abfrage derselben Regel prüft er die
+Reihenfolge der Entzüge gegen die direkte Ausführung und die tatsächlich gelöste Relation.
+Auch nach einer abgewiesenen Vergabe wird kein Schreibbefehl im Zweifel
+vorbereitet, selbst wenn er keinen Urheber betrifft. Die Auditfälle prüfen den Grund `REVOKED_IN_DOUBT`
+und die unveränderte Prüfsumme einer bestehenden Auswahl. Bei einem nur auf einem Weg vorhandenen Ergebnis
+prüft `ProcessResultKernelTest` den daraus geschriebenen offenen Wert und die Wahl mit und ohne möglichen Entzug.
+
 `ProcessCommandStepTest` prüft die Abbildung eines vorgegebenen Resultats ohne Entscheidung an `commandContext`.
 `ProcessUndeterminedAttributeTest` prüft am Handler die erneute Auswertung des Ereignisstands beim Entzug nach
 einer unbestimmten Lesung am gesperrten Stand. `ProcessOriginalPseudonymTest` prüft die Aktion beim Vergleich
@@ -1017,3 +1036,12 @@ Verhalten zweier Instanzen an PostgreSQL führt `TenantAllowlistInstallationPost
 · seit slice-743
 
 Die Installationsprüfung meldet Audit-Daten ohne Mandantensatz und verwirft bei Registerfehlern alle Befunde.
+
+## Ablage beim Start
+
+Die Engine prüft Länge und Zeichen der Entscheidungsreferenz für Richtlinie und Konfiguration getrennt.
+Die Komposition prüft Portpflicht, Zustandswechsel, Rückstand ohne Transport und den Lesefehler nach dem
+Wiedereinschalten. Eine fremde Installationskennung scheitert bei vorhandener Abschaltzeile, nach einem Lesefehler
+ohne diese Zeile und nach erfolgreichem Wiederanschluss. Im Speicher stehen die
+Restore-Schritte und der Abbruch beim Schreiben des Zustands oder des Installationsereignisses unter Test.
+Das Testkit prüft die Begründung der Abschaltung im Lebenszyklusvertrag mit eingespielten Verletzungen.

@@ -202,12 +202,20 @@ object LifecycleScenarios {
     }
 
     private fun LifecycleSubject.checksConfiguration(configuration: LifecycleConfigurationFixture) {
-        configuration.configureArchive(enabled = false, justification = null)
+        for (invalid in listOf(null, "", "x".repeat(129), "mit Abstand", "ä")) {
+            configuration.configureArchive(enabled = false, justification = invalid)
+            expectConfigurationFailure(
+                initial, ErrorCode.ARCHIVE_CONFIGURATION_INVALID, "archive.disabledJustification",
+            )
+        }
+        configuration.configureArchive(enabled = true, justification = "x")
         expectConfigurationFailure(initial, ErrorCode.ARCHIVE_CONFIGURATION_INVALID, "archive.disabledJustification")
-        val justification = "DEC-2030-01"
-        configuration.configureArchive(enabled = false, justification = justification)
         configuration.configureBrokerConsumers(setOf("registered"))
         val invalidConsumer = InitializationRequest(brokerConsumers = BrokerConsumers(listOf("different")))
+        configuration.configureArchive(enabled = false, justification = "x")
+        expectConfigurationFailure(invalidConsumer, ErrorCode.EVENT_CONFIGURATION_INVALID, "brokerConsumers")
+        val justification = "aZ9._:/-".repeat(16)
+        configuration.configureArchive(enabled = false, justification = justification)
         expectConfigurationFailure(invalidConsumer, ErrorCode.EVENT_CONFIGURATION_INVALID, "brokerConsumers")
         val valid = InitializationRequest(brokerConsumers = BrokerConsumers(listOf("registered")))
         val report = port.initialize(valid)

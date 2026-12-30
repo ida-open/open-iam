@@ -40,7 +40,7 @@ internal class Wegwechsel(val branchId: String, val gewaehlt: Gewaehlt) {
             val abzweig = chosen.weg.abzweige[index]
             val before = chosen.path.take(abzweig.position).toSet()
             val results = chosen.results.filter { it.stepId in before }.map {
-                it.copy(processBasis = chosen.basis(it.stepId, wahl.lockedVersion))
+                if (it.decisionId == null) it else it.copy(processBasis = chosen.basis(it.stepId, wahl.lockedVersion))
             }
             val left = gelaufen.getOrNull(index)?.takeIf { it.branchId == abzweig.branchId }
             val returns = if (chosen.kind != ProcessDecisionBasis.Candidate.O || left == null) {

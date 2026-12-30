@@ -1,19 +1,30 @@
 package io.github.pt9912.openiam.referenzanwendung.komposition
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ArchiveReport
+import io.github.pt9912.openiam.blf.api.AuditDecisionJustification
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditKeyAlgorithm
+import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.InitializationParticipant
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RestoreNotice
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.engine.ArchiveState
 import io.github.pt9912.openiam.blf.engine.RestoreInitialization
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.security.StoredAuditRecovery
@@ -23,6 +34,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditKeys
 import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditLog
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
 import io.github.pt9912.openiam.blf.testing.memory.MemoryInstallationManifestStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryRecordStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.RecordDeclarations
@@ -90,6 +102,84 @@ class RestoreStartReihenfolgeTest {
         }
     }
 
+    /**
+     * @spec SPEC-222 Nr. 5 · Wiederholung derselben Angabe
+     * @spec SPEC-428 Nr. 3 d) bis g) · Erfassung und Prüfung auch ohne Ablage
+     * @spec SPEC-411 Nr. 10 b) und e) · erneuter Start mit und ohne Ablage
+     */
+    @Test
+    fun `Abschaltung folgt Restore und Prüfpunkt und die Wiederanbindung wiederholt den Restore nicht`() {
+        val world = World()
+        val notice = RestoreNotice("restore-2", now, emptyMap())
+        val installation = TransactionScope.Installation
+        world.start(null, disabled = true)
+        val restored = world.start(notice, disabled = true)
+        val actions = listOf("ARCHIVE_DISABLED", "AUDIT_RESTORE", "AUDIT_CHECKPOINT", "ARCHIVE_DISABLED")
+        assertEquals(actions, world.actions(installation))
+        assertEquals(listOf("participant"), steps)
+        assertEquals(ArchiveReport.Disabled("CHG"), restored.archive)
+        assertEquals(listOf(tenant, null), checkNotNull(restored.auditVerification).map { it.tenantId })
+        assertEquals(world.lastEvent(installation), checkNotNull(restored.auditVerification).last().checkedToAuditId)
+        steps.clear()
+        val enabled = world.start(notice)
+        assertEquals(listOf("reachable", "participant", "delete", "mark"), steps)
+        assertEquals(ArchiveReport.Enabled(true), enabled.archive)
+        assertEquals(actions, world.actions(installation))
+        assertEquals(1, world.actions(scope).count { it == "AUDIT_RESTORE" })
+        assertEquals(world.lastEvent(), checkNotNull(enabled.auditVerification).first().checkedToAuditId)
+    }
+
+    /**
+     * @spec SPEC-352 Nr. 2 · Abbruch nach Zeile und nach Audit
+     * @spec SPEC-428 Nr. 4 · Initialisierungsfehler beim Schreiben
+     * @spec SPEC-446 Nr. 3 · ausschließliche Schlüsselsperre auch ohne Zeile
+     */
+    @Test
+    fun `Fehler nach dem Schreiben von Zustand oder Ereignis rollen beides zurück`() {
+        val database = MemoryDatabase()
+        val work = MemoryUnitOfWork(database)
+        val store = MemoryRecordStore(null, RecordDeclarations.load())
+        val chain = MemoryAuditChainStore(database)
+        val audit = ChainedAuditWriter(MemoryAuditLog(database, INSTALLATION), INSTALLATION) { now }
+        val installation = TransactionScope.Installation
+        val table = "blf_installation_archive_state"
+        for (failAudit in listOf(false, true)) {
+            var locks = 0
+            var writes = 0
+            val records = object : RecordStore by store {
+                override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode): Record? {
+                    assertEquals(LockMode.EXCLUSIVE, lock)
+                    locks++
+                    return store.get(tx, tenantId, table, key, lock)
+                }
+                override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
+                    store.insert(tx, tenantId, table, record)
+                    writes++
+                    if (!failAudit) throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+                }
+            }
+            val writer = object : AuditWriter by audit {
+                override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
+                    audit.append(tx, scope, events)
+                    appends++
+                    throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+                }
+                var appends = 0
+            }
+            val state = ArchiveState(work, records, writer, { StoredAuditVerifier.requireInstallationBinding(chain, it) },
+                INSTALLATION, { now }, null)
+            val failure = assertThrows<InitializationFailed> { state.record(AuditDecisionJustification("CHG")) }
+            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+            assertEquals(1, locks)
+            assertEquals(1, writes)
+            assertEquals(if (failAudit) 1 else 0, writer.appends)
+            work.execute(installation) {
+                assertTrue(chain.records(it, installation, null, 1).isEmpty())
+                assertEquals(0L, store.count(it, null, table, RecordQuery(limit = 1)))
+            }
+        }
+    }
+
     private inner class World {
         private val database = MemoryDatabase()
         private val work = MemoryUnitOfWork(database)
@@ -118,12 +208,16 @@ class RestoreStartReihenfolgeTest {
         fun actions(of: TransactionScope): List<String> =
             work.execute(of) { chain.records(it, of, null, Int.MAX_VALUE) }.map { it.event.draft.action }
 
-        fun lastEvent(): UUID? = work.execute(scope) { chain.readHead(it, scope) }.auditId
+        fun lastEvent(of: TransactionScope = scope): UUID? = work.execute(of) { chain.readHead(it, of) }.auditId
 
-        fun start(notice: RestoreNotice?): PreparedStart = IdentityArchiveStartup(
+        private val state = ArchiveState(work, MemoryRecordStore(null, RecordDeclarations.load()), audit,
+            { StoredAuditVerifier.requireInstallationBinding(chain, it) }, INSTALLATION, { now }, null)
+
+        fun start(notice: RestoreNotice?, disabled: Boolean = false): PreparedStart = IdentityArchiveStartup(
             work, tenants, ::checkArchive, null, { true }, { _, category -> category == MarkCategory.SOURCE_BLOCK }, {},
-        ).initialize(
+        ).takeUnless { disabled }.initialize(
             modules, restore = notice?.let(::step), replayDeletions = ::delete,
+            recordSettings = { state.record(if (disabled) AuditDecisionJustification("CHG") else null) },
             replayMarks = MarkReplay(MarkCategory.entries.toSet(), { _, _ -> applied("mark", "OBJECT_UPDATE") }, {}),
         )
 

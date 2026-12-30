@@ -1,11 +1,11 @@
 format 1
 einheit test-blf-api-jdk21
-hash f0a597fd1221342f50251c9b08364b4ece8609ea7cf49a27a3ed09f3e5548cbd
+hash 2f15de1f1b7dc37f184a951bda13fafe3e7d2f64c6ce50b2e89871eac57b7a8c
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000010111
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000101010101101111101111111110000000001
 klasse 7255a34ef6171a0a io/github/pt9912/openiam/blf/api/AddressUse 100111
 klasse 332fdbefb2d67693 io/github/pt9912/openiam/blf/api/AllowlistChange 110000000000000000100000
-klasse 2cd329edaa18dc2b io/github/pt9912/openiam/blf/api/ArchiveReport$Enabled 1000000000000
+klasse 924c731a483a0a4d io/github/pt9912/openiam/blf/api/ArchiveReport$Enabled 1000000000000
 klasse f04fcb533d8db46f io/github/pt9912/openiam/blf/api/AttributeQuery 1100000000010000000001010101011001010101100000000000000000
 klasse 55e5bbec362c6039 io/github/pt9912/openiam/blf/api/AttributeType 100011
 klasse cf26f43d5a3957f7 io/github/pt9912/openiam/blf/api/AuditAccountRelease 11100000000000
@@ -55,8 +55,8 @@ klasse a269f88e13356ef0 io/github/pt9912/openiam/blf/api/AuditPrincipalLinkTrans
 klasse ed19614071006708 io/github/pt9912/openiam/blf/api/AuditPrincipalOpening 111000001100101100000000
 klasse 228f8ae0c228b05b io/github/pt9912/openiam/blf/api/AuditPrincipalOpeningTransition 100011
 klasse 898328510de1b4f1 io/github/pt9912/openiam/blf/api/AuditProcessSelection 11101111010110111100000000010111111111010110000000000001000000000
-klasse d8025048778de326 io/github/pt9912/openiam/blf/api/AuditProcessSelection$Reason 1000111
-klasse 8c6debc07f3216df io/github/pt9912/openiam/blf/api/AuditProcessSelectionKt 11111111011111111111111111111111111111111111
+klasse 077604ea8f5386b0 io/github/pt9912/openiam/blf/api/AuditProcessSelection$Reason 1000111
+klasse a5325ada0017653a io/github/pt9912/openiam/blf/api/AuditProcessSelectionKt 1111111101111111111111111111111111111111111111
 klasse 09fa0c5a6e129c06 io/github/pt9912/openiam/blf/api/AuditPseudonymizationRun 110001100000100010111000000000000000000000000000000
 klasse 2be1672e658c4e87 io/github/pt9912/openiam/blf/api/AuditReferenceRemoval 1100011101111111111111111110111111010101111111011111110101011111111111110111111010010000000101110111110111100000000001000000000
 klasse 6bbb4b7c49a83a70 io/github/pt9912/openiam/blf/api/AuditReferenceRemoval$WhenMappings 110101
@@ -103,8 +103,8 @@ klasse 4ebaebacd45efe80 io/github/pt9912/openiam/blf/api/Finding 110111010101100
 klasse 11ff299887e00c79 io/github/pt9912/openiam/blf/api/FindingCode 11001111111111111
 klasse 0f407bd41168d7a7 io/github/pt9912/openiam/blf/api/FindingSeverity 100011
 klasse 24be75c459ce579d io/github/pt9912/openiam/blf/api/IdentityResult 1100000100000000000000000000000000000000000
-klasse d28ca93c06386980 io/github/pt9912/openiam/blf/api/InitializationFailed 111001010111100
-klasse 430103d7fac6c3aa io/github/pt9912/openiam/blf/api/InitializationReport 1101010101101010110110111000000010000000000000000000000000000000000000000000000000000000000000000
+klasse 2f2fcff3ac329f20 io/github/pt9912/openiam/blf/api/InitializationFailed 111001010111100
+klasse 211b47d4224c91d6 io/github/pt9912/openiam/blf/api/InitializationReport 1101010101101010110110111000000010000000000000000000000000000000000000000000000000000000000000000
 klasse de27fffdbdac817a io/github/pt9912/openiam/blf/api/IssuerRejectionSummary 1100010000000000000000100000
 klasse f7031f193a6315fa io/github/pt9912/openiam/blf/api/LifecycleChange 111111111101111111111111111111011110001111111010000000000001010101111111111111111101100000000000000000000100000000000000
 klasse b28338ca562c9aa0 io/github/pt9912/openiam/blf/api/MatchedRule 1110010101010110000010000000010101010101100110000000000000000000000
@@ -145,7 +145,7 @@ klasse 0d442dd3cafc9b7a io/github/pt9912/openiam/blf/api/Resource 11111111111111
 klasse 5489e48b2df29ef4 io/github/pt9912/openiam/blf/api/Resource$Companion 101
 klasse 3219467e20f77cd5 io/github/pt9912/openiam/blf/api/Resource$WhenMappings 11010101010101
 klasse 84aeeb4f4d279024 io/github/pt9912/openiam/blf/api/ResourceKind 110011
-klasse 4cfaf442a8b49f87 io/github/pt9912/openiam/blf/api/RestoreNotice 1111001000100100000000001000010001011100000000000000000000000000000001111
+klasse 898bc34628b6b901 io/github/pt9912/openiam/blf/api/RestoreNotice 1111001000100100000000001000010001011100000000000000000000000000000001111
 klasse 6a91983581168811 io/github/pt9912/openiam/blf/api/RestoreNotice$Companion 10001
 klasse f90484eb83fbbdfe io/github/pt9912/openiam/blf/api/RuleApprovalChange 111111111100000100110000011101011111100000010000000
 klasse 5fc5edb26c675033 io/github/pt9912/openiam/blf/api/RuleApprovalTransition 100011

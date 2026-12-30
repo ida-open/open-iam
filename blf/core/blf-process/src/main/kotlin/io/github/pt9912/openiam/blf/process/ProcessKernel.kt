@@ -131,9 +131,10 @@ enum class StepOutcome { STEPPED, RETRY, FAILED, ABORTED, DISCARDED, RESTING }
  * [ProcessCandidateCommandHandler] seinen Stand nach SPEC-401 Nr. 4 ([ProcessStandwahl]): Er sperrt das auslösende
  * Objekt, danach die Instanz `EXCLUSIVE`, bereitet den gewählten Kandidaten vor und wendet ihn an. Weist die
  * Vorbereitung von N mit `OWN_ADVANTAGE_REJECTED` ab, bereitet er O mit dessen Urhebern vor (d)). Die Urheber und
- * Regelergebnisse des gewählten Kandidaten gelten für den Kontext, die Regelergebnisse tragen `processBasis`. Wählt die
+ * Regelergebnisse gelten für den Kontext. Ausgewertete Ergebnisse tragen `processBasis`. Wählt die
  * Wahl O wegen einer hinzugekommenen Identität, legt derselbe Commit die Folgeinstanz an (f)). Fehlende Herkunft endet
- * nach g) ohne Wiederholung in `FAILED`.
+ * nach g) ohne Wiederholung in `FAILED`. Bei einem Entzug im Zweifel bleibt das offene Regelergebnis ohne
+ * Entscheidungskennung und Grundlage.
  *
  * Liest der gesperrte Stand an einem fälligen Befehl oder `EVALUATE_RULE` ein unbestimmtes Attribut, wirkt O, wenn sein
  * nächster Befehl ein Entzug ist (Nr. 4 a) (7)); sonst zählt der Versuch. Ein `EVALUATE_RULE` mit Ergebnis liest allein
@@ -560,7 +561,7 @@ class ProcessKernel(
     }
 
     private fun finishFinal(claimed: ProcessInstance, maxAttempts: Int?, ended: FinalWithoutEffect): StepOutcome = try {
-        fail(claimed, ended.event, maxAttempts, countAttempt = true, final = true, followUp = ended.followUp)
+        fail(claimed, ended.events, maxAttempts, countAttempt = true, final = true, followUp = ended.followUp)
     } catch (_: Fenced) {
         StepOutcome.DISCARDED
     }
@@ -573,15 +574,14 @@ class ProcessKernel(
      * Stand.
      */
     private fun finishStepFailure(claimed: ProcessInstance, maxAttempts: Int?, failure: RuntimeException): StepOutcome {
-        if (failure is TransactionFailed && failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN) {
+        if (failure is TransactionFailed && failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN)
             return StepOutcome.DISCARDED
-        }
         val source = StepFailure(failure)
         val event = source.rejectedLoad
             ?.let { (stand, code) -> stand.loadRejection(claimed, code, clock.now()) } ?: source.event
         val knownLimit = maxAttempts ?: MAX_ATTEMPTS.takeIf { source.ruleLoad }
         return try {
-            val outcome = fail(claimed, event, knownLimit, countAttempt = source.deferral == null, final = source.final)
+            val outcome = fail(claimed, listOfNotNull(event), knownLimit, source.deferral == null, source.final)
             if (outcome == StepOutcome.RETRY) source.deferral?.let { deferralSignals.deferred(claimed, it) }
             outcome
         } catch (_: Fenced) {
@@ -697,7 +697,7 @@ class ProcessKernel(
      * der aufeinanderfolgenden Durchläufe ohne Versuch.
      */
     private fun fail(
-        claimed: ProcessInstance, rejected: AuditEventDraft?, maxAttempts: Int?, countAttempt: Boolean,
+        claimed: ProcessInstance, events: List<AuditEventDraft>, maxAttempts: Int?, countAttempt: Boolean,
         final: Boolean = false, followUp: ProcessStandwahl.Folgegrundlage? = null,
     ): StepOutcome =
         retrying(TransactionScope.Tenant(claimed.tenantId)) { tx ->
@@ -721,7 +721,8 @@ class ProcessKernel(
             else instances.lockUnchanged(hold.tx, current)
             if (!instances.write(change)) throw Fenced()
             val child = followUp?.let { commands.insertFollowUp(checkNotNull(parent), it) }
-            rejected?.let { audit.append(tx, TransactionScope.Tenant(current.tenantId), listOf(it.withChild(child))) }
+            if (events.isNotEmpty()) audit.append(tx, TransactionScope.Tenant(current.tenantId),
+                events.map { it.withChild(child) })
             plan.outcome
         }
 
@@ -1124,10 +1125,10 @@ private fun wait(duration: Duration): ProcessAdvance {
 /** [results] enthält die Regelschritte des gewählten Wegs bis zum Befehl (SPEC-401 Nr. 3 a)). */
 internal fun commandContext(
     continuation: ContinueProcess, results: List<ProcessInstance.StepResult>, causes: CauseSet,
+    step: Step = continuation.definition.step(continuation.current.currentStep),
 ): ProcessCommandContext {
     val instance = continuation.current
     val definition = continuation.definition
-    val step = definition.step(instance.currentStep)
     return ProcessCommandContext(
         tenantId = instance.tenantId,
         process = ProcessRef(instance.packageId, instance.definitionId, instance.definitionVersion),
@@ -1191,4 +1192,5 @@ fun interface LockedObjects {
 
 /** Die Kennung entsteht allein in der Transaktion, die den Fehler abschließt und das Kind neu anlegt. */
 private fun AuditEventDraft.withChild(child: UUID?) =
-    if (child == null) this else copy(processSelection = checkNotNull(processSelection).copy(followUpInstanceId = child))
+    if (child == null || processSelection == null) this
+    else copy(processSelection = checkNotNull(processSelection).copy(followUpInstanceId = child))

@@ -55,6 +55,19 @@ class NeutralesUpgradeIntegrationTest {
     }
 
 
+    /**
+     * @spec SPEC-411 Nr. 10 e) · Tabelle für den Abschaltzustand
+     * @spec SPEC-446 Nr. 5 · Schlüssel der Installation
+     */
+    @Test
+    fun `Nachrüstung der Ablage hat die leere Zustandstabelle der Neuinstallation`() {
+        val table = "blf_installation_archive_state"
+        val url = umgebung.datenbank(UPGRADE_VORHER)
+        upgrade(url, "archive-state-upgrade")
+        assertEquals(0L, count(url, table))
+        assertEquals(katalog(umgebung.datenbank(REFERENZSCHEMA), listOf(table)), katalog(url, listOf(table)))
+    }
+
     @BeforeAll
     fun prepare(umgebung: PersistenzTestumgebung) {
         this.umgebung = umgebung

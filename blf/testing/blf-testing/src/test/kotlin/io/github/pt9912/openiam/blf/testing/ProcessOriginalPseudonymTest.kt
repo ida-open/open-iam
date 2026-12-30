@@ -65,7 +65,7 @@ internal class ProcessOriginalPseudonymTest {
 
     /**
      * Die Eingaben des Felds beziehen sich auf Versionen mit gleichem Klartext aus der Zeit vor dem Schutz.
-     * Die Position ist offen. Der Befehl für den Inhaber der Rolle wird abgewiesen.
+     * Die Position ist offen. Ein Schreibbefehl wird abgewiesen, die Zuweisung endet im Zweifel.
      *
      * @spec SPEC-401 Nr. 4 a) (5) O2
      * @spec SPEC-241 Nr. 1
@@ -73,15 +73,25 @@ internal class ProcessOriginalPseudonymTest {
     @Test
     fun `gespeicherter Klartext laesst das ueber einen Vergleich gesetzte Feld offen`() {
         val value = call("if", call("eq", secret, remote), attr("wert"), literal("andere"))
-        start(initial = OLD, steps = update("kopieren", "note", value),
-            expression = call("eq", attr("note"), literal(OLD))).apply {
+        fun openPosition(then: String) = start(initial = OLD, steps = update("kopieren", "note", value),
+            expression = call("eq", attr("note"), literal(OLD)), then = then).apply {
             assertEquals("frage", advance().step)
             assertTrue("inputs" in origin("note"))
             beforeProtection = true
             assertEquals("behalten", advance().step)
+        }
+        openPosition(update("beenden", "note", literal("fertig"))).apply {
             assertEquals("FAILED", advance().status)
             assertEquals(AuditProcessSelection.Reason.PROVENANCE_MISSING to null, selections().last())
             assertEquals(0, ended)
+        }
+        openPosition(end).apply {
+            assertEquals(State("beenden", "RUNNING", 0), advance())
+            assertEquals(0, ended)
+            assertEquals("COMPLETED", advance().status)
+            assertEquals(1, ended)
+            val chosen = AuditProcessSelection.Reason.REVOKED_IN_DOUBT to ProcessDecisionBasis.Candidate.O
+            assertEquals(listOf(chosen, chosen), selections().takeLast(2))
         }
     }
 

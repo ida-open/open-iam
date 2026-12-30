@@ -13,11 +13,14 @@ internal object Formtabellennachweis {
     val zuordnung = Modulnachweis.zuordnung(
         typen + listOf("blf-process", "blf-engine").map { CurrentModuleLayout(it, it, emptyList()) })
 
-    /** Eine Kopie des Fixtures mit dem Modulverzeichnis und dem Nachweis seiner Tabellen. */
+    /** Eine Kopie des Fixtures mit den Tabellen des Engine-Moduls und dem Nachweis der Modultabellen. */
     fun vorher(umgebung: PersistenzTestumgebung): String =
         umgebung.datenbank(PersistenzTestumgebung.FORMTABELLEN_VORHER).also { url ->
+            val tabellen = zuordnung.manifest.lineSequence()
+                .filter { it.startsWith("table blf-engine resource ") }
+                .map { it.substringAfterLast(' ') }.toSet()
             umgebung.sql(url, PersistenzTestumgebung.ddl(PersistenzTestumgebung.REFERENZSCHEMA).split(';')
-                .filter { it.trimStart().startsWith("CREATE TABLE \"blf_installation_module") && "module_origin" !in it }
+                .filter { ddl -> tabellen.any { ddl.trimStart().startsWith("CREATE TABLE \"$it\" (") } }
                 .joinToString(";"))
             val unterlage = Modulnachweis.ohne(zuordnung, *DdlFixtureQuellen.FORMTABELLEN.values.toTypedArray()).manifest
             DriverManager.getConnection(url).use {

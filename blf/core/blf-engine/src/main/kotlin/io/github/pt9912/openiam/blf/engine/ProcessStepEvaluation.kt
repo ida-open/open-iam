@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObservedCandidateStepInputs
 import io.github.pt9912.openiam.blf.api.ObservedProcessCandidateEvaluation
+import io.github.pt9912.openiam.blf.api.OpenConditionReads
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCauseEvaluation
 import io.github.pt9912.openiam.blf.api.Pseudonymization
@@ -185,7 +186,14 @@ class ProcessStepEvaluation(
         correlationId: String,
     ): CandidateStepInputsWithCauses {
         val reads = StandReads()
-        val observed = observed(tx, tenantId, step, subject, results, reads)
+        val observed = try {
+            observed(tx, tenantId, step, subject, results, reads)
+        } catch (failure: RuntimeException) {
+            if (failure is OpenConditionReads && reads.condition) {
+                failure.record(reads.causes(tx, tenantId, candidateReads.of(tx).standCauses))
+            }
+            throw failure
+        }
         return CandidateStepInputsWithCauses(
             null, observed, reads.causes(tx, tenantId, candidateReads.of(tx).standCauses), reads.nodes,
         )
@@ -326,6 +334,7 @@ class ProcessStepEvaluation(
             val result = Evaluator.evaluateCandidate(
                 expr, candidate, uuidAttributes, budget, bound.decimalChoices, observe = observations != null,
                 related = related, stands = read, equality = equality, results = references,
+                rule = field == null && reads != null,
             )
             observations?.record(field, result.observedPositions)
             if (field != null) reads?.nodes?.put(field, expr.attributeNodes().map { it.reads(candidate, related) })
@@ -416,6 +425,7 @@ class ProcessStepEvaluation(
     private class StandReads {
         var subject: ObjectInstance? = null
         private var rule: Set<StandKey>? = null
+        val condition: Boolean get() = rule != null
         private class Field(val stands: Set<StandKey>, val results: Evaluator.ResultReads)
         private val fields = linkedMapOf<String, Field>()
         val nodes = linkedMapOf<String, List<CandidateNodeReads>>()

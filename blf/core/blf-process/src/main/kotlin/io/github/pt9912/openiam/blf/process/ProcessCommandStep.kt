@@ -33,13 +33,16 @@ import java.util.UUID
 
 /**
  * Endgültiges `EVALUATION_ERROR` ohne Wirkung bei fehlender Herkunft (SPEC-401 Nr. 4 g)); [reason] ohne Werte.
- * [event] ist das Ereignis `PROCESS_STEP_SELECTION` mit `REJECTED` für den Commit von `FAILED` (SPEC-123).
+ * [events] enthält die mitgegebene Abweisung und das Auswahlereignis für den Commit von `FAILED` (SPEC-123).
  */
 internal class FinalWithoutEffect(
     val reason: String,
-    val event: AuditEventDraft? = null,
+    event: AuditEventDraft,
     val followUp: ProcessStandwahl.Folgegrundlage? = null,
-) : RuntimeException(reason)
+    rejection: AuditEventDraft? = null,
+) : RuntimeException(reason) {
+    val events = listOfNotNull(rejection, event)
+}
 
 /** Der Befehl verlangt einen anderen Modus des Rechtezählers als den gehaltenen. */
 internal class ChangeRightsMode(val mode: CounterMode) : RuntimeException()
@@ -67,8 +70,9 @@ internal fun interface InstanceInsert {
  * [FinalWithoutEffect].
  *
  * Führt der gewählte Kandidat, auch O nach dem Rückgriff, einen anderen Weg als den gelaufenen, wechselt der Schritt
- * den Weg ohne Vorbereitung, Befehl und Command-Eintrag ([Wegwechsel], e)); die Instanz setzt am Ziel des ersten
- * abweichenden `BRANCH` fort.
+ * den Weg ohne Befehl und Command-Eintrag ([Wegwechsel], e)). Die Instanz setzt am Ziel des ersten
+ * abweichenden `BRANCH` fort. Beim Entzug im Zweifel prüft die Vorbereitung auch vor dem Wegwechsel,
+ * ob die Zuweisung oder Relation besteht. Erst der fällige Schritt wendet den Entzug an.
  *
  * Wirkt N wegen einer Fremdänderung, O nach dem Rückgriff, wegen einer hinzugekommenen Identität oder wegen der
  * Rückwechselgrenze, oder wechselt der Weg, schreibt derselbe Commit genau ein `PROCESS_STEP_SELECTION` mit `EXECUTED`
@@ -176,31 +180,36 @@ internal class ProcessCommandStep(
         val current = continuation.current
         val definition = continuation.definition
         val step = definition.step(current.currentStep) as Step.ApplyCommand
-        val wahl = proven(current, step) {
+        val initial = proven(current, step) {
             chooser.choose(tx, current, definition, step, continuation.loaded.conditions)
         }
-        lockInstance(tx, current, wahl.folge)
-        var chosen = wahl.gewaehlt
-        var reason = wahl.reason()
-        if (chosen.path != wahl.gelaufen.path) {
-            return pathChange(continuation, wahl, chosen, reason, held)
+        lockInstance(tx, current, initial.folge ?: initial.onRejection)
+        var wahl = initial
+        var chosen = initial.gewaehlt
+        var reason = initial.reason()
+        if (!initial.onlyRevocations && chosen.path != initial.gelaufen.path) {
+            return pathChange(continuation, initial, chosen, reason, held)
         }
-        val prepared = try {
-            stepSource { prepare(continuation, step, chosen, held, handler) }
-        } catch (source: StepSourceFailure) {
-            val rejected = source.failure as? CommandRejected
-            val fallback = chosen.kind == ProcessDecisionBasis.Candidate.N &&
-                rejected?.reasonCode == ErrorCode.OWN_ADVANTAGE_REJECTED.name
-            if (wahl.open && rejected != null) {
-                throw provenanceMissing(current, step, wahl.lockedVersion, wahl.onRejection)
-            }
-            if (!fallback) throw source
-            chosen = wahl.o
+        var attempted = initialAttempt(continuation, step, initial, held, handler)
+        if (attempted == null && !initial.open) {
+            chosen = initial.o
             reason = AuditProcessSelection.Reason.OWN_ADVANTAGE_FALLBACK
-            if (chosen.path != wahl.gelaufen.path) {
+            if (chosen.path != initial.gelaufen.path) {
+                return pathChange(continuation, initial, chosen, reason, held)
+            }
+            attempted = stepSource { prepare(continuation, step, chosen, held, handler) }
+        }
+        val prepared = attempted ?: run {
+            val revocation = proven(current, step) { revoke(continuation, initial) }
+            chosen = revocation.first
+            wahl = ProcessStandwahl.Wahl(chosen, chosen, ProcessStandwahl.Grund.REVOKED_IN_DOUBT,
+                initial.gelaufen, initial.eventVersion, initial.lockedVersion, initial.onRejection)
+            reason = wahl.reason()
+            if (chosen.path != initial.gelaufen.path) {
                 return pathChange(continuation, wahl, chosen, reason, held)
             }
-            stepSource { prepare(continuation, step, chosen, held, handler) }
+            checkMode(tx, current, step, checkNotNull(chosen.values), held)
+            revocation.second
         }
         checkEnding(step, prepared.outcome == CommandResult.Outcome.APPLIED, held)
         val recording = stepSource { wahl.recording?.prepare(chosen, key.commandId) }
@@ -218,6 +227,53 @@ internal class ProcessCommandStep(
         val followUp = wahl.folge?.let { insertFollowUp(continuation, it) }
         reason?.let { select(tx, current, step, wahl, chosen, it, followUp = followUp) }
         return Gewaehlt(current.resultsWith(wahl.based(chosen)), recorded = recording?.committed(result).orEmpty())
+    }
+
+    /** Fehlende Vorbereitung führt zum Rückgriff auf O. Auf offenem Weg steht der Zählermodus erst nach Erfolg fest. */
+    private fun initialAttempt(
+        continuation: ContinueProcess, step: Step.ApplyCommand, initial: ProcessStandwahl.Wahl,
+        held: CounterMode, handler: ProcessCandidateCommandHandler,
+    ): PreparedProcessCommand? {
+        if (initial.onlyRevocations) return null
+        val chosen = initial.gewaehlt
+        val attempted = try {
+            stepSource { prepare(continuation, step, chosen, if (initial.open) null else held, handler) }
+        } catch (source: StepSourceFailure) {
+            val rejected = source.failure as? CommandRejected ?: throw source
+            if (StepFailure(source).deferral != null) throw source
+            if (initial.open || chosen.kind == ProcessDecisionBasis.Candidate.N &&
+                rejected.reasonCode == ErrorCode.OWN_ADVANTAGE_REJECTED.name
+            ) return null
+            throw source
+        }
+        if (initial.open) checkMode(continuation.tx, continuation.current, step, checkNotNull(chosen.values), held)
+        return attempted
+    }
+
+    /** Erster vorbereiteter Entzug mit bestehendem Ziel. Eine Abweisung beendet die Suche (SPEC-401 Nr. 4 a) (5)). */
+    private fun revoke(
+        continuation: ContinueProcess, initial: ProcessStandwahl.Wahl,
+    ): Pair<CheckedProcessCandidate, PreparedProcessCommand> {
+        val current = continuation.current
+        val definition = continuation.definition
+        val due = definition.step(current.currentStep)
+        for (candidate in initial.revocations) {
+            val step = definition.step(candidate.path.last()) as Step.ApplyCommand
+            val handler = handlers[step.commandType] as? ProcessCandidateCommandHandler
+                ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "${step.commandType}: kein Handler gebunden")
+            val command = try {
+                prepare(continuation, step, candidate, null, handler)
+            } catch (rejection: CommandRejected) {
+                if (StepFailure(StepSourceFailure(rejection)).deferral != null) throw rejection
+                throw provenanceMissing(current, due, initial.lockedVersion, initial.onRejection, rejection.event)
+            }
+            if (command.outcome == CommandResult.Outcome.NO_EFFECT) continue
+            if (initial.affected && initial.onRejection == null) {
+                throw provenanceMissing(current, due, initial.lockedVersion)
+            }
+            return candidate to command
+        }
+        throw provenanceMissing(current, due, initial.lockedVersion, initial.onRejection)
     }
 
     /**
@@ -271,7 +327,7 @@ internal class ProcessCommandStep(
     }
 
     /**
-     * Wegwechsel nach SPEC-401 Nr. 4 e) ohne Befehl, ohne Vorbereitung und ohne Command-Eintrag: Derselbe Commit legt
+     * Wegwechsel nach SPEC-401 Nr. 4 e) ohne Befehl und ohne Command-Eintrag: Derselbe Commit legt
      * bei der Wahl von O wegen einer hinzugekommenen Identität die Folgeinstanz an (f)) und schreibt
      * `PROCESS_STEP_SELECTION` mit dem Grund der Wahl, bei gleichem Weg und gleichen Feldern beider Kandidaten mit
      * `BRANCH_CHANGE`, und dem Branch. Ein `END_ASSIGNMENT` beendet dabei nichts und hält den Rechtezähler geteilt.
@@ -316,15 +372,15 @@ internal class ProcessCommandStep(
         continuation: ContinueProcess,
         step: Step.ApplyCommand,
         chosen: CheckedProcessCandidate,
-        held: CounterMode,
+        held: CounterMode?,
         handler: ProcessCandidateCommandHandler,
     ): PreparedProcessCommand {
         val tx = continuation.tx
         val current = continuation.current
         chosen.requireBinding(tx, current, step.stepId)
         val values = checkNotNull(chosen.values)
-        checkMode(tx, current, step, values, held)
-        val context = commandContext(continuation, chosen.results, chosen.causes)
+        if (held != null) checkMode(tx, current, step, values, held)
+        val context = commandContext(continuation, chosen.results, chosen.causes, step)
         return handler.prepare(tx, context, values, chosen.fieldProvenance)
     }
 
@@ -334,6 +390,7 @@ internal class ProcessCommandStep(
      */
     private fun provenanceMissing(
         current: ProcessInstance, step: Step, lockedVersion: Long?, followUp: ProcessStandwahl.Folgegrundlage? = null,
+        rejection: AuditEventDraft? = null,
     ) =
         FinalWithoutEffect(
             "PROVENANCE_MISSING",
@@ -345,7 +402,7 @@ internal class ProcessCommandStep(
                 ),
                 ErrorCode.EVALUATION_ERROR.name,
             ),
-            followUp,
+            followUp, rejection,
         )
 
     /** `PROCESS_STEP_SELECTION` der Instanz (SPEC-123); mit [reasonCode] `REJECTED`, sonst `EXECUTED`. */
@@ -397,7 +454,9 @@ private fun ProcessStandwahl.Wahl.reason() = grund?.let { AuditProcessSelection.
 
 /** Die Regelresultate von [chosen] mit ihrer Entscheidungsgrundlage. */
 private fun ProcessStandwahl.Wahl.based(chosen: CheckedProcessCandidate) =
-    chosen.results.map { it.copy(processBasis = chosen.basis(it.stepId, lockedVersion)) }
+    chosen.results.map {
+        if (it.decisionId == null) it else it.copy(processBasis = chosen.basis(it.stepId, lockedVersion))
+    }
 
 /** Die Resultate der Instanz, je Schritt ersetzt durch das aus [chosen]. */
 private fun ProcessInstance.resultsWith(chosen: List<ProcessInstance.StepResult>) =

@@ -1,0 +1,18 @@
+name: "open-iam"
+schema_format: "1.0"
+tables:
+  blf_installation_archive_state:
+    columns:
+      disabled_at: { required: true, timezone: true, type: datetime }
+      justification: { required: true, type: text }
+      state_key: { required: true, type: text }
+    primary_key: [state_key]
+  blf_installation_module:
+    columns:
+      module_name: { required: true, type: text }
+    primary_key: [module_name]
+  blf_installation_module_lock:
+    columns:
+      lock_key: { required: true, type: text }
+    primary_key: [lock_key]
+version: "1.0.0"

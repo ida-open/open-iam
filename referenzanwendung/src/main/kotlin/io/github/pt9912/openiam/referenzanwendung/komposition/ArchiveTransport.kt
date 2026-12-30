@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.Registration
 import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.engine.DeletionArchiveDelivery
@@ -15,6 +16,18 @@ import io.github.pt9912.openiam.iam.identity.MarkArchiveDelivery
 import java.time.Duration
 import java.time.Instant
 import kotlin.random.Random
+
+/** Liest die vollständigen Rückstände einschließlich gelöschter Mandanten auch ohne angebundene Ablage. */
+internal fun pendingArchiveCount(
+    work: UnitOfWork,
+    tenants: TenantRegistry,
+    deletions: (Transaction, TenantId) -> Long,
+    marks: (Transaction, TenantId) -> Long,
+): Long = work.execute(TransactionScope.Installation) { tx ->
+    tenants.list(tx, null).fold(0L) { total, tenant ->
+        Math.addExact(total, Math.addExact(deletions(tx, tenant.tenantId), marks(tx, tenant.tenantId)))
+    }
+}
 
 /**
  * Der Start liest den vollständigen Rückstand; der lokale Worker liefert nach READY unabhängig vom Anlass. Zwischen
@@ -38,11 +51,7 @@ internal class ArchiveTransport(
     private var stopped = false
 
     /** Zählt im gemeinsamen Lesestand auch ausstehende Löschprotokolleinträge beendeter Mandanten. */
-    fun pendingCount(): Long = work.execute(TransactionScope.Installation) { tx ->
-        tenants.list(tx, null).fold(0L) { total, tenant ->
-            Math.addExact(total, Math.addExact(deletion.count(tx, tenant.tenantId), marks.count(tx, tenant.tenantId)))
-        }
-    }
+    fun pendingCount(): Long = pendingArchiveCount(work, tenants, deletion::count, marks::count)
 
     /** Der Abruf liest die ältesten Einträge unabhängig vom Zustand des Transportworkers. */
     fun pendingAges(): List<Sample> = work.execute(TransactionScope.Installation) { tx ->

@@ -19,6 +19,9 @@ Zur Sollform gehören der Paketleser für `REQUEST_ACTION`, die Kontextbildung a
 Aufruf von `insertInstance` durch den an den Befehlsschritt gebundenen Zugang `ProcessKernel$commands$3`.
 · seit slice-303
 
+Zur Sollform gehören auch die Vorbereitung möglicher Entzüge auf dem Ereignisstand und der Fehlerabschluss
+mit der Abweisung des Handlers.
+
 Die eingecheckten Sollformen halten die autoritativen Java-Methoden, die gebauten Übergabeklassen und ihre
 konkreten Wirkungskanten. Der Vergleich hält die vollständige Menge einschließlich zusätzliche, fehlende und
 abweichende Formen. Die Ortsregeln zählen die ausdrücklich zugelassenen Fabrik- und Wirkungskanten, halten externe
@@ -33,7 +36,8 @@ bindet dieselbe gemeinsame Standursacheninstanz an die Zuweisungsschranke, den K
 Quelltyps an den Identitätswächter und den Objektspeicher an den Teilnehmer für Zugriffe.
 Die Auswahl hält auch `WorkAndRestoreSettings.validate` mit der Prüfung der Worker- und Restore-Einstellungen,
 die der Konstruktor der Basiskomposition nach `requirePseudonymizationStart` und vor dem Aufbau des
-Verbindungsvorrats aufruft.
+Verbindungsvorrats aufruft. Die Deskriptoren beider Konstruktorformen führen die Schlüsselkonfiguration der
+Ablage und das Richtlinienobjekt.
 Die Sollform hält die Übergabe der möglichen Felder und offenen Positionen an die Eintragsbildung und die
 Anlage der Folgeinstanz im Fehlerabschluss fest.
 

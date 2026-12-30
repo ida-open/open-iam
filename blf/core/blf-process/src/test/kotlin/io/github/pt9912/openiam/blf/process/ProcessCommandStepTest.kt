@@ -252,7 +252,7 @@ class ProcessCommandStepTest {
         val ended = assertThrows<FinalWithoutEffect> { commands().run(definition(OBJECT_CHANGED), unversioned) }
 
         assertEquals("PROVENANCE_MISSING", ended.reason)
-        val event = checkNotNull(ended.event)
+        val event = ended.events.single()
         assertEquals(listOf("PROCESS_STEP_SELECTION", "REJECTED", "EVALUATION_ERROR"),
             listOf(event.action, event.outcome, event.reasonCode))
         assertEquals(AuditProcessSelection("apply", AuditProcessSelection.Reason.PROVENANCE_MISSING),
