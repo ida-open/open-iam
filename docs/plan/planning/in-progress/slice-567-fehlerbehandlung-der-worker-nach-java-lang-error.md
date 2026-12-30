@@ -171,8 +171,11 @@ Worker neu und ändert weder den Arbeitsport noch `WorkResult` oder `FrameworkLo
 | `RecalculationRunner.kt` · `claimDue`, `recoverExhausted` | update | Kennzeichnung; Grenze der Gruppe; Platz für die Einheit mit abgelaufener Lease; Beenden in zweiter Transaktion |
 | `ProcessWorker.kt`, `WorkThreads.kt`, `WorkRounds.kt` | update | Behandlung und neuer Faden, die Fäden führt `WorkThreads`; angehaltene Arbeit fällt aus dem Takt |
 | `ProcessKernel.kt` · `claimGroup`, `finishExpiredLease`; `ProcessClaimPlanner.kt` · `verifyExpiredLease` | update | dasselbe; `claimGroup` ordnet heute nach Kennung, die Grenze folgt der Fälligkeit der gelesenen Seite; `more` auch bei Einheiten hinter der Grenze |
-| `PseudonymizationRunWorker.kt`, `PseudonymKeyWork.kt`, `IssuerRejectionWorker.kt` | update | Kennzeichnung am Lauf mit Lease und am Abgleich auseinanderhalten, Fehlerbehandlung beider Worker. Die lokale Sammlung des ersten Fehlers in `allTenants` mit A abgleichen. |
-| `PseudonymizationRunWorkerTest.kt`, `PurgeGroupsTest.kt`, `PseudonymKeyWorkTest.kt`, `IssuerRejectionWorkerTest.kt`, `ProcessWorkerThreadsTest.kt` | prüfen und ergänzen | B17 und B18 aus 739, W1 bis W3, W6, W7, W9, W11 bis W13 je betroffener Arbeit |
+| `StepDeferralSignals.kt` in `blf-process` | update | Bei der Meldung nach dem Commit die Ausnahme des Adapters je Aufruf verwerfen und den `Error` unverändert weitergeben. |
+| `ProcessUnavailableStandTest.kt` in `blf-testing` | ergänzen | W13e bis W13g bei Wiederholung ohne Übernahme, auch mit abgelaufener Lease oder gehaltener Lease einer anderen Instanz derselben Gruppe. |
+| `ProcessStepDeferralErrorTest.kt` in `blf-testing` | neu | W13e nach Rückgabe des Versuchs mit der vorhandenen `ProcessDeferralWorld`, auch am Worker. |
+| `PseudonymizationRunWorker.kt`, `PseudonymKeyWork.kt`, `IssuerRejectionWorker.kt` | update | Kennzeichnung am Lauf mit Lease und am Abgleich auseinanderhalten, Fehlerbehandlung beider Worker. Bei `ALL_TENANTS` überlässt `PseudonymKeyWork` die Fehlerfolge `TenantRun` aus A (W13d). |
+| `PseudonymizationRunWorkerTest.kt`, `PurgeGroupsTest.kt`, `PseudonymKeyWorkTest.kt`, `IssuerRejectionWorkerTest.kt`, `ProcessWorkerThreadsTest.kt` | prüfen und ergänzen | B17 bis B19 aus 739, W1 bis W3, W6, W7, W9, W11 bis W13 je betroffener Arbeit |
 | `ProvisioningWorker.kt`, `OrderProcessor.kt` | update | Behandlung in `runOnce`; Kennzeichnung |
 | `Basiskomposition.kt`, `BlfModelComposition.kt` | ändern | Jede Worker-Fabrik bindet den Rückruf hinter einer austauschbaren Stelle, den Beobachtungsadapter und die Sperre des Replikats. Das umfasst auch `BlfModelComposition.worker()`. |
 | Tests: `RecalculationWorkerTest.kt`, `ProcessWorkerTest.kt`, `BasiskompositionTest.kt`, `BlfModelCompositionTest.kt`, neue Klassen in `blf-model`, `blf-security` und `open-iam-provisioning` | neu / update | Zellen |
@@ -219,17 +222,74 @@ Für den Worker ohne eigenen Faden gilt W8.
 | W12 | Momentwert vor und nach dem Anhalten, zwei angehaltene Arbeiten, nach `close`, ohne Adapter | vorher kein Wert, danach je Arbeit 1 mit `work`; `iam.work.halted` für `PROVISIONING_ORDER`; nach `close` abgemeldet; ohne Adapter ohne Wirkung | Unit | Zähler statt Momentwert; Name des Kerns für die IAM-Arbeit; nicht abgemeldet |
 | W12a | Je Komposition eine Arbeit ohne Zählung anhalten, in der Basiskomposition auch die IAM-Arbeit vor Übernahme. Ein zweiter Worker existiert bereits, ein weiterer entsteht nach Abmeldung des ersten. Getrenntes Replikat und Neustart als Gegenläufe. | Nach dem Stopp kein neuer Aufruf der Arbeit durch beide Worker desselben Replikats, auch nach Abmeldung des Momentwerts. Laufende Aufrufe dürfen enden. Übrige Arbeiten laufen weiter. Das andere und das neu gestartete Replikat nehmen die Arbeit an. | Unit | Sperre je Worker führen, mit der Messung aufheben, beim Erzeugen zurücksetzen oder über Replikate teilen |
 | W13 | drei Mandanten, `LinkageError` in A; dazu in B eine Ausnahme; dazu in C ein zweiter `Error`; Gegenlauf `OutOfMemoryError` in A; je Arbeit mit `TenantRun` einmal | C läuft, der Aufruf endet mit dem `Error` aus A; allein B zählt einmal, für `PROVISIONING_ORDER` in `iam.work.tenant.failed`, für Kernarbeiten in `blf.work.tenant.failed`, jeweils ohne Eintrag im anderen Zähler. Im Gegenlauf beginnen B und C nicht | Unit | Abbruch bei A, `PERSISTENCE_UNAVAILABLE` statt `Error`, `VirtualMachineError` läuft weiter, IAM- und Kernzähler vertauschen oder beide erhöhen |
+| W13d | `PSEUDONYMIZATION_RUN`, `ALL_TENANTS`, fälliger Abgleich und fällige Gruppe je Mandant. A wirft in `removeForms` mit Lease, B in `keys` vor der Übernahme. Ebenso mit vertauschten Fehlerorten. Zwei verschiedene `LinkageError`, B setzt unmittelbar vor dem Wurf das Unterbrechungszeichen. Gegenlauf ohne Zeichen. | Mit Zeichen sofort derselbe Fehler aus B, Zeichen gesetzt, C beginnt keinen Abgleich. Ohne Zeichen läuft C samt Gruppe, danach derselbe Fehler aus A. Im Gegenlauf am Worker gilt W3 in beiden Reihenfolgen. | Unit | B in ein leeres Ergebnis umwandeln und A werfen, Zeichen löschen, C trotz Abbruch beginnen, ohne Abbruch den letzten Fehler werfen oder allein den Fehler mit Lease werten |
+| W13e | `PROCESS_STEP`, Meldung der gebuchten Wiederholung. Je `count` und `log` einzeln mit `IllegalStateException` und mit `LinkageError`, bei `TENANT` und `advance`. Gegenlauf mit `OutOfMemoryError`. | Bei Ausnahme beide Signale je einmal versucht, `processed` 1 bzw. `WAIT` mit dem gebuchten Backoff. Jeder `Error` erreicht den Aufrufer sofort als dasselbe Objekt. Nach dem Wurf kein weiteres Signal dieser Meldung. Die Buchung bleibt in allen Fällen erhalten. | Unit | Je Signal auch den `Error` verschlucken, den `Error` ersetzen, die Ausnahme durchlassen, beide Aufrufe zusammen abfangen, nach dem `Error` weiter melden, die Buchung zurücknehmen oder in `finishStepFailure` die im übergebenen Objekt noch sichtbare, bereits beendete Lease als gehalten werten |
+| W13f | `PROCESS_STEP`, `ALL_TENANTS`. A meldet die Wiederholung, B hat einen fälligen Entzug. Der Adapter wirft in A je bei `count` und `log` einen `LinkageError`, im Gegenlauf einen `OutOfMemoryError`. Dazu der gewöhnliche Meldefehler zusammen mit einem anderen `LinkageError` am Schritt mit gehaltener Lease in einem weiteren Mandanten, in beiden Reihenfolgen. | B wirkt beim gewöhnlichen Fehler genau einmal, danach erreicht der erste `Error` unverändert den Aufrufer. W3 gilt auch im gemischten Fall. Beim VM-Fehler beginnt B nicht, sofort derselbe Fehler, am Worker W1. | Unit | Meldung außerhalb des Mandanten behandeln, VM-Fehler sammeln, allein den ersten oder letzten Fehler für W3 werten |
+| W13g | `PROCESS_STEP`, `ALL_TENANTS`, Meldung in `claimDue`. In A trägt a) die nicht ladbare Instanz eine abgelaufene Lease oder b) allein eine andere Instanz derselben Gruppe eine gültige Lease. Je ein `LinkageError` bei `count` bzw. `log`. | Aufschub in A bleibt gebucht. Der Entzug in B wirkt einmal, danach derselbe Fehler. In beiden Fällen hält der Worker `PROCESS_STEP` an (W3), `blf.work.halted` ist dafür 1 (W12). | Unit | In `claimDue` a) jedes gesetzte `leaseUntil` der aufgeschobenen Instanz als gehalten werten oder b) die Lease einer anderen übernommenen Instanz der Gruppe zurechnen |
 | W14 | Grenze der Gruppe: gewöhnliche Einheiten vor, zwischen und hinter einer mit abgelaufener Lease und einer mit letztem Versuch; `maxAttempts` 1; daneben eine unverändert gelassene | die Gruppe endet davor, `more` ist wahr, die einzelne läuft allein, in der Folge der Fälligkeit; die unverändert gelassene hält nichts auf | Unit | Einheit übersprungen statt Grenze; `more` falsch; Reihenfolge nach Kennung |
 | W15 | geordnetes Abschalten, `PROCESS_STEP`, zwei Fäden: A, B und C sind in dieser Folge fällig, C trägt einen Entzug und steht vor dem letzten Versuch; ebenso mit C bei `maxAttempts` 1. A läuft über die Frist, B wartet hinter A; den zweiten Faden hält eine Instanz eines anderen Mandanten an. Danach arbeitet ein neuer Kern nach Ablauf der Leases weiter | beim Abschalten ist C nicht übernommen, `stepAttempts` von C ist vor seinem Lauf unverändert, sein Entzug wirkt; A und B haben je einen Versuch verloren und laufen je allein | Unit | Grenze vor dem letzten Versuch entfällt: C endet beim Abschalten `FAILED` |
+
+**W13d bis W13g konkretisieren W13 in B.** Jede Variante erhält einen frischen Bestand und eigene Fehlerobjekte.
+Die Reihenfolge folgt den Mandantenkennungen. Zähler und Log für gescheiterte Mandanten bleiben in diesen Fällen
+leer. Die Fälle prüfen am Port die Fehleridentität und beim Abbruch das Zeichen.
+W1 und W3 prüfen die Folgen gesondert am Worker.
+
+- **W13d** in `PurgeGroupsTest` legt aktive Mandanten samt `PURGE_KEY_FORMS` ohne vorgezogenen Abgleich an.
+  Aufrufe des Providers und der Gruppe getrennt erfassen. Beim Fehler in `keys` bleibt der Lauf unverändert
+  fällig. Beim Fehler in `removeForms` bleibt die Lease belegt, die Gruppe wirkt nicht. Beim Abbruch bleibt
+  auch C unverändert. Das Zeichen vor dem Aufräumen prüfen und in `finally` löschen. B17 und B18 aus 739
+  bleiben erhalten, ebenso B19 mit `InterruptedException` beim Lesen der Schlüssel.
+  Dort bleibt es beim Ergebnis `WorkResult(1, true)` und gesetztem Zeichen vor der Gruppe.
+- **W13e** prüft `claimDue` und `advance` sowie `finishStepFailure` über beide Aufrufe.
+  In `ProcessUnavailableStandTest` fehlt die Deklaration wie in M14 aus 775. In
+  `ProcessStepDeferralErrorTest` scheitert die Anwendung des Befehls wie in D8 aus 633
+  mit `PSEUDONYMIZATION_UNAVAILABLE`. Der Adapter wirft gezielt beim Zähler
+  `blf.process.step.deferred` bzw. beim zugehörigen Logeintrag. In beiden Aufbauten die erste Buchung
+  ohne Jitter prüfen. Der Schritt wartet, `stepAttempts` ist wie vor dem Durchlauf, `stepDeferrals` ist 1
+  und `nextRunAt` liegt zwei Sekunden nach der festen Uhrzeit. Vor der Übernahme bleibt die Lease
+  unverändert, nach Rückgabe des Versuchs ist sie frei. Der Entzug hat keine Wirkung. Ein erneutes
+  `advance` vor Fälligkeit liefert `WAIT` ohne neue Buchung oder Meldung. Die Wiederholung durch eine
+  Engine nach `SPEC-454` Nr. 5 bleibt Sache des Adapters. Die direkte Weitergabe bei `advance` folgt
+  aus der gemeinsamen Schrittausführung nach Nr. 7 und der Unterscheidung zwischen Ausnahme und
+  `Error` in `SPEC-382` Nr. 1 b).
+- **W13f** nutzt den Aufbau mit fehlender Deklaration und einen ladbaren Entzug wie in M1 aus 775.
+  Die Meldung gehört zur Arbeit im Mandanten und folgt dem Commit. Die Buchung aus W13e bleibt erhalten.
+  Der Fehler trifft weder eine gehaltene zählende Lease noch die Prüfung nach `SPEC-486` Nr. 5 f).
+  Für beide Buchungswege den `ProcessWorker` mit `ALL_TENANTS` prüfen. Beim gewöhnlichen Fehler hält
+  er `PROCESS_STEP` an, die übrigen Arbeiten laufen weiter (W3). Beim VM-Fehler endet er nach W1.
+  Für `advance` entfällt der Workerweg.
+  M18 an `TenantRun` betrifft die Meldung über einen gescheiterten Mandanten außerhalb seiner Arbeit.
+  W7 und W11 betreffen die eigene Logzeile des Workers.
+- **W13g** läuft pro Variante einmal direkt am Port und einmal über den `ProcessWorker`.
+  Einziger Fehler ist der Wurf bei der Aufschubmeldung von A. B hat wie in W13f einen fälligen Entzug.
+  In A bleiben bei der nicht ladbaren Instanz alle Felder bis auf `stepDeferrals` und `nextRunAt`
+  unverändert. Den Aufschub wie in W13e mit fester Uhr prüfen. Der Worker ruft `PROCESS_STEP` auch
+  nach seiner Wartezeit kein zweites Mal auf. Die übrigen Arbeiten laufen weiter.
+  - a) Wie in M5 aus 775 übernimmt der vollständige Kern die Instanz mit `claim` einmal. Die Uhr
+    um `STEP_TIMEOUT` bis zum Ablauf der Lease vorstellen. Vor dem Aufruf ohne Deklaration prüfen,
+    dass `leaseUntil` gesetzt und abgelaufen ist. Diese Lease, ihre Version und der bereits gebuchte
+    Versuch bleiben erhalten. Keine weitere Instanz in A trägt eine Lease.
+  - b) Wie in M2 aus 775 liegt neben der neuen Instanz ohne Deklaration ein später fälliger, ladbarer
+    Entzug eines zweiten Pakets in A. Beide sind jetzt fällig und passen in die Gruppe. Es ist der
+    erste von mehreren erlaubten Versuchen des Entzugs. Die Gruppe schreibt den Aufschub und die
+    Übernahme des Entzugs zusammen fest. Beide Zeilen vor und nach dem Aufruf vergleichen. Der Entzug
+    in A behält die gültige Lease und den ersten Versuch, ohne zu wirken. Die aufgeschobene Instanz
+    bleibt ohne Lease.
+
+**Gelesen wurden** für diese Fälle auch `SPEC-236` Nr. 4, `SPEC-124`, `SPEC-166`, `SPEC-684`,
+`SPEC-454` Nr. 3 b) und c) und Nr. 5 sowie `SPEC-455` Nr. 2 b) und Nr. 4.
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
 | `SPEC-486` Nr. 5, Einleitung: `Error` unverändert, Transaktion ohne Wirkung, Lease bleibt | W2 |
-| `SPEC-486` Nr. 1 b) und c), `SPEC-1011` | W13a bis W13c in A, W13 je Arbeit in B |
+| `SPEC-486` Nr. 1 b) und c), `SPEC-1011` | W13a bis W13c in A, W13 je Arbeit in B einschließlich W13d bis W13g an `runDue` |
+| `SPEC-124`, `SPEC-684`, `SPEC-455` Nr. 2 b) und Nr. 4, `SPEC-454` Nr. 3 b) und c) und Nr. 7 | W13e bis W13g für die Wiederholung ohne Versuch, D8 aus 633 und M14 aus 775 für die Signale |
+| `SPEC-486` Nr. 5 a) bis c) bei der Meldung nach Commit über `runDue` | W1 und W3 mit W13e und W13f |
+| `SPEC-486` Nr. 5 b) und c), `SPEC-992` bei der Meldung in `claimDue` | W13g mit W3 und W12 für die abgelaufene eigene Lease und die gehaltene Lease einer anderen Instanz |
 | `SPEC-531` Nr. 1, `SPEC-1012` | W13 an `OrderProcessor` für `PROVISIONING_ORDER` |
-| `SPEC-241` Nr. 2 a) und `SPEC-486` Nr. 5 b) und c) | W2 und W3 einschließlich der Unterscheidung Lauf und Abgleich, B17 und B18 aus 739 mit W13 |
+| `SPEC-241` Nr. 2 a) und `SPEC-486` Nr. 5 b) und c) | W2 und W3 einschließlich der Unterscheidung Lauf und Abgleich, B17 bis B19 aus 739 mit W13 und W13d |
 | Nr. 5, Kennzeichnung; ohne sie gilt c) | W2, W3 |
 | `SPEC-486` Nr. 5 a), `SPEC-283` Nr. 7, Fäden, keine Einheit mehr, Zeile, Rückruf, `halt(1)`, ohne Rückruf | W1, W6, W7 sowie W10 an beiden Kompositionen |
 | Nr. 5 b): Zeile, Wartezeit, neuer Faden, Ende über die Zählung; Worker ohne eigenen Faden | W2, W9, W11; W8 |
