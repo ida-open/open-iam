@@ -19,9 +19,9 @@ Boundary (Ablage abgeschaltet) ·
 
 **Berührte Spec-Stellen:** SPEC-411 Nr. 2 und Nr. 10 · SPEC-428 Nr. 1 und Nr. 3 a), e) und f) · SPEC-352 Nr. 6 ·
 SPEC-354 · SPEC-422 · SPEC-446 Nr. 1 und Nr. 5 · SPEC-341 Nr. 1 i) · SPEC-085 (E2E-029) · SPEC-057 (SEC-70) · SPEC-362
-Nr. 5 · SPEC-222 Nr. 5 — gelesen, nicht geändert.
+Nr. 5 · SPEC-222 Nr. 5 · SPEC-542 Anm. 10 Nr. 7 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-316)
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-09, Matrix und Startbedingung am 2026-12-22 (Claude, Planner).
 
@@ -339,7 +339,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** `*` (`ALL` in `harness/conventions.md`).
 Die Pfade gehören zum bestehenden BLF-Kern.
 
-**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`
-Die Durchstichfälle prüfen Paketannahme und tatsächliche Schrittwirkung.
+**Vorgelagert — offene Beobachtungen sichten:** Am 2026-12-30 im [Register](../observations/README.md)
+`BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus` geprüft. Die Vertragsfälle prüfen die Kombinationen
+von Betriebsrichtlinie und gebundenen Ports, die Durchstiche den Zustand nach Abschaltung und Wiederanschluss.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
