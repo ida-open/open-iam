@@ -1,7 +1,7 @@
 # Übergabe von Slice 316 an Review und Verifikation
 
 Zweig `slice-316` im Arbeitsbaum `/Development/ida-open/open-iam-316`, Anspruch `f0f58b843`, Plan
-`docs/plan/planning/in-progress/slice-316-explizite-archivabschaltung-anbinden.md`.
+`docs/plan/planning/done/slice-316-explizite-archivabschaltung-anbinden.md`.
 Die fachlichen Zusagen betreffen [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
 [LH-FA-37](../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung),
 [LH-QA-08](../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) und

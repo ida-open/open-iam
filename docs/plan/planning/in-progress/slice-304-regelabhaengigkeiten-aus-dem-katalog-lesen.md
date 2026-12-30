@@ -246,7 +246,7 @@ Die Diffs `git diff --name-only main...slice-316` und `git diff --name-only main
 der beiden laufenden Pläne enthalten keine der drei Dateien aus Nr. 4.
 
 **Reihenfolge der Bindung.** Zuerst entstehen die Laufzeit im Kern, das Double und die Vertragsfälle.
-§4 von [slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md) schließt gleichzeitige
+§4 von [slice-316](../done/slice-316-explizite-archivabschaltung-anbinden.md) schließt gleichzeitige
 Änderungen an `Basiskomposition.kt` aus. Das gilt auch für beide Konstruktoren in `tools/repo/process-proof/soll.tsv`.
 316 hat beide Stellen ausdrücklich und exklusiv an 304 übergeben. Eine weitere Änderung durch 316 setzt die
 ausdrückliche Rückgabe durch 304 voraus. Bis zur erneuten Übergabe ruht dann die Arbeit von 304 an diesen Stellen.
