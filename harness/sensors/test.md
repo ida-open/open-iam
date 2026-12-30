@@ -12,6 +12,11 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 Zeit je Durchlauf. Die Felder eines Befehls teilen das Eingabebudget. `ProcessRuleAuditTest` prüft die Verzweigung
 ohne Fachschreibung, die Zuordnung zur Instanz nach Standwahl und Wegwechsel sowie jede Abweisung. Das Audit
 der Objekt-, Relations- und Rollenbefehle prüfen auch die Handlerfälle, darunter der Wächter mit eigener Aktion.
+`ProcessRevocationTest` prüft den Entzug auf möglichen Wegen der Ereignisgrundlage, die Reihenfolge
+bestehender Ziele, Sperre und Abweisung, den Halt vor `EMIT_EVENT`, Warten, Weg- und Ergebnisbelege sowie
+Rechtezähler und Folgeinstanz. Die Auditfälle prüfen den Grund `REVOKED_IN_DOUBT` und die unveränderte
+Prüfsumme einer bestehenden Auswahl.
+
 `ProcessCommandStepTest` prüft die Abbildung eines vorgegebenen Resultats ohne Entscheidung an `commandContext`.
 `ProcessUndeterminedAttributeTest` prüft am Handler die erneute Auswertung des Ereignisstands beim Entzug nach
 einer unbestimmten Lesung am gesperrten Stand. `ProcessOriginalPseudonymTest` prüft die Aktion beim Vergleich

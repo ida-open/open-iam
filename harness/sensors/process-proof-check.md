@@ -13,6 +13,9 @@ Zur Sollform gehören der Paketleser für `REQUEST_ACTION`, die Kontextbildung a
 Aufruf von `insertInstance` durch den an den Befehlsschritt gebundenen Zugang `ProcessKernel$commands$3`.
 · seit slice-303
 
+Zur Sollform gehören auch die Vorbereitung möglicher Entzüge auf dem Ereignisstand und der Fehlerabschluss
+mit der Abweisung des Handlers.
+
 Die eingecheckten Sollformen halten die autoritativen Java-Methoden, die gebauten Übergabeklassen und ihre
 konkreten Wirkungskanten. Der Vergleich hält die vollständige Menge einschließlich zusätzliche, fehlende und
 abweichende Formen. Die Ortsregeln zählen die ausdrücklich zugelassenen Fabrik- und Wirkungskanten, halten externe

@@ -19,7 +19,7 @@ final class JvmProofPolicy {
     private static final Set<String> KERNEL = Set.of("<init>", "activated", "start", "process", "receive", "eventAuthority", "claimDue", "claimGroup", "claimPlan", "advance", "advanceClaim",
             "applyWithRights", "applyStep", "decided", "retrying", "held", "readLeasedDefinition", "fail", "failurePlan", "finishExpiredLease", "lockPackage", "enqueueCancellation", "definition", "definitions");
     private static final Set<String> CATALOG = Set.of("<init>", "activate", "checkActivation", "publishRegular", "activatedSequence", "transaction", "attempts");
-    private static final Set<String> COMMAND = Set.of("execute", "executeHandler", "applyPrepared", "candidate", "undetermined", "proven", "pathChange", "insertFollowUp", "prepare", "lockInstance");
+    private static final Set<String> COMMAND = Set.of("execute", "executeHandler", "applyPrepared", "candidate", "initialAttempt", "revoke", "undetermined", "proven", "pathChange", "insertFollowUp", "prepare", "lockInstance");
     private static final Set<String> RECORD_WRITES = Set.of("insert", "insertIfAbsent", "update", "delete", "eraseTenant");
 
     private static final List<SelectionEntry> SELECTED = List.of(

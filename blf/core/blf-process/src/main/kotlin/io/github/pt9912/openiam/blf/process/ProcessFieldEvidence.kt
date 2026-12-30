@@ -48,14 +48,14 @@ internal class ProcessFieldEvidence(
             val result = results[id]
             if (result == null && (id in way.path ||
                 definition.steps.none { it is Step.EvaluateRule && it.stepId == id })) missing(id)
-            val state = when (result?.matched) {
+            val state = when (result?.takeIf { it.decisionId != null }?.matched) {
                 true -> ProvenanceRuleState.MATCHED
                 false -> ProvenanceRuleState.NOT_MATCHED
                 null -> ProvenanceRuleState.NOT_EVALUATED
             }
             val proof = ProcessDecisionProvenance(id, state, result?.decisionId)
             decisions[id] = proof
-            if (result != null) include(rules[id] ?: missing(id))
+            if (result?.decisionId != null) include(rules[id] ?: missing(id))
             return proof
         }
 

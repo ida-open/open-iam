@@ -350,6 +350,12 @@ internal class ProzessUrheberFixture(
     fun assigned(): List<UUID> = query("SELECT identity_id FROM iam_role_assignment WHERE tenant_id = ? " +
         "AND state = 'ACTIVE' ORDER BY identity_id") { UUID.fromString(it.getString(1)) }
 
+    /** Bestätigte Wahlen von O mit dem Grund für den Entzug im Zweifel. */
+    fun revocationChoices() = query("SELECT payload FROM blf_audit WHERE tenant_id = ? " +
+        "AND action = 'PROCESS_STEP_SELECTION' AND outcome = 'EXECUTED'") {
+        it.getString(1).replace(" ", "")
+    }.count { "\"basisReason\":\"REVOKED_IN_DOUBT\"" in it && "\"candidate\":\"O\"" in it }
+
     /** Ausgang und Grund der Audit-Ereignisse [action] des Prozesses. */
     fun audits(action: String): List<Pair<String, String?>> = query("SELECT outcome, reason_code FROM blf_audit " +
         "WHERE tenant_id = ? AND action = '$action' ORDER BY sequence") { it.getString(1) to it.getString(2) }

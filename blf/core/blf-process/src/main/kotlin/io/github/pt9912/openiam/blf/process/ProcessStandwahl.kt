@@ -51,6 +51,9 @@ import java.util.UUID
  * Branch als verlassen nennt, und keine Version nach der dort genannten gesperrten Version ein Attribut ändert, das
  * die Regel dieses Branch für N liest (e)).
  *
+ * Bei offener Lesung auf O hat N Vorrang nach a) (5). Sonst oder bei Abweisung prüft der Schritt die möglichen
+ * Entzüge auf O in der Reihenfolge der Verzweigungen mit den Urhebern beider Kandidaten.
+ *
  * Liest N auf seinem Weg oder in einem Feld ein unbestimmtes Attribut, hat es keinen Befehl, und c) gilt nicht
  * (a) (7)): O wirkt, wenn sein nächster Befehl ein Entzug ist, mit [Grund.ADDED_IDENTITY] bei einer betroffenen
  * hinzugekommenen Identität, sonst mit [Grund.UNDETERMINED_ATTRIBUTE]. Dasselbe gilt für einen Regelschritt
@@ -71,7 +74,7 @@ internal class ProcessStandwahl(
     private val pseudonyms: ProcessPseudonymComparison? = null,
     private val historicalDefinition: (Transaction, TenantId, UUID) -> ProcessDefinition?,
 ) {
-    enum class Grund { FOREIGN_CHANGE, ADDED_IDENTITY, RETURN_LIMIT, UNDETERMINED_ATTRIBUTE }
+    enum class Grund { FOREIGN_CHANGE, ADDED_IDENTITY, RETURN_LIMIT, UNDETERMINED_ATTRIBUTE, REVOKED_IN_DOUBT }
 
     /**
      * Ein Kandidat: Weg bis zum fälligen Schritt oder bis `END`, die dabei genommenen Branches, Regelergebnisse,
@@ -117,6 +120,9 @@ internal class ProcessStandwahl(
         val folge: Folgegrundlage?,
         val recording: OriginalStateRecording? = null,
         val onRejection: Folgegrundlage? = null,
+        val revocations: Sequence<CheckedProcessCandidate> = emptySequence(),
+        val onlyRevocations: Boolean = false,
+        val affected: Boolean = false,
     ) {
         val open get() = original == null
         val o get() = checkNotNull(original)
@@ -193,7 +199,7 @@ internal class ProcessStandwahl(
         }
         if (!opened && o == null) throw checkNotNull(failed)
         val n = CheckedProcessCandidate.locked(tx, current, step.stepId, walked, versions)
-        if (opened) return chooseOpen(tx, current, bound.definition, ground, step, n)
+        if (opened) return chooseOpen(tx, current, bound, ground, step, n)
         checkNotNull(o)
         val grund = reason(current, definition, ground, o, n)
         val gewaehlt = if (grund == Grund.FOREIGN_CHANGE) n else o
@@ -201,12 +207,13 @@ internal class ProcessStandwahl(
         return ground.wahl(gewaehlt, o, grund, recording)
     }
 
-    /** Erste und dritte Wahl bei offener Position nach SPEC-401 Nr. 4 a) (5). */
+    /** Vorrang von N und mögliche Entzüge auf O bei offener Position nach SPEC-401 Nr. 4 a) (5). */
     private fun chooseOpen(
-        tx: Transaction, current: ProcessInstance, definition: ProcessDefinition, ground: Grundlage, step: Step.ApplyCommand,
+        tx: Transaction, current: ProcessInstance, bound: Gebunden, ground: Grundlage, step: Step.ApplyCommand,
         n: CheckedProcessCandidate,
     ): Wahl {
         val versions = ground.versions
+        val definition = bound.definition
         val subject = checkNotNull(versions.overlay)
         val paths = OpenRoutes(definition, current, ground.gelaufen.path, subject, versions.open) { node, results ->
             ground.evaluations.read(node) {
@@ -219,7 +226,9 @@ internal class ProcessStandwahl(
             affects(command.values, added) || added.isNotEmpty() && command.uncertain.any { it in SUBJECT_FIELDS }
         }
         val blocked = returnLimited(current, definition, ground.gelaufen, n, versions)
-        if ((affected || blocked) && (n.values == null || step.commandType !in REVOCATIONS)) {
+        val onlyRevocations = (affected || blocked) && (n.values == null || step.commandType !in REVOCATIONS)
+        val revocations = paths.possibleRevocations(n).map { originalCandidate(tx, current, bound, ground, it) }
+        if (onlyRevocations && !revocations.iterator().hasNext()) {
             throw ProvenanceMissing(
                 "offene Position", versions.locked.version,
                 if (affected) ground.trigger() else null,
@@ -230,7 +239,8 @@ internal class ProcessStandwahl(
         val recording = recording(current, step, null, n, versions, equality, o?.uncertain.orEmpty(),
             o, subject, paths)
         return Wahl(n, null, Grund.FOREIGN_CHANGE, ground.gelaufen, versions.event.version,
-            versions.locked.version, null, recording, if (affected) ground.trigger() else null)
+            versions.locked.version, null, recording, if (affected) ground.trigger() else null,
+            revocations, onlyRevocations, affected)
     }
 
     /** Grund der Wahl nach c); `null` bei gleichem Weg und gleichen Feldern. */
@@ -359,15 +369,16 @@ internal class ProcessStandwahl(
     /** O bis zum fälligen Schritt, mit [until] bis zu dem Schritt, für den es zutrifft, oder bis `END`. */
     private fun originalCandidate(
         tx: Transaction, current: ProcessInstance, bound: Gebunden, ground: Grundlage,
+        possible: Kandidat? = null,
         until: (List<String>, String) -> Boolean = { _, id -> id == current.currentStep },
     ): CheckedProcessCandidate {
         val versions = ground.versions
-        val subject = original(tx, current, bound, ground.history, versions)
-        return CheckedProcessCandidate.original(
-            tx, current, current.currentStep,
-            candidate(tx, current, bound.definition, ProcessDecisionBasis.Candidate.O, subject, versions.locked.version,
-                RecordedCauses(current.originalState.orEmpty()), evaluatedSteps = ground.evaluations, until = until), versions,
+        val o = possible ?: candidate(
+            tx, current, bound.definition, ProcessDecisionBasis.Candidate.O,
+            original(tx, current, bound, ground.history, versions), versions.locked.version,
+            RecordedCauses(current.originalState.orEmpty()), evaluatedSteps = ground.evaluations, until = until,
         )
+        return CheckedProcessCandidate.original(tx, current, possible?.path?.last() ?: current.currentStep, o, versions)
     }
 
     private fun recording(
@@ -617,7 +628,7 @@ internal class ProcessStandwahl(
 
     companion object {
         private const val UPDATE_OBJECT = "UPDATE_OBJECT"
-        private val REVOCATIONS = setOf("END_ASSIGNMENT", "DELETE_RELATION")
+        val REVOCATIONS = setOf("END_ASSIGNMENT", "DELETE_RELATION")
         private val WITHOUT_VALUE = setOf(ErrorCode.EVALUATION_ERROR, ErrorCode.EVALUATION_BASIS_DORMANT)
         private val SUBJECT_FIELDS = listOf("identityId", "objectId", "sourceId", "targetId", "previousTargetId")
 

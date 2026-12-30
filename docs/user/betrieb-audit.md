@@ -174,8 +174,16 @@ Angaben, keine Attributwerte; bei Änderungen nennt es auch
 [die ausgewerteten Regelstände](regelpakete.md#nachvollziehen-welche-regeln-eine-änderung-ausgewertet-hat). Auch eine
 von einer Validierung abgewiesene Änderung steht im Audit. Bei Prozessbefehlen führt `evaluations` die Ergebnisse
 der vorangegangenen Regelschritte des gewählten Wegs auf. Die `decisionId` im Audit bezeichnet die Entscheidung
-der für den Befehl maßgeblichen Auswertung. Die Prozessansicht zeigt keine Regelergebnisse. Eine leere Liste
-`matchedRuleIds` kennzeichnet einen Regelschritt ohne Treffer.
+der für den Befehl maßgeblichen Auswertung. Die Prozessansicht zeigt keine Regelergebnisse. Bei einer Entscheidung
+ohne Treffer bleibt `matchedRuleIds` leer. Das gilt auch bei einem im Zweifel festgehaltenen Ergebnis. Dort fehlt zusätzlich
+die `decisionId`.
+
+Bei `PROCESS_STEP_SELECTION` bedeutet `basisReason = REVOKED_IN_DOUBT`, dass die Instanz den Weg zu einem
+möglichen Entzug auf dem Ereignisstand (`candidate = O`) gewählt oder den Entzug ausgeführt hat. Der Grund
+hat Vorrang vor allen anderen Auswahlgründen. Ein Eintrag mit `branchStepId` belegt den Wegwechsel.
+Prüfen Sie danach den Status der [Prozessinstanz](auftraege-und-warteschlangen.md#prozessinstanzen) und die
+Änderung der Zuweisung oder Beziehung. Ein Warteschritt kann noch ausstehen. `followUpInstanceId` nennt die
+Folgeinstanz im Eintrag ihrer Anlage.
 
 **Wenn es scheitert:** `ACCESS_DENIED`; `SCHEMA_VALIDATION_FAILED` (`limit` außerhalb des Bereichs oder ein `cursor`,
 den die Kette nicht führt); `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS`, `TENANT_UNKNOWN`, `TENANT_SUSPENDED`;

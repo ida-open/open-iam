@@ -112,9 +112,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `ProcessWegwechsel.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `OpenRoutes.kt`, `OpenRevocations.kt` (`blf-process`) | update | Weg zum Warteschritt, Ausführung, Grund |
 | `ProcessFieldEvidence.kt` (`blf-process`) | update | Beleg `NOT_EVALUATED` (Z2) |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditProcessSelection.kt`, `tools/repo/ports/signaturstand.txt` | update | neuer Grund |
-| `StandwahlFixture.kt`, `ProcessRevocationTest.kt`, `AuditProcessSelectionSupplementTest.kt`, `ProcessOriginalPseudonymTest.kt` | update / neu | Zellen der Stufe Unit |
+| `StandwahlFixture.kt`, `ProcessCommandStepTest.kt`, `ProcessRevocationTest.kt`, `AuditProcessSelectionSupplementTest.kt`, `AuditProcessSelectionTest.kt`, `ProcessOriginalPseudonymTest.kt` | update / neu | Zellen der Stufe Unit |
 | `ProzessEreignisgrundlageDurchstichTest.kt`, `ProzessUrheberFixture.kt` | update | Z1, wie slice-641 |
-| `docs/user/betrieb-audit.md`, `docs/user/auftraege-und-warteschlangen.md` | update | Bedeutung des Grunds und was zu prüfen ist |
+| `docs/user/betrieb-audit.md`, `docs/user/auftraege-und-warteschlangen.md`, `docs/user/regelpakete.md` | update | Bedeutung des Grunds und was zu prüfen ist |
 | `tools/repo/process-proof/JvmProofPolicy.java`, `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -124,7 +124,8 @@ Aussagen-Berührung steht hier gar nicht.
 Vorrangprüfung für N bleibt vor dem Entzug. Z15 hat deshalb einen gesperrten oder abgewiesenen N-Zweig.
 `ProcessStepAudit` sammelt bereits alle Entwürfe. Der Fehlerabschluss in `ProcessKernel.fail` schreibt zusätzlich
 zum Auswahlereignis die vom Handler mitgegebene Abweisung. Das Testkit prüft die offene Position vor dem
-Pseudonymschutz aus slice-787 am Ausgang mit Entzug. Die Prüfung hinter einem `INVOKE_ACTIVITY` bleibt bei slice-297.
+Pseudonymschutz aus slice-787 mit und ohne möglichen Entzug.
+Die Prüfung hinter einem `INVOKE_ACTIVITY` bleibt bei slice-297.
 
 **Gelesen wurden** außerdem `SPEC-401` Nr. 4 g) und `SPEC-457` Nr. 5 b).
 
@@ -141,13 +142,20 @@ Instanzsperre und mit den Urhebern von O und N. `NO_EFFECT` heißt: Das Ziel bes
 Abweisung heißt: Es besteht, und der dritte Ausgang gilt. Liegt der Entzug hinter einem Warteschritt, verwirft der
 Schritt die Vorbereitung und setzt den Weg fest. `apply` folgt allein am fälligen Befehl.
 
+**Z2 am folgenden Schreibschritt.** Die offene Position stammt aus der Kopie über das gelöschte Pfadziel
+(`SPEC-401` Nr. 4 a) (5)). Beim Wegwechsel und beim Entzug fehlt dem Resultat die Entscheidung. Am folgenden
+`UPDATE_OBJECT` prüft der Fall für diesen festgehaltenen Weg direkt mit `ProcessFieldEvidence`, dass im
+Feldbeleg sowohl `decisions` als auch `branches` für die offene Regel `NOT_EVALUATED` ohne Kennung tragen.
+Der Aufruf des Schreibschritts selbst wertet die Regel auf O und N neu aus und endet hier ohne Schreibung
+(`SPEC-401` Nr. 4 a) (5), kein Entzug mehr möglich). Ein unbestimmtes Attribut nach (7) kommt im Fall nicht vor.
+
 **Matrix nach Klassen** (U ist die betroffene Person, X eine unbeteiligte; O ist die Ereignisgrundlage, N der
 gesperrte Stand):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | Z1 | Fall drittens aus Nr. 4 h): Pfadobjekt gelöscht, N entzieht nichts mehr, O könnte entziehen | Rolle endet, `REVOKED_IN_DOUBT`, eine Folgeinstanz | Unit, E2E | Instanz hält |
-| Z2 | möglicher Entzug hinter einem Warteschritt, der Weg weicht vom gelaufenen ab | Weg zum Warteschritt mit diesem Grund; das Resultat der offenen Regel steht ohne `decisionId` und `processBasis`, mit den Urhebern des Wegs; nach dem Ereignis Entzug mit diesem Grund, genau einmal; ein späterer `UPDATE_OBJECT` nennt für diese Regel `NOT_EVALUATED` | Unit | nur der unmittelbar nächste Befehl zählt; Grund fehlt beim zweiten Commit; eine Kennung wird erzeugt; Resultat gilt als fehlende Herkunft |
+| Z2 | möglicher Entzug hinter einem Warteschritt, der Weg weicht vom gelaufenen ab | Weg zum Warteschritt mit diesem Grund; das Resultat der offenen Regel steht ohne `decisionId` und `processBasis`, mit den Urhebern des Wegs; nach dem Ereignis Entzug mit diesem Grund, genau einmal; der Feld- und Wegbeleg des festgehaltenen Resultats beim späteren `UPDATE_OBJECT` nennt `NOT_EVALUATED`, der Aufruf wählt neu | Unit | nur der unmittelbar nächste Befehl zählt; Grund fehlt beim zweiten Commit; eine Kennung wird erzeugt; Resultat gilt als fehlende Herkunft |
 | Z3 | zwei mögliche Entzüge, je `END_ASSIGNMENT` und `DELETE_RELATION`, der erste ohne bestehendes Ziel; beide mit Ziel | der zweite; der aus `then`; der andere bleibt; der Rechtezähler steigt genau einmal | Unit | erster ohne Prüfung; `otherwise` zuerst; verworfene Vorbereitung wirkt |
 | Z4 | kein möglicher Entzug mit bestehendem Ziel | `FAILED` mit `PROVENANCE_MISSING` | Unit | `REVOKED_IN_DOUBT` ohne Wirkung |
 | Z5 | ein Feld des Entzugs liest die offene Position | `FAILED` | Unit | Ziel wird aus dem heutigen Wert gebildet |

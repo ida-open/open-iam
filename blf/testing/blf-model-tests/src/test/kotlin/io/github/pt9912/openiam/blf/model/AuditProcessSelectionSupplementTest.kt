@@ -61,6 +61,20 @@ class AuditProcessSelectionSupplementTest {
     }
 
     @Test
+    fun `der Entzug im Zweifel nennt nur Auswahldaten und die bisherige Auswahl behaelt ihren Hash`() {
+        val event = base.copy(processSelection = base.processSelection!!.copy(
+            basisReason = AuditProcessSelection.Reason.REVOKED_IN_DOUBT, branchStepId = "weg",
+        ))
+        assertEquals(mapOf(
+            "stepId" to "apply", "eventObjectVersion" to 3L, "lockedObjectVersion" to 5L, "candidate" to "O",
+            "followUpInstanceId" to UUID(0, 0xf).toString(), "branchStepId" to "weg", "basisReason" to "REVOKED_IN_DOUBT",
+        ), AuditJson.eventContent(event, "p")["processSelection"])
+        assertEquals(event, read(event))
+        assertEquals("5d2286b75f17672f5d810602225c713fdee50bdc6ef48a980c10be2c5fc38693",
+            Sha256.hex(CanonicalJson.write(AuditJson.eventContent(base, "p"))))
+    }
+
+    @Test
     fun `die Wahl wegen eines unbestimmten Attributs liest mit ihrem Grund zurueck`() {
         val event = base.copy(processSelection = base.processSelection!!.copy(
             basisReason = AuditProcessSelection.Reason.UNDETERMINED_ATTRIBUTE, followUpInstanceId = null,
