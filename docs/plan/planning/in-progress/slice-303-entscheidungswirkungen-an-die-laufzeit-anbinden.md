@@ -127,8 +127,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/process-proof/soll.tsv`, `AuthorityRules.java`, `harness/sensors/`, `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Sollform, Beschreibung der neuen Fälle, Matrix, Stempel |
 
 **Abgleich vor dem Bau am 2026-12-29.** Gelesen wurden auch `SPEC-238` Nr. 1, `SPEC-402` Nr. 7,
-`SPEC-463` und die Grenzen von slice-302, slice-566, slice-635 und slice-696. R1 und R2 laufen über die Übergabe an
-den Katalog. R3 und D1 bis D3 teilen die Prozessumgebung in `blf-testing`. Die Handler halten D1 und D2 auch
+`SPEC-463` und die Grenzen von slice-302, slice-566, slice-635 und slice-696. R1 läuft über die Übergabe an
+den Katalog, ebenso R2 für Validierung und Berechnung. Für den abweichenden Typ prüft R2 die gelesene Regel
+mit `RuleChecker.check` gegen die beiden Typen. R3 und D1 bis D3 teilen die Prozessumgebung in
+`blf-testing`. Die Handler halten D1 und D2 auch
 einzeln. Die Auswertung schreibt keine Fachdaten. Bei der Übernahme in die Instanz ändern sich Schritt und Resultate.
 Für den Befehl ohne Standwahl liefert `ProcessStandwahl.taken` den durchlaufenen Weg, bei der Wahl
 `CheckedProcessCandidate.results` die Resultate des Kandidaten. `EvaluatedStands.entries` ordnet die Einträge

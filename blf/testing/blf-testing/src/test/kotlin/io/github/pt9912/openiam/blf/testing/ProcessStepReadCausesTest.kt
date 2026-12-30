@@ -267,6 +267,59 @@ internal class ProcessStepReadCausesTest {
         }
     }
 
+    /**
+     * @spec SPEC-340 Nr. 3 d) Die Sicht ohne die ruhende Beziehung zählt neu.
+     * @spec SPEC-043 c) Drei Schritte mit Ziel und zwei ohne Ziel, Grenze drei je Durchlauf.
+     */
+    @Test
+    fun `die Schrittgrenze gilt je Sicht der angeforderten Aktion`() {
+        connect(MEMBER, person, department, "member")
+        val request = rule(exists(attr("name", MEMBER)), """"kind":"REQUEST_ACTION","action":"Send"""")
+        val resting = RestrictedRelationSource { _, _, edges -> edges.map { it.targetId == department } }
+        both(request, limits = EngineLimits(maxSteps = 3), restricted = resting) { result, read ->
+            assertEquals(false, result.matched)
+            assertEquals(Causes(causes("person-id", "member", "dept-id", "dept-name")), checkNotNull(read.rule).stands)
+        }
+        val failure = assertThrows<EvaluationBudgetExceeded> {
+            both(request, limits = EngineLimits(maxSteps = 2), restricted = resting) { _, _ -> error("Ziel gelesen") }
+        }
+        assertEquals("maxSteps", failure.limit)
+    }
+
+    /**
+     * @spec SPEC-340 Nr. 3 d) Die Beziehung zum zweiten Ziel ruht.
+     * @spec SPEC-043 a) Ein Byte am Objekt und acht pro Ziel, Grenze siebzehn je Durchlauf.
+     */
+    @Test
+    fun `der gemeinsame Pfadanfang passt in jede Sicht der angeforderten Aktion`() {
+        connect(MEMBER, person, department, "member")
+        connect(PARENT, department, parent, "parent-edge")
+        val request = rule(exists(attr("name", MEMBER, PARENT)), """"kind":"REQUEST_ACTION","action":"Send"""")
+        val resting = RestrictedRelationSource { _, _, edges -> edges.map { it.targetId == parent } }
+        both(request, limits = EngineLimits(maxInputBytes = 17), restricted = resting) { result, read ->
+            assertEquals(false, result.matched)
+            assertEquals(Causes(causes("person-id", "member", "dept-id", "parent-edge", "parent-id", "parent-name")),
+                checkNotNull(read.rule).stands)
+        }
+    }
+
+    /**
+     * @spec SPEC-340 Nr. 3 d) Die zweite Sicht misst ihre eigene Dauer.
+     * @spec SPEC-043 d) Eine Millisekunde je Takt der Testuhr, vier bis zum Ende der ersten Sicht.
+     */
+    @Test
+    fun `die Zeitgrenze gilt je Sicht der angeforderten Aktion`() {
+        connect(MEMBER, person, department, "member")
+        val request = rule(exists(attr("name", MEMBER)), """"kind":"REQUEST_ACTION","action":"Send"""")
+        val resting = RestrictedRelationSource { _, _, edges -> edges.map { it.targetId == department } }
+        var millis = 0L
+        val limits = EngineLimits(maxDuration = 4, nanoTime = { millis++ * 1_000_000L })
+        both(request, limits = limits, restricted = resting) { result, read ->
+            assertEquals(false, result.matched)
+            assertEquals(Causes(causes("person-id", "member", "dept-id", "dept-name")), checkNotNull(read.rule).stands)
+        }
+    }
+
     /** Wertet den Schritt `step` aus [content] am gespeicherten Objekt und als Kandidat aus. */
     private fun both(
         content: Pair<String, String>, relations: RelationStore = world.relations,

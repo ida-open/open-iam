@@ -8,7 +8,8 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 ## Vertrag
 
 `RequestedActionTest` prüft Form, Typ und Zulassung der Regel im Prozess. `ProcessStepReadCausesTest` prüft
-`REQUEST_ACTION` über ruhende Beziehungen mit beiden Pfadsichten. `ProcessRuleAuditTest` prüft die Verzweigung
+`REQUEST_ACTION` über ruhende Beziehungen mit beiden Pfadsichten sowie die Grenzen für Schritte, Eingabebytes und
+Zeit je Durchlauf. Die Felder eines Befehls teilen das Eingabebudget. `ProcessRuleAuditTest` prüft die Verzweigung
 ohne Fachschreibung, die Zuordnung zur Instanz nach Standwahl und Wegwechsel sowie jede Abweisung. Das Audit
 der Objekt-, Relations- und Rollenbefehle prüfen auch die Handlerfälle, darunter der Wächter mit eigener Aktion.
 `ProcessCommandStepTest` prüft die Abbildung eines vorgegebenen Resultats ohne Entscheidung an `commandContext`.
