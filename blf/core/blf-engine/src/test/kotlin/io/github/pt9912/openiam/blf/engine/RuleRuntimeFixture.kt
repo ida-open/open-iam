@@ -38,7 +38,8 @@ internal abstract class RuleRuntimeFixture : ObjectValidationFixture(probe = Val
     protected val allowed = context.copy(permissions = context.permissions + setOf("attribute.read", "pseudonym.query"))
     protected val input = ValidationRequest(tenant, context.correlationId, "article", first.id, null,
         emptyMap(), emptyList(), emptyList())
-    protected val query = EvaluationRequest(tenant, context.correlationId, "pack", null, null, null, "article", first.id)
+    protected val query = EvaluationRequest(tenant, context.correlationId,
+        "pack", null, null, null, "article", first.id)
     protected val flag = attr("blank")
     protected val bad = call("eq", call("div", integer(1), integer(0)), integer(1))
     protected val deny = """{"kind":"REJECT","code":"Denied"}"""
@@ -88,8 +89,8 @@ internal abstract class RuleRuntimeFixture : ObjectValidationFixture(probe = Val
         val clock = Clock { Instant.EPOCH }
         val selection = AttributeSelection(work, runtimeObjects, source, rights, audit, SharedCounter, clock, { ready })
         val dependencies = DependencyAnalysis(work, rights, rules, audit, SharedCounter, clock, { ready })
-        RuleRuntime(work, source, rules, runtimeObjects, runtimeRelations, rights, audit, SharedCounter, clock, { ready },
-            dependencies, selection, restricted = restricted, evaluation = data.source,
+        RuleRuntime(work, source, rules, runtimeObjects, runtimeRelations, rights, audit, SharedCounter, clock,
+            { ready }, dependencies, selection, restricted = restricted, evaluation = data.source,
             forms = QueryForms { _, attribute, mode, text ->
                 event += attribute.attributeId
                 assertEquals(clear, text)

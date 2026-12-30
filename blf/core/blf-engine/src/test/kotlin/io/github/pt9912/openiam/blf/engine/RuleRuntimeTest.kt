@@ -39,7 +39,8 @@ internal class RuleRuntimeTest : RuleRuntimeFixture() {
         suspended = false
         checkBoth(ErrorCode.ACCESS_DENIED, blind, invalid, version)
         checkBoth(ErrorCode.UNSUPPORTED_CONTRACT_VERSION, allowed, invalid, version)
-        checkBoth(ErrorCode.OBJECT_NOT_FOUND, allowed, invalid.copy(schemaVersion = null), version.copy(schemaVersion = null))
+        checkBoth(ErrorCode.OBJECT_NOT_FOUND, allowed, invalid.copy(schemaVersion = null),
+            version.copy(schemaVersion = null))
         failed(ErrorCode.ACCESS_DENIED) { runtime.validate(blind, invalid.copy(objectId = null)) }
     }
 
@@ -65,7 +66,8 @@ internal class RuleRuntimeTest : RuleRuntimeFixture() {
         assertEquals(setOf(SchemaViolation("properties.score", "TYPE_MISMATCH"),
             SchemaViolation("properties.other", "UNKNOWN_ATTRIBUTE"),
             SchemaViolation("properties.code", "REQUIRED_ATTRIBUTE_MISSING"),
-            SchemaViolation("addRelations[2]", "RELATION_INVALID"), SchemaViolation("relations.peer", "RELATION_INVALID")),
+            SchemaViolation("addRelations[2]", "RELATION_INVALID"),
+            SchemaViolation("relations.peer", "RELATION_INVALID")),
             result.schemaViolations.toSet())
     }
 
@@ -104,7 +106,9 @@ internal class RuleRuntimeTest : RuleRuntimeFixture() {
             }
         }
         for (code in listOf(ErrorCode.POLICY_UNAVAILABLE, ErrorCode.POLICY_LIMIT_EXCEEDED)) {
-            failure = { q -> PolicyDecision(PolicyDecision.Outcome.FAILED, code).takeIf { q.action == "attribute.read" } }
+            failure = { q ->
+                PolicyDecision(PolicyDecision.Outcome.FAILED, code).takeIf { q.action == "attribute.read" }
+            }
             checkBoth(code)
         }
         offline = true

@@ -23,9 +23,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) ·
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4
 
-**Berührte Spec-Stellen:** `SPEC-001` · `SPEC-025` · `SPEC-029` · `SPEC-033` · `SPEC-041` i) · `SPEC-042` h) · `SPEC-238` Nr. 1 b)
-und c), Nr. 3 e) · `SPEC-126` · `SPEC-428` Nr. 2 · `SPEC-440` Nr. 2 · `SPEC-456` Nr. 1 bis Nr. 7 ·
-`SPEC-460` · `SPEC-461` Nr. 3 bis Nr. 5 · `SPEC-466` (`REG-E2E-012`) · `SPEC-085`
+**Berührte Spec-Stellen:** `SPEC-001` · `SPEC-025` · `SPEC-029` · `SPEC-033` · `SPEC-041` i) · `SPEC-042` h) ·
+`SPEC-238` Nr. 1 b) und c), Nr. 3 e) · `SPEC-126` · `SPEC-428` Nr. 2 · `SPEC-440` Nr. 2 ·
+`SPEC-456` Nr. 1 bis Nr. 7 · `SPEC-460` · `SPEC-461` Nr. 3 bis Nr. 5 · `SPEC-466` (`REG-E2E-012`) · `SPEC-085`
 (`E2E-019`, `E2E-039`) · `SPEC-057` (`SEC-79`) · `SPEC-542` Anm. 10 Nr. 6 und 7 — gelesen, nicht geändert.
 Träger der Lastenheft-Positionen in §2 nach
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md), von
@@ -144,10 +144,11 @@ Die Bindung folgt der Übergabe nach §4. In der Basiskomposition ist der Konstr
 Eine vom Aufrufer vorab erzeugbare Bindung antwortet vor dem Start mit `NOT_INITIALIZED` und übernimmt
 beim Start einmalig den Port der Instanz. Im anderen Einstieg hat der Aufrufer den Port vor `initialize`.
 Die gemeinsame E2E-Fixture ergänzt optionale Eigenschaften für die Datentypen von E5 und die Bindung der
-Prozessausführung zur Beobachtung von Folgeaktionen (V5). In den Vorgängern bleibt keine offene Lieferzusage dieser drei Punkte.
+Prozessausführung zur Beobachtung von Folgeaktionen (V5).
+In den Vorgängern bleibt keine offene Lieferzusage dieser drei Punkte.
 `RuntimeSupport` erhält eine UUID als Korrelation, zulässige REJECT-Codes und die Typkennung `contract_type`.
-Der neue Gegenfall BLR-SC-03 trifft im Beispieladapter bei beiden JDKs auf eine leere Antwort.
-Der Beispieladapter prüft deshalb die Auswahl wie das Double. Die Berechnung schreibt NOTE. Der Schreibtest setzt und entfernt REF.
+BLR-SC-03 verlangt die Abweisung der unbekannten Regelkennung auf beiden JDKs auch im Beispieladapter.
+Die Berechnung schreibt NOTE. Der Schreibtest setzt und entfernt REF.
 Die Bedingung FLAG_SET hat für ein fehlendes Flag den Wert falsch. Der PostgreSQL-Aufbau setzt die Regeln so um.
 
 **Gelesen wurden** dazu `SPEC-126`, `SPEC-440`, `SPEC-441`, `SPEC-442` und `SPEC-463`.

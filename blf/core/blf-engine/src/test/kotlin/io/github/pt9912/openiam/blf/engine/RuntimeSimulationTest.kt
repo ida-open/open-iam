@@ -30,7 +30,8 @@ internal class RuntimeSimulationTest : RuleRuntimeFixture() {
         extra = listOf(
             PropertyDefinition("number", DataType.DECIMAL, decimal = decimal),
             PropertyDefinition("day", DataType.DATE), PropertyDefinition("time", DataType.DATETIME),
-            PropertyDefinition("idref", DataType.UUID), PropertyDefinition("state", DataType.ENUM, enumValues = listOf("OK")),
+            PropertyDefinition("idref", DataType.UUID),
+            PropertyDefinition("state", DataType.ENUM, enumValues = listOf("OK")),
             PropertyDefinition("texts", DataType.LIST, elementType = DataType.TEXT),
             PropertyDefinition("numbers", DataType.LIST, elementType = DataType.INTEGER),
             PropertyDefinition("decimals", DataType.LIST, elementType = DataType.DECIMAL, decimal = decimal),

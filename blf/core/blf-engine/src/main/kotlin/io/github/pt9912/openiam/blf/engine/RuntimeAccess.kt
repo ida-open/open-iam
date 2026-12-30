@@ -33,7 +33,8 @@ internal class RuntimeAccess(
                 }.toMap()
                 val additions = request.addRelations.map { ProposedRelation(it.relationTypeId, it.targetId) }
                 ask("object.create", Resource(ResourceKind.NEW, type, proposed = values - protected,
-                    proposedProtected = protected.intersect(values.keys), proposedRelations = additions.ifEmpty { null }))
+                    proposedProtected = protected.intersect(values.keys),
+                    proposedRelations = additions.ifEmpty { null }))
             }
             stored == null -> ask("object.read", Resource(ResourceKind.ALL_OF_TYPE, type))
             else -> read(type, stored.id)
