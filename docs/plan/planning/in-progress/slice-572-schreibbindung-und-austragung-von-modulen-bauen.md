@@ -310,6 +310,13 @@ für sämtliche Pfade aus §3 und führt die Sensorangaben zusammen. Vorher verl
 Dateistand auf einem Vorgängerzweig keinen Anspruch auf diese Pfade. Die Integration auf `main` folgt
 304 → 562 → 699 → 572.
 
+**Übergabe am 2026-12-31.** Die Koordination übergibt auf `main` bei `a49c6856ba03a388797b777d23da2dd094cb2b5c`
+beide Kompositionen mit Konstruktoren und Laufzeitfällen aus 304, Prozesslesung, Startfälle, Persistenz
+und Upgrade aus 562, Prozessfortsetzung, Audit und Tests aus 699 sowie die zugehörigen Signaturen,
+Deskriptoren, Sensoren, DDL und Erzeugnisse an 572 B. Die drei Vorgänger liegen in `done/`.
+Die Kompositionen bleiben für 799 und 567 bis zu ihrer jeweiligen Übergabe gesperrt.
+
+
 **Bei Überschneidung.** Fehlt eine Übergabe, ändert sich der vorausgesetzte Vertrag oder beansprucht ein
 anderer Lauf einen betroffenen Pfad, ruht die betroffene Arbeit. Der Implementer meldet das der Koordination
 vor der Änderung und setzt erst nach geklärter Übergabe und erneutem Abgleich fort.
