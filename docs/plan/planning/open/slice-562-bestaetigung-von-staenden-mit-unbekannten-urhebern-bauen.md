@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-994` Nr. 1, 2, 7 und 11 (`CNF-03`) · `SPEC-402` Nr. 2 (`CAUSES_CONFIRMATION`) und Nr. 7
 b), d) und h) · `SPEC-441` Nr. 4 g) und Nr. 9 (`PERS-CT-29`) · `SPEC-457` Nr. 5 a) — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-562)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-19. Parallelstart geplant am 2026-12-30 (Codex, Planner).
 
@@ -248,7 +248,10 @@ Der Anspruch liegt vor dem Bau auf `main`. Der Implementer arbeitet in eigenem Z
 **Pfadabgleich am 2026-12-30.** Auf `main` bei `56f985663` und in den Arbeitsbäumen von 648, 316 und 304
 beanspruchen weder die Pläne noch die Änderungen gegenüber dem gemeinsamen Vorgänger die beiden Dateien aus
 §3 A. Der Plan auf dem Zweig von 648 nennt in §3 die Prozessauswertung für Z8. Die Änderung liegt auch im
-Diff von 316. Vor dem Anspruch ist der Abgleich auf den dann vorliegenden Ständen zu wiederholen.
+Diff von 316. Nach dem [Planreview zum Parallelstart](../../../reviews/2026-12-30-slice-562-plan-review-parallel.md)
+ohne Befund hat der Planner den Abgleich auf `main` bei `d8797b25c` wiederholt. Beide Pfade aus §3 A sind
+in den Plänen, Zweigdiffs und Arbeitsbäumen der drei laufenden Slices frei. Die Ausnahme für Z8 gilt allein
+für A.
 
 **Sperre bis B.** Neben dem eigenen Plan darf 562 in A allein die beiden Dateien aus §3 A ändern.
 Port, Signaturen, Schema, DDL, Upgrade, Prozessauswertung und -nachweis, Referenzanwendung, Sensoren,
