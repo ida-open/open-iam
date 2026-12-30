@@ -9,7 +9,9 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 Für Regelresultate in Prozessfeldern prüft der Lauf die Unterscheidung beim Laden eines Stands.
 Eine unbekannte Operation im Feld und `result` in einer Regel gelten als Integritätsfehler.
-Der Fall zu den Eingaben der Ereignisgrundlage führt ein Regelresultat neben Attributlesungen.
+Der Prozesskern schreibt und liest mit der Engine die Belege zu Regelresultaten und Attributlesungen.
+Er prüft die Urheber über einen ungewählten Zweig und unterscheidet bei der Standwahl auch ein Resultat,
+das nur ein möglicher Weg trägt, von einem auf allen Wegen fehlenden.
 Die Übergabe prüft Form, Schrittfolge, Ausdruckstiefe und Typ. Auch im Modell ist `result` unzulässig.
 Die Auswertung prüft Feldwerte, Lesungen bei fehlendem Objekt, das gemeinsame Schrittkonto, die Bezüge je Feld
 beider Ausgaben und die erneute Auswertung mit und ohne gespeichertes Ergebnis.

@@ -39,6 +39,7 @@ import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -332,6 +333,16 @@ internal class ProcessPseudonymKernelWorld(
     fun signals(): String {
         observer.export()
         return listOf(rows(), fixture.state.audit, fixture.state.outbox, observations, observer.received()).toString()
+    }
+
+    fun written() = fixture.inTenant(TENANT) { tx ->
+        val version = noteVersion()
+        checkNotNull(MemoryObjectStore(null).read(tx, TENANT, ORDER, order, version, version).single().provenance)
+    }
+
+    fun unknownPeer() = fixture.inTenant(TENANT) { tx ->
+        MemoryStandCauseStore().unite(tx, TENANT, StandKey.Position(ORDER, checkNotNull(partner), "wert"),
+            CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true))
     }
 
     fun removePeer() = fixture.inTenant(TENANT) { tx ->
