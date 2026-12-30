@@ -701,8 +701,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md), dieser auch nach slice-641;
     die Texte zu `SPEC-401` Nr. 4 a) (5) „Activity“ und (8) stehen auf `main`; slice-297 →
     [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md). slice-784
-    folgt auf slice-775 und wartet sonst auf keinen Slice. slice-784, slice-776 und slice-297 laufen nicht neben einem
-    anderen Slice an `ProcessKernel.kt`.
+    folgt auf slice-775 und wartet sonst auf keinen Slice. An `ProcessKernel.kt` arbeitet nur ein Lauf.
+    776 darf nach §4 in A allein den Kontext und die Sperre an `TenantAllowlist.apply` mit eigenen
+    Unit-Fällen bauen. 776 B beansprucht bis zur Übergabe keine Pfade. Es folgt nach 562, 699, 572, 799,
+    567 und 791 auf `main` und wartet auf freie Prozess- und Engine-Pfade gemäß §4. Die Nennungen
+    in 776 B von `ProcessKernel.kt` und `ObjectComponent.kt` sind in §4 von 699 und 799 abgegrenzt.
+    297 wartet auf den vollständig integrierten Slice 776.
   - Prüfung der Prozessübergänge: slice-775 →
     [slice-804](done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) →
     [slice-806](done/slice-806-decideforauthorization-in-process-proof-check-halten.md), dieser nicht neben
