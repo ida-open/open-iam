@@ -18,9 +18,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) Nr. 1, 4 und 5
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (5), d) bis f) und h) dritter Fall · `SPEC-124` (`results`) · `SPEC-441`
-Nr. 4 f) · `SPEC-123` (`REVOKED_IN_DOUBT`) — gelesen, nicht geändert.
+Nr. 4 f) · `SPEC-123` (`REVOKED_IN_DOUBT`) · `SPEC-542` Anm. 10 Nr. 7 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-648)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23; fortgeschrieben 2026-12-25.
 
@@ -51,10 +51,8 @@ neben einem unbestimmten Attribut trägt [slice-790](slice-790-entzug-im-zweifel
 - Kein unbestimmtes Attribut auf N, auch nicht am `EVALUATE_RULE` —
   [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md); ob O das Attribut aus der
   Ereignisversion trägt, sagt erst die Abfrage aus [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
-- Kein Vergleich gleicher Werte an einem pseudonymisierten Attribut —
-  [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md);
-  bis dahin gilt die Position als offen,
-  auch wenn beide Wege denselben Wert ergeben, und eine Rolle kann im Zweifel enden.
+- Den Vergleich gleicher Werte an einem pseudonymisierten Attribut trägt
+  [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md).
 - Kein Halt vor `INVOKE_ACTIVITY` im Test — [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) führt
   den Schritt ein und ergänzt die Zelle.
 - Kein Wiederherstellen einer im Zweifel entzogenen Rolle: Das macht die Folgeinstanz, wenn die Regel sie ergibt.
@@ -243,7 +241,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-process` und die
 Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/tragende-stelle-ohne-fall`.
+**Vorgelagert — offene Beobachtungen sichten:** Am 2026-12-30 im [Register](../observations/README.md)
+`BEO-ALL/tragende-stelle-ohne-fall` geprüft. Die Gegenproben betreffen auch die Reihenfolge der Ziele,
+den Abbruch der Suche und die Bedingung für die Folgeinstanz.
 
 Alle berührten Sub-Areas GF.
