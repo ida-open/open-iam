@@ -2,7 +2,9 @@
 
 **Review-Art:** Design und Plan mit Nachschau
 
-**Gegenstand:** Gemeinsamer Entwurf von ADR-0241, ADR-Index und Spezifikation auf Basis von
+**Gegenstand:** Gemeinsamer Entwurf von
+[ADR-0241](../plan/adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md),
+ADR-Index und Spezifikation auf Basis von
 `a56478e38` auf `main` sowie der Plan von slice-816. Die feste Kopie der Nachschau trägt die Git-Blob-ID
 `c1b90d7e3c6d86a8b6219275e9f4134c8e564f7b` für den Plan.
 
@@ -32,7 +34,8 @@
   [ADR-0239](../plan/adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md),
   [ADR-0240](../plan/adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md) und
   [ADR-0241](../plan/adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md) im Entwurf.
-- [Paarproben](../plan/adr/belege/0239/README.md), Review und Nachschauen zu ADR-0240,
+- [Paarproben](../plan/adr/belege/0239/README.md), Review und Nachschauen zu
+  [ADR-0240](../plan/adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md),
   Übergaben zu slice-316 und slice-648 sowie Pilotbericht mit Laufnachweisen zu slice-304.
 
 ## Abgleich
@@ -53,9 +56,9 @@ C den gemeinsamen Beleg am selben Stand. Die Freigabe zur Vorarbeit in §6 läss
 
 | ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
 |---|---|---|---|---|---|---|
-| F-1 | MEDIUM | Seriell ausgeführte Gruppen mit getrennten Umgebungen können dieselben Ergebnisse liefern. Der Erstplan misst die Überschneidung der Testfälle nicht. | ADR-0241 Entscheidung | slice-816 §3 · „Gleicher Stand und gleiche Ergebnisse“ | nein, Messprobe | Tragende Stelle ohne Fall |
-| F-2 | MEDIUM | Die Proben unter dem Budget-Runner erfassen einen direkten Start zweier Gruppen mit veralteter Freigabe nicht. | ADR-0241 Nr. 1 | slice-816 §3 · „unter dem Runner“ | nein, Startprobe | Wächter-Rand |
-| F-3 | MEDIUM | Eine sofortige Abweisung bei belegtem Budget oder der Vorrang eines neuen Vorabtests vor einem wartenden Abschluss bleibt im Erstplan unentdeckt. | ADR-0239 Startentscheidung Nr. 5 | slice-816 §3 · „Vor dem Start zwei Gruppen, eine oder warten“ | nein, Startprobe | Tragende Stelle ohne Fall |
+| F-1 | MEDIUM | Seriell ausgeführte Gruppen mit getrennten Umgebungen können dieselben Ergebnisse liefern. Der Erstplan misst die Überschneidung der Testfälle nicht. | [ADR-0241](../plan/adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md) Entscheidung | slice-816 §3 · „Gleicher Stand und gleiche Ergebnisse“ | nein, Messprobe | Tragende Stelle ohne Fall |
+| F-2 | MEDIUM | Die Proben unter dem Budget-Runner erfassen einen direkten Start zweier Gruppen mit veralteter Freigabe nicht. | [ADR-0241](../plan/adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md) Nr. 1 | slice-816 §3 · „unter dem Runner“ | nein, Startprobe | Wächter-Rand |
+| F-3 | MEDIUM | Eine sofortige Abweisung bei belegtem Budget oder der Vorrang eines neuen Vorabtests vor einem wartenden Abschluss bleibt im Erstplan unentdeckt. | [ADR-0239](../plan/adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) Startentscheidung Nr. 5 | slice-816 §3 · „Vor dem Start zwei Gruppen, eine oder warten“ | nein, Startprobe | Tragende Stelle ohne Fall |
 
 ## Nachschau
 
@@ -64,7 +67,9 @@ C den gemeinsamen Beleg am selben Stand. Die Freigabe zur Vorarbeit in §6 läss
 - **F-2 geschlossen.** §3 A prüft den direkten Aufruf ohne Runner und mit fehlender, fremder oder
   abgelaufener Reservierung. Eine Umgebungsvariable oder ein alter Beleg allein darf keine zwei Gruppen starten.
 - **F-3 geschlossen.** §3 A prüft erneutes Messen unter der Startsperre, Warten und Vorrang nach der Freigabe.
-- Der Hinweis zur Zeitgrenze ist erledigt. ADR-0241 Nr. 4 trennt die Laufzeitgrenze aus ADR-0239 Nr. 2
+- Der Hinweis zur Zeitgrenze ist erledigt.
+  [ADR-0241](../plan/adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md) Nr. 4 trennt die Laufzeitgrenze
+  aus [ADR-0239](../plan/adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) Nr. 2
   von fachlichen Fristen aus SPEC-087 und den Berichts- und Statusregeln.
 - §2 B und der Pfad zur Budgetprüfung in §3 sind in der nachgezogenen Fassung geprüft.
 
