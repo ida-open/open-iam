@@ -136,9 +136,9 @@ die Eingaben vor dem Wechsel der Deklaration am Versionsspeicher des Prozesskern
 
 **Benannt statt gebaut.** Von den Grenz- und Negativfällen des Bezugs treffen Offenlegung und Ereignisinhalt
 auf die Auswertung (O22), ein Ausfall vor der Wahl auf O4 und die Gleichheit über den Wechsel auf O6 und O20.
-Nicht Teil der Zusage sind Zustellung, Broker, Aktivierung und Freigabe, andere Fristen als die für `keys`, Mandantensperre, Löschung,
-Restore, Abfragen, externe Kennungen, Typregistrierung und Rückführung. Die Wiederholung nach Absturz liegt
-außerhalb der Prüfung des Ausfalls beim Vergleich.
+Nicht Teil der Zusage sind Zustellung, Broker, Aktivierung und Freigabe, andere Fristen als die für `keys`,
+Mandantensperre, Löschung, Restore, Abfragen, externe Kennungen, Typregistrierung und Rückführung.
+Die Wiederholung nach Absturz liegt außerhalb der Prüfung des Ausfalls beim Vergleich.
 
 **Gemeinsame Datei mit slice-303.** In `ProcessStepEvaluation.kt` ändert slice-303 die Zulassung der
 Regelwirkung im Zweig `Step.EvaluateRule` von `inputs` und die Behandlung des Treffers in `decided`.
