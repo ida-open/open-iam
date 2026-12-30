@@ -11,7 +11,8 @@ Bootstrap-Symbol mit seiner geordneten Argumentliste.
 
 Die Sollform umfasst die Übergabe der früheren Regelschritte beim Lesen von Befehlsfeldern, die
 Typentscheidung für `result`, die Behandlung im Modell und die Eingaben der Ereignisgrundlage
-in Auswertungsreihenfolge.
+in Auswertungsreihenfolge. Zu den geprüften Klassen gehören `RulePackageReader` und `RulePackageKt`.
+Die Dateifunktion zur Suche nach fremden Operationen liegt in `RulePackageKt`.
 · seit slice-312
 
 Zur Sollform gehören der Paketleser für `REQUEST_ACTION`, die Kontextbildung aus der Fortsetzung und der
