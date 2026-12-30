@@ -460,7 +460,7 @@ object StandCauseStoreContract {
         }
         fun rejected(image: ObjectInstance, named: Map<String, ObjectValue?>, causes: StandCauses) {
             expectProgramError("Widerspruch der Schreibeingabe") {
-                unitOfWork.inTenant(A) { tx ->
+                unitOfWork.rejectedStandCall { tx ->
                     objects.update(tx, A, image, previous.version, emptyMap(), named, causes)
                 }
             }
@@ -543,10 +543,7 @@ object StandCauseStoreContract {
         )
         operations.forEach { operation ->
             expectScopeViolation("StandCauseStore mit fremdem Mandanten", listOf(B.value)) {
-                unitOfWork.inTenant(A) { tx ->
-                    store.unite(tx, A, position, first)
-                    operation(tx)
-                }
+                unitOfWork.rejectedStandCall({ tx -> store.unite(tx, A, position, first) }, operation)
             }
             oracle(read(B, position) == unknown && read(A, position) == unknown) {
                 "ScopeViolation hat einen Träger verändert"

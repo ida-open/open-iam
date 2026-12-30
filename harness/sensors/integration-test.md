@@ -142,6 +142,9 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   auch die Ersatzmengen und ein einzeln unbekanntes Attribut. Bei einem unbestimmten Wert bleiben Objekt
   und Historie erhalten. Der abgefangene Konflikt bricht die Transaktion ab.
   Lesung und Commit danach melden einen Programmfehler ohne Fehlercode.
+  Die Abweisung des Abschlusses setzt die Prüfung des Konflikts und beider Folgeabfragen voraus.
+  Bei fehlender Sperre, widersprüchlicher Änderung und fremdem Mandanten stammt die übermittelte
+  Ausnahme vom geprüften Speicheraufruf.
   Ein Ausfall der Transaktion bei einer erwarteten Abweisung erreicht den Vertragsbericht als `ERROR`.
   Der Schemawechsel erhält bestehende Mengen und seine Wiederholung die Bestätigungen. Eine SQL-Abfrage
   vergleicht den gespeicherten Zeitpunkt je Art der bestätigten Lage.

@@ -381,6 +381,16 @@ weiter. Das Einspielen des Altbestands und die zweite Fabrik gelten als Mittel d
 `OUTCOME_UNKNOWN` bis zum Abschluss der konkurrierenden Transaktion, bei Ausfall der Fabrik
 und beim Einspielen des Altbestands. Ein unerwarteter `CONFLICT` beim Öffnen ergibt `FAIL`.
 
+**Zuordnung zum Speicheraufruf.** Nach `SPEC-441` Nr. 2 a) muss die Ausnahme des Auftrags
+unverändert weitergegeben werden. `StandCauseConfirmationFixture.kt` prüft die Herkunft und Identität
+der Abweisung für `confirm` ohne Sperre, das widersprüchliche `update` und die Zugriffe im fremden
+Mandanten. `StandCauseConfirmationCases.kt` prüft die Abweisung des Abschlusses nach dem veralteten
+Vergleich und beiden konkurrierenden Anlagen erst nach Konflikt und Folgeabfragen.
+`StandCauseOperationTest.kt` verlegt die Ausnahme auf das Öffnen, die gültige Sperre, das gültige
+`unite` oder den Abschluss und ersetzt sie auf dem Rückweg. Der Bericht muss `FAIL` ausweisen.
+`StandCauseProgramErrorTest.kt` liefert die eigene Ausnahme für die fehlende Sperre bereits bei
+`confirm` und prüft die vertragskonforme Weitergabe im gemeinsamen Fall.
+
 **Matrix nach Klassen.** „Vertrag“ heißt: Double in `make test`, PostgreSQL in
 `make integration-test-blf-persistence-postgresql`.
 

@@ -7,10 +7,30 @@ import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import io.github.pt9912.openiam.blf.testing.StandCauseConfirmationFixture.Companion.MEMBER
 import io.github.pt9912.openiam.blf.testing.StandCauseConfirmationFixture.Companion.TYPE
+
+/** Nur die unverändert weitergegebene Ausnahme von [call] belegt dessen Abweisung (SPEC-441 Nr. 2 a)). */
+internal fun UnitOfWork.rejectedStandCall(prepare: (Transaction) -> Unit = {}, call: (Transaction) -> Unit) {
+    var rejection: Throwable? = null
+    val propagated = observedFailure {
+        inTenant(A) { tx ->
+            prepare(tx)
+            observedFailure { call(tx) }?.let {
+                rejection = it
+                throw it
+            }
+        }
+    }
+    oracle(propagated === rejection) {
+        val found = propagated?.let { "${it::class.java.simpleName}: ${it.message}" } ?: "normale Rückkehr"
+        "Abweisung des Speicheraufrufs fehlt oder wurde ersetzt: $found"
+    }
+    propagated?.let { throw it }
+}
 
 /** Vorzeitig beendete Arbeit meldet ihren eigenen Ausfall vor der Aussage über die Sperre. */
 internal fun Background<*>.expectStandWait(what: String) {

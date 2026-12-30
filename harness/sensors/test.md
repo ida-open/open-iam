@@ -614,6 +614,8 @@ eine erfolgreiche Lesung und einen Fehlercode nach Abbruch vom Ausfall der Beoba
 Die Ausfallproben spielen `UNAVAILABLE` und `OUTCOME_UNKNOWN` beim Öffnen, bei der Bestätigung,
 an Folgeabfragen, beim Abschluss und in konkurrierenden Transaktionen ein. Sie prüfen den Bericht
 auch bei fehlgeschlagenem Aufbau, ungültiger Löschgrenze und fremdem Mandanten.
+Weitere Gegenproben verlegen eine Abweisung auf das Öffnen, Sperren, Vereinigen oder den Abschluss
+oder tauschen die weitergegebene Ausnahme aus.
 Die Bestätigung am unbestimmten Wert erhält dessen Version und Wert.
 Die Fälle zur Ereignisgrundlage lesen `original_state` nach jedem Schreibschritt: Versionen, Eingaben je Lesung und
 Regelschritt, Urheber und übernommene Urheber, ohne Werte. Der folgende Schritt entscheidet auf O nach dem Eintrag.

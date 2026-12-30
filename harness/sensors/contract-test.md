@@ -53,6 +53,9 @@ Nach einem abgefangenen Konflikt scheitern leere und belegte Abfrage sowie der C
 ohne festgelegte Ausnahmeklasse. Das gilt auch bei fehlender Sperre und Versionsangabe an einer Kantenmenge.
 Bei Ausfall der Transaktion nach SPEC-087 bleibt die erwartete Abweisung unbeobachtbar.
 Das gilt auch für die konkurrierende Arbeit und die Prüfung des Geltungsraums.
+Bei der Abweisung ohne Sperre, beim widersprüchlichen Update und beim fremden Mandanten muss die
+Ausnahme des geprüften Speicheraufrufs unverändert zurückkommen. Der Abschluss nach Konflikt zählt
+erst, wenn der Vergleich oder die Anlage den Konflikt gemeldet hat und beide Folgeabfragen geprüft sind.
 Bei fehlerhaften Urheberangaben gilt der Programmfehler, bei nichtpositiver Löschgrenze die
 vorgeschriebene `IllegalArgumentException`.
 Die Suche prüft die Seitenfolge, das einzeln unbekannte Attribut und die Ersatzmengen.

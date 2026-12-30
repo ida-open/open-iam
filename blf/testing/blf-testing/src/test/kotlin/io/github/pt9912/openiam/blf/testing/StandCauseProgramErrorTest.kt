@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.ConfirmedFrom
 import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -54,6 +55,17 @@ internal class StandCauseProgramErrorTest {
                     if (usedVersion == null || stand is StandKey.Position) throw failure
                     throw AdapterError()
                 }
+
+            override fun confirm(
+                tx: Transaction, tenantId: TenantId, stand: StandKey, actors: CauseSet,
+                confirmedFrom: ConfirmedFrom, expected: CauseSet,
+            ) {
+                try {
+                    subject.store.confirm(tx, tenantId, stand, actors, confirmedFrom, expected)
+                } catch (_: IllegalStateException) {
+                    throw AdapterError()
+                }
+            }
 
             override fun confirmers(tx: Transaction, tenantId: TenantId, keys: List<StandKey>): List<ActorRecord> =
                 try {

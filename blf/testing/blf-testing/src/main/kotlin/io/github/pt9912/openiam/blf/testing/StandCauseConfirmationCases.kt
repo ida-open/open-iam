@@ -128,12 +128,13 @@ internal class StandCauseConfirmationCases(
     private fun conflicts() {
         work.inTenant(A) { tx -> store.lockForConfirm(tx, A, listOf(position)) }
         expectProgramError("Bestätigung mit Sperre einer anderen Transaktion") {
-            work.inTenant(A) { tx -> store.confirm(tx, A, position, approvers, version, written) }
+            work.rejectedStandCall { tx -> store.confirm(tx, A, position, approvers, version, written) }
         }
-        expectProgramError("Commit nach abgefangenem Konflikt") {
+        val stale = ConflictCheck()
+        stale.expectAbort("Commit nach abgefangenem Konflikt") {
             work.inTenant(A) { tx ->
                 store.lockForConfirm(tx, A, listOf(position))
-                expectConflict(tx) { store.confirm(tx, A, position, approvers, version, unknown) }
+                stale.verify(tx) { store.confirm(tx, A, position, approvers, version, unknown) }
             }
         }
         work.inTenant(A) { tx ->
@@ -142,11 +143,26 @@ internal class StandCauseConfirmationCases(
         }
     }
 
-    private fun expectConflict(tx: Transaction, action: () -> Unit) {
-        val failure = observedFailure(action)
-        oracle((failure as? TransactionFailed)?.kind == TransactionFailed.Kind.CONFLICT) { "kein Konflikt: $failure" }
-        for (keys in listOf(emptyList(), listOf(position))) {
-            expectProgramError("Lesung nach Konflikt: $keys") { store.confirmers(tx, A, keys) }
+    /** Erst nach Konflikt und Folgeabfragen ist die Abweisung des Abschlusses beobachtbar. */
+    private inner class ConflictCheck {
+        private var verified = false
+
+        fun verify(tx: Transaction, action: () -> Unit) {
+            val failure = observedFailure(action)
+            oracle((failure as? TransactionFailed)?.kind == TransactionFailed.Kind.CONFLICT) {
+                "kein Konflikt: $failure"
+            }
+            for (keys in listOf(emptyList(), listOf(position))) {
+                expectProgramError("Lesung nach Konflikt: $keys") { store.confirmers(tx, A, keys) }
+            }
+            verified = true
+        }
+
+        fun expectAbort(what: String, execute: () -> Unit) {
+            val failure = observedFailure(execute)
+            if (!verified && failure != null) throw failure
+            oracle(verified) { "$what: Auftrag vor dem Konfliktnachweis beendet" }
+            expectProgramError(what) { failure?.let { throw it } }
         }
     }
 
@@ -288,15 +304,17 @@ internal class StandCauseConfirmationCases(
         blocked("zweite Sperre", { lock(it) }, { store.lockForConfirm(it, A, keys.reversed()) }).result()
         blocked("Vereinigung", { lock(it) }, { store.unite(it, A, position, unknown) }).result()
         val missing = listOf(StandKey.Offers("concurrent"))
+        val carrier = ConflictCheck()
         val collision = blocked("gleichzeitiges Anlegen", { store.lockForConfirm(it, A, missing) },
-            { tx -> expectConflict(tx) { store.lockForConfirm(tx, A, missing) } })
-        expectProgramError("Commit nach Anlagekonflikt") { collision.result() }
+            { tx -> carrier.verify(tx) { store.lockForConfirm(tx, A, missing) } })
+        carrier.expectAbort("Commit nach Anlagekonflikt") { collision.result() }
         val instance = ObjectInstance(A, contractId(71), TYPE, "", 1, mapOf(MEMBER to TypedValue.Text("Anlage")))
+        val creation = ConflictCheck()
         val insert = blocked("Anlage", { store.lockForConfirm(it, A, listOf(StandKey.Position(TYPE, instance.id))) },
-            { tx -> expectConflict(tx) {
+            { tx -> creation.verify(tx) {
                 subject.objects.insert(tx, A, instance, causes = mapOf("\$id" to writer, MEMBER to writer))
             } })
-        expectProgramError("Commit nach Objektkonflikt") { insert.result() }
+        creation.expectAbort("Commit nach Objektkonflikt") { insert.result() }
         val value = TypedValue.Text("Änderung")
         val changed = ObjectInstance(A, ID, TYPE, "", 2, mapOf(MEMBER to value))
         val update = blocked("Aktualisierung", { lock(it) }, {
