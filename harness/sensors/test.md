@@ -2,6 +2,7 @@
 
 Der Speichervertrag von `AuditLog` prüft in `PERS-CT-07` auch die Kette einer bisherigen und einer ausgelassenen
 Prozessauswahl mit festem Prüfwert für die erste und vorgegebenem kanonischem Inhalt für die zweite.
+Bei einer gemeinsamen Kette mehrerer Mandanten schlagen `ISO-06` und `PERS-CT-07` fehl.
 
 Das Testkit prüft die Engine mit den Speicherports aus `EngineWorld` auf Schema, Leserechte und Regelbefunde.
 Die Simulation prüft Rechte vor Altwertvergleich und Eingabebudget, die Stellenzahl berechneter Dezimalwerte

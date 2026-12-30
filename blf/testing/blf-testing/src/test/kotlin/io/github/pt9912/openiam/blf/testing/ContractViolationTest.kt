@@ -431,7 +431,7 @@ class ContractViolationTest {
         v("tenant-registry", Defect.REGISTRY_SORTS_DESTROYED_KEYS, "PERS-CT-11"),
         v("audit-log", Defect.NO_ROLLBACK, "PERS-CT-01", "PERS-CT-07"),
         v("audit-log", Defect.HEAD_NOT_LOCKED, "PERS-CT-07"),
-        v("audit-log", Defect.CHAIN_SHARED, "ISO-06"),
+        v("audit-log", Defect.CHAIN_SHARED, "PERS-CT-07", "ISO-06"),
         v("audit-chain-store", Defect.NO_ROLLBACK, "PERS-CT-01", "PERS-CT-07", "PERS-CT-18"),
         v("audit-chain-store", Defect.HEAD_NOT_LOCKED, "PERS-CT-07"),
         v("audit-chain-store", Defect.APPEND_FOREIGN_EVENT, "PERS-CT-18"),
