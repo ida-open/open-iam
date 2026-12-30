@@ -49,7 +49,8 @@ Nutzer hat die Verschiebung nach `wave-005-iam` nach Angabe des Koordinators am 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Port und kein Anwendungsfall — [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md).
-- Kein Speichervertrag — [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+- Kein Speichervertrag —
+  [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
 - Kein `CAU-E2E-21` e) nach der Bestätigung —
   [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md).
 - Kein REST-Zugang — die Referenzanwendung hat noch keinen; ihn baut

@@ -38,9 +38,11 @@ Urheber unbekannt sind, sperrt sie für eine Bestätigung, ersetzt `unknown` dur
 danach einen älteren Wert verwendet, liest weiter `unknown`.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-562-plan-review.md), F-4): Port,
-Vorlage, Vorschau und Rechte trägt [slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md),
+Vorlage, Vorschau und Rechte trägt
+[slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md),
 die Bindung in der Referenzanwendung
-[slice-793](../open/slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md). Kein Slice der Welle 4 wartet auf
+[slice-793](../open/slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md).
+Kein Slice der Welle 4 wartet auf
 sie; beide liegen in `wave-005-iam`, vom Nutzer nach Angabe des Koordinators am
 2026-12-25 bestätigt. Bis dahin bleibt `unknown`
 wie heute ohne Ausgang; ein Recht entsteht daraus nicht.
@@ -55,14 +57,16 @@ Verknüpfungslagen ohne Träger nennt der Speicher nicht; sie ergänzt
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Driving Port, keine Vorschau, keine Vorlage, keine Rechte —
-  [slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md). Bis dahin ruft niemand `confirm`.
+  [slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md).
+  Bis dahin ruft niemand `confirm`.
 - Keine Bindung des Bestätigungsports in der Referenzanwendung und kein `POL-E2E-003` —
   [slice-793](../open/slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md).
 - Die Stände selbst und die Ersatzmengen — `slice-061`, `slice-315`, `slice-566`,
   [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md) (`Offers`) und
   [slice-563](../done/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) (`Protection`).
 - Kein Bestätigen des unbestimmten Werts selbst —
-  [slice-583](../open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md), der `confirmers` aus diesem Slice liest.
+  [slice-583](../open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md),
+  der `confirmers` aus diesem Slice liest.
 
 ## 2. Definition of Done
 
@@ -283,7 +287,8 @@ Testfälle, Deskriptoren, Sensoren und Erzeugnisse. Erst danach führt 562 die S
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) und
-[slice-583](../open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) beginnen und bevor `wave-004-kern` schließt.
+[slice-583](../open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md)
+beginnen und bevor `wave-004-kern` schließt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

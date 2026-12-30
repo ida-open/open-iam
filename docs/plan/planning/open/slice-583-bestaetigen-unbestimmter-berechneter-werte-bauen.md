@@ -156,7 +156,8 @@ gerechneten Regel.
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Lesen und Bestätigen gehen nicht in einem Review durch; dann
   zuerst Liste und Vorschau.
 - `in-progress` → `open` (blockiert): `confirmers` aus
-  [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) liefert nicht, was `SPEC-403` Nr.
+  [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
+  liefert nicht, was `SPEC-403` Nr.
   4 verlangt.
 
 ## 5. Closure-Trigger

@@ -21,7 +21,8 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
 In Arbeit sind
 [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md),
-[slice-316](slice-316-explizite-archivabschaltung-anbinden.md) und
+[slice-316](slice-316-explizite-archivabschaltung-anbinden.md),
+[slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) und
 [slice-648](slice-648-entzug-im-zweifel.md) in wave-004-kern.
 
 

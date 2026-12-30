@@ -39,7 +39,8 @@ und bestätigen sie über `UnknownCausesPort`. Danach gelten beide als Urheber j
 liest.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-562-plan-review.md), F-4): aus
-[slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md), der den Speichervertrag trägt.
+[slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
+der den Speichervertrag trägt.
 
 **Welle:** Kein Slice der Welle 4 wartet hierauf. In `wave-005-iam` entstehen die Angaben zu Angeboten, Quellen und
 Schutz, die die Vorschau zeigt. Der Nutzer hat die
@@ -173,7 +174,8 @@ steht nach Freigabe durch den Nutzer seit dem 2026-12-25 auf `main`
 ([Review](../../../reviews/2026-12-25-spec-994-unbekannte-urheber-review.md)). Ein Planreview dieses Slice liegt vor und
 ist eingearbeitet.
 
-**Start** (`next` → `in-progress`): [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
+**Start** (`next` → `in-progress`):
+[slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
 liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 `DefaultAuthorizationStep.kt` (Ort: die Pläne in
 `in-progress/`). Der Nutzer gibt den Bau eigens frei.
 
