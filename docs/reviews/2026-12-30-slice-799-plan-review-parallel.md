@@ -35,7 +35,12 @@ Die drei geprüften Dateien stimmen byteweise mit dem Gesamtdiff überein.
   [ADR-0049](../plan/adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md),
   [ADR-0060](../plan/adr/0060-kern-ports-und-transaktionsfuehrung.md),
   [ADR-0111](../plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md).
-  Abgrenzung gegen ADR-0006, ADR-0040, ADR-0093, ADR-0127, ADR-0129 und ADR-0158.
+  Abgrenzung gegen [ADR-0006](../plan/adr/0006-transaktionale-outbox.md),
+  [ADR-0040](../plan/adr/0040-governance-rollen-anfragen-funktionstrennung.md),
+  [ADR-0093](../plan/adr/0093-obergrenze-der-abweisungen-je-aussteller-und-zeitfenster.md),
+  [ADR-0127](../plan/adr/0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md),
+  [ADR-0129](../plan/adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) und
+  [ADR-0158](../plan/adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md).
 - `AGENTS.md` §§3 bis 6, `harness/README.md`, `.claude/commands/implement-slice.md` Nr. 12 und 13,
   `v7.0.0` · `regelwerk/modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
   Planreview zu slice-799 bis slice-803, Reviews zu slice-434 und slice-798 vom 25.12.2026.
