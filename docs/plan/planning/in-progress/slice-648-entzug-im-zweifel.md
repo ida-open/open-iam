@@ -72,31 +72,31 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Entzug:** Ohne Vorrang von N wirkt der erste mögliche `END_ASSIGNMENT` oder `DELETE_RELATION` mit bestehendem
+- [x] **Entzug:** Ohne Vorrang von N wirkt der erste mögliche `END_ASSIGNMENT` oder `DELETE_RELATION` mit bestehendem
       Ziel, auch hinter Warteschritten, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`. Vorbereitung,
       Wegwechsel und
       Folgeinstanz folgen `SPEC-401` Nr. 4 d) bis f).
-- [ ] **Audit:** Jeder Commit, der diesen Weg wählt oder ausführt, nennt `REVOKED_IN_DOUBT` vor jedem anderen Grund.
+- [x] **Audit:** Jeder Commit, der diesen Weg wählt oder ausführt, nennt `REVOKED_IN_DOUBT` vor jedem anderen Grund.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -289,7 +289,9 @@ dasteht.
 - Ein Entzug im Zweifel nimmt eine Rolle, die bei sofortiger Verarbeitung geblieben wäre. Das ist so entschieden; der
   Re-Evaluierungs-Trigger der
   [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) beobachtet es —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** weiter offen. Die
+  [Beobachtung](../observations/BEO-ALL/entzug-im-zweifel-mit-manueller-wiedervergabe/observation.md)
+  trägt das Risiko. Die Welle prüft den Auslöser, wenn nach dem Entzug eine Zuweisung von Hand wieder angelegt wird.
 - `SPEC-123` ließ zwei Lesarten zu, welcher Grund an einem `EVALUATE_RULE` steht, wenn erst der spätere Entzug eine
   hinzugekommene Identität betrifft (Review von slice-651, F-4). Seit dem 2026-12-24 legt `SPEC-123` es fest:
   `UNDETERMINED_ATTRIBUTE` am `EVALUATE_RULE`, `ADDED_IDENTITY` am Befehl; gebaut ist es so. Dieser Slice baut
@@ -297,19 +299,79 @@ dasteht.
 
 ## 7. Closure-Notiz
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
-§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
-formulieren — sonst zählt das Register zwei Namen getrennt) ·
-`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
-Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
-wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
-Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
-diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
-aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
-(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
-übernimmt).
+**Ergebnis am 30.12.2026.** Z1 belegt den Entzug nach Löschung des Pfadziels. Beim Wechsel des Wegs besteht
+die Zuweisung noch, und genau eine Folgeinstanz läuft an. Am nächsten Schritt endet die Zuweisung. Beide
+Auswahlereignisse nennen `REVOKED_IN_DOUBT` und O. Z2 belegt den Wechsel über den Warteschritt und die
+erneute Prüfung am Befehl. Z5 verhindert den Rückgriff auf die heutige Rollenkennung. Z8 belegt die
+Abweisung des eigenen Vorteils auch bei einem Urheber, den allein O im neuesten Stand einer Position liest.
+Die [Validierung](../../../reviews/2026-12-30-slice-648-validierung.md) bestätigt den Bedarf für die direkten
+Eingaben aus §1. Die Folgeinstanz garantiert keine Wiedervergabe.
 
-Entsteht bei der Closure.
+**Review und Nacharbeit.** Auf die [Übergabe](../../../reviews/2026-12-30-slice-648-uebergabe.md)
+folgten das [Review](../../../reviews/2026-12-30-slice-648-review.md) und die folgenden Prüfungen.
+
+| Nacharbeit | Bestätigter Ausgang |
+|---|---|
+| [Wege und Eingaben](../../../reviews/2026-12-30-slice-648-korrekturen.md) | [Erste Nachschau](../../../reviews/2026-12-30-slice-648-nachschau.md) schließt F-1 bis F-3, F-5 und F-6. |
+| [Urheber und Speicher](../../../reviews/2026-12-30-slice-648-korrekturen-2.md) | [Zweite Nachschau](../../../reviews/2026-12-30-slice-648-nachschau-2.md) schließt F-4. |
+| [Einmalige Auswahl](../../../reviews/2026-12-30-slice-648-korrekturen-3.md) | [Dritte Nachschau](../../../reviews/2026-12-30-slice-648-nachschau-3.md) schließt F-7 und F-8. |
+| [Getrennte Wege und gleiche Ziele](../../../reviews/2026-12-30-slice-648-korrekturen-4.md) | [Vierte Nachschau](../../../reviews/2026-12-30-slice-648-nachschau-4.md) schließt F-9. |
+
+Die [Verifikation](../../../reviews/2026-12-30-slice-648-verifikation.md) benennt V-1 und V-2.
+Nach der [Korrektur](../../../reviews/2026-12-30-slice-648-z5.md) mit gültigen UUIDs und der angepassten
+Dateitabelle bestätigt die [Nachverifikation](../../../reviews/2026-12-30-slice-648-nachverifikation.md)
+beide Lieferpunkte und die Abnahmematrix. Die Anzahl der Bedingungen im Entscheidungsdiagramm hängt von
+ihren Abhängigkeiten ab. Der einmalige Schrittbesuch belegt keine allgemeine lineare Speichergrenze.
+
+**Lerneintrag für den Steering Loop.** Bei Verzweigungen über ein früheres Regelresultat prüft der
+Vergleich mit der direkten Ausführung die sichtbaren Ergebnisse je Weg, die erreichbaren Befehle und
+deren Reihenfolge. Dazu gehören getrennte Wege, Zusammenläufe und dasselbe Ziel für beide Antworten.
+Z3 zeigt, warum auch die Reihenfolge zählt. Bei gleichem Sprungziel entscheidet die erste Antwort,
+welcher Entzug bei einer späteren Abfrage derselben Regel zuerst wirkt.
+
+**Register und Risiken.** Die [Welle](../wave-004-kern.md) prüft die drei Paarungen, die manuelle
+Wiedervergabe aus §6 und T3 nach [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md).
+Die beiden E2E-Läufe dauerten ohne Wartezeit 1977 s. Das überschreitet die Schwelle von 1200 s.
+
+- [Manuelle Wiedervergabe](../observations/BEO-ALL/entzug-im-zweifel-mit-manueller-wiedervergabe/evidence/slice-648.md)
+- [Getrennte Wege](../observations/BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder/evidence/slice-648.md)
+- [Anforderungsbezug von Z1](../observations/BEO-ALL/neuer-fall-ohne-tag/evidence/slice-648.md)
+- [Länge der Kotlin-Zeilen](../observations/BEO-ALL/kotlin-zeile-ueber-120-zeichen/evidence/slice-648.md)
+- [Aussage des Klassenkommentars](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-648.md)
+- [Rollenkennung in Z5](../observations/BEO-ALL/pflichtfall-aufbau-nicht-herstellbar/evidence/slice-648.md)
+- [Änderungsart im Plan](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-648.md)
+- [Dauer der Durchstiche](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-648.md)
+
+**Prüfstand.** Nach Einbindung von `main` auf `f83995433` bestand auf `06cf5d80f`
+`make -k solid-check docs-check-host test contract-test integration-test spec-abdeckung stempel-check gates`.
+Der geprüfte Baum `ece6f0a1bf47d3f6d96c6a66278b7bf62ec45ccb` entspricht einschließlich der Stempel
+`1526f438a`. Die 637 Vertragsfälle bestanden. Die [Matrix](../../../developer/spec-abdeckung.md)
+enthält 4871 Fälle mit Kennung und 576 Festlegungen ohne Nachweis. Die Prüfung meldete keinen Befund.
+`make stempel-check` bestätigte an der Closure erneut alle drei Integrations- und beide Generatorstempel.
+
+### E2E-Läufe der Closure
+
+Die Änderungen am Durchstich der Referenzanwendung lösen nach `SPEC-542` Anm. 10 Nr. 6 b) und 7 beide
+Targets aus. Die [Laufbelege](../../../reviews/2026-12-30-slice-648-e2e.md) gelten für den sauberen Stand
+`1526f438a4bc355700d51607b8f436bbc289b85f`. Danach ändert die Closure ausschließlich Markdown unter `docs/`.
+
+| Target | Commit | Start MEZ | Exit | Bestanden | Wartezeit ab Anfrage | Laufzeit | RAM samt Diensten |
+|---|---|---|---|---|---|---|---|
+| `make e2e-embedded` | `1526f438a` | 12:47:28 | 0 | 453 von 453 | 0,237 s | 1779 s | 6 GiB |
+| `make keycloak-e2e-embedded` | `1526f438a` | 13:17:10 | 0 | 15 von 15 | 0,179 s | 198 s | 6,5 GiB |
+
+Auf `legion7i16` mit 20 logischen CPUs blieben nach 2 GiB Reserve 31.215.067.136 Byte gemeinsames
+RAM-Budget. Die Limits betrugen je Scope 300 % CPU und 3 GiB, für PostgreSQL 200 % und 1 GiB,
+je Archiv 100 % und 512 MiB und für Keycloak 200 % und 1,5 GiB. CPU-Zeit und Drosselung im Scope
+betrugen bei Embedded 719,631 s und 6,529 s, bei Keycloak 167,810 s und 5,664 s. Die Läufe trennten
+Gradle-Ablagen, Arbeitsbäume, Compose-Projekte und Berichte gemäß
+[ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) und
+[ADR-0240](../../adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
+
+Während Embedded liefen zeitweise `make e2e-embedded` von slice-304 und slice-316 sowie für beide
+`make -k test contract-test integration-test spec-abdeckung stempel-check gates`, bei slice-316 zusätzlich
+`make port-signaturen-schreiben` im selben Aufruf. Während Keycloak liefen zeitweise
+`make e2e-embedded` von slice-316 und `make test` in der Prüfkopie von slice-304.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

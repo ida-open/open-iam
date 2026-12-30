@@ -84,7 +84,13 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-789](done/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) §7
   belegt 2059 Sekunden.
   [slice-312](done/slice-312-produktive-prozessausdruecke-anbinden.md) §7
-  belegt 2029 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+  belegt 2029 Sekunden.
+  [slice-648](in-progress/slice-648-entzug-im-zweifel.md) §7
+  belegt 1977 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+- Das Trigger-Audit zu [ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)
+  prüft, ob nach `REVOKED_IN_DOUBT` eine Zuweisung von Hand wieder angelegt wurde. In diesem Fall ist zu prüfen,
+  ob der Prozess zu oft ohne Grund entzieht
+  ([Beobachtung](observations/BEO-ALL/entzug-im-zweifel-mit-manueller-wiedervergabe/observation.md)).
 - Die Wellen-Closure prüft für den Steering Loop die jeweils dritten Belege zur
   [Länge der Sensorzelle](observations/BEO-ALL/sensorzelle-nach-merge-zu-lang/evidence/slice-787.md)
   und zur [Objektzuordnung](observations/BEO-ALL/schluessel-ohne-dimension-des-datenmodells/evidence/slice-787.md).
