@@ -21,7 +21,8 @@ final class JvmProofPolicy {
     private static final Set<String> CATALOG = Set.of("<init>", "activate", "checkActivation", "publishRegular", "activatedSequence", "transaction", "attempts");
     private static final Set<String> COMMAND = Set.of("execute", "executeHandler", "applyPrepared", "candidate",
             "initialAttempt", "revoke", "undetermined", "proven", "pathChange", "insertFollowUp", "prepare", "lockInstance",
-            "ownFallback", "omittedAfterRejection", "resume", "advantage", "excluded", "afterFailure", "evaluateRule");
+            "ownFallback", "omittedAfterRejection", "resume", "advantage", "excluded", "afterFailure", "evaluateRule",
+            "revoked", "selectedRule");
     private static final Set<String> RECORD_WRITES = Set.of("insert", "insertIfAbsent", "update", "delete", "eraseTenant");
 
     private static final List<SelectionEntry> SELECTED = List.of(
@@ -38,7 +39,9 @@ final class JvmProofPolicy {
             outer("blf/catalog/PackageContentReader", Set.of("regular", "historical", "canonical", "loaded")),
             outer("blf/process/ProcessCommandStep", COMMAND),
             outer("blf/process/ProcessRejection"), outer("blf/process/ProcessRejectionKt"),
-            outer("blf/process/ProcessStandwahl", Set.of("choose", "resolved", "failedEvaluation", "decide", "ruleFallback")),
+            outer("blf/process/ProcessStandwahl", Set.of("choose", "chooseCommand", "resolved", "failedEvaluation",
+                    "decide", "ruleFallback", "chooseOpen", "candidate")),
+            outer("blf/process/ProcessVersionHistory", Set.of("foreignChanges", "foreignAt")),
             exact("blf/process/ProcessCommandStepKt", "reason", "based", "resultsWith"),
             outer("blf/process/ProcessClaimPlanner", Set.of("plan")),
             outer("blf/process/ProcessWaitingSteps"), outer("blf/process/Wegwechsel"),

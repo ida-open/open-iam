@@ -156,13 +156,18 @@ abstract class StandwahlFixture {
 
     /** Bedingung der gebundenen Regel r für die Ermittlung ihrer direkten Eingänge. */
     protected var ruleCondition: String? = null
+    protected var extraCondition: String? = null
 
     protected val read by lazy {
         val condition = ruleCondition?.let { """ "when":$it,""" }.orEmpty()
+        val extra = extraCondition?.let {
+            """,{"ruleId":"extra","typeId":"identity","when":$it,
+                "effect":{"kind":"DECIDE","decision":"D","explanation":"Zusatz"}}"""
+        }.orEmpty()
         RulePackageReader.read(
             """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"],
             "rules": [{"ruleId": "r", "typeId": "identity",$condition
-              "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
+              "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}$extra],
             "processes": [{"id": "d", "trigger": $trigger,
             "steps": $steps}]}""".toByteArray(),
             ProcessDeclarations.of(listOf(

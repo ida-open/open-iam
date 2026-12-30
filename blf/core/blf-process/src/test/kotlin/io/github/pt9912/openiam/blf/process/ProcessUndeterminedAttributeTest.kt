@@ -94,7 +94,7 @@ abstract class UndeterminedAttributeInputs : OriginalStateFixture() {
  * `EVALUATE_RULE`. V8 prüft auch andere Fehler. `?` steht in den Versionen für den unbestimmten Wert.
  * Die betroffene Person ist das auslösende Objekt und trägt [p2]; [p3] ist ein Dritter.
  *
- * @spec SPEC-401 Nr. 4 a) (7)
+ * @spec SPEC-401 Nr. 4 Geltung und Grenzen der Standwahl am Prozessschritt
  */
 class ProcessUndeterminedAttributeTest : UndeterminedAttributeInputs() {
 
@@ -478,7 +478,7 @@ class ProcessUndeterminedAttributeTest : UndeterminedAttributeInputs() {
 
     /**
      * V8: N scheitert ohne unbestimmtes Attribut, am Befehl und am Regelschritt, auch mit dem Code des unbestimmten.
-     * Kein Entzug folgt aus O; ein Ausfall der Policy oder der Pseudonymisierung zählt keinen Versuch.
+     * Der Entzug auf O bleibt aus. Ein Ausfall der Policy oder der Pseudonymisierung zählt keinen Versuch.
      */
     @Test
     fun `ein anderer Fehler des gesperrten Stands bleibt ohne Entzug`() {
@@ -504,6 +504,7 @@ class ProcessUndeterminedAttributeTest : UndeterminedAttributeInputs() {
      * @spec SPEC-401 Nr. 4 k) (1), (3), (4)
      * @spec SPEC-123 Auswahl eines Prozessschritts
      * @spec SPEC-462 Nr. 3 und Nr. 4
+     * @spec LH-FA-04
      */
     @Test
     fun `Auswertungsfehler unter der Sperre führen mit dem belegten Entzug weiter`() {

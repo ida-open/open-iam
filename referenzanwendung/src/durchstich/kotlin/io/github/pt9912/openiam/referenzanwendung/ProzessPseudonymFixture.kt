@@ -149,7 +149,7 @@ internal class ProzessPseudonymFixture(
     }
 
     /** Der Partnerauftrag weist dem Inhaber die Rolle zu. */
-    fun grant(holder: UUID, nextRole: UUID? = null): UUID {
+    fun grant(holder: UUID, nextRole: UUID? = null, furtherRole: UUID? = null): UUID {
         connectPrincipal(Actor(operator.issuer, "inhaber"), holder)
         app.unitOfWork.execute(scope) { tx ->
             val values = mapOf(
@@ -165,6 +165,10 @@ internal class ProzessPseudonymFixture(
             if (nextRole != null) {
                 objects.insertFixture(tx, tenant, ObjectInstance(tenant, nextRole, "role", version, 1,
                     values + ("name" to text("zusatz"))))
+            }
+            if (furtherRole != null) {
+                objects.insertFixture(tx, tenant, ObjectInstance(tenant, furtherRole, "role", version, 1,
+                    values + ("name" to text("wechsel"))))
             }
         }
         val fields = texts("x_target" to holder.toString(), "x_way" to "geben", CARD to "partner")
@@ -307,6 +311,11 @@ internal class ProzessPseudonymFixture(
     fun instance(order: UUID): Pair<String, Long> = query(
         "SELECT status, step_attempts FROM blf_process_instance WHERE tenant_id = ? AND subject_id = '$order'",
     ) { it.getString(1) to it.getLong(2) }.single()
+
+    fun runs(order: UUID): Map<String, Pair<String, Long>> = query(
+        "SELECT instance_id, status, step_attempts FROM blf_process_instance WHERE tenant_id = ? " +
+            "AND subject_id = '$order'",
+    ) { it.getString(1) to (it.getString(2) to it.getLong(3)) }.toMap()
 
     /** Aufeinanderfolgende Durchläufe ohne Versuch der einzigen Instanz zum Auftrag [order]. */
     fun deferrals(order: UUID): Long = query(

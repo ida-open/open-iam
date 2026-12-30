@@ -412,6 +412,12 @@ Bei ausgeschlossenen Fehlern, einem Konflikt beim Schreiben und fehlendem Entzug
 tatsächlich vorbereiteten Wert von O und N bei Änderungen durch die betroffene Person und durch einen Dritten.
 Nach einer Kollision bleibt die Änderung von Hand an einem anderen Objekt erhalten, auch bei geschützten Feldern.
 Bei der Anlage eines Objekts, einer Beziehung oder einer Zuweisung weist der gestellte Handler nur den Wert von N ab.
+Bei einer offenen ausgelassenen Position zählt der bestehende Entzug im Zweifel auch am Regelschritt.
+Das gilt auch bei gescheiterter Auswertung auf dem gesperrten Stand.
+Die Gegenfälle prüfen das Fehlen der Zuweisung, die Wirkung hinter dem Warten und die fehlende Liste
+einer früheren Instanz bei der nächsten Wahl. Nach einem Auswertungsfehler zählen auch die Urheber einer
+nur auf dem gesperrten Stand erreichten Regel und einer später überschriebenen Fremdänderung.
+Bei der abgewiesenen Ersetzung vor dem Entzug prüft der Lauf das zusätzliche Audit des eigenen Vorteils.
 Die Vorbereitung einer Ersetzung meldet für dasselbe Ergebnis APPLIED, ob die
 bisherige Beziehung besteht. Die Instanz liest die Kennzeichen für Rückwechsel und Auslassen wieder ein.
 Die Auditfälle prüfen den Fehlercode, das Auslassen, die bisherige Prüfsumme und den Anschluss an die Kette.

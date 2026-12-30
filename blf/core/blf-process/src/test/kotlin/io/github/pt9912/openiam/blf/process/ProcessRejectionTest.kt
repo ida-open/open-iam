@@ -282,15 +282,22 @@ class ProcessRejectionTest : OriginalStateFixture() {
     /** Z5. Die frühere Feldform trägt keine Liste und lässt den abgewiesenen Befehl dennoch aus. */
     @Test
     fun `ohne Liste entfällt allein der Eintrag`() {
-        command(write, revoke)
-        val id = first(source to "alt")
+        val grant = assign("lesen", lit("$otherRole"), attr("ziel"))
+        command(write, grant, revoke)
+        val id = first(source to "alt", "ziel" to "$role")
         store(id, "original_state" to null)
-        version(2, mapOf(source to "neu"), p3)
+        version(2, mapOf(source to "neu", "ziel" to "$otherRole"), p3)
         rejectFields = { ctx, _ -> if (ctx.stepId == "kopie") reject(collision, ctx) else null }
         steps(id)
         ensureSkipped(id, collision)
         assertEquals(null, instance(id).originalState)
-        finish(id)
+        steps(id)
+        assertEquals(TypedValue.Text("$otherRole"), applied.single()["roleId"])
+        assertEquals(Reason.FOREIGN_CHANGE, selections().last().processSelection?.basisReason)
+        steps(id)
+        assertEquals(ProcessKernel.COMPLETED, instance(id).status)
+        assertEquals(0L, instance(id).stepAttempts)
+        assertEquals(TypedValue.Text("$role"), applied.last()["roleId"])
     }
 
     /** Z1. Beide noch unentschiedenen Ziele zählen, ebenso der Weg hinter Warten und Meldung. */
@@ -385,6 +392,30 @@ class ProcessRejectionTest : OriginalStateFixture() {
             finish(id)
         }
     }
+
+    /** R3 und R9b. Vor dem späteren Entzug bleibt die Ersetzung aus. Nur der eigene Vorteil erhält ein Ereignis. */
+    @Test
+    fun `die auf beiden Ständen abgewiesene Ersetzung lässt den späteren Entzug zu`() =
+        each(listOf(advantage, "OBJECT_NOT_FOUND")) { code ->
+            command(relation(), revoke)
+            val id = first(source to "$otherRole")
+            version(2, mapOf(source to UUID(0, 99).toString()), p2)
+            previousRelation = true
+            rejectFields = { ctx, fields ->
+                when (fields["targetId"]) {
+                    null -> null
+                    TypedValue.Text("$otherRole") -> reject(code, ctx)
+                    else -> reject("RELATION_INVALID", ctx)
+                }
+            }
+            steps(id)
+            ensureSkipped(id, "RELATION_INVALID")
+            assertEquals(2, contexts.size)
+            assertEquals(causes(p1, p2), contexts.last().causes)
+            val rejected = appended.filter { it.outcome == "REJECTED" }.map { it.reasonCode }
+            assertEquals(if (code == advantage) listOf(advantage) else emptyList(), rejected)
+            finish(id)
+        }
 
     /** R9b und Z2. Die eigene Begünstigung auf O erfasst das Audit zusätzlich, der Fehler von N zählt. */
     @Test

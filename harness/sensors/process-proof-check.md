@@ -24,7 +24,10 @@ mit der Abweisung des Handlers.
 Die Auswahl prüft die Suche nach ausstehenden Entzügen, die Eingaben nach einem Auswertungsfehler,
 das Lesen ausgelassener Positionen und die Abweisungen bei der Vorbereitung beider Kandidaten.
 Sie erfasst auch den Übergang von der gewöhnlichen Regelauswertung in die gesperrte Standwahl und die
-Entscheidung zwischen zwei erfolgreich ausgewerteten Kandidaten.
+Entscheidung zwischen zwei erfolgreich ausgewerteten Kandidaten. Dazu gehören die beim gescheiterten
+Weg besuchten Regeln, die Fremdänderungen seit dem Ereignis und die Auswahl bei offener Regelposition.
+Der Befehlseinstieg und die offene Regel führen zur selben Prüfung der gesperrten Grundlage in
+`ProcessStandwahl.choose`. `selectedRule` bindet das Ergebnis nach der Vorbereitung des möglichen Entzugs.
 
 Die eingecheckten Sollformen halten die autoritativen Java-Methoden, die gebauten Übergabeklassen und ihre
 konkreten Wirkungskanten. Der Vergleich hält die vollständige Menge einschließlich zusätzliche, fehlende und

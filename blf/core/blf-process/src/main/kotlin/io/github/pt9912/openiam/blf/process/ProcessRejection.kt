@@ -40,7 +40,8 @@ internal class ProcessRejection(
             val common = original.weg.abzweige.zip(taken.abzweige)
                 .takeWhile { (o, past) -> o.branchId == past.branchId && o.target == past.target }
             val change = original.weg.abzweige.getOrNull(common.size)?.takeIf { common.size < taken.abzweige.size }
-            val results = original.results.associate { it.stepId to it.matched }
+            val known = if (change == null) original.path else original.path.take(change.position)
+            val results = original.results.filter { it.stepId in known }.associate { it.stepId to it.matched }
             val start = change?.target ?: next(due) ?: definition.following(due)
             val later = reaches(definition, start, results)
             val here = change == null && due is Step.ApplyCommand && due.commandType in WITHDRAWALS

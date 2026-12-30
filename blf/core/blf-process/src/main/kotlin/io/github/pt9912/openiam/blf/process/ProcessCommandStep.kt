@@ -182,7 +182,7 @@ internal class ProcessCommandStep(
         val definition = continuation.definition
         val step = definition.step(current.currentStep) as Step.ApplyCommand
         val initial = proven(current, step) {
-            chooser.choose(tx, current, definition, step, continuation.loaded.conditions)
+            chooser.chooseCommand(tx, current, definition, step, continuation.loaded.conditions)
         }
         lockInstance(tx, current, initial.folge ?: initial.onRejection)
         val attempt = initialAttempt(continuation, step, initial, held, handler)
@@ -211,7 +211,8 @@ internal class ProcessCommandStep(
         val followUp = wahl.folge?.let { insertFollowUp(continuation, it) }
         attempt.advantage?.let { audit.append(tx, TransactionScope.Tenant(current.tenantId), listOf(it)) }
         attempt.reason?.let {
-            select(tx, current, step, wahl, chosen, it, followUp = followUp, rejectedCode = attempt.code, omitted = omitted)
+            select(tx, current, step, wahl, chosen, it, followUp = followUp,
+                rejectedCode = attempt.code, omitted = omitted)
         }
         return Gewaehlt(current.resultsWith(wahl.based(chosen)), recorded = recording?.committed(result).orEmpty())
     }
@@ -244,7 +245,9 @@ internal class ProcessCommandStep(
                 val command = stepSource {
                     prepare(continuation, step, chosen, if (initial.open) null else held, handler)
                 }
-                if (initial.open) checkMode(continuation.tx, continuation.current, step, checkNotNull(chosen.values), held)
+                if (initial.open) {
+                    checkMode(continuation.tx, continuation.current, step, checkNotNull(chosen.values), held)
+                }
                 return Attempt(initial, chosen, initial.reason(), command)
             } catch (source: StepSourceFailure) {
                 if (source.failure !is CommandRejected || StepFailure(source).deferral != null) throw source
@@ -252,13 +255,16 @@ internal class ProcessCommandStep(
             }
         }
         val (candidate, command) = proven(continuation.current, step) { revoke(continuation, initial) }
-        val wahl = ProcessStandwahl.Wahl(candidate, candidate, ProcessStandwahl.Grund.REVOKED_IN_DOUBT,
-            initial.gelaufen, initial.eventVersion, initial.lockedVersion, initial.onRejection)
+        val wahl = revoked(initial, candidate)
         if (candidate.path == initial.gelaufen.path) {
             checkMode(continuation.tx, continuation.current, step, checkNotNull(candidate.values), held)
         }
         return Attempt(wahl, candidate, wahl.reason(), command)
     }
+
+    private fun revoked(initial: ProcessStandwahl.Wahl, candidate: CheckedProcessCandidate) =
+        ProcessStandwahl.Wahl(candidate, candidate, ProcessStandwahl.Grund.REVOKED_IN_DOUBT,
+            initial.gelaufen, initial.eventVersion, initial.lockedVersion, initial.onRejection)
 
     private fun afterFailure(
         continuation: ContinueProcess, step: Step.ApplyCommand, initial: ProcessStandwahl.Wahl,
@@ -400,11 +406,24 @@ internal class ProcessCommandStep(
         val decided = proven(current, step) {
             standwahl.decide(tx, current, definition, step, continuation.loaded.conditions)
         }
-        val wahl = when (decided) {
+        val initial = when (decided) {
             is ProcessStandwahl.Regelwahl.Ergebnis -> return Gewaehlt(current.resultsWith(listOf(decided.result)))
             is ProcessStandwahl.Regelwahl.Entzug -> decided.wahl
         }
-        lockInstance(tx, current, wahl.folge)
+        return selectedRule(continuation, step, held, initial)
+    }
+
+    /** Ergebnis des Regelschritts auf O, bei offener Position nach Vorbereitung des möglichen Entzugs. */
+    private fun selectedRule(
+        continuation: ContinueProcess, step: Step.EvaluateRule, held: CounterMode, initial: ProcessStandwahl.Wahl,
+    ): Gewaehlt {
+        val tx = continuation.tx
+        val current = continuation.current
+        lockInstance(tx, current, initial.folge ?: initial.onRejection)
+        val wahl = if (initial.onlyRevocations) {
+            val chosen = proven(current, step) { revoke(continuation, initial) }.first
+            revoked(initial, chosen)
+        } else initial
         val o = wahl.gewaehlt
         val run = wahl.gelaufen.path
         val reason = wahl.reason()
@@ -413,7 +432,8 @@ internal class ProcessCommandStep(
         val results = wahl.based(o).filter { it.stepId in run }.map { result ->
             val route = wahl.rejection
             if (route == null || result.stepId != step.stepId) result else result.copy(
-                causes = ResultCauses.Known(ProcessStandwahl.union(o.causes, listOf(result.causeSet(), route.lockedCauses))),
+                causes = ResultCauses.Known(ProcessStandwahl.union(o.causes,
+                    listOf(result.causeSet(), route.lockedCauses))),
             )
         }
         return Gewaehlt(current.resultsWith(results))

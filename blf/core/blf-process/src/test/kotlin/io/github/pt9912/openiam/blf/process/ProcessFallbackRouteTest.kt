@@ -1,0 +1,218 @@
+package io.github.pt9912.openiam.blf.process
+
+import io.github.pt9912.openiam.blf.api.AuditProcessSelection.Reason
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CandidateStepInputs
+import io.github.pt9912.openiam.blf.api.CandidateSubject
+import io.github.pt9912.openiam.blf.api.CommandRejected
+import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ProcessCommandContext
+import io.github.pt9912.openiam.blf.api.StepRef
+import io.github.pt9912.openiam.blf.api.TypedValue
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.function.Executable
+
+/** Die gesperrte Auswertung und die Ereignisgrundlage können auf verschiedenen Wegen zum selben Entzug führen. */
+class ProcessFallbackRouteTest : OriginalStateFixture() {
+    private val revoke = assign("entzug", lit("$subject"), lit("$role"), "END_ASSIGNMENT")
+    private val source = "quelle"
+    private val write = update("kopie", "ziel" to attr(source))
+    private val collision = ErrorCode.UNIQUENESS_VIOLATED.name
+    private var existing = true
+
+    override fun rejection(type: String, context: ProcessCommandContext, identity: UUID) = null
+
+    override fun outcomeOf(fields: Map<String, ObjectValue>) =
+        if (!existing && "roleId" in fields) CommandResult.Outcome.NO_EFFECT else super.outcomeOf(fields)
+
+    private fun command(vararg commands: String) {
+        steps = commands.joinToString(",", "[", "]")
+    }
+
+    private fun <T> each(cases: List<T>, run: ProcessFallbackRouteTest.(T) -> Unit) =
+        assertAll(cases.map { input -> Executable { ProcessFallbackRouteTest().run(input) } })
+
+    private fun collide() {
+        rejectFields = { ctx, _ -> if (ctx.stepId == "kopie") CommandRejected(collision) else null }
+    }
+
+    /**
+     * R15d. O liest eine offene ausgelassene Position. Der nächste Befehl beendet eine vorhandene Zuweisung.
+     * @spec SPEC-401 Nr. 4 k) (4), (5) und a) (5)
+     * @spec SPEC-123 REVOKED_IN_DOUBT
+     * @spec LH-FA-04
+     * @spec LH-FA-50
+     */
+    @Test
+    fun `hinter der offenen Regel zählt nur der bestehende Entzug`() = each(listOf("alt", "fehler", "fehlt")) { old ->
+        val present = old != "fehlt"
+        existing = present
+        val unit = other(OTHER, 1, "name" to "a")
+        reached = mapOf("einheit" to { listOf(unit) })
+        val copy = update("kopie", "ziel" to call("concat", attr(source), attr("name", "einheit")))
+        command(copy, rule("frage"), branch("frage", "entzug", "END"), revoke)
+        conditions = mapOf("frage" to equal("ziel", "gesucht"))
+        ruleCondition = call("eq", attr("ziel"), lit("gesucht"))
+        val id = first(source to "frei", "ziel" to old)
+        version(2, mapOf(source to "belegt", "ziel" to old), p3)
+        collide()
+        steps(id)
+        assertTrue(entries(id).single().omitted)
+        related.clear()
+        if (present) {
+            steps(id)
+            assertTrue(applied.isEmpty())
+            assertEquals("entzug", instance(id).currentStep)
+            assertEquals(null, instance(id).results.single().decisionId)
+            steps(id)
+            assertEquals(ProcessKernel.COMPLETED, instance(id).status)
+            assertEquals(0L, instance(id).stepAttempts)
+            assertEquals(TypedValue.Text("$role"), applied.single()["roleId"])
+            assertEquals(listOf(Reason.REVOKED_IN_DOUBT, Reason.REVOKED_IN_DOUBT),
+                selections().drop(1).map { checkNotNull(it.processSelection).basisReason })
+        } else {
+            assertEquals(StepOutcome.FAILED, stepAssign(id))
+            assertTrue(applied.isEmpty())
+            assertEquals(Reason.PROVENANCE_MISSING, selections().last().processSelection?.basisReason)
+        }
+    }
+
+    /**
+     * Z4 und Z7. Am zweiten Befehl fehlt die ausgelassene Pflichtangabe. Sein Ziel ist END.
+     * @spec SPEC-401 Nr. 4 k) (5)
+     * @spec SPEC-123 rejectedCode
+     * @spec LH-FA-04
+     */
+    @Test
+    fun `bei fehlender ausgelassener Angabe bleibt auch der Fehlercode aus`() {
+        val give = assign("dritte", lit("$otherRole"), attr("ziel"), next = "END")
+        command(write, rule("frage"), branch("frage", "dritte", "entzug"), give, revoke)
+        conditions = mapOf("frage" to equal("aktion", "ja"))
+        ruleCondition = call("eq", attr("aktion"), lit("ja"))
+        val id = first(source to "$otherRole", "aktion" to "ja")
+        version(2, mapOf(source to "$role", "aktion" to "ja"), p3)
+        collide()
+        steps(id, 3)
+        assertEquals(ProcessKernel.COMPLETED, instance(id).status)
+        assertTrue(applied.isEmpty())
+        val skipped = checkNotNull(selections().last().processSelection)
+        assertEquals(Reason.REJECTED_FALLBACK, skipped.basisReason)
+        assertTrue(skipped.omitted)
+        assertEquals(null, skipped.rejectedCode)
+    }
+
+    /**
+     * Z1 und R11. Ob der Entzug hinter dem Warten nötig wird, steht beim Wechsel noch nicht fest.
+     * @spec SPEC-401 Nr. 4 k) (1), (7)
+     * @spec LH-FA-04
+     * @spec LH-FA-50
+     */
+    @Test
+    fun `die Vorschau nach dem Wegwechsel schließt den Entzug hinter dem Warten nicht aus`() {
+        val timer = """{"stepId":"pause","type":"WAIT_FOR_TIMER","durationSeconds":"60"}"""
+        command(rule("frage"), branch("frage", "kopie", "pause"),
+            update("kopie", "ziel" to attr(source), next = "END"), timer, rule("zusatz"),
+            branch("zusatz", "entzug", "END", "mehr"), revoke)
+        conditions = listOf("frage", "zusatz").associateWith { equal(source, "neu") }
+        ruleCondition = call("eq", attr(source), lit("neu"))
+        val id = first(source to "alt")
+        version(2, mapOf(source to "neu"), p3)
+        steps(id)
+        assertEquals("kopie", instance(id).currentStep)
+        collide()
+        steps(id)
+        assertEquals("pause", instance(id).currentStep)
+        assertTrue(instance(id).branchReturns.single().afterRejection)
+        assertEquals(0L, instance(id).stepAttempts)
+        assertEquals(collision, selections().single().processSelection?.rejectedCode)
+        assertTrue(applied.isEmpty())
+    }
+
+    /** Das gestellte Regelwerk kann bei der offenen Lesung oder am Teiler der Zusatzregel scheitern. */
+    override fun candidateInputs(
+        step: StepRef, candidate: CandidateSubject, results: Map<String, Boolean>,
+    ): CandidateStepInputs {
+        if (step.stepId == "frage" && candidate.instance.properties["ziel"] == TypedValue.Text("fehler")) {
+            throw BlfException(ErrorCode.EVALUATION_ERROR)
+        }
+        if (step.stepId == "zusatz" && candidate.instance.properties["teiler"] == TypedValue.Text("0")) {
+            throw BlfException(ErrorCode.EVALUATION_ERROR)
+        }
+        return super.candidateInputs(step, candidate, results)
+    }
+
+    /**
+     * Z3. U hat nur den Teiler geändert. Erst danach nimmt N den Weg mit der Zusatzregel.
+     * @spec SPEC-401 Nr. 4 k) (3)
+     * @spec LH-FA-50
+     */
+    @Test
+    fun `der Urheber der auf N gescheiterten Zusatzregel zählt auch ohne Lesebeleg`() =
+        each(listOf(true, false)) { visit ->
+            val additional = """{"stepId":"zusatz","type":"EVALUATE_RULE","ruleId":"extra","next":"entzug"}"""
+            command(rule("frage"), branch("frage", "zusatz", "entzug"), additional, revoke)
+            conditions = mapOf("frage" to equal("weg", "neu"), "zusatz" to equal("teiler", "1"))
+            ruleCondition = call("eq", attr("weg"), lit("neu"))
+            extraCondition = call("eq", attr("teiler"), lit("1"))
+            val id = first("weg" to "alt", "teiler" to "1")
+            steps(id)
+            assertEquals("entzug", instance(id).currentStep)
+            version(2, mapOf("weg" to "alt", "teiler" to "0"), p2)
+            if (visit) version(3, mapOf("weg" to "neu", "teiler" to "0"), p3)
+            rejectFields = { ctx, _ ->
+                if (p2 in ctx.causes.actors) CommandRejected(ErrorCode.OWN_ADVANTAGE_REJECTED.name) else null
+            }
+            if (visit) {
+                assertEquals(StepOutcome.RETRY, stepAssign(id))
+                assertEquals(causes(p1, p2, p3), contexts.single().causes)
+                assertEquals(1L, instance(id).stepAttempts)
+                assertTrue(applied.isEmpty())
+            } else {
+                steps(id)
+                assertEquals(ProcessKernel.COMPLETED, instance(id).status)
+                assertEquals(causes(p1), contexts.single().causes)
+                assertEquals(TypedValue.Text("$role"), applied.single()["roleId"])
+            }
+        }
+
+    /**
+     * Z3 und R16c. Eine eigene Schreibung mit einem festen Wert folgt auf die Fremdänderung von U.
+     * @spec SPEC-401 Nr. 4 k) (3)
+     * @spec SPEC-124 adoptedCauses
+     * @spec LH-FA-50
+     */
+    @Test
+    fun `nach einem eigenen Literal zählt bei gescheitertem N die frühere Fremdänderung weiterhin`() =
+        each(listOf(true, false)) { end ->
+            val initial = update("fest", "q" to lit("$otherRole"))
+            if (end) command(initial, assign("entzug", attr("p"), attr("q"), "END_ASSIGNMENT"))
+            else command(initial, update("beide", "ziel" to call("concat", attr("p"), attr("q"))), revoke)
+            val id = first("q" to "alt", "p" to "$role")
+            version(2, mapOf("q" to "fremd", "p" to "$role"), p2)
+            steps(id)
+            assertEquals(TypedValue.Text("$otherRole"), latest().properties["q"])
+            version(4, mapOf("q" to "$otherRole"), p3)
+            if (end) {
+                rejectFields = { ctx, _ ->
+                    if (p2 in ctx.causes.actors) CommandRejected(ErrorCode.OWN_ADVANTAGE_REJECTED.name) else null
+                }
+                assertEquals(StepOutcome.RETRY, stepAssign(id))
+                assertEquals(causes(p1, p2, p3), contexts.last().causes)
+                assertEquals(1, applied.size)
+            } else {
+                steps(id)
+                val entry = entries(id).last()
+                assertTrue(entry.omitted)
+                assertEquals(causes(p2, p3), entry.adoptedCauses)
+                assertEquals(1, applied.size)
+                steps(id)
+                assertEquals(ProcessKernel.COMPLETED, instance(id).status)
+            }
+        }
+}

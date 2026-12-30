@@ -30,7 +30,7 @@ class ProzessfortsetzungDurchstichTest {
         val content = paket(steps, rules)
         ProzessPseudonymFixture(url, "fortsetzung-$name", ReferenzStartarchiv.archive, content).use { test ->
             val owner = test.identity()
-            val partner = test.grant(owner, SECOND)
+            val partner = test.grant(owner, SECOND, THIRD.takeIf { name == "personal" })
             test.drain()
             assertEquals("ACTIVE", test.assignment(owner))
             test.run(owner, partner)
@@ -86,6 +86,7 @@ class ProzessfortsetzungDurchstichTest {
     /**
      * R1 und R7. Der Inhaber belegt die Kopie mit einer schon vergebenen Angabe. Der Tresor bleibt unverändert.
      * @spec POL-E2E-064 P1
+     * @spec LH-FA-50 Boundary (Scheitern durch spätere Änderung)
      * @spec SPEC-401 Nr. 4 k) (2)
      * @spec LH-FA-04
      */
@@ -111,6 +112,8 @@ class ProzessfortsetzungDurchstichTest {
     /**
      * R4. Bei einer entfernten Eingabe scheitert der Befehl, bei der Division durch 0 der Regelschritt.
      * @spec POL-E2E-064 P1 Entfernen
+     * @spec LH-FA-50 Boundary (Scheitern durch spätere Änderung)
+     * @spec LH-FA-04
      * @spec SPEC-401 Nr. 4 k) (4)
      */
     @Test
@@ -140,7 +143,8 @@ class ProzessfortsetzungDurchstichTest {
     /**
      * R9. Der Inhaber setzt das Rollenziel auf eine andere, ungültige oder dieselbe Kennung oder entfernt es.
      * @spec POL-E2E-064 P2
-     * @spec LH-FA-50 g)
+     * @spec LH-FA-50 Boundary (Scheitern durch spätere Änderung)
+     * @spec LH-FA-04
      */
     @Test
     fun `der Inhaber kann die eigene Versetzung nicht zu seinem Vorteil ändern`() {
@@ -167,8 +171,51 @@ class ProzessfortsetzungDurchstichTest {
     }
 
     /**
+     * R9. Die Personalstelle nennt die vorhandene Zusatzrolle. U setzt eine andere vorhandene Rolle ein.
+     * Die erste Abweisung betrifft den Ereignisstand, die der Folgeinstanz die geänderte Rolle.
+     * @spec POL-E2E-064 P2
+     * @spec LH-FA-50 Boundary (Scheitern durch spätere Änderung)
+     * @spec LH-FA-04
+     * @spec SPEC-401 Nr. 4 c), f) und k)
+     */
+    @Test
+    fun `die neu hinzugekommene Person erhält weder die ursprüngliche noch die geänderte Rolle`() {
+        val steps = role("vergabe", "ASSIGN_ROLE", own("x_target"), own("x_other"), "nehmen")
+        world("personal", steps) { owner, _ ->
+            val order = start(owner, "x_other" to TypedValue.Text("$SECOND"))
+            alter(order, "x_other", TypedValue.Text("$THIRD"))
+            val kernel = app.processes
+            val initial = kernel.claim(tenant).single()
+            val parent = initial.instanceId
+            assertEquals(StepOutcome.STEPPED, kernel.step(initial))
+            assertEquals(StepOutcome.STEPPED, kernel.step(kernel.claim(tenant).single()))
+            assertOmitted("vergabe", "OWN_ADVANTAGE_REJECTED")
+            val followUp = choices().single { it["stepId"] == "vergabe" }["followUpInstanceId"] as String
+            val claimed = kernel.claim(tenant)
+            val child = claimed.single { it.instanceId.toString() == followUp }
+            assertEquals(parent, child.followUpOf?.instanceId)
+            assertEquals(StepOutcome.STEPPED, kernel.step(claimed.single { it.instanceId == parent }))
+            assertEquals(StepOutcome.STEPPED, kernel.step(child))
+            drain()
+            val completed = "COMPLETED" to 0L
+            assertEquals(mapOf("$parent" to completed, followUp to completed), runs(order))
+            val old = Basiskomposition.ROLLE_BERICHTE.toString()
+            assertEquals(listOf(old), assignedRoles(owner))
+            assertEquals("ENDED", assignment(owner))
+            assertEquals(listOf(
+                AssignmentAudit("CREATE", "$owner", old, "EXECUTED", null),
+                AssignmentAudit("CREATE", "$owner", "$SECOND", "REJECTED", "OWN_ADVANTAGE_REJECTED"),
+                AssignmentAudit("END", "$owner", old, "EXECUTED", null),
+                AssignmentAudit("CREATE", "$owner", "$THIRD", "REJECTED", "OWN_ADVANTAGE_REJECTED"),
+            ), assignmentAudit())
+        }
+    }
+
+    /**
      * R11 und R15. Ein neuer Kern liest die Rückwechselsperre oder das ausgelassene Feld.
      * Die weitere Person könnte die Rolle ohne diese Prüfung erhalten.
+     * @spec LH-FA-04
+     * @spec LH-FA-50 Boundary (Scheitern durch spätere Änderung)
      * @spec SPEC-401 Nr. 4 k) (5), (7)
      * @spec SPEC-124 branchReturns und originalState
      */
@@ -261,6 +308,7 @@ class ProzessfortsetzungDurchstichTest {
     companion object {
         private lateinit var url: String
         private val SECOND = UUID(0, 55)
+        private val THIRD = UUID(0, 58)
         private val ROLE = literal(Basiskomposition.ROLLE_BERICHTE.toString(), "UUID")
 
         @BeforeAll

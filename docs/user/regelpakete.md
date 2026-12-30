@@ -593,9 +593,11 @@ zählt mit. Eine Einschränkung durch ein geschriebenes Attribut zählt nicht. E
   `EVALUATION_BUDGET_EXCEEDED`, verwendet der Schritt den auswertbaren Ereignisstand. Eine Abweisung bei der
   Vorbereitung greift bei verschiedenen Befehlen oder Wegen. Die Prüfung eigener Vorteile hat Vorrang.
 - Ein Entzug muss auf dem Ereignisstand zulässig sein. Eine Ersetzung setzt die bisherige Beziehung voraus.
-  Andere Befehle lässt die Instanz aus. Ein ausgelassenes Feld bleibt unverändert. Liest ein späterer Schritt
-  dieses Feld unmittelbar am auslösenden Objekt, schützt die Regel weiterhin vor einer Zuweisung nach dem
-  stehen gebliebenen Wert, auch ohne weiteren Entzug. Nach einer fremden Änderung gilt die gewöhnliche Wahl.
+  Andere Befehle lässt die Instanz aus. Ein ausgelassenes Feld bleibt unverändert. Führt die Instanz die
+  Liste `originalState`, schützt der Eintrag auch ohne weiteren Entzug vor einer Zuweisung nach dem stehen
+  gebliebenen Wert, wenn ein späterer Schritt das Feld unmittelbar am auslösenden Objekt liest.
+  Nach einer fremden Änderung gilt die gewöhnliche Wahl. Ältere Instanzen ohne diese Liste lassen den
+  Befehl ebenfalls aus. Bei einer späteren Lesung gilt für sie die gewöhnliche Wahl ohne diese Sperre.
 - Bei einem anderen Auslöser, bei einem erst beim Schreiben bemerkten Konflikt, bei fehlender Herkunft,
   Versionskonflikt, fehlendem Port oder Ausfall der Policy oder Pseudonymisierung gilt der jeweilige Fehlerweg.
   Belegt ein anderes Objekt den eindeutigen Wert und sind beide Kandidaten gleich, scheitert der Versuch.
