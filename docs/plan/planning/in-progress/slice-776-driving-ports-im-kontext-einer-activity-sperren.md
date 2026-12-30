@@ -266,6 +266,12 @@ die Prüfkopien und den Prüfbaum von 816 erneut abgeglichen. Die Erweiterung de
 allein für ihre eigenen Angaben. Für die spätere Arbeit an Prozesskern und Objektkomponente
 gelten die Nennungssperren mit den Klarstellungen auf `main` in §4 von 699 und 799.
 
+**Abgleich des Implementers vor A.** Auf `dd7a404b7` sind die drei Kotlin-Pfade aus §3 A frei.
+Geprüft sind §§3 und 4 auf `main` und den Zweigen, die Diffs zu `main` und der Arbeitsstand
+einschließlich neuer Dateien für 562, 567, 572, 699, 791, 799 und 816 samt Prüfbäumen.
+`Allowlist.kt`, `FrameworkLog.kt` und `CatalogFixture.kt` stimmen mit dem Ausgangsstand überein.
+567 B behält die Änderung am Logger. Der Abgleich für B steht aus.
+
 **Sperre bis B.** Neben dem eigenen Plan darf A nur die Dateien aus §3 A ändern, in den beiden
 Sensoren allein die eigenen Angaben im Fall-Commit. Die übrigen Ports, Worker, Kompositionen, die
 Referenzanwendung, gemeinsame Tests und Fixtures, Signaturen, Deskriptoren, Sensorzusammenführung,
