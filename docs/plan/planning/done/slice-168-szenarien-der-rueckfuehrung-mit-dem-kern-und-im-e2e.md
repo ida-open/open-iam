@@ -183,7 +183,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
-[slice-795](../in-progress/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) wartet auf diesen Slice.
+[slice-795](../in-progress/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md)
+folgt auf diesen Slice.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
