@@ -227,7 +227,7 @@ internal class ProcessStandwahl(
         }
         val o = paths.commands[step.stepId]
         val equality = OriginalFieldEquality(tx, pseudonyms)
-        val recording = recording(current, step, null, n, versions, equality, paths.uncertain(o, equality),
+        val recording = recording(current, step, null, n, versions, equality, o?.uncertain.orEmpty(),
             o, subject, paths)
         return Wahl(n, null, Grund.FOREIGN_CHANGE, ground.gelaufen, versions.event.version,
             versions.locked.version, null, recording, if (affected) ground.trigger() else null)

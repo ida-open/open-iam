@@ -497,7 +497,8 @@ class Basiskomposition(
     }
     private val queryForms = equalityForms?.let { QueryForms(it::forms) }
     private val evaluation = ProcessStepEvaluation(
-        stands, objectStore, relations, standCauses, policySources.evaluation, clearForms = queryForms,
+        stands, objectStore, relations, standCauses, policySources.evaluation,
+        clearForms = equalityForms?.let { QueryForms(it::ruleForms) },
     )
     /**
      * Prozesskern für Instanzanlage und Hintergrundarbeit im lokalen und im Brokerbetrieb, mit den Befehlen der

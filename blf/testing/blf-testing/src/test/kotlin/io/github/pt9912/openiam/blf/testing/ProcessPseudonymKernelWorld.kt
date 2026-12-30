@@ -31,6 +31,8 @@ import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.PublicationParticipation
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
+import io.github.pt9912.openiam.blf.api.PseudonymKeyState
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.RelationInstance
@@ -97,6 +99,15 @@ internal class ProcessPseudonymKernelWorld(
     private val observations = mutableListOf<String>()
     private var partner: UUID? = null
     var beforeProtection = false
+    val calculatedForms = mutableSetOf<String>()
+
+    /** Läuft vor Rückgabe der Schlüsselliste für den Vergleich eines ausgerechneten Werts. */
+    var beforeRuleKeys: () -> Unit = {}
+
+    private fun ruleKeys(delegate: PseudonymKeyProvider) = object : PseudonymKeyProvider by delegate {
+        override fun keys(tenantId: TenantId): List<PseudonymKeyState> =
+            delegate.keys(tenantId).also { beforeRuleKeys() }
+    }
 
     /** Der Wert jeder Vorbereitung des Objektbefehls, in ihrer Reihenfolge. */
     val prepared = mutableListOf<String>()
@@ -207,18 +218,27 @@ internal class ProcessPseudonymKernelWorld(
             PropertyDefinition("secret", DataType.TEXT, pseudonymization = original?.mode ?: Pseudonymization.DETERMINISTIC),
         ))
         if (compare != null || original != null) fixture.declareRelation(RelationDeclaration("partner", ORDER, ORDER, max = 1))
+        if (original != null) {
+            val fields = checkNotNull(fixture.snapshot(ACCOUNT)).propertyDefinitions
+            fixture.declareProperties(ACCOUNT, fields + PropertyDefinition("secret", DataType.TEXT))
+        }
         target = world.create("title" to "ziel", "pin" to "vorher")
-        val declarations = ProcessDeclarations.of(listOf(update, end))
+        val handlers = listOf(update, end) + objects.handlers(null).single { it.commandType == "CREATE_OBJECT" }
+        val declarations = ProcessDeclarations.of(handlers)
         val catalog = PackageCatalog(listOf(ORDER, ACCOUNT).map { checkNotNull(fixture.snapshot(it)) }, declarations)
-        val forms = with(world.pseudonyms) { PseudonymEqualityForms(keys, vault, recorded) }
+        val forms = with(world.pseudonyms) { PseudonymEqualityForms(ruleKeys(keys), vault, recorded) }
         val evaluation = ProcessStepEvaluation(
             RuleStands(catalog, declarations, observer = observer), fixture.storage, MemoryRelationStore(null),
             MemoryStandCauseStore(), compare ?: ReadableEqualityForms(
                 MemoryPolicyData(null, MemoryDeterminations()), world.pseudonyms.keys,
-            ), QueryForms(forms::forms),
+            ), QueryForms { tx, attribute, mode, text ->
+                forms.ruleForms(tx, attribute, mode, text).also { values ->
+                    calculatedForms += values.map { it.form }
+                }
+            },
         )
         kernel = ProcessKernel(
-            evaluation.withViews(work), MemoryTenantRegistry(null), records, catalog, evaluation, listOf(update, end),
+            evaluation.withViews(work), MemoryTenantRegistry(null), records, catalog, evaluation, handlers,
             ProcessStepAudit(fixture.audit), { now }, transactionAttempts = transactionAttempts,
             ledger = DefaultCommandLedger(fixture.commands, { now }), counters = counters,
             commandModes = ProcessCommandModes { tx, tenantId, type, fields ->
@@ -324,10 +344,10 @@ internal class ProcessPseudonymKernelWorld(
         check(rows().single { it["follow_up_of"] != null }["status"] == TypedValue.Text("COMPLETED"))
     }
 
-    /** Die fremde Änderung an Version 2 trägt die Identität des Rolleninhabers. */
+    /** Bei [OriginalPseudonymProcess.addedIdentity] trägt Version 2 die Identität des Rolleninhabers. */
     private fun history(): ObjectVersionProvenanceStore {
         val memory = MemoryObjectStore(null)
-        if (original == null) return memory
+        if (original?.addedIdentity != true) return memory
         return object : ObjectVersionProvenanceStore by memory {
             override fun read(
                 tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, fromVersion: Long, throughVersion: Long,

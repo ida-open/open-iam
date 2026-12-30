@@ -560,7 +560,9 @@ ist dabei ein gestellter Wächter.
 Es trennt ausgerechnete Klartexte von gespeicherten Werten aus der Zeit vor dem Wechsel der Deklaration.
 `ProcessOriginalPseudonymTest` verfolgt die Eingaben über mehrere Schritte. Es prüft die Wahl bei Schlüsselwechsel,
 fehlendem Token, möglicher Schreibung und Ausfall sowie den Eintrag bei gleichem Wert der Ereignisversion.
-Der Test sucht in den Ausgaben nach Klartext und Form.
+Beim Selbstvergleich hält eine verspätete Schlüsselliste den Schritt auf. Das gleichnamige Feld am fremden Objekt
+bleibt auch bei Ausfall von `keys` beschreibbar. Der Test sucht in den Ausgaben nach Klartext und nach gespeicherten
+sowie allein für den Vergleich ermittelten Formen.
 `ProcessEqualityKernelTest` prüft den Ausfall und die erneute Wahl am Prozesskern. `GeschuetzteBerechnungTest` bindet
 den Schritt mit und ohne das ausgelieferte Berechtigungsmodell. · seit slice-635
 

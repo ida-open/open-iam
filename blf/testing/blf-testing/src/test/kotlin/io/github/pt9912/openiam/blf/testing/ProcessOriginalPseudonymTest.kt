@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.testing.ObjectPseudonymWorld.Companion.TENANT
 import io.github.pt9912.openiam.blf.testing.ProcessPseudonymKernelWorld.State
 import java.time.Instant
+import java.util.concurrent.CountDownLatch
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -20,8 +21,9 @@ internal class ProcessOriginalPseudonymTest {
     private fun start(
         mode: Pseudonymization = Pseudonymization.DETERMINISTIC, peer: String = OLD, initial: String? = null,
         expression: String = call("eq", secret, remote), steps: String = copy(), then: String = end, otherwise: String = keep,
+        addedIdentity: Boolean = true,
     ) = ProcessPseudonymKernelWorld("secret", original = OriginalPseudonymProcess(
-        mode, peer, initial, content(expression, steps, then, otherwise),
+        mode, peer, initial, content(expression, steps, then, otherwise), addedIdentity,
     )).apply {
         order(OLD)
         world.rotate(KeyPurpose.MAC, "mac-2")
@@ -50,12 +52,13 @@ internal class ProcessOriginalPseudonymTest {
         assertEquals(1, ended)
     }
 
-    private fun ProcessPseudonymKernelWorld.noDisclosure() {
+    private fun ProcessPseudonymKernelWorld.noDisclosure(checkRotation: Boolean = false) {
         val output = signals()
         val forms = world.fixture.state.history.flatMap { it.properties.values.filterIsInstance<PseudonymizedValue>() }
             .map { it.form }
         assertTrue(forms.isNotEmpty())
-        for (sensitive in forms + listOf(OLD, NEW)) assertFalse(sensitive in output, output)
+        if (checkRotation) assertTrue(calculatedForms.any { it.startsWith("D1.mac-2.") && it !in forms })
+        for (sensitive in forms + calculatedForms + listOf(OLD, NEW)) assertFalse(sensitive in output)
     }
 
     /**
@@ -93,7 +96,7 @@ internal class ProcessOriginalPseudonymTest {
                 start(mode, peer, expression = call(if (same) "eq" else "ne", secret, remote)).apply {
                     toChoice()
                     revoke()
-                    noDisclosure()
+                    noDisclosure(checkRotation = same && mode == Pseudonymization.DETERMINISTIC)
                 }
             }
         }
@@ -167,6 +170,44 @@ internal class ProcessOriginalPseudonymTest {
     }
 
     /**
+     * Die Schlüsselliste des Vergleichs kommt erst nach Ablauf der Frist zurück.
+     *
+     * @spec SPEC-393 Frist für keys beim Regelvergleich ohne Policy
+     * @spec SPEC-238 Nr. 1 f) O19 Selbstvergleich ohne lesbare Schlüsselliste
+     * @spec SPEC-124 O4 Verschiebung ohne gezählten Versuch
+     */
+    @Test
+    fun `zu spaete Schluessel beim Selbstvergleich verhindern die Wahl`() {
+        start(Pseudonymization.TOKENIZED, NEW, expression = call("eq", secret, secret)).apply {
+            assertEquals("frage", advance().step)
+            assertEquals("beenden", advance().step)
+            val prior = selections()
+            val before = world.effects()
+            val release = CountDownLatch(1)
+            val caller = Thread.currentThread()
+            beforeRuleKeys = {
+                if (Thread.currentThread() !== caller) try {
+                    release.await()
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                }
+            }
+            try {
+                assertEquals(State("beenden", "RUNNING", 0, 1), advance())
+            } finally {
+                release.countDown()
+                beforeRuleKeys = {}
+            }
+            assertEquals(prior, selections())
+            assertEquals(before, world.effects())
+            assertEquals(0, ended)
+            assertEquals("COMPLETED", advance().status)
+            assertEquals(1, ended)
+            noDisclosure()
+        }
+    }
+
+    /**
      * @spec SPEC-457 Nr. 6 h) O21
      * @spec SPEC-401 Nr. 4 a) (2)
      */
@@ -212,6 +253,33 @@ internal class ProcessOriginalPseudonymTest {
                 assertTrue("ausloesend" in causes, causes)
                 assertTrue("partner" in causes, causes)
                 assertFalse(signals().contains("REVOKED_IN_DOUBT"))
+            }
+        }
+    }
+
+    /**
+     * @spec SPEC-401 Nr. 4 a) (1), (5) O20 Ein gewöhnliches Feld eines anderen Objekts berührt den Auslöser nicht.
+     * @spec SPEC-238 Nr. 1 b), f) Kein Schlüsselabruf für das gleichnamige Feld am Auslöser.
+     */
+    @Test
+    fun `fremde Schreibung auf einem moeglichen Weg braucht keine Schluessel des Ausloesers`() {
+        val first = update("kopieren", "note", call("concat", attr("wert", true), attr("wert")))
+        val condition = call("eq", attr("note"), literal(OLD + NEW))
+        for (objectId in listOf(attr("target"), call("if", condition, attr("target"), attr("\$id")), null)) {
+            val type = if (objectId == null) "CREATE_OBJECT" else "UPDATE_OBJECT"
+            val id = if (objectId == null) "" else """"objectId":$objectId,"""
+            val final = """{"stepId":"beenden","type":"APPLY_COMMAND","commandType":"$type","next":"END",
+                "fields":{"typeId":${literal("account")},${id}"properties":{"secret":${literal("fremd")}}}}"""
+            start(initial = OLD, steps = first, then = final, otherwise = "",
+                expression = condition, addedIdentity = false).apply {
+                assertEquals("frage", advance().step)
+                removePeer()
+                assertEquals("beenden", advance().step)
+                world.pseudonyms.keys.faults.fail(TENANT, "keys") { IllegalStateException(OLD) }
+                assertEquals("COMPLETED", advance().status, final)
+                val written = world.fixture.state.objects.values.single { it.properties["secret"] == TypedValue.Text("fremd") }
+                assertEquals("account", written.typeId)
+                assertEquals(objectId != null, written.id == target)
             }
         }
     }
@@ -269,4 +337,5 @@ internal class ProcessOriginalPseudonymTest {
 
 internal class OriginalPseudonymProcess(
     val mode: Pseudonymization, val peer: String, val initial: String?, val content: String,
+    val addedIdentity: Boolean = true,
 )

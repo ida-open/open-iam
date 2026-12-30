@@ -114,11 +114,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `ProcessKernel.kt` (allein `StandwahlPorts` und `bind`), `ProcessStandwahl.kt`, `OpenRoutes.kt` in `blf-process` | update | Herkunft an O, N und dem vorigen N, Vergleich in `uncertain` für O20 |
+| `ProcessKernel.kt` (allein `StandwahlPorts` und `bind`), `ProcessStandwahl.kt`, `OpenRoutes.kt` in `blf-process` | update | Herkunft an O, N und dem vorigen N, Vergleich in `uncertainOnBypass` nur beim Schreiben auf das auslösende Objekt (O20) |
 | `CandidateSubject` und `RecordedFieldInputs` in `blf-api`, `tools/repo/ports/signaturstand.txt` | update | Herkunft eines ausgerechneten Werts |
 | `OriginalStateValues.kt`, `ProcessVersionHistory.kt`, `OriginalStateRecording.kt` in `blf-process` | update | Herkunft bis zum Kandidaten; Gleichheit in O20 und O23 nach `SPEC-401` Nr. 4 a) (2) und (8) |
 | `ProcessStepEvaluation.kt`, `ProcessEqualityViews.kt`, `RecordedFieldForms.kt`, `Evaluator.kt` und der gemeinsame Vergleich in `ProtectedEquality.kt` aus [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) in `blf-engine`; bestehender Vertrag `QueryForms` für die Formen eines Klartexts | update / neu | Vergleich ohne gespeicherte Form |
-| `Basiskomposition.kt` über `PseudonymEqualityForms.forms` aus `blf-security` | update | Die Formensuche dient Prozess, Auswahl und Vergleich bei Quellenführung. Dessen private Bindung liegt als Funktion außerhalb der Klasse (`MAX_LINES_PER_CLASS`). |
+| `PseudonymEqualityForms.kt`, `ReadableEqualityForms.kt`, `KeysWithinDeadline.kt` in `blf-security` | update | Der Regelvergleich befristet den Abruf von `keys` nach `SPEC-393` wie die Lesesicht der Policy, auch ohne Policy. |
+| `Basiskomposition.kt` | update | `ruleForms` dient dem Regelvergleich, `forms` der Auswahl. Die private Bindung des Vergleichs bei Quellenführung liegt als Funktion außerhalb der Klasse (`MAX_LINES_PER_CLASS`). |
 | Aufrufer der Pflichtangabe in Tests von `blf-engine`, `blf-process`, `blf-testing` und der Referenzanwendung | update | Gespeicherte Werte mit leerer Herkunftsmenge |
 | `RecordedFieldEvaluationTest.kt`, `ProtectedCalculationTest.kt` (`blf-engine`), `ProcessEqualityTest.kt`, `ProcessPseudonymKernelWorld.kt`, `ProcessOriginalPseudonymTest.kt` (`blf-testing`) | update / neu | O2; O4, O6, O14, O19 bis O23 |
 | `ProzessPseudonymDurchstichTest.kt`, `ProzessPseudonymFixture.kt` | update | O14 |
@@ -135,7 +136,7 @@ die Eingaben vor dem Wechsel der Deklaration am Versionsspeicher des Prozesskern
 
 **Benannt statt gebaut.** Von den Grenz- und Negativfällen des Bezugs treffen Offenlegung und Ereignisinhalt
 auf die Auswertung (O22), ein Ausfall vor der Wahl auf O4 und die Gleichheit über den Wechsel auf O6 und O20.
-Nicht Teil der Zusage sind Zustellung, Broker, Aktivierung und Freigabe, Fristen, Mandantensperre, Löschung,
+Nicht Teil der Zusage sind Zustellung, Broker, Aktivierung und Freigabe, andere Fristen als die für `keys`, Mandantensperre, Löschung,
 Restore, Abfragen, externe Kennungen, Typregistrierung und Rückführung. Die Wiederholung nach Absturz liegt
 außerhalb der Prüfung des Ausfalls beim Vergleich.
 
@@ -172,13 +173,14 @@ ist die Ereignisgrundlage, N der gesperrte Stand):
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | O2 | Feld mit `eq` zwischen einer Position des auslösenden Objekts und derselben eines Pfadziels; ein neues Release deklariert das Attribut als pseudonymisiert, die gespeicherten Versionen tragen weiter gleichen Klartext | `EVALUATION_ERROR`, die Position ist offen | Unit | jeder Klartext erhält Formen und gilt als gleich |
-| O4 | `keys` fällt aus, während O einen ausgerechneten `DETERMINISTIC`-Wert vergleicht; dasselbe mit `TOKENIZED` beim Suchen des Eintrags; danach behoben | keine Wahl, kein gezählter Versuch; danach wirkt der Schritt genau einmal | Unit | Position gilt als offen; Vergleich gilt als ungleich |
+| O4 | `keys` fällt aus, während O einen ausgerechneten `DETERMINISTIC`-Wert vergleicht; dasselbe mit `TOKENIZED` beim Suchen des Eintrags und bei verspäteter Rückgabe von `keys` im Selbstvergleich aus O19; danach behoben | keine Wahl, kein gezählter Versuch; danach wirkt der Schritt genau einmal | Unit | Position gilt als offen; Vergleich gilt als ungleich |
 | O6 | Schritt 1 schreibt X aus S; O und N ergeben verschiedene Klartexte. Eine spätere Regel vergleicht X mit X eines Objekts M; auf O (a) `DETERMINISTIC`, M gleich, allein unter dem abgelösten Schlüssel, (b) verschieden, (c) `TOKENIZED`, M gleich, Eintrag vorhanden | (a) und (c) gleich, (b) ungleich; O folgt je dem Weg; weder Klartext noch Form in Eintrag, Audit und Log | Unit | Klartext gegen Form verglichen; allein die Form unter dem aktiven Schlüssel; O mit dem Wert von N |
 | O14 | `PSEUDO-E2E-024` (f): Ein Prozess desselben Pakets weist U vorher die Rolle zu. Der Prozess setzt X (`TOKENIZED`) aus einer gewöhnlichen Position S und beendet danach eine Rolle von U, wenn `ne` zwischen X des Objekts und X eines Objekts M gilt; S trägt beim Ereignis einen Klartext ohne Tresoreintrag, U ändert S vor dem ersten Schritt auf den Klartext von M | nicht offen: auf O ungleich, die Rolle endet genau einmal; der Tresor führt keinen Eintrag zum Klartext der Ereignisversion. Die Folgeinstanz beendet keine zweite Rolle; `refCount` und Zahl der Einträge folgen allein der Schreibung von N | Unit, E2E | Wert ohne Eintrag gilt als nicht entscheidbar; das Auswerten legt einen Eintrag an |
 | O19 | ausgerechneter `TOKENIZED`-Wert ohne Eintrag: `eq(X, X)`, `ne(X, X)`, `exists`, `isNull` | wahr, falsch, wahr, falsch | Unit | fehlende Form gilt als fehlender Wert; dieselbe Position ist nicht entscheidbar |
 | O20 | wie O16 c) aus [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) an einem pseudonymisierten Attribut: O erreicht den Schreibschritt nur bei einem der möglichen Werte und schriebe den Klartext, den X auf O schon trägt, einmal aus einer gespeicherten Form unter abgelöstem Schlüssel, einmal ausgerechnet; Gegenprobe: anderer Klartext | nicht offen, kein Entzug im Zweifel, Urheber beider Wege; Gegenprobe offen; ist der gemeinsame Schlüssel vernichtet, ist die Position offen | Unit | Klartext gegen Form gilt stets als verschieden; nicht entscheidbar gilt als gleich |
+| O20 b | Der mögliche Schritt legt ein fremdes Objekt an oder setzt dessen gleichnamiges gewöhnliches Feld, mit festem oder auf O offenem Ziel. `keys` fällt aus. | Der Schritt wirkt am fremden Objekt. | Unit | Vergleich mit dem geschützten Feld des Auslösers hält fremde Schritte auf |
 | O21 | Schritt 2 schreibt ein Feld, dessen Ausdruck X mit X eines Pfadziels vergleicht; X auf O stammt aus dem Eintrag von Schritt 1. Schritt 3 liest das Feld von Schritt 2 | `evaluateRecorded` vergleicht X über seine Formen; Schritt 3 trägt den Wert, den O beim Schreiben ergab | Unit | `evaluatedAttributes` allein an `CandidateSubject`: `EVALUATION_ERROR`, die Position gilt als offen |
-| O22 | O6 und O19, danach Eintrag, Beobachtung, Ereignis, Fehlertext, Trace, Audit und Log durchsucht, auch nach einem gescheiterten Vergleich | kein Klartext und keine Form | Unit | Klartext in Fehlertext, Ereignis oder Beobachtung |
+| O22 | O6 und O19, danach Eintrag, Beobachtung, Ereignis, Fehlertext, Trace, Audit und Log durchsucht, auch nach einem gescheiterten Vergleich | kein Klartext, keine gespeicherte oder allein für den Vergleich ermittelte Form (O6 unter `mac-2`) | Unit | Klartext in Fehlertext, Ereignis oder Beobachtung |
 | O23 | Der Befehl schreibt `s` aus einem `if` über eine direkt gelesene Angabe und einen Wert über eine Relation; U ändert die direkt gelesene Angabe; O ergibt den Klartext, den `s` in der Ereignisversion schon trägt, N einen anderen; danach wird das gelesene Objekt gelöscht | der Eintrag nennt die Ereignisversion; `s` bleibt auf O bekannt | Unit | ein gespeicherter Wert gilt stets als ungleich: Der Eintrag nennt die Eingaben, `s` ist offen |
 
 In O23 ist `s` `DETERMINISTIC`.
@@ -234,7 +236,7 @@ bis zur Klärung beim ersten Lauf. Jeder Slice hat einen eigenen Zweig und Arbei
 und prüft die Bindung der Standwahl zusammen mit dem Audit der Wahl.
 Er belegt dort R1 bis R3a, D1 bis D4, O2, O4, O6, O14 und O19 bis O23 samt gemeinsamem Fall und Gegenproben.
 Die Bindung des Tresorlaufs und die Weitergabe der Unterbrechung aus slice-740 bleiben erhalten.
-Slice-787 verwendet `PseudonymEqualityForms.forms` und lässt den Schreibpfad des Tresorlaufs unverändert.
+Slice-787 verwendet `PseudonymEqualityForms.ruleForms` und lässt den Schreibpfad des Tresorlaufs unverändert.
 Signaturstand und Matrix aus dem gemeinsamen Stand erzeugen, die JVM-Formen für beide JDKs vor der Übernahme
 gegen die Änderungen prüfen, auch nach Integration von slice-448 und slice-740.
 Sensorbeschreibungen zusammenführen, Stempel allein durch die Läufe erzeugen. Review und Verifikation prüfen die

@@ -81,7 +81,8 @@ internal class OriginalStateRecording(
             val origin = when {
                 "objectId" in uncertain -> Origin.Fixed(OriginalValue.Open)
                 !names(values) -> Origin.None
-                field in uncertain -> Origin.Fixed(OriginalValue.Open)
+                field in uncertain || paths?.uncertainOnBypass(attributeId, values?.get(field), equality) == true ->
+                    Origin.Fixed(OriginalValue.Open)
                 else -> origin(field, attributeId, chosen)
             }
             Draft(attributeId, origin, adopted(attributeId, chosen))
