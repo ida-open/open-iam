@@ -276,6 +276,17 @@ Zu R3 und Z2 entfallen in getrennten Proben jeweils die Prüfung auf Ersetzung, 
 Entzug und die auf `CommandRejected`. Die Änderungen betreffen `ProcessStandwahl`, `ProcessRejection`,
 `ProcessCommandStep`, die beiden Tests und die Nachweise der Auswertung und der JVM-Formen.
 
+**Weicheneingaben und belegte Eigenversionen.** Zu Z4 und Z7 zählen auch bei einer erfolgreichen
+Folgeregel die gelaufenen Weichen. Eine spätere Fremdversion an der ausgelassenen Eingabe hebt die
+Sperre auf, eine Änderung an einem anderen Feld lässt sie bestehen. Der abgeschlossene unabhängige
+Befehl löst sie weder bei einem Fehler noch bei einem Erfolg der Regel aus.
+Zu Z1, Z5 und R11 endet auch die Prüfung der damaligen Eingänge einer Eigenschreibung vor dem
+ausstehenden Timer. `ProcessFallbackRouteTest` prüft die Kopie vor dem Entzug jeweils mit und ohne
+Liste, bei abweichendem O oder N. Die Prüfung umfasst die gespeicherte Version, die Auswertung hinter
+dem Timer und die Wirkung des Entzugs. `ProcessStandwahl` und `ProcessRejection` binden die
+Vorschau der damaligen Eingänge an den belegten Weg. `JvmProofPolicy.java` und die Sollformen
+erfassen auch die Nachprüfung der Eigenschreibung.
+
 Z1a gilt, wenn [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) in `done/` liegt.
 Liegt er noch nicht dort, trägt [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) die Zelle.
 
