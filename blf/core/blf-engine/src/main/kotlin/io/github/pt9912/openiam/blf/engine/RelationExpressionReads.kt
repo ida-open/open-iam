@@ -94,12 +94,9 @@ internal class RelationExpressionReads(
                 multiple = multiple || definition.max != 1
                 typeId = definition.targetTypeId
                 val targetUuids = stands.uuidAttributes(typeId)
-                val visited = mutableSetOf<UUID>()
                 val names = authorizing?.prefetched(path, index, typeId)
                 sources = buildList {
-                    for (source in sources) {
-                        if (input.alreadyChecked(source, visited)) continue
-                        if (multiple) input.step()
+                    input.forEachSource(sources, multiple) { source ->
                         touched += ReadObject(source.typeId, source.id)
                         edgeStands += StandKey.Edges(source.typeId, source.id, relationId)
                         for (edge in edges(source, definition)) {
@@ -167,8 +164,14 @@ private class PathInput(private val prefetch: ExpressionBudget, private val auth
         private set
 
     /** Nach der Grenze genügt ein Weg je Quelle des aktuellen Schritts für die Eingaberechte. */
-    fun alreadyChecked(source: ObjectInstance, visited: MutableSet<UUID>) =
-        exceeded != null && !visited.add(source.id)
+    fun forEachSource(sources: List<ObjectInstance>, multiple: Boolean, read: (ObjectInstance) -> Unit) {
+        val visited = mutableSetOf<UUID>()
+        for (source in sources) {
+            if (exceeded != null && !visited.add(source.id)) continue
+            if (multiple) step()
+            read(source)
+        }
+    }
 
     fun step(depth: Int = 1) = measure { prefetch.step(depth) }
 

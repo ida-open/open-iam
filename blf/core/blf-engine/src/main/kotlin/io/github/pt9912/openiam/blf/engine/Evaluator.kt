@@ -166,7 +166,11 @@ object Evaluator {
         val rule: Boolean = false,
     ) {
         var open: RuntimeException? = null
-        val countedPaths = mutableSetOf<List<String>>()
+        private val countedPaths = mutableSetOf<List<String>>()
+
+        fun charge(key: List<String>, path: ResolvedRelationPath) {
+            if (!path.countOnce || countedPaths.add(key)) budget.inputBytes(path.inputBytes)
+        }
     }
 
     private class Evaluated(
@@ -228,7 +232,7 @@ object Evaluator {
         }
         val path = input.related[expr.path]
             ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Vorbereiteter Relationspfad fehlt")
-        if (!path.countOnce || input.countedPaths.add(expr.path)) input.budget.inputBytes(path.inputBytes)
+        input.charge(expr.path, path)
         path.failure?.let { throw it }
         input.stands?.let { stands ->
             stands += path.edgeStands
