@@ -87,30 +87,30 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Laufender Versuch:** Nach einer Sperre des Mandanten wird kein Zielaufruf mehr freigegeben, und der Auftrag
+- [x] **Laufender Versuch:** Nach einer Sperre des Mandanten wird kein Zielaufruf mehr freigegeben, und der Auftrag
       bleibt unverändert. P11 und P13 samt a und b sind belegt, ihre Mutationen rot.
-- [ ] **Beleg einer Anlage:** Die Kennung eines vor der Sperre begonnenen Kontos und das ausstehende Aktivieren stehen
+- [x] **Beleg einer Anlage:** Die Kennung eines vor der Sperre begonnenen Kontos und das ausstehende Aktivieren stehen
       fest. P12 ist belegt, seine Mutationen rot.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -264,12 +264,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein Zielaufruf, der vor dem Commit der Sperre freigegeben ist, geht noch hinaus und kann wirken (Grenze in §3). —
-  **Ausgang:** bei der Closure.
+  **Ausgang** eingetreten im Fall P12. Die Bestätigung der vor der Sperre freigegebenen Anlage trifft danach
+  ein. Der Nachweis bleibt erhalten. Die Grenze nach `SPEC-301` Nr. 6 a) (3) gilt weiter.
+  [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md)
+  übernimmt P11 und P12 beim Umzug auf die Bibliothek.
 - Die geteilte Sperre des Mandantensatzes in jeder schreibenden Transaktion kann Durchsatz kosten. Der Slice wiederholt
   die Messung P9 aus
   [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md)
   und erfasst dabei die Warteereignisse von PostgreSQL. `tools/repo/auftragsmessung.sh` führt JDKs und Schalter von
-  `gradle.sh` selbst; vor der Messung sind beide abzugleichen. — **Ausgang:** bei der Closure.
+  `gradle.sh` selbst; vor der Messung sind beide abzugleichen.
+  **Ausgang** entfallen für die gemessenen Lastfälle. In keiner Kombination in §3 sank der Durchsatzmedian.
+  Der Abgleich der JDKs und Schalter ergab keine Abweichung. Die Fremdlast begrenzt die Aussage.
 
 ## 7. Closure-Notiz
 
@@ -285,7 +290,76 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**30. Dezember 2026.** P11 und P12 belegen die Sperre und die Löschvormerkung während der Verarbeitung.
+Nach dem Commit gibt der Worker keinen neuen Zielaufruf frei. Er hält die gelieferte Kontokennung und bei
+Active Directory die ausstehende Aktivierung fest. Beide Aufträge ruhen unverändert. Nach dem Aufheben und
+dem Ablauf der Lease erkennt er das Konto als eigenes und holt den zweiten Entzug nach.
+
+**Ausgang der Prüfungen.** Die [Nachschau](../../../reviews/2026-12-29-slice-788-nachschau.md) schließt
+F-1 bis F-3 des [Code-Reviews](../../../reviews/2026-12-29-slice-788.md). Die
+[Architekturklärung](../../../reviews/2026-12-29-slice-788-architektur.md) trennt die beiden Ausnahmen von der
+Versuchsgrenze. Das [Design-Review](../../../reviews/2026-12-29-slice-788-spec-review.md) bestätigt die
+Korrektur in `97365b309`. Die [Verifikation](../../../reviews/2026-12-29-slice-788-verifikation.md)
+bestätigt beide Lieferpunkte einschließlich P13 a und b. Die
+[Validierung](../../../reviews/2026-12-30-slice-788-validierung.md) bestätigt den Ablauf für den Betreiber
+anhand der vorliegenden Fälle mit Speicherziel.
+
+**Lerneintrag.** Ein bereits wirksamer Schreibversuch und die Erlaubnis für einen weiteren Versuch können
+gleichzeitig bestehen. P13 prüft den Zähler nach dem abschließenden Lesen an beiden Haltepunkten.
+Sind beide Entzüge wirksam, bleibt es bei acht Versuchen. Fehlt einer, zählt erst die Freigabe des
+nachgeholten Entzugs neun. P13 a prüft, dass ein Lesefehler die Erlaubnis bestehen lässt. P13 b prüft
+den Altbestand ohne Wert für `retryAfterSuspension`.
+
+**Offene Spezifikationslücke.** Außerhalb von `iam` müssen zwei Aufträge mit demselben Zähler nach einem
+Neustart unterscheidbar bleiben, wenn nur einer die Ausnahme wegen einer unbeantworteten Fachrückfrage
+schon verbraucht hat. [slice-802](../open/slice-802-warten-wenn-die-fachdomaene-nicht-antwortet.md) W2
+trägt die Klärung vor dem Bau und die Gegenprobe mit Versuch elf aus dem Design-Review F-1.
+[slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) ZL-13
+bindet diese Probe an die Bibliothek.
+
+**Beobachtungs-Register.** Die Belege zum Code-Review betreffen den
+[Versuchszähler](../observations/BEO-ALL/wirksamer-versuch-aus-dem-zaehler-entfernt/evidence/slice-788.md)
+(F-1), den Abgleich der
+[Festlegungen](../observations/BEO-ALL/zwei-stellen-derselben-festlegung-ohne-abgleich/evidence/slice-788.md)
+(F-2) und den [Klassenkommentar](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-788.md)
+(F-3). Das Design-Review belegt die
+[Grenze ohne Träger im Datensatz](../observations/BEO-ALL/grenze-ohne-traeger-im-datensatz/evidence/slice-788.md).
+Die Wellen-Closure prüft die drei Paarungen und wägt T3 nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) erneut ab.
+Die [Laufzeiten](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-788.md)
+liegen zusammen mit 1717 Sekunden über der Schwelle von 1200 Sekunden.
+
+**Gemeinsamer Stand.** Mit den Änderungen aus slice-448 und slice-740 liefen `make spec-abdeckung`,
+`make contract-test`, `make process-proof-check`, `make integration-test` und `make stempel-check`
+mit Exit 0. Die Generatoren und Integrationen haben gültige Stempel. `make gates` endete auf `a4e217bf1`
+mit Exit 0. Die Änderungen an der Referenzanwendung lösen nach `SPEC-542` Anm. 10 Nr. 7 beide E2E-Läufe aus.
+
+### E2E-Läufe der Closure
+
+Die Targets liefen nacheinander. Alle drei Laufnachweise nennen denselben sauberen Stand und dasselbe Artefakt.
+Seit `a4e217bf1` änderten sich ausschließlich Markdown-Dateien unter `docs/`. Nach Übernahme von `0741be7ea`
+bestätigte `make spec-abdeckung` die Matrix auf `2ea9b8de6` ohne Änderung. Die Stempel stimmen mit dem
+geprüften Stand überein.
+
+| Target | Commit | Exit | Bestandene Fälle | Wartezeit ab erster Anfrage | Laufzeit |
+|---|---|---|---|---|---|
+| `make e2e-embedded` | `a4e217bf1` | 0 | 433 | 0,218 s | 1558 s |
+| `make keycloak-e2e-embedded` | `a4e217bf1` | 0 | 15 | 0,184 s | 159 s |
+
+Der Rechner hatte 20 logische CPUs und rund 31 GiB RAM. Nach 2 GiB Reserve blieben 31 215 067 136 Byte
+gemeinsames RAM-Budget. Embedded belegte davon 6 GiB und Keycloak 6,5 GiB. Je Scope galten 300 % CPU,
+3 GiB RAM, kein Swap und 3600 s Zeitlimit. PostgreSQL erhielt 200 % und 1 GiB, jeder Archivdienst 100 %
+und 512 MiB, Keycloak 200 % und 1,5 GiB. Der Runner erfasste CPU-Zeit und Drosselung je Scope und Dienst.
+Im Embedded-Scope waren es 624,94 s CPU-Zeit und 4,63 s Drosselung, im Keycloak-Scope 126,59 s und 5,42 s.
+Die [Paarversuche](../../adr/belege/0239/README.md) belegen die Isolation nach
+[ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md). Die CPU-Limits folgen
+[ADR-0240](../../adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
+
+Mit Embedded überschnitten sich für slice-787 `make e2e-embedded`, `make process-proof-check`,
+`make docs-check-host`, `make test`, `make contract-test`, `make integration-test`, `make spec-abdeckung`,
+`make port-signaturen-check` und `make gates`. Für slice-740 lief zuerst `make keycloak-e2e-embedded`,
+danach `make e2e-embedded`.
+Während des Keycloak-Laufs lief für slice-740 `make e2e-embedded`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

@@ -20,9 +20,8 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
 In Arbeit sind
-[slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
-[slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) und
-[slice-788](slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) in wave-004-kern.
+[slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
+[slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) in wave-004-kern.
 
 
 
