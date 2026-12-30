@@ -23,8 +23,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) ·
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4
 
-**Berührte Spec-Stellen:** `SPEC-025` · `SPEC-029` · `SPEC-033` · `SPEC-041` i) · `SPEC-042` h) · `SPEC-238` Nr. 1 b)
-und c) · `SPEC-456` Nr. 1 bis Nr. 6 · `SPEC-460` · `SPEC-461` Nr. 3 und Nr. 5 · `SPEC-466` (`REG-E2E-012`) · `SPEC-085`
+**Berührte Spec-Stellen:** `SPEC-001` · `SPEC-025` · `SPEC-029` · `SPEC-033` · `SPEC-041` i) · `SPEC-042` h) · `SPEC-238` Nr. 1 b)
+und c), Nr. 3 e) · `SPEC-126` · `SPEC-428` Nr. 2 · `SPEC-440` Nr. 2 · `SPEC-456` Nr. 1 bis Nr. 7 ·
+`SPEC-460` · `SPEC-461` Nr. 3 bis Nr. 5 · `SPEC-466` (`REG-E2E-012`) · `SPEC-085`
 (`E2E-019`, `E2E-039`) · `SPEC-057` (`SEC-79`) · `SPEC-542` Anm. 10 Nr. 6 und 7 — gelesen, nicht geändert.
 Träger der Lastenheft-Positionen in §2 nach
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md), von
