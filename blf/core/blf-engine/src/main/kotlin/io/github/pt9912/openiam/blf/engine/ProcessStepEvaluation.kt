@@ -269,11 +269,12 @@ class ProcessStepEvaluation(
     ): CandidateStepInputs {
         val equality = subject?.let { views.equality(tx, it.tenantId) }
         val uuidAttributes = subject?.let { stands.uuidAttributes(it.typeId) }.orEmpty()
-        val budget = stands.limits.budget()
         val paths = paths(tx, candidate, bound.step)
         if (bound.readsSubject) reads?.subject = subject
         val ruleReads = linkedSetOf<StandKey>()
-        fun evaluate(expr: Expr, field: String?, view: RelationExpressionReads): InputValue {
+        fun evaluate(
+            expr: Expr, field: String?, view: RelationExpressionReads, budget: ExpressionBudget,
+        ): InputValue {
             val related = subject?.let { view.resolve(it, expr.paths()) }.orEmpty()
             val read = if (field == null) ruleReads else linkedSetOf()
             reads?.record(field, read)
@@ -297,12 +298,15 @@ class ProcessStepEvaluation(
                 val rule = bound.rules.single { it.ruleId == current.ruleId }
                 val tenant = checkNotNull(subject).tenantId
                 val results = conditions(rule, tenant, paths, observations, reads) { expr, view ->
-                    evaluate(expr, null, view)
+                    evaluate(expr, null, view, stands.limits.budget())
                 }
                 decided(results, candidate != null)
             }
-            is Step.ApplyCommand -> commanded(step, current, candidate != null) { expr, field ->
-                evaluate(expr, field, paths)
+            is Step.ApplyCommand -> {
+                val budget = stands.limits.budget()
+                commanded(step, current, candidate != null) { expr, field ->
+                    evaluate(expr, field, paths, budget)
+                }
             }
             is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer, is Step.EmitEvent ->
                 error("Der Schritt benötigt keine Auswertung (SPEC-457 Nr. 1)")

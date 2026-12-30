@@ -130,12 +130,14 @@ Aussagen-Berührung steht hier gar nicht.
 `SPEC-463` und die Grenzen von slice-302, slice-566, slice-635 und slice-696. R1 läuft über die Übergabe an
 den Katalog, ebenso R2 für Validierung und Berechnung. Für den abweichenden Typ prüft R2 die gelesene Regel
 mit `RuleChecker.check` gegen die beiden Typen. R3 und D1 bis D3 teilen die Prozessumgebung in
-`blf-testing`. Die Handler halten D1 und D2 auch
-einzeln. Die Auswertung schreibt keine Fachdaten. Bei der Übernahme in die Instanz ändern sich Schritt und Resultate.
+`blf-testing`. Die Handler halten D1 und D2 auch einzeln. Die Auswertung schreibt keine Fachdaten.
+Bei der Übernahme in die Instanz ändern sich Schritt und Resultate.
 Für den Befehl ohne Standwahl liefert `ProcessStandwahl.taken` den durchlaufenen Weg, bei der Wahl
 `CheckedProcessCandidate.results` die Resultate des Kandidaten. `EvaluatedStands.entries` ordnet die Einträge
 mit Modell und Validierungen auch bei einer Abweisung. `ObjectRejectionTarget.of` übernimmt sie schon.
-Bei Abweisung nach erneuter Auswertung nennt D2 die für den Befehl maßgeblichen Entscheidungen im Audit.
+D2 prüft Abweisungen im Kern mit dem Auslöser `RELATION` ohne Standwahl und an den Handlern mit
+vorgegebenen Kontexten. D3 prüft die neuen Kennungen bei Wirkung. `ProcessCommandStep.prepare` übergibt
+dem Handler auch vor einer Abweisung die Resultate des gewählten Kandidaten.
 Der Prozess übernimmt die neuen Resultate in diesem Fall nicht. Die Ansicht nach `SPEC-491` Nr. 2 enthält
 keine Regelergebnisse.
 
