@@ -78,7 +78,9 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-787](done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) §7
   belegt 1876 Sekunden.
   [slice-795](done/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) §7
-  belegt 1997 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+  belegt 1997 Sekunden.
+  [slice-636](done/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) §7
+  belegt 2031 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
 - Die Wellen-Closure prüft für den Steering Loop die jeweils dritten Belege zur
   [Länge der Sensorzelle](observations/BEO-ALL/sensorzelle-nach-merge-zu-lang/evidence/slice-787.md)
   und zur [Objektzuordnung](observations/BEO-ALL/schluessel-ohne-dimension-des-datenmodells/evidence/slice-787.md).

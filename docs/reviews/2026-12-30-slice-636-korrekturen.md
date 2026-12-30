@@ -1,8 +1,7 @@
 # Slice 636 · Übergabe der Nacharbeit an die Nachschau
 
-Gegenstand ist der Diff `cdaa6c51a..2fb434e03` im Zweig `slice-636`. Der Ausgangsreport liegt in
-[Review](2026-12-30-slice-636-review.md). Plan und weitere Belege stehen in der Übergabe
-[Übergabe](2026-12-30-slice-636-uebergabe.md).
+Die [Übergabe](2026-12-30-slice-636-uebergabe.md) nennt Plan und Belege. Die Nacharbeit zum
+[Review](2026-12-30-slice-636-review.md) umfasst den Diff `cdaa6c51a..2fb434e03` im Zweig `slice-636`.
 Die Nacharbeit betrifft die Tests der Referenzanwendung, Plan, Sensoren und erzeugte Stempel.
 Es gibt keine Änderung am Hauptcode oder an der Verdrahtung der Komposition.
 

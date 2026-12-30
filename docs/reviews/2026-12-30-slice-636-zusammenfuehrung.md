@@ -1,8 +1,8 @@
 # Slice 636 · Gemeinsamer Stand aus 303, 795 und 636
 
-Die Übergabe der Umsetzung und der Mutationsbelege liegt unter [Übergabe](2026-12-30-slice-636-uebergabe.md). Zum
-unabhängigen Review gehören [Review](2026-12-30-slice-636-review.md),
-[Nacharbeit](2026-12-30-slice-636-korrekturen.md) und [Nachschau](2026-12-30-slice-636-nachschau.md). Die Nachschau
+Die [Übergabe](2026-12-30-slice-636-uebergabe.md) ordnet die Mutationen den Fällen zu. Auf das
+[Review](2026-12-30-slice-636-review.md) folgte die [Nacharbeit](2026-12-30-slice-636-korrekturen.md).
+Die [Nachschau](2026-12-30-slice-636-nachschau.md)
 bestätigt die Behebung von F-1 bis F-4 am Stand `2fb434e03`.
 
 ## Zusammenführung
