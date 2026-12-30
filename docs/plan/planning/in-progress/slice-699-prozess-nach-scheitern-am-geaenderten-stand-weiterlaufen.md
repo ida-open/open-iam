@@ -130,6 +130,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`, `ProcessCommandStep.kt` | update | Voraussetzungen, Wahl von O nach einem Scheitern, Auslassen, Zählung, Urheber von O und N |
+| `ProcessPathWrite.kt` in `blf-process` | ergänzen | Gemeinsamer Weg der gespeicherten Entscheidungen für die Nachprüfung mit und ohne Relationspfad. `ProcessPathWriteTest`, `ProcessOwnWritesTest` und der JVM-Nachweis prüfen die Bindung. |
 | `OpenRoutes.kt`, `OpenRevocations.kt` in `blf-process` | abgleichen | Eigene Suche für k) (1) auf O, bei noch nicht ausgeführter Regel beide Ziele eines `BRANCH`, auch hinter Warteschritt und `EMIT_EVENT`. Z1a liegt bei slice-297. Die Auswahl nach a) (5) und (7) bleibt getrennt. |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | `EVALUATE_RULE` hält das Resultat von O; `OWN_ADVANTAGE_REJECTED` beendet nicht mehr in jedem Fall |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessWegwechsel.kt`, `OriginalState.kt`, `OriginalStateRecording.kt`, `ProcessInstances.kt` | update | `afterRejection`, `omitted`, ihr Lesen und Schreiben, Gültigkeit nach einer Fremdversion und `adoptedCauses` |
