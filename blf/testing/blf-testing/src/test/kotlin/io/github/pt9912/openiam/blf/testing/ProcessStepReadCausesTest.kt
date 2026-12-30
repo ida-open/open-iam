@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.ConfirmedFrom
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.CandidateSubject
@@ -365,6 +366,56 @@ internal class ProcessStepReadCausesTest {
         }
     }
 
+    /**
+     * @spec CNF-03 Der Pfad liest dieselbe Position aus der aktuellen Version. O verwendet einen ausgerechneten
+     * Wert aus Version 1 bei Eingangsstand 2, N liest die bestätigte Version 2.
+     * @spec SPEC-441 Nr. 4 g) (7) Ein Stand mit zwei Versionen im selben Auswertungsschritt.
+     */
+    @Test
+    fun `direkter ausgerechneter Wert und zurückführender Pfad lesen ihre eigene Version`() {
+        connect("zurueck", person, person, "kante")
+        val key = StandKey.Position(PERSON, person, "label")
+        val actors = CauseSet.of(setOf(CauseOrigin.CAUSES_CONFIRMATION),
+            setOf(ActorRecord("iss", "V"), ActorRecord("iss", "F")))
+        in_ { tx ->
+            val old = checkNotNull(world.objects.find(tx, TENANT, PERSON, person, true))
+            val values = mapOf("label" to TypedValue.Text("b"))
+            val current = old.copy(version = 2, properties = old.properties + values)
+            check(world.objects.update(tx, TENANT, current, 1, emptyMap(), values, mapOf("label" to causes("W"))))
+            world.standCauses.unite(tx, TENANT, key, CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), true))
+            val expected = world.standCauses.lockForConfirm(tx, TENANT, listOf(key)).getValue(key)
+            world.standCauses.confirm(tx, TENANT, key, actors, ConfirmedFrom.Version(2), expected)
+        }
+        val catalog = PackageCatalog(SNAPSHOTS, DECLARATIONS)
+        val step = command(attr("label"), attr("label", "zurueck")).second
+        val stand = catalog.activate(TENANT, """{"formatVersion":"1","packageId":"lesungen","version":"1",
+            "schemaRefs":["$PERSON","$DEPARTMENT"],"rules":[],
+            "processes":[{"id":"lesen","trigger":{"eventType":"ObjectChanged.v2","typeId":"$PERSON"},
+            "steps":[$step]}]}""")
+        val engine = ProcessStepEvaluation(RuleStands(catalog, DECLARATIONS), world.objects, world.relations,
+            world.standCauses)
+        val ref = StepRef(stand.packageId, stand.version, stand.digest, "lesen", "step")
+        for (order in listOf(listOf(1L, 2L), listOf(2L, 1L))) in_ { tx ->
+            val current = checkNotNull(world.objects.find(tx, TENANT, PERSON, person, false))
+            for (version in order) {
+                val values = if (version == 1L) mapOf("label" to TypedValue.Text("a")) else current.properties
+                val candidate = CandidateSubject(current.copy(properties = values), 2,
+                    if (version == 1L) mapOf("label" to version) else emptyMap(),
+                    if (version == 1L) setOf("label") else emptySet())
+                val result = engine.evaluateWithCauses(tx, TENANT, ref, candidate, emptyMap(), "c")
+                val fields = result.readCauses.fields
+                val direct = (fields.getValue("first").stands as Causes).causes
+                val path = (fields.getValue("second").stands as Causes).causes
+                assertEquals(version == 1L, direct.unknown)
+                assertEquals(false, path.unknown)
+                assertEquals(true, direct.actors.containsAll(actors.actors + causes("W").actors))
+                assertEquals(direct.actors + causes("kante").actors, path.actors)
+                assertEquals(version, result.fieldNodes.getValue("first").single().reads.single().version)
+                assertEquals(2L, result.fieldNodes.getValue("second").single().reads.single().version)
+            }
+        }
+    }
+
     /** Wertet den Schritt `step` aus [content] am gespeicherten Objekt und als Kandidat aus. */
     private fun both(
         content: Pair<String, String>, relations: RelationStore = world.relations,
@@ -421,7 +472,7 @@ internal class ProcessStepReadCausesTest {
             SchemaSnapshot(
                 PERSON, "",
                 listOf(PropertyDefinition("label", DataType.TEXT), PropertyDefinition("note", DataType.TEXT)),
-                listOf(RelationDefinition(MEMBER, DEPARTMENT, 0, 1)),
+                listOf(RelationDefinition(MEMBER, DEPARTMENT, 0, 1), RelationDefinition("zurueck", PERSON, 0, 1)),
             ),
             SchemaSnapshot(
                 DEPARTMENT, "", listOf(PropertyDefinition("name", DataType.TEXT)),

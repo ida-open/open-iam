@@ -662,7 +662,8 @@ Bestand. Die gewöhnliche benannte Objektänderung auf dem eingerichteten Store 
 in der fortgeschriebenen Position und die benachbarte Position sowie den Anker. Der gebundene Telemetrieport
 beobachtet die Zählung je Mandant mit Bestand, einschließlich der Wiederkehr ohne erneute Zählung oder Urheberänderung.
 Der Legacy-Fall hält Identität, Rolle und Konto mit ihren historischen Attributen und Relationsarten fest und
-beobachtet die Ersatzmenge einer späteren Position.
+beobachtet die Ersatzmenge einer späteren Position. Die Trägerlesungen der Durchstiche verwenden den aktuellen
+Stand in ihrer Transaktion. Die Bestätigungsfelder gehören zum gebundenen Zielkatalog.
 
 ## Beispiele der Anleitung zur Komposition
 

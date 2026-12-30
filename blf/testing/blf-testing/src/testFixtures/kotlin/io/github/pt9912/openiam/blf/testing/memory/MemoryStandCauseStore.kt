@@ -1,5 +1,13 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.CauseSubject
+import io.github.pt9912.openiam.blf.api.ConfirmedFrom
+import io.github.pt9912.openiam.blf.api.StandCarrier
+import io.github.pt9912.openiam.blf.api.StandMember
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.stands
+import io.github.pt9912.openiam.blf.api.subject
 import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -13,8 +21,6 @@ import java.util.UUID
 
 /** Urheberträger in derselben Überlagerung und mit denselben Sperren wie der Objektbestand. */
 class MemoryStandCauseStore : StandCauseStore {
-    private data class Carrier(val causes: CauseSet, val setup: Boolean = false)
-
     private data class Setup(val members: Set<String>)
 
     override fun unite(tx: Transaction, tenantId: TenantId, stand: StandKey, causes: CauseSet) {
@@ -22,12 +28,9 @@ class MemoryStandCauseStore : StandCauseStore {
         val memory = tx.memory()
         val key = carrierKey(tenantId, stand)
         memory.lock(key, LockMode.EXCLUSIVE)
-        val current = memory.get(key) as Carrier?
-        val previous = current?.causes ?: fallback(memory, tenantId, stand)
-        val united = CauseSet.of(java.util.Set.copyOf(previous.origins + causes.origins),
-            java.util.Set.copyOf(previous.actors + causes.actors),
-            previous.unknown || causes.unknown)
-        memory.put(key, Carrier(united, current?.setup == true))
+        val current = memory.get(key) as StandCarrier?
+        val previous = current ?: fallback(memory, tenantId, stand)
+        memory.put(key, previous.united(causes))
     }
 
     /** Die neuen Positionsträger gehören zur angelegten Objektversion derselben Überlagerung. */
@@ -41,15 +44,73 @@ class MemoryStandCauseStore : StandCauseStore {
         for ((stand, origin) in positions) {
             val key = carrierKey(tenantId, stand)
             memory.lock(key, LockMode.EXCLUSIVE)
-            check(memory.get(key) == null) { "Urheberträger einer neuen Objektposition besteht bereits" }
-            memory.put(key, Carrier(origin, setup = false))
+            if (memory.get(key) != null) conflict(memory)
+            memory.put(key, StandCarrier(origin, setup = false))
         }
     }
 
-    override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey): CauseSet {
+    override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey, usedVersion: Long?): CauseSet {
         tx.requireScope(tenantId)
         val memory = tx.memory()
-        return (memory.get(carrierKey(tenantId, stand)) as Carrier?)?.causes ?: fallback(memory, tenantId, stand)
+        val current = memory.get(carrierKey(tenantId, stand)) as StandCarrier? ?: fallback(memory, tenantId, stand)
+        return current.read(stand, usedVersion)
+    }
+
+    override fun lockForConfirm(tx: Transaction, tenantId: TenantId, keys: List<StandKey>): Map<StandKey, CauseSet> {
+        tx.requireScope(tenantId)
+        val memory = tx.memory()
+        return keys.distinct().sortedBy { it.toString() }.associateWith { stand ->
+            val key = carrierKey(tenantId, stand)
+            val missing = memory.get(key) == null
+            memory.lock(key, LockMode.EXCLUSIVE)
+            val own = memory.get(key) as StandCarrier?
+            if (missing && own != null) conflict(memory)
+            memory.confirmationLocks.add(tenantId to stand)
+            val locked = own ?: fallback(memory, tenantId, stand).also { memory.put(key, it) }
+            locked.causes
+        }
+    }
+
+    override fun confirm(
+        tx: Transaction, tenantId: TenantId, stand: StandKey, actors: CauseSet,
+        confirmedFrom: ConfirmedFrom, expected: CauseSet,
+    ) {
+        tx.requireScope(tenantId)
+        val memory = tx.memory()
+        check(tenantId to stand in memory.confirmationLocks)
+        val key = carrierKey(tenantId, stand)
+        val current = memory.get(key) as StandCarrier?
+        if (current == null || current.causes != expected || !expected.unknown) conflict(memory)
+        memory.put(key, current.confirmed(stand, actors, confirmedFrom))
+    }
+
+    private fun conflict(memory: MemoryTransaction): Nothing =
+        throw memory.abort(TransactionFailed(TransactionFailed.Kind.CONFLICT))
+
+    override fun confirmers(tx: Transaction, tenantId: TenantId, keys: List<StandKey>): List<ActorRecord> {
+        tx.requireScope(tenantId)
+        return keys.flatMap { (tx.memory().get(carrierKey(tenantId, it)) as StandCarrier?)?.confirmedBy.orEmpty() }
+            .distinct()
+    }
+
+    override fun unknownSubjects(
+        tx: Transaction, tenantId: TenantId, after: CauseSubject?, limit: Int,
+    ): List<CauseSubject> {
+        tx.requireScope(tenantId)
+        require(limit > 0)
+        return tx.memory().entries(CARRIER).asSequence()
+            .filter { (key, value) -> key.tenant == tenantId.value && (value as StandCarrier).causes.unknown }
+            .map { (it.key.id as StandKey).subject() }.distinct()
+            .filter { after == null || order.compare(it, after) > 0 }.sortedWith(order).take(limit).toList()
+    }
+
+    override fun unknownStands(
+        tx: Transaction, tenantId: TenantId, subject: CauseSubject, members: Set<StandMember>,
+    ): List<StandKey> {
+        tx.requireScope(tenantId)
+        val own = tx.memory().entries(CARRIER).keys.filter { it.tenant == tenantId.value }
+            .map { it.id as StandKey }.filter { it.subject() == subject }.toSet()
+        return subject.stands(own, members).filter { read(tx, tenantId, it, null).unknown }
     }
 
     override fun recordSetup(tx: Transaction, tenantId: TenantId, typeId: String, members: Set<String>) {
@@ -63,7 +124,7 @@ class MemoryStandCauseStore : StandCauseStore {
         for (instance in objects) {
             val key = carrierKey(tenantId, StandKey.Position(typeId, instance.id))
             memory.lock(key, LockMode.EXCLUSIVE)
-            if (memory.get(key) == null) memory.put(key, Carrier(UNKNOWN, setup = true))
+            if (memory.get(key) == null) memory.put(key, StandCarrier(UNKNOWN, setup = true))
         }
         memory.put(setup, Setup(members.toSet()))
     }
@@ -98,27 +159,34 @@ class MemoryStandCauseStore : StandCauseStore {
         return keys.size
     }
 
-    private fun fallback(tx: MemoryTransaction, tenantId: TenantId, stand: StandKey): CauseSet = when (stand) {
-        is StandKey.Position -> if (stand.attributeId == null) UNKNOWN
-            else inherited(tx, tenantId, StandKey.Position(stand.typeId, stand.objectId), stand.attributeId)
-        is StandKey.Edges -> inherited(tx, tenantId, StandKey.Position(stand.typeId, stand.sourceId), stand.relationTypeId)
-        is StandKey.Assignments -> inherited(tx, tenantId, StandKey.Position("identity", stand.identityId), null)
-        is StandKey.Offers, is StandKey.Protection -> OPERATION
-        is StandKey.Link -> inherited(tx, tenantId, StandKey.Position("identity", stand.identityId), null)
-    }
-
-    private fun inherited(
-        tx: MemoryTransaction, tenantId: TenantId, anchor: StandKey.Position, member: String?,
-    ): CauseSet {
-        val carrier = tx.get(carrierKey(tenantId, anchor)) as Carrier? ?: return UNKNOWN
-        if (member != null && carrier.setup) {
-            val setup = tx.get(setupKey(tenantId, anchor.typeId)) as Setup?
-            if (setup != null && member !in setup.members) return OPERATION
+    private fun fallback(tx: MemoryTransaction, tenantId: TenantId, stand: StandKey): StandCarrier {
+        fun inherited(anchor: StandKey.Position, member: String?): StandCarrier {
+            val carrier = tx.get(carrierKey(tenantId, anchor)) as StandCarrier? ?: return StandCarrier(UNKNOWN)
+            if (member != null && carrier.setup) {
+                val setup = tx.get(setupKey(tenantId, anchor.typeId)) as Setup?
+                if (setup != null && member !in setup.members) return StandCarrier(OPERATION)
+            }
+            return carrier.inherited(stand)
         }
-        return carrier.causes
+        return when (stand) {
+            is StandKey.Position -> if (stand.attributeId == null) StandCarrier(UNKNOWN)
+                else inherited(StandKey.Position(stand.typeId, stand.objectId), stand.attributeId)
+            is StandKey.Edges -> inherited(StandKey.Position(stand.typeId, stand.sourceId), stand.relationTypeId)
+            is StandKey.Assignments -> inherited(StandKey.Position("identity", stand.identityId), null)
+            is StandKey.Link -> inherited(StandKey.Position("identity", stand.identityId), null)
+            is StandKey.Offers, is StandKey.Protection -> StandCarrier(OPERATION)
+        }
     }
 
     private companion object {
+        val order = compareBy<CauseSubject>(
+            { if (it is CauseSubject.Object) 0 else if (it is CauseSubject.Relation) 1 else 2 },
+            { (it as? CauseSubject.Object)?.objectId?.toString() },
+            { (it as? CauseSubject.Relation)?.relationTypeId },
+            { (it as? CauseSubject.Member)?.typeId },
+            { (it as? CauseSubject.Member)?.memberId },
+        )
+
         const val CARRIER = "stand-cause"
         const val SETUP = "stand-cause-setup"
         val OPERATION = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())

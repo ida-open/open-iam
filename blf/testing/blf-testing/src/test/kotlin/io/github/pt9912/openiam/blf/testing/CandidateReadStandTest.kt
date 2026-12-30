@@ -159,12 +159,12 @@ internal class CandidateReadStandTest {
     }
 
     /**
-     * Die Menge wächst nach der Auswertung von O und trägt den Nachtrag erst in der nächsten Transaktion.
+     * Nur die Kennungsposition wechselt mit dem Kandidaten die verwendete Version. Ziel und Kante bleiben gleich.
      *
      * @spec SPEC-402 Nr. 7 d)
      */
     @Test
-    fun `eine dazwischen gewachsene Urhebermenge ist für beide Kandidaten die gelesene`() {
+    fun `eine dazwischen gewachsene Urhebermenge gilt ab der nächsten gelesenen Version`() {
         val grown = listOf(
             StandKey.Position(DEPARTMENT, department, "name"), StandKey.Position(PERSON, person),
             StandKey.Edges(PERSON, person, MEMBER),
@@ -175,9 +175,11 @@ internal class CandidateReadStandTest {
                 assertFalse(late in engine.candidate(tx, "abteilung", 1).everyActor())
                 val o = engine.candidate(tx, "felder", 1)
                 unite(stand, late)
+                assertEquals(o.everyActor(), engine.candidate(tx, "felder", 1).everyActor(), late)
                 val n = engine.candidate(tx, "felder", 2)
-                assertEquals(o.everyActor(), n.everyActor(), late)
-                assertFalse(late in n.everyActor() + engine.candidate(tx, "abteilung", 2).everyActor())
+                val changed = stand == StandKey.Position(PERSON, person)
+                assertEquals(changed, late in n.everyActor(), late)
+                assertEquals(changed, late in engine.candidate(tx, "abteilung", 2).everyActor(), late)
             }
             in_ { tx -> assertTrue(late in engine.candidate(tx, "felder", 1).everyActor()) }
         }
@@ -260,8 +262,8 @@ internal class CandidateReadStandTest {
                     }
                 },
                 object : StandCauseStore by world.standCauses {
-                    override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey) =
-                        fail("Urheber").let { world.standCauses.read(tx, tenantId, stand) }
+                    override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey, usedVersion: Long?) =
+                        fail("Urheber").let { world.standCauses.read(tx, tenantId, stand, usedVersion) }
                 },
             )
             in_ { tx ->

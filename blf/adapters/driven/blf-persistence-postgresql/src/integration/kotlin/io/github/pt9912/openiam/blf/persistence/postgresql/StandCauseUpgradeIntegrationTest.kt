@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.CauseSubject
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.ConfirmedFrom
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -54,8 +57,8 @@ class StandCauseUpgradeIntegrationTest {
         unit.execute(scope) { tx ->
             assertEquals(first, objects.find(tx, tenant, TYPE, first.id, false))
             assertEquals(listOf(first), objects.versions(tx, tenant, TYPE, first.id))
-            assertEquals(UNKNOWN, causes.read(tx, tenant, StandKey.Position(TYPE, first.id, "name")))
-            assertEquals(OPERATION, causes.read(tx, tenant, StandKey.Position(TYPE, first.id, "future")))
+            assertEquals(UNKNOWN, causes.read(tx, tenant, StandKey.Position(TYPE, first.id, "name"), null))
+            assertEquals(OPERATION, causes.read(tx, tenant, StandKey.Position(TYPE, first.id, "future"), null))
         }
         val later = TenantId("later-tenant")
         unit.execute(TransactionScope.Installation) { tx ->
@@ -90,7 +93,7 @@ class StandCauseUpgradeIntegrationTest {
         }
         assertEquals(1, install(unit, bound))
         unit.execute(TransactionScope.Tenant(tenant)) { tx ->
-            assertEquals(UNKNOWN, causes.read(tx, tenant, StandKey.Position(TYPE, current.id, "name")))
+            assertEquals(UNKNOWN, causes.read(tx, tenant, StandKey.Position(TYPE, current.id, "name"), null))
             assertEquals(historical, oldStore.find(tx, tenant, historical.typeId, historical.id, false))
             assertEquals(listOf(historical), oldStore.versions(tx, tenant, historical.typeId, historical.id))
         }
@@ -160,6 +163,58 @@ class StandCauseUpgradeIntegrationTest {
                     rows.getLong(1)
                 }
             }
+        }
+    }
+
+    /** @spec SPEC-441 Nr. 4 g) (6) und (7) Träger aus dem Altbestand bleiben auch nach Wiederholung auffindbar. */
+    @Test
+    fun `Bestätigungsfelder erhalten bekannte und unbekannte Mengen samt späterer Bestätigung`() {
+        val url = umgebung.datenbank(PersistenzTestumgebung.URHEBERVERTRAG)
+        val migration = "urheberbestaetigung"
+        val unit = unit(url)
+        val scope = TransactionScope.Tenant(tenant)
+        val known = StandKey.Offers("known")
+        val missing = StandKey.Offers("missing")
+        val ddl = PersistenzTestumgebung.hinweg(migration)
+        fun upgrade() = DriverManager.getConnection(url).use { PostgresStandCauseConfirmationUpgrade.install(it, ddl) }
+        val subject = CauseSubject.Relation("missing")
+        unit.execute(scope) { tx ->
+            causes.unite(tx, tenant, known, OPERATION)
+            causes.unite(tx, tenant, missing, UNKNOWN)
+            assertEquals(listOf(subject), causes.unknownSubjects(tx, tenant, null, 2))
+        }
+        umgebung.sql(url, PersistenzTestumgebung.rueckweg(migration))
+        assertEquals(true, upgrade())
+        assertEquals(false, upgrade())
+        DriverManager.getConnection(url).use { connection ->
+            connection.prepareStatement("EXPLAIN ANALYZE " + DdlFixtureQuellen.UNKNOWN_SUBJECTS).use { page ->
+                page.setString(1, tenant.value)
+                page.setInt(2, -1)
+                page.setString(3, "")
+                page.setString(4, "")
+                page.setInt(5, 1)
+                page.executeQuery().use { rows ->
+                    val plan = buildList { while (rows.next()) add(rows.getString(1)) }
+                    assertTrue(plan.any { "blf_stand_cause" in it })
+                    println(plan.joinToString("\n"))
+                }
+            }
+        }
+        val actors = CauseSet.of(setOf(CauseOrigin.CAUSES_CONFIRMATION),
+            setOf(ActorRecord("test", "V"), ActorRecord("test", "F")))
+        unit.execute(scope) { tx ->
+            assertEquals(OPERATION, causes.read(tx, tenant, known, null))
+            assertEquals(UNKNOWN, causes.read(tx, tenant, missing, null))
+            assertEquals(listOf(subject), causes.unknownSubjects(tx, tenant, null, 2))
+            assertEquals(listOf(missing), causes.unknownStands(tx, tenant, subject, emptySet()))
+            assertTrue(causes.confirmers(tx, tenant, listOf(known, missing)).isEmpty())
+            causes.lockForConfirm(tx, tenant, listOf(missing))
+            causes.confirm(tx, tenant, missing, actors, ConfirmedFrom.Time(Instant.EPOCH), UNKNOWN)
+        }
+        assertEquals(false, upgrade())
+        unit.execute(scope) { tx ->
+            assertEquals(actors.actors, causes.confirmers(tx, tenant, listOf(missing)).toSet())
+            assertTrue(causes.unknownSubjects(tx, tenant, null, 2).isEmpty())
         }
     }
 

@@ -132,7 +132,7 @@ internal class SpaetereSchemaversionProzessTest {
             place(target)
         }
 
-        fun causes(stand: StandKey): CauseSet = inTenant { tx -> world.standCauses.read(tx, TENANT, stand) }
+        fun causes(stand: StandKey): CauseSet = inTenant { tx -> world.standCauses.read(tx, TENANT, stand, null) }
 
         fun write(stand: StandKey) = inTenant { tx -> world.standCauses.unite(tx, TENANT, stand, WRITER) }
 

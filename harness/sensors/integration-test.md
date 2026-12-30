@@ -137,8 +137,10 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   den Mandantenbestand, die reguläre Objektanlage mit der exakten Menge der Positionsurheber und die
   Kantenanlage und Entfernung mit fortgeschriebener Standmenge. Sie beobachten die typgebundene
   Objektträgerentfernung mit beiden Objektbezügen eines Zuweisungsschlüssels, die Verknüpfungslage und die
-  begrenzte Erasure
-  auf den echten PostgreSQL-Tabellen. Der Rückstandsvertrag zählt den vollständigen mandantenbezogenen Bestand
+  begrenzte Erasure auf den echten PostgreSQL-Tabellen. Die Bestätigung prüft das Warten konkurrierender
+  Transaktionen, den Mengenvergleich, die Bestätigenden und die Lesung älterer Positionen. Die Suche erfasst
+  auch die Ersatzmengen. Der Schemawechsel erhält bestehende Mengen und seine Wiederholung die Bestätigungen.
+  Der Rückstandsvertrag zählt den vollständigen mandantenbezogenen Bestand
   auch bei begrenzter Leseseite und nach Archivbestätigung, Abbruch und Objekttilgung.
   Der Einrichtungsdurchstich prüft den gebundenen vorherigen Katalog, den gemeinsamen Abschluss sowie die
   Wiederkehr nach späterer Mandantenanlage, fortbestehende historische Layouts, die Prüfung des Trägerschemas beim

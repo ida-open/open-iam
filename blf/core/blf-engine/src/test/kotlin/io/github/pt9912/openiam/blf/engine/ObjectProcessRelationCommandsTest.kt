@@ -278,18 +278,18 @@ internal class ObjectProcessRelationCommandsTest : RelationCommandsFixture() {
             val handler = component().processCommands.relations.handlers(persons)
                 .single { it.commandType == CREATE } as ProcessCandidateCommandHandler
             val stand = StandKey.Edges("note", n.id, LINK)
-            val before = InMemoryStandCauses(state).read(tx, tenant, stand)
+            val before = InMemoryStandCauses(state).read(tx, tenant, stand, null)
             val another = CauseSet.of(setOf(CauseOrigin.SOURCE_RUN), setOf(TRIGGER.copy(principalId = "neuer-lauf")))
             val prepared = handler.prepare(tx, context(another, 1), fields(LINK, n.id, p.id), emptyList())
             assertEquals(CommandResult.Outcome.NO_EFFECT, prepared.outcome)
-            assertEquals(before, InMemoryStandCauses(state).read(tx, tenant, stand))
+            assertEquals(before, InMemoryStandCauses(state).read(tx, tenant, stand, null))
             val audit = state.audit.toList()
             val relation = relationRows.toMap()
             assertEquals(CommandResult.Outcome.NO_EFFECT, handler.apply(tx, prepared).outcome)
             assertEquals(audit, state.audit)
             assertEquals(relation, relationRows)
             assertEquals(CauseSet.of(before.origins + another.origins, before.actors + another.actors, before.unknown),
-                InMemoryStandCauses(state).read(tx, tenant, stand))
+                InMemoryStandCauses(state).read(tx, tenant, stand, null))
         }
 
         advantage = true

@@ -1,5 +1,9 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.ConfirmedFrom
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
+import io.github.pt9912.openiam.blf.api.CandidateStepInputsWithCauses
 import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -89,6 +93,36 @@ import org.opentest4j.AssertionFailedError
 
 class ProzessHerkunftSpeicherTest {
     /**
+     * @spec CNF-03 Die Abteilung bestimmt die Wunschrolle. Der fremde Schreiber ist bei Wahl von O mit der
+     * begünstigten Identität verbunden. Bei N schreibt er ohne diesen Bezug.
+     * @spec SPEC-994 Nr. 7 Bestätigung ab der zweiten Version und Rollenwirkung am AssignmentGate.
+     */
+    @Test
+    fun `die Bestätigung der neuen Wunschrolle erlaubt allein den neuen Stand`() {
+        for (original in listOf(true, false)) for (newFirst in listOf(false, true)) {
+            val composition = HerkunftsKomposition(wechsel = true, neuZuerst = newFirst)
+            val expected = composition.anlegen()
+            composition.wechseln(expected, original)
+            val execution = ProcessExecutionRef(expected.tenantId, expected.instanceId, expected.correlation)
+            assertEquals(ProcessNext.CONTINUE, composition.advance(execution))
+            composition.advance(execution)
+            val audit = composition.spur.audits.single().value
+            if (original) {
+                assertEquals("CAUSES_MISSING", audit.reasonCode)
+                assertEquals(0L, composition.zuweisungen())
+            } else {
+                assertEquals("EXECUTED", audit.outcome)
+                assertEquals(1L, composition.zuweisungen())
+                val prepared = composition.spur.preparations.single()
+                assertEquals(TypedValue.Text(composition.neueRolle.toString()), prepared.fields["roleId"])
+                assertEquals(false, prepared.context.causes.unknown)
+                val actors = prepared.context.causes.actors.map { it.principalId }
+                assertEquals(true, actors.containsAll(listOf("W", "V", "F")))
+            }
+        }
+    }
+
+    /**
      * @spec SPEC-542 Anm. 10 Nr. 1 a) speichergebundene Kompositionsprobe auf beiden JDKs
      * @spec SPEC-457 Nr. 5 d) tatsächlich beobachtete Kandidatenpositionen
      * @spec SPEC-441 Nr. 4 f) Versionsbeleg derselben legitimen Ausführung
@@ -152,7 +186,8 @@ class ProzessHerkunftSpeicherTest {
  * UnitOfWork, Objekt samt Versionsherkunft, Record, Relation, Mandant, Counter, Command, AuditLog/AuditChainStore,
  * Outbox, RecalculationStore, PolicyDataSource und Clock. Die Sollzustandsbenachrichtigung ist testlokal.
  */
-private class HerkunftsKomposition {
+private class HerkunftsKomposition(private val wechsel: Boolean = false, private val neuZuerst: Boolean = false) {
+    val neueRolle = UUID(0, 22)
     val spur = HerkunftsSpur()
     private val tenant = TenantId("herkunft-speicher")
     private val scope = TransactionScope.Tenant(tenant)
@@ -234,6 +269,10 @@ private class HerkunftsKomposition {
             // Berechtigungsneutraler vorhandener Rollenkatalog-Eintrag, ohne Permissions und mit aktiver Personenform.
             objects.insertFixture(tx, tenant, ObjectInstance(tenant, role, "role", roleSchema.version, 1, roleProperties()))
         }
+        if (wechsel) unit.execute(scope) { tx ->
+            val values = roleProperties() + ("name" to TypedValue.Text("Zweite Gruppe"))
+            objects.insertFixture(tx, tenant, ObjectInstance(tenant, neueRolle, "role", roleSchema.version, 1, values))
+        }
         allowlist.apply(scope, freigabe.eintraege)
         val submitted = catalog.submit(context(), file, approval).stand
         val active = catalog.activate(context(), submitted.packageId, submitted.version, submitted.digest)
@@ -245,6 +284,31 @@ private class HerkunftsKomposition {
         }
         val instanceId = (instance.fields.getValue("instance_id") as RecordValue.Uuid).value
         return HerkunftsSoll(tenant, active, created.objectId, created.version, instanceId, role, correlation)
+    }
+
+    fun wechseln(soll: HerkunftsSoll, original: Boolean) {
+        val attribute = ProzessHerkunftPruefer.ATTRIBUTE
+        val stand = StandKey.Position("identity", soll.subject, attribute)
+        unit.execute(scope) { tx ->
+            standCauses.unite(tx, tenant, stand, CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true))
+        }
+        unit.execute(scope) { tx ->
+            val before = checkNotNull(objects.find(tx, tenant, "identity", soll.subject, true))
+            val values = mapOf(attribute to TypedValue.Text("vertrieb"))
+            val next = before.copy(version = before.version + 1, properties = before.properties + values)
+            val writer = ActorRecord(Freigabe.ISSUER, "W", if (original) soll.subject else null)
+            val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(writer))
+            check(objects.update(tx, tenant, next, before.version, emptyMap(), values, mapOf(attribute to causes)))
+            objects.record(tx, tenant, "identity", soll.subject, next.version,
+                ObjectVersionProvenance(causes, changedAttributeIds = setOf(attribute)))
+        }
+        unit.execute(scope) { tx ->
+            val current = checkNotNull(objects.find(tx, tenant, "identity", soll.subject, true))
+            val expected = standCauses.lockForConfirm(tx, tenant, listOf(stand)).getValue(stand)
+            val actors = CauseSet.of(setOf(CauseOrigin.CAUSES_CONFIRMATION),
+                setOf(ActorRecord(Freigabe.ISSUER, "V"), ActorRecord(Freigabe.ISSUER, "F")))
+            standCauses.confirm(tx, tenant, stand, actors, ConfirmedFrom.Version(current.version), expected)
+        }
     }
 
     fun advance(execution: ProcessExecutionRef) = processes.advance(execution).next
@@ -277,7 +341,7 @@ private class HerkunftsKomposition {
             checkNotNull(commands.lock(tx, tenant, command.key)), storedAudit,
             checkNotNull(records.get(tx, tenant, "iam_assignment_revision", listOf(RecordValue.Uuid(soll.subject)),
                 LockMode.NONE)),
-            standCauses.read(tx, tenant, StandKey.Assignments(soll.subject, soll.role)))
+            standCauses.read(tx, tenant, StandKey.Assignments(soll.subject, soll.role), null))
     }
 
     private fun context(correlation: String = UUID.randomUUID().toString()) = SecurityContext(
@@ -299,10 +363,17 @@ private class HerkunftsKomposition {
         override fun evaluateWithCauses(
             tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject,
             results: Map<String, Boolean>, correlationId: String,
-        ) = evaluation.evaluateWithCauses(tx, tenantId, step, subject, results, correlationId).also {
-            spur.evaluations += HerkunftsSpur.Auswertung(
-                tx, tenantId, step, subject, correlationId, checkNotNull(it.observed),
-            )
+        ): CandidateStepInputsWithCauses {
+            if (neuZuerst && subject.inputObjectVersion == 1L) {
+                val current = checkNotNull(objects.find(tx, tenantId, "identity", subject.instance.id, false))
+                val candidate = CandidateSubject(current, current.version, evaluatedAttributes = emptySet())
+                evaluation.evaluateWithCauses(tx, tenantId, step, candidate, results, correlationId)
+            }
+            return evaluation.evaluateWithCauses(tx, tenantId, step, subject, results, correlationId).also {
+                spur.evaluations += HerkunftsSpur.Auswertung(
+                    tx, tenantId, step, subject, correlationId, checkNotNull(it.observed),
+                )
+            }
         }
 
         override fun evaluateRecorded(
@@ -365,16 +436,24 @@ private class HerkunftsKomposition {
             HerkunftsSpur.Meldung(identities, causes, correlation))
     }
 
+    private fun rolle(role: UUID): String {
+        val original = """{"op":"literal","type":"UUID","value":"$role"}"""
+        if (!wechsel) return original
+        return """{"op":"if","args":[{"op":"eq","args":[
+            {"op":"attr","source":"resource","name":"x_department"},
+            {"op":"literal","type":"TEXT","value":"dokumentation"}]},$original,
+            {"op":"literal","type":"UUID","value":"$neueRolle"}]}"""
+    }
+
     private fun paket(role: UUID): ByteArray = """
         {
           "formatVersion":"1", "packageId":"dokumentation", "version":"1.0.0",
           "metadata": {"beschreibung":"Legitime Zuweisung einer Dokumentationsgruppe"},
           "schemaRefs":["identity"], "rules":[{
             "ruleId":"dokumentation", "typeId":"identity",
-            "when":{"op":"eq", "args":[
-              {"op":"attr","source":"resource","name":"x_department"},
-              {"op":"literal","type":"TEXT","value":"dokumentation"}
-            ]}, "effect":{"kind":"DECIDE","decision":"DOKUMENTATION","explanation":"Dokumentationsabteilung"}
+            "when":${if (wechsel) """{"op":"literal","type":"BOOLEAN","value":true}""" else
+              """{"op":"eq", "args":[{"op":"attr","source":"resource","name":"x_department"},
+              {"op":"literal","type":"TEXT","value":"dokumentation"}]}"""}, "effect":{"kind":"DECIDE","decision":"DOKUMENTATION","explanation":"Dokumentationsabteilung"}
           }], "processes":[{
             "id":"regular_assignment",
             "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"CREATED"},
@@ -383,7 +462,7 @@ private class HerkunftsKomposition {
               {"stepId":"route","type":"BRANCH","on":"check","then":"assign","otherwise":"END"},
               {"stepId":"assign","type":"APPLY_COMMAND","commandType":"ASSIGN_ROLE","fields":{
                 "identityId":{"op":"attr","source":"resource","name":"${'$'}id"},
-                "roleId":{"op":"literal","type":"UUID","value":"$role"}
+                "roleId":${rolle(role)}
               }},
               {"stepId":"confirm","type":"EVALUATE_RULE","ruleId":"dokumentation"}
             ]

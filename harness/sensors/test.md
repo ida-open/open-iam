@@ -581,8 +581,12 @@ Auditkennung und Ereignishash. Für die Installationskette prüfen sie die Bindu
 Der Objektbefehl bindet die gewählten Feldbelege an die tatsächlich geänderte Version. Die Standwahl prüft die
 Übernahme je Attribut, die fremde Herkunft über eine eigene Feldkopie und fehlende Belege aktiver Bestandsinstanzen.
 Die Fälle zum Lesestand ändern Zielobjekt, Kante oder Urhebermenge zwischen den Auswertungen beider Kandidaten in
-derselben Transaktion. Sie prüfen gleiche Werte und Urheber, die neue Lesung im nächsten Schritt, am gespeicherten
-Objekt und in der Berechnung, den Fehler der ersten Lesung und den Aufwand an der Grenze.
+derselben Transaktion. Sie prüfen gleiche Werte und Urheber je verwendeter Version, die neue Lesung im nächsten
+Schritt, am gespeicherten Objekt und in der Berechnung, den Fehler der ersten Lesung und den Aufwand an der Grenze.
+Der Rollenbefehl trifft auf eine vor der Bestätigung gelesene Version und auf die bestätigte. Die Prüfung
+beobachtet `CAUSES_MISSING` und die reguläre Zuweisung. Ein zurückführender Pfad und ein ausgerechneter Wert
+lesen dieselbe Position in verschiedenen Versionen. Die Gegenproben zu `PERS-CT-29` verlieren die Versionsangabe
+oder geben alle Urheber als Bestätigende aus.
 Die Fälle zur Ereignisgrundlage lesen `original_state` nach jedem Schreibschritt: Versionen, Eingaben je Lesung und
 Regelschritt, Urheber und übernommene Urheber, ohne Werte. Der folgende Schritt entscheidet auf O nach dem Eintrag.
 Die Wahlfälle lesen Wirkung, Herkunft und Audit bei offener Position und bei fehlendem Versionsbeleg.

@@ -189,7 +189,7 @@ internal class BlockBaselineWorld(
 
     /** Urhebermenge der Position von [attributeId]. */
     fun position(attributeId: String = "calc"): CauseSet =
-        read { MemoryStandCauseStore().read(it, TENANT, StandKey.Position(TYPE, objectId, attributeId)) }
+        read { MemoryStandCauseStore().read(it, TENANT, StandKey.Position(TYPE, objectId, attributeId), null) }
 
     /**
      * Berechnet den Auftrag [jobId] mit [causes]; ein bestehender Auftrag mit dieser Kennung wird erneut fällig, wie

@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresReplayCatalog
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresReplayInventory
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchemaFile
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseConfirmationUpgrade
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresValueFormUpgrade
 import io.github.pt9912.openiam.referenzanwendung.komposition.StandCauseUpgrade
 import java.nio.file.Files
@@ -158,6 +159,13 @@ object Referenzschema {
                 println("Aufträge der Vermerke " + if (added) "eingerichtet" else "bereits eingerichtet")
             }
             "process-activation-upgrade" -> installProcessActivation(path, connection("OPENIAM_PROCESS_ACTIVATION_UPGRADE_JDBC_URL"))
+            "stand-cause-confirmation-upgrade" -> {
+                val ddl = Files.readString(path)
+                val added = connection("OPENIAM_STAND_CAUSE_CONFIRMATION_UPGRADE_JDBC_URL")().use {
+                    PostgresStandCauseConfirmationUpgrade.install(it, ddl)
+                }
+                println("Bestätigungsfelder " + if (added) "eingerichtet" else "bereits eingerichtet")
+            }
             "stand-cause-upgrade-plan" -> prepareStandCauses(
                 path, causeProfile(), requiredEnv("OPENIAM_STAND_CAUSE_UPGRADE_REVISION"),
                 connection("OPENIAM_STAND_CAUSE_SOURCE_JDBC_URL"), connection("OPENIAM_STAND_CAUSE_TARGET_JDBC_URL"),
@@ -228,6 +236,9 @@ object Referenzschema {
             "recalculation-stand" -> recalculationStands()
             "recalculation-block" -> recalculationBlocks()
             "process-activation" -> processActivation()
+            "stand-cause-confirmation" -> PostgresSchema.deriveExtension(
+                javaClass.classLoader, emptyList(), setOf("blf_stand_cause"),
+            )
             "stand-causes" -> standCauses()
             "replay-catalog" -> PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(),
                 setOf("blf_installation_replay_catalog"))
