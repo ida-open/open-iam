@@ -89,7 +89,7 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   belegt 1977 Sekunden.
   [slice-316](done/slice-316-explizite-archivabschaltung-anbinden.md) §7
   belegt 2059 Sekunden.
-  [slice-304](in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) §7
+  [slice-304](done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) §7
   belegt 2811 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
 - Das Trigger-Audit zu [ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)
   prüft, ob nach `REVOKED_IN_DOUBT` eine Zuweisung von Hand wieder angelegt wurde. In diesem Fall ist zu prüfen,
@@ -182,7 +182,7 @@ vergessen wird.
 | [slice-366](done/slice-366-principal-quellen-im-modellausdruck-belegen.md) | Principal-Quellen im Modellausdruck belegen | SPEC-460, SPEC-384 |
 | [slice-799](open/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md) | Mandanten vor Modell, Regelständen und Abbildungen prüfen | SPEC-300, SPEC-386, SPEC-440 |
 | [slice-798](open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) | Mandantenkontext, Mandantengrenze und Leserechte im E2E belegen | SPEC-057, SPEC-085, SPEC-126, SPEC-300 |
-| [slice-304](in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Regelprüfung und Simulation an der Laufzeit anbinden | SPEC-025, SPEC-033, SPEC-456 |
+| [slice-304](done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Regelprüfung und Simulation an der Laufzeit anbinden | SPEC-025, SPEC-033, SPEC-456 |
 | [slice-568](open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) | Rechte und Prüfreaktionen der Objektpfade der Engine bauen | SPEC-440, SPEC-388, SPEC-386, SPEC-366 |
 | [slice-446](done/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) | Zehn Festlegungen in blf-testing einschließlich Vertragsbericht und Prüfzeit der Vormerkungen | SPEC-443, SPEC-357, SPEC-336, SPEC-087, SPEC-236, SPEC-120, SPEC-235, SPEC-440, SPEC-455, SPEC-429, SPEC-299, SPEC-450, SPEC-388, SPEC-424, SPEC-315, SPEC-454, SPEC-304, SPEC-386, SPEC-081, SPEC-542, SPEC-041 |
 | [slice-782](done/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) | Handelnden und Zeichen der Freigeberschlüssel prüfen | SPEC-336, SPEC-128 |
@@ -306,7 +306,7 @@ vergessen wird.
   [Slice 303](done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) die produktiven Regelwirkungen.
   302 und 303 tragen die regulären Schreib- und Prozesswirkungen samt ihrem Ladeaudit; die Validierungen am Befehl eines
   Prozesses trägt [slice-696](done/slice-696-validierungen-am-prozessbefehl-auswerten.md).
-  [Slice 304](in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
+  [Slice 304](done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
   bindet den Port mit allen vier Operationen
   und trägt die Aufrufform- und Ladeauditbelege aus R-19/R-20 für `validate` und `evaluate`; die für
   `analyzeDependencies` trägt [slice-796](done/slice-796-regelabhaengigkeiten-abfragen.md),
@@ -679,7 +679,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     letzter Schritt) → [slice-073](done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) →
     [slice-615](done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) →
     [slice-316](done/slice-316-explizite-archivabschaltung-anbinden.md) →
-    [slice-304](in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) →
+    [slice-304](done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) →
     [slice-572](in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §3 B nach der Übergabe
     aus 304, 562 und 699. slice-073 und slice-615 dürfen
     tauschen. slice-296 liegt vor allen auf `main`.

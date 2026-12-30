@@ -295,7 +295,7 @@ ihren Arbeitsbäumen, `git diff --name-only main...<zweig>` und `git status --sh
 Dateien sowie die Prüfbäume von 304. Die Ausschlüsse der [Welle](../wave-004-kern.md) greifen nicht.
 
 **Grenzen der Parallelität.** Die Laufzeit und ihre Testfälle bleiben bei
-[slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), die Versionslesung,
+[slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), die Versionslesung,
 `StandCauseStore.kt`, `postgresql-base.yaml`, `ProcessStepEvaluation.kt`, `ProcessCommandChecks.kt`,
 `ProzessUrheberFixture.kt` und die Fälle der Bestätigung bei
 [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).

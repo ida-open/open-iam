@@ -2,7 +2,7 @@
 
 Review-Kopf `9e20338983e90a392379fb6523f213af03f5a6f7`. Zweig `slice-304`, Arbeitsbaum
 `/Development/ida-open/open-iam-304`.
-Der Plan liegt unter `docs/plan/planning/in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md`.
+Der Plan liegt unter `docs/plan/planning/done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md`.
 [LH-FA-09](../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
 [LH-FA-12](../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik),
 [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),

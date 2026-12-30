@@ -62,7 +62,7 @@ liegen jetzt in [slice-630](../done/slice-630-gleichheitsformen-je-wert-speicher
   [slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet die Validierungen an
   diesen Vergleich. Bis dahin bleibt die Sperre der Pfade dort.
 - Kein `validate` und `evaluate` mit vorgegebenen Werten —
-  [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
+  [slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
 - Kein Regelteil von `PSEUDO-E2E-005` (Pakete, Vergleich ohne gemeinsamen lesbaren Schlüssel) —
   [slice-636](../done/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) führt ihn gegen
   PostgreSQL; hier
@@ -123,7 +123,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Sperre des Pfads im Ausdruck von `SET_CALCULATED` durch die Prüfung aus [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) ersetzen |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (`ProtectedEquality.kt`, `RuleStands.kt`) | neu | Eine Stelle für Lesen, Entscheiden und Fehler. Sie schreibt bei beschädigter Form das Log mit Typ, Objekt und Attribut über `System.Logger`; [slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzen sie |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (`ProtectedEquality.kt`, `RuleStands.kt`) | neu | Eine Stelle für Lesen, Entscheiden und Fehler. Sie schreibt bei beschädigter Form das Log mit Typ, Objekt und Attribut über `System.Logger`; [slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und [slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzen sie |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt` | prüfen / update | `eq`/`ne` kennen Typ, Objekt, Attribut und Form jedes geschützten Werts |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationPreparation.kt`, `RecalculationRunner.kt`, `RuleGraphCalculationPreview.kt` | update | Sicht in der Vorbereitung desselben Auftrags, Überlagerung je Vorschaubild, Fehlercodes |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | `PolicyQuellen.evaluation` an `RecalculationRunner` reichen; slice-634 bindet sie schon, im Dekorator und auch ohne `blf-policy`. Dazu ein Parameter für eine eigene Umsetzung von `PolicyPort`, ohne Angabe gilt `GrantPolicy(grants)` (P1 bis P3). Eine eigene Policy zusammen mit der ausgelieferten weist die Komposition vor der Datenhaltung ab (C3) |
@@ -275,8 +275,8 @@ Die geänderte Verdrahtung verlangt den zusätzlichen Lauf vor dem Review nach �
 | „Zwei Formen `T1` sind genau bei gleicher Form gleich“ | V5 |
 | a) Leseweg, Sicht, Mandant, Transaktion, nie `keys`, nie der Port der Policy | S1, C1; `keys` mit [slice-634](../done/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) |
 | b) nur Werte, die die Regel nennt; nichts in der Ausgabe | S1, S2; Pfade bleiben im Mandanten, bestehende Fälle |
-| b) Leserechte und `pseudonym.query` des Aufrufs | Ausnahme: gilt für `validate` und `evaluate` — [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
-| c) gesetzte Werte | Vorschau W3; `REJECT` mit [slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); `validate` und `change` mit [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
+| b) Leserechte und `pseudonym.query` des Aufrufs | Ausnahme: gilt für `validate` und `evaluate` — [slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
+| c) gesetzte Werte | Vorschau W3; `REJECT` mit [slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); `validate` und `change` mit [slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
 | d) Formen des gelesenen Werts, frühere Version | V1 am geltenden Stand; frühere Version mit [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | d) Objekt inzwischen gelöscht | V9 |
 | e) nicht entscheidbar; fehlender Wert geht vor | V3, V4, V5, V6 |

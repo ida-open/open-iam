@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 neuen Version validieren und simulieren können und welcher Fall die Wirkung dieser Änderung belegt.
 
 **Anlass.** Die Validierung von
-[slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
+[slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
 belegt eine Objektänderung unter veröffentlichten Regeln. Bei festem Objekt und geändertem Regelentwurf
 stellt sich eine eigene Frage. Der Katalog nimmt das Paket mit `submit` entgegen und veröffentlicht es
 mit `activate`. Eine nie aktivierte Version weist `evaluate` nach `SPEC-456` Nr. 3 auch mit `simulate` ab.

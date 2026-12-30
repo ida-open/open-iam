@@ -155,7 +155,7 @@ mit 4c0f53776 und basis_versuch aus tools/repo/doku-weg.sh bestätigen ausschlie
 Änderungen an Markdown unter docs, keine Modusänderung und keine Änderung am Code.
 
 - docs/plan/planning/in-progress/roadmap.md
-- docs/plan/planning/in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md
+- docs/plan/planning/done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md
 - docs/reviews/2026-12-30-slice-304-plan-review-uebergabe.md
 
 Die Vorbereitung für den anschließenden Abschluss liegt außerhalb des Arbeitsbaums in
