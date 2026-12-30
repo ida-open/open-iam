@@ -24,14 +24,24 @@ SHA-256 des Diffs `43f7fb9fab749852f5e7b1fe3561de08783689a18d7bf194753bdc592f42a
 
 **Eingangs-Kontext**
 
-- LH-FA-02, LH-FA-03, LH-FA-21, LH-FA-45 und LH-QA-07. ARC-003, ARC-085, ARC-088.
+- [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+  [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
+  [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
+  [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) und
+  [LH-QA-07](../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation).
+  ARC-003, ARC-085, ARC-088.
   Schnitt an der Antwort des Guards und am Auftrag. Die Vertrauensgrenzen bleiben unverändert.
 - SPEC-388 Nr. 1 a), SPEC-386 Nr. 5 und Nr. 9 a) (2) und (3) sowie b), SPEC-382 Nr. 7,
   SPEC-004 b), d), h) und j), SPEC-123, POL-E2E-009 und POL-E2E-061 (h).
   Suche nach diesen Kennungen und nach `RightsChangeGuard`, `Reject`, `unbekannte Antwort`,
   `POLICY_UNAVAILABLE`, `ACCESS_DENIED`, `RecalculationJob`, `attempts`, `lastCode`,
   `contributions` und `blf.recalculation.deferred`.
-- ADR-0045, ADR-0049, ADR-0051, ADR-0102, ADR-0111 und ADR-0166.
+- [ADR-0045](../plan/adr/0045-aenderungen-zu-eigenen-gunsten.md),
+  [ADR-0049](../plan/adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md),
+  [ADR-0051](../plan/adr/0051-fuehrende-quellen-und-bestandsaufnahme.md),
+  [ADR-0102](../plan/adr/0102-teststufen-unit-integration-e2e.md),
+  [ADR-0111](../plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) und
+  [ADR-0166](../plan/adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md).
   Abgegrenzt gegen die Arbeiten zu slice-074, slice-625, slice-627, slice-628, slice-642,
   slice-774 und slice-792. Planreview zu slice-568 und slice-569, Übergabe, Review und Nachschau
   zu slice-789 und die Planreviews zum Parallelstart von slice-567, slice-776 und slice-791.
@@ -47,7 +57,7 @@ SHA-256 des Diffs `43f7fb9fab749852f5e7b1fe3561de08783689a18d7bf194753bdc592f42a
 
 | ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
 |---|---|---|---|---|---|---|
-| F-1 | MEDIUM | Der bestehende `PortableRecalculationBlock` trägt `inputs`, `jobs` und `causes`. Die Beiträge je Stelle aus der Spezifikation entstehen erst mit slice-625, und bei der leeren Vorgabe für `jobs` in `seedBlock` bleibt selbst ein Verlust aller bisher beitragenden Aufträge beim Vergleich des ganzen Vermerks unentdeckt. | SPEC-386 Nr. 9 a), ADR-0166 Nr. 2, slice-625 §1 | slice-568 §3 A, RC-2b · „einschließlich Version, Beiträgen und Urhebern“ | nein, der Entwurf verlangt keinen vorhandenen Eintrag in `jobs` | Tragende Stelle ohne Fall |
+| F-1 | MEDIUM | Der bestehende `PortableRecalculationBlock` trägt `inputs`, `jobs` und `causes`. Die Beiträge je Stelle aus der Spezifikation entstehen erst mit slice-625, und bei der leeren Vorgabe für `jobs` in `seedBlock` bleibt selbst ein Verlust aller bisher beitragenden Aufträge beim Vergleich des ganzen Vermerks unentdeckt. | SPEC-386 Nr. 9 a), [ADR-0166](../plan/adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md) Nr. 2, slice-625 §1 | slice-568 §3 A, RC-2b · „einschließlich Version, Beiträgen und Urhebern“ | nein, der Entwurf verlangt keinen vorhandenen Eintrag in `jobs` | Tragende Stelle ohne Fall |
 
 ## Negativbefunde
 

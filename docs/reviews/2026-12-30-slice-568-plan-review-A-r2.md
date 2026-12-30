@@ -25,8 +25,12 @@ SHA-256 des Diffs `22f1ae56cebf8976444eed3eb00bfde6e87f9ee7072eb054e8696d94fdf5f
 **Eingangs-Kontext**
 
 - Erster Planreview zum Teilstart A von slice-568, F-1, MEDIUM, „Tragende Stelle ohne Fall“.
-- LH-FA-03, LH-QA-07, SPEC-386 Nr. 9 a) (2) und (3), SPEC-388 Nr. 1 a),
-  ARC-003, ARC-085, ADR-0166 Nr. 2, slice-625, slice-627, slice-628 und `AGENTS.md` §§3 und 6.
+- [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
+  [LH-QA-07](../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation),
+  SPEC-386 Nr. 9 a) (2) und (3), SPEC-388 Nr. 1 a),
+  ARC-003, ARC-085,
+  [ADR-0166](../plan/adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md) Nr. 2,
+  slice-625, slice-627, slice-628 und `AGENTS.md` §§3 und 6.
 - Abgleich des geänderten Aufbaus mit `PortableRecalculationBlock`, `RecalculationBlockJob`,
   `RecalculationBlockInput`, `CauseSet.equals`, `BlockBaselineWorld` und `RecalculationRightCheck`.
 
