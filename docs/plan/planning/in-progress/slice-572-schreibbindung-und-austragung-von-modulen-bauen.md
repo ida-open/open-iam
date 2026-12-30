@@ -168,6 +168,18 @@ Die A-Fälle belegen die Hülle. K3 belegt ihren Anschluss am produktiven Einsti
 | `referenzanwendung/src/messung/` mit `Replikat.kt`, `Verbindungen.kt` und `Messauswertung.kt`, `tools/repo/skalierungsmessung.sh`, `docs/user/betrieb-restore.md` | prüfen und ergänzen | Messung und Umstieg |
 | `harness/README.md` §Sensors und unter `harness/sensors/` die Dateien `test.md`, `integration-test.md`, `durchstich.md`, `skalierungsmessung.md` und `process-proof-check.md` | zusammenführen und ergänzen | Je verändertem Target im Fall- bzw. Bindungscommit die Zeile und zugehörige Beschreibung nachziehen |
 | `tools/repo/process-proof/soll.tsv`, `tools/repo/ports/signaturstand.txt`, `blf-persistence-postgresql/src/integration/fixtures/ddl/`, `docs/developer/spec-abdeckung.md`, `stempel/` | prüfen bzw. erzeugen | Gemeinsamer Stand nach §4. Kein geänderter Port und kein neues Fachschema vorgesehen. |
+| `blf-engine` mit neu `ModuleWriteSession.kt` | ergänzen | Hält die Bindung der Komposition, schaltet ihre Arbeit nach bestätigter Registrierung frei und sperrt sie nach Verlust. |
+| `referenzanwendung/src/test/` mit `ModulstartDatenbank.kt`, `SperrfolgeAmPortTest.kt` und `RestoreStartReihenfolgeTest.kt` | ergänzen | JDBC-Doppel für die getrennte Sitzung und Bindung am selben Speicher wie die Prüfkomposition. |
+| `blf-persistence-postgresql` mit `PostgresModuleInventory.kt` und neu `ModuleSchemaExclusion.kt` | ergänzen | K4 bindet den Ausschluss an die Artefakte des Schemawechsels. |
+
+**Abgleich nach der Übergabe.** Beide Kompositionen sind frei. Die Übergabe enthält alle in §3 B
+vorausgesetzten Einstiege. Die Anwendung öffnet über `connections` frische physische Sitzungen.
+Den Modulschutz erhält allein die schreibfähige Arbeit, auch beim Lesen über deren Einstieg.
+Die Modellkomposition liest vor `attach` über einen Lesesnapshot. `IdentityArchiveStartup.initialize`
+registriert bereits vor den weiteren Schritten. `ManifestWiringTest` prüft die JVM-Aufrufreihenfolge,
+`ManifestStructureTest` die unveränderten Kernfunktionen. Der Startfall von 816 teilt mit K3 bis K8
+die Hilfsfunktion in `DerivedSchemaProbe.kt`, deren vorhandener Parameter `modules` ausreicht.
+Die gemeinsame Sensorfassung übernimmt die Beiträge aus 304, 562 und 699.
 
 **Abgleich.** Auf dem übernommenen Stand mit `git grep` alle Aufrufer von `UnitOfWork`, `rightsSnapshot`,
 `registerForInitialization`, `ModuleRegistry`, `PostgresReplayCatalogSetup` und den Upgrade-Einstiegen samt
