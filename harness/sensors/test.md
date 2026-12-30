@@ -403,6 +403,13 @@ Altbestand in Gruppen und eine scheiternde Zeile mit Backoff und Ladeaudit. `Rec
 
 ## Testbindung der Prozessausführung
 
+Bei einem Auswertungsfehler prüft der Lauf die Wahl unter der Objektsperre, den Entzug und den Fall, dass auch
+der Ereignisstand scheitert. Er prüft das Auslassen ohne Anwendung, die Reihenfolge der Abweisungen und der
+Vorteileprüfung, die Zählung beim Schreibfehler und den Schutz vor einer späteren Zuweisung nach dem alten Wert.
+Die Vorbereitung einer Ersetzung meldet für dasselbe Ergebnis APPLIED, ob die
+bisherige Beziehung besteht. Die Instanz liest die Kennzeichen für Rückwechsel und Auslassen wieder ein.
+Die Auditfälle prüfen den Fehlercode, das Auslassen, die bisherige Prüfsumme und den Anschluss an die Kette.
+
 `blf-process` prüft für beide Adapterbindungen die regulären Aufrufe eines vollständigen Worker-Durchlaufs.
 `blf-testing` bindet den Kern an seine In-Memory-Speicher für Fälligkeit, Lease, Wiederanlauf sowie Wake und Cancel
 mit beobachteter Referenz und Quittung. Die Prozesslesesicht hält den Rechtezähler unverändert. Die Schrittauswertung

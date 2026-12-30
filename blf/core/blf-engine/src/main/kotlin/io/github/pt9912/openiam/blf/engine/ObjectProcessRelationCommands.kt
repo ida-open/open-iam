@@ -147,6 +147,7 @@ class ObjectProcessRelationCommands internal constructor(
         val checked: ObjectMutationRights.Checked?,
         val stand: StandKey.Edges,
         val noEffect: CommandResult?,
+        override val previousRelationPresent: Boolean,
     ) : PreparedProcessCommand {
         val owner = this@ObjectProcessRelationCommands
         override val outcome = noEffect?.outcome ?: CommandResult.Outcome.APPLIED
@@ -196,12 +197,12 @@ class ObjectProcessRelationCommands internal constructor(
             val result = CommandResult(
                 CommandResult.Outcome.NO_EFFECT, plan.requested.singleOrNull()?.second?.relationId,
             )
-            return Prepared(judged, stored.id, plan, judgedWrite, null, stand, result)
+            return Prepared(judged, stored.id, plan, judgedWrite, null, stand, result, current != null)
         }
         val checked = checkRights(tx, judged, prepared, handle, judgedWrite, plan, stored.id, rejection)
         validation.report(read, rejection)
         val effective = judgedWrite.copy(evaluations = rejection.evaluated.entries())
-        return Prepared(judged, stored.id, plan, effective, checked, stand, null)
+        return Prepared(judged, stored.id, plan, effective, checked, stand, null, current != null)
     }
 
     /** Schreibt den vorbereiteten Befehl: Relationen, Teilnehmer, Ereignisse und Audit. */

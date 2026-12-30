@@ -36,6 +36,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.Unique
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
@@ -60,6 +61,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import io.github.pt9912.openiam.iam.types.access.Role
 import java.sql.DriverManager
+import java.sql.Connection
 import java.sql.ResultSet
 import java.time.Duration
 import java.time.Instant
@@ -76,7 +78,7 @@ import kotlin.random.Random
  * oder [TEAM] dem Wert der handelnden Person gleicht; ein solcher Wert am Ziel ist ihr eigener Vorteil.
  */
 internal class ProzessPseudonymFixture(
-    private val url: String, name: String, archive: PostgresArchive, paket: String = SETZEN,
+    private val url: String, name: String, private val archive: PostgresArchive, paket: String = SETZEN,
     transactionAttempts: Int = ProcessKernel.TRANSACTION_MAX_ATTEMPTS,
     declaredEventTypes: List<String> = emptyList(),
 ) : AutoCloseable {
@@ -120,6 +122,13 @@ internal class ProzessPseudonymFixture(
         declaredEventTypes = declaredEventTypes,
     )
 
+    /** Neuer Prozesskern mit eigenen Verbindungen über dem gespeicherten Stand des Mandanten. */
+    fun replica(wrap: (Connection) -> Connection = { it }) = Basiskomposition(
+        { wrap(DriverManager.getConnection(url.substringBefore('?'), runtimeRole(url), "")) }, Basiskomposition.GRANTS,
+        clock = Clock { now }, registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive,
+        identityMarkArchive = archive, pseudonymKeys = keys, assignmentParticipant = { _, _, _, _, _ -> },
+    )
+
     init {
         keys.material.introduce(tenant, "mac-1", KeyPurpose.MAC, 256, start.minusSeconds(100))
         keys.material.introduce(tenant, "vault-1", KeyPurpose.VAULT, 256, start.minusSeconds(100))
@@ -140,7 +149,7 @@ internal class ProzessPseudonymFixture(
     }
 
     /** Der Partnerauftrag weist dem Inhaber die Rolle zu. */
-    fun grant(holder: UUID): UUID {
+    fun grant(holder: UUID, nextRole: UUID? = null): UUID {
         connectPrincipal(Actor(operator.issuer, "inhaber"), holder)
         app.unitOfWork.execute(scope) { tx ->
             val values = mapOf(
@@ -153,6 +162,10 @@ internal class ProzessPseudonymFixture(
             )
             val version = checkNotNull(registry.snapshot("role")).version
             objects.insertFixture(tx, tenant, ObjectInstance(tenant, ROLE, "role", version, 1, values))
+            if (nextRole != null) {
+                objects.insertFixture(tx, tenant, ObjectInstance(tenant, nextRole, "role", version, 1,
+                    values + ("name" to text("zusatz"))))
+            }
         }
         val fields = texts("x_target" to holder.toString(), "x_way" to "geben", CARD to "partner")
         return app.commands.create(caller, ObjectCreation("partner", ORDER, fields)).objectId
@@ -671,6 +684,10 @@ private object ProzessPseudonymTypes : TypeModuleProvider {
 private data class PseudonymAuftrag(
     val x_target: UUID?, val x_way: String?, val x_value: String?,
     @Pseudonymized(PseudonymizationMode.TOKENIZED) val x_card: String?,
+    @Unique val x_unique: String?,
+    @Unique @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val x_hash: String?,
+    @Unique @Pseudonymized(PseudonymizationMode.TOKENIZED) val x_token: String?,
+    val x_other: UUID?, val x_divisor: Long?,
 )
 
 @ObjectType(ProzessPseudonymFixture.PROBE)

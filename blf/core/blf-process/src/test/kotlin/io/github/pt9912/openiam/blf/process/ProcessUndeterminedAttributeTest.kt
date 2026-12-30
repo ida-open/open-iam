@@ -478,7 +478,7 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
      */
     @Test
     fun `ein anderer Fehler des gesperrten Stands bleibt ohne Entzug`() {
-        val codes = listOf(ErrorCode.EVALUATION_ERROR, ErrorCode.EVALUATION_BASIS_DORMANT,
+        val codes = listOf(ErrorCode.EVALUATION_BASIS_DORMANT,
             ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, ErrorCode.POLICY_UNAVAILABLE)
         each(codes.flatMap { listOf(it to true, it to false) }) { (code, atRule) ->
             simple()
@@ -491,6 +491,46 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
             assertEquals(if (deferred) 0L to 1L else 1L to 0L,
                 instance(id).let { it.stepAttempts to it.stepDeferrals }, "$code")
             assertNoEffect(id, "$code $atRule")
+        }
+    }
+
+    /**
+     * V8 und R4. Erst der Fehler unter der Sperre führt mit O weiter. Eine fehlerhafte Auswertung auch auf O
+     * lässt den Versuch scheitern.
+     * @spec SPEC-401 Nr. 4 k) (1), (3), (4)
+     * @spec SPEC-123 Auswahl eines Prozessschritts
+     * @spec SPEC-462 Nr. 3 und Nr. 4
+     */
+    @Test
+    fun `Auswertungsfehler unter der Sperre führen mit dem belegten Entzug weiter`() {
+        val codes = listOf(ErrorCode.EVALUATION_ERROR, ErrorCode.EVALUATION_BUDGET_EXCEEDED)
+        each(codes.flatMap { listOf(it to true, it to false) }) { (code, both) ->
+            simple()
+            ruleCondition = call("eq", attr("k"), lit("ja"))
+            val id = event("k" to "nein")
+            state(2, "k" to "ja", by = p3)
+            storedFailure = BlfException(code)
+            lockedFailure = BlfException(code)
+            if (both) {
+                eventFailure = "pruefen" to BlfException(code)
+                assertFailedAttempt(id)
+            } else {
+                steps(id)
+                val held = result(id, "pruefen")
+                assertEquals(checkNotNull(decisions["pruefen" to 1L]), held.decisionId)
+                assertEquals(o, held.processBasis)
+                assertEquals(ResultCauses.Known(causes(p1, p3)), held.causes)
+                steps(id)
+                assertRevoked()
+                assertEquals(ProcessKernel.COMPLETED to 0L, instance(id).let { it.status to it.stepAttempts })
+                assertEquals(listOf("pruefen", "entzug"), selections().map { it.processSelection!!.stepId })
+                selections().forEach {
+                    val selection = checkNotNull(it.processSelection)
+                    assertEquals(Reason.REJECTED_FALLBACK, selection.basisReason)
+                    assertEquals(code.name, selection.rejectedCode)
+                    assertEquals(false, selection.omitted)
+                }
+            }
         }
     }
 

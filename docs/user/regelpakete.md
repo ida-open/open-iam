@@ -580,6 +580,30 @@ Objektkomponente. Fehlt der Handler, endet die Aktivierung mit `PROCESS_DEFINITI
 Diese Auswahl braucht für jede Befehlsart einen Kandidaten-Handler der Komposition. Lesen und Aktivierung eines Pakets
 weisen unter `ObjectChanged.v2` jedes `APPLY_COMMAND` ohne ihn mit `PROCESS_DEFINITION_INVALID` ab.
 
+**Wenn eine spätere Änderung den Schritt scheitern lässt.** Eine Person ändert ihre Abteilung, während der
+Prozess noch die neue Rolle zuweisen und die alte beenden soll. Scheitert die Zuweisung wegen der Änderung,
+kann die Instanz trotzdem die alte Rolle beenden. Sie lässt die Zuweisung aus. Ein endgültig abgewiesener
+eigener Vorteil genügt dafür auch bei gleichen Angaben.
+
+Das gilt bei `ObjectChanged.v2`, wenn auf dem Weg des Ereignisstands noch ein `END_ASSIGNMENT`,
+`DELETE_RELATION` oder `REPLACE_RELATION` ansteht. Ein Entzug hinter einem Warteschritt oder einer Meldung
+zählt mit. Eine Einschränkung durch ein geschriebenes Attribut zählt nicht. Es gelten diese Regeln.
+
+- Scheitert die Auswertung einer Regel oder eines Befehls am aktuellen Stand mit `EVALUATION_ERROR` oder
+  `EVALUATION_BUDGET_EXCEEDED`, verwendet der Schritt den auswertbaren Ereignisstand. Eine Abweisung bei der
+  Vorbereitung greift bei verschiedenen Befehlen oder Wegen. Die Prüfung eigener Vorteile hat Vorrang.
+- Ein Entzug muss auf dem Ereignisstand zulässig sein. Eine Ersetzung setzt die bisherige Beziehung voraus.
+  Andere Befehle lässt die Instanz aus. Ein ausgelassenes Feld bleibt unverändert. Liest ein späterer Schritt
+  dieses Feld unmittelbar am auslösenden Objekt, schützt die Regel weiterhin vor einer Zuweisung nach dem
+  stehen gebliebenen Wert, auch ohne weiteren Entzug. Nach einer fremden Änderung gilt die gewöhnliche Wahl.
+- Bei einem anderen Auslöser, bei einem erst beim Schreiben bemerkten Konflikt, bei fehlender Herkunft,
+  Versionskonflikt, fehlendem Port oder Ausfall der Policy oder Pseudonymisierung gilt der jeweilige Fehlerweg.
+  Belegt ein anderes Objekt den eindeutigen Wert und sind beide Kandidaten gleich, scheitert der Versuch.
+  Eine offene Position unterliegt den Regeln zum Entzug im Zweifel.
+
+Der Prozess kann regulär enden. Prüfen Sie im [Audit](betrieb-audit.md#das-audit-eines-mandanten-lesen)
+die ausgelassenen Befehle und tragen Sie nötige Änderungen von Hand nach.
+
 Wirkt ein anderer Stand als der des Ereignisses, wirkt der Rückgriff, wechselt der Weg, entsteht eine Folgeinstanz
 oder wählt der Prozess einen Entzug im Zweifel (Grund `REVOKED_IN_DOUBT`) oder bei einem unbestimmten Attribut
 (Grund `UNDETERMINED_ATTRIBUTE` oder `ADDED_IDENTITY`), schreibt das Audit

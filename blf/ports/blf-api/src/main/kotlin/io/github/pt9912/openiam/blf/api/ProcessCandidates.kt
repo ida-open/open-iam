@@ -98,6 +98,9 @@ data class ProcessDecisionBasis(
  */
 interface PreparedProcessCommand {
     val outcome: CommandResult.Outcome
+
+    /** Bei `REPLACE_RELATION` besteht die Beziehung zum bisherigen Ziel unter der Sperre (SPEC-401 Nr. 4 k)). */
+    val previousRelationPresent: Boolean get() = false
 }
 
 /**

@@ -230,6 +230,12 @@ internal object AuditSupplementVectors {
                 "route", secondId,
             ))
         },
+        vector("omitted", "PROCESS_STEP_SELECTION", ObjectRef("PROCESS_INSTANCE", null, firstId.toString(), null)) {
+            it.copy(processSelection = AuditProcessSelection(
+                "apply", AuditProcessSelection.Reason.REJECTED_FALLBACK, 3, 5, ProcessDecisionBasis.Candidate.O,
+                rejectedCode = "UNIQUENESS_VIOLATED", omitted = true,
+            ))
+        },
     )
 
     private fun vector(

@@ -6,6 +6,11 @@ Die Gegenproben unterbrechen die Bindungssitzung und prüfen die Frist der Best�
 
 ## Vertrag
 
+Die PostgreSQL-Kette enthält einen ausgelassenen Prozessbefehl. Die Prüfung vergleicht den gespeicherten
+Entwurf und den kanonischen Inhalt einschließlich Fehlercode und Kennzeichen mit den festen Auditvektoren.
+Ein neuer Adapter liest die Kennzeichen einer Prozessinstanz. Belegt eine zweite Transaktion zwischen Prüfung
+und Schreiben die eindeutige Form, bleiben Objekt und Schritt der ersten unverändert.
+
 Das Migrationspaar `order-suspension-upgrade` ergänzt nach der Kontoanlage die Spalte für einen weiteren Versuch.
 `PostgresRecordMigrationIntegrationTest` vergleicht Werte und Katalog der aufgerüsteten Tabelle mit dem Bestand
 und dem Neuaufbau. · seit slice-788

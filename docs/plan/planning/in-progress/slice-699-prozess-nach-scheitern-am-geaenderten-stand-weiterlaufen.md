@@ -135,9 +135,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/AuditProcessSupplement.kt`, `AuditStoredDraft.kt` | update | kanonische Bytes nur bei Werten |
 | `ProcessStandwahlTest.kt`, `ProcessCommandStepTest.kt`, `ProcessWegwechselTest.kt`, `StandwahlFixture.kt`, `ProcessUndeterminedAttributeTest.kt`, `ProcessOriginalStateRecordingTest.kt`, `ProcessInstancesTest.kt` und neue Fälle zum Weiterlaufen in `blf-process` | prüfen / ergänzen | Unit-Zellen R1 bis R16 und Z1 bis Z8, insbesondere V8 aus slice-651 |
 | `AuditProcessSelectionTest.kt` (`blf-api`), `AuditProcessSelectionSupplementTest.kt` (`blf-model-tests`), `ChainedAuditWriterTest.kt` (`blf-security`), `AuditSupplementVectors.kt` und neue Fälle in `blf-persistence-postgresql`, `src/integration/` | update / neu | R14 und gespeicherter Entwurf, Neustart und Konkurrenz R11, R12, R15 |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessEreignisgrundlageDurchstichTest.kt` | update | Zellen der Stufe E2E |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessfortsetzungDurchstichTest.kt`, `ProzessPseudonymFixture.kt` | neu / ergänzen | E2E mit eindeutigen Werten, Tresor, neuem Prozesskern und konkurrierender Belegung. Die Urheber-Fixture bleibt bei slice-562. |
 | `docs/user/regelpakete.md`, `docs/user/auftraege-und-warteschlangen.md`, `docs/user/betrieb-audit.md` | update | Folgen nach §2 und Auswertung des Audits |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
+| `tools/repo/process-proof/JvmProofPolicy.java` | ergänzen | Auswahlliste für die Entscheidung zur Fortsetzung und die Helfer der Befehlsvorbereitung |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Abgleich mit dem Bestand auf `cee6dedbd`.** `OpenRoutes` verfolgt auch Kanten hinter einer Meldung.
@@ -147,14 +148,32 @@ Wirkung. Beide zählen `END_ASSIGNMENT` und `DELETE_RELATION`. Bei k) zählt auc
 R3 prüft die gesperrte bisherige Beziehung, denn in `ObjectProcessRelationCommands.prepare` kann auch die
 Anlage ohne bisherige Beziehung `APPLIED` ergeben. Z1 hält den Unterschied der Wege, Z6 die Grenze aus V4.
 
-**Bestehende Fehlerfälle.** Die Suche nach `FAILED` und `OWN_ADVANTAGE_REJECTED` in den Tests des Kerns,
-des Testkits und der Referenzanwendung ergibt keinen zu ersetzenden Fall mit späterem Entzug nach k).
+**Bestehende Fehlerfälle.** In `blf-testing` ergänzen `ProcessValidationKernelWorld.kt` und
+`ProcessPseudonymKernelWorld.kt` jeweils einen Aufbau ohne den nachfolgenden Entzug. Die Varianten mit
+`ObjectChanged.v2` bei Anlage führen in beiden Welten von `setzen` zu `beenden` (`END_ASSIGNMENT`).
+Die Abweisungen von N, von O nach der Vorteileprüfung von N und bei eigener Begünstigung auf beiden
+Ständen führen dann zum Auslassen. Die Varianten ohne Entzug prüfen den Fehler samt seiner Zählung.
 Bei den Zuweisungen in `ProcessStandwahlTest`, `ProzessStandwahlPostgresTest` und `ProzessRechtePostgresTest`
 folgt auf dem gewählten Zuweisungsweg kein Entzug. Dasselbe gilt für die Befehle in
 `ProzessValidierungPostgresTest` und die getrennten Prozesse in `ValidierungDurchstichTest`.
 Bei abgewiesenem letztem Entzug ist kein weiterer erreichbar. Die offenen Positionen aus
 `ProcessOpenPositionTest` und `ProcessRevocationTest`, fehlende Herkunft, Ladefehler und erschöpfte Leases
-bleiben eigenen Ausgängen unterworfen. Kein Test entfällt oder wechselt den Quellsatz.
+bleiben eigenen Ausgängen unterworfen. Kein Fall wechselt den Quellsatz.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ProcessValidationStepTest` „die Validierung allein fuehrt nicht zu O“ | `ProcessValidationStepTest` „die Verletzung auf N lässt allein mit ausstehendem Entzug aus“ | Ziel hält alles |
+| `ProcessValidationStepTest` „ein O, das die Validierung verletzt, wirkt nicht“ | `ProcessValidationStepTest` „die Verletzung auf O nach dem Rückgriff lässt allein mit ausstehendem Entzug aus“ | Ziel hält alles |
+| `ProcessValidationStepTest` „wer die Validierung oeffnete und beguenstigt ist, laesst den Schritt ohne Wiederholung scheitern“ | `ProcessValidationStepTest` „die eigene Begünstigung auf beiden Ständen endet ohne Entzug endgültig“ | Ziel hält alles |
+| `ProcessPseudonymStepTest` „der fremde Eintrag desselben Klartexts wird neu geprüft“ | `ProcessPseudonymStepTest` „die erneute Prüfung mit fremder Form lässt allein mit ausstehendem Entzug aus“ | Ziel hält alles |
+
+Für Objektänderung und Beziehungsanlage lauten O und N bei der ersten Verletzung „erlaubt“ und
+„verboten“, nach dem Rückgriff „verboten“ und „vorteil“. In der dritten Zeile nützen „erlaubt“
+und „anders“ beide der Person, die die Validierung geöffnet hat. Der Auftrag zum geschützten Feld
+nennt auf O „erster“ und auf N „zweiter“. Die erneute Vorbereitung liest nach dem Konflikt die
+fremde Form von „zweiter“. Die Abweisung eines ausgelassenen N erzeugt kein eigenes Audit.
 
 V8 in `ProcessUndeterminedAttributeTest` erwartet in „ein anderer Fehler des gesperrten Stands bleibt ohne Entzug“
 auch für `EVALUATION_ERROR` einen weiteren Versuch. Der Aufbau `simple()` führt auf O über „nein“ zum Entzug.
@@ -198,6 +217,7 @@ Schrittwahl, die gespeicherte Fortsetzung und deren Nachweis. Die Matrix unten b
 | `ProcessRejection.kt`, `ProcessVersionHistory.kt`, `StepSourceFailure` in `ProcessStepSource.kt`, `StepFailure.kt` | ergänzen | Wege zu Entzügen, gelesene Positionen, Abweisung von O neben dem Fehler von N |
 | `ProcessRejectionTest.kt`, `OriginalStateFixture.kt`, `ProcessPreviousRelationTest.kt` | ergänzen | R1 bis R16 und Z1 bis Z8, gesperrte bisherige Beziehung |
 | `ProcessRejectionIntegrationTest.kt`, Durchstiche zur Prozessfortsetzung | ergänzen | R11, R12 und R15 nach der Stufentrennung unten |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/audit/supplement-vectors.tsv` | ergänzen | R14 mit kanonischem Inhalt und gespeichertem Entwurf der ausgelassenen Auswahl |
 
 
 **Zustandsraum:** Befehlsart (acht) × Kandidat (N gewählt, O gewählt, beide gleich) × Ausgang von N (wirkt, abgewiesen,

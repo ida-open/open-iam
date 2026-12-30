@@ -21,6 +21,8 @@ Aufruf von `insertInstance` durch den an den Befehlsschritt gebundenen Zugang `P
 
 Zur Sollform gehören auch die Vorbereitung möglicher Entzüge auf dem Ereignisstand und der Fehlerabschluss
 mit der Abweisung des Handlers.
+Die Auswahl prüft die Suche nach ausstehenden Entzügen, die Eingaben nach einem Auswertungsfehler,
+das Lesen ausgelassener Positionen und die Abweisungen bei der Vorbereitung beider Kandidaten.
 
 Die eingecheckten Sollformen halten die autoritativen Java-Methoden, die gebauten Übergabeklassen und ihre
 konkreten Wirkungskanten. Der Vergleich hält die vollständige Menge einschließlich zusätzliche, fehlende und

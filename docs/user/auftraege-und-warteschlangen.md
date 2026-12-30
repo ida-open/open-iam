@@ -329,6 +329,14 @@ Grund des Anhaltens besteht; geben Sie ihn dann rechtzeitig frei.
 
 Eine Prozessinstanz führt einen Prozess aus einem aktiven Regelpaket Schritt für Schritt aus.
 
+Eine Instanz kann mit `COMPLETED` enden, obwohl sie einen Befehl ausgelassen hat. Scheitert ein Schritt nach
+einer Änderung am auslösenden Objekt oder weist die Prüfung einen eigenen Vorteil endgültig ab, kann der Prozess
+für einen ausstehenden Entzug mit dem Ereignisstand weiterlaufen. Dabei zählt kein Versuch. Prüfen Sie im
+[Audit](betrieb-audit.md#das-audit-eines-mandanten-lesen) bei `REJECTED_FALLBACK` und `RETURN_LIMIT` das Feld
+`omitted`. Prüfen Sie bei `true`, ob die Änderung heute noch erforderlich ist. Holen Sie sie gegebenenfalls
+von Hand nach. Der Prozess überträgt keinen veralteten Wert. Dazu gelten die
+[Grenzen der Standwahl](regelpakete.md#nachschlagen-befehle-eines-prozesses).
+
 Beim Lesen einer eigenen Kopie kann der frühere Wert offen sein, etwa nach dem Löschen des Beziehungsziels.
 Ein zulässiger Entzug am aktuellen Stand wirkt auch dann. Kommt der aktuelle Stand bei der
 [Wahl des Befehls](regelpakete.md#nachschlagen-befehle-eines-prozesses) nicht zum Zug, kann der Prozess im Zweifel

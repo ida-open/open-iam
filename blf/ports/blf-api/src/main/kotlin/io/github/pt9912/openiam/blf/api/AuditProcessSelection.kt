@@ -6,7 +6,7 @@ import java.util.UUID
  * `processSelection` eines `PROCESS_STEP_SELECTION` (SPEC-123, „Auswahl eines Prozessschritts“): Kennungen, Versionen
  * und Grund der Auswahl, ohne Attributwerte, Urheberlisten oder gelesene Bedingungen.
  */
-data class AuditProcessSelection(
+data class AuditProcessSelection @JvmOverloads constructor(
     val stepId: String,
     val basisReason: Reason,
     val eventObjectVersion: Long? = null,
@@ -14,10 +14,12 @@ data class AuditProcessSelection(
     val candidate: ProcessDecisionBasis.Candidate? = null,
     val branchStepId: String? = null,
     val followUpInstanceId: UUID? = null,
+    val rejectedCode: String? = null,
+    val omitted: Boolean = false,
 ) {
     enum class Reason {
         FOREIGN_CHANGE, ADDED_IDENTITY, OWN_ADVANTAGE_FALLBACK, RETURN_LIMIT, BRANCH_CHANGE, PROVENANCE_MISSING,
-        UNDETERMINED_ATTRIBUTE, REVOKED_IN_DOUBT,
+        UNDETERMINED_ATTRIBUTE, REVOKED_IN_DOUBT, REJECTED_FALLBACK,
     }
 }
 
@@ -39,6 +41,11 @@ internal fun AuditEventDraft.checkProcessSelection() {
             AuditProcessSelection.Reason.REVOKED_IN_DOUBT) ||
             selection.candidate == ProcessDecisionBasis.Candidate.O,
     ) { "${selection.basisReason} nennt eine Wahl von O" }
+    val fallback = selection.basisReason == AuditProcessSelection.Reason.REJECTED_FALLBACK
+    require(!fallback || selection.candidate == ProcessDecisionBasis.Candidate.O)
+    require(fallback || selection.rejectedCode == null)
+    require(!selection.omitted || fallback || selection.basisReason == AuditProcessSelection.Reason.RETURN_LIMIT &&
+        selection.candidate == ProcessDecisionBasis.Candidate.O)
     when (outcome) {
         "EXECUTED" -> require(
             selection.eventObjectVersion != null && selection.lockedObjectVersion != null &&
