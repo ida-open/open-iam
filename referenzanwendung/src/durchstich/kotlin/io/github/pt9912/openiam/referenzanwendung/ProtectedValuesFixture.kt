@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.Decimal
 import io.github.pt9912.openiam.blf.api.EqualityForm
@@ -375,6 +376,7 @@ private object ProtectedProbeTypes : TypeModuleProvider {
 @Relation(id = ProtectedValuesFixture.LINK, target = ProtectedValuesFixture.TYPE, min = 0, max = 1)
 private data class ProtectedProbe(
     @Indexed val name: String,
+    @Calculated val label: String?,
     @Indexed val level: Long?,
     @Indexed val flag: Boolean?,
     @Indexed val date: LocalDate?,
