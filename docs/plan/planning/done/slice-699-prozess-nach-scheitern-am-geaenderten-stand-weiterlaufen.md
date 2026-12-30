@@ -343,7 +343,7 @@ Der Text der Spezifikation ist gegengelesen
 liegt auf `main`; der Nutzer hat ihn am 2026-12-25 angenommen und den Bau nach Angabe des Koordinators am selben Tag
 freigegeben. slice-651 geht voraus, weil er dieselben Dateien ändert und V4 dort den Fall zu Z6 festlegt. Der Planner
 liest §3 dann gegen den Stand auf `main`.
-[slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
 [slice-648](../done/slice-648-entzug-im-zweifel.md),
 [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und

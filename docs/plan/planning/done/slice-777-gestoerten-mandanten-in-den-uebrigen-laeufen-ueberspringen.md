@@ -221,7 +221,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dieses Plans ist eingearbeitet. Der Nutzer hat den
 Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach dieser Nachschau.
 
-**Berührungen:** [slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
+**Berührungen:** [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
 [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md)
 ändern `RecalculationRunner.kt`. slice-642
 reicht dort ebenfalls den Beobachtungs-Adapter an; wer zweiter ist, nutzt ihn. slice-642 wartet nicht auf diesen Slice.

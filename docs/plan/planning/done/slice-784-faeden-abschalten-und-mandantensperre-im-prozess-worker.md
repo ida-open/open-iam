@@ -216,7 +216,7 @@ Angabe des Koordinators am 2026-12-25 freigegeben. Er wartet weder auf
   geht voraus: Benennt dieser Slice einen gehaltenen Körper um, meldet `make process-proof-check` den alten Eintrag.
 - [slice-806](../done/slice-806-decideforauthorization-in-process-proof-check-halten.md) ändert
   `tools/repo/process-proof/soll.tsv`; er läuft nicht neben diesem Slice.
-- [slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+- [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
   [slice-648](../done/slice-648-entzug-im-zweifel.md),
   [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md),
   [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md),
@@ -334,7 +334,7 @@ Versuch.
     trägt mit W15 den letzten Versuch
     eines wartenden Schritts beim Abschalten.
   - `ProcessKernel` steht knapp unter der Grenze der Klassengröße (F-5). Den Hinweis tragen slice-567,
-    [slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
+    [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
     [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slices und Belege im Register liegen vor. Die
   Prüfung der Wellen-Closure steht aus.

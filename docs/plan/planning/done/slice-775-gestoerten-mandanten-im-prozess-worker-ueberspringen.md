@@ -291,7 +291,7 @@ des Koordinators am 2026-12-25 freigegeben, nach slice-296.
 Datei dieses Slice.
 
 **Bindung nach außen:** Dieser Slice geht den übrigen Slices an `ProcessKernel.kt` voraus:
-[slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-648](../done/slice-648-entzug-im-zweifel.md),
 [slice-699](../done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
 [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md) und

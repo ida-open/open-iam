@@ -197,7 +197,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Text des Architects zu O16 und O18 (`SPEC-401` Nr. 4 a) (5), `SPEC-124`) steht seit dem 2026-12-25 auf `main`. Kein
 Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort: die
 Pläne in `in-progress/`), namentlich
-[slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-648](../done/slice-648-entzug-im-zweifel.md),
 [slice-699](../done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) und
 [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md). Das

@@ -55,7 +55,7 @@ neben einem unbestimmten Attribut trägt
 - Kein unbestimmtes Attribut auf N, auch nicht am `EVALUATE_RULE` —
   [slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md); ob O das Attribut aus der
   Ereignisversion trägt, sagt erst die Abfrage aus
-  [slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
+  [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
 - Den Vergleich gleicher Werte an einem pseudonymisierten Attribut trägt
   [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md).
 - Kein Halt vor `INVOKE_ACTIVITY` im Test —
@@ -258,7 +258,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `done/`; [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) ist erfüllt.
 Kein Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort:
 die Pläne in `in-progress/`), namentlich
-[slice-642](../next/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-699](../done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) und
 [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md). Das
 [Planreview](../../../reviews/2026-12-25-slice-648-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
