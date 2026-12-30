@@ -117,7 +117,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Größe:** etwa 10 Kotlin-Dateien im Hauptquelltext, 6 im Testkit (Schätzung).
 
-**Matrix nach Klassen** (V4 trägt [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md)):
+**Matrix nach Klassen** (V4 trägt
+[slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md)):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
