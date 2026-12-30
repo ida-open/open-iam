@@ -256,6 +256,14 @@ Prozessfortsetzung betreffen keinen der beiden Kotlin-Pfade aus A. Beide sind fr
 Portverträge unverändert. Die Überschneidung in `harness/README.md` und `harness/sensors/test.md`
 bleibt auf die eigenen Angaben aus §3 A begrenzt.
 
+**Abgleich des Implementers vor A.** Auf `main` bei `c329ab525` und in den Arbeitsbäumen von
+562, 699 und 572 einschließlich des Prüfbaums von 699 und beider Messbäume von 304 sind beide
+Kotlin-Pfade aus A frei. Geprüft sind die Abschnitte 3 und 4 der laufenden Pläne, Zweigdiffs und
+Arbeitskopien einschließlich nicht verfolgter Dateien. `Persistence.kt` mit `UnitOfWork`, `Transaction`
+und `TenantRegistry` ist in allen Bäumen bytegleich. Die Bestätigungssperren von 562 betreffen
+weder die Vorprüfung noch die anschließende Lesetransaktion. Die beiden Sensorpfade teilen sich
+die Läufe nach der Abgrenzung in §3 A.
+
 **Sperre bis B.** Der Anspruch liegt vor dem Bau auf `main`. Ein eigener Implementer übernimmt 799
 in eigenem Zweig und Arbeitsbaum und wiederholt den Abgleich vor dem ersten Code. A darf neben dem
 eigenen Plan allein die Dateien aus §3 A ändern, auf den beiden Sensorpfaden ausschließlich die
