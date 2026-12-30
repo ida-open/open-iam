@@ -58,7 +58,7 @@ Instanz ändert, liest sie unter `EXCLUSIVE`
 - Eigenänderungen mit Positionsbelegen, K-2 und Eigenwirkung —
   [slice-545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md), nach dem Objektbefehl aus
   [slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md).
-- Der Ausdruck `result` — [slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md).
+- Der Ausdruck `result` — [slice-312](../done/slice-312-produktive-prozessausdruecke-anbinden.md).
 - Objekte, die eine Regel über Relationen liest, und andere Auslöser als `ObjectChanged.v2` —
   [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md); bei anderen
   Auslösern bleibt
@@ -302,7 +302,7 @@ SPEC-457 Nr. 1 und Nr. 5, SPEC-462, SPEC-124, SPEC-454 Nr. 11, SPEC-123 (`proces
 [Review-Bericht vom 2026-12-09](../../../reviews/2026-12-09-slice-057-code.md), die Zeilen R-15, R-16 und R-23 von
 [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) sowie
 [Slice 528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md) und
-[Slice 312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md).
+[Slice 312](../done/slice-312-produktive-prozessausdruecke-anbinden.md).
 
 Was der Plan als vorhanden annimmt, im Code aber fehlt:
 
@@ -323,7 +323,7 @@ Was der Plan als vorhanden annimmt, im Code aber fehlt:
 3. **Audit und Trace.** `processSelection` am Audit-Ereignis (SPEC-123) und `processBasis` im Decision Trace
    (SPEC-456 Nr. 5) fehlen im Code. Beide berühren die kanonische Form der Audit-Kette.
 4. **Ausdruck `result`.** `Evaluator` wertet `{ "op": "result" }` nicht aus (Träger
-   [Slice 312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md)); `resultSteps` in
+   [Slice 312](../done/slice-312-produktive-prozessausdruecke-anbinden.md)); `resultSteps` in
    `CandidateDependencies`
    bleibt bis dahin leer.
 

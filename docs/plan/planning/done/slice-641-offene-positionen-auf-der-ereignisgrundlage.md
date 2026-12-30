@@ -147,7 +147,7 @@ gesperrte Stand):
 | O18 | a) viele aufeinanderfolgende `BRANCH`, die von der offenen Position abhängen und jeweils wieder zusammenlaufen; b) ein Befehl, dessen Identität je Weg verschieden ist, eine davon hinzugekommen; c) ein Feld liest ein `result`, das kein möglicher Weg ausführt | a) jeder Schritt höchstens einmal besucht, jeder mögliche nächste Befehl gefunden; b) gilt als betroffen, N wirkt nicht; c) das Resultat fehlt und ist nicht offen | Unit | Suche je Weg; allein der erste Weg zählt; ein nie ausgeführtes Resultat gilt als offen |
 
 O16 d) und O18 c): Die Auswertung ist gestellt, solange
-[slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md)
+[slice-312](../done/slice-312-produktive-prozessausdruecke-anbinden.md)
 nicht auf `main` liegt. Wer von beiden als Zweiter auf `main` geht, ergänzt O16 d) mit der echten Engine.
 
 **Satztabelle:**

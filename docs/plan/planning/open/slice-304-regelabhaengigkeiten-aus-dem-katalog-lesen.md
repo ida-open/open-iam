@@ -216,7 +216,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
-**Berührung:** [slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md) und
+**Berührung:** [slice-312](../done/slice-312-produktive-prozessausdruecke-anbinden.md) und
 [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md)
 ändern gemeinsame Dateien und laufen
 nicht daneben; sie sind keine Vorgänger.
