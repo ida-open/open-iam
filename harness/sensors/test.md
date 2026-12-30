@@ -38,6 +38,9 @@ bei abgewiesenen Aufrufen der Sammelarbeit in `BGW-SC-05` und `BGW-SC-08` alle S
 `IssuerRejectionWorkerTest` prüft Abstand, Fortsetzung, Ende und
 Konfigurationsgrenzen. Die Vertragsfälle zur Erfassung und zur Installationsarbeit laufen auch am Kern.
 
+`ContractGateTest` prüft für den Laufport die Fixture-Kennungen, Ergebnisse und Teilvermerke von Double und Kern.
+Der Einzeltest in `PseudonymizationRunPortTest` nutzt denselben Kernlauf mit `RunFixture`.
+
 `ContractGateTest` führt die Rückführung am Double und an `DefaultReidentification` mit gemeinsamem Katalog aus.
 Die Fälle unterscheiden den Umfang zweier Freigaben, Personen vor und nach Einbindung der Identitätsverwaltung
 und den Wechsel des Leserechts bei neuer und wiederholter Anforderung vor und nach dem Löschen.

@@ -27,6 +27,7 @@ import java.util.logging.Handler
 import java.util.logging.Level
 import java.util.logging.LogRecord
 import java.util.logging.Logger
+import kotlin.random.Random
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -126,33 +127,48 @@ class ProtectedValuesDurchstichTest {
      * seine, und die Eindeutigkeit gilt über beide. Der Eintrag eines erneut gesetzten Tokens wird unter dem neuen
      * Siegelschlüssel geführt und behält den Suchschlüssel des früheren.
      *
+     * @spec PSEUDO-E2E-009 stabil
      * @spec SPEC-235 Nr. 7 a) und c)
      * @spec SPEC-236 Nr. 7 c)
      * @spec SPEC-253 Nr. 6
-     * @spec PSEUDO-E2E-001
      */
     @Test
     fun `nach einem Schlüsselwechsel gelten Gleichheit Eindeutigkeit und Token weiter`() = world("rotate") { world ->
-        val first = world.create("mail" to "ada@example.org", "nick" to "ada", "phone" to "1", "pin" to "1234")
-        val held = world.form(first, "nick")
-        world.rotate(KeyPurpose.MAC, "mac-1", "mac-2")
-        world.rotate(KeyPurpose.VAULT, "vault-1", "vault-2")
-        val second = world.create("nick" to "ada", "pin" to "1234")
-        assertTrue(world.form(second, "nick").startsWith("D1.mac-2."))
-        assertEquals(held, world.form(first, "nick"))
-        assertEquals(setOf(first, second), world.byForms("nick", listOf(EqualityForm("mac-1", held))).toSet())
-        val entry = checkNotNull(world.entry(second, "pin"))
-        assertEquals(world.form(first, "pin"), world.form(second, "pin"))
-        assertEquals("vault-2" to 2L, entry.sealKeyId to entry.refCount)
-        assertEquals(setOf("mac-1", "mac-2"), entry.lookups.map { it.keyId }.toSet())
-        for ((attribute, value) in listOf("mail" to "ada@example.org", "phone" to "1")) {
-            val before = world.rows()
-            val failure = assertThrows<BlfException> { world.create(attribute to value) }
-            assertEquals(ErrorCode.UNIQUENESS_VIOLATED to "properties.$attribute", failure.code to failure.message)
-            assertEquals(ErrorCode.UNIQUENESS_VIOLATED, world.code { world.update(second, attribute to value) })
-            assertEquals(before, world.rows())
+        val random = Random(242)
+        world.keys.tokenBytes = { random.nextBytes(it) }
+        val scan = ReidentificationScanner(world)
+        val previous = mutableSetOf<String>()
+        val output = recordOutputs {
+            val shared = mapOf("nick" to "Namensprobe-Wechsel", "pin" to "Pinprobe-Wechsel")
+            val unique = mapOf("mail" to "Mailprobe-Wechsel@example.invalid", "phone" to "Telefonprobe-Wechsel")
+            val first = scan.create(shared + unique)
+            val held = world.form(first, "nick")
+            assertTrue(held.startsWith("D1.mac-1."))
+            previous += scan.rotationForms()
+            world.rotate(KeyPurpose.MAC, "mac-1", "mac-2")
+            world.rotate(KeyPurpose.VAULT, "vault-1", "vault-2")
+            val second = scan.create(shared)
+            assertTrue(world.form(second, "nick").startsWith("D1.mac-2."))
+            assertEquals(held, world.form(first, "nick"))
+            assertEquals(setOf(first, second), world.selectByText("nick", shared.getValue("nick")))
+            assertEquals(setOf(first, second), world.byForms("nick", listOf(EqualityForm("mac-1", held))).toSet())
+            val entry = checkNotNull(world.entry(second, "pin"))
+            assertEquals(world.form(first, "pin"), world.form(second, "pin"))
+            assertEquals("vault-2" to 2L, entry.sealKeyId to entry.refCount)
+            assertEquals(setOf("mac-1", "mac-2"), entry.lookups.map { it.keyId }.toSet())
+            for ((attribute, value) in unique) {
+                val before = world.rows()
+                val failure = assertThrows<BlfException> { world.create(attribute to value) }
+                scan.error(failure)
+                assertEquals(ErrorCode.UNIQUENESS_VIOLATED to "properties.$attribute", failure.code to failure.message)
+                val conflict = assertThrows<BlfException> { world.update(second, attribute to value) }
+                scan.error(conflict)
+                assertEquals(ErrorCode.UNIQUENESS_VIOLATED, conflict.code)
+                assertEquals(before, world.rows())
+            }
+            assertEquals(2, world.update(first, *unique.toList().toTypedArray()))
         }
-        assertEquals(2, world.update(first, "mail" to "ada@example.org", "phone" to "1"))
+        scan.checkRotation(output, previous)
     }
 
     /**

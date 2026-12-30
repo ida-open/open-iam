@@ -42,6 +42,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.extension.ExtendWith
@@ -67,61 +68,15 @@ class PseudonymRekeyDurchstichTest {
             val outputs = recordOutputs { w.test() }
             assertFalse(outputs.any { marker in it })
             assertFalse(w.logs.any { marker in it.toString() })
-            assertFalse(w.signals().any { marker in it.toString() })
+            assertFalse(w.capturedSignals().any { marker in it })
             assertFalse(w.rows().values.flatten().any { marker in it })
         }
 
-    private fun ProtectedValuesFixture.step(instance: Basiskomposition = app) =
-        checkNotNull(instance.pseudonymizationWork).runDue(BackgroundWork.PSEUDONYMIZATION_RUN, WorkScope.Tenant(tenant))
-
-    private fun ProtectedValuesFixture.finish(instance: Basiskomposition = app) {
-        repeat(40) { if (!step(instance).more) return }
-        error("Der Worker meldet weiter Arbeit")
-    }
-
-    private fun ProtectedValuesFixture.reconcile(instance: Basiskomposition = app) {
-        now = now.plusSeconds(60)
-        val result = beforeClaim { step(instance) }
-        assertEquals(1, result.processed)
-        assertTrue(result.more)
-    }
-
-    private fun ProtectedValuesFixture.runsOf(instance: Basiskomposition = app): List<PseudonymizationRunView> {
-        val operator = caller.copy(permissions = setOf("runs"))
-        val port = instance.pseudonymizationRuns
-        return port.list(operator, null, null).items.onEach { assertEquals(it, port.read(operator, it.runId)) }
-    }
-
-    private fun ProtectedValuesFixture.select(attribute: String, on: Basiskomposition = app): Set<UUID> {
-        val actor = caller.copy(permissions = setOf("write", "query"))
-        val query = AttributeQuery(tenant, TYPE, attribute, TypedValue.Text(marker), AddressUse.NONE, null, null,
-            checkNotNull(registry.snapshot(TYPE)).version, actor.correlationId)
-        return on.selection.findByAttribute(actor, query).items.map { it.id }.toSet()
-    }
-
-    private fun ProtectedValuesFixture.recover(id: UUID, attribute: String, on: Basiskomposition = app): ClearValue {
-        val from = caller.copy(principalId = "a", permissions = setOf("ask", "readValues"))
-        val by = caller.copy(principalId = "b", permissions = setOf("approve"))
-        val port = on.reidentification
-        val grant = port.request(from, TYPE, id, listOf(attribute), ReidentificationPurpose.DATA_SUBJECT_REQUEST,
-            UUID.randomUUID().toString())
-        port.decide(by, grant, GrantDecision.APPROVE, UUID.randomUUID().toString())
-        return port.execute(from, grant).values.getValue(attribute)
-    }
+    private fun ProtectedValuesFixture.select(attribute: String, on: Basiskomposition = app) =
+        selectByText(attribute, marker, on)
 
     private fun ProtectedValuesFixture.introduce(id: String, purpose: KeyPurpose, seconds: Long = 1) =
         stand.introduce(tenant, id, purpose, 256, NOW.plusSeconds(seconds))
-
-    /** Verschiebt den unabhängigen Lauf für phone, damit genau der Lauf für pin zur Übernahme ansteht. */
-    private fun ProtectedValuesFixture.pinFirst() {
-        DriverManager.getConnection(url).use { db ->
-            db.prepareStatement("UPDATE blf_pseudonymization_run SET next_run_at = next_run_at + interval '1 day' " +
-                "WHERE tenant_id = ? AND attribute_id = 'phone' AND status = 'PENDING'").use {
-                it.setString(1, tenant.value)
-                assertEquals(1, it.executeUpdate())
-            }
-        }
-    }
 
     private fun ProtectedValuesFixture.pin() = runsOf().single { it.attributeId == "pin" }
 
@@ -495,17 +450,43 @@ class PseudonymRekeyDurchstichTest {
         }
     }
 
+    private fun ProtectedValuesFixture.checkHistory(on: Basiskomposition, vararg states: Pair<String, Int>) {
+        val runs = runsOf(on).filter { it.kind == PseudonymizationRunKind.REKEY_VAULT }
+        assertEquals(states.toMap(), runs.groupingBy { it.sealKeyId }.eachCount())
+        for ((key, count) in states) {
+            val group = runs.filter { it.sealKeyId == key }
+            val attributes = group.groupingBy { it.attributeId }.eachCount()
+            assertEquals(mapOf("phone" to count / 2, "pin" to count / 2), attributes)
+        }
+    }
+
+    private fun ProtectedValuesFixture.failUntilQuarantined(instance: Basiskomposition, runId: UUID) {
+        repeat(9) {
+            if (runsOf().any { it.status == PENDING }) {
+                observed({ _, sql ->
+                    if ("get_entry_for_update" in sql && runsOf().single { it.runId == runId }.status ==
+                        PseudonymizationRunStatus.RUNNING) throw SQLException("Tresor", "08000")
+                }) { step(instance) }
+                now = now.plusSeconds(301)
+            }
+        }
+    }
+
     /**
      * C11 · Die Aufträge je Schlüssel belegen den Wechsel, auch wenn später ein anderer Schlüssel aktiv ist.
      * @spec PSEUDO-E2E-020 a) bis g)
+     * @spec SPEC-242 Scanner
+     * @spec LH-QA-33 Rückführung nach der Vernichtung in der Basiskomposition
      * @spec SEC-116
      * @spec SPEC-241 Nr. 3
      * @spec SPEC-484 Nr. 3
      * @spec LH-FA-33 Boundary (Vernichtung nach dem Wechsel) · veraltete Anlage abgewiesen, Bestand rückführbar
      */
     @Test
-    fun `die Laufansicht weist den frühesten abgeschlossenen Wechsel je Tresorschlüssel aus`() = scenario("rekey-line") {
-        val id = create("phone" to marker, "pin" to marker)
+    fun `die Laufansicht weist den frühesten abgeschlossenen Wechsel je Tresorschlüssel aus`() = scannedRekey(url, "rekey-line") { scan ->
+        val objects = listOf(marker, "$marker-zwei").associateWith { text ->
+            scan.create(mapOf("phone" to text, "pin" to text))
+        }
         step()
         introduce("vault-2", VAULT)
         introduce("vault-3", VAULT, 2)
@@ -514,31 +495,17 @@ class PseudonymRekeyDurchstichTest {
         val bKeys = AbweichendeSicht(stand).apply { active = mapOf(VAULT to "vault-1") }
         replica(aKeys).use { a ->
             replica(bKeys).use { b ->
-                fun checkHistory(vararg states: Pair<String, Int>) {
-                    val runs = runsOf(b).filter { it.kind == PseudonymizationRunKind.REKEY_VAULT }
-                    assertEquals(states.toMap(), runs.groupingBy { it.sealKeyId }.eachCount())
-                    for ((key, count) in states) {
-                        val group = runs.filter { it.sealKeyId == key }
-                        assertEquals(mapOf("phone" to count / 2, "pin" to count / 2), group.groupingBy { it.attributeId }.eachCount())
-                    }
-                }
                 finish(b)
-                checkHistory("vault-1" to 2)
+                checkHistory(b, "vault-1" to 2)
                 assertTrue(runsOf().all { it.status == COMPLETED })
                 reconcile(a)
-                checkHistory("vault-1" to 2, "vault-2" to 2)
+                checkHistory(b, "vault-1" to 2, "vault-2" to 2)
                 assertTrue(runsOf().filter { it.sealKeyId == "vault-2" }.all { it.status == PENDING })
-                assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, code { create("pin" to marker, on = b) })
+                val stale = assertThrows<BlfException> { create("pin" to marker, on = b) }
+                assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, stale.code)
+                scan.error(stale)
                 val y = runsOf().single { it.attributeId == "pin" && it.sealKeyId == "vault-2" }
-                repeat(9) {
-                    if (runsOf().any { it.status == PENDING }) {
-                        observed({ _, sql ->
-                            if ("get_entry_for_update" in sql && runsOf().single { it.runId == y.runId }.status ==
-                                PseudonymizationRunStatus.RUNNING) throw SQLException("Tresor", "08000")
-                        }) { step(a) }
-                        now = now.plusSeconds(301)
-                    }
-                }
+                failUntilQuarantined(a, y.runId)
                 assertEquals(QUARANTINED, runsOf().single { it.runId == y.runId }.status)
                 assertTrue(runsOf().filterNot { it.runId == y.runId }.all { it.status == COMPLETED })
                 a.pseudonymizationRuns.resume(caller.copy(permissions = setOf("runs")), y.runId, "again")
@@ -548,11 +515,11 @@ class PseudonymRekeyDurchstichTest {
                 introduce("mac-3", MAC, 2)
                 reconcile(b)
                 finish(b)
-                checkHistory("vault-1" to 2, "vault-2" to 4)
+                checkHistory(b, "vault-1" to 2, "vault-2" to 4)
                 assertTrue(runsOf().all { it.status == COMPLETED })
                 aKeys.active = emptyMap()
                 reconcile(a)
-                checkHistory("vault-1" to 2, "vault-2" to 4, "vault-3" to 2)
+                checkHistory(b, "vault-1" to 2, "vault-2" to 4, "vault-3" to 2)
                 assertTrue(runsOf().filter { it.sealKeyId == "vault-3" }.all { it.status == PENDING })
                 finish(a)
                 assertTrue(runsOf().all { it.status == COMPLETED })
@@ -562,9 +529,9 @@ class PseudonymRekeyDurchstichTest {
                 val purges = runsOf(a).filter { it.kind == PseudonymizationRunKind.PURGE_KEY_FORMS }
                 assertEquals(2, purges.size)
                 assertTrue(purges.all { it.sealKeyId == null && it.total == null && it.destroyedKeyId == "mac-1" })
-                for (attribute in listOf("phone", "pin")) {
+                for ((text, id) in objects) for (attribute in listOf("phone", "pin")) {
+                    assertEquals(ClearValue(text), recover(id, attribute, a))
                     assertEquals("vault-3", entry(id, attribute)?.sealKeyId)
-                    assertEquals(ClearValue(marker), recover(id, attribute, a))
                 }
             }
         }
@@ -668,4 +635,43 @@ class PseudonymRekeyDurchstichTest {
             assertEquals(VerificationResult.OK, result.result)
             assertTrue(result.checkedToAuditId != null)
         }
+}
+
+internal fun ProtectedValuesFixture.step(instance: Basiskomposition = app) =
+    checkNotNull(instance.pseudonymizationWork).runDue(BackgroundWork.PSEUDONYMIZATION_RUN, WorkScope.Tenant(tenant))
+        .also { exportSignals() }
+
+internal fun ProtectedValuesFixture.finish(instance: Basiskomposition = app) {
+    repeat(40) { if (!step(instance).more) return }
+    error("Der Worker meldet weiter Arbeit")
+}
+
+internal fun ProtectedValuesFixture.reconcile(instance: Basiskomposition = app) {
+    now = now.plusSeconds(60)
+    val result = beforeClaim { step(instance) }
+    assertEquals(1, result.processed)
+    assertTrue(result.more)
+}
+
+internal fun ProtectedValuesFixture.runsOf(instance: Basiskomposition = app): List<PseudonymizationRunView> {
+    val operator = caller.copy(permissions = setOf("runs"))
+    val port = instance.pseudonymizationRuns
+    return port.list(operator, null, null).items.onEach { assertEquals(it, port.read(operator, it.runId)) }
+}
+
+internal fun ProtectedValuesFixture.selectByText(attribute: String, text: String, on: Basiskomposition = app): Set<UUID> {
+    val actor = caller.copy(permissions = setOf("write", "query"))
+    val query = AttributeQuery(tenant, TYPE, attribute, TypedValue.Text(text), AddressUse.NONE, null, null,
+        checkNotNull(registry.snapshot(TYPE)).version, actor.correlationId)
+    return on.selection.findByAttribute(actor, query).items.map { it.id }.toSet()
+}
+
+internal fun ProtectedValuesFixture.recover(id: UUID, attribute: String, on: Basiskomposition = app): ClearValue {
+    val from = caller.copy(principalId = "a", permissions = setOf("ask", "readValues"))
+    val by = caller.copy(principalId = "b", permissions = setOf("approve"))
+    val port = on.reidentification
+    val grant = port.request(from, TYPE, id, listOf(attribute), ReidentificationPurpose.DATA_SUBJECT_REQUEST,
+        UUID.randomUUID().toString())
+    port.decide(by, grant, GrantDecision.APPROVE, UUID.randomUUID().toString())
+    return port.execute(from, grant).values.getValue(attribute).also { exportSignals() }
 }

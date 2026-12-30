@@ -611,6 +611,27 @@ die Schlüsselverwaltung her, der in einer zweiten Transaktion zuerst festschrei
 mit nur einer erlaubten Transaktion. Weitere Fälle setzen ein geführtes Attribut nach einem Schlüsselwechsel und lassen
 die Tresorfunktionen zum Suchen und Einfügen mit einem SQL-Fehler enden. · seit slice-650
 
+## Gleichheit pseudonymisierter Werte in Regeln
+
+`PseudonymRegelvergleichDurchstichTest` prüft zulässige Ausdrücke und das aktive Paket nach abgewiesenen
+Ausdrücken. Der Vergleich über eine Relation läuft über einen Schlüsselwechsel, bei Widerruf, Kompromittierung
+und Vernichtung sowie vor und nach `PURGE_KEY_FORMS`. Der Schlüsselanbieter wirft bei `keys` oder wartet bis zum
+Fristablauf. Dieselbe Relation lässt sich nach der Störung anlegen.
+
+`PseudonymProzessvergleichDurchstichTest` unterscheidet den Ereigniswert vom geltenden Wert beim Rollenentzug.
+Fehlt ein gemeinsamer Schlüssel, prüft der Fall den Fehlercode am Auswertungsport und den Fehlversuch der
+Prozessinstanz. Bei Ausfall der Schlüsselliste oder beschädigter Form prüft er Fälligkeit, Versuche und Zähler
+bis zur Wiederherstellung sowie den einmaligen Entzug der Rolle oder der Relation. Nach dem Löschen des Objekts
+sind dessen Formen aus beiden Ablagen entfernt.
+
+`ProzessPseudonymDurchstichTest` vergleicht zunächst verschiedene Token. Eine zweite Transaktion ändert den
+Partner vor dem Einfügen des Tokens. Beide Schreiber ziehen Token aus der vorgegebenen Folge. Die erneute
+Validierung weist den Befehl ab. Fällt der Siegelschlüssel aus, wartet der Schritt und
+schreibt danach den späteren Wert einmal. `PseudonymVergleichSpeicher` sucht die Klartexte in den Tabellen des
+Mandanten, den dekodierten Ereignissen und dem Archiv. In Audit, Entscheidungsspuren, Beobachtungssignalen und
+Fehlerantworten sucht er auch die Formen. Die Eingaben am Beobachtungsport werden vor der Puffergrenze
+mitgeschnitten. · seit slice-636
+
 ## Eigene Schreibungen auf der Ereignisgrundlage
 
 U ändert `anstoss`. Die Kopie nach `marke` greift, oder X hat dort denselben Wert schon gesetzt. In beiden Fällen
@@ -666,3 +687,13 @@ Schlüsselstand je Lauf bis zur Vernichtung einschließlich Wiederherstellung un
 legen mit verschiedenen aktiven MAC-Schlüsseln gleichzeitig neue Werte vor und während des Laufs an.
 Bei fehlendem Schlüssel bleiben Cursor und beide Tresortabellen bis zur Quarantäne unverändert. Nach
 Wiederaufnahme prüft der Fall den letzten Cursor, den Fortschritt und die Rückführung. · seit slice-740
+
+`TresorumstellungDurchstichTest` vergleicht Objekt und Historie, Abfrage und Rückführung vor dem Lauf, vor der
+Übernahme, nach dem Commit der ersten Gruppe und nach Abschluss. Nach der Vernichtung prüft er Abfrage und Rückführung
+jedes Objekts. Der Ausfall vor und nach einer Gruppe prüft Wiederaufnahmerecht und Objektzahl je Lauf.
+`ReidentificationScanner` durchsucht auch diese Fälle und den Wechsel über mehrere Siegelschlüssel in
+`PseudonymRekeyDurchstichTest`. Beim stabilen Wechsel prüft `ProtectedValuesDurchstichTest` die Treffer
+am Port und das Suchereignis. Der Scanner prüft die Klartexte und die Formen vor und nach dem Wechsel
+auch in den Ausgaben und den Fehlern der Eindeutigkeitsprüfung. `PseudonymSignals` erfasst Logeinträge,
+Spanbeginn und Ergebnis, Zähler und Verteilungen vor der Puffergrenze des Testadapters. Bei Momentwerten
+erfasst es den Namen bei der Anmeldung und sämtliche Messwerte jedes Abrufs durch den Adapter.
