@@ -378,7 +378,8 @@ Dateien sowie die Prüfbäume von 304. Die Ausschlüsse der [Welle](../wave-004-
 Auch `ObjectProcessRelationCommandsTest.kt` bleibt bei 562 für die Lesungen mit Versionsangabe.
 699 prüft den bisherigen Relationsstand in einer eigenen Testklasse und nutzt die Fixture unverändert.
 Benötigt er einen dieser Pfade, meldet er das vor der Änderung und
-wartet dort auf Übergabe. In `docs/user/regelpakete.md` ändert er nur den Prozessabschnitt.
+wartet dort auf Übergabe. In `docs/user/regelpakete.md` ändert er den Prozessabschnitt und nach Übernahme
+des Stands von 562 auch den Absatz „Validierungen gelten auch für Prozesse“ unter „Nachschlagen: Regeln“.
 
 Auf dem eigenen Zweig zieht 699 allein seine geprüften Deskriptoren in `tools/repo/process-proof/soll.tsv`
 und seine Portsignaturen nach. Er beschreibt die eigenen Fälle in den betroffenen Target-Zeilen und

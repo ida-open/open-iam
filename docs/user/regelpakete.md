@@ -265,19 +265,27 @@ beim Zurückschreiben berechneter Werte.
 
 **Validierungen gelten auch für Prozesse.** Ändert ein `APPLY_COMMAND` mit `CREATE_OBJECT`, `UPDATE_OBJECT`,
 `CREATE_RELATION`, `DELETE_RELATION` oder `REPLACE_RELATION` ein Objekt oder eine Beziehung, gelten dieselben Regeln wie
-bei einer Änderung von Hand. Eine Verletzung lässt den Versuch mit `VALIDATION_RULE_REJECTED` scheitern, und nach dem
-letzten Versuch seiner `retryPolicy` endet die Instanz in `FAILED`. Ein Befehl, der nichts ändert, wird nicht geprüft.
+bei einer Änderung von Hand. Eine Verletzung weist den Befehl mit `VALIDATION_RULE_REJECTED` ab. Sofern die Instanz
+den Befehl nicht auslassen darf, scheitert der Versuch. Nach dem letzten Versuch der `retryPolicy` endet die Instanz
+in `FAILED`. Ein Befehl, der nichts ändert, wird nicht geprüft.
 Lässt sich ein Regelstand nicht laden, wirkt kein solcher Befehl. Für den Prozess folgt daraus:
 
 - **Wer einen gelesenen Wert geschrieben hat, zählt mit.** Hat eine Person ein Attribut oder eine Beziehung geschrieben,
   die eine Validierung für den Befehl liest, gilt sie als Urheberin des Befehls, auch wenn die Validierung nicht
-  zutrifft. Gibt der Befehl ihr selbst ein Recht, endet er mit `OWN_ADVANTAGE_REJECTED`, und die Instanz endet ohne
-  weiteren Versuch in `FAILED`. Den Wert, den der Befehl selbst überschreibt, betrifft das nicht.
+  zutrifft. Würde der Befehl ihr selbst ein Recht geben, wird er mit `OWN_ADVANTAGE_REJECTED` abgewiesen. Darf die
+  Instanz ihn nicht auslassen, endet sie ohne weiteren Versuch in `FAILED`. Den Wert, den der Befehl selbst
+  überschreibt, betrifft das nicht.
 - **Unbekannte Urheber lassen nur noch den Entzug zu.** Liest eine Validierung einen Stand, dessen Urheber unbekannt
   sind, endet jeder dieser Befehle außer `DELETE_RELATION` mit `CAUSES_MISSING`, bis zwei Personen den Stand bestätigt
   haben.
 - **Der eigene Vorteil geht vor.** Verletzt ein Befehl eine Validierung und gibt er zugleich einem seiner Urheber ein
   Recht, meldet das Audit allein `OWN_ADVANTAGE_REJECTED`.
+
+Bei `ObjectChanged.v2` kann die Instanz einen schon bei der Vorbereitung abgewiesenen Befehl ohne Fehlversuch
+auslassen und zum Entzug weiterlaufen. Die Abweisung eines eigenen Vorteils bleibt im Audit. Bei `CAUSES_MISSING`
+ist das Auslassen ausgeschlossen. Die Voraussetzungen finden Sie unter
+[Befehle eines Prozesses](#nachschlagen-befehle-eines-prozesses) im Absatz „Wenn eine spätere Änderung den
+Schritt scheitern lässt“.
 
 Lassen Sie eine Validierung deshalb nur lesen, was sie braucht.
 
@@ -476,11 +484,14 @@ Nicht zugesagt ist:
 | `timeoutSeconds` (`WAIT_FOR_EVENT`), `durationSeconds` (`WAIT_FOR_TIMER`) | 1 bis 315360000 |
 
 `retryPolicy` und `timeoutPolicy` gelten je Schritt für `EVALUATE_RULE`, `APPLY_COMMAND`, `EMIT_EVENT` und
-`INVOKE_ACTIVITY`, mit wachsendem Abstand zwischen den Versuchen. Ausgenommen sind zwei Abweisungen eines Befehls:
-`OWN_ADVANTAGE_REJECTED` (der Befehl wirkte zu Gunsten einer auslösenden Person) und `CAUSES_MISSING` (die
-Urheber sind unbekannt). Beide führen die Instanz ohne Wiederholung nach `FAILED`. Läuft `timeoutSeconds` ab, ohne
-dass das erwartete Ereignis kam, endet die Instanz in `FAILED`. Ein fehlendes oder unbekanntes Feld, ein Sprung nach
-hinten oder eine Frist außerhalb der Grenzen ist `PROCESS_DEFINITION_INVALID`.
+`INVOKE_ACTIVITY`, mit wachsendem Abstand zwischen den Versuchen. Bei `CAUSES_MISSING` sind die Urheber unbekannt.
+Die Instanz endet ohne Wiederholung in `FAILED`. Bei `OWN_ADVANTAGE_REJECTED` würde der Befehl einem
+Urheber zugutekommen. Auch hier endet die Instanz ohne Wiederholung in `FAILED`, außer sie darf den Befehl
+bei `ObjectChanged.v2`
+[auslassen](#nachschlagen-befehle-eines-prozesses). Dann läuft sie ohne Fehlversuch weiter.
+Die Abweisung bleibt im Audit.
+Läuft `timeoutSeconds` ab, ohne dass das erwartete Ereignis kam, endet die Instanz in `FAILED`. Ein fehlendes oder
+unbekanntes Feld, ein Sprung nach hinten oder eine Frist außerhalb der Grenzen ist `PROCESS_DEFINITION_INVALID`.
 
 **Wer als Urheber zählt:** Neben der auslösenden Person zählt jede, die einen Wert oder eine Relation geschrieben hat,
 die der Schritt liest oder der Befehl prüft, auch über einen `path` und auch, wenn andere den Wert später überschrieben
