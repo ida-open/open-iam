@@ -84,12 +84,13 @@ class ModelRightsGuardContractTest {
      */
     @Test
     fun `eine vertragswidrige Lesesicht ist POLICY_UNAVAILABLE, eine fremde Zeile ohne Wirkung`() {
+        val model = listOf(AuditEvaluation("contract", "1", matchedRuleIds = emptyList()))
         val pages = mapOf<(List<ViewRelation>) -> List<ViewRelation>, RightsCheck>(
-            { page: List<ViewRelation> -> page } to RightsCheck.Allow(setOf(0), listOf(AuditEvaluation("contract", "1", matchedRuleIds = emptyList()))),
+            { page: List<ViewRelation> -> page } to RightsCheck.Allow(setOf(0), model),
             { page: List<ViewRelation> -> page.map { if (it == page.first()) foreign(it) else it } } to
-                RightsCheck.Allow(setOf(0), listOf(AuditEvaluation("contract", "1", matchedRuleIds = emptyList()))),
-            { page: List<ViewRelation> -> page.reversed() } to RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, listOf(AuditEvaluation("contract", "1", matchedRuleIds = emptyList()))),
-            { page: List<ViewRelation> -> page.take(1) + page } to RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, listOf(AuditEvaluation("contract", "1", matchedRuleIds = emptyList()))),
+                RightsCheck.Allow(setOf(0), model),
+            { page: List<ViewRelation> -> page.reversed() } to RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, model),
+            { page: List<ViewRelation> -> page.take(1) + page } to RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, model),
         )
         for ((page, expected) in pages) {
             var read = 0

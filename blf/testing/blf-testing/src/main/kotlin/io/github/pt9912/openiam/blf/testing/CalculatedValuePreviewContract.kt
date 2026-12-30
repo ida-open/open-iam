@@ -71,11 +71,11 @@ class PreviewSubject(
 
 /** Kennungen des Aufbaus der Vorschaufälle. */
 object PreviewContract {
-    const val TYPE = "contract-scored"
+    const val TYPE = "contract_scored"
     const val SCORE = "score"
     const val SCORES = "scores"
     const val INPUT = "input"
-    const val DEPENDENCY = "contract-dependency"
+    const val DEPENDENCY = "contract_dependency"
 
     fun evaluation(factor: Long, rule: String) = AuditEvaluation("preview", factor.toString(),
         matchedRuleIds = listOf(rule))

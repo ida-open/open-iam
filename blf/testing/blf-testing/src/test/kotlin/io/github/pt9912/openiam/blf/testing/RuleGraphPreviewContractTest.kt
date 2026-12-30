@@ -48,6 +48,7 @@ private class GraphWorld : PreviewWorld, PreviewStateReader {
     private val dormant = mutableSetOf<Pair<TenantId, RelationRef>>()
     private var accesses = 0L
     private var sequence = 0L
+    private var firstPreviewTicks = 0
     private var remaining: Int? = null
     private var now = 0L
     private val catalog = PackageCatalog(listOf(
@@ -61,6 +62,7 @@ private class GraphWorld : PreviewWorld, PreviewStateReader {
 
     fun subject(): PreviewSubject {
         val limits = EngineLimits(maxDuration = 1) {
+            if (accesses == 1L) firstPreviewTicks++
             remaining?.let {
                 if (it == 0) now += 2_000_000
                 remaining = it - 1
@@ -76,8 +78,9 @@ private class GraphWorld : PreviewWorld, PreviewStateReader {
     }
 
     override fun exceedDuration() {
-        // Vorherbild mit sechs Ausdrucksknoten und einem Ziel, dann Zeitablauf im Nachherbild.
-        remaining = 11
+        // Der erste Aufruf über dasselbe Delta hat zwei gleich große Bilder. Die zweite Startzeit zählt mit.
+        check(firstPreviewTicks > 0 && firstPreviewTicks % 2 == 0)
+        remaining = firstPreviewTicks / 2 + 1
     }
 
     override fun activateStand(tenantId: TenantId, factor: Long) {

@@ -27,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
@@ -49,7 +50,11 @@ class ObjectMutationRightsOrderTest {
     private val state = InMemoryState().apply { tenants += tenant }
     private val phases = mutableListOf<String>()
     private val base = PermissionAuthorization(state)
+    private var authorizationModel: ModelStand? = null
     private val authorization = object : AuthorizationStep by base, MutationAuthorizationStep {
+        override fun authorize(tx: Transaction, caller: Caller, questions: List<Question>) =
+            base.authorize(tx, caller, questions).map { it.copy(model = authorizationModel) }
+
         override fun beginMutation(tx: Transaction, context: SecurityContext): Caller {
             phases += "Mandant"
             return base.resolve(tx, context, LockMode.SHARED)
@@ -277,6 +282,7 @@ class ObjectMutationRightsOrderTest {
             assertEquals(code, assertThrows<BlfException> { port.update(caller, update(created)) }.code)
             assertEquals(code.name to evaluations, state.audit.last().let { it.reasonCode to it.evaluations })
         }
+        authorizationModel = ModelStand("policy", "1", 1)
         val preview = AuditEvaluation("calc", "3", matchedRuleIds = listOf("compute"))
         val failed = preview.copy(matchedRuleIds = emptyList())
         answers = listOf(modelStand, preview, failed, failed)
@@ -293,6 +299,7 @@ class ObjectMutationRightsOrderTest {
         advantage = false
         port.update(caller, update(created))
         assertEquals(combined, state.audit.last().evaluations)
+        authorizationModel = null
         answers = emptyList()
         evaluatedActors = emptySet()
         val later = mapOf("title" to TypedValue.Text("Neuer"))
