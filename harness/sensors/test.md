@@ -10,6 +10,7 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 `RuleGraphCalculationPreviewTest` prüft die Stände bei Abbruch der Vorschau. Die Fälle der Vorteileprüfung
 prüfen, wann das Modell in der Antwort steht und welche Angaben das Ereignis des Befehls übernimmt.
 `PendingValueRightsTest` prüft Lesefehler nach der ersten Rechnung und Ausnahmen im Regelaufruf.
+Bei einer `IOException` vor, während und nach der ersten Rechnung prüft er die bis dahin ausgewerteten Stände.
 `RecalculationBlockJobsTest` prüft die Sortierung mit einer Modellkennung vor dem Regelpaket.
 
 Für Regelresultate in Prozessfeldern prüft der Lauf die Unterscheidung beim Laden eines Stands.
