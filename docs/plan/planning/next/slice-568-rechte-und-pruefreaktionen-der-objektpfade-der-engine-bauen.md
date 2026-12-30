@@ -69,7 +69,7 @@ sie, wo noch keiner es tut.
   [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) gehen auch
   unbekannte Urheber ein. VU-1 belegt, dass die Urheber
   eines anderen Vermerks mitzählen. Welche Urheber der endende Vermerk selbst beiträgt, regelt
-  [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md) neu (P1 dort).
+  [slice-628](../open/slice-628-vermerk-beenden-und-beitraege-abloesen.md) neu (P1 dort).
 - Nr. 9, gebaut: Ohne gebundene Prüfung weist `ObjectComponent.checkActiveModel` bei aktivem Modell ab;
   `EngineObjectWriter` weist eine rechterelevante Eingabe ohne Prüfung mit `POLICY_UNAVAILABLE` und Audit ab.
   `ObjectWriteBack` geht einen eigenen Weg ohne diese Prüfung.
@@ -85,11 +85,11 @@ sie, wo noch keiner es tut.
   [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) (Nr. 3, 4, 5,
   7, 17)
   und
-  [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) (Nr. 1, 2, 10, 12 bis 16).
+  [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) (Nr. 1, 2, 10, 12 bis 16).
 - Fälle zu Wegen, die der Hauptquelltext noch nicht führt (etwa der Lauf einer führenden Quelle in Nr. 9 oder der
   fällige Austritt mit `lifecycle-scheduler` in Nr. 11) — der Slice, der den Weg baut, trägt den Fall, für den
-  Quellenlauf [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), für den
-  Austritt [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md). §3 nennt vor dem
+  Quellenlauf [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), für den
+  Austritt [slice-623](../open/slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md). §3 nennt vor dem
   Code, welche Wege der Bestand führt.
 - `jobs` mit den Urhebern je Auftrag und die Prüfung unbekannter Urheber gegen jede Identität (`SPEC-386` Nr. 3 und
   Nr. 9 a), Fassung nach Lastenheft 0.115.0) —
@@ -97,10 +97,10 @@ sie, wo noch keiner es tut.
   Nr. 8 wird
   vor dem Start gegen den geltenden Wortlaut gelesen.
 - `validations = NONE` und Beziehungen als Änderung des `ObjectWriter` (Nr. 11) —
-  [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) lässt beides zu. Hier bleibt `NONE` abgewiesen;
+  [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md) lässt beides zu. Hier bleibt `NONE` abgewiesen;
   der Fall belegt die Reaktion.
-- Mehrere Änderungen je Aufruf (Nr. 11) — [slice-770](slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md) in
-  `wave-005-iam`, unmittelbar vor [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md): Kein Aufrufer in
+- Mehrere Änderungen je Aufruf (Nr. 11) — [slice-770](../open/slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md) in
+  `wave-005-iam`, unmittelbar vor [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md): Kein Aufrufer in
   dieser Welle nutzt sie, und sie brauchen eine gemeinsame Rechteprüfung. Bis dahin weist `ObjectWriter` sie mit
   `IllegalArgumentException` ab; der KDoc am Vertrag nennt diese Grenze.
 - Keine Änderung der Spezifikation — eine Lücke geht als Frage an die Spezifikation (Rückführung in §4).
@@ -175,7 +175,7 @@ unterschiedlichen Urhebermengen. Der Vermerk trägt deren Vereinigung. Der zu pr
 hat eine dritte Kennung. Vor der ersten Berechnung und nach jeder Abweisung liest der Fall
 `block()` neu und vergleicht den gespeicherten Stand mit dem vorgegebenen Vermerk.
 Die Beiträge mit `revision` und `rejected` stehen außerhalb dieses Nachweises. Ihre Speicherung
-übernimmt [slice-625](slice-625-beitraege-eines-vermerks-speichern.md), das Eintragen und Ablösen
+übernimmt [slice-625](../open/slice-625-beitraege-eines-vermerks-speichern.md), das Eintragen und Ablösen
 übernehmen 627 und 628.
 
 | Zelle | Unit-Fall | Erwartung | Rote Mutation |
@@ -239,10 +239,10 @@ muss den jeweiligen Fall brechen.
 |---|---|
 | `SPEC-388` Nr. 1 a) unbekannte Antwort und gemeldete Auswertungen | RC-1 und RC-2a bis RC-2c |
 | `SPEC-386` Nr. 9 a) (2) und (3) Wirkung am Wert und am Vermerk | RC-2a, RC-2b, RC-2d |
-| `SPEC-382` Nr. 7 und `SPEC-004` d) und h) Wiederholung ohne Versuch und ohne Wirkung | RC-2c. Zähler und Log der Verschiebung gehören zu W7 von [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md). |
-| `SPEC-386` Nr. 9 a) (2): Urheber eines anderen Vermerks | VU-1; Beiträge und Urheber des endenden: Ausnahme, [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md) und [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md) |
-| `SPEC-386` Nr. 4 f) und Nr. 5: Eingabe ohne Prüfung | BE-1, BE-2; Lauf einer führenden Quelle und `SPEC-361` Nr. 2: Ausnahme, [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
-| `SPEC-440` Nr. 6 b): Vorbedingungen, Mengen, `actor` | SV-1, SV-3, SV-4; mehrere Änderungen: Ausnahme, [slice-770](slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md); Rollenänderung, Angebot, Anfrage und Kampagne: Ausnahme, die Slices in `wave-005-iam`; fälliger Austritt: [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md); Einschränkungsprotokoll: [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md); erlaubtes `NONE`: [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) |
+| `SPEC-382` Nr. 7 und `SPEC-004` d) und h) Wiederholung ohne Versuch und ohne Wirkung | RC-2c. Zähler und Log der Verschiebung gehören zu W7 von [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md). |
+| `SPEC-386` Nr. 9 a) (2): Urheber eines anderen Vermerks | VU-1; Beiträge und Urheber des endenden: Ausnahme, [slice-627](../open/slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md) und [slice-628](../open/slice-628-vermerk-beenden-und-beitraege-abloesen.md) |
+| `SPEC-386` Nr. 4 f) und Nr. 5: Eingabe ohne Prüfung | BE-1, BE-2; Lauf einer führenden Quelle und `SPEC-361` Nr. 2: Ausnahme, [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
+| `SPEC-440` Nr. 6 b): Vorbedingungen, Mengen, `actor` | SV-1, SV-3, SV-4; mehrere Änderungen: Ausnahme, [slice-770](../open/slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md); Rollenänderung, Angebot, Anfrage und Kampagne: Ausnahme, die Slices in `wave-005-iam`; fälliger Austritt: [slice-623](../open/slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md); Einschränkungsprotokoll: [slice-534](../open/slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md); erlaubtes `NONE`: [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md) |
 | `SPEC-366` Nr. 1 a), `SPEC-356` Nr. 7: Vergleichsinformation | MG-1 |
 | `SPEC-440` Nr. 5 l): Ereignisse vor dem Teilnehmer | RE-1 an den Relationswegen |
 | [ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md), Fitness Function | Modulgrenze durch `make architecture-check`. Ausnahme für Identitäts-E2E, Security-Fälle und Portverträge zu Organisation und Dienstidentitäten. SV-3 prüft den Writer, keine Fachentscheidungen dieser Module. |
@@ -305,7 +305,7 @@ erneut. Die Sensorangaben, Matrix und Stempel werden auf diesem Stand zusammenge
 
 Bei fehlender Übergabe, geändertem Vertrag oder weiterer Überschneidung ruht die betroffene Arbeit.
 Der Implementer meldet sie vor der Änderung und wartet auf Klärung und erneuten Abgleich.
-[slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md)
+[slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md)
 wartet auf den vollständigen Abschluss von 568.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

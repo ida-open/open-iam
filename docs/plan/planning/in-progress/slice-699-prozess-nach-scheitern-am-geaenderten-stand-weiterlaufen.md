@@ -297,7 +297,7 @@ Beim erneuten Abgleich sind ausschließlich folgende Nennungen späterer Arbeit 
 `ProcessKernel.kt` für die Sperre von `advance` und `runDue`. Diese Pfade bleiben für die Genannten
 bis zur Integration von 699 in `done/` und bis zur jeweiligen Übergabe ohne Anspruch und ohne Änderung.
 776 übernimmt den Prozesskern erst nach 567.
-[slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) §3 B
+[slice-568](../next/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) §3 B
 benennt `ObjectProcessRelationCommands.kt` für die Ereignisfolge beim Relationsbefehl. Die Datei
 und ihre Fälle bleiben für 568 bis nach 699 und der Übergabe nach §4 von 568 ohne Anspruch und
 ohne Änderung. Bei einem Anspruch oder einer Änderung greift die Sperre.

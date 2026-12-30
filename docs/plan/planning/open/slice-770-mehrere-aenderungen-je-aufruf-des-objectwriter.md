@@ -39,7 +39,7 @@ Vorteile sieht sie zusammen. Niemand umgeht sie, indem er eine Änderung aufteil
 
 **Herkunft:** Nr. 11 der Tabelle in
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md), Teil „mehrere
-Änderungen“; geschnitten aus [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) nach
+Änderungen“; geschnitten aus [slice-568](../next/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) nach
 dem [Planreview](../../../reviews/2026-12-25-slice-568-569-plan-review.md) (F-2).
 
 **Ist, gelesen am 2026-12-25:** Der Vertrag führt Änderungen als Liste. `EngineObjectWriter` nimmt genau eine an, und
@@ -50,7 +50,7 @@ slice-568 hält das als Grenze im KDoc fest. Die ersten Aufrufer mit mehreren Ä
 - Kein Entfernen einer Beziehung und kein `NONE` — [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md),
   das unmittelbar folgt und an derselben Schnittstelle baut.
 - Keine mehreren Handelnden und keine übrigen Vorbedingungen —
-  [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md).
+  [slice-568](../next/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md).
 - Keine Aufrufer mit mehreren Änderungen — die Slices, die ihre Wege bauen.
 
 ## 2. Definition of Done
@@ -129,7 +129,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-440` Nr. 6 b), doppelte Nennung eines Objekts | M5 b) |
 | ebenda, Relation in zwei Änderungen entfernt; entfernt und angelegt | Ausnahme: [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) V3, V4 |
 | ebenda, Löschen eines Objekts und Anlegen einer Relation als eigene Änderung | Ausnahme: der Slice, der diese Änderungsarten am `ObjectWriter` baut; heute kennt `ObjectWriteChange` allein `Create` und `Update` ohne Relationen |
-| Verletzte Vorbedingungen | Ausnahme: [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) SV-1 |
+| Verletzte Vorbedingungen | Ausnahme: [slice-568](../next/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) SV-1 |
 | DoD Schreiben / Prüfung / Sperren | M1, M2 / M3, M4 / M5 |
 
 ## 4. Trigger
@@ -140,7 +140,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Einplanung** (`open` → `next`): `SPEC-440` Nr. 6 b) mit der doppelten Nennung steht auf `main`.
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und
-[slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) liegt in `done/`. Kein Slice in
+[slice-568](../next/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) liegt in `done/`. Kein Slice in
 `in-progress/` ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`). Ein Planreview dieses
 Slice liegt unter `docs/reviews/` und ist eingearbeitet, und der Nutzer gibt den Bau eigens frei.
 

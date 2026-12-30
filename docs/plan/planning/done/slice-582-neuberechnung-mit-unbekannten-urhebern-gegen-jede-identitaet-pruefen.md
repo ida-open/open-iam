@@ -445,7 +445,7 @@ dasteht.
   bei der ersten Berechnung fehlen.
   Träger ist [slice-621](../open/slice-621-urheber-zwischen-aktivierung-und-neuberechnung-zaehlen.md). —
   **Ausgang:** eingetreten und übergeben: slice-621.
-- [slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) prüft Urheber an einem
+- [slice-568](../next/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) prüft Urheber an einem
   bestehenden Vermerk nach `SPEC-386` Nr. 9 a) (2); der Satz hat sich mit dem Lastenheft 0.115.0 geändert. Wer zuerst
   baut, prüft den geltenden Wortlaut. — **Ausgang:** entfallen. Dieser Slice hat
   zuerst gebaut (V3 bis V5); slice-568 liest den geltenden Wortlaut vor seinem Start.
