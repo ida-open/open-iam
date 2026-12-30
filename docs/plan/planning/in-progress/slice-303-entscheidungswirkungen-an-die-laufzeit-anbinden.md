@@ -206,7 +206,8 @@ bis zur Klärung beim ersten Lauf. Jeder Slice hat einen eigenen Zweig und Arbei
 **Zusammenführung.** Wer später integriert, übernimmt zuvor `main`, verbindet die Änderungen aus §3
 und belegt dort R1 bis R3a, D1 bis D4, O2, O4, O6, O14 und O19 bis O23 samt gemeinsamem Fall und Gegenproben.
 Die Bindung des Tresorlaufs und die Weitergabe der Unterbrechung aus slice-740 bleiben erhalten.
-Slice-787 verwendet `PseudonymEqualityForms.forms` und lässt den Schreibpfad des Tresorlaufs unverändert.
+Für den Regelvergleich bindet die Basiskomposition `PseudonymEqualityForms.ruleForms` ein. Die Suche
+verwendet `PseudonymEqualityForms.forms`. Der Schreibpfad des Tresorlaufs bleibt erhalten.
 Signaturstand und Matrix aus dem gemeinsamen Stand erzeugen, die JVM-Formen für beide JDKs vor der Übernahme
 gegen die Änderungen prüfen, auch nach Integration von slice-448 und slice-740.
 Sensorbeschreibungen zusammenführen, Stempel allein durch die Läufe erzeugen. Review und Verifikation prüfen die

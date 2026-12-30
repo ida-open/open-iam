@@ -74,7 +74,12 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-745](done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md) §7
   belegt 1661 Sekunden.
   [slice-788](done/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) §7
-  belegt 1717 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+  belegt 1717 Sekunden.
+  [slice-787](in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) §7
+  belegt 1876 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+- Die Wellen-Closure prüft für den Steering Loop die jeweils dritten Belege zur
+  [Länge der Sensorzelle](observations/BEO-ALL/sensorzelle-nach-merge-zu-lang/evidence/slice-787.md)
+  und zur [Objektzuordnung](observations/BEO-ALL/schluessel-ohne-dimension-des-datenmodells/evidence/slice-787.md).
 - Das Trigger-Audit prüft auch [ADR-0225](../adr/0225-leserecht-des-connectors-belegen.md) (erster
   Re-Evaluierungs-Trigger: ein Ziel, an dem keiner der drei Wege möglich ist). Anlass war SR Linux: Gelten dort Rollen,
   kann eine Rolle ihre eigenen Regeln ohne Hinweis verbergen. Open NET hat am 2026-12-24 an 26.3.3 und 26.7.2 im
