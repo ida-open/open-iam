@@ -53,9 +53,9 @@ Die Hülle allein erreicht keinen produktiven Einstieg. Erst beide Teile zusamme
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Rückkehr nach `CREATED`, kein neuer Versuch derselben Komposition, kein Übergang nach `CLOSED` —
-  [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) baut den Lebenszyklus.
+  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) baut den Lebenszyklus.
 - Kein Löschlauf eines Mandanten —
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
 - Kein DDL durch die Laufzeit. Der Betreiber führt es nach `SPEC-256` aus. K4 schützt die Bereitstellung.
 
 ## 2. Definition of Done
@@ -68,7 +68,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Bindung:** Beide Kompositionen binden ihre Module vor dem Eintragen und schützen jede schreibende Transaktion
       vor der Facharbeit. Nach dem Verlust schreibt die Instanz nichts; jede weitere Transaktion ist `UNAVAILABLE`,
       und Driving Ports melden `NOT_INITIALIZED`. Den Übergang nach `CLOSED` und den neuen Versuch derselben
-      Komposition baut [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
+      Komposition baut [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
 - [ ] **Austragen:** Der Werkzeuglauf erwirbt zuerst den Ausschluss und prüft darunter den Nachweis aus
       [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md). Die
       Anleitung nennt Verbindungsbudget, Stilllegung alter Schreiber vor dem ersten Einsatz, `IN_USE` und technische
@@ -180,7 +180,7 @@ Schreibt heute ein Weg über `rightsSnapshot`, stellt der Implementer ihn auf `u
 | K5 | zwei Instanzen, eine beendet; Werkzeug; danach die zweite beendet | `IN_USE`, dann bei Leere `DEREGISTERED` | E2E | eine Bindung genügt nicht zum Halten |
 | K6 | Werkzeug prüft, während eine Instanz startet, auch ohne Verzeichniszeile. Danach startet ein neues Replikat mit denselben Namen. | Der erste Start scheitert mit `PORT_UNAVAILABLE` ohne Schreiben. Nach Werkzeugende trägt das neue Replikat das Modul wieder ein und schreibt. Der Eintrag gilt auch im zweiten Mandanten. Die alte verlorene Bindung aus K3 bleibt unwirksam. | E2E | Ausschluss nur auf der Verzeichniszeile, erneutes Schreiben ohne Registrierung, alte Bindung durch neue ersetzt |
 | K7 | Modul mit Daten, alle Instanzen beendet | `IN_USE`, Eintrag und Merkmal unverändert | E2E | Leerheit nicht geprüft |
-| K8 | Austragen, danach Mandanten löschen bzw. Löschprotokoll anwenden ohne das Modul | gelingt ohne das Modul; mit Daten wäre das Austragen abgewiesen (K7) | E2E, Löschprotokoll; Löschlauf Ausnahme: [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) | Eintrag bleibt nach `DEREGISTERED` |
+| K8 | Austragen, danach Mandanten löschen bzw. Löschprotokoll anwenden ohne das Modul | gelingt ohne das Modul; mit Daten wäre das Austragen abgewiesen (K7) | E2E, Löschprotokoll; Löschlauf Ausnahme: [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) | Eintrag bleibt nach `DEREGISTERED` |
 | K9 | schreibende Operation in einer Transaktion aus `rightsSnapshot` | Programmfehler vor der Anweisung; Lesen samt Sperre des Mandantensatzes gelingt | Integration | Prüfung der Betriebsart entfernt |
 | K10 | Werkzeug ohne Deklaration, belegter Name, fehlender aktiver Nachweis, Lesefehler, bestätigter oder unbekannter Commit, Eintrag vorhanden oder schon entfernt | `IN_USE` ohne Änderung bei fehlender Deklaration, Belegung oder fehlendem Nachweis, bei Lesefehler erst nach Rollback. `DEREGISTERED` und `INFO` mit Namen erst nach bestätigtem Commit, bei unbekanntem Ausgang technischer Fehler ohne Erfolgsmeldung. | Unit | erst lesen, dann ausschließen, aktiven Nachweis umgehen, Erfolg vor Commit oder bei ungewissem Ausgang melden |
 | K11 | Sicherung mit Ressource und früherem Layout, Daten nur dort oder nur in der Historie, fehlende Herkunft bei Leere, belegte Leere | Adapter verweigert die Entfernung außer bei vollständig nachgewiesener Leere. Werkzeug liefert entsprechend `IN_USE` bzw. `DEREGISTERED`. | Integration an `tryExclude`, `provenEmpty` und Manifest unter derselben Sperre, E2E am Werkzeug | nur aktuelle Tabellen prüfen, fehlende Herkunft als Leere behandeln |
@@ -191,7 +191,7 @@ Schreibt heute ein Weg über `rightsSnapshot`, stellt der Implementer ihn auf `u
 |---|---|
 | `SPEC-428` Nr. 3 c): Portpflicht, Ausfall beim Binden | K1, K2 |
 | `SPEC-428` Nr. 8 a): Bindung vor dem Eintragen, Schutz jeder Transaktion | A1 bis A3, K2, K3 einschließlich Rücknahmen |
-| `SPEC-428` Nr. 8 a): Verlust vor bzw. in `READY`, `CLOSED`, neuer Versuch | K3 für das Schreiben; Ausnahme: übrige Teile [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
+| `SPEC-428` Nr. 8 a): Verlust vor bzw. in `READY`, `CLOSED`, neuer Versuch | K3 für das Schreiben; Ausnahme: übrige Teile [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
 | `SPEC-428` Nr. 8 b) bis f): Ausschluss, Sperrpunkt, aktive und installierte Nachweise, Meldung nach Commit | K5 bis K8, K10 und K11. Die Strukturprüfungen in B verwerfen den fehlenden Ausschluss. |
 | `SPEC-256` Nr. 1: Ausschluss während einer Schemaänderung | K4; Nachweis Ausnahme: [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) |
 | `SPEC-441` Nr. 2 i) und 9, `SPEC-514` | Port und Sitzung aus [slice-772](../done/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md), Aufruf in A1 bis A3 und K1 bis K11, Budget in Anleitung und Messung |
@@ -278,13 +278,13 @@ vor der Änderung und setzt erst nach geklärter Übergabe und erneutem Abgleich
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
 [slice-316](../done/slice-316-explizite-archivabschaltung-anbinden.md)
 ändern `Basiskomposition.kt` und gehen voraus.
-[slice-606](slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md) zieht
+[slice-606](../open/slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md) zieht
 `BlfModelComposition.kt` um,
-[slice-607](slice-607-gemeinsame-bausteine-der-referenzanwendung-als-eigenes-projekt.md)
+[slice-607](../open/slice-607-gemeinsame-bausteine-der-referenzanwendung-als-eigenes-projekt.md)
 `ReferenceModuleRegistry.kt`; wer später startet, arbeitet am neuen Ort.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) beginnt.
+[slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

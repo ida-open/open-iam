@@ -23,5 +23,5 @@ Bindung muss der Betreiber eine separate Sitzung einplanen.
 
 **Übergabe.** Der Bedarf des Adapterautors ist für diesen Port erfüllt. Den Start der Anwendung und die Austragung
 durch den Betreiber verbindet
-[slice-572](../plan/planning/open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
+[slice-572](../plan/planning/next/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
 mit dem Port. Die persönliche Betreiberabnahme steht aus.

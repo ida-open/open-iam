@@ -237,7 +237,7 @@ Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-774.
 
 **Berührungen:** [slice-073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
 [slice-316](../done/slice-316-explizite-archivabschaltung-anbinden.md),
-[slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) und
+[slice-572](../next/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) und
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) ändern
 `Basiskomposition.kt`. Wer später auf `main` geht, erzeugt die Sollform neu. Läuft einer davon zugleich, stimmt der
 Koordinator die Reihenfolge vor dem Start ab.
