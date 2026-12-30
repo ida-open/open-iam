@@ -205,7 +205,7 @@ Slice in `in-progress/` nennt in §3 `ProcessKernel.kt`, `ProcessWorker.kt`, `Pr
 [Planreview](../../../reviews/2026-12-25-slice-784-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben. Er wartet weder auf
 [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) noch auf
-[slice-776](../next/slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
+[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) beginnt.
@@ -335,7 +335,7 @@ Versuch.
     eines wartenden Schritts beim Abschalten.
   - `ProcessKernel` steht knapp unter der Grenze der Klassengröße (F-5). Den Hinweis tragen slice-567,
     [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
-    [slice-776](../next/slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
+    [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md).
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slices und Belege im Register liegen vor. Die
   Prüfung der Wellen-Closure steht aus.
 - **Risiken aus §6:** eines entfallen, zwei weiter offen mit Träger; Ausgänge dort.

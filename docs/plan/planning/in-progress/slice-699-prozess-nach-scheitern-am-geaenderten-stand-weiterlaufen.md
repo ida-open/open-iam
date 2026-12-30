@@ -293,7 +293,7 @@ Beim erneuten Abgleich sind ausschließlich folgende Nennungen späterer Arbeit 
 `ProcessKernel.kt` für die Übernahme,
 [slice-791](../in-progress/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) §3 B
 `ProcessStandwahl.kt` für die Prüfung der Lesungen und
-[slice-776](../next/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) §3 B
+[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) §3 B
 `ProcessKernel.kt` für die Sperre von `advance` und `runDue`. Diese Pfade bleiben für die Genannten
 bis zur Integration von 699 in `done/` und bis zur jeweiligen Übergabe ohne Anspruch und ohne Änderung.
 776 übernimmt den Prozesskern erst nach 567. Bei einem Anspruch oder einer Änderung greift die Sperre.
