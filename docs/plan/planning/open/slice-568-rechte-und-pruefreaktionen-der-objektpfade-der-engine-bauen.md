@@ -19,7 +19,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md) ·
 [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md).
 
-**Berührte Spec-Stellen:** `SPEC-388` Nr. 1 a) · `SPEC-386` Nr. 4 f), Nr. 5 und Nr. 9 a) (2) · `SPEC-361` Nr. 2 ·
+**Berührte Spec-Stellen:** `SPEC-388` Nr. 1 a) · `SPEC-386` Nr. 4 f), Nr. 5 und Nr. 9 a) (2) und (3) ·
+`SPEC-382` Nr. 7 · `SPEC-004` d) und h) · `SPEC-361` Nr. 2 ·
 `SPEC-440` Nr. 5 l) und Nr. 6 b) · `SPEC-366` Nr. 1 a) · `SPEC-356` Nr. 7.
 
 **Verantwortlich:** —
@@ -51,13 +52,18 @@ und Erwartung für den Bau stehen dort unter derselben Nummer; dieser Plan wiede
 mehrere Handelnde an, wie es sein Vertrag sagt. Für die übrigen Stellen steht der Code; ein Fall belegt
 sie, wo noch keiner es tut.
 
-**Ist, gelesen am 2026-12-25** — die Nummern sind die der Tabelle in
+**Ist bei der Planung** — die Nummern sind die der Tabelle in
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md):
 
-- Nr. 6, **offen:** `ObjectMutationRights.check` weist den Befehl mit dem Code der Prüfung ab, gleich welchem.
-  `RecalculationRightCheck` wirft ihn weiter, und `RecalculationRunner` zählt ihn als Versuch; `AssignmentGate` in
-  `open-iam-access` reicht ihn bei `END_ASSIGNMENT` ebenso weiter; nur `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED`
-  zählen dort nicht.
+- Nr. 6, **gebaut, Nachweis offen.** Seit
+  [slice-789](../done/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md)
+  behandeln `ObjectMutationRights`, `RecalculationRightCheck` und `AssignmentGate` einen unbekannten
+  Code über `RightsCheck.Reject.reason()` wie `POLICY_UNAVAILABLE`. Der
+  [Nachweis von 789](../../../reviews/2026-12-30-slice-789-uebergabe.md) trägt die Abbildung des Codes.
+  `RecalculationRightCheckTest` prüft `ACCESS_DENIED` ohne Vermerk direkt an der Prüfung.
+  `RecalculationBlockJobsTest` und `RecalculationRunnerClaimTest` prüfen den Ausfall mit dem bekannten
+  Code am Läufer. RC-2 verbindet die unbekannte Antwort mit dem gespeicherten Auftrag, auch beim
+  erneuten Prüfen eines Vermerks. RC-1 gleicht in B alle Befehlswege mit den Nachweisen von 789 ab.
 - Nr. 8, gebaut: `RecalculationRightCheck.checkBlocked` lässt die `causes` eines Vermerks allein bei der Prüfung weg,
   die ihn beendet; `checkFree` nimmt die aller Vermerke. Seit
   [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) gehen auch
@@ -107,7 +113,8 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Unbekannte Antwort (Nr. 6): Ein `Reject` mit einem anderen Code wirkt am Befehl und in der Neuberechnung wie
-      `POLICY_UNAVAILABLE` (RC-1, RC-2).
+      `POLICY_UNAVAILABLE` (RC-1, RC-2). A belegt RC-2 am Läufer. B belegt RC-1 und wiederholt RC-2
+      am integrierten Stand. Jede Zelle hat ihren Unit-Fall und ihre rote Mutation.
 - [ ] Vertrag von `ObjectWriter` (Nr. 11): Mehrere Handelnde sind zulässig, der erste Handelnde steht im
       Audit, und eine verletzte Vorbedingung ist `IllegalArgumentException` vor jedem Datenzugriff (SV-1, SV-3, SV-4).
 - [ ] Belege (Nr. 8, 9, 18): Jede übrige Zelle aus §3 hat ihren Fall mit seiner Spezifikationsstelle im KDoc und einer
@@ -140,25 +147,83 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
+### A. Unbekannte Abweisung am Auftrag der Neuberechnung
+
+| Datei | Art | Aufgabe |
+|---|---|---|
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/RecalculationUnknownRejectionTest.kt` | neu | RC-2 am echten Läufer, mit dem gebundenen Speicher des Testkits |
+| `BlockBaselineWorld.kt` und `EngineWorld.kt` im Testkit | lesen | Vorbereitung, Prüfung und gespeicherter Stand |
+| `RightsChangeGuard.kt` in `blf-api`, `RecalculationRightCheck.kt` und `RecalculationRunner.kt` in `blf-engine` | lesen | Abbildung des Antwortcodes und Rücknahme der Versuchszählung |
+| `harness/README.md` §Sensors und `harness/sensors/test.md` | ergänzen | Nur die eigenen Fälle von `make test` im Fall-Commit |
+
+`BlockBaselineWorld.calculate` setzt den Auftrag fällig und ruft `claim` und `process` auf.
+Den Versuchszähler liest der Fall anschließend über `world.memoryUnitOfWork` und `world.jobs.find`
+in einer neuen Transaktion. Er ruft den Stand der Urheber nur über `position()` ab.
+Für den letzten zulässigen Versuch legt der Fall den Auftrag vor `calculate` im Testkit an.
+Der Fall liest nach jedem Durchlauf vor einem weiteren Aufruf. Das erneute Fälligsetzen durch den
+Aufbau belegt keine automatische Wiederaufnahme durch den Worker.
+
+**Zustandsraum RC-2.** Jeweils dieselbe Berechnung mit geändertem Ergebnis und einem prüfpflichtigen
+Attribut. Die Antwort ist ein `RightsCheck.Reject` mit `ACCESS_DENIED` bzw. als Vergleich
+`POLICY_UNAVAILABLE`. Der Auftrag startet mit `attempts = 0` bzw. mit `MAX_RECALC_ATTEMPTS - 1`.
+Bei einem Vermerk weicht das Ergebnis von `baseline` ab. Der Guard muss in jedem Durchlauf
+tatsächlich antworten. Jeder Ausgang wird je Kombination mit und ohne gemeldeten Modellstand geprüft.
+
+Für RC-2b setzt `seedBlock` die Eingabe `src` mit `rewritten` einmal auf falsch und einmal auf wahr.
+Der Fall übergibt in `jobs` zwei `RecalculationBlockJob` mit verschiedenen Kennungen und
+unterschiedlichen Urhebermengen. Der Vermerk trägt deren Vereinigung. Der zu prüfende Auftrag
+hat eine dritte Kennung. Vor der ersten Berechnung und nach jeder Abweisung liest der Fall
+`block()` neu und vergleicht den gespeicherten Stand mit dem vorgegebenen Vermerk.
+Die Beiträge mit `revision` und `rejected` stehen außerhalb dieses Nachweises. Ihre Speicherung
+übernimmt [slice-625](slice-625-beitraege-eines-vermerks-speichern.md), das Eintragen und Ablösen
+übernehmen 627 und 628.
+
+| Zelle | Unit-Fall | Erwartung | Rote Mutation |
+|---|---|---|---|
+| RC-2a | Kein Vermerk, vorher bestimmter Wert | Wert bleibt bestimmt und unverändert. Kein Vermerk entsteht. | Fremden Code wie einen Vorteil behandeln oder den Wert unbestimmt schreiben. |
+| RC-2b | Bestehender Vermerk mit beiden Aufträgen und beiden Ständen von `rewritten`, vorher unbestimmter Wert | Wert und alle Felder des `PortableRecalculationBlock` bleiben gleich. Insbesondere bleiben `inputs`, beide Zuordnungen von `jobId` zu `causes` in `jobs`, die gemeinsame Urhebermenge und die Version erhalten. | Nach der Abweisung einen vorhandenen Auftrag aus `jobs` entfernen, seine Urheber vertauschen oder `rewritten` umkehren, je bei sonst unverändertem Vermerk. Bei fremdem Code die Freigabe erteilen oder den Vermerk fortschreiben. |
+| RC-2c | Beide Lagen aus RC-2a und RC-2b, jeweils auch ein zweiter Durchlauf mit derselben Auftragskennung | Je Durchlauf eine Prüfung, `RETRY` und dauerhaft `PENDING`, `attempts` wie vor der Übernahme, Lease freigegeben und nächste Ausführung in der Zukunft. Keine weitere Objektversion, keine Änderung an Urhebermenge und Berechnungsstand, kein neues Audit- oder Outbox-Ereignis. | In der Rechteprüfung den fremden Code weitergeben, die Erhöhung beim Fehler behalten oder auf null setzen, am letzten Versuch in Quarantäne schicken oder die Wiederholung sofort fällig machen. |
+| RC-2d | Nach der Abweisung denselben Auftrag mit `Allow` erneut fällig setzen, einmal frei und einmal mit vollständig neu geschriebener Eingabe | `COMPLETED`, der neue Wert steht, ein bestehender Vermerk endet. | Prüfung umgehen, den Vermerk trotz Freigabe behalten oder den alten Wert beibehalten. |
+
+Für jede Mutation muss ein Fall der neuen Klasse selbst rot werden. Die Proben laufen getrennt
+in Wegwerfkopien des committeten Stands. Die Erzeugnisse bleiben dort. Der reguläre Nachweis in A
+ist der Bericht von `blf-testing` aus `make test`. Stellt der Fall einen Produktfehler fest, ruht
+der Bau bis zur Klärung und erneuten Planung. A erwirbt damit keinen Schreibzugriff auf Hauptcode.
+
+### B. Befehlswege, Schreibvertrag und gemeinsame Nachweise nach Übergabe
+
+Alle hier genannten Pfade bleiben bis zur Übergabe nach §4 ohne Anspruch. Vorhandene Belege für
+RC-1 zählen, wenn der Satz am jeweiligen Eingang samt Gegenprobe vollständig gedeckt ist.
+
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (Stellen im Kopf) | read | Constraint; der Slice ändert sie nicht |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectMutationRights.kt`, `RecalculationRightCheck.kt` | update | Anderer Code als die drei der Spezifikation wird `POLICY_UNAVAILABLE` (Nr. 6) |
+| `ObjectMutationRights.kt` in `blf-engine` | lesen | RC-1 mit der Abbildung aus 789 abgleichen |
+| `ProcessValidationStepTest.kt`, `ProcessPseudonymStepTest.kt` in `blf-testing` | lesen | RC-1 mit den bestehenden Prüfungen der Prozesswirkung bei Ausfall abgleichen |
+| `ProcessStepDeferralTest.kt` in `blf-testing` | bei Lücke ergänzen | RC-1 am Prozessschritt mit Ereignis aus dem abgewiesenen Befehl |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineObjectWriter.kt`, Aufrufer in `ObjectComponent.kt` und `ObjectProcessObjectCommands.kt`, soweit ihr Handle sich ändert | update | Mehrere Handelnde, Vorbedingungen, `actor` (Nr. 11) |
 | `blf/core/blf-engine/src/test/` (`ObjectMutationCommandRightsTest`, `ObjectMutationRightsOrderTest`, `ObjectProcessObjectCommandsTest`, `ObjectProcessRelationCommandsTest`, `RecalculationRightCheckTest`, `RecalculationTest`, `EngineObjectWriterTest`) | update | Fälle zur Matrix |
 | `ObjectComponent.kt` (Anlegen und Löschen einer Relation), `ObjectProcessRelationCommands.kt` · `write`, beide in `blf-engine` | update | die Ereignisse anhängen, bevor `applied` die Paare sperrt (`SPEC-440` Nr. 5 l); RE-1) |
-| `iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/AssignmentGate.kt`, `AssignmentGateTest` | update | derselbe Umgang mit einem anderen Code bei `END_ASSIGNMENT` (Nr. 6) |
+| `AssignmentGate.kt` in `open-iam-access` und zugehöriger `AssignmentGateTest.kt` | Hauptcode lesen, Test bei Lücke ergänzen | RC-1 bei `END_ASSIGNMENT` mit V5 aus 789 abgleichen |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ObjectWriter.kt` | update | KDoc nennt die Grenze: eine Änderung je Aufruf |
 | `iam/application/open-iam-identity/src/test/` (`MutationGuardTest`) | update | Tag und fehlender Teil zu MG-1 |
-| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
+| `harness/README.md` §Sensors, `harness/sensors/test.md`, `docs/developer/spec-abdeckung.md` | ergänzen | Fälle im jeweiligen Commit, gemeinsame Sensorfassung und neu erzeugte Matrix |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+**RC-1 am Prozess.** Am Objektbefehl prüft der Fall die Abbildung der fremden Antwort auf
+`CommandRejected(ErrorCode.POLICY_UNAVAILABLE.name, event)` samt Auswertungen im Ereignis.
+`ProcessStepDeferralTest` übernimmt diese Abweisung je bei `PREPARE` und `APPLY`.
+Bei jeder Wiederholung bleibt `stepAttempts` gleich, `stepDeferrals` steigt um eins und
+das Audit erhält genau einmal das Ereignis mit den gemeldeten Auswertungen.
+Ein gezählter Versuch, eine fehlende Verschiebung oder der Verlust einer Auswertung
+muss den jeweiligen Fall brechen.
 
 **Matrix:**
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| RC-1 | Nr. 6: Die Prüfung antwortet am Befehl mit `ACCESS_DENIED`; je am Objektport, bei einem Relationsbefehl, am Objektbefehl eines Prozesses und bei `END_ASSIGNMENT` | `POLICY_UNAVAILABLE`, auditiert ohne Angabe eines ausgewerteten Modells, nichts geschrieben; beim Prozess Wiederholung ohne Versuch | Unit | je Stelle: fremder Code weitergereicht; Modell als ausgewertet genannt |
-| RC-2 | Nr. 6: dieselbe Antwort in der Neuberechnung, mit und ohne Vermerk | nichts geschrieben, kein Vermerk angelegt oder entfernt; der Auftrag wird wiederholt, `attempts` bleibt | Unit | Code zählt als Versuch; Attribut wird unbestimmt |
+| RC-1 | Nr. 6. `RightsCheck.Reject(ACCESS_DENIED)` mit leerer Liste und mit gemeldeten Auswertungen am Objektport, bei einem Relationsbefehl, am Objektbefehl eines Prozesses und bei `END_ASSIGNMENT` | `POLICY_UNAVAILABLE`, Audit übernimmt die gemeldeten Auswertungen, ergänzt kein ungenanntes Modell. Keine Fachänderung. Beim Prozess Wiederholung ohne Versuch. | Unit | Je Stelle den fremden Code weiterreichen, eine Auswertung verlieren oder ein Modell erfinden. |
+| RC-2 | Nr. 6. Dieselbe Antwort in der Neuberechnung mit und ohne Vermerk | Wie bei Ausfall der Policy ohne fachliche Wirkung wiederholen. | Unit | RC-2a bis RC-2d in A |
 | VU-1 | Nr. 8: zwei Vermerke mit verschiedenen Urhebern; je eine Prüfung, die den einen beendet, und eine, die keinen beendet | die Urheber des anderen Vermerks werden mitgeprüft | Unit | allein die Urheber des geprüften Vermerks zählen |
 | BE-1 | Nr. 9: rechterelevante Eingabe eines berechneten Attributs ohne gelaufene Prüfung, je im Befehl eines Principals und eines Prozesses | `POLICY_UNAVAILABLE`, auditiert, nichts geschrieben | Unit | Schreiben ohne Prüfung |
 | BE-2 | Nr. 9: dieselbe Eingabe durch das Zurückschreiben einer Berechnung; bei nicht auswertbarer Policy | geschrieben bzw. nach `SPEC-386` Nr. 9 a) (3) wiederholt; keine Abweisung aus Nr. 5 | Unit | Zurückschreiben abgewiesen |
@@ -172,12 +237,16 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-388` Nr. 1 a): unbekannte Antwort | RC-1, RC-2 |
+| `SPEC-388` Nr. 1 a) unbekannte Antwort und gemeldete Auswertungen | RC-1 und RC-2a bis RC-2c |
+| `SPEC-386` Nr. 9 a) (2) und (3) Wirkung am Wert und am Vermerk | RC-2a, RC-2b, RC-2d |
+| `SPEC-382` Nr. 7 und `SPEC-004` d) und h) Wiederholung ohne Versuch und ohne Wirkung | RC-2c. Zähler und Log der Verschiebung gehören zu W7 von [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md). |
 | `SPEC-386` Nr. 9 a) (2): Urheber eines anderen Vermerks | VU-1; Beiträge und Urheber des endenden: Ausnahme, [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md) und [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md) |
 | `SPEC-386` Nr. 4 f) und Nr. 5: Eingabe ohne Prüfung | BE-1, BE-2; Lauf einer führenden Quelle und `SPEC-361` Nr. 2: Ausnahme, [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) |
 | `SPEC-440` Nr. 6 b): Vorbedingungen, Mengen, `actor` | SV-1, SV-3, SV-4; mehrere Änderungen: Ausnahme, [slice-770](slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md); Rollenänderung, Angebot, Anfrage und Kampagne: Ausnahme, die Slices in `wave-005-iam`; fälliger Austritt: [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md); Einschränkungsprotokoll: [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md); erlaubtes `NONE`: [slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) |
 | `SPEC-366` Nr. 1 a), `SPEC-356` Nr. 7: Vergleichsinformation | MG-1 |
 | `SPEC-440` Nr. 5 l): Ereignisse vor dem Teilnehmer | RE-1 an den Relationswegen |
+| [ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md), Fitness Function | Modulgrenze durch `make architecture-check`. Ausnahme für Identitäts-E2E, Security-Fälle und Portverträge zu Organisation und Dienstidentitäten. SV-3 prüft den Writer, keine Fachentscheidungen dieser Module. |
+| [ADR-0051](../../adr/0051-fuehrende-quellen-und-bestandsaufnahme.md), Fitness Function | Ausnahme für Quellen- und Bestands-E2E, Emulation, Security-Fälle, Portverträge und Leistungsmessung. MG-1 prüft die Vergleichsinformation am Objektpfad. Quellenlauf und Bestandsaufnahme liegen außerhalb von §1. |
 | DoD Unbekannte Antwort / Vertrag von `ObjectWriter` / Belege | RC-1, RC-2 / SV-1, SV-3, SV-4 / VU-1, BE-1, BE-2, MG-1, RE-1 |
 
 ## 4. Trigger
@@ -188,11 +257,46 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) und
 [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md)
-  liegen in `done/`; alle drei ändern die
-Schreibwege von `blf-engine`. Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in
-`in-progress/`). Das [Planreview](../../../reviews/2026-12-25-slice-568-569-plan-review.md) ist bestanden und
-eingearbeitet. Der Nutzer hat den Bau nach
-Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-434 und slice-561.
+liegen in `done/`. Das [Planreview](../../../reviews/2026-12-25-slice-568-569-plan-review.md)
+ist bestanden und eingearbeitet. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25
+freigegeben, nach slice-434 und slice-561.
+
+**Start von A.** Auch
+[slice-789](../done/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md)
+ist auf `main` in `done/`. Vor dem Anspruch müssen das unabhängige Planreview zum Parallelstart
+ohne offenen blockierenden Befund und die Klarstellungen in §4 von 699 und 799 vorliegen.
+Der Planner prüft erneut §3 und §4 aller laufenden Pläne auf `main` und in den Arbeitsbäumen,
+`git diff --name-only main...<zweig>` und `git status --short --untracked-files=all` einschließlich
+der Prüfbäume. Er hält hier Stand und Ergebnis fest. Die eigene Testdatei ist frei und die für A
+benutzten Verträge sind unverändert. Nach dem Anspruch auf `main` übernimmt ein eigener Implementer
+den Slice im eigenen Zweig und Arbeitsbaum. Er wiederholt den Abgleich vor dem ersten Code.
+
+**Vorprüfung bei `dd7a404b7`.** In den Plänen, Zweigdiffs und Arbeitsbäumen von 562, 567, 572, 699,
+776, 791, 799 und 816 einschließlich des Prüfbaums von 816 ist der neue Kotlin-Pfad frei.
+562 ergänzt beim Lesen der Position in `BlockBaselineWorld` die Versionsangabe `null`.
+Der Aufruf von `position()` bleibt gleich. A greift weder unmittelbar auf den Urheberspeicher
+zu noch ändert es den Aufbau. Die späteren Änderungen am Läufer bleiben bei 567, 791 und 776.
+
+**Sperre bis B.** Außer dem eigenen Plan darf A nur die neue Testklasse und im Fall-Commit die
+eigenen Angaben in den beiden Sensoren ändern. Kein Anspruch auf Hauptcode, Portverträge, gemeinsame
+Tests und Fixtures, Signaturen, Deskriptoren, Sensorzusammenführung, Matrix oder Stempel.
+Insbesondere bleiben die in B genannten Dateien der Prozessbefehle und Objektkomponente bei
+699 und 799, die Prüfung der Zuweisung und ihre Fälle bei 562. Kein Teil geht vorab auf `main`.
+
+**Übergabe für B.** 562, 699, 572, 799, 567, 791 und 776 liegen auf `main` in `done/`. Kein anderer
+Slice in `in-progress/` ändert den Hauptquelltext von `blf-engine`. Kein anderer Lauf beansprucht
+oder ändert einen der betroffenen Pfade. Die Koordination übergibt den integrierten Stand der
+Urheberlesungen, der Prozessbefehle, der Objektkomponente mit Mandantenprüfung und Activity-Sperre,
+des Writers mit den geprüften Lesungen und des Läufers nach allen Übergaben. Die Übergabe umfasst
+die Fälle der Zuweisung, Testaufbauten und gemeinsamen Nachweise. Der Implementer nennt hier
+Hauptzweig-Commit und übergebene Pfade, übernimmt den Stand in den eigenen Zweig und wiederholt
+den Abgleich für alle betroffenen Pfade. RC-2 samt Mutationen läuft auf dem übernommenen Stand
+erneut. Die Sensorangaben, Matrix und Stempel werden auf diesem Stand zusammengeführt.
+
+Bei fehlender Übergabe, geändertem Vertrag oder weiterer Überschneidung ruht die betroffene Arbeit.
+Der Implementer meldet sie vor der Änderung und wartet auf Klärung und erneuten Abgleich.
+[slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md)
+wartet auf den vollständigen Abschluss von 568.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -215,8 +319,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Fälle anderer Module, die an der Abweisung den rohen Code der Prüfung erwarten, ändern sich mit. — **Ausgang:** bei
-  Closure.
+- Ein Fall verwechselt die Antwort des Guards mit einem Fehler der Vorbereitung. RC-2 prüft die
+  tatsächlich erfolgte Prüfung und den gespeicherten Stand vor dem erneuten Fälligsetzen.
+  — **Ausgang:** bei Closure.
+- Ein anderer Aufrufer erwartet einen rohen Fehlercode. RC-1 gleicht jede Aufrufstelle mit
+  `RightsCheck.Reject.reason()` ab. — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

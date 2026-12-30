@@ -296,7 +296,11 @@ Beim erneuten Abgleich sind ausschließlich folgende Nennungen späterer Arbeit 
 [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) §3 B
 `ProcessKernel.kt` für die Sperre von `advance` und `runDue`. Diese Pfade bleiben für die Genannten
 bis zur Integration von 699 in `done/` und bis zur jeweiligen Übergabe ohne Anspruch und ohne Änderung.
-776 übernimmt den Prozesskern erst nach 567. Bei einem Anspruch oder einer Änderung greift die Sperre.
+776 übernimmt den Prozesskern erst nach 567.
+[slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) §3 B
+benennt `ObjectProcessRelationCommands.kt` für die Ereignisfolge beim Relationsbefehl. Die Datei
+und ihre Fälle bleiben für 568 bis nach 699 und der Übergabe nach §4 von 568 ohne Anspruch und
+ohne Änderung. Bei einem Anspruch oder einer Änderung greift die Sperre.
 
 **Startabgleich am 2026-12-30 auf `main` bei `cee6dedbd`.** Alle sechs Vorgänger und slice-648 liegen in
 `done/`. Der vierte Gegenfall nennt die entfernte Befehlsangabe und die Zahl 0 als Divisor am Regelschritt.
