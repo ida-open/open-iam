@@ -40,18 +40,18 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `ACCESS_DENIED` ab, bevor eine Activity laufen kann.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-297-plan-review.md)): Teil A aus
-[slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md). Er liegt davor, damit keine Activity läuft, bevor
+[slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md). Er liegt davor, damit keine Activity läuft, bevor
 die Ports sie abweisen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Aufruf einer Activity und keine `ProcessCommands` —
-  [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md).
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
 - `SEC-57` mit laufender Activity in `make e2e-embedded` —
-  [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md), weil hier noch keine Activity läuft.
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md), weil hier noch keine Activity läuft.
 - `ARCH-NEG-19` mit Regel, Beispiel und Prüfung im Testkit —
-  [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md), nach
-  [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md): Erst dort gibt es `ProcessActivity` und ein
+  [slice-781](../open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md), nach
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md): Erst dort gibt es `ProcessActivity` und ein
   Modul mit einer Activity. Bis dahin hält das Review die Regel (`SPEC-082`); die Sperre zur Laufzeit wirkt unabhängig
   davon.
 
@@ -201,8 +201,8 @@ Die Prüfung steht in jeder ändernden Operation unmittelbar nach der auf `NOT_I
 | `SPEC-401` Nr. 3 d): jede ändernde Operation jedes Driving Ports | G1, G6; lesende G3 |
 | `SPEC-401` Nr. 3 d): Thread der Activity und gestartete | G2 |
 | `SPEC-401` Nr. 3 d): Ende mit `execute`, auch nach einer Ausnahme | G4 |
-| `SPEC-401` Nr. 3 d): auch nach Ablauf der Frist des Schritts gilt der Kontext bis zum Ende von `execute` | G4: Der Kontext kennt keine Frist; mit laufender Activity Ausnahme, [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) |
-| `SPEC-401` Nr. 3 d): kein Import, `ARCH-NEG-19` | Ausnahme: [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) |
+| `SPEC-401` Nr. 3 d): auch nach Ablauf der Frist des Schritts gilt der Kontext bis zum Ende von `execute` | G4: Der Kontext kennt keine Frist; mit laufender Activity Ausnahme, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) |
+| `SPEC-401` Nr. 3 d): kein Import, `ARCH-NEG-19` | Ausnahme: [slice-781](../open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md) |
 | `SPEC-401` Nr. 3 d): bestehende Thread-Pools, Threads ohne Übernahme des Kontexts, andere Prozesse, REST | Ausnahme: hingenommene Grenze; Anwenderdokumentation |
 | `SPEC-401` Nr. 3 d): Coroutine | G2: Sie läuft auf dem Thread der Activity oder einem daraus gestarteten; auf einem bestehenden Pool gilt die Grenze darüber |
 | `SPEC-401` Nr. 3 d) Vorrang, kein Audit und Log ohne Inhalt, `SPEC-128` | A1, A2, G1 |
@@ -210,9 +210,9 @@ Die Prüfung steht in jeder ändernden Operation unmittelbar nach der auf `NOT_I
 | `SPEC-486` Nr. 1 b) und Nr. 3, `SPEC-531` Nr. 3. `ACCESS_DENIED` an `runDue` verlässt den Aufruf unverändert | G1a, G1b |
 | `SPEC-357` Nr. 2, Warnung auch bei Abweisung, `SPEC-128` | G1c |
 | `SPEC-484` und `SPEC-300` Nr. 2 e), Änderung an Freigabe, Lauf und Ausstellerzähler | G1d |
-| `SEC-57` | G1, G2 am Port; Import: Ausnahme, [slice-781](slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md); mit laufender Activity: Ausnahme, [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) S1; Outbox-Eintrag ohne `CauseSet`: Bestand |
-| [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Kontext endet nicht mit der Activity, oder er gilt nicht für gestartete Threads“ (`make test`) | G4, G2; `make e2e-embedded`: [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) S1 |
-| [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), übrige Fitness Function | Ausführung und Worker bei [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) §3. Transaktion A3, Konflikt R5, gemeinsame Befehle B1/B2, Abbruch A1, Urheber U1, Fäden und Plätze W4, Warten D5, Sperre A4 und Gruppe W2 mit den dortigen Unit- und E2E-Fällen. |
+| `SEC-57` | G1, G2 am Port; Import: Ausnahme, [slice-781](../open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md); mit laufender Activity: Ausnahme, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) S1; Outbox-Eintrag ohne `CauseSet`: Bestand |
+| [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), Fitness Function: „Kontext endet nicht mit der Activity, oder er gilt nicht für gestartete Threads“ (`make test`) | G4, G2; `make e2e-embedded`: [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) S1 |
+| [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md), übrige Fitness Function | Ausführung und Worker bei [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) §3. Transaktion A3, Konflikt R5, gemeinsame Befehle B1/B2, Abbruch A1, Urheber U1, Fäden und Plätze W4, Warten D5, Sperre A4 und Gruppe W2 mit den dortigen Unit- und E2E-Fällen. |
 | [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md), Fitness Function | `SEC-57` wie oben. Architekturprüfung und Beispiel zu `ARCH-NEG-19` bei 781. Ausgenommen bleiben Autorisierungs-E2E, Typ und Adapterverträge zu `CauseSet`, `REG-E2E-015`, `E2E-027` und weitere Security-Fälle. Der Slice ändert weder Urheber, Ereignisse und Aufbewahrung noch die Ausführung der Prozessbefehle. |
 | DoD Kontext / Sperre | G2 bis G4 / G1, G6. A1 bis A4 am Katalog, G3 lesend und vollständiger Portabgleich in B. |
 
@@ -292,12 +292,12 @@ Arbeit ruht bis zur Klärung und zum erneuten Abgleich.
 zieht einen Teil mit eigener Aufgabe heraus, etwa das Ende einer abgelaufenen Übernahme.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) beginnt.
+[slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): Die Umsetzungen von `IamBackgroundWorkPort` und die Provisionierung gehen als
-  eigener Slice; [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) wartet dann auf beide.
+  eigener Slice; [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) wartet dann auf beide.
 - `in-progress` → `open` (blockiert): Eine ändernde Operation lässt sich ohne Änderung ihres Vertrags nicht prüfen; der
   Architect entscheidet.
 

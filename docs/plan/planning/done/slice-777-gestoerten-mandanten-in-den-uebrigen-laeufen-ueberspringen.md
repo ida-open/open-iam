@@ -225,7 +225,7 @@ Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach dieser Nachscha
 [slice-774](../open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md)
 ändern `RecalculationRunner.kt`. slice-642
 reicht dort ebenfalls den Beobachtungs-Adapter an; wer zweiter ist, nutzt ihn. slice-642 wartet nicht auf diesen Slice.
-[slice-776](../open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md)
+[slice-776](../next/slice-776-driving-ports-im-kontext-einer-activity-sperren.md)
 prüft am Anfang jeder Operation `runDue` den
 Kontext einer Activity. Beide laufen nacheinander, gleich in welcher Folge; die Prüfung steht vor `TenantRun`.
 [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und
