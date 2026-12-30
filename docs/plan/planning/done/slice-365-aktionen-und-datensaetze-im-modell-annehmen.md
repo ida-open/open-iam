@@ -146,7 +146,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/user/autorisierung-einrichten.md` | update | Ressource `{ recordKind }`, Felder der Datensätze, `records` und Doppel im Prüffall (Verifikation V-2) |
 | `docs/plan/planning/done/slice-308-sammlungs-regelausdruecke-anbinden.md` | update | Träger der Form von `name` und der zwei G1-Zellen (G5, N-1) |
 | `docs/plan/planning/open/slice-461-organisationsport-mit-zaehlern-anbinden.md` | update | Träger von `SPEC-341` Nr. 10 b) und `IDN-E2E-053` (S-2, N-2, V-3) |
-| `docs/plan/planning/next/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md` | update | Träger von `CNF-08` (S-1) |
+| `docs/plan/planning/in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md` | update | Träger von `CNF-08` (S-1) |
 | `docs/reviews/2026-12-19-slice-365-review.md` | create | Review mit Nachschau |
 | `docs/reviews/2026-12-19-slice-365-verifikation.md` | create | Verifikation |
 
@@ -393,7 +393,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 | Review F-2 (LOW, Mutationsbeleg vor dem Umbau) | behoben: zweiter Mutationslauf auf `ef0eaa404` (§3, 42 Mutationen rot) |
 | Review F-3, F-4 (INFO, KDoc überholt, Gegenfall mit zwei Größen) | behoben in `ef0eaa404` |
 | Review F-5 (INFO, `links` ohne Beobachter) | entfallen: `links` entscheiden nichts („Benannt statt gebaut“), Träger der Schritte `wave-005-iam` |
-| Review S-1 (MEDIUM, Zusage ohne Pflichtfall in `SPEC-994` Nr. 4) | behoben: `CNF-08` in `SPEC-994` Nr. 11 (`a41fe5dfa`); gebaut von [slice-562](../next/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) (Kopf und DoD dort) |
+| Review S-1 (MEDIUM, Zusage ohne Pflichtfall in `SPEC-994` Nr. 4) | behoben: `CNF-08` in `SPEC-994` Nr. 11 (`a41fe5dfa`); gebaut von [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) (Kopf und DoD dort) |
 | Review S-2 (MEDIUM, `units` je Einheit oder mandantenweit) | behoben: `SPEC-341` Nr. 10 b) (`a41fe5dfa`); gebaut von [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) (DoD dort) |
 | Review S-3, Nachschau N-3 (LOW, Umbruch) | behoben in `a41fe5dfa` bzw. `4ff8019af` |
 | Nachschau N-1 (MEDIUM, `$id` gegen `SPEC-460` Nr. 3 d)) | behoben in `4ff8019af`; der Fall mit `$id` steht in der DoD von [slice-308](../done/slice-308-sammlungs-regelausdruecke-anbinden.md) |
@@ -435,7 +435,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [slice-308](../done/slice-308-sammlungs-regelausdruecke-anbinden.md) (Form von `name`, `$id`, `ENUM`-Literal,
   zwei G1-Zellen), [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) (`units` je Einheit,
   `identitiesWithoutManager` mandantenweit, `IDN-E2E-053` mit drei Principals),
-  [slice-562](../next/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) (`CNF-08`); die
+  [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) (`CNF-08`); die
   eingebauten Schritte an Datensätzen trägt `wave-005-iam` (§3 „Benannt statt gebaut“).
 - **Validator:** n/a. Der Slice gleicht den Leser des Modells an die Spezifikation an; der Wert für Modellautoren
   steht in `docs/user/autorisierung-einrichten.md`.

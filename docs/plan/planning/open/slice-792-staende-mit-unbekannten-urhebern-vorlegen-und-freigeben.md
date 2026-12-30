@@ -39,7 +39,7 @@ und bestätigen sie über `UnknownCausesPort`. Danach gelten beide als Urheber j
 liest.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-562-plan-review.md), F-4): aus
-[slice-562](../next/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md), der den Speichervertrag trägt.
+[slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md), der den Speichervertrag trägt.
 
 **Welle:** Kein Slice der Welle 4 wartet hierauf. In `wave-005-iam` entstehen die Angaben zu Angeboten, Quellen und
 Schutz, die die Vorschau zeigt. Der Nutzer hat die
@@ -55,7 +55,7 @@ den Rechtezähler ausschließlich, ohne ihn zu erhöhen, und bestimmt die Ständ
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Speichervertrag und kein Lesen ab Version (`CNF-03`) —
-  [slice-562](../next/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+  [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
 - Keine Bindung in der Referenzanwendung, kein `CNF-07` und kein `CAU-E2E-22` —
   [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md).
 - Kein Bestätigen des unbestimmten Werts selbst —
@@ -155,12 +155,12 @@ Mutationen):
 | ebenda: Umsetzung im führenden Modul, soweit es seine Daten noch nicht baut | Ausnahme: Angebote [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md), Ende des Schutzes [slice-786](slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) |
 | Nr. 4: Berechtigung | C4, C8, C14 |
 | Nr. 5: zwei Personen | C2, C4, C5, C17 |
-| Nr. 6: Reihenfolge der Freigabe, Rechtezähler ausschließlich (`SPEC-386` Nr. 6) | C3, C5, C10; die echte Sperre: Ausnahme, [slice-562](../next/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
-| Nr. 7 | Ausnahme: [slice-562](../next/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
+| Nr. 6: Reihenfolge der Freigabe, Rechtezähler ausschließlich (`SPEC-386` Nr. 6) | C3, C5, C10; die echte Sperre: Ausnahme, [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
+| Nr. 7 | Ausnahme: [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
 | Nr. 8: beide sind Urheber | C1; im Durchstich: Ausnahme, [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md) |
 | Nr. 9: Audit und Mandant | C4, C5, C6, C11; Restore: Ausnahme, [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md) |
 | Nr. 10: ohne Identitätsverwaltung | C4 |
-| [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md), Fitness Function (`make test`) | C1 bis C6, C8, C9; `CNF-03`: Ausnahme, [slice-562](../next/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
+| [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md), Fitness Function (`make test`) | C1 bis C6, C8, C9; `CNF-03`: Ausnahme, [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) |
 | DoD Sehen / Bestätigen / Vorlage im Speicher | C1, C2, C8, C9, C12 bis C16 / C1 bis C5, C10, C17 / C6, C7, C11 |
 
 ## 4. Trigger
@@ -173,7 +173,7 @@ steht nach Freigabe durch den Nutzer seit dem 2026-12-25 auf `main`
 ([Review](../../../reviews/2026-12-25-spec-994-unbekannte-urheber-review.md)). Ein Planreview dieses Slice liegt vor und
 ist eingearbeitet.
 
-**Start** (`next` → `in-progress`): [slice-562](../next/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
+**Start** (`next` → `in-progress`): [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
 liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 `DefaultAuthorizationStep.kt` (Ort: die Pläne in
 `in-progress/`). Der Nutzer gibt den Bau eigens frei.
 
