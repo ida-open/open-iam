@@ -307,7 +307,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     [slice-625](../open/slice-625-beitraege-eines-vermerks-speichern.md) §3 zieht den Typ nach `blf-api`; eine zweite
     Fassung bleibt nicht.
   - F-3 (Regelresultat ohne `decisionId` lesbar, aber noch nicht verwendbar):
-    [slice-648](../in-progress/slice-648-entzug-im-zweifel.md), Zelle Z11. Bis dahin erzeugt kein Weg ein solches Resultat.
+    [slice-648](../in-progress/slice-648-entzug-im-zweifel.md), Zelle Z11.
+    Bis dahin erzeugt kein Weg ein solches Resultat.
   - Bildung und Prüfung von `expressionPath`:
     [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). `startRevision`
     und

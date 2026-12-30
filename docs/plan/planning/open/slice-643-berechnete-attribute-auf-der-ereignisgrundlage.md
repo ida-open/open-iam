@@ -202,7 +202,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet;
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
-[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md), [slice-648](../in-progress/slice-648-entzug-im-zweifel.md),
+[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
+[slice-648](../in-progress/slice-648-entzug-im-zweifel.md),
 [slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md),
 [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md),
 [slice-626](slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) (`attributeIds`),

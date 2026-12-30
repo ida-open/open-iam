@@ -40,20 +40,24 @@ der Prozess, statt zu enden. Eine Person kann einen fälligen Entzug damit nicht
 Eingabe löscht oder ändert. Das Audit nennt den Grund `REVOKED_IN_DOUBT`.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-648-plan-review.md), F-1): Den Entzug
-neben einem unbestimmten Attribut trägt [slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md).
+neben einem unbestimmten Attribut trägt
+[slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine anderen Befehle im Zweifel: Ein `UPDATE_OBJECT` wirkt nicht im Zweifel, auch wenn es etwas einschränkt
   (`SPEC-401` Nr. 4 a) (5)).
-- Keine offenen berechneten Attribute — [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md);
+- Keine offenen berechneten Attribute —
+  [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md);
   hier entsteht die offene Position aus einer direkten Eingabe.
 - Kein unbestimmtes Attribut auf N, auch nicht am `EVALUATE_RULE` —
   [slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md); ob O das Attribut aus der
-  Ereignisversion trägt, sagt erst die Abfrage aus [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
+  Ereignisversion trägt, sagt erst die Abfrage aus
+  [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
 - Den Vergleich gleicher Werte an einem pseudonymisierten Attribut trägt
   [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md).
-- Kein Halt vor `INVOKE_ACTIVITY` im Test — [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) führt
+- Kein Halt vor `INVOKE_ACTIVITY` im Test —
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) führt
   den Schritt ein und ergänzt die Zelle.
 - Kein Wiederherstellen einer im Zweifel entzogenen Rolle: Das macht die Folgeinstanz, wenn die Regel sie ergibt.
 

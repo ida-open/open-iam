@@ -229,7 +229,8 @@ Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach 
 **Berührungen:** [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) ändert
 `DdlFixtureQuellen.kt` und die DDL-Stände und geht voraus. Dieser Slice darf vorher beginnen, erzeugt die Stände aber
 erst nach dem Merge von [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und nimmt
-dessen Lauftabelle auf. [slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md) ergänzt danach eine
+dessen Lauftabelle auf. [slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md)
+ergänzt danach eine
 Tabelle in `blf-engine.yaml` und erzeugt die Stände neu.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor

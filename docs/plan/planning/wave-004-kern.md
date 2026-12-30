@@ -771,7 +771,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dieser auch nach slice-280, →
     [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md); slice-617, slice-296 und slice-775 →
     [slice-641](done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →
-    [slice-648](in-progress/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651. slice-648, slice-642 und slice-767 →
+    [slice-648](in-progress/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651.
+    slice-648, slice-642 und slice-767 →
     [slice-790](open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md), dieser vor slice-643. slice-641
     und slice-635 → [slice-787](done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); slice-648,
     slice-699 und slice-780 warten nicht darauf. Die letzten Teile liegen in

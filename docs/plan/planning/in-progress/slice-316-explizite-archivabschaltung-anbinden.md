@@ -48,7 +48,8 @@ und wieder anbinden. Bericht, Kette und ausstehende Archivarbeit zeigen den tats
 - Der Slice entscheidet nicht für Betreiber über die Abschaltung. Er liefert deren spezifizierte Konfiguration
   und die verifizierten Betriebsfolgen.
 - Kein `FrameworkLifecycle.initialize` mit Zustand und vollständigem Bericht — das baut
-  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md). Hier führt die Komposition den
+  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
+  Hier führt die Komposition den
   Teil `archive` (`ArchiveReport`) neben dem vorhandenen `pendingArchiveEntries`, und 522 übernimmt beide in den
   Bericht.
 - Kein Mandantenlöschlauf und damit kein `purge`: Er hat im Hauptcode noch keinen Aufrufer. „Mandant wird ohne `purge`
@@ -97,7 +98,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Security-Fall:** Aus `SEC-70` (`SPEC-057`) laufen in `make e2e-embedded` die Teile „Ablage ohne Begründung,
       still oder zur Laufzeit abschalten“, „Restore ohne Angabe“ und „Datenbank der Datenhaltung als Ablage“ (S1 bis
       S4), je mit roter Mutation und `@spec`-Tag, der den Teil nennt. „Vor und während der Initialisierung zugreifen“
-      trägt [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) mit dem Lebenszyklus, den
+      trägt [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md)
+      mit dem Lebenszyklus, den
       Lauf in der weiteren Komposition
       [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - [ ] `make gates` grün.
@@ -260,11 +262,13 @@ liegt auf `main`, und kein anderer Slice ändert zugleich `Basiskomposition.kt`.
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 dieser
 Slice, danach
-der Teil von [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), der die Kompositionen bindet.
+der Teil von [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md),
+der die Kompositionen bindet.
 [slice-073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) dürfen
 tauschen;
-dieser Slice liegt in jedem Fall vor [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), weil
+dieser Slice liegt in jedem Fall vor
+[slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), weil
 dessen Bindung den hier geordneten Startweg umhüllt. Das
 [Planreview](../../../reviews/2026-12-25-slice-316-plan-review.md) ist eingearbeitet, die Nachschau bestanden. Der
 Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-280, slice-073 und slice-615.

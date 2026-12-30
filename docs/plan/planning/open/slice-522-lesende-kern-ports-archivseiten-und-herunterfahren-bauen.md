@@ -157,7 +157,8 @@ der Wortlaut aufspannt, und die Satztabelle mit dem Ausgang jedes Satzes.
   gespeicherten `Long`-Rückstandsbestand aus 315 in `InitializationReport.pendingArchiveEntries` (SPEC-411 Nr. 2 und Nr.
   10 d)). Der reguläre Berichtfall verwendet tatsächliche ausstehende Lösch- und weitere gebundene Archiveinträge und
   deren bestätigte Nachholung. `archive` übernimmt er aus
-  [slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md). Er prüft die vollständige Zahl, auch bei
+  [slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md).
+  Er prüft die vollständige Zahl, auch bei
   abgeschalteter Ablage, und deren aktualisierten Stand nach regulärem Wiederanlauf. Die von 510 gelieferte eigene
   Wiederanwendung eines Mandanteneintrags bindet der Lifecycle vor `READY` nach SPEC-301 Nr. 7 und trägt die tatsächlich
   noch ausstehenden Mandantenlöschungen in `pendingTenantDeletions`. Der reguläre Startbericht beobachtet den
