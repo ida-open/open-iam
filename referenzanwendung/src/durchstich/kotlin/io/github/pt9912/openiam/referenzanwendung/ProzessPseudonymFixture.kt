@@ -1,10 +1,13 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ExtendsType
 import io.github.pt9912.openiam.blf.api.KeyPurpose
@@ -14,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.Pseudonymization
@@ -371,6 +375,21 @@ internal class ProzessPseudonymFixture(
         val writes = PseudonymWriteForms(keys.material, app.pseudonymVault, stock)
         val clear = PseudonymWriteValue(Pseudonymization.TOKENIZED, TypedValue.Text(value))
         app.unitOfWork.execute(scope) { writes.formsForVersion(it, tenant, TYPE, mapOf(CARD to clear), emptyMap()) }
+    }
+
+    /** Die konkurrierende Transaktion schreibt eine Version des Partners samt Tresoreintrag und Urheber. */
+    fun writePartner(id: UUID, value: String) = app.unitOfWork.execute(scope) { tx ->
+        val old = checkNotNull(objects.find(tx, tenant, PROBE, id, forUpdate = true))
+        check(old.version == 1L && "kennung" !in old.properties)
+        val writes = PseudonymWriteForms(keys.material, app.pseudonymVault, stock)
+        val attribute = AttributeContext(tenant, PROBE, "kennung")
+        val written = writes.formForVersion(tx, attribute, Pseudonymization.TOKENIZED, TypedValue.Text(value)).value
+        val changes = mapOf("kennung" to written)
+        val next = old.copy(version = old.version + 1L, properties = old.properties + changes)
+        val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(operator.issuer, operator.principalId)))
+        check(objects.update(tx, tenant, next, old.version, emptyMap(), changes, mapOf("kennung" to causes)))
+        objects.record(tx, tenant, PROBE, id, next.version,
+            ObjectVersionProvenance(causes, changedAttributeIds = changes.keys))
     }
 
     fun sealed(): Boolean = app.unitOfWork.execute(scope) { stock.readSeal(it, tenant) != null }

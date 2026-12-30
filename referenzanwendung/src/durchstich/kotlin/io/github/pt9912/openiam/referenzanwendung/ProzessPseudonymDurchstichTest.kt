@@ -2,7 +2,6 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.ObjectCreation
-import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -306,7 +305,7 @@ class ProzessPseudonymDurchstichTest {
     }
 
     /**
-     * Beim Siegeln der vorbereiteten Form schreibt ein zweiter Befehl denselben Klartext am Partner.
+     * Beim Siegeln der vorbereiteten Form schreibt eine zweite Transaktion denselben Klartext am Partner.
      * Die Wiederholung prüft die Verschiedenheit erneut und weist ab.
      *
      * @spec PSEUDO-E2E-024 (d)
@@ -324,11 +323,11 @@ class ProzessPseudonymDurchstichTest {
             val order = order(target, "setzen", L.removePrefix("canary-"))
             change(order, "x_value" to K.removePrefix("canary-"))
             val reads = keys.sealReads.get()
-            keys.onSeal = {
-                app.commands.update(caller, ObjectUpdate("fremd", PROBE, partner, 1, mapOf("kennung" to TypedValue.Text(K))))
-            }
+            keys.onSeal = { writePartner(partner, K) }
             drain()
 
+            assertEquals(2L, stored(PROBE, partner).version)
+            // Bei bestehender Siegelzeile prüft jede Vorbereitung die aktive Kennung zweimal im Schritt-Thread.
             assertEquals(4, keys.sealReads.get() - reads)
             assertEquals("RUNNING" to 1L, instance(order))
             assertEquals(listOf("VALIDATION_RULE_REJECTED"), rejections())
