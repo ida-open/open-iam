@@ -1,0 +1,123 @@
+# Ausführung von Embedded in zwei Testprozessen
+
+**Versuchsstand** `82cbf7f2b` vom 30.12.2026, je Aufruf ein `make e2e-embedded` im selben Arbeitsbaum.
+Der [Runner](embedded.py) hat zuerst den Abbruch geprüft. Danach folgt der Vergleich der vollständigen
+Ausführungen mit zwei Testprozessen und einem Testprozess. Der JVM-Agent für die Abdeckungsmessung bleibt
+bei diesem Vergleich ausgeschaltet.
+
+## Rechner und Grenzen
+
+Linux mit 20 logischen CPUs und 33.362.550.784 Bytes RAM. Nach 2 GiB Reserve bleiben 31.215.067.136 Bytes.
+Die Startsperre prüft gemeinsam die laufenden Reservierungen und den aktuell verfügbaren Speicher nach
+Abzug der Reserve. CPU-Quoten gelten einzeln. Der Runner zählt den Steuerprozess zum RAM-Bedarf.
+
+| Einheit | Prozesse oder Dienste | CPU je Einheit | RAM je Einheit |
+|---|---|---:|---:|
+| Steuerung | ein Prozess | 100 % | 256 MiB |
+| Gradle samt Testprozessen | ein Scope je Lauf | 600 % parallel, 300 % seriell | 8 GiB parallel, 4 GiB seriell |
+| PostgreSQL | je Gruppe ein Dienst | 200 % | 1 GiB |
+| Archive | je Gruppe bis zu vier Dienste | 100 % | 512 MiB |
+| Schemagenerator | je Gruppe höchstens ein Container zur selben Zeit | 100 % | 1 GiB |
+
+Der parallele Lauf reserviert 16,25 GiB, der serielle Lauf 8,25 GiB. Gradle nutzt den lokalen Cache
+des Arbeitsbaums. Der Runner setzt 5.400 Sekunden Zeitgrenze je Make-Aufruf.
+Die Abbruchprobe enthält die Übersetzung der Änderungen. Die übrigen Prüfungen auf dem Rechner wechseln
+im Laufe der Messung. Die Zeiten sind Einzelwerte.
+
+## Abbruch und Fallvergleich
+
+| Lauf | Kennung | Wartezeit in s | Laufzeit in s | Ergebnis |
+|---|---|---:|---:|---|
+| Abbruch | `openiam-durchstich-3320344-12540` | 84,031 | 133,45 | Nach Abbruch des ersten Prozesses steigt der zweite von einem bestandenen Fall auf zwei. Kein Erfolgseintrag. |
+| Zwei Prozesse | `openiam-durchstich-3368145-10504` | 3,003 | 1.454,96 | 470 Fälle bestanden |
+| Ein Prozess | `openiam-durchstich-412245-380` | 2.169,692 | 2.228,14 | 470 Fälle bestanden |
+
+Die beiden Gruppen brauchten in diesem Vergleich 773,17 Sekunden weniger (34,7 %).
+Alle drei Aufrufe hatten denselben Digest
+`sha256:9bae001901d8ee7eb2db67212e9e0218aca63012cc95c8b16f9d0113e037b73b`.
+
+Die Laufzeit umfasst Aufbau, Ausführung, Abgleich, Abbau und Abschlussprüfung. Die Wartezeit beginnt mit
+der Anmeldung des jeweiligen Laufs beim gemeinsamen Budget. Ein wartender Abschluss hat Vorrang.
+Die serielle Kontrolle wartete 36 min 10 s auf die Abschlussläufe von Slice 562.
+Beide vollständigen Läufe endeten ohne Zeitfehler. In keiner Stichprobe meldete die Kontrollgruppe
+einen Speicherabbruch. Die Abschlussprüfung fand keine verbliebenen Testdienste oder Arbeitsverzeichnisse.
+
+Der ungeteilte Bestand umfasst 461 Methoden in 90 Klassen. Bei der Aufteilung entfallen auf die erste
+Gruppe 243 Methoden in 50 Klassen mit 249 Fällen, auf die zweite 218 Methoden in 40 Klassen mit 221 Fällen.
+Die Fallzeiten vom ersten Start bis zum letzten Erfolg in jeder Gruppe betragen 1.373,926 und 784,744 Sekunden.
+Die Summe der Überschneidungen einzelner Fallintervalle beider Gruppen beträgt 526,184 Sekunden.
+Die beiden temporären Verzeichnisse enthalten jeweils eine eigene gleichnamige Datei des Testprozesses.
+
+Die sortierte Liste enthält JUnit-Kennung, Klasse und Anzeigename jedes bestandenen Falls. Der Vergleich
+prüft Identität und Häufigkeit einschließlich der Parameterinstanzen. SHA-256 der UTF-8-Kodierung der
+kompakten JSON-Liste ohne ASCII-Escapes und ohne abschließenden Zeilenumbruch ist
+`2865331800957a338eea1a878e2fd0d434de75725cff2a1231f2034985cc7fd4`.
+
+## Messungen
+
+Die [Messwerte](dienstmessungen.tsv) stammen aus den Kontrollgruppen. Der Spitzenwert ist der höchste
+beobachtete Wert eines einzelnen Dienstes der Zeile. CPU-Zeit und Drosselung summieren die zuletzt
+beobachteten Werte der einzelnen Dienste in Sekunden. Die Anzahl zählt die beobachteten Dienste über
+den gesamten Lauf. Für die Budgetprüfung zählt ihre gleichzeitige Belegung.
+Der Steuerprozess bleibt für alle drei Aufrufe bestehen. Seine Werte sind je Zeile die kumulierten
+Stände seit dem Start der Qualifikation einschließlich Wartezeit. Alle anderen Einheiten starten je Lauf neu.
+Die Stichproben können CPU-Zeit zwischen letzter Messung und Prozessende auslassen. Bei einem bereits
+entfernten Container kann Docker während der letzten Abfrage melden, dass die Kennung fehlt.
+Die Abschlussprüfung verlangt für jede erfasste Generator-Kennung und jedes Archivprojekt einen Messwert.
+
+| Lauf | Einheit | Anzahl | Spitze in MiB | CPU in s | Drosselung in s |
+|---|---|---:|---:|---:|---:|
+| Abbruch | Archive | 2 | 97,78 | 3,58 | 0,02 |
+| Abbruch | Gradle | 1 | 2134,96 | 335,51 | 2,33 |
+| Abbruch | Steuerung | 1 | 22,85 | 6,8 | 0,02 |
+| Abbruch | Generatoren | 5 | 112,88 | 7,57 | 7,37 |
+| Abbruch | PostgreSQL | 2 | 160,98 | 14,28 | 0,0 |
+| Zwei Prozesse | Archive | 47 | 104,71 | 639,51 | 10,18 |
+| Zwei Prozesse | Gradle | 1 | 1489,07 | 831,72 | 0,47 |
+| Zwei Prozesse | Steuerung | 1 | 25,25 | 140,02 | 0,02 |
+| Zwei Prozesse | Generatoren | 221 | 122,14 | 342,2 | 365,65 |
+| Zwei Prozesse | PostgreSQL | 2 | 1024,01 | 769,33 | 0,47 |
+| Ein Prozess | Archive | 45 | 106,46 | 682,71 | 12,14 |
+| Ein Prozess | Gradle | 1 | 1087,17 | 740,48 | 3,7 |
+| Ein Prozess | Steuerung | 1 | 25,88 | 309,47 | 0,02 |
+| Ein Prozess | Generatoren | 219 | 129,32 | 290,73 | 321,66 |
+| Ein Prozess | PostgreSQL | 1 | 1024,02 | 711,68 | 1,23 |
+
+## Start und Fehlerwege
+
+Die [Startprobe](startprobe.py) prüft die Grenzen des RAM-Budgets einschließlich Steuerung und Diensten,
+das Warten bei belegtem Platz und den Vorrang eines angemeldeten Abschlusses. Die Überbuchung der CPU
+allein verhindert keinen Start. Ein belegter Platz eines anderen E2E-Targets sperrt die Überschneidung.
+Die Tests prüfen auch den Entzug der Freigabe und das Verhalten bei fehlenden Messungen. Alle 14 Proben
+bestanden. Ohne die abschließende Prüfung der Generator-Kennungen erkannte die Gegenprobe die Änderung.
+
+Die Unit-Tests von `EmbeddedResultCheckTest` auf JDK 21 und 25 prüfen den seriellen und den geteilten Lauf.
+Ihre Gegenfälle decken fehlende Methoden, vertauschte Gruppen, geteilte Klassen, fehlende Überschneidung,
+unvollständige oder doppelte Instanzen und fremde JUnit-Ergebnisse ab.
+
+Die folgende Probe nutzte eine Wegwerfkopie desselben Stands mit je einem eigenen Test-Scope und einer
+lokalen Reservierung im Testverzeichnis. Docker, der Schemagenerator und Gradle waren simuliert.
+Die Skripte für Gruppenauswahl, Aufräumen und Laufnachweis liefen unverändert über `make e2e-embedded`.
+Bei einem laufenden Test prüfte die Probe die Zahl der Aufrufe von Gradle und des Abbaus beider Gruppen.
+Alle Fehlerfälle endeten ohne Erfolgseintrag und ohne automatischen zweiten Gradle-Aufruf.
+
+| Eingang | Beobachtung |
+|---|---|
+| Beide Gruppen erfolgreich | Gradle einmal, beide Ereignisdateien vorhanden. Der Erfolg bleibt bis zur letzten Kontrolle des Runners offen. |
+| Assertion und Zeitablauf, getrennt | Der Laufnachweis nennt Exit 1 beziehungsweise 124. |
+| Prüfbestätigung oder Ereignisse fehlen | Exit 2 im Laufnachweis. |
+| Kopie des JUnit-Berichts scheitert | Der Erfolg fehlt. |
+| Volume oder Generator bleibt zurück | Exit 2 im Laufnachweis. |
+| Abbau der ersten Umgebung scheitert | Die zweite wird ebenfalls abgebaut. Exit 2 im Laufnachweis. |
+| Fremder Pfad, schon verbrauchte Freigabe oder fehlende Reservierung | Keine Einrichtung einer Umgebung, kein Aufruf von Gradle. Die Kontrolle auf verbliebene Dienste liest die Dienstliste. |
+
+Der echte Abbruch und der Fallvergleich oben verwenden Gradle, die beiden Testprozesse im Gruppenlauf
+und echte Docker-Dienste. Sie prüfen den vollständigen Ablauf vom Start bis zur Freigabe des Platzes.
+
+## Stand der Messung
+
+Die Messung basiert auf `631cce261` auf dem Hauptzweig. Die [Dateiliste](versuchsstand.tsv)
+enthält die abweichenden Pfade samt Git-Objektkennung des gemessenen Inhalts. Die Dateien unter
+`stempel/` stammen aus den jeweiligen Läufen. Das lokale Freigabeprofil gilt für den geprüften
+Rechner, seine laufende Betriebssysteminstanz und die Eingänge des Runners. Es erlaubt allein die
+beiden Gruppen innerhalb eines Aufrufs. Die Messung belegt keine Überschneidung mit weiteren E2E-Targets.
