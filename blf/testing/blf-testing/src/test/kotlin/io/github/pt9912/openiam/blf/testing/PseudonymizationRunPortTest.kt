@@ -124,7 +124,7 @@ class PseudonymizationRunPortTest {
     /** @spec SPEC-484 Nr. 3 bis 6, Nr. 8 */
     @Test
     fun `Port aus dem Kern besteht die Vertragsszenarien mit Datensätzen und Ledger`() {
-        PseudonymizationRunScenarios.run("core") { RunFixture().subject() }.assertPassed()
+        coreRunReport.assertPassed()
     }
 
     /** @spec SPEC-484 Nr. 3, 5 und 6 */
@@ -145,6 +145,8 @@ class PseudonymizationRunPortTest {
         }
     }
 }
+
+internal val coreRunReport by lazy { PseudonymizationRunScenarios.run("core") { RunFixture().subject() } }
 
 private class RunFixture : PseudonymizationRunFixture {
     private var ready = true

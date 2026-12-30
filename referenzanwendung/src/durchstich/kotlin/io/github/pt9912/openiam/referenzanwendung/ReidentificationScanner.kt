@@ -24,8 +24,14 @@ internal class ReidentificationScanner(private val world: ProtectedValuesFixture
         val fields = mapOf(
             "phone" to "Telefonprobe-$index", "pin" to "Pinprobe-$index", "mail" to "Mailprobe-$index@example.invalid",
         )
-        return world.create(*fields.toList().toTypedArray()).also { values[it] = fields }
+        return create(fields)
     }
+
+    fun create(fields: Map<String, String>): UUID =
+        world.create(*fields.toList().toTypedArray()).also {
+            values[it] = fields
+            world.exportSignals()
+        }
 
     fun phone(id: UUID): String = values.getValue(id).getValue("phone")
 
@@ -33,45 +39,64 @@ internal class ReidentificationScanner(private val world: ProtectedValuesFixture
         errors += failure.stackTraceToString()
     }
 
-    fun checkOutputs(output: List<String>) {
-        val rows = world.rows()
-        assertTrue(rows.getValue("public.obj_$TYPE").isNotEmpty())
-        assertTrue(rows.getValue("public.obj_${TYPE}_history").isNotEmpty())
-        assertTrue(rows.getValue("public.blf_outbox").isNotEmpty())
-        assertTrue(rows.getValue("public.blf_audit").isNotEmpty())
-        assertTrue(rows.getValue("public.blf_reidentification_grant").isNotEmpty())
-        assertEquals(values.size * 2, rows.getValue("blf_vault.blf_vault_entry").size)
-        val forms = mutableSetOf<String>()
+    /** Erfasst beim stabilen Wechsel auch die Formen vor einer erneuten Schreibung. */
+    fun rotationForms(): Set<String> = forms(shared = true)
+
+    private fun forms(shared: Boolean): Set<String> = buildSet {
         for ((id, fields) in values) {
             for ((attribute, plain) in fields) {
                 val form = world.form(id, attribute)
-                assertTrue(forms.add(form))
-                if (attribute == "mail") {
+                val fresh = add(form)
+                if (!shared) assertTrue(fresh)
+                if (attribute == "nick" || attribute == "mail") {
                     assertTrue(form.startsWith("D1."))
                 } else {
                     assertTrue(form.startsWith("T1."))
                     val entry = checkNotNull(world.entry(attribute, form))
-                    forms += entry.token
+                    add(entry.token)
                     assertTrue(opened(entry) == plain, "Siegel für $attribute")
                 }
             }
         }
+    }
+
+    fun checkRotation(output: List<String>, previous: Set<String>) {
+        assertEquals(listOf("EXECUTED"), world.searchAudit())
+        checkPayload(output, world.rows(), previous + rotationForms())
+    }
+
+    fun checkOutputs(output: List<String>) {
+        val rows = world.rows()
+        assertTrue(rows.getValue("public.blf_reidentification_grant").isNotEmpty())
+        val entries = values.values.sumOf { fields -> fields.keys.count { it != "mail" } }
+        assertEquals(entries, rows.getValue("blf_vault.blf_vault_entry").size)
         val signals = world.signals()
         assertTrue(signals.filterIsInstance<ReceivedSignal.Counter>().any { it.name == "blf.reidentification.count" })
-        val visible = output + errors + world.logs.map { it.toString() } + signals.map { it.toString() }
-        val canaries = values.values.flatMap { it.values }
+        checkPayload(output, rows, forms(shared = false))
+    }
+
+    private fun checkPayload(output: List<String>, rows: Map<String, List<String>>, forms: Set<String>) {
+        assertTrue(rows.getValue("public.obj_$TYPE").isNotEmpty())
+        assertTrue(rows.getValue("public.obj_${TYPE}_history").isNotEmpty())
+        assertTrue(rows.getValue("public.blf_outbox").isNotEmpty())
+        assertTrue(rows.getValue("public.blf_audit").isNotEmpty())
+        val visible = output + errors + world.capturedSignals()
+        val canaries = needles(values.values.flatMap { it.values })
+        val pseudonyms = needles(forms)
         for ((table, records) in rows) {
             scan(table, records, canaries)
-            if ("audit" in table || "decision" in table || "trace" in table) scan(table, records, forms)
+            if ("audit" in table || "decision" in table || "trace" in table) scan(table, records, pseudonyms)
         }
-        scan("Ausgaben", visible, canaries + forms)
+        scan("Ausgaben", visible, canaries + pseudonyms)
     }
 
     /** Die Textdarstellung einer bytea-Spalte im PostgreSQL-Export enthält hexadezimale Bytes. */
+    private fun needles(values: Collection<String>) =
+        values.distinct().flatMap { listOf(it, it.toByteArray().joinToString("") { byte -> "%02x".format(byte) }) }
+
     private fun scan(channel: String, records: List<String>, forbidden: Collection<String>) {
         for (text in forbidden) {
-            val hex = text.toByteArray().joinToString("") { "%02x".format(it) }
-            assertFalse(records.any { text in it || hex in it }, "Geschützter Wert in $channel")
+            assertFalse(records.any { text in it }, "Geschützter Wert in $channel")
         }
     }
 
