@@ -305,7 +305,7 @@ Die betroffene Arbeit ruht bis zur Klärung und zum erneuten Abgleich.
 **Abgleich am 2026-12-30.** Bei `c329ab525` liegen die Vorgänger einschließlich 735, 785 und 788 in
 `done/`. In den Plänen, Zweigdiffs und Arbeitsbäumen von 562, 699, 572 und 799 sind die beiden
 Kotlin-Pfade aus A frei. `FrameworkLog`, `WorkResult` und die verwendeten Fehlerklassen bleiben gleich.
-[slice-791](../open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) A hat eigene Kotlin-Pfade.
+[slice-791](../next/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) A hat eigene Kotlin-Pfade.
 Die Überschneidung in den Sensoren beschränkt sich auf die eigenen Angaben.
 
 **Start von B an den Workern.** Erst nach 562 und 699 in `done/` übernimmt B den

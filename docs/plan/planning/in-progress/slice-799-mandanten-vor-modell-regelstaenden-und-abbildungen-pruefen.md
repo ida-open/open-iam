@@ -238,7 +238,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
    Beim erneuten Abgleich vor dem Bau und vor B sind genau folgende Nennungen ohne Anspruch zulässig.
    [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) §3 B benennt
    `Basiskomposition.kt` für die spätere Übergabe der Worker-Fabriken.
-   [slice-791](../open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) §3 B benennt
+   [slice-791](../next/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) §3 B benennt
    `ObjectComponent.kt` für den späteren Import und führt `Basiskomposition.kt` als Aufrufer der
    Sperrlesung und der Typabfrage auf. Die Aufruferliste erteilt kein Schreibrecht. Beide Pfade
    bleiben für 567 und 791 bis zum Abschluss von 799 in `done/` ohne Anspruch und ohne Änderung.

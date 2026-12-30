@@ -293,7 +293,7 @@ eines anderen Mandanten gibt kein Recht und lässt kein Verbot leerlaufen; eine 
   Slice behoben.
 - **Folge-Slices:** keiner neu. Fremde Zeilen an den übrigen Lesern tragen
   [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),
-  [slice-791](../open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) und
+  [slice-791](../next/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) und
   [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md).
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slices und Beleg im Register liegen vor. Die
   Prüfung der Wellen-Closure steht aus.

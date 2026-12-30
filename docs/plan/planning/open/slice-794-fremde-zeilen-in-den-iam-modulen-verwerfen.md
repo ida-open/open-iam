@@ -41,7 +41,7 @@ scheitert der Versuch, statt mit weniger Berechtigungen weiterzugehen. Das Absch
 Austritt, Löschung oder Sperre, scheitert daran nie.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-791-plan-review.md), F-1 bis F-3): aus
-[slice-791](slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md), der die Prüfung nach `blf-model`
+[slice-791](../next/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md), der die Prüfung nach `blf-model`
 umzieht. Dieser Slice berührt andere Dateien als er.
 
 **Ist, gelesen am 2026-12-25:** `ProvisioningMutationParticipant` prüft den Mandanten und bricht ab, statt die Zeile zu
@@ -66,7 +66,7 @@ bleiben, wie sie sind. Das Aufheben der Sperre endet als `CONFLICT`, bis der Bes
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Hülle, kein Prozess und keine Sicherheit —
-  [slice-791](slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md).
+  [slice-791](../next/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md).
 - Keine Lesesicht der Policy — [slice-762](../done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md).
 - Keine Antwort ohne Mandant (`typeOf`, `Record`, Zählungen) — nicht erkennbar, Grenze in `SPEC-300` Nr. 5.
 - Keine geänderte Sperrfolge und keine Mandantensperre an Aufträgen —
@@ -174,11 +174,11 @@ Start zu wiederholen):
 
 | Aufrufer | Ausgang |
 |---|---|
-| `AssignmentGate.kt`: `find` an vier Stellen; `insert` und `delete` der Beziehung | I1; Codes nach `SPEC-441` Nr. 4 c) über die Hülle, [slice-791](slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) H2 |
+| `AssignmentGate.kt`: `find` an vier Stellen; `insert` und `delete` der Beziehung | I1; Codes nach `SPEC-441` Nr. 4 c) über die Hülle, [slice-791](../next/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) H2 |
 | `RecordEffectiveRoles.kt`, `RecordPlannedAccess.kt`, `AccessReadStore.kt`: `find` | I2 |
 | `RoleResponsibilities.kt`: `find`, `page` | I3 |
 | `RecordIdentityDirectory.kt`: `bySource` an zwei Stellen; `byTarget` | I4; I5 |
-| `Accounts.kt`, gebaut in `OrderProcessor.kt`: `find`, `bySource`; `insert`, `update`, `delete` | I6; Codes über die Hülle, [slice-791](slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) H2 |
+| `Accounts.kt`, gebaut in `OrderProcessor.kt`: `find`, `bySource`; `insert`, `update`, `delete` | I6; Codes über die Hülle, [slice-791](../next/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) H2 |
 | `DesiredStateRecorder.kt`: `find` an zwei Stellen, `byTarget` | I7 |
 | `ProvisioningMutationParticipant.kt`: `bySource`, `byTarget` | I8 |
 
@@ -189,7 +189,7 @@ Start zu wiederholen):
 | `SPEC-300` Nr. 5: verwerfen, bevor etwas entsteht | I1 bis I8 |
 | Nr. 5: nach Kennung wie eine unbenutzte Kennung, Nr. 6 | I1, I2, I6 |
 | Nr. 5: Bestand, Seite, Höchstzahl | I3, I4, I5, I7 a), I8 a) |
-| Nr. 5: Log; `SPEC-441` Nr. 1 a): vertragswidrige Antwort | Ausnahme: [slice-791](slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) H1, H2 |
+| Nr. 5: Log; `SPEC-441` Nr. 1 a): vertragswidrige Antwort | Ausnahme: [slice-791](../next/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) H1, H2 |
 | Nr. 5: Grenze | Ausnahme: nicht erkennbar (§1) |
 | `SPEC-441` Nr. 1 b): Relation ohne Ende | I7 b) bis d), I8 b); Sollzustand eines abzuschaltenden Kontos: I9, I12; eigene Enden: I8 c); `account_of` und `identity_responsible`: Ausnahme, die Module lesen dort allein die Kennung bzw. den Datensatz des Lebenszyklus, nicht das Objekt am Ende |
 | `SPEC-225` Nr. 2: `LEFT` und `DELETED` | I7 c), I12 |
@@ -207,7 +207,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 beantwortet (§1). `SPEC-225` Nr. 2 und `SPEC-441` Nr. 1 b) führen den Text zum
 Abschalten seit dem 2026-12-25.
 
-**Start** (`next` → `in-progress`): [slice-791](slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md)
+**Start** (`next` → `in-progress`): [slice-791](../next/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md)
 liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 eine der Hauptcode-Dateien aus §3 (Ort: die Pläne in
 `in-progress/`), namentlich
 [slice-785](../done/slice-785-provisionierungsauftraege-in-der-festgelegten-sperrfolge-bearbeiten.md) und

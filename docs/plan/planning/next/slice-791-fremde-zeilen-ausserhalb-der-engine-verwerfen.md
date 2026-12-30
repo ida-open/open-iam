@@ -45,7 +45,7 @@ Aufrufern unten prüfen den Mandanten `ProvisioningMutationParticipant`, der abb
 Versionen nach dem Ereignis und die unten genannten Leser des Tresors und der Ablage.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-791-plan-review.md), F-3): Die
-IAM-Module trägt [slice-794](slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md). Am mitgelieferten
+IAM-Module trägt [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md). Am mitgelieferten
 PostgreSQL-Speicher ist das eine zweite Verteidigungslinie; einen Verstoß dort sieht die Prüfung nicht.
 
 **Ort der Prüfung:** `CheckedStores.kt` aus slice-434 zieht von `blf-engine` nach `blf-model` und wird öffentlich. Die
@@ -56,7 +56,7 @@ oder über `open-iam-api`; es entsteht keine neue Projektkante.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine IAM-Module — [slice-794](slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md), direkt danach; er
+- Keine IAM-Module — [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md), direkt danach; er
   braucht die Hülle aus diesem Slice.
 - Keine Objektpfade und keine Relationspfade in `blf-engine` —
   [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md).
@@ -176,7 +176,7 @@ eigenen, volle Seite fremder).
 | S4 | `RekeyVault.migrate` erhält fremde Version allein und neben eigenen | Verlauf wie ohne fremde Version, kein Tresorzugriff und keine Änderung der Zählung aus der fremden Zeile | Unit | Fremde Version zur Tokenwahl verwenden, mit der fremden auch eigene Versionen verwerfen |
 
 **Aufrufer außerhalb von `blf-engine` und `blf-policy`;** die der IAM-Module stehen in
-[slice-794](slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) (Suche nach den Speicheraufrufen auf `main` bei
+[slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) (Suche nach den Speicheraufrufen auf `main` bei
 `c329ab525`, vor dem Bau gegen die laufenden Zweige und bei jeder Übergabe zu wiederholen):
 
 | Aufrufer | Ausgang |
@@ -202,13 +202,13 @@ eigenen, volle Seite fremder).
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-300` Nr. 5: verwerfen, bevor etwas entsteht | V1 bis V4, S1 bis S4 einschließlich S1a, S1b und S2a bis S2c; IAM-Module: Ausnahme, [slice-794](slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) |
+| `SPEC-300` Nr. 5: verwerfen, bevor etwas entsteht | V1 bis V4, S1 bis S4 einschließlich S1a, S1b und S2a bis S2c; IAM-Module: Ausnahme, [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) |
 | Nr. 5: nach Kennung wie eine unbenutzte Kennung, Nr. 6 | V1, V4, S1, S1a, S3 |
-| Nr. 5: Bestand, Seite, Höchstzahl | S2, S4; übrige Seiten: Ausnahme, [slice-794](slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) |
+| Nr. 5: Bestand, Seite, Höchstzahl | S2, S4; übrige Seiten: Ausnahme, [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) |
 | Nr. 5: Log | H1, H2, S1b und S2a |
 | Nr. 5: Grenze | Ausnahme: nicht erkennbar (§1) |
 | `SPEC-441` Nr. 1 a): vertragswidrige Antwort | H1, H2, S1, S2b und S2c |
-| `SPEC-441` Nr. 1 b): Relation ohne Ende | Ausnahme: [slice-794](slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) |
+| `SPEC-441` Nr. 1 b): Relation ohne Ende | Ausnahme: [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) |
 | `SPEC-441` Nr. 8 und `SPEC-443` Nr. 2, Schlüssel | S1 und S1a |
 | `SPEC-441` Nr. 7 a) und `SPEC-480` Nr. 6 f), Kette des genannten Mandanten | S2 und S2a bis S2c |
 | DoD Eine Prüfung / Prozess und Sicherheit | H1, H2 / V1 bis V4, S1 bis S4 einschließlich S1a, S1b und S2a bis S2c |
@@ -226,13 +226,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) liegen in `done/`. Für B darf kein anderer Lauf
 `CheckedStores.kt` oder eine der Hauptcode-Dateien aus §3 beanspruchen oder ändern,
 namentlich [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md),
-[slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md),
+[slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md),
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
-[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-648](../done/slice-648-entzug-im-zweifel.md),
-[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
+[slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
 [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) und
-[slice-790](slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md). Das
+[slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md). Das
 [Planreview](../../../reviews/2026-12-25-slice-791-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-434 und slice-296.
 
@@ -281,7 +281,7 @@ vergibt die Koordination den Zugriff an 567 und 791 nacheinander. Der zweite üb
 Übernahme erneut zusammen. Vorher belegt keiner durch seine Planung den Pfad für den anderen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-794](slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) beginnt und bevor `wave-004-kern` schließt, damit
+[slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) beginnt und bevor `wave-004-kern` schließt, damit
 vor dem ersten Release.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
