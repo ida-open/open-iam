@@ -95,7 +95,7 @@ class PseudonymRegelvergleichDurchstichTest {
         world.app.allowlistPort.apply(world.scope, signing.eintraege)
         val probe = Probe(world)
         probe.work()
-        probe.db.scan(listOf(K, L), world.logs + world.signals())
+        probe.db.scan(listOf(K, L), world.capturedSignals() + world.signals())
     }
 
     /**

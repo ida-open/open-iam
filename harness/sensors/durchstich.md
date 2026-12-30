@@ -622,7 +622,8 @@ Partner vor dem Einfügen des Tokens. Beide Schreiber ziehen Token aus der vorge
 Validierung weist den Befehl ab. Fällt der Siegelschlüssel aus, wartet der Schritt und
 schreibt danach den späteren Wert einmal. `PseudonymVergleichSpeicher` sucht die Klartexte in den Tabellen des
 Mandanten, den dekodierten Ereignissen und dem Archiv. In Audit, Entscheidungsspuren, Beobachtungssignalen und
-Fehlerantworten sucht er auch die Formen. · seit slice-636
+Fehlerantworten sucht er auch die Formen. Die Eingaben am Beobachtungsport werden vor der Puffergrenze
+mitgeschnitten. · seit slice-636
 
 ## Eigene Schreibungen auf der Ereignisgrundlage
 

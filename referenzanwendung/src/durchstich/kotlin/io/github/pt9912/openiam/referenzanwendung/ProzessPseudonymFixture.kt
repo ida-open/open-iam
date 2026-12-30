@@ -56,7 +56,6 @@ import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteValue
 import io.github.pt9912.openiam.blf.security.pseudonym.ReadableEqualityForms
 import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
 import io.github.pt9912.openiam.blf.testing.insertFixture
-import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import io.github.pt9912.openiam.iam.types.access.Role
@@ -100,11 +99,17 @@ internal class ProzessPseudonymFixture(
 
     /** Die Signale der Komposition. */
     val signals = BrokerSignalsProbe()
-    private val receiver = MemoryObservability(null)
+    private val receiver = PseudonymSignals()
     private val events = object : ObservabilityPort by receiver {
-        override fun log(entry: LogEntry) = signals.log(entry)
-        override fun count(name: String, delta: Long, attributes: Map<String, String>) =
+        override fun log(entry: LogEntry) {
+            signals.log(entry)
+            receiver.log(entry)
+        }
+
+        override fun count(name: String, delta: Long, attributes: Map<String, String>) {
             signals.count(name, delta, attributes)
+            receiver.count(name, delta, attributes)
+        }
     }
 
     val app = Basiskomposition(
@@ -360,7 +365,7 @@ internal class ProzessPseudonymFixture(
         for (draw in keys.drawn) db.remember("T1." + Base64.getUrlEncoder().withoutPadding().encodeToString(draw))
         receiver.export()
         db.scan(listOf(PseudonymVergleichSpeicher.K, PseudonymVergleichSpeicher.L, *otherValues),
-            signals.logs + signals.counts + receiver.received())
+            receiver.captured() + receiver.received())
     }
 
     fun vaultEntries(): Long =
@@ -448,7 +453,9 @@ internal class ProzessPseudonymFixture(
             }
         }
 
-    override fun close() = app.close()
+    override fun close() {
+        receiver.use { app.close() }
+    }
 
     companion object {
         const val PROBE = "vergleich"
