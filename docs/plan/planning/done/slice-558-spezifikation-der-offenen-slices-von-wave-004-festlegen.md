@@ -1339,7 +1339,7 @@ drei Paarungen prüft die Wellen-Closure.
     [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md), samt der Grenze von
     `ARCH-NEG-41`/`-42` im Reviewer-Skill und in der Sensor-Beschreibung (INFO I-1).
   - [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md):
-    [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+    [slice-562](../done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
   - [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md): Nr. 1 b)
     und 2 [slice-563](../done/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), Nr. 3, 7 und
     `requiredPorts` [slice-564](../done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md),

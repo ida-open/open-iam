@@ -256,7 +256,7 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 **Pfadabgleich am 2026-12-30.** Auf `main` bei `b58b3b6fe` und in den laufenden Zweigen und
 Arbeitsbäumen einschließlich der Prüfbäume sind beide Kotlin-Pfade aus A frei. Die Änderungen an
 `MemoryDatabase.kt` und `PostgresUnitOfWork.kt` in
-[slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
+[slice-562](../done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
 betreffen die Bestätigung von Urhebern. Die drei Portverträge sind unverändert. 562 C hält die
 Laufzeitbindung aus 304 und ändert auch `ObjectMutationCommandRightsTest.kt`, `ObjectValidationFixture.kt`
 und `InMemory.kt`.

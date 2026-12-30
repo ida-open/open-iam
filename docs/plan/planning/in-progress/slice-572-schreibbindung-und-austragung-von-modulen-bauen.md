@@ -242,7 +242,7 @@ und Arbeitsbaum und wiederholt den Abgleich vor dem ersten Code.
 
 **Pfadabgleich am 2026-12-30.** Auf `main` bei `2b630e52b`, den Zweigen und Arbeitsbäumen von
 [slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) einschließlich seiner
-Prüfbäume, [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
+Prüfbäume, [slice-562](../done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
 und [slice-699](../in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)
 sind beide Kotlin-Pfade aus A frei. 304 belegt die beiden Kompositionen und ihre Laufzeitbindung,
 562 auch `PostgresUnitOfWork.kt` und `MemoryDatabase.kt`. Die zusätzlichen Sperren zur Bestätigung
