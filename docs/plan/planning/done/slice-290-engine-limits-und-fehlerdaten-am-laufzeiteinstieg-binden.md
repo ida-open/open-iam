@@ -59,7 +59,7 @@ Dieser Slice behebt das (G4).
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `BusinessLogicRuntime.evaluate` und `validate` — sie gibt es noch nicht;
-  [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) übernimmt die Einstellungen beim Bau.
+  [slice-304](../next/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) übernimmt die Einstellungen beim Bau.
 - Verhalten der Worker nach `java.lang.Error` — es trägt
   [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 - Nicht `TimedOut` an Aufrufern der Vorschau, die es noch nicht gibt: die Prüfung nach `SPEC-404` trägt
@@ -174,7 +174,7 @@ Aussagen-Berührung steht hier gar nicht.
 **Lesewege T5:** Die Pfadprobe stellt die Uhr am Relationsspeicher vor. Für die Gleichheitsformen liest der
 Testadapter beim Öffnen der Vorschau eine Form aus der Lesesicht. Die Rechenzeit beginnt nach dieser Vorbereitung.
 Der direkte Leseweg der pseudonymisierten Operanden von `validate` und `evaluate` gehört zu
-[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), E9.
+[slice-304](../next/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), E9.
 
 **Satztabelle:**
 
@@ -192,7 +192,7 @@ Der direkte Leseweg der pseudonymisierten Operanden von `validate` und `evaluate
 | `SPEC-460` Nr. 11 | G4, G5 |
 | `SPEC-388` Nr. 1 d), `SPEC-386` Nr. 4 f) und Nr. 5 zu `EVALUATION_TIMEOUT` | T4; `SPEC-404`: Ausnahme, [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md); `SPEC-648` Nr. 7: Ausnahme, [slice-539](../open/slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md) |
 | SEC-05 (a) bis (f), Basiskomposition | S1 bis S6; weitere Komposition: Ausnahme, [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
-| `BusinessLogicRuntime.validate` und `evaluate` | Ausnahme: [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), Zelle B1; liegt er früher in `done/`, ist der Port ein weiterer Weg in G1 |
+| `BusinessLogicRuntime.validate` und `evaluate` | Ausnahme: [slice-304](../next/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), Zelle B1; liegt er früher in `done/`, ist der Port ein weiterer Weg in G1 |
 | DoD Grenzen / Laufzeit / Nachweis | G1 bis G8, K1, K2 / T1 bis T5 / S1 bis S6 |
 
 ## 4. Trigger
@@ -235,7 +235,7 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 ausgewerteten Regeln, sobald slice-789 das für die übrigen Ergebnisse der Vorschau baut; wer von beiden als Zweiter
 baut, zieht das Feld nach. Keiner ist Vorgänger; keiner
 läuft daneben an denselben Dateien.
-[slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) ist kein
+[slice-304](../next/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) ist kein
 Vorgänger.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

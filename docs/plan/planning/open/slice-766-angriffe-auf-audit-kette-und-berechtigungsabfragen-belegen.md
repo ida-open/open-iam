@@ -134,7 +134,7 @@ sie nicht, wird der Slice an seinen Liefer-Punkten geteilt.
 
 **Start** (`next` → `in-progress`): Der Operator gibt den Bau eigens frei.
 [wave-014-nachtraege-am-kern](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und
-[slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) (Simulation) und
+[slice-304](../next/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) (Simulation) und
 [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) liegen in `done/`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor

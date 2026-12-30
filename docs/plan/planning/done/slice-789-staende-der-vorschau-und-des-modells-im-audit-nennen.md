@@ -60,7 +60,7 @@ Person selbst ([Planreview](../../../reviews/2026-12-25-slice-789-plan-review.md
 - Keine Stände von `DerivedEffectGuard` —
   [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) baut ihn.
 - Keine `effects` und kein Decision Trace nach außen —
-  [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
+  [slice-304](../next/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
 
 ## 2. Definition of Done
 

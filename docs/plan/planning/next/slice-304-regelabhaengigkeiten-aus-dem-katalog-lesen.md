@@ -60,13 +60,13 @@ vor.
 - Nicht `findByAttribute` und nicht der Gegenstand von
   [slice-305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md) —
   [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md); hier wird die Komponente gebunden.
-- Nicht `E2E-020` und nicht `E2E-010` — [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)
+- Nicht `E2E-020` und nicht `E2E-010` — [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)
   und, für die Gleichheitsauswahl, [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md).
 - Nicht die Einstellung der Grenzen einer Auswertung —
   [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md).
 - Nicht `processBasis` und nicht die gespeicherte Entscheidung (`SPEC-456` Nr. 5 a)): Sie entstehen im Prozess,
   [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
-- Nicht die weitere Komposition — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+- Nicht die weitere Komposition — [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
 ## 2. Definition of Done
 
