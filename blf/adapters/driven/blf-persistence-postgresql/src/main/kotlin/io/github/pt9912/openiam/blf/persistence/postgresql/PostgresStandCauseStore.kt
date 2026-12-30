@@ -40,7 +40,7 @@ class PostgresStandCauseStore(private val objects: ObjectStoreReads) : StandCaus
         tx: Transaction, tenantId: TenantId, subject: CauseSubject, members: Set<StandMember>,
     ): List<StandKey> {
         val connection = tx.jdbc(tenantId)
-        val own = JdbcUnknownStands(connection, tenantId).keys(subject)
+        val own = JdbcUnknownStands(connection, tenantId).carrierKeys(subject)
         val access = JdbcStandCauses(connection, tenantId)
         return subject.stands(own, members).filter { access.read(it, null).unknown }
     }

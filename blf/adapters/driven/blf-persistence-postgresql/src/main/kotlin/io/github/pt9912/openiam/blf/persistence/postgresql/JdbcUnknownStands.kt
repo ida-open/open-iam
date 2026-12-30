@@ -38,7 +38,7 @@ internal class JdbcUnknownStands(private val connection: Connection, private val
         }
     }
 
-    fun keys(subject: CauseSubject): Set<StandKey> = when (subject) {
+    fun carrierKeys(subject: CauseSubject): Set<StandKey> = when (subject) {
         is CauseSubject.Member -> setOf(StandKey.Protection(subject.typeId, subject.memberId))
         is CauseSubject.Relation -> setOf(StandKey.Offers(subject.relationTypeId))
         is CauseSubject.Object -> connection.prepareStatement(

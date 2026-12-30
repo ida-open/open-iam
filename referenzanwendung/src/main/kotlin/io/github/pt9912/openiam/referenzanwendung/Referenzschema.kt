@@ -159,6 +159,15 @@ object Referenzschema {
                 println("Aufträge der Vermerke " + if (added) "eingerichtet" else "bereits eingerichtet")
             }
             "process-activation-upgrade" -> installProcessActivation(path, connection("OPENIAM_PROCESS_ACTIVATION_UPGRADE_JDBC_URL"))
+            "stand-cause-upgrade-plan", "stand-cause-upgrade", "stand-cause-confirmation-upgrade" ->
+                standCauseUpgrade(profile, path)
+            "value-form-upgrade-plan", "value-form-upgrade" -> valueForms(profile, path)
+            else -> writeSchema(profile, path)
+        }
+    }
+
+    private fun standCauseUpgrade(profile: String, path: Path) {
+        when (profile) {
             "stand-cause-confirmation-upgrade" -> {
                 val ddl = Files.readString(path)
                 val added = connection("OPENIAM_STAND_CAUSE_CONFIRMATION_UPGRADE_JDBC_URL")().use {
@@ -174,8 +183,7 @@ object Referenzschema {
                 val count = installStandCauses(path, causeProfile(), connection("OPENIAM_STAND_CAUSE_UPGRADE_JDBC_URL"))
                 println("Neu kennzeichnende Mandanten: $count")
             }
-            "value-form-upgrade-plan", "value-form-upgrade" -> valueForms(profile, path)
-            else -> writeSchema(profile, path)
+            else -> error("Unbekanntes Upgrade der Urheberträger")
         }
     }
 
