@@ -21,7 +21,7 @@ erster Teil)
 `SPEC-461` Nr. 2 a) und b) — gelesen,
 nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-642)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
@@ -219,6 +219,18 @@ Beide neuen Pfade müssen frei sein. Kein Lauf ändert die verwendeten Verträge
 Ein eigener Implementer übernimmt den Slice in eigenem Zweig und Arbeitsbaum und wiederholt
 den Abgleich vor dem ersten Code.
 
+**Anspruch für A am 2026-12-31.** Das
+[Planreview zum Parallelstart](../../../reviews/2026-12-31-slice-642-plan-review-parallel.md)
+ist ohne Befund. Der Planner hat nach der Übernahme der Abgrenzungen bei
+`8366de8b5d4f9787c382e97549c49d9e67f94607` auf `main` die Abschnitte 3 und 4 auf dem Hauptzweig
+und den Zweigen von 567, 568, 572, 776, 791, 799 und 816, die Zweigdiffs und die Arbeitsstände
+einschließlich neuer Dateien und der Prüfbäume erneut abgeglichen. Die beiden neuen Kotlin-Pfade
+sind frei. Die Verträge der aktiven Stände, der Abhängigkeitssuche und des Testkatalogs sind
+unverändert. Für die bereits abgezweigten Pläne von 799, 776 und 568 gelten die Abgrenzungen
+aus ihrem jeweiligen §4 auf `main`. 567 bearbeitet die Worker, 572 die Kompositionen.
+Die Importe und Prozesslesungen bleiben bei 791, die Ausführung des Embedded-Laufs bei 816.
+Die gemeinsamen Sensoren erhalten in A nur die Angaben zu A1 bis A4.
+
 **Sperre bis B.** Neben dem eigenen Plan darf A nur die beiden neuen Kotlin-Dateien und die
 eigenen Angaben in den beiden Sensoren ändern. Port, Prozess, bestehender Engine-Code, Worker,
 Kompositionen, gemeinsame Tests und Fixtures, Referenzanwendung, Signaturen, Deskriptoren,
@@ -306,8 +318,10 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-process`,
 `blf-engine` und die Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/uebergebener-befund-ohne-traeger` und
-`BEO-ALL/tragende-stelle-ohne-fall`.
+**Vorgelagert — offene Beobachtungen sichten.** Das [Register](../observations/README.md) wurde
+am 2026-12-23 und beim Start am 2026-12-31 gesichtet. Für A gilt
+`BEO-ALL/dod-vorbedingung-nicht-am-ausgangsstand-gemessen` beim Pfadabgleich auf `main`.
+Die Regeln zu `BEO-ALL/uebergebener-befund-ohne-traeger`, `BEO-ALL/tragende-stelle-ohne-fall`
+und `BEO-ALL/fake-eines-ports-ohne-vertragslauf` gelten bei Übergabe, Fallprüfung und Portanschluss.
 
 Alle berührten Sub-Areas GF.
