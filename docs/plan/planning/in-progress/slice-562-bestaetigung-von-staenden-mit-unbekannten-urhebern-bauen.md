@@ -203,6 +203,30 @@ des Teilvermerks. Gegenproben lassen beim Aufbau den bekannten Schreiber oder di
 Dateien hält er in §3 fest. Er übernimmt weder Stempel noch andere Erzeugnisse aus der Kopie. A bleibt auf dem
 eigenen Zweig und erfüllt für sich keinen Lieferpunkt.
 
+**Nachweis A am 2026-12-30.** Geprüft wurde der committete Stand in einer Wegwerfkopie mit eigenem
+Gradle-Cache. Gegenüber `fd878a861` auf `main` ändern sich dieser Plan und die beiden Dateien aus §3 A.
+`StandCauseConfirmationFixture.kt` richtet die Eingänge ein, `StandCauseStoreContract.kt` liest die Stände
+und prüft die Sollmengen. Weder Stempel noch andere Erzeugnisse der Kopie gehen in den Zweig ein.
+
+| Prüfung | Beobachtung |
+|---|---|
+| `make test` | Exit 0. `ContractGateTest` am Memory-Adapter auf JDK 21 und 25 gelaufen. |
+| `make contract-test` | Exit 0. Die JSON-Ergebnisse von `stand-cause-store` stimmen mit denen aus dem Ausgangsstand überein. |
+| `make integration-test-blf-persistence-postgresql` | Exit 0. Integration auf JDK 21 gelaufen, DDL-Stempel übernommen. |
+| Berichtsvergleich | `PERS-CT-29`, `PERS-CT-18`, `ISO-01`, `ISO-03` je Adapter `PASS`. Die JSON-Zeilen unterscheiden sich allein im Adapter. `PERS-CT-29` trägt „ohne Bestätigung (562)“ und in beiden XML-Berichten „(Teil)“. |
+
+**Gegenproben.** Jeweils genau eine Zeile des Aufbaus entfiel in der Kopie. Die Prüfungen im Vertrag
+blieben unverändert. `make integration-test-blf-persistence-postgresql` und `make test` meldeten jeweils
+den folgenden Fehler von `PERS-CT-29` in `PersistenzVertragsfaelleTest` bzw. `ContractGateTest`.
+
+| Ausgelassener Aufruf | Memory (JDK 21 und 25) | PostgreSQL (JDK 21) |
+|---|---|---|
+| `unite(A, position, writer)` | „erste Vereinigung erhält die unbekannte Ersatzmenge“ | derselbe Fehler |
+| `unite(A, offers, unknown)` | „eigene Vereinigung“ in `offerCases` | derselbe Fehler |
+
+Am Memory-Adapter meldete `ContractViolationTest` bei `STAND_CAUSE_REFUSES_INSTALLATION` in beiden
+Gegenproben den zusätzlichen Fehler von `PERS-CT-29` neben dem erwarteten von `PERS-CT-18`.
+
 ### B. Speichervertrag und Prozesslesung nach der Übergabe von 648 und 316
 
 | Datei / Komponente | Änderungs-Art | Begründung |
