@@ -129,9 +129,9 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` mit `RuleRuntime.kt`, `RuntimeAccess.kt`, `RuntimeImage.kt` und `RuntimeChange.kt` | neu | vier Operationen; `validate`, `evaluate` und Simulation |
-| ebenda, `ObjectValidations.kt`, `ValidationRules.kt`, `RuleGraphCalculationPreview.kt`, `Evaluator.kt`, `ProtectedEquality.kt`, `AttributeSelection.kt` | update | gemeinsamer Kern für Port und Objektbefehl; Wirkungen; betroffene Objekte |
+| ebenda, `ObjectValidations.kt`, `ValidationRules.kt`, `RuleGraphCalculationPreview.kt`, `Evaluator.kt`, `ProtectedEquality.kt`, `AttributeSelection.kt`, `PreviewTargets.kt`, `RelationExpressionReads.kt`, `CalculatedChange.kt`, `ObjectSnapshotValidation.kt` | update | gemeinsamer Kern für Port und Objektbefehl; Wirkungen; betroffene Objekte |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/`: `BlfModelComposition.kt`, `Basiskomposition.kt`, `RuntimeBinding.kt` | update, neu | Port gebunden, auch vor der Freigabe aufrufbar |
-| `blf-engine`, `src/test/` mit `ObjectValidationFixture.kt`, `RuleRuntimeFixture.kt`, `RuleRuntimeTest.kt`, `RuntimeSimulationTest.kt` und `blf-testing`, `LocalRuntimeTest.kt` | neu, update | Zellen der Stufe Unit |
+| `blf-engine`, `src/test/` mit `ObjectValidationFixture.kt`, `RuleRuntimeFixture.kt`, `RuleRuntimeTest.kt`, `RuntimeSimulationTest.kt` und `blf-testing`, `LocalRuntimeTest.kt`, `RuntimeBoundaryTest.kt` sowie Umzug laut Tabelle | neu, update | Zellen der Stufe Unit |
 | `blf/testing/blf-testing`: `MemoryRuntime.kt`, `RuntimeScenarios.kt`, `RuntimeSupport.kt`, `RuntimeReadScenarios.kt`, `RuntimeFixture.kt`, Verbraucher `BeispielLaufzeit.kt` | update | unbekannte `ruleId` (E6) in Double und Vertragsfall, zulässige Paket- und Korrelationsdaten |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (`RuntimePostgresTest.kt`, `RuntimeDatabase.kt`, `RuntimeContractPostgresTest.kt`, `ProtectedValuesFixture.kt`) | neu, update | Zellen der Stufe E2E; `RuntimeScenarios.run` ganz |
 | `docs/user/regelpakete.md`, `tools/repo/process-proof/soll.tsv`, `harness/sensors/process-proof-check.md` | update | Anleitung zur Prüfung und Simulation, Sollform der beiden Konstruktoren |
@@ -249,6 +249,44 @@ Die Prüfungen der übrigen Komponenten bleiben bei ihren Trägern.
 | ebenda | E2E der Pseudonymisierung 011, 014 und 023 | P1 bis P4 ergänzen die Leserechte am Port. |
 | [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) und [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) | Selbsttest mit gestellten Bäumen und Mutationen, Erzeuger über dem Bestand und Prüfmodus | `make spec-abdeckung` schreibt die Matrix. `make gates` prüft Form, Aktualität und Selbsttests. |
 | ebenda | Review der Tags und der Zuordnung fehlender Nachweise | Jede Position aus §2 gegen den Fall lesen. |
+
+### Korrekturen aus dem Review
+
+Der Abgleich des gemeinsamen Stands zeigt im Testaufbau von `RuleRuntimeFixture` Doubles ohne Vertragslauf.
+Die Unit-Fälle liegen deshalb bei `EngineWorld` in `blf-testing` und nutzen die in `MemoryContracts` geprüften
+Speicherports (ADR-0102, ADR-0108). Die Getter in `ObjectValidationFixture` entfallen.
+Die Laufzeit dokumentiert die gemeinsame Transaktion. Die E2E-Fälle tragen die Zuordnung zum Kriterium
+(ADR-0111). Die Zeilen in `AttributeSelection`, `RuntimeReadScenarios` und `RuntimeSupport` halten die Quellform.
+
+| Zelle | Ergänzung | Erwartung | Stufe | Rote Mutation |
+|---|---|---|---|---|
+| E8 | gleiche und ungleiche Vorgabe ohne Recht am Altwert, mit und ohne Sicht auf das abhängige Objekt | immer `ACCESS_DENIED`, mit Recht nur tatsächliche Änderungen | E2E | Vergleich ohne Leserecht |
+| E4 | fehlender Altwert, Entfernen, reine Vorgabe ohne Altwertvergleich | Recht vor der Auswahl weiterer Eingaben, reine Vorgabe frei | Unit | Recht erst bei Änderung oder auch für reine Vorgabe |
+| E4, E9 | verweigertes Ziel unter und über dem Eingabebudget, auch mit Gleichheitsabfrage | gleicher Fehler und gleiches Ablehnungsaudit, mit Recht Budgetfehler | Unit | Budget vor Rechten |
+| E5 | berechneter Dezimalwert innerhalb und außerhalb der Stellenzahl | Wirkung bzw. `EVALUATION_ERROR` | Unit | berechneter Wert ungeprüft |
+| E5 | abweichende Zwischenergebnisse wegen einer ruhenden Kante | `EVALUATION_BASIS_DORMANT` trotz gleicher Bedingung für Entscheidung und Folgeaktion | Unit | nur Endergebnis verglichen |
+| N1, P2 | Zustandsbild bei ungültiger Korrelation und gesperrtes Pfadziel auch ohne Simulation | keine Änderung, `ACCESS_DENIED` bei gesperrtem Ziel | E2E | Schreibwirkung oder Recht nur in Simulation |
+| E2 | fehlendes und mit `DENY` verweigertes Relationsziel | gleicher Befund | Unit | Kardinalität zählt gesperrtes Ziel |
+
+### Fall → Ziel
+
+Die Fälle wechseln aus `blf-engine` nach `blf-testing`, jeweils im Quellsatz `test`.
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `RuleRuntimeTest` „die erste verletzte Vorbedingung entscheidet an beiden Operationen“ | `RuleRuntimeTest` „die erste verletzte Vorbedingung entscheidet an beiden Operationen“ | Ziel hält alles |
+| `RuleRuntimeTest` „Schema und alle Regeln melden ihre Befunde nebeneinander“ | `RuleRuntimeTest` „Schema und alle Regeln melden ihre Befunde nebeneinander“ | Ziel hält alles |
+| `RuleRuntimeTest` „ein fehlendes und ein verborgenes neues Ziel ergeben denselben Befund“ | `RuleRuntimeTest` „ein fehlendes und ein verborgenes neues Ziel ergeben denselben Befund“ | Ziel hält alles |
+| `RuleRuntimeTest` „falscher Typ ersetzt weder einen Wert noch den Fehler eines anderen Arguments“ | `RuleRuntimeTest` „falscher Typ ersetzt weder einen Wert noch den Fehler eines anderen Arguments“ | Ziel hält alles |
+| `RuleRuntimeTest` „auch ein entfernter gesperrter Wert geht dem Fehler des ersten Ausdrucks vor“ | `RuleRuntimeTest` „auch ein entfernter gesperrter Wert geht dem Fehler des ersten Ausdrucks vor“ | Ziel hält alles |
+| `RuleRuntimeTest` „die Leseberechtigung des Ergebnisses genügt nicht für die Eingabe“ | `RuleRuntimeTest` „die Leseberechtigung des Ergebnisses genügt nicht für die Eingabe“ | Ziel hält alles |
+| `RuleRuntimeTest` „beide Operationen nutzen das vorgegebene Schrittbudget“ | `RuleRuntimeTest` „beide Operationen nutzen das vorgegebene Schrittbudget“ | Ziel hält alles |
+| `RuleRuntimeTest` „Paket und Regel wählen die zutreffenden Wirkungen in Paketfolge“ | `RuleRuntimeTest` „Paket und Regel wählen die zutreffenden Wirkungen in Paketfolge“ | Ziel hält alles |
+| `RuntimeSimulationTest` „alle Wertformen und die Relation gelten allein für die Simulation“ | `RuntimeSimulationTest` „alle Wertformen und die Relation gelten allein für die Simulation“ | Ziel hält alles |
+| `RuntimeSimulationTest` „ungültige Änderung erreicht den Ausdruck nicht“ | `RuntimeSimulationTest` „ungültige Änderung erreicht den Ausdruck nicht“ | Ziel hält alles |
+| `RuntimeSimulationTest` „der Vergleich liest die Formen des Vorschlags und des Gegenübers“ | `RuntimeSimulationTest` „der Vergleich liest die Formen des Vorschlags und des Gegenübers“ | Ziel hält alles |
+| `RuntimeSimulationTest` „der unabhängige Vergleich neben dem Typbefund verlangt das Recht und liest die Formen“ | `RuntimeSimulationTest` „der unabhängige Vergleich neben dem Typbefund verlangt das Recht und liest die Formen“ | Ziel hält alles |
+| `RuntimeSimulationTest` „eine unzulässige Vorgabe verlangt das Abfragerecht vor der Typprüfung“ | `RuntimeSimulationTest` „eine unzulässige Vorgabe verlangt das Abfragerecht vor der Typprüfung“ | Ziel hält alles |
 
 ## 4. Trigger
 
