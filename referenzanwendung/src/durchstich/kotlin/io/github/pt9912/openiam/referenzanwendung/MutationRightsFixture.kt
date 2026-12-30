@@ -285,7 +285,7 @@ internal class MutationRightsFixture(
     }
 
     fun standCause(key: StandKey): CauseSet = app.unitOfWork.execute(scope) { tx ->
-        PostgresStandCauseStore(objects).read(tx, tenant, key)
+        PostgresStandCauseStore(objects).read(tx, tenant, key, null)
     }
 
     fun updateAudits(objectId: UUID): List<Pair<String, String?>> = rows(

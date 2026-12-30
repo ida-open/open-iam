@@ -110,6 +110,7 @@ import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.RestoreInitialization
 import io.github.pt9912.openiam.blf.engine.RuleActivationWork
 import io.github.pt9912.openiam.blf.engine.RuleGraphCalculationPreview
+import io.github.pt9912.openiam.blf.engine.RuleRuntime
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.engine.VerifiedBrokerEvent
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
@@ -316,7 +317,9 @@ class Basiskomposition(
     issuerRejectionLimits: RejectionLimits = RejectionLimits(),
     archiveConfiguration: Map<String, String> = emptyMap(),
     archivePolicy: ArchivePolicy? = null,
+    val runtime: RuntimeBinding = RuntimeBinding(),
 ) : AutoCloseable {
+    private val publishRuntime = runtime.reserve()
     private val prozessDeklarationen = prozessDeklarationen(declaredEventTypes)
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
     private val typeRegistry = registry ?: LEGACY_REGISTRY
@@ -739,9 +742,11 @@ class Basiskomposition(
     val queries: ObjectQueryPort = object : ObjectQueryPort by objects {}
     val rules: RuleCatalogPort = catalog
 
+    private val runtimeStands = RuleStands(catalog, prozessDeklarationen, engineLimits, engineObservability, clock)
+
     /** Liest die Regelabhängigkeiten im Mandanten des Aufrufs (SPEC-456 Nr. 7). */
     val dependencies = DependencyAnalysis(
-        unitOfWork, authorization, RuleStands(catalog, prozessDeklarationen, engineLimits, engineObservability, clock),
+        unitOfWork, authorization, runtimeStands,
         audit, counters, clock, initialized, rightsReads, correlationIds,
     )
 
@@ -751,6 +756,11 @@ class Basiskomposition(
         correlationIds, modelPolicyBound || customPolicy != null, queryForms,
     )
 
+    private val logic = RuleRuntime(
+        unitOfWork, catalog, runtimeStands, objectStore, relations, authorization, audit, counters, clock,
+        initialized, dependencies, selection, rightsReads, correlationIds, modelPolicyBound || customPolicy != null,
+        identity?.dormancy, policySources.evaluation, equalityForms?.let { QueryForms(it::ruleForms) },
+    )
 
     /** Liest über die beim Start gebundene Principal- und Ruhenssicht des Identity-Profils. */
     fun identityReads(): ReferenceIdentityReads {
@@ -968,6 +978,7 @@ class Basiskomposition(
                 lifecycle.set(LifecycleState.READY)
                 activeArchive?.transport?.start()
             }
+            publishRuntime(logic)
         } catch (failure: RuntimeException) {
             close()
             throw failure

@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.BusinessLogicRuntime
 import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Clock
@@ -34,6 +35,7 @@ import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.catalog.snapshot.SchemaQuery
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.AttributeSelection
+import io.github.pt9912.openiam.blf.engine.DependencyAnalysis
 import io.github.pt9912.openiam.blf.engine.EngineLimits
 import io.github.pt9912.openiam.blf.engine.EventProcessing
 import io.github.pt9912.openiam.blf.engine.ModelRecalculationRights
@@ -45,6 +47,7 @@ import io.github.pt9912.openiam.blf.engine.RecalculationRightsSource
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.RuleActivationWork
+import io.github.pt9912.openiam.blf.engine.RuleRuntime
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
@@ -153,6 +156,17 @@ class BlfModelComposition(
     private val pseudonymVault = PostgresPseudonymVault()
     val selection = AttributeSelection(
         unitOfWork, store, catalog, authorization, audit, counters, clock, initialized::get, policyReads, correlationIds,
+    )
+    private val runtimeStands = RuleStands(
+        catalog, ProcessDeclarations(emptyList()), engineLimits, engineObservability, clock,
+    )
+    val runtime: BusinessLogicRuntime = RuleRuntime(
+        unitOfWork, catalog, runtimeStands, store, relations, authorization, audit, counters, clock, initialized::get,
+        DependencyAnalysis(
+            unitOfWork, authorization, runtimeStands, audit, counters, clock, initialized::get,
+            policyReads, correlationIds,
+        ),
+        selection, policyReads, correlationIds,
     )
     val objects = ObjectComponent(
         unitOfWork, store, OutboxEventWriter(outbox), authorization, audit, catalog,

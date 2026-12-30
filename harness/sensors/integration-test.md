@@ -6,6 +6,14 @@ Die Gegenproben unterbrechen die Bindungssitzung und prüfen die Frist der Best�
 
 ## Vertrag
 
+Am PostgreSQL-Port `AuditLog` liest `PERS-CT-07` die bisherige und die ausgelassene Prozessauswahl als Kette
+zurück. Der Fall prüft den festen alten Hash, die Verkettung und den kanonischen Inhalt der zweiten Auswahl.
+
+Die PostgreSQL-Kette enthält einen ausgelassenen Prozessbefehl. Die Prüfung vergleicht den gespeicherten
+Entwurf und den kanonischen Inhalt einschließlich Fehlercode und Kennzeichen mit den festen Auditvektoren.
+Ein neuer Adapter liest die Kennzeichen einer Prozessinstanz. Belegt eine zweite Transaktion zwischen Prüfung
+und Schreiben die eindeutige Form, bleiben Objekt und Schritt der ersten unverändert.
+
 Das Migrationspaar `order-suspension-upgrade` ergänzt nach der Kontoanlage die Spalte für einen weiteren Versuch.
 `PostgresRecordMigrationIntegrationTest` vergleicht Werte und Katalog der aufgerüsteten Tabelle mit dem Bestand
 und dem Neuaufbau. · seit slice-788
@@ -137,8 +145,18 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   den Mandantenbestand, die reguläre Objektanlage mit der exakten Menge der Positionsurheber und die
   Kantenanlage und Entfernung mit fortgeschriebener Standmenge. Sie beobachten die typgebundene
   Objektträgerentfernung mit beiden Objektbezügen eines Zuweisungsschlüssels, die Verknüpfungslage und die
-  begrenzte Erasure
-  auf den echten PostgreSQL-Tabellen. Der Rückstandsvertrag zählt den vollständigen mandantenbezogenen Bestand
+  begrenzte Erasure auf den echten PostgreSQL-Tabellen. Die Bestätigung prüft das Warten konkurrierender
+  Transaktionen, den Mengenvergleich, die Bestätigenden und die Lesung älterer Positionen. Die Suche erfasst
+  auch die Ersatzmengen und ein einzeln unbekanntes Attribut. Bei einem unbestimmten Wert bleiben Objekt
+  und Historie erhalten. Der abgefangene Konflikt bricht die Transaktion ab.
+  Lesung und Commit danach melden einen Programmfehler ohne Fehlercode.
+  Die Abweisung des Abschlusses setzt die Prüfung des Konflikts und beider Folgeabfragen voraus.
+  Bei fehlender Sperre, widersprüchlicher Änderung und fremdem Mandanten stammt die übermittelte
+  Ausnahme vom geprüften Speicheraufruf.
+  Ein Ausfall der Transaktion bei einer erwarteten Abweisung erreicht den Vertragsbericht als `ERROR`.
+  Der Schemawechsel erhält bestehende Mengen und seine Wiederholung die Bestätigungen. Eine SQL-Abfrage
+  vergleicht den gespeicherten Zeitpunkt je Art der bestätigten Lage.
+  Der Rückstandsvertrag zählt den vollständigen mandantenbezogenen Bestand
   auch bei begrenzter Leseseite und nach Archivbestätigung, Abbruch und Objekttilgung.
   Der Einrichtungsdurchstich prüft den gebundenen vorherigen Katalog, den gemeinsamen Abschluss sowie die
   Wiederkehr nach späterer Mandantenanlage, fortbestehende historische Layouts, die Prüfung des Trägerschemas beim

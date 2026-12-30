@@ -443,6 +443,21 @@ passenden Abschlussbeleg und abweichende Kataloge erfordern die Klärung des
 Bereitstellungsstands vor dem Start der neuen Schreiber.
 Bei fehlender Commitbestätigung führen Sie denselben gebundenen Plan erneut unter Wartungsbedingungen aus.
 
+## Bestätigungsfelder vorhandener Urheberträger
+
+Bei einer Installation mit `blf_stand_cause` ohne `confirmed_from` und `confirmed_by` halten Sie vor dem
+Versionswechsel alle Schreiber an und sichern die Datenbank. Schließen Sie eine angefangene Einrichtung mit
+dem dafür gebundenen Plan und der bisherigen Version ab. Das aktuelle Erstinstallationsschema und die aktuelle
+Einrichtung der Urheberträger enthalten beide Felder bereits.
+
+Setzen Sie `OPENIAM_STAND_CAUSE_CONFIRMATION_UPGRADE_JDBC_URL` für die angehaltene Datenbank. Führen Sie
+`make stand-cause-confirmation-upgrade` aus. Der Lauf erzeugt das Änderungsskript aus dem neutralen Schema
+und ergänzt beide leeren Textfelder unter exklusiver Tabellensperre in einer Transaktion. Vorhandene Mengen
+einschließlich `unknown` bleiben erhalten. Bei verlorener Commitbestätigung wiederholen Sie denselben Aufruf.
+Eine Wiederholung prüft die Felder und lässt Bestätigungen bestehen. Bei einem abweichenden Format oder nur
+einem der beiden Felder bricht der Lauf ab. Klären Sie den tatsächlichen Katalogstand vor dem Start der neuen
+Schreiber.
+
 ## Bestandskatalog der installierten Tabellen
 
 Was der Katalog belegt und wann Sie ihn übernehmen, steht im Leitfaden zum Restore:

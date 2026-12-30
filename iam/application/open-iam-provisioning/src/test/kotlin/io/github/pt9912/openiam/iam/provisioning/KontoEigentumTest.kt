@@ -299,7 +299,7 @@ class KontoEigentumTest : ProvisioningFixture() {
         val user = own()
         val before = checkNotNull(account())
         val attribute = StandKey.Position("account", before.id, "external_id")
-        val initial = uow.execute(TransactionScope.Tenant(tenant)) { tx -> objects.standCauses.read(tx, tenant, attribute) }
+        val initial = uow.execute(TransactionScope.Tenant(tenant)) { tx -> objects.standCauses.read(tx, tenant, attribute, null) }
         assign()
 
         worker.runOnce()
@@ -311,7 +311,7 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(1, account()!!.version, "nicht neu geschrieben")
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
             assertEquals(CauseSet.of(initial.origins + verified.causes.origins, initial.actors + verified.causes.actors,
-                initial.unknown || verified.causes.unknown), objects.standCauses.read(tx, tenant, attribute))
+                initial.unknown || verified.causes.unknown), objects.standCauses.read(tx, tenant, attribute, null))
         }
         assertEquals(listOf("K1", "S1", true), pair().let { listOf(it.externalId, it.stableId, it.everManaged) })
     }
@@ -371,7 +371,7 @@ class KontoEigentumTest : ProvisioningFixture() {
         val removed = StandKey.Position("account", initial.id, "stable_id")
         val neighbor = StandKey.Position("account", initial.id, "x_note")
         val before = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            objects.standCauses.read(tx, tenant, removed) to objects.standCauses.read(tx, tenant, neighbor)
+            objects.standCauses.read(tx, tenant, removed, null) to objects.standCauses.read(tx, tenant, neighbor, null)
         }
         target.users.remove("K1")
         assign()
@@ -387,8 +387,8 @@ class KontoEigentumTest : ProvisioningFixture() {
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
             val expected = CauseSet.of(before.first.origins + verified.causes.origins,
                 before.first.actors + verified.causes.actors, before.first.unknown || verified.causes.unknown)
-            assertEquals(expected, objects.standCauses.read(tx, tenant, removed))
-            assertEquals(before.second, objects.standCauses.read(tx, tenant, neighbor))
+            assertEquals(expected, objects.standCauses.read(tx, tenant, removed, null))
+            assertEquals(before.second, objects.standCauses.read(tx, tenant, neighbor, null))
         }
     }
 
@@ -436,7 +436,7 @@ class KontoEigentumTest : ProvisioningFixture() {
         val before = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
             positions.associateWith { position ->
                 objects.standCauses.unite(tx, tenant, position, fixtureOperationCauses)
-                objects.standCauses.read(tx, tenant, position)
+                objects.standCauses.read(tx, tenant, position, null)
             }
         }
 
@@ -446,7 +446,7 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(1, account()!!.version)
         assertEquals(initial, account())
         val after = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            positions.associateWith { objects.standCauses.read(tx, tenant, it) }
+            positions.associateWith { objects.standCauses.read(tx, tenant, it, null) }
         }
         assertEquals(before, after)
     }

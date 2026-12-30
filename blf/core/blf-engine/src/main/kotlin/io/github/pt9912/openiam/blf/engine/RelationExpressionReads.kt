@@ -30,6 +30,7 @@ internal data class ResolvedRelationPath(
     val uuidAttributes: Set<String> = emptySet(),
     val collectionEnd: SchemaSnapshot? = null,
     val edgeStands: Set<StandKey.Edges> = emptySet(),
+    val countOnce: Boolean = false,
 )
 
 /**
@@ -42,6 +43,7 @@ internal class RelationExpressionReads(
     private val objects: ObjectStoreReads,
     private val relations: RelationStore?,
     private val excluded: Set<RelationRef> = emptySet(),
+    private val authorizing: RuntimeInputs? = null,
 ) {
     private val touched = linkedSetOf<ReadObject>()
     private val followed = linkedSetOf<RelationRef>()
@@ -55,7 +57,7 @@ internal class RelationExpressionReads(
     fun resolve(start: ObjectInstance, paths: List<List<String>>): Map<List<String>, ResolvedRelationPath> {
         if (paths.isEmpty()) return emptyMap()
         val prefetch = stands.limits.budget()
-        prefetch.input(start, stands.uuidAttributes(start.typeId))
+        if (authorizing == null) prefetch.input(start, stands.uuidAttributes(start.typeId))
         return paths.associateWith { path ->
             val used = prefetch.used()
             resolveOne(start, path, prefetch).also { if (it.failure != null) prefetch.restore(used) }
@@ -70,7 +72,7 @@ internal class RelationExpressionReads(
         check(flags.size == edges.size)
         val dormant = edges.filterIndexedTo(mutableSetOf()) { index, _ -> flags[index] }
         if (dormant.isEmpty()) return null
-        return RelationExpressionReads(tx, stands, objects, relations, excluded = dormant)
+        return RelationExpressionReads(tx, stands, objects, relations, excluded = dormant, authorizing = authorizing)
     }
 
     private fun resolveOne(
@@ -78,50 +80,47 @@ internal class RelationExpressionReads(
         path: List<String>,
         prefetch: ExpressionBudget,
     ): ResolvedRelationPath {
-        var inputBytes = 0L
+        val input = PathInput(prefetch, authorizing?.resource)
         var sources = listOf(start)
         var typeId = start.typeId
         var multiple = false
         val edgeStands = linkedSetOf<StandKey.Edges>()
         return try {
-            prefetch.step(1 + path.size)
-            for (relationId in path) {
+            input.step(1 + path.size)
+            for ((index, relationId) in path.withIndex()) {
                 val definition = stands.snapshot(typeId)?.relationDefinitions?.singleOrNull {
                     it.relationId == relationId
                 } ?: invalidPath()
                 multiple = multiple || definition.max != 1
                 typeId = definition.targetTypeId
                 val targetUuids = stands.uuidAttributes(typeId)
+                val names = authorizing?.prefetched(path, index, typeId)
                 sources = buildList {
-                    for (source in sources) {
-                        if (multiple) prefetch.step()
+                    input.forEachSource(sources, multiple) { source ->
                         touched += ReadObject(source.typeId, source.id)
                         edgeStands += StandKey.Edges(source.typeId, source.id, relationId)
                         for (edge in edges(source, definition)) {
                             if (edge.mutationRef() in excluded) continue
-                            if (multiple) prefetch.step()
+                            if (multiple) input.step()
                             val target = readTarget(source, definition, edge)
                             touched += ReadObject(target.typeId, target.id)
                             followed += edge.mutationRef()
-                            val bytes = ExpressionBudget.sizeOf(target, targetUuids)
-                            inputBytes += bytes
-                            prefetch.inputBytes(bytes)
-                            add(target)
+                            add(input.retain(target, targetUuids, names))
                         }
                     }
                 }
             }
             ResolvedRelationPath(
                 sources,
-                inputBytes,
+                input.bytes, failure = input.exceeded,
                 uuidAttributes = stands.uuidAttributes(typeId),
                 collectionEnd = if (multiple) stands.snapshot(typeId) ?: invalidPath() else null,
-                edgeStands = edgeStands,
+                edgeStands = edgeStands, countOnce = authorizing != null,
             )
         } catch (failure: BlfException) {
-            ResolvedRelationPath(emptyList(), inputBytes, failure, edgeStands = edgeStands)
+            ResolvedRelationPath(emptyList(), input.bytes, failure, edgeStands = edgeStands)
         } catch (failure: TransactionFailed) {
-            ResolvedRelationPath(emptyList(), inputBytes, failure, edgeStands = edgeStands)
+            ResolvedRelationPath(emptyList(), input.bytes, failure, edgeStands = edgeStands)
         }
     }
 
@@ -152,4 +151,46 @@ internal class RelationExpressionReads(
     }
 
     private fun invalidPath(): Nothing = throw BlfException(ErrorCode.EVALUATION_ERROR, "Ungültiger Relationspfad")
+}
+
+/**
+ * Hält je Pfad die Eingabe bis zur Budgetgrenze. Für die Rechteprüfung bleiben danach die Identitäten und
+ * die Referenz auf die Vorgabe erhalten. Der Pfad trägt dann den Fehler für den Zugriff des Auswerters.
+ */
+private class PathInput(private val prefetch: ExpressionBudget, private val authorizing: ObjectInstance?) {
+    var bytes = 0L
+        private set
+    var exceeded: EvaluationBudgetExceeded? = null
+        private set
+
+    /** Nach der Grenze genügt ein Weg je Quelle des aktuellen Schritts für die Eingaberechte. */
+    fun forEachSource(sources: List<ObjectInstance>, multiple: Boolean, read: (ObjectInstance) -> Unit) {
+        val visited = mutableSetOf<UUID>()
+        for (source in sources) {
+            if (exceeded != null && !visited.add(source.id)) continue
+            if (multiple) step()
+            read(source)
+        }
+    }
+
+    fun step(depth: Int = 1) = measure { prefetch.step(depth) }
+
+    fun retain(target: ObjectInstance, uuids: Set<String>, names: Set<String>?): ObjectInstance {
+        measure {
+            val size = ExpressionBudget.sizeOf(target, uuids, names)
+            bytes += size
+            prefetch.inputBytes(size)
+        }
+        return if (exceeded == null || target === authorizing) target else target.copy(properties = emptyMap())
+    }
+
+    private inline fun measure(work: () -> Unit) {
+        if (exceeded != null) return
+        try {
+            work()
+        } catch (failure: EvaluationBudgetExceeded) {
+            if (authorizing == null) throw failure
+            exceeded = failure
+        }
+    }
 }

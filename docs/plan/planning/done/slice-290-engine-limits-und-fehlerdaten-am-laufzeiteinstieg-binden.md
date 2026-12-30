@@ -59,10 +59,10 @@ Dieser Slice behebt das (G4).
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `BusinessLogicRuntime.evaluate` und `validate` — sie gibt es noch nicht;
-  [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
+  [slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
   übernimmt die Einstellungen beim Bau.
 - Verhalten der Worker nach `java.lang.Error` — es trägt
-  [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+  [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 - Nicht `TimedOut` an Aufrufern der Vorschau, die es noch nicht gibt: die Prüfung nach `SPEC-404` trägt
   [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md), die nach `SPEC-648` Nr. 7
   [slice-539](../open/slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md).
@@ -175,7 +175,7 @@ Aussagen-Berührung steht hier gar nicht.
 **Lesewege T5:** Die Pfadprobe stellt die Uhr am Relationsspeicher vor. Für die Gleichheitsformen liest der
 Testadapter beim Öffnen der Vorschau eine Form aus der Lesesicht. Die Rechenzeit beginnt nach dieser Vorbereitung.
 Der direkte Leseweg der pseudonymisierten Operanden von `validate` und `evaluate` gehört zu
-[slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), E9.
+[slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), E9.
 
 **Satztabelle:**
 
@@ -193,7 +193,7 @@ Der direkte Leseweg der pseudonymisierten Operanden von `validate` und `evaluate
 | `SPEC-460` Nr. 11 | G4, G5 |
 | `SPEC-388` Nr. 1 d), `SPEC-386` Nr. 4 f) und Nr. 5 zu `EVALUATION_TIMEOUT` | T4; `SPEC-404`: Ausnahme, [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md); `SPEC-648` Nr. 7: Ausnahme, [slice-539](../open/slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md) |
 | SEC-05 (a) bis (f), Basiskomposition | S1 bis S6; weitere Komposition: Ausnahme, [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
-| `BusinessLogicRuntime.validate` und `evaluate` | Ausnahme: [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), Zelle B1; liegt er früher in `done/`, ist der Port ein weiterer Weg in G1 |
+| `BusinessLogicRuntime.validate` und `evaluate` | Ausnahme: [slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md), Zelle B1; liegt er früher in `done/`, ist der Port ein weiterer Weg in G1 |
 | DoD Grenzen / Laufzeit / Nachweis | G1 bis G8, K1, K2 / T1 bis T5 / S1 bis S6 |
 
 ## 4. Trigger
@@ -216,7 +216,7 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Berührung:** [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
 [slice-312](../done/slice-312-produktive-prozessausdruecke-anbinden.md),
-[slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
+[slice-562](../done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
 [slice-569](../open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md),
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
@@ -231,12 +231,12 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md) und
 [slice-738](../done/slice-738-prozess-durch-weitere-ereignisse-des-frameworks-beginnen.md) `RulePackage.kt`,
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
-[slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
+[slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) und
 [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) die Kompositionen. `TimedOut` nennt die
 ausgewerteten Regeln, sobald slice-789 das für die übrigen Ergebnisse der Vorschau baut; wer von beiden als Zweiter
 baut, zieht das Feld nach. Keiner ist Vorgänger; keiner
 läuft daneben an denselben Dateien.
-[slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) ist kein
+[slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) ist kein
 Vorgänger.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

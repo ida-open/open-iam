@@ -51,8 +51,10 @@ internal class CandidateReadsTest {
             ) = listOf(RelationInstance(tenantId, id, relationTypeId, sourceId, id, ++calls))
         },
         object : StandCauseStore by InMemoryStandCauses(state) {
-            override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey) =
-                CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("iss", "${++calls}")))
+            override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey, usedVersion: Long?): CauseSet {
+                check(usedVersion == null)
+                return CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("iss", "${++calls}")))
+            }
         },
     ))
 
@@ -65,7 +67,7 @@ internal class CandidateReadsTest {
         reads.of(tx).relations.bySource(tx, tenant, relation, source, null, 2).single().version
 
     private fun causes(tx: Transaction, tenant: TenantId = first, attribute: String = "name") = reads.of(tx)
-        .standCauses.read(tx, tenant, StandKey.Position("typ", id, attribute)).actors.single().principalId.toLong()
+        .standCauses.read(tx, tenant, StandKey.Position("typ", id, attribute), null).actors.single().principalId.toLong()
 
     private fun every(tx: Transaction, tenant: TenantId = first) =
         listOf(target(tx, tenant), edges(tx, tenant), causes(tx, tenant))

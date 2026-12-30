@@ -321,7 +321,7 @@ class MutationParticipantTest {
         val stands = relations.map { StandKey.Edges(IDENTITY, it.sourceId, it.relationTypeId) }
         val creation = CauseSet.of(setOf(CauseOrigin.SOURCE_RUN), setOf(ActorRecord("https://idp.example", "anlage")))
         val call = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "aufruf")))
-        fun causes() = welt.tx { tx -> stands.map { welt.standCauses.read(tx, welt.tenant, it) } }
+        fun causes() = welt.tx { tx -> stands.map { welt.standCauses.read(tx, welt.tenant, it, null) } }
         welt.tx { tx -> stands.forEach { welt.standCauses.unite(tx, welt.tenant, it, creation) } }
         val before = causes()
 

@@ -155,7 +155,7 @@ liegt auf `main` (Textmuster zu `ARCH-NEG-11` und `ARCH-NEG-20`; abgeschlossen a
 Slice in `done/` liegt.
 [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md),
 [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md),
-[slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) und
+[slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) und
 [slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) (nach
 [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) und
 [slice-772](../done/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md))

@@ -21,6 +21,19 @@ Aufruf von `insertInstance` durch den an den Befehlsschritt gebundenen Zugang `P
 
 Zur Sollform gehören auch die Vorbereitung möglicher Entzüge auf dem Ereignisstand und der Fehlerabschluss
 mit der Abweisung des Handlers.
+Die Auswahl prüft die Suche nach ausstehenden Entzügen, die Eingaben nach einem Auswertungsfehler,
+das Lesen ausgelassener Positionen und die Abweisungen bei der Vorbereitung beider Kandidaten.
+Sie erfasst auch den Übergang von der gewöhnlichen Regelauswertung in die gesperrte Standwahl und die
+Entscheidung zwischen zwei erfolgreich ausgewerteten Kandidaten. Dazu gehören die beim gescheiterten
+Weg besuchten Regeln, die Fremdänderungen seit dem Ereignis und die Auswahl bei offener Regelposition.
+Der Befehlseinstieg und die offene Regel führen zur selben Prüfung der gesperrten Grundlage in
+`ProcessStandwahl.choose`. `selectedRule` bindet das Ergebnis nach der Vorbereitung des möglichen Entzugs.
+Die Auswahl erfasst die Grenze der Vorschau, die Eingaben der Regel und ihrer Weichen sowie die
+Trennung des Fehlers für die Versuchszählung vom Code für die Auswahl nach einer ausgelassenen Position.
+Sie bindet dazu den Standardwert des Codes bei `pathChange` und beim Schreiben der Auswahl in `select`.
+Bei einer Eigenversion ohne Liste bindet sie die Wegrekonstruktion aus gespeicherten Entscheidungen
+für Definitionen mit und ohne Relationspfad. `checkedPositions` begrenzt beide damaligen Auswertungen
+auf den belegten Weg und die dazu führenden Regelwege.
 
 Die eingecheckten Sollformen halten die autoritativen Java-Methoden, die gebauten Übergabeklassen und ihre
 konkreten Wirkungskanten. Der Vergleich hält die vollständige Menge einschließlich zusätzliche, fehlende und
@@ -37,7 +50,8 @@ Quelltyps an den Identitätswächter und den Objektspeicher an den Teilnehmer f�
 Die Auswahl hält auch `WorkAndRestoreSettings.validate` mit der Prüfung der Worker- und Restore-Einstellungen,
 die der Konstruktor der Basiskomposition nach `requirePseudonymizationStart` und vor dem Aufbau des
 Verbindungsvorrats aufruft. Die Deskriptoren beider Konstruktorformen führen die Schlüsselkonfiguration der
-Ablage und das Richtlinienobjekt.
+Ablage, das Richtlinienobjekt und `RuntimeBinding`. Der Konstruktor der Basiskomposition reserviert den
+Laufzeitport und veröffentlicht die Implementierung nach `ModuleRegistry.start`.
 Die Sollform hält die Übergabe der möglichen Felder und offenen Positionen an die Eintragsbildung und die
 Anlage der Folgeinstanz im Fehlerabschluss fest. Bei einem `result` hält `OriginalStateRecording.inputs`
 den Abruf der Regelresultate am fälligen Befehl über `OpenRoutes.getResults` und `Map.get` fest.

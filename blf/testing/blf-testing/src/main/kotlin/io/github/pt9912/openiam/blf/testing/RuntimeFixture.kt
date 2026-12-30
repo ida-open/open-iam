@@ -12,7 +12,7 @@ import java.util.UUID
  * (SPEC-300 Nr. 1), und die Fixture des Aufrufers legt ihn so an.
  */
 object RuntimeWorld {
-    const val TYPE = "contract-type"
+    const val TYPE = "contract_type"
 
     /** Boolesch; die Bedingung [RuleCondition.FLAG_SET] liest es. */
     const val FLAG = "flag"
@@ -23,7 +23,7 @@ object RuntimeWorld {
     /** Text, `@Indexed`, nicht eindeutig. */
     const val REF = "ref"
 
-    /** Text, weder `@Indexed` noch `@Unique` und nicht pseudonymisiert (SPEC-292). */
+    /** Berechneter Text, weder `@Indexed` noch `@Unique` und nicht pseudonymisiert (SPEC-292). */
     const val NOTE = "note"
 }
 

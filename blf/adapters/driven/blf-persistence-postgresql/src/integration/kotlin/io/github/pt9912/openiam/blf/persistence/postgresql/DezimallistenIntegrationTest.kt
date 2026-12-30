@@ -101,8 +101,8 @@ class DezimallistenIntegrationTest {
         assertVersions(id, listOf(previous.properties, next.properties, later.properties))
         unit.execute(scope) { tx ->
             val expected = CauseSet.of(first.origins + second.origins, first.actors + second.actors)
-            assertEquals(expected, store.read(tx, tenant, StandKey.Position(TYPE, id, "amounts")))
-            assertEquals(first, store.read(tx, tenant, StandKey.Position(TYPE, id, "texts")))
+            assertEquals(expected, store.read(tx, tenant, StandKey.Position(TYPE, id, "amounts"), null))
+            assertEquals(first, store.read(tx, tenant, StandKey.Position(TYPE, id, "texts"), null))
         }
     }
 

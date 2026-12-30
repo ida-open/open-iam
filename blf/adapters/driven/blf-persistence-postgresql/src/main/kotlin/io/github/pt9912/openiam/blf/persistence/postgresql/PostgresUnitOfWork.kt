@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -146,6 +147,7 @@ internal class JdbcTransaction(
     private val connection: Connection,
     val prelockedRights: Boolean = false,
 ) : Transaction {
+    internal val confirmationLocks = mutableSetOf<Pair<TenantId, StandKey>>()
     val writtenObjectVersions = HashSet<WrittenObjectVersion>()
     val excludedModules = mutableSetOf<String>()
 

@@ -154,6 +154,11 @@ object RuntimeScenarios {
         oracle(trace.effects == listOf(decide, request)) {
             "effects nennt ${trace.effects} statt je einer Wirkung zu d1 und a1 in Paketfolge"
         }
+        for (id in listOf("missing", "j2", "c1", "rv1")) {
+            expectCode(ErrorCode.SCHEMA_VALIDATION_FAILED, "evaluate mit unzulässiger ruleId $id") {
+                port.evaluate(context, evaluation(ruleId = id))
+            }
+        }
         val one = port.evaluate(context, evaluation(ruleId = "a1")).trace
         oracle(one.matchedRuleIds == listOf("a1") && one.effects == listOf(request)) {
             "evaluate mit ruleId nennt ${one.matchedRuleIds} statt allein die genannte Regel"
@@ -232,7 +237,7 @@ object RuntimeScenarios {
         }
         oracle(flaggedStored.rejections.isEmpty()) { "evaluate ohne Simulation nennt Abweisungen" }
         val flaggedSimulated = port.evaluate(context, evaluation(objectId = id(3), simulate = true))
-        oracle(flaggedSimulated.rejections == listOf(RuleRejection(PACKAGE, "2", "j2", "R-2"))) {
+        oracle(flaggedSimulated.rejections == listOf(RuleRejection(PACKAGE, "2", "j2", "R_2"))) {
             "evaluate mit Simulation nennt die Abweisung des gespeicherten Stands nicht"
         }
         val stored = port.evaluate(context, evaluation())
@@ -244,7 +249,7 @@ object RuntimeScenarios {
             "die Simulation nennt ${simulated.trace.matchedRuleIds} (persisted ${simulated.trace.persisted}) " +
                 "statt die Regeln des geänderten Stands"
         }
-        oracle(simulated.rejections == listOf(RuleRejection(PACKAGE, "2", "j2", "R-2"))) {
+        oracle(simulated.rejections == listOf(RuleRejection(PACKAGE, "2", "j2", "R_2"))) {
             "die Simulation nennt Abweisungen ${simulated.rejections} statt allein die der aktiven Stände"
         }
         oracle(
@@ -269,7 +274,7 @@ object RuntimeScenarios {
         fixture.seedObject(A, second, 1L, mapOf(RuntimeWorld.KEY to text("k1")))
         val context = full()
         val writes = fixture.writes(A)
-        val flagFalse = mapOf(RuntimeWorld.FLAG to TypedValue.Bool(false), RuntimeWorld.NOTE to text("x"))
+        val flagFalse = mapOf(RuntimeWorld.FLAG to TypedValue.Bool(false), RuntimeWorld.REF to text("x"))
         val valid = port.validate(context, validation(properties = flagFalse))
         oracle(valid.valid && valid.schemaViolations.isEmpty() && valid.rejections.isEmpty()) {
             "validate eines gültigen neuen Objekts ist nicht gültig: $valid"
@@ -290,21 +295,21 @@ object RuntimeScenarios {
         }
         val flagged = mapOf(RuntimeWorld.FLAG to TypedValue.Bool(true))
         val rejected = port.validate(context, validation(properties = flagged))
-        oracle(!rejected.valid && rejected.rejections == listOf(RuleRejection(PACKAGE, "2", "j2", "R-2"))) {
+        oracle(!rejected.valid && rejected.rejections == listOf(RuleRejection(PACKAGE, "2", "j2", "R_2"))) {
             "validate nennt Abweisungen ${rejected.rejections} (valid ${rejected.valid}) statt die des aktiven Stands"
         }
         val changed = port.validate(context, validation(objectId = first, properties = flagged))
         oracle(!changed.valid && changed.rejections.map { it.ruleId } == listOf("j2")) {
             "validate einer Änderung nennt Abweisungen ${changed.rejections}"
         }
-        val removal = validation(objectId = first, properties = mapOf(RuntimeWorld.NOTE to null))
-        val withoutNote = port.validate(context, removal)
-        oracle(withoutNote.valid) { "validate mit entfernendem null ist nicht gültig" }
+        val removal = validation(objectId = first, properties = mapOf(RuntimeWorld.REF to null))
+        val withoutRef = port.validate(context, removal)
+        oracle(withoutRef.valid) { "validate mit entfernendem null ist nicht gültig" }
         val onObject = port.validate(context, validation(objectId = first, properties = mapOf("unknown" to text("x"))))
         oracle(!onObject.valid && fixture.writes(A) == writes) {
             "validate mit objectId prüft das Schema nicht oder schreibt"
         }
-        val responses = listOf(valid, unknown, wrongType, duplicate, rejected, changed, withoutNote, onObject)
+        val responses = listOf(valid, unknown, wrongType, duplicate, rejected, changed, withoutRef, onObject)
         oracle(responses.all { it.decisions.isEmpty() }) {
             "validate liefert Entscheidungen"
         }

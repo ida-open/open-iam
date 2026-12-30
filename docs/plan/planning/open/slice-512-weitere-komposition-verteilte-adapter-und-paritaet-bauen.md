@@ -236,7 +236,7 @@ Gruppenklasse aus slice-501, slice-502 oder slice-503 in `done/`.
 | RF-1 (`SEC-24` (d)) | O1 und O2 desselben Typs mit je zwei rückführbaren Attributen und vier verschiedenen Klartexten, die der Anfordernde alle lesen darf; für ihn eine Freigabe für O1 mit dem ersten Attribut und eine für O2 mit beiden, beide `APPROVED`; `POST /v1/reidentification-requests/{grantId}/execute` für die erste, die Anfrage nennt zusätzlich O2 und das zweite Attribut | allein der Klartext des ersten Attributs von O1; das Ereignis nennt O1 und das erste Attribut; die Freigabe für O2 bleibt `APPROVED` | der Adapter übernimmt Objekt oder Attribut aus der Anfrage |
 
 **Gleichheitsauswahl und Leserechte über die Schnittstelle** (`SPEC-025`, `SPEC-238` Nr. 3 c), `SPEC-057`, Stufe E2E);
-Voraussetzung: [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) und
+Voraussetzung: [slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) und
 [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) in `done/`:
 
 | Zelle | Aufbau | Erwartung | Rote Mutation |

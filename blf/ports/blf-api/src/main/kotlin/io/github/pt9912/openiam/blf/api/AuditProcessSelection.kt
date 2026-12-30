@@ -6,7 +6,7 @@ import java.util.UUID
  * `processSelection` eines `PROCESS_STEP_SELECTION` (SPEC-123, „Auswahl eines Prozessschritts“): Kennungen, Versionen
  * und Grund der Auswahl, ohne Attributwerte, Urheberlisten oder gelesene Bedingungen.
  */
-data class AuditProcessSelection(
+data class AuditProcessSelection @JvmOverloads constructor(
     val stepId: String,
     val basisReason: Reason,
     val eventObjectVersion: Long? = null,
@@ -14,10 +14,12 @@ data class AuditProcessSelection(
     val candidate: ProcessDecisionBasis.Candidate? = null,
     val branchStepId: String? = null,
     val followUpInstanceId: UUID? = null,
+    val rejectedCode: String? = null,
+    val omitted: Boolean = false,
 ) {
     enum class Reason {
         FOREIGN_CHANGE, ADDED_IDENTITY, OWN_ADVANTAGE_FALLBACK, RETURN_LIMIT, BRANCH_CHANGE, PROVENANCE_MISSING,
-        UNDETERMINED_ATTRIBUTE, REVOKED_IN_DOUBT,
+        UNDETERMINED_ATTRIBUTE, REVOKED_IN_DOUBT, REJECTED_FALLBACK,
     }
 }
 
@@ -39,6 +41,7 @@ internal fun AuditEventDraft.checkProcessSelection() {
             AuditProcessSelection.Reason.REVOKED_IN_DOUBT) ||
             selection.candidate == ProcessDecisionBasis.Candidate.O,
     ) { "${selection.basisReason} nennt eine Wahl von O" }
+    selection.checkRejection()
     when (outcome) {
         "EXECUTED" -> require(
             selection.eventObjectVersion != null && selection.lockedObjectVersion != null &&
@@ -49,6 +52,14 @@ internal fun AuditEventDraft.checkProcessSelection() {
         ) { "Fehlende Herkunft nennt EVALUATION_ERROR, PROVENANCE_MISSING und keinen Kandidaten" }
         else -> throw IllegalArgumentException("PROCESS_STEP_SELECTION ist EXECUTED oder REJECTED")
     }
+}
+
+private fun AuditProcessSelection.checkRejection() {
+    val fallback = basisReason == AuditProcessSelection.Reason.REJECTED_FALLBACK
+    require(!fallback || candidate == ProcessDecisionBasis.Candidate.O)
+    require(fallback || rejectedCode == null)
+    require(!omitted || fallback || basisReason == AuditProcessSelection.Reason.RETURN_LIMIT &&
+        candidate == ProcessDecisionBasis.Candidate.O)
 }
 
 private const val PROCESS_STEP_SELECTION = "PROCESS_STEP_SELECTION"

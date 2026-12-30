@@ -7,6 +7,8 @@ package io.github.pt9912.openiam.blf.testing.memory
 enum class Defect {
     STAND_CAUSE_CONSERVATIVE_READ,
     STAND_CAUSE_REFUSES_INSTALLATION,
+    STAND_CAUSE_IGNORES_VERSION,
+    STAND_CAUSE_ALL_ACTORS_CONFIRM,
     /** Neutrale Verzeichnis- und Layoutwerte der reinen Testkit-Sensorprobe. */
     MANIFEST_NEUTRAL_VALUES,
     /** Ignoriert eine offene Schreibbindung beim Austragen. */

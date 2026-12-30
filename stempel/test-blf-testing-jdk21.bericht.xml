@@ -22,7 +22,7 @@
   <testcase classname="memory.relation-store" name="ISO-03"/>
   <testcase classname="memory.relation-store" name="ISO-05 (Teil)"/>
   <testcase classname="memory.relation-store" name="PERS-CT-28 (Teil)"/>
-  <testcase classname="memory.stand-cause-store" name="PERS-CT-29 (Teil)"/>
+  <testcase classname="memory.stand-cause-store" name="PERS-CT-29"/>
   <testcase classname="memory.stand-cause-store" name="PERS-CT-18"/>
   <testcase classname="memory.stand-cause-store" name="ISO-01"/>
   <testcase classname="memory.stand-cause-store" name="ISO-03"/>

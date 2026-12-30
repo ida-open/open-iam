@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.TypedValue
 import java.math.BigDecimal
 
@@ -18,16 +19,23 @@ internal fun CatalogView.calculatedChange(
     check(calculated.keys.containsAll(values.keys)) { "allein berechnete Attribute" }
     val merged = stored.properties.toMutableMap()
     for ((attributeId, value) in values) {
-        when {
-            value == null -> merged.remove(attributeId)
-            value is TypedValue.Integer && calculated.getValue(attributeId).dataType == DataType.DECIMAL ->
-                merged[attributeId] = ObjectValue.Decimal(BigDecimal.valueOf(value.value))
-            else -> merged[attributeId] = value
-        }
+        val converted = calculated.getValue(attributeId).calculatedValue(value)
+        if (converted == null) merged.remove(attributeId) else merged[attributeId] = converted
     }
     objectValueFindings(snapshot, merged).firstOrNull()?.let { finding ->
         throw BlfException(ErrorCode.EVALUATION_ERROR, "${finding.path}: ${finding.code}")
     }
     if (merged == stored.properties) return null
     return stored.copy(schemaVersion = snapshot.version, version = stored.version + 1, properties = merged)
+}
+
+/** Typ und Wertebereich gelten in der Simulation ebenso wie beim Zurückschreiben. */
+internal fun PropertyDefinition.calculatedValue(value: ObjectValue?): ObjectValue? {
+    val converted = if (value is TypedValue.Integer && dataType == DataType.DECIMAL) {
+        ObjectValue.Decimal(BigDecimal.valueOf(value.value))
+    } else value
+    if (if (converted == null) required else check(converted) != null) {
+        throw BlfException(ErrorCode.EVALUATION_ERROR)
+    }
+    return converted
 }

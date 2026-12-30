@@ -1,12 +1,8 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.AuditEvaluation
-import io.github.pt9912.openiam.blf.api.BlfException
-import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
-import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.RuleRejection
-import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.Rule
 
@@ -17,6 +13,8 @@ internal data class ValidationViews(
     val all: Map<List<String>, ResolvedRelationPath>,
     val withoutDormant: Map<List<String>, ResolvedRelationPath>? = null,
     val equality: ProtectedEquality? = null,
+    val invalid: Set<String> = emptySet(),
+    val runtime: RuntimeInputs? = null,
 )
 
 internal data class ValidationFindings(
@@ -73,21 +71,16 @@ internal object ValidationRules {
         var rejected = false
         try {
             rejected = listOfNotNull(prepared.all, prepared.withoutDormant).map { related ->
-                rejects(Evaluator.evaluate(
-                    condition, resource, related, uuidAttributes, limits.budget(), stand.decimalChoices,
-                    prepared.equality,
-                ))
+                Evaluator.rejects(
+                    condition, resource, related, uuidAttributes,
+                    prepared.runtime?.budget(limits, resource, uuidAttributes) ?: limits.budget(), stand.decimalChoices,
+                    prepared,
+                )
             }.any { it }
         } finally {
             record(evaluation(stand, rule, rejected))
         }
         return rejected
-    }
-
-    private fun rejects(value: ObjectValue?): Boolean = when (value) {
-        null -> true
-        is TypedValue.Bool -> value.value
-        else -> throw BlfException(ErrorCode.EVALUATION_ERROR, "Validierung liefert keinen Wahrheitswert")
     }
 
     private fun evaluation(stand: LoadedStand, rule: Rule, matched: Boolean) = AuditEvaluation(
