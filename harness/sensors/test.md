@@ -1,5 +1,19 @@
 # `make test` — übersetzt die Projekte und fährt ihre Unit-Testeinheiten auf der JVM-Matrix
 
+Das Testkit prüft die Engine mit den Speicherports aus `EngineWorld` auf Schema, Leserechte und Regelbefunde.
+Die Simulation prüft Rechte vor Altwertvergleich und Eingabebudget, die Stellenzahl berechneter Dezimalwerte
+und die Wirkung unbestimmter Zwischenergebnisse bei ruhenden Beziehungen.
+Auch über der Schritt- und Tiefengrenze verlangt die Laufzeit Leserechte an allen Pfadzielen.
+Die Ziele haben verschiedene eindeutige Codes. Die Fälle prüfen
+den gemeldeten Grenznamen mit Berechtigung und das Audit der abgewiesenen Gleichheitsabfragen.
+Für die Eingabegröße zählen die Fälle den gelesenen Namen je Weg und das Ergebnis einer Berechnung
+bei der anschließenden Entscheidung. Ein verborgenes Nebenfeld ändert weder Wirkung noch Audit.
+Ein lokaler Verbraucher simuliert die Zuweisung einer Redaktionsrolle und prüft Version, Abhängigkeit und Folgeaktion.
+Die Laufzeitfälle prüfen die Abweisung einer unbekannten oder für `evaluate` ungeeigneten Regelkennung.
+Ein fehlendes und ein verborgenes Ziel ergeben auch bei beschränkter Kardinalität denselben Relationsbefund.
+Die Simulation weist auch einen unbekannten Enumerationswert und eine verkürzte UUID ab.
+Bei einem Typbefund prüft die Validierung das Abfragerecht am unabhängigen Vergleich und protokolliert ihn.
+
 Der Fall `CatchupScenarioTest` prüft das Fixture E2E-042 gegen sein Schema, einschließlich der Pflichtfelder,
 begründeter Ausnahmen, Aktionsnamen und fremder Felder.
 Er prüft die vollständige Schrittfolge vor dem Aufteilen in Varianten

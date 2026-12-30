@@ -50,7 +50,8 @@ angenommen. Den Bau hat er nicht freigegeben.
 [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) wirkt O bei
 unbestimmtem
 Attribut allein, wenn der nächste Befehl ein Entzug ist. Nach
-[slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) läuft der Prozess nach einem
+[slice-699](../in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)
+läuft der Prozess nach einem
 Scheitern weiter, aber nicht bei `EVALUATION_BASIS_DORMANT`. Ob eine Änderung fremd ist, stellen
 [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) und
 [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) fest.
@@ -203,7 +204,7 @@ der Vorlage unter `docs/reviews/`.
 Entscheidung angenommen. `wave-014-nachtraege-am-kern` ist eröffnet, und es liegen in `done/`:
 
 - [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) und
-  [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md), deren Regeln dieser
+  [slice-699](../in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md), deren Regeln dieser
   Slice erweitert,
 - [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) für den Wert auf O und
   die Feststellung fremder Änderungen,

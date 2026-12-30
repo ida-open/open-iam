@@ -167,6 +167,8 @@ private class BeispielLaufzeit(private val leakPlainRejections: Boolean) : Busin
         guard(request.simulate || request.change == null, ErrorCode.SCHEMA_VALIDATION_FAILED)
         guard(request.rulePackageVersion?.let(versionFormat::matches) != false, ErrorCode.SCHEMA_VALIDATION_FAILED)
         val version = stand(pack(space, request.packageId), request.rulePackageVersion)
+        guard(request.ruleId == null || version.rules.any { it.ruleId == request.ruleId && it.kind in evaluateByDefault },
+            ErrorCode.SCHEMA_VALIDATION_FAILED)
         val values = changed(stored.values, request.change?.properties.orEmpty())
         val rules = version.rules.filter { rule ->
             matches(rule, values) && (request.ruleId?.let { it == rule.ruleId } ?: (rule.kind in evaluateByDefault))

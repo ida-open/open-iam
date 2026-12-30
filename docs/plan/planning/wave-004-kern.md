@@ -88,7 +88,9 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-648](done/slice-648-entzug-im-zweifel.md) §7
   belegt 1977 Sekunden.
   [slice-316](done/slice-316-explizite-archivabschaltung-anbinden.md) §7
-  belegt 2059 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+  belegt 2059 Sekunden.
+  [slice-304](done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) §7
+  belegt 2811 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
 - Das Trigger-Audit zu [ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)
   prüft, ob nach `REVOKED_IN_DOUBT` eine Zuweisung von Hand wieder angelegt wurde. In diesem Fall ist zu prüfen,
   ob der Prozess zu oft ohne Grund entzieht
@@ -170,16 +172,17 @@ vergessen wird.
 | [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md) | Neuberechnung vor der Standwahl abwarten | SPEC-401, SPEC-124 |
 | [slice-771](done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) | Herkunft der Modultabellen im Installationsstand nachweisen | SPEC-256, SPEC-428 |
 | [slice-772](done/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) | `ModuleUseStore` mit Vertragsfall und PostgreSQL-Adapter bauen | SPEC-441 und PERS-CT-30 |
+| [slice-572](in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) | Schreibbindung und Austragung von Modulen bauen | SPEC-256, SPEC-386, SPEC-428, SPEC-441, SPEC-203 |
 | [slice-316](done/slice-316-explizite-archivabschaltung-anbinden.md) | Explizite Archivabschaltung und Wiederanschluss | SPEC-352, SPEC-411, SPEC-428 |
 | [slice-312](done/slice-312-produktive-prozessausdruecke-anbinden.md) | Produktive Prozessausdrücke | SPEC-457, SPEC-460, SPEC-462 |
 | [slice-648](done/slice-648-entzug-im-zweifel.md) | Entzug im Zweifel ausführen | SPEC-401, SPEC-123 |
 | [slice-790](open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md) | Entzug im Zweifel neben einem unbestimmten Attribut ausführen | SPEC-401, SPEC-124, SPEC-462 |
-| [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) | Prozess nach einem Scheitern am geänderten Stand weiterlaufen lassen | SPEC-401, SPEC-123, SPEC-124 |
+| [slice-699](in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) | Prozess nach einem Scheitern am geänderten Stand weiterlaufen lassen | SPEC-401, SPEC-123, SPEC-124 |
 | [slice-448](done/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen der Port-Module angleichen (Nr. 2, 4, 13–15, 18) | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470, SPEC-222, SPEC-314, SPEC-123, SPEC-532, SPEC-402, SPEC-204, SPEC-004, SPEC-239, SPEC-501, SPEC-366, SPEC-483, SPEC-514, SPEC-515, SPEC-530 |
 | [slice-366](done/slice-366-principal-quellen-im-modellausdruck-belegen.md) | Principal-Quellen im Modellausdruck belegen | SPEC-460, SPEC-384 |
 | [slice-799](open/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md) | Mandanten vor Modell, Regelständen und Abbildungen prüfen | SPEC-300, SPEC-386, SPEC-440 |
 | [slice-798](open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) | Mandantenkontext, Mandantengrenze und Leserechte im E2E belegen | SPEC-057, SPEC-085, SPEC-126, SPEC-300 |
-| [slice-304](in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Regelprüfung und Simulation an der Laufzeit anbinden | SPEC-025, SPEC-033, SPEC-456 |
+| [slice-304](done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Regelprüfung und Simulation an der Laufzeit anbinden | SPEC-025, SPEC-033, SPEC-456 |
 | [slice-568](open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) | Rechte und Prüfreaktionen der Objektpfade der Engine bauen | SPEC-440, SPEC-388, SPEC-386, SPEC-366 |
 | [slice-446](done/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) | Zehn Festlegungen in blf-testing einschließlich Vertragsbericht und Prüfzeit der Vormerkungen | SPEC-443, SPEC-357, SPEC-336, SPEC-087, SPEC-236, SPEC-120, SPEC-235, SPEC-440, SPEC-455, SPEC-429, SPEC-299, SPEC-450, SPEC-388, SPEC-424, SPEC-315, SPEC-454, SPEC-304, SPEC-386, SPEC-081, SPEC-542, SPEC-041 |
 | [slice-782](done/slice-782-handelnden-und-zeichen-der-freigeberschluessel-pruefen.md) | Handelnden und Zeichen der Freigeberschlüssel prüfen | SPEC-336, SPEC-128 |
@@ -303,7 +306,7 @@ vergessen wird.
   [Slice 303](done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) die produktiven Regelwirkungen.
   302 und 303 tragen die regulären Schreib- und Prozesswirkungen samt ihrem Ladeaudit; die Validierungen am Befehl eines
   Prozesses trägt [slice-696](done/slice-696-validierungen-am-prozessbefehl-auswerten.md).
-  [Slice 304](in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
+  [Slice 304](done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
   bindet den Port mit allen vier Operationen
   und trägt die Aufrufform- und Ladeauditbelege aus R-19/R-20 für `validate` und `evaluate`; die für
   `analyzeDependencies` trägt [slice-796](done/slice-796-regelabhaengigkeiten-abfragen.md),
@@ -563,9 +566,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-564](done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
   ([ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3 und 7) geht
   slice-315 und [slice-560](done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) voraus.
-  [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) folgt auf die Closure von 564 und
+  [slice-572](in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
+  folgt auf die Closure von 564 und
   560 und die Annahme der Folgeentscheidung zum Austragen. Der Bau belegt den externen Vertrag, die geschützten
   Schreibwege und die Austragung am installierten Stand.
+  Nach 772 und 316 darf 572 gemäß §4 seines Plans allein die Hülle um die Transaktion und die Fälle aus
+  §3 A vorziehen. Die Basiskomposition bleibt bei 304. B setzt die bestätigte Übergabe der auf `main`
+  integrierten Stände von 304, 562 und 699 voraus. Die Integration folgt 304 → 562 → 699 → 572.
   564 liefert den Modulentscheid für den Löschlauf. 315 belegt bei offenem Löschprotokolleintrag die erfolgreiche
   Wiederanwendung, bevor die Initialisierung `READY` erreicht.
   [slice-510](open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)
@@ -672,7 +679,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     letzter Schritt) → [slice-073](done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) →
     [slice-615](done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) →
     [slice-316](done/slice-316-explizite-archivabschaltung-anbinden.md) →
-    [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md); slice-073 und slice-615 dürfen
+    [slice-304](done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) →
+    [slice-572](in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §3 B nach der Übergabe
+    aus 304, 562 und 699. slice-073 und slice-615 dürfen
     tauschen. slice-296 liegt vor allen auf `main`.
   - `ProcessKernel.kt`: slice-296 →
     [slice-775](done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)
@@ -712,7 +721,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Module austragen: slice-296 →
     [slice-771](done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) →
     [slice-772](done/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) →
-    [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), dieser auch nach slice-316. Die
+    [slice-572](in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md),
+    dieser auch nach slice-316. Die
     ersten zwei ändern `Basiskomposition.kt` nicht; slice-771 erzeugt seine DDL-Stände erst nach dem Merge von
     slice-280.
   - Regelausdrücke: [slice-528](done/slice-528-objektbefehle-eines-prozesses-anbinden.md) → slice-308.
@@ -819,7 +829,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     abgeschlossen; slice-633 und slice-641 bauen auf seinem Stand auf.
   - Weiterlaufen nach einem Scheitern
     ([ADR-0208](../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md)): slice-650, slice-651, slice-696,
-    slice-641 und slice-434 → [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md).
+    slice-641 und slice-434 →
+    [slice-699](in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md).
     Er läuft nicht neben slice-642, slice-774, slice-767 oder slice-648. Den Teil zu `REQUEST_ASSIGNMENT` trägt
     slice-616 in `wave-005-iam`.
   - Szenarien ohne eigenen Bau:

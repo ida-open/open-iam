@@ -398,7 +398,7 @@ die beiden Pfade. Kein anderer Plan in Arbeit nennt in §3 `StandCauseStore.kt`,
 oder `ProcessStepEvaluation.kt`. Die einzige Ausnahme für A ist die Prozessauswertung von
 [slice-648](../done/slice-648-entzug-im-zweifel.md) einschließlich ihrer Übernahme durch
 [slice-316](../done/slice-316-explizite-archivabschaltung-anbinden.md) und
-[slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
+[slice-304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
 Der Anspruch liegt vor dem Bau auf `main`. Der Implementer arbeitet in eigenem Zweig und Arbeitsbaum.
 
 **Pfadabgleich am 2026-12-30.** Auf `main` bei `56f985663` und in den Arbeitsbäumen von 648, 316 und 304

@@ -2,6 +2,16 @@
 
 ## Vertrag
 
+`RuntimeContractPostgresTest` fährt die Szenarien des Laufzeitports mit PostgreSQL vor und nach dem Start.
+Alle vier Operationen bleiben nach einem Startfehler oder dem Schließen gesperrt. Der Einstieg mit Modell
+wird vor der Initialisierung und nach dem Schließen geprüft. Kein solcher Aufruf darf eine Verbindung
+aus dem Vorrat beziehen.
+`RuntimePostgresTest` prüft Validierung und Simulation, gelesene Eigenschaften und Pfade, Gleichheitsabfragen,
+Integritätsfehler beim Laden sowie die unveränderten Objekte, Aufträge und Outbox auch bei ungültiger Korrelation.
+Die Simulation prüft das Recht am Altwert vor dem Vergleich. Ein gesperrtes Pfadziel führt mit und ohne Simulation
+zur Abweisung. Die Policy verbirgt
+Attribute über `HIDE`. Objektlesungen und Gleichheitsabfragen weist sie über `DENY` ab.
+
 `ValidierungDurchstichTest` vergleicht die ausgewerteten Stände am Objektbefehl eines Principals und eines
 Prozesses. Mehrere betroffene Objekte und eine ruhende Beziehung ergeben einen Eintrag der Vorschau.
 

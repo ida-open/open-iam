@@ -49,7 +49,7 @@ Prozessbefehl auf einen Typ mit aktiver Validierung endet ohne Wirkung.
   (Rezertifizierung) benutzen ihn. Bis dahin weist der Writer `NONE` ab, und im Produkt gibt es keinen dieser Wege.
 - [Slice 303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
   trägt `DECIDE` und `REQUEST_ACTION`.
-- [Slice 304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
+- [Slice 304](../done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
   bindet den vollständigen öffentlichen
   `BusinessLogicRuntime` und trägt sämtliche
   Nachweise des regulären `validate`-Aufrufs nach SPEC-456 einschließlich Schema- und Regelbefunden,
