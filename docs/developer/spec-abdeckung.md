@@ -109,6 +109,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [E2E-010](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 0 | 0 | 2 |
 | [E2E-013](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 1 | 0 | 0 | 1 |
 | [E2E-020](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 0 | 0 | 1 |
+| [E2E-029](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 0 | 0 | 1 |
 | [E2E-039](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 0 | 0 | 1 |
 | [E2E-040](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 3 | 0 | 0 | 0 |
 | [E2E-056](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 1 | 0 | 0 | 0 |
@@ -168,7 +169,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Happy | 0 | 0 | 0 | 1 |
 | [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Negative | 2 | 0 | 0 | 0 |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | 0 | 0 | 0 | 1 |
-| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary | 1 | 0 | 0 | 0 |
+| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary | 1 | 0 | 0 | 1 |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Happy | 0 | 0 | 0 | 1 |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative | 1 | 0 | 0 | 0 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 0 | 0 | 1 |
@@ -567,6 +568,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SEC-52](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 1 | 0 | 0 | 0 |
 | [SEC-53](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 25 |
 | [SEC-530](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 7 | 0 | 0 | 1 |
+| [SEC-70](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 4 |
 | [SEC-73](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 1 |
 | [SEC-93](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 2 | 0 | 0 | 1 |
 | [SEC-95](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 6 | 0 | 0 | 0 |
@@ -610,7 +612,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-104](../../spec/specification.md#spec-104--api--abi--und-consumer-gates) | 7 | 0 | 0 | 0 |
 | [SPEC-119](../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) | 23 | 0 | 0 | 6 |
 | [SPEC-120](../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | 2 | 0 | 0 | 0 |
-| [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 96 | 0 | 2 | 9 |
+| [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 97 | 0 | 2 | 9 |
 | [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 91 | 0 | 1 | 17 |
 | [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 35 | 0 | 0 | 5 |
 | [SPEC-126](../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) | 3 | 0 | 0 | 0 |
@@ -642,7 +644,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-212](../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers) | 0 | 0 | 2 | 0 |
 | [SPEC-213](../../spec/specification.md#3-defaults-und-konstanten) | 10 | 0 | 0 | 1 |
 | [SPEC-220](../../spec/specification.md#spec-220--keycloak-gegenstand-operationen-und-abgleich) | 82 | 0 | 5 | 3 |
-| [SPEC-222](../../spec/specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) | 81 | 0 | 3 | 8 |
+| [SPEC-222](../../spec/specification.md#spec-222--audit-kette-prüfpunkte-prüfoperation-restore-und-schlüssel) | 82 | 0 | 3 | 9 |
 | [SPEC-224](../../spec/specification.md#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge) | 4 | 0 | 0 | 0 |
 | [SPEC-225](../../spec/specification.md#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund) | 16 | 0 | 0 | 0 |
 | [SPEC-227](../../spec/specification.md#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus) | 2 | 0 | 0 | 0 |
@@ -691,20 +693,20 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-338](../../spec/specification.md#spec-338--identitätsart-dienstidentität-und-verantwortliche) | 5 | 0 | 0 | 0 |
 | [SPEC-339](../../spec/specification.md#spec-339--datierter-eintritt-austritt-und-wiedereintritt) | 2 | 0 | 0 | 0 |
 | [SPEC-340](../../spec/specification.md#spec-340--ruhende-beziehungen) | 53 | 0 | 0 | 5 |
-| [SPEC-341](../../spec/specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) | 48 | 0 | 0 | 4 |
+| [SPEC-341](../../spec/specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) | 50 | 0 | 0 | 4 |
 | [SPEC-345](../../spec/specification.md#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen) | 1 | 0 | 0 | 0 |
 | [SPEC-346](../../spec/specification.md#spec-346--zuordnung-der-principals) | 45 | 0 | 0 | 2 |
 | [SPEC-348](../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) | 25 | 0 | 0 | 3 |
 | [SPEC-349](../../spec/specification.md#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze) | 5 | 0 | 1 | 0 |
 | [SPEC-350](../../spec/specification.md#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften) | 2 | 0 | 0 | 0 |
-| [SPEC-352](../../spec/specification.md#spec-352--audit-der-installation) | 29 | 0 | 2 | 4 |
-| [SPEC-354](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
+| [SPEC-352](../../spec/specification.md#spec-352--audit-der-installation) | 31 | 0 | 2 | 4 |
+| [SPEC-354](../../spec/specification.md#3-defaults-und-konstanten) | 8 | 0 | 0 | 1 |
 | [SPEC-356](../../spec/specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe) | 12 | 0 | 0 | 2 |
 | [SPEC-357](../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) | 58 | 0 | 0 | 8 |
 | [SPEC-358](../../spec/specification.md#spec-358--port-der-führenden-quelle-und-csv-adapter) | 1 | 0 | 0 | 0 |
 | [SPEC-359](../../spec/specification.md#spec-359--lauf-einer-führenden-quelle) | 6 | 0 | 0 | 0 |
 | [SPEC-360](../../spec/specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) | 2 | 0 | 0 | 0 |
-| [SPEC-362](../../spec/specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung) | 35 | 0 | 0 | 2 |
+| [SPEC-362](../../spec/specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung) | 35 | 0 | 0 | 4 |
 | [SPEC-364](../../spec/specification.md#spec-364--zuordnen-ausnehmen-und-aufheben) | 21 | 0 | 0 | 1 |
 | [SPEC-365](../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) | 59 | 0 | 1 | 4 |
 | [SPEC-366](../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) | 34 | 0 | 0 | 2 |
@@ -726,16 +728,17 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-403](../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) | 1 | 0 | 0 | 0 |
 | [SPEC-406](../../spec/specification.md#5-metriken-und-tracing-felder) | 0 | 0 | 0 | 1 |
 | [SPEC-408](../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) | 4 | 0 | 0 | 0 |
-| [SPEC-411](../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) | 32 | 0 | 8 | 1 |
+| [SPEC-411](../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) | 40 | 0 | 9 | 6 |
 | [SPEC-416](../../spec/specification.md#3-defaults-und-konstanten) | 4 | 0 | 0 | 0 |
 | [SPEC-417](../../spec/specification.md#3-defaults-und-konstanten) | 4 | 0 | 0 | 0 |
 | [SPEC-418](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
 | [SPEC-419](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-420](../../spec/specification.md#3-defaults-und-konstanten) | 4 | 0 | 0 | 0 |
 | [SPEC-421](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
+| [SPEC-422](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 1 |
 | [SPEC-423](../../spec/specification.md#spec-423--zugriffsangebote-definition-und-freigabe) | 3 | 0 | 0 | 1 |
 | [SPEC-424](../../spec/specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung) | 1 | 0 | 0 | 0 |
-| [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 70 | 0 | 5 | 10 |
+| [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 76 | 0 | 5 | 13 |
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 27 | 0 | 0 | 6 |
 | [SPEC-434](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 108 | 0 | 0 | 10 |
@@ -744,7 +747,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 23 | 0 | 1 | 9 |
 | [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-445](../../spec/specification.md#3-defaults-und-konstanten) | 17 | 0 | 0 | 0 |
-| [SPEC-446](../../spec/specification.md#spec-446--datensätze-und-recordstore) | 54 | 0 | 23 | 2 |
+| [SPEC-446](../../spec/specification.md#spec-446--datensätze-und-recordstore) | 55 | 0 | 24 | 2 |
 | [SPEC-450](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 51 | 0 | 0 | 0 |
 | [SPEC-451](../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) | 15 | 0 | 3 | 0 |
 | [SPEC-452](../../spec/specification.md#spec-452--abbildung-eines-ziels-schema) | 8 | 0 | 0 | 0 |
@@ -1295,7 +1298,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-413](../../spec/specification.md#spec-413--auswahl-der-beantragbaren-rollen) |
 | [SPEC-414](../../spec/specification.md#6-externe-verträge) |
 | [SPEC-415](../../spec/specification.md#6-externe-verträge) |
-| [SPEC-422](../../spec/specification.md#5-metriken-und-tracing-felder) |
 | [SPEC-425](../../spec/specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte) |
 | [SPEC-426](../../spec/specification.md#6-externe-verträge) |
 | [SPEC-427](../../spec/specification.md#6-externe-verträge) |
@@ -1418,6 +1420,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [E2E-002](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 1 |
 | [E2E-010](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 2 |
 | [E2E-020](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 1 |
+| [E2E-029](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 1 |
 | [E2E-039](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 1 |
 | [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Happy | 0 | 1 |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | 0 | 1 |
@@ -1466,6 +1469,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SEC-25](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 1 |
 | [SEC-29](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 2 |
 | [SEC-53](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 25 |
+| [SEC-70](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 4 |
 | [SEC-73](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 1 |
 | [SPEC-057](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 4 |
 | [SPEC-085](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 4 |
@@ -1484,7 +1488,7 @@ Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von
 | Integrationseinheit | Status | Beleg oder Hinweis |
 |---|---|---|
 | `integration-blf-archive-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-archive-postgresql-jdk21) |
-| `integration-blf-persistence-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-persistence-postgresql-jdk21) |
+| `integration-blf-persistence-postgresql-jdk21` | nicht bewertet | Stempel fehlt |
 | `integration-open-iam-connector-keycloak-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-open-iam-connector-keycloak-jdk21) |
 
 ## Festlegungen eines Werkzeugs
