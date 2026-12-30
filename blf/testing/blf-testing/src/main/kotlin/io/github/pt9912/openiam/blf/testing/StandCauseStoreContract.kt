@@ -56,7 +56,7 @@ object StandCauseStoreContract {
     private fun cases(factory: () -> StandCauseStoreSubject) = listOf(
         ContractCase<StandCauseStoreSubject>("PERS-CT-29") { subject ->
             baseCases(subject)
-            val fixture = StandCauseConfirmationFixture(factory(), first, second, unknown)
+            val fixture = StandCauseConfirmationFixture(fixtureCall(factory), first, second, unknown)
             StandCauseConfirmationCases(fixture, first, unknown, operation).run()
         },
         ContractCase("PERS-CT-18", ::scopeIsChecked),
@@ -123,7 +123,7 @@ object StandCauseStoreContract {
                     store.unite(otherTx, A, position, additional)
                 }
             }
-            oracle(other.stillWaiting()) { "zweite Vereinigung wartet nicht auf den festgeschriebenen Stand" }
+            other.expectStandWait("zweite Vereinigung wartet nicht auf den festgeschriebenen Stand")
         }
         other.result()
         oracle(read(A, position) == union(union(union(unknown, first), second), additional)) {
@@ -195,7 +195,7 @@ object StandCauseStoreContract {
                     store.unite(otherTx, A, key, additional)
                 }
             }
-            oracle(other.stillWaiting()) { "zweite Vereinigung wartet nicht auf den festgeschriebenen Stand" }
+            other.expectStandWait("zweite Vereinigung wartet nicht auf den festgeschriebenen Stand")
         }
         other.result()
         oracle(read(A, key) == union(union(operation, second), additional)) {
@@ -206,8 +206,8 @@ object StandCauseStoreContract {
     private fun eraseBounded(subject: StandCauseStoreSubject) = with(subject) {
         unitOfWork.inTenant(A) { tx ->
             for (limit in listOf(0, -1)) {
-                val result = runCatching { store.eraseTenant(tx, A, limit) }
-                oracle(result.exceptionOrNull() is IllegalArgumentException) { "nichtpositive Grenze wurde angenommen" }
+                val failure = observedFailure { store.eraseTenant(tx, A, limit) }
+                oracle(failure is IllegalArgumentException) { "nichtpositive Grenze wurde angenommen" }
             }
             oracle(store.eraseTenant(tx, A, 2) == 2) { "erste Erasure-Seite zählt zwei Träger" }
             oracle(store.eraseTenant(tx, A, 20) == 3) { "restliche drei Träger einschließlich Einrichtung fehlen" }
@@ -324,8 +324,8 @@ object StandCauseStoreContract {
         val other = StandKey.Position(OTHER_OBJECT_TYPE, id)
         val neighbor = ObjectInstance(A, id, OTHER_OBJECT_TYPE, "", 1, emptyMap())
         unitOfWork.inTenant(A) { tx ->
-            legacyObject(tx, ObjectInstance(A, id, TYPE, "", 1, mapOf(MEMBER to TypedValue.Text("Typgebunden"))))
-            legacyObject(tx, neighbor)
+            installLegacy(tx, ObjectInstance(A, id, TYPE, "", 1, mapOf(MEMBER to TypedValue.Text("Typgebunden"))))
+            installLegacy(tx, neighbor)
             store.recordSetup(tx, A, TYPE, emptySet())
             store.recordSetup(tx, A, OTHER_OBJECT_TYPE, emptySet())
         }
@@ -358,15 +358,13 @@ object StandCauseStoreContract {
         val anchor = StandKey.Position(TYPE, id)
         val attribute = StandKey.Position(TYPE, id, MEMBER)
         unitOfWork.inTenant(A) { tx ->
-            val incomplete = runCatching { objects.insert(tx, A, instance, causes = mapOf("\$id" to first)) }
-            oracle(incomplete.exceptionOrNull() is IllegalArgumentException) {
-                "fehlende Anlageursache wurde angenommen"
+            expectProgramError("fehlende Anlageursache") {
+                objects.insert(tx, A, instance, causes = mapOf("\$id" to first))
             }
             oracle(objects.find(tx, A, TYPE, id, false) == null) { "unvollständige Anlage hatte eine Objektwirkung" }
-            val additional = runCatching {
+            expectProgramError("zusätzliche Anlageursache") {
                 objects.insert(tx, A, instance, causes = mapOf("\$id" to first, MEMBER to second, "code" to first))
             }
-            oracle(additional.exceptionOrNull() is IllegalArgumentException) { "zusätzliche Anlageursache" }
             oracle(objects.find(tx, A, TYPE, id, false) == null) {
                 "zusätzliche Anlageursache hatte eine Objektwirkung"
             }
@@ -461,10 +459,11 @@ object StandCauseStoreContract {
             }
         }
         fun rejected(image: ObjectInstance, named: Map<String, ObjectValue?>, causes: StandCauses) {
-            val result = runCatching { unitOfWork.inTenant(A) { tx ->
-                objects.update(tx, A, image, previous.version, emptyMap(), named, causes)
-            } }
-            oracle(result.exceptionOrNull() is IllegalArgumentException) { "Widerspruch der Schreibeingabe" }
+            expectProgramError("Widerspruch der Schreibeingabe") {
+                unitOfWork.inTenant(A) { tx ->
+                    objects.update(tx, A, image, previous.version, emptyMap(), named, causes)
+                }
+            }
             unitOfWork.read(A) { tx ->
                 oracle(objects.find(tx, A, TYPE, id, false) == previous &&
                     objects.versions(tx, A, TYPE, id) == listOf(initial, previous)) {

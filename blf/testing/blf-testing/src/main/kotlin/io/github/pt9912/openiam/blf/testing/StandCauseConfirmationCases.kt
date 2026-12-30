@@ -143,7 +143,7 @@ internal class StandCauseConfirmationCases(
     }
 
     private fun expectConflict(tx: Transaction, action: () -> Unit) {
-        val failure = AbortedTransactions.catching(action)
+        val failure = observedFailure(action)
         oracle((failure as? TransactionFailed)?.kind == TransactionFailed.Kind.CONFLICT) { "kein Konflikt: $failure" }
         for (keys in listOf(emptyList(), listOf(position))) {
             expectProgramError("Lesung nach Konflikt: $keys") { store.confirmers(tx, A, keys) }
@@ -275,7 +275,7 @@ internal class StandCauseConfirmationCases(
                     second(next)
                 }
             }
-            oracle(other.stillWaiting()) { "$name wartet nicht" }
+            other.expectStandWait("$name wartet nicht")
         }
         return other
     }

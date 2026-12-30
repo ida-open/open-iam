@@ -12,9 +12,20 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import io.github.pt9912.openiam.blf.testing.StandCauseConfirmationFixture.Companion.MEMBER
 import io.github.pt9912.openiam.blf.testing.StandCauseConfirmationFixture.Companion.TYPE
 
+/** Vorzeitig beendete Arbeit meldet ihren eigenen Ausfall vor der Aussage über die Sperre. */
+internal fun Background<*>.expectStandWait(what: String) {
+    if (!stillWaiting()) {
+        result()
+        throw ContractViolation(what)
+    }
+}
+
+internal fun StandCauseStoreSubject.installLegacy(tx: Transaction, instance: ObjectInstance) =
+    fixtureCall { legacyObject(tx, instance) }
+
 internal fun StandCauseStoreSubject.seedLegacy(tenantId: TenantId, id: Long = 1) =
     unitOfWork.inTenant(tenantId) { tx ->
-        legacyObject(tx, ObjectInstance(tenantId, contractId(id), TYPE, "", 1,
+        installLegacy(tx, ObjectInstance(tenantId, contractId(id), TYPE, "", 1,
             mapOf(MEMBER to TypedValue.Text("Bestand"))))
     }
 
@@ -67,9 +78,9 @@ internal class StandCauseConfirmationFixture(
     fun setupAssignments() = with(subject) {
         for (tenantId in listOf(A, B)) {
             unitOfWork.inTenant(tenantId) { tx ->
-                legacyObject(tx, ObjectInstance(tenantId, assignment.identityId, "identity", "", 1, emptyMap()))
-                legacyObject(tx, ObjectInstance(tenantId, assignment.roleId, "role", "", 1, emptyMap()))
-                legacyObject(tx, ObjectInstance(tenantId, otherAssignment.roleId, "role", "", 1, emptyMap()))
+                installLegacy(tx, ObjectInstance(tenantId, assignment.identityId, "identity", "", 1, emptyMap()))
+                installLegacy(tx, ObjectInstance(tenantId, assignment.roleId, "role", "", 1, emptyMap()))
+                installLegacy(tx, ObjectInstance(tenantId, otherAssignment.roleId, "role", "", 1, emptyMap()))
                 store.recordSetup(tx, tenantId, "identity", emptySet())
                 store.recordSetup(tx, tenantId, "role", emptySet())
             }
@@ -88,7 +99,7 @@ internal class StandCauseConfirmationFixture(
     fun setupLinks() = with(subject) {
         for (tenantId in listOf(A, B)) {
             unitOfWork.inTenant(tenantId) { tx ->
-                legacyObject(tx, ObjectInstance(tenantId, link.identityId, "identity", "", 1, emptyMap()))
+                installLegacy(tx, ObjectInstance(tenantId, link.identityId, "identity", "", 1, emptyMap()))
             }
         }
         unitOfWork.inTenant(A) { tx -> store.recordSetup(tx, A, "identity", emptySet()) }

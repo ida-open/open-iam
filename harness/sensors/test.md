@@ -611,6 +611,9 @@ oder geben alle Urheber als Bestätigende aus. Das Double speichert je Lage den 
 Der Vertrag prüft Abbruch nach Konflikt, Bestätigende je Träger und einzeln unbekannte Attribute.
 Die Gegenprobe bindet einen Adapter mit eigener Ausnahme für Programmfehler. Sie unterscheidet
 eine erfolgreiche Lesung und einen Fehlercode nach Abbruch vom Ausfall der Beobachtung.
+Die Ausfallproben spielen `UNAVAILABLE` und `OUTCOME_UNKNOWN` beim Öffnen, bei der Bestätigung,
+an Folgeabfragen, beim Abschluss und in konkurrierenden Transaktionen ein. Sie prüfen den Bericht
+auch bei fehlgeschlagenem Aufbau, ungültiger Löschgrenze und fremdem Mandanten.
 Die Bestätigung am unbestimmten Wert erhält dessen Version und Wert.
 Die Fälle zur Ereignisgrundlage lesen `original_state` nach jedem Schreibschritt: Versionen, Eingaben je Lesung und
 Regelschritt, Urheber und übernommene Urheber, ohne Werte. Der folgende Schritt entscheidet auf O nach dem Eintrag.

@@ -51,6 +51,10 @@ Die Bestätigung prüft je Stand die exklusive Sperre, die erstmalige Anlage, de
 die Bestätigenden nach wiederholter Bestätigung und die Versionsgrenze bei eigener und geerbter Menge.
 Nach einem abgefangenen Konflikt scheitern leere und belegte Abfrage sowie der Commit mit einem Programmfehler
 ohne festgelegte Ausnahmeklasse. Das gilt auch bei fehlender Sperre und Versionsangabe an einer Kantenmenge.
+Bei Ausfall der Transaktion nach SPEC-087 bleibt die erwartete Abweisung unbeobachtbar.
+Das gilt auch für die konkurrierende Arbeit und die Prüfung des Geltungsraums.
+Bei fehlerhaften Urheberangaben gilt der Programmfehler, bei nichtpositiver Löschgrenze die
+vorgeschriebene `IllegalArgumentException`.
 Die Suche prüft die Seitenfolge, das einzeln unbekannte Attribut und die Ersatzmengen.
 Bei `UndeterminedValue` bleiben Wert und Historie erhalten.
 Der Fall beobachtet auch konkurrierende Schreiber, Rollback,

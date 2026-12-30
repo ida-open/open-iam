@@ -370,6 +370,17 @@ prüft die Unterscheidung zwischen fehlerhafter Lesung nach Abbruch und ausgefal
 `unknown`. Der Rollenfall läuft mit und ohne Rückpfad. Die Zusatzvariante für den ausgerechneten
 Eintrag setzt `unknown` weiterhin nach der Berechnung vor der Bestätigung.
 
+**Ausfall der Transaktion im Vertragsfall.** `ContractCases.kt` prüft die Anzeigen nach `SPEC-087`
+vor der Bewertung eines erwarteten Programmfehlers oder einer Verletzung des Geltungsraums.
+`StandCauseConfirmationCases.kt` und `StandCauseStoreContract.kt` werten auch den Konflikt und die
+ungültige Löschgrenze erst nach dieser Prüfung. Bei fehlerhafter Urheberzuordnung gilt der
+Programmfehler nach `SPEC-441` Nr. 4 g) (2), für die Löschgrenze der Ausnahmetyp nach Nr. 4 d).
+`StandCauseConfirmationFixture.kt` reicht den Ausgang eines vorzeitig beendeten Konkurrenten
+weiter. Das Einspielen des Altbestands und die zweite Fabrik gelten als Mittel des Aufrufers.
+`StandCauseOutageTest.kt` belegt über den öffentlichen Vertrag `ERROR` bei `UNAVAILABLE` und
+`OUTCOME_UNKNOWN` bis zum Abschluss der konkurrierenden Transaktion, bei Ausfall der Fabrik
+und beim Einspielen des Altbestands. Ein unerwarteter `CONFLICT` beim Öffnen ergibt `FAIL`.
+
 **Matrix nach Klassen.** „Vertrag“ heißt: Double in `make test`, PostgreSQL in
 `make integration-test-blf-persistence-postgresql`.
 
