@@ -45,6 +45,13 @@ class ModelPackageReadTest {
     private fun processRule(id: String = "proc", vararg actions: String = arrayOf("attribute.write")): Map<String, Any> =
         rule(id, *actions) + ("process" to mapOf("packageId" to "flow.v1", "definitionId" to "approve"))
 
+    /** @spec SPEC-460 Nr. 2 */
+    @Test
+    fun `Regelresultate sind in Modellbedingungen auch als Argument unzulässig`() {
+        val expression = op("not", mapOf("op" to "result", "stepId" to "r1"))
+        withRule(readCondition("bad", expression)).rejected("$RULE.condition.args[0].op", "bad")
+    }
+
     private val target = mapOf("typeId" to "org_unit", "condition" to op("eq", attr("target", "name"), text("oben")))
 
     /**

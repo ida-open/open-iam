@@ -203,6 +203,21 @@ internal class RuleStandsLoadCheckTest {
         }
     }
 
+    /** @spec SPEC-041 d) Ein gültiger Ergebnisbezug im Feld macht den fremden Befehl nicht zum Integritätsfehler. */
+    @Test
+    fun `result neben einem fremden Befehl ist eine zugelassene Operation`() {
+        val file = command("""{"op":"result","stepId":"first"}""",
+            """"rules":[{"ruleId":"test","typeId":"identity",
+                "effect":{"kind":"DECIDE","decision":"D","explanation":"ok"}}],""")
+            .replace(""""steps":[""", """"steps":[{"stepId":"first","type":"EVALUATE_RULE","ruleId":"test"},""")
+        for (load in loads(store(file))) {
+            val failure = assertThrows<BlfException> { load() }
+            assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.code)
+            assertFalse(failure is RejectedRulePackageLoad)
+            assertTrue(failure.message.orEmpty().contains(".commandType"), failure.message)
+        }
+    }
+
     /** Paket mit einem Prozess, dessen Schritt den nicht deklarierten Befehl `FREMD` mit dem Feld [field] ruft. */
     private fun command(field: String, rules: String) =
         """{"formatVersion":"1","packageId":"p","version":"1",$rules"processes":[{"id":"w",

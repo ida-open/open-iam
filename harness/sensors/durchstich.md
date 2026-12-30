@@ -541,6 +541,8 @@ Wertwechsel oder gibt den Platz für eine Beziehung frei, jeweils vor dem ersten
 Fehlversuch. Die Zuweisung gelingt mit den Urhebern des Auslösers und der gelesenen Werte. Verwendet ein Zweig das
 Divisionsergebnis oder liest der Rollenbefehl die Beziehung, scheitert die Zuweisung am eigenen Vorteil. Dasselbe gilt,
 wenn U ein Ereignis mit passender Korrelation zum Warteschritt beiträgt. Bei einem Ereignis von X gelingt sie.
+Auch bei der Auswahl der Identität über `result` scheitert die eigene Zuweisung. Der Lauf prüft die Gegenprobe
+mit X sowie bei zutreffender und nicht zutreffender Regel Empfänger, Audit und Urheber.
 
 `ProzessUrheberDurchstichTest` fährt Prozesse, deren begünstigte Person einen gelesenen oder geprüften Stand selbst
 geschrieben hat, während eine andere sie auslöst: Beziehung und Zielobjekt eines Pfads, fremd überschriebene und

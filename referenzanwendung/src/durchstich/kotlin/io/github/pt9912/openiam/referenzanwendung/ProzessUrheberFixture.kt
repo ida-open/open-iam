@@ -228,8 +228,8 @@ internal class ProzessUrheberFixture(
         relations = listOfNotNull(person?.let { RelationAddition(PERSON_LINK, it) },
             unit?.let { RelationAddition(UNIT_LINK, it) }))).objectId
 
-    fun divisor(id: UUID, value: Long) {
-        app.commands.update(u, ObjectUpdate(command(), "identity", id, state("identity", id).version,
+    fun divisor(id: UUID, value: Long, author: SecurityContext = u) {
+        app.commands.update(author, ObjectUpdate(command(), "identity", id, state("identity", id).version,
             mapOf("x_teiler" to TypedValue.Integer(value))))
     }
 

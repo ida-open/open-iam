@@ -46,6 +46,48 @@ class ProzessHindernisDurchstichTest {
     @Test
     fun `der Zweig über das Divisionsergebnis bringt U zur Prüfung der Zuweisung`() = division(true)
 
+    /**
+     * @spec SEC-53 (n) Regelbezug im Feld vor und nach dem ersten Fehlversuch
+     * @spec SPEC-402 Nr. 7 e) U bzw. X ermöglicht die Division.
+     */
+    @Test
+    fun `der Regelbezug im Feld verhindert die eigene Rolle und lässt die von X ermöglichte zu`() {
+        for (retry in listOf(false, true)) for (own in listOf(true, false)) {
+            ProzessUrheberFixture(url, "feld-$own-$retry", archive.archive(), withResult(), divisor = 0).use { test ->
+                val member = test.withAlternative(test.identity(test.x))
+                test.clearObstacle(member, retry) { test.divisor(test.person, 1, if (own) test.u else test.x) }
+                test.outcome(member, own)
+            }
+        }
+    }
+
+    /**
+     * @spec SPEC-462 Nr. 3 und 4
+     * @spec SPEC-402 Nr. 7 e) Auch ein negatives Ergebnis gibt die Urheber weiter.
+     */
+    @Test
+    fun `das Divisionsergebnis wählt den Empfänger und trägt seine Urheber zur Zuweisung`() {
+        for (matched in listOf(true, false)) {
+            ProzessUrheberFixture(url, "auswahl-$matched", archive.archive(), withResult(), divisor = 0).use { test ->
+                val other = test.identity(test.x)
+                val member = test.withAlternative(other)
+                if (matched) test.divisor(test.person, 1, test.x) else test.divisor(test.person, 2, test.u)
+                test.drain()
+                val recipient = if (matched) test.person else other
+                assertEquals(listOf("COMPLETED"), test.instances(PROCESS, member).map { it.first })
+                assertEquals(listOf(recipient), test.assigned())
+                assertEquals(listOf("EXECUTED" to null), test.audits("ROLE_ASSIGNMENT_CHANGE"))
+                assertEquals(if (matched) setOf("v", "x") else setOf("v", "x", "u"), test.assignmentActors(recipient))
+            }
+        }
+    }
+
+    private fun ProzessUrheberFixture.withAlternative(other: UUID): UUID {
+        val member = member(x, null, null, mapOf("ziel" to other.toString()))
+        relate(v, member, PERSON_LINK, person)
+        return member
+    }
+
     private fun division(branch: Boolean) {
         val branchStep = if (branch) """
             {"stepId":"weg","type":"BRANCH","on":"teilen","then":"geben","otherwise":"END"},
@@ -157,10 +199,17 @@ class ProzessHindernisDurchstichTest {
             {"op":"literal","type":"INTEGER","value":"1"}]},"effect":{"kind":"DECIDE","decision":"JA",
             "explanation":"Quotient ist eins"}}"""
 
-        fun paket(start: String, rules: String = "", read: Boolean = false): ByteArray {
+        fun withResult() = paket("""{"stepId":"teilen","type":"EVALUATE_RULE","ruleId":"teilen"},""", rule,
+            result = true)
+
+        fun paket(start: String, rules: String = "", read: Boolean = false, result: Boolean = false): ByteArray {
             val person = path("\$id", PERSON_LINK)
-            val chosen = if (read) """{"op":"if","args":[{"op":"eq","args":[${path("name", UNIT_LINK)},
-                {"op":"literal","type":"TEXT","value":"berichte"}]},$person,${own("ziel")}]}""" else person
+            val chosen = when {
+                result -> """{"op":"if","args":[{"op":"result","stepId":"teilen"},$person,${own("ziel")}]}"""
+                read -> """{"op":"if","args":[{"op":"eq","args":[${path("name", UNIT_LINK)},
+                    {"op":"literal","type":"TEXT","value":"berichte"}]},$person,${own("ziel")}]}"""
+                else -> person
+            }
             return """{"formatVersion":"1","packageId":"hindernis","version":"1",
                 "schemaRefs":["$MEMBER","$UNIT","identity"],"rules":[$rules],
                 "processes":[{"id":"$PROCESS","trigger":{"eventType":"RelationChanged.v2","relationTypeId":"$PERSON_LINK",
