@@ -819,7 +819,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     abgeschlossen; slice-633 und slice-641 bauen auf seinem Stand auf.
   - Weiterlaufen nach einem Scheitern
     ([ADR-0208](../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md)): slice-650, slice-651, slice-696,
-    slice-641 und slice-434 → [slice-699](in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md).
+    slice-641 und slice-434 →
+    [slice-699](in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md).
     Er läuft nicht neben slice-642, slice-774, slice-767 oder slice-648. Den Teil zu `REQUEST_ASSIGNMENT` trägt
     slice-616 in `wave-005-iam`.
   - Szenarien ohne eigenen Bau:

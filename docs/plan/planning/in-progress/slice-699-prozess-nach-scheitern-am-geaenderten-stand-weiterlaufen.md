@@ -229,8 +229,7 @@ heißt: Der Schritt ist erledigt, kein Versuch gezählt, die Rolle endet genau e
 | D1 | `POL-E2E-064` mit seinen drei genannten Mutationen | wie dort | E2E | wie dort |
 
 Z1a gilt, wenn [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) in `done/` liegt.
-Liegt er noch
-nicht dort, trägt [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) die Zelle.
+Liegt er noch nicht dort, trägt [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) die Zelle.
 
 **Satztabelle:**
 
@@ -301,8 +300,8 @@ Dateien sowie die Prüfbäume von 304. Die Ausschlüsse der [Welle](../wave-004-
 `ProzessUrheberFixture.kt` und die Fälle der Bestätigung bei
 [slice-562](../in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
 Auch `ObjectProcessRelationCommandsTest.kt` bleibt bei 562 für die Lesungen mit Versionsangabe.
-699 prüft den bisherigen Relationsstand in einer eigenen Testklasse.
-699 nutzt die Fixture unverändert. Benötigt er einen dieser Pfade, meldet er das vor der Änderung und
+699 prüft den bisherigen Relationsstand in einer eigenen Testklasse und nutzt die Fixture unverändert.
+Benötigt er einen dieser Pfade, meldet er das vor der Änderung und
 wartet dort auf Übergabe. In `docs/user/regelpakete.md` ändert er nur den Prozessabschnitt.
 
 Auf dem eigenen Zweig zieht 699 allein seine geprüften Deskriptoren in `tools/repo/process-proof/soll.tsv`
