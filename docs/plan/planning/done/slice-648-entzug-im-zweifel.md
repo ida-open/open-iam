@@ -141,7 +141,7 @@ eigenen Vorteilen beim Entzug (Z8) und die spätere Änderung am Pfad zum Entzug
 für Veröffentlichung, Wiederholung, Nachrichten, Broker und Fristen sowie für Policy-Auswertung, Rechteverwaltung,
 Zielsysteme und andere Prozessbefehle liegen außerhalb der Wahl nach `SPEC-401` Nr. 4 a) (5), zweiter Ausgang.
 Das Weiterlaufen bei einem gescheiterten Schritt nach k) trägt
-[slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md).
+[slice-699](../next/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md).
 Die Liefer-Punkte gelten für die in §1 genannten direkten Eingaben.
 
 **Bestehendes Ziel:** Der Schritt bereitet die gefundenen Entzüge in ihrer Reihenfolge mit `prepare` vor, nach der
@@ -258,7 +258,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `done/`; [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) ist erfüllt.
 Kein Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort:
 die Pläne in `in-progress/`), namentlich [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
-[slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) und
+[slice-699](../next/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) und
 [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md). Das
 [Planreview](../../../reviews/2026-12-25-slice-648-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach
 Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-641.

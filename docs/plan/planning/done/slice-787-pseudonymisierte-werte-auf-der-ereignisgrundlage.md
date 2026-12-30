@@ -186,7 +186,7 @@ ist die Ereignisgrundlage, N der gesperrte Stand):
 In O23 ist `s` `DETERMINISTIC`.
 
 Dazu A15 aus [slice-780](../open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md), falls slice-780 und
-[slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) vorher in `done/` liegen.
+[slice-699](../next/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) vorher in `done/` liegen.
 
 Den vernichteten Schlüssel (früher O3) belegt
 [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md)
@@ -300,7 +300,7 @@ Vergleich und den Tresorlauf sowie die Weitergabe der Unterbrechung. Der Regelve
 die Auswahl `forms`. Der gemeinsame Fall R3/O6 und die Gegenproben zur Standwahl mit Audit sind gemäß
 §4 beim später integrierenden [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
 §§3 und 4 fällig. A15 liegt bei [slice-780](../open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md).
-Weder dieser Slice noch [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)
+Weder dieser Slice noch [slice-699](../next/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)
 ist abgeschlossen.
 
 **Register.** Die [Welle](../wave-004-kern.md) prüft die drei Paarungen und wägt T3 nach

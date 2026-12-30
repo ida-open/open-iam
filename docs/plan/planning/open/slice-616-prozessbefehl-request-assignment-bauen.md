@@ -160,7 +160,7 @@ Aussagen-Berührung steht hier gar nicht.
 | S2 | Anderer Auslöser: `RelationChanged.v2` | Weg über `execute`, gleiche Prüfungen | `execute` prüft weniger als `prepare` | U |
 | S3 | Wiederholung desselben Schritts nach Abbruch; gleichzeitiger Antrag eines Principals | genau eine Anfrage | `commandId` nicht deterministisch; Prüfung vor der Sperre | U, D |
 | S4 | Handler nicht gebunden; falscher Feldtyp | Aktivierung `PROCESS_DEFINITION_INVALID` | Bindung nicht geprüft | U |
-| S5 | Der Antrag scheitert auf N, O wäre zulässig, und danach folgt ein Entzug; ebenso ein eigener Vorteil bei gleichen Kandidaten (`SPEC-401` Nr. 4 k), Teil von R8 aus [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)) | keine Anfrage, Audit `REJECTED_FALLBACK` mit `omitted`, die Rolle endet genau einmal | O wird ausgeführt; der Befehl ist vom Auslassen ausgenommen | U |
+| S5 | Der Antrag scheitert auf N, O wäre zulässig, und danach folgt ein Entzug; ebenso ein eigener Vorteil bei gleichen Kandidaten (`SPEC-401` Nr. 4 k), Teil von R8 aus [slice-699](../next/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)) | keine Anfrage, Audit `REJECTED_FALLBACK` mit `omitted`, die Rolle endet genau einmal | O wird ausgeführt; der Befehl ist vom Auslassen ausgenommen | U |
 | E1 | Urheber entscheidet, auch über zweiten Principal und mit `onlyBy` oder `checked`; Unbeteiligte entscheidet | `FOUR_EYES_VIOLATION`; zulässig | nur der erste Urheber zählt; `onlyBy` nimmt aus | U, D |
 | E2 | Rücknahme durch Urheber, Begünstigte, Dritte | `ACCESS_DENIED` | Urheber gilt als Antragsteller | U |
 | E3 | Ausführung nach Genehmigung; inzwischen benötigt sie eine Ausnahme, die ein Urheber genehmigt hat | Zuweisung mit `origin.causes`; keine Zuweisung | Urheber gehen bei der Ausführung verloren | U |
@@ -180,7 +180,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 und [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) liegen in `done/`.
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt dann ebenfalls in
 `done/`, weil `wave-005-iam` erst nach `wave-004-kern` öffnet; dasselbe gilt für
-[slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md), auf
+[slice-699](../next/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md), auf
 dessen Weiterlaufen S5 aufbaut.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

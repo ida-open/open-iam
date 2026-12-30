@@ -55,7 +55,7 @@ führt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- `REQUEST_ASSIGNMENT` als Teil von R8 — [slice-616](slice-616-prozessbefehl-request-assignment-bauen.md) (S5):
+- `REQUEST_ASSIGNMENT` als Teil von R8 — [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md) (S5):
   Der Befehl hat bis dahin keinen Handler.
 - Kein Weiterlaufen, wenn O eine offene Position liest, außer am ausgelassenen Feld: Dafür gelten die Ausgänge aus
   [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
@@ -68,7 +68,7 @@ führt.
   [ADR-0208](../../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md) nimmt diese Grenzen hin.
 - Kein Weiterlaufen bei `EVALUATION_BASIS_DORMANT`: die beiden Fälle in `SPEC-401` Nr. 4 k) (1) dazu, die Ergänzungen in
   (3), (4) und (6) sowie die Fälle sechzehntens bis neunzehntens in h) trägt
-  [slice-703](slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) nach
+  [slice-703](../open/slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) nach
   [ADR-0212](../../adr/0212-weiterlaufen-bei-unbestimmtem-attribut.md).
 - Keine Nachtragsliste für Ausgelassenes: Der Hinweis steht im Audit; die Entscheidung sieht nicht mehr vor.
 
@@ -228,29 +228,29 @@ heißt: Der Schritt ist erledigt, kein Versuch gezählt, die Rolle endet genau e
 | Z8 | N nützt U, der Eintrag von U steht allein in einem Stand, den nur N liest; O verletzt eine Validierung (W5 aus slice-696); danach folgt ein Entzug. Eigener Lauf: kein Entzug danach | ausgelassen, weiter, `rejectedCode = VALIDATION_RULE_REJECTED`; ohne Entzug gescheiterter Versuch mit dem Fehler von O | Unit | k) gilt allein für ein nach c) gewähltes O; `rejectedCode` nennt den Fehler von N |
 | D1 | `POL-E2E-064` mit seinen drei genannten Mutationen | wie dort | E2E | wie dort |
 
-Z1a gilt, wenn [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) in `done/` liegt. Liegt er noch
-nicht dort, trägt [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) die Zelle.
+Z1a gilt, wenn [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) in `done/` liegt. Liegt er noch
+nicht dort, trägt [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) die Zelle.
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-401` Nr. 4 k) (1): Entzug, Weg, `BRANCH`, Warteschritt, `EMIT_EVENT`, Activity | R6, Z1; Activity: Z1a, Ausnahme [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md), wenn er nach diesem Slice baut |
+| `SPEC-401` Nr. 4 k) (1): Entzug, Weg, `BRANCH`, Warteschritt, `EMIT_EVENT`, Activity | R6, Z1; Activity: Z1a, Ausnahme [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md), wenn er nach diesem Slice baut |
 | (1): O liest keine offene Position | Ausnahme: [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und [slice-648](../done/slice-648-entzug-im-zweifel.md); ausgelassenes Feld R15 (d) |
 | (1): N abgewiesen oder nicht auswertbar; eigener Vorteil zuerst nach d) | R1 bis R4; R9 |
 | (1): O gewählt und abgewiesen; gleiche Kandidaten mit eigenem Vorteil | nach c) R9, nach d) Z8; R9, R9a |
 | (1): N abgewiesen, O ungeprüft ausgelassen | R5 (b) |
 | (1): Ausgenommene Fehler; fehlende Herkunft | R10; Z5 |
-| (2): `END_ASSIGNMENT`, `DELETE_RELATION`; `REPLACE_RELATION`; auszulassende Befehle; Eintrag mit `omitted` | Z2; R3, R9b; R1, R8, `REQUEST_ASSIGNMENT` [slice-616](slice-616-prozessbefehl-request-assignment-bauen.md) (S5); R15 |
+| (2): `END_ASSIGNMENT`, `DELETE_RELATION`; `REPLACE_RELATION`; auszulassende Befehle; Eintrag mit `omitted` | Z2; R3, R9b; R1, R8, `REQUEST_ASSIGNMENT` [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md) (S5); R15 |
 | (3): Urheber von O und N | R9b, Z3 |
 | (4): Regelschritt | R4 |
 | (5): Ausgelassene Position, auch ohne ausstehenden Entzug, auch offen | R15; Z4; R15 (d) |
-| (5): Befehl einer Activity nennt die ausgelassene Position | Ausnahme: [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) (A11), wenn er nach diesem Slice baut; liegt er vorher in `done/`, trägt dieser Slice die Zelle A11 mit ihrer Mutation, ebenso A15 und A17; A15 trägt [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md), solange er nicht in `done/` liegt |
+| (5): Befehl einer Activity nennt die ausgelassene Position | Ausnahme: [slice-780](../open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) (A11), wenn er nach diesem Slice baut; liegt er vorher in `done/`, trägt dieser Slice die Zelle A11 mit ihrer Mutation, ebenso A15 und A17; A15 trägt [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md), solange er nicht in `done/` liegt |
 | (6): Zählung; eigener Vorteil von O; Fehler erst beim Schreiben | R1, Z2; R9a, R9b; R12 |
 | (7): Wegwechsel, spätere Schritte unter der Sperre; Folgeinstanz | R11; R13 |
 | Nr. 3 e) (3), `SPEC-386` Nr. 9 b): kein `FAILED`, wenn k) gilt, sonst sofort | R9, R9a; R6 |
-| Nr. 4 a) (7): sonst gilt k), wenn dessen Voraussetzungen vorliegen; andernfalls scheitert der Versuch | Scheitern: Z6 und V4 aus [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md); die beiden Fälle in k) (1) zum unbestimmten Attribut und zu verschiedenen Sichten: Ausnahme, [slice-703](slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) |
-| Nr. 4 h): erster bis fünfzehnter Gegenfall zu k), im neunten auch die vorher gesetzte Angabe; sechzehnter bis neunzehnter | R1 bis R15, R9a, R9b; Ausnahme: [slice-703](slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) |
+| Nr. 4 a) (7): sonst gilt k), wenn dessen Voraussetzungen vorliegen; andernfalls scheitert der Versuch | Scheitern: Z6 und V4 aus [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md); die beiden Fälle in k) (1) zum unbestimmten Attribut und zu verschiedenen Sichten: Ausnahme, [slice-703](../open/slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) |
+| Nr. 4 h): erster bis fünfzehnter Gegenfall zu k), im neunten auch die vorher gesetzte Angabe; sechzehnter bis neunzehnter | R1 bis R15, R9a, R9b; Ausnahme: [slice-703](../open/slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) |
 | `SPEC-123`, `SPEC-124`: neue Angaben | Z7, R14; R11, R15 |
 | `SPEC-124`: `adoptedCauses` bei `omitted`; k) (2) letzter Satz | R16 |
 | `SPEC-462` Nr. 3 und Nr. 4 | R4, R15 |
@@ -280,11 +280,11 @@ Der Text der Spezifikation ist gegengelesen
 `main`; er ändert `ObjectProcessRelationCommands.kt` ebenso. Der berichtigte vierte Gegenfall in `SPEC-401` Nr. 4 h)
 liegt auf `main`; der Nutzer hat ihn am 2026-12-25 angenommen und den Bau nach Angabe des Koordinators am selben Tag
 freigegeben. slice-651 geht voraus, weil er dieselben Dateien ändert und V4 dort den Fall zu Z6 festlegt. Der Planner
-liest §3 dann gegen den Stand auf `main`. [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
-[slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
+liest §3 dann gegen den Stand auf `main`. [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+[slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
 [slice-648](../done/slice-648-entzug-im-zweifel.md),
 [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
-[slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) ändern dieselben Dateien. Kein Slice in
+[slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) ändern dieselben Dateien. Kein Slice in
 `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessWegwechsel.kt`,
 `OriginalState.kt` oder `ObjectProcessRelationCommands.kt`.
 
@@ -311,7 +311,7 @@ prüft das gemeinsame Delta mit `make port-signaturen-check` und `make process-p
 Matrix und Stempel folgen aus den erneuten Läufen auf diesem Stand.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor `wave-004-kern` schließt, damit vor
-[slice-616](slice-616-prozessbefehl-request-assignment-bauen.md) (`wave-005-iam`) und vor dem ersten Release
+[slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md) (`wave-005-iam`) und vor dem ersten Release
 (`wave-008-release`): Bis dahin erfüllt die Anwendung die Zusage aus
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) nicht, und wer die eigene Angabe ändern
 darf, wendet damit den eigenen Entzug ab.
@@ -343,7 +343,7 @@ dasteht.
 - Liest N ein unbestimmtes Attribut oder endet die Auswertung von N mit `EVALUATION_BASIS_DORMANT`, baut dieser Slice
   das Weiterlaufen nicht; der Versuch scheitert bis dahin.
   [ADR-0212](../../adr/0212-weiterlaufen-bei-unbestimmtem-attribut.md) ist am 2026-12-23 angenommen, der Bau liegt in
-  [slice-703](slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) — **Ausgang:** entfallen, Folge-Slice angelegt.
+  [slice-703](../open/slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) — **Ausgang:** entfallen, Folge-Slice angelegt.
 - Eine Instanz, die bisher mit `FAILED` auffiel, endet nun regulär, und Ausgelassenes zeigt allein das Audit. Die
   Entscheidung nimmt das an; die Anwenderdokumentation nennt es — **Ausgang:** bei der Closure.
 
