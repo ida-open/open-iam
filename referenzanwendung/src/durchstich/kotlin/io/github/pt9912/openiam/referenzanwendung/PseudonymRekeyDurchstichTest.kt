@@ -450,6 +450,28 @@ class PseudonymRekeyDurchstichTest {
         }
     }
 
+    private fun ProtectedValuesFixture.checkHistory(on: Basiskomposition, vararg states: Pair<String, Int>) {
+        val runs = runsOf(on).filter { it.kind == PseudonymizationRunKind.REKEY_VAULT }
+        assertEquals(states.toMap(), runs.groupingBy { it.sealKeyId }.eachCount())
+        for ((key, count) in states) {
+            val group = runs.filter { it.sealKeyId == key }
+            val attributes = group.groupingBy { it.attributeId }.eachCount()
+            assertEquals(mapOf("phone" to count / 2, "pin" to count / 2), attributes)
+        }
+    }
+
+    private fun ProtectedValuesFixture.failUntilQuarantined(instance: Basiskomposition, runId: UUID) {
+        repeat(9) {
+            if (runsOf().any { it.status == PENDING }) {
+                observed({ _, sql ->
+                    if ("get_entry_for_update" in sql && runsOf().single { it.runId == runId }.status ==
+                        PseudonymizationRunStatus.RUNNING) throw SQLException("Tresor", "08000")
+                }) { step(instance) }
+                now = now.plusSeconds(301)
+            }
+        }
+    }
+
     /**
      * C11 · Die Aufträge je Schlüssel belegen den Wechsel, auch wenn später ein anderer Schlüssel aktiv ist.
      * @spec PSEUDO-E2E-020 a) bis g)
@@ -473,33 +495,17 @@ class PseudonymRekeyDurchstichTest {
         val bKeys = AbweichendeSicht(stand).apply { active = mapOf(VAULT to "vault-1") }
         replica(aKeys).use { a ->
             replica(bKeys).use { b ->
-                fun checkHistory(vararg states: Pair<String, Int>) {
-                    val runs = runsOf(b).filter { it.kind == PseudonymizationRunKind.REKEY_VAULT }
-                    assertEquals(states.toMap(), runs.groupingBy { it.sealKeyId }.eachCount())
-                    for ((key, count) in states) {
-                        val group = runs.filter { it.sealKeyId == key }
-                        assertEquals(mapOf("phone" to count / 2, "pin" to count / 2), group.groupingBy { it.attributeId }.eachCount())
-                    }
-                }
                 finish(b)
-                checkHistory("vault-1" to 2)
+                checkHistory(b, "vault-1" to 2)
                 assertTrue(runsOf().all { it.status == COMPLETED })
                 reconcile(a)
-                checkHistory("vault-1" to 2, "vault-2" to 2)
+                checkHistory(b, "vault-1" to 2, "vault-2" to 2)
                 assertTrue(runsOf().filter { it.sealKeyId == "vault-2" }.all { it.status == PENDING })
                 val stale = assertThrows<BlfException> { create("pin" to marker, on = b) }
                 assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, stale.code)
                 scan.error(stale)
                 val y = runsOf().single { it.attributeId == "pin" && it.sealKeyId == "vault-2" }
-                repeat(9) {
-                    if (runsOf().any { it.status == PENDING }) {
-                        observed({ _, sql ->
-                            if ("get_entry_for_update" in sql && runsOf().single { it.runId == y.runId }.status ==
-                                PseudonymizationRunStatus.RUNNING) throw SQLException("Tresor", "08000")
-                        }) { step(a) }
-                        now = now.plusSeconds(301)
-                    }
-                }
+                failUntilQuarantined(a, y.runId)
                 assertEquals(QUARANTINED, runsOf().single { it.runId == y.runId }.status)
                 assertTrue(runsOf().filterNot { it.runId == y.runId }.all { it.status == COMPLETED })
                 a.pseudonymizationRuns.resume(caller.copy(permissions = setOf("runs")), y.runId, "again")
@@ -509,11 +515,11 @@ class PseudonymRekeyDurchstichTest {
                 introduce("mac-3", MAC, 2)
                 reconcile(b)
                 finish(b)
-                checkHistory("vault-1" to 2, "vault-2" to 4)
+                checkHistory(b, "vault-1" to 2, "vault-2" to 4)
                 assertTrue(runsOf().all { it.status == COMPLETED })
                 aKeys.active = emptyMap()
                 reconcile(a)
-                checkHistory("vault-1" to 2, "vault-2" to 4, "vault-3" to 2)
+                checkHistory(b, "vault-1" to 2, "vault-2" to 4, "vault-3" to 2)
                 assertTrue(runsOf().filter { it.sealKeyId == "vault-3" }.all { it.status == PENDING })
                 finish(a)
                 assertTrue(runsOf().all { it.status == COMPLETED })
