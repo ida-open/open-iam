@@ -153,12 +153,12 @@ danach liest ein Schritt `s`; U ist die betroffene Person, X unbeteiligt). A1 tr
 trägt [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) als C20. Dieser Slice ersetzt die
 Erwartung der Gegenprobe zu B10 „die eigene Activity schrieb die Position“ durch A2 bis A8: Ohne fremde Änderung ist die
 Position dort bekannt. A11 liegt hier, wenn
-[slice-699](../next/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)
+[slice-699](../in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)
 vorher in `done/` liegt; sonst trägt
 er A11.
 
 A15 und A17 brauchen das Auslassen und gehen mit A11: Sie trägt der Slice, der von diesem und
-[slice-699](../next/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) als Zweiter baut.
+[slice-699](../in-progress/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) als Zweiter baut.
 A15 braucht
 außerdem den Vergleich ausgerechneter Werte aus
 [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md);
