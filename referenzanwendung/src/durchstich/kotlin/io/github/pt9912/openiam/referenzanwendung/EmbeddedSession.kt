@@ -28,7 +28,9 @@ internal class EmbeddedSession : LauncherSessionListener {
         System.setProperty("openiam.embedded.OPENIAM_ARCHIVE_DIR", group.resolve("archive").toString())
         val project = Files.readString(group.resolve("project")).trim()
         System.setProperty("openiam.embedded.OPENIAM_ARCHIVE_COMPOSE_PROJECT", project)
-        System.setProperty("openiam.embedded.tmp", group.resolve("tmp").toString())
+        val directory = group.resolve("tmp").toString()
+        System.setProperty("openiam.embedded.tmp", directory)
+        System.setProperty("java.io.tmpdir", directory)
         session.launcher.registerTestExecutionListeners(EmbeddedEvents(group.resolve("events")))
     }
 
@@ -54,8 +56,13 @@ internal fun TestPlan.methods(): List<TestIdentifier> =
 /** Die Instanzen einer Testvorlage entstehen erst während der Ausführung. */
 private class EmbeddedEvents(private val file: Path) : TestExecutionListener {
     override fun testPlanExecutionStarted(testPlan: TestPlan) {
+        val group = file.parent
+        val number = group.fileName.toString()
+        val tmp = Path.of(System.getProperty("java.io.tmpdir"))
+        check(Files.isSameFile(tmp, group.resolve("tmp")))
+        Files.createFile(tmp.resolve("embedded-testprozess"))
         val selection = testPlan.methods().map { it.uniqueId }
-        Files.write(file.resolveSibling("selection"), selection, StandardOpenOption.CREATE_NEW)
+        Files.write(group.parent.resolve("selection-$number"), selection, StandardOpenOption.CREATE_NEW)
         testPlan.methods().forEach {
             record("method", it)
             if (it.isTest) record("register", it)

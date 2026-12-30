@@ -83,6 +83,9 @@ Laufnachweises, die zweite erhält den Zusatz `-g2`. Der direkte Aufruf von `mak
 arbeitet seriell. Die Messung unter `make durchstich-abdeckung` bleibt ein serieller Lauf.
 Die Freigabe betrifft nur Gruppen innerhalb eines Targets. Für überlappende Aufrufe verschiedener Slices
 gilt weiterhin der Nachweis für das Paar der benutzten Profile.
+Die Startsperre behandelt nur Reservierungen mit dem Feld `"kind": "check"` als sonstige Prüfungen.
+Eine fehlende Kennzeichnung sperrt die Überschneidung. Die Freigabe erlischt beim Neustart des Rechners.
+Ein geänderter Quellsatz `durchstich` oder ein geändertes Startprofil erfordert eine neue Messung.
 
 ## Targets
 

@@ -10,7 +10,9 @@ private const val EVENT_FIELDS = 5
 /** Unabhängige Auswahl, Ereignisse der Testprozesse und Gradle-Berichte müssen übereinstimmen. */
 fun checkEmbeddedResults(root: Path, count: Int, reports: Path) {
     require(count in 1..2)
-    val groups = (1..count).map { readGroup(root.resolve(it.toString()).resolve("events")) }
+    val groups = (1..count).map { number ->
+        readGroup(root.resolve(number.toString()).resolve("events"), root.resolve("selection-$number"))
+    }
     verifyGroups(groups, Files.readAllLines(root.resolve("methods")), reportCases(reports))
 }
 
@@ -18,7 +20,7 @@ private data class Event(val action: String, val id: String, val owner: String, 
 private data class Interval(val begin: Long, val end: Long)
 private data class Group(val methods: List<Event>, val passed: List<Event>, val times: List<Interval>)
 
-private fun readGroup(file: Path): Group {
+private fun readGroup(file: Path, assignment: Path): Group {
     val events = Files.readAllLines(file).map { line ->
         val fields = line.split('\t')
         check(fields.size == EVENT_FIELDS) { "Unlesbares Ereignis in $file" }
@@ -27,7 +29,7 @@ private fun readGroup(file: Path): Group {
         Event(action, id, owner, name, time.toLong())
     }
     val methods = events.filter { it.action == "method" }
-    check(Files.readAllLines(file.resolveSibling("selection")) == methods.map { it.id }) {
+    check(Files.readAllLines(assignment) == methods.map { it.id }) {
         "Zuordnung zum Testprozess stimmt nicht: $file"
     }
     val cases = events.filterNot { it.action == "method" }.groupBy { it.id }

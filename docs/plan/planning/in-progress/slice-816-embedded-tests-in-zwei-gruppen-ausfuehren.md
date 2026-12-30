@@ -78,6 +78,7 @@ Versuch. Die Abnahme braucht einen neuen Vergleich am selben unveränderten Stan
 |---|---|---|
 | Unterverzeichnis 0241 in `docs/plan/adr/belege/` | neu | A, C. Budget-Runner mit Profilen und Reservierung aus `docs/plan/adr/belege/0239/budget.py`, Start- und Fehlerproben, Vergleich und Messbericht |
 | `tools/repo/durchstich.sh` | Änderung | A, C. Eine Laufkennung, Einrichtung und geprüfter Abbau der Umgebungen vor Erfolg |
+| `tools/repo/e2e-lauf.sh` | Änderung | C. Embedded prüft die Kopie der Berichte. Bei Überwachung bestätigt der Runner den Erfolg nach der letzten Restprüfung. |
 | `tools/repo/durchstich-schema.sh` und `DerivedSchemaProbe.kt` | Änderung | A. Generatorcontainer dem Embedded-Lauf zuordnen und ihren Bedarf in die Reservierung aufnehmen |
 | `tools/repo/gradle.sh` | bei Bedarf | A. Daten der Gruppen an den bestehenden Embedded-Task reichen |
 | `referenzanwendung/build.gradle.kts` | Änderung | A, B, C. Testauswahl, Forks, Abgleich und gemeinsamer JUnit-Bericht |

@@ -63,13 +63,14 @@ trap 'exit 143' TERM
 
 # Die Freigabe gehört genau einem Target im gestarteten Scope. Eine Kopie des Namens genügt nicht.
 slot="${OPENIAM_EMBEDDED_SLOT:-}"
+control="${OPENIAM_EMBEDDED_CONTROL:-}"
 if [ -n "${OPENIAM_DURCHSTICH_ABDECKUNG:-}" ]; then
 	echo "durchstich: seriell für die Abdeckungsmessung"
 elif [ -n "$slot" ]; then
 	[[ "$slot" =~ ^embedded-([0-9]+)-[0-9]+$ ]] || exit 2
 	owner="${BASH_REMATCH[1]}"
 	state="${XDG_RUNTIME_DIR:?}/adr239-host"
-	[[ "$(< /proc/self/cgroup)" == *"/$slot.scope" ]] &&
+	[[ "$slot" = "$control" && "$(< /proc/self/cgroup)" == *"/$slot.scope" ]] &&
 		[[ -s "$state/$slot.json" && -d "/proc/$owner" ]] &&
 		[[ "$(<"$state/$slot.grant")" == "$root" ]] &&
 		mkdir "$state/$slot.used" || {
@@ -83,8 +84,14 @@ else
 fi
 echo "$groups" >"$work/groups"
 mkdir "$work/jvm"
-if [ "$groups" = 2 ]; then echo "$work" >"$state/$slot.used/work"; fi
+if [ -n "$control" ]; then
+	[[ "$control" =~ ^embedded-[0-9]+-[0-9]+$ && "$(< /proc/self/cgroup)" == *"/$control.scope" ]] || exit 2
+	echo "$work" >"${XDG_RUNTIME_DIR:?}/adr239-host/$control.work"
+fi
 export OPENIAM_EMBEDDED_PROJECT="$project"
+evidence="$root/build/e2e/embedded/durchstichTest"
+export OPENIAM_EMBEDDED_GENERATORS="$evidence/generators"
+mkdir "$OPENIAM_EMBEDDED_GENERATORS"
 schema_generator="$(bash "$root/tools/repo/durchstich-schema.sh" "$work")"
 for ((group = 1; group <= groups; group++)); do
 	dir="$work/$group"
@@ -110,9 +117,13 @@ if [ "$rc" = 0 ] && [ ! -f "$work/verified" ]; then
 	echo "durchstich: Prüfung des Fallbestands fehlt" >&2
 	rc=2
 fi
-evidence="$root/build/e2e/embedded/durchstichTest"
 for ((group = 1; group <= groups; group++)); do
-	if [ -f "$work/$group/events" ]; then cp "$work/$group/events" "$evidence/group-$group.tsv"; fi
+	if [ -s "$work/$group/events" ]; then
+		cp "$work/$group/events" "$evidence/group-$group.tsv"
+	else
+		echo "durchstich: Ereignisse der Gruppe $group fehlen" >&2
+		if [ "$rc" = 0 ]; then rc=2; fi
+	fi
 done
 trap - EXIT
 cleanup || rc=2

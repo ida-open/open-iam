@@ -16,7 +16,7 @@ class EmbeddedResultCheckTest {
         prepare()
         checkEmbeddedResults(run, 2, run)
         Files.writeString(run.resolve("1/events"), first + second)
-        Files.writeString(run.resolve("1/selection"), "a\nb\n")
+        Files.writeString(run.resolve("selection-1"), "a\nb\n")
         checkEmbeddedResults(run, 1, run)
     }
 
@@ -73,8 +73,8 @@ class EmbeddedResultCheckTest {
         Files.writeString(run.resolve("methods"), "a\nb\n")
         Files.writeString(Files.createDirectory(run.resolve("1")).resolve("events"), first)
         Files.writeString(Files.createDirectory(run.resolve("2")).resolve("events"), second)
-        Files.writeString(run.resolve("1/selection"), "a\n")
-        Files.writeString(run.resolve("2/selection"), "b\n")
+        Files.writeString(run.resolve("selection-1"), "a\n")
+        Files.writeString(run.resolve("selection-2"), "b\n")
         report("A", "eins", "zwei")
         report("B", "drei")
     }

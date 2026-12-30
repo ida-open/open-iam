@@ -41,9 +41,15 @@ def select(held, total, available, parallel, trial, waiting):
     return None
 
 
+def clean():
+    return not call("git", "status", "--porcelain", "--", ".", ":(exclude)stempel")
+
+
 def profile(cpu, ram):
-    files = ("tools/repo/durchstich.sh", "tools/repo/durchstich-schema.sh", "referenzanwendung/build.gradle.kts",
+    files = ("tools/repo/durchstich.sh", "tools/repo/durchstich-schema.sh", "tools/repo/e2e-lauf.sh",
+             "tools/repo/gradle.sh", "repo.mk", "referenzanwendung/build.gradle.kts",
              "referenzanwendung/compose.yaml", "referenzanwendung/compose-archive.yaml",
+             "referenzanwendung/src/durchstich", "docs/plan/adr/belege/0239/budget.py",
              "docs/plan/adr/belege/0241/embedded.py")
     return dict(cpu=cpu, ram=ram, parts=[list(part) for part in TWO], boot=owner(os.getpid())[2],
                 inputs=call("git", "ls-tree", "HEAD", "--", *files))
@@ -72,15 +78,16 @@ def book(name, mode, closure):
                     elif entry != queue:
                         pending = True
                 # Weitere E2E-Profile benötigen einen eigenen Paarbeleg.
-                busy = any(not p.name.startswith(("check-", "impl-")) for p in STATE.glob("*.json"))
-                held = [read_slot(path) for path in STATE.glob("*.json")]
+                slots = list(STATE.glob("*.json"))
+                held = [read_slot(path) for path in slots]
+                busy = any(json.loads(path.read_text()).get("kind") != "check" for path in slots)
                 cpu, ram, available = capacity()
-                approved = PROFILE.exists() and json.loads(PROFILE.read_text()) == profile(cpu, ram)
+                approved = PROFILE.exists() and json.loads(PROFILE.read_text()) == profile(cpu, ram) and clean()
                 parallel = trial or (mode == "auto" and approved)
                 parts = select(held, ram, available, parallel, trial, busy or (pending and not closure))
                 if parts:
                     with (STATE / (name + ".json")).open("x") as stream:
-                        json.dump(dict(owner=identity, limits=demand(parts)), stream)
+                        json.dump(dict(owner=identity, limits=demand(parts), kind="embedded"), stream)
                     reason = ("Versuch" if trial else "Freigabe" if parts == TWO else
                               "Kontrolle" if mode == "serial" else "RAM" if approved else "keine Freigabe")
                     print("Profil", reason, parts, "Wartezeit_s", round(time.monotonic() - started, 3),
@@ -133,19 +140,36 @@ def resources(run):
     return result
 
 
-def inspect_services(run, groups, stats):
-    generators = call("docker", "ps", "-q", "--filter", "label=openiam.embedded=" + run).split()
-    if len(generators) > groups:
-        raise RuntimeError("Zu viele gleichzeitige Generatoren")
-    for generator in generators:
+def generator_ids():
+    ids = set()
+    for path in (REPORT / "generators").glob("*"):
+        value = path.read_text().strip()
+        if re.fullmatch("[0-9a-f]{64}", value):
+            ids.add(value)
+    return ids
+
+
+def inspect_generators(run, groups, stats, finished):
+    active = 0
+    for generator in generator_ids() - finished:
         try:
             item = json.loads(call("docker", "inspect", generator))[0]
+            if item["Config"]["Labels"].get("openiam.embedded") != run:
+                raise RuntimeError("Fremder Schemagenerator")
             pid = item["State"]["Pid"]
             if pid:
+                active += 1
                 stats["schema-" + generator] = sample(scope_of(pid), (100, GIB))
+            if item["State"]["OOMKilled"]:
+                raise RuntimeError("Speicherabbruch " + generator)
         except (FileNotFoundError, sp.CalledProcessError):
-            if generator in call("docker", "ps", "-q").split():
-                raise
+            if generator not in call("docker", "ps", "-q", "--no-trunc").split():
+                finished.add(generator)
+    if active > groups:
+        raise RuntimeError("Zu viele gleichzeitige Generatoren")
+
+
+def inspect_services(run, groups, stats):
     ids = call("docker", "ps", "-q", "--filter", "name=^/" + run + "-").split()
     if not ids:
         return
@@ -183,13 +207,30 @@ def stop(proc):
         proc.wait(timeout=45)
 
 
+def check_samples(stats, run, groups):
+    if "build" not in stats or "control" not in stats:
+        raise RuntimeError("Messung des Build- oder Steuerungsprozesses fehlt")
+    generators = generator_ids()
+    if len(generators) < 2 or any("schema-" + key not in stats for key in generators):
+        raise RuntimeError("Messung des Schemagenerators fehlt")
+    for group in range(groups):
+        project = "/" + run + ("-g2" if group else "")
+        if project + "-postgres-1" not in stats:
+            raise RuntimeError("Messung von PostgreSQL fehlt: " + project)
+    if not any(key.endswith("-archive-1") for key in stats):
+        raise RuntimeError("Messung des Archivs fehlt")
+
+
 def monitor(proc, unit, parts, previous, mode):
     run, stats = None, {}
+    finished = set()
+    next_check = 0
     aborted = False
     interrupted_worker = None
     continuation = 0
     started = time.monotonic()
-    path = scope_of("self").parent / (unit + ".scope")
+    control = scope_of("self")
+    path = control.parent / (unit + ".scope")
     while proc.poll() is None:
         try:
             stats["build"] = sample(path, parts[0])
@@ -200,9 +241,13 @@ def monitor(proc, unit, parts, previous, mode):
             if run and run != current:
                 raise RuntimeError("Geänderte Laufkennung")
             run = current
-            inspect_services(run, 2 if parts == TWO else 1, stats)
+            groups = 2 if parts == TWO else 1
+            inspect_generators(run, groups, stats, finished)
+            if time.monotonic() >= next_check:
+                inspect_services(run, groups, stats)
+                next_check = time.monotonic() + 1
             if mode == "abort" and not aborted:
-                work = STATE / (unit + ".used") / "work"
+                work = STATE / (unit + ".work")
                 if work.exists() and work.read_text().strip():
                     group = Path(work.read_text().strip()) / "1"
                     journal = group / "events"
@@ -232,9 +277,10 @@ def monitor(proc, unit, parts, previous, mode):
                         continuation = completed - before_abort
                         stop(proc)
         try:
-            proc.wait(timeout=2)
+            proc.wait(timeout=0.25)
         except sp.TimeoutExpired:
             pass
+    stats["control"] = sample(control, CONTROL)
     elapsed = time.monotonic() - started
     print("Laufzeit_s", round(elapsed, 2), "Exit", proc.returncode, "Messung", stats, flush=True)
     if not run or "build" not in stats:
@@ -242,13 +288,51 @@ def monitor(proc, unit, parts, previous, mode):
     if mode == "abort":
         if not continuation or proc.returncode in (0, 124) or metadata().get("exit") == "0":
             raise RuntimeError("Fehlgeschlagene Abbruchprobe")
-    elif proc.returncode or metadata().get("exit") != "0":
+    elif proc.returncode or "exit" in metadata():
         raise RuntimeError("Embedded-Lauf fehlgeschlagen")
+    else:
+        check_samples(stats, run, 2 if parts == TWO else 1)
     return dict(run=run, metadata=metadata(), elapsed=elapsed, metrics=stats,
                 interrupted=interrupted_worker, continuation=continuation)
 
 
+def check_cleanup(name, current, previous):
+    scope = scope_of("self").parent / (name + ".scope") / "cgroup.events"
+    work = STATE / (name + ".work")
+    for _ in range(50):
+        try:
+            if "populated 1" not in scope.read_text():
+                break
+        except FileNotFoundError:
+            break
+        time.sleep(0.1)
+    else:
+        raise RuntimeError("Scope belegt, Reservierung bleibt bestehen: " + name)
+    if work.exists() and Path(work.read_text().strip()).exists():
+        raise RuntimeError("Arbeitsverzeichnis belegt, Reservierung bleibt bestehen: " + name)
+    if current and current != previous and resources(current):
+        raise RuntimeError("Reste der Testumgebung, Reservierung bleibt bestehen: " + name)
+    work.unlink(missing_ok=True)
+
+
+def publish(result):
+    if metadata() != result["metadata"] or "exit" in result["metadata"]:
+        raise RuntimeError("Geänderter Laufnachweis")
+    with (REPORT / "lauf.tsv").open("a") as stream:
+        stream.write("exit\t0\n")
+    result["metadata"]["exit"] = "0"
+
+
 def run(mode, closure):
+    sample(scope_of("self"), CONTROL)
+    try:
+        return execute(mode, closure)
+    except BaseException:
+        PROFILE.unlink(missing_ok=True)
+        raise
+
+
+def execute(mode, closure):
     name = f"embedded-{os.getpid()}-{time.monotonic_ns()}"
     previous = metadata().get("runId")
     grant = STATE / (name + ".grant")
@@ -258,6 +342,7 @@ def run(mode, closure):
     try:
         env = os.environ.copy()
         env.pop("OPENIAM_EMBEDDED_SLOT", None)
+        env["OPENIAM_EMBEDDED_CONTROL"] = name
         if parts == TWO:
             grant.write_text(str(ROOT))
             env["OPENIAM_EMBEDDED_SLOT"] = name
@@ -274,22 +359,17 @@ def run(mode, closure):
             result["groups"] = len(list(REPORT.glob("group-*.tsv")))
             if result["groups"] != (2 if parts == TWO else 1):
                 raise RuntimeError("Fehlender Gruppenbeleg")
-        return result
-    except BaseException:
-        if parts == TWO:
-            PROFILE.unlink(missing_ok=True)
-        raise
     finally:
         if proc:
             stop(proc)
+        check_cleanup(name, metadata().get("runId"), previous)
         grant.unlink(missing_ok=True)
         if used.exists():
-            (used / "work").unlink(missing_ok=True)
             used.rmdir()
-        current = metadata().get("runId")
-        if current and current != previous and resources(current):
-            raise RuntimeError("Reste der Testumgebung, Reservierung bleibt bestehen: " + name)
         reserve(STATE, name, [], None, None, release=True)
+    if mode != "abort":
+        publish(result)
+    return result
 
 
 def cases(report):
@@ -318,7 +398,7 @@ def cases(report):
 def qualify():
     PROFILE.unlink(missing_ok=True)
     before = profile(*capacity()[:2])
-    if call("git", "status", "--porcelain", "--", ".", ":(exclude)stempel"):
+    if not clean():
         raise RuntimeError("Geänderter Stand")
     commit = call("git", "rev-parse", "HEAD")
     results = {}
@@ -335,7 +415,7 @@ def qualify():
         raise RuntimeError("Abweichende Eingänge")
     if results["serial"]["cases"] != results["trial"]["cases"]:
         raise RuntimeError("Abweichende Fälle")
-    if before != profile(*capacity()[:2]):
+    if not clean() or before != profile(*capacity()[:2]):
         raise RuntimeError("Geändertes Rechnerprofil")
     tmp = PROFILE.with_suffix(".tmp")
     tmp.write_text(json.dumps(before))

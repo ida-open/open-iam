@@ -55,6 +55,8 @@ und vergleicht die bestandenen Fälle je Klasse und Anzeigename einschließlich 
 JUnit-Berichten. Bei zwei Gruppen muss sich die Ausführung mindestens eines Falls je Gruppe zeitlich
 überschneiden. Fehlende, geteilte oder doppelte Klassen, abweichende Methoden, unvollständige Fälle und
 übersprungene Tests sperren den Erfolg. Der Lauf wechselt nach dem Start bei einem Fehler nicht auf seriell.
+Der Runner schreibt den Erfolg erst nach der Prüfung der kopierten Berichte, der Dienstmessungen und des
+Abbaus. Solange Prozesse, Testdaten oder Docker-Ressourcen verbleiben, bleibt der Platz belegt.
 
 `DependencyAnalysisPostgresTest` prüft `REG-E2E-017` über die Basiskomposition. Er vergleicht aktive und frühere
 Regelstände zweier Mandanten, liest zwei Wege zum selben Attribut und prüft das Ladeaudit nach einer Beschädigung.
