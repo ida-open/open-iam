@@ -122,7 +122,7 @@ Aussagen-Berührung steht hier gar nicht.
 der Wortlaut aufspannt, und die Satztabelle mit dem Ausgang jedes Satzes.
 
 Zwei Zellen stehen schon fest, V4 aus
-[slice-789](../next/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md)
+[slice-789](../in-progress/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md)
 und V5 aus [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
