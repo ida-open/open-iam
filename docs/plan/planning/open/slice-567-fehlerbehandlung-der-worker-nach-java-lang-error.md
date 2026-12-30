@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-992` · `SPEC-993` · `SPEC-241` Nr. 2 a) · `SPEC-1011` · `SPEC-1012` · `SPEC-283` Nr. 7 ·
 `SPEC-542` Anm. 10 · `ARC-008` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-567)
 
 **Autor:** Claude (Planner, Schnitt aus
 [slice-290](../done/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md)).
@@ -281,6 +281,14 @@ in allen Arbeitsbäumen einschließlich der Prüfbäume und hält das Ergebnis h
 und die vorausgesetzten Verträge aus §3 A sind frei. Der Anspruch liegt vor dem Bau auf `main`.
 Ein eigener Implementer übernimmt den Slice in eigenem Zweig und Arbeitsbaum und wiederholt den Abgleich
 vor dem ersten Code.
+
+**Anspruch für A.** Nach dem [Planreview](../../../reviews/2026-12-30-slice-567-plan-review-parallel.md)
+und der [Nachschau](../../../reviews/2026-12-30-slice-567-plan-review-parallel-r2.md) ohne offenen Befund
+hat der Planner bei `e59fb2719` die Pläne auf `main` und in den Arbeitsbäumen von 562, 699, 572 und 799,
+ihre Zweigdiffs, die Prüfbäume von 699 und die Kopien beider Planreviews erneut abgeglichen.
+Die Änderungen an Standwahl und Prozessfortsetzung in 699 belegen keinen der Kotlin-Pfade aus A.
+Beide Pfade sind frei. 791 A berührt keinen davon. Die Verträge für die Mandantenarbeit sind unverändert.
+Auf den beiden Sensorpfaden gilt die Begrenzung auf die Angaben der eigenen Fälle.
 
 **Sperre bis zur Übergabe.** A darf neben dem eigenen Plan allein die Dateien aus §3 A ändern.
 In `harness/README.md` und `harness/sensors/test.md` gilt das nur für die eigenen Angaben im Fall-Commit.
