@@ -14,17 +14,22 @@ data class CalculatedAttributeRef(val typeId: String, val attributeId: String)
 data class CalculatedObjectAttributeRef(val typeId: String, val objectId: UUID, val attributeId: String)
 
 sealed interface PreviewResult {
+    /** Je begonnenem Attribut ein Eintrag über alle Sichten, auch bei Abbruch (SPEC-388 Nr. 1 d)). */
+    val evaluations: List<AuditEvaluation>
+
     /** Je Wert ein Eintrag ohne festgelegte Reihenfolge; der Aufwand liegt in 0..remainingEffort. */
-    data class Values(val entries: List<PreviewedValue>, val effort: Long) : PreviewResult
+    data class Values(
+        val entries: List<PreviewedValue>, val effort: Long, override val evaluations: List<AuditEvaluation>,
+    ) : PreviewResult
 
     /** Eine erforderliche bestehende Referenz fehlt im Mandanten; die Form eines Werts löst `MissingInput` nie aus. */
-    data object MissingInput : PreviewResult
+    data class MissingInput(override val evaluations: List<AuditEvaluation>) : PreviewResult
 
     /** Der erste Schritt über der Aufwandsgrenze beendet die Vorschau. */
-    data object LimitExceeded : PreviewResult
+    data class LimitExceeded(override val evaluations: List<AuditEvaluation>) : PreviewResult
 
     /** Die Laufzeit einer Berechnung hat die Grenze überschritten (SPEC-388 Nr. 1 d)). */
-    data object TimedOut : PreviewResult
+    data class TimedOut(override val evaluations: List<AuditEvaluation>) : PreviewResult
 }
 
 /** Werte mit und ohne ruhende Beziehungen; [pending] beschreibt den Vorherstand. */

@@ -50,8 +50,8 @@ class UnknownCausesGuardTest {
         mapOf("permission" to PERMISSION, "path" to ownerPath, "condition" to free)
     private val allowOpen = rule("allow_open", "object.read") + mapOf("permission" to PERMISSION, "condition" to free)
 
-    private val rejected = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
-    private val nobody = RightsCheck.Allow(emptySet())
+    private val rejected = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, guardModel)
+    private val nobody = RightsCheck.Allow(emptySet(), guardModel)
 
     private fun world(
         vararg rules: Map<String, Any> = arrayOf(allowFree), holder: UUID? = OTHER_IDENTITY, dormant: Boolean = false,
@@ -200,7 +200,7 @@ class UnknownCausesGuardTest {
     @Test
     fun `ein bekannter Handelnder verengt die Pruefung nicht`() {
         assertEquals(rejected, world().check(freeing, OWN))
-        assertEquals(RightsCheck.Allow(setOf(0)), world().check(knownFreeing, OWN))
+        assertEquals(RightsCheck.Allow(setOf(0), guardModel), world().check(knownFreeing, OWN))
     }
 
     /**
@@ -231,11 +231,11 @@ class UnknownCausesGuardTest {
         val world = world()
         val unchanged = writing("offen", "anders")
         val need = world.need(unchanged, OWN)
-        assertEquals(RightsCheck.Allow(setOf(0)), world.check(unchanged, OWN, limit = need))
+        assertEquals(RightsCheck.Allow(setOf(0), guardModel), world.check(unchanged, OWN, limit = need))
         world.state.put("identity", UUID(0, 0x501))
-        val exceeded = RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED)
+        val exceeded = RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED, guardModel)
         assertEquals(exceeded, world.check(unchanged, OWN, limit = need))
-        assertEquals(RightsCheck.Allow(setOf(0)), world.check(unchanged, OWN, limit = need + 1))
+        assertEquals(RightsCheck.Allow(setOf(0), guardModel), world.check(unchanged, OWN, limit = need + 1))
     }
 
     /**
@@ -260,9 +260,9 @@ class UnknownCausesGuardTest {
      */
     @Test
     fun `ohne Modell besteht die Pruefung, ein Lesefehler ist POLICY_UNAVAILABLE`() {
-        assertEquals(nobody, GuardWorld(null).check(freeing, OWN))
+        assertEquals(RightsCheck.Allow(emptySet(), emptyList()), GuardWorld(null).check(freeing, OWN))
         val failing = world().apply { failure = { BlfException(ErrorCode.OWN_ADVANTAGE_REJECTED) } }
-        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE), failing.check(freeing))
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, emptyList()), failing.check(freeing))
     }
 
     /**
@@ -273,7 +273,7 @@ class UnknownCausesGuardTest {
     @Test
     fun `gesuchte Identitaeten tragen keine Position bei`() {
         val without = ActorRecord(ISSUER, "ohne")
-        assertEquals(RightsCheck.Allow(setOf(1)), world().check(writing("offen", "anders"), without, THIRD))
+        assertEquals(RightsCheck.Allow(setOf(1), guardModel), world().check(writing("offen", "anders"), without, THIRD))
         assertEquals(nobody, world().check(writing("offen", "anders"), without))
     }
 
@@ -284,7 +284,7 @@ class UnknownCausesGuardTest {
      */
     @Test
     fun `leere Handelnde ohne Angabe bestehen`() {
-        assertEquals(nobody, world().check(knownFreeing))
+        assertEquals(RightsCheck.Allow(emptySet(), emptyList()), world().check(knownFreeing))
     }
 
     /**
@@ -301,7 +301,7 @@ class UnknownCausesGuardTest {
         )
         for (world in listOf(world(), GuardWorld(null))) {
             for (context in contexts) rejectsForm(world, freeing.copy(context = context))
-            assertEquals(nobody, world.check(freeing.copy(context = RightsCheckContext.PROCESSING)))
+            assertEquals(RightsCheck.Allow(emptySet(), emptyList()), world.check(freeing.copy(context = RightsCheckContext.PROCESSING)))
         }
     }
 

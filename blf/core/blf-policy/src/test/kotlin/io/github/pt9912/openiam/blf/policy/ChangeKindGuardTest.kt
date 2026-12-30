@@ -41,8 +41,8 @@ import org.junit.jupiter.api.Test
  * und h).
  */
 class ChangeKindGuardTest {
-    private val reject = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
-    private val allow = RightsCheck.Allow(setOf(0))
+    private val reject = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, guardModel)
+    private val allow = RightsCheck.Allow(setOf(0), guardModel)
     private val ownerPath = listOf(step("document_owner"))
     private val unitPath = listOf(step("document_unit"), step("identity_unit", "REVERSE"))
 
@@ -290,7 +290,7 @@ class ChangeKindGuardTest {
             }
             val world = GuardWorld(listOf(free), state)
             assertEquals(reject, world.check(joining, OWN))
-            world.need(joining, OWN) { it != RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED) }
+            world.need(joining, OWN) { it != RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED, guardModel) }
         }
         assertTrue(needs[0] < needs[1], "erstes Dokument ${needs[0]}, spätere ${needs[1]}")
     }

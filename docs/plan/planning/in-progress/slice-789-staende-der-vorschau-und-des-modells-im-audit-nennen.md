@@ -41,8 +41,8 @@ Vorteile geprüft hat, auch wenn es die Änderung abweist.
 [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 Dafür ändern sich zwei Port-Verträge.
 
-**Ist:** Vorschau und Wächter geben die ausgewerteten Stände nicht zurück. Objektbefehle leiten das Modell aus Code
-und Handelnden ab; `END_ASSIGNMENT` und die Neuberechnung nennen es nicht.
+**Weg:** Die Vorschau sammelt je Attribut über die Bilder eines Aufrufs. Der Wächter ergänzt das angewandte Modell.
+Die Aufrufer übernehmen die Angaben der Antwort in die Ereignisse.
 
 **Entscheidung des Architects** (`SPEC-388` Nr. 1 a) und d), `SPEC-404` Nr. 7, `SPEC-123` a)): `evaluations[]` steht an
 jeder Form von `PreviewResult` und an beiden Formen von `RightsCheck`, dort samt Modell. Je Änderung und berechnetem
@@ -110,11 +110,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `EvaluatedStands.kt`, `ObjectMutationRights.kt` (`blf-engine`) | update | Einträge der Antwort statt Ableitung aus Code und Handelnden; Einträge der Vorschau als Liste |
 | `RecalculationRightCheck.kt`, `RecalculationRunner.kt`, `ObjectWriteBack.kt` (`blf-engine`) | update | V6 |
 | `AssignmentGate.kt` (`open-iam-access`) | update | V5 |
-| `CalculatedValuePreviewContract.kt`, `RightsChangeGuardContract.kt`, `RightsChangeGuardUnknownCases.kt`, `MemoryPreview.kt`, `MemoryRightsGuard.kt`, `ModelRightsGuardContractTest.kt`, `ModelRightsGuardWorld.kt` (`blf-testing`) | update | V7, Doubles |
-| `ObjectMutationRightsOrderTest.kt` | update | erwartet `POLICY_UNAVAILABLE` ohne Modell; das gilt nur noch vor dem Anwenden (V3) |
+| `CalculatedValuePreviewContract.kt`, `RightsChangeGuardContract.kt`, `RightsChangeGuardUnknownCases.kt`, `MemoryPreview.kt`, `MemoryRightsGuard.kt`, `MemoryPolicySystem.kt`, `PolicyViolationTest.kt`, `ModelRightsGuardContractTest.kt`, `ModelRightsGuardWorld.kt` (`blf-testing`) | update | V7, Doubles |
+| `ObjectMutationRightsOrderTest.kt` | update | Antworten vor und nach dem Anwenden des Modells (V3) |
 | `RuleGraphCalculationPreviewTest.kt`, `GuardPreviewTest.kt` | update | V3 prüft die bis zum Zeitablauf ausgewerteten Stände und die Abweisung |
 | `ValidierungDurchstichTest.kt` und Aufbau der Referenzanwendung | update | V1 an den beiden Befehlswegen |
-| Testdateien, die `RightsCheck` oder `PreviewResult` bilden | update | dieselbe Ursache: neues Feld |
+| `ObjectWriteBackTest.kt` und Testdateien, die `RightsCheck` oder `PreviewResult` bilden | update | dieselbe Ursache: neues Feld |
 | `docs/user/betrieb-audit.md`, `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Anleitung, Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Abgleich vor dem Bau am 30.12.2026.** Beide Lieferpunkte betreffen die Herkunft im Audit. Die in §1

@@ -332,7 +332,7 @@ class ObjectWriteBackTest {
     @Test
     fun `die abgewiesene Rueckschreibung schreibt allein das Audit der Abweisung`() {
         seed()
-        writeBack.auditRejectedWrite(tx, job, stored, setOf("summary", "owner"), ErrorCode.POLICY_LIMIT_EXCEEDED)
+        writeBack.auditRejectedWrite(tx, job, stored, setOf("summary", "owner"), ErrorCode.POLICY_LIMIT_EXCEEDED, emptyList())
         assertEquals(listOf("audit"), state.writes)
         val event = state.audit.single()
         assertEquals(Actor("system", "recalculation"), event.actor)
@@ -368,7 +368,7 @@ class ObjectWriteBackTest {
         writeBack.write(tx, job, stored, changed, changed.properties.keys.associateWith { job.causes })
         seed()
         writeBack.write(tx, job, stored, changed, changed.properties.keys.associateWith { job.causes }, rejection = ErrorCode.OWN_ADVANTAGE_REJECTED)
-        writeBack.auditRejectedWrite(tx, job, stored, setOf("summary"), ErrorCode.POLICY_LIMIT_EXCEEDED)
+        writeBack.auditRejectedWrite(tx, job, stored, setOf("summary"), ErrorCode.POLICY_LIMIT_EXCEEDED, emptyList())
         val stand = RejectedStand("calc", "1.0.0", "sha256:x")
         writeBack.auditRejectedStand(tx, job, stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
         assertEquals(List(4) { TransactionScope.Tenant(tenant) }, audit.scopes)

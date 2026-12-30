@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -52,8 +53,10 @@ internal class MemoryRightsModels : RightsModels {
         conditions += tenantId to condition
     }
 
-    fun active(tenantId: TenantId) =
-        readVia.any { it.first == tenantId } || conditions.any { it.first == tenantId }
+    override fun activeStand(tenantId: TenantId): AuditEvaluation? {
+        val size = readVia.count { it.first == tenantId } + conditions.count { it.first == tenantId }
+        return if (size == 0) null else AuditEvaluation("contract", size.toString(), matchedRuleIds = emptyList())
+    }
 }
 
 /** Rechtevergleich über die einfachen Beziehungsregeln des Guard-Aufbaus. */
@@ -141,14 +144,19 @@ internal class MemoryRightsGuard(
             relations.singleOrNull()?.relation?.let { key -> decided[key]?.let { return it } }
         }
         val evaluated = actors.indices.filter { (tenantId to actors[it]) in models.identities }.toSet()
-        val active = models.active(tenantId)
+        val stand = models.activeStand(tenantId)
+        val active = stand != null
+        val applied = change.unknown || evaluated.isNotEmpty()
+        val entries = if (applied) listOfNotNull(stand) else emptyList()
         val result = when {
-            relations.any { missing(tenantId, it.relation) } -> RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
-            relations.any { givesAdvantage(tenantId, it, actors) } -> RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
-            unknown.givesAdvantage(tenantId, change, actors) -> RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
-            active && defect == PolicyDefect.GUARD_REPORTS_ALL_ACTORS -> RightsCheck.Allow(actors.indices.toSet())
-            active || defect == PolicyDefect.GUARD_REPORTS_ACTORS_WITHOUT_MODEL -> RightsCheck.Allow(evaluated)
-            else -> RightsCheck.Allow(emptySet())
+            relations.any { missing(tenantId, it.relation) } -> RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, emptyList())
+            relations.any { givesAdvantage(tenantId, it, actors) } ->
+                RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, entries)
+            unknown.givesAdvantage(tenantId, change, actors) ->
+                RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, entries)
+            active && defect == PolicyDefect.GUARD_REPORTS_ALL_ACTORS -> RightsCheck.Allow(actors.indices.toSet(), entries)
+            active || defect == PolicyDefect.GUARD_REPORTS_ACTORS_WITHOUT_MODEL -> RightsCheck.Allow(evaluated, entries)
+            else -> RightsCheck.Allow(emptySet(), emptyList())
         }
         if (defect == PolicyDefect.GUARD_CACHES_BY_CHANGE && active) {
             relations.singleOrNull()?.relation?.let { decided[it] = result }

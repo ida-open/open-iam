@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
@@ -73,6 +74,8 @@ class RuleGraphCalculationPreviewTest {
     private val first = person(firstId, 3)
     private val second = person(secondId, 5)
     private val points = CalculatedObjectAttributeRef("team", teamId, "points")
+    private val scored = listOf(AuditEvaluation("punkte", "1", matchedRuleIds = listOf("punkte")))
+    private val started = listOf(AuditEvaluation("punkte", "1", matchedRuleIds = emptyList()))
     private val selection = PreviewSelection(setOf(CalculatedAttributeRef("team", "points")), emptySet(), BUDGET)
     private val raised = PlannedChange(listOf(PlannedObjectChange(first, person(firstId, 7), emptyMap())), emptyList())
 
@@ -124,7 +127,7 @@ class RuleGraphCalculationPreviewTest {
     fun `die Zeitgrenze beendet die Vorschau und bei zu vielen Schritten gilt der gespeicherte Wert`() {
         var time = 0L
         val timed = previewWith(EngineLimits(maxDuration = 1) { time.also { time += 1_000_001 } })
-        assertEquals(PreviewResult.TimedOut, timed.preview(tx, tenant, raised, selection))
+        assertEquals(PreviewResult.TimedOut(started), timed.preview(tx, tenant, raised, selection))
         val small = previewWith(EngineLimits(maxSteps = 1))
         val result = small.preview(tx, tenant, raised, selection) as PreviewResult.Values
         assertEquals(PreviewValues(null, null), result.entries.single().all)
@@ -192,10 +195,10 @@ class RuleGraphCalculationPreviewTest {
     fun `eine fehlende Referenz ergibt MissingInput`() {
         val toUnknown = PlannedRelationChange(RelationRef("member", teamId, unknownId), null, RelationState(false))
         val unknownTarget = raised.copy(relations = listOf(toUnknown))
-        assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, unknownTarget, selection))
+        assertEquals(PreviewResult.MissingInput(emptyList()), preview.preview(tx, tenant, unknownTarget, selection))
 
         val unknownCandidate = selection.copy(pendingCandidates = setOf(points.copy(objectId = unknownId)))
-        assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, raised, unknownCandidate))
+        assertEquals(PreviewResult.MissingInput(scored), preview.preview(tx, tenant, raised, unknownCandidate))
     }
 
     /**
@@ -218,14 +221,14 @@ class RuleGraphCalculationPreviewTest {
         for (change in changes) for (row in listOf(null, second.copy(tenantId = TenantId("anderer")))) {
             replacedSecond = { row }
             val log = storeLog {
-                assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, change, selection))
+                assertEquals(PreviewResult.MissingInput(emptyList()), preview.preview(tx, tenant, change, selection))
             }
             assertEquals(if (row == null) emptySet() else setOf(StoreAnswers.FOREIGN_ROW), log.toSet())
         }
         val unrelated = PlannedChange(listOf(PlannedObjectChange(null, created, emptyMap())), emptyList())
         val pending = PreviewSelection(emptySet(), setOf(points), BUDGET)
         replacedSecond = { null }
-        assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, unrelated, pending), "ausstehender Wert")
+        assertEquals(PreviewResult.MissingInput(emptyList()), preview.preview(tx, tenant, unrelated, pending), "ausstehender Wert")
         replacedSecond = { it }
         assertTrue(values(preview.preview(tx, tenant, unrelated, pending)).entries.isEmpty())
         for (change in changes) values(preview.preview(tx, tenant, change, selection))
@@ -290,7 +293,7 @@ class RuleGraphCalculationPreviewTest {
         val atLimit = preview.preview(tx, tenant, raised, selection.copy(remainingEffort = effort))
         assertEquals(effort, values(atLimit).effort)
         val belowLimit = preview.preview(tx, tenant, raised, selection.copy(remainingEffort = effort - 1))
-        assertEquals(PreviewResult.LimitExceeded, belowLimit)
+        assertEquals(PreviewResult.LimitExceeded(scored), belowLimit)
     }
 
     private val createdId = UUID(0, 11)
@@ -334,9 +337,9 @@ class RuleGraphCalculationPreviewTest {
     fun `ein Objekt, das in keiner Sicht steht, ist MissingInput, neben einer Anlage`() {
         val change = PlannedChange(listOf(PlannedObjectChange(null, created, emptyMap())), emptyList())
         val candidate = selection.copy(pendingCandidates = setOf(points.copy(objectId = unknownId)))
-        assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, change, candidate))
+        assertEquals(PreviewResult.MissingInput(scored), preview.preview(tx, tenant, change, candidate))
         val deletion = PlannedChange(listOf(PlannedObjectChange(team, null, emptyMap())), emptyList())
-        assertEquals(PreviewResult.MissingInput, preview.preview(tx, tenant, deletion, candidate))
+        assertEquals(PreviewResult.MissingInput(scored), preview.preview(tx, tenant, deletion, candidate))
     }
 
     /**
@@ -351,7 +354,7 @@ class RuleGraphCalculationPreviewTest {
         val change = PlannedChange(listOf(PlannedObjectChange(null, created, emptyMap())), emptyList())
         assertEquals(1L, values(preview.preview(tx, tenant, change, selection)).effort)
         assertEquals(1L, values(preview.preview(tx, tenant, change, selection.copy(remainingEffort = 1))).effort)
-        assertEquals(PreviewResult.LimitExceeded, preview.preview(tx, tenant, change, selection.copy(remainingEffort = 0)))
+        assertEquals(PreviewResult.LimitExceeded(started), preview.preview(tx, tenant, change, selection.copy(remainingEffort = 0)))
     }
 
     /**
@@ -375,7 +378,7 @@ class RuleGraphCalculationPreviewTest {
         val atLimit = preview.preview(tx, tenant, raised, selection.copy(remainingEffort = withDormant.effort))
         assertEquals(withDormant.effort, values(atLimit).effort)
         val below = preview.preview(tx, tenant, raised, selection.copy(remainingEffort = withDormant.effort - 1))
-        assertEquals(PreviewResult.LimitExceeded, below)
+        assertEquals(PreviewResult.LimitExceeded(scored), below)
     }
 
     private val stranger = TenantId("anderer")

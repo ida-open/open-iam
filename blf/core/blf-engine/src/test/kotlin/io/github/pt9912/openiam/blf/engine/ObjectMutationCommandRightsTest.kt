@@ -140,7 +140,7 @@ internal class ObjectMutationCommandRightsTest {
         ): RightsCheck {
             phase("Rechte prüfen")
             checkedChange = change
-            return if (advantage) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED) else RightsCheck.Allow(setOf(0))
+            return if (advantage) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList()) else RightsCheck.Allow(setOf(0), emptyList())
         }
     }
     private val rights = ObjectMutationRights(

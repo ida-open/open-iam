@@ -124,7 +124,7 @@ class RecalculationRightCheckTenantTest {
             tx: Transaction, tenantId: TenantId, after: RecalculationBlockKey?, limit: Int,
         ): List<PortableRecalculationBlock> = error("nicht gebraucht")
     }
-    private var verdict: RightsCheck = RightsCheck.Allow(setOf(0))
+    private var verdict: RightsCheck = RightsCheck.Allow(setOf(0), emptyList())
     private val guard = object : RightsChangeGuard {
         override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
             requireOwnTenant(tx, tenantId)
@@ -228,7 +228,7 @@ class RecalculationRightCheckTenantTest {
      */
     @Test
     fun `ein abgewiesenes Rückschreiben schreibt den Vermerk im Mandanten des Auftrags`() {
-        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
         run()
         assertOnlyOwn("putBlock")
     }
@@ -253,7 +253,7 @@ class RecalculationRightCheckTenantTest {
      */
     @Test
     fun `ein abgewiesenes Rückschreiben schreibt den Vermerk mit dem Speicher für bestimmte Werte im Mandanten`() {
-        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
         run(RecalculationRightCheck(guard, portableStore, { Instant.EPOCH }))
         assertOnlyOwn("putPortableBlock")
     }
@@ -312,7 +312,7 @@ class RecalculationRightCheckTenantTest {
                 tx: Transaction, tenantId: TenantId, block: PortableRecalculationBlock, expectedVersion: Long?,
             ) = written.add(block)
         }
-        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
         run(RecalculationRightCheck(guard, portable, { Instant.EPOCH }))
         assertEquals(ObjectValue.IntegerList(listOf(1)), written.single().baseline)
         assertEquals(4L, written.single().version)

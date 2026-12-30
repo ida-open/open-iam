@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditRecord
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
@@ -23,11 +24,11 @@ import java.util.UUID
 
 /** Herstellung des Lesestands für die beiden Vorschaufälle. */
 interface PreviewWorld {
-    /** Lässt die nächste ausgewählte Berechnung ihre monotone Zeitgrenze überschreiten. */
+    /** Lässt die nächste Berechnung nach dem ersten erfolgreich bestimmten Wert die Zeitgrenze überschreiten. */
     fun exceedDuration()
 
     /**
-     * Aktiviert die Regel für score: Produkt aus input und [factor], zuzüglich der Anzahl der über dependency
+     * Aktiviert im Paket `preview`, Version [factor], die nach ihren Attributen benannten Regeln. Für score gilt Produkt aus input und [factor], zuzüglich der Anzahl der über dependency
      * erreichten Identitäten mit einem Eingabewert. Die Relation ist eine nicht verwaltete Relation mit max > 1.
      * Dazu das berechnete Attribut scores vom Typ `IntegerList` mit dem einen Element score desselben Objekts.
      */
@@ -74,6 +75,9 @@ object PreviewContract {
     const val SCORES = "scores"
     const val INPUT = "input"
     const val DEPENDENCY = "contract-dependency"
+
+    fun evaluation(factor: Long, rule: String) = AuditEvaluation("preview", factor.toString(),
+        matchedRuleIds = listOf(rule))
 }
 
 /** Mandantenisolation und Schreibfreiheit der Vorschau (SPEC-304 Nr. 1). */
@@ -141,6 +145,9 @@ object CalculatedValuePreviewContract {
     private fun values(result: PreviewResult, what: String, expected: Set<PreviewedValue>): PreviewResult.Values {
         if (result !is PreviewResult.Values) throw ContractViolation("$what liefert $result, erwartet Werte")
         sameEntries(what, result.entries, expected)
+        val factor = if (expected.any { it.pending }) FACTOR_B else FACTOR_A
+        val stands = expected.map { PreviewContract.evaluation(factor, it.ref.attributeId) }.distinct()
+        sameEntries("$what Stände", result.evaluations, stands.toSet())
         return result
     }
 
@@ -203,7 +210,7 @@ object CalculatedValuePreviewContract {
         )
         for (missing in listOf(onlyB, unknown)) {
             val result = ask(A, withDependency(delta, missing))
-            oracle(result == PreviewResult.MissingInput) { "preview mit fehlender Referenz liefert $result" }
+            oracle(result == PreviewResult.MissingInput(emptyList())) { "preview mit fehlender Referenz liefert $result" }
         }
     }
 
@@ -213,11 +220,13 @@ object CalculatedValuePreviewContract {
         )
         oracle(atLimit.effort == effort) { "preview an der Grenze meldet Aufwand ${atLimit.effort}, erwartet $effort" }
         val beyondLimit = ask(A, delta, selection.copy(remainingEffort = effort - 1))
-        oracle(beyondLimit == PreviewResult.LimitExceeded) { "preview über der Grenze liefert $beyondLimit" }
+        val scored = listOf(PreviewContract.evaluation(FACTOR_A, PreviewContract.SCORE))
+        oracle(beyondLimit == PreviewResult.LimitExceeded(scored)) { "preview über der Grenze liefert $beyondLimit" }
         val empty = ask(A, delta, PreviewSelection(emptySet(), emptySet(), 0))
-        oracle(empty == PreviewResult.Values(emptyList(), 0)) { "preview ohne Auswahl liefert $empty" }
+        oracle(empty == PreviewResult.Values(emptyList(), 0, emptyList())) { "preview ohne Auswahl liefert $empty" }
         world.exceedDuration()
-        oracle(ask(A, delta) == PreviewResult.TimedOut) { "Vorschau nach Ablauf der Zeitgrenze ohne TimedOut" }
+        val timed = ask(A, delta)
+        oracle(timed == PreviewResult.TimedOut(scored)) { "Vorschau nach Ablauf der Zeitgrenze liefert $timed" }
     }
 
     private fun PreviewSubject.invalidBindings(delta: PlannedChange) = unitOfWork.inTenant(A) { tx ->

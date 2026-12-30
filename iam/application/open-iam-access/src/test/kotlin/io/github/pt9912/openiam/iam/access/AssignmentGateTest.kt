@@ -115,7 +115,7 @@ class AssignmentGateTest {
     private val relationWrites = mutableListOf<String>()
     private val reported = mutableListOf<List<UUID>>()
     private val checked = mutableListOf<Pair<RightsChange, List<ActorRecord>>>()
-    private var verdict: RightsCheck = RightsCheck.Allow(setOf(0))
+    private var verdict: RightsCheck = RightsCheck.Allow(setOf(0), emptyList())
     private var guarded = false
     private val assignments = mutableListOf<MutableMap<String, RecordValue?>>()
     private val events = mutableListOf<AuditEventDraft>()
@@ -416,7 +416,7 @@ class AssignmentGateTest {
         gate.assign.execute(tx, step, fields)
         check(events.single(), "EXECUTED")
         val allowed = verdict
-        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
         val ending = step.copy(stepId = "end", commandId = "end")
         check(assertThrows(CommandRejected::class.java) { gate.end.execute(tx, ending, fields) }.event, "REJECTED")
         verdict = allowed
@@ -941,12 +941,12 @@ class AssignmentGateTest {
         val eventCount = drafts().size
         log.clear()
 
-        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
         val rejected = assertThrows(CommandRejected::class.java) { gate.end.prepare(tx, context, fields, emptyList()) }
         assertEquals("OWN_ADVANTAGE_REJECTED", rejected.reasonCode)
         assertEquals(listOf("open", "revision lock ${listOf(identity)}", "identity", "live"), log)
 
-        verdict = RightsCheck.Allow(setOf(0))
+        verdict = RightsCheck.Allow(setOf(0), emptyList())
         log.clear()
         val prepared = gate.end.prepare(tx, context, fields, emptyList())
         assertEquals(CommandResult.Outcome.APPLIED, prepared.outcome)
@@ -979,7 +979,7 @@ class AssignmentGateTest {
     fun `ein abgewiesenes Beenden schreibt nichts als das Ereignis der Abweisung`() {
         guarded = true
         val created = checkNotNull(gate.assign.execute(tx, context, fields).resourceId)
-        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
         val before = assignments.map { it.toMap() }
 
         val rejected = assertThrows(CommandRejected::class.java) { gate.end.execute(tx, context, fields) }

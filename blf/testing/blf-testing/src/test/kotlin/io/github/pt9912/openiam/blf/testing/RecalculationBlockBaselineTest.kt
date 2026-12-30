@@ -60,7 +60,7 @@ internal class RecalculationBlockBaselineTest {
             ObjectValue.DecimalList(listOf(BigDecimal("3"))), ObjectValue.DecimalList(listOf(BigDecimal("4")))),
     )
     private val cells = listOf(absent, undetermined) + forms
-    private val reject = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+    private val reject = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
 
     private fun world(cell: Cell) = BlockBaselineWorld(cell.type, cell.element)
 
@@ -90,7 +90,7 @@ internal class RecalculationBlockBaselineTest {
      */
     @TestFactory
     fun `die Überschreitung der Grenze führt den Vorherwert in seiner Form als baseline`() = each(forms) { cell ->
-        val test = world(cell).apply { verdict = RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED) }
+        val test = world(cell).apply { verdict = RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED, emptyList()) }
         test.seed(cell.value, cell.src)
         assertEquals(JobOutcome.RETRY, test.recalculate(cell.other))
         assertEquals(cell.baseline, test.block()?.baseline)
@@ -120,7 +120,7 @@ internal class RecalculationBlockBaselineTest {
      */
     @TestFactory
     fun `ein bestehender Vermerk bleibt, solange die Berechnung nicht seine baseline ergibt`() = each(cells) { cell ->
-        val test = world(cell).apply { verdict = RightsCheck.Allow(emptySet()) }
+        val test = world(cell).apply { verdict = RightsCheck.Allow(emptySet(), emptyList()) }
         test.seed(UndeterminedValue, cell.src)
         val seeded = test.seedBlock(cell.baseline)
         assertEquals(JobOutcome.COMPLETED, test.recalculate(cell.other))
@@ -135,7 +135,7 @@ internal class RecalculationBlockBaselineTest {
      */
     @TestFactory
     fun `eine Berechnung gleich baseline beendet den Vermerk`() = each(forms) { cell ->
-        val test = world(cell).apply { verdict = RightsCheck.Allow(emptySet()) }
+        val test = world(cell).apply { verdict = RightsCheck.Allow(emptySet(), emptyList()) }
         test.seed(UndeterminedValue, cell.src)
         test.seedBlock(cell.baseline)
         assertEquals(JobOutcome.COMPLETED, test.recalculate(checkNotNull(cell.value)))
@@ -155,7 +155,7 @@ internal class RecalculationBlockBaselineTest {
     ).map { (name, encoded) ->
         dynamicTest(name) {
             val cell = forms.first { it.name == name }
-            val test = world(cell).apply { verdict = RightsCheck.Allow(emptySet()) }
+            val test = world(cell).apply { verdict = RightsCheck.Allow(emptySet(), emptyList()) }
             test.seed(UndeterminedValue, cell.src)
             test.seedBlock(cell.baseline)
             assertEquals(JobOutcome.COMPLETED, test.recalculate(encoded))

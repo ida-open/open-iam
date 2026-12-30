@@ -105,7 +105,7 @@ internal abstract class ObjectCommandsFixture {
             tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
         ): RightsCheck {
             checked += change to actors
-            return if (advantage) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED) else RightsCheck.Allow(setOf(0))
+            return if (advantage) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList()) else RightsCheck.Allow(setOf(0), emptyList())
         }
     }
     protected val rights = ObjectMutationRights(

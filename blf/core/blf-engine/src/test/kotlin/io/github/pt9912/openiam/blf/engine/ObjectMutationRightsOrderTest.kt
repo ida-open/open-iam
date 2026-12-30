@@ -96,6 +96,7 @@ class ObjectMutationRightsOrderTest {
     private var advantage = false
     private var refusal = ErrorCode.OWN_ADVANTAGE_REJECTED
     private var evaluatedActors = setOf(0)
+    private var answers = emptyList<AuditEvaluation>()
     private val rightsGuard = object : RightsChangeGuard {
         override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
             requireOwnTenant(tx, tenantId)
@@ -107,7 +108,7 @@ class ObjectMutationRightsOrderTest {
             tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
         ): RightsCheck {
             phases += "Rechte prüfen"
-            return if (advantage) RightsCheck.Reject(refusal) else RightsCheck.Allow(evaluatedActors)
+            return if (advantage) RightsCheck.Reject(refusal, answers) else RightsCheck.Allow(evaluatedActors, answers)
         }
     }
     private val snapshot = SchemaSnapshot("note", "", listOf(PropertyDefinition("title", DataType.TEXT)), emptyList())
@@ -271,13 +272,16 @@ class ObjectMutationRightsOrderTest {
             ErrorCode.POLICY_UNAVAILABLE to listOf(checkStand),
         )
         for ((code, evaluations) in expected) {
+            answers = evaluations.drop(1)
             refusal = code
             assertEquals(code, assertThrows<BlfException> { port.update(caller, update(created)) }.code)
             assertEquals(code.name to evaluations, state.audit.last().let { it.reasonCode to it.evaluations })
         }
+        answers = listOf(modelStand)
         advantage = false
         port.update(caller, update(created))
         assertEquals(listOf(checkStand, modelStand), state.audit.last().evaluations)
+        answers = emptyList()
         evaluatedActors = emptySet()
         val later = mapOf("title" to TypedValue.Text("Neuer"))
         port.update(caller, ObjectUpdate("later", "note", created.objectId, 2, later))

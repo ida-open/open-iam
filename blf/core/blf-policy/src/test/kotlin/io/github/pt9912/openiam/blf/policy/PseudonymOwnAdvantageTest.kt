@@ -30,8 +30,8 @@ import org.junit.jupiter.api.Test
  * Die gespeicherten Gleichheitsformen nennt die Sicht des Wächters, die der Änderung `afterEqualityForms`.
  */
 class PseudonymOwnAdvantageTest {
-    private val reject = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
-    private val allowed = RightsCheck.Allow(setOf(0))
+    private val reject = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, guardModel)
+    private val allowed = RightsCheck.Allow(setOf(0), guardModel)
 
     private fun d1(key: String, tag: String) = PseudonymizedValue("D1.$key.$tag")
 
@@ -191,6 +191,6 @@ class PseudonymOwnAdvantageTest {
         val failing = world(listOf(sameAlias), ownY, otherX).apply {
             formsFailure = { BlfException(ErrorCode.POLICY_UNAVAILABLE) }
         }
-        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE), failing.check(toThird, OWN))
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, guardModel), failing.check(toThird, OWN))
     }
 }

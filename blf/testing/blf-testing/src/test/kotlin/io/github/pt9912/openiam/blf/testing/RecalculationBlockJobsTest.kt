@@ -30,8 +30,8 @@ internal class RecalculationBlockJobsTest {
     private val creator = causes("anleger")
     private val first = UUID(0, 101)
     private val second = UUID(0, 102)
-    private val advantage = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
-    private val limit = RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED)
+    private val advantage = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
+    private val limit = RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED, emptyList())
     private val outcomes = listOf(advantage to JobOutcome.COMPLETED, limit to JobOutcome.RETRY)
 
     private fun world(blocked: Boolean = false) = BlockBaselineWorld(DataType.TEXT, null).apply {
@@ -69,7 +69,7 @@ internal class RecalculationBlockJobsTest {
 
         val removed = world(blocked = true)
         removed.seedBlock(old, rewritten = true)
-        removed.verdict = RightsCheck.Allow(setOf(0))
+        removed.verdict = RightsCheck.Allow(setOf(0), emptyList())
         removed.lostBlockWrites = 1
         assertEquals(JobOutcome.COMPLETED, removed.calculate(first, creator))
         assertEquals(1, removed.lostSoFar)
@@ -134,7 +134,7 @@ internal class RecalculationBlockJobsTest {
      */
     @Test
     fun `eine nicht verfügbare Prüfung schreibt bei unbekannten Urhebern nichts`() {
-        val test = world().apply { verdict = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE) }
+        val test = world().apply { verdict = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, emptyList()) }
         assertEquals(JobOutcome.RETRY, test.calculate(first, causes(unknown = true)))
         assertEquals(old, test.value())
         assertNull(test.block())
@@ -229,7 +229,7 @@ internal class RecalculationBlockJobsTest {
      */
     @Test
     fun `ein Auftrag ohne Gewinn aendert den haltenden Vermerk nicht`() {
-        val test = world(blocked = true).apply { verdict = RightsCheck.Allow(emptySet()) }
+        val test = world(blocked = true).apply { verdict = RightsCheck.Allow(emptySet(), emptyList()) }
         val seeded = test.seedBlock(old, causes(unknown = true))
         assertEquals(JobOutcome.COMPLETED, test.calculate(second, causes("zweite")))
         assertTrue(test.checked.single().unknown)
@@ -249,7 +249,7 @@ internal class RecalculationBlockJobsTest {
         val test = BlockBaselineWorld(DataType.TEXT, null).apply {
             seed(UndeterminedValue, new, causes("anleger"))
             unite(causes(unknown = true))
-            verdict = RightsCheck.Allow(emptySet())
+            verdict = RightsCheck.Allow(emptySet(), emptyList())
         }
         test.seedBlock(old, causes(unknown = true), rewritten = true)
         assertEquals(JobOutcome.COMPLETED, test.calculate(second, causes("zweite")))
@@ -281,7 +281,7 @@ internal class RecalculationBlockJobsTest {
     fun `unbekannte Urheber der Position gehen nicht in die Pruefung ein`() {
         val test = BlockBaselineWorld(DataType.TEXT, null).apply {
             seed(old, new, causes(unknown = true))
-            verdict = RightsCheck.Allow(emptySet())
+            verdict = RightsCheck.Allow(emptySet(), emptyList())
         }
         test.calculate(first, causes("erste"))
         assertFalse(test.checked.single().unknown)
@@ -380,7 +380,7 @@ internal class RecalculationBlockJobsTest {
      */
     @Test
     fun `jeder schreibende Ausgang haelt den Berechnungsstand fest`() {
-        val allow = RightsCheck.Allow(emptySet())
+        val allow = RightsCheck.Allow(emptySet(), emptyList())
         val both = mapOf("calc" to 1L, "note" to 1L)
         fun run(verdict: RightsCheck, before: TypedValue = old, note: TypedValue? = null) =
             BlockBaselineWorld(DataType.TEXT, null, noteSource = "src").apply {
@@ -391,7 +391,7 @@ internal class RecalculationBlockJobsTest {
         assertEquals(both, run(allow).completed())
         assertEquals(both, run(advantage).completed())
         assertEquals(both, run(limit).completed())
-        assertEquals(emptyMap<String, Long>(), run(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)).completed())
+        assertEquals(emptyMap<String, Long>(), run(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, emptyList())).completed())
         val confirmed = run(allow, before = new, note = new)
         assertEquals(1L to both, confirmed.version() to confirmed.completed())
         for (verdict in listOf(allow, advantage, limit)) {
@@ -414,7 +414,7 @@ internal class RecalculationBlockJobsTest {
      */
     @Test
     fun `ein Auftrag des aelteren Stands beendet den Vermerk des neueren nicht`() {
-        for (verdict in listOf(RightsCheck.Allow(emptySet()), advantage, limit)) {
+        for (verdict in listOf(RightsCheck.Allow(emptySet(), emptyList()), advantage, limit)) {
             val test = BlockBaselineWorld(DataType.TEXT, null, noteSource = "src").apply {
                 seed(UndeterminedValue, old, creator)
                 seedBlock(old, causes("frueher"))

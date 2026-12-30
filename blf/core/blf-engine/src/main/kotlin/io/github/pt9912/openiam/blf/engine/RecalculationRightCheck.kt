@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -44,7 +45,7 @@ internal class RecalculationRightCheck(
      */
     internal data class Decision(
         val causes: CauseSet, val changed: ObjectInstance?, val reason: ErrorCode?, val written: Set<String>,
-        val supplements: Map<String, CauseSet>,
+        val supplements: Map<String, CauseSet>, val evaluations: List<AuditEvaluation>,
     )
 
     /** Diese gleich gebliebenen Ergebnispositionen stehen weiterhin unter einem Vermerk. */
@@ -90,6 +91,7 @@ internal class RecalculationRightCheck(
         private var freeRejected = false
         private val retained = mutableListOf<PortableRecalculationBlock>()
         private val supplements = mutableMapOf<String, CauseSet>()
+        private val models = linkedSetOf<AuditEvaluation>()
         private val evaluated = mutableSetOf<ActorRecord>()
         private val passedOver = mutableSetOf<ActorRecord>()
 
@@ -131,7 +133,9 @@ internal class RecalculationRightCheck(
             val planned = PlannedChange(listOf(PlannedObjectChange(prior, next, emptyMap())), emptyList())
             val rights = RightsChange(clock.now(), RightsCheckContext.RECALCULATION_WRITE, causes.unknown, planned,
                 emptyList(), emptyList(), emptyList(), IdentityMembershipChange(emptyList(), emptyList()), null, null)
-            return when (val verdict = guard.check(tx, handles.next(), rights, actors)) {
+            val verdict = guard.check(tx, handles.next(), rights, actors)
+            models += verdict.evaluations
+            return when (verdict) {
                 is RightsCheck.Allow -> {
                     actors.forEachIndexed { index, actor ->
                         (if (index in verdict.evaluatedActorIndexes) evaluated else passedOver) += actor
@@ -139,7 +143,7 @@ internal class RecalculationRightCheck(
                     true
                 }
                 is RightsCheck.Reject -> {
-                    if (verdict.code !in HOLDING) throw BlfException(verdict.code)
+                    if (verdict.code !in HOLDING) throw BlfException(verdict.reason())
                     rejections += verdict.code
                     false
                 }
@@ -157,7 +161,7 @@ internal class RecalculationRightCheck(
                 else -> null
             }
             return Decision(causes(), changed.takeIf { it.properties != before.properties }, reason, computed - held,
-                supplements)
+                supplements, models.toList())
         }
 
         /** Geprüft ist ein Handelnder, den jede bestandene Prüfung mit ihm nennt, ohne eine Abweisung. */

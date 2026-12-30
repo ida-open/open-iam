@@ -50,9 +50,9 @@ internal abstract class ProcessValidationFixture(
             tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
         ): RightsCheck {
             judged += actors
-            outage?.let { return RightsCheck.Reject(it) }
-            return if (beneficiary in actors) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
-            else RightsCheck.Allow(actors.indices.toSet())
+            outage?.let { return RightsCheck.Reject(it, emptyList()) }
+            return if (beneficiary in actors) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, listOf(POLICY))
+            else RightsCheck.Allow(actors.indices.toSet(), listOf(POLICY))
         }
     }
     private val model = ObjectMutationModel(MODEL,

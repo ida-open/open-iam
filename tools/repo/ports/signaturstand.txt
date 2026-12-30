@@ -370,10 +370,11 @@ data class PreviewSelection( val affectedAttributes: Set<CalculatedAttributeRef>
 data class CalculatedAttributeRef(val typeId: String, val attributeId: String)
 data class CalculatedObjectAttributeRef(val typeId: String, val objectId: UUID, val attributeId: String)
 sealed interface PreviewResult {
-data class Values(val entries: List<PreviewedValue>, val effort: Long) : PreviewResult
-data object MissingInput : PreviewResult
-data object LimitExceeded : PreviewResult
-data object TimedOut : PreviewResult
+val evaluations: List<AuditEvaluation>
+data class Values( val entries: List<PreviewedValue>, val effort: Long, override val evaluations: List<AuditEvaluation>, ) : PreviewResult
+data class MissingInput(override val evaluations: List<AuditEvaluation>) : PreviewResult
+data class LimitExceeded(override val evaluations: List<AuditEvaluation>) : PreviewResult
+data class TimedOut(override val evaluations: List<AuditEvaluation>) : PreviewResult
 }
 data class PreviewedValue( val ref: CalculatedObjectAttributeRef, val all: PreviewValues, val withoutDormant: PreviewValues, val pending: Boolean, )
 data class PreviewValues(val before: ObjectValue?, val after: ObjectValue?)
@@ -1494,8 +1495,14 @@ datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/RightsC
 package io.github.pt9912.openiam.blf.api
 interface RightsChangeHandle
 sealed interface RightsCheck {
-data class Allow(val evaluatedActorIndexes: Set<Int>) : RightsCheck
-data class Reject(val code: ErrorCode) : RightsCheck
+val evaluations: List<AuditEvaluation>
+data class Allow(val evaluatedActorIndexes: Set<Int>, override val evaluations: List<AuditEvaluation>) : RightsCheck
+data class Reject(val code: ErrorCode, override val evaluations: List<AuditEvaluation>) : RightsCheck {
+fun reason(): ErrorCode = when (code) {
+ErrorCode.OWN_ADVANTAGE_REJECTED, ErrorCode.POLICY_LIMIT_EXCEEDED -> code
+else -> ErrorCode.POLICY_UNAVAILABLE
+}
+}
 }
 interface RightsChangeGuard {
 fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle

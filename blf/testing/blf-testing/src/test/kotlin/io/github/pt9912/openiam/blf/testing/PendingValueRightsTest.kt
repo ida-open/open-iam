@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorIdentities
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -60,6 +61,8 @@ import org.junit.jupiter.api.assertAll
  * dem Vermerk 1 und rechnet sich aus ihren Teilen zu 2; die Erlaubnis gilt ab 2. Der Handelnde ändert allein den Titel.
  */
 class PendingValueRightsTest {
+    private val stand = AuditEvaluation("modell", "1", matchedRuleIds = emptyList())
+    private val rule = AuditEvaluation("stufe", "1", matchedRuleIds = listOf("stufe"))
     /**
      * A5: Mit heiler Lesesicht nennt die Vorschau den ausstehenden Wert, und der Vergleich weist den eigenen Vorteil
      * ab. Kommt die Seite der Teile umgekehrt oder ein Teil mit anderer Kennung, lässt er die Änderung nicht zu.
@@ -69,9 +72,9 @@ class PendingValueRightsTest {
      */
     @Test
     fun `ein ausstehender Wert an einem gescheiterten Pfad laesst die Aenderung nicht zu`() {
-        val unavailable = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
+        val unavailable = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, listOf(stand))
         val views = mapOf<String, Pair<(PolicyReadView) -> PolicyReadView, RightsCheck>>(
-            "heil" to ({ view: PolicyReadView -> view } to RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)),
+            "heil" to ({ view: PolicyReadView -> view } to RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, listOf(stand, rule))),
             "Seite umgekehrt" to (::reversed to unavailable),
             "Teil mit anderer Kennung" to (::renamed to unavailable),
         )
@@ -86,7 +89,7 @@ class PendingValueRightsTest {
      */
     @Test
     fun `ein Fehler der Auswertung am Pfad haelt die Aenderung nicht an`() {
-        assertEquals(RightsCheck.Allow(setOf(0)), World({ it }, max = 1, value = PART_VALUE).retitle())
+        assertEquals(RightsCheck.Allow(setOf(0), listOf(stand, rule.copy(matchedRuleIds = emptyList()))), World({ it }, max = 1, value = PART_VALUE).retitle())
     }
 
     private fun reversed(view: PolicyReadView): PolicyReadView = object : PolicyReadView by view {

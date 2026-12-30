@@ -94,7 +94,7 @@ class RightsChangeGuardTest {
      */
     @Test
     fun `Aenderung zu Gunsten der eigenen Person ist OWN_ADVANTAGE_REJECTED`() {
-        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world().check(freeing, OWN))
+        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, guardModel), world().check(freeing, OWN))
     }
 
     /**
@@ -106,7 +106,7 @@ class RightsChangeGuardTest {
      */
     @Test
     fun `dieselbe Aenderung durch einen Dritten besteht mit seiner Position`() {
-        assertEquals(RightsCheck.Allow(setOf(0)), world().check(freeing, THIRD))
+        assertEquals(RightsCheck.Allow(setOf(0), guardModel), world().check(freeing, THIRD))
     }
 
     /**
@@ -117,8 +117,8 @@ class RightsChangeGuardTest {
      */
     @Test
     fun `gleiche Eintraege bleiben unterscheidbar und ein eigener Eintrag weist ab`() {
-        assertEquals(RightsCheck.Allow(setOf(0, 1)), world().check(freeing, THIRD, THIRD))
-        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world().check(freeing, THIRD, OWN))
+        assertEquals(RightsCheck.Allow(setOf(0, 1), guardModel), world().check(freeing, THIRD, THIRD))
+        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, guardModel), world().check(freeing, THIRD, OWN))
     }
 
     /**
@@ -130,7 +130,7 @@ class RightsChangeGuardTest {
     @Test
     fun `ohne aktives Modell besteht die Aenderung mit leerer Menge`() {
         val world = GuardWorld(null, DecisionFixture.state().link("document_owner", DOCUMENT, IDENTITY))
-        assertEquals(RightsCheck.Allow(emptySet()), world.check(freeing, OWN))
+        assertEquals(RightsCheck.Allow(emptySet(), emptyList()), world.check(freeing, OWN))
     }
 
     /**
@@ -154,7 +154,7 @@ class RightsChangeGuardTest {
         withoutIds<IllegalArgumentException>(freeing, listOf(OWN)) { c, a -> guard.check(tx, other, c, a) }
         assertEquals(before + 1, world.reads, "allein die Sicht von open")
         val handle = guard.open(tx, TENANT)
-        assertEquals(RightsCheck.Allow(setOf(0)), guard.check(tx, handle, freeing, listOf(THIRD)))
+        assertEquals(RightsCheck.Allow(setOf(0), guardModel), guard.check(tx, handle, freeing, listOf(THIRD)))
         val used = world.reads
         withoutIds<IllegalArgumentException>(freeing, listOf(THIRD)) { c, a -> guard.check(tx, handle, c, a) }
         assertEquals(used, world.reads)
@@ -251,8 +251,8 @@ class RightsChangeGuardTest {
      */
     @Test
     fun `Pruefung ueber der Grenze ist POLICY_LIMIT_EXCEEDED`() {
-        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED), world().check(freeing, OWN, limit = 0))
-        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED), world().check(freeing, THIRD, limit = 0))
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED, guardModel), world().check(freeing, OWN, limit = 0))
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED, guardModel), world().check(freeing, THIRD, limit = 0))
     }
 
     private val secret = "doc.secret"
@@ -282,10 +282,10 @@ class RightsChangeGuardTest {
         val world = world(allowFree, prohibitSecret)
         world.assignments[IDENTITY] = listOf(assignment(secret, id = "a1"))
         world.assignments[OTHER_IDENTITY] = listOf(assignment(secret, id = "a1"))
-        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world.check(ending(IDENTITY), OWN))
-        assertEquals(RightsCheck.Allow(setOf(0)), world.check(ending(IDENTITY), THIRD))
+        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, guardModel), world.check(ending(IDENTITY), OWN))
+        assertEquals(RightsCheck.Allow(setOf(0), guardModel), world.check(ending(IDENTITY), THIRD))
         world.assignments[IDENTITY] = listOf(assignment(PERMISSION, id = "a1"))
-        assertEquals(RightsCheck.Allow(setOf(0)), world.check(ending(IDENTITY), OWN))
+        assertEquals(RightsCheck.Allow(setOf(0), guardModel), world.check(ending(IDENTITY), OWN))
     }
 
     /**
@@ -329,7 +329,7 @@ class RightsChangeGuardTest {
         world.assignments[IDENTITY] = listOf(assignment(secret, id = "a1"))
         world.identities[OWN] = emptySet()
         world.identitiesBefore[OWN] = setOf(IDENTITY)
-        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world.check(ending(IDENTITY), OWN))
+        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, guardModel), world.check(ending(IDENTITY), OWN))
     }
 
     /**
@@ -345,7 +345,7 @@ class RightsChangeGuardTest {
             assignment(secret, id = "a1"),
             RoleAssignmentCandidate.OpenAssignRequest("request", "role", setOf(secret), null, null),
         )
-        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world.check(ending(IDENTITY), OWN))
+        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, guardModel), world.check(ending(IDENTITY), OWN))
     }
 
     /**
@@ -379,8 +379,8 @@ class RightsChangeGuardTest {
             listOf(updated(document("score" to TypedValue.Integer(from)), document("score" to TypedValue.Integer(to)))),
             context = RightsCheckContext.RECALCULATION_WRITE,
         )
-        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world(scored).check(writing(1, 5), OWN))
-        assertEquals(RightsCheck.Allow(setOf(0)), world(scored).check(writing(5, 1), OWN))
+        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, guardModel), world(scored).check(writing(1, 5), OWN))
+        assertEquals(RightsCheck.Allow(setOf(0), guardModel), world(scored).check(writing(5, 1), OWN))
     }
 
     /**
@@ -433,7 +433,7 @@ class RightsChangeGuardTest {
      */
     @Test
     fun `Grenz- und Vorteilscode aus Sicht oder Rollen ist POLICY_UNAVAILABLE`() {
-        val unavailable = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
+        val unavailable = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, emptyList())
         for (code in listOf(ErrorCode.POLICY_LIMIT_EXCEEDED, ErrorCode.OWN_ADVANTAGE_REJECTED)) {
             val viewFailing = world().apply { failure = { BlfException(code) } }
             assertEquals(unavailable, viewFailing.check(freeing, THIRD), "Sicht $code")
@@ -459,9 +459,9 @@ class RightsChangeGuardTest {
             context = RightsCheckContext.PROCESSING,
             assignments = listOf(PlannedAssignmentChange("verlaengern", before, after)),
         )
-        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE), world.check(planned(longer), OWN))
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, emptyList()), world.check(planned(longer), OWN))
         val ending = planned(before.copy(ended = true))
-        assertEquals(RightsCheck.Allow(setOf(0)), world.check(ending, OWN), "Beenden allein")
+        assertEquals(RightsCheck.Allow(setOf(0), guardModel), world.check(ending, OWN), "Beenden allein")
     }
 
     /**
@@ -479,7 +479,7 @@ class RightsChangeGuardTest {
             AT, RightsCheckContext.PROCESSING, false, PlannedChange(emptyList(), emptyList()), emptyList(), listOf(end),
             emptyList(), IdentityMembershipChange(emptyList(), emptyList()), null, null,
         )
-        assertEquals(RightsCheck.Allow(emptySet()), world.check(base))
+        assertEquals(RightsCheck.Allow(emptySet(), emptyList()), world.check(base))
 
         val variants = mapOf(
             "Relation" to base.copy(planned = PlannedChange(emptyList(),
@@ -500,7 +500,7 @@ class RightsChangeGuardTest {
             "Ausnahme" to base.copy(accessException = RightsAccessException(identity, relation, emptySet())),
         )
         for ((name, change) in variants) {
-            assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE), world.check(change), name)
+            assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, emptyList()), world.check(change), name)
         }
     }
 
@@ -521,8 +521,8 @@ class RightsChangeGuardTest {
                 RelationState(dormant = false))),
             context = RightsCheckContext.PROCESSING,
         )
-        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED), world.check(owning, OWN))
-        assertEquals(RightsCheck.Allow(setOf(0)), world.check(owning, THIRD))
+        assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, guardModel), world.check(owning, OWN))
+        assertEquals(RightsCheck.Allow(setOf(0), guardModel), world.check(owning, THIRD))
     }
 
     /**

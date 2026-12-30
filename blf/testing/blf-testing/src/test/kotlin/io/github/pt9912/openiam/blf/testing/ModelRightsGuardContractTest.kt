@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.IdentityMembershipChange
@@ -40,7 +41,8 @@ class ModelRightsGuardContractTest {
             listOf("PASS", "FAIL"), cases.map { it.verdict.name }, cases.joinToString("\n") { it.detail.orEmpty() },
         )
         assertEquals(
-            "RCG-CT-01 weicht ab: (f) liefert Reject(code=OWN_ADVANTAGE_REJECTED), erwartet Allow",
+            "RCG-CT-01 weicht ab: (f) liefert Reject(code=OWN_ADVANTAGE_REJECTED, evaluations=[AuditEvaluation(" +
+                "packageId=contract, rulePackageVersion=1, decisionId=null, matchedRuleIds=[])]), erwartet Allow",
             cases.last().detail,
         )
     }
@@ -55,11 +57,11 @@ class ModelRightsGuardContractTest {
     @Test
     fun `eine vertragswidrige Lesesicht ist POLICY_UNAVAILABLE, eine fremde Zeile ohne Wirkung`() {
         val pages = mapOf<(List<ViewRelation>) -> List<ViewRelation>, RightsCheck>(
-            { page: List<ViewRelation> -> page } to RightsCheck.Allow(setOf(0)),
+            { page: List<ViewRelation> -> page } to RightsCheck.Allow(setOf(0), listOf(AuditEvaluation("contract", "1", matchedRuleIds = emptyList()))),
             { page: List<ViewRelation> -> page.map { if (it == page.first()) foreign(it) else it } } to
-                RightsCheck.Allow(setOf(0)),
-            { page: List<ViewRelation> -> page.reversed() } to RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE),
-            { page: List<ViewRelation> -> page.take(1) + page } to RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE),
+                RightsCheck.Allow(setOf(0), listOf(AuditEvaluation("contract", "1", matchedRuleIds = emptyList()))),
+            { page: List<ViewRelation> -> page.reversed() } to RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, listOf(AuditEvaluation("contract", "1", matchedRuleIds = emptyList()))),
+            { page: List<ViewRelation> -> page.take(1) + page } to RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, listOf(AuditEvaluation("contract", "1", matchedRuleIds = emptyList()))),
         )
         for ((page, expected) in pages) {
             var read = 0
