@@ -265,25 +265,24 @@ beim Zurückschreiben berechneter Werte.
 
 **Validierungen gelten auch für Prozesse.** Ändert ein `APPLY_COMMAND` mit `CREATE_OBJECT`, `UPDATE_OBJECT`,
 `CREATE_RELATION`, `DELETE_RELATION` oder `REPLACE_RELATION` ein Objekt oder eine Beziehung, gelten dieselben Regeln wie
-bei einer Änderung von Hand. Eine Verletzung weist den Befehl mit `VALIDATION_RULE_REJECTED` ab. Sofern die Instanz
-den Befehl nicht auslassen darf, scheitert der Versuch. Nach dem letzten Versuch der `retryPolicy` endet die Instanz
-in `FAILED`. Ein Befehl, der nichts ändert, wird nicht geprüft.
+bei einer Änderung von Hand. Eine Verletzung weist den Befehl mit `VALIDATION_RULE_REJECTED` ab. Bleibt diese
+Abweisung der maßgebliche Fehler des Schritts, scheitert der Versuch. Nach dem letzten Versuch der `retryPolicy`
+endet die Instanz in `FAILED`. Ein Befehl, der nichts ändert, wird nicht geprüft.
 Lässt sich ein Regelstand nicht laden, wirkt kein solcher Befehl. Für den Prozess folgt daraus:
 
 - **Wer einen gelesenen Wert geschrieben hat, zählt mit.** Hat eine Person ein Attribut oder eine Beziehung geschrieben,
   die eine Validierung für den Befehl liest, gilt sie als Urheberin des Befehls, auch wenn die Validierung nicht
-  zutrifft. Würde der Befehl ihr selbst ein Recht geben, wird er mit `OWN_ADVANTAGE_REJECTED` abgewiesen. Darf die
-  Instanz ihn nicht auslassen, endet sie ohne weiteren Versuch in `FAILED`. Den Wert, den der Befehl selbst
-  überschreibt, betrifft das nicht.
+  zutrifft. Würde der Befehl ihr selbst ein Recht geben, wird er mit `OWN_ADVANTAGE_REJECTED` abgewiesen. Den Wert,
+  den der Befehl selbst überschreibt, betrifft das nicht.
 - **Unbekannte Urheber lassen nur noch den Entzug zu.** Liest eine Validierung einen Stand, dessen Urheber unbekannt
   sind, endet jeder dieser Befehle außer `DELETE_RELATION` mit `CAUSES_MISSING`, bis zwei Personen den Stand bestätigt
   haben.
-- **Der eigene Vorteil geht vor.** Verletzt ein Befehl eine Validierung und gibt er zugleich einem seiner Urheber ein
-  Recht, meldet das Audit allein `OWN_ADVANTAGE_REJECTED`.
+- **Der eigene Vorteil geht vor.** Verletzt derselbe Befehl eine Validierung und würde er zugleich einem seiner
+  Urheber ein Recht geben, meldet das Audit für diese Prüfung allein `OWN_ADVANTAGE_REJECTED`.
 
-Bei `ObjectChanged.v2` kann die Instanz einen schon bei der Vorbereitung abgewiesenen Befehl ohne Fehlversuch
-auslassen und zum Entzug weiterlaufen. Die Abweisung eines eigenen Vorteils bleibt im Audit. Bei `CAUSES_MISSING`
-ist das Auslassen ausgeschlossen. Die Voraussetzungen finden Sie unter
+Bei `ObjectChanged.v2` kann die Instanz nach einer Abweisung in der Vorbereitung ohne Fehlversuch weiterlaufen.
+Sie kann etwa den zulässigen Entzug auf dem Ereignisstand ausführen oder den Befehl vor einem späteren Entzug
+auslassen. Bei `CAUSES_MISSING` ist beides ausgeschlossen. Die Voraussetzungen finden Sie unter
 [Befehle eines Prozesses](#nachschlagen-befehle-eines-prozesses) im Absatz „Wenn eine spätere Änderung den
 Schritt scheitern lässt“.
 
@@ -485,11 +484,11 @@ Nicht zugesagt ist:
 
 `retryPolicy` und `timeoutPolicy` gelten je Schritt für `EVALUATE_RULE`, `APPLY_COMMAND`, `EMIT_EVENT` und
 `INVOKE_ACTIVITY`, mit wachsendem Abstand zwischen den Versuchen. Bei `CAUSES_MISSING` sind die Urheber unbekannt.
-Die Instanz endet ohne Wiederholung in `FAILED`. Bei `OWN_ADVANTAGE_REJECTED` würde der Befehl einem
-Urheber zugutekommen. Auch hier endet die Instanz ohne Wiederholung in `FAILED`, außer sie darf den Befehl
-bei `ObjectChanged.v2`
-[auslassen](#nachschlagen-befehle-eines-prozesses). Dann läuft sie ohne Fehlversuch weiter.
-Die Abweisung bleibt im Audit.
+Ist `CAUSES_MISSING` oder `OWN_ADVANTAGE_REJECTED` der maßgebliche Fehler des Schritts, endet die Instanz ohne
+Wiederholung in `FAILED`. Ein Auditeintrag über einen abgewiesenen eigenen Vorteil genügt dafür bei `ObjectChanged.v2`
+allein nicht. Prüfen Sie beim [Rückgriff auf den Ereignisstand](#nachschlagen-befehle-eines-prozesses), ob die
+Instanz den Befehl ausgelassen hat oder ein anderer Fehler über die Wiederholung entscheidet.
+
 Läuft `timeoutSeconds` ab, ohne dass das erwartete Ereignis kam, endet die Instanz in `FAILED`. Ein fehlendes oder
 unbekanntes Feld, ein Sprung nach hinten oder eine Frist außerhalb der Grenzen ist `PROCESS_DEFINITION_INVALID`.
 
@@ -627,6 +626,13 @@ zählt mit. Eine Einschränkung durch ein geschriebenes Attribut zählt nicht. E
   Versionskonflikt, fehlendem Port oder Ausfall der Policy oder Pseudonymisierung gilt der jeweilige Fehlerweg.
   Belegt ein anderes Objekt den eindeutigen Wert und sind beide Kandidaten gleich, scheitert der Versuch.
   Eine offene Position unterliegt den Regeln zum Entzug im Zweifel.
+
+Beim Rückgriff zählt das Weiterlaufen nicht als Fehlversuch. Scheitert auch der Befehl auf dem Ereignisstand
+und darf die Instanz ihn nicht auslassen, entscheidet der Fehler des aktuellen Stands über die Wiederholung.
+Fehlt ein solcher Fehler oder zählt der Fehler des Ereignisstands keinen Versuch, gilt der des Ereignisstands.
+Eine Abweisung wegen eines eigenen Vorteils auf dem Ereignisstand bleibt zusätzlich im Audit, auch beim Auslassen.
+Scheitert etwa die letzte Ersetzung einer Beziehung am aktuellen Stand mit `RELATION_INVALID` und am Ereignisstand
+mit `OWN_ADVANTAGE_REJECTED`, zählt ein Versuch wegen `RELATION_INVALID`.
 
 Der Prozess kann regulär enden. Prüfen Sie im [Audit](betrieb-audit.md#das-audit-eines-mandanten-lesen)
 die ausgelassenen Befehle und tragen Sie nötige Änderungen von Hand nach.
