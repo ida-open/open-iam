@@ -20,8 +20,7 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
 In Arbeit sind
-[slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md),
-[slice-316](slice-316-explizite-archivabschaltung-anbinden.md) und
+[slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) und
 [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) in wave-004-kern.
 
 

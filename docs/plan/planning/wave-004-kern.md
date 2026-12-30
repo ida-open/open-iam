@@ -86,7 +86,9 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-312](done/slice-312-produktive-prozessausdruecke-anbinden.md) §7
   belegt 2029 Sekunden.
   [slice-648](done/slice-648-entzug-im-zweifel.md) §7
-  belegt 1977 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+  belegt 1977 Sekunden.
+  [slice-316](in-progress/slice-316-explizite-archivabschaltung-anbinden.md) §7
+  belegt 2059 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
 - Das Trigger-Audit zu [ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)
   prüft, ob nach `REVOKED_IN_DOUBT` eine Zuweisung von Hand wieder angelegt wurde. In diesem Fall ist zu prüfen,
   ob der Prozess zu oft ohne Grund entzieht
