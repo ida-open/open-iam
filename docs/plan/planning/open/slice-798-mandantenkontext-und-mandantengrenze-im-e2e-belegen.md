@@ -161,7 +161,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-799](slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md)
+[slice-799](../next/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md)
 liegt in `done/`; er ändert den Hauptcode, den M7 belegt. Beide Texte liegen auf `main`:
 
 1. `SPEC-126` und `SEC-29` (e) zu `OBJECT_REFERENCED`; der Nutzer hat den Text am 2026-12-25 angenommen.

@@ -56,7 +56,7 @@ Aufbau mit `PORT_NOT_CONFIGURED`. Kein Port ändert sich.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Nicht der Nachweis über die Datenbank mit Anweisungsprotokoll (`E2E-020`) —
-  [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md), M7.
+  [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md), M7.
 - Nicht Aufrufe ohne Mandanten oder mit zwei verschiedenen: Sie erreichen die Datenhaltung schon heute nicht.
 - Nicht der Text der Spezifikation — er entsteht beim Architect und liegt vor dem Start auf `main` (§4).
 
@@ -182,7 +182,7 @@ Autorisierungswege und die Zählermodi `SHARED` und `ADVANCE`.
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-300` Nr. 3 d): bei unbekanntem und gesperrtem Mandanten allein Mandantensatz und Rechtezähler | V1, V2, V4, V8, V9; im E2E: Ausnahme, [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md), M7 |
+| `SPEC-300` Nr. 3 d): bei unbekanntem und gesperrtem Mandanten allein Mandantensatz und Rechtezähler | V1, V2, V4, V8, V9; im E2E: Ausnahme, [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md), M7 |
 | Nr. 3 d): Sperre nach der Vorprüfung; Erhöhung zurückgerollt | V5 |
 | Nr. 3 e) und `SPEC-441` Nr. 3, Vorprüfung ohne Sperre vor den Ständen | A1 bis A3, V1, V3, V7, V10 |
 | Nr. 3 e) und `SPEC-440` Nr. 5 b), nach dem Rechtezähler erneut, vor dem Vergleich der Versionen | V5, V7 |
@@ -206,7 +206,7 @@ dieser Zusage folgende Teile.
   Mandantenkontext belegt V2 den unbekannten Mandanten. Verschiedene Mandanten in Kontext und Eingabe
   prüft [slice-796](../done/slice-796-regelabhaengigkeiten-abfragen.md) in A2. Der Objektport erhält den
   Mandanten allein im Kontext. Den fehlenden Kontext und das Anweisungsprotokoll trägt
-  [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) in M1 und M7.
+  [slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) in M1 und M7.
 - [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) ist beim Aufruf im
   gesperrten, vorgemerkten oder gelöschten Mandanten durch V1, V2 und V4 erfasst. Laufende Aufträge,
   ungeklärter Ausgang, Löschfrist, Rücknahme, Restore, Schlüsselvernichtung, Verwaltungsrechte,
@@ -272,16 +272,16 @@ und wiederholt den Abgleich aus Nr. 3 für alle betroffenen Pfade. Die Ausnahme 
 Bei fehlender Übergabe, geändertem Vertrag oder weiterer Überschneidung ruht die betroffene Arbeit.
 Der Implementer meldet sie vor der Änderung und wartet auf Klärung und erneuten Abgleich.
 
-**Berührung:** [slice-063](slice-063-log-der-ablehnungen.md),
-[slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),
+**Berührung:** [slice-063](../open/slice-063-log-der-ablehnungen.md),
+[slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),
 [slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
-[slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md),
-[slice-750](slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) und
-[slice-770](slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md) ändern `ObjectComponent.kt`.
+[slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md),
+[slice-750](../open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) und
+[slice-770](../open/slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md) ändern `ObjectComponent.kt`.
 Keiner läuft daneben.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) beginnt.
+[slice-798](../open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
