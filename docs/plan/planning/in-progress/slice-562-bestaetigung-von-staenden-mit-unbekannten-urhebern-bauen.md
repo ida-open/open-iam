@@ -78,7 +78,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Bestätigen:** `lockForConfirm`, `confirm` und `confirmers` in beiden Adaptern (B1 bis B5).
-- [ ] **Finden:** Gegenstände und Stände mit `unknown`, auch ohne eigenen Träger (B6, B7).
+- [ ] **Finden:** Gegenstände und Stände mit `unknown`, über Träger und Ersatzmengen nach der Ausnahme in §1 (B6, B7).
 - [ ] **Ab Version:** Eine Lesung einer älteren Version enthält `unknown` (B8, B9).
 
 ### Abnahme- und Closure-Pflichten
@@ -111,6 +111,72 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 §Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
+
+### Ist-Abgleich und Tests vor dem Bau
+
+Auf `fd878a861` führt `StandCauseStoreContract.kt` die in A genannten Aufbauten in `baseCases` und seinen
+Unterfällen. `StandCauseConfirmationFixture.kt` fehlt. `MemoryContracts` und `PersistenzVertragsfaelleTest`
+rufen denselben Vertrag auf. Kein Fall entfällt oder wechselt den Quellsatz. Der Teilvermerk von `PERS-CT-29`
+lautet „ohne Bestätigung (562)“. A verschiebt die Schreibschritte zwischen den Abfragen in den gemeinsamen
+Aufbau. Die Sollmengen bildet der Vertrag weiter selbst mit `union`. Beim zweiten `recordSetup` bleibt
+`code` Mitglied und hat keinen eigenen Träger. `later` bleibt außerhalb des Einrichtungsstands.
+
+Gelesen wurden insbesondere `SPEC-402` Nr. 7 h) und j), `SPEC-441` Nr. 4 g) und Nr. 9 und `SPEC-994` Nr. 1 und 7.
+Die Übergaben aus slice-561 und slice-563 betreffen die Bestätigung im Speicher. Die Schreiber der Angebots-
+und Schutzlage bleiben bei den Vorgängern. Der Abgleich mit §1 und den Lieferpunkten in §2 ergibt für
+**Bestätigen** die Operationen des Speichers, für **Finden** B6/B7 mit der Ausnahme der trägerlosen
+Zuweisungs- und Verknüpfungslagen und für **Ab Version** B8/B9. Keiner dieser Punkte umfasst die Vorlage,
+die Freigabe am Port (slice-792), die Bindung (slice-793) oder die Bestätigung des Werts (slice-583).
+
+### Benannt statt gebaut
+
+Die Tabelle ordnet jedes Boundary- und Negativkriterium von
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) dem Weg aus §3 zu.
+Die rechte Spalte nennt die Verbote und Grenzen, die dieser Slice außerhalb der ausdrücklich genannten
+Zellen nicht prüft. Für „früherer Wert“ prüfen B8 und B9 den ganzen Weg vom gespeicherten Stand zur Zuweisung.
+
+| Kriterium | Grenze des Nachweises |
+|---|---|
+| Verbot und fehlender Wert | Kein Erlauben trotz Verbot oder fehlender Bedingung. |
+| Wirksamwerden | Keine veraltete Erlaubnis nach Entzug oder Änderung. |
+| Grenze und Zyklus | Kein Erlauben über der Aufwandsgrenze, kein Recht aus dem Zyklus selbst. |
+| Simulation | Keine Änderung der geltenden Entscheidung durch Simulation. |
+| erstes Modell | Keine Erlaubnis vor Aktivierung oder ohne passende Berechtigung danach. |
+| Sicherheitskontext | Kein Recht aus einer Berechtigung ohne Modellregel. |
+| Identität | Kein Zugriff über eine fehlende, inaktive oder austrittsfällige Identität. |
+| Aktivierung | Kein Aktivieren ungeprüfter, fehlerhafter oder nicht freigegebener Modelle oder eines Skripts. |
+| nicht auswertbar | Keine Zustandsänderung bei Ausfall der Policy oder doppelte Wirkung nach Wiederholung. |
+| Beziehung | Keine Änderung ohne Erlaubnis. |
+| Mandant | B10 trennt Träger. Kein Recht und keine Sicht auf Objekte über die Mandantengrenze. |
+| alter Stand und Freigabe | Keine Aktivierung alter oder unzureichend unterzeichneter Stände. |
+| keine Aussperrung | Keine Blockade des zulässigen Modellwechsels durch die Policy. |
+| eigene Vorteile | Kein eigenes Recht und kein Wegfall eines Verbots durch eigene Pflege. |
+| Anlegen zu eigenen Gunsten | Kein eigenes Recht an Bestehendem oder Zielauftrag durch Anlage. |
+| zeitgesteuerter Übergang | Keine Blockade durch die Policy und kein automatisches Zugriffsrecht. |
+| zeitgesteuert ohne Berechtigung | Keine unberechtigte Terminsetzung oder spätere Wirkung. |
+| Mandantenverwaltung | Keine Erlaubnis aus dem Mandantenmodell oder ohne Installationsmodell. |
+| Vertrag des Ports | Kein Bestehen des Policy-Vertrags mit Zulassung inaktiver Identitäten. |
+| Ziel einer Beziehung | Keine Beziehung zum fremden Ziel und keine Aktivierung ohne Zielangabe. |
+| eigene Rolle als Weg | Kein eigener Vorteil durch Entzug, Verkürzung oder Rollenänderung. |
+| Entzug eines eigenen Zugriffs | Keine Beseitigung des Verbots durch Antrag oder Entzug. |
+| Angebotsänderung zu eigenen Gunsten | Keine Freigabe zum Vorteil der Vorschlagenden oder Freigebenden. |
+| Hintergrundverarbeitung | Keine Policy-Hürde für erlaubte Verarbeitung und kein Vorteil der Auslösenden. |
+| Entzug ohne Erlaubnis | Keine Blockade der Rückführung und keine Ausweitung im Ziel. |
+| auslösende Person | Keine Selbstzuweisung, eigene Genehmigung oder Änderung des Merkmals ohne Erlaubnis. |
+| Wechsel durch Prozess | Kein Entzug fremder Zuweisungen und kein Überschreiben der bestehenden neuen Rolle. |
+| Scheitern durch spätere Änderung | Kein vereitelter Entzug, neuer Vorteil oder Überschreiben der späteren Änderung. |
+| Anfrage für die auslösende Person | Keine eigene Genehmigung. |
+| Zuordnung im Ziel | Keine eigene Zuordnung oder Beauftragung durch Attributpflege. |
+| unbestimmter Wert | B1/B7 erhalten den Wert. Kein Umgehen des Verbots oder unzulässiges Bestätigen des Werts (slice-583). |
+| nicht feststellbarer Auslöser | B1/B6/B7 prüfen die Mengen. Keine Zuweisung vor Bestätigung, keine Freigabe ohne Vorschau und Audit (slice-792, slice-793). |
+| Bestätigung durch Betroffene oder dieselbe Person | B4 prüft den Mengenvergleich. Keine unzulässige oder veraltete Freigabe am Port (slice-792). |
+| früherer Wert | B8/B9 (`CNF-03`) werden rot, wenn die Bestätigung von B auch A erfasst und aus A die Rolle folgt. |
+| Sicherheitssperre | Keine Aufhebung oder Änderung ihres Auslösers durch Bestätigung. |
+| eigene genehmigte Anfrage | Kein Ausschluss wegen des eigenen Antrags und kein Vorteil der Genehmigenden. |
+| Aktivierung eines Regelpakets | Kein Ausschluss allein wegen Unterschrift bei zwei Personen mit Identität. |
+| Abbildung für alle | Kein Ausschluss der Vorlegenden oder Freigebenden allein wegen dieser Handlung. |
+| Zusammenwirken | Kein Verlust der Ausnahmen durch Kombination oder Reihenfolge. |
+| Aktivierung ohne zwei Personen | Keine Begünstigung bei fehlender zweiter Person mit Identität. |
 
 ### A. Daten für den Speichervertrag
 
