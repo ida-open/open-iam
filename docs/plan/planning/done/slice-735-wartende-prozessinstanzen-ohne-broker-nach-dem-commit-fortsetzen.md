@@ -238,7 +238,7 @@ Instanz führt auch verbrauchte Ereignisse weiter; daran erkennt die Verarbeitun
 | `SPEC-441` Nr. 5, `unhandled` und `markHandled` | I2, I12 |
 | `SPEC-454` Nr. 7, Anlage im Commit der Mutation | I6, I7 |
 | `SPEC-486` Nr. 1 und Nr. 1 a), Gruppe und Mandanten | I5, I12, I13 |
-| `SPEC-486` Nr. 5 (`Error` im Worker) | Ausnahme: [slice-567](../next/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md); `EVENT_PROCESSING` zählt dort zu c), Arbeit ohne Zählung |
+| `SPEC-486` Nr. 5 (`Error` im Worker) | Ausnahme: [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md); `EVENT_PROCESSING` zählt dort zu c), Arbeit ohne Zählung |
 | `SPEC-492` Nr. 3 b) bis g), Nr. 7, Nr. 8 | Ausnahme: [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) bzw. [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) (Warten auf ein Ereignis) | I1, I6 |
 | [LH-FA-37](../../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) b), Aufträge ruhen im gesperrten Mandanten | I5 |
@@ -270,7 +270,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 - Erfüllt am 2026-12-24: Die beiden Sätze der Spezifikation sind geprüft und liegen auf `main`. Nach `SPEC-492` Nr. 5
   ruht die Verarbeitung der Instanzen im gesperrten Mandanten, bis er wieder `ACTIVE` ist; `SPEC-440` Nr. 6 g) und h)
   nennen den Vertrag `WaitingProcesses` neben `ProcessStarter`.
-- [slice-567](../next/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) liegt in `done/` oder nicht in
+- [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) liegt in `done/` oder nicht in
   `in-progress/`: Beide ändern den Worker.
 - Außer slice-296 und slice-634 nennt kein Slice in `in-progress/` in §3 `ProcessKernel.kt`, `ProcessCommandStep.kt`
   oder `Basiskomposition.kt`.
@@ -371,7 +371,7 @@ immer aus dem gebundenen Adapter; der Schalter `processEventsFromBroker` ist ent
   - [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) und
     [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)
     folgen
-    auf `main` nach slice-296, [slice-567](../next/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) nimmt
+    auf `main` nach slice-296, [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) nimmt
     `EVENT_PROCESSING` mit auf; ihre Pläne nennen es schon.
   - [slice-742](../done/slice-742-code-beispiele-in-der-anleitung-zur-komposition.md) sagt beim Beispiel zur
     Hintergrundarbeit, dass `RecalculationWorker` auch wartende Instanzen fortsetzt.

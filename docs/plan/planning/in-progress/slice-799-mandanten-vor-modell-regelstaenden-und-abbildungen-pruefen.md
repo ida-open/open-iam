@@ -236,7 +236,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
    `Basiskomposition.kt`, kein laufender Zweig oder Arbeitsbaum ändert sie. Die einzige Ausnahme für A
    ist die Basiskomposition bei 562 C und 572 B einschließlich ihrer Übernahme durch 699.
    Beim erneuten Abgleich vor dem Bau und vor B sind genau folgende Nennungen ohne Anspruch zulässig.
-   [slice-567](../next/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) §3 B benennt
+   [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) §3 B benennt
    `Basiskomposition.kt` für die spätere Übergabe der Worker-Fabriken.
    [slice-791](../open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) §3 B benennt
    `ObjectComponent.kt` für den späteren Import und führt `Basiskomposition.kt` als Aufrufer der

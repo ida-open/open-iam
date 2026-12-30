@@ -269,7 +269,7 @@ Die betroffene Arbeit ruht bis zur Klärung und zum erneuten Abgleich.
 Plänen, Zweigdiffs und Arbeitsbäumen von 562, 699, 572 und 799 sind die vier Kotlin-Pfade aus A frei.
 Die Bestätigung in `MemoryDatabase.kt` aus 562 ändert den Vertrag von `CommandStore`, `AuditChainStore`
 und `UnitOfWork` nicht. 699 belegt eigene Auditfälle und die Prozesspfade. 572 und 799 bauen in A
-an Transaktionen mit eigenen Tests. [slice-567](../next/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
+an Transaktionen mit eigenen Tests. [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
 A bleibt bei `TenantRun` und dessen Fällen. Die Sensorangaben der anderen Läufe bleiben erhalten.
 
 **Start von B.** 562, 699, 572 und 799 liegen auf `main` in `done/`. Die Übergabe umfasst die
