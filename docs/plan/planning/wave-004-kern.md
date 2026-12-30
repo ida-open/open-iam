@@ -145,7 +145,7 @@ vergessen wird.
 | [slice-636](done/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
 | [slice-168](done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) | Szenarien der Rückführung mit dem Kern und im E2E | SPEC-239, SPEC-242, SPEC-484 |
 | [slice-795](done/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) | Läufe der Pseudonymisierung mit dem Kern und im E2E belegen | SPEC-239, SPEC-241, SPEC-242 |
-| [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Speichervertrag für die Bestätigung von Ständen mit unbekannten Urhebern | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
+| [slice-562](in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Speichervertrag für die Bestätigung von Ständen mit unbekannten Urhebern | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
 | [slice-642](open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) | Urheber über berechnete Attribute zählen | SPEC-401, SPEC-004 |
 | [slice-775](done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md) | Gestörten Mandanten im Prozess-Worker überspringen | SPEC-486, SPEC-454 |
 | [slice-777](done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md) | Gestörten Mandanten in den übrigen Läufen überspringen | SPEC-486, SPEC-531 |
@@ -546,8 +546,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md)) →
   [slice-563](done/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) (nach
   [slice-315](done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)) →
-  [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
+  [slice-562](in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
   ([ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md)).
+  Slice-562 startet mit dem Aufbau für den Speichervertrag aus §3 A. Nach bestätigter Übergabe des auf
+  `main` integrierten Stands von 648 und 316 kann er nach §4 Speicher und Prozesslesung neben 304 bauen.
+  Die von 304 belegten Pfade und Deskriptoren bleiben bis zu dessen Übergabe gesperrt. §3 C führt die
+  Nachweise zusammen. Die Integration auf `main` folgt 648 → 316 → 304 → 562.
   [slice-564](done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
   ([ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3 und 7) geht
   slice-315 und [slice-560](done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) voraus.
@@ -899,7 +903,7 @@ der Closure-Trigger unerreichbar wird.
   [slice-561](done/slice-561-angebotslage-und-staende-der-waechter-bauen.md) und
   [slice-563](done/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), der Speichervertrag der
   Bestätigung mit `CNF-03` bei
-  [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Port und
+  [slice-562](in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Port und
   Durchstich der Bestätigung ([slice-792](open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md),
   [slice-793](open/slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md)) gehören zu Welle 005.
   Zugriffsschranke und Datensätze der Zugriffe mit (h) trägt
