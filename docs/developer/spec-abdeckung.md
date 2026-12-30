@@ -192,7 +192,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Negative | 6 | 0 | 0 | 0 |
 | [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | 6 | 0 | 0 | 0 |
 | [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | 0 | 0 | 0 | 4 |
-| [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Boundary | 3 | 0 | 0 | 6 |
+| [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Boundary | 3 | 0 | 0 | 8 |
 | [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Happy | 0 | 0 | 0 | 3 |
 | [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Negative | 0 | 0 | 0 | 7 |
 | [LH-FA-34](../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Happy | 0 | 0 | 1 | 0 |
@@ -208,9 +208,9 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-QA-07](../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) | 7 | 0 | 0 | 0 |
 | [LH-QA-08](../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) | 1 | 0 | 0 | 3 |
 | [LH-QA-13](../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) | 0 | 0 | 0 | 1 |
-| [LH-QA-33](../../spec/lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e) | 0 | 0 | 0 | 4 |
+| [LH-QA-33](../../spec/lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e) | 0 | 0 | 0 | 8 |
 | [LH-QA-34](../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) | 0 | 0 | 1 | 0 |
-| [LH-RB-12](../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | 2 | 0 | 0 | 6 |
+| [LH-RB-12](../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | 2 | 0 | 0 | 9 |
 | [LKP-CT-01](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
 | [LKP-CT-02](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
 | [LKP-CT-03](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
@@ -444,7 +444,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [PROV-E2E-019](../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) | 8 | 0 | 0 | 0 |
 | [PROV-E2E-022](../../spec/specification.md#spec-155--harness-gates-und-nachweise-der-zielfamilien) | 17 | 0 | 0 | 0 |
 | [PRS-CT-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
-| [PSEUDO-E2E-001](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 2 |
+| [PSEUDO-E2E-001](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 1 |
 | [PSEUDO-E2E-002](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 1 |
 | [PSEUDO-E2E-004](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 4 |
 | [PSEUDO-E2E-005](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 3 |
@@ -474,7 +474,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [PSEUDO-E2E-006.8](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
 | [PSEUDO-E2E-006.9](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
 | [PSEUDO-E2E-008](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 1 |
-| [PSEUDO-E2E-009](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 1 | 0 | 0 | 0 |
+| [PSEUDO-E2E-009](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 2 | 0 | 0 | 4 |
 | [PSEUDO-E2E-009.1](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
 | [PSEUDO-E2E-009.10](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
 | [PSEUDO-E2E-009.11](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 | 0 | 0 |
@@ -596,7 +596,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-047](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-057](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 0 | 0 | 4 |
 | [SPEC-076](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) | 3 | 0 | 0 | 0 |
-| [SPEC-081](../../spec/specification.md#spec-081--ci-gates-und-reports) | 13 | 0 | 0 | 0 |
+| [SPEC-081](../../spec/specification.md#spec-081--ci-gates-und-reports) | 14 | 0 | 0 | 0 |
 | [SPEC-082](../../spec/specification.md#spec-082--negative-architecture-fixtures) | 4 | 0 | 0 | 0 |
 | [SPEC-083](../../spec/specification.md#spec-083--e2e-szenarioformat) | 3 | 0 | 0 | 1 |
 | [SPEC-085](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 0 | 0 | 4 |
@@ -649,10 +649,10 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-236](../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) | 124 | 0 | 6 | 22 |
 | [SPEC-237](../../spec/specification.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym) | 31 | 0 | 1 | 3 |
 | [SPEC-238](../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) | 79 | 0 | 0 | 11 |
-| [SPEC-239](../../spec/specification.md#spec-239--rückführung) | 28 | 0 | 1 | 9 |
+| [SPEC-239](../../spec/specification.md#spec-239--rückführung) | 28 | 0 | 1 | 12 |
 | [SPEC-240](../../spec/specification.md#spec-240--löschen-vernichten-und-restore) | 13 | 0 | 2 | 7 |
-| [SPEC-241](../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) | 42 | 0 | 3 | 15 |
-| [SPEC-242](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 4 |
+| [SPEC-241](../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) | 42 | 0 | 3 | 17 |
+| [SPEC-242](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 8 |
 | [SPEC-244](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-246](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 1 |
 | [SPEC-247](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 1 |
@@ -673,7 +673,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-291](../../spec/specification.md#6-externe-verträge) | 1 | 0 | 0 | 0 |
 | [SPEC-292](../../spec/specification.md#4-fehler-codes-und-logging-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-293](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
-| [SPEC-299](../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | 58 | 0 | 0 | 0 |
+| [SPEC-299](../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | 59 | 0 | 0 | 0 |
 | [SPEC-300](../../spec/specification.md#spec-300--mandantenkontext-und-isolation) | 82 | 0 | 6 | 4 |
 | [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) | 28 | 0 | 0 | 7 |
 | [SPEC-302](../../spec/specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung) | 3 | 0 | 0 | 1 |
@@ -764,7 +764,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-480](../../spec/specification.md#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext) | 6 | 0 | 0 | 0 |
 | [SPEC-482](../../spec/specification.md#spec-482--ports-der-prüfung-und-aufbewahrung-des-audits) | 9 | 0 | 0 | 3 |
 | [SPEC-483](../../spec/specification.md#spec-483--port-der-provisionierungsaufträge) | 1 | 0 | 0 | 0 |
-| [SPEC-484](../../spec/specification.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung) | 15 | 0 | 0 | 5 |
+| [SPEC-484](../../spec/specification.md#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung) | 15 | 0 | 0 | 8 |
 | [SPEC-486](../../spec/specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) | 114 | 0 | 0 | 2 |
 | [SPEC-491](../../spec/specification.md#spec-491--port-zum-lesen-der-prozessinstanzen) | 11 | 0 | 0 | 1 |
 | [SPEC-492](../../spec/specification.md#spec-492--zustellung-ohne-messaging-adapter) | 19 | 0 | 1 | 13 |
@@ -1436,11 +1436,11 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-34](../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Negative | 1 | 0 |
 | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Boundary | 0 | 5 |
 | [LH-QA-13](../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) | 0 | 1 |
-| [LH-QA-33](../../spec/lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e) | 0 | 4 |
+| [LH-QA-33](../../spec/lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e) | 0 | 8 |
 | [LH-QA-34](../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) | 1 | 0 |
 | [POL-E2E-006](../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates) | 0 | 1 |
 | [POL-E2E-033](../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates) | 0 | 5 |
-| [PSEUDO-E2E-001](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 2 |
+| [PSEUDO-E2E-001](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 |
 | [PSEUDO-E2E-002](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 |
 | [PSEUDO-E2E-004](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 4 |
 | [PSEUDO-E2E-005](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 3 |
@@ -1468,7 +1468,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-057](../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) | 0 | 4 |
 | [SPEC-085](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 4 |
 | [SPEC-212](../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers) | 2 | 0 |
-| [SPEC-242](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 4 |
+| [SPEC-242](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 8 |
 | [SPEC-249](../../spec/specification.md#3-defaults-und-konstanten) | 0 | 6 |
 | [SPEC-279](../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) | 0 | 1 |
 | [SPEC-315](../../spec/specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) | 0 | 1 |
