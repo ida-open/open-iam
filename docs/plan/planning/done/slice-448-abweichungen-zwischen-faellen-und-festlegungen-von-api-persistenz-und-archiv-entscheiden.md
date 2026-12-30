@@ -317,19 +317,19 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Reaktion nennt, steht sie in `spec/specification.md` (`SPEC-441`, `SPEC-382`, `SPEC-383`, `SPEC-387`, `SPEC-403`,
       `SPEC-128`, `SPEC-236`, `SPEC-446`, `SPEC-256`, `SPEC-470`, `SPEC-222`, `SPEC-314`,
       `SPEC-123`, `SPEC-349`, `SPEC-366`, `SPEC-401`, `SPEC-445`), ohne ADR und Slice im Text.
-- [ ] **Angleichung:** Jede Zelle aus §3 hat ihren Fall mit dem genannten Tag und wird unter ihrer Mutation rot; kein
+- [x] **Angleichung:** Jede Zelle aus §3 hat ihren Fall mit dem genannten Tag und wird unter ihrer Mutation rot; kein
       KDoc dieser Fälle nennt die Festlegung noch als offen oder als „gilt so im Code“.
-- [ ] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
+- [x] `make gates` grün; die Stempel sind committet; `make spec-abdeckung` endet ohne Befund der Form.
       `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); ändert der Diff einen Auslöser nach
       `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die E2E-Targets nach Nr. 1 dort.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -457,9 +457,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Konstruktor von `Resource` wirkt auf Aufrufer im gesamten Bestand. Die Unit- und Integrationsläufe
-  prüfen die Verwendung und erneuern die Stempel der betroffenen Einheiten. — **Ausgang:** bei Closure.
-- Ein anderer Port-Stand beim Merge kann die Stempel entwerten. — **Ausgang:** bei Closure.
+- Der Konstruktor von `Resource` wirkt auf Aufrufer im gesamten Bestand.
+  **Ausgang:** entfallen. Die Unit- und Integrationsläufe auf dem gemeinsamen Stand bestanden.
+- Ein anderer Port-Stand beim Merge kann die Stempel entwerten. **Ausgang:** entfallen. Der Lauf auf dem
+  gemeinsamen Stand erneuerte 44 Unit-Stempel und die Stempel von Archiv, Persistenz und Keycloak.
+  Die übrigen neun Unit-Stempel und beide DDL-Stempel waren gültig.
 
 ## 7. Closure-Notiz
 
@@ -475,7 +477,57 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+**Abschluss am 30.12.2026.** Die [Verifikation](../../../reviews/2026-12-29-slice-448-verifikation.md)
+und die [Nachverifikation](../../../reviews/2026-12-29-slice-448-nachverifikation.md) bestätigen die
+Entscheidungen aus slice-558 und die Angleichung in §3. Beide Risiken sind nach §6 entfallen.
+
+**Lieferung.** Von 24 Kombinationen der Ressourcenart mit Typ- und Objektkennung lässt der Konstruktor
+sieben zu. Bei `NEW` ist die Objektkennung wahlfrei. Die
+[Anleitung](../../../user/autorisierung-einrichten.md) nennt die Felder je Art und den Fehler vor der
+Policy-Entscheidung. Die Laufzeiteingaben und die Vorschau geben allein Kennungen aus. N14 und N15
+belegen Mengengleichheit, Fehlerkatalog, Paketbindung und Auditbedingungen. P1 trennt die Fundorte einer
+Parametervorgabe durch verschiedene Methodennamen. Die vier Fälle aus Nr. 13 bleiben gemäß F62 ohne Tag.
+
+**Befunde.** Das [Review](../../../reviews/2026-12-29-slice-448.md) fand mit F-1 eine Lücke im Nachweis
+der Objektprüfung. Die [Nachschau](../../../reviews/2026-12-29-slice-448-nachschau.md) bestätigt beide
+Zuordnungen und den zulässigen Datensatz für `ACCESS_REQUEST`. V-1 betraf die Ausgabe von `simulate`
+und `addressUse`. Alle 16 getrennten Gegenproben der Textformen schlugen auf beiden JDKs wie erwartet fehl.
+V-2 ist durch die Verweise auf die Prüfpflichten im Kopf behoben. Es bleibt kein Befund offen.
+
+**Validierung.** Validator n/a. Die Wartung der Port-Module setzt bestehende Vorgaben für die Bildung und
+Textausgabe von API-Typen um. Die aufrufbaren Signaturen bleiben gleich. Es gibt keinen neuen Ablauf für
+Endnutzer. Der Quelltextstand erfasst die geänderten Ausdrücke der beiden Textformen nach
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md) Nr. 4 und 5.
+
+**Steering-Loop-Eintrag — geschärfte Prüfung.** Bei einer Verzweigung über eine Tabelle auch deren Belegung
+prüfen. Ein Tausch von `OBJECT` und `RECORD` lässt den Konstruktor unverändert. `make process-proof-check`
+erkennt ihn jetzt am Initialisierer von `Resource$WhenMappings`. Ein Tausch in der Typmenge fällt am
+Initialisierer von `Resource` auf. Bei einer Beschränkung auf Kennungen die zulässigen Felder in der
+Satztabelle benennen und den vollständigen Text prüfen. Der Ausschluss einzelner Werte ließ weitere Angaben zu.
+
+**Beobachtungs-Register.** Die Closure von [wave-004-kern](../wave-004-kern.md) prüft die drei Paarungen.
+V-1 erreicht mit diesem Beleg die Schwelle für ihre Steering-Loop-Einträge. Die Wellen-Closure entscheidet
+über die Regel zur vollständigen Erfassung einschränkender Sätze in der Satztabelle.
+
+- F-1, `BEO-ALL/waechter-zusage-gilt-am-rand-nicht`
+  ([Beleg](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/evidence/slice-448.md))
+- V-1, `BEO-ALL/satz-der-festlegung-fehlt-in-der-satztabelle`
+  ([Beleg](../observations/BEO-ALL/satz-der-festlegung-fehlt-in-der-satztabelle/evidence/slice-448.md))
+- V-2, `BEO-ALL/kopf-des-plans-hinter-diff-und-dod`
+  ([Beleg](../observations/BEO-ALL/kopf-des-plans-hinter-diff-und-dod/evidence/slice-448.md))
+
+**Zusammenführung und Prüfungen.** Gegenüber `5a043f04a` enthält `e3321a879` die Änderungen aus §3.
+Die betroffenen Haupt- und Testquellen stimmen mit der Nachverifikation auf `2d7385c3c` überein.
+Der Fall aus slice-280 bleibt erhalten. Die fünf Sollformen von N2 und die Änderungen von `main`
+betreffen getrennte Schlüssel. Die Matrix stammt aus dem gemeinsamen Lauf.
+
+Auf `ba573cc68` bestanden `make port-signaturen-check`, `make umzugsbilanz`, `make test`,
+`make contract-test` mit 626 Fällen, `make integration-test`, `make spec-abdeckung` mit 4711 Fällen mit
+Kennung ohne Formbefund, `make stempel-check`, `make process-proof-check` mit je 3960 Formen auf JDK 21
+und 25 sowie `make gates`. Der geprüfte Baum entspricht nach Übernahme der Stempel und Matrix `e3321a879`.
+Dort bestätigte `make stempel-check` erneut alle Integrations- und Generatorstempel mit Exit 0.
+Der Diff berührt weder die Referenzanwendung und ihre Typmodule noch den Build-Rahmen oder die
+Durchstichskripte. Nach `SPEC-542` Anm. 10 Nr. 6 b) und 7 entfällt der E2E-Lauf.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
