@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-123` („Ausgewertete Regeln“) · `SPEC-309` Nr. 3 h) · `SPEC-386` Nr. 4 f) ·
 `SPEC-388` Nr. 1 a) und d) · `SPEC-404` Nr. 7 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-789)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
