@@ -168,7 +168,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [JAV-01](../../spec/specification.md#spec-104--api--abi--und-consumer-gates) | 22 | 0 | 0 | 0 |
 | [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Happy | 0 | 0 | 0 | 1 |
 | [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Negative | 2 | 0 | 0 | 0 |
-| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | 0 | 0 | 0 | 1 |
+| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | 0 | 0 | 0 | 5 |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary | 1 | 0 | 0 | 1 |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Happy | 0 | 0 | 0 | 1 |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative | 1 | 0 | 0 | 0 |
@@ -207,7 +207,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Boundary | 0 | 0 | 0 | 7 |
 | [LH-FA-51](../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) | 1 | 0 | 0 | 0 |
 | [LH-QA-07](../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) | 7 | 0 | 0 | 0 |
-| [LH-QA-08](../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) | 1 | 0 | 0 | 3 |
+| [LH-QA-08](../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) | 1 | 0 | 0 | 4 |
 | [LH-QA-13](../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) | 0 | 0 | 0 | 1 |
 | [LH-QA-33](../../spec/lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e) | 0 | 0 | 0 | 8 |
 | [LH-QA-34](../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) | 0 | 0 | 1 | 0 |
@@ -611,7 +611,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-1011](../../spec/specification.md#5-metriken-und-tracing-felder) | 2 | 0 | 0 | 0 |
 | [SPEC-104](../../spec/specification.md#spec-104--api--abi--und-consumer-gates) | 7 | 0 | 0 | 0 |
 | [SPEC-119](../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) | 23 | 0 | 0 | 6 |
-| [SPEC-120](../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | 2 | 0 | 0 | 0 |
+| [SPEC-120](../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | 3 | 0 | 0 | 0 |
 | [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 97 | 0 | 2 | 9 |
 | [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 91 | 0 | 1 | 17 |
 | [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 35 | 0 | 0 | 5 |
@@ -700,7 +700,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-349](../../spec/specification.md#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze) | 5 | 0 | 1 | 0 |
 | [SPEC-350](../../spec/specification.md#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften) | 2 | 0 | 0 | 0 |
 | [SPEC-352](../../spec/specification.md#spec-352--audit-der-installation) | 31 | 0 | 2 | 4 |
-| [SPEC-354](../../spec/specification.md#3-defaults-und-konstanten) | 8 | 0 | 0 | 1 |
+| [SPEC-354](../../spec/specification.md#3-defaults-und-konstanten) | 9 | 0 | 0 | 1 |
 | [SPEC-356](../../spec/specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe) | 12 | 0 | 0 | 2 |
 | [SPEC-357](../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) | 58 | 0 | 0 | 8 |
 | [SPEC-358](../../spec/specification.md#spec-358--port-der-führenden-quelle-und-csv-adapter) | 1 | 0 | 0 | 0 |
@@ -723,7 +723,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-391](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-392](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-393](../../spec/specification.md#3-defaults-und-konstanten) | 7 | 0 | 0 | 0 |
-| [SPEC-401](../../spec/specification.md#spec-401--befehle-eines-prozesses) | 331 | 0 | 0 | 43 |
+| [SPEC-401](../../spec/specification.md#spec-401--befehle-eines-prozesses) | 335 | 0 | 0 | 43 |
 | [SPEC-402](../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) | 110 | 0 | 3 | 45 |
 | [SPEC-403](../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) | 1 | 0 | 0 | 0 |
 | [SPEC-406](../../spec/specification.md#5-metriken-und-tracing-felder) | 0 | 0 | 0 | 1 |
@@ -738,7 +738,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-422](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 1 |
 | [SPEC-423](../../spec/specification.md#spec-423--zugriffsangebote-definition-und-freigabe) | 3 | 0 | 0 | 1 |
 | [SPEC-424](../../spec/specification.md#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung) | 1 | 0 | 0 | 0 |
-| [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 76 | 0 | 5 | 13 |
+| [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 75 | 0 | 5 | 13 |
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 27 | 0 | 0 | 6 |
 | [SPEC-434](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 108 | 0 | 0 | 10 |
@@ -759,7 +759,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | 3 | 0 | 0 | 0 |
 | [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 197 | 0 | 0 | 6 |
 | [SPEC-461](../../spec/specification.md#spec-461--regeln-und-wirkungen) | 81 | 0 | 0 | 18 |
-| [SPEC-462](../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) | 73 | 0 | 1 | 20 |
+| [SPEC-462](../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) | 74 | 0 | 1 | 20 |
 | [SPEC-463](../../spec/specification.md#spec-463--paketdatei-digest-und-unterschriften) | 35 | 0 | 1 | 0 |
 | [SPEC-464](../../spec/specification.md#spec-464--beispiel-eines-regelpakets) | 2 | 0 | 0 | 0 |
 | [SPEC-465](../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt) | 41 | 0 | 0 | 10 |
@@ -1423,7 +1423,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [E2E-029](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 1 |
 | [E2E-039](../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) | 0 | 1 |
 | [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Happy | 0 | 1 |
-| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | 0 | 1 |
+| [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | 0 | 5 |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Happy | 0 | 1 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) | 0 | 1 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Boundary | 0 | 1 |
