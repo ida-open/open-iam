@@ -410,6 +410,8 @@ Bei einer Relationsänderung bleibt der abgewiesene Befehl im gewöhnlichen Fehl
 prüft der Lauf auch die fehlende Ereignisversion und das einschränkende UPDATE_OBJECT als einzigen Folgeschritt.
 Bei ausgeschlossenen Fehlern, einem Konflikt beim Schreiben und fehlendem Entzug vergleicht der Lauf den
 tatsächlich vorbereiteten Wert von O und N bei Änderungen durch die betroffene Person und durch einen Dritten.
+Nach einer Kollision bleibt die Änderung von Hand an einem anderen Objekt erhalten, auch bei geschützten Feldern.
+Bei der Anlage eines Objekts, einer Beziehung oder einer Zuweisung weist der gestellte Handler nur den Wert von N ab.
 Die Vorbereitung einer Ersetzung meldet für dasselbe Ergebnis APPLIED, ob die
 bisherige Beziehung besteht. Die Instanz liest die Kennzeichen für Rückwechsel und Auslassen wieder ein.
 Die Auditfälle prüfen den Fehlercode, das Auslassen, die bisherige Prüfsumme und den Anschluss an die Kette.

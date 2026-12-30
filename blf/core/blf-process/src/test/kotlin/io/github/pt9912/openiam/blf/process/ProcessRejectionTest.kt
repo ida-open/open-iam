@@ -214,7 +214,7 @@ class ProcessRejectionTest : OriginalStateFixture() {
         finish(id)
     }
 
-    /** R7, R8 und Z5. Ein fremdes Ziel hat keine Einträge im auslösenden Objekt. */
+    /** R8 und Z5. Nur N scheitert. Ein fremdes Ziel hat keine Einträge im auslösenden Objekt. */
     @Test
     fun `ein ausgelassener Befehl erzeugt weder Zuweisung noch Objekt oder Beziehung`() {
         val create = """{"stepId":"anlegen","type":"APPLY_COMMAND","commandType":"CREATE_OBJECT","fields":{
@@ -223,8 +223,11 @@ class ProcessRejectionTest : OriginalStateFixture() {
             update("anderes", "ziel" to attr(source), at = lit("$OTHER")))) { json ->
             command(json, revoke)
             val id = first(source to "$otherRole")
-            version(2, mapOf(source to "$role"), p3)
-            rejectFields = { ctx, _ -> if (ctx.stepId == "entzug") null else reject("OBJECT_NOT_FOUND", ctx) }
+            val missing = UUID(0, 100).toString()
+            version(2, mapOf(source to missing), p3)
+            rejectFields = { ctx, fields ->
+                if (TypedValue.Text(missing) in fields.values) reject("OBJECT_NOT_FOUND", ctx) else null
+            }
             steps(id)
             ensureSkipped(id, "OBJECT_NOT_FOUND")
             assertEquals(1, contexts.size)

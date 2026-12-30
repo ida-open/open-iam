@@ -191,11 +191,15 @@ class ProcessPseudonymStepTest {
         } else assertEquals(emptyList<Any>(), world.selections())
     }
 
-    /** @spec SPEC-401 Nr. 4 k) (2) Eindeutigkeit am gewöhnlichen, stabilen und rückführbaren Feld. */
+    /**
+     * R1 und R7. Am anderen Objekt bleibt auch die Änderung von Hand erhalten.
+     * @spec SPEC-401 Nr. 4 k) (2) Eindeutigkeit am gewöhnlichen, stabilen und rückführbaren Feld.
+     */
     @Test
     fun `ein vergebener Wert lässt das Ziel und den Tresor unverändert`() {
-        for (attribute in listOf("slug", "mail", "phone")) {
+        for (attribute in listOf("slug", "mail", "phone")) for (manual in listOf(false, true)) {
             val world = changed(attribute) { this.world.create(attribute to "zweiter") }
+            if (manual) assertEquals(2L, world.world.update(world.target, attribute to "vonhand"))
             val entries = world.world.entries()
             val before = world.world.current(world.target)
             assertEquals(State("beenden", "RUNNING", 0), world.advance(), attribute)
