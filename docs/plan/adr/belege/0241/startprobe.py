@@ -61,6 +61,7 @@ class Reservierung(unittest.TestCase):
         self.identity = embedded.owner(os.getpid())
         self.enterContext(patch.object(embedded, "STATE", self.state))
         self.enterContext(patch.object(embedded, "PROFILE", self.state / "proof"))
+        self.enterContext(patch.object(embedded, "REPORT", self.state))
         self.capacity = self.enterContext(patch.object(embedded, "capacity", return_value=(200, 32 * GIB, 30 * GIB)))
         self.sleep = self.enterContext(patch.object(embedded.time, "sleep", side_effect=AssertionError("Warten")))
 
@@ -84,11 +85,60 @@ class Reservierung(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Schemagenerators"):
             embedded.check_samples(dict(build={}, control={}), "probe", 2)
 
+    def test_incomplete_ids(self):
+        ids = self.state / "generators"
+        ids.mkdir()
+        (ids / "generate").write_text("a" * 64)
+        (ids / "migrate").write_text("b" * 64)
+        for value in ("", "b" * 63, "a" * 64):
+            (ids / "third").write_text(value)
+            self.assertEqual(len(embedded.generator_ids()), 2)
+            with self.assertRaisesRegex(RuntimeError, "Generator-ID"):
+                embedded.generator_ids(complete=True)
+
     def test_remaining_files(self):
         with patch.object(embedded, "scope_of", return_value=self.state / "control.scope"):
             (self.state / "first.work").write_text(str(self.state))
             with self.assertRaisesRegex(RuntimeError, "Arbeitsverzeichnis"):
                 embedded.check_cleanup("first", "probe", None)
+
+    def test_missing_archive(self):
+        projects = self.state / "archives"
+        projects.mkdir()
+        for project in ("probe", "probe-g2-iam-12345678"):
+            (projects / project).write_text(project)
+        stats = dict.fromkeys(("control", "build", "schema-a", "schema-b",
+                               "/probe-postgres-1", "/probe-g2-postgres-1", "/probe-archive-1"))
+        with patch.object(embedded, "generator_ids", return_value={"a", "b"}):
+            with self.assertRaisesRegex(RuntimeError, "Archiv"):
+                embedded.check_samples(stats, "probe", 2)
+            stats["/probe-g2-iam-12345678-archive-1"] = {}
+            embedded.check_samples(stats, "probe", 2)
+
+    def test_start_failure(self):
+        proof = self.state / "lauf.tsv"
+        proof.write_text("runId\told\nexit\t0\n")
+        self.enterContext(patch.object(embedded, "scope_of", return_value=self.state / "control.scope"))
+        self.enterContext(patch.object(embedded.sp, "Popen", side_effect=OSError("Startfehler")))
+        with self.assertRaisesRegex(OSError, "Startfehler"):
+            embedded.execute("serial", False)
+        self.assertNotIn("exit", embedded.metadata())
+        self.assertFalse(list(self.state.glob("*.json")))
+
+    def test_cleanup_failure(self):
+        def finish(*args):
+            (self.state / "lauf.tsv").write_text("runId\tnew\n")
+            (self.state / "group-1.tsv").touch()
+            return {"metadata": embedded.metadata()}
+        self.enterContext(patch.object(embedded, "scope_of", return_value=self.state / "control.scope"))
+        self.enterContext(patch.object(embedded.sp, "Popen"))
+        self.enterContext(patch.object(embedded, "monitor", side_effect=finish))
+        self.enterContext(patch.object(embedded, "cases", return_value=["case"]))
+        self.enterContext(patch.object(embedded, "resources", return_value={"schema-generator"}))
+        with self.assertRaisesRegex(RuntimeError, "Reste der Testumgebung"):
+            embedded.execute("serial", False)
+        self.assertNotIn("exit", embedded.metadata())
+        self.assertEqual(len(list(self.state.glob("*.json"))), 1)
 
 
 if __name__ == "__main__":

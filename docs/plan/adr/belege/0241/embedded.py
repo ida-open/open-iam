@@ -140,12 +140,15 @@ def resources(run):
     return result
 
 
-def generator_ids():
+def generator_ids(complete=False):
     ids = set()
     for path in (REPORT / "generators").glob("*"):
         value = path.read_text().strip()
-        if re.fullmatch("[0-9a-f]{64}", value):
-            ids.add(value)
+        if not re.fullmatch("[0-9a-f]{64}", value) or value in ids:
+            if complete:
+                raise RuntimeError("Fehlende oder doppelte Generator-ID: " + path.name)
+            continue
+        ids.add(value)
     return ids
 
 
@@ -210,7 +213,7 @@ def stop(proc):
 def check_samples(stats, run, groups):
     if "build" not in stats or "control" not in stats:
         raise RuntimeError("Messung des Build- oder Steuerungsprozesses fehlt")
-    generators = generator_ids()
+    generators = generator_ids(complete=True)
     if len(generators) < 2 or any("schema-" + key not in stats for key in generators):
         raise RuntimeError("Messung des Schemagenerators fehlt")
     for group in range(groups):
