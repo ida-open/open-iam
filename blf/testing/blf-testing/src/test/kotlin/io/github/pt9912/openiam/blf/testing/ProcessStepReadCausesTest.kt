@@ -39,8 +39,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Urheber jeder Lesung einer Prozessauswertung, je Fall am gespeicherten Objekt und am Kandidaten mit gleicher
- * Erwartung. Jeder Träger führt einen eigenen Handelnden, sodass die Menge den gelesenen Stand benennt.
+ * Urheber der Lesungen am gespeicherten Objekt und am Kandidaten. Den Abbruch an einer offenen Position prüft
+ * allein die Kandidatenauswertung. Jeder Träger führt einen eigenen Handelnden, der den gelesenen Stand benennt.
  *
  * @spec SPEC-457 Nr. 6
  */

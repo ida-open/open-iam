@@ -109,6 +109,7 @@ internal class OpenRoutes(
         if (step is Step.ApplyCommand && (id == current.currentStep || id !in executed)) {
             if (id != current.currentStep) bypass = true
             commands[id] = command(step, before)
+            revocations.reached(step)
             return
         }
         val after = if (step is Step.EvaluateRule) {
