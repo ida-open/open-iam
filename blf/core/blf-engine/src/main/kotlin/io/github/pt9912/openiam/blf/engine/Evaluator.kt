@@ -51,6 +51,21 @@ object Evaluator {
     ): ObjectValue? = evaluate(expr, Input(resource, related, uuidAttributes, budget, decimalChoices, equality = equality))
         .value.objectValue()
 
+    /** Eine typwidrige Lesung überträgt den Befund an jeden Elternknoten (SPEC-456 Nr. 2 b)). */
+    internal fun rejects(
+        expr: Expr, resource: ObjectInstance, related: Map<List<String>, ResolvedRelationPath>,
+        uuidAttributes: Set<String>, budget: ExpressionBudget, decimalChoices: Set<Expr>, views: ValidationViews,
+    ): Boolean {
+        val result = evaluate(expr, Input(resource, related, uuidAttributes, budget, decimalChoices,
+            equality = views.equality, invalid = views.invalid))
+        if (result.invalid) return false
+        return when (val value = result.value.objectValue()) {
+            null -> true
+            is TypedValue.Bool -> value.value
+            else -> throw BlfException(ErrorCode.EVALUATION_ERROR, "Validierung liefert keinen Wahrheitswert")
+        }
+    }
+
     /** Fachlich gelesene direkte Attributpositionen des erfolgreichen Auswertungsaufrufs. */
     internal class ObservedValue(val value: ObjectValue?, val positions: List<String>)
 
@@ -143,11 +158,12 @@ object Evaluator {
         val equality: ProtectedEquality? = null,
         val evaluatedAttributes: Set<String> = candidate?.evaluatedAttributes.orEmpty(),
         val results: ResultReads? = null,
+        val invalid: Set<String> = emptySet(),
     )
 
     private class Evaluated(
         val value: ExpressionValue?, val reads: List<CandidateRead>, val uuid: Boolean = false,
-        val operand: ProtectedEquality.Operand? = null,
+        val operand: ProtectedEquality.Operand? = null, val invalid: Boolean = false,
     )
 
     private fun evaluate(expr: Expr, input: Input, depth: Int): Evaluated {
@@ -164,7 +180,7 @@ object Evaluator {
             is Expr.Call -> {
                 val args = expr.args.map { evaluate(it, input, depth + 1) }
                 val result = evaluatedCall(expr, args, input)
-                if (expr in input.decimalChoices) {
+                if (!result.invalid && expr in input.decimalChoices) {
                     Evaluated(DecimalChoices.widened(result.value.objectValue()).expressionValue(), result.reads)
                 } else result
             }
@@ -176,6 +192,13 @@ object Evaluator {
     }
 
     private fun readAttribute(expr: Expr.Attr, input: Input): Evaluated {
+        if (expr.name in input.invalid && (expr.path.isEmpty() ||
+                input.related[expr.path]?.targets.orEmpty().any { it === input.resource })
+        ) {
+            input.related[expr.path]?.failure?.let { throw it }
+            input.budget.step()
+            return Evaluated(null, emptyList(), invalid = true)
+        }
         if (expr.path.isEmpty()) {
             val resource = input.resource
                 ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Auslösendes Objekt fehlt")
@@ -228,6 +251,7 @@ object Evaluator {
     }
 
     private fun evaluatedCall(expr: Expr.Call, args: List<Evaluated>, input: Input): Evaluated {
+        if (args.any { it.invalid }) return Evaluated(null, emptyList(), invalid = true)
         val values = args.map { it.value }
         val reads = java.util.List.copyOf(args.flatMap { it.reads }.distinct())
         if (UndeterminedValue.expressionValue() in values) return Evaluated(UndeterminedValue.expressionValue(), reads)

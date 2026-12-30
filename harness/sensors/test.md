@@ -1,5 +1,6 @@
 # `make test` — übersetzt die Projekte und fährt ihre Unit-Testeinheiten auf der JVM-Matrix
 
+Die Engine prüft Schema, Leserechte, Regelbefunde und Simulation.
 Die Laufzeitfälle prüfen die Abweisung einer unbekannten oder für `evaluate` ungeeigneten Regelkennung.
 
 Der Fall `CatchupScenarioTest` prüft das Fixture E2E-042 gegen sein Schema, einschließlich der Pflichtfelder,

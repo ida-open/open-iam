@@ -145,6 +145,9 @@ internal abstract class ObjectValidationFixture(
         violations[operation]?.let { throw StoreViolation(it) }
     }
 
+    protected val runtimeObjects: ObjectStore get() = objects
+    protected val runtimeRelations: RelationStore get() = relations
+
     private val objects = object : ObjectStore by memory {
         override fun find(
             tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,

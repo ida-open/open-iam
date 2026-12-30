@@ -180,7 +180,7 @@ internal class CommandValidation(
 }
 
 /** Liest [planned] mit den vorgesehenen Werten, jedes andere Objekt aus dem Speicher. */
-private class PlannedObject(
+internal class PlannedObject(
     private val objects: ObjectStoreReads, private val planned: ObjectInstance,
 ) : ObjectStoreReads by objects {
     override fun find(
@@ -194,11 +194,11 @@ private class PlannedObject(
  * Kanten der Quelle [source] nach [plan]: die gespeicherten ohne die entfernten, dahinter die neuen in der Folge des
  * Plans. Eine neue Kante trägt bis zum Schreiben eine Platzhalterkennung, die allein dem Blättern dient.
  */
-private class PlannedRelations(
+internal class PlannedRelations(
     private val relations: RelationStore, private val source: ObjectInstance, private val plan: RelationPlan,
 ) : RelationStore by relations {
     private val removed = plan.removed.mapTo(mutableSetOf()) { it.relationId }
-    private val added = plan.requested.filter { (_, existing) -> existing == null }
+    internal val added = plan.requested.filter { (_, existing) -> existing == null }
         .mapIndexed { index, (request, _) ->
             RelationInstance(source.tenantId, UUID(-1L, index.toLong()), request.relationTypeId, source.id,
                 request.targetId, 1)

@@ -18,6 +18,7 @@ import java.text.Normalizer
  */
 internal class ProtectedEquality(
     private val stands: RuleStands,
+    private val supplied: ObjectInstance? = null,
     private val clearForms: ((Calculated) -> Set<PseudonymizedValue>)? = null,
     private val read: (Stored) -> List<EqualityForm>?,
 ) {
@@ -43,6 +44,9 @@ internal class ProtectedEquality(
         }
     }
 
+    /** Vorgaben des Aufrufs sind Klartext, auch am Ende eines Pfads zurück zur Quelle. */
+    fun supplied(resource: ObjectInstance) = ProtectedEquality(stands, resource, clearForms, read)
+
     fun operand(
         resource: ObjectInstance, name: String, value: ObjectValue?, evaluated: Boolean = false,
     ): Operand? {
@@ -51,7 +55,8 @@ internal class ProtectedEquality(
             ?.firstOrNull { it.attributeId == name }?.pseudonymization ?: Pseudonymization.NONE
         if (value !is PseudonymizedValue) {
             if (mode == Pseudonymization.NONE) return null
-            if (evaluated && value is TypedValue.Text) return Calculated(resource, name, mode, value)
+            val proposed = resource.typeId == supplied?.typeId && resource.id == supplied.id
+            if ((evaluated || proposed) && value is TypedValue.Text) return Calculated(resource, name, mode, value)
             throw BlfException(ErrorCode.EVALUATION_ERROR)
         }
         if (!DETERMINISTIC.matches(value.form) && !TOKENIZED.matches(value.form)) {

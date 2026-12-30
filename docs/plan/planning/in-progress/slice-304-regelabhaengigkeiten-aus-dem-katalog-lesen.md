@@ -130,8 +130,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Umsetzung von `BusinessLogicRuntime`) | neu | vier Operationen; `validate`, `evaluate` und Simulation |
 | ebenda, `ObjectValidations.kt`, `ValidationRules.kt`, `RuleGraphCalculationPreview.kt`, `Evaluator.kt`, `ProtectedEquality.kt`, `AttributeSelection.kt` | update | gemeinsamer Kern für Port und Objektbefehl; Wirkungen; betroffene Objekte |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/`: `BlfModelComposition.kt`, `Basiskomposition.kt` | update | Port gebunden |
-| neue Klassen in `blf-engine`, `src/test/` | neu | Zellen der Stufe Unit |
-| `blf/testing/blf-testing`: `MemoryRuntime.kt`, `RuntimeScenarios.kt`, `RuntimeSupport.kt`, `RuntimeReadScenarios.kt`, `RuntimeFixture.kt` | update | unbekannte `ruleId` (E6) in Double und Vertragsfall, zulässige Paket- und Korrelationsdaten |
+| neue Klassen in `blf-engine`, `src/test/`, `ObjectValidationFixture.kt` und `blf-testing`, `LocalRuntimeTest.kt` | neu, update | Zellen der Stufe Unit |
+| `blf/testing/blf-testing`: `MemoryRuntime.kt`, `RuntimeScenarios.kt`, `RuntimeSupport.kt`, `RuntimeReadScenarios.kt`, `RuntimeFixture.kt`, Verbraucher `BeispielLaufzeit.kt` | update | unbekannte `ruleId` (E6) in Double und Vertragsfall, zulässige Paket- und Korrelationsdaten |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Klasse, dazu `RuntimeSubject` mit PostgreSQL) | neu | Zellen der Stufe E2E; `RuntimeScenarios.run` ganz |
 | `docs/user/`, `tools/repo/process-proof/soll.tsv` | update | Anleitung zur Prüfung und Simulation; Sollform, falls der Lauf sie nennt |
 | `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `harness/sensors/contract-test.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | neue Fälle, Matrix; Stempel schreibt allein der Lauf |
@@ -141,7 +141,8 @@ Aussagen-Berührung steht hier gar nicht.
 Diffs und §3 der laufenden Geschwister. Prüfung, Auswertung und Bindung nutzen die drei Komponenten aus §1.
 Die Bindung folgt der Übergabe nach §4. In den Vorgängern bleibt keine offene Lieferzusage dieser drei Punkte.
 `RuntimeSupport` erhält eine UUID als Korrelation, zulässige REJECT-Codes und die Typkennung `contract_type`.
-Die Berechnung schreibt NOTE. Der Schreibtest setzt und entfernt REF.
+Der neue Gegenfall BLR-SC-03 trifft im Beispieladapter bei beiden JDKs auf eine leere Antwort.
+Der Beispieladapter prüft deshalb die Auswahl wie das Double. Die Berechnung schreibt NOTE. Der Schreibtest setzt und entfernt REF.
 Die Bedingung FLAG_SET hat für ein fehlendes Flag den Wert falsch. Der PostgreSQL-Aufbau setzt die Regeln so um.
 
 **Gelesen wurden** dazu `SPEC-126`, `SPEC-440`, `SPEC-441`, `SPEC-442` und `SPEC-463`.
