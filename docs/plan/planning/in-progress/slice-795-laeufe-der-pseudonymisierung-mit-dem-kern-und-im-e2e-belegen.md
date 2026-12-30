@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-299` Nr. 2 b) bis d) (Driving-Port-Szenarien und Bericht) ·
 `SPEC-242` (`PSEUDO-E2E-009`, `-020`) · `SPEC-239` Nr. 7 b) · `SPEC-241` Nr. 2 und Nr. 3 ·
-`SPEC-484` — gelesen, nicht geändert.
+`SPEC-484` · `SPEC-081` · `SPEC-542` Anm. 10 Nr. 6 und 7 — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-795)
 
@@ -94,12 +94,25 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/testing/blf-testing/src/test`: `PseudonymizationRunPortTest.kt`, `ContractGateTest.kt` | update | L1. Den bestehenden Lauf mit `RunFixture` für den zusätzlichen Adapter `core` des `GateCatalog` nutzen. Der Port bleibt einmal registriert |
 | `referenzanwendung/src/durchstich/`: `TresorumstellungDurchstichTest.kt` | neu | L2 bis L4, L6; eigener Mandant, dessen Typ genau 501 Objekte führt |
-| ebenda, die Klasse aus [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) zu `PSEUDO-E2E-020` | update | L5 |
-| ebenda, `ProtectedValuesDurchstichTest.kt`, `ProtectedValuesFixture.kt` | update | Tag; Haltepunkte über die Beobachtung von `commit` |
+| ebenda, `PseudonymRekeyDurchstichTest.kt` aus [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) zu `PSEUDO-E2E-020` | update | L5, L6 · C11 führt bereits beide Attribute eines Objekts über den Port zurück. Ein zweites mit eigenem Klartext und der Scanner kommen hinzu |
+| ebenda, `ProtectedValuesDurchstichTest.kt`, `ProtectedValuesFixture.kt` | update | Stabiler Wechsel mit Gleichheitsabfrage am Port. `beforeClaim` hält vor der Übernahme, ein Interrupt nach dem Commit der ersten Gruppe am zweiten Lesepunkt |
 | `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/durchstich.md`, `harness/sensors/contract-test.md` | update | neue Fälle der Targets |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix; Stempel schreibt allein der Lauf |
+| ebenda, `ReidentificationScanner.kt` | update | L6 · gemeinsame Suche nach Text, Form und Bytefolge sowie Öffnen des Tresoreintrags |
 
-**Größe:** etwa 6 Kotlin-Dateien (Schätzung).
+**Abgleich vor Code.** In L1 teilen sich der Einzeltest und der Katalog den Lauf mit `RunFixture`. In L2 und L4
+steht der Lauf für `pin` an. Der unabhängige Lauf für `phone` wird wie in `PseudonymRekeyDurchstichTest.pinFirst` getrennt gesteuert und vor der
+Vernichtung ebenfalls abgeschlossen. Für die Gleichheitsabfrage wechseln Such- und Siegelschlüssel zusammen.
+Die Reihenfolge der Objekte folgt den vorzeichenlosen Kennungen. L3 und L4 unterbrechen den Tresor beim
+gebundenen Lesen. L6 prüft die Ausgaben und die gespeicherten Zeilen des Mandanten nach jedem der Fälle.
+
+**Gelesen wurden** außerdem `SPEC-087`, `SPEC-236` Nr. 7 und `SPEC-486` Nr. 1.
+
+**Benannt statt gebaut.** Die Grenzen des Schlüsselwechsels und das Offenlegungsverbot sind hier für die
+Abläufe der Satztabelle belegt. Gleichzeitige Anlagen und Löschungen beim Siegelwechsel gehören zu slice-463.
+Die übrigen Kriterien außerhalb der Szenarien und die weitere Komposition bleiben gemäß §1 ausgeklammert.
+
+**Größe:** etwa 7 Kotlin-Dateien (Schätzung).
 
 **Matrix nach Klassen**:
 
@@ -116,7 +129,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Satz | Ausgang |
 |---|---|
-| `PSEUDO-E2E-009`, stabil | bestehender Fall in `ProtectedValuesDurchstichTest`; er bekommt den Tag |
+| `PSEUDO-E2E-009`, stabil | bestehender Fall in `ProtectedValuesDurchstichTest` mit zusätzlicher Abfrage am Port und Tag |
 | `PSEUDO-E2E-009`, rückführbar; zweiter Fall; dritter Fall | L2; L3; L4 |
 | `PSEUDO-E2E-009.1` bis `.11` | L1 |
 | `PSEUDO-E2E-020`: Rückführung am Ende | L5; übrige Schritte [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), C11 |
@@ -205,6 +218,6 @@ der Referenzanwendung.
 **Vorgelagert — offene Beobachtungen sichten:** Am 2026-12-29 im [Register](../observations/README.md)
 gesichtet. Die Matrix berücksichtigt `BEO-ALL/szenario-der-nachweisliste-ohne-fall` und
 `BEO-ALL/falltabelle-beschreibt-anderen-ablauf`. Für die Laufbelege gilt
-`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`. Beim Start die Sichtung wiederholen.
+`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`. Zum Start am 2026-12-30 erneut gesichtet.
 
 Alle berührten Sub-Areas GF.
