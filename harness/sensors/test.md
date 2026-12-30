@@ -1,6 +1,7 @@
 # `make test` — übersetzt die Projekte und fährt ihre Unit-Testeinheiten auf der JVM-Matrix
 
 Die Engine prüft Schema, Leserechte, Regelbefunde und Simulation.
+Ein lokaler Verbraucher simuliert die Zuweisung einer Redaktionsrolle und prüft Version, Abhängigkeit und Folgeaktion.
 Die Laufzeitfälle prüfen die Abweisung einer unbekannten oder für `evaluate` ungeeigneten Regelkennung.
 Die Simulation weist auch einen unbekannten Enumerationswert und eine verkürzte UUID ab.
 Bei einem Typbefund prüft die Validierung das Abfragerecht am unabhängigen Vergleich und protokolliert ihn.
