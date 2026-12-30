@@ -13,10 +13,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und m) ·
 [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) ·
-[ADR-0158](../../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6.
+[ADR-0158](../../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6 ·
+[ADR-0109](../../adr/0109-umzugsbilanz-als-gate.md) ·
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
 
 **Berührte Spec-Stellen:** `SPEC-994` Nr. 1, 2, 7 und 11 (`CNF-03`) · `SPEC-402` Nr. 2 (`CAUSES_CONFIRMATION`) und Nr. 7
-b), d) und h) · `SPEC-441` Nr. 4 g) und Nr. 9 (`PERS-CT-29`) · `SPEC-457` Nr. 5 a) — gelesen, nicht geändert.
+b), d) und h) · `SPEC-441` Nr. 4 g) und Nr. 9 (`PERS-CT-29`) · `SPEC-457` Nr. 5 a) ·
+`SPEC-542` Anm. 10 Nr. 6 b) und 7 · `SPEC-544` Anm. 11. Die Spezifikation bleibt unverändert.
 
 **Verantwortlich:** Codex (slice-562)
 
@@ -44,8 +47,8 @@ die Bindung in der Referenzanwendung
 [slice-793](../open/slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md).
 Kein Slice der Welle 4 wartet auf
 sie; beide liegen in `wave-005-iam`, vom Nutzer nach Angabe des Koordinators am
-2026-12-25 bestätigt. Bis dahin bleibt `unknown`
-wie heute ohne Ausgang; ein Recht entsteht daraus nicht.
+2026-12-25 bestätigt. Bis zur Bindung hat die Referenzanwendung keinen Weg zur Bestätigung.
+Ein Recht entsteht aus der Speicherung der Menge nicht.
 
 **Entscheidung des Architects** (F-1, F-2; `SPEC-441` Nr. 4 g) (7), der Text steht auf `main`): `StandCauseStore` erhält
 `unknownSubjects` und `unknownStands`, dieses mit `members`, den Attributen und Relationsarten des Typs. `read` verlangt
@@ -58,7 +61,7 @@ Verknüpfungslagen ohne Träger nennt der Speicher nicht; sie ergänzt
 
 - Kein Driving Port, keine Vorschau, keine Vorlage, keine Rechte —
   [slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md).
-  Bis dahin ruft niemand `confirm`.
+  Nur die Prüfungen rufen in diesem Slice `confirm` auf.
 - Keine Bindung des Bestätigungsports in der Referenzanwendung und kein `POL-E2E-003` —
   [slice-793](../open/slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md).
 - Die Stände selbst und die Ersatzmengen — `slice-061`, `slice-315`, `slice-566`,
@@ -375,6 +378,21 @@ aus §2 gelten auf dem gemeinsamen Stand.
 | Deren Fitness Function außerhalb des Speichervertrags | Quellmengen `PERS-CT-34/35` (Vertrag und Integration) in slice-581, `TGT-CT-18` (Vertrag) in slice-586, E2E zu Tilgung (`E2E-063/064`) in slice-584/585, `POL-E2E-047` in slice-509, `PROV-E2E-023` in slice-587 |
 | DoD Bestätigen / Finden / Ab Version | B1 bis B5, B10 / B6, B7, B11 / B8, B9 |
 
+### Fall → Ziel
+
+Die drei Methoden bleiben in ihren Klassen und Quellsätzen. `make umzugsbilanz` erkennt die
+Namensänderungen als Wegfall der bisherigen Kennungen. Diese Bilanz folgt dem Befund im gemeinsamen
+Lauf. Der PostgreSQL-Fall führt den erweiterten Vertrag aus. `CauseSetTest` prüft die abschließende
+Anzahl einschließlich `CAUSES_CONFIRMATION` nach `SPEC-402` Nr. 2. Die Urhebermenge eines unverändert
+gelesenen Stands bleibt beim zweiten Kandidaten gleich. Den Nachtrag am Anker sieht die Lesung der
+neuen Version nach `SPEC-457` Nr. 5 a). Beide Vergleiche gelten für die gesamte beobachtete Menge.
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `PersistenzVertragsfaelleTest` „StandCauseStore erfüllt die Basisverträge der Urheberträger“ | `PersistenzVertragsfaelleTest` „StandCauseStore erfüllt die Verträge der Urheberträger“ | Ziel hält alles |
+| `CauseSetTest` „die Menge der Erzeuger ist abschliessend und umfasst einundzwanzig Arten“ | `CauseSetTest` „die Menge der Erzeuger unterscheidet beide Bestaetigungen“ | Ziel hält alles |
+| `CandidateReadStandTest` „eine dazwischen gewachsene Urhebermenge ist für beide Kandidaten die gelesene“ | `CandidateReadStandTest` „eine dazwischen gewachsene Urhebermenge gilt ab der nächsten gelesenen Version“ | Ziel hält alles |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -465,7 +483,9 @@ nur den übernommenen Stand und die Bestätigung. Der erneute Abgleich der Träg
 ergibt in den fünf bereits unter B genannten Laufzeitpfaden von 304 keine zusätzliche Positionslesung.
 Im Hauptquellsatz der Referenzanwendung ändert 562 allein das eigenständige Schemawerkzeug
 `Referenzschema.kt`. Start und Verdrahtung der Komposition entsprechen 304. Die E2E-Läufe aus §2
-bleiben der Closure zugeordnet.
+bleiben der Closure zugeordnet. Beim erneuten Abgleich auf `c329ab525` einschließlich der Planung
+von 799 bleiben die drei Sperren frei. Auch mit 799 überschneiden sich nur Sensorangaben und
+Erzeugnisse der Prüfungen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) und
