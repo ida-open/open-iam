@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-542` Anm. 10 Nr. 1, 5, 6 a) und b), 7 · `SPEC-054` · `SPEC-086` · `SPEC-088` ·
 `SPEC-089` · `SPEC-121` Nr. 4 · `SPEC-283` Nr. 4 · `SPEC-540` Anm. 9 · `SPEC-076` und `SPEC-082` (Build-Sollform).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-816)
 
 **Autor:** OpenAI Codex (Planner). **Datum:** 2026-12-30.
 
@@ -134,6 +134,9 @@ Die Kontrolle der Matrix auf fehlende Szenarien und Zeilen bleibt bei `make e2e-
 **Start** (`next` → `in-progress`). Der Entwurf für `SPEC-542` Anm. 10 Nr. 1 legt die interne
 Gruppenausführung fest. Die Freigabe zur Vorabimplementierung und Prüfung ist in §6 dokumentiert.
 Ein eigener Lauf mit freiem WIP-Platz übernimmt den Slice.
+Das [Planreview mit Nachschau](../../../reviews/2026-12-30-slice-816-plan-review.md) hat keine offenen Befunde.
+Der Abgleich der laufenden Zweige und der Pläne in §3 und §4 lässt die Runner-Pfade frei. Die gemeinsamen
+Sensor- und Dokumentationsdateien erhalten nur die Änderungen am Embedded-Lauf.
 
 **Rückführungen**
 
