@@ -33,8 +33,8 @@ import org.junit.jupiter.api.Test
  * @spec SPEC-386 Nr. 4 Vorteilsvergleich
  */
 class OwnAdvantageCommandTest {
-    private val reject = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
-    private val allow = RightsCheck.Allow(setOf(0))
+    private val reject = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, guardModel)
+    private val allow = RightsCheck.Allow(setOf(0), guardModel)
 
     /**
      * Die Leseregel verlangt `summary` = `nachher`; `summary` folgt aus `x_given_name` der Identität hinter
@@ -45,7 +45,7 @@ class OwnAdvantageCommandTest {
         val world = OwnAdvantageModel.world(OwnAdvantageModel.rules(readAllowedAfter = true), OwnAdvantageModel.state())
         val summary = CalculatedObjectAttributeRef(TYPE, PROBE, "summary")
         val values = PreviewValues(null, TypedValue.Text("nachher"))
-        world.preview = { PreviewResult.Values(listOf(PreviewedValue(summary, values, values, false)), 0) }
+        world.preview = { PreviewResult.Values(listOf(PreviewedValue(summary, values, values, false)), 0, emptyList()) }
         val update = change(listOf(updated(probe("vorher"), probe("nachher"))), listOf(added(LINK, PROBE, ACTOR)))
         assertEquals(reject, check(world, update))
     }

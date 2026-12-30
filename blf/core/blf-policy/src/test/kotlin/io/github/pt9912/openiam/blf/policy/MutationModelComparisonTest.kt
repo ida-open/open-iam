@@ -42,7 +42,7 @@ class MutationModelComparisonTest {
 
     private fun compare(before: ObjectInstance?, stored: ObjectInstance?, after: ObjectInstance) {
         val change = PlannedChange(listOf(PlannedObjectChange(before, after, emptyMap())), emptyList())
-        MutationModelComparison(change, View(stored), View(after), PreviewResult.Values(emptyList(), 0),
+        MutationModelComparison(change, View(stored), View(after), PreviewResult.Values(emptyList(), 0, emptyList()),
             MutationEffort(1000)).check(id, true, true, listOf(rule), emptyList())
     }
 
@@ -76,7 +76,7 @@ class MutationModelComparisonTest {
     private fun compareDocument(after: ObjectInstance?, rule: ModelRule = prohibition) {
         val change = PlannedChange(listOf(PlannedObjectChange(document, after, emptyMap())), emptyList())
         MutationModelComparison(change, Objects(document), Objects(after),
-            PreviewResult.Values(emptyList(), 0), MutationEffort(1000))
+            PreviewResult.Values(emptyList(), 0, emptyList()), MutationEffort(1000))
             .check(id, true, true, listOf(rule), emptyList())
     }
 

@@ -174,8 +174,8 @@ Angaben, keine Attributwerte; bei Änderungen nennt es auch
 [die ausgewerteten Regelstände](regelpakete.md#nachvollziehen-welche-regeln-eine-änderung-ausgewertet-hat). Auch eine
 von einer Validierung abgewiesene Änderung steht im Audit. Bei Prozessbefehlen führt `evaluations` die Ergebnisse
 der vorangegangenen Regelschritte des gewählten Wegs auf. Die `decisionId` im Audit bezeichnet die Entscheidung
-der für den Befehl maßgeblichen Auswertung. Die Prozessansicht zeigt keine Regelergebnisse. Bei einer Entscheidung
-ohne Treffer bleibt `matchedRuleIds` leer. Das gilt auch bei einem im Zweifel festgehaltenen Ergebnis. Dort fehlt
+der für den Befehl maßgeblichen Auswertung. Die Prozessansicht zeigt keine Regelergebnisse. Bei einem Regelschritt ohne
+Treffer bleibt `matchedRuleIds` leer. Das gilt auch bei einem im Zweifel festgehaltenen Ergebnis. Dort fehlt
 zusätzlich die `decisionId`.
 
 Bei `PROCESS_STEP_SELECTION` bedeutet `basisReason = REVOKED_IN_DOUBT`, dass die Instanz den Weg zu einem
@@ -184,6 +184,12 @@ hat Vorrang vor allen anderen Auswahlgründen. Ein Eintrag mit `branchStepId` be
 Prüfen Sie danach den Status der [Prozessinstanz](auftraege-und-warteschlangen.md#prozessinstanzen) und die
 Änderung der Zuweisung oder Beziehung. Ein Warteschritt kann noch ausstehen. `followUpInstanceId` nennt die
 Folgeinstanz im Eintrag ihrer Anlage.
+
+Prüft das Framework eine Änderung auf eigene Vorteile, nennt das Ereignis auch das dabei angewandte Modell und
+die in der Vorschau ausgewerteten Regeln berechneter Attribute. Bei einer Abweisung sehen Sie die bis dahin
+ausgewerteten Stände. Das gilt auch bei einem Abbruch der Vorschau. Beim Beenden einer Zuweisung und beim
+Zurückschreiben berechneter Werte finden Sie das angewandte Modell ebenfalls. Ein eigener Wächter kann diese
+Angabe weglassen.
 
 **Wenn es scheitert:** `ACCESS_DENIED`; `SCHEMA_VALIDATION_FAILED` (`limit` außerhalb des Bereichs oder ein `cursor`,
 den die Kette nicht führt); `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS`, `TENANT_UNKNOWN`, `TENANT_SUSPENDED`;

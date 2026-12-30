@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test
 
 /** Echte Schritte am Prozesskern. [opened] gibt dem zweiten Befehl eine gespeicherte offene Position. */
 internal class ProcessOpenPositionTest : OriginalStateFixture() {
+    private val extra = """{"op":"result","stepId":"zusatz"}"""
     private val write = update("kopieren", "label" to attr("source"))
     private val identity get() = lit(subject.toString())
     private val roleText get() = lit(role.toString())
@@ -32,8 +33,10 @@ internal class ProcessOpenPositionTest : OriginalStateFixture() {
     /** @spec SPEC-401 Nr. 4 a) (5) O18 b): Auch eine je Weg verschiedene Identität des gemeinsamen Befehls zählt. */
     @Test
     fun `die Identitaet am gemeinsamen Ziel liest ein nur auf einem Weg vorhandenes Ergebnis`() {
+        val no = """{"op":"literal","type":"BOOLEAN","value":false}"""
+        val target = call("if", call("coalesce", extra, no), lit(OTHER.toString()), identity)
         steps = process(write, rule("frage"), branch("frage", "normal", "zusatz"),
-            rule("zusatz"), assign("normal", identity, roleText))
+            rule("zusatz"), assign("normal", target, roleText))
         conditions = mapOf("frage" to equal("label", "neu"))
         val id = opened()
         resultSteps = mapOf("identityId" to listOf("zusatz"))
@@ -115,7 +118,7 @@ internal class ProcessOpenPositionTest : OriginalStateFixture() {
             versions.clear()
             commands.clear()
             steps = process(write, rule("anfang"), rule("frage"), branch("frage", "weiter", "zusatz"),
-                rule("zusatz"), update("weiter", "kopie" to lit("wert")))
+                rule("zusatz"), update("weiter", "kopie" to call("coalesce", lit("wert"), call("toText", extra))))
             conditions = mapOf("anfang" to equal("label", "neu"),
                 "frage" to if (possible) equal("label", "neu") else equal("source", "alt"))
             val id = opened()

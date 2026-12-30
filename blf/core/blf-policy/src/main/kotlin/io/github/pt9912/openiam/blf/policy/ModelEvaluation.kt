@@ -208,6 +208,7 @@ private class ModelEvaluation(
     }
 
     private fun attributes(expr: Expr): List<String> = when (expr) {
+        is Expr.Result -> error("result nur im Prozess")
         is Expr.Attr -> listOf(expr.name)
         is Expr.Call -> expr.args.flatMap(::attributes)
         is Expr.Literal, is Expr.DecimalLiteral, is Expr.DateTimeLiteral, is Expr.DateLiteral,
@@ -232,6 +233,7 @@ private class ModelEvaluation(
             is Expr.DateLiteral -> expr.value.expressionValue()
             is Expr.EnumLiteral -> expr.value.expressionValue()
             is Expr.ListLiteral -> expr.value
+            is Expr.Result -> error("result nur im Prozess")
             is Expr.Attr -> read(expr.name).expressionValue()
             is Expr.Call -> operation(expr, decimalChoices)
         }

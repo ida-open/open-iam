@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.policy
 
+import io.github.pt9912.openiam.blf.api.ModelStand
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.ActorIdentities
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -13,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PreviewResult
 import io.github.pt9912.openiam.blf.api.PreviewSelection
+import io.github.pt9912.openiam.blf.api.PreviewUnavailable
 import io.github.pt9912.openiam.blf.api.PrincipalIdentity
 import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
@@ -62,7 +65,7 @@ class ModelRightsChangeGuard(
         unavailable { lockAssignments(tx, tenantId) }
         val active = policy.checkedActive(tx, scope)
         val view = unavailable { data.view(tx, scope, restricted).checked(tenantId) }
-        return Handle(this, tx, tenantId, active?.second, view)
+        return Handle(this, tx, tenantId, active, view)
     }
 
     private fun <T> unavailable(read: () -> T): T = try {
@@ -83,13 +86,15 @@ class ModelRightsChangeGuard(
         require(handle.owner === this && handle.tx === tx && !handle.checked) { "Ungültiges Prüfhandle" }
         validateScope(change, handle.tenantId)
         handle.checked = true
-        val rules = handle.model ?: return RightsCheck.Allow(emptySet())
+        val (stand, rules) = handle.model ?: return RightsCheck.Allow(emptySet(), emptyList())
         val ending = change.context == RightsCheckContext.PROCESSING && endsAssignmentsOnly(change)
         if (!ending && (change.context !in COMPARED ||
             change.roles.isNotEmpty() || change.assignments.isNotEmpty() || change.records.isNotEmpty())
-        ) return RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
-        return outcome {
-            if (ending) compareEnd(tx, handle, rules, change, actors) else compare(tx, handle, rules, change, actors)
+        ) return RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, emptyList())
+        val evaluations = Evaluations(stand)
+        return outcome(evaluations) {
+            if (ending) compareEnd(tx, handle, rules, change, actors, evaluations)
+            else compare(tx, handle, rules, change, actors, evaluations)
         }
     }
 
@@ -99,23 +104,24 @@ class ModelRightsChangeGuard(
      * `BlfException` der Sicht oder eines Vertrags mit einem dieser Codes. `TransactionFailed`, `ScopeViolation` und
      * `Error` erreichen den Aufrufer.
      */
-    private fun outcome(work: () -> RightsCheck): RightsCheck = try {
-        work()
+    private fun outcome(evaluations: Evaluations, work: () -> Set<Int>): RightsCheck = try {
+        RightsCheck.Allow(work(), evaluations.entries)
     } catch (_: PolicyLimitExceeded) {
-        RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED)
+        RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED, evaluations.entries)
     } catch (_: OwnAdvantageRejected) {
-        RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, evaluations.entries)
     } catch (failure: TransactionFailed) {
         throw failure
     } catch (failure: ScopeViolation) {
         throw failure
-    } catch (_: RuntimeException) {
-        RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
+    } catch (_: Exception) {
+        RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, evaluations.entries)
     }
 
     private fun compare(
         tx: Transaction, handle: Handle, model: ModelRules, change: RightsChange, actors: List<ActorRecord>,
-    ): RightsCheck {
+        evaluations: Evaluations,
+    ): Set<Int> {
         val tenantId = handle.tenantId
         requirePresent(handle.view, change)
         val memberships = principals.identitiesOfActors(tx, tenantId, actors, change.identityMembership)
@@ -128,6 +134,7 @@ class ModelRightsChangeGuard(
             subjects(tx, handle, change, membership, index)
         }
         val every = change.unknown && change.context == RightsCheckContext.RECALCULATION_WRITE
+        if (every || known.isNotEmpty()) evaluations.applyModel()
         val subjects = if (!every) known else known +
             UnknownCauseSearch(change.planned, before, after, budget).subjects(
                 model.rules,
@@ -144,12 +151,13 @@ class ModelRightsChangeGuard(
             val permitted = model.rules.filter { eligible(it, subject) }
             comparison.reached(subject.id, subject.before, subject.after, permitted, subject.access, read)
         }.toSet()
-        comparison.use(values(tx, handle, change, attributes, subjects.map { it.id }.toSet(), reached, budget))
+        comparison.use(values(tx, handle, change, attributes, subjects.map { it.id }.toSet(), reached, budget,
+            evaluations))
         for (subject in subjects) {
             val permitted = model.rules.filter { eligible(it, subject) }
             comparison.check(subject.id, subject.before, subject.after, permitted, subject.access)
         }
-        return RightsCheck.Allow(subjects.mapNotNullTo(linkedSetOf()) { it.actorIndex })
+        return subjects.mapNotNullTo(linkedSetOf()) { it.actorIndex }
     }
 
     /** Allein beendete Zuweisungen: jedes andere Delta, auch eine Zuordnung, Anfrage oder Ausnahme, fehlt. */
@@ -163,10 +171,13 @@ class ModelRightsChangeGuard(
     /** SPEC-386 Nr. 7 b): Die beendeten Zuweisungen je Identität aus `P` gegen ihre nicht beendeten Zuweisungen. */
     private fun compareEnd(
         tx: Transaction, handle: Handle, model: ModelRules, change: RightsChange, actors: List<ActorRecord>,
-    ): RightsCheck {
+        evaluations: Evaluations,
+    ): Set<Int> {
         val memberships = principals.identitiesOfActors(tx, handle.tenantId, actors, change.identityMembership)
         check(memberships.size == actors.size)
         val subjects = memberships.flatMap { it.before.values.flatten() + it.after.values.flatten() }.toSet()
+        if (subjects.isEmpty()) return emptySet()
+        evaluations.applyModel()
         val prohibited = model.rules.filter { it.prohibited }.mapNotNull { it.permission }.toSet()
         val ending = change.assignments.groupBy { checkNotNull(it.before).identityId }
         for ((identity, changes) in ending) {
@@ -175,10 +186,10 @@ class ModelRightsChangeGuard(
                 .filterIsInstance<RoleAssignmentCandidate.Assignment>()
             val after = changes.associate { it.assignmentId to checkNotNull(it.after) }
             if (AssignmentEndComparison.favours(change.at, prohibited, before, after)) {
-                return RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+                throw OwnAdvantageRejected()
             }
         }
-        return RightsCheck.Allow(memberships.indices.filterTo(linkedSetOf()) { memberships[it].before.isNotEmpty() })
+        return memberships.indices.filterTo(linkedSetOf()) { memberships[it].before.isNotEmpty() }
     }
 
     private fun subjects(
@@ -252,10 +263,10 @@ class ModelRightsChangeGuard(
 
     private fun values(
         tx: Transaction, handle: Handle, change: RightsChange, attributes: Set<CalculatedAttributeRef>,
-        identities: Set<UUID>, reached: Set<PathNode>, budget: MutationEffort,
+        identities: Set<UUID>, reached: Set<PathNode>, budget: MutationEffort, evaluations: Evaluations,
     ): PreviewResult.Values {
         if (change.context == RightsCheckContext.RECALCULATION_WRITE || attributes.isEmpty()) {
-            return PreviewResult.Values(emptyList(), 0)
+            return PreviewResult.Values(emptyList(), 0, emptyList())
         }
         val candidates = change.planned.objects.mapNotNull { it.before }.flatMap { item ->
             attributes.filter { it.typeId == item.typeId }.map {
@@ -271,10 +282,17 @@ class ModelRightsChangeGuard(
             }
         }
         val selection = PreviewSelection(attributes, candidates, budget.remaining)
-        return when (val result = preview.preview(tx, handle.tenantId, change.planned, selection)) {
+        val result = try {
+            preview.preview(tx, handle.tenantId, change.planned, selection)
+        } catch (failure: PreviewUnavailable) {
+            evaluations.entries += failure.evaluations
+            throw failure
+        }
+        evaluations.entries += result.evaluations
+        return when (result) {
             is PreviewResult.Values -> result.also { budget.step(it.effort) }
-            PreviewResult.MissingInput, PreviewResult.TimedOut -> throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
-            PreviewResult.LimitExceeded -> throw PolicyLimitExceeded()
+            is PreviewResult.MissingInput, is PreviewResult.TimedOut -> throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+            is PreviewResult.LimitExceeded -> throw PolicyLimitExceeded()
         }
     }
 
@@ -325,9 +343,18 @@ class ModelRightsChangeGuard(
         }
     }
 
+    /** Je Prüfung eine Sammlung, auch wenn der Vergleich über eine Ausnahme abbricht. */
+    private class Evaluations(private val model: ModelStand) {
+        val entries = mutableListOf<AuditEvaluation>()
+
+        fun applyModel() {
+            entries += AuditEvaluation(model.packageId, model.version, matchedRuleIds = emptyList())
+        }
+    }
+
     private class Handle(
         val owner: ModelRightsChangeGuard, val tx: Transaction, val tenantId: TenantId,
-        val model: ModelRules?, val view: PolicyReadView,
+        val model: Pair<ModelStand, ModelRules>?, val view: PolicyReadView,
     ) : RightsChangeHandle {
         var checked = false
     }

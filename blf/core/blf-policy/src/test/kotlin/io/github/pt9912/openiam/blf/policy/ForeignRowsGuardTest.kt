@@ -38,9 +38,9 @@ import org.junit.jupiter.api.Test
  * [GROUP_OWNS]; ein Mitglied nennt sie über [GROUP_MEMBER].
  */
 class ForeignRowsGuardTest {
-    private val allow = RightsCheck.Allow(setOf(0))
-    private val advantage = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
-    private val unavailable = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
+    private val allow = RightsCheck.Allow(setOf(0), guardModel)
+    private val advantage = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, guardModel)
+    private val unavailable = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, emptyList())
 
     private val groupPath = "path" to listOf(step(GROUP_OWNS, "REVERSE"), step(GROUP_MEMBER))
     private val joining = change(relations = listOf(added(GROUP_MEMBER, HOLDER, ACTOR)))
@@ -113,7 +113,7 @@ class ForeignRowsGuardTest {
         }
         viewLog {
             assertEquals(advantage, checked(first.first(), emptySet()))
-            assertEquals(RightsCheck.Allow(emptySet()), checked(first.first(), first.toSet()))
+            assertEquals(RightsCheck.Allow(emptySet(), guardModel), checked(first.first(), first.toSet()))
             assertEquals(advantage, checked(last, first.toSet()))
         }
     }
@@ -129,9 +129,9 @@ class ForeignRowsGuardTest {
         for (rules in listOf(reading(condition = true), targeting)) {
             val kind = rules.single()["ruleId"].toString()
             assertEquals(advantage, check(held(), joining, rules), kind)
-            val foreign = viewLog { assertEquals(unavailable, check(held(), joining, rules, PROBE), kind) }
+            val foreign = viewLog { assertEquals(unavailable.copy(evaluations = guardModel), check(held(), joining, rules, PROBE), kind) }
             assertEquals(listOf(FOREIGN_ROW), foreign, kind)
-            val missing = viewLog { assertEquals(unavailable, check(withoutProbe(), joining, rules), kind) }
+            val missing = viewLog { assertEquals(unavailable.copy(evaluations = guardModel), check(withoutProbe(), joining, rules), kind) }
             assertEquals(emptyList<String>(), missing, kind)
         }
     }

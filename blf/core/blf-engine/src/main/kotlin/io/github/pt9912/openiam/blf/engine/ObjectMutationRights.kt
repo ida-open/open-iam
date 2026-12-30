@@ -143,8 +143,8 @@ class ObjectMutationRights(
     /**
      * Prüft das Delta aus [objects] und [relations] (SPEC-440 Nr. 5 k)). Eine entfernte Relation trägt den
      * Ruhenszustand aus [restricted], ohne ihn nicht ruhend; eine neue, noch nicht bestehende geht von [source] aus.
-     * [context] ist der Kontext der Prüfung (SPEC-388 Nr. 1 b)). Hat die Prüfung nach dem Modell entschieden, nimmt
-     * [rejection] dessen Stand auf (SPEC-123, „Ausgewertete Regeln“ a)).
+     * [context] ist der Kontext der Prüfung (SPEC-388 Nr. 1 b)). [rejection] erhält die ausgewerteten
+     * Stände aus der Antwort (SPEC-123, „Ausgewertete Regeln“ a)).
      */
     internal fun check(
         tx: Transaction, prepared: Prepared, handle: RightsChangeHandle, at: Instant, write: WriteContext,
@@ -157,16 +157,12 @@ class ObjectMutationRights(
         val planned = PlannedChange(objects, plannedRelations)
         val command = RightsChange(at, context, write.causes.unknown, planned, emptyList(), emptyList(),
             emptyList(), IdentityMembershipChange(emptyList(), emptyList()), null, null)
-        val checked = when (val decision = guard.check(tx, handle, command, write.actors)) {
-            is RightsCheck.Reject -> {
-                if (decision.code != ErrorCode.POLICY_UNAVAILABLE) rejection.evaluated.model(prepared.versions.model)
-                throw rejection.of(decision.code, rightsChange = relevant)
-            }
-            is RightsCheck.Allow -> {
-                if (decision.evaluatedActorIndexes.isNotEmpty()) rejection.evaluated.model(prepared.versions.model)
-                write.actors.mapIndexed { index, actor ->
-                    if (index in decision.evaluatedActorIndexes) actor.copy(checked = true) else actor
-                }
+        val decision = guard.check(tx, handle, command, write.actors)
+        rejection.evaluated.rights(decision.evaluations, prepared.versions.model)
+        val checked = when (decision) {
+            is RightsCheck.Reject -> throw rejection.of(decision.reason(), rightsChange = relevant)
+            is RightsCheck.Allow -> write.actors.mapIndexed { index, actor ->
+                if (index in decision.evaluatedActorIndexes) actor.copy(checked = true) else actor
             }
         }
         val causes = if (checked.isEmpty()) write.causes else

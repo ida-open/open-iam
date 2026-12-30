@@ -59,7 +59,7 @@ internal class MemoryPolicySystem(
         val other = MemoryRightsGuard(models, accesses, defect)
         // Die Doubles verwenden einen pro Fall exklusiven Bestand.
         val locks = RightsGuardLocks { _, _ -> }
-        return RightsChangeGuardSubject(guard, other, models, unitOfWork, locks, accesses)
+        return RightsChangeGuardSubject(guard, other, models, unitOfWork, locks, accesses, reportsModel = true)
     }
 
     fun modelCompiler() =

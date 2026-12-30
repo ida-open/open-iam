@@ -324,8 +324,8 @@ class ObjectPseudonymWriteTest {
             ): RightsCheck {
                 val planned = change.planned.objects.single()
                 checked += planned
-                return if (advantage(planned)) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
-                else RightsCheck.Allow(setOf(0))
+                return if (advantage(planned)) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
+                else RightsCheck.Allow(setOf(0), emptyList())
             }
         }
         val counted = setOf(CalculatedAttributeRef(ObjectPseudonymWorld.ACCOUNT, "nick"))

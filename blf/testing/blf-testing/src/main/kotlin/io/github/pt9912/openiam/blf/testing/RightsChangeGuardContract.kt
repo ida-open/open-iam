@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AssignmentState
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -29,6 +30,9 @@ import java.util.UUID
 
 /** Mittel zur Herstellung der Daten für den Rechtevergleich. */
 interface RightsModels {
+    /** Der vom Aufbau aktivierte Modellstand, ohne aktives Modell null. */
+    fun activeStand(tenantId: TenantId): AuditEvaluation?
+
     /** Legt ein Objekt des Typs contract-object ohne Attribute mit Version 1 und Snapshot contract-schema an. */
     fun addObject(tenantId: TenantId, objectId: UUID)
 
@@ -81,7 +85,22 @@ class RightsChangeGuardSubject(
     val unitOfWork: UnitOfWork,
     val locks: RightsGuardLocks,
     val accesses: ModuleContractAccess,
+    val reportsModel: Boolean = false,
 )
+
+/** Entscheidung und Stand getrennt prüfen. Eigene Umsetzungen dürfen die Angabe weglassen. */
+internal fun RightsChangeGuardSubject.matches(
+    actual: RightsCheck, expected: RightsCheck?, tenantId: TenantId, applied: Boolean,
+): Boolean {
+    val decision = when (expected) {
+        null -> actual is RightsCheck.Allow
+        is RightsCheck.Allow -> actual is RightsCheck.Allow &&
+            expected.evaluatedActorIndexes == actual.evaluatedActorIndexes
+        is RightsCheck.Reject -> actual is RightsCheck.Reject && expected.code == actual.code
+    }
+    val entries = if (applied) listOfNotNull(models.activeStand(tenantId)) else emptyList()
+    return decision && (actual.evaluations == entries || (!reportsModel && actual.evaluations.isEmpty()))
+}
 
 /**
  * Fälle des RightsChangeGuard aus SPEC-304 Nr. 1: die Isolation mit der Form der Änderung nach SPEC-388 Nr. 1 a) und
@@ -132,7 +151,9 @@ object RightsChangeGuardContract {
             locks.acquire(tx, tenantId)
             guard.check(tx, guard.open(tx, tenantId), delta, actors)
         }
-        oracle(actual == expected) {
+        val applied = expected is RightsCheck.Allow && expected.evaluatedActorIndexes.isNotEmpty() ||
+            expected is RightsCheck.Reject && expected.code == ErrorCode.OWN_ADVANTAGE_REJECTED
+        oracle(matches(actual, expected, tenantId, applied)) {
             "check unter $tenantId für ${delta.planned.relations.single().relation} liefert $actual, erwartet $expected"
         }
     }
@@ -147,18 +168,18 @@ object RightsChangeGuardContract {
         val owner = change(OWNER)
         rejectMalformed(A, owner, "ohne aktives Modell")
         models.allowReadVia(A, REVIEWER)
-        expect(B, owner, RightsCheck.Allow(emptySet()))
+        expect(B, owner, RightsCheck.Allow(emptySet(), emptyList()))
         models.allowReadVia(B, OWNER)
         rejectMalformed(B, owner, "mit aktivem Modell")
-        val evaluated = RightsCheck.Allow(setOf(1))
-        val advantage = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        val evaluated = RightsCheck.Allow(setOf(1), emptyList())
+        val advantage = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
         expect(A, owner, evaluated)
         expect(B, owner, advantage)
         expect(B, change(REVIEWER), evaluated)
         expect(A, change(REVIEWER), advantage)
         expect(B, change(OWNER, onlyInB), advantage)
         listOf(onlyInB, absent).forEach { missing ->
-            expect(A, change(REVIEWER, missing), RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE))
+            expect(A, change(REVIEWER, missing), RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, emptyList()))
         }
         invalidBindings(owner)
     }

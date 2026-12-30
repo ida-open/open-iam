@@ -343,6 +343,54 @@ class ValidierungDurchstichTest {
         }
     }
 
+    /**
+     * Drei Objekte lesen den Vornamen derselben Identität, die Beziehung des ersten ruht. Der Prozess auf einem
+     * vierten Objekt ändert den Vornamen erneut.
+     *
+     * @spec LH-FA-12 Herkunft der Entscheidung am Objektbefehl
+     * @spec REG-E2E-013 Ausgewertete Regel der Vorschau am Befehl eines Principals und eines Prozesses
+     * @spec SPEC-123 Ausgewertete Regeln a) und b)
+     * @spec SPEC-388 Nr. 1 a) und d) eine Regel über Objekte und Sichten
+     */
+    @Test
+    fun `das Audit nennt die Regel der Vorschau einmal je Befehl`() {
+        MutationRightsFixture(url, "preview-audit", archive.archive()).use { test ->
+            val subject = test.actorIdentity
+            val probes = listOf(test.probe, test.seedProbe("zweites"), test.seedProbe("drittes"))
+            probes.forEach { test.seedRelation(LINK, it, subject) }
+            test.dormantLink()
+            val trigger = test.seedProbe("start")
+            test.activateBytes(MutationRightsModel.bytes("1", false, catchupPermission = "preview"))
+            test.installCalculation()
+            test.activateBytes(previewCommands(subject))
+            val before = test.auditDrafts().size
+            test.updateIdentity(subject, "x_given_name", "direkt", "name-setzen", test.context)
+            test.renameProbe(trigger, "auslösen", "anstoss", test.context)
+            test.drainProcesses()
+            val updates = test.auditDrafts().drop(before).filter {
+                it.action == "OBJECT_UPDATE" && it.objectRef.id == subject.toString()
+            }
+            assertEquals(listOf("operator", "process"), updates.map { it.actor.principalId })
+            val expected = listOf(entry("check-input", "1"), entry("mutation-policy", "1"),
+                entry("relation-preview", "1", "summary"))
+            for (event in updates) {
+                assertEquals("EXECUTED", event.outcome)
+                assertEquals(expected, event.evaluations)
+            }
+        }
+    }
+
+    private fun previewCommands(subject: UUID) = """
+        {"formatVersion":"1","packageId":"check-input","version":"1","schemaRefs":["$TYPE","identity"],
+         "rules":[{"ruleId":"input","typeId":"identity","when":{"op":"eq","args":[
+           {"op":"attr","source":"resource","name":"x_given_name"},${text("verboten")}]},
+           "effect":{"kind":"REJECT","code":"NameDenied"}}],
+         "processes":[{"id":"setzen","trigger":{"eventType":"ObjectChanged.v2","typeId":"$TYPE","change":"UPDATED"},
+           "steps":[{"stepId":"befehl","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+             "typeId":${text("identity")},"objectId":${uuid(subject)},"properties":{"x_given_name":${text("prozess")}}
+           }}]}]}
+    """.trimIndent().toByteArray()
+
     private fun MutationRightsFixture.requestDecision(hit: Boolean): UUID = connect().use { db ->
         db.prepareStatement("SELECT results FROM blf_process_instance WHERE tenant_id = ? AND definition_id = ?").use {
             it.setString(1, tenant.value)

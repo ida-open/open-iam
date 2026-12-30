@@ -47,7 +47,7 @@ class RecalculationRightCheckUnknownTest {
     private val written = mutableListOf<RecalculationBlock>()
     private val removed = mutableListOf<String>()
     private val seen = mutableListOf<RightsChange>()
-    private var verdict: (RightsChange) -> RightsCheck = { RightsCheck.Allow(emptySet()) }
+    private var verdict: (RightsChange) -> RightsCheck = { RightsCheck.Allow(emptySet(), emptyList()) }
 
     private val store = object : RecalculationStore by InMemoryJobs(state) {
         override fun openCauses(tx: Transaction, tenantId: TenantId, objectIds: List<UUID>) =
@@ -154,7 +154,7 @@ class RecalculationRightCheckUnknownTest {
      */
     @Test
     fun `der Vermerk mit unbekannten Urhebern fuehrt jede gelesene Eingabe`() {
-        verdict = { RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED) }
+        verdict = { RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList()) }
         open += openCause("title", known)
         val relation = RelationRef("link", objectId, target)
         val read = setOf("title", "body", "\$id")
@@ -174,7 +174,7 @@ class RecalculationRightCheckUnknownTest {
      */
     @Test
     fun `der Vermerk fuehrt die entfernte Beziehung des Auftrags`() {
-        verdict = { RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED) }
+        verdict = { RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList()) }
         open += openCause(null, known, relation = "link", work = listOf(jobId))
         open += openCause(null, known, relation = "other", work = listOf(UUID(0, 77)))
         decide()
@@ -196,8 +196,8 @@ class RecalculationRightCheckUnknownTest {
             listOf("label", "summary").all { instance?.properties?.get(it) == TypedValue.Text("neu") }
         verdict = { change ->
             val entry = change.planned.objects.single()
-            if (both(entry.after) && !both(entry.before)) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
-            else RightsCheck.Allow(emptySet())
+            if (both(entry.after) && !both(entry.before)) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
+            else RightsCheck.Allow(emptySet(), emptyList())
         }
         val decision = decide(attributes = setOf("summary", "label"), stored = held)
         assertEquals(emptyList<String>(), removed)

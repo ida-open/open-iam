@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.LifecycleState
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -152,8 +153,8 @@ internal class ProcessValidationKernelWorld(
 
         override fun check(
             tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
-        ) = judge(written(change.planned), actors)?.let(RightsCheck::Reject)
-            ?: RightsCheck.Allow(actors.indices.toSet())
+        ) = judge(written(change.planned), actors)?.let { RightsCheck.Reject(it, listOf(AuditEvaluation("policy", "4", matchedRuleIds = emptyList()))) }
+            ?: RightsCheck.Allow(actors.indices.toSet(), listOf(AuditEvaluation("policy", "4", matchedRuleIds = emptyList())))
     }
     private val end = object : ProcessCandidateCommandHandler {
         override val commandType = "END_ASSIGNMENT"

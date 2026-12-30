@@ -66,6 +66,18 @@ object Evaluator {
         return ObservedValue(value.value.objectValue(), java.util.List.copyOf(positions))
     }
 
+    /** Regelresultate eines Felds in der Reihenfolge des ersten Zugriffs, auch bei fehlendem Wert. */
+    internal class ResultReads(private val results: Map<String, Boolean>) {
+        private val accessed = linkedSetOf<String>()
+
+        fun read(stepId: String): TypedValue.Bool? {
+            accessed.add(stepId)
+            return results[stepId]?.let { TypedValue.Bool(it) }
+        }
+
+        fun steps(): List<String> = java.util.List.copyOf(accessed)
+    }
+
     /**
      * Wertet [expr] eines Prozessschritts aus und sammelt in [stands] jeden gelesenen Stand (SPEC-402 Nr. 7 e)): bei
      * einer direkten Lesung die Position des auslösenden Objekts, über einen Pfad jede durchlaufene Kantenmenge und
@@ -78,12 +90,13 @@ object Evaluator {
         uuidAttributes: Set<String>,
         decimalChoices: Set<Expr>,
         stands: MutableSet<StandKey>,
+        results: ResultReads,
         budget: ExpressionBudget = ExpressionBudget(),
         equality: ProtectedEquality? = null,
         evaluatedAttributes: Set<String> = emptySet(),
     ): ObjectValue? = evaluate(
         expr, Input(resource, related, uuidAttributes, budget, decimalChoices, stands = stands,
-            evaluatedAttributes = evaluatedAttributes,
+            evaluatedAttributes = evaluatedAttributes, results = results,
             equality = equality.takeIf { expr is Expr.Call }),
     ).value.objectValue()
 
@@ -102,11 +115,12 @@ object Evaluator {
         related: Map<List<String>, ResolvedRelationPath> = emptyMap(),
         stands: MutableSet<StandKey>? = null,
         equality: ProtectedEquality? = null,
+        results: ResultReads? = null,
     ): CandidateValue {
         val positions = if (observe) linkedSetOf<String>() else null
         val result = evaluate(expr, Input(
             subject.instance, related, uuidAttributes, budget, decimalChoices, positions, subject, stands,
-            equality.takeIf { expr is Expr.Call },
+            equality.takeIf { expr is Expr.Call }, results = results,
         ))
         return CandidateValue(result.value.objectValue(), result.reads, java.util.List.copyOf(positions.orEmpty()))
     }
@@ -128,6 +142,7 @@ object Evaluator {
         val stands: MutableSet<StandKey>? = null,
         val equality: ProtectedEquality? = null,
         val evaluatedAttributes: Set<String> = candidate?.evaluatedAttributes.orEmpty(),
+        val results: ResultReads? = null,
     )
 
     private class Evaluated(
@@ -144,6 +159,7 @@ object Evaluator {
             is Expr.DateLiteral -> Evaluated(expr.value.expressionValue(), emptyList())
             is Expr.EnumLiteral -> Evaluated(expr.value.expressionValue(), emptyList())
             is Expr.ListLiteral -> Evaluated(expr.value, emptyList())
+            is Expr.Result -> Evaluated(checkNotNull(input.results).read(expr.stepId).expressionValue(), emptyList())
             is Expr.Attr -> readAttribute(expr, input)
             is Expr.Call -> {
                 val args = expr.args.map { evaluate(it, input, depth + 1) }

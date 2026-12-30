@@ -89,6 +89,7 @@ internal class ObjectWriteBack(
     /** Abgewiesenes Rückschreiben ohne Fachschreibvorgang: allein das Audit der Abweisung. */
     fun auditRejectedWrite(
         tx: Transaction, job: RecalculationJob, stored: ObjectInstance, relevant: Set<String>, reason: ErrorCode,
+        evaluations: List<AuditEvaluation>,
     ) {
         val event = AuditEventDraft(
             tenantId = job.tenantId, auditId = effectIds(), actor = ObjectComponent.RECALCULATION_ACTOR,
@@ -96,6 +97,7 @@ internal class ObjectWriteBack(
             objectRef = ObjectRef("OBJECT", stored.typeId, stored.id.toString(), stored.version),
             occurredAt = clock.now(), correlationId = job.jobId.toString(), outcome = "REJECTED",
             reasonCode = reason.name, rightsChange = AuditRightsChange(relevant.sorted(), emptyList()),
+            evaluations = evaluations.takeIf { it.isNotEmpty() },
         )
         audit.append(tx, TransactionScope.Tenant(job.tenantId), listOf(event))
     }

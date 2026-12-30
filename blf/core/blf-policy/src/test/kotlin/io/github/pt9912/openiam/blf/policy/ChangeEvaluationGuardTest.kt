@@ -48,9 +48,9 @@ import org.junit.jupiter.api.assertThrows
  */
 class ChangeEvaluationGuardTest {
     private val ownerPath = listOf(step("document_owner"))
-    private val ownAdvantage = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
-    private val unavailable = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
-    private val allow = RightsCheck.Allow(setOf(0))
+    private val ownAdvantage = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, guardModel)
+    private val unavailable = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, guardModel)
+    private val allow = RightsCheck.Allow(setOf(0), guardModel)
 
     private fun owned(condition: Map<String, Any>, effect: String = "ALLOWANCE") = GuardWorld(
         listOf(
@@ -269,10 +269,10 @@ class ChangeEvaluationGuardTest {
     fun `Ausnahme der Sicht oder eines Vertrags ist POLICY_UNAVAILABLE ausser ScopeViolation und Error`() {
         val world = owned(free)
         world.failure = { IllegalStateException("Sicht") }
-        assertEquals(unavailable, world.check(freeing, OWN))
+        assertEquals(unavailable.copy(evaluations = emptyList()), world.check(freeing, OWN))
         world.failure = null
         world.roleFailure = { IllegalStateException("Rollen") }
-        assertEquals(unavailable, world.check(freeing, OWN))
+        assertEquals(unavailable.copy(evaluations = emptyList()), world.check(freeing, OWN))
         world.roleFailure = null
         world.failure = { ScopeViolation() }
         assertThrows<ScopeViolation> { world.check(freeing, OWN) }
@@ -290,7 +290,7 @@ class ChangeEvaluationGuardTest {
     @Test
     fun `Position ohne Identitaet fehlt in Allow`() {
         val nobody = ActorRecord(ISSUER, "nobody")
-        assertEquals(RightsCheck.Allow(setOf(1)), owned(free).check(freeing, nobody, THIRD))
+        assertEquals(RightsCheck.Allow(setOf(1), guardModel), owned(free).check(freeing, nobody, THIRD))
     }
 
     /**
@@ -308,11 +308,11 @@ class ChangeEvaluationGuardTest {
         world.others[OTHER_TENANT] = DecisionFixture.state().put("org_unit", FOREIGN).put("document", FOREIGN)
         for (missing in listOf(UNKNOWN, FOREIGN)) {
             val document = change(listOf(updated(instance("document", missing), instance("document", missing))))
-            assertEquals(unavailable, world.check(document, OWN), "Dokument $missing")
+            assertEquals(unavailable.copy(evaluations = emptyList()), world.check(document, OWN), "Dokument $missing")
             val linking = change(relations = listOf(added("identity_unit", IDENTITY, missing)))
-            assertEquals(unavailable, world.check(linking, OWN), "neue Beziehung $missing")
+            assertEquals(unavailable.copy(evaluations = emptyList()), world.check(linking, OWN), "neue Beziehung $missing")
             val unlinking = change(relations = listOf(removed("identity_unit", IDENTITY, missing)))
-            assertEquals(unavailable, world.check(unlinking, OWN), "entfernte Beziehung $missing")
+            assertEquals(unavailable.copy(evaluations = emptyList()), world.check(unlinking, OWN), "entfernte Beziehung $missing")
         }
         val creating = change(
             listOf(PlannedObjectChange(null, instance("org_unit", UNKNOWN), emptyMap())),

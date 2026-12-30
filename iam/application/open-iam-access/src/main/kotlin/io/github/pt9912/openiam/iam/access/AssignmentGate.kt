@@ -450,11 +450,10 @@ class AssignmentGate(
             throw CommandRejected(ErrorCode.OBJECT_NOT_FOUND.name)
         }
         val situation = readSituation(tx, context, identityId, roleId)
-        return AssignmentCheck(situation.context, checkEnd(tx, situation.context, handle, identityId, roleId,
-            situation.current))
+        return checkEnd(tx, situation.context, handle, identityId, roleId, situation.current)
     }
 
-    /** Prüfungen von `END_ASSIGNMENT` ohne Schreiben; `null`, wenn keine Zuweisung des Pakets besteht. */
+    /** Prüfungen von `END_ASSIGNMENT` ohne Schreiben, bei Wirkung mit den Ständen des Wächters. */
     private fun checkEnd(
         tx: Transaction,
         context: ProcessCommandContext,
@@ -462,14 +461,15 @@ class AssignmentGate(
         identityId: UUID,
         roleId: UUID,
         current: Record?,
-    ): CheckedEnd? {
+    ): AssignmentCheck<CheckedEnd> {
         val assignment = current?.takeIf { it.fields["origin_kind"] == TypedValue.Text(RULE) }
             ?.takeIf { it.fields["origin_package_id"] == TypedValue.Text(context.process.packageId) }
-            ?: return null
+            ?: return AssignmentCheck(context, null)
         val assignmentId = UUID.fromString((assignment.fields.getValue("assignment_id") as TypedValue.Text).value)
         val version = (assignment.fields.getValue("version") as TypedValue.Integer).value
         val validFrom = Instant.parse((assignment.fields.getValue("valid_from") as TypedValue.Text).value)
         val state = (assignment.fields.getValue("state") as TypedValue.Text).value
+        val checked = CheckedEnd(assignmentId, identityId, roleId, version, validFrom, state)
         if (handle != null) {
             val before = AssignmentState(identityId, roleId.toString(), validFrom, validTo(assignment), ended = false)
             val change = RightsChange(
@@ -479,16 +479,20 @@ class AssignmentGate(
                 emptyList(), IdentityMembershipChange(emptyList(), emptyList()), null, null,
             )
             val check = checkNotNull(rights).check(tx, handle, change, triggering(context))
+            val evaluated = context.copy(evaluations = (context.evaluations + check.evaluations)
+                .sortedWith(compareBy({ it.packageId }, { it.rulePackageVersion })))
             if (check is RightsCheck.Reject) {
                 val ref = ObjectRef("ROLE_ASSIGNMENT", null, assignmentId.toString(), version)
                 val governance = Governance(
                     END, identityId = identityId.toString(), roleId = roleId.toString(),
                     assignmentId = assignmentId.toString(),
                 )
-                throw CommandRejected(check.code.name, event(context, ref, governance, "REJECTED", check.code.name))
+                val code = check.reason().name
+                throw CommandRejected(code, event(evaluated, ref, governance, "REJECTED", code))
             }
+            return AssignmentCheck(evaluated, checked)
         }
-        return CheckedEnd(assignmentId, identityId, roleId, version, validFrom, state)
+        return AssignmentCheck(context, checked)
     }
 
     private fun applyEnd(

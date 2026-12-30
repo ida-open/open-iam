@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.policy
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -45,8 +46,9 @@ class GuardPreviewTest {
         listOf(updated(document("name" to TypedValue.Text("offen")), document("name" to TypedValue.Text("zu")))),
     )
     private val score = CalculatedObjectAttributeRef("document", DOCUMENT, "score")
-    private val reject = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
-    private val allow = RightsCheck.Allow(setOf(0))
+    private val previewed = listOf(AuditEvaluation("preview", "2", matchedRuleIds = listOf("score")))
+    private val reject = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, guardModel)
+    private val allow = RightsCheck.Allow(setOf(0), guardModel)
 
     private fun world(dormant: Boolean = false) = GuardWorld(
         listOf(scored), DecisionFixture.state().link("document_owner", DOCUMENT, IDENTITY, dormant),
@@ -55,7 +57,7 @@ class GuardPreviewTest {
     private fun pair(before: Long, after: Long) = PreviewValues(TypedValue.Integer(before), TypedValue.Integer(after))
 
     private fun values(all: PreviewValues, withoutDormant: PreviewValues = all, effort: Long = 0) =
-        PreviewResult.Values(listOf(PreviewedValue(score, all, withoutDormant, false)), effort)
+        PreviewResult.Values(listOf(PreviewedValue(score, all, withoutDormant, false)), effort, emptyList())
 
     /**
      * V1 und V6: SPEC-386 Nr. 4 f) — die Prüfung nimmt den Wert der Vorschau. Ohne erreichte ruhende Beziehung sind
@@ -68,11 +70,11 @@ class GuardPreviewTest {
     @Test
     fun `der Wert der Vorschau entscheidet ueber den Vorteil`() {
         val world = world()
-        world.preview = { values(pair(1, 5)) }
-        assertEquals(reject, world.check(renaming, OWN))
+        world.preview = { values(pair(1, 5)).copy(evaluations = previewed) }
+        assertEquals(reject.copy(evaluations = guardModel + previewed), world.check(renaming, OWN))
         assertTrue(CalculatedAttributeRef("document", "score") in world.selections.single().affectedAttributes)
-        world.preview = { values(pair(5, 5)) }
-        assertEquals(allow, world.check(renaming, OWN))
+        world.preview = { values(pair(5, 5)).copy(evaluations = previewed) }
+        assertEquals(allow.copy(evaluations = guardModel + previewed), world.check(renaming, OWN))
     }
 
     /**
@@ -84,16 +86,16 @@ class GuardPreviewTest {
     @Test
     fun `MissingInput der Vorschau ist POLICY_UNAVAILABLE`() {
         val world = world()
-        world.preview = { PreviewResult.MissingInput }
-        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE), world.check(renaming, OWN))
+        world.preview = { PreviewResult.MissingInput(previewed) }
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, guardModel + previewed), world.check(renaming, OWN))
     }
 
     /** @spec SPEC-388 Nr. 1 d) Zeitüberschreitung der Vorschau beendet die Prüfung mit POLICY_UNAVAILABLE. */
     @Test
     fun `TimedOut der Vorschau weist die Änderung ab`() {
         val world = world()
-        world.preview = { PreviewResult.TimedOut }
-        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE), world.check(renaming, OWN))
+        world.preview = { PreviewResult.TimedOut(previewed) }
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, guardModel + previewed), world.check(renaming, OWN))
     }
 
     /**
@@ -105,8 +107,8 @@ class GuardPreviewTest {
     @Test
     fun `LimitExceeded der Vorschau ist POLICY_LIMIT_EXCEEDED`() {
         val world = world()
-        world.preview = { PreviewResult.LimitExceeded }
-        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED), world.check(renaming, OWN))
+        world.preview = { PreviewResult.LimitExceeded(previewed) }
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED, guardModel + previewed), world.check(renaming, OWN))
     }
 
     /**
@@ -126,7 +128,7 @@ class GuardPreviewTest {
         world.check(renaming, OWN, limit = used)
         assertEquals(0L, world.selections.last().remainingEffort)
         val calls = world.selections.size
-        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED), world.check(renaming, OWN, limit = used - 1))
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED, guardModel), world.check(renaming, OWN, limit = used - 1))
         assertEquals(calls, world.selections.size)
     }
 
@@ -145,10 +147,10 @@ class GuardPreviewTest {
         world.preview = { values(pair(5, 5)) }
         val need = world.need(renaming, OWN)
         world.preview = { selection ->
-            if (selection.remainingEffort < 7) PreviewResult.LimitExceeded else values(pair(5, 5), effort = 7)
+            if (selection.remainingEffort < 7) PreviewResult.LimitExceeded(emptyList()) else values(pair(5, 5), effort = 7)
         }
         assertEquals(allow, world.check(renaming, OWN, limit = need + 7))
-        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED), world.check(renaming, OWN, limit = need + 6))
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED, guardModel), world.check(renaming, OWN, limit = need + 6))
     }
 
     /**
@@ -184,7 +186,7 @@ class GuardPreviewTest {
         val world = GuardWorld(listOf(cleared), state)
         val clearance = CalculatedObjectAttributeRef("identity", IDENTITY, "clearance")
         val raised = PreviewValues(TypedValue.Text("tief"), TypedValue.Text("hoch"))
-        world.preview = { PreviewResult.Values(listOf(PreviewedValue(clearance, raised, raised, false)), 0) }
+        world.preview = { PreviewResult.Values(listOf(PreviewedValue(clearance, raised, raised, false)), 0, emptyList()) }
         assertEquals(reject, world.check(renaming, OWN))
     }
 

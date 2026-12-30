@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.StepReadCauses
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Step
+import io.github.pt9912.openiam.blf.model.resultStepIds
 
 /** Urheber eines gespeicherten Regelresultats (`results[].causes`, SPEC-124). */
 sealed interface ResultCauses {
@@ -40,7 +41,8 @@ internal fun ProcessInstance.requireResultCauses() = results.forEach { it.causeS
  * Die Urheberausgabe [read] einer Auswertung von [step] in ihrer geprüften Form (SPEC-457 Nr. 6 b), c) und e)): bei
  * `EVALUATE_RULE` die Regel ohne Felder mit der Menge des auslösenden Objekts, bei `APPLY_COMMAND` je Feld genau ein
  * Eintrag, mit der Menge des auslösenden Objekts, wenn ein Feld es liest. `resultSteps` nennt allein frühere
- * `EVALUATE_RULE`, je einmal. Jede Abweichung ist `CAUSES_MISSING`.
+ * `EVALUATE_RULE`, je einmal. Im Feld entspricht die Liste den Bezügen in der Reihenfolge ihres ersten Auftretens.
+ * Jede Abweichung ist `CAUSES_MISSING`.
  */
 internal class ReadBinding(definition: ProcessDefinition, step: Step, private val read: StepReadCauses) {
     private val expressions: List<ExpressionReadCauses> = listOfNotNull(read.rule) + read.fields.values
@@ -50,6 +52,7 @@ internal class ReadBinding(definition: ProcessDefinition, step: Step, private va
             is Step.EvaluateRule ->
                 read.rule != null && read.fields.isEmpty() && read.subject is StandReadContribution.Causes
             is Step.ApplyCommand -> read.rule == null && read.fields.keys == step.fields.keys &&
+                step.fields.all { (name, expr) -> read.fields[name]?.resultSteps == expr.resultStepIds() } &&
                 (read.subject is StandReadContribution.Causes || step.fields.values.none(::readsSubject))
             is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer, is Step.EmitEvent -> false
         }

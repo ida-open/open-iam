@@ -2,6 +2,9 @@
 
 ## Vertrag
 
+`ValidierungDurchstichTest` vergleicht die ausgewerteten Stände am Objektbefehl eines Principals und eines
+Prozesses. Mehrere betroffene Objekte und eine ruhende Beziehung ergeben einen Eintrag der Vorschau.
+
 `ArchivwiederanwendungPostgresTest` prüft den Beginn auf `AccessGrantChanged.v1` bei der Wiederanwendung des
 Löscharchivs. Er vergleicht Identität, Urheber und Transaktion der Instanz mit der Outbox-Zeile und prüft nach
 dem Start den Entzug der Beziehungen durch `DELETE_RELATION` und den Abschluss.
@@ -541,6 +544,10 @@ Wertwechsel oder gibt den Platz für eine Beziehung frei, jeweils vor dem ersten
 Fehlversuch. Die Zuweisung gelingt mit den Urhebern des Auslösers und der gelesenen Werte. Verwendet ein Zweig das
 Divisionsergebnis oder liest der Rollenbefehl die Beziehung, scheitert die Zuweisung am eigenen Vorteil. Dasselbe gilt,
 wenn U ein Ereignis mit passender Korrelation zum Warteschritt beiträgt. Bei einem Ereignis von X gelingt sie.
+Auch bei der Auswahl der Identität über `result` scheitert die eigene Zuweisung. Der Lauf prüft die Gegenprobe
+mit X sowie bei zutreffender und nicht zutreffender Regel Empfänger, Audit und Urheber.
+Beide Varianten stehen in der Fallliste unter `SEC-53` (n) und
+[LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g).
 
 `ProzessUrheberDurchstichTest` fährt Prozesse, deren begünstigte Person einen gelesenen oder geprüften Stand selbst
 geschrieben hat, während eine andere sie auslöst: Beziehung und Zielobjekt eines Pfads, fremd überschriebene und

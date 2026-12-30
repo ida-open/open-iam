@@ -200,7 +200,11 @@ erschließen soll, aus Validierungen fern, die Ändernde ohne Leserecht auslöse
    selbst wenn der Befehl abgewiesen wurde. Bei erneuter Auswertung nennt `decisionId` die neue Entscheidung.
    Wird der Befehl abgewiesen, übernimmt die Instanz diese neuen Ergebnisse nicht. Bei einem Treffer enthält
    `matchedRuleIds` die Regelkennung. Sonst bleibt die Liste leer, auch bei einer Wahl im Zweifel ohne `decisionId`.
-4. Lesen Sie die Regeln, Codes und Erklärungstexte in der Paketdatei dieser Version; ihr Digest steht im Audit der
+4. Bei einer Vorschau vor dem Schreiben finden Sie je ausgewertetem Attribut einen Eintrag, auch für Zwischenwerte.
+   Die Zahl der betroffenen Objekte und die Berechnung mit und ohne ruhende Beziehungen ändern diese Anzahl nicht.
+   Bei mindestens einer erfolgreichen Berechnung steht die rechnende Regel in `matchedRuleIds`, auch bei fehlendem
+   Wert. Scheitern alle Auswertungen des Attributs, ist die Liste leer.
+5. Lesen Sie die Regeln, Codes und Erklärungstexte in der Paketdatei dieser Version; ihr Digest steht im Audit der
    Aktivierung.
 
 **Erfolg:** Sie haben zu jeder Auswertung den Stand und die Regeln.
@@ -293,7 +297,7 @@ Ein Ausdruck ist genau eine dieser Formen:
 ```text
 { "op": "literal", "type": Typ, "value": Wert }
 { "op": "attr",    "source": "resource", "name": Name, "path"?: [relationId, …] }
-{ "op": "result",  "stepId": stepId }                       // nur in Prozessen
+{ "op": "result",  "stepId": stepId }                       // nur in Feldern von APPLY_COMMAND
 { "op": Operator oder Funktion, "args": [Ausdruck, …] }
 ```
 
@@ -403,6 +407,18 @@ in `BRANCH.on` die `stepId` dieser Auswertung an. Bei einem Treffer geht es mit 
 `otherwise`. Liest eine Regel `REQUEST_ACTION` über einen Pfad eine ruhende Beziehung, muss die Bedingung
 mit und ohne diese Beziehung zutreffen. Bei einem berechneten Attribut zählt der gespeicherte Wert.
 Eine Aktion, die Daten ändern soll, braucht einen eigenen Befehl in `APPLY_COMMAND`.
+
+In `fields` und in den Attributen unter `properties` können Sie mit `result` den Treffer eines früher in der
+Schrittliste stehenden `EVALUATE_RULE` lesen. Geben Sie seine `stepId` an. Das Ergebnis ist ein `BOOLEAN`.
+Die Urheber der gelesenen Regel gehen auch dann in die Prüfung des Befehls ein, wenn die Regel keinen Treffer
+hat oder ein `if` den anderen Zweig wählt.
+
+Hat der Prozess den Regelschritt auf diesem Weg übersprungen, fehlt der Wert. Ein Feld ohne Wert führt zu
+`EVALUATION_ERROR`. Dieser Ausdruck setzt für den übersprungenen Schritt `pruefen` den Ersatzwert `false` ein.
+
+```json
+{"op":"coalesce","args":[{"op":"result","stepId":"pruefen"},{"op":"literal","type":"BOOLEAN","value":false}]}
+```
 
 Ohne `next` folgt der nächste Schritt, nach dem letzten `END`. `next`, `then` und `otherwise` nennen einen **späteren**
 Schritt oder `END`. Fristen und Zahlen stehen als Text. Eine Prozessinstanz wertet den Stand aus, an den sie gebunden

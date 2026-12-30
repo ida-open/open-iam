@@ -1,8 +1,10 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorIdentities
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CallerIdentity
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -36,10 +38,13 @@ import io.github.pt9912.openiam.blf.api.RoleGrant
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.EngineLimits
 import io.github.pt9912.openiam.blf.engine.RuleGraphCalculationPreview
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.model.CanonicalJson
@@ -49,9 +54,11 @@ import io.github.pt9912.openiam.blf.policy.ModelRightsChangeGuard
 import io.github.pt9912.openiam.blf.policy.TenantModelPolicy
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDeterminations
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicyData
+import java.io.IOException
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertAll
 
@@ -60,6 +67,8 @@ import org.junit.jupiter.api.assertAll
  * dem Vermerk 1 und rechnet sich aus ihren Teilen zu 2; die Erlaubnis gilt ab 2. Der Handelnde ändert allein den Titel.
  */
 class PendingValueRightsTest {
+    private val stand = AuditEvaluation("modell", "1", matchedRuleIds = emptyList())
+    private val rule = AuditEvaluation("stufe", "1", matchedRuleIds = listOf("stufe"))
     /**
      * A5: Mit heiler Lesesicht nennt die Vorschau den ausstehenden Wert, und der Vergleich weist den eigenen Vorteil
      * ab. Kommt die Seite der Teile umgekehrt oder ein Teil mit anderer Kennung, lässt er die Änderung nicht zu.
@@ -69,9 +78,9 @@ class PendingValueRightsTest {
      */
     @Test
     fun `ein ausstehender Wert an einem gescheiterten Pfad laesst die Aenderung nicht zu`() {
-        val unavailable = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
+        val unavailable = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, listOf(stand))
         val views = mapOf<String, Pair<(PolicyReadView) -> PolicyReadView, RightsCheck>>(
-            "heil" to ({ view: PolicyReadView -> view } to RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)),
+            "heil" to ({ view: PolicyReadView -> view } to RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, listOf(stand, rule))),
             "Seite umgekehrt" to (::reversed to unavailable),
             "Teil mit anderer Kennung" to (::renamed to unavailable),
         )
@@ -80,13 +89,70 @@ class PendingValueRightsTest {
 
     /**
      * A5: Scheitert der Pfad an der Auswertung selbst, hier an einer zweiten Beziehung bei `max` 1, behält der Wert
-     * seinen gespeicherten Stand, auch nach dem Auftrag; der Vergleich sieht keinen Vorteil.
+     * seinen gespeicherten Stand. Die Ermittlung betroffener Werte erreicht die Regel nicht.
      *
      * @spec SPEC-461 Nr. 6
      */
     @Test
     fun `ein Fehler der Auswertung am Pfad haelt die Aenderung nicht an`() {
-        assertEquals(RightsCheck.Allow(setOf(0)), World({ it }, max = 1, value = PART_VALUE).retitle())
+        assertEquals(RightsCheck.Allow(setOf(0), listOf(stand)),
+            World({ it }, max = 1, value = PART_VALUE).retitle())
+    }
+
+    /**
+     * Das Vorherbild rechnet ohne Vermerk. Erst beim nächsten Lesen eines Teils fällt die Sicht aus.
+     *
+     * @spec SPEC-388 Nr. 1 a) und d) Ausgewertete Stände bei einem Lesefehler im Nachherbild
+     * @spec SPEC-123 Ausgewertete Regeln c) Abweisung mit der bereits ausgewerteten Regel
+     */
+    @Test
+    fun `der Lesefehler nach dem Vorherbild erhaelt die rechnende Regel`() {
+        val rejected = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, listOf(stand, rule))
+        assertEquals(rejected, afterCalculation { it.copy(id = UUID(0, 99)) })
+        assertEquals(rejected, afterCalculation { error("Lesefehler") })
+    }
+
+    /** @spec SPEC-388 Nr. 1 a) und d) Eine IOException meldet die bis zum Ausfall ausgewerteten Stände. */
+    @Test
+    fun `bei einer IOException nennt die Abweisung alle bis dahin ausgewerteten Staende`() {
+        val failed = rule.copy(matchedRuleIds = emptyList())
+        val early = World({ view -> onPart(view) { throw IOException() } })
+        val during = World({ it }, limits = EngineLimits { throw IOException() })
+        assertAll(
+            { assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, listOf(stand)), early.retitle()) },
+            { assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, listOf(stand, failed)), during.retitle()) },
+            { assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, listOf(stand, rule)),
+                afterCalculation { throw IOException() }) },
+        )
+    }
+
+    /** @spec SPEC-388 Nr. 1 a) Die drei eigenen Fehlerausgänge erreichen den Aufrufer unverändert. */
+    @Test
+    fun `die Vorschau reicht Transaktionsfehler ScopeViolation und Error auch nach der ersten Rechnung weiter`() {
+        val failures = listOf(TransactionFailed(TransactionFailed.Kind.CONFLICT), ScopeViolation(), AssertionError())
+        for (failure in failures) {
+            assertSame(failure, runCatching { afterCalculation { throw failure } }.exceptionOrNull())
+        }
+    }
+
+    /** @spec SPEC-388 Nr. 1 a) und d) Eine begonnene und gescheiterte Auswertung nennt keine treffende Regel. */
+    @Test
+    fun `eine Ausnahme im ersten Regelaufruf nennt dessen Stand ohne Treffer`() {
+        val limits = EngineLimits { throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) }
+        val failed = rule.copy(matchedRuleIds = emptyList())
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, listOf(stand, failed)),
+            World({ it }, limits = limits).retitle())
+    }
+
+    private fun afterCalculation(read: (ObjectInstance) -> ObjectInstance): RightsCheck {
+        var started = false
+        val limits = EngineLimits { started = true; 0L }
+        return World({ view ->
+            object : PolicyReadView by view {
+                override fun find(typeId: String, objectId: UUID): ObjectInstance? =
+                    view.find(typeId, objectId)?.let { if (started && objectId == SECOND) read(it) else it }
+            }
+        }, blocked = false, limits = limits).retitle()
     }
 
     private fun reversed(view: PolicyReadView): PolicyReadView = object : PolicyReadView by view {
@@ -94,13 +160,16 @@ class PendingValueRightsTest {
             view.relations(relationTypeId, nodeId, end, after, limit).reversed()
     }
 
-    private fun renamed(view: PolicyReadView): PolicyReadView = object : PolicyReadView by view {
+    private fun renamed(view: PolicyReadView) = onPart(view) { it.copy(id = UUID(0, 99)) }
+
+    private fun onPart(view: PolicyReadView, read: (ObjectInstance) -> ObjectInstance) = object : PolicyReadView by view {
         override fun find(typeId: String, objectId: UUID): ObjectInstance? =
-            view.find(typeId, objectId)?.let { if (objectId == SECOND) it.copy(id = UUID(0, 99)) else it }
+            view.find(typeId, objectId)?.let { if (objectId == SECOND) read(it) else it }
     }
 
     private class World(
         delivered: (PolicyReadView) -> PolicyReadView, max: Int? = null,
+        blocked: Boolean = true, limits: EngineLimits = EngineLimits(),
         value: String = """{"op":"max","args":[$PART_VALUE]}""",
     ) {
         private val types = types(max)
@@ -114,7 +183,8 @@ class PendingValueRightsTest {
         private val policy = TenantModelPolicy({ models }, catalog::snapshot, { _, _, _ -> null }, types)
         private val guard = ModelRightsChangeGuard(
             policy, data, Persons,
-            RuleGraphCalculationPreview(RuleStands(catalog, ProcessDeclarations(emptyList())), catalog, world.objects,
+            RuleGraphCalculationPreview(RuleStands(catalog, ProcessDeclarations(emptyList()), limits), catalog,
+                world.objects,
                 world.relations, world.jobs, data, { _, _, refs -> refs.map { false } }),
             Reader, NoPlannedAccess, { _, _, refs -> refs.map { false } },
             lockAssignments = { _, _ -> },
@@ -136,7 +206,7 @@ class PendingValueRightsTest {
                 }
                 world.jobs.addOpenCause(tx, TENANT,
                     OpenInputCause(TENANT, UUID(2, 1), SECOND, "wert", null, null, SECOND, 1, null, author, null))
-                check(world.jobs.putPortableBlock(tx, TENANT, PortableRecalculationBlock(
+                if (blocked) check(world.jobs.putPortableBlock(tx, TENANT, PortableRecalculationBlock(
                     RecalculationBlockKey(TENANT, FILE, "stufe"), TypedValue.Integer(1),
                     listOf(RecalculationBlockInput(SECOND, "wert", null, null, false)), author, emptyList(),
                     Instant.EPOCH, 1,

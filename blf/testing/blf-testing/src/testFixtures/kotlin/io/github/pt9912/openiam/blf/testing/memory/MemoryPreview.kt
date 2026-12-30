@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEvent
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -93,35 +94,43 @@ internal class MemoryPreview(private val defect: PolicyDefect?, private val acce
         val instances = change.objects.flatMap { listOfNotNull(it.before, it.after) }
         if (instances.any { it.tenantId != tenantId }) accesses.rejectScope("preview.object")
         accesses.touch()
-        if (change.relations.any { missingTarget(tenantId, it.relation.targetId) }) return PreviewResult.MissingInput
+        if (change.relations.any { missingTarget(tenantId, it.relation.targetId) }) return PreviewResult.MissingInput(emptyList())
         val reads = reads(tenantId, change, selection)
-        if (timeout && reads.isNotEmpty()) {
-            timeout = false
-            return PreviewResult.TimedOut
-        }
+        val evaluations = linkedSetOf<AuditEvaluation>()
         val results = ArrayList<PreviewedValue>()
         var effort = 0L
         for (read in reads) {
             val current = links.filter { it.tenantId == tenantId && it.relation.sourceId == read.id }
             val later = applyRelations(tenantId, read.id, current, change)
             val anotherView = current.any { it.dormant } || later.any { it.dormant }
-            effort += evaluationEffort(read.before, current) + evaluationEffort(read.after, later)
+            val stand = PreviewContract.evaluation(factors.getValue(tenantId), read.attributeId)
+            val before = evaluationEffort(read.before, current)
+            effort += before
+            if (read.before != null && !overLimit(effort, selection.remainingEffort)) {
+                evaluations += stand
+                if (timeout) {
+                    timeout = false
+                    return PreviewResult.TimedOut(evaluations.toList())
+                }
+            }
+            effort += evaluationEffort(read.after, later)
             if (anotherView) effort += evaluationEffort(read.before, current) + evaluationEffort(read.after, later)
-            if (overLimit(effort, selection.remainingEffort)) return PreviewResult.LimitExceeded
+            if (overLimit(effort, selection.remainingEffort)) return PreviewResult.LimitExceeded(evaluations.toList())
+            evaluations += stand
             results += values(tenantId, read, current, later)
         }
         applyDefect(tenantId, results, change.objects.mapNotNull { it.after?.id }.toSet())
-        return listDefect(results, effort)
+        return listDefect(results, effort, evaluations.toList())
     }
 
-    private fun listDefect(results: List<PreviewedValue>, effort: Long): PreviewResult = when (defect) {
+    private fun listDefect(results: List<PreviewedValue>, effort: Long, evaluations: List<AuditEvaluation>): PreviewResult = when (defect) {
         PolicyDefect.PREVIEW_LIST_AS_MISSING ->
-            if (results.any { it.all.hasList() || it.withoutDormant.hasList() }) PreviewResult.MissingInput
-            else PreviewResult.Values(results, effort)
+            if (results.any { it.all.hasList() || it.withoutDormant.hasList() }) PreviewResult.MissingInput(emptyList())
+            else PreviewResult.Values(results, effort, evaluations)
         PolicyDefect.PREVIEW_LIST_AS_SCALAR -> PreviewResult.Values(
-            results.map { it.copy(all = it.all.scalar(), withoutDormant = it.withoutDormant.scalar()) }, effort,
+            results.map { it.copy(all = it.all.scalar(), withoutDormant = it.withoutDormant.scalar()) }, effort, evaluations,
         )
-        else -> PreviewResult.Values(results, effort)
+        else -> PreviewResult.Values(results, effort, evaluations)
     }
 
     private fun PreviewValues.hasList() = before is ObjectValue.IntegerList || after is ObjectValue.IntegerList

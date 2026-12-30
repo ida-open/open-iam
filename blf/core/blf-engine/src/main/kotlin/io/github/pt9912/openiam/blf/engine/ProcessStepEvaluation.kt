@@ -47,6 +47,7 @@ import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.Rule
 import io.github.pt9912.openiam.blf.model.Step
 import io.github.pt9912.openiam.blf.model.attributeNodes
+import io.github.pt9912.openiam.blf.model.resultStepIds
 import java.util.UUID
 
 /**
@@ -85,8 +86,8 @@ import java.util.UUID
  * Objekt eines anderen Mandanten darin ist `EVALUATION_ERROR` vor dem ersten Zugriff.
  *
  * Grenze: Mittelbar über berechnete Attribute erreichte ruhende Beziehungen führen hier zu keiner Neuberechnung
- * der Eingaben (slice-643). Die direkte Auswertung wertet jedes Argument aus. `resultSteps` bleibt leer,
- * solange `result` nicht produktiv angebunden ist (slice-312). Die erneute Auswertung eines pseudonymisierten
+ * der Eingaben (slice-643). Die Auswertung nennt in `resultSteps` je Feld jeden gelesenen Regelschritt
+ * einmal, auch wenn sein Ergebnis fehlt. Die erneute Auswertung eines pseudonymisierten
  * Felds liefert den Klartext allein im Speicher des Schritts.
  * Nur direkte, als erneut ausgewertet gekennzeichnete Positionen
  * liefern im Vergleich Formen aus diesem Klartext (SPEC-457 Nr. 5 a) und Nr. 6 h)).
@@ -142,7 +143,7 @@ class ProcessStepEvaluation(
         subjectId: UUID?,
         results: Map<String, Boolean>,
         correlationId: String,
-    ): StepInputs = stored(tx, tenantId, step, subjectId, null)
+    ): StepInputs = stored(tx, tenantId, step, subjectId, results, null)
 
     override fun evaluateWithCauses(
         tx: Transaction,
@@ -153,7 +154,7 @@ class ProcessStepEvaluation(
         correlationId: String,
     ): StepInputsWithCauses {
         val reads = StandReads()
-        val result = stored(tx, tenantId, step, subjectId, reads)
+        val result = stored(tx, tenantId, step, subjectId, results, reads)
         return StepInputsWithCauses(result, reads.causes(tx, tenantId, sources.standCauses))
     }
 
@@ -164,7 +165,7 @@ class ProcessStepEvaluation(
         subject: CandidateSubject,
         results: Map<String, Boolean>,
         correlationId: String,
-    ): CandidateStepInputs = candidateInputs(tx, tenantId, step, subject)
+    ): CandidateStepInputs = candidateInputs(tx, tenantId, step, subject, results)
 
     override fun evaluateObserved(
         tx: Transaction,
@@ -173,7 +174,7 @@ class ProcessStepEvaluation(
         subject: CandidateSubject,
         results: Map<String, Boolean>,
         correlationId: String,
-    ): ObservedCandidateStepInputs = observed(tx, tenantId, step, subject, null)
+    ): ObservedCandidateStepInputs = observed(tx, tenantId, step, subject, results, null)
 
     override fun evaluateWithCauses(
         tx: Transaction,
@@ -184,7 +185,7 @@ class ProcessStepEvaluation(
         correlationId: String,
     ): CandidateStepInputsWithCauses {
         val reads = StandReads()
-        val observed = observed(tx, tenantId, step, subject, reads)
+        val observed = observed(tx, tenantId, step, subject, results, reads)
         return CandidateStepInputsWithCauses(
             null, observed, reads.causes(tx, tenantId, candidateReads.of(tx).standCauses), reads.nodes,
         )
@@ -201,11 +202,16 @@ class ProcessStepEvaluation(
         val bound = bound(tx, tenantId, step)
         val expr = (bound.step as? Step.ApplyCommand)?.fields?.get(field)
             ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: Feld $field fehlt")
+        if (!expr.resultStepIds().containsAll(inputs.results.keys)) {
+            throw BlfException(
+                ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: fremdes Ergebnis für Feld $field",
+            )
+        }
         val subject = inputs.subject
         val value = Evaluator.evaluateStep(
             expr, subject, recordedPaths(stands, expr, subject.typeId, inputs.paths), stands.uuidAttributes(subject.typeId),
-            bound.decimalChoices, mutableSetOf(), stands.limits.budget(), views.equality(tx, tenantId),
-            inputs.evaluatedAttributes,
+            bound.decimalChoices, mutableSetOf(), Evaluator.ResultReads(inputs.results), stands.limits.budget(),
+            views.equality(tx, tenantId), inputs.evaluatedAttributes,
         )
         return value?.takeIf { isFieldValue(field, it) }?.let { stands.stored(subject.typeId, field, it) }
             ?: throw BlfException(
@@ -214,11 +220,12 @@ class ProcessStepEvaluation(
     }
 
     private fun stored(
-        tx: Transaction, tenantId: TenantId, step: StepRef, subjectId: UUID?, reads: StandReads?,
+        tx: Transaction, tenantId: TenantId, step: StepRef, subjectId: UUID?,
+        results: Map<String, Boolean>, reads: StandReads?,
     ): StepInputs {
         val bound = bound(tx, tenantId, step)
         val subject = if (bound.readsSubject) subject(tx, tenantId, step, bound, subjectId) else null
-        return inputs(tx, bound, step, subject, reads = reads).result
+        return inputs(tx, bound, step, subject, results, reads = reads).result
     }
 
     private fun subject(
@@ -233,23 +240,24 @@ class ProcessStepEvaluation(
     }
 
     private fun observed(
-        tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject, reads: StandReads?,
+        tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject,
+        results: Map<String, Boolean>, reads: StandReads?,
     ): ObservedCandidateStepInputs {
         val observations = PositionObservations()
-        val inputs = candidateInputs(tx, tenantId, step, subject, observations, reads)
+        val inputs = candidateInputs(tx, tenantId, step, subject, results, observations, reads)
         return observations.snapshot(inputs, subject)
     }
 
     private fun candidateInputs(
         tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject,
-        observations: PositionObservations? = null, reads: StandReads? = null,
+        results: Map<String, Boolean>, observations: PositionObservations? = null, reads: StandReads? = null,
     ): CandidateStepInputs {
         if (subject.instance.tenantId != tenantId) {
             throw BlfException(
                 ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: Mandant des Kandidaten",
             )
         }
-        return inputs(tx, bound(tx, tenantId, step), step, subject.instance, subject, observations, reads)
+        return inputs(tx, bound(tx, tenantId, step), step, subject.instance, results, subject, observations, reads)
     }
 
     private class Bound(
@@ -290,6 +298,7 @@ class ProcessStepEvaluation(
         bound: Bound,
         step: StepRef,
         subject: ObjectInstance?,
+        results: Map<String, Boolean>,
         candidate: CandidateSubject? = null,
         observations: PositionObservations? = null,
         reads: StandReads? = null,
@@ -304,30 +313,32 @@ class ProcessStepEvaluation(
         ): InputValue {
             val related = subject?.let { view.resolve(it, expr.paths()) }.orEmpty()
             val read = if (field == null) ruleReads else linkedSetOf()
-            reads?.record(field, read)
+            val references = Evaluator.ResultReads(results)
+            reads?.record(field, read, references)
             if (candidate == null) {
                 return InputValue(
                     Evaluator.evaluateStep(
-                        expr, subject, related, uuidAttributes, bound.decimalChoices, read, budget, equality,
+                        expr, subject, related, uuidAttributes, bound.decimalChoices, read,
+                        references, budget, equality,
                     ), null,
                 )
             }
             val result = Evaluator.evaluateCandidate(
                 expr, candidate, uuidAttributes, budget, bound.decimalChoices, observe = observations != null,
-                related = related, stands = read, equality = equality,
+                related = related, stands = read, equality = equality, results = references,
             )
             observations?.record(field, result.observedPositions)
             if (field != null) reads?.nodes?.put(field, expr.attributeNodes().map { it.reads(candidate, related) })
-            return InputValue(result.value, CandidateDependencies(result.reads))
+            return InputValue(result.value, CandidateDependencies(result.reads, references.steps()))
         }
         return when (val current = bound.step) {
             is Step.EvaluateRule -> {
                 val rule = bound.rules.single { it.ruleId == current.ruleId }
                 val tenant = checkNotNull(subject).tenantId
-                val results = conditions(rule, tenant, paths, observations, reads) { expr, view ->
+                val decisions = conditions(rule, tenant, paths, observations, reads) { expr, view ->
                     evaluate(expr, null, view, stands.limits.budget())
                 }
-                decided(results, candidate != null)
+                decided(decisions, candidate != null)
             }
             is Step.ApplyCommand -> {
                 val budget = stands.limits.budget()
@@ -405,11 +416,12 @@ class ProcessStepEvaluation(
     private class StandReads {
         var subject: ObjectInstance? = null
         private var rule: Set<StandKey>? = null
-        private val fields = linkedMapOf<String, Set<StandKey>>()
+        private class Field(val stands: Set<StandKey>, val results: Evaluator.ResultReads)
+        private val fields = linkedMapOf<String, Field>()
         val nodes = linkedMapOf<String, List<CandidateNodeReads>>()
 
-        fun record(field: String?, stands: Set<StandKey>) {
-            if (field == null) rule = stands else fields[field] = stands
+        fun record(field: String?, stands: Set<StandKey>, results: Evaluator.ResultReads? = null) {
+            if (field == null) rule = stands else fields[field] = Field(stands, checkNotNull(results))
         }
 
         fun causes(tx: Transaction, tenantId: TenantId, standCauses: StandCauseStore): StepReadCauses {
@@ -424,7 +436,7 @@ class ProcessStepEvaluation(
             return StepReadCauses(
                 contribution(listOfNotNull(subject?.let { StandKey.Position(it.typeId, it.id) })),
                 rule?.let { ExpressionReadCauses(contribution(it)) },
-                fields.mapValues { (_, read) -> ExpressionReadCauses(contribution(read)) },
+                fields.mapValues { (_, read) -> ExpressionReadCauses(contribution(read.stands), read.results.steps()) },
             )
         }
     }

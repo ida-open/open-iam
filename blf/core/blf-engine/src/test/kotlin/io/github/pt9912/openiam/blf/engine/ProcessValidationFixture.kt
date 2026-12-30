@@ -41,6 +41,7 @@ internal abstract class ProcessValidationFixture(
     probe: ValidationData? = null,
 ) : ObjectValidationFixture(resourceType, probe) {
     protected var beneficiary: ActorRecord? = null
+    protected var previewEvaluations = emptyList<AuditEvaluation>()
     protected var outage: ErrorCode? = null
     protected val judged = mutableListOf<List<ActorRecord>>()
     private val guard = object : RightsChangeGuard {
@@ -50,9 +51,9 @@ internal abstract class ProcessValidationFixture(
             tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
         ): RightsCheck {
             judged += actors
-            outage?.let { return RightsCheck.Reject(it) }
-            return if (beneficiary in actors) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
-            else RightsCheck.Allow(actors.indices.toSet())
+            outage?.let { return RightsCheck.Reject(it, emptyList()) }
+            return if (beneficiary in actors) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, listOf(POLICY) + previewEvaluations)
+            else RightsCheck.Allow(actors.indices.toSet(), listOf(POLICY) + previewEvaluations)
         }
     }
     private val model = ObjectMutationModel(MODEL,

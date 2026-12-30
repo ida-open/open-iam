@@ -163,7 +163,7 @@ internal class RuleStandsLoadCheckTest {
     /**
      * N-1: Eine nicht zugelassene Operation entscheidet neben einem anderen Verstoß, gleich welcher zuerst gelesen
      * wird. „davor“: Der Befehl des Schritts fehlt in den Deklarationen, der Leser weist ihn vor dem Feldausdruck mit
-     * `result` ab. „danach“: Die Regel mit `result` steht vor dem Prozess mit dem fehlenden Befehl. Ohne Operation
+     * `unbekannt` ab. „danach“: Die Regel mit `result` steht vor dem Prozess mit dem fehlenden Befehl. Ohne Operation
      * ist derselbe fehlende Befehl nicht ladbar, ebenso ein Literal, dessen Wert die Form einer Operation hat.
      *
      * @spec SPEC-041 d) nicht zugelassene Operation neben anderem Verstoß
@@ -172,7 +172,12 @@ internal class RuleStandsLoadCheckTest {
     @Test
     fun `nicht zugelassene Operation neben anderem Verstoss wird mit Stand abgewiesen`() {
         val cells = mapOf(
-            "davor" to command(field = """{"op":"result","args":[]}""", rules = ""),
+            "davor" to command(field = """{"op":"unbekannt","args":[]}""", rules = ""),
+            "Regel hinter falscher Kennung" to command(
+                field = """{"op":"literal","type":"TEXT","value":"x"}""",
+                rules = """"rules":[{"ruleId":"!","typeId":"identity","when":{"op":"result","stepId":"first"},
+                "effect":{"kind":"DECIDE","decision":"D","explanation":"x"}}],""",
+            ),
             "danach" to command(
                 field = """{"op":"literal","type":"TEXT","value":"x"}""",
                 rules = """"rules":[{"ruleId":"r","typeId":"identity","when":{"op":"result","args":[]},
@@ -200,6 +205,21 @@ internal class RuleStandsLoadCheckTest {
             val failure = assertThrows<BlfException> { load() }
             assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.code, "ohne Operation nicht ladbar")
             assertFalse(failure is RejectedRulePackageLoad)
+        }
+    }
+
+    /** @spec SPEC-041 d) Ein gültiger Ergebnisbezug im Feld macht den fremden Befehl nicht zum Integritätsfehler. */
+    @Test
+    fun `result neben einem fremden Befehl ist eine zugelassene Operation`() {
+        val file = command("""{"op":"result","stepId":"first"}""",
+            """"rules":[{"ruleId":"test","typeId":"identity",
+                "effect":{"kind":"DECIDE","decision":"D","explanation":"ok"}}],""")
+            .replace(""""steps":[""", """"steps":[{"stepId":"first","type":"EVALUATE_RULE","ruleId":"test"},""")
+        for (load in loads(store(file))) {
+            val failure = assertThrows<BlfException> { load() }
+            assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.code)
+            assertFalse(failure is RejectedRulePackageLoad)
+            assertTrue(failure.message.orEmpty().contains(".commandType"), failure.message)
         }
     }
 

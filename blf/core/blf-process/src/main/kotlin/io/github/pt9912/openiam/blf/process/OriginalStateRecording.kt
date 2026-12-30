@@ -12,7 +12,9 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.Step
-import io.github.pt9912.openiam.blf.model.attributeNodes
+import io.github.pt9912.openiam.blf.model.AttributeNode
+import io.github.pt9912.openiam.blf.model.ResultNode
+import io.github.pt9912.openiam.blf.model.inputNodes
 
 /** Vergleich mit dem neuen Feldwert für SPEC-401 Nr. 4 a) (8). Für gewöhnliche Attribute gilt `null`. */
 fun interface ProcessPseudonymComparison {
@@ -150,20 +152,27 @@ internal class OriginalStateRecording(
      */
     private fun inputs(field: String): List<OriginalInput> {
         val read = original?.fieldInputs?.get(field) ?: possible?.inputs?.get(field)
-        val nodes = step.fields.getValue(field).attributeNodes()
+        val inputs = step.fields.getValue(field).inputNodes()
+        val nodes = inputs.filterIsInstance<AttributeNode>()
         if (read == null || read.nodes.map { it.expressionPath } != nodes.map { it.expressionPath } ||
+            read.resultSteps != inputs.filterIsInstance<ResultNode>().map { it.stepId } ||
             nodes.zip(read.nodes).any { (node, reads) -> !fits(node.attr, reads.reads) }
         ) causesMissing("${step.stepId}: Lesungen des Felds $field")
-        return nodes.zip(read.nodes) { node, reads ->
-            OriginalInput.Expression(node.expressionPath, reads.reads.map { position ->
-                val source = if (node.attr.path.isEmpty()) sources[position.attributeId] else null
-                source?.let { OriginalRead.Entry(it.commandId, it.attributeId) } ?: OriginalRead.Position(
-                    position.typeId, position.objectId, position.version, position.attributeId,
-                )
-            })
-        } + read.resultSteps.map { id ->
-            val result = original?.results?.firstOrNull { it.stepId == id } ?: paths?.results?.get(id)
-            OriginalInput.Result(id, result?.matched)
+        val attributes = read.nodes.iterator()
+        return inputs.map { node ->
+            when (node) {
+                is AttributeNode -> OriginalInput.Expression(node.expressionPath, attributes.next().reads.map { pos ->
+                    val source = if (node.attr.path.isEmpty()) sources[pos.attributeId] else null
+                    source?.let { OriginalRead.Entry(it.commandId, it.attributeId) } ?: OriginalRead.Position(
+                        pos.typeId, pos.objectId, pos.version, pos.attributeId,
+                    )
+                })
+                is ResultNode -> {
+                    val id = node.stepId
+                    val result = original?.results?.firstOrNull { it.stepId == id } ?: paths?.results?.get(id)
+                    OriginalInput.Result(id, result?.matched)
+                }
+            }
         }
     }
 

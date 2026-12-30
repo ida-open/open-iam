@@ -52,7 +52,9 @@ class ProcessReadCausesTest : ProcessKernelFixture() {
     }
 
     /** `check` entscheidet an `route`; `extra` liest das Resultat von `check` und entscheidet nichts. */
-    private val bound = run {
+    private val bound = binding(befehlsschritt("apply"))
+
+    private fun binding(command: String): ProcessKernel {
         val envelope = PackageEnvelope.read("""{"formatVersion": "1", "packageId": "p", "version": "1",
             "schemaRefs": ["identity"], "rules": [{"ruleId": "r", "typeId": "identity",
               "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
@@ -60,8 +62,8 @@ class ProcessReadCausesTest : ProcessKernelFixture() {
               {"stepId": "check", "type": "EVALUATE_RULE", "ruleId": "r"},
               {"stepId": "extra", "type": "EVALUATE_RULE", "ruleId": "r"},
               {"stepId": "route", "type": "BRANCH", "on": "check", "then": "apply", "otherwise": "END"},
-              ${befehlsschritt("apply")}]}]}""".toByteArray())
-        kernel(
+              $command]}]}""".toByteArray())
+        return kernel(
             loaded = RuleStand("p", "1", envelope.digest, 1), stored = envelope.canonical, ports = null,
             bound = listOf(assign), events = listOf(EventTypeDeclaration("RoleAssignmentChanged.v1", declared = false)),
         )
@@ -188,6 +190,30 @@ class ProcessReadCausesTest : ProcessKernelFixture() {
         }
     }
 
+    /** @spec SPEC-457 Nr. 6 c) bis e) Auch die frühere Regel im falschen Feld ist ein Formfehler. */
+    @Test
+    fun `der Befehl ohne Standwahl bindet die Lesungen an den Ausdruck jedes Felds`() {
+        val target = """{"op":"literal","type":"UUID","value":"${UUID(0, 1)}"}"""
+        val role = """{"op":"literal","type":"UUID","value":"${UUID(0, 2)}"}"""
+        val choice = """{"op":"if","args":[{"op":"result","stepId":"extra"},$target,$role]}"""
+        val kernel = binding("""{"stepId":"apply","type":"APPLY_COMMAND","commandType":"ASSIGN_ROLE",
+            "fields":{"identityId":$choice,"roleId":$role}}""")
+        fun reads(vararg ids: String) = ExpressionReadCauses(KnownEmpty, ids.toList())
+        for ((targetReads, roleReads) in listOf(
+            reads() to reads(), reads("check") to reads(), reads() to reads("extra"), reads("extra") to reads(),
+        )) {
+            val fields = mapOf("identityId" to targetReads, "roleId" to roleReads)
+            storedReads = { if (it.stepId == "apply") StepReadCauses(KnownEmpty, fields = fields) else complete(it) }
+            val id = start(kernel)
+            repeat(2) { assertEquals(StepOutcome.STEPPED, step(id, kernel)) }
+            val expected = if (targetReads.resultSteps == listOf("extra")) StepOutcome.STEPPED else StepOutcome.FAILED
+            assertEquals(expected, step(id, kernel))
+            if (expected == StepOutcome.FAILED) assertEquals(emptyList<CauseSet>(), effects)
+            rows.clear()
+        }
+        assertEquals(listOf(union(Events.CAUSES, by("subject", "check-read", "extra-read"))), effects)
+    }
+
     /** @spec SPEC-457 Nr. 6 a) */
     @Test
     fun `Auswertung ohne Urhebervertrag ist eine fehlende Bindung`() {
@@ -246,17 +272,18 @@ class ProcessReadCausesTest : ProcessKernelFixture() {
         )
     }
 
-    private fun start(): UUID {
+    private fun start(kernel: ProcessKernel = bound): UUID {
         val known = rows.keys.toSet()
         val entry = Events.entry(
             "RoleAssignmentChanged.v1", UUID.randomUUID(), mapOf("identityId" to UUID(0, 9).toString()),
             UUID.randomUUID().toString(), now,
         )
-        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> bound.start(tx, tenant, entry) }
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, entry) }
         return UUID.fromString((rows.keys - known).single())
     }
 
-    private fun step(id: UUID): StepOutcome = bound.step(bound.claim(tenant).single { it.instanceId == id })
+    private fun step(id: UUID, kernel: ProcessKernel = bound): StepOutcome =
+        kernel.step(kernel.claim(tenant).single { it.instanceId == id })
 
     private fun instance(id: UUID) = ProcessInstances(records).decode(tenant, rows.getValue(id.toString()))
 

@@ -89,7 +89,7 @@ internal class ProcessPseudonymWorld(val world: ObjectPseudonymWorld = ObjectPse
             val planned = change.planned.objects.single()
             checked += planned
             val code = unavailable ?: ErrorCode.OWN_ADVANTAGE_REJECTED.takeIf { advantage(planned) }
-            return code?.let(RightsCheck::Reject) ?: RightsCheck.Allow(setOf(0))
+            return code?.let { RightsCheck.Reject(it, emptyList()) } ?: RightsCheck.Allow(setOf(0), emptyList())
         }
     }
     private val participant = object : MutationParticipant {

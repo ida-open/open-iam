@@ -315,7 +315,8 @@ class RecalculationRunner(
             recordStand(tx, current, prepared)
             finish(tx, current)
             if (stored != null && held.isNotEmpty()) {
-                writer.writeBack.auditRejectedWrite(tx, current, stored, held, ErrorCode.OWN_ADVANTAGE_REJECTED)
+                writer.writeBack.auditRejectedWrite(tx, current, stored, held, ErrorCode.OWN_ADVANTAGE_REJECTED,
+                    prepared.evaluations)
             }
             return JobOutcome.COMPLETED
         }
@@ -360,6 +361,8 @@ class RecalculationRunner(
                 finish(tx, current)
             }
         }
+        val evaluations = (prepared.evaluations + decision.evaluations)
+            .sortedWith(compareBy({ it.packageId }, { it.rulePackageVersion }))
         val update = decision.changed
         val causes = writer.writeBack.causes(tx, current, decision.written - held, prepared.standInputs,
             prepared.pathFailures) + decision.supplements
@@ -368,10 +371,10 @@ class RecalculationRunner(
         if (update == null) {
             writer.writeBack.confirm(tx, stored, causes)
             settle()
-            reason?.let { writer.writeBack.auditRejectedWrite(tx, current, stored, auditAttributes, it) }
+            reason?.let { writer.writeBack.auditRejectedWrite(tx, current, stored, auditAttributes, it, evaluations) }
         } else {
             writer.writeBack.write(tx, current.copy(causes = decision.causes), stored, update, causes,
-                auditAttributes, prepared.evaluations, rejection = reason, finish = settle)
+                auditAttributes, evaluations, rejection = reason, finish = settle)
         }
         return if (retry) JobOutcome.RETRY else JobOutcome.COMPLETED
     }
