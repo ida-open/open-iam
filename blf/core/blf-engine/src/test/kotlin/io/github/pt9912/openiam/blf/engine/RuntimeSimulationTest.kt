@@ -110,6 +110,28 @@ internal class RuntimeSimulationTest : RuleRuntimeFixture() {
     }
 
     /**
+     * @spec SPEC-456 Nr. 2 b) ein Typbefund hebt weder das Recht noch den Vergleich eines anderen Arguments auf
+     * @spec SPEC-238 Nr. 3 e) Audit trotz Typbefund
+     */
+    @Test
+    fun `der unabhängige Vergleich neben dem Typbefund verlangt das Recht und liest die Formen`() {
+        link("peer", first, peer, 1)
+        val same = call("eq", attr("secret"), attr("secret", "peer"))
+        install(rule("mixed", deny, call("and", flag, same)), rule("extra", deny))
+        val wrong = input.copy(properties = mapOf("blank" to clear, "secret" to clear))
+        val blind = allowed.copy(permissions = allowed.permissions - "pseudonym.query")
+        failed(ErrorCode.ACCESS_DENIED, 1) { runtime.validate(blind, wrong) }
+        assertTrue(event.isEmpty())
+        val result = runtime.validate(allowed, wrong)
+        assertFalse(result.valid)
+        assertEquals("TYPE_MISMATCH", result.schemaViolations.single().code)
+        assertEquals(listOf(denied("pack", "extra")), result.rejections)
+        assertEquals(listOf("secret"), event)
+        assertEquals(listOf(peer.id to replacement.form), data.reads.toList())
+        assertEquals(listOf("REJECTED", "EXECUTED"), state.audit.map { it.outcome })
+    }
+
+    /**
      * @spec SPEC-456 Nr. 3 b) und 6 c) unpassender Typ nach dem Abfragerecht, Audit vor der Antwort
      * @spec SPEC-238 Nr. 3 e) Fehlercode der Abweisung
      */

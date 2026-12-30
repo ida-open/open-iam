@@ -3,6 +3,7 @@
 Die Engine prüft Schema, Leserechte, Regelbefunde und Simulation.
 Die Laufzeitfälle prüfen die Abweisung einer unbekannten oder für `evaluate` ungeeigneten Regelkennung.
 Die Simulation weist auch einen unbekannten Enumerationswert und eine verkürzte UUID ab.
+Bei einem Typbefund prüft die Validierung das Abfragerecht am unabhängigen Vergleich und protokolliert ihn.
 
 Der Fall `CatchupScenarioTest` prüft das Fixture E2E-042 gegen sein Schema, einschließlich der Pflichtfelder,
 begründeter Ausnahmen, Aktionsnamen und fremder Felder.

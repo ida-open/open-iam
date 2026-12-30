@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.PlannedRelationChange
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationState
 import io.github.pt9912.openiam.blf.api.RelationStore
@@ -71,11 +72,13 @@ internal class RuntimeChange(
 
     private fun plan(): RelationPlan {
         val declared = schema.relationDefinitions.associateBy { it.relationId }
+        val hidden = mutableSetOf<RelationAddition>()
         val added = request.addRelations.withIndex().distinctBy { it.value }.mapNotNull { (index, addition) ->
             val target = declared[addition.relationTypeId]?.targetTypeId
             val exists = target != null &&
                 objects.find(tx, request.tenantId, target, addition.targetId, forUpdate = false) != null
             val valid = exists && access.readable(checkNotNull(target), addition.targetId)
+            if (exists && !valid) hidden += addition
             if (!valid) relationError("addRelations[$index]")
             addition.takeIf { exists }
         }
@@ -94,7 +97,7 @@ internal class RuntimeChange(
                 (before != null || relation.min == 0)) return@flatMap emptyList()
             val present = existing(type).filterNot { it in removed }.associateBy { it.targetId }
             val entries = added.filter { it.relationTypeId == type }.map { it to present[it.targetId] }
-            val count = present.size + entries.count { it.second == null }
+            val count = present.size + entries.count { it.second == null && it.first !in hidden }
             if (count < relation.min || relation.max?.let { count > it } == true) relationError("relations.$type")
             entries
         }
