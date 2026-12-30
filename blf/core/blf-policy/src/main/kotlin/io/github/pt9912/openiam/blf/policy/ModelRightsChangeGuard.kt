@@ -114,7 +114,7 @@ class ModelRightsChangeGuard(
         throw failure
     } catch (failure: ScopeViolation) {
         throw failure
-    } catch (_: RuntimeException) {
+    } catch (_: Exception) {
         RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, evaluations.entries)
     }
 

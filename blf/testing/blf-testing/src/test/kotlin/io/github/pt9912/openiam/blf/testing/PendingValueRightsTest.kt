@@ -54,6 +54,7 @@ import io.github.pt9912.openiam.blf.policy.ModelRightsChangeGuard
 import io.github.pt9912.openiam.blf.policy.TenantModelPolicy
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDeterminations
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicyData
+import java.io.IOException
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -111,6 +112,20 @@ class PendingValueRightsTest {
         assertEquals(rejected, afterCalculation { error("Lesefehler") })
     }
 
+    /** @spec SPEC-388 Nr. 1 a) und d) Eine IOException meldet die bis zum Ausfall ausgewerteten Stände. */
+    @Test
+    fun `bei einer IOException nennt die Abweisung alle bis dahin ausgewerteten Staende`() {
+        val failed = rule.copy(matchedRuleIds = emptyList())
+        val early = World({ view -> onPart(view) { throw IOException() } })
+        val during = World({ it }, limits = EngineLimits { throw IOException() })
+        assertAll(
+            { assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, listOf(stand)), early.retitle()) },
+            { assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, listOf(stand, failed)), during.retitle()) },
+            { assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, listOf(stand, rule)),
+                afterCalculation { throw IOException() }) },
+        )
+    }
+
     /** @spec SPEC-388 Nr. 1 a) Die drei eigenen Fehlerausgänge erreichen den Aufrufer unverändert. */
     @Test
     fun `die Vorschau reicht Transaktionsfehler ScopeViolation und Error auch nach der ersten Rechnung weiter`() {
@@ -145,9 +160,11 @@ class PendingValueRightsTest {
             view.relations(relationTypeId, nodeId, end, after, limit).reversed()
     }
 
-    private fun renamed(view: PolicyReadView): PolicyReadView = object : PolicyReadView by view {
+    private fun renamed(view: PolicyReadView) = onPart(view) { it.copy(id = UUID(0, 99)) }
+
+    private fun onPart(view: PolicyReadView, read: (ObjectInstance) -> ObjectInstance) = object : PolicyReadView by view {
         override fun find(typeId: String, objectId: UUID): ObjectInstance? =
-            view.find(typeId, objectId)?.let { if (objectId == SECOND) it.copy(id = UUID(0, 99)) else it }
+            view.find(typeId, objectId)?.let { if (objectId == SECOND) read(it) else it }
     }
 
     private class World(

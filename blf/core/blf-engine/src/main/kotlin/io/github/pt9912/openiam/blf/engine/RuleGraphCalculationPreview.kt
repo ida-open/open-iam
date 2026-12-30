@@ -77,7 +77,7 @@ class RuleGraphCalculationPreview(
             PreviewResult.LimitExceeded(budget.entries())
         } catch (_: PreviewMissing) {
             PreviewResult.MissingInput(budget.entries())
-        } catch (failure: RuntimeException) {
+        } catch (failure: Exception) {
             budget.failed(failure)
         }
     }
@@ -288,7 +288,7 @@ private class PreviewRun(private val max: Long) {
 
     fun entries() = evaluations.values.toList()
 
-    fun failed(failure: RuntimeException): PreviewResult.TimedOut {
+    fun failed(failure: Exception): PreviewResult.TimedOut {
         if (failure is BlfException && failure.code == ErrorCode.EVALUATION_TIMEOUT) {
             return PreviewResult.TimedOut(entries())
         }
