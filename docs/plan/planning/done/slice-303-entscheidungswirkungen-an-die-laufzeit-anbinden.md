@@ -209,7 +209,7 @@ oder behandeln den Ausfall als Ungleichheit.
 | `SPEC-461` Nr. 1 und 4 zu `REQUEST_ACTION` | R1, R3; zu `DECIDE` gebaut |
 | `SPEC-461` Nr. 5: `effects` | Ausnahme: [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
 | `SPEC-462` Nr. 3 Satz 1 bis 3 | R2, R3 |
-| `SPEC-123` „Ausgewertete Regeln“ a), `SPEC-401` Nr. 3 a): `evaluations` | D1 bis D3. Ausnahme bei offener Position auf O: den Entzug im Zweifel baut [slice-648](../in-progress/slice-648-entzug-im-zweifel.md), das Resultat bei unbestimmter Lesung auf N und die neue Wahl am Befehl [slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md) Z11. |
+| `SPEC-123` „Ausgewertete Regeln“ a), `SPEC-401` Nr. 3 a): `evaluations` | D1 bis D3. Ausnahme bei offener Position auf O: den Entzug im Zweifel baut [slice-648](../done/slice-648-entzug-im-zweifel.md), das Resultat bei unbestimmter Lesung auf N und die neue Wahl am Befehl [slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md) Z11. |
 | `SPEC-462` Nr. 5 g): dieselben Einträge an jedem Befehl einer Activity | Ausnahme: [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) (V7); liegt er vorher auf `main`, trägt dieser Slice die Zelle |
 | `REQUEST_ASSIGNMENT` | Ausnahme: [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md), der seinen Handler baut |
 | ebenda: Bestimmung vor dem Schreiben; Modell an `END_ASSIGNMENT` | Ausnahme: [slice-789](../done/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) |
