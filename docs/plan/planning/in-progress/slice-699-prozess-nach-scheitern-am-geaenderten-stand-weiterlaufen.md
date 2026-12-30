@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md), beide in Teilen abgelöst
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 1, 3 b) und e) (3), Nr. 4 a) und c) bis k) · `SPEC-123` · `SPEC-124` ·
-`SPEC-386` Nr. 9 b) · `SPEC-462` Nr. 3 und Nr. 4 · `POL-E2E-064` · `ARC-004` — gelesen, nicht geändert.
+`SPEC-386` Nr. 9 b) · `SPEC-462` Nr. 3 und Nr. 4 · `POL-E2E-064` · `SPEC-542` Anm. 10 · `ARC-004` — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-699)
 
@@ -129,13 +129,13 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`, `ProcessCommandStep.kt` | update | Voraussetzungen, Wahl von O nach einem Scheitern, Auslassen, Zählung, Urheber von O und N |
-| `OpenRoutes.kt`, `OpenRevocations.kt`, `ProcessStandwahl.kt` in `blf-process` | abgleichen / ergänzen | Eigene Suche für k) (1) auf O, bei noch nicht ausgeführter Regel beide Ziele eines `BRANCH`, auch hinter Warteschritt und `EMIT_EVENT`. Z1a liegt bei slice-297. Die Auswahl nach a) (5) und (7) bleibt getrennt. |
+| `OpenRoutes.kt`, `OpenRevocations.kt` in `blf-process` | abgleichen | Eigene Suche für k) (1) auf O, bei noch nicht ausgeführter Regel beide Ziele eines `BRANCH`, auch hinter Warteschritt und `EMIT_EVENT`. Z1a liegt bei slice-297. Die Auswahl nach a) (5) und (7) bleibt getrennt. |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | `EVALUATE_RULE` hält das Resultat von O; `OWN_ADVANTAGE_REJECTED` beendet nicht mehr in jedem Fall |
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessWegwechsel.kt`, `OriginalState.kt`, `OriginalStateRecording.kt`, `OriginalStateValues.kt`, `ProcessInstances.kt`, `ProcessTransitions.kt` | update | `afterRejection`, `omitted`, ihr Lesen und Schreiben, Gültigkeit nach einer Fremdversion und `adoptedCauses` |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessWegwechsel.kt`, `OriginalState.kt`, `OriginalStateRecording.kt`, `ProcessInstances.kt` | update | `afterRejection`, `omitted`, ihr Lesen und Schreiben, Gültigkeit nach einer Fremdversion und `adoptedCauses` |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessRelationCommands.kt`, `ProcessCandidates.kt` in `blf-api`, eigener Test auf Basis von `RelationCommandsFixture` | prüfen / ergänzen | Vorbereiteter Befehl für `REPLACE_RELATION` meldet, ob die bisherige Beziehung unter der Sperre besteht. Normale Ersetzung nach Nr. 1 bleibt erhalten. |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditProcessSelection.kt`, `tools/repo/ports/signaturstand.txt` | update | `REJECTED_FALLBACK`, `rejectedCode`, `omitted`; bestehende Aufrufformen bleiben |
-| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/AuditProcessSupplement.kt`, `AuditStoredDraft.kt` | update | kanonische Bytes nur bei Werten |
-| `ProcessStandwahlTest.kt`, `ProcessCommandStepTest.kt`, `ProcessWegwechselTest.kt`, `StandwahlFixture.kt`, `ProcessUndeterminedAttributeTest.kt`, `ProcessOriginalStateRecordingTest.kt`, `ProcessInstancesTest.kt` und neue Fälle zum Weiterlaufen in `blf-process` | prüfen / ergänzen | Unit-Zellen R1 bis R16 und Z1 bis Z8, insbesondere V8 aus slice-651 |
+| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/AuditProcessSupplement.kt` | update | kanonische Bytes nur bei Werten |
+| `StandwahlFixture.kt`, `ProcessUndeterminedAttributeTest.kt`, `ProcessOriginalStateRecordingTest.kt`, `ProcessInstancesTest.kt` und neue Fälle zum Weiterlaufen in `blf-process` | prüfen / ergänzen | Unit-Zellen R1 bis R16 und Z1 bis Z8, insbesondere V8 aus slice-651 |
 | `AuditProcessSelectionTest.kt` (`blf-api`), `AuditProcessSelectionSupplementTest.kt` (`blf-model-tests`), `ChainedAuditWriterTest.kt` (`blf-security`), `AuditSupplementVectors.kt` und neue Fälle in `blf-persistence-postgresql`, `src/integration/` | update / neu | R14 und gespeicherter Entwurf, Neustart und Konkurrenz R11, R12, R15 |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessfortsetzungDurchstichTest.kt`, `ProzessPseudonymFixture.kt` | neu / ergänzen | E2E mit eindeutigen Werten, Tresor, neuem Prozesskern und konkurrierender Belegung. Die Urheber-Fixture bleibt bei slice-562. |
 | `docs/user/regelpakete.md`, `docs/user/auftraege-und-warteschlangen.md`, `docs/user/betrieb-audit.md` | update | Folgen nach §2 und Auswertung des Audits |
@@ -217,7 +217,7 @@ Schrittwahl, die gespeicherte Fortsetzung und deren Nachweis. Die Matrix unten b
 | Weitere Stelle | Änderung | Grund |
 |---|---|---|
 | `ProcessRejection.kt`, `ProcessVersionHistory.kt`, `StepSourceFailure` in `ProcessStepSource.kt`, `StepFailure.kt` | ergänzen | Wege zu Entzügen, gelesene Positionen, Abweisung von O neben dem Fehler von N |
-| `ProcessRejectionTest.kt`, `OriginalStateFixture.kt`, `ProcessPreviousRelationTest.kt` | ergänzen | R1 bis R16 und Z1 bis Z8, gesperrte bisherige Beziehung |
+| `ProcessRejectionTest.kt`, `ProcessFallbackRouteTest.kt`, `ProcessPreviousRelationTest.kt` | ergänzen | R1 bis R16 und Z1 bis Z8, gesperrte bisherige Beziehung |
 | `ProcessRejectionIntegrationTest.kt`, Durchstiche zur Prozessfortsetzung | ergänzen | R11, R12 und R15 nach der Stufentrennung unten |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/audit/supplement-vectors.tsv` | ergänzen | R14 mit kanonischem Inhalt und gespeichertem Entwurf der ausgelassenen Auswahl |
 
