@@ -323,7 +323,8 @@ Was der Plan als vorhanden annimmt, im Code aber fehlt:
 3. **Audit und Trace.** `processSelection` am Audit-Ereignis (SPEC-123) und `processBasis` im Decision Trace
    (SPEC-456 Nr. 5) fehlen im Code. Beide berühren die kanonische Form der Audit-Kette.
 4. **Ausdruck `result`.** `Evaluator` wertet `{ "op": "result" }` nicht aus (Träger
-   [Slice 312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md)); `resultSteps` in `CandidateDependencies`
+   [Slice 312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md)); `resultSteps` in
+   `CandidateDependencies`
    bleibt bis dahin leer.
 
 **Halt vor dem Code.** Punkt 1 erfüllt die Rückführung `in-progress` → `open` aus §4 („lässt einen für die Auswahl

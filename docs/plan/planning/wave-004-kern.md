@@ -307,7 +307,8 @@ vergessen wird.
   am produktiven Prozessport und Nachrichteneingang.
 - [Slice 311](done/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) trägt den Ladeaudit
   aus R-20 für Prozessschritt und Aktivierungsarbeit.
-- [Slice 312](in-progress/slice-312-produktive-prozessausdruecke-anbinden.md) vervollständigt den Prozesskontext für R-19
+- [Slice 312](in-progress/slice-312-produktive-prozessausdruecke-anbinden.md) vervollständigt den Prozesskontext
+  für R-19
   um Relationen und frühere Regelergebnisse als Werte.
 - [Slice 313](done/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md) trägt die Prüfung bei
   der Paketzulassung nach [ADR-0098](../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md).
