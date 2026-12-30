@@ -216,7 +216,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Zwei offen bleibende Risiken erhalten eigene Belege in
   `BEO-ALL/aufwand-der-modulschreibbindung-ungemessen` und
   `BEO-ALL/modultabellenherkunft-nach-restore-unbelegt`.
-- **Folge-Slices:** [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) übernimmt Port,
+- **Folge-Slices:** [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
+  übernimmt Port,
   Installation, Umstieg sowie sämtliche produktbezogenen Vertrags-, Integrations-, Mess- und E2E-Nachweise.
   Der Bauplan hält die Frage nach dem verbindlichen Produktaufbau und den Abgleich seines Nachweiswegs
   anhand des integrierten Stands bei seiner Startreife.

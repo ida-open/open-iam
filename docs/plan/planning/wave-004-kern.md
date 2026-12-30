@@ -564,7 +564,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-564](done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
   ([ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3 und 7) geht
   slice-315 und [slice-560](done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) voraus.
-  [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) folgt auf die Closure von 564 und
+  [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
+  folgt auf die Closure von 564 und
   560 und die Annahme der Folgeentscheidung zum Austragen. Der Bau belegt den externen Vertrag, die geschützten
   Schreibwege und die Austragung am installierten Stand.
   Nach 772 und 316 darf 572 gemäß §4 seines Plans allein die Hülle um die Transaktion und die Fälle aus
@@ -718,7 +719,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Module austragen: slice-296 →
     [slice-771](done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) →
     [slice-772](done/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) →
-    [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), dieser auch nach slice-316. Die
+    [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md),
+    dieser auch nach slice-316. Die
     ersten zwei ändern `Basiskomposition.kt` nicht; slice-771 erzeugt seine DDL-Stände erst nach dem Merge von
     slice-280.
   - Regelausdrücke: [slice-528](done/slice-528-objektbefehle-eines-prozesses-anbinden.md) → slice-308.

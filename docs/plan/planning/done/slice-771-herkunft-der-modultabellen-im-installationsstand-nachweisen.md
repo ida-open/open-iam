@@ -325,7 +325,8 @@ bleibt der Eintrag mit `IN_USE`. Einen vorhandenen Bestand übernehmen `make mod
 - **Folge-Slices:** keiner neu.
   [slice-772](../done/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md)
   liest den Nachweis
-  für `provenEmpty`, [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) sperrt laufende
+  für `provenEmpty`, [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
+  sperrt laufende
   Schreiber und Werkzeugläufe aus. Ergänzt sind außerdem
   [slice-610](../open/slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md),
   [slice-745](../done/slice-745-abweisungen-am-aussteller-erfassen-und-begrenzen.md),

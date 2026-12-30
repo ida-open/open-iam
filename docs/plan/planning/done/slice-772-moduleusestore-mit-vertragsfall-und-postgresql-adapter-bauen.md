@@ -142,7 +142,8 @@ unter Ausschluss im Integrationslauf. U10 lässt die Freigabe nach positiver Ant
 anlaufen und beobachtet ihre Rückkehr erst nach dem Ende der Bestätigung.
 
 **Festlegungen:** `bind` wartet nicht: Hält ein Werkzeug den Ausschluss, scheitert es sofort und gibt frei, was es schon
-hält. Die Komposition macht daraus in [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
+hält. Die Komposition macht daraus in
+[slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
 `PORT_UNAVAILABLE`. Die Schlüssel der Sperren bildet `AdvisoryLockKeys` in einem eigenen Namensraum, in dem Bindung,
 Schutz und Ausschluss denselben Schlüssel verwenden.
 

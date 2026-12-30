@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-256` Nr. 1 · `SPEC-386` Nr. 6 · `SPEC-428` Nr. 3 bis 8 · `SPEC-441` Nr. 2 i) ·
 `SPEC-441` Nr. 9 · `SPEC-514` · `SPEC-203` · `SPEC-542` Anm. 10 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-572)
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-20. Parallelstart geplant am 2026-12-30.
 
@@ -54,7 +54,8 @@ Die Hülle allein erreicht keinen produktiven Einstieg. Erst beide Teile zusamme
 
 - Keine Rückkehr nach `CREATED`, kein neuer Versuch derselben Komposition, kein Übergang nach `CLOSED` —
   [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) baut den Lebenszyklus.
-- Kein Löschlauf eines Mandanten — [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
+- Kein Löschlauf eines Mandanten —
+  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
 - Kein DDL durch die Laufzeit. Der Betreiber führt es nach `SPEC-256` aus. K4 schützt die Bereitstellung.
 
 ## 2. Definition of Done
@@ -247,6 +248,10 @@ sind beide Kotlin-Pfade aus A frei. 304 belegt die beiden Kompositionen und ihre
 562 auch `PostgresUnitOfWork.kt` und `MemoryDatabase.kt`. Die zusätzlichen Sperren zur Bestätigung
 der Urheber in `MemoryTransaction` ändern den von A verwendeten Modulschutz nicht. A verwendet die
 vorhandenen Testbausteine unverändert. Die Nachweise der drei Vorgänger bleiben bei den jeweiligen Läufen.
+Nach dem [Planreview zum Parallelstart](../../../reviews/2026-12-30-slice-572-plan-review-parallel.md)
+ohne offenen Befund hat der Planner den Abgleich auf `main` bei `2b630e52b` wiederholt. Beide Kotlin-Pfade
+sind frei. Die Verträge der Transaktion und der Modulbindung sind unverändert. Die Überschneidung in
+`harness/README.md` und `harness/sensors/test.md` bleibt auf die eigenen Angaben aus §3 A begrenzt.
 
 **Sperre bis B.** Neben dem eigenen Plan darf A nur die Dateien aus §3 A im eigenen Zweig ändern.
 Auf den beiden Sensorpfaden gilt das allein für die Angaben zu A1 bis A3 im Fall-Commit. Gesperrt bleiben
@@ -274,7 +279,8 @@ vor der Änderung und setzt erst nach geklärter Übergabe und erneutem Abgleich
 [slice-316](../done/slice-316-explizite-archivabschaltung-anbinden.md)
 ändern `Basiskomposition.kt` und gehen voraus.
 [slice-606](slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md) zieht
-`BlfModelComposition.kt` um, [slice-607](slice-607-gemeinsame-bausteine-der-referenzanwendung-als-eigenes-projekt.md)
+`BlfModelComposition.kt` um,
+[slice-607](slice-607-gemeinsame-bausteine-der-referenzanwendung-als-eigenes-projekt.md)
 `ReferenceModuleRegistry.kt`; wer später startet, arbeitet am neuen Ort.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
