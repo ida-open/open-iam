@@ -217,6 +217,7 @@ Schrittwahl, die gespeicherte Fortsetzung und deren Nachweis. Die Matrix unten b
 | Weitere Stelle | Änderung | Grund |
 |---|---|---|
 | `ProcessRejection.kt`, `ProcessVersionHistory.kt`, `StepSourceFailure` in `ProcessStepSource.kt`, `StepFailure.kt` | ergänzen | Wege zu Entzügen, gelesene Positionen, Abweisung von O neben dem Fehler von N |
+| `OriginalStateFixture.kt`, `ProcessPathWriteTest.kt`, `ProcessOwnWritesTest.kt` in `blf-process` | update | Befehlseinstieg `chooseCommand` ruft wie die offene Regel die zentrale Wahl `choose` auf. `CandidateOriginStructureTest` prüft weiterhin den einzigen Erzeugungsort der gesperrten Grundlage. |
 | `ProcessRejectionTest.kt`, `ProcessFallbackRouteTest.kt`, `ProcessPreviousRelationTest.kt` | ergänzen | R1 bis R16 und Z1 bis Z8, gesperrte bisherige Beziehung |
 | `ProcessRejectionIntegrationTest.kt`, Durchstiche zur Prozessfortsetzung | ergänzen | R11, R12 und R15 nach der Stufentrennung unten |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/audit/supplement-vectors.tsv` | ergänzen | R14 mit kanonischem Inhalt und gespeichertem Entwurf der ausgelassenen Auswahl |
