@@ -36,11 +36,13 @@ class ContractGateTest {
                 catalogs("driven", MemoryEngineContracts.portEntries) { it(null, ContractTiming()) } +
                 catalogs("driven", pseudoDrivenEntries) { it(null, ContractTiming()) } +
                 pseudoDrivingEntries.map { (id, run) ->
-                    val additional = if (id == ReidentificationScenarios.PORT_ID) {
-                        mapOf("core" to ReidentificationScenarios.run("core") {
+                    val additional = when (id) {
+                        ReidentificationScenarios.PORT_ID -> mapOf("core" to ReidentificationScenarios.run("core") {
                             ReidentificationKernelFixture().subject()
                         })
-                    } else emptyMap()
+                        PseudonymizationRunScenarios.PORT_ID -> mapOf("core" to coreRunReport)
+                        else -> error("Unbekannter Driving Port: $id")
+                    }
                     GateCatalog("driving", id, run(null, ContractTiming()), additional)
                 } +
                 PolicyMemoryContracts.portEntries.map { (id, run) ->
@@ -230,6 +232,26 @@ class ContractGateTest {
         assertTrue(report.cases.none { it.portId == "clock" && it.partial != null })
         if ("object-store" to "PERS-CT-04" in observed) {
             assertTrue(report.toJson().contains("\"teil\":\"ohne RELATION_INVALID"), report.toJson())
+        }
+    }
+
+    /**
+     * @spec SPEC-299 Nr. 2 b) bis d) Adapter, Kennungen und Teil-Vermerke
+     * @spec SPEC-081 Bericht je Adapter
+     * @spec PSEUDO-E2E-009 Portfälle
+     */
+    @Test
+    fun `der Bericht enthält die Laufszenarien am Double und am Kern mit der Grenze der Portprüfung`() {
+        val port = PseudonymizationRunScenarios.PORT_ID
+        val byAdapter = catalogs.single { it.portId == port }.outcomes.groupBy { it.adapterId }
+        assertEquals(setOf("core", "memory"), byAdapter.keys)
+        for ((adapter, cases) in byAdapter) {
+            assertEquals(expectedFixtures.getValue(port), cases.map { it.fixtureId }, adapter)
+            ContractReport(cases).assertPassed()
+            for (case in cases) {
+                val partial = case.partial.orEmpty()
+                assertTrue("Gruppen" in partial && "MIGRATION" in partial, case.fixtureId)
+            }
         }
     }
 
