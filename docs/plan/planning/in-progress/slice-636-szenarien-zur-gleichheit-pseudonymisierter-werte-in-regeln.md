@@ -111,6 +111,12 @@ Beim Siegeln in `apply` vor dem Einfügen des Tresoreintrags schreibt sie über 
 `ObjectStore` eine eigene Version mit Urheberbeleg. Der vollständige Befehlsweg wartet hier an der von
 der ersten Transaktion gehaltenen Sperre.
 
+**Nacharbeit zu den Prozessfällen:** Jeder Aufbau gibt die Tokenfolge vor. In E9 erhält V zunächst
+einen eigenen Wert. Im ersten Durchlauf vergleicht die Regel zwei vorhandene verschiedene Token, bei der
+Wiederholung zwei gleiche. Auch der konkurrierende Schreiber verwendet die vorgegebene Folge.
+Der Scanner erfasst Signale vor der Puffergrenze des Empfängers. Die Gegenprobe gibt erst jenseits der
+Grenze eine gespeicherte Form aus.
+
 **Benannt statt gebaut:** Die Kriterien zu Regeln, gemeinsamem Schlüssel und Ausfall des Zusatzwissens aus
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) prüfen E1 bis E11
 im Umfang der Satztabelle. Die übrigen Grenzen und Verbote zu Wertebereich, Abfragen und Rechten, Bestandswechsel,
@@ -149,13 +155,13 @@ bei „wahr“, je nach Widerruf und nach Kompromittierung; der Teil „nach der
 | E6 | (d) mit `END_ASSIGNMENT`, (e) mit `DELETE_RELATION`: Ausfall über mehr als `MAX_RECALC_ATTEMPTS` Durchläufe | `RUNNING`, kein Versuch, wachsende Wartezeit, Zähler mit Code; danach Entzug genau einmal | E2E | Durchlauf zählt als Versuch |
 | E7 | (f): gespeicherte Form von M beschädigt, danach berichtigt | wie E6; Log nennt Objekt und Attribut, nicht die Form | E2E | `EVALUATION_ERROR` bei beschädigter Form; Form im Log |
 | E8 | O löschen; Scanner über Speicher, Audit, Log und Fehlerantworten | keine Form von O, auch nicht je Wert; kein Canary | E2E | Zeilen in `pfv_` bleiben beim Löschen |
-| E9 | `PSEUDO-E2E-024` (d): Schritt setzt Y (`TOKENIZED`), das kein Modell liest, auf einen Klartext ohne Eintrag; Validierung verlangt `ne` zu Y eines verbundenen Objekts V; zwischen Vorbereitung und `apply` schreibt eine zweite Transaktion denselben Klartext in Y von V fest | kein Teilzustand; der Schritt läuft genau einmal neu, die Validierung weist ab, Y und `refCount` 1 bleiben | E2E | `apply` übernimmt das fremde Token ohne neue Prüfung |
+| E9 | `PSEUDO-E2E-024` (d): Schritt setzt Y (`TOKENIZED`), das kein Modell liest, auf einen Klartext ohne Eintrag; Validierung verlangt `ne` zu Y eines verbundenen Objekts V; zwischen Vorbereitung und `apply` schreibt eine zweite Transaktion denselben Klartext in Y von V fest | kein Teilzustand; der Schritt läuft genau einmal neu, die Validierung weist ab, Y und `refCount` 1 bleiben | E2E | `apply` übernimmt das fremde Token ohne neue Prüfung, verschiedene Token gelten als gleich, der zweite Schreiber nutzt einen fremden Zufallsstrom |
 | E10 | `PSEUDO-E2E-024` (e): kein nutzbarer `VAULT`-Schlüssel über mehr als `MAX_RECALC_ATTEMPTS` Durchläufe, danach wieder | `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückgriff auf O und ohne gezählten Versuch, `RUNNING`; danach wirkt N genau einmal | E2E | Ausfall löst den Rückgriff auf O aus; Durchlauf zählt als Versuch |
 | E11 | `PSEUDO-E2E-015`: O1 mit K unter S1, S2 eingeführt, S1 widerrufen bzw. als kompromittiert gemeldet; ein Objekt mit K im Attribut ohne `@Unique`; Regel `eq` zwischen beiden | wahr, je Widerruf und Kompromittierung (`SPEC-236` Nr. 3 a)) | E2E | widerrufener bzw. kompromittierter Schlüssel zählt als unlesbar |
 
 **Scanner:** Jeder Fall E1 bis E11 endet mit ihm. Er sucht den Canary in allen Tabellen des Mandanten, Archiven,
 Audit, Log, Spans, Metriken, Decision Traces und Fehlerantworten und die gebildeten Formen in den letzten sechs.
-Mutation: Die Meldung des gescheiterten Vergleichs nennt die Form.
+Mutationen: Die Meldung des gescheiterten Vergleichs nennt die Form. Ein später Span trägt die Form.
 
 **Satztabelle:**
 
