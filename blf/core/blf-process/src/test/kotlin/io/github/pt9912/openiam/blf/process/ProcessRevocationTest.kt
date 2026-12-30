@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Expr
+import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Step
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -358,7 +359,7 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
             end, relation, keep)
         val id = first("label" to "0")
         val answers = listOf(true, false)
-        val paths = answers.flatMap { answer -> answers.map { direct(answer, it) } }
+        val paths = answers.flatMap { answer -> answers.map { definition.direct(answer, it) } }
         val ordered = paths.map { it.last() }.filter { it != "behalten" }.distinct()
         val chosen = selection(id, paths.last().last())
         assertEquals(ordered, chosen.paths.map { it.last() })
@@ -633,20 +634,17 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
             override fun get(key: String) = if (key == "label") throw OpenRead(key) else latest().properties[key]
         }
         val o = locked.copy(instance = latest().copy(properties = values))
-        var inspections = 0
-        val counted = definition.copy(steps = object : AbstractList<Step>() {
-            override val size get() = definition.steps.size
-            override fun get(index: Int) = definition.steps[index].also { if (it.stepId == observed) inspections++ }
-        })
+        val steps = ObservedSteps(definition.steps, observed)
+        val counted = definition.copy(steps = steps)
         val routes = OpenRoutes(counted, current, n.path, o, setOf("label"), emptyMap()) { step, results ->
             evaluateCandidateWithCauses(candidates, tx, definition, current, step, o, results)
         }
         routes.search()
-        inspections = 0
+        steps.inspections = 0
         val chosen = routes.possibleRevocations(n).toList()
         if (observed == "zweite") assertTrue(chosen.isEmpty())
         if (observed == "wirkung") assertEquals(n.path.dropLast(1) + "entzug", chosen.single().path)
-        assertTrue(inspections <= 1, "$observed bei der Auswahl $inspections-mal aufgesucht")
+        assertTrue(steps.inspections <= 1, "$observed bei der Auswahl ${steps.inspections}-mal aufgesucht")
         return Selection(routes.commands.keys, chosen.map { it.path }, routes.results.keys)
     }
 
@@ -676,31 +674,13 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
         assertEnded(id, child)
     }
 
-    /** Die direkte Ausführung kennt nur die Regeln des gerade gelaufenen Weges. */
-    private fun direct(answer: Boolean, extra: Boolean): List<String> {
-        val path = mutableListOf<String>()
-        val matched = mutableMapOf<String, Boolean>()
-        var step = definition.steps.first()
-        while (true) {
-            if (step is Step.Branch) {
-                step = definition.step(if (matched[step.on] == true) step.then else step.otherwise)
-                continue
-            }
-            path += step.stepId
-            if (step is Step.ApplyCommand) return path
-            check(step is Step.EvaluateRule)
-            matched[step.stepId] = if (step.stepId == "frage") answer else extra
-            step = definition.step(next(step) ?: definition.following(step))
-        }
-    }
-
     private fun compare(firstExtra: Boolean, onward: String, on: String, extra: Boolean, revokeIf: Boolean) {
         val initial = if (firstExtra) branch("frage", "zusatz", "wahl") else branch("frage", "wahl", "zusatz")
         val last = if (revokeIf) branch(on, "entzug", "behalten", "wahl") else branch(on, "behalten", "entzug", "wahl")
         steps = process(rule("frage"), initial, rule("zusatz", onward), last, end, keep)
         conditions = mapOf("frage" to equal("label", "3"), "zusatz" to equal("marke", if (extra) "0" else "1"))
         val id = first("label" to "0", "marke" to "0")
-        val paths = listOf(direct(true, extra), direct(false, extra))
+        val paths = listOf(definition.direct(true, extra), definition.direct(false, extra))
         val expected = paths.filter { it.last() == "entzug" }.take(1)
         val due = paths.last().last()
         val observed = selection(id, due)
@@ -728,4 +708,31 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
         const val END = "END_ASSIGNMENT"
         const val DELETE = "DELETE_RELATION"
     }
+}
+
+/** Die direkte Ausführung kennt nur die Regeln des gerade gelaufenen Weges. */
+private fun ProcessDefinition.direct(answer: Boolean, extra: Boolean): List<String> {
+    val path = mutableListOf<String>()
+    val matched = mutableMapOf<String, Boolean>()
+    var step = steps.first()
+    while (true) {
+        if (step is Step.Branch) {
+            step = this.step(if (matched[step.on] == true) step.then else step.otherwise)
+            continue
+        }
+        path += step.stepId
+        if (step is Step.ApplyCommand) return path
+        check(step is Step.EvaluateRule)
+        matched[step.stepId] = if (step.stepId == "frage") answer else extra
+        step = this.step(next(step) ?: following(step))
+    }
+}
+
+/** Die Schrittliste zählt ausschließlich Zugriffe auf den beobachteten Eintrag. */
+private class ObservedSteps(
+    private val source: List<Step>, private val observed: String?,
+) : AbstractList<Step>() {
+    var inspections = 0
+    override val size get() = source.size
+    override fun get(index: Int) = source[index].also { if (it.stepId == observed) inspections++ }
 }
