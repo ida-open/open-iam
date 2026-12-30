@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)
 
 **Berührte Spec-Stellen:** `SPEC-123` („Ausgewertete Regeln“) · `SPEC-309` Nr. 3 h) · `SPEC-386` Nr. 4 f) ·
-`SPEC-388` Nr. 1 a) und d) · `SPEC-404` Nr. 7 — gelesen, nicht geändert.
+`SPEC-388` Nr. 1 a) und d) · `SPEC-404` Nr. 7 · `SPEC-304` Nr. 1 · `SPEC-386` Nr. 9 a) — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-789)
 
@@ -110,13 +110,36 @@ Aussagen-Berührung steht hier gar nicht.
 | `EvaluatedStands.kt`, `ObjectMutationRights.kt` (`blf-engine`) | update | Einträge der Antwort statt Ableitung aus Code und Handelnden; Einträge der Vorschau als Liste |
 | `RecalculationRightCheck.kt`, `RecalculationRunner.kt`, `ObjectWriteBack.kt` (`blf-engine`) | update | V6 |
 | `AssignmentGate.kt` (`open-iam-access`) | update | V5 |
-| `CalculatedValuePreviewContract.kt`, `RightsChangeGuardContract.kt`, `RightsChangeGuardUnknownCases.kt`, `MemoryPreview.kt`, `MemoryRightsGuard.kt`, `MemoryUnknownCauses.kt` (`blf-testing`) | update | V7, Doubles |
+| `CalculatedValuePreviewContract.kt`, `RightsChangeGuardContract.kt`, `RightsChangeGuardUnknownCases.kt`, `MemoryPreview.kt`, `MemoryRightsGuard.kt`, `ModelRightsGuardContractTest.kt`, `ModelRightsGuardWorld.kt` (`blf-testing`) | update | V7, Doubles |
 | `ObjectMutationRightsOrderTest.kt` | update | erwartet `POLICY_UNAVAILABLE` ohne Modell; das gilt nur noch vor dem Anwenden (V3) |
 | `RuleGraphCalculationPreviewTest.kt`, `GuardPreviewTest.kt` | update | V3 prüft die bis zum Zeitablauf ausgewerteten Stände und die Abweisung |
-| rund 30 Testdateien, die `RightsCheck` oder `PreviewResult` bilden | update | dieselbe Ursache: neues Feld |
+| `ValidierungDurchstichTest.kt` und Aufbau der Referenzanwendung | update | V1 an den beiden Befehlswegen |
+| Testdateien, die `RightsCheck` oder `PreviewResult` bilden | update | dieselbe Ursache: neues Feld |
 | `docs/user/betrieb-audit.md`, `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Anleitung, Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 10 Kotlin-Dateien im Hauptquelltext, 6 im Testkit (Schätzung).
+**Abgleich vor dem Bau am 30.12.2026.** Beide Lieferpunkte betreffen die Herkunft im Audit. Die in §1
+ausgenommenen Prüfungen bleiben außerhalb beider Punkte. Der Kontext aus slice-303 trägt die Regelschritte
+bereits an `AssignmentGate.event`. Das Beenden fügt die Stände der Prüfung dazu. Eine unbekannte Antwort ist
+auch ein `Reject` mit fremdem Code. Die drei Aufrufer behandeln ihn als `POLICY_UNAVAILABLE`. Bei der
+Neuberechnung wird dann die Transaktion abgebrochen (`SPEC-386` Nr. 9 a) (3)). Eine Abweisung beim unveränderten
+Vermerk nach bloßem Öffnen nennt die Berechnung, kein Modell. Gelesen wurden auch `ARC-085`, `SPEC-401` Nr. 3 a)
+und die Übergaben von slice-303 und slice-434.
+
+**Benannt statt gebaut** (Grenzen und Gegenfälle aus dem Bezug, keine Zusagen der Lieferpunkte).
+
+- Governance und Audit. Außerhalb liegen Ausblenden, Verweigern und fehlende Lese- oder Schreibfestlegungen,
+  fehlendes Schreibrecht, Archiv, Aufbewahrung und beide Fristen samt fehlender Angabe, Append-only, Restore,
+  Mandantentrennung, Audit gelöschter Mandanten, fremde und erhaltene Schlüssel, entscheidende Handlungen und
+  deren Ausnahmen, dieselbe Person, Aufträge ohne Identitätsverwaltung, Selbstbenennung, gesperrte Vorlegende,
+  nicht schreibbares Audit und andere Schreibwege.
+- Framework. Versionskompatibilität, verbotene Abhängigkeiten, Initialisierung und Restore bleiben außerhalb.
+  Die beiden Portänderungen vor dem ersten Release erfordern neue Konstruktorargumente.
+- Katalog. Paketwechsel während der Auswertung, Entzug und Zurückschreiben trotz Validierung, Verbot berechneter
+  Validierungseingaben, Kundencode und Adapterlogik bleiben wie in §3 von slice-303 außerhalb.
+- V7 prüft die Angaben der Stände. Die abweichende Entscheidung über `onlyBy` in `RCG-CT-01` (f) trägt
+  [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md).
+  Den Vertrag `RCG-CT-02` für unbekannte Urheber von Prozessbefehlen trägt
+  [slice-354](../open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md).
 
 **Matrix nach Klassen** (V4 trägt
 [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md)):
@@ -140,7 +163,7 @@ Aussagen-Berührung steht hier gar nicht.
 | ebenda: `EVALUATE_RULE`; Funktionstrennungsregeln | Ausnahme: [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md); [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) |
 | `SPEC-123` c): abgewiesene Änderung | V3, V5, V6 |
 | `SPEC-388` Nr. 1 a): `evaluations` an `Allow` und `Reject`; Übernahme; leere Liste zulässig | V1, V3; V5, V6; V7 |
-| ebenda: unbekannte Antwort abgewiesen | Ausnahme: die Menge der Antworten ist im Bau geschlossen |
+| ebenda: unbekannte Antwort abgewiesen | V3, V5 und V6 mit fremdem Fehlercode |
 | `SPEC-388` Nr. 1 d): je Attribut; Zwischenwert; gescheitert; Abbruch einschließlich `TimedOut` | V2; V3, V7 |
 | `SPEC-404` Nr. 7 | Ausnahme: [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) |
 | DoD Prüfung / Ereignis | V1 bis V3, V7 / V1, V3, V5, V6 |
@@ -222,8 +245,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-api`, `blf-engine`,
 `blf-policy`, `open-iam-access`, das Testkit und die Durchstiche der Referenzanwendung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-25, beim Start gegen das
-[Register](../observations/README.md) zu wiederholen: `BEO-ALL/tragende-stelle-ohne-fall` und
+**Vorgelagert — offene Beobachtungen sichten:** Am 30.12.2026 beim Start erneut im
+[Register](../observations/README.md) geprüft wurden `BEO-ALL/tragende-stelle-ohne-fall` und
 `BEO-ALL/szenario-der-nachweisliste-ohne-fall`.
 
 Alle berührten Sub-Areas GF.
