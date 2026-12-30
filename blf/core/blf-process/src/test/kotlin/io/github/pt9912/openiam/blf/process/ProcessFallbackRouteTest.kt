@@ -301,8 +301,8 @@ class ProcessFallbackRouteTest : OriginalStateFixture() {
     }
 
     /**
-     * Z1 und R11. Die Nachprüfung einer Eigenschreibung endet wie die Wahl vor einer ausstehenden Wirkung.
-     * @spec SPEC-401 Nr. 4 a) (6), c), k) (1)
+     * Die Kopie und der Entzug gelingen mit und ohne Liste. Die Vorschau der Eigenschreibung endet vor dem Timer.
+     * @spec SPEC-401 Nr. 4 a) (6), c)
      * @spec LH-FA-04
      */
     @Test
