@@ -175,8 +175,8 @@ Angaben, keine Attributwerte; bei Änderungen nennt es auch
 von einer Validierung abgewiesene Änderung steht im Audit. Bei Prozessbefehlen führt `evaluations` die Ergebnisse
 der vorangegangenen Regelschritte des gewählten Wegs auf. Die `decisionId` im Audit bezeichnet die Entscheidung
 der für den Befehl maßgeblichen Auswertung. Die Prozessansicht zeigt keine Regelergebnisse. Bei einer Entscheidung
-ohne Treffer bleibt `matchedRuleIds` leer. Das gilt auch bei einem im Zweifel festgehaltenen Ergebnis. Dort fehlt zusätzlich
-die `decisionId`.
+ohne Treffer bleibt `matchedRuleIds` leer. Das gilt auch bei einem im Zweifel festgehaltenen Ergebnis. Dort fehlt
+zusätzlich die `decisionId`.
 
 Bei `PROCESS_STEP_SELECTION` bedeutet `basisReason = REVOKED_IN_DOUBT`, dass die Instanz den Weg zu einem
 möglichen Entzug auf dem Ereignisstand (`candidate = O`) gewählt oder den Entzug ausgeführt hat. Der Grund

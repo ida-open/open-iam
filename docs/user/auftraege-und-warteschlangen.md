@@ -331,9 +331,10 @@ Eine Prozessinstanz führt einen Prozess aus einem aktiven Regelpaket Schritt f�
 
 Beim Lesen einer eigenen Kopie kann der frühere Wert offen sein, etwa nach dem Löschen des Beziehungsziels.
 Ein zulässiger Entzug am aktuellen Stand wirkt auch dann. Kommt der aktuelle Stand bei der
-[Wahl des Befehls](regelpakete.md#nachschlagen-befehle-eines-prozesses) nicht zum Zug, kann der Prozess im Zweifel eine Zuweisung beenden
-oder eine Beziehung entfernen. Dabei kann auch ein Recht entfallen, das bei sofortiger Verarbeitung bestanden
-hätte. Prüfen Sie beim [Auditgrund](betrieb-audit.md#das-audit-eines-mandanten-lesen) `REVOKED_IN_DOUBT`
+[Wahl des Befehls](regelpakete.md#nachschlagen-befehle-eines-prozesses) nicht zum Zug, kann der Prozess im Zweifel
+eine Zuweisung beenden oder eine Beziehung entfernen. Dabei kann auch ein Recht entfallen, das bei sofortiger
+Verarbeitung bestanden hätte.
+Prüfen Sie beim [Auditgrund](betrieb-audit.md#das-audit-eines-mandanten-lesen) `REVOKED_IN_DOUBT`
 das betroffene Recht und gegebenenfalls das Ergebnis der Folgeinstanz.
 
 Fehlt ein möglicher Entzug mit bestehendem Ziel oder weist die Vorbereitung ihn ab, endet die Instanz mit
