@@ -45,7 +45,7 @@ Mitschreibern und der vollständigen Pflichtbindung der Referenzinstallation aus
   gemeinsamen Gleichheitsformen für den Schutz pseudonymisierter geführter Werte.
 - Dieser Slice bindet und prüft die aktiven Archivports. Die Wiederanwendung mit vorhandenem Archivbestand
   trägt [Slice 315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) nach Slice 300.
-  [Slice 316](../open/slice-316-explizite-archivabschaltung-anbinden.md) trägt die ausdrückliche Betriebsoption.
+  [Slice 316](../next/slice-316-explizite-archivabschaltung-anbinden.md) trägt die ausdrückliche Betriebsoption.
   Die Referenz verwendet grundsätzlich den aktiven Weg.
 
 ## 2. Definition of Done
