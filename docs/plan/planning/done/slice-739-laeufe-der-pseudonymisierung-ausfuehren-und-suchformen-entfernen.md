@@ -53,7 +53,7 @@ c) gilt hier nicht als belegt.
   Auch M2 (b) gehört dorthin: `PURGE_KEY_FORMS`
   ruft den Provider nicht auf.
 - Nicht die Szenarien des Laufports mit der Fixture des Kerns (`PSEUDO-E2E-009.*`) —
-  [slice-795](../in-progress/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md)
+  [slice-795](../done/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md)
   führt sie in seiner DoD; hier
   liegen eigene Fälle zu `list`, `read` und `resume`.
 - Nicht die Wirkung auf Regeln nach der Vernichtung —
@@ -209,7 +209,7 @@ Der Eintrag des eigenen Tokens entfällt. Eine Freigabe je Token und Objekt läs
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md), Fitness Function: `make pseudonymization-e2e-*`, Berichtsprüfung, `make security-negative-test`, `make conformance-check` | Ausnahme: Diese Targets gibt es noch nicht; die Fälle liegen in den Stufen oben. Den formalen Nachweis schneidet [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) zu |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): Kern IAM-frei (`ARCH-NEG-09`); [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): kein Datenbanktreiber im Kern | `make architecture-check` und `make architecture-fixtures` in `make gates` |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): `ARCH-NEG-11`, Zugriff auf Provider und Tresor allein aus `ARC-061`; Abgleich der Verfahren | Review; der Slice führt kein neues Verfahren ein |
-| [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): Driving-Port-Szenarien je Umsetzung | B15; die des Laufports [slice-795](../in-progress/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) |
+| [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): Driving-Port-Szenarien je Umsetzung | B15; die des Laufports [slice-795](../done/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): `PERS-CT` | `make contract-test`; der Port der Persistenz ändert sich nicht |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): E2E-031 bis -034 | Ausnahme: anderer Gegenstand |
 | DoD Laufpfad / Sicht / Restore und Komposition | B1 bis B9, B16a, B16b, B17 bis B19 / B10 bis B12 / B13a bis B15 |
@@ -327,7 +327,7 @@ Der Lese-Schritt bleibt bei der Welle. Weitere Belege betreffen
 
 **Folge-Slices.** Die Abgrenzung aus §1 bleibt bestehen.
 [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) trägt die Tresorumstellung,
-[slice-795](../in-progress/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md)
+[slice-795](../done/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md)
 die Szenarien des Laufports am Kern,
 [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md)
 die Gleichheit in Regeln nach Vernichtung und
