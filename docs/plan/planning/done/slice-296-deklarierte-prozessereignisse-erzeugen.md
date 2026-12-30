@@ -169,7 +169,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-454` Nr. 11: abgelaufene Lease des letzten Versuchs | R10 |
 | `SPEC-454` Nr. 4 und Nr. 7: lokaler Worker und `advance` | R4 (b), R6 am Weg `advance`; beide rufen dieselbe Funktion |
 | `SPEC-401` Nr. 4 a) (7): nächster Befehl zählt nicht hinter `EMIT_EVENT` | V1 bis V3, V5 |
-| `SPEC-401` Nr. 4 a) (5), Entzug im Zweifel | Z13 in [slice-648](../in-progress/slice-648-entzug-im-zweifel.md) |
+| `SPEC-401` Nr. 4 a) (5), Entzug im Zweifel | Z13 in [slice-648](../done/slice-648-entzug-im-zweifel.md) |
 | [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Boundary (Absturz) | R1 bis R4, R9 |
 | [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Negative (unbekannter Ereignistyp) | D2, D8 |
 | [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Negative (Inhalt der Ereignisse) | E6; Scanner über alle Typen und Broker: `REG-E2E-011` in [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) |

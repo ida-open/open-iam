@@ -73,45 +73,45 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Initialisierung prüft Policy, Begründung, `INSTALLATION_ID` und die Aktiv-/Portkombinationen
+- [x] Die Initialisierung prüft Policy, Begründung, `INSTALLATION_ID` und die Aktiv-/Portkombinationen
       nach SPEC-411 Nr. 10. Das aktive Profil ohne erforderliche Bindung bleibt abgewiesen.
-- [ ] Die abgeschaltete Initialisierung erfasst den Zustand im Bericht, Log und Installationsaudit und
+- [x] Die abgeschaltete Initialisierung erfasst den Zustand im Bericht, Log und Installationsaudit und
       erhält die ausstehenden Löschungen und Vermerke in der Datenhaltung. E2E-029 belegt die wiederholte
       Initialisierung mit gültiger Abschaltung.
-- [ ] Die Wiederanbindung wendet mit der aktiven Ablage die vorgesehenen Daten erneut an und behandelt
+- [x] Die Wiederanbindung wendet mit der aktiven Ablage die vorgesehenen Daten erneut an und behandelt
       den gespeicherten Abschaltzustand und Rückstand nach SPEC-411 Nr. 10 e).
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] Ändert der Diff den Start oder die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal
+- [x] Ändert der Diff den Start oder die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal
       zusätzlich vor dem Review und nennt Exit und Commit im Bericht. Das ist eine Vorgabe des Operators vom 2026-12-22
       nach dem roten Closure-Lauf von slice-315; die E2E-Läufe an der Closure bleiben geschuldet. Nach §3 ist das hier
       der Fall.
-- [ ] Der Diff ändert Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt alle E2E-Targets nacheinander auf dem
+- [x] Der Diff ändert Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt alle E2E-Targets nacheinander auf dem
       Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] **Security-Fall:** Aus `SEC-70` (`SPEC-057`) laufen in `make e2e-embedded` die Teile „Ablage ohne Begründung,
+- [x] **Security-Fall:** Aus `SEC-70` (`SPEC-057`) laufen in `make e2e-embedded` die Teile „Ablage ohne Begründung,
       still oder zur Laufzeit abschalten“, „Restore ohne Angabe“ und „Datenbank der Datenhaltung als Ablage“ (S1 bis
       S4), je mit roter Mutation und `@spec`-Tag, der den Teil nennt. „Vor und während der Initialisierung zugreifen“
       trägt [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md)
       mit dem Lebenszyklus, den
       Lauf in der weiteren Komposition
       [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [x] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
       Neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Der Ausgang steht in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -329,35 +329,103 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein Bindungsfehler der aktiven Ablage könnte als Abschaltung fehlgedeutet werden (Zellen A1, A10, A11).
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. A1 und A10 weisen fehlende Ports ab. A11 weist eine unerreichbare Ablage ab.
+  S2 prüft, dass auch ein späterer Ausfall das aktive Profil erhält.
 - E2E-029 bleibt ohne den Teil zum Löschen des Mandanten unvollständig; die Abdeckungsmatrix führt den Fall nur mit
-  dieser Grenze im KDoc. **Ausgang:** bei Closure.
+  dieser Grenze im KDoc. **Ausgang:** eingetreten. Den Teil „ohne `purge` nach `DELETED`“ trägt
+  [slice-458](../open/slice-458-mandantenloeschlauf-im-e2e-belegen.md) §1.
 - Eine Datenhaltung aus der Entwicklung ohne die neue Tabelle startet nicht. Es gibt kein Release. Mit einem
   Vorwärtsskript legt `make module-origin-migrate` sie an und schreibt einen eingerichteten Nachweis der Modultabellen
-  fort; der Implementer nennt im Bericht, ob das Skript entsteht. **Ausgang:** bei Closure.
+  fort; der Implementer nennt im Bericht, ob das Skript entsteht. **Ausgang:** entfallen. Das generierte Paar
+  `archive-state-upgrade` mit `up.sql` und `down.sql` besteht den Schemaabgleich. Für vorhandene Datenhaltungen
+  beschreibt die [Anleitung](../../../user/betrieb-restore.md) die Migration vor dem Start in beiden Profilen.
 
 Fragen an den Architect: keine.
 
 ## 7. Closure-Notiz
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
-§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
-formulieren — sonst zählt das Register zwei Namen getrennt) ·
-`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
-Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
-wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
-Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
-diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
-aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
-(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
-übernimmt).
+**Ergebnis am 30.12.2026.** Die Referenzanwendung unterstützt die ausdrückliche Abschaltung für die Installation.
+`ArchiveSettings.kt` prüft in `validate` Verweis, Kennung und Bindungen. `ArchiveState.kt` hält in `record`
+Zustand und Installationsaudit in derselben Transaktion. Jeder abgeschaltete Start meldet die Entscheidung
+im Bericht und als Warnung. In `IdentityArchiveStartup.kt` führt `initialize` beim Wiederanschluss die
+Wiederanwendung nach dem Entfernen der Abschaltzeile aus. Die [Betriebsanleitung](../../../user/betrieb-restore.md)
+beschreibt die Grenze beim Restore während der Abschaltung. Einträge, die dabei aus der Datenhaltung verschwinden,
+erreichen die Ablage auch nach dem Wiederanschluss nicht mehr.
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Was funktioniert hat.** Die [Übergabe](../../../reviews/2026-12-30-slice-316-uebergabe.md) ordnet
+den Fällen die roten Gegenproben zu, darunter S1 bis S4 aus `SEC-70`. E2E-029 zeigt an PostgreSQL,
+wie Löschung und Sperre beim Zurücksetzen ohne Ablage verloren gehen und wie sie nach erneutem Eintrag
+und Wiederanschluss das nächste Zurücksetzen überstehen.
+Die [Verifikation](../../../reviews/2026-12-30-slice-316-verifikation.md) bestätigt die drei Lieferpunkte,
+die [Validierung](../../../reviews/2026-12-30-slice-316-validierung.md) den beschriebenen Betreiberbedarf.
+
+**Was anders lief.** Das [Review](../../../reviews/2026-12-30-slice-316-review.md) fand zwei hohe,
+drei mittlere und einen niedrigen Befund. Nach dem Wiederanschluss konnte ein weiterer Start mit fremder
+Kennung die Prüfung der bestehenden Kette überspringen. `ArchiveState.enable` prüft die Bindung jetzt
+auch bei fehlender Abschaltzeile. Die [Nachschau](../../../reviews/2026-12-30-slice-316-nachschau.md)
+bestätigt die Korrekturen F-1 bis F-6.
+
+**Lerneintrag für den Steering Loop.** Wenn ein Start den Übergang speichert, bevor das Anwenden scheitern
+kann, muss der Test den nächsten Start aus dem bereits gespeicherten Zustand prüfen. In `ArchivbetriebTest`
+wechselt deshalb nach einem Lesefehler und nach einem gelungenen Wiederanschluss jeweils die Kennung.
+Beide Fälle verlangen die Abweisung der fremden und prüfen danach den Start mit der ursprünglichen Kennung.
+
+**Folge-Slices und Risiken.** §6 schließt die Risiken der Bindung und der Migration. Den ausstehenden
+Mandantenfall übernimmt slice-458. Für den vollständigen Lebenszyklusbericht und den Zugriff vor und während
+der Initialisierung bleibt slice-522 zuständig. Die übrigen Grenzen und Träger stehen in §1.
+
+**Beobachtungs-Register.** [wave-004-kern](../wave-004-kern.md) prüft die drei Paarungen und bewertet
+T3 aus [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md). Die Durchstiche dauerten zusammen
+2059 s ohne Wartezeit, davon 28,91 s für die sechs Fälle von `ArchivabschaltungPostgresTest`.
+
+- [Bindung der Installation](../observations/BEO-ALL/auslassung-ohne-benennung/evidence/slice-316.md)
+- [Aussage der Starttests](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-316.md)
+- [Anforderung am Durchstich](../observations/BEO-ALL/neuer-fall-ohne-tag/evidence/slice-316.md)
+- [Restore](../observations/BEO-ALL/behauptung-ohne-bedingung-der-tragenden-stelle/evidence/slice-316.md)
+- [Länge des Vertragsaufrufs](../observations/BEO-ALL/kotlin-zeile-ueber-120-zeichen/evidence/slice-316.md)
+- [Grenzwerte je Eingang](../observations/BEO-ALL/randwert-ohne-fall/evidence/slice-316.md)
+- [Laufzeiten](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-316.md)
+
+### Prüfungen des gemeinsamen Stands
+
+Der zusätzliche Lauf `make e2e-embedded` vor dem Review bestand auf `64706ff25` mit Exit 0.
+Nach den Korrekturen bestand er auf `8cae16e56` erneut mit Exit 0. Die Verifikation prüfte den Baum von
+`d55a2b66d`. Bis `86973c18f` kamen aus slice-648 der ergänzte Prozessfall und die zugehörigen Texte hinzu.
+Dort endete `make -k port-signaturen-schreiben test contract-test integration-test spec-abdeckung stempel-check gates`
+mit Exit 0. Die 637 Vertragsfälle bestanden. Alle drei Integrationen und beide Generatoren hatten gültige Stempel.
+Die [Matrix](../../../developer/spec-abdeckung.md) führt 4890 gekennzeichnete Fälle, 575 Festlegungen ohne
+Nachweis im Gesamtprojekt und keinen Formbefund. Die Stempel aus dem Lauf stehen in `cfe49b8cb`.
+Der Merge mit `1526f438a` behielt den geprüften Baum `59e6a88c726c60335a7ce4cc3b020860390c794d` bei.
+
+Die Änderungen an der Referenzanwendung lösen nach `SPEC-542` Anm. 10 Nr. 7 beide Abschlussläufe aus.
+Sie liefen nacheinander auf dem sauberen Stand `1e2c63f29656c9b7eb54580de8aa3d7346010169`.
+Die Wartezeit zählt ab der ersten Anfrage. Der RAM-Bedarf enthält die Dienste.
+
+| Target | Commit | Start MEZ | Exit | Bestanden | Wartezeit | Laufzeit | RAM |
+|---|---|---|---|---|---|---|---|
+| `make e2e-embedded` | `1e2c63f29` | 12:51:33 | 0 | 459 von 459 | 0,573 s | 1834 s | 6 GiB |
+| `make keycloak-e2e-embedded` | `1e2c63f29` | 13:22:13 | 0 | 15 von 15 | 0,344 s | 225 s | 6,5 GiB |
+
+Der Rechner 82Y3 mit Intel Core i9-13900H hatte 20 logische CPUs und 33.362.550.784 Byte RAM.
+Nach Reserve von zwei Kernäquivalenten und 2 GiB betrug das gemeinsame RAM-Budget 31.215.067.136 Byte.
+Beim Start waren nach Reserve 13.778.870.272 bzw. 16.398.602.240 Byte verfügbar. Pro Scope galten 300 % CPU
+und 3 GiB, für PostgreSQL 200 % und 1 GiB, je Archiv 100 % und 512 MiB, für Keycloak 200 % und 1,5 GiB.
+Embedded reservierte vier Archivplätze, Keycloak zwei. Die Scope-Messung ergab 729,751 s CPU-Zeit und
+3,079 s Drosselung für Embedded sowie 185,512 s und 5,643 s für Keycloak.
+
+Die [Paarversuche](../../adr/belege/0239/README.md) belegen den Parallelbetrieb nach
+[ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) und
+[ADR-0240](../../adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
+Die Läufe nutzten getrennte Arbeitsbäume, Gradle-Ablagen und Compose-Projekte. Mit beiden überlappten
+zeitweise `make e2e-embedded` für slice-304, `make test`, `make docs-check`, `make docs-check-host` und
+`make -k test contract-test integration-test spec-abdeckung stempel-check gates`. Während Embedded liefen
+auch die beiden E2E-Targets von slice-648, `make groessenmarke` und `make -k solid-check docs-check-host umzugsbilanz`.
+Während Keycloak liefen außerdem `make environment-check-repo d-check-verify build-tools-verify` und
+`make docs-check-host stempel-check`.
+
+Der Nachzug der Abschlussdokumentation von slice-648 aus `ae7163319` in `fbca486d8` änderte gegenüber
+`1e2c63f29` ausschließlich Markdown unter `docs/`. Matrix und Stempel sind bytegleich.
+Die Läufe bleiben damit nach `SPEC-542` Anm. 10 Nr. 6 b) und 7 gültig.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

@@ -66,7 +66,7 @@ Die pseudonymisierten Werte (O2 bis O4, O6, O14) gehen nach dem
   Bis dahin endet eine Position mit einer
   solchen Herkunft wie heute mit `PROVENANCE_MISSING`.
 - Kein Entzug aus einem möglichen Weg von O —
-  [slice-648](../in-progress/slice-648-entzug-im-zweifel.md); bis dahin endet dieser
+  [slice-648](../done/slice-648-entzug-im-zweifel.md); bis dahin endet dieser
   Fall wie der dritte Ausgang, also ohne Wirkung.
 - Keine berechneten Attribute auf O, auch kein getilgter berechneter Wert —
   [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md).
@@ -160,7 +160,7 @@ nicht auf `main` liegt. Wer von beiden als Zweiter auf `main` geht, ergänzt O16
 | (5): über eine eigene Schreibung übernommene Änderungen samt Weg, auch bei `NO_EFFECT` | O12 |
 | (5) „Offen“: gelöscht, Eingabe selbst offen, Auswertung scheitert | O1, O5, O16 |
 | (5) „Offen“: offener Weg, offenes Objekt, gleicher Wert | O16 |
-| (5) „Mögliche Wege“: einmaliger Besuch, Regelresultat nur auf einem Weg | O9 und O18 für die Betroffenheit auch über `EMIT_EVENT` hinweg, O16 d) für das Regelresultat; allein die Suche nach einem Entzug hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`: Ausnahme, [slice-648](../in-progress/slice-648-entzug-im-zweifel.md) |
+| (5) „Mögliche Wege“: einmaliger Besuch, Regelresultat nur auf einem Weg | O9 und O18 für die Betroffenheit auch über `EMIT_EVENT` hinweg, O16 d) für das Regelresultat; allein die Suche nach einem Entzug hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`: Ausnahme, [slice-648](../done/slice-648-entzug-im-zweifel.md) |
 | `SPEC-124`: `value` bei offenem Weg | O16 |
 | (5) „Offen“: pseudonymisiert, Schlüssel vernichtet; `PSEUDONYMIZATION_UNAVAILABLE` | Ausnahme: [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O2 bis O4) |
 | (5) „Offen“: berechnetes Attribut aus einer offenen Position | Ausnahme: [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) (C17) |
@@ -170,12 +170,12 @@ nicht auf `main` liegt. Wer von beiden als Zweiter auf `main` geht, ergänzt O16
 | (5) „Activity“ | Ausnahme: [slice-780](../open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) |
 | `SPEC-441` Nr. 4 f) (3): `processWrite` bei `execute` | Ausnahme: [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) (B7, B10) |
 | (5) erster Ausgang | O8, O9, O10 |
-| (5) zweiter Ausgang | Ausnahme: [slice-648](../in-progress/slice-648-entzug-im-zweifel.md) |
+| (5) zweiter Ausgang | Ausnahme: [slice-648](../done/slice-648-entzug-im-zweifel.md) |
 | (5) dritter Ausgang, auch nach Abweisung; Folgeinstanz mit dem Commit von `FAILED` | O11 |
 | (2) letzter Satz; `PSEUDO-E2E-024` (f) | Ausnahme: [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (O6, O14) |
 | `SPEC-123`: `followUpInstanceId` am Commit von `FAILED` | O11 |
 | `SPEC-124`: `adoptedCauses` zählt allein für c) | O12 |
-| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Eingabe gelöscht, getilgt, pseudonymisiert …“ (`make test`, `make e2e-embedded`) | O1, O5, O8, O9, O11; „pseudonymisiert“ [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); Activity [slice-780](../open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md); Ausgang „möglicher Entzug von O“ [slice-648](../in-progress/slice-648-entzug-im-zweifel.md); „getilgt“ [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
+| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Eingabe gelöscht, getilgt, pseudonymisiert …“ (`make test`, `make e2e-embedded`) | O1, O5, O8, O9, O11; „pseudonymisiert“ [slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md); Activity [slice-780](../open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md); Ausgang „möglicher Entzug von O“ [slice-648](../done/slice-648-entzug-im-zweifel.md); „getilgt“ [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „U ändert `s` nach dem Auslöser …“ | O12 bei direkter Lesung; über ein berechnetes Attribut [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
 | DoD Erkennen / Ausgang / Übernommene Angaben | O1, O5, O13, O16 bis O18 / O8 bis O11, O18 / O12 |
 
@@ -197,7 +197,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Text des Architects zu O16 und O18 (`SPEC-401` Nr. 4 a) (5), `SPEC-124`) steht seit dem 2026-12-25 auf `main`. Kein
 Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort: die
 Pläne in `in-progress/`), namentlich [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
-[slice-648](../in-progress/slice-648-entzug-im-zweifel.md),
+[slice-648](../done/slice-648-entzug-im-zweifel.md),
 [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) und
 [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md). Das
 [Planreview](../../../reviews/2026-12-25-slice-641-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau nach

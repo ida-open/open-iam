@@ -228,7 +228,7 @@ Der Test hält die Activity über ein Double an, ohne Wartezeit (`SOLID-ZEIT-01`
 | S1 | `SEC-57`: Eine laufende Activity ruft einen ändernden Driving Port mit eigenem Principal, aus ihrem Thread und aus einem gestarteten | `ACCESS_DENIED`, nichts geschrieben | E2E | Ausführung setzt den Kontext nicht; Kontext nicht vererbt |
 | V4 | Folgelauf aus [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md), oben beschrieben | der Versuch scheitert; weder `INVOKE_ACTIVITY` noch der Entzug wirkt | Unit | Suche geht über die Activity hinweg |
 | V5 | Validierung aus [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md): `UPDATE_OBJECT`, danach ein Befehl, der eine aktive Validierung verletzt; Gegenlauf ohne Verletzung | nichts wirkt, `VALIDATION_RULE_REJECTED` erfasst; im Gegenlauf wirken beide | Unit | allein `prepare` der Standwahl wertet aus |
-| V6 | aus [slice-648](../in-progress/slice-648-entzug-im-zweifel.md): Eine Position auf O ist offen, und der einzige mögliche Entzug liegt hinter `INVOKE_ACTIVITY`; das Ziel besteht | `FAILED` mit `PROVENANCE_MISSING`; kein Entzug, die Activity läuft nicht. Liegt slice-648 noch nicht in `done/`, ergänzt er die Zelle | Unit | die Suche läuft über die Activity hinweg |
+| V6 | aus [slice-648](../done/slice-648-entzug-im-zweifel.md): Eine Position auf O ist offen, und der einzige mögliche Entzug liegt hinter `INVOKE_ACTIVITY`; das Ziel besteht | `FAILED` mit `PROVENANCE_MISSING`; kein Entzug, die Activity läuft nicht. Liegt slice-648 noch nicht in `done/`, ergänzt er die Zelle | Unit | die Suche läuft über die Activity hinweg |
 | V7 | aus [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md): `EVALUATE_RULE`, danach `INVOKE_ACTIVITY` mit zwei Befehlen; dazu eine Wiederholung allein des Abschlusses | die Ereignisse beider Befehle nennen den Regelschritt mit seiner `decisionId`, nach der Wiederholung dieselben | Unit | Befehle einer Activity ohne Einträge |
 | V8 | aus [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md), dort Z1a; gilt, wenn er schon in `done/` liegt, sonst trägt er die Zelle: Entzug hinter `INVOKE_ACTIVITY`; Entzug allein in einer Activity | der erste lässt weiterlaufen, der zweite nicht | Unit | die Suche endet an der Activity; der Befehl einer Activity zählt als Entzug |
 
@@ -300,7 +300,7 @@ von `blf-engine` oder `blf-rules` (Ort: die Pläne in `in-progress/`); das betri
 [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md),
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md),
-[slice-648](../in-progress/slice-648-entzug-im-zweifel.md),
+[slice-648](../done/slice-648-entzug-im-zweifel.md),
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
 [slice-736](../done/slice-736-prozess-durch-ein-deklariertes-ereignis-beginnen.md),
 [slice-783](../done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md) und

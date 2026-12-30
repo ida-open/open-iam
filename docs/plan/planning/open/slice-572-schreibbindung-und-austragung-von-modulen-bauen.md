@@ -154,7 +154,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-772](../done/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) und
-[slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md)
+[slice-316](../done/slice-316-explizite-archivabschaltung-anbinden.md)
 liegen in `done/`, und kein Slice in `in-progress/`
 ändert `Basiskomposition.kt`. Das [Planreview](../../../reviews/2026-12-25-slice-572-plan-review.md) ist eingearbeitet,
 die Nachschau bestanden. Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-772
@@ -163,7 +163,7 @@ und slice-316.
 **Berührungen:** [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
 [slice-073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
-[slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md)
+[slice-316](../done/slice-316-explizite-archivabschaltung-anbinden.md)
 ändern `Basiskomposition.kt` und gehen voraus.
 [slice-606](slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md) zieht
 `BlfModelComposition.kt` um, [slice-607](slice-607-gemeinsame-bausteine-der-referenzanwendung-als-eigenes-projekt.md)

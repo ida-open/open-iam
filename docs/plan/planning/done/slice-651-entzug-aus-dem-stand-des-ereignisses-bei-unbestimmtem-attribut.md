@@ -67,7 +67,7 @@ N als Kandidaten aus, beide nach der Objektsperre (V12).
 | zehntens, alle vier Abläufe und `stepDeferrals` | [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) T1, T2 |
 | elftens | [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) T3 bis T5, B3 |
 | zwölftens: Verbot zu Gunsten von V, auch allein aus einem offenen Eintrag; fehlende Felder | [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) B4, B5 |
-| zwölftens: Ergebnis im Zweifel ohne `decisionId` | [slice-648](../in-progress/slice-648-entzug-im-zweifel.md) Z11 |
+| zwölftens: Ergebnis im Zweifel ohne `decisionId` | [slice-648](../done/slice-648-entzug-im-zweifel.md) Z11 |
 | zwölftens: Wert auf O fest, V in der neuesten Urhebermenge | dieser Slice, V9 |
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -76,7 +76,7 @@ N als Kandidaten aus, beide nach der Objektsperre (V12).
   [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md): Ob ein Eintrag in das Attribut
   eingeht,
   bestimmt erst er.
-- Kein Entzug im Zweifel — [slice-648](../in-progress/slice-648-entzug-im-zweifel.md).
+- Kein Entzug im Zweifel — [slice-648](../done/slice-648-entzug-im-zweifel.md).
 - Kein Warten — [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
   [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md). Bis dahin entzieht der Schritt
   auch,
@@ -237,7 +237,7 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 |---|---|
 | (7) Satz 1: N ergibt keinen Befehl | V1, V2, V7 |
 | (7) „und ist nach (4) nicht zu warten“ | Ausnahme: [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) W11, [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
-| (7): Attribut auf O offen; Urheber der fremd festgestellten Änderungen | Ausnahme: [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), [slice-648](../in-progress/slice-648-entzug-im-zweifel.md), [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
+| (7): Attribut auf O offen; Urheber der fremd festgestellten Änderungen | Ausnahme: [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), [slice-648](../done/slice-648-entzug-im-zweifel.md), [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
 | (7): O trägt es aus der Ereignisversion und führt zum Entzug; Urheber von O; kein gescheiterter Versuch | V1, V3, V9 |
 | (7): sonst gilt k), andernfalls scheitert der Versuch; `SPEC-340` Nr. 3 d) und Nr. 7 a) | Scheitern: V4, V5, V8; k) mit belegter Änderung am auslösenden Objekt: Ausnahme, [slice-703](../open/slice-703-weiterlaufen-bei-unbestimmtem-attribut.md) |
 | (7): hinzugekommen sind auch Identitäten fremder Änderungen; f) | V10 |
@@ -246,7 +246,7 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 | (7): Regelschritt mit `decisionId` und Beleg der Auswertung auf O; `SPEC-462` Nr. 3; `SPEC-124` | V2, V3 |
 | `SPEC-462` Nr. 2 c) und Nr. 3: Ohne unbestimmtes Attribut gilt am Regelschritt der Stand beim Schritt | V13 |
 | `SPEC-401` Nr. 4 g): fehlende Herkunft, gelöschte Ereignisversion | V8 |
-| (7): Regelschritt im Zweifel | Ausnahme: [slice-648](../in-progress/slice-648-entzug-im-zweifel.md) Z11 |
+| (7): Regelschritt im Zweifel | Ausnahme: [slice-648](../done/slice-648-entzug-im-zweifel.md) Z11 |
 | (7): der folgende Befehl wertet neu aus | V2, V11 |
 | `SPEC-457` Nr. 5 a): direkte Attribute allein aus der Instanz des Kandidaten, Version der Position; Relationen aus der bisherigen Lesesicht | V2, V7; V5 |
 | Nr. 5 a): Version einer überlagerten oder entfernten Position | Ausnahme: ohne eigene Einträge gibt es keine; mit Einträgen [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
@@ -286,7 +286,7 @@ Beide laufen deshalb nacheinander.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md)
-und [slice-648](../in-progress/slice-648-entzug-im-zweifel.md) beginnen.
+und [slice-648](../done/slice-648-entzug-im-zweifel.md) beginnen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -389,7 +389,7 @@ Regelschritt, solange der Prozess am auslösenden Objekt nichts geschrieben hat.
 
   | Punkt | Träger |
   |---|---|
-  | F-4: Halbsatz in `SPEC-123` | Architect; [slice-648](../in-progress/slice-648-entzug-im-zweifel.md) §6 verlangt ihn vor dem Start, weil er die Gründe erweitert |
+  | F-4: Halbsatz in `SPEC-123` | Architect; [slice-648](../done/slice-648-entzug-im-zweifel.md) §6 verlangt ihn vor dem Start, weil er die Gründe erweitert |
   | KDoc des neuen E2E-Falls sagt „nein“, der Wert von `x_display_name` ist „gesperrt“ | [slice-696](../done/slice-696-validierungen-am-prozessbefehl-auswerten.md) §6, sofern kein Slice davor `MutationRightsBackgroundPostgresTest.kt` ändert. Hier hätte die Änderung beide E2E-Läufe neu ausgelöst |
   | V4 hinter `EMIT_EVENT` und `INVOKE_ACTIVITY` | [slice-296](../done/slice-296-deklarierte-prozessereignisse-erzeugen.md) und [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) |
   | Warten auf die Neuberechnung nach einer Aktivierung | [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) W11 |
