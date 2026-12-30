@@ -142,6 +142,17 @@ den Einträgen für O und belegt die Rechtewirkung mit W8 und W9. Für die Zähl
 Direkte Lesungen und Regelergebnisse bleiben in B getrennt zu prüfen.
 Einen zweiten Graphdurchlauf mit eigener Fachlogik gibt es nicht.
 
+**Benannt statt gebaut in A.** A1 bis A4 prüfen allein die Auswahl der Attributkennungen
+nach `SPEC-401` Nr. 4 a) (4) und `SPEC-461` Nr. 2 a) und b). Den Ausschluss der auslösenden
+Person bei der Rollenzuweisung aus g) belegt erst W8, die Abgrenzung zu N erst W9.
+Die Signale liegen bei W7. Für das von 617, 633 und 651 übergebene Warten gilt der Schnitt in §1.
+Die Abfrage prüft keine Veröffentlichung (Zyklen, unbekannte Schritte und Ereignisse,
+unzulässige Aktionen, Freigabe), keine doppelte Zustellung oder Fortsetzung nach Absturz,
+keinen Instanzabbruch bei Standwechsel, keine Ereignisgrenze (Inhalt, Echtheit, Frist,
+Mandantensperre, Zeitpunkt vor Aktivierung) und keine Brokerbedingung (Kopien, Erreichbarkeit,
+Knotenausfall). Ablauf, Entzug, Anfrage, Abgleichsmerkmal, Aktivierung und Ausnahmen von g)
+bleiben außerhalb der Graphabfrage. Beide Lieferpunkte bleiben für B offen.
+
 ### B. Anschluss der Abfrage, Prozess und Signale nach Übergabe
 
 Die Nennung in B gibt bis zur Übergabe keinen Anspruch auf eine Datei.
@@ -234,6 +245,17 @@ unverändert. Für die bereits abgezweigten Pläne von 799, 776 und 568 gelten d
 aus ihrem jeweiligen §4 auf `main`. 567 bearbeitet die Worker, 572 die Kompositionen.
 Die Importe und Prozesslesungen bleiben bei 791, die Ausführung des Embedded-Laufs bei 816.
 Die gemeinsamen Sensoren erhalten in A nur die Angaben zu A1 bis A4.
+
+**Abgleich des Implementers vor A am 2026-12-31.** Ausgang ist
+`0f15f1203913a5bf643a4fea94456ff870751e39` auf `main`. Geprüft sind §3 und §4 der laufenden
+Pläne auf `main` und in den Arbeitsbäumen der Zweige von 567, 568, 572, 642, 776, 791, 799
+und 816 sowie der Prüfbäume 567-b1, 567-b2, 572-b und 572-vor. In jedem Arbeitsbaum sind
+`git diff --name-only main...<zweig>` und `git status --short --untracked-files=all` gegen
+die Pfade aus §3 A abgeglichen. Die beiden neuen Dateien sind frei. Der Text von
+`RuleStands.active`, `readDependencies` und `StubCatalog` stimmt in allen Arbeitsbäumen überein.
+Für 568 und 776 gilt die Ausnahme für die neue Hauptdatei auf `main`, für 799 die Sperre
+der Basiskomposition. Worker, Modulbindung, Importe und Embedded-Lauf bleiben bei 567, 572,
+791 und 816. An den gemeinsamen Sensoren betrifft die Änderung nur die eigenen Fälle.
 
 **Sperre bis B.** Neben dem eigenen Plan darf A nur die beiden neuen Kotlin-Dateien und die
 eigenen Angaben in den beiden Sensoren ändern. Port, Prozess, bestehender Engine-Code, Worker,
