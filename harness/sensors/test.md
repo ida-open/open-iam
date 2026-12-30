@@ -581,6 +581,12 @@ Fälligkeit, Grenzen des Abstands, gleichzeitige Aufrufe und Unterbrechen. `Pseu
 `blf-security` hält den Faden: Arbeit und Geltungsraum, Leerlauf, Fortsetzen nach einem Ausfall und Ende.
 · seit slice-280
 
+`RekeyProgressTest`, `RekeyAttemptTest` und `RekeyEntriesTest` prüfen Gesamtzahl, Fortschritt, Wiederaufnahme,
+Schlüsselabweichung, Quarantänegrund, mehrere Versionen und das Ereignis je Lauf des Migrationsauftrags.
+Der Abbruch während der Gruppe lässt den nächsten Mandanten unberührt. Nach Reparatur eines unlesbaren Eintrags
+durch ein anderes Objekt prüft der Rückführungsport den ursprünglichen Wert mit Antrag und Freigabe.
+`PseudonymViolationTest` erkennt den Verlust von `unreadable` beim Fortsetzen. · seit slice-740
+
 `PurgeGroupsTest` prüft die Löschgruppen je Mandant und Schlüssel, Fortschritt, Gruppengrenze, Wiederholung,
 Quarantäne und den Abbruch vor der Übernahme bei unterbrochenem Schlüsselabgleich. Der letzte Versuch bestimmt den
 Fehlercode, auch beim Wechsel zwischen Leaseablauf und Datenhaltungsfehler. Während des Backoffs zeigen `list` und

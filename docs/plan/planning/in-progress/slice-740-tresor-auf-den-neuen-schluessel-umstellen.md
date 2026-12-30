@@ -16,7 +16,7 @@ fehlt einer Instanz“) · [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--d
 [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md)
 
 **Berührte Spec-Stellen:** `SPEC-236` Nr. 5, 7 und 8 j) · `SPEC-239` Nr. 7 ·
-`SPEC-240` Nr. 3 ·
+`SPEC-237` Nr. 5 · `SPEC-240` Nr. 3 · `SPEC-486` Nr. 1 b) ·
 `SPEC-241` Nr. 2 b), c), e), f) und Nr. 3 · `SPEC-242` (`PSEUDO-E2E-012`, `-014`, `-020`) · `SPEC-123` · `SPEC-484` ·
 `SPEC-004` · `SPEC-057` (`SEC-25`, `SEC-116`) · `ARC-061` — gelesen, nicht geändert.
 
@@ -42,17 +42,19 @@ entfernt die Grenze, die [slice-280](../done/slice-280-produktive-pseudonymisier
 [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
 in der Anwenderdokumentation
 gesetzt haben. Die Gleichheitsauswahl aus [slice-797](../done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md)
-gehört bei der Umstellung zu C8, C10 und M1. Die Rückführung über den Port liegt bei slice-795.
+gehört bei der Umstellung zu C8, C10 und M1. Die vollständige Folge von Rückführungen am Port liegt bei slice-795.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Nicht die Regel `eq` aus `PSEUDO-E2E-014` —
   [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
-- Nicht die Rückführung über `ReidentificationPort` nach dem Lauf (`PSEUDO-E2E-009`, `-020`) —
+- Nicht die vollständige Folge von Rückführungen über `ReidentificationPort` in `PSEUDO-E2E-009` —
   [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) folgt auf
   [slice-168](../done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) und auf diesen Slice.
-  Hier öffnet
-  `Pseudonymizer.reidentify` den Eintrag; wer von slice-279 und diesem Slice zuerst baut, legt die Funktion an.
+  C11, C19 und C21 prüfen nach Umstellung und Vernichtung am Port aus slice-279. C18 prüft die Rückführung
+  des ursprünglichen Objekts nach der Reparatur im Unit-Test desselben Ports.
+  Die Rückführung aus slice-279 prüft in `GrantVault.recoverOne` den Schlüssel auf Widerruf und
+  Kompromittierung. Der Lauf öffnet über denselben Provider mit eigener Schlüsselprüfung nach `SPEC-241` Nr. 2 b).
 - Nicht der Lauf über 501 Objekte (`PSEUDO-E2E-009`) —
   [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md).
   Der Typ seiner Fixture führt
@@ -72,8 +74,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       verlieren und ohne den Objektzustand zu ändern; einen Eintrag unter einem vernichteten Schlüssel lässt er liegen
       und zählt ihn (C1 bis C5, C16 bis C18).
 - [ ] **Versuche, Fortschritt und Audit:** Gezählte und nicht gezählte Versuche sind getrennt; Laufereignis und Ereignis
-      `MIGRATION` nennen Ausgang und Zahl ohne Werte; die Sicht nennt `processed`, `total` und `unreadable` (C6, C7, C12
-      bis C15, C20, M1, M2).
+      `MIGRATION` nennen Ausgang und Zahl ohne Werte; die Sicht nennt `processed`, `total` und `unreadable`
+      (C6, C6a, C7, C12 bis C15, C20, M1, M2).
 - [ ] **Betrieb:** `PSEUDO-E2E-014` mit Auswahl, ohne Regel und `PSEUDO-E2E-020` laufen in der Basiskomposition; `make
       e2e-embedded` belegt `SEC-25`, `SEC-116` und aus `PSEUDO-E2E-012` den Teil „vernichteter `VAULT`-Schlüssel“ (C8
       bis C11, C19, C21).
@@ -118,27 +120,53 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist ei
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-security/src/main/` · `…/security/pseudonym/` | update | Laufart `REKEY_VAULT` im Laufpfad aus slice-739 |
-| `…/security/pseudonym/`, Öffnen eines Tresoreintrags (`reidentify`, `SPEC-237` Nr. 5) | neu, wenn slice-279 es noch nicht gebaut hat | Der Lauf und C11 öffnen über dieselbe Funktion; slice-279 nutzt sie danach mit. Wer zuerst baut, legt sie an |
+| `RekeyVault.kt`, `PseudonymEqualityForms.kt` | update | Unterbrechung der Gruppe geht unverändert an die Mandantensteuerung |
+| `…/security/pseudonym/`, `GrantVault` | lesen | Freigaben aus slice-279, abweichende Prüfung im Lauf |
+| `blf/core/blf-security/src/main/resources/META-INF/open-iam/schema/blf-security.yaml` | update | `opened_count` nullbar an der Lauftabelle für das Ereignis je Lauf des Auftrags |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/`, `DdlFixtureQuellen.kt`, `NeutralesUpgradeIntegrationTest.kt`, `ddl/`, `docs/referenzanwendung/registry-text-upgrade.md` | update | Nachrüstung der Spalte am Bestand, Migrationspaar und erzeugte Stände |
 | `PseudonymVault` (`getForUpdate`, `reseal`), gemeinsame Bildung der Siegelung | lesen | gebaut mit [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) und slice-317 |
-| `PseudonymizationRunView` (`Reidentification.kt`), `AuditPseudonymizationRun` (`AuditIdentityChanges.kt`, beide `blf-api`) | update | Feld `unreadable`, darf fehlen; kein Driven Port ändert sich |
+| `PseudonymizationRunView` (`Reidentification.kt`) | lesen | Die Sicht führt `unreadable` bereits |
+| `PseudonymizationJobs.kt` | update | Fälligkeit beider Laufarten und Zähler für das Migrationsereignis |
+| `AuditPseudonymizationRun` (`AuditIdentityChanges.kt`, `blf-api`) | update | Feld `unreadable`, darf fehlen; kein Driven Port ändert sich |
 | `AuditIdentitySupplement.kt` (`blf-model`) | update | `unreadable` schreiben und lesen; frühere Ereignisse ohne das Feld bleiben lesbar |
-| `tools/repo/ports/driving.tsv` und Signaturstand | update | `make port-signaturen-schreiben` |
-| `PseudonymizationRunScenarios.kt`, `MemoryPseudonymizationRuns.kt` (`blf-testing`), `AuditSupplementVectors.kt` (`blf-persistence-postgresql`, Integration) | update | neues Feld in Sicht und Ereignis |
-| `blf/core/blf-security/src/test/`, `blf/testing/blf-testing/src/test/` | neu | Unit-Zellen |
-| `referenzanwendung/src/durchstich/` | neu | E2E-Zellen mit zwei Instanzen und gesteuertem Provider |
+| Signaturstand des API-Moduls | update | `make port-signaturen-schreiben` |
+| `PseudonymizationRunScenarios.kt`, `MemoryPseudonymizationRuns.kt` (`blf-testing`), `AuditSupplementVectors.kt` (`blf-persistence-postgresql`, Integration) | update | Sicht behält den Zähler beim Fortsetzen, Ereignis mit und ohne das neue Feld |
+| `blf/testing/blf-testing/src/test/` | neu und update | `RekeyWorld`, `RekeyEntriesTest`, `RekeyProgressTest`, `RekeyAttemptTest`, Fälligkeit im `PurgeGroupsTest` und Gegenprobe im `PseudonymViolationTest` |
+| `blf/testing/blf-testing/src/testFixtures/`, `PseudonymDefect.kt` | update | Verlust von `unreadable` als Gegenprobe |
+| `referenzanwendung/src/durchstich/` | neu und update | `PseudonymRekeyDurchstichTest`, `ProtectedValuesFixture`, Halt nach Abgleich und eigene Fälligkeit im `PseudonymSchluesselabgleichDurchstichTest` und `PseudonymPurgeDurchstichTest` |
 | `komposition/Basiskomposition.kt` (`referenzanwendung`) | update | Tresor und Provider am Laufpfad binden |
 | `tools/repo/process-proof/soll.tsv` | update | abgeleiteter Stand, falls sich die Komposition ändert |
 | `docs/user/pseudonymisierung.md` | update | Grenze entfernen; `total`, `unreadable` und ihre Folge |
-| `harness/README.md`, `harness/sensors/durchstich.md` | update | neue Fälle der Targets (`AGENTS.md` §4) |
+| `harness/README.md`, `harness/sensors/` (Test, Vertrag, Integration und Durchstich) | update | neue Fälle der Targets (`AGENTS.md` §4) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 | `stempel/` | update | schreibt allein der Lauf (`AGENTS.md` §3.8) |
 
+**Abgleich mit dem Bestand.** `PseudonymizationJobs.ready` prüft die Fälligkeit beider Laufarten.
+`PseudonymizationGroups.claim` zählt den Versuch bei der Übernahme. `release` stellt bei abweichendem aktivem
+Schlüssel dieselbe Zeile per Versionsvergleich zurück. `processed` enthält auch Objekte ohne Wert, und
+ein Objekt kann zugleich lesbare und unlesbare Einträge haben. Die Gruppe schreibt daher zusätzlich
+`opened_count` für die seit dem Start oder der letzten Wiederaufnahme geöffneten Objekte mit dem Cursor fest.
+Nur dieser Zähler beginnt bei Wiederaufnahme erneut bei null. C3 und C7 prüfen die Grenze über Instanzwechsel
+und Wiederaufnahme hinweg. Die Nachrüstung prüft die Integration an einer vorhandenen Laufzeile, die ihren
+Fortschritt behält und noch keinen Zähler hat.
+
+**Benannt statt gebaut.** Die Grenze des Workers aus slice-739 entfällt mit allen drei Lieferpunkten.
+Die ausgeschlossenen Teile aus §1 (Regel, vollständige Folge über 501 Objekte und REST) gehören keinem
+Lieferpunkt an. Den Wechsel stabiler Schlüssel belegt C8, den rückführbaren C3, C7 und C9 bis C11, die
+gleichzeitige Anlage unter verschiedenen aktiven MAC-Schlüsseln C8 und C9. C1 betrifft die Bindung eines
+Eintrags zwischen Anlage und Gruppe. C11 belegt die Rückführung des Bestands nach geordneter Vernichtung und
+die Abweisung bei veralteter Siegelkennung. Die Anlagen und Löschungen während und nach dem Lauf sowie das
+Nebeneinander verschiedener aktiver Siegelschlüssel bei gleichzeitiger Anlage gehören zu `PSEUDO-E2E-017`
+in [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
+C19 prüft die Unumkehrbarkeit unter einem bereits verlorenen Schlüssel nach Restore.
+Das entspricht [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) a).
+C10 und M1 prüfen den fehlenden Schlüssel. Die Vertraulichkeit im Lauf belegen C7, C10 und C21.
+
 **Matrix nach Klassen.** Die Zellen sind im
 [Planreview](../../../reviews/2026-12-24-slice-739-740-plan-review.md) gelesen, C12 bis C20 im
-[Spec-Review](../../../reviews/2026-12-24-pseudonymisierungslaeufe-spec-review-2.md), gefahren ist noch
-keine. Die Nachschau im Planreview
+[Spec-Review](../../../reviews/2026-12-24-pseudonymisierungslaeufe-spec-review-2.md). Die Nachschau im Planreview
 hat die späteren Ergänzungen gelesen. Unit läuft in `make test`, Integration in der
-PostgreSQL-Einheit, E2E in `make e2e-embedded`.
+PostgreSQL-Einheit nach `make test` (Eingangsstand für die Integration), E2E in `make e2e-embedded`.
 
 M1 und M2 stammen aus dem ungeteilten slice-280. M1 trägt die Vorbedingung aus F-5. Die Auswahl nach K läuft
 über `findByAttribute` aus slice-797. Jede der drei Teilproben hat eine eigene Gegenprobe.
@@ -151,11 +179,12 @@ M1 und M2 stammen aus dem ungeteilten slice-280. M1 trägt die Vorbedingung aus 
 | C4 | bisheriger Schlüssel mit `revokedAt`, mit `compromisedFrom`; mit `destroyedAt`: O1 unter V0 (vernichtet), O2 unter V1, O3 mit Versionen unter V0 und V1, davon zwei Einträge unter V0; die Vernichtung nennt je Fall allein `keys` oder allein der erfasste Stand | die ersten beiden öffnet der Lauf; beim dritten `COMPLETED`, `attempts` nicht erhöht, `unreadable` 2, `objectCount` 2, Siegelung, Token und Referenzzahl unter V0 bytegleich | Unit | widerrufener Schlüssel öffnet nicht; vernichteter wird geöffnet; still übergangen (`unreadable` 0); Quarantäne; Zählung je Eintrag (`unreadable` 3) |
 | C5 | Eintrag zu einer gespeicherten Version fehlt; Konflikt am gelesenen Bestand | nach `SPEC-235` Nr. 3 ohne Wirkung; Konflikt: Gruppe zurückgerollt und wiederholt | Unit | fehlender Eintrag übersprungen |
 | C6 | nur der aktive Schlüssel weicht ab, je `MAC` und `VAULT`, öfter als `MAX_RECALC_ATTEMPTS`; danach stellt die Instanz um; Paar: zugleich fehlt ein gebrauchter Schlüssel | `PENDING`, `attempts` wie vor der Übernahme, `nextRunAt` um das Intervall später; danach `COMPLETED`; im Paar zählt der Versuch; vor der ersten Gruppe keine Zählung, `total` fehlt | Unit | Versuch zählt; abweichender Schlüssel geht vor; Zählung vor der Prüfung der Schlüssel |
+| C6a | Unterbrechung bei `getForUpdate`, `open`, `mac`, `seal` oder `reseal` während der Gruppe, ein weiterer Mandant hat fällige Arbeit | `ALL_TENANTS` bricht mit derselben Ausnahme und gesetztem Unterbrechungszeichen ab, die Gruppe rollt zurück und der zweite Mandant bleibt unberührt | Unit | Unterbrechung als Ausfall der Pseudonymisierung behandelt |
 | C7 | Ereignis `MIGRATION`: ohne Quarantäne; Quarantäne nach Gruppe 1 und Wiederaufnahme; Quarantäne ohne Gruppe | je Lauf des Auftrags genau eines, `objectCount` je committete Objekte, Summe gleich der Zahl der geöffneten Objekte; ohne Klartext und Pseudonym; jedes Laufereignis nennt `processed`; `total` und `unreadable` nennt es, sobald die erste Gruppe festgeschrieben ist, also am Ende nach mindestens einer Gruppe und bei der Wiederaufnahme danach; am Anfang und am Ende der Quarantäne ohne Gruppe fehlen beide | Unit | Ereignis je Gruppe; Zählung aus `processed`; `total` 0 am Anfang oder bei Quarantäne ohne Gruppe |
-| M1 | Der Abgleich auf B hat den Schlüssel als aktiven erfasst (`activatedAt`), bei `VAULT` auch die Zeile; danach fehlt er in `keys` von A, je `MAC` und `VAULT`. A führt den Lauf `REKEY_VAULT` bis `MAX_RECALC_ATTEMPTS` aus; danach Auswahl nach K und Anlage mit demselben Klartext auf Instanz B, je stabil und rückführbar | Jeder Versuch endet mit `PSEUDONYMIZATION_UNAVAILABLE` und zählt (`SPEC-241` Nr. 2 b)), am Ende steht `QUARANTINED`; `cursor`, `processed` und Tresoreinträge bleiben unverändert, `total` und `unreadable` fehlen; die Auswahl auf B findet weiterhin die bisherigen Treffer, die Anlage auf B trägt dasselbe Pseudonym wie zuvor; nach `resume` auf B endet der Lauf `COMPLETED` | E2E | A verarbeitet die Gruppe mit ihrem kürzeren Schlüsselbestand; der Versuch zählt nicht; die Auswahl auf B verliert einen Treffer |
+| M1 | Der Abgleich auf B hat den Schlüssel als aktiven erfasst (`activatedAt`), bei `VAULT` auch die Zeile; danach fehlt er in `keys` von A, je `MAC` und `VAULT`. A führt den Lauf `REKEY_VAULT` bis `MAX_RECALC_ATTEMPTS` aus; danach Auswahl nach K und Anlage mit demselben Klartext auf Instanz B, je stabil und rückführbar | Jeder Versuch endet mit `PSEUDONYMIZATION_UNAVAILABLE` und zählt (`SPEC-241` Nr. 2 b)), am Ende steht `QUARANTINED`; `cursor` der Laufzeile, `processed` und alle Zeilen beider Tresortabellen bleiben unverändert, `total` und `unreadable` fehlen; die Auswahl auf B findet weiterhin die bisherigen Treffer, die Anlage auf B trägt dasselbe Pseudonym wie zuvor; nach `resume` auf B erreicht der Lauf das letzte Objekt mit vollständigem Fortschritt und `COMPLETED`, beide Einträge haben das erwartete Siegel und alle Suchschlüssel und bleiben rückführbar | E2E | A verarbeitet die Gruppe mit ihrem kürzeren Schlüsselbestand; der Versuch zählt nicht; die Auswahl auf B verliert einen Treffer; vorgerückter Cursor; abweichende Referenzzahl am zweiten Eintrag; Wiederaufnahme überspringt ein Objekt |
 | M2 | Ein Lauf endet nach `MAX_RECALC_ATTEMPTS` in `QUARANTINED`, je eigener Lauf: (a) jeder Versuch scheitert mit `TransactionFailed` aus dem Tresor, je eigener Lauf mit `UNAVAILABLE`, mit `OUTCOME_UNKNOWN` und mit `CONFLICT` bis `TRANSACTION_MAX_ATTEMPTS`; (b) der Provider ist jedes Mal nicht verfügbar, je eigener Lauf mit ausgefallenem Aufruf und mit erreichter Siegelungsgrenze (`SPEC-246`); (c) zuerst (b), beim letzten Versuch (a); (d) zuerst (a), beim letzten (b); (e) zuerst (a), beim letzten läuft die Lease ab. Die Ausnahmen der Fälle tragen einen erkennbaren Text | Genau ein Laufereignis am Ende mit `outcome` `QUARANTINED` und `reasonCode` (a) `PERSISTENCE_UNAVAILABLE`, (b) `PSEUDONYMIZATION_UNAVAILABLE`, (c) `PERSISTENCE_UNAVAILABLE`, (d) `PSEUDONYMIZATION_UNAVAILABLE`, (e) `RECALCULATION_ATTEMPTS_EXHAUSTED`; keine Meldung, keine Ursache, kein Wert (`SPEC-241` Nr. 2 c), `SPEC-236` Nr. 5 und Nr. 8, `SPEC-004` e)) | Unit | Jeder Ausfall ist `PSEUDONYMIZATION_UNAVAILABLE`; es gilt der Code des ersten Versuchs; bei (e) gilt der Code des vorletzten; immer `RECALCULATION_ATTEMPTS_EXHAUSTED`; allein `UNAVAILABLE` ergibt `PERSISTENCE_UNAVAILABLE`; die Meldung der Ausnahme steht im Ereignis |
 | C8 | `PSEUDO-E2E-014`, stabil: weiteres Objekt mit K, gleichzeitige Anlagen mit K und mit neuem Klartext, O3 ohne `@Unique`, S1 vernichtet | die Auswahl nach K findet O1 und O3, nach Vernichtung von S1 und `PURGE_KEY_FORMS` allein O3; keine Zeile unter S1, K wird angenommen | E2E | Eindeutigkeit allein unter dem aktiven Schlüssel; Auswahl allein unter S2 vor der Vernichtung |
-| C9 | `PSEUDO-E2E-014`, rückführbar: Anlage mit K, gleichzeitige Anlagen in beiden Reihenfolgen, Anlage während des Laufs | je Klartext ein Eintrag und ein Token; mit `@Unique` `UNIQUENESS_VIOLATED` | E2E | Suche allein unter dem aktiven Schlüssel |
+| C9 | `PSEUDO-E2E-014`, rückführbar: Anlage mit K, gleichzeitige Anlagen je eines neuen Klartexts vor und während des Laufs mit S1 und S2 als aktiven MAC-Schlüsseln, ohne Eindeutigkeit in beiden Reihenfolgen, auch mit K während des Laufs | je Klartext ein Eintrag und ein Token; mit `@Unique` nur eine Anlage des neuen Werts und `UNIQUENESS_VIOLATED` für die andere | E2E | Suche allein unter dem aktiven Schlüssel; zusätzliche Referenz beim neuen Wert während des Laufs |
 | C10 | `PSEUDO-E2E-014`, Umstellung: Anlage während der Einführung; S2 fehlt in `keys` einer Instanz: Anlage, Auswahl nach K und Gruppe, auch eines Laufs aus dem Wechsel des Tresorschlüssels; Instanz mit S1 als aktivem | die Einführung hält niemanden an; danach scheitern bei fehlendem S2 Anlage, Auswahl und Gruppe mit `PSEUDONYMIZATION_UNAVAILABLE`, der Versuch zählt bei fehlendem S2 und zählt nicht bei S1 als aktivem; Scanner ohne Fund; kein Tresoreintrag verliert einen Suchschlüssel unter einem nicht vernichteten Schlüssel | E2E | noch nicht erfasster Schlüssel gilt als gebraucht; Auswahl trotz fehlendem S2 zugelassen |
 | C11 | `PSEUDO-E2E-020` (a) bis (g), `SEC-116` | `list` und `read` nennen je Schritt die Läufe, aus denen `SPEC-241` Nr. 3 die Vernichtung erlaubt oder nicht; nach V0 und V1 öffnet `reidentify` jeden Eintrag | E2E | `sealKeyId` der aktuellen statt der Zeile bei der Anlage |
 | C12 | 5 Objekte des Typs, 3 mit Wert, Gruppengröße 2 | vor Gruppe 1 fehlen `total` und `unreadable`; danach `processed` 2, 4, 5, `total` 5, `unreadable` 0; `objectCount` 3 | Unit | `total` 0 bei der Anlage; Zählung nur der Objekte mit Wert; Zählung in der Transaktion der Gruppe, geprüft an der Zahl der Transaktionen |
@@ -164,7 +193,7 @@ M1 und M2 stammen aus dem ungeteilten slice-280. M1 trägt die Vorbedingung aus 
 | C15 | Typ ohne Objekte | `COMPLETED`, `processed` und `total` 0 | Unit | Lauf bleibt offen |
 | C16 | Eintrag unter V0 (vernichtet) mit Suchschlüssel eines vernichteten und eines lesbaren `MAC`-Schlüssels | allein der vernichtete entfällt; es entsteht kein neuer | Unit | Eintrag ganz übersprungen |
 | C17 | V0 fehlt in `keys`, keine Vernichtung erfasst | der Versuch zählt, `unreadable` unverändert | Unit | als vernichtet gewertet |
-| C18 | nach C4 eine Mutation mit demselben Klartext, der frühere `MAC`-Schlüssel ist lesbar | dasselbe Token, neu gesiegelt, `reidentify` gelingt | Unit | neues Token |
+| C18 | nach C4 eine Mutation mit demselben Klartext, der frühere `MAC`-Schlüssel ist lesbar | dasselbe Token, neu gesiegelt, das ursprüngliche Objekt liefert nach Antrag und Freigabe am `ReidentificationPort` wieder den Klartext | Unit | neues Token oder falsche Zusatzdaten der Siegelung |
 | C19 | `PSEUDO-E2E-012`, Teil `VAULT`-Schlüssel: Restore, V0 seit der Sicherung vernichtet, die Zeile nennt V0, der Provider einen späteren Schlüssel als aktiven | der erste Abgleich wechselt die Zeile; die Läufe enden `COMPLETED` mit `unreadable` gleich der Zahl der Objekte mit einem Eintrag unter V0; `reidentify` ist für diese `REIDENTIFICATION_NOT_POSSIBLE`, für die übrigen gelingt es | E2E | Lauf in Quarantäne; `unreadable` 0 |
 | C20 | Quarantäne nach Gruppe 1 mit einem Objekt unter V0, `resume` | `unreadable` zählt es einmal | Unit | Zähler außerhalb der Transaktion |
 | C21 | `SEC-25`: (a) Schlüsselverwaltung bzw. Tresor nicht verfügbar; (b) `VAULT`-Schlüssel mit `compromisedFrom`, danach `REKEY_VAULT`; (c) Schlüssel vernichtet; (d) Siegelungsgrenze erreicht | (a), (d) keine Mutation, kein Klartext, `PSEUDONYMIZATION_UNAVAILABLE`, beim Tresor in der Datenhaltung `PERSISTENCE_UNAVAILABLE`; (b) `PSEUDONYM_KEY_CHANGE` erfasst, danach öffnet der kompromittierte Schlüssel nichts mehr; (c) Formen nicht mehr bestätigbar bzw. rückführbar, die Auditkette ohne Befund | E2E | Ausfall speichert Klartext; ein Eintrag bleibt unter dem kompromittierten Schlüssel; Grenze nicht geprüft |
@@ -173,8 +202,10 @@ M1 und M2 stammen aus dem ungeteilten slice-280. M1 trägt die Vorbedingung aus 
 
 | Satz | Ausgang |
 |---|---|
+| `SPEC-486` Nr. 1 b) · Abbruch während der Gruppe | C6a |
+| `SPEC-237` Nr. 5 · Bindung der Zusatzdaten bei der erneuten Mutation | C18 |
 | `SPEC-239` Nr. 7: Systemkontext, Klartext nur im Speicher der Gruppe, keine Ausgabe | C7, C10 (Scanner) |
-| Nr. 7 a): keine Freigabe je Objekt; kein anderer Lauf öffnet einen Eintrag | C3; Probe: Review am Aufrufer von `reidentify` und Tresor |
+| Nr. 7 a): keine Freigabe je Objekt; kein anderer Lauf öffnet einen Eintrag | C3; Probe: Review der Aufrufer von `open` und Tresor |
 | Nr. 7 b): ein Ereignis je Lauf des Auftrags, `objectCount`, Summe | C7 |
 | `SPEC-241` Nr. 2 b): Bindung, neue Siegelung, Suchschlüssel, Objektzustand | C1 bis C3 |
 | Nr. 2 b): fehlender Eintrag, Konflikt | C5 |
@@ -197,18 +228,30 @@ M1 und M2 stammen aus dem ungeteilten slice-280. M1 trägt die Vorbedingung aus 
 | Nr. 3: Formen unter neuem und altem Schlüssel, Eindeutigkeit | C8, C9 |
 | Nr. 3: gleiche Ergebnisse vor, während und nach dem Lauf | C9, C11; Auswahl nach §1, Rückführung über den Port [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) |
 | Nr. 3 (1) bis (3) und Beispiel | C11 |
+| [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Boundary „gleichzeitige Anlage beim Schlüsselwechsel, rückführbar“ | C9 für MAC vor und während des Laufs, Siegelwechsel in `PSEUDO-E2E-017` bei slice-463 |
+| [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Boundary „Vernichtung nach dem Wechsel“ | C11 für Abweisung vor der Umstellung und Rückführung danach, Anlagen und Löschungen bei slice-463 |
 | `SPEC-236` Nr. 8 j): gebundene Lesung | C1 |
 | `PSEUDO-E2E-014`: Regel `eq` | Ausnahme: Träger [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), Zelle E2 |
 | `PSEUDO-E2E-014`: Gleichheitsauswahl | C8 und C10 mit `findByAttribute` aus slice-797 |
-| [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) „neuer Schlüssel fehlt einer Instanz“: Migrationsauftrag und Pseudonym auf den anderen Instanzen | M1 einschließlich der Auswahl auf B |
+| [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) „neuer Schlüssel fehlt einer Instanz“: Migrationsauftrag und Pseudonym auf den anderen Instanzen | C10 für den fehlenden MAC-Schlüssel auch bei einem Wechsel der Siegelzeile, M1 für beide Zwecke einschließlich der Auswahl auf B |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md), Fitness Function: `VLT-CT-07`; im Lauf Objektzustand und Gruppenfortschritt | erster Teil gebaut mit slice-638; zweiter C1 und C3 |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile E2E zu `PSEUDO-E2E-014` | [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md), Fitness Function: `make pseudonymization-e2e-*`, Berichtsprüfung, `make security-negative-test`, `make conformance-check` | Ausnahme: Diese Targets gibt es noch nicht; die Fälle liegen in den Stufen oben. Den formalen Nachweis schneidet [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) zu |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): Kern IAM-frei (`ARCH-NEG-09`); [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): kein Datenbanktreiber im Kern | `make architecture-check` und `make architecture-fixtures` in `make gates` |
 | [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md): `ARCH-NEG-11`, Zugriff auf Provider und Tresor allein aus `ARC-061`; Abgleich der Verfahren | Review; der Slice führt kein neues Verfahren ein |
-| [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): `PERS-CT`, Driving-Port-Szenarien | `make contract-test`; kein Driven Port ändert sich. Die Sicht des Laufports bekommt `unreadable`; die Szenarien bindet slice-739 |
+| [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): `PERS-CT`, Driving-Port-Szenarien | `make contract-test`; kein Driven Port ändert sich. Die Sicht des Laufports führt `unreadable` bereits; die Szenarien prüfen den Erhalt |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md): E2E-031 bis -034 | Ausnahme: anderer Gegenstand |
-| DoD Umstellung / Versuche, Fortschritt und Audit / Betrieb | C1 bis C5, C16 bis C18 / C6, C7, C12 bis C15, C20, M1, M2 / C8 bis C11, C19, C21 |
+| DoD Umstellung / Versuche, Fortschritt und Audit / Betrieb | C1 bis C5, C16 bis C18 / C6, C6a, C7, C12 bis C15, C20, M1, M2 / C8 bis C11, C19, C21 |
+
+### Fall → Ziel
+
+Der Fall zur Trennung zweier Löschläufe prüft weiter denselben Ablauf und denselben Rest.
+Der dritte Lauf ist erst nach dem Aufruf fällig. Für bereits fällige Tresorläufe gilt die Ausführung nach
+`SPEC-241` Nr. 2, die C12 über mehrere Gruppen prüft.
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `PurgeGroupsTest` „zwei Schlüssel bleiben getrennt, allein der nächste löschbare Lauf ist Rest“ | `PurgeGroupsTest` „zwei Schlüssel bleiben getrennt, der erst später fällige Tresorlauf ist kein Rest“ | `RekeyProgressTest` „fünf Objekte mit drei Werten haben getrennte Zähler und genau ein Migrationsereignis“ |
 
 ## 4. Trigger
 

@@ -129,6 +129,7 @@ class PseudonymPurgeDurchstichTest {
             w.replica(w.destroyed()).use { restored ->
                 val work = checkNotNull(restored.pseudonymizationWork)
                 val scope = WorkScope.Tenant(w.tenant)
+                w.deferVault(restored)
                 repeat(9) {
                     work.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, scope)
                     w.now = w.now.plusSeconds(301)
@@ -168,10 +169,12 @@ class PseudonymPurgeDurchstichTest {
                 val port = instance.pseudonymizationRuns
                 assertTrue(port.list(principal, null, null).items.isEmpty())
                 val worker = checkNotNull(instance.pseudonymizationWork)
-                worker.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, scope)
+                w.beforeClaim { worker.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, scope) }
                 assertEquals(2, port.list(principal, null, null).items.count { it.destroyedKeyId == "mac-1" })
-                repeat(3) { worker.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, scope) }
-                assertEquals(before.size.toLong(), port.list(principal, null, null).items.sumOf { it.processed })
+                repeat(6) { worker.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, scope) }
+                val all = port.list(principal, null, null).items
+                assertTrue(all.all { it.status == PseudonymizationRunStatus.COMPLETED })
+                assertEquals(before.size.toLong(), all.filter { it.destroyedKeyId == "mac-1" }.sumOf { it.processed })
                 assertTrue(forms(w, "mac-1", restored).isEmpty())
             }
             assertEquals(before, forms(w, "mac-1", restoreSource))
@@ -226,6 +229,7 @@ class PseudonymPurgeDurchstichTest {
             w.replica(w.destroyed()).use { first ->
                 val work = checkNotNull(first.pseudonymizationWork)
                 val scope = WorkScope.Tenant(w.tenant)
+                w.deferVault(first)
                 var taken = false
                 val result = w.observed({ _, sql ->
                     if (!taken && sql.contains("DELETE FROM pfm_")) {
@@ -238,7 +242,7 @@ class PseudonymPurgeDurchstichTest {
                     }
                 }) { work.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, scope) }
                 assertTrue(taken)
-                assertEquals(1, result.processed)
+                assertEquals(0, result.processed)
                 val runs = w.list()
                 assertEquals(count, runs.single { it.attributeId == "nick" }.processed)
                 assertTrue(runs.all { it.status == PseudonymizationRunStatus.COMPLETED })
@@ -262,6 +266,7 @@ class PseudonymPurgeDurchstichTest {
             w.replica(w.destroyed(), batchSize = 2).use { restored ->
                 val work = checkNotNull(restored.pseudonymizationWork)
                 val scope = WorkScope.Tenant(w.tenant)
+                w.deferVault(restored)
                 repeat(2) { work.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, scope) }
                 assertEquals(2L, w.list().single { it.attributeId == "nick" }.processed)
                 val before = forms(w, "mac-1")
@@ -343,10 +348,19 @@ class PseudonymPurgeDurchstichTest {
         }
     }
 
+    /** Der Löschfall stellt nur die Fälligkeit der konkurrierenden Tresorläufe um einen Tag zurück (SPEC-087). */
+    private fun ProtectedValuesFixture.deferVault(instance: Basiskomposition) {
+        val work = checkNotNull(instance.pseudonymizationWork)
+        beforeClaim { work.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, WorkScope.Tenant(tenant)) }
+        sql("UPDATE blf_pseudonymization_run SET next_run_at = next_run_at + interval '1 day' " +
+            "WHERE tenant_id = '${tenant.value}' AND kind = 'REKEY_VAULT' AND status = 'PENDING'")
+    }
+
     private fun ProtectedValuesFixture.removeAfterRestore() {
         replica(destroyed()).use { restored ->
             val work = checkNotNull(restored.pseudonymizationWork)
             val scope = WorkScope.Tenant(tenant)
+            deferVault(restored)
             val result = work.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, scope)
             assertTrue(result.more)
             assertEquals(setOf("mail", "nick"), list().map { it.attributeId }.toSet())

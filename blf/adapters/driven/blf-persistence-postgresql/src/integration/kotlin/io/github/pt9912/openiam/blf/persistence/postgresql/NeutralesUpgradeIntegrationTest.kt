@@ -143,9 +143,11 @@ class NeutralesUpgradeIntegrationTest {
     }
 
     /**
-     * Eine Datenbank mit erfasstem Schlüsselstand und Siegelzeile erhält über den Hinweg `reidentification-grant-upgrade`
-     * die leere Lauf- und Freigabetabelle: Schlüsselstand und Zeile bleiben gleich, der Katalog der vier Tabellen gleicht dem der
-     * Neuinstallation, und beide Laufarten sind ohne `total`, `unreadable` und `cursor` les- und schreibbar.
+     * Schlüsselstand und Siegelzeile bleiben bei der Nachrüstung der Lauftabelle und der Freigabetabelle erhalten.
+     * Der Hinweg `rekey-count-upgrade` lässt beide bestehenden Laufarten ohne Zähler, der Katalog der vier Tabellen
+     * gleicht dem der Neuinstallation.
+     *
+     * @spec SPEC-239 Nr. 7 b) · Spalte für die Zahl geöffneter Objekte
      *
      * @spec SPEC-441 Nr. 6 · Freigaben erhalten eine eigene Tabelle je Mandantenschlüssel.
      * @spec SPEC-241 Nr. 2
@@ -174,24 +176,27 @@ class NeutralesUpgradeIntegrationTest {
         assertEquals(0L, count(url, RUN))
         upgrade(url, "reidentification-grant-upgrade")
         assertEquals(0L, count(url, GRANT))
+        upgrade(url, "issuer-rejection-upgrade")
+        val previous = PostgresRecordStore(vorher, listOf("rekey-count-upgrade-before"))
+        val runs = mapOf("REKEY_VAULT" to "seal_key_id", "PURGE_KEY_FORMS" to "destroyed_key_id")
+            .map { (kind, column) -> UUID.randomUUID() to lauf(kind) + (column to text("k1")) }
+        unit.execute(scope) { tx ->
+            for ((id, fields) in runs) {
+                previous.insert(tx, tenant, RUN, Record(fields + ("run_id" to RecordValue.Uuid(id))))
+            }
+        }
+        upgrade(url, "rekey-count-upgrade")
         val tables = listOf(KEY, SEAL, RUN, GRANT)
         assertEquals(katalog(umgebung.datenbank(REFERENZSCHEMA), tables), katalog(url, tables))
         val current = PostgresRecordStore(nachher, listOf("blf-security"))
-        val runs = mapOf("REKEY_VAULT" to "seal_key_id", "PURGE_KEY_FORMS" to "destroyed_key_id")
-            .map { (kind, column) -> UUID.randomUUID() to lauf(kind) + (column to text("k1")) }
         unit.execute(scope) { tx ->
             assertEquals(former.first, current.get(tx, tenant, KEY, listOf(text("k1")), LockMode.NONE))
             assertEquals(former.second, current.get(tx, tenant, SEAL, listOf(text("seal")), LockMode.NONE))
             for ((id, fields) in runs) {
-                current.insert(tx, tenant, RUN, Record(fields + ("run_id" to RecordValue.Uuid(id))))
-            }
-        }
-        unit.execute(scope) { tx ->
-            for ((id, fields) in runs) {
                 val stored = current.get(tx, tenant, RUN, listOf(RecordValue.Uuid(id)), LockMode.NONE)
                 val read = checkNotNull(stored).fields
                 assertEquals(fields, read.filterValues { it != null } - "run_id")
-                for (column in listOf("total", "unreadable", "cursor")) assertNull(read[column], column)
+                for (column in listOf("total", "unreadable", "cursor", "opened_count")) assertNull(read[column], column)
             }
         }
         freigaben(unit, current)

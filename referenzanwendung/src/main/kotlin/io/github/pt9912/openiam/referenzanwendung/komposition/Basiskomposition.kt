@@ -861,12 +861,12 @@ class Basiskomposition(
             threads = processWorkerThreads,
         ).also { processWorkers += it }
 
-    /** Abgleich des Schlüsselbestands und Anlage der Läufe; ohne [pseudonymKeys] gibt es keinen (SPEC-236 Nr. 4). */
+    /** Abgleich und Ausführung der Läufe mit [pseudonymKeys] (SPEC-236 Nr. 4 und SPEC-241 Nr. 2). */
     val pseudonymizationWork: BackgroundWorkPort? = pseudonymKeys?.let { keys ->
         PseudonymKeyWork(
             unitOfWork, tenants, counters, securityRecords, typeRegistry.snapshots, keys, audit, clock,
             initialized, pseudonymKeyCheckInterval, objects = objectStore, batchSize = pseudonymRekeyBatchSize,
-            observability = engineObservability,
+            vault = pseudonymVault, observability = engineObservability,
         )
     }
 

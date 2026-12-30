@@ -111,11 +111,6 @@ internal class PseudonymKeyReconciliation(
         for (keyId in destroyedMacs) runs.purgeKeyForms(tx, tenantId, keyId)
     }
 
-    /** Der erfasste aktive `MAC`-Schlüssel: der mit dem jüngsten `activatedAt`. */
-    private fun activeMac(keys: Map<String, PseudonymKeyRecord>): String? = keys.values
-        .filter { it.purpose == KeyPurpose.MAC && it.activatedAt != null }.maxByOrNull { checkNotNull(it.activatedAt) }
-        ?.keyId
-
     private fun events(tenantId: TenantId, changes: List<PseudonymKeyChange>): List<AuditEventDraft> {
         val now = clock.now()
         val correlation = UUID.randomUUID().toString()
@@ -146,3 +141,8 @@ internal class PseudonymKeyReconciliation(
         val writeOrder = compareBy<PseudonymKeyChange>({ it.after.purpose }, { it.after.keyId })
     }
 }
+
+/** Der erfasste aktive `MAC`-Schlüssel: der mit dem jüngsten `activatedAt`. */
+internal fun activeMac(keys: Map<String, PseudonymKeyRecord>): String? = keys.values
+    .filter { it.purpose == KeyPurpose.MAC && it.activatedAt != null }.maxByOrNull { checkNotNull(it.activatedAt) }
+    ?.keyId

@@ -512,6 +512,7 @@ enum class PseudonymDefect {
 
     /** `resume` setzt `processed` auf 0 zurück. */
     RUN_RESUME_RESETS_PROCESSED,
+    RUN_RESUME_RESETS_UNREADABLE,
 
     /** Die Form der `commandId` lässt 129 Zeichen zu. */
     COMMAND_ID_MAX_129,

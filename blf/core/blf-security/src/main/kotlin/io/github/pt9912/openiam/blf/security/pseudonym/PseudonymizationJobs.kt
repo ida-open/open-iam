@@ -42,7 +42,6 @@ internal class PseudonymizationJobs(private val records: RecordStore) {
     }
 
     private fun ready(row: Record, now: Instant): Boolean {
-        if (row.text("kind") != PseudonymizationRunKind.PURGE_KEY_FORMS.name) return false
         val until = (row.fields["lease_until"] as RecordValue.DateTime?)?.value
         return (until ?: row.instant("next_run_at")) <= now
     }
@@ -75,3 +74,5 @@ internal fun Record.runView() = PseudonymizationRunView(
     countOf("processed"), (fields["total"] as TypedValue.Integer?)?.value, instant("started_at"),
     (fields["destroyed_key_id"] as TypedValue.Text?)?.value, (fields["unreadable"] as TypedValue.Integer?)?.value,
 )
+
+internal fun Record.opened(): Long = (fields["opened_count"] as TypedValue.Integer?)?.value ?: 0L

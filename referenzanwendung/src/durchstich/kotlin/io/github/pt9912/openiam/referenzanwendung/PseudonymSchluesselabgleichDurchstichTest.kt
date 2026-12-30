@@ -52,7 +52,7 @@ import org.junit.jupiter.api.io.TempDir
 
 /**
  * Abgleich des Schlüsselbestands in der Basiskomposition gegen PostgreSQL: gleichzeitige und abgebrochene Abgleiche,
- * mehrere Instanzen mit verschiedenen Sichten und der Worker. Die Läufe entstehen in `PENDING` und bleiben dort. Je
+ * mehrere Instanzen mit verschiedenen Sichten und der Worker. Die Probe der Anlage hält nach dem Abgleich an. Je
  * Fall ein eigener Mandant.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -423,7 +423,7 @@ class PseudonymSchluesselabgleichDurchstichTest {
      * Nach Widerruf und nach Kompromittierung von `mac-1` gilt die Eindeutigkeit weiter, neue Formen stehen unter
      * `mac-2`, und das neue Objekt ist über die Formen beider Schlüssel zu finden. Nennt die Schlüsselverwaltung den
      * markierten oder einen Schlüssel mit 64 Bit als aktiven oder lässt sie `mac-2` weg, endet eine Mutation ohne
-     * Teilzustand. Der Klartext steht in keiner Zeile des Mandanten. Grenze: ohne Gleichheitsauswahl und Regel.
+     * Teilzustand. Der Klartext steht in keiner Zeile des Mandanten. Die Auswahl findet beide Objekte. Die Regel bleibt ausgeklammert.
      *
      * @spec PSEUDO-E2E-015
      * @spec SPEC-236 Nr. 3 a)
@@ -441,7 +441,7 @@ class PseudonymSchluesselabgleichDurchstichTest {
             reconcile(world, world.app)
             world.stand.introduce(world.tenant, "mac-2", MAC, 256, NOW.minusSeconds(50))
             mark(world)
-            reconcile(world, world.app)
+            world.beforeClaim { reconcile(world, world.app) }
             assertEquals(FIRST_EVENTS + listOf("mac-1 $reason", "mac-2 INTRODUCED"), world.keyEvents())
             assertEquals(rekey("vault-1"), world.runs())
 
@@ -519,13 +519,13 @@ class PseudonymSchluesselabgleichDurchstichTest {
         val expected = FIRST_EVENTS.toMutableList()
         reconcile(world, world.app)
         world.next(MAC, "mac-1", "mac-2")
-        reconcile(world, world.app)
+        world.beforeClaim { reconcile(world, world.app) }
         expected += listOf("mac-1 RETIRED", "mac-2 INTRODUCED")
         assertEquals(expected, world.keyEvents(), "$state")
         assertEquals(rekey("vault-1"), world.runs(), "$state")
         val rows = world.rows()
         for (app in listOf(other, world.app, other)) {
-            assertEquals(WorkResult(1, false), reconcile(world, app), "$state")
+            assertEquals(WorkResult(1, state == TenantState.ACTIVE), world.beforeClaim { reconcile(world, app) }, "$state")
             assertEquals(rows, world.rows(), "$state")
         }
 
@@ -558,7 +558,7 @@ class PseudonymSchluesselabgleichDurchstichTest {
             awaitRounds(world)
             assertEquals(FIRST_EVENTS, world.keyEvents())
             world.now = NOW.plusSeconds(60)
-            await("Wechsel") { world.runs() == rekey("vault-1") }
+            await("Wechsel") { world.runs() == rekey("vault-1").map { it.replace("PENDING", "COMPLETED") } }
             assertEquals(FIRST_EVENTS + listOf("mac-1 RETIRED", "mac-2 INTRODUCED"), world.keyEvents())
             assertEquals(null, worker.lastFailure.get())
         }
@@ -578,6 +578,7 @@ class PseudonymSchluesselabgleichDurchstichTest {
             assertEquals(WorkResult(0, false), run(world, app))
             assertEquals(FIRST_EVENTS, world.keyEvents())
             world.now = NOW.plusSeconds(10)
+            assertEquals(WorkResult(2, true), run(world, app))
             assertEquals(WorkResult(1, false), run(world, app))
             assertEquals(FIRST_EVENTS + listOf("mac-1 RETIRED", "mac-2 INTRODUCED"), world.keyEvents())
         }
@@ -613,11 +614,11 @@ class PseudonymSchluesselabgleichDurchstichTest {
     /** Hält den Abgleich von [first] vor dem Commit, bis der von [second] auf ihn wartet. */
     private fun simultaneous(world: ProtectedValuesFixture, first: Basiskomposition, second: Basiskomposition) {
         world.now = world.now.plusSeconds(60)
-        val (result, waiting) = world.heldAtCommit({ run(world, first) }) {
-            world.concurrently { run(world, second) }.also { world.awaitBlocked() }
+        val (result, waiting) = world.heldAtCommit({ world.beforeClaim { run(world, first) } }) {
+            world.concurrently { world.beforeClaim { run(world, second) } }.also { world.awaitBlocked() }
         }
-        assertEquals(WorkResult(1, false), result)
-        assertEquals(WorkResult(1, false), waiting.get(30, TimeUnit.SECONDS))
+        assertEquals(1, result.processed)
+        assertEquals(result, waiting.get(30, TimeUnit.SECONDS))
     }
 
     /** Ob der Abgleich an der Anweisung oder am Commit nach dem Schreiben Nummer [allowed] abbrach. */
@@ -631,7 +632,7 @@ class PseudonymSchluesselabgleichDurchstichTest {
                     throw SQLException("Abbruch", "08000")
                 }
                 if (kind == "prepare" && WRITE.containsMatchIn(sql)) written++
-            }) { run(world, world.app) }
+            }) { world.beforeClaim { run(world, world.app) } }
         }.exceptionOrNull()
         if (failure != null) {
             assertTrue(failed) { "Scheitert ohne den Abbruch: $failure" }
@@ -656,7 +657,7 @@ class PseudonymSchluesselabgleichDurchstichTest {
 }
 
 /** Sicht einer Instanz auf [keys]: [shown] je Schlüssel, ohne Ergebnis fehlt er; [active] ersetzt den aktiven. */
-private class AbweichendeSicht(private val keys: PseudonymKeyProvider) : PseudonymKeyProvider by keys {
+internal class AbweichendeSicht(private val keys: PseudonymKeyProvider) : PseudonymKeyProvider by keys {
     @Volatile var active: Map<KeyPurpose, String> = emptyMap()
     @Volatile var shown: (PseudonymKeyState) -> PseudonymKeyState? = { it }
 

@@ -267,8 +267,7 @@ class PseudonymWriteForms(
         seal: PseudonymSealState, lookups: List<VaultLookup>, entry: VaultEntry,
     ) {
         if (entry.sealKeyId != seal.keyId) {
-            val previous = entry.lookups.filter { stock.keys[it.keyId]?.destroyedAt == null }
-            val combined = (previous + lookups).associateBy { it.keyId }.values.toList()
+            val combined = entry.combined(stock, lookups)
             vault.reseal(tx, attribute.tenantId, attribute, entry.token, seal.keyId,
                 sealed(attribute, proposed, seal, entry.token), combined)
         }
@@ -290,4 +289,10 @@ class PseudonymWriteForms(
             clear.fill(0)
         }
     }
+}
+
+/** Die Instanz entfernt allein einen von ihrem Provider als vernichtet gemeldeten Suchschlüssel (SPEC-241 Nr. 2 b)). */
+internal fun VaultEntry.combined(stock: MacStock, added: List<VaultLookup>): List<VaultLookup> {
+    val previous = lookups.filter { stock.keys[it.keyId]?.destroyedAt == null }
+    return (previous + added).associateBy { it.keyId }.values.toList()
 }
