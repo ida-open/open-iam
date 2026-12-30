@@ -19,7 +19,8 @@ Boundary (Ablage abgeschaltet) ·
 
 **Berührte Spec-Stellen:** SPEC-123 · SPEC-411 Nr. 2, 3 und 10 · SPEC-428 Nr. 1, 3 a), d) bis g), 4 und 5
 · SPEC-352 Nr. 2, 6 · SPEC-354 · SPEC-422 · SPEC-446 Nr. 1, Nr. 3 und Nr. 5 · SPEC-341 Nr. 1 i) · SPEC-085 (E2E-029) ·
-SPEC-057 (SEC-70) · SPEC-362 Nr. 5 · SPEC-222 Nr. 5 · SPEC-542 Anm. 10 Nr. 7 — gelesen, nicht geändert.
+SPEC-057 (SEC-70) · SPEC-362 Nr. 5 · SPEC-222 Nr. 5 · SPEC-256 Nr. 1 und 11 a) · SPEC-542 Anm. 10 Nr. 7 und 8
+— gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-316)
 
@@ -126,7 +127,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/main/` (Prüfung der Angaben; Zustand der abgeschalteten Ablage über `RecordStore`) | neu | SPEC-411 Nr. 10 a) und e) |
 | `blf/core/blf-engine/src/main/resources/META-INF/open-iam/schema/blf-engine.yaml` | update | Tabelle `blf_installation_archive_state`, eine Zeile |
 | `referenzanwendung/src/main/.../komposition/` (`Basiskomposition.kt`, `ArchiveTransport.kt`, `IdentityArchiveStartup.kt`) | update | Bindung ohne Ablage, Schritt e) vor f), Audit, WARN, `ArchiveReport`, Zählung ohne Transport |
-| DDL-Fixtures der Persistenz, `DdlFixtureQuellen.kt`, `NeutralesUpgradeIntegrationTest.kt` | update | Generierte Modultabelle und Migrationspaar |
+| DDL-Fixtures der Persistenz, `DdlFixtureQuellen.kt`, `NeutralesUpgradeIntegrationTest.kt`, `Formtabellennachweis.kt` | update | Generierte Modultabelle und Migrationspaar |
 | `referenzanwendung/src/test/` (`ArchivstartTest`, `ArchivbetriebTest`, `ModulstartDatenbank`, `KompositionsStartTest`, `ManifestWiringTest`, `ReferenzschemaTest`, `ReferenzschemaOfflineProfileTest`, `RestoreStartReihenfolgeTest`, `BasiskompositionTest`, `ProvisioningModuleStartTest`, `SperrfolgeAmPortTest`), `blf/core/blf-engine/src/test/` | update, neu | Zellen A und T (Unit) |
 | `RecordDurableMarkLedger.kt` in Identity, `ArchiveProbe.kt` im Testquellsatz des Ablageadapters | update | Zähler der Vermerke vom Transport lösen, W3 mit gezieltem Lesefehler |
 | `blf/testing/blf-testing/` (`LifecycleScenarios.kt`, `MemoryLifecycle.kt`, `EntryDefect`, `EntryViolationTest`) | update | Begründung im Lebenszyklusvertrag FLC-SC-04 |
@@ -250,6 +251,8 @@ Rückstand; Anwenden bleibt nach dem Wiedereinschalten aus.
 - Für den Schritt e) bezieht der Start eine weitere Transaktion. Die Start- und Schemafälle zählen diese
   Ausleihe, den Registrierungsaufruf in der Erweiterungsfunktion sowie die Tabelle in beiden Profilen mit.
   Beim Anwenden entsteht für eine wiederholte Objektlöschung ein neuer ausstehender Protokolleintrag.
+- Das H10-Fixture für die Formtabellen richtet die Tabellen von `blf-engine` aus dem Nachweis ein. Deren Umfang
+  enthält auch den Abschaltzustand. Die Zuordnung und die Tabellen im Testbestand müssen übereinstimmen.
 - `RecordDurableMarkLedger.pendingCount` ist für die Komposition sichtbar. Der Transport und der Start verwenden
   denselben Zähler über Modulgrenzen hinweg.
 - Gelesen wurden auch
