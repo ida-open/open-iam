@@ -96,7 +96,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `PseudonymRegelvergleichDurchstichTest.kt` | neu | E1, E2, E3, E11, auf `ProtectedValuesFixture` |
 | ebenda, `PseudonymProzessvergleichDurchstichTest.kt` | neu | E4 bis E8 mit Rolle und `END_ASSIGNMENT` |
 | ebenda, `ProzessPseudonymDurchstichTest.kt` | update | E9, E10 neben (a) bis (c), (g), (h) |
-| ebenda, `ProtectedValuesFixture.kt`, `ProzessPseudonymFixture.kt` | update | Berechneter Text als Ziel, Regelpaket, Ausfall und konkurrierender Befehl |
+| ebenda, `ProtectedValuesFixture.kt`, `ProzessPseudonymFixture.kt` | update | Berechneter Text als Ziel, Regelpaket, Ausfall und konkurrierende Schreibung |
 | ebenda, `PseudonymVergleichSpeicher.kt`, `ReferenzStartarchiv.kt` | neu bzw. update | Tabellen beider Ablagen, Scanner samt Archiv, Fehlerinjektion |
 | `harness/sensors/durchstich.md`, `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md` | update | Neue Fälle, Matrix |
 
@@ -107,6 +107,9 @@ Die neuen Fälle laufen in eigenen Mandanten. Der Scanner prüft auch den dekodi
 und E10 setzt der Ausdruck den Testwert aus zwei Teilen zusammen, damit der Auftrag selbst den Klartext des
 pseudonymisierten Attributs weder im Auslöser noch in der Historie führt. Die zweite Transaktion in E9
 schreibt das Partnerobjekt im Zeitfenster zwischen Vorbereitung und Festschreiben der Form.
+Beim Siegeln in `apply` vor dem Einfügen des Tresoreintrags schreibt sie über `PseudonymWriteForms` und
+`ObjectStore` eine eigene Version mit Urheberbeleg. Der vollständige Befehlsweg wartet hier an der von
+der ersten Transaktion gehaltenen Sperre.
 
 **Benannt statt gebaut:** Die Kriterien zu Regeln, gemeinsamem Schlüssel und Ausfall des Zusatzwissens aus
 [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) prüfen E1 bis E11
