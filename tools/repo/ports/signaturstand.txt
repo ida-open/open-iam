@@ -1299,7 +1299,7 @@ require(declarations.commands.map { it.commandType }.toSet().size == handlers.si
 }
 }
 data class ProcessRef(val packageId: String, val definitionId: String, val definitionVersion: String)
-data class ProcessCommandContext( val tenantId: TenantId, val process: ProcessRef, val instanceId: UUID, val stepId: String, val commandId: String, val decisionId: UUID?, val causes: CauseSet, val correlationId: String, )
+data class ProcessCommandContext( val tenantId: TenantId, val process: ProcessRef, val instanceId: UUID, val stepId: String, val commandId: String, val decisionId: UUID?, val causes: CauseSet, val correlationId: String, val evaluations: List<AuditEvaluation>, )
 data class CommandResult(val outcome: Outcome, val resourceId: UUID? = null) {
 enum class Outcome { APPLIED, NO_EFFECT }
 }
@@ -1322,7 +1322,7 @@ class ObservedCandidateStepInputs( val inputs: CandidateStepInputs, ruleReads: L
 val ruleReads: List<CandidateRead>? = ruleReads?.let { java.util.List.copyOf(it) }
 val fieldReads: Map<String, List<CandidateRead>> = java.util.Map.copyOf( fieldReads.mapValues { (_, reads) -> java.util.List.copyOf(reads) }, )
 }
-data class CandidateSubject( val instance: ObjectInstance, val inputObjectVersion: Long, val positionVersions: Map<String, Long> = emptyMap(), )
+data class CandidateSubject( val instance: ObjectInstance, val inputObjectVersion: Long, val positionVersions: Map<String, Long> = emptyMap(), val evaluatedAttributes: Set<String>, )
 data class CandidateStepInputs( val result: StepInputs, val ruleDependencies: CandidateDependencies? = null, val fieldDependencies: Map<String, CandidateDependencies> = emptyMap(), )
 data class CandidateDependencies(val reads: List<CandidateRead>, val resultSteps: List<String> = emptyList())
 data class CandidateRead(val typeId: String, val objectId: UUID, val version: Long, val attributeId: String)
@@ -1388,7 +1388,8 @@ val reads: List<CandidateRead> = java.util.List.copyOf(reads)
 class CandidateStepInputsWithCauses @JvmOverloads constructor( val result: CandidateStepInputs?, val observed: ObservedCandidateStepInputs?, val readCauses: StepReadCauses, fieldNodes: Map<String, List<CandidateNodeReads>> = emptyMap(), ) {
 val fieldNodes: Map<String, List<CandidateNodeReads>> = java.util.Map.copyOf( fieldNodes.mapValues { (_, nodes) -> java.util.List.copyOf(nodes) }, )
 }
-class RecordedFieldInputs( val subject: ObjectInstance, paths: Map<List<String>, List<ObjectInstance>>, results: Map<String, Boolean>, ) {
+class RecordedFieldInputs( val subject: ObjectInstance, paths: Map<List<String>, List<ObjectInstance>>, results: Map<String, Boolean>, evaluatedAttributes: Set<String>, ) {
+val evaluatedAttributes: Set<String> = java.util.Set.copyOf(evaluatedAttributes)
 val paths: Map<List<String>, List<ObjectInstance>> = java.util.Map.copyOf(paths)
 val results: Map<String, Boolean> = java.util.Map.copyOf(results)
 }

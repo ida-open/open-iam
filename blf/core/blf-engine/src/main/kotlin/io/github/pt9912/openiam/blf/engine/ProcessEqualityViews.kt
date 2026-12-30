@@ -12,7 +12,11 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
  * Die Transaktion gilt im ausführenden Thread (SPEC-441 Nr. 2 b)). Ihre Sicht entsteht beim ersten stabilen
  * Vergleich. Sie hält die Transaktion und endet deshalb mit der Arbeit, auch beim Abbruch (SPEC-238 Nr. 1 a)).
  */
-internal class ProcessEqualityViews(private val stands: RuleStands, private val source: PolicyDataSource?) {
+internal class ProcessEqualityViews(
+    private val stands: RuleStands,
+    private val source: PolicyDataSource?,
+    private val forms: QueryForms? = null,
+) {
     private class Work(val tx: Transaction, val tenantId: TenantId, val equality: ProtectedEquality)
 
     private val current = ThreadLocal<Work>()
@@ -41,7 +45,10 @@ internal class ProcessEqualityViews(private val stands: RuleStands, private val 
             val data = source ?: throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
             data.view(tx, TransactionScope.Tenant(tenantId), null)
         }
-        return ProtectedEquality(stands) { operand ->
+        return ProtectedEquality(stands, clearForms = { clear ->
+            val lookup = forms ?: throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
+            lookup.forms(tx, clear.attribute, clear.mode, clear.text)
+        }) { operand ->
             view.valueEqualityForms(operand.resource.typeId, operand.resource.id, operand.name, operand.value.form)
         }
     }

@@ -43,7 +43,7 @@ internal class EvaluatorPositionObservationTest {
         ),
     )
     private val uuidAttributes = setOf("uuid")
-    private val candidate = CandidateSubject(subject, 4, mapOf("a" to 2, "word" to 3))
+    private val candidate = CandidateSubject(subject, 4, mapOf("a" to 2, "word" to 3), evaluatedAttributes = emptySet())
 
     /**
      * @spec SPEC-460 Nr. 2, Nr. 3 a), Nr. 4 und Nr. 10

@@ -44,6 +44,7 @@ internal class ProcessPositionObservationTest {
             "flag" to TypedValue.Bool(true), "unread" to TypedValue.Text("noise"),
         )),
         4, mapOf("title" to 3, "missing" to 2),
+        evaluatedAttributes = emptySet(),
     )
 
     /** @spec SPEC-457 Nr. 1 und Nr. 5 a) bis c) */

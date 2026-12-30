@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.ActivationParticipant
 import io.github.pt9912.openiam.blf.api.PackageLockAuthority
 import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
@@ -295,7 +296,7 @@ class ProcessKernel(
         ::definitions, ::definition, ::dispatchFields, ::clearCommands, aborts::finishAbort)
     private val commands = ProcessCommandStep(
         this.handlers, standwahl?.bind(this.ledger, instances) { tx, current -> definition(tx, current).definition }, commandModes,
-        this.ledger, instances, awaiting, records, audit, clock, ::evaluate, ::context, events::insertInstance,
+        this.ledger, instances, awaiting, records, audit, clock, ::evaluate, events::insertInstance,
     )
 
     init {
@@ -1120,16 +1121,29 @@ private fun wait(duration: Duration): ProcessAdvance {
     return ProcessAdvance(ProcessNext.WAIT, Duration.ofMillis(rounded))
 }
 
-private fun context(instance: ProcessInstance, step: Step) = ProcessCommandContext(
-    tenantId = instance.tenantId,
-    process = ProcessRef(instance.packageId, instance.definitionId, instance.definitionVersion),
-    instanceId = instance.instanceId,
-    stepId = step.stepId,
-    commandId = commandId(instance, step),
-    decisionId = instance.results.lastOrNull()?.decisionId,
-    causes = instance.causes,
-    correlationId = instance.correlationId,
-)
+/** [results] enthält die Regelschritte des gewählten Wegs bis zum Befehl (SPEC-401 Nr. 3 a)). */
+internal fun commandContext(
+    continuation: ContinueProcess, results: List<ProcessInstance.StepResult>, causes: CauseSet,
+): ProcessCommandContext {
+    val instance = continuation.current
+    val definition = continuation.definition
+    val step = definition.step(instance.currentStep)
+    return ProcessCommandContext(
+        tenantId = instance.tenantId,
+        process = ProcessRef(instance.packageId, instance.definitionId, instance.definitionVersion),
+        instanceId = instance.instanceId,
+        stepId = step.stepId,
+        commandId = commandId(instance, step),
+        decisionId = results.lastOrNull()?.decisionId,
+        causes = causes,
+        correlationId = instance.correlationId,
+        evaluations = results.map { result ->
+            val rule = definition.step(result.stepId) as Step.EvaluateRule
+            val matched = if (result.matched && result.decisionId != null) listOf(rule.ruleId) else emptyList()
+            AuditEvaluation(instance.packageId, instance.definitionVersion, result.decisionId, matched)
+        },
+    )
+}
 
 private fun commandKey(instance: ProcessInstance, step: Step.ApplyCommand) = CommandKey(
     instance.tenantId, CommandCaller.Process(instance.instanceId), "ProcessCommands.execute",
@@ -1150,12 +1164,14 @@ private class Fenced : RuntimeException("Lease nicht mehr gehalten")
 private class Resting : RuntimeException()
 /**
  * Ports der Standwahl nach SPEC-401 Nr. 4; ohne sie wirkt ein Befehl ohne Standwahl. [objects] liest das auslösende
- * Objekt am gesperrten Stand (`EXCLUSIVE`).
+ * Objekt am gesperrten Stand (`EXCLUSIVE`). [pseudonyms] vergleicht geschützte Positionen beim Aufbau der
+ * Ereignisgrundlage.
  */
-class StandwahlPorts(
+class StandwahlPorts @JvmOverloads constructor(
     val objects: LockedObjects,
     val versions: ObjectVersionProvenanceStore,
     val evaluation: ProcessCandidateEvaluation,
+    val pseudonyms: ProcessPseudonymComparison? = null,
 )
 
 private fun StandwahlPorts.bind(
@@ -1163,6 +1179,7 @@ private fun StandwahlPorts.bind(
 ) = ProcessStandwahl(
     objects, versions,
     evaluation as? ProcessCandidateCauseEvaluation ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED), ledger,
+    pseudonyms,
 ) { tx, tenant, id ->
     instances.read(tx, tenant, id, LockMode.NONE)?.let { writer -> definition(tx, writer) }
 }

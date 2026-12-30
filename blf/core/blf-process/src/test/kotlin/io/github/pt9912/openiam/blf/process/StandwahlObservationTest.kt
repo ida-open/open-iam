@@ -56,6 +56,7 @@ internal class StandwahlObservationTest {
         ObjectInstance(tenant, UUID(0, 2), "note", "1", 4, mapOf(
             "flag" to TypedValue.Bool(true), "title" to TypedValue.Text("Notiz"), "suffix" to TypedValue.Text("!"),
         )), 4, mapOf("title" to 3, "missing" to 2),
+        evaluatedAttributes = emptySet(),
     )
 
     /** @spec SPEC-457 Nr. 5 c), d) bestehender und ergänzender Adapter je einmal pro zugehöriger Auswertung */
@@ -157,7 +158,7 @@ internal class StandwahlObservationTest {
         withCandidateCauses(adapter) { ref, inputs ->
             subjectReads(definition.step(ref.stepId), inputs.ruleDependencies, inputs.fieldDependencies)
         }, ledger,
-        { _, _, _ -> error("kein historischer Aufruf") },
+        historicalDefinition = { _, _, _ -> error("kein historischer Aufruf") },
     )
 
     private class OrdinaryAdapter(private val withResult: Boolean = false) : ProcessCandidateEvaluation {

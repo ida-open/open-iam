@@ -5,7 +5,6 @@ import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
-import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Expr
 import java.math.BigDecimal
@@ -50,7 +49,6 @@ internal fun RuleStands.stored(typeId: String, field: String, value: ObjectValue
     val attribute = snapshot(typeId)?.propertyDefinitions?.singleOrNull {
         ObjectProcessObjectCommands.PROPERTY_PREFIX + it.attributeId == field
     }
-    if (attribute != null && attribute.pseudonymization != Pseudonymization.NONE) unreadable()
     return when {
         value is TypedValue.Integer && attribute?.dataType == DataType.DECIMAL ->
             ObjectValue.Decimal(BigDecimal.valueOf(value.value))

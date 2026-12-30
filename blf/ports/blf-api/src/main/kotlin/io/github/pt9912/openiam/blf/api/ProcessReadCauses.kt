@@ -80,13 +80,15 @@ class CandidateStepInputsWithCauses @JvmOverloads constructor(
 /**
  * Gespeicherte Eingaben eines Felds (SPEC-401 Nr. 4 a) (2)): [subject] trägt die direkt gelesenen Werte des auslösenden
  * Objekts, [paths] je Relationspfad die erreichten Objekte in ihrer damaligen Version, je Weg eines, und [results] die
- * gelesenen Regelresultate.
+ * gelesenen Regelresultate. [evaluatedAttributes] nennt die erneut ausgewerteten Positionen von [subject].
  */
 class RecordedFieldInputs(
     val subject: ObjectInstance,
     paths: Map<List<String>, List<ObjectInstance>>,
     results: Map<String, Boolean>,
+    evaluatedAttributes: Set<String>,
 ) {
+    val evaluatedAttributes: Set<String> = java.util.Set.copyOf(evaluatedAttributes)
     val paths: Map<List<String>, List<ObjectInstance>> = java.util.Map.copyOf(paths)
     val results: Map<String, Boolean> = java.util.Map.copyOf(results)
 }
@@ -118,7 +120,8 @@ interface ProcessCandidateCauseEvaluation : ProcessCandidateEvaluation {
 
     /**
      * Wert des Felds [field] von [step] allein aus [inputs], in der Form, in der `UPDATE_OBJECT` ihn speichert
-     * (SPEC-401 Nr. 4 a) (2)). Sie liest weder Relationen noch Objekte. Ergibt das Feld so keinen Wert, fehlt
+     * (SPEC-401 Nr. 4 a) (2)), bei Pseudonymisierung als Klartext allein im Speicher des Schritts. Die Auswertung
+     * liest weder Relationen noch Objekte. Ergibt das Feld so keinen Wert, fehlt
      * ein Pfad des Ausdrucks in den Eingaben oder gehört eines ihrer Objekte einem anderen Mandanten, ist das
      * `EVALUATION_ERROR`.
      */

@@ -9,6 +9,10 @@ Deskriptoren, Instruktionen und MethodHandles der Hauptartefakte einschließlich
 Jede Switch-Zielzuordnung enthält den Default, und jede dynamische Aufrufstelle trägt das tatsächliche
 Bootstrap-Symbol mit seiner geordneten Argumentliste.
 
+Zur Sollform gehören der Paketleser für `REQUEST_ACTION`, die Kontextbildung aus der Fortsetzung und der
+Aufruf von `insertInstance` durch den an den Befehlsschritt gebundenen Zugang `ProcessKernel$commands$3`.
+· seit slice-303
+
 Die eingecheckten Sollformen halten die autoritativen Java-Methoden, die gebauten Übergabeklassen und ihre
 konkreten Wirkungskanten. Der Vergleich hält die vollständige Menge einschließlich zusätzliche, fehlende und
 abweichende Formen. Die Ortsregeln zählen die ausdrücklich zugelassenen Fabrik- und Wirkungskanten, halten externe
@@ -29,7 +33,8 @@ Anlage der Folgeinstanz im Fehlerabschluss fest.
 
 Einträge der Ereignisgrundlage (`originalState`) bildet allein der Commit des Befehlsschritts aus den Kandidaten seiner
 Standwahl; der zweite Konstruktionsort ist das Lesen der Spalte. Die Ortsregeln halten beide, die Kopie eines Eintrags
-und die Aufrufe von Vorbereitung und Abschluss, die Sollform hält den Körper der Bildung.
+und die Aufrufe von Vorbereitung und Abschluss. Die Sollform hält den Körper der Bildung einschließlich
+des Aufrufs zum Vergleich des ausgerechneten Werts mit dem geschriebenen und dem der Ereignisversion.
 Die Ausdrucksrelationen umfassen die tatsächlich gebauten Namensmuster und ihren Verbrauch im Reader und
 Regelziel, die konkrete Enum-Domäne des Datensatzfelds samt Typentscheidung, und die reguläre Datensatzlesung
 bis zum tatsächlichen Modellprüfergebnis. Zur Typentscheidung einer Regel gehören die Prüfung ihres Ergebnisses und

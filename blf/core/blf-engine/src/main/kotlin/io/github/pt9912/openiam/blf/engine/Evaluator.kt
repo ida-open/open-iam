@@ -80,8 +80,10 @@ object Evaluator {
         stands: MutableSet<StandKey>,
         budget: ExpressionBudget = ExpressionBudget(),
         equality: ProtectedEquality? = null,
+        evaluatedAttributes: Set<String> = emptySet(),
     ): ObjectValue? = evaluate(
         expr, Input(resource, related, uuidAttributes, budget, decimalChoices, stands = stands,
+            evaluatedAttributes = evaluatedAttributes,
             equality = equality.takeIf { expr is Expr.Call }),
     ).value.objectValue()
 
@@ -125,6 +127,7 @@ object Evaluator {
         val candidate: CandidateSubject? = null,
         val stands: MutableSet<StandKey>? = null,
         val equality: ProtectedEquality? = null,
+        val evaluatedAttributes: Set<String> = candidate?.evaluatedAttributes.orEmpty(),
     )
 
     private class Evaluated(
@@ -163,6 +166,7 @@ object Evaluator {
             input.stands?.add(resource.position(expr.name))
             return readFrom(
                 expr.name, resource, input.uuidAttributes, input.budget, input.positions, input.candidate, input.equality,
+                evaluated = expr.name in input.evaluatedAttributes,
             )
         }
         val path = input.related[expr.path]
@@ -194,6 +198,7 @@ object Evaluator {
         positions: MutableSet<String>? = null,
         candidate: CandidateSubject? = null,
         equality: ProtectedEquality? = null,
+        evaluated: Boolean = false,
     ): Evaluated {
         budget.step()
         if (name == Expr.Attr.ID) return Evaluated(
@@ -202,7 +207,7 @@ object Evaluator {
         val value = resource.properties[name]
         positions?.add(name)
         val reads = candidate?.let { listOf(it.positionRead(name)) }.orEmpty()
-        val operand = equality?.operand(resource, name, value)
+        val operand = equality?.operand(resource, name, value, evaluated)
         return Evaluated(value.expressionValue(), reads, value != null && name in uuidAttributes, operand)
     }
 

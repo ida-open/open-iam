@@ -159,7 +159,7 @@ er A11.
 A15 und A17 brauchen das Auslassen und gehen mit A11: Sie trägt der Slice, der von diesem und
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) als Zweiter baut. A15 braucht
 außerdem den Vergleich ausgerechneter Werte aus
-[slice-787](../in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md);
+[slice-787](../done/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md);
 liegt der noch nicht in `done/`, trägt
 slice-787 die Zelle. A16 bleibt hier. In den Zellen zum Vergleich ist `s` `DETERMINISTIC`, K1 der ältere, K2 der
 neuere `MAC`-Schlüssel; der lesende Schritt verwendet `exists(s)`, nicht `eq`, sofern die Zelle nichts anderes nennt.

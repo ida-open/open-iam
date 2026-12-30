@@ -107,7 +107,8 @@ data class ProcessRef(val packageId: String, val definitionId: String, val defin
 
 /**
  * Systemkontext eines Befehls (SPEC-401 Nr. 3 a)); allein das Framework erzeugt ihn. `decisionId` ist die des zuletzt
- * ausgeführten `EVALUATE_RULE`, ohne einen fehlt sie (SPEC-462 Nr. 4).
+ * ausgeführten `EVALUATE_RULE`, sofern vorhanden (SPEC-462 Nr. 4). [evaluations] nennt die Resultate auf dem
+ * gewählten Weg bis zum Befehl in Schrittfolge. Der Handler übernimmt sie in jedes Audit des Befehls.
  */
 data class ProcessCommandContext(
     val tenantId: TenantId,
@@ -118,6 +119,7 @@ data class ProcessCommandContext(
     val decisionId: UUID?,
     val causes: CauseSet,
     val correlationId: String,
+    val evaluations: List<AuditEvaluation>,
 )
 
 data class CommandResult(val outcome: Outcome, val resourceId: UUID? = null) {

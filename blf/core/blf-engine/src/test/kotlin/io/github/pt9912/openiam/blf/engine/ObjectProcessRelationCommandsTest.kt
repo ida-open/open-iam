@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditRightsChange
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -329,6 +330,27 @@ internal class ObjectProcessRelationCommandsTest : RelationCommandsFixture() {
         assertEquals(CommandResult(CommandResult.Outcome.APPLIED, single.relationId), created)
         val planned = checked.single().first.planned.relations
         assertEquals(listOf(RelationRef(LINK, n.id, p.id)), planned.map { it.relation })
+    }
+
+    /**
+     * @spec SPEC-401 Nr. 3 a), e) Die eigene Aktion des Teilnehmers behält an beiden Aufrufen die Regelschritte.
+     */
+    @Test
+    fun `der Waechter mit eigener Aktion behaelt die Regelschritte`() {
+        val evaluations = listOf(
+            AuditEvaluation("paket", "1.2.0", UUID(0, 98), listOf("vorher")),
+            AuditEvaluation("paket", "1.2.0", decision, emptyList()),
+        )
+        val step = context().copy(evaluations = evaluations)
+        val handlers = component(managedRelation = LINK).processCommands.relations.handlers(persons)
+        val command = handlers.single { it.commandType == CREATE }
+        repeat(2) {
+            val rejection = assertThrows<CommandRejected> {
+                unitOfWork.execute(scope) { tx -> command.execute(tx, step, fields(LINK, n.id, p.id)) }
+            }
+            assertProcessEvent(rejection.event, "MANAGED_RELATION_CREATE", "REJECTED", "MANAGED_TYPE_WRITE_REJECTED")
+            assertEquals(evaluations, rejection.event?.evaluations)
+        }
     }
 
     /**

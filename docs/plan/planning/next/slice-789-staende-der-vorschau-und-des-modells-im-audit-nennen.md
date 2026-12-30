@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-123` („Ausgewertete Regeln“) · `SPEC-309` Nr. 3 h) · `SPEC-386` Nr. 4 f) ·
 `SPEC-388` Nr. 1 a) und d) · `SPEC-404` Nr. 7 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-789)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
@@ -54,12 +54,12 @@ Person selbst ([Planreview](../../../reviews/2026-12-25-slice-789-plan-review.md
 - Keine `EVALUATE_RULE` der Instanz in `evaluations` —
   [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 - Keine Funktionstrennungsregeln in `evaluations` —
-  [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md).
+  [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md).
 - Kein Eintrag bei `ASSIGN_ROLE`: Dort entscheidet kein Modell (`SPEC-309` Nr. 3 h)).
 - Keine Stände von `DerivedEffectGuard` —
-  [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) baut ihn.
+  [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) baut ihn.
 - Keine `effects` und kein Decision Trace nach außen —
-  [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
+  [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
 
 ## 2. Definition of Done
 
@@ -104,7 +104,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `CalculatedValuePreview.kt`, `RightsChangeGuard.kt` (`blf-api`), `tools/repo/ports/signaturstand.txt` | update | `evaluations` ohne Vorgabewert; `MissingInput` und `LimitExceeded` tragen das Feld |
+| `CalculatedValuePreview.kt`, `RightsChangeGuard.kt` (`blf-api`), `tools/repo/ports/signaturstand.txt` | update | `evaluations` ohne Vorgabewert, auch an `MissingInput`, `LimitExceeded` und `TimedOut` |
 | `RuleGraphCalculationPreview.kt` (`blf-engine`) | update | `PreviewRule` nennt seinen Stand; Sammlung über alle Bilder |
 | `ModelRightsChangeGuard.kt` (`blf-policy`) | update | Sammlung außerhalb von `outcome`, damit eine Ausnahme sie nicht verliert |
 | `EvaluatedStands.kt`, `ObjectMutationRights.kt` (`blf-engine`) | update | Einträge der Antwort statt Ableitung aus Code und Handelnden; Einträge der Vorschau als Liste |
@@ -112,21 +112,23 @@ Aussagen-Berührung steht hier gar nicht.
 | `AssignmentGate.kt` (`open-iam-access`) | update | V5 |
 | `CalculatedValuePreviewContract.kt`, `RightsChangeGuardContract.kt`, `RightsChangeGuardUnknownCases.kt`, `MemoryPreview.kt`, `MemoryRightsGuard.kt`, `MemoryUnknownCauses.kt` (`blf-testing`) | update | V7, Doubles |
 | `ObjectMutationRightsOrderTest.kt` | update | erwartet `POLICY_UNAVAILABLE` ohne Modell; das gilt nur noch vor dem Anwenden (V3) |
+| `RuleGraphCalculationPreviewTest.kt`, `GuardPreviewTest.kt` | update | V3 prüft die bis zum Zeitablauf ausgewerteten Stände und die Abweisung |
 | rund 30 Testdateien, die `RightsCheck` oder `PreviewResult` bilden | update | dieselbe Ursache: neues Feld |
 | `docs/user/betrieb-audit.md`, `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Anleitung, Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** etwa 10 Kotlin-Dateien im Hauptquelltext, 6 im Testkit (Schätzung).
 
-**Matrix nach Klassen** (V4 trägt [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md)):
+**Matrix nach Klassen** (V4 trägt
+[slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md)):
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
 | V1 | Änderung einer Eingabe eines berechneten Attributs bei aktivem Modell, das es liest; drei betroffene Objekte, davon eines mit ruhender Beziehung; je Objektbefehl eines Principals und eines Prozesses | im Ereignis der Änderung genau ein Eintrag mit Stand und rechnender Regel und einer mit dem Modell; geordnet nach Paket und Version, neben den Validierungen | Unit, E2E | `evaluations` nennt allein Validierungen und Modell; ein Eintrag je Objekt oder Sicht |
 | V2 | Vorschau mit Attributen aus zwei Paketen: eine Regel scheitert für ein Objekt, zwei desselben Pakets für jedes, eine rechnet mit fehlendem Wert; ein nicht ausgewähltes geht als Zwischenwert ein; ein ausgewähltes hat kein betroffenes Objekt; eines wird allein aus `baseline` gelesen | je ausgewertetem Attribut ein Eintrag; die überall gescheiterten zwei gleiche mit leeren `matchedRuleIds`; der Zwischenwert steht; die beiden letzten fehlen | Unit | gescheiterte Regel fehlt; gleiche Einträge zusammengelegt; ausgewähltes ohne Auswertung genannt; Zwischenwert fehlt |
-| V3 | Abweisung mit `OWN_ADVANTAGE_REJECTED`; Vorschau endet nach dem ersten Attribut mit `LimitExceeded` bzw. `MissingInput`; Lesefehler nach und vor dem Anwenden des Modells (`POLICY_UNAVAILABLE`) | das Ereignis `REJECTED` nennt die bis dahin ausgewerteten Stände; vor dem Anwenden kein Modell | Unit | Einträge allein bei `Allow`; Abbruch ohne Einträge; Modell bei jedem `POLICY_UNAVAILABLE` |
+| V3 | Abweisung mit `OWN_ADVANTAGE_REJECTED`; Vorschau endet nach der ersten Auswertung mit `LimitExceeded`, `MissingInput` oder `TimedOut`; Lesefehler nach und vor dem Anwenden des Modells (`POLICY_UNAVAILABLE`) | Bei `TimedOut` weist die Prüfung mit `POLICY_UNAVAILABLE` ab. Das Ereignis `REJECTED` nennt die bis dahin ausgewerteten Stände; vor dem Anwenden kein Modell | Unit | Einträge allein bei `Allow`; je Abbruch ohne Einträge; Zeitablauf als bisheriger Wert; Modell bei jedem `POLICY_UNAVAILABLE` |
 | V5 | `END_ASSIGNMENT` bei aktivem Modell, ausgeführt und abgewiesen; ohne aktives Modell; auslösende Person ohne Identität und kein `unknown`; Gegenprobe `ASSIGN_ROLE` bei aktivem Modell | die ersten zwei nennen das Modell; die übrigen drei nennen keines | Unit | Modell fehlt; genannt ohne Anwendung |
 | V6 | Neuberechnung bei aktivem Modell: geschrieben; teilweise gehalten; ganz abgewiesen; mehrere Prüfungen in einem Auftrag | jedes Ereignis nennt Regel und Modell, das Modell einmal; auch das der Abweisung | Unit | Modell fehlt; ein Eintrag je Prüfung; Abweisung ohne Einträge |
-| V7 | Vertrag von Vorschau und Wächter: die ausgelieferte Umsetzung und das Double nennen ihre Stände; eine Umsetzung nennt keine | beide bestehen; eine Umsetzung, die einen nicht aktiven Stand nennt, fällt durch | Vertrag | Vergleich der ganzen Antwort; Feld ungeprüft |
+| V7 | Die ausgelieferte Umsetzung und das Double nennen die ausgewerteten Stände, auch bei `TimedOut` nach einer Auswertung der Vorschau. Ein eigener Wächter ohne Angabe zum Modell liefert eine leere Liste | Alle drei bestehen. Fehlt bei Zeitablauf ein ausgewerteter Stand oder nennt die Antwort einen nicht aktiven Stand, scheitert der Fall | Vertrag | Vergleich der ganzen Antwort; bei Zeitablauf nur die Antwortart prüfen; Feld ungeprüft |
 
 **Satztabelle:**
 
@@ -134,13 +136,13 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|
 | `SPEC-123` a): Bestimmung vor dem Schreiben, einmal je Änderung und Attribut | V1, V2 |
 | ebenda: Modell der Prüfung auf eigene Vorteile, einmal je Änderung | V1, V5, V6 |
-| ebenda: „in wie vielen Prüfungen“ | Ausnahme: [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) (V4) |
-| ebenda: `EVALUATE_RULE`; Funktionstrennungsregeln | Ausnahme: [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md); [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) |
+| ebenda: „in wie vielen Prüfungen“ | Ausnahme: [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) (V4) |
+| ebenda: `EVALUATE_RULE`; Funktionstrennungsregeln | Ausnahme: [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md); [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) |
 | `SPEC-123` c): abgewiesene Änderung | V3, V5, V6 |
 | `SPEC-388` Nr. 1 a): `evaluations` an `Allow` und `Reject`; Übernahme; leere Liste zulässig | V1, V3; V5, V6; V7 |
 | ebenda: unbekannte Antwort abgewiesen | Ausnahme: die Menge der Antworten ist im Bau geschlossen |
-| `SPEC-388` Nr. 1 d): je Attribut; Zwischenwert; gescheitert; Abbruch | V2; V3 |
-| `SPEC-404` Nr. 7 | Ausnahme: [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) |
+| `SPEC-388` Nr. 1 d): je Attribut; Zwischenwert; gescheitert; Abbruch einschließlich `TimedOut` | V2; V3, V7 |
+| `SPEC-404` Nr. 7 | Ausnahme: [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) |
 | DoD Prüfung / Ereignis | V1 bis V3, V7 / V1, V3, V5, V6 |
 
 ## 4. Trigger

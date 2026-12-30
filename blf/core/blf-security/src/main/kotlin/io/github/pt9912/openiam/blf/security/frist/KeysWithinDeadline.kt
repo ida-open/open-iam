@@ -9,13 +9,13 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 /**
- * Ruft `keys` des [provider] für den Dekorator der Lesesicht der Policy auf eigenem Thread und begrenzt die Wartezeit
- * auf die übergebene Frist (SPEC-388 Nr. 7 b)). Das Paket `frist` ist Zone ohne Befund nach `ARCH-NEG-40` a)
+ * Ruft `keys` des [provider] für Policy und Regelvergleich auf eigenem Thread. Die Wartezeit beträgt höchstens
+ * `POLICY_MAX_DURATION` (SPEC-388 Nr. 7 b), SPEC-393). Das Paket `frist` ist Zone ohne Befund nach `ARCH-NEG-40` a)
  * (SPEC-082): Der Provider erhält keine `Transaction`. `null` heißt: `keys` warf eine `Exception`, lief über die Frist
  * oder lieferte keine Liste. Einen `Error` aus `keys` wirft der Aufruf unverändert weiter.
  */
 internal class KeysWithinDeadline(private val provider: PseudonymKeyProvider) {
-    fun read(tenantId: TenantId, timeoutNanos: Long): List<PseudonymKeyState>? {
+    fun read(tenantId: TenantId, timeoutNanos: Long = MAX_NANOS): List<PseudonymKeyState>? {
         if (timeoutNanos <= 0) return null
         val task = FutureTask<List<PseudonymKeyState>?> {
             val keys: List<PseudonymKeyState>? = provider.keys(tenantId)
@@ -24,7 +24,7 @@ internal class KeysWithinDeadline(private val provider: PseudonymKeyProvider) {
         // Der Provider besitzt keine Transaktion. Geerbte Thread-Locals bleiben im aufrufenden Faden.
         Thread.ofVirtual().inheritInheritableThreadLocals(false).start(task)
         return try {
-            task.get(timeoutNanos, TimeUnit.NANOSECONDS)
+            task.get(minOf(timeoutNanos, MAX_NANOS), TimeUnit.NANOSECONDS)
         } catch (failure: ExecutionException) {
             val cause = failure.cause
             if (cause is Error) throw cause
@@ -37,5 +37,9 @@ internal class KeysWithinDeadline(private val provider: PseudonymKeyProvider) {
             Thread.currentThread().interrupt()
             null
         }
+    }
+    companion object {
+        private const val POLICY_MAX_DURATION_MS = 1_000L
+        val MAX_NANOS = TimeUnit.MILLISECONDS.toNanos(POLICY_MAX_DURATION_MS)
     }
 }

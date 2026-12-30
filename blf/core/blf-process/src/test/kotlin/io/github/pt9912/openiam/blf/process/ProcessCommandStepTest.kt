@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditProcessSelection
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -27,7 +28,6 @@ import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
-import io.github.pt9912.openiam.blf.api.ProcessRef
 import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RejectedStand
@@ -115,10 +115,18 @@ class ProcessCommandStepTest {
      * Definition `a` mit dem Schritt `apply` der Art [command], gelesen mit fremden Deklarationen: `ASSIGN_ROLE` und
      * `END_ASSIGNMENT` sind `candidate`.
      */
-    private fun definition(trigger: String, command: String = "ASSIGN_ROLE"): LoadedProcessDefinition {
+    private fun definition(
+        trigger: String, command: String = "ASSIGN_ROLE", withRule: Boolean = false,
+    ): LoadedProcessDefinition {
+        val rule = if (withRule) """{"ruleId":"test","typeId":"identity",
+            "when":{"op":"eq","args":[{"op":"attr","source":"resource","name":"x_department"},
+                {"op":"literal","type":"TEXT","value":"a"}]},
+            "effect":{"kind":"REQUEST_ACTION","action":"Send"}}""" else ""
+        val check = if (withRule) """{"stepId":"check","type":"EVALUATE_RULE","ruleId":"test"},
+            {"stepId":"weg","type":"BRANCH","on":"check","then":"apply","otherwise":"END"},""" else ""
         val stored = """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"],
-            "rules": [], "processes": [{"id": "a", "trigger": $trigger,
-            "steps": [{"stepId": "apply", "type": "APPLY_COMMAND", "commandType": "$command", "fields": {
+            "rules": [$rule], "processes": [{"id": "a", "trigger": $trigger,
+            "steps": [$check{"stepId": "apply", "type": "APPLY_COMMAND", "commandType": "$command", "fields": {
               "identityId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000001"},
               "roleId": {"op": "literal", "type": "UUID", "value": "00000000-0000-0000-0000-000000000002"}}}]}]}"""
         val foreign = ProcessDeclarations(listOf(CommandDeclaration("ASSIGN_ROLE", fields, candidate = true),
@@ -143,10 +151,6 @@ class ProcessCommandStepTest {
             { _, _, definition, step ->
                 BoundStepInputs(evaluate(), ReadBinding(definition, step, subjectReads(step)))
             },
-            { instance, step ->
-                ProcessCommandContext(tenant, ProcessRef("p", "a", "1"), instance.instanceId, step.stepId,
-                    "${instance.instanceId}:${step.stepId}:0", null, instance.causes, instance.correlationId)
-            },
             { error("keine Folgeinstanz erwartet") },
         )
     }
@@ -163,6 +167,10 @@ class ProcessCommandStepTest {
     ): List<ProcessInstance.StepResult>? {
         val key = CommandKey(tenant, CommandCaller.Process(current.instanceId), "ProcessCommands.execute",
             "${current.instanceId}:apply:0")
+        return execute(continuation(definition, current), key, null, held)?.results
+    }
+
+    private fun continuation(definition: LoadedProcessDefinition, current: ProcessInstance): ContinueProcess {
         val bound = current.copy(packageDigest = definition.stand.digest())
         val records = Proxy.newProxyInstance(RecordStore::class.java.classLoader, arrayOf(RecordStore::class.java)) { _, method, args ->
             check(method.name == "find" && args[0] === tx && args[1] == tenant && args[2] == ProcessActivation.ABORT)
@@ -178,8 +186,26 @@ class ProcessCommandStepTest {
         }
         val activation = ProcessActivation(records, untouched<CatalogView>(), 1)
         val hold = ProcessAuthority.Package(PackageLockAuthority.shared(counters, tx, tenant, bound.packageId))
-        val continuation = ContinueProcess.checked(activation, hold, bound, definition)
-        return execute(continuation, key, null, held)?.results
+        return ContinueProcess.checked(activation, hold, bound, definition)
+    }
+
+    /**
+     * Nur die Abbildung eines vorgegebenen Resultats am Eingang von [commandContext]. Bei unbestimmter
+     * Lesung auf N und offener Position auf O kann der Weg zum Entzug ohne Entscheidung feststehen.
+     *
+     * @spec SPEC-123 Ausgewertete Regeln a) Resultat ohne Entscheidung im Befehlskontext
+     * @spec SPEC-401 Nr. 3 a) keine getroffene Regel ohne Entscheidung
+     */
+    @Test
+    fun `der Befehlskontext laesst bei einem Resultat ohne Entscheidung Kennung und Treffer leer`() {
+        val definition = definition(OBJECT_CHANGED, "END_ASSIGNMENT", withRule = true)
+        val held = ProcessInstance.StepResult("check", true, null, causes = ResultCauses.Known(Events.CAUSES))
+        val current = continuation(definition, instance.copy(results = listOf(held)))
+
+        val context = commandContext(current, listOf(held), Events.CAUSES)
+
+        assertEquals(null, context.decisionId)
+        assertEquals(listOf(AuditEvaluation("p", "1", matchedRuleIds = emptyList())), context.evaluations)
     }
 
     /** @spec SPEC-457 Nr. 2 Der Zeitabbruch beendet den Auswertungsschritt vor Handler und Befehlsbuch. */

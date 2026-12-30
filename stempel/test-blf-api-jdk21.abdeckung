@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-api-jdk21
-hash f30f36654d7ada022ae96eafbf07deaae3c97235acf6eb0d2d2d02c0e58b5100
+hash c295667236b7367dbef506e44dfee862f561ebb7b640e53b09a9eec6fc80adcd
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000010111
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000101010101101111101111111110000000001
 klasse 7255a34ef6171a0a io/github/pt9912/openiam/blf/api/AddressUse 100111
@@ -92,7 +92,7 @@ klasse 477ce1bb11cbfcd7 io/github/pt9912/openiam/blf/api/CauseSetCodec$Reader 11
 klasse fb184a75434e0352 io/github/pt9912/openiam/blf/api/CauseSetCodec$json$$inlined$sortedBy$1 11111
 klasse 61fb6188525eee70 io/github/pt9912/openiam/blf/api/ChainVerification 11111111111111111111111101111000000000000000000000000000000000000000
 klasse 047808981fbeb4a7 io/github/pt9912/openiam/blf/api/CommandDeclaration 110001101111100110001110111100000001
-klasse 156dc9417f6c5dca io/github/pt9912/openiam/blf/api/CommandRejected 1101111
+klasse 1405103bc554bfa7 io/github/pt9912/openiam/blf/api/CommandRejected 1101111
 klasse 4f2da64b1a25a72f io/github/pt9912/openiam/blf/api/DecisionTrace 11000111111110111101010101010110011000000000101010101010111011110000000000000001
 klasse 81119001a4800a7c io/github/pt9912/openiam/blf/api/ErrorCode 1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
 klasse cff0a04779ff9b91 io/github/pt9912/openiam/blf/api/EvaluatedStand 110000000000000000000000
@@ -127,10 +127,10 @@ klasse e1461375c89e20f4 io/github/pt9912/openiam/blf/api/PolicyRequest 111111111
 klasse d798f15b57518023 io/github/pt9912/openiam/blf/api/Principal 11000000000000000000000000
 klasse 734d618978d8df16 io/github/pt9912/openiam/blf/api/ProcessAdvance 11111111111101101000000000000000001
 klasse 73387822672da4a5 io/github/pt9912/openiam/blf/api/ProcessAdvance$Companion 11
-klasse b87485ba28bcf1cd io/github/pt9912/openiam/blf/api/ProcessDecisionBasis 11000000000000000000001000000
-klasse 6490e3b5f684436c io/github/pt9912/openiam/blf/api/ProcessDecisionBasis$Candidate 100011
-klasse 28a2bb951bf68ab6 io/github/pt9912/openiam/blf/api/ProcessDeclarations 110111101111111000000000000000000000000000001
-klasse a42f2f8990fa00d8 io/github/pt9912/openiam/blf/api/ProcessDeclarations$Companion 1111111111111111111111
+klasse c63549930a6df01a io/github/pt9912/openiam/blf/api/ProcessDecisionBasis 11000000000000000000001000000
+klasse bb8637bdd762b34e io/github/pt9912/openiam/blf/api/ProcessDecisionBasis$Candidate 100011
+klasse f7b2362b4d8d9b0b io/github/pt9912/openiam/blf/api/ProcessDeclarations 110111101111111000000000000000000000000000001
+klasse 6aa0f6ed33f82912 io/github/pt9912/openiam/blf/api/ProcessDeclarations$Companion 1111111111111111111111
 klasse 47558bf93b84b691 io/github/pt9912/openiam/blf/api/ProcessNext 100011
 klasse 52a503039bae92c7 io/github/pt9912/openiam/blf/api/ProposedChange 110001000000000000000000
 klasse 8a99bb8d3d0f52c7 io/github/pt9912/openiam/blf/api/PseudonymizationMode 110011
