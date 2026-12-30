@@ -6,6 +6,9 @@ Die Gegenproben unterbrechen die Bindungssitzung und prüfen die Frist der Best�
 
 ## Vertrag
 
+Am PostgreSQL-Port `AuditLog` liest `PERS-CT-07` die bisherige und die ausgelassene Prozessauswahl als Kette
+zurück. Der Fall prüft den festen alten Hash, die Verkettung und den kanonischen Inhalt der zweiten Auswahl.
+
 Die PostgreSQL-Kette enthält einen ausgelassenen Prozessbefehl. Die Prüfung vergleicht den gespeicherten
 Entwurf und den kanonischen Inhalt einschließlich Fehlercode und Kennzeichen mit den festen Auditvektoren.
 Ein neuer Adapter liest die Kennzeichen einer Prozessinstanz. Belegt eine zweite Transaktion zwischen Prüfung

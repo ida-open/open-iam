@@ -4,6 +4,10 @@
 
 ## Vertrag
 
+Für `audit-log` umfasst `PERS-CT-07` auch eine Kette aus bisheriger und ausgelassener Prozessauswahl. Der Fall
+prüft die gelesenen Entwürfe, die feste Prüfsumme der ersten Auswahl, den Anschluss der zweiten und ihre
+vollständigen kanonischen Bytes ohne Attribut und Wert.
+
 Die Fälle für `CalculatedValuePreview` prüfen die Einträge der ausgewerteten Attribute, auch bei Zeitablauf.
 Die Fälle für `RightsChangeGuard` prüfen die Modellangabe getrennt von Entscheidung und Akteurspositionen.
 
