@@ -125,13 +125,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/main/` (`ArchivePolicy`), Signaturstand | neu, update | Richtlinienobjekt nach SPEC-411 Nr. 10; `make port-signaturen-schreiben` |
 | `blf/core/blf-engine/src/main/` (Prüfung der Angaben; Zustand der abgeschalteten Ablage über `RecordStore`) | neu | SPEC-411 Nr. 10 a) und e) |
 | `blf/core/blf-engine/src/main/resources/META-INF/open-iam/schema/blf-engine.yaml` | update | Tabelle `blf_installation_archive_state`, eine Zeile |
-| `iam/application/open-iam-identity/src/main/` (`IdentityInitializationPorts`) | update | `DurableMarkArchive` ist bei abgeschalteter Ablage keine Pflicht |
 | `referenzanwendung/src/main/.../komposition/` (`Basiskomposition.kt`, `ArchiveTransport.kt`, `IdentityArchiveStartup.kt`) | update | Bindung ohne Ablage, Schritt e) vor f), Audit, WARN, `ArchiveReport`, Zählung ohne Transport |
-| `referenzanwendung/src/main/resources/schema/durchstich.sql`, DDL-Fixtures der Persistenz | update | Neue Tabelle; neu erzeugt, soweit ein Generator sie schreibt |
-| `referenzanwendung/src/test/` (`BasiskompositionTest`, `KompositionsStartTest`, `IdentityArchiveStartupTest`), `blf/core/blf-engine/src/test/`, `iam/application/open-iam-identity/src/test/` | update, neu | Zellen A und T (Unit) |
-| `blf/testing/blf-testing/` (`LifecycleScenarios.kt`, `MemoryLifecycle.kt`, `EntryDefect`, `DrivingViolationTest`) | update | Fehlende Kombinationen aus A am Vertrag; heute steht allein A2 |
+| DDL-Fixtures der Persistenz, `DdlFixtureQuellen.kt`, `NeutralesUpgradeIntegrationTest.kt` | update | Generierte Modultabelle und Migrationspaar |
+| `referenzanwendung/src/test/` (`ArchivstartTest`, `ModulstartDatenbank`), `blf/core/blf-engine/src/test/` | update, neu | Zellen A und T (Unit) |
+| `blf/testing/blf-testing/` (`LifecycleScenarios.kt`, `MemoryLifecycle.kt`, `EntryDefect`, `EntryViolationTest`) | update | Begründung im Lebenszyklusvertrag FLC-SC-04 |
 | `referenzanwendung/src/durchstich/` (neue Testklasse neben `ArchivwiederanwendungPostgresTest`) | neu | E2E-029, Zellen E |
-| `docs/user/betrieb-restore.md`, `harness/README.md` §Sensors, `harness/sensors/durchstich.md` | update | Abschalten, Wiederanschluss und Grenzen für Betreiber; Beschreibung des neuen Falls |
+| `docs/user/betrieb-restore.md`, `harness/README.md` §Sensors, Sensoren für Test, Vertrag, Integration und Durchstich | update | Abschalten, Wiederanschluss und Grenzen für Betreiber; Beschreibung des neuen Falls |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle; Stempel aus den Läufen |
 
 **Angaben.** Die Komposition nimmt die zwei Schlüssel `archive.disabled` und `archive.disabledJustification` als
@@ -147,11 +146,11 @@ Zustand und keine Bindung an.
 
 | Zelle | Eingang | Ausgang | Stufe | Rote Mutation |
 |---|---|---|---|---|
-| A1 | keine Angabe, keine Ablage gebunden | `PORT_NOT_CONFIGURED` mit dem Port | U, E | fehlende Ablage gilt als Abschaltung |
+| A1 | keine Ablage gebunden, keine Angabe oder allein eine Begründung | `PORT_NOT_CONFIGURED` mit dem Port | U, E | fehlende Ablage gilt als Abschaltung |
 | A2 | abgeschaltet, ohne Begründung | `ARCHIVE_CONFIGURATION_INVALID` | U, V (vorhanden), E | Begründung nicht verlangt |
 | A3 | abgeschaltet, Begründung leer, mit 129 Zeichen, mit Leerzeichen, mit Umlaut | wie A2 | U, V, E (eine) | Länge bzw. Zeichenmenge nicht geprüft |
 | A4 | abgeschaltet, Begründung mit 1 und mit 128 Zeichen, jedes erlaubte Sonderzeichen | gültig | U, V | Grenze um eins verschoben; ein Zeichen fehlt in der Menge |
-| A5 | Begründung ohne Abschaltung, mit und ohne gebundene Ablage | `ARCHIVE_CONFIGURATION_INVALID` | U, V | Begründung ohne Abschaltung übergangen |
+| A5 | Begründung ohne Abschaltung mit gebundener Ablage | `ARCHIVE_CONFIGURATION_INVALID` | U, V | Begründung ohne Abschaltung übergangen |
 | A6 | abgeschaltet und gebunden: Löschprotokoll, Vermerke, je allein an der Komposition; `ArchiveDatabaseConfiguration` an der Prüfung im Kern, die als Eingang nennt, welche Bindungen vorliegen | `ARCHIVE_CONFIGURATION_INVALID` | U, E (eine) | je Bindung die Prüfung entfernt |
 | A7 | Konfiguration und Code verschieden: `disabled`; allein die Begründung | `ARCHIVE_CONFIGURATION_INVALID` | U | Code gewinnt still; Begründung nicht verglichen |
 | A8 | beide gleich; allein Konfiguration; allein Code | gültig, gleiche Wirkung | U | eine Seite übergangen |
@@ -236,6 +235,26 @@ Rückstand; Anwenden bleibt nach dem Wiedereinschalten aus.
 | SEC-70, je Teil | S1 bis S4; „vor und während“ Ausnahme: [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
 | E2E-043 | Ausnahme: [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
 
+### Abgleich vor dem Bau am 2026-12-30
+
+- `IdentityInitializationPorts.portPlan` hat die Gruppe für das Archiv schon. In der Komposition beziehen
+  `requireBaseStartupPorts` und die Teilnehmer dieselbe Entscheidung. A5 ohne Bindung gehört wegen des Vorrangs
+  der Portprüfung zu A1 (SPEC-428 Nr. 3 a)). Bei widersprüchlicher Abschaltangabe verlangt mindestens eine Seite
+  die Abschaltung, A7 prüft diese Kombination als Konfigurationsfehler.
+- Die Referenzanwendung bindet das Schema von `blf-engine` über die Modulressource. Die neue Tabelle entsteht dort
+  und über das Migrationspaar `archive-state-upgrade`. Die JDBC-Probe des Starts liest auch den leeren Zustand.
+  `RecordStore.get` sperrt den leeren Schlüssel. Kein neuer Persistenzport.
+- Die Startwerte kommen über `archiveConfiguration` (Schlüssel als Text) und `archivePolicy`. Für die Abschaltung
+  muss die Komposition die Installationskennung ausdrücklich erhalten. Das aktive Profil behält die Referenzkennung.
+- Gelesen wurden auch SPEC-123 (Auditfelder), SPEC-446 Nr. 3 (Sperre), SPEC-428 Nr. 4 und 5 (Fehler, Instanzen),
+  der Plan zu slice-315, das Planreview und die Beobachtung aus §8. Zu den Grenzen von 315 kommt hier der
+  Abschaltweg hinzu. Bericht des gesamten Lebenszyklus, Löschen des Mandanten und weitere Protokolle bleiben bei §1.
+- **Benannt statt gebaut** sind die übrigen Grenz- und Negativfälle zur Objektmutation und zu Löschhindernissen,
+  zur Autorisierung, Sperre, Frist, Rücknahme, Schlüsselvernichtung und Wiederherstellung von Mandanten sowie
+  Messung der Wiederherstellungsziele und Ausfall weiterer Kompositionen. Die drei Lieferpunkte betreffen allein
+  Abschaltung, sichtbare Folgen und Wiederanschluss. Die Löschung vor der ersten Anfrage mit eigener Datenbank
+  belegen W2 und S4, den Startabbruch bei Ausfall A11 und W3.
+
 ### Überschneidungen
 
 | Slice | Gemeinsam | Folge |
@@ -247,7 +266,7 @@ Rückstand; Anwenden bleibt nach dem Wiedereinschalten aus.
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
   ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
-  der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
+  der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
 
 ## 4. Trigger
