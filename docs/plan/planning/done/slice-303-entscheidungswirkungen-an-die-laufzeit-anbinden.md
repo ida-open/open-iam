@@ -68,7 +68,7 @@ ohne Treffer.
 - Den mittelbaren Pfad über ein berechnetes Attribut prüft
   [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) mit der Neuberechnung auf O.
   R3a trägt die unmittelbaren Pfade.
-- Keine Prozessausdrücke mit `result` — [slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md).
+- Keine Prozessausdrücke mit `result` — [slice-312](../done/slice-312-produktive-prozessausdruecke-anbinden.md).
 
 ## 2. Definition of Done
 
@@ -256,7 +256,7 @@ Zusammenführung vor dem Merge. §7 nennt den Stand und die Ergebnisse einschlie
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnt.
 
-**Berührung:** [slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md)
+**Berührung:** [slice-312](../done/slice-312-produktive-prozessausdruecke-anbinden.md)
 ändert `RulePackage.kt`, `RuleChecker.kt`
 und `ProcessStepEvaluation.kt` ebenso; er ist weder Vorgänger noch Nachfolger und läuft nicht daneben.
 [slice-789](../in-progress/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md)
