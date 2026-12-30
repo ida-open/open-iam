@@ -53,7 +53,6 @@ class ProcessCommandStepTest {
     private val tx = object : Transaction {
         override val scope = TransactionScope.Tenant(tenant)
     }
-    private val contexts = mutableListOf<ProcessCommandContext>()
     private val executed = mutableListOf<Map<String, ObjectValue>>()
     private val recorded = mutableListOf<CommandKey>()
     private var thrown: RuntimeException? = null
@@ -73,7 +72,6 @@ class ProcessCommandStepTest {
 
         override fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>):
             CommandResult {
-            contexts += context
             executed += fields
             thrown?.let { throw it }
             return CommandResult(outcome)
@@ -121,8 +119,11 @@ class ProcessCommandStepTest {
         trigger: String, command: String = "ASSIGN_ROLE", withRule: Boolean = false,
     ): LoadedProcessDefinition {
         val rule = if (withRule) """{"ruleId":"test","typeId":"identity",
+            "when":{"op":"eq","args":[{"op":"attr","source":"resource","name":"x_department"},
+                {"op":"literal","type":"TEXT","value":"a"}]},
             "effect":{"kind":"REQUEST_ACTION","action":"Send"}}""" else ""
-        val check = if (withRule) """{"stepId":"check","type":"EVALUATE_RULE","ruleId":"test"},""" else ""
+        val check = if (withRule) """{"stepId":"check","type":"EVALUATE_RULE","ruleId":"test"},
+            {"stepId":"weg","type":"BRANCH","on":"check","then":"apply","otherwise":"END"},""" else ""
         val stored = """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"],
             "rules": [$rule], "processes": [{"id": "a", "trigger": $trigger,
             "steps": [$check{"stepId": "apply", "type": "APPLY_COMMAND", "commandType": "$command", "fields": {
@@ -166,6 +167,10 @@ class ProcessCommandStepTest {
     ): List<ProcessInstance.StepResult>? {
         val key = CommandKey(tenant, CommandCaller.Process(current.instanceId), "ProcessCommands.execute",
             "${current.instanceId}:apply:0")
+        return execute(continuation(definition, current), key, null, held)?.results
+    }
+
+    private fun continuation(definition: LoadedProcessDefinition, current: ProcessInstance): ContinueProcess {
         val bound = current.copy(packageDigest = definition.stand.digest())
         val records = Proxy.newProxyInstance(RecordStore::class.java.classLoader, arrayOf(RecordStore::class.java)) { _, method, args ->
             check(method.name == "find" && args[0] === tx && args[1] == tenant && args[2] == ProcessActivation.ABORT)
@@ -181,19 +186,24 @@ class ProcessCommandStepTest {
         }
         val activation = ProcessActivation(records, untouched<CatalogView>(), 1)
         val hold = ProcessAuthority.Package(PackageLockAuthority.shared(counters, tx, tenant, bound.packageId))
-        val continuation = ContinueProcess.checked(activation, hold, bound, definition)
-        return execute(continuation, key, null, held)?.results
+        return ContinueProcess.checked(activation, hold, bound, definition)
     }
 
-    /** @spec SPEC-123 Ausgewertete Regeln a) ein festgehaltenes Resultat ohne Entscheidung im Befehlskontext */
+    /**
+     * Nur die Abbildung eines vorgegebenen Resultats am Eingang von [commandContext]. Bei unbestimmter
+     * Lesung auf N und offener Position auf O kann der Weg zum Entzug ohne Entscheidung feststehen.
+     *
+     * @spec SPEC-123 Ausgewertete Regeln a) Resultat ohne Entscheidung im Befehlskontext
+     * @spec SPEC-401 Nr. 3 a) keine getroffene Regel ohne Entscheidung
+     */
     @Test
-    fun `der Entzug nennt fuer ein Resultat ohne Entscheidung weder Kennung noch Treffer`() {
-        val role = definition("""{"eventType":"$ROLE_EVENT"}""", "END_ASSIGNMENT", withRule = true)
-        val held = ProcessInstance.StepResult("check", true, null)
+    fun `der Befehlskontext laesst bei einem Resultat ohne Entscheidung Kennung und Treffer leer`() {
+        val definition = definition(OBJECT_CHANGED, "END_ASSIGNMENT", withRule = true)
+        val held = ProcessInstance.StepResult("check", true, null, causes = ResultCauses.Known(Events.CAUSES))
+        val current = continuation(definition, instance.copy(results = listOf(held)))
 
-        commands().run(role, instance.copy(triggerObjectVersion = null, results = listOf(held)), CounterMode.ADVANCE)
+        val context = commandContext(current, listOf(held), Events.CAUSES)
 
-        val context = contexts.single()
         assertEquals(null, context.decisionId)
         assertEquals(listOf(AuditEvaluation("p", "1", matchedRuleIds = emptyList())), context.evaluations)
     }

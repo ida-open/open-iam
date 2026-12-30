@@ -11,7 +11,9 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 `REQUEST_ACTION` über ruhende Beziehungen mit beiden Pfadsichten. `ProcessRuleAuditTest` prüft die Verzweigung
 ohne Fachschreibung, die Zuordnung zur Instanz nach Standwahl und Wegwechsel sowie jede Abweisung. Das Audit
 der Objekt-, Relations- und Rollenbefehle prüfen auch die Handlerfälle, darunter der Wächter mit eigener Aktion.
-`ProcessCommandStepTest` übergibt dem Befehl ein festgehaltenes Resultat ohne Entscheidung. · seit slice-303
+`ProcessCommandStepTest` prüft die Abbildung eines vorgegebenen Resultats ohne Entscheidung an `commandContext`.
+`ProcessUndeterminedAttributeTest` prüft am Handler die erneute Auswertung des Ereignisstands beim Entzug nach
+einer unbestimmten Lesung am gesperrten Stand. · seit slice-303
 
 `IssuerRejectionTest` prüft die Grenze je Aussteller, die Sammelarbeit, die Sperre vor der Uhr,
 die Fälligkeit unter der Sperre, Gruppengröße, Rückrollen, Konfliktgrenze, Fehlerlog und Metrik nach dem Commit.

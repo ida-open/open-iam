@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditProcessSelection.Reason
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CandidateStepInputs
@@ -51,6 +52,8 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
     /** `decisionId` der letzten Auswertung je Schritt und Version; am gespeicherten Objekt steht 0 als Version. */
     private val decisions = mutableMapOf<Pair<String, Long>, UUID?>()
 
+    private val writtenContexts = mutableListOf<ProcessCommandContext>()
+
     /** Läuft beim Anwenden jedes Befehls. */
     private var onApply: () -> Unit = {}
 
@@ -70,7 +73,10 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
 
     override fun written(
         context: ProcessCommandContext, fields: Map<String, ObjectValue>, provenance: List<ProcessFieldProvenance>,
-    ) = super.written(context, fields, provenance).also { onApply() }
+    ) = super.written(context, fields, provenance).also {
+        writtenContexts += context
+        onApply()
+    }
 
     /** Version mit [properties]; `?` ist der unbestimmte Wert. Ohne [by] fehlt der Herkunftsbeleg. */
     private fun state(version: Long, vararg properties: Pair<String, String>, by: ActorRecord? = p2) {
@@ -183,8 +189,10 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
 
     /**
      * V2: `k` ist schon unbestimmt, wenn der `EVALUATE_RULE` fällig ist. Er hält das Resultat von O mit `decisionId`,
-     * Grundlage und den gelesenen Urhebern; der Befehl danach wertet neu aus und wirkt.
+     * Grundlage und den gelesenen Urhebern. Der Befehl danach wertet neu aus und übergibt die neue Entscheidung.
      *
+     * @spec SPEC-123 Ausgewertete Regeln a) und b) Regelschritt ohne Treffer am Entzug
+     * @spec SPEC-401 Nr. 3 a), Nr. 4 a) (7) Entscheidung des erneut ausgewerteten Ereignisstands am Handler
      * @spec SPEC-124
      * @spec SPEC-462 Nr. 3
      * @spec SPEC-456 Nr. 5 a)
@@ -209,7 +217,14 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
         assertEquals(listOf("instance", "object", "instance", "instance"), lockOrder)
         steps(id)
         assertRevoked()
-        assertTrue(held.decisionId != result(id, "pruefen").decisionId, "der Befehl wertet die Regel neu aus")
+        val selected = checkNotNull(result(id, "pruefen").decisionId)
+        assertTrue(held.decisionId != selected, "der Befehl wertet die Regel neu aus")
+        assertEquals(decisions["pruefen" to 1L], selected)
+        val context = writtenContexts.single()
+        val current = instance(id)
+        assertEquals(selected, context.decisionId)
+        assertEquals(listOf(AuditEvaluation(current.packageId, current.definitionVersion, selected, emptyList())),
+            context.evaluations)
     }
 
     /** V2: Eine frühere Regel ergab auf N „ja“; ein `BRANCH` hinter dem fälligen Regelschritt liest sie erst danach. */

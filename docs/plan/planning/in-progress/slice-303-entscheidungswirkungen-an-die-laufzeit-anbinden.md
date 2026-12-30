@@ -20,7 +20,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-123` („Ausgewertete Regeln“) · `SPEC-340` Nr. 3 d) (3) ·
 `SPEC-401` Nr. 3 und 4 · `SPEC-456` · `SPEC-461` Nr. 1, 4 und
-5 · `SPEC-462` Nr. 3 · `SPEC-466` (`REG-E2E-013`) · `SPEC-457` Nr. 1, 5 und 6. Die Spezifikation bleibt unverändert.
+5 · `SPEC-462` Nr. 3 · `SPEC-466` (`REG-E2E-013`) · `SPEC-457` Nr. 1, 5 und 6 · `SPEC-491` Nr. 2.
+Die Spezifikation bleibt unverändert.
 
 **Verantwortlich:** Codex (slice-303)
 
@@ -120,7 +121,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `ProcessKernel.kt`, `ProcessCommandStep.kt` (`blf-process`) | update | Einträge aus den Resultaten der Instanz bzw. des Kandidaten |
 | `ProcessCommandChecks.kt`, `EvaluatedStands.kt` (`blf-engine`), `AssignmentGate.kt` (`open-iam-access`) | update | Einträge in jedes Ereignis |
 | `RequestedActionTest`, `ProcessStepReadCausesTest`, `ProcessRuleAuditTest`, `ProcessValidationKernelWorld` | update / neu | R1 bis R3a und D1 bis D3 im Kern |
-| `ProcessCommandAuditTest`, `ProcessValidationFixture`, `ObjectProcessRelationCommandsTest`, `AssignmentGateTest`, `ProcessCommandStepTest` | update / neu | D1 bis D3 an Handlern und Kontext, auch ein vorgegebenes Resultat ohne Entscheidung |
+| `ProcessCommandAuditTest`, `ProcessValidationFixture`, `ObjectProcessRelationCommandsTest`, `AssignmentGateTest`, `ProcessCommandStepTest`, `ProcessUndeterminedAttributeTest` | update / neu | D1 bis D3 an Handlern und Kontext, auch eine Neuauswertung bei unbestimmtem Attribut und getrennt ein vorgegebenes Resultat ohne Entscheidung |
 | `ValidierungDurchstichTest` | update | R3 und D4 in der Referenzanwendung |
 | `docs/user/regelpakete.md`, `docs/user/betrieb-audit.md` | update | `REQUEST_ACTION`; was `evaluations` bei einem Prozess nennt |
 | `tools/repo/process-proof/soll.tsv`, `AuthorityRules.java`, `harness/sensors/`, `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Sollform, Beschreibung der neuen Fälle, Matrix, Stempel |
@@ -132,6 +133,9 @@ einzeln. Die Auswertung schreibt keine Fachdaten. Bei der Übernahme in die Inst
 Für den Befehl ohne Standwahl liefert `ProcessStandwahl.taken` den durchlaufenen Weg, bei der Wahl
 `CheckedProcessCandidate.results` die Resultate des Kandidaten. `EvaluatedStands.entries` ordnet die Einträge
 mit Modell und Validierungen auch bei einer Abweisung. `ObjectRejectionTarget.of` übernimmt sie schon.
+Bei Abweisung nach erneuter Auswertung nennt D2 die für den Befehl maßgeblichen Entscheidungen im Audit.
+Der Prozess übernimmt die neuen Resultate in diesem Fall nicht. Die Ansicht nach `SPEC-491` Nr. 2 enthält
+keine Regelergebnisse.
 
 **JVM-Form.** Die Kontextbildung erhält `ContinueProcess` direkt. Der Zugang zu `insertInstance` für
 den Befehlsschritt ist in beiden JDKs `ProcessKernel$commands$3`. `AuthorityRules` verlangt genau diese
@@ -183,8 +187,8 @@ oder behandeln den Ausfall als Ungleichheit.
 | R3 | `REQUEST_ACTION` mit `when` wahr, falsch, ohne Wert, ohne `when`; danach `BRANCH` | trifft zu, nicht, nicht, zu; der Weg folgt; `decisionId` an der Instanz; keine Version, keine Zeile der Outbox, kein Auftrag, kein Audit aus der Auswertung | Unit, E2E | fehlender Wert trifft zu; Auswertung erzeugt eine Wirkung |
 | D1 | zwei `EVALUATE_RULE`, eine zutreffend, danach je Befehlsart mit gebautem Handler: Objekt, Relation, `REPLACE_RELATION`, `ASSIGN_ROLE`, `END_ASSIGNMENT`; ein dritter Regelschritt hinter dem Befehl, ein vierter auf dem nicht genommenen Zweig | zwei Einträge mit Paket, Version und eigener `decisionId`; `matchedRuleIds` nennt die zutreffende, sonst leer; dritter und vierter fehlen; untereinander in der Reihenfolge der Schritte, im Ereignis nach `SPEC-123` | Unit | nur der letzte Schritt; nur zutreffende; Rollenbefehle ohne Einträge |
 | D2 | derselbe Befehl wird abgewiesen: Validierung, eigener Vorteil, Wächter mit eigener Aktion. Je zwei Aufrufe am Handler. Im Kern zwei Versuche bei Validierung, bei eigenem Vorteil sofort `FAILED` nach `SPEC-401` Nr. 3 e) (3) | jedes Ereignis `REJECTED` nennt dieselben Einträge | Unit | Einträge allein bei `EXECUTED` |
-| D3 | Standwahl: N wirkt; Rückgriff auf O; Wegwechsel, danach ein Befehl auf dem neuen Weg; im Zweifel festgehaltenes Resultat, danach der Entzug | die Einträge gehören zum gewählten Kandidaten und gleichen den Resultaten der Instanz; ohne neue Auswertung ein Eintrag ohne `decisionId`, `matchedRuleIds` leer | Unit | Resultate des gelaufenen Wegs; Resultate von N nach dem Rückgriff; Resultat im Zweifel als Treffer genannt |
-| D4 | `REG-E2E-013`, Prozessteil: Befehl nach `EVALUATE_RULE` unter zwei Validierungspaketen und einem Modell; danach ein neuer Stand des Prozesspakets | das Ereignis nennt alle Stände und die `decisionId`; das frühere nennt weiter den früheren Stand; kein Attributwert | E2E | `evaluations` ohne den Regelschritt; Stand zur Lesezeit bestimmt |
+| D3 | N wirkt, Rückgriff auf O auch bei unbestimmtem Attribut auf N, Befehl nach Wegwechsel. Getrennt davon ein vorgegebenes Resultat ohne Entscheidung am Eingang von `commandContext` | beim Entzug die neu ausgewertete Entscheidung von O am Handler und an der Instanz. Beim vorgegebenen Resultat fehlt `decisionId` und `matchedRuleIds` bleibt leer | Unit | früheres Resultat statt neuer Auswertung, Resultate von N nach dem Rückgriff, Resultat ohne Entscheidung als Treffer genannt |
+| D4 | `REG-E2E-013`, Prozessteil: Befehl nach `EVALUATE_RULE` unter zwei Validierungspaketen und einem Modell; nach Abschluss der Auswertung ein neuer Stand des Prozesspakets | das Ereignis nennt alle Stände und die `decisionId`; das frühere nennt weiter den früheren Stand; kein Attributwert | E2E | `evaluations` ohne den Regelschritt; Stand zur Lesezeit bestimmt |
 
 **Satztabelle:**
 
@@ -194,7 +198,7 @@ oder behandeln den Ausfall als Ungleichheit.
 | `SPEC-461` Nr. 1 und 4 zu `REQUEST_ACTION` | R1, R3; zu `DECIDE` gebaut |
 | `SPEC-461` Nr. 5: `effects` | Ausnahme: [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
 | `SPEC-462` Nr. 3 Satz 1 bis 3 | R2, R3 |
-| `SPEC-123` „Ausgewertete Regeln“ a), `SPEC-401` Nr. 3 a): `evaluations` | D1 bis D3; im Zweifel festgehaltenes Resultat: Ausnahme, [slice-648](../open/slice-648-entzug-im-zweifel.md), soweit dort erst gebaut |
+| `SPEC-123` „Ausgewertete Regeln“ a), `SPEC-401` Nr. 3 a): `evaluations` | D1 bis D3. Ausnahme bei offener Position auf O: den Entzug im Zweifel baut [slice-648](../open/slice-648-entzug-im-zweifel.md), das Resultat bei unbestimmter Lesung auf N und die neue Wahl am Befehl [slice-790](../open/slice-790-entzug-im-zweifel-neben-einem-unbestimmten-attribut.md) Z11. |
 | `SPEC-462` Nr. 5 g): dieselben Einträge an jedem Befehl einer Activity | Ausnahme: [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) (V7); liegt er vorher auf `main`, trägt dieser Slice die Zelle |
 | `REQUEST_ASSIGNMENT` | Ausnahme: [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md), der seinen Handler baut |
 | ebenda: Bestimmung vor dem Schreiben; Modell an `END_ASSIGNMENT` | Ausnahme: [slice-789](../open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) |

@@ -293,8 +293,9 @@ class ValidierungDurchstichTest {
     }
 
     /**
+     * @spec LH-FA-12 Boundary Teilbeleg zum Stand im Audit bei Paketwechsel nach abgeschlossener Auswertung
      * @spec REG-E2E-013 Prozessbefehl nach Regelschritt unter Modell und zwei Validierungspaketen
-     * @spec SPEC-123 Ausgewertete Regeln a) bis c) wirksame Entscheidung und früherer Stand
+     * @spec SPEC-123 Ausgewertete Regeln a) und b) Entscheidung am ausgeführten Befehl und früherer Stand
      * @spec SPEC-461 Nr. 1 und 4 REQUEST_ACTION mit und ohne Bedingung, fehlender Wert
      * @spec SPEC-462 Nr. 3 BRANCH nach dem Regelschritt
      */

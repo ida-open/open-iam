@@ -197,8 +197,9 @@ erschließen soll, aus Validierungen fern, die Ändernde ohne Leserecht auslöse
    die das Ergebnis bestimmt haben (`matchedRuleIds`). Jede Validierung ist eine eigene Auswertung: Ein Paket mit zwei
    Validierungen erscheint zweimal mit derselben Version. Das Berechtigungsmodell steht je Stand einmal.
 3. Bei einem Prozessbefehl finden Sie auch für jeden vorangegangenen Regelschritt des gewählten Wegs einen Eintrag,
-   selbst wenn der Befehl abgewiesen wurde. `decisionId` ordnet den Eintrag dem Ergebnis an der Instanz zu.
-   Bei einem Treffer enthält `matchedRuleIds` die Regelkennung. Sonst bleibt die Liste leer.
+   selbst wenn der Befehl abgewiesen wurde. Bei erneuter Auswertung nennt `decisionId` die neue Entscheidung.
+   Wird der Befehl abgewiesen, übernimmt die Instanz diese neuen Ergebnisse nicht. Bei einem Treffer enthält
+   `matchedRuleIds` die Regelkennung. Sonst bleibt die Liste leer.
 4. Lesen Sie die Regeln, Codes und Erklärungstexte in der Paketdatei dieser Version; ihr Digest steht im Audit der
    Aktivierung.
 
