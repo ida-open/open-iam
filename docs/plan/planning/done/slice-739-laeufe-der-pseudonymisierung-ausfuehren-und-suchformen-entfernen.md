@@ -57,7 +57,7 @@ c) gilt hier nicht als belegt.
   führt sie in seiner DoD; hier
   liegen eigene Fälle zu `list`, `read` und `resume`.
 - Nicht die Wirkung auf Regeln nach der Vernichtung —
-  [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
+  [slice-636](../next/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - Keine REST-Abbildung der Läufe — `SPEC-252` gehört zum REST-Adapter.
 - Keine gemeinsame Behandlung von `java.lang.Error` im Worker —
   [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
@@ -188,7 +188,7 @@ Der Eintrag des eigenen Tokens entfällt. Eine Freigabe je Token und Objekt läs
 | Nr. 2: Vernichtung vor der Sicherung erfasst | B13c |
 | `PSEUDO-E2E-012`: vernichteter `MAC`-Schlüssel | B13a |
 | `PSEUDO-E2E-012`: vernichteter `VAULT`-Schlüssel; übriger Ablauf | Ausnahme: Träger [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md), Zelle C19; [slice-707](../open/slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) |
-| Nr. 3: Nutzung endet, Formen entfallen, der Lauf entfernt sie | B4, B14; Regeln [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| Nr. 3: Nutzung endet, Formen entfallen, der Lauf entfernt sie | B4, B14; Regeln [slice-636](../next/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | Nr. 3: Reihenfolge bei `TOKENIZED` und Tresorschlüssel | Ausnahme: Grenze aus §1; Träger [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) |
 | Nr. 4: Kette unverändert prüfbar | B14 |
 | `SPEC-241` Nr. 2 a): Gruppen, eine Transaktion je Gruppe, Wiederholung, Lease, Fencing, Quarantäne | B1, B2, B5 bis B7a; mehrere fällige Läufe eines Mandanten B18 b) und d) |
@@ -329,7 +329,7 @@ Der Lese-Schritt bleibt bei der Welle. Weitere Belege betreffen
 [slice-740](../done/slice-740-tresor-auf-den-neuen-schluessel-umstellen.md) trägt die Tresorumstellung,
 [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md)
 die Szenarien des Laufports am Kern,
-[slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md)
+[slice-636](../next/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md)
 die Gleichheit in Regeln nach Vernichtung und
 [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
 die gemeinsame Fehlerbehandlung der Worker.

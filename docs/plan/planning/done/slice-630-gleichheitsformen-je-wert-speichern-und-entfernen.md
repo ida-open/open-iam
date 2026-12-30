@@ -184,7 +184,7 @@ Transaktion; den Inhalt der Zeilen lesen die Integrationsfälle mit SQL.
 | dieselbe, Test an der gebauten Komposition; Engine-Tests Werte, Sicht und Ausfall (`make test`) | Ausnahme: [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); der gesetzte Wert mit [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) |
 | dieselbe, Engine-Tests, frühere Version (`make test`) | Ausnahme: [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | dieselbe, Prozesskern-Tests, Ausfall (`make test`) | Ausnahme: [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) |
-| dieselbe, E2E (`PSEUDO-E2E-011`, `-014`, `-023`) | Ausnahme: [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| dieselbe, E2E (`PSEUDO-E2E-011`, `-014`, `-023`) | Ausnahme: [slice-636](../next/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | DoD Schreiben / Entfernen / Schema | S2 bis S5, S8, S9 / S6, S7 / S1 |
 
 ## 4. Trigger

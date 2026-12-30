@@ -216,7 +216,7 @@ Ausfall und Fehler.
 | Gebaute Komposition, Engine-Tests zu Werten, Sicht und Ausfall | Unit C1, R1 bis R4, R7 und V8 aus slice-615 |
 | Frühere Version und Ausfall im Prozesskern | Unit P1 und P2 aus slice-635 und [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) |
 | Port-Contract-Fixtures | Vertrag und Integration `PDS-CT-07` aus [slice-631](../done/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) |
-| E2E der Fitness Function und Regelteil von `PSEUDO-E2E-005` | [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) E1 bis E7, darunter `PSEUDO-E2E-011`, `PSEUDO-E2E-014` und `PSEUDO-E2E-023` |
+| E2E der Fitness Function und Regelteil von `PSEUDO-E2E-005` | [slice-636](../next/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) E1 bis E7, darunter `PSEUDO-E2E-011`, `PSEUDO-E2E-014` und `PSEUDO-E2E-023` |
 | DoD Übergabe / Objektbefehle / Prozessbefehle | T1, T2 / R1 bis R8, C1, C2 / B1 bis B3 |
 
 ## 4. Trigger
@@ -262,7 +262,7 @@ Bei einer Überschneidung außerhalb des Schnitts bleibt die betroffene Stelle b
   F2 und F8 aus slice-738. §7 nennt den geprüften Stand und die Ergebnisse. Der zusätzliche Lauf vor Review bleibt.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) und
+[slice-636](../next/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) und
 [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) beginnen und bevor
 `wave-004-kern` schließt,
 damit vor dem ersten Release (`wave-008-release`).
@@ -343,7 +343,7 @@ inhaltlich zu weiten noch einen fehlenden Tag.
 bei `validate` und `evaluate` sowie Leserechte und `pseudonym.query` trägt
 [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) mit E4, E9 und P1 bis P4.
 Die vollständigen Szenarien einschließlich E2 zum Schlüsselwechsel und E3 zum Ausfall der Schlüsselquelle
-trägt [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
+trägt [slice-636](../next/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 
 **Beobachtungs-Register.** Die Wellen-Closure von `wave-004-kern` prüft die drei Paarungen, die Einträge
 über der Schwelle und wegen 1784 s Gesamtlaufzeit ohne Wartezeit erneut T3 aus
