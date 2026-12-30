@@ -20,7 +20,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md), beide in Teilen abgelöst
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 1, 3 b) und e) (3), Nr. 4 a) und c) bis k) · `SPEC-123` · `SPEC-124` ·
-`SPEC-386` Nr. 9 b) · `SPEC-462` Nr. 3 und Nr. 4 · `POL-E2E-064` · `SPEC-542` Anm. 10 · `ARC-004` — gelesen, nicht geändert.
+`SPEC-386` Nr. 9 b) · `SPEC-462` Nr. 3 und Nr. 4 · `POL-E2E-064` · `SPEC-542` Anm. 10 · `ARC-004`
+— gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-699)
 
