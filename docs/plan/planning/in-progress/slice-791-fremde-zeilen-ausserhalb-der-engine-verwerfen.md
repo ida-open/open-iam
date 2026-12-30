@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) c) ·
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation)
 
-**Berührte Spec-Stellen:** `SPEC-300` Nr. 5 und 6 · `SPEC-441` Nr. 1 a) und b), Nr. 4 a), c) und f),
+**Berührte Spec-Stellen:** `SPEC-300` Nr. 5 bis 7 · `SPEC-441` Nr. 1 a) und b), Nr. 4 a), c) und f),
 Nr. 7 a) und Nr. 8 · `SPEC-443` Nr. 2 · `SPEC-480` Nr. 6 f) · `SPEC-542` Anm. 10 — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-791)
@@ -119,7 +119,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei | Art | Aufgabe |
 |---|---|---|
 | `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/DefaultCommandLedger.kt` | ändern | S1 in `lookup` unmittelbar nach `lock`, vor Frist, Digest und Wiedergabe |
-| `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/audit/chain/AuditIssuerKeyRecord.kt` | ändern | S2 in `search`. Zuerst Größe der gelieferten Seite und Fortschritt über alle bisher gelesenen Seiten prüfen, dann vor `matches` den Mandanten des Eintrags mit der angeforderten Kette vergleichen. |
+| `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/audit/chain/AuditIssuerKeyRecord.kt` | ändern | S2 in `search`. Zuerst Größe der gelieferten Seite und Fortschritt über alle bisher gelesenen Seiten prüfen, dann vor `matches` auf die angeforderte Kette filtern und jede ihrer Kennungen auf Wiederholung prüfen. |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ForeignCommandRecordTest.kt` | neu | S1 am echten Ledger über `MemoryUnitOfWork` und `MemoryCommandStore` | <!-- d-check:ignore (geplanter Test) -->
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/AuditIssuerKeyRecordTest.kt` | ergänzen | S2 an `isRecorded` mit der vorhandenen Seitenprobe und der gebundenen Kette `MemoryAuditChainStore` |
 | `harness/README.md` §Sensors und `harness/sensors/test.md` | ergänzen | Nur die eigenen S1- und S2-Angaben bei `make test` im Fall-Commit |
@@ -171,6 +171,7 @@ eigenen, volle Seite fremder).
 | S2 | a) Der einzige passende Eintrag trägt einen anderen Mandanten. b) Volle Seite mit einem fremden Eintrag, passender eigener auf der nächsten. c) Ganze Seite fremd, letzter Eintrag fremd, weiterer eigener Treffer bzw. kein Treffer. | a) Nicht aufgezeichnet. b) und c) Suche über die Seitengrenze bis Treffer oder Ende, allein eigener Treffer zählt. | Unit | Fremden als Treffer zählen, gefilterte Länge oder letzte eigene Zeile als Fortschritt verwenden, nach voller fremder Seite abbrechen |
 | S2b | Volle fremde Seiten mit direkter Wiederholung A → A sowie im Kreis A → B → A → B mit verschiedenen Endkennungen von A und B. Auch eine kurze Folgeseite mit eigenem Treffer vor der wiederholten Endkennung. Die Probe lässt den Zugriff nach der ersten Wiederkehr sofort rot werden. | Bei Wiederkehr des Cursors von A `PERSISTENCE_UNAVAILABLE` nach zwei bzw. drei Lesungen, kein weiterer Zugriff | Unit | Fortschrittsprüfung entfernen, nur mit dem letzten Cursor vergleichen oder erst nach dem Treffer prüfen |
 | S2c | Die erste Seite enthält genau `PAGE_SIZE` bzw. `PAGE_SIZE + 1` Einträge, jeweils einen fremden und einen eigenen Treffer vor der Seitengrenze. | Innerhalb der Grenze zählt der eigene Treffer. Bei Überlänge `PERSISTENCE_UNAVAILABLE` ohne Treffer und ohne weitere Lesung. | Unit | Grenze weglassen, Gleichheit abweisen, erst nach Filterung oder Treffer prüfen |
+| S2d | Doppelte eigene Kennung innerhalb einer Seite, letzter eigener Cursor am Anfang der folgenden Seite und frühere Innenposition auf einer späteren Seite. Gleiche Kennung bei eigenem und fremdem Ereignis. | Bei Wiederholung in der eigenen Kette `PERSISTENCE_UNAVAILABLE` auch mit frühem oder späterem Treffer. Die Kennung eines fremden Eintrags sperrt keinen eigenen Treffer. | Unit | Nur Endpositionen, nur die aktuelle Seite oder erst nach dem Treffer prüfen. Fremde Kennungen mitzählen. |
 | S1b und S2a | Verstoß mit Prüfwerten für Kennung, Mandant und Nutzdaten | Meldung ohne diese Werte und ohne Kennungen | Unit | Meldung weglassen, Schlüssel oder Eintrag ausgeben |
 | S3 | `GrantRights` erhält in `request`, `replay`, `approve` und `read` jeweils fremdes, fehlendes oder eigenes Objekt | Fragen und Wirkung bei fremdem Objekt wie bei fehlendem, kein fremder Wert. Eigenes Objekt bleibt Gegenstand der Prüfung. | Unit | Einen der vier Zugänge ungeprüft lassen |
 | S4 | `RekeyVault.migrate` erhält fremde Version allein und neben eigenen | Verlauf wie ohne fremde Version, kein Tresorzugriff und keine Änderung der Zählung aus der fremden Zeile | Unit | Fremde Version zur Tokenwahl verwenden, mit der fremden auch eigene Versionen verwerfen |
@@ -203,16 +204,17 @@ eigenen, volle Seite fremder).
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-300` Nr. 5: verwerfen, bevor etwas entsteht | V1 bis V4, S1 bis S4 einschließlich S1a, S1b und S2a bis S2c; IAM-Module: Ausnahme, [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) |
+| `SPEC-300` Nr. 5: verwerfen, bevor etwas entsteht | V1 bis V4, S1 bis S4 einschließlich S1a, S1b und S2a bis S2d; IAM-Module: Ausnahme, [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) |
 | Nr. 5: nach Kennung wie eine unbenutzte Kennung, Nr. 6 | V1, V4, S1, S1a, S3 |
 | Nr. 5: Bestand, Seite, Höchstzahl | S2, S4; übrige Seiten: Ausnahme, [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) |
 | Nr. 5: Log | H1, H2, S1b und S2a |
+| Nr. 7: Eindeutigkeit je Mandant | S2d |
 | Nr. 5: Grenze | Ausnahme: nicht erkennbar (§1) |
-| `SPEC-441` Nr. 1 a): vertragswidrige Antwort | H1, H2, S1, S2b und S2c |
+| `SPEC-441` Nr. 1 a): vertragswidrige Antwort | H1, H2, S1, S2b bis S2d |
 | `SPEC-441` Nr. 1 b): Relation ohne Ende | Ausnahme: [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) |
 | `SPEC-441` Nr. 8 und `SPEC-443` Nr. 2, Schlüssel | S1 und S1a |
-| `SPEC-441` Nr. 7 a) und `SPEC-480` Nr. 6 f), Kette des genannten Mandanten | S2 und S2a bis S2c |
-| DoD Eine Prüfung / Prozess und Sicherheit | H1, H2 / V1 bis V4, S1 bis S4 einschließlich S1a, S1b und S2a bis S2c |
+| `SPEC-441` Nr. 7 a) und `SPEC-480` Nr. 6 f), Kette des genannten Mandanten | S2 und S2a bis S2d |
+| DoD Eine Prüfung / Prozess und Sicherheit | H1, H2 / V1 bis V4, S1 bis S4 einschließlich S1a, S1b und S2a bis S2d |
 | Fitness Function [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) | Unit ohne Docker und Schemaableitung mit `make test`, Adapterkanten mit `make architecture-check`, Klassenpfad, DDL und Fallmenge der Integration gegen den Vertragsbericht in den bestehenden Integrationseinheiten. Stempelprüfung und E2E samt Matrix nach §2. Stufenzuordnung im Review, Belege der Slice-Closure in der Verifikation, Wellenprüfung bei der Wellen-Closure. |
 | Fitness Function [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) | Beispiele und Mutationen mit `make spec-abdeckung-selbsttest`, Bestand mit `make spec-abdeckung`, Tag gegen Testrumpf im Review |
 | Fitness Function [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) | E2E-Belege nach §2 und §7 bei der Closure. Die Verifikation wiederholt die Läufe nicht. Die Wellen-Closure prüft den Beleg. |
@@ -315,6 +317,7 @@ dasteht.
   des Adapters ab. S2 prüft volle fremde Seiten und den Übergang zum eigenen Treffer oder Ende.
   S2b prüft direkte Wiederholung und Wechsel zweier Endkennungen.
   S2c hält die Grenze an der gelieferten Seite vor der Filterung.
+  S2d prüft jede eigene Ereigniskennung. Der Speicherbedarf wächst mit der Zahl der gelesenen eigenen Ereignisse.
   **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
