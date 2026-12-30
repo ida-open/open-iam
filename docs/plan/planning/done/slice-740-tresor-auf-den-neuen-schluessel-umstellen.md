@@ -54,14 +54,14 @@ gehört bei der Umstellung zu C8, C10 und M1. Die vollständige Folge von Rückf
 - Nicht die Regel `eq` aus `PSEUDO-E2E-014` —
   [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 - Nicht die vollständige Folge von Rückführungen über `ReidentificationPort` in `PSEUDO-E2E-009` —
-  [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) folgt auf
+  [slice-795](../next/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) folgt auf
   [slice-168](../done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md) und auf diesen Slice.
   C11, C19 und C21 prüfen nach Umstellung und Vernichtung am Port aus slice-279. C18 prüft die Rückführung
   des ursprünglichen Objekts nach der Reparatur im Unit-Test desselben Ports.
   Die Rückführung aus slice-279 prüft in `GrantVault.recoverOne` den Schlüssel auf Widerruf und
   Kompromittierung. Der Lauf öffnet über denselben Provider mit eigener Schlüsselprüfung nach `SPEC-241` Nr. 2 b).
 - Nicht der Lauf über 501 Objekte (`PSEUDO-E2E-009`) —
-  [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md).
+  [slice-795](../next/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md).
   Der Typ seiner Fixture führt
   genau 501 Objekte, sonst stimmt `total` nicht; hier liegen mehrere Gruppen mit kleiner Gruppengröße (C12 bis C15).
 - Keine REST-Abbildung von `total` und `unreadable` — `SPEC-252` gehört zum REST-Adapter.
@@ -231,7 +231,7 @@ M1 und M2 stammen aus dem ungeteilten slice-280. M1 trägt die Vorbedingung aus 
 | `SPEC-123` und `SPEC-484`: `unreadable` in Ereignis und Sicht | C7, C12, C19 |
 | `PSEUDO-E2E-012`: vernichteter `VAULT`-Schlüssel | C19; übriger Ablauf [slice-707](../open/slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) |
 | Nr. 3: Formen unter neuem und altem Schlüssel, Eindeutigkeit | C8, C9 |
-| Nr. 3: gleiche Ergebnisse vor, während und nach dem Lauf | C9, C11; Auswahl nach §1, Rückführung über den Port [slice-795](../open/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) |
+| Nr. 3: gleiche Ergebnisse vor, während und nach dem Lauf | C9, C11; Auswahl nach §1, Rückführung über den Port [slice-795](../next/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md) |
 | Nr. 3 (1) bis (3) und Beispiel | C11 |
 | [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Boundary „gleichzeitige Anlage beim Schlüsselwechsel, rückführbar“ | C9 für MAC vor und während des Laufs, Siegelwechsel in `PSEUDO-E2E-017` bei slice-463 |
 | [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Boundary „Vernichtung nach dem Wechsel“ | C11 für Abweisung vor der Umstellung und Rückführung danach, Anlagen und Löschungen bei slice-463 |
