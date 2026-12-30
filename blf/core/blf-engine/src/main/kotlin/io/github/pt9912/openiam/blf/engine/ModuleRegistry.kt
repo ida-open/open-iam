@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.ModuleUseStore
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
 import io.github.pt9912.openiam.blf.api.EmptyModuleProof
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -39,10 +41,16 @@ sealed interface RegisteredComposition
 
 /** Installationsweiter Bestand der Module und Werkzeuglauf nach SPEC-428 Nr. 8. */
 class ModuleRegistry(
-    private val unitOfWork: UnitOfWork,
+    private val session: ModuleWriteSession,
     private val manifest: InstallationManifestStore,
     modules: Collection<InstallationModule>,
-) {
+) : AutoCloseable {
+    constructor(
+        unitOfWork: UnitOfWork, manifest: InstallationManifestStore, modules: Collection<InstallationModule>,
+        store: ModuleUseStore? = null,
+    ) : this(ModuleWriteSession(unitOfWork, store), manifest, modules)
+
+    private val unitOfWork = session.source
     private val modules = modules.associateBy { it.layout.artifactName }
     private val artifacts = this.modules.keys.toSet()
     private val initializers = this.modules.values.mapNotNull { it.initializationParticipant }
@@ -61,9 +69,20 @@ class ModuleRegistry(
         val bound = participants.toList()
         requireParticipants(bound)
 
-        unitOfWork.execute(TransactionScope.Installation) { tx ->
-            val facts = manifest.write(tx).register(artifacts)
-            check(ModuleBindingKernel.missing(artifacts, facts.artifactNames).isEmpty())
+        if (artifacts.isEmpty()) {
+            session.releaseWrites(unitOfWork)
+        } else {
+            val protectedWork = session.acquire(artifacts)
+            try {
+                protectedWork.execute(TransactionScope.Installation) { tx ->
+                    val facts = manifest.write(tx).register(artifacts)
+                    check(ModuleBindingKernel.missing(artifacts, facts.artifactNames).isEmpty())
+                }
+                session.releaseWrites(protectedWork)
+            } catch (failure: Throwable) {
+                session.close()
+                throw failure
+            }
         }
         return Registration(bound).also { pendingRegistration = it }
     }
@@ -140,15 +159,30 @@ class ModuleRegistry(
         return if (missing.isEmpty()) ModuleBinding.Complete else ModuleBinding.Missing(missing)
     }
 
+    @Synchronized
+    override fun close() {
+        pendingRegistration = null
+        session.close()
+    }
+
     fun deregister(artifactName: String): Deregistration {
         val module = modules[artifactName] ?: return Deregistration.IN_USE
+        val use = session.store ?: return Deregistration.IN_USE
+        var reading = false
         val removed = try {
             unitOfWork.execute(TransactionScope.Installation) { tx ->
+                if (!use.tryExclude(tx, artifactName)) return@execute false
+                reading = true
                 val access = manifest.write(tx)
                 val facts = access.inspect(module.layout)
-                ManifestFactsKernel.completeEmpty(facts) &&
+                val empty = use.provenEmpty(tx, artifactName) && ManifestFactsKernel.completeEmpty(facts)
+                reading = false
+                empty &&
                     access.remove(checkNotNull(EmptyModuleProof.proveEmpty(facts)))
             }
+        } catch (failure: TransactionFailed) {
+            if (!reading) throw failure
+            false
         } catch (_: ManifestUnreadable) {
             false
         }

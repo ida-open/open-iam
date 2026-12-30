@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.engine.ModuleWriteSession
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresModuleUseStore
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AllowlistPort
@@ -364,7 +366,8 @@ class Basiskomposition(
     )
     private val pool = PostgresConnectionPool(connections, persistence)
     private val connectionsForWork = lease(pool)
-    val unitOfWork: UnitOfWork = PostgresUnitOfWork(connectionsForWork)
+    private val writes = ModuleWriteSession(PostgresUnitOfWork(connectionsForWork), PostgresModuleUseStore(connections))
+    val unitOfWork: UnitOfWork = writes
     private val rightsReads = if (modelPolicyBound) PostgresUnitOfWork.rightsSnapshot(connectionsForWork) else unitOfWork
     val tenants: TenantRegistry = PostgresTenantRegistry()
     val relations: RelationStore = PostgresRelationStore(registry?.snapshots)
@@ -422,7 +425,7 @@ class Basiskomposition(
     }
     private val processAudit = ProcessStepAudit(audit)
     private val lifecycle = AtomicReference(LifecycleState.CREATED)
-    private val initialized: () -> Boolean = { lifecycle.get() == LifecycleState.READY }
+    private val initialized: () -> Boolean = { lifecycle.get() == LifecycleState.READY && !writes.lost }
     private val processWorkers = CopyOnWriteArrayList<ProcessWorker>()
 
     /** Abweisungen am Aussteller und Sammelarbeit im Audit der Installation (SPEC-352 Nr. 7). */
@@ -684,7 +687,7 @@ class Basiskomposition(
         put("open-iam-identity", IdentityInitializationPorts(!archiveSettings.disabled, "account" in registered))
     }
     val moduleRegistry = referenceModuleRegistry(
-        unitOfWork, typeRegistry, resources.keys, typeArtifacts, participantsByModule,
+        writes, typeRegistry, resources.keys, typeArtifacts, participantsByModule,
         initializationParticipants = initializers,
     )
     private val mutationParticipants = participantsByModule.values.filterNotNull() + furtherParticipants
@@ -851,6 +854,7 @@ class Basiskomposition(
             { lifecycle.set(LifecycleState.CLOSED) },
             { activeArchive?.transport?.close() },
             { brokerReception?.close() },
+            { moduleRegistry.close() },
             { pool.close() },
         ))
         return running
@@ -980,7 +984,11 @@ class Basiskomposition(
             }
             publishRuntime(logic)
         } catch (failure: RuntimeException) {
+            val failedBinding = writes.lost && lifecycle.get() != LifecycleState.READY
             close()
+            if (failedBinding) {
+                throw InitializationFailed(ErrorCode.PORT_UNAVAILABLE, port = "ModuleUseStore").apply { initCause(failure) }
+            }
             throw failure
         }
     }

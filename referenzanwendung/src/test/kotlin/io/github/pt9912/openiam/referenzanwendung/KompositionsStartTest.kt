@@ -84,14 +84,16 @@ class KompositionsStartTest {
             assertEquals(listOf(endpoint), ref.access.endpoints)
             assertEquals("keycloak", binding.target.targetType)
 
-            assertEquals(1, database.opens)
+            assertEquals(2, database.opens)
             assertInstanceOf(PostgresConnectionPool::class.java, database.leaseBindings.single())
             assertEquals(4, database.startLeases)
+            assertEquals(database.startLeases, database.moduleStore.confirmations)
+            assertEquals(database.startLeases * database.moduleStore.artifacts.size, database.moduleStore.protections)
             assertEquals(Referenzschema.module.toSet() + "referenzanwendung",
                 database.moduleStore.artifacts)
             assertEquals(0, database.closes)
         }
-        assertEquals(1, database.closes)
+        assertEquals(2, database.closes)
     }
 
     /**
@@ -248,7 +250,7 @@ class KompositionsStartTest {
             assertEquals(4, database.startLeases)
             assertEquals(0, database.closes)
         }
-        assertEquals(1, database.closes)
+        assertEquals(2, database.closes)
     }
 
     /**
@@ -275,7 +277,7 @@ class KompositionsStartTest {
             val worker = app.processWorker(Duration.ofMillis(1)).start()
             held.await()
             assertEquals(threads ?: 2, app.close(Duration.ZERO))
-            assertEquals(1, database.closes)
+            assertEquals(2, database.closes)
 
             val leases = database.startLeases
             val ref = ProcessExecutionRef(TenantId("t"), UUID(0, 1), "c")
@@ -356,9 +358,9 @@ class KompositionsStartTest {
         assertFalse(closed.isDone)
         release.countDown()
         assertEquals(0, closed.get())
-        assertEquals(1, database.closes)
+        assertEquals(2, database.closes)
         assertEquals(0, app.close(Duration.ZERO))
-        assertEquals(1, database.closes)
+        assertEquals(2, database.closes)
     }
 
     /**
@@ -387,7 +389,7 @@ class KompositionsStartTest {
         assertTrue(Thread.interrupted(), "das Unterbrechungszeichen fehlt")
         released.set(true)
         assertEquals(2, running)
-        assertEquals(1, database.closes)
+        assertEquals(2, database.closes)
     }
 
     /**
@@ -416,7 +418,7 @@ class KompositionsStartTest {
         closing.set(app)
         assertSame(failure, assertThrows<IllegalStateException> { app.close() })
         assertEquals(ErrorCode.NOT_INITIALIZED, (late.get() as? BlfException)?.code)
-        assertEquals(1, database.closes)
+        assertEquals(2, database.closes)
         val refused = assertThrows<BlfException> { app.processes.claim(TenantId("t")) }
         assertEquals(ErrorCode.NOT_INITIALIZED, refused.code)
     }

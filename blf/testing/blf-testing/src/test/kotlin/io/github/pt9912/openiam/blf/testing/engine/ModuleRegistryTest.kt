@@ -1,5 +1,10 @@
 package io.github.pt9912.openiam.blf.testing.engine
 
+import io.github.pt9912.openiam.blf.api.ModuleUse
+import io.github.pt9912.openiam.blf.api.ModuleUseStore
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.engine.ModuleWriteSession
+import io.github.pt9912.openiam.blf.testing.memory.MemoryModuleUseStore
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.engine.Deregistration
 import io.github.pt9912.openiam.blf.engine.InstallationModule
@@ -35,7 +40,9 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 class ModuleRegistryTest {
-    private val work = MemoryUnitOfWork(MemoryDatabase())
+    private val database = MemoryDatabase()
+    private val work = MemoryUnitOfWork(database)
+    private val port = MemoryModuleUseStore(database) { _, _ -> true }
     private val definitions = mapOf("META-INF/open-iam/schema/werkstatt.yaml" to """
         name: open-iam
         schema_format: '1.0'
@@ -64,7 +71,7 @@ class ModuleRegistryTest {
         }
         val module = InstallationModule(layout, initializationParticipant = participant)
         val manifest = MemoryInstallationManifestStore(declarations, listOf(layout))
-        val registry = ModuleRegistry(work, manifest, listOf(module))
+        val registry = ModuleRegistry(work, manifest, listOf(module), this.port)
         assertThrows<IllegalStateException> { registry.register() }
         assertEquals(emptySet<String>(), work.execute(TransactionScope.Installation) { tx ->
             manifest.read(tx).readComplete().artifactNames
@@ -86,7 +93,8 @@ class ModuleRegistryTest {
         val database = MemoryDatabase()
         val transaction = MemoryUnitOfWork(database)
         val manifest = MemoryInstallationManifestStore(declarations, listOf(layout))
-        val registry = ModuleRegistry(transaction, manifest, listOf(bound))
+        val registry = ModuleRegistry(transaction, manifest, listOf(bound),
+            MemoryModuleUseStore(database) { _, _ -> true })
         for (kind in listOf(TransactionFailed.Kind.CONFLICT, TransactionFailed.Kind.OUTCOME_UNKNOWN)) {
             database.faults.failNextCommit(kind)
             assertEquals(kind, assertThrows<TransactionFailed> { registry.register() }.kind)
@@ -105,20 +113,26 @@ class ModuleRegistryTest {
 
     private fun registry(module: InstallationModule? = null, provisioned: List<CurrentModuleLayout> = listOf(layout)) =
         ModuleRegistry(work, MemoryInstallationManifestStore(declarations, listOfNotNull(module?.layout), provisioned),
-            listOfNotNull(module))
+            listOfNotNull(module), port)
 
     /** @spec SPEC-428 Nr. 8 Das Verzeichnis überlebt den Neustart und das Austragen verlangt das Modul. */
     @Test
     fun `Mehrere Replikate erhalten den Eintrag bis zum Austragen durch die gebundene Komposition`() {
         val full = registry(bound)
         full.register()
-        registry(bound).register()
+        val second = registry(bound)
+        second.register()
         val smaller = registry()
         smaller.register()
         assertEquals(ModuleBinding.Complete, full.deletionBinding())
         assertEquals(Deregistration.IN_USE, smaller.deregister(name))
         assertEquals(ModuleBinding.Missing(setOf(name)), smaller.deletionBinding())
-        assertEquals(Deregistration.DEREGISTERED, full.deregister(name))
+        val tool = registry(bound)
+        assertEquals(Deregistration.IN_USE, tool.deregister(name))
+        full.close()
+        assertEquals(Deregistration.IN_USE, tool.deregister(name))
+        second.close()
+        assertEquals(Deregistration.DEREGISTERED, tool.deregister(name))
         assertEquals(ModuleBinding.Complete, smaller.deletionBinding())
         smaller.requireReplayBinding(tenant)
         full.register()
@@ -156,6 +170,7 @@ class ModuleRegistryTest {
     fun `Ein Datensatz im zweiten Mandanten erhält den Eintrag`() {
         val full = registry(bound)
         full.register()
+        full.close()
         work.execute(TransactionScope.Tenant(other)) { tx ->
             records.insert(tx, other, "iam_buchung", Record(mapOf("nummer" to TypedValue.Text("B01"))))
         }
@@ -168,6 +183,7 @@ class ModuleRegistryTest {
     fun `Eine belegte Typtabelle erhält den Eintrag`() {
         val full = registry(bound)
         full.register()
+        full.close()
         work.execute(TransactionScope.Tenant(other)) { tx ->
             val instance = ObjectInstance(other, UUID.randomUUID(), "auftrag", "1", 1, emptyMap())
             MemoryObjectStore(null).insertFixture(tx, other, instance)
@@ -182,6 +198,7 @@ class ModuleRegistryTest {
         val current = CurrentModuleLayout(name, name, emptyList())
         val full = registry(InstallationModule(current), provisioned = listOf(current, layout))
         full.register()
+        full.close()
         work.execute(TransactionScope.Tenant(other)) { tx ->
             val instance = ObjectInstance(other, UUID.randomUUID(), "auftrag", "1", 1, emptyMap())
             MemoryObjectStore(null).insertFixture(tx, other, instance)
@@ -196,6 +213,7 @@ class ModuleRegistryTest {
         for (provisioned in listOf(emptyList(), listOf(CurrentModuleLayout(name, null, listOf(snapshot))))) {
             val full = registry(bound, provisioned)
             full.register()
+            full.close()
             assertEquals(Deregistration.IN_USE, full.deregister(name))
             assertEquals(ModuleBinding.Missing(setOf(name)), registry().deletionBinding())
         }
@@ -207,6 +225,7 @@ class ModuleRegistryTest {
         val none = CurrentModuleLayout(name, null, emptyList())
         val full = registry(InstallationModule(none), provisioned = listOf(none))
         full.register()
+        full.close()
         assertEquals(Deregistration.DEREGISTERED, full.deregister(name))
         assertEquals(ModuleBinding.Complete, registry().deletionBinding())
     }
@@ -217,7 +236,103 @@ class ModuleRegistryTest {
         val unreadable = CurrentModuleLayout(name, "unlesbar", listOf(snapshot))
         val full = registry(InstallationModule(unreadable), provisioned = listOf(unreadable))
         full.register()
+        full.close()
         assertEquals(Deregistration.IN_USE, full.deregister(name))
         assertEquals(ModuleBinding.Missing(setOf(name)), registry().deletionBinding())
+    }
+    /** @spec SPEC-428 Nr. 3 c), 8 a) · K1 ohne Port oder Commit, bei nichtleerer Menge mit Portpflicht */
+    @Test
+    fun `nur die leere Menge überspringt Bindung und Registrierung`() {
+        val manifest = MemoryInstallationManifestStore(declarations, listOf(layout))
+        val unexpected = object : ModuleUseStore by port {
+            override fun bind(artifacts: Set<String>): ModuleUse = error("Bindung ohne Modul")
+        }
+        database.faults.failNextCommit(TransactionFailed.Kind.CONFLICT)
+        for (binding in listOf(null, unexpected)) {
+            val empty = ModuleRegistry(work, manifest, emptyList(), binding)
+            empty.start(empty.register()) {}
+        }
+        val missing = assertThrows<InitializationFailed> { ModuleRegistry(work, manifest, listOf(bound)).register() }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missing.code)
+        assertEquals("ModuleUseStore", missing.port)
+        assertEquals(TransactionFailed.Kind.CONFLICT, assertThrows<TransactionFailed> {
+            work.execute(TransactionScope.Installation) {}
+        }.kind)
+    }
+
+    /** @spec SPEC-428 Nr. 3 c), 8 a) · K2 Belegung und fehlende Bestätigung vor dem Eintrag */
+    @Test
+    fun `ohne Bindung oder Bestätigung bleibt die Registrierung aus`() {
+        val manifest = MemoryInstallationManifestStore(declarations, listOf(layout))
+        for (confirm in listOf(false, true)) {
+            val broken = object : ModuleUseStore by port {
+                override fun bind(artifacts: Set<String>): ModuleUse {
+                    assertEquals(setOf(name), artifacts)
+                    if (!confirm) throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+                    return port.bind(artifacts).also { it.close() }
+                }
+            }
+            val session = ModuleWriteSession(work, broken)
+            val registry = ModuleRegistry(session, manifest, listOf(bound))
+            val failure = assertThrows<InitializationFailed> { registry.register() }
+            assertEquals(ErrorCode.PORT_UNAVAILABLE, failure.code)
+            assertUnavailable(session)
+            work.execute(TransactionScope.Installation) { tx ->
+                check(port.tryExclude(tx, name))
+                assertEquals(emptySet<String>(), manifest.read(tx).readComplete().artifactNames)
+            }
+        }
+    }
+
+    /** @spec SPEC-428 Nr. 8 a) · K2, K3 erst nach Commit, Verlust bleibt nach einer neuen Bindung wirksam */
+    @Test
+    fun `eine andere Bindung gibt die alte Schreibsitzung nicht wieder frei`() {
+        lateinit var binding: ModuleUse
+        val tracked = object : ModuleUseStore by port {
+            override fun bind(artifacts: Set<String>) = port.bind(artifacts).also { binding = it }
+        }
+        val session = ModuleWriteSession(work, tracked)
+        val registry = ModuleRegistry(session, MemoryInstallationManifestStore(declarations, listOf(layout)), listOf(bound))
+        database.faults.failNextCommit(TransactionFailed.Kind.OUTCOME_UNKNOWN)
+        assertThrows<TransactionFailed> { registry.register() }
+        assertUnavailable(session)
+        work.execute(TransactionScope.Installation) { check(port.tryExclude(it, name)) }
+        registry.start(registry.register()) {
+            assertEquals(1, session.execute(TransactionScope.Tenant(tenant)) { 1 })
+        }
+        binding.close()
+        port.bind(setOf(name)).use {
+            assertUnavailable(session)
+            check(session.lost)
+            assertUnavailable(session)
+        }
+    }
+
+    private fun assertUnavailable(session: ModuleWriteSession) {
+        val failure = assertThrows<TransactionFailed> {
+            session.execute(TransactionScope.Installation) { error("Facharbeit ohne Freigabe") }
+        }
+        assertEquals(TransactionFailed.Kind.UNAVAILABLE, failure.kind)
+    }
+
+    /** @spec SPEC-428 Nr. 8 b), f) · K10 gesperrte Lesung, unbekannter Commit und wiederholtes Austragen */
+    @Test
+    fun `der Werkzeuglauf benötigt zusätzlich die belegte Leere unter Ausschluss und einen bestätigten Commit`() {
+        registry(bound).use { it.register() }
+        val manifest = MemoryInstallationManifestStore(declarations, listOf(layout))
+        val failing = object : ModuleUseStore by port {
+            override fun provenEmpty(tx: Transaction, artifact: String): Boolean {
+                check(port.provenEmpty(tx, artifact))
+                throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+            }
+        }
+        val tool = ModuleRegistry(work, manifest, listOf(bound), failing)
+        assertEquals(Deregistration.IN_USE, tool.deregister(name))
+        assertEquals(ModuleBinding.Missing(setOf(name)), registry().deletionBinding())
+        val normal = registry(bound)
+        database.faults.failNextCommit(TransactionFailed.Kind.OUTCOME_UNKNOWN)
+        val failure = assertThrows<TransactionFailed> { normal.deregister(name) }
+        assertEquals(TransactionFailed.Kind.OUTCOME_UNKNOWN, failure.kind)
+        repeat(2) { assertEquals(Deregistration.DEREGISTERED, normal.deregister(name)) }
     }
 }

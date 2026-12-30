@@ -14,6 +14,9 @@ import javax.sql.rowset.RowSetProvider
 
 /** Eine Installation mit der Verzeichnistabelle für die JDBC-Probe der Starttransaktion. */
 internal class ModulstartDatenbank {
+    var bindingValid = true
+    var confirmations = 0
+    var protections = 0
     val artifacts = mutableSetOf<String>()
     val layoutTables = mutableMapOf<String, Boolean>()
 
@@ -23,13 +26,21 @@ internal class ModulstartDatenbank {
     fun open(onClose: () -> Unit = {}): Connection {
         val pending = mutableSetOf<String>()
         var autoCommit = true
+        var binding = false
         return jdbc(Connection::class.java) { method, args ->
             when (method) {
-                "isValid" -> true
+                "isValid" -> if (binding) {
+                    confirmations++
+                    bindingValid
+                } else true
                 "getAutoCommit" -> autoCommit
                 "setAutoCommit" -> { autoCommit = args.single() as Boolean }
                 "setTransactionIsolation" -> check(args.single() == Connection.TRANSACTION_READ_COMMITTED)
-                "prepareStatement" -> statement(args.single() as String, pending)
+                "prepareStatement" -> {
+                    val sql = args.single() as String
+                    if (sql == "SELECT pg_try_advisory_lock_shared(?)") binding = true
+                    statement(sql, pending)
+                }
                 "createStatement" -> layoutStatement()
                 "commit" -> {
                     artifacts.addAll(pending)
@@ -67,6 +78,11 @@ internal class ModulstartDatenbank {
     }
 
     private fun query(sql: String, parameter: Any?, pending: Set<String>): ResultSet = when {
+        sql == "SELECT pg_try_advisory_lock_shared(?)" -> result("bound", "true")
+        sql == "SELECT pg_try_advisory_xact_lock_shared(?)" -> {
+            protections++
+            result("protected", "true")
+        }
         sql == "SELECT sequence, audit_id, event_hash, installation_id, root_hash " +
             "FROM blf_installation_audit_head WHERE singleton = TRUE" -> row(null)
         sql == "SELECT manifest, digest FROM $REPLAY WHERE singleton" -> row(installed[REPLAY])

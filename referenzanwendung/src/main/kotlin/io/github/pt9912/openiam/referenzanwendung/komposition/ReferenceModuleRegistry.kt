@@ -10,7 +10,7 @@ import io.github.pt9912.openiam.blf.api.ManifestUnreadable
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
-import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.engine.ModuleWriteSession
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.BoundInitializationParticipant
 import io.github.pt9912.openiam.blf.engine.RegisteredComposition
@@ -77,7 +77,7 @@ internal fun referenceModuleInventory(
 
 /** Artefakte der Referenzkomposition mit ihren Ressourcen, Typen und Erweiterungen. */
 internal fun referenceModuleRegistry(
-    work: UnitOfWork,
+    work: ModuleWriteSession,
     registry: TypeRegistry,
     resourceArtifacts: Collection<String>,
     additionalArtifacts: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact>,
