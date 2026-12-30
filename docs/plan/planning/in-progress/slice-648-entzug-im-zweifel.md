@@ -17,7 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) ·
 [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) Nr. 1, 4 und 5
 
-**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (5), d) bis f) und h) dritter Fall · `SPEC-124` (`results`) · `SPEC-441`
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 3 a) bis c), e), Nr. 4 a) (5), d) bis f), h) dritter Fall und i) ·
+`SPEC-124` (`results`) · `SPEC-441`
 Nr. 4 f) · `SPEC-123` (`REVOKED_IN_DOUBT`) · `SPEC-542` Anm. 10 Nr. 7 — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-648)
@@ -35,7 +36,8 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Hätte die Ereignisgrundlage O bei irgendeinem Wert der offenen Position zu einem Entzug geführt, entzieht
+**Ziel:** Greift der Vorrang von N bei offener Position nicht und hätte die Ereignisgrundlage O bei
+irgendeinem Wert der offenen Position zu einem Entzug geführt, entzieht
 der Prozess, statt zu enden. Eine Person kann einen fälligen Entzug damit nicht verhindern, indem sie danach eine
 Eingabe löscht oder ändert. Das Audit nennt den Grund `REVOKED_IN_DOUBT`.
 
@@ -70,8 +72,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Entzug:** Der erste mögliche `END_ASSIGNMENT` oder `DELETE_RELATION` mit bestehendem Ziel wirkt, auch hinter
-      Warteschritten, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`; Vorbereitung, Wegwechsel und
+- [ ] **Entzug:** Ohne Vorrang von N wirkt der erste mögliche `END_ASSIGNMENT` oder `DELETE_RELATION` mit bestehendem
+      Ziel, auch hinter Warteschritten, nicht aber hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`. Vorbereitung,
+      Wegwechsel und
       Folgeinstanz folgen `SPEC-401` Nr. 4 d) bis f).
 - [ ] **Audit:** Jeder Commit, der diesen Weg wählt oder ausführt, nennt `REVOKED_IN_DOUBT` vor jedem anderen Grund.
 
@@ -106,16 +109,32 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`, die Suche nach möglichen Befehlen aus [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | update | zweiter Ausgang |
-| `ProcessWegwechsel.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessStepAudit.kt` (`blf-process`) | update | Weg zum Warteschritt, Ausführung, Grund |
+| `ProcessWegwechsel.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `OpenRoutes.kt`, `OpenRevocations.kt` (`blf-process`) | update | Weg zum Warteschritt, Ausführung, Grund |
 | `ProcessFieldEvidence.kt` (`blf-process`) | update | Beleg `NOT_EVALUATED` (Z2) |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditProcessSelection.kt`, `tools/repo/ports/signaturstand.txt` | update | neuer Grund |
-| `ProcessStandwahlTest.kt`, `ProcessWegwechselTest.kt`; neue Klasse für die Zellen | update / neu | Zellen der Stufe Unit |
-| `ProzessEreignisgrundlageDurchstichTest.kt` | update | Z1, wie slice-641 |
+| `StandwahlFixture.kt`, `ProcessRevocationTest.kt`, `AuditProcessSelectionSupplementTest.kt`, `ProcessOriginalPseudonymTest.kt` | update / neu | Zellen der Stufe Unit |
+| `ProzessEreignisgrundlageDurchstichTest.kt`, `ProzessUrheberFixture.kt` | update | Z1, wie slice-641 |
 | `docs/user/betrieb-audit.md`, `docs/user/auftraege-und-warteschlangen.md` | update | Bedeutung des Grunds und was zu prüfen ist |
-| `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
+| `tools/repo/process-proof/JvmProofPolicy.java`, `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 9 Kotlin-Dateien.
+**Abgleich vor Code (2026-12-30).** `OpenRoutes.search` aus slice-641 führt beide Wege auch über
+`EMIT_EVENT` für die Betroffenheit. Für den Entzug vermerkt dieselbe Suche den ersten freien Weg in der Reihenfolge
+`then`, `otherwise`. `ProcessCommandStep.candidate` bindet die Vorbereitung an Schritt und Transaktion. Die
+Vorrangprüfung für N bleibt vor dem Entzug. Z15 hat deshalb einen gesperrten oder abgewiesenen N-Zweig.
+`ProcessStepAudit` sammelt bereits alle Entwürfe. Der Fehlerabschluss in `ProcessKernel.fail` schreibt zusätzlich
+zum Auswahlereignis die vom Handler mitgegebene Abweisung. Das Testkit prüft die offene Position vor dem
+Pseudonymschutz aus slice-787 am Ausgang mit Entzug. Die Prüfung hinter einem `INVOKE_ACTIVITY` bleibt bei slice-297.
+
+**Gelesen wurden** außerdem `SPEC-401` Nr. 4 g) und `SPEC-457` Nr. 5 b).
+
+**Benannt statt gebaut.** Aus den Boundary- und Negative-Kriterien des Bezugs hält dieser Weg den Schutz vor
+eigenen Vorteilen beim Entzug (Z8) und die spätere Änderung am Pfad zum Entzug (Z1). Die übrigen Verbote und Grenzen
+für Veröffentlichung, Wiederholung, Nachrichten, Broker und Fristen sowie für Policy-Auswertung, Rechteverwaltung,
+Zielsysteme und andere Prozessbefehle liegen außerhalb der Wahl nach `SPEC-401` Nr. 4 a) (5), zweiter Ausgang.
+Das Weiterlaufen bei einem gescheiterten Schritt nach k) trägt
+[slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md).
+Die Liefer-Punkte gelten für die in §1 genannten direkten Eingaben.
 
 **Bestehendes Ziel:** Der Schritt bereitet die gefundenen Entzüge in ihrer Reihenfolge mit `prepare` vor, nach der
 Instanzsperre und mit den Urhebern von O und N. `NO_EFFECT` heißt: Das Ziel besteht nicht, der nächste folgt. Eine
@@ -138,7 +157,7 @@ gesperrte Stand):
 | Z9 | Auditereignis zu Z1 und Z2 | `candidate` ist O, kein Wert, keine Urheberliste; Hashes bestehender Ereignisse unverändert | Unit | Grund nach c) steht darin; Wert steht darin |
 | Z13 | wie Z1, der einzige mögliche Entzug liegt hinter `EMIT_EVENT`; das Ziel besteht | `FAILED` mit `PROVENANCE_MISSING`; kein Entzug, kein Ereignis | Unit | die Suche läuft über `EMIT_EVENT` hinweg |
 | Z14 | N betrifft niemand Hinzugekommenen, wirkt aber nicht: a) Vorbereitung mit `OWN_ADVANTAGE_REJECTED`; b) N-Zweig nach e) gesperrt; je mit und ohne möglichen Entzug | Entzug im Zweifel; ohne einen `FAILED` mit `PROVENANCE_MISSING` | Unit | Rückgriff auf O ohne Suche; gesperrter Zweig wirkt; `FAILED` trotz möglichem Entzug |
-| Z15 | wie Z1, die fremde Änderung stammt allein von einem nicht betroffenen Dritten | Rolle endet, `REVOKED_IN_DOUBT`, keine Folgeinstanz | Unit | Folgeinstanz bei jedem Entzug im Zweifel; hinzugekommene Person wird verlangt |
+| Z15 | wie Z1, die fremde Änderung stammt allein von einem nicht betroffenen Dritten, N ist gesperrt oder abgewiesen | Rolle endet, `REVOKED_IN_DOUBT`, keine Folgeinstanz | Unit | Folgeinstanz bei jedem Entzug im Zweifel; hinzugekommene Person wird verlangt |
 | Z16 | a) beide möglichen Wege ergeben an der Position denselben Wert (O16 c) aus [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md)); b) mehrere zusammenlaufende `BRANCH` vor dem möglichen Entzug (O18 dort) | a) kein Entzug im Zweifel; b) der Entzug wird gefunden und wirkt genau einmal | Unit | a) Position gilt als offen; b) Suche je Weg |
 | Z17 | ein Entzug, zu dem `then` über `EMIT_EVENT` und `otherwise` unmittelbar führt; Gegenprobe: beide Wege führen über `EMIT_EVENT` | `REVOKED_IN_DOUBT`; Gegenprobe: kein Entzug im Zweifel | Unit | der erste Besuch entscheidet |
 
