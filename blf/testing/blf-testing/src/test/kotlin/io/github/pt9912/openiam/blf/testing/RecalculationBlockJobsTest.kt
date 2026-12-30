@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.DataType
@@ -30,12 +31,48 @@ internal class RecalculationBlockJobsTest {
     private val creator = causes("anleger")
     private val first = UUID(0, 101)
     private val second = UUID(0, 102)
+    private val model = AuditEvaluation("vermerk-policy", "1", matchedRuleIds = emptyList())
+    private val rule = AuditEvaluation("vermerk", "1", matchedRuleIds = listOf("calc"))
     private val advantage = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
     private val limit = RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED, emptyList())
     private val outcomes = listOf(advantage to JobOutcome.COMPLETED, limit to JobOutcome.RETRY)
 
     private fun world(blocked: Boolean = false) = BlockBaselineWorld(DataType.TEXT, null).apply {
         seed(if (blocked) UndeterminedValue else old, new, creator)
+    }
+
+    /**
+     * @spec SPEC-123 Ausgewertete Regeln a) bis c) Schreiben, Teilvermerk und Abweisung ohne Änderung des Objekts
+     * @spec SPEC-388 Nr. 1 a) Übernahme beider Antworten im Audit der Neuberechnung
+     */
+    @Test
+    fun `Regel und Modell stehen beim Schreiben und beim Halten im Audit`() {
+        val allowed = RightsCheck.Allow(setOf(0), listOf(model))
+        val denied = advantage.copy(evaluations = listOf(model))
+        val written = world().apply { verdict = allowed }
+        assertEquals(JobOutcome.COMPLETED, written.calculate(first, creator))
+        assertEquals(new, written.value())
+        assertEquals(listOf(rule, model), written.world.state.audit.single().evaluations)
+
+        val held = world(blocked = true).apply { verdict = denied }
+        held.seedBlock(old)
+        val version = held.version()
+        assertEquals(JobOutcome.COMPLETED, held.calculate(first, creator))
+        assertEquals(version, held.version())
+        assertEquals(listOf(denied.code.name), held.rejections())
+        assertEquals(listOf(rule, model), held.world.state.audit.single().evaluations)
+
+        val partial = BlockBaselineWorld(DataType.TEXT, null, noteSource = "src", calcSource = "note").apply {
+            seed(UndeterminedValue, new, creator, note = old)
+            seedBlock(TypedValue.Text("vorher"), input = "note")
+            verdict = allowed
+        }
+        assertEquals(JobOutcome.COMPLETED, partial.calculate(first, creator))
+        assertEquals(2, partial.checked.size)
+        assertEquals(UndeterminedValue to new, partial.value() to partial.value("note"))
+        assertEquals(listOf(ErrorCode.OWN_ADVANTAGE_REJECTED.name), partial.rejections())
+        val both = rule.copy(matchedRuleIds = listOf("calc", "note"))
+        assertEquals(listOf(both, model), partial.world.state.audit.single().evaluations)
     }
 
     private fun BlockBaselineWorld.rejections() =

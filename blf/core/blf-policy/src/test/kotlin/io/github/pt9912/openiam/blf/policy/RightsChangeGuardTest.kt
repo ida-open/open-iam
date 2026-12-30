@@ -332,6 +332,17 @@ class RightsChangeGuardTest {
         assertEquals(RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, guardModel), world.check(ending(IDENTITY), OWN))
     }
 
+    /** @spec SPEC-388 Nr. 1 a) Beenden ohne aktives Modell oder ohne Identität vor und nach der Änderung */
+    @Test
+    fun `beim Beenden nennt der Vergleich nur das angewandte Modell`() {
+        val noIdentity = world().apply { identities[OWN] = emptySet() }
+        for (case in listOf(GuardWorld(null), noIdentity)) {
+            assertEquals(RightsCheck.Allow(emptySet(), emptyList()), case.check(ending(IDENTITY), OWN))
+        }
+        val failing = world().apply { roleFailure = { IllegalStateException("Rollen") } }
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, guardModel), failing.check(ending(IDENTITY), OWN))
+    }
+
     /**
      * W14: SPEC-386 Nr. 7 — für das Entfallen eines Namens zählen allein Zuweisungen: Eine offene Anfrage `ASSIGN`
      * mit dem Namen des Verbots hält ihn beim Beenden der Zuweisung nicht.

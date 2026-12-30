@@ -394,6 +394,7 @@ class AssignmentGateTest {
     private fun by(vararg actors: ActorRecord) = context.copy(causes = CauseSet.of(setOf(CauseOrigin.COMMAND), actors.toSet()))
 
     /**
+     * @spec SPEC-388 Nr. 1 a) Beenden übernimmt die Stände auch bei unbekannter Abweisung
      * @spec SPEC-401 Nr. 3 a), e) Ergebnisse des Wegs bei Zuweisung und Entzug
      * @spec SPEC-123 Ausgewertete Regeln a) bis c) auch beim abgewiesenen Befehl
      */
@@ -405,10 +406,12 @@ class AssignmentGateTest {
             AuditEvaluation("pkg", "1.0.0", UUID(0, 99), emptyList()),
         )
         val step = context.copy(decisionId = UUID(0, 99), evaluations = evaluations)
-        fun check(event: AuditEventDraft?, outcome: String) {
+        val model = AuditEvaluation("access", "4", matchedRuleIds = emptyList())
+        verdict = RightsCheck.Allow(setOf(0), listOf(model))
+        fun check(event: AuditEventDraft?, outcome: String, expected: List<AuditEvaluation> = evaluations) {
             assertEquals(outcome, event?.outcome)
             assertEquals(step.decisionId, event?.decisionId)
-            assertEquals(evaluations, event?.evaluations)
+            assertEquals(expected, event?.evaluations)
         }
         identityExists = false
         check(assertThrows(CommandRejected::class.java) { gate.assign.execute(tx, step, fields) }.event, "REJECTED")
@@ -416,13 +419,33 @@ class AssignmentGateTest {
         gate.assign.execute(tx, step, fields)
         check(events.single(), "EXECUTED")
         val allowed = verdict
-        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
         val ending = step.copy(stepId = "end", commandId = "end")
-        check(assertThrows(CommandRejected::class.java) { gate.end.execute(tx, ending, fields) }.event, "REJECTED")
+        val combined = listOf(model) + evaluations
+        for ((code, expected) in listOf(
+            ErrorCode.OWN_ADVANTAGE_REJECTED to ErrorCode.OWN_ADVANTAGE_REJECTED,
+            ErrorCode.ACCESS_DENIED to ErrorCode.POLICY_UNAVAILABLE,
+        )) {
+            verdict = RightsCheck.Reject(code, listOf(model))
+            val denied = assertThrows(CommandRejected::class.java) { gate.end.execute(tx, ending, fields) }
+            assertEquals(expected.name, denied.reasonCode)
+            assertEquals(expected.name, denied.event?.reasonCode)
+            check(denied.event, "REJECTED", combined)
+        }
         verdict = allowed
         gate.end.execute(tx, ending, fields)
-        check(events.last(), "EXECUTED")
+        check(events.last(), "EXECUTED", combined)
         assertEquals(listOf("CREATE", "END"), transitions())
+    }
+
+    /** @spec SPEC-123 Ausgewertete Regeln a) ohne angewandtes Modell kein Eintrag beim Beenden */
+    @Test
+    fun `eine leere Antwort des Waechters erzeugt keinen Modellstand`() {
+        guarded = true
+        verdict = RightsCheck.Allow(emptySet(), emptyList())
+        gate.assign.execute(tx, context, fields)
+        gate.end.execute(tx, context, fields)
+        assertEquals(listOf("CREATE", "END"), transitions())
+        assertEquals(null, events.last().evaluations)
     }
 
     private fun transitions() = events.map { it.governance?.transition }

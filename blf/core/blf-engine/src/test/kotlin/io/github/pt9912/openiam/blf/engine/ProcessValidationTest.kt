@@ -310,4 +310,20 @@ internal class ProcessValidationTest : ProcessValidationFixture() {
         applied(update(stored, score(1)))
         assertEvent(state.audit.single(), "OBJECT_UPDATE", null, listOf(entry("check"), entry("check"), POLICY))
     }
+
+    /** @spec SPEC-123 Ausgewertete Regeln a) und c) im Prozess */
+    @Test
+    fun `der Prozess nennt Vorschau und Modell bei Abweisung und neben der Validierung bei Erfolg`() {
+        val stored = seed("article", 1)
+        activate("check", "1", call("exists", attr("code")))
+        val preview = entry("derived", "r0")
+        previewEvaluations = listOf(preview)
+        beneficiary = P
+        val command = update(stored, score(1))
+        assertEvent(rejected(command, ErrorCode.OWN_ADVANTAGE_REJECTED).event, "OBJECT_UPDATE",
+            ErrorCode.OWN_ADVANTAGE_REJECTED, listOf(preview, POLICY))
+        beneficiary = null
+        applied(command)
+        assertEvent(state.audit.single(), "OBJECT_UPDATE", null, listOf(entry("check"), preview, POLICY))
+    }
 }

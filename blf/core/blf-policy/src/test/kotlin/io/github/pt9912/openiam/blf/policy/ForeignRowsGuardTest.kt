@@ -129,9 +129,9 @@ class ForeignRowsGuardTest {
         for (rules in listOf(reading(condition = true), targeting)) {
             val kind = rules.single()["ruleId"].toString()
             assertEquals(advantage, check(held(), joining, rules), kind)
-            val foreign = viewLog { assertEquals(unavailable, check(held(), joining, rules, PROBE), kind) }
+            val foreign = viewLog { assertEquals(unavailable.copy(evaluations = guardModel), check(held(), joining, rules, PROBE), kind) }
             assertEquals(listOf(FOREIGN_ROW), foreign, kind)
-            val missing = viewLog { assertEquals(unavailable, check(withoutProbe(), joining, rules), kind) }
+            val missing = viewLog { assertEquals(unavailable.copy(evaluations = guardModel), check(withoutProbe(), joining, rules), kind) }
             assertEquals(emptyList<String>(), missing, kind)
         }
     }

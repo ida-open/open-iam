@@ -200,7 +200,11 @@ erschließen soll, aus Validierungen fern, die Ändernde ohne Leserecht auslöse
    selbst wenn der Befehl abgewiesen wurde. Bei erneuter Auswertung nennt `decisionId` die neue Entscheidung.
    Wird der Befehl abgewiesen, übernimmt die Instanz diese neuen Ergebnisse nicht. Bei einem Treffer enthält
    `matchedRuleIds` die Regelkennung. Sonst bleibt die Liste leer.
-4. Lesen Sie die Regeln, Codes und Erklärungstexte in der Paketdatei dieser Version; ihr Digest steht im Audit der
+4. Bei einer Vorschau vor dem Schreiben finden Sie je ausgewertetem Attribut einen Eintrag, auch für Zwischenwerte.
+   Die Zahl der betroffenen Objekte und die Berechnung mit und ohne ruhende Beziehungen ändern diese Anzahl nicht.
+   Bei mindestens einer erfolgreichen Berechnung steht die rechnende Regel in `matchedRuleIds`, auch bei fehlendem
+   Wert. Scheitern alle Auswertungen des Attributs, ist die Liste leer.
+5. Lesen Sie die Regeln, Codes und Erklärungstexte in der Paketdatei dieser Version; ihr Digest steht im Audit der
    Aktivierung.
 
 **Erfolg:** Sie haben zu jeder Auswertung den Stand und die Regeln.

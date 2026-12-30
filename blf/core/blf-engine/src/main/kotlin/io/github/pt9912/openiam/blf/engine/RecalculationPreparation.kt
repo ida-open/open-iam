@@ -82,13 +82,16 @@ internal class RecalculationPreparation(
             }
             throw failure
         }
+        val written = values.keys.map { AttributeRef(stored.typeId, it) }.toSet()
+        val evaluations = listOf(AuditEvaluation(stand.stand.packageId, stand.stand.version,
+            matchedRuleIds = stand.graph.filter { it.writes in written }.map { it.ruleId }))
         val changed = writer.calculatedChange(stored, values)
         if (changed == null) {
             return Prepared(
                 inputs, stored.version, null, CounterMode.SHARED, pathObjects = related.pathObjects,
                 standSequence = stand.stand.sequence, attributes = values.keys, standInputs = standInputs,
                 pathRelations = related.pathRelations, readAttributes = readAttributes,
-                pathFailures = pathFailures,
+                pathFailures = pathFailures, evaluations = evaluations,
             )
         }
         val guardedGraph = active.flatMap { it.graph } + stand.graph
@@ -98,7 +101,6 @@ internal class RecalculationPreparation(
             .toSet()
         val mode = if (outputs.isEmpty()) CounterMode.SHARED else CounterMode.ADVANCE
         if (!productiveRights) requireCoveredRights(stored.typeId, outputs, guardedGraph)
-        val written = values.keys.map { AttributeRef(stored.typeId, it) }.toSet()
         val direct = stand.graph.filter { it.writes in written }.flatMap { it.reads }.toSet()
         val inputsRead = readDependencies(direct, stand.graph)
         return Prepared(
@@ -106,8 +108,7 @@ internal class RecalculationPreparation(
             pathRelations = related.pathRelations, readAttributes = readAttributes,
             standSequence = stand.stand.sequence, attributes = values.keys,
             standInputs = standInputs, pathFailures = pathFailures,
-            evaluations = listOf(AuditEvaluation(stand.stand.packageId, stand.stand.version,
-                matchedRuleIds = stand.graph.filter { it.writes in written }.map { it.ruleId })),
+            evaluations = evaluations,
         )
     }
 

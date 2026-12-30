@@ -277,10 +277,22 @@ class ObjectMutationRightsOrderTest {
             assertEquals(code, assertThrows<BlfException> { port.update(caller, update(created)) }.code)
             assertEquals(code.name to evaluations, state.audit.last().let { it.reasonCode to it.evaluations })
         }
-        answers = listOf(modelStand)
+        val preview = AuditEvaluation("calc", "3", matchedRuleIds = listOf("compute"))
+        val failed = preview.copy(matchedRuleIds = emptyList())
+        answers = listOf(modelStand, preview, failed, failed)
+        val combined = listOf(preview, failed, failed, checkStand, modelStand)
+        for (code in listOf(ErrorCode.POLICY_UNAVAILABLE, ErrorCode.ACCESS_DENIED, ErrorCode.OWN_ADVANTAGE_REJECTED,
+                ErrorCode.POLICY_LIMIT_EXCEEDED)) {
+            refusal = code
+            val expectedCode = if (code == ErrorCode.ACCESS_DENIED) ErrorCode.POLICY_UNAVAILABLE else code
+            assertEquals(expectedCode, assertThrows<BlfException> { port.update(caller, update(created)) }.code)
+            val rejected = state.audit.last()
+            assertEquals("REJECTED" to expectedCode.name, rejected.outcome to rejected.reasonCode)
+            assertEquals(combined, rejected.evaluations)
+        }
         advantage = false
         port.update(caller, update(created))
-        assertEquals(listOf(checkStand, modelStand), state.audit.last().evaluations)
+        assertEquals(combined, state.audit.last().evaluations)
         answers = emptyList()
         evaluatedActors = emptySet()
         val later = mapOf("title" to TypedValue.Text("Neuer"))

@@ -28,7 +28,8 @@ interface PreviewWorld {
     fun exceedDuration()
 
     /**
-     * Aktiviert im Paket `preview`, Version [factor], die nach ihren Attributen benannten Regeln. Für score gilt Produkt aus input und [factor], zuzüglich der Anzahl der über dependency
+     * Aktiviert im Paket `preview`, Version [factor], die nach ihren Attributen benannten Regeln. Für score gilt das
+     * Produkt aus input und [factor], zuzüglich der Anzahl der über dependency
      * erreichten Identitäten mit einem Eingabewert. Die Relation ist eine nicht verwaltete Relation mit max > 1.
      * Dazu das berechnete Attribut scores vom Typ `IntegerList` mit dem einen Element score desselben Objekts.
      */
@@ -142,10 +143,10 @@ object CalculatedValuePreviewContract {
     private fun listPair(before: Long, after: Long) =
         PreviewValues(ObjectValue.IntegerList(listOf(before)), ObjectValue.IntegerList(listOf(after)))
 
-    private fun values(result: PreviewResult, what: String, expected: Set<PreviewedValue>): PreviewResult.Values {
+    private fun values(result: PreviewResult, what: String, expected: Set<PreviewedValue>, factor: Long):
+        PreviewResult.Values {
         if (result !is PreviewResult.Values) throw ContractViolation("$what liefert $result, erwartet Werte")
         sameEntries(what, result.entries, expected)
-        val factor = if (expected.any { it.pending }) FACTOR_B else FACTOR_A
         val stands = expected.map { PreviewContract.evaluation(factor, it.ref.attributeId) }.distinct()
         sameEntries("$what Stände", result.evaluations, stands.toSet())
         return result
@@ -185,8 +186,8 @@ object CalculatedValuePreviewContract {
     private fun isolation(subject: PreviewSubject) = with(subject) {
         populate()
         val delta = update(inA)
-        val a = values(ask(A, delta), "preview unter A", expectedA)
-        val b = values(ask(B, update(inB)), "preview unter B", expectedB)
+        val a = values(ask(A, delta), "preview unter A", expectedA, FACTOR_A)
+        val b = values(ask(B, update(inB)), "preview unter B", expectedB, FACTOR_B)
         oracle(a.effort in 1..BUDGET && b.effort in 1..BUDGET) { "Vorschauaufwand A=${a.effort}, B=${b.effort}" }
         references(delta)
         boundaries(delta, a.effort)
@@ -206,11 +207,15 @@ object CalculatedValuePreviewContract {
         val pendingInB = expectedB.single { it.ref.objectId == pending }
         values(
             ask(B, withDependency(update(inB), onlyB)), "preview mit bestehender Referenz in B",
-            setOf(withAnotherDependency, pendingInB),
+            setOf(withAnotherDependency, pendingInB), FACTOR_B,
         )
         for (missing in listOf(onlyB, unknown)) {
             val result = ask(A, withDependency(delta, missing))
-            oracle(result == PreviewResult.MissingInput(emptyList())) { "preview mit fehlender Referenz liefert $result" }
+            val stand = PreviewContract.evaluation(FACTOR_A, PreviewContract.SCORE)
+            oracle(result is PreviewResult.MissingInput &&
+                (result.evaluations.isEmpty() || result.evaluations == listOf(stand))) {
+                "preview mit fehlender Referenz liefert $result"
+            }
         }
     }
 
@@ -258,7 +263,7 @@ object CalculatedValuePreviewContract {
             state.snapshot(tenantId).also { requireInventory(tenantId, it) }
         }
         val result = ask(A, update(inA), withList)
-        values(result, "preview vor bestätigtem Commit", expectedListA)
+        values(result, "preview vor bestätigtem Commit", expectedListA, FACTOR_A)
         for ((tenant, snapshot) in before) {
             val after = state.snapshot(tenant)
             oracle(after.objects == snapshot.objects) { "nach Vorschau sind Werte oder Versionen in $tenant geändert" }

@@ -195,7 +195,7 @@ class RuleGraphCalculationPreviewTest {
     fun `eine fehlende Referenz ergibt MissingInput`() {
         val toUnknown = PlannedRelationChange(RelationRef("member", teamId, unknownId), null, RelationState(false))
         val unknownTarget = raised.copy(relations = listOf(toUnknown))
-        assertEquals(PreviewResult.MissingInput(emptyList()), preview.preview(tx, tenant, unknownTarget, selection))
+        assertEquals(PreviewResult.MissingInput(scored), preview.preview(tx, tenant, unknownTarget, selection))
 
         val unknownCandidate = selection.copy(pendingCandidates = setOf(points.copy(objectId = unknownId)))
         assertEquals(PreviewResult.MissingInput(scored), preview.preview(tx, tenant, raised, unknownCandidate))
@@ -502,6 +502,87 @@ class RuleGraphCalculationPreviewTest {
         val entry = values(preview.preview(tx, tenant, change, best)).entries.single()
         val expected = PreviewValues(ObjectValue.Decimal(BigDecimal.ONE), ObjectValue.Decimal(BigDecimal.TWO))
         assertEquals(expected, entry.all)
+    }
+
+    /**
+     * @spec SPEC-123 Ausgewertete Regeln a) und b) gleiches Paket, ein Eintrag je Attribut
+     * @spec SPEC-388 Nr. 1 d) Zwischenwert, fehlender Wert, Fehler für alle bzw. einzelne Objekte
+     */
+    @Test
+    fun `die Vorschau zaehlt Auswertungen je Attribut ueber alle betroffenen Objekte`() {
+        val fields = listOf("split", "broken", "also_broken", "missing", "derived", "middle")
+        val schema = SchemaSnapshot("item", "", listOf(PropertyDefinition("amount", DataType.INTEGER),
+            PropertyDefinition("absent", DataType.INTEGER)) + fields.map {
+            PropertyDefinition(it, DataType.DECIMAL, decimal = DecimalDefinition(30, 2), calculated = true)
+        }, emptyList())
+        val rules = StubCatalog(listOf(schema))
+        fun field(name: String) = """{"op":"attr","source":"resource","name":"$name"}"""
+        fun divide(denominator: String) = """{"op":"div","args":[${field("amount")},$denominator]}"""
+        val zero = """{"op":"literal","type":"INTEGER","value":"0"}"""
+        fun activate(id: String, version: String, expressions: Map<String, String>) {
+            val definitions = expressions.entries.joinToString { (name, value) ->
+                """{"ruleId":"r_$name","typeId":"item","effect":{
+                   "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"$name","value":$value}}"""
+            }
+            rules.activate(tenant, """{"formatVersion":"1","packageId":"$id","version":"$version",
+                "schemaRefs":["item"],"rules":[$definitions]}""")
+        }
+        activate("amounts", "4", mapOf("split" to divide(field("amount")), "broken" to divide(zero),
+            "also_broken" to divide(zero), "missing" to divide(field("absent")), "middle" to divide(field("amount"))))
+        activate("result", "2", mapOf("derived" to field("middle")))
+        val graph = RuleGraphCalculationPreview(RuleStands(rules, ProcessDeclarations(emptyList())), rules,
+            InMemoryObjects(InMemoryState()), UnusedRelations, NoOpenJobs, { _, _, _ -> View() },
+            { _, _, relations -> relations.map { false } })
+        val items = listOf(1L, 0L).mapIndexed { index, value ->
+            val item = ObjectInstance(tenant, UUID(0, 100L + index), "item", "", 1,
+                mapOf("amount" to TypedValue.Integer(value)))
+            PlannedObjectChange(null, item, emptyMap())
+        }
+        val selected = (fields - "middle").map { CalculatedAttributeRef("item", it) }.toSet()
+        val result = values(graph.preview(tx, tenant, PlannedChange(items, emptyList()),
+            PreviewSelection(selected, emptySet(), BUDGET)))
+        fun entry(id: String, version: String, vararg matches: String) =
+            AuditEvaluation(id, version, matchedRuleIds = matches.toList())
+        val expected = listOf(entry("amounts", "4", "r_split"), entry("amounts", "4"), entry("amounts", "4"),
+            entry("amounts", "4", "r_missing"), entry("amounts", "4", "r_middle"), entry("result", "2", "r_derived"))
+        assertEquals(expected.groupingBy { it }.eachCount(), result.evaluations.groupingBy { it }.eachCount())
+        assertEquals(10, result.entries.size)
+        assertTrue(result.entries.filter { it.ref.attributeId == "missing" }.all { it.all.after == null })
+    }
+
+    /**
+     * @spec SPEC-388 Nr. 1 d) Ein bloß ausgewähltes Attribut und der Ausgangswert eines Vermerks sind keine Auswertung
+     */
+    @Test
+    fun `eine geloeschte Position mit Ausgangswert und eine Auswahl ohne Treffer liefern keine Staende`() {
+        val baseline = ObjectValue.IntegerList(listOf(42L))
+        val jobs = object : RecalculationStore by portableJobs, PortableRecalculationBlocks by portableJobs {
+            override fun findPortableBlock(tx: Transaction, tenantId: TenantId, objectId: UUID, attributeId: String) =
+                PortableRecalculationBlock(RecalculationBlockKey(tenantId, objectId, attributeId), baseline, emptyList(),
+                    CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()), emptyList(), Instant.EPOCH, 1)
+        }
+        val blocked = RuleGraphCalculationPreview(RuleStands(catalog, ProcessDeclarations(emptyList())), catalog,
+            InMemoryObjects(InMemoryState()), UnusedRelations, jobs, { _, _, _ -> View() },
+            { _, _, relations -> relations.map { false } })
+        val best = PreviewSelection(setOf(CalculatedAttributeRef("team", "best")), emptySet(), BUDGET)
+        val deleted = PlannedChange(listOf(PlannedObjectChange(team, null, emptyMap())), emptyList())
+        val result = values(blocked.preview(tx, tenant, deleted, selection))
+        assertEquals(PreviewValues(baseline, null), result.entries.single().all)
+        assertEquals(emptyList<AuditEvaluation>(), result.evaluations)
+        assertEquals(PreviewResult.Values(emptyList(), 0, emptyList()), preview.preview(tx, tenant, raised, best))
+    }
+
+    /**
+     * @spec SPEC-388 Nr. 1 d) Auswertung des Vorherwerts vor dem Zeitablauf im Nachherbild
+     */
+    @Test
+    fun `bei Zeitablauf im zweiten Bild bleibt die rechnende Regel genannt`() {
+        var ticks = 0
+        val counted = previewWith(EngineLimits(maxDuration = 1) { ticks++; 0L })
+        values(counted.preview(tx, tenant, raised, selection))
+        var remaining = ticks / 2
+        val timed = previewWith(EngineLimits(maxDuration = 1) { if (remaining-- >= 0) 0L else 2_000_000L })
+        assertEquals(PreviewResult.TimedOut(scored), timed.preview(tx, tenant, raised, selection))
     }
 
     private fun values(result: PreviewResult) =

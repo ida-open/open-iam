@@ -83,13 +83,14 @@ class PendingValueRightsTest {
 
     /**
      * A5: Scheitert der Pfad an der Auswertung selbst, hier an einer zweiten Beziehung bei `max` 1, behält der Wert
-     * seinen gespeicherten Stand, auch nach dem Auftrag; der Vergleich sieht keinen Vorteil.
+     * seinen gespeicherten Stand. Die Ermittlung betroffener Werte erreicht die Regel nicht.
      *
      * @spec SPEC-461 Nr. 6
      */
     @Test
     fun `ein Fehler der Auswertung am Pfad haelt die Aenderung nicht an`() {
-        assertEquals(RightsCheck.Allow(setOf(0), listOf(stand, rule.copy(matchedRuleIds = emptyList()))), World({ it }, max = 1, value = PART_VALUE).retitle())
+        assertEquals(RightsCheck.Allow(setOf(0), listOf(stand)),
+            World({ it }, max = 1, value = PART_VALUE).retitle())
     }
 
     private fun reversed(view: PolicyReadView): PolicyReadView = object : PolicyReadView by view {

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -127,6 +128,7 @@ internal class RecalculationRunnerClaimTest {
     }
 
     /**
+     * @spec SPEC-123 Ausgewertete Regeln c) unveränderter Vermerk ohne Anwendung des Modells
      * @spec SPEC-004 j) Eine gehaltene Ausgabeposition behält ihren Träger bei Abschluss weiterer Ausgaben
      * @spec SPEC-386 Nr. 9 a) (3) Abschluss mit fortbestehendem Vermerk und REJECTED-Audit
      */
@@ -185,6 +187,7 @@ internal class RecalculationRunnerClaimTest {
         assertEquals(RecalculationStatus.COMPLETED, fixture.jobs(tenant).single { it.jobId == job.jobId }.status)
         val audit = world.state.audit.single { it.objectRef.version == after.version }
         assertEquals("REJECTED", audit.outcome)
+        assertEquals(listOf(AuditEvaluation("mixed", "1", matchedRuleIds = listOf("display", "other"))), audit.evaluations)
         assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED.name, audit.reasonCode)
         fixture.inTenant(tenant) { tx ->
             assertEquals(initialDisplay, store.read(tx, tenant, display))

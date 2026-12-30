@@ -174,8 +174,14 @@ Angaben, keine Attributwerte; bei Änderungen nennt es auch
 [die ausgewerteten Regelstände](regelpakete.md#nachvollziehen-welche-regeln-eine-änderung-ausgewertet-hat). Auch eine
 von einer Validierung abgewiesene Änderung steht im Audit. Bei Prozessbefehlen führt `evaluations` die Ergebnisse
 der vorangegangenen Regelschritte des gewählten Wegs auf. Die `decisionId` im Audit bezeichnet die Entscheidung
-der für den Befehl maßgeblichen Auswertung. Die Prozessansicht zeigt keine Regelergebnisse. Eine leere Liste
-`matchedRuleIds` kennzeichnet einen Regelschritt ohne Treffer.
+der für den Befehl maßgeblichen Auswertung. Die Prozessansicht zeigt keine Regelergebnisse. Bei einem Regelschritt ohne
+Treffer bleibt `matchedRuleIds` leer.
+
+Prüft das Framework eine Änderung auf eigene Vorteile, nennt das Ereignis auch das dabei angewandte Modell und
+die in der Vorschau ausgewerteten Regeln berechneter Attribute. Bei einer Abweisung sehen Sie die bis dahin
+ausgewerteten Stände. Das gilt auch bei einem Abbruch der Vorschau. Beim Beenden einer Zuweisung und beim
+Zurückschreiben berechneter Werte finden Sie das angewandte Modell ebenfalls. Ein eigener Wächter kann diese
+Angabe weglassen.
 
 **Wenn es scheitert:** `ACCESS_DENIED`; `SCHEMA_VALIDATION_FAILED` (`limit` außerhalb des Bereichs oder ein `cursor`,
 den die Kette nicht führt); `TENANT_CONTEXT_MISSING`, `TENANT_CONTEXT_AMBIGUOUS`, `TENANT_UNKNOWN`, `TENANT_SUSPENDED`;

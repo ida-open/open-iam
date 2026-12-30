@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.policy
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -45,6 +46,7 @@ class GuardPreviewTest {
         listOf(updated(document("name" to TypedValue.Text("offen")), document("name" to TypedValue.Text("zu")))),
     )
     private val score = CalculatedObjectAttributeRef("document", DOCUMENT, "score")
+    private val previewed = listOf(AuditEvaluation("preview", "2", matchedRuleIds = listOf("score")))
     private val reject = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, guardModel)
     private val allow = RightsCheck.Allow(setOf(0), guardModel)
 
@@ -68,11 +70,11 @@ class GuardPreviewTest {
     @Test
     fun `der Wert der Vorschau entscheidet ueber den Vorteil`() {
         val world = world()
-        world.preview = { values(pair(1, 5)) }
-        assertEquals(reject, world.check(renaming, OWN))
+        world.preview = { values(pair(1, 5)).copy(evaluations = previewed) }
+        assertEquals(reject.copy(evaluations = guardModel + previewed), world.check(renaming, OWN))
         assertTrue(CalculatedAttributeRef("document", "score") in world.selections.single().affectedAttributes)
-        world.preview = { values(pair(5, 5)) }
-        assertEquals(allow, world.check(renaming, OWN))
+        world.preview = { values(pair(5, 5)).copy(evaluations = previewed) }
+        assertEquals(allow.copy(evaluations = guardModel + previewed), world.check(renaming, OWN))
     }
 
     /**
@@ -84,16 +86,16 @@ class GuardPreviewTest {
     @Test
     fun `MissingInput der Vorschau ist POLICY_UNAVAILABLE`() {
         val world = world()
-        world.preview = { PreviewResult.MissingInput(emptyList()) }
-        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, guardModel), world.check(renaming, OWN))
+        world.preview = { PreviewResult.MissingInput(previewed) }
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, guardModel + previewed), world.check(renaming, OWN))
     }
 
     /** @spec SPEC-388 Nr. 1 d) Zeitüberschreitung der Vorschau beendet die Prüfung mit POLICY_UNAVAILABLE. */
     @Test
     fun `TimedOut der Vorschau weist die Änderung ab`() {
         val world = world()
-        world.preview = { PreviewResult.TimedOut(emptyList()) }
-        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, guardModel), world.check(renaming, OWN))
+        world.preview = { PreviewResult.TimedOut(previewed) }
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, guardModel + previewed), world.check(renaming, OWN))
     }
 
     /**
@@ -105,8 +107,8 @@ class GuardPreviewTest {
     @Test
     fun `LimitExceeded der Vorschau ist POLICY_LIMIT_EXCEEDED`() {
         val world = world()
-        world.preview = { PreviewResult.LimitExceeded(emptyList()) }
-        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED, guardModel), world.check(renaming, OWN))
+        world.preview = { PreviewResult.LimitExceeded(previewed) }
+        assertEquals(RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED, guardModel + previewed), world.check(renaming, OWN))
     }
 
     /**
