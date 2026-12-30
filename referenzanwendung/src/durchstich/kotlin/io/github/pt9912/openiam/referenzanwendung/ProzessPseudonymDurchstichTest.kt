@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.referenzanwendung.PseudonymVergleichSpeicher.Com
 import io.github.pt9912.openiam.referenzanwendung.PseudonymVergleichSpeicher.Companion.L
 import java.nio.file.Path
 import java.util.Base64
+import kotlin.random.Random
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -305,6 +306,7 @@ class ProzessPseudonymDurchstichTest {
     }
 
     /**
+     * Die erste Prüfung vergleicht den neuen Vorschlag mit dem vorhandenen anderen Token des Partners.
      * Beim Siegeln der vorbereiteten Form schreibt eine zweite Transaktion denselben Klartext am Partner.
      * Die Wiederholung prüft die Verschiedenheit erneut und weist ab.
      *
@@ -316,33 +318,50 @@ class ProzessPseudonymDurchstichTest {
     fun `das fremde Token führt zur erneuten Validierung`() =
         world("prozess-gleich", ProzessPseudonymFixture.setzenMitVergleich(true)) {
             own()
-            val partner = app.commands.create(caller, ObjectCreation("partner", PROBE, emptyMap())).objectId
+            val initial = "canary-v-1742"
+            val partner = app.commands.create(caller, ObjectCreation("partner", PROBE,
+                mapOf("kennung" to TypedValue.Text(initial)))).objectId
+            val original = stored(PROBE, partner)
             val target = app.commands.create(caller, ObjectCreation("ziel", PROBE, mapOf("kennung" to TypedValue.Text(L)),
                 relations = listOf(RelationAddition("partner", partner)))).objectId
             val before = stored(PROBE, target)
+            val (oldPartner, unchanged, proposal, competing) = tokens(4)
+            assertEquals(PseudonymizedValue(oldPartner), original.properties["kennung"])
+            assertEquals(PseudonymizedValue(unchanged), before.properties["kennung"])
+            assertNotEquals(oldPartner, proposal)
+            assertNotEquals(competing, proposal)
             val order = order(target, "setzen", L.removePrefix("canary-"))
             change(order, "x_value" to K.removePrefix("canary-"))
             val reads = keys.sealReads.get()
             keys.onSeal = { writePartner(partner, K) }
             drain()
 
-            assertEquals(2L, stored(PROBE, partner).version)
+            val updated = stored(PROBE, partner)
+            assertEquals(2L, updated.version)
+            assertEquals(PseudonymizedValue(competing), updated.properties["kennung"])
+            assertEquals(tokens(4), keys.drawn.map(::token))
             // Bei bestehender Siegelzeile prüft jede Vorbereitung die aktive Kennung zweimal im Schritt-Thread.
             assertEquals(4, keys.sealReads.get() - reads)
             assertEquals("RUNNING" to 1L, instance(order))
             assertEquals(listOf("VALIDATION_RULE_REJECTED"), rejections())
             assertEquals(emptyList<String>(), selections())
             assertEquals(before, stored(PROBE, target))
-            assertEquals(2L, vaultEntries())
-            for (id in listOf(partner, target)) {
-                val form = (stored(PROBE, id).properties.getValue("kennung") as PseudonymizedValue).form
+            assertEquals(3L, vaultEntries())
+            for (form in listOf(oldPartner, unchanged, competing)) {
                 val entry = app.unitOfWork.execute(TransactionScope.Tenant(tenant)) {
                     app.pseudonymVault.get(it, tenant, AttributeContext(tenant, PROBE, "kennung"), form.removePrefix("T1."))
                 }
                 assertEquals(1L, entry?.refCount)
             }
-            scan()
+            scan(initial)
         }
+
+    private fun token(bytes: ByteArray) = "T1." + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+
+    private fun tokens(count: Int): List<String> {
+        val stream = Random(242)
+        return List(count) { token(stream.nextBytes(32)) }
+    }
 
     /**
      * @spec PSEUDO-E2E-024 (e) Bei fehlendem Siegelschlüssel bleibt der spätere Stand gewählt.
@@ -372,6 +391,7 @@ class ProzessPseudonymDurchstichTest {
             assertEquals(listOf("FOREIGN_CHANGE N"), selections())
             assertEquals(before.version + 1, stored(target).version)
             assertEquals(1L to 1L, references(target) to vaultEntries())
+            assertEquals(tokens(1).single(), form(target, CARD))
             assertEquals(form(target, CARD), form(identity(CARD to K), CARD))
             scan()
         }

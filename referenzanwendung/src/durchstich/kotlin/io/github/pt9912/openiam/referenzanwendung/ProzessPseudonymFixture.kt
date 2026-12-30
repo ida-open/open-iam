@@ -68,6 +68,7 @@ import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
+import kotlin.random.Random
 
 /**
  * Ein Mandant [name] der Datenbank [url], in dem ein Prozess neue pseudonymisierte Werte schreibt. Ein Auftrag nennt
@@ -335,7 +336,7 @@ internal class ProzessPseudonymFixture(
         }
     }
 
-    /** Status, Zähler und Fälligkeit vor und nach jedem Aufruf mit gestellter Uhr (SPEC-166). */
+    /** Prüft nach jedem Durchlauf Status, Zähler und Fälligkeit und stellt die Uhr auf den nächsten Termin. */
     fun deferred(id: UUID, unchanged: () -> Unit) {
         val expected = BrokerSignalsProbe.Count("blf.process.step.deferred",
             mapOf("code" to "PSEUDONYMIZATION_UNAVAILABLE"))
@@ -355,10 +356,10 @@ internal class ProzessPseudonymFixture(
         }
     }
 
-    fun scan() {
+    fun scan(vararg otherValues: String) {
         for (draw in keys.drawn) db.remember("T1." + Base64.getUrlEncoder().withoutPadding().encodeToString(draw))
         receiver.export()
-        db.scan(listOf(PseudonymVergleichSpeicher.K, PseudonymVergleichSpeicher.L),
+        db.scan(listOf(PseudonymVergleichSpeicher.K, PseudonymVergleichSpeicher.L, *otherValues),
             signals.logs + signals.counts + receiver.received())
     }
 
@@ -372,7 +373,7 @@ internal class ProzessPseudonymFixture(
 
     /** Schreibt den Eintrag zu [value] an [CARD], wie eine andere Transaktion, die zuerst festschreibt. */
     fun entry(value: String) {
-        val writes = PseudonymWriteForms(keys.material, app.pseudonymVault, stock)
+        val writes = PseudonymWriteForms(keys.tokens, app.pseudonymVault, stock)
         val clear = PseudonymWriteValue(Pseudonymization.TOKENIZED, TypedValue.Text(value))
         app.unitOfWork.execute(scope) { writes.formsForVersion(it, tenant, TYPE, mapOf(CARD to clear), emptyMap()) }
     }
@@ -380,8 +381,8 @@ internal class ProzessPseudonymFixture(
     /** Die konkurrierende Transaktion schreibt eine Version des Partners samt Tresoreintrag und Urheber. */
     fun writePartner(id: UUID, value: String) = app.unitOfWork.execute(scope) { tx ->
         val old = checkNotNull(objects.find(tx, tenant, PROBE, id, forUpdate = true))
-        check(old.version == 1L && "kennung" !in old.properties)
-        val writes = PseudonymWriteForms(keys.material, app.pseudonymVault, stock)
+        check(old.version == 1L && old.properties["kennung"] is PseudonymizedValue)
+        val writes = PseudonymWriteForms(keys, app.pseudonymVault, stock)
         val attribute = AttributeContext(tenant, PROBE, "kennung")
         val written = writes.formForVersion(tx, attribute, Pseudonymization.TOKENIZED, TypedValue.Text(value)).value
         val changes = mapOf("kennung" to written)
@@ -610,13 +611,17 @@ internal class ProzessPseudonymFixture(
 
 /**
  * Schlüssel aus [material]. [onActiveSeal] und [onSeal] laufen je einmal beim nächsten Aufruf, vor dessen Ergebnis und
- * in einem eigenen Thread, also in einer anderen Transaktion. [drawn] hält jede gezogene Zufallsfolge fest.
+ * in einem eigenen Thread, also in einer anderen Transaktion. [drawn] hält die über diesen Provider gezogenen Tokenbytes fest.
  */
 internal class GestellteSchluessel(
     val material: MemoryPseudonymKeys = MemoryPseudonymKeys(null, confirmationRequired = false),
 ) : PseudonymKeyProvider by material {
     var onActiveSeal: (() -> Unit)? = null
     var onSeal: (() -> Unit)? = null
+    val tokens = FailingKeys(material).apply {
+        val random = Random(242)
+        tokenBytes = { random.nextBytes(it) }
+    }
     val drawn = mutableListOf<ByteArray>()
     @Volatile var unavailable = false
     @Volatile var destroyed: Instant? = null
@@ -646,7 +651,7 @@ internal class GestellteSchluessel(
         return material.seal(tenantId, keyId, plaintext, aad)
     }
 
-    override fun randomBytes(n: Int): ByteArray = material.randomBytes(n).also { drawn += it }
+    override fun randomBytes(n: Int): ByteArray = tokens.randomBytes(n).also { drawn += it }
 }
 
 private object ProzessPseudonymTypes : TypeModuleProvider {

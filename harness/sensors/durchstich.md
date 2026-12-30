@@ -617,8 +617,9 @@ Prozessinstanz. Bei Ausfall der Schlüsselliste oder beschädigter Form prüft e
 bis zur Wiederherstellung sowie den einmaligen Entzug der Rolle oder der Relation. Nach dem Löschen des Objekts
 sind dessen Formen aus beiden Ablagen entfernt.
 
-`ProzessPseudonymDurchstichTest` setzt vor dem Einfügen eines Tokens denselben Wert in einer zweiten
-Transaktion. Die erneute Validierung weist den Befehl ab. Fällt der Siegelschlüssel aus, wartet der Schritt und
+`ProzessPseudonymDurchstichTest` vergleicht zunächst verschiedene Token. Eine zweite Transaktion ändert den
+Partner vor dem Einfügen des Tokens. Beide Schreiber ziehen Token aus der vorgegebenen Folge. Die erneute
+Validierung weist den Befehl ab. Fällt der Siegelschlüssel aus, wartet der Schritt und
 schreibt danach den späteren Wert einmal. `PseudonymVergleichSpeicher` sucht die Klartexte in den Tabellen des
 Mandanten, den dekodierten Ereignissen und dem Archiv. In Audit, Entscheidungsspuren, Beobachtungssignalen und
 Fehlerantworten sucht er auch die Formen. · seit slice-636
