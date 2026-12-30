@@ -35,7 +35,11 @@ internal class RuntimeDatabase(val test: ProtectedValuesFixture) : AutoCloseable
             requests.map { decide(view, it) }
 
         override fun decide(view: PolicyReadView, request: PolicyRequest) =
-            PolicyDecision(if (hide(request)) PolicyDecision.Outcome.HIDE else PolicyDecision.Outcome.ALLOW)
+            PolicyDecision(when {
+                !hide(request) -> PolicyDecision.Outcome.ALLOW
+                request.action == "attribute.read" -> PolicyDecision.Outcome.HIDE
+                else -> PolicyDecision.Outcome.DENY
+            })
     }
     val app = test.replica(test.keys, policy = policy, execution = process)
     val runtime = app.runtime

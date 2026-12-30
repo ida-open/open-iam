@@ -6,7 +6,8 @@
 Alle vier Operationen bleiben nach einem Startfehler oder dem Schließen gesperrt. Der Einstieg mit Modell
 wird vor der Initialisierung und nach dem Schließen geprüft.
 `RuntimePostgresTest` prüft Validierung und Simulation, gelesene Eigenschaften und Pfade, Gleichheitsabfragen,
-Integritätsfehler beim Laden sowie die unveränderten Objekte, Aufträge und Outbox.
+Integritätsfehler beim Laden sowie die unveränderten Objekte, Aufträge und Outbox. Die Policy verbirgt
+Attribute über `HIDE`. Objektlesungen und Gleichheitsabfragen weist sie über `DENY` ab.
 
 `ValidierungDurchstichTest` vergleicht die ausgewerteten Stände am Objektbefehl eines Principals und eines
 Prozesses. Mehrere betroffene Objekte und eine ruhende Beziehung ergeben einen Eintrag der Vorschau.
