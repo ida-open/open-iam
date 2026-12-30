@@ -122,7 +122,10 @@ data class ProposedChange(
     override fun toString(): String = "ProposedChange(properties=${properties.keys})"
 }
 
-/** Eingabe von `evaluate` (SPEC-456 Nr. 3): [change] gilt allein mit [simulate]. */
+/**
+ * Eingabe von `evaluate` (SPEC-456 Nr. 3). [change] gilt allein mit [simulate].
+ * Die Textform nennt nur Typ-, Objekt- und Korrelationskennung (SPEC-128).
+ */
 data class EvaluationRequest(
     val tenantId: TenantId,
     val correlationId: String,
@@ -134,7 +137,10 @@ data class EvaluationRequest(
     val objectId: UUID,
     val simulate: Boolean = false,
     val change: ProposedChange? = null,
-)
+) {
+    override fun toString(): String =
+        "EvaluationRequest(typeId=$typeId, objectId=$objectId, correlationId=$correlationId)"
+}
 
 data class AffectedObject(val typeId: String, val objectId: UUID)
 
@@ -175,7 +181,7 @@ enum class AddressUse { NONE, VALUE, OTHER }
 
 /**
  * Gleichheitsauswahl (SPEC-025, SPEC-238 Nr. 3); diese Signatur ist die einzige der Operation. Die Textform nennt
- * `value` nicht (SPEC-128).
+ * nur Typ-, Attribut- und Korrelationskennung (SPEC-128).
  */
 data class AttributeQuery(
     val tenantId: TenantId,
@@ -189,7 +195,7 @@ data class AttributeQuery(
     val correlationId: String,
 ) {
     override fun toString(): String =
-        "AttributeQuery(typeId=$typeId, attributeId=$attributeId, addressUse=$addressUse, correlationId=$correlationId)"
+        "AttributeQuery(typeId=$typeId, attributeId=$attributeId, correlationId=$correlationId)"
 }
 
 /** Kennung und `version` eines Objekts in einer Seite (SPEC-025, SPEC-440 Nr. 4 b)). */

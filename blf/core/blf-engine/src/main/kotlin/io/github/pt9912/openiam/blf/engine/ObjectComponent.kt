@@ -353,7 +353,7 @@ class ObjectComponent(
         writer.formVersion(handle)
         val planned = writer.plan(handle)
         if (planned.after != planned.before || plan.changes) {
-            validation.check(tx, checkNotNull(planned.after), plan, rejection)
+            validation.check(tx, checkNotNull(planned.after), plan, rejection, planned.afterEqualityForms)
         }
         val checked = prepared?.let {
             checkNotNull(rightsMutation).check(tx, it, checkNotNull(handleRights), caller.call.time,

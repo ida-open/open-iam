@@ -204,7 +204,9 @@ class ObjectProcessObjectCommands internal constructor(
             listOf(command.change(snapshot, version)))
         val change = plan(handle, rejection)
         val unchanged = change.before != null && change.before == change.after
-        val read = if (unchanged) null else validation.read(tx, checkNotNull(change.after), NO_RELATIONS)
+        val read = if (unchanged) null else validation.read(
+            tx, checkNotNull(change.after), NO_RELATIONS, change.afterEqualityForms,
+        )
         val validated = read?.stands(command.properties.keys, created = change.before == null).orEmpty()
         val proposed = objectMutation(handle, writer.guardedPlan(handle), command.properties.keys)
         val (context, write) = checks.guarded(

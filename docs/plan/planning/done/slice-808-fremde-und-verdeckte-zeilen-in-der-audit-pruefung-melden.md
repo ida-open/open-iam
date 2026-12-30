@@ -189,7 +189,7 @@ Pläne dort).
 
 - [slice-589](../open/slice-589-uebergaben-zu-fehlerhaften-vermerken-anwenden.md) ändert ebenfalls `Audit.kt`; nicht
   nebeneinander.
-- [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
+- [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
   [slice-648](../open/slice-648-entzug-im-zweifel.md) und
   [slice-789](../open/slice-789-staende-der-vorschau-und-des-modells-im-audit-nennen.md) ändern
   `docs/user/betrieb-audit.md`

@@ -26,6 +26,56 @@ internal class ProcessValidationStepTest {
 
     private fun evaluated(vararg matched: String) = AuditEvaluation(CHECK, "1", matchedRuleIds = matched.toList())
 
+    private val secretCheck = """{"op":"ne","args":[${attribute("secret")},${attribute("secret", "peer")}]}"""
+
+    /**
+     * N setzt den Namen des geänderten Auftrags. Nach seinem Vorteil gilt der ursprüngliche Name auch
+     * für das geschützte Attribut. Nur er stimmt mit dem gespeicherten Wert des Partners überein.
+     *
+     * @spec SPEC-238 Nr. 1 a), c) Eine Sicht für beide Kandidaten, Formen je Änderung
+     * @spec SPEC-401 Nr. 4 d) Validierung des Rückgriffs
+     */
+    @Test
+    fun `der Rueckgriff prueft die eigenen Formen aus dem urspruenglichen Auftrag`() {
+        val world = ProcessValidationKernelWorld(Kind.OBJECT, secretCheck, protectedValue = true, setSecret = true)
+        world.judge = { name, _ -> ErrorCode.OWN_ADVANTAGE_REJECTED.takeIf { name == "vorteil" } }
+        world.order("erlaubt", changed = "vorteil")
+        assertEquals(done, world.advance())
+        assertEquals("erlaubt", world.effect())
+        assertEquals(listOf(Reason.OWN_ADVANTAGE_FALLBACK to Candidate.O), world.selections())
+        assertEquals(1, world.views)
+        assertEquals(2, world.lookups)
+    }
+
+    /**
+     * @spec SPEC-238 Nr. 1 e), f) Tatsächlicher Vergleich im Objekt- und Relationsbefehl
+     * @spec SPEC-401 Nr. 4 d) Vorteil führt bei nicht entscheidbarem Vergleich zur Prüfung von O, bei Ausfall nie
+     */
+    @Test
+    fun `nur der Ausfall verhindert die Vorteilspruefung und den Versuch`() {
+        for (kind in Kind.entries) for (benefit in listOf(false, true)) for (outage in listOf(false, true)) {
+            val world = ProcessValidationKernelWorld(kind, secretCheck, protectedValue = true)
+            val checked = mutableListOf<String?>()
+            world.judge = { name, _ ->
+                checked += name
+                ErrorCode.OWN_ADVANTAGE_REJECTED.takeIf { benefit && name == "vorteil" }
+            }
+            world.noKey = !outage
+            world.offline = outage
+            world.order("erlaubt", changed = "vorteil")
+            val hint = "$kind benefit=$benefit outage=$outage"
+            assertEquals(tried(if (outage) 0 else 1), world.advance(), hint)
+            assertEquals(null, world.effect(), hint)
+            assertEquals(emptyList<Any>(), world.selections(), hint)
+            assertEquals(1, world.views, hint)
+            assertEquals(when {
+                outage -> emptyList()
+                benefit -> listOf("vorteil", "erlaubt")
+                else -> listOf("vorteil")
+            }, checked, hint)
+        }
+    }
+
     /** Der Inhalt der Validierung passt danach nicht mehr zu ihrem Digest. */
     private fun ProcessValidationKernelWorld.corrupt() {
         val active = catalog.active.getValue(TENANT)

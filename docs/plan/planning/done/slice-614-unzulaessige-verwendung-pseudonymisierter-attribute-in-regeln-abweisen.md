@@ -64,7 +64,7 @@ Sie kann vor [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produkti
   sie; er übernimmt beim Einarbeiten von `main` die Prüfung von hier und behält eine einzige.
 - Keine Ausgabe in `REQUEST_ACTION` und keine Werte in `DECIDE` — die Regelsprache des Codes kennt `REQUEST_ACTION`
   nicht, und `DECIDE` trägt nur feste Texte;
-  [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
+  [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)
   bindet die Wirkungen an und benutzt diese Prüfung.
 - Keine Prüfung der Parameter von `INVOKE_ACTIVITY` — das Lesen des Pakets weist diesen Schritt heute ab;
   [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) lässt ihn zu und benutzt diese
@@ -161,7 +161,7 @@ denselben Aufbau für alle Ausdrücke.
 | Nr. 1: jede Ausdrucksfunktion, jeder andere Operator | R4, R5, R6 |
 | Nr. 1: Vergleich mit Text-Literal | R2 |
 | Nr. 1: Eingabe eines berechneten Attributs | R7, R5, R6; zulässig sind Ausdrücke, die `a` nur in R1 lesen |
-| Nr. 1: Ausgabe in `DECIDE` oder `REQUEST_ACTION` | Ausnahme: im Code nicht ausdrückbar — [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
+| Nr. 1: Ausgabe in `DECIDE` oder `REQUEST_ACTION` | Ausnahme: im Code nicht ausdrückbar — [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
 | Nr. 1: `RULE_PACKAGE_REJECTED` mit Ausdruckspfad bei der Veröffentlichung | R2 bis R7, K1 |
 | Nr. 1: Vergleich über Gleichheitsformen, `EVALUATION_ERROR` | Ausnahme: Laufzeit — [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | Nr. 1: Die Positivliste der Funktionen wird nicht erweitert | R5: Die Menge der Operationen im Fall ist die der Regelsprache; der Slice ergänzt keine |
@@ -179,7 +179,7 @@ denselben Aufbau für alle Ausdrücke.
 | `SPEC-460` Nr. 1: Regeln, Felder und Parameter einer Prozessdefinition verwenden denselben Ausdruck | R1 bis R8, P1 bis P4 über dieselbe Prüfung; Parameter von `INVOKE_ACTIVITY`: Ausnahme, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md); `condition` eines Modells: gebaut, `blf-policy` |
 | `SPEC-401` Nr. 1 e) (5): ein `PseudonymizedValue` passt nicht zum Typ des Attributs | P2 |
 | `SPEC-401` Nr. 1 e): Zielattribut darf pseudonymisiert sein | P3 |
-| `SPEC-461`: `when` und Ausdruck je Wirkung | R1 bis R6 am `when` von `DECIDE` und am Wert von `SET_CALCULATED`, das kein `when` führt; `when` von `REJECT`: [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md), von `REQUEST_ACTION`: [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
+| `SPEC-461`: `when` und Ausdruck je Wirkung | R1 bis R6 am `when` von `DECIDE` und am Wert von `SET_CALCULATED`, das kein `when` führt; `when` von `REJECT`: [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md), von `REQUEST_ACTION`: [slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
 | `SPEC-041` d): Inhalt beim Laden nicht mehr gültig | K2 |
 | `PSEUDO-E2E-005`: Pakete mit `concat`, `lower`, Literal, berechnetem Attribut; aktiver Snapshot unverändert | R2, R5, R7, K1; der Lauf als E2E mit [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | `PSEUDO-E2E-005`, übrige Teile: Typdeklarationen; Anfrage an die Policy; Vergleich ohne gemeinsamen Schlüssel | Ausnahme: anderer Gegenstand — Prüfung der Typdeklaration und Policy sind gebaut; der Vergleich mit [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |

@@ -64,6 +64,15 @@ Aufnahme, Berichte und Wiederverwendung regeln `SPEC-024`, `SPEC-542` Anm. 10 un
 Die Messdateien für [Coverage](coverage-check.md) und die Herkunft für [Spec-Abdeckung](spec-abdeckung.md)
 entstehen im selben Lauf. Die Referenzanwendung übersetzt auch den getrennten Statusdienst des Messarchivs.
 
+## Ereignistypen des Frameworks
+
+Die Unit-Fälle in `blf-model-tests`, `blf-rules` und `blf-testing` prüfen Erzeugerbindung, Typfilter,
+`schemaRefs`, Zugriffe auf das auslösende Objekt, dessen Ableitung aus der Outbox und fehlerhafte Kennungen.
+Bei Ereignissen ohne Objekt prüfen sie den Literalbefehl und das gesendete Ereignis.
+`FrameworkEventTableTest` vergleicht die Namen aus `SPEC-465` Nr. 4 mit Reader, Deklarationsprüfung und
+den IAM-Ereignissen der Basiskomposition. Er läuft für jede Test-JDK im eigenen Gradle-Task der
+Referenzanwendung mit der Spezifikation als Eingang, auch wenn die Testeinheit einen gültigen Stempel hat.
+
 ## Vollständige Einzelschreiberprüfung
 
 `blf-testing:writerFitness` läuft in der JVM-Matrix stets ungestempelt. Die Eingabebindung liest je Modul
@@ -272,6 +281,18 @@ Grenzen und die Wirkung beim Neustart. Das JDBC-Doppel prüft die Verdrahtung de
 Modell. · seit slice-615
 
 ## Testbindung der Validierungsregeln
+
+`PseudonymizedAttributeUseTest` prüft die erlaubten Einzelpfade in `REJECT` mit beiden Arten der Pseudonymisierung
+und die Abweisung anderer Verwendungen mit Regel und Ausdruckspfad (`SPEC-238` Nr. 1).
+`ProtectedValidationTest` prüft die gespeicherten Werte, den gemeinsamen Leseweg bei ruhender Beziehung, den Ausfall
+der Quelle, die öffentliche Löschung einer Beziehung und die Reihenfolge der Fehler in den Prozessbefehlen.
+An einem Objekt- und einem Relationsbefehl stammt die Person mit eigenem Vorteil allein aus der Schutzlage.
+Die Abweisung des Wächters geht dem Ausfall der Formenquelle vor. Ohne Wächter geht der Ausfall dem Vorteil vor,
+der eigene Vorteil dem Auswertungsfehler. Mit einem anderen Urheber der Schutzlage bleibt der Auswertungsfehler.
+`ProtectedValidationWriteTest` vergleicht neue Formen bei der Anlage und Änderung eines Objekts am Port und am
+Prozessbefehl. `ProcessValidationStepTest` prüft die Sicht beider Kandidaten und den Rückgriff am Prozesskern.
+`GeschuetzteBerechnungTest` bindet Validierungen mit und ohne Modell und prüft lesbare, vernichtete und tokenisierte
+Werte am Handler der gebauten Komposition.
 
 `blf-model-tests` und `blf-rules` prüfen Form, Typen und Lesewege einer Regel `REJECT`, `blf-catalog` ihre Übergabe und
 Aktivierung. `blf-engine` prüft die Auswertung am geladenen Stand mit und ohne ruhende Beziehungen, die Reihenfolge der
@@ -673,12 +694,27 @@ Die Referenzfälle prüfen Rollen, Modell- und Zielstände im gebundenen Lesesta
 die Zugriffslesesicht im unregistrierten Profil und beide Modellpakete des Messprofils
 mit produktiver Kandidatenprüfung. · seit slice-469
 
+## Prüfungen der Port-Module
+
+In `blf-api` prüfen die Fälle die Kombinationen aus Typ und Objekt je Ressourcenart. Die Textformen der
+Laufzeiteingaben samt Änderung und der Vorschau enthalten allein Kennungen (`SPEC-128`). Die Fälle vergleichen
+den ganzen Text bei Auswertung mit und ohne Simulation und bei jeder Verwendung der Anfrageadresse. Sie prüfen
+auch die Gleichheit von `CauseSet`, die Namen und Standardmeldungen der Fehlercodes und die Paketbindung
+eines Auftrags aus einer Aktivierung. Die Audit-Fälle prüfen Freigabekennungen
+je Rückführungsphase, Systemakteure bei Verweisentfernung und Kontofreigabe, die Kopien des Suchwerts und
+die zulässigen Ausgänge der Quellen-, Bestands- und Zielaktionen.
+
 ## Testbindung der Java-Nutzbarkeit von `open-iam-api`
 
 Ein Java-Fall liest jedes öffentliche Interface aus dem Klassenverzeichnis oder Archiv des Hauptquellsatzes von
 `open-iam-api` und prüft jede Operation, die es selbst deklariert: keine `@JvmInline` Value Class in Parameter, Rückgabe
 oder Typargument, kein von Kotlin veränderter Name und kein `suspend` (`SPEC-104`). Gestellte Kotlin-Interfaces des
 Testquellsatzes geben je Zweig der Prüfung eine Gegenprobe. · seit slice-440
+
+Die Prüfung der Voreinstellungen liest für dieselben Interfaces die Hilfsmethoden mit dem Suffix `$default`
+am Interface und in `DefaultImpls`, soweit vorhanden. Eine Operation mit voreingestelltem Parameter im
+Testquellsatz belegt die Erkennung (`SPEC-341` Nr. 10). Der Java-Fall unterscheidet die beiden Fundorte mit
+eigenen Methodennamen. Gibt Kotlin dieselbe Hilfsmethode an beiden Orten aus, zählt ihr Name einmal.
 
 ## Grenze
 

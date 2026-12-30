@@ -36,7 +36,7 @@ class CauseSetTest {
         assertEquals(21, CauseOrigin.entries.size)
     }
 
-    /** Die Gleichheit zweier `CauseSet` folgt den Mengen; die Spezifikation legt sie nicht fest. */
+    /** @spec SPEC-402 Nr. 1 Gleichheit nach beiden Mengen und unknown */
     @Test
     fun `gleich sind zwei CauseSet bei gleichen Mengen, unabhaengig von der Reihenfolge`() {
         val first = CauseSet.of(setOf(CauseOrigin.COMMAND, CauseOrigin.APPROVAL), setOf(actor, ActorRecord("s", "x")))

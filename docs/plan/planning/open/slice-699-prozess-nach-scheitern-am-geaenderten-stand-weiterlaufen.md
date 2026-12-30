@@ -199,7 +199,7 @@ nicht dort, trägt [slice-297](slice-297-registrierte-prozess-activities-ausfueh
 | (3): Urheber von O und N | R9b, Z3 |
 | (4): Regelschritt | R4 |
 | (5): Ausgelassene Position, auch ohne ausstehenden Entzug, auch offen | R15; Z4; R15 (d) |
-| (5): Befehl einer Activity nennt die ausgelassene Position | Ausnahme: [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) (A11), wenn er nach diesem Slice baut; liegt er vorher in `done/`, trägt dieser Slice die Zelle A11 mit ihrer Mutation, ebenso A15 und A17; A15 trägt [slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md), solange er nicht in `done/` liegt |
+| (5): Befehl einer Activity nennt die ausgelassene Position | Ausnahme: [slice-780](slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md) (A11), wenn er nach diesem Slice baut; liegt er vorher in `done/`, trägt dieser Slice die Zelle A11 mit ihrer Mutation, ebenso A15 und A17; A15 trägt [slice-787](../in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md), solange er nicht in `done/` liegt |
 | (6): Zählung; eigener Vorteil von O; Fehler erst beim Schreiben | R1, Z2; R9a, R9b; R12 |
 | (7): Wegwechsel, spätere Schritte unter der Sperre; Folgeinstanz | R11; R13 |
 | Nr. 3 e) (3), `SPEC-386` Nr. 9 b): kein `FAILED`, wenn k) gilt, sonst sofort | R9, R9a; R6 |
@@ -232,7 +232,7 @@ liegt auf `main`; der Nutzer hat ihn am 2026-12-25 angenommen und den Bau nach A
 freigegeben. slice-651 geht voraus, weil er dieselben Dateien ändert und V4 dort den Fall zu Z6 festlegt. Der Planner
 liest §3 dann gegen den Stand auf `main`. [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md), [slice-648](slice-648-entzug-im-zweifel.md),
-[slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
+[slice-303](../in-progress/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
 [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) ändern dieselben Dateien. Kein Slice in
 `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessWegwechsel.kt`,
 `OriginalState.kt` oder `ObjectProcessRelationCommands.kt`.

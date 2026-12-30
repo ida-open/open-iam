@@ -40,7 +40,7 @@ class ProzessBrokerDurchstichTest {
             val coreTypes = listOf("ObjectChanged.v2", "RelationChanged.v2")
             assertEquals(
                 setOf(SubscriptionRequest(SUBSCRIPTION, coreTypes),
-                    SubscriptionRequest(PROCESS_SUBSCRIPTION, coreTypes + "RoleAssignmentChanged.v1")),
+                    SubscriptionRequest(PROCESS_SUBSCRIPTION, (coreTypes + IAM_PROCESS_EVENTS).sorted())),
                 graph.publisher.requests.single().subscriptions.toSet(),
             )
             graph.change(3, "durch Broker", "prozess")

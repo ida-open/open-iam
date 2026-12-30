@@ -305,6 +305,7 @@ class PseudonymizedAttributeUseTest {
         for ((expr, at) in cells) {
             assertRejected(kind, calculated("known", expr), rejected, "$path$at")
             assertRejected(kind, condition(expr), rejected, "$.rules[0].when$at")
+            assertRejected(kind, validation(expr), rejected, "$.rules[0].when$at")
             assertRejected(kind, command("NOTE", """"flag":$expr"""), ErrorCode.PROCESS_DEFINITION_INVALID,
                 "$.processes[0].steps[0].fields.flag$at")
         }
@@ -317,11 +318,37 @@ class PseudonymizedAttributeUseTest {
         assertRejected(kind, calculated("label", boss), rejected, path)
     }
 
-    /** @spec SPEC-238 Nr. 1 In einer Validierung ist der Pfad bis zur Bindung der Sicht gesperrt. */
+    /** @spec SPEC-238 Nr. 1 Lesewege der Validierung für Existenz und Vergleich desselben Attributs */
     @Test
-    fun `der Vergleich am Pfad bleibt in Validierungen gesperrt`() = forEachKind { kind ->
-        val expr = call("eq", attr("secret", "boss"), secret)
-        assertRejected(kind, validation(expr), ErrorCode.RULE_PACKAGE_REJECTED, "$.rules[0].when.args[0].name", PATH_LOCKED)
+    fun `Validierungen lesen geschuetzte Einzelwerte entlang der genannten Pfade`() = forEachKind { kind ->
+        val boss = attr("secret", "boss")
+        val peer = attr("secret", "peer")
+        val nested = attr("secret", "boss", "peer")
+        val allowed = listOf(
+            call("exists", boss), call("isNull", nested), call("exists", nested), call("isNull", peer),
+            call("eq", secret, boss), call("ne", boss, secret), call("eq", boss, secret),
+            call("eq", boss, peer), call("ne", peer, boss),
+        )
+        for (expr in allowed) {
+            val result = checkTyped(kind, validation(expr))
+            val paths = listOf(emptyList(), listOf("boss"), listOf("peer"), listOf("boss", "peer"))
+                .filter { attr("secret", *it.toTypedArray()) in expr }
+            val reads = paths.map { AttributeRead("person", "secret", it) }.toSet()
+            assertEquals(mapOf("r" to reads), result.validationReads, expr)
+        }
+    }
+
+    /**
+     * @spec SPEC-461 Nr. 3 f) Verbot berechneter Attribute neben einem zulässigen Vergleich
+     * @spec SPEC-238 Nr. 1
+     */
+    @Test
+    fun `eine Validierung darf neben dem Vergleich kein berechnetes Attribut lesen`() = forEachKind { kind ->
+        val comparison = call("eq", secret, attr("secret", "boss"))
+        for (calculated in listOf(attr("known"), attr("known", "boss"))) {
+            assertRejected(kind, validation(call("and", comparison, calculated)), ErrorCode.RULE_PACKAGE_REJECTED,
+                "$.rules[0].when.args[1].name", "berechnetes Attribut in einer Validierung")
+        }
     }
 
     /**
@@ -409,6 +436,5 @@ class PseudonymizedAttributeUseTest {
 
     private companion object {
         const val PROTECTED = "unzulässige Verwendung eines pseudonymisierten Attributs"
-        const val PATH_LOCKED = "pseudonymisiertes Relationsattribut benötigt eine geschützte Auswertung"
     }
 }

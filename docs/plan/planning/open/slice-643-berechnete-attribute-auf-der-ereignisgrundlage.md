@@ -45,6 +45,9 @@ ist [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrun
 Warten auf die Aufgabe eines Vermerks gebaut; das baut
 [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md).
 
+Erreicht `REQUEST_ACTION` eine ruhende Beziehung über ein berechnetes Attribut, prüft der Prozess den Wert auf O
+in beiden Sichten nach `SPEC-340` Nr. 3 d) (3). Nur wenn beide Sichten die Aktion ergeben, gilt sie als Treffer.
+
 **Warum in dieser Welle:** Die Feststellung liest die Quellmengen berechneter Werte, die
 [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) baut, und einen getilgten Wert, den
 [slice-584](slice-584-berechnete-werte-geloeschter-objekte-tilgen.md) erzeugt. Beide liegen in dieser Welle.
@@ -154,7 +157,8 @@ In den Zellen zum Vergleich ist `s` `DETERMINISTIC`, K1 der ältere, K2 der neue
 verwendet `exists(s)`, nicht `eq`, sofern die Zelle nichts anderes nennt.
 
 C24 braucht das Auslassen ([slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)) und den
-Vergleich ausgerechneter Werte ([slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md)); beide
+Vergleich ausgerechneter Werte
+([slice-787](../in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md)); beide
 liegen vor dem Start in `done/` (§4).
 
 **Teststufen von C7 und C9:** Die Fitness Function von
@@ -204,7 +208,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-626](slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) (`attributeIds`),
 [slice-584](slice-584-berechnete-werte-geloeschter-objekte-tilgen.md),
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) und
-[slice-787](slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md) (beide für C24) liegen in `done/`.
+[slice-787](../in-progress/slice-787-pseudonymisierte-werte-auf-der-ereignisgrundlage.md)
+(beide für C24) liegen in `done/`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) beginnt.

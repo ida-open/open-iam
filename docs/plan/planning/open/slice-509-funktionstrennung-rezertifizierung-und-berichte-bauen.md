@@ -44,6 +44,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** `open-iam-governance` setzt Funktionstrennung mit Ausnahmen, Rezertifizierungskampagnen und
 Berechtigungsberichte produktiv um; die Governance-E2E laufen in der Basiskomposition.
+Die E2E-Fälle der produktiven Schreiber prüfen den Prozessbeginn im selben Commit bei
+`SodConflictDetected.v1` an `identityId`, bei `RecertificationCampaignChanged.v1` und
+`RecertificationEscalated.v1` jeweils ohne Objekt (`SPEC-465` Nr. 4, slice-738).
 
 **Herkunft:**
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
