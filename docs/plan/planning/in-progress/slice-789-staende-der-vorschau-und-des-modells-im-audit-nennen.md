@@ -17,7 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit)
 
 **Berührte Spec-Stellen:** `SPEC-123` („Ausgewertete Regeln“) · `SPEC-309` Nr. 3 h) · `SPEC-386` Nr. 4 f) ·
-`SPEC-388` Nr. 1 a) und d) · `SPEC-404` Nr. 7 · `SPEC-304` Nr. 1 · `SPEC-386` Nr. 9 a) — gelesen, nicht geändert.
+`SPEC-388` Nr. 1 a) und d) · `SPEC-404` Nr. 7 · `SPEC-304` Nr. 1 · `SPEC-386` Nr. 9 a) · `SPEC-542` Anm. 10 Nr. 7
+— gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-789)
 
@@ -114,9 +115,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `ProcessValidationTest.kt`, `ProcessValidationFixture.kt` | update | V1 Einträge im Ereignis des Prozesses |
 | `RuleGraphPreviewContractTest.kt` | neu | V7 Vertrag der Engine an gebundenen Speicherdoubles |
 | `ObjectMutationRightsOrderTest.kt` | update | Antworten vor und nach dem Anwenden des Modells (V3) |
-| `RuleGraphCalculationPreviewTest.kt`, `GuardPreviewTest.kt` | update | V3 prüft die bis zum Zeitablauf ausgewerteten Stände und die Abweisung |
+| `RuleGraphCalculationPreviewTest.kt`, `GuardPreviewTest.kt`, `PendingValueRightsTest.kt` | update | V3 prüft die bis zum Zeitablauf oder Lesefehler ausgewerteten Stände und die Abweisung |
 | `ValidierungDurchstichTest.kt` in der Referenzanwendung | update | V1 an den beiden Befehlswegen |
-| `RecalculationBlockJobsTest.kt`, `RecalculationRunnerClaimTest.kt`, `AssignmentGateTest.kt`, `RightsChangeGuardTest.kt` | update | V5 und V6, auch beim unveränderten Vermerk |
+| `BlockBaselineWorld.kt`, `RecalculationBlockJobsTest.kt`, `RecalculationRunnerClaimTest.kt`, `AssignmentGateTest.kt`, `RightsChangeGuardTest.kt` | update | V5 und V6, auch beim unveränderten Vermerk |
 | `ObjectWriteBackTest.kt` und Testdateien, die `RightsCheck` oder `PreviewResult` bilden | update | dieselbe Ursache: neues Feld |
 | `docs/user/betrieb-audit.md`, `docs/user/regelpakete.md`, `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Anleitung, Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -127,6 +128,10 @@ auch ein `Reject` mit fremdem Code. Die drei Aufrufer behandeln ihn als `POLICY_
 Neuberechnung wird dann die Transaktion abgebrochen (`SPEC-386` Nr. 9 a) (3)). Eine Abweisung beim unveränderten
 Vermerk nach bloßem Öffnen nennt die Berechnung, kein Modell. Gelesen wurden auch `ARC-085`, `SPEC-401` Nr. 3 a)
 und die Übergaben von slice-303 und slice-434.
+
+**Ergänzung nach dem Review.** Die Ausnahme `PreviewUnavailable` übergibt dem Wächter beim Lesefehler
+nach Beginn der Auswertung die bis dahin erfassten Stände. Die vier Antworten der Vorschau bleiben gleich.
+`TransactionFailed`, `ScopeViolation` und `Error` erreichen weiterhin den Aufrufer.
 
 **Benannt statt gebaut** (Grenzen und Gegenfälle aus dem Bezug, keine Zusagen der Lieferpunkte).
 
@@ -151,9 +156,9 @@ und die Übergaben von slice-303 und slice-434.
 |---|---|---|---|---|
 | V1 | Änderung einer Eingabe eines berechneten Attributs bei aktivem Modell, das es liest; drei betroffene Objekte, davon eines mit ruhender Beziehung; je Objektbefehl eines Principals und eines Prozesses | im Ereignis der Änderung genau ein Eintrag mit Stand und rechnender Regel und einer mit dem Modell; geordnet nach Paket und Version, neben den Validierungen | Unit, E2E | `evaluations` nennt allein Validierungen und Modell; ein Eintrag je Objekt oder Sicht |
 | V2 | Vorschau mit Attributen aus zwei Paketen: eine Regel scheitert für ein Objekt, zwei desselben Pakets für jedes, eine rechnet mit fehlendem Wert; ein nicht ausgewähltes geht als Zwischenwert ein; ein ausgewähltes hat kein betroffenes Objekt; eines wird allein aus `baseline` gelesen | je ausgewertetem Attribut ein Eintrag; die überall gescheiterten zwei gleiche mit leeren `matchedRuleIds`; der Zwischenwert steht; die beiden letzten fehlen | Unit | gescheiterte Regel fehlt; gleiche Einträge zusammengelegt; ausgewähltes ohne Auswertung genannt; Zwischenwert fehlt |
-| V3 | Lesefehler hinter einer erreichten Beziehung; fehlende Referenz im Nachherbild; Abweisung mit `OWN_ADVANTAGE_REJECTED`; Vorschau endet nach der ersten Auswertung mit `LimitExceeded`, `MissingInput` oder `TimedOut`; Lesefehler nach und vor dem Anwenden des Modells (`POLICY_UNAVAILABLE`) | Bei `TimedOut` weist die Prüfung mit `POLICY_UNAVAILABLE` ab. Das Ereignis `REJECTED` nennt die bis dahin ausgewerteten Stände; vor dem Anwenden kein Modell | Unit | Einträge allein bei `Allow`; je Abbruch ohne Einträge; Zeitablauf als bisheriger Wert; Modell bei jedem `POLICY_UNAVAILABLE` |
+| V3 | Lesefehler hinter einer erreichten Beziehung vor und nach der ersten Rechnung; fehlende Referenz im Nachherbild; Abweisung mit `OWN_ADVANTAGE_REJECTED`; Vorschau endet nach der ersten Auswertung mit `LimitExceeded`, `MissingInput` oder `TimedOut`; Lesefehler nach und vor dem Anwenden des Modells (`POLICY_UNAVAILABLE`) | Bei `TimedOut` weist die Prüfung mit `POLICY_UNAVAILABLE` ab. Das Ereignis `REJECTED` nennt die bis dahin ausgewerteten Stände; vor dem Anwenden kein Modell | Unit | Einträge allein bei `Allow`; je Abbruch ohne Einträge; Zeitablauf als bisheriger Wert; Modell bei jedem `POLICY_UNAVAILABLE` |
 | V5 | `END_ASSIGNMENT` bei aktivem Modell, ausgeführt und abgewiesen; ohne aktives Modell; auslösende Person ohne Identität und kein `unknown`; Gegenprobe `ASSIGN_ROLE` bei aktivem Modell | die ersten zwei nennen das Modell; die übrigen drei nennen keines | Unit | Modell fehlt; genannt ohne Anwendung |
-| V6 | Neuberechnung bei aktivem Modell: geschrieben; teilweise gehalten; ganz abgewiesen; mehrere Prüfungen in einem Auftrag; unveränderter Vermerk | jedes Ereignis nennt Regel und angewandtes Modell, das Modell einmal; auch das der Abweisung; unveränderter Vermerk ohne Prüfung allein die Regeln | Unit | Modell fehlt; ein Eintrag je Prüfung; Abweisung ohne Einträge |
+| V6 | Neuberechnung bei aktivem Modell mit Kennung vor dem Regelpaket: geschrieben; teilweise gehalten; ganz abgewiesen; mehrere Prüfungen in einem Auftrag; unveränderter Vermerk | jedes Ereignis nennt Regel und angewandtes Modell, das Modell einmal; auch das der Abweisung; unveränderter Vermerk ohne Prüfung allein die Regeln | Unit | Modell fehlt; ein Eintrag je Prüfung; Abweisung ohne Einträge; unsortierte Folge |
 | V7 | Die ausgelieferte Umsetzung und das Double nennen die ausgewerteten Stände, auch bei `TimedOut` nach einer Auswertung der Vorschau. Ein eigener Wächter ohne Angabe zum Modell liefert eine leere Liste | Alle drei bestehen. Fehlt bei Zeitablauf ein ausgewerteter Stand oder nennt die Antwort einen nicht aktiven Stand, scheitert der Fall | Vertrag | Vergleich der ganzen Antwort; bei Zeitablauf nur die Antwortart prüfen; Feld ungeprüft |
 
 **Satztabelle:**
