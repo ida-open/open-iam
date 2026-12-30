@@ -173,7 +173,7 @@ Plan dort nennt sie in §3. Der Nutzer hat den Bau
 nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
 **Berührung:** [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md),
-[slice-312](../next/slice-312-produktive-prozessausdruecke-anbinden.md),
+[slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md),
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 [slice-635](../done/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
 [slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),

@@ -70,7 +70,7 @@ Sie kann vor [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produkti
   [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) lässt ihn zu und benutzt diese
   Prüfung.
 - Keine Prüfung von `result` in Prozessausdrücken —
-  [slice-312](../next/slice-312-produktive-prozessausdruecke-anbinden.md).
+  [slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md).
 - Keine Änderung am Berechtigungsmodell — `ModelExpressionTypes` hält die Regel dort bereits.
 
 ## 2. Definition of Done
