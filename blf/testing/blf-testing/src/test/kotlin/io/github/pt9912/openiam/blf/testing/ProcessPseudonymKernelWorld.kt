@@ -335,7 +335,7 @@ internal class ProcessPseudonymKernelWorld(
         return listOf(rows(), fixture.state.audit, fixture.state.outbox, observations, observer.received()).toString()
     }
 
-    fun written() = fixture.inTenant(TENANT) { tx ->
+    fun writeProvenance() = fixture.inTenant(TENANT) { tx ->
         val version = noteVersion()
         checkNotNull(MemoryObjectStore(null).read(tx, TENANT, ORDER, order, version, version).single().provenance)
     }

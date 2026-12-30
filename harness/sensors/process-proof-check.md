@@ -9,6 +9,11 @@ Deskriptoren, Instruktionen und MethodHandles der Hauptartefakte einschließlich
 Jede Switch-Zielzuordnung enthält den Default, und jede dynamische Aufrufstelle trägt das tatsächliche
 Bootstrap-Symbol mit seiner geordneten Argumentliste.
 
+Die Sollform umfasst die Übergabe der früheren Regelschritte beim Lesen von Befehlsfeldern, die
+Typentscheidung für `result`, die Behandlung im Modell und die Eingaben der Ereignisgrundlage
+in Auswertungsreihenfolge.
+· seit slice-312
+
 Zur Sollform gehören der Paketleser für `REQUEST_ACTION`, die Kontextbildung aus der Fortsetzung und der
 Aufruf von `insertInstance` durch den an den Befehlsschritt gebundenen Zugang `ProcessKernel$commands$3`.
 · seit slice-303

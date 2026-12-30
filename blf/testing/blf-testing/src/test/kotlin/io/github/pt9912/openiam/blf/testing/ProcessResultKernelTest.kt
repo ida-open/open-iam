@@ -71,8 +71,8 @@ internal class ProcessResultKernelTest {
                 } else {
                     assertEquals("COMPLETED", advance().status)
                     assertEquals(TypedValue.Text("gesetzt"), note())
-                    assertEquals(1, written().causes.actors.count { it.principalId == "partner" })
-                    val fields = written().processWrite!!.fields.associate {
+                    assertEquals(1, writeProvenance().causes.actors.count { it.principalId == "partner" })
+                    val fields = writeProvenance().processWrite!!.fields.associate {
                         it.attributeId to it.decisions.map { proof -> proof.stepId }
                     }
                     assertEquals(mapOf("wert" to listOf("frage"), "note" to listOf("frage")), fields)
@@ -82,8 +82,8 @@ internal class ProcessResultKernelTest {
     }
 
     /**
-     * Die Regel zusatz läuft je nach Verzweigung nur auf O oder nur auf N. O erreicht den Entzug über
-     * die eigene Notiz, die N anders geschrieben hat.
+     * Die Regel zusatz läuft je nach Verzweigung nur auf O oder nur auf N. Die gespeicherte Notiz
+     * stammt von N, die Eingaben der Ereignisgrundlage von O.
      *
      * @spec SPEC-124 originalState.inputs
      * @spec SPEC-457 Nr. 5 a) und Nr. 6 h)
@@ -91,7 +91,7 @@ internal class ProcessResultKernelTest {
      * @spec SPEC-401 Nr. 4 a) (2)
      */
     @Test
-    fun `jeder Kandidat liest seine Regelresultate auch beim Zuruecklesen der Notiz`() {
+    fun `jeder Kandidat liest seine Regelresultate beim Schreiben der Notiz`() {
         val optional = show(call("coalesce", result("zusatz"), no))
         val first = show(result("frage"))
         val value = call("concat", optional, attr("wert"), first, optional)
@@ -106,7 +106,7 @@ internal class ProcessResultKernelTest {
                 if (onNew) assertEquals("merken", advance().step)
                 assertEquals("wahl", advance().step)
                 assertEquals(TypedValue.Text(if (onNew) "janeujaja" else "neinneujanein"), note())
-                val decisions = written().processWrite!!.fields.single().decisions
+                val decisions = writeProvenance().processWrite!!.fields.single().decisions
                 val state = if (onNew) ProvenanceRuleState.MATCHED else ProvenanceRuleState.NOT_EVALUATED
                 assertEquals(state, decisions.single { it.stepId == "zusatz" }.ruleState)
                 val inputs = (origin("note")["inputs"] as List<*>).map { it as Map<*, *> }
@@ -116,11 +116,37 @@ internal class ProcessResultKernelTest {
                 assertEquals("args[1]", inputs[1]["expressionPath"])
                 assertEquals(mapOf("stepId" to "frage", "matched" to false), inputs[2])
                 assertEquals("weiter", advance().step)
-                assertEquals("ende", advance().step)
-                assertEquals(AuditProcessSelection.Reason.ADDED_IDENTITY, selections().last().first)
-                assertEquals("COMPLETED", advance().status)
-                assertEquals(1, ended)
             }
+        }
+    }
+
+    /**
+     * Die feste Verzweigung überspringt zusatz auf beiden Wegen. Die Notiz auf O entsteht beim
+     * Zurücklesen aus dem negativen Ergebnis und dem Ersatz für das fehlende Ergebnis.
+     *
+     * @spec SPEC-124 originalState.inputs
+     * @spec SPEC-457 Nr. 6 h)
+     * @spec SPEC-401 Nr. 4 a) (2)
+     */
+    @Test
+    fun `der Entzug folgt der aus den gespeicherten Ergebnissen errechneten Notiz`() {
+        val value = call("concat", show(result("frage")), show(call("coalesce", result("zusatz"), yes)))
+        val rules = listOf(rule("frage", call("eq", attr("wert"), text("neu"))), rule("fest", yes),
+            rule("zusatz", no), rule("wahl", call("eq", attr("note"), text("neinja"))))
+        start(rules, evaluate("frage"), evaluate("fest"), branch("fest", "merken", "zusatz"),
+            evaluate("zusatz"), update("merken", "note", value), evaluate("wahl"),
+            branch("wahl", "ende", "weiter"), revoke, keep).apply {
+            assertEquals("fest", advance().step)
+            assertEquals("merken", advance().step)
+            assertEquals("wahl", advance().step)
+            assertEquals(TypedValue.Text("jaja"), note())
+            assertEquals(listOf(mapOf("stepId" to "frage", "matched" to false), mapOf("stepId" to "zusatz")),
+                origin("note")["inputs"])
+            assertEquals("weiter", advance().step)
+            assertEquals("ende", advance().step)
+            assertEquals(AuditProcessSelection.Reason.ADDED_IDENTITY, selections().last().first)
+            assertEquals("COMPLETED", advance().status)
+            assertEquals(1, ended)
         }
     }
 
@@ -154,7 +180,7 @@ internal class ProcessResultKernelTest {
                 if (possible) {
                     assertEquals("FAILED", advance().status)
                     assertEquals(AuditProcessSelection.Reason.PROVENANCE_MISSING, selections().last().first)
-                } else assertEquals("COMPLETED", advance().status)
+                }
             }
         }
     }

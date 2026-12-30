@@ -101,11 +101,11 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `RulePackage.kt`, `ExpressionNodes.kt` (`blf-model`) | update | Knoten `Expr.Result`, Leser je Zusammenhang, `containsForeignOperation`, `depth` |
-| `RuleChecker.kt` (`blf-rules`) | update | Bezug auf früheren `EVALUATE_RULE`, Typ `BOOLEAN` |
+| `RuleChecker.kt` (`blf-rules`) | update | Typ `BOOLEAN` des im Leser geprüften Bezugs |
 | `Evaluator.kt`, `ProcessStepEvaluation.kt` (`blf-engine`) | update | Wert aus `results`, `resultSteps` in beiden Trägern, `evaluateRecorded`; KDoc „Grenze“ entfällt |
 | `ModelEvaluation.kt`, `ModelPackageReader.kt`, `ModelExpressionTypes.kt`, `TenantModelPolicy.kt`, `MutationCondition.kt`, `UnknownCauseSearch.kt` (`blf-policy`) | update, soweit ihr `when` kein `else` hat | der Knoten kommt dort nie an; der Zweig bricht ab, ohne einen Wert zu liefern |
 | `ProcessReadBinding.kt`, `ProcessPathWrite.kt` (`blf-process`) | read, sonst update | haben ein `else`; `result` liest weder Objekt noch Pfad (P9) |
-| Tests in `blf-model`, `blf-rules`, `blf-engine` (`RecordedFieldEvaluationTest.kt`) und `blf-testing` | neu / update | Zellen der Stufe Unit |
+| Tests in `blf-process`, `blf-policy`, `blf-engine` und `blf-testing` | neu / update | Zellen der Stufe Unit |
 | Ergänzung unter `referenzanwendung/src/durchstich/` | neu | P12, R-2 |
 | `docs/user/regelpakete.md` | update | `result` nennt „nur in Prozessen“; ergänzen: nicht ausgeführter Schritt und `coalesce` |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `tools/repo/process-proof/soll.tsv`, `stempel/` | update, soweit nötig | Matrix, Beschreibung der neuen Fälle, Sollform, Stempel aus den Läufen |
@@ -177,10 +177,11 @@ Engine.
 | `SPEC-462` Nr. 4: Feld ohne Wert; Regelresultat des gewählten Kandidaten | P6, P8 |
 | `SPEC-462` Nr. 2 c): fehlendes Objekt | P9 |
 | `SPEC-457`: `resultSteps` je Ausdruck; Gleichheit der beiden Träger; `evaluateRecorded` | P7, P8, R-1 |
-| `SPEC-124`: Eingaben eines `result`-Knotens; `NOT_EVALUATED` | P8, P11 |
+| `SPEC-124`: Eingaben eines `result`-Knotens | P11 |
+| `SPEC-441` Nr. 4 f): `NOT_EVALUATED` | P8 |
 | `SPEC-041` d): fremde Operation beim Laden | P4 |
 | `SPEC-402` Nr. 7 e), `SEC-53` (n) | P7, R-2 |
-| `SPEC-401` Nr. 4 a) (5): offenes Regelresultat | Ausnahme: [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md); O16 d) mit echter Engine: siehe unter der Matrix |
+| `SPEC-401` Nr. 4 a) (5): offenes Regelresultat | O16 d) und O18 c) aus [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) mit der Engine |
 | DoD Prüfen / Auswerten / Urheber | P1 bis P5 / P6, P9, P10, P12, R-1 / P7, P8, P11, P12, R-2 |
 
 ## 4. Trigger

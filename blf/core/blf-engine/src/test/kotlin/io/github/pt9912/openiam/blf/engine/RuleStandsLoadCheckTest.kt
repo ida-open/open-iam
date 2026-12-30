@@ -173,6 +173,11 @@ internal class RuleStandsLoadCheckTest {
     fun `nicht zugelassene Operation neben anderem Verstoss wird mit Stand abgewiesen`() {
         val cells = mapOf(
             "davor" to command(field = """{"op":"unbekannt","args":[]}""", rules = ""),
+            "Regel hinter falscher Kennung" to command(
+                field = """{"op":"literal","type":"TEXT","value":"x"}""",
+                rules = """"rules":[{"ruleId":"!","typeId":"identity","when":{"op":"result","stepId":"first"},
+                "effect":{"kind":"DECIDE","decision":"D","explanation":"x"}}],""",
+            ),
             "danach" to command(
                 field = """{"op":"literal","type":"TEXT","value":"x"}""",
                 rules = """"rules":[{"ruleId":"r","typeId":"identity","when":{"op":"result","args":[]},

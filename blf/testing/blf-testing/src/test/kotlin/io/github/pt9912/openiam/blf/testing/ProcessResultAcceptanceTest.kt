@@ -71,6 +71,7 @@ internal class ProcessResultAcceptanceTest {
     fun `der Katalog nimmt Boolesche Regelbezüge im Attribut und in der Auswahl der Identität an`() {
         val nested = call("and", call("not", call("isNull", result)), call("coalesce", result, result))
         val stand = submit(file(nested))
+        assertEquals(stand, catalog.activate(scope, stand))
         assertEquals(stand, catalog.load(scope, stand))
     }
 

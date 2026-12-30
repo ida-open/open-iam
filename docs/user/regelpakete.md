@@ -293,7 +293,7 @@ Ein Ausdruck ist genau eine dieser Formen:
 ```text
 { "op": "literal", "type": Typ, "value": Wert }
 { "op": "attr",    "source": "resource", "name": Name, "path"?: [relationId, …] }
-{ "op": "result",  "stepId": stepId }                       // nur in Prozessen
+{ "op": "result",  "stepId": stepId }                       // nur in Feldern von APPLY_COMMAND
 { "op": Operator oder Funktion, "args": [Ausdruck, …] }
 ```
 
@@ -403,6 +403,18 @@ in `BRANCH.on` die `stepId` dieser Auswertung an. Bei einem Treffer geht es mit 
 `otherwise`. Liest eine Regel `REQUEST_ACTION` über einen Pfad eine ruhende Beziehung, muss die Bedingung
 mit und ohne diese Beziehung zutreffen. Bei einem berechneten Attribut zählt der gespeicherte Wert.
 Eine Aktion, die Daten ändern soll, braucht einen eigenen Befehl in `APPLY_COMMAND`.
+
+In `fields` und in den Attributen unter `properties` können Sie mit `result` den Treffer eines früher in der
+Schrittliste stehenden `EVALUATE_RULE` lesen. Geben Sie seine `stepId` an. Das Ergebnis ist ein `BOOLEAN`.
+Die Urheber der gelesenen Regel gehen auch dann in die Prüfung des Befehls ein, wenn die Regel keinen Treffer
+hat oder ein `if` den anderen Zweig wählt.
+
+Hat der Prozess den Regelschritt auf diesem Weg übersprungen, fehlt der Wert. Ein Feld ohne Wert führt zu
+`EVALUATION_ERROR`. Dieser Ausdruck setzt für den übersprungenen Schritt `pruefen` den Ersatzwert `false` ein.
+
+```json
+{"op":"coalesce","args":[{"op":"result","stepId":"pruefen"},{"op":"literal","type":"BOOLEAN","value":false}]}
+```
 
 Ohne `next` folgt der nächste Schritt, nach dem letzten `END`. `next`, `then` und `otherwise` nennen einen **späteren**
 Schritt oder `END`. Fristen und Zahlen stehen als Text. Eine Prozessinstanz wertet den Stand aus, an den sie gebunden
