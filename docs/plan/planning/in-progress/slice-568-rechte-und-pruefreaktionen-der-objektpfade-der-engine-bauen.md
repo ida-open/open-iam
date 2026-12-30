@@ -297,8 +297,12 @@ Insbesondere bleiben die in B genannten Dateien der Prozessbefehle und Objektkom
 699 und 799, die Prüfung der Zuweisung und ihre Fälle bei 562. Kein Teil geht vorab auf `main`.
 
 **Übergabe für B.** 562, 699, 572, 799, 567, 791 und 776 liegen auf `main` in `done/`. Kein anderer
-Slice in `in-progress/` ändert den Hauptquelltext von `blf-engine`. Kein anderer Lauf beansprucht
-oder ändert einen der betroffenen Pfade. Die Koordination übergibt den integrierten Stand der
+Slice in `in-progress/` ändert den Hauptquelltext von `blf-engine`. Einzige Ausnahme ist die
+neue Datei `ActiveCalculationInputs.kt` aus §3 A von
+[slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md). 642 beansprucht
+und ändert bis zur Übergabe nach 568 in `done/` keinen Kotlin-Pfad aus 568 B.
+Kein anderer Lauf beansprucht oder ändert einen der betroffenen Pfade.
+Die Koordination übergibt den integrierten Stand der
 Urheberlesungen, der Prozessbefehle, der Objektkomponente mit Mandantenprüfung und Activity-Sperre,
 des Writers mit den geprüften Lesungen und des Läufers nach allen Übergaben. Die Übergabe umfasst
 die Fälle der Zuweisung, Testaufbauten und gemeinsamen Nachweise. Der Implementer nennt hier
