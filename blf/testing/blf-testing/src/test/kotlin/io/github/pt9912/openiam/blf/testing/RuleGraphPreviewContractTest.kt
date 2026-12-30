@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEvent
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -121,7 +122,9 @@ private class GraphWorld : PreviewWorld, PreviewStateReader {
 
     override fun addHistory(tenantId: TenantId, objectId: UUID) = unit.inTenant(tenantId) { tx ->
         val id = UUID(2, ++sequence)
-        engine.outbox.append(tx, tenantId, outboxEntry(id, "change-$objectId"))
+        val row = outboxEntry(id, "change")
+        engine.outbox.append(tx, tenantId, OutboxEntry(id, objectId, row.occurredAt, row.type, row.key,
+            row.headers, row.traceContext, row.body, row.messageDigest, row.causes))
         val draft = AuditEventDraft(tenantId, id, Actor("fixture", "fixture"), "OBJECT_CHANGED",
             ObjectRef("OBJECT", TYPE, objectId.toString(), 1), Instant.EPOCH, "fixture", "SUCCESS")
         engine.audit.append(tx, tenantScope(tenantId), listOf(draft))

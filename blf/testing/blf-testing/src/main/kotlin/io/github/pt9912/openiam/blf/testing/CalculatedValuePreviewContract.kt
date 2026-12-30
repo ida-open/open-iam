@@ -221,7 +221,7 @@ object CalculatedValuePreviewContract {
 
     private fun PreviewSubject.boundaries(delta: PlannedChange, effort: Long) {
         val atLimit = values(
-            ask(A, delta, selection.copy(remainingEffort = effort)), "preview genau an der Grenze", expectedA,
+            ask(A, delta, selection.copy(remainingEffort = effort)), "preview genau an der Grenze", expectedA, FACTOR_A,
         )
         oracle(atLimit.effort == effort) { "preview an der Grenze meldet Aufwand ${atLimit.effort}, erwartet $effort" }
         val beyondLimit = ask(A, delta, selection.copy(remainingEffort = effort - 1))
