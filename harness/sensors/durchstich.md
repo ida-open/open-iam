@@ -662,4 +662,6 @@ jedes Objekts. Der Ausfall vor und nach einer Gruppe prüft Wiederaufnahmerecht 
 `ReidentificationScanner` durchsucht auch diese Fälle und den Wechsel über mehrere Siegelschlüssel in
 `PseudonymRekeyDurchstichTest`. Beim stabilen Wechsel prüft `ProtectedValuesDurchstichTest` die Treffer
 am Port und das Suchereignis. Der Scanner prüft die Klartexte und die Formen vor und nach dem Wechsel
-auch in den Ausgaben und den Fehlern der Eindeutigkeitsprüfung.
+auch in den Ausgaben und den Fehlern der Eindeutigkeitsprüfung. `PseudonymSignals` erfasst Logeinträge,
+Spanbeginn und Ergebnis, Zähler und Verteilungen vor der Puffergrenze des Testadapters. Bei Momentwerten
+erfasst es den Namen bei der Anmeldung und sämtliche Messwerte jedes Abrufs durch den Adapter.

@@ -68,7 +68,7 @@ class PseudonymRekeyDurchstichTest {
             val outputs = recordOutputs { w.test() }
             assertFalse(outputs.any { marker in it })
             assertFalse(w.logs.any { marker in it.toString() })
-            assertFalse(w.signals().any { marker in it.toString() })
+            assertFalse(w.capturedSignals().any { marker in it })
             assertFalse(w.rows().values.flatten().any { marker in it })
         }
 

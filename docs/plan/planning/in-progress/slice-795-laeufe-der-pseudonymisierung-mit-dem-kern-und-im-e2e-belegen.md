@@ -99,6 +99,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/durchstich.md`, `harness/sensors/contract-test.md` | update | neue Fälle der Targets |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix; Stempel schreibt allein der Lauf |
 | `referenzanwendung/src/durchstich/`: `ReidentificationScanner.kt` | update | L6 · gemeinsame Suche nach Text, Form und Bytefolge sowie Öffnen des Tresoreintrags |
+| ebenda, `PseudonymSignals.kt` | neu | L6 · Eingaben am Telemetrieport vor der Puffergrenze des Testadapters |
 
 **Abgleich vor Code.** In L1 teilen sich der Einzeltest und der Katalog den Lauf mit `RunFixture`. In L2 und L4
 steht der Lauf für `pin` an. Der unabhängige Lauf für `phone` wird mit `ProtectedValuesFixture.pinFirst` getrennt
@@ -124,7 +125,7 @@ Die übrigen Kriterien außerhalb der Szenarien und die weitere Komposition blei
 | L3 | Tresor fällt aus bis `QUARANTINED`; `resume` ohne und mit `pseudonymization.run.resume` | ohne Recht `ACCESS_DENIED`, der Lauf bleibt `QUARANTINED`; mit Recht `COMPLETED` | E2E | Recht nicht geprüft |
 | L4 | Ausfall nach dem Commit der ersten Gruppe bis `QUARANTINED`, danach `resume` | `COMPLETED`; genau zwei Ereignisse `MIGRATION` mit 500 und 1 | E2E | Wiederaufnahme beginnt von vorn |
 | L5 | Ende von `PSEUDO-E2E-020` nach der Vernichtung von V0 und V1 | `execute` liefert je Objekt den Klartext | E2E | Eintrag bleibt unter V0 gesiegelt |
-| L6 | Scanner beim stabilen Wechsel und nach L2 bis L5 | Canary und Formen fehlen an den jeweils für sie genannten Orten nach `SPEC-242`, der Klartext liegt im Tresor allein versiegelt | E2E | Form im Suchereignis, Klartext oder Token im Migrationsereignis |
+| L6 | Scanner beim stabilen Wechsel und nach L2 bis L5 | Canary und Formen fehlen an den jeweils für sie genannten Orten nach `SPEC-242`, der Klartext liegt im Tresor allein versiegelt | E2E | Form im Suchereignis, Klartext oder Token im Migrationsereignis, Preisgabe hinter der Puffergrenze |
 
 **Satztabelle:**
 

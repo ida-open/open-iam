@@ -80,7 +80,7 @@ internal class ReidentificationScanner(private val world: ProtectedValuesFixture
         assertTrue(rows.getValue("public.obj_${TYPE}_history").isNotEmpty())
         assertTrue(rows.getValue("public.blf_outbox").isNotEmpty())
         assertTrue(rows.getValue("public.blf_audit").isNotEmpty())
-        val visible = output + errors + world.logs.map { it.toString() } + world.signals().map { it.toString() }
+        val visible = output + errors + world.capturedSignals()
         val canaries = needles(values.values.flatMap { it.values })
         val pseudonyms = needles(forms)
         for ((table, records) in rows) {

@@ -43,7 +43,6 @@ import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyRecord
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyWork
 import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
 import io.github.pt9912.openiam.blf.testing.ReceivedSignal
-import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import java.math.BigDecimal
 import java.sql.Connection
@@ -84,10 +83,11 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
     private val reconciliation = ThreadLocal<Int>()
     private val hook = ThreadLocal<(String, String) -> Unit>()
     val logs = CopyOnWriteArrayList<LogEntry>()
-    private val receiver = MemoryObservability(null)
+    private val receiver = PseudonymSignals()
     private val events = object : ObservabilityPort by receiver {
         override fun log(entry: LogEntry) {
             logs += entry
+            receiver.log(entry)
         }
     }
     val app = replica(keys)
@@ -271,6 +271,12 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
 
     /** Leert den begrenzten Puffer des Testadapters zwischen den Aufrufen eines langen Szenarios. */
     fun exportSignals() = receiver.export()
+
+    /** Alle Eingaben am Port einschließlich der Momentwerte dieses Exports. */
+    fun capturedSignals(): List<String> {
+        receiver.export()
+        return receiver.captured()
+    }
 
     fun signals(): List<ReceivedSignal> {
         receiver.export()
