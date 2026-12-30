@@ -80,7 +80,7 @@ internal class OpenRevocations(
     fun extend(step: Step, destinations: Set<String>): Boolean {
         val source = checkNotNull(incoming.remove(step.stepId))
         if (step !is Step.Branch) advance(step, source)
-        val left = if (step is Step.Branch && step.then != step.otherwise) decide(step, source.possible) else NONE
+        val left = if (step is Step.Branch) decide(step, source.possible) else NONE
         records += Record(step, source.possible, left)
         var ends = false
         for (target in destinations) {
@@ -112,7 +112,7 @@ internal class OpenRevocations(
         }
     }
 
-    /** Auf den Wegen ohne Auswertung gilt otherwise. Die erste unterscheidende Wahl bindet eine offene Regel. */
+    /** Auf den Wegen ohne Auswertung gilt otherwise. Auch bei gleichem Ziel bindet die erste Wahl eine offene Regel. */
     private fun decide(branch: Step.Branch, possible: Int): Int {
         val on = branch.on
         val open = free[on] ?: NONE
@@ -148,7 +148,7 @@ internal class OpenRevocations(
             val step = record.step
             if (step is Step.Branch) {
                 val yes = holds(record.left)
-                if (step.then != step.otherwise) answers[step.on] = yes else answers.putIfAbsent(step.on, false)
+                answers[step.on] = yes
                 val target = if (yes) step.then else step.otherwise
                 branches += ProcessStandwahl.Abzweig(step.stepId, target, path.size)
             } else {

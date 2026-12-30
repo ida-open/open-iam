@@ -170,6 +170,12 @@ Für den Entzug gilt zusätzlich die Bedingung, dass keine frühere Wirkung auss
 ein fremdes positives Ergebnis, lassen eine widersprüchliche Wahl zu oder übernehmen am fälligen Befehl
 das Ergebnis eines getrennten Zweigs.
 
+**Gleiches Ziel.** Z3 prüft eine erste Verzweigung mit demselben Ziel für beide Antworten, danach eine
+zweite offene Regel und eine erneute Verzweigung zur ersten Regel. Die Reihenfolge `then` vor `otherwise` gilt
+ab der ersten Wahl. Gegen die direkte Ausführung beider Regeln steht die Relation vor der Zuweisung. Der
+Prozess löst die Relation genau einmal. Eine Gegenprobe bindet die erste Antwort erst beim späteren Sprung
+zu verschiedenen Zielen.
+
 **Träger und Kantenmengen.** Z8 prüft außerdem eine zweite offene Bedingung nur auf O. Dort stammt ein
 Urheber allein aus dem neuesten Stand der gelesenen Position. Die Auswertung liest auch nach der ersten
 offenen Eingabe die übrigen Positionen. Dieselbe Auswertung meldet die Urheber über `OpenConditionReads`

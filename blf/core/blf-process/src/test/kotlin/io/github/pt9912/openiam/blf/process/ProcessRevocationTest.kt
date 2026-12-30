@@ -299,6 +299,35 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
         assertTrue(contexts.isEmpty())
     }
 
+    /** @spec SPEC-401 Nr. 4 a) (5) Z3 Auch bei gleichem Ziel zählt die erste Antwort für die Reihenfolge. */
+    @Test
+    fun `die erste Wahl mit gleichem Ziel bindet die wiederholte Verzweigung vor dem Entzug`() {
+        conditions = mapOf("frage" to equal("label", "6"), "zweite" to equal("label", "6"))
+        val id = startOpen(rule("zweite"), branch("frage", "wahl", "wahl"),
+            branch("zweite", "nochmal", "loesen", "wahl"), branch("frage", "behalten", "entzug", "nochmal"),
+            end, relation, keep, count = 2)
+        steps(id)
+        assertEquals(listOf("loesen"), contexts.map { it.stepId })
+        val child = assertChosen(id, "wahl")
+        assertEquals(true, instance(id).results.single { it.stepId == "frage" }.matched)
+        assertEnded(id, child, "loesen")
+    }
+
+    /** @spec SPEC-401 Nr. 4 a) (5) Z3 Beide Antworten der ersten Regel erreichen dieselbe zweite Wahl. */
+    @Test
+    fun `die Reihenfolge nach gleichlautenden Zielen folgt der direkten Ausfuehrung`() {
+        conditions = mapOf("frage" to equal("label", "3"), "zweite" to equal("label", "3"))
+        steps = process(rule("frage"), rule("zweite"), branch("frage", "wahl", "wahl"),
+            branch("zweite", "nochmal", "loesen", "wahl"), branch("frage", "behalten", "entzug", "nochmal"),
+            end, relation, keep)
+        val id = first("label" to "0")
+        val answers = listOf(true, false)
+        val paths = answers.flatMap { answer -> answers.map { direct(answer, it) } }
+        val ordered = paths.map { it.last() }.filter { it != "behalten" }.distinct()
+        val chosen = selection(id, paths.last().last())
+        assertEquals(ordered, chosen.paths.map { it.last() })
+    }
+
     private fun third(limited: Boolean, possible: Boolean) {
         if (limited) conditions = mapOf("frage" to equal("label", "6"))
         val id = startOpen(branch("frage", "entzug", "behalten"),
