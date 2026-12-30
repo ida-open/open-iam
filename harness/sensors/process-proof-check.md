@@ -28,6 +28,9 @@ Entscheidung zwischen zwei erfolgreich ausgewerteten Kandidaten. Dazu gehören d
 Weg besuchten Regeln, die Fremdänderungen seit dem Ereignis und die Auswahl bei offener Regelposition.
 Der Befehlseinstieg und die offene Regel führen zur selben Prüfung der gesperrten Grundlage in
 `ProcessStandwahl.choose`. `selectedRule` bindet das Ergebnis nach der Vorbereitung des möglichen Entzugs.
+Die Auswahl erfasst die Grenze der Vorschau, die Eingaben der Regel und ihrer Weichen sowie die
+Trennung des Fehlers für die Versuchszählung vom Code für die Auswahl nach einer ausgelassenen Position.
+Sie bindet dazu den Standardwert des Codes bei `pathChange` und beim Schreiben der Auswahl in `select`.
 
 Die eingecheckten Sollformen halten die autoritativen Java-Methoden, die gebauten Übergabeklassen und ihre
 konkreten Wirkungskanten. Der Vergleich hält die vollständige Menge einschließlich zusätzliche, fehlende und

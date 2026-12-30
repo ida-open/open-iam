@@ -313,7 +313,7 @@ internal class ProcessCommandStep(
     ): Attempt {
         val route = checkNotNull(initial.rejection)
         val o = initial.o
-        val code = (failure as? CommandRejected)?.reasonCode ?: (failure as? BlfException)?.code?.name
+        val code = route.rejectedCode(failure)
         val reason = if (route.afterRejection) AuditProcessSelection.Reason.RETURN_LIMIT
             else AuditProcessSelection.Reason.REJECTED_FALLBACK
         val replace = step.commandType == ProcessRejection.REPLACE
@@ -468,7 +468,7 @@ internal class ProcessCommandStep(
         chosen: CheckedProcessCandidate,
         reason: AuditProcessSelection.Reason?,
         held: CounterMode,
-        rejectedCode: String? = wahl.rejection?.failed?.code?.name,
+        rejectedCode: String? = wahl.rejection?.rejectedCode(),
     ): Gewaehlt {
         val tx = continuation.tx
         val current = continuation.current
@@ -492,7 +492,7 @@ internal class ProcessCommandStep(
         reason: AuditProcessSelection.Reason,
         branchStepId: String? = null,
         followUp: UUID? = null,
-        rejectedCode: String? = wahl.rejection?.failed?.code?.name,
+        rejectedCode: String? = wahl.rejection?.rejectedCode(),
         omitted: Boolean = false,
     ) {
         val selection = AuditProcessSelection(

@@ -176,9 +176,10 @@ internal class ProcessStandwahl(
         val ground = ground(tx, current, bound, step, lock(tx, current, definition, step))
         val versions = ground.versions
         val locked = versions.locked
+        val preview = definition.preview(ground.gelaufen, step, current, ground.history.values)
         var failed: BlfException? = null
         val o = try {
-            originalCandidate(tx, current, bound, ground)
+            originalCandidate(tx, current, bound, ground, until = preview)
         } catch (_: OpenRead) {
             null
         } catch (failure: BlfException) {
@@ -190,7 +191,7 @@ internal class ProcessStandwahl(
         val walked = try {
             candidate(tx, current, definition, ProcessDecisionBasis.Candidate.N,
                 CandidateSubject(locked, locked.version, evaluatedAttributes = emptySet()), locked.version,
-                reads = reads, visited = visited).also {
+                reads = reads, visited = visited, until = preview).also {
                 if (it.values.orEmpty().containsValue(UndeterminedValue)) {
                     throw UndeterminedAttributeRead(ErrorCode.EVALUATION_BASIS_DORMANT)
                 }
@@ -249,13 +250,13 @@ internal class ProcessStandwahl(
 
     private fun failedEvaluation(
         current: ProcessInstance, bound: Gebunden, step: Step, ground: Grundlage, o: CheckedProcessCandidate,
-        positions: Set<String>, failure: BlfException,
+        positions: Set<String>, failure: BlfException, inputs: Set<String> = positions,
     ): ProcessRejection {
         val foreign = ground.versions.foreignChanges(positions)
         val causes = union(current.triggerCauses ?: current.causes, foreign)
-        val omitted = ground.versions.readOmitted(current, positions)
+        val omitted = ground.versions.readOmitted(current, inputs)
         val route = ProcessRejection.route(bound.definition, step, o, ground.gelaufen, causes,
-            failure.takeUnless { omitted }, foreign, omittedRead = omitted)
+            failure, foreign, omittedRead = omitted)
         if (!route.pending && !omitted) throw failure
         return route
     }
@@ -370,16 +371,18 @@ internal class ProcessStandwahl(
         val positions = ground.gelaufen.path.flatMapTo(mutableSetOf()) {
             bound.definition.step(it).namedPositions(bound.conditions)
         }
+        val inputs = ground.gelaufen.ruleInputs(bound.definition, step, bound.conditions)
         val o = try {
-            originalCandidate(tx, current, bound, ground) { path, _ -> step.stepId in path }
+            val preview = bound.definition.preview(ground.gelaufen, step, current, ground.history.values)
+            originalCandidate(tx, current, bound, ground, until = preview)
         } catch (_: OpenRead) {
-            if (locked == null && !ground.versions.readOmitted(current, positions)) {
+            if (locked == null && !ground.versions.readOmitted(current, inputs)) {
                 throw ProvenanceMissing("offene Position", ground.versions.locked.version)
             }
             return Regelwahl.Entzug(choose(tx, current, bound, ground, step, null, locked, positions))
         }
         val route = if (failure != null) {
-            failedEvaluation(current, bound, step, ground, o, positions, failure)
+            failedEvaluation(current, bound, step, ground, o, positions, failure, inputs)
         } else {
             val n = checkNotNull(locked)
             val causes = union(current.causes, n.stands + ground.versions.foreign(n.reads))

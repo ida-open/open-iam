@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.process
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditProcessSelection.Reason
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectRef
@@ -417,6 +418,27 @@ class ProcessRejectionTest : OriginalStateFixture() {
             finish(id)
         }
 
+    /**
+     * R3 und R9b. Ein Fehler ohne CommandRejected bei der Ersetzung von O lässt sie nicht aus.
+     * @spec SPEC-401 Nr. 4 k) (2), (6)
+     */
+    @Test
+    fun `ein Auswertungsfehler der Ersetzung auf O zählt trotz eines späteren Entzugs`() {
+        command(relation(), revoke)
+        val id = first(source to "$otherRole")
+        version(2, mapOf(source to UUID(0, 99).toString()), p2)
+        previousRelation = true
+        rejectFields = { ctx, fields ->
+            if (fields["targetId"] == TypedValue.Text("$otherRole")) throw BlfException(ErrorCode.EVALUATION_ERROR)
+            reject("RELATION_INVALID", ctx)
+        }
+        assertEquals(StepOutcome.RETRY, stepAssign(id))
+        assertEquals(1L, instance(id).stepAttempts)
+        assertEquals(2, contexts.size)
+        assertTrue(applied.isEmpty() && selections().isEmpty())
+        assertEquals(listOf("RELATION_INVALID"), appended.mapNotNull { it.reasonCode })
+    }
+
     /** R9b und Z2. Die eigene Begünstigung auf O erfasst das Audit zusätzlich, der Fehler von N zählt. */
     @Test
     fun `der letzte Entzug behält bei einem zweiten Fehler den ersten Fehler und zählt einen Versuch`() {
@@ -435,6 +457,52 @@ class ProcessRejectionTest : OriginalStateFixture() {
             assertTrue(applied.isEmpty() && selections().isEmpty())
             assertEquals(setOf("RELATION_INVALID", advantage), appended.mapNotNull { it.reasonCode }.toSet())
         }
+    }
+
+    /**
+     * Z2. END_ASSIGNMENT und DELETE_RELATION sind auch vor dem nächsten Entzug nicht auslassbar.
+     * @spec SPEC-401 Nr. 4 k) (2), (6)
+     */
+    @Test
+    fun `der abgewiesene Entzug vor einem weiteren Entzug zählt einen Versuch`() =
+        each(listOf("DELETE_RELATION", "END_ASSIGNMENT")) { kind ->
+            val end = assign("wechsel", lit("$role"), attr(source), kind)
+            command(if (kind == "END_ASSIGNMENT") end else relation(kind), revoke)
+            val id = first(source to "$otherRole")
+            version(2, mapOf(source to UUID(0, 99).toString()), p2)
+            rejectFields = { ctx, fields ->
+                val target = fields["targetId"] ?: fields["roleId"]
+                reject(if (target == TypedValue.Text("$otherRole")) advantage else "RELATION_INVALID", ctx)
+            }
+            assertEquals(StepOutcome.RETRY, stepAssign(id))
+            assertEquals(1L, instance(id).stepAttempts)
+            assertEquals(2, contexts.size)
+            assertTrue(applied.isEmpty() && selections().isEmpty())
+            assertEquals(setOf("RELATION_INVALID", advantage), appended.mapNotNull { it.reasonCode }.toSet())
+        }
+
+    /**
+     * Z4 und Z7. N fehlt eine ausgelassene Pflichtangabe. O ist auswertbar, wird aber abgewiesen.
+     * @spec SPEC-401 Nr. 4 k) (5), (6)
+     * @spec SPEC-123 Auswahl beim Weiterlaufen und zusätzliche Abweisung
+     */
+    @Test
+    fun `bei ausgelassener Angabe zählt der Fehler von N und die Ablehnung von O steht daneben`() {
+        command(write, assign("nehmen", lit("$subject"), attr("ziel"), "END_ASSIGNMENT"))
+        val id = first(source to "$otherRole")
+        version(2, mapOf(source to "$role"), p3)
+        rejectFields = { ctx, _ -> reject(if (ctx.stepId == "kopie") collision else advantage, ctx) }
+        steps(id)
+        ensureSkipped(id, collision)
+        val before = appended.size
+        assertEquals(StepOutcome.RETRY, stepAssign(id))
+        assertEquals(1L, instance(id).stepAttempts)
+        assertEquals("nehmen", instance(id).currentStep)
+        assertTrue(applied.isEmpty())
+        assertEquals(1, selections().size)
+        val failed = appended.drop(before)
+        assertEquals(listOf(advantage), failed.filter { it.outcome == "REJECTED" }.map { it.reasonCode })
+        assertEquals(listOf(advantage), failed.mapNotNull { it.reasonCode })
     }
 
     /** Z3. Allein eine Fremdänderung auf N macht den letzten Entzug zum eigenen Vorteil. */

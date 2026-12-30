@@ -22,7 +22,7 @@ final class JvmProofPolicy {
     private static final Set<String> COMMAND = Set.of("execute", "executeHandler", "applyPrepared", "candidate",
             "initialAttempt", "revoke", "undetermined", "proven", "pathChange", "insertFollowUp", "prepare", "lockInstance",
             "ownFallback", "omittedAfterRejection", "resume", "advantage", "excluded", "afterFailure", "evaluateRule",
-            "revoked", "selectedRule");
+            "revoked", "selectedRule", "select");
     private static final Set<String> RECORD_WRITES = Set.of("insert", "insertIfAbsent", "update", "delete", "eraseTenant");
 
     private static final List<SelectionEntry> SELECTED = List.of(

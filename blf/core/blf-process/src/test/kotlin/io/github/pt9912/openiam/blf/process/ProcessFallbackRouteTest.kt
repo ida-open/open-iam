@@ -134,6 +134,98 @@ class ProcessFallbackRouteTest : OriginalStateFixture() {
         assertTrue(applied.isEmpty())
     }
 
+    /**
+     * Z1 und R11. Die Regel hinter dem neuen Warteziel ist noch nicht fällig.
+     * @spec SPEC-401 Nr. 4 c), e), k) (1), (7)
+     * @spec LH-FA-04
+     */
+    @Test
+    fun `hinter dem neuen Warteziel bleibt die Regel bis zur Fortsetzung unangetastet`() =
+        each(listOf("0", "1", "2")) { divisor ->
+            val timer = """{"stepId":"pause","type":"WAIT_FOR_TIMER","durationSeconds":"60"}"""
+            val extra = """{"stepId":"zusatz","type":"EVALUATE_RULE","ruleId":"extra"}"""
+            command(rule("frage"), branch("frage", "kopie", "pause"),
+                update("kopie", "ziel" to attr(source), next = "END"), timer, extra,
+                branch("zusatz", "entzug", "END", "mehr"), revoke)
+            conditions = mapOf("frage" to equal(source, "neu"), "zusatz" to equal("teiler", "1"))
+            ruleCondition = call("eq", attr(source), lit("neu"))
+            extraCondition = call("eq", attr("teiler"), lit("1"))
+            val id = first(source to "alt", "teiler" to divisor)
+            version(2, mapOf(source to "neu", "teiler" to divisor), p3)
+            steps(id)
+            assertEquals("kopie", instance(id).currentStep)
+            collide()
+            steps(id)
+            assertEquals("pause", instance(id).currentStep)
+            assertTrue(instance(id).branchReturns.single().afterRejection)
+            assertEquals(0L, instance(id).stepAttempts)
+            assertEquals(collision, selections().single().processSelection?.rejectedCode)
+            assertTrue(applied.isEmpty())
+            assertTrue(trace.none { it.startsWith("zusatz@") })
+        }
+
+    /**
+     * Z4 und Z7. Die frühere Lesung im Entzug ist weder Eingabe noch Weiche der letzten Regel.
+     * @spec SPEC-401 Nr. 4 k) (1), (4), (5)
+     * @spec SPEC-123 Auswahl beim Weiterlaufen
+     * @spec LH-FA-04
+     */
+    @Test
+    fun `die letzte Regel liest nur den eigenen Teiler und kein früheres Befehlsfeld`() =
+        each(listOf(true, false)) { later ->
+            val end = assign("nehmen", lit("$subject"), attr("ziel"), "END_ASSIGNMENT")
+            if (later) command(write, end, rule("zusatz"), revoke) else command(write, end, rule("zusatz"))
+            conditions = mapOf("zusatz" to equal("teiler", "1"))
+            ruleCondition = call("eq", attr("teiler"), lit("1"))
+            val id = first(source to "$otherRole", "teiler" to "1")
+            version(2, mapOf(source to "$role", "teiler" to "0"), p3)
+            collide()
+            steps(id, 2)
+            assertEquals(TypedValue.Text("$otherRole"), applied.single()["roleId"])
+            assertEquals("zusatz", instance(id).currentStep)
+            assertEquals(null, selections().last().processSelection?.rejectedCode)
+            val before = selections().size
+            if (later) {
+                steps(id)
+                assertEquals("entzug", instance(id).currentStep)
+                assertEquals(0L, instance(id).stepAttempts)
+                assertEquals(before + 1, selections().size)
+                assertEquals(ErrorCode.EVALUATION_ERROR.name, selections().last().processSelection?.rejectedCode)
+            } else {
+                assertEquals(StepOutcome.RETRY, stepAssign(id))
+                assertEquals(1L, instance(id).stepAttempts)
+                assertEquals(before, selections().size)
+            }
+        }
+
+    /**
+     * Z4 und Z7. Die gelaufene Weiche liest die ausgelassene Angabe und bestimmt den Weg zur letzten Regel.
+     * @spec SPEC-401 Nr. 4 k) (4), (5)
+     * @spec SPEC-123 Auswahl beim Weiterlaufen
+     * @spec LH-FA-04
+     */
+    @Test
+    fun `die Eingabe der Weiche zählt beim Fehler der folgenden Regel`() {
+        val extra = """{"stepId":"zusatz","type":"EVALUATE_RULE","ruleId":"extra","next":"END"}"""
+        command(write, rule("frage"), branch("frage", "zusatz", "entzug"), extra, revoke)
+        conditions = mapOf("frage" to equal("ziel", "ja"), "zusatz" to equal("teiler", "1"))
+        ruleCondition = call("eq", attr("ziel"), lit("ja"))
+        extraCondition = call("eq", attr("teiler"), lit("1"))
+        val id = first(source to "ja", "ziel" to "nein", "teiler" to "1")
+        version(2, mapOf(source to "neu", "ziel" to "nein", "teiler" to "0"), p3)
+        collide()
+        steps(id, 2)
+        assertEquals("zusatz", instance(id).currentStep)
+        steps(id)
+        assertEquals(ProcessKernel.COMPLETED, instance(id).status)
+        assertEquals(0L, instance(id).stepAttempts)
+        val selection = checkNotNull(selections().last().processSelection)
+        assertEquals("zusatz", selection.stepId)
+        assertEquals(Reason.REJECTED_FALLBACK, selection.basisReason)
+        assertEquals(null, selection.rejectedCode)
+        assertTrue(applied.isEmpty())
+    }
+
     /** Das gestellte Regelwerk kann bei der offenen Lesung oder am Teiler der Zusatzregel scheitern. */
     override fun candidateInputs(
         step: StepRef, candidate: CandidateSubject, results: Map<String, Boolean>,

@@ -2,12 +2,15 @@ package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
 import io.github.pt9912.openiam.blf.api.UndeterminedAttributeRead
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Step
 import io.github.pt9912.openiam.blf.model.attributeNodes
+import io.github.pt9912.openiam.blf.model.resultStepIds
 
 /** Voraussetzungen und Urheber der Fortsetzung auf O (SPEC-401 Nr. 4 k)). */
 internal class ProcessRejection(
@@ -20,6 +23,10 @@ internal class ProcessRejection(
     val afterRejection: Boolean = false,
 ) {
     val resume get() = failed != null || omittedRead || afterRejection
+
+    /** Nur die Auswahl lässt den Code bei k) (5) weg. Für die Zählung bleibt der Fehler nach k) (6) erhalten. */
+    fun rejectedCode(failure: RuntimeException? = failed): String? =
+        if (omittedRead) null else (failure as? CommandRejected)?.reasonCode ?: (failure as? BlfException)?.code?.name
 
     companion object {
         const val REPLACE = "REPLACE_RELATION"
@@ -65,6 +72,54 @@ internal class ProcessRejection(
             return false
         }
     }
+}
+
+/**
+ * Eine noch ausstehende Wirkung begrenzt die Vorschau. Ein anderer Regelweg zum selben Schritt zählt ebenso wie
+ * eine belegte eigene Schreibung, auch wenn der gespeicherte Weg der Bestandsinstanz sie nicht mehr nennt.
+ */
+internal fun ProcessDefinition.preview(
+    run: ProcessStandwahl.Weg, due: Step, current: ProcessInstance, history: Collection<ObjectVersionWithProvenance>,
+): (List<String>, String) -> Boolean {
+    val known = run.path.toMutableSet()
+    known += due.stepId
+    for (version in history) {
+        val write = version.provenance?.processWrite
+        if (write?.instanceId == current.instanceId) known += write.stepId
+    }
+    val incoming = mutableMapOf<String, MutableList<String>>()
+    for ((index, node) in steps.withIndex()) {
+        val targets = when (node) {
+            is Step.Branch -> listOf(node.then, node.otherwise)
+            is Step.EvaluateRule -> listOf(node.next ?: steps.getOrNull(index + 1)?.stepId ?: ProcessDefinition.END)
+            else -> emptyList()
+        }
+        targets.forEach { incoming.getOrPut(it) { mutableListOf() } += node.stepId }
+    }
+    val queue = ArrayDeque(known)
+    while (queue.isNotEmpty()) {
+        for (id in incoming[queue.removeFirst()].orEmpty()) {
+            if (known.add(id)) queue.addLast(id)
+        }
+    }
+    return { path, id ->
+        id !in known || if (due is Step.EvaluateRule) due.stepId in path else id == due.stepId
+    }
+}
+
+/** Nur die fällige Regel, die Weichen und die von ihnen verwendeten Regelresultate lesen für k) (5). */
+internal fun ProcessStandwahl.Weg.ruleInputs(
+    definition: ProcessDefinition, due: Step.EvaluateRule, conditions: Map<String, Expr>,
+): Set<String> {
+    val needed = abzweige.mapTo(mutableSetOf(due.stepId)) { (definition.step(it.branchId) as Step.Branch).on }
+    val positions = mutableSetOf<String>()
+    for (id in path.asReversed()) {
+        if (id !in needed) continue
+        val rule = definition.step(id) as Step.EvaluateRule
+        positions += rule.namedPositions(conditions)
+        needed += conditions[rule.ruleId]?.resultStepIds().orEmpty()
+    }
+    return positions
 }
 
 /** Wenn N vor Ausgabe seiner Lesungen scheitert, zählen auch die direkt genannten Eingaben des Wegs. */

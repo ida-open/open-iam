@@ -418,6 +418,11 @@ Die Gegenfälle prüfen das Fehlen der Zuweisung, die Wirkung hinter dem Warten 
 einer früheren Instanz bei der nächsten Wahl. Nach einem Auswertungsfehler zählen auch die Urheber einer
 nur auf dem gesperrten Stand erreichten Regel und einer später überschriebenen Fremdänderung.
 Bei der abgewiesenen Ersetzung vor dem Entzug prüft der Lauf das zusätzliche Audit des eigenen Vorteils.
+Er unterscheidet die Abweisung von einem Auswertungsfehler der Ersetzung und dem Scheitern eines
+Rollen- oder Beziehungsentzugs vor einem weiteren Entzug. Nach einer ausgelassenen Pflichtangabe
+zählt der erfolglose Entzug einen Versuch mit dem Fehler des gesperrten Stands. Die Auswahl der
+nächsten Regel hängt von ihren Eingaben und Weichen ab. Eine künftige Regel hinter einem neuen
+Warteziel wird beim Wegwechsel auch dann nicht ausgeführt, wenn sie scheitern würde.
 Die Vorbereitung einer Ersetzung meldet für dasselbe Ergebnis APPLIED, ob die
 bisherige Beziehung besteht. Die Instanz liest die Kennzeichen für Rückwechsel und Auslassen wieder ein.
 Die Auditfälle prüfen den Fehlercode, das Auslassen, die bisherige Prüfsumme und den Anschluss an die Kette.
