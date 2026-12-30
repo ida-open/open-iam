@@ -168,7 +168,8 @@ ersten Sprungs, den Zusammenlauf vor der zweiten Verzweigung, die Bezugsregel, i
 Richtung zum Entzug. Eine gemeinsame Kantenwahl bestimmt aus den Ankünften die möglichen Befehle.
 Für den Entzug gilt zusätzlich die Bedingung, dass keine frühere Wirkung aussteht. Gegenproben verwenden
 ein fremdes positives Ergebnis, lassen eine widersprüchliche Wahl zu oder übernehmen am fälligen Befehl
-das Ergebnis eines getrennten Zweigs.
+das Ergebnis eines getrennten Zweigs. Die JVM-Form von `OriginalStateRecording.inputs` bindet beide
+JDKs an den Zugriff auf die sichtbaren Ergebnisse über `OpenRoutes.getResults` und `Map.get`.
 
 **Gleiches Ziel.** Z3 prüft eine erste Verzweigung mit demselben Ziel für beide Antworten, danach eine
 zweite offene Regel und eine erneute Verzweigung zur ersten Regel. Die Reihenfolge `then` vor `otherwise` gilt
