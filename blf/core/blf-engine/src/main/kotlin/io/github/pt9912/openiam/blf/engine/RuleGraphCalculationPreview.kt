@@ -14,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PreviewResult
 import io.github.pt9912.openiam.blf.api.PreviewSelection
+import io.github.pt9912.openiam.blf.api.PreviewUnavailable
 import io.github.pt9912.openiam.blf.api.PreviewValues
 import io.github.pt9912.openiam.blf.api.PreviewedValue
 import io.github.pt9912.openiam.blf.api.RecalculationStore
@@ -24,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.Expr
@@ -71,13 +73,12 @@ class RuleGraphCalculationPreview(
                 previewed(ref, ref in changes, first, second, before, after, budget)
             }
             PreviewResult.Values(result, budget.consumed, budget.entries())
-        } catch (failure: BlfException) {
-            if (failure.code != ErrorCode.EVALUATION_TIMEOUT) throw failure
-            PreviewResult.TimedOut(budget.entries())
         } catch (_: PreviewLimit) {
             PreviewResult.LimitExceeded(budget.entries())
         } catch (_: PreviewMissing) {
             PreviewResult.MissingInput(budget.entries())
+        } catch (failure: RuntimeException) {
+            budget.failed(failure)
         }
     }
 
@@ -286,6 +287,14 @@ private class PreviewRun(private val max: Long) {
     }
 
     fun entries() = evaluations.values.toList()
+
+    fun failed(failure: RuntimeException): PreviewResult.TimedOut {
+        if (failure is BlfException && failure.code == ErrorCode.EVALUATION_TIMEOUT) {
+            return PreviewResult.TimedOut(entries())
+        }
+        if (failure is TransactionFailed || failure is ScopeViolation || evaluations.isEmpty()) throw failure
+        throw PreviewUnavailable(entries())
+    }
 
     var consumed = 0L
         private set

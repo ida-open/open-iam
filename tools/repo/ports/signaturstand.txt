@@ -376,6 +376,7 @@ data class MissingInput(override val evaluations: List<AuditEvaluation>) : Previ
 data class LimitExceeded(override val evaluations: List<AuditEvaluation>) : PreviewResult
 data class TimedOut(override val evaluations: List<AuditEvaluation>) : PreviewResult
 }
+class PreviewUnavailable(val evaluations: List<AuditEvaluation>) : BlfException(ErrorCode.POLICY_UNAVAILABLE)
 data class PreviewedValue( val ref: CalculatedObjectAttributeRef, val all: PreviewValues, val withoutDormant: PreviewValues, val pending: Boolean, )
 data class PreviewValues(val before: ObjectValue?, val after: ObjectValue?)
 interface CalculatedValuePreview {

@@ -32,6 +32,9 @@ sealed interface PreviewResult {
     data class TimedOut(override val evaluations: List<AuditEvaluation>) : PreviewResult
 }
 
+/** Lesefehler oder Ausfall nach Regelbeginn mit den bis dahin erfassten Ständen (SPEC-388 Nr. 1 a) und d)). */
+class PreviewUnavailable(val evaluations: List<AuditEvaluation>) : BlfException(ErrorCode.POLICY_UNAVAILABLE)
+
 /** Werte mit und ohne ruhende Beziehungen; [pending] beschreibt den Vorherstand. */
 data class PreviewedValue(
     val ref: CalculatedObjectAttributeRef,
@@ -48,7 +51,11 @@ data class PreviewValues(val before: ObjectValue?, val after: ObjectValue?)
 
 /** Berechnet die Vorschau im Lesestand des Aufrufers (SPEC-388 Nr. 1 d)). */
 interface CalculatedValuePreview {
-    /** Beobachtet die aktiven Regelstände und schreibt weder Werte, Versionen, Aufträge, Ereignisse noch Audit. */
+    /**
+     * Beobachtet die aktiven Regelstände und schreibt weder Werte, Versionen, Aufträge, Ereignisse noch Audit.
+     * Nach Beginn einer Auswertung übergibt [PreviewUnavailable] bei Ausfall die Stände an den Wächter.
+     * [TransactionFailed], [ScopeViolation] und [Error] erreichen den Aufrufer unverändert.
+     */
     fun preview(
         tx: Transaction,
         tenantId: TenantId,

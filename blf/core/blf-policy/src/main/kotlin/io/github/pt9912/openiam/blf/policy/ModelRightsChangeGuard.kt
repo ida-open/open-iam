@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.PreviewResult
 import io.github.pt9912.openiam.blf.api.PreviewSelection
+import io.github.pt9912.openiam.blf.api.PreviewUnavailable
 import io.github.pt9912.openiam.blf.api.PrincipalIdentity
 import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
@@ -281,7 +282,12 @@ class ModelRightsChangeGuard(
             }
         }
         val selection = PreviewSelection(attributes, candidates, budget.remaining)
-        val result = preview.preview(tx, handle.tenantId, change.planned, selection)
+        val result = try {
+            preview.preview(tx, handle.tenantId, change.planned, selection)
+        } catch (failure: PreviewUnavailable) {
+            evaluations.entries += failure.evaluations
+            throw failure
+        }
         evaluations.entries += result.evaluations
         return when (result) {
             is PreviewResult.Values -> result.also { budget.step(it.effort) }
