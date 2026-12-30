@@ -122,6 +122,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `ProcessCommandChecks.kt`, `EvaluatedStands.kt` (`blf-engine`), `AssignmentGate.kt` (`open-iam-access`) | update | Einträge in jedes Ereignis |
 | `RequestedActionTest`, `ProcessStepReadCausesTest`, `ProcessRuleAuditTest`, `ProcessValidationKernelWorld` | update / neu | R1 bis R3b und D1 bis D3 im Kern |
 | `ProcessCommandAuditTest`, `ProcessValidationFixture`, `ObjectProcessRelationCommandsTest`, `AssignmentGateTest`, `ProcessCommandStepTest`, `ProcessUndeterminedAttributeTest` | update / neu | D1 bis D3 an Handlern und Kontext, auch eine Neuauswertung bei unbestimmtem Attribut und getrennt ein vorgegebenes Resultat ohne Entscheidung |
+| `ProcessOriginalPseudonymTest`, `ProcessPseudonymKernelWorld` | update | R3/O6 mit Schlüsselwechsel, Schlüsselausfall, ruhender Beziehung und Entscheidung auf O im Audit |
 | `ValidierungDurchstichTest` | update | R3 und D4 in der Referenzanwendung |
 | `docs/user/regelpakete.md`, `docs/user/betrieb-audit.md` | update | `REQUEST_ACTION`; was `evaluations` bei einem Prozess nennt |
 | `tools/repo/process-proof/soll.tsv`, `AuthorityRules.java`, `harness/sensors/`, `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Sollform, Beschreibung der neuen Fälle, Matrix, Stempel |
@@ -245,7 +246,8 @@ bis zur Klärung beim ersten Lauf. Jeder Slice hat einen eigenen Zweig und Arbei
 **Zusammenführung.** Wer später integriert, übernimmt zuvor `main`, verbindet die Änderungen aus §3
 und belegt dort R1 bis R3b, D1 bis D4, O2, O4, O6, O14 und O19 bis O23 samt gemeinsamem Fall und Gegenproben.
 Die Bindung des Tresorlaufs und die Weitergabe der Unterbrechung aus slice-740 bleiben erhalten.
-Slice-787 verwendet `PseudonymEqualityForms.forms` und lässt den Schreibpfad des Tresorlaufs unverändert.
+Für den Regelvergleich bindet die Basiskomposition `PseudonymEqualityForms.ruleForms` ein. Die Suche
+verwendet `PseudonymEqualityForms.forms`. Der Schreibpfad des Tresorlaufs bleibt erhalten.
 Signaturstand und Matrix aus dem gemeinsamen Stand erzeugen, die JVM-Formen für beide JDKs vor der Übernahme
 gegen die Änderungen prüfen, auch nach Integration von slice-448 und slice-740.
 Sensorbeschreibungen zusammenführen, Stempel allein durch die Läufe erzeugen. Review und Verifikation prüfen die

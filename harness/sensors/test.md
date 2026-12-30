@@ -14,7 +14,9 @@ ohne Fachschreibung, die Zuordnung zur Instanz nach Standwahl und Wegwechsel sow
 der Objekt-, Relations- und Rollenbefehle prüfen auch die Handlerfälle, darunter der Wächter mit eigener Aktion.
 `ProcessCommandStepTest` prüft die Abbildung eines vorgegebenen Resultats ohne Entscheidung an `commandContext`.
 `ProcessUndeterminedAttributeTest` prüft am Handler die erneute Auswertung des Ereignisstands beim Entzug nach
-einer unbestimmten Lesung am gesperrten Stand. · seit slice-303
+einer unbestimmten Lesung am gesperrten Stand. `ProcessOriginalPseudonymTest` prüft die Aktion beim Vergleich
+auf O über einen Schlüsselwechsel, bei Schlüsselausfall und bei ruhender Beziehung. Der wirksame Befehl
+nennt die Entscheidung von O im Audit. · seit slice-303
 
 `IssuerRejectionTest` prüft die Grenze je Aussteller, die Sammelarbeit, die Sperre vor der Uhr,
 die Fälligkeit unter der Sperre, Gruppengröße, Rückrollen, Konfliktgrenze, Fehlerlog und Metrik nach dem Commit.
