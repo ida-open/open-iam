@@ -15,7 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) ·
 [ADR-0021](../../adr/0021-workflow-engine.md).
 
-**Berührte Spec-Stellen:** `SPEC-041` d) · `SPEC-124` · `SPEC-186` · `SPEC-401` Nr. 4 a) (2) · `SPEC-402` Nr. 7 e) ·
+**Berührte Spec-Stellen:** `SPEC-041` d) · `SPEC-043` · `SPEC-124` · `SPEC-186` · `SPEC-401` Nr. 4 a) (2), (5) ·
+`SPEC-402` Nr. 7 e) · `SEC-53` (n) ·
 `SPEC-457`, auch Nr. 6 h) · `SPEC-460` · `SPEC-461` · `SPEC-462` — gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-312)
@@ -105,11 +106,34 @@ Aussagen-Berührung steht hier gar nicht.
 | `ModelEvaluation.kt`, `ModelPackageReader.kt`, `ModelExpressionTypes.kt`, `TenantModelPolicy.kt`, `MutationCondition.kt`, `UnknownCauseSearch.kt` (`blf-policy`) | update, soweit ihr `when` kein `else` hat | der Knoten kommt dort nie an; der Zweig bricht ab, ohne einen Wert zu liefern |
 | `ProcessReadBinding.kt`, `ProcessPathWrite.kt` (`blf-process`) | read, sonst update | haben ein `else`; `result` liest weder Objekt noch Pfad (P9) |
 | Tests in `blf-model`, `blf-rules`, `blf-engine` (`RecordedFieldEvaluationTest.kt`) und `blf-testing` | neu / update | Zellen der Stufe Unit |
-| neue Klasse unter `referenzanwendung/src/durchstich/` | neu | P12, R-2 |
+| Ergänzung unter `referenzanwendung/src/durchstich/` | neu | P12, R-2 |
 | `docs/user/regelpakete.md` | update | `result` nennt „nur in Prozessen“; ergänzen: nicht ausgeführter Schritt und `coalesce` |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `tools/repo/process-proof/soll.tsv`, `stempel/` | update, soweit nötig | Matrix, Beschreibung der neuen Fälle, Sollform, Stempel aus den Läufen |
 
 **Größe:** etwa 5 Kotlin-Dateien im Hauptquelltext mit Verhalten, dazu bis zu 6 mit einem Zweig in `blf-policy`.
+
+### Abgleich vor dem Bau
+
+Gelesen wurden auch `ARC-004`, `SPEC-043` und `SPEC-441` Nr. 4 f). Der Rücksprung wegen fehlenden Zugriffs auf
+Kandidatenwerte greift nicht. Alle Aufrufformen in `ProcessStepEvaluation.kt` erhalten die Werte des Aufrufers.
+`RulePackageReader` prüft die Schrittfolge schon ohne gebundenen Teilnehmer. Dort steht daher auch die Prüfung des
+früheren Regelschritts. `RuleChecker` prüft den Typ. Bei den Ladetests in Engine, Prozess und Testkit dient eine
+unbekannte Operation im Befehlsfeld als Gegenfall zur zulässigen Form. In einer Regel bleibt `result` unzulässig.
+
+`OriginalStateRecording.inputs` hängt die Regelbezüge hinter die Attributlesungen. P11 prüft auch einen gemischten
+Ausdruck. Die Eingaben folgen der Reihenfolge der Knoten, gleiche Regelbezüge zählen einmal. Die gestellten Fälle zu
+Regelbezügen im Prozess bleiben erhalten. O16 d) und O18 c) bekommen je eine Probe mit der Engine.
+Die Durchstichfälle ergänzen den Aufbau in `ProzessHindernisDurchstichTest.kt`. Die Vorgänger sind abgeschlossen,
+R-1 und R-2 bleiben hier. Für R-2 setzt U bzw. X den Teiler vor dem ersten Versuch oder nach dessen Fehlschlag.
+
+**Benannt statt gebaut.** Die Lieferpunkte betreffen ausschließlich Befehlsfelder. Aus
+[LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)
+prüfen P2, P3 und P5 die Abweisung unzulässiger Ausdrücke. Hier ungeprüft bleiben die übrigen Verbote und Grenzen
+bei Wiederzustellung nach Absturz, fremdem Schritt, Ereignistyp oder Befehl, Ereigniskreis, Freigabe, veränderter
+Nachricht, neuem Stand, Ereignisinhalt, Aufbewahrung, Mandantensperre, Dauerhaftigkeit und späterer Erreichbarkeit
+des Brokers, Knotenausfall und Ereignis vor Aktivierung. Keiner der Lieferpunkte sagt diese Wege oder die
+ausgeschlossenen Parameter, Vergleiche, Regelwirkungen und die Suche selbst zu.
+
 
 **Matrix nach Klassen** (Definition mit `EVALUATE_RULE` r1, danach `APPLY_COMMAND` c1; c1 liest r1):
 
