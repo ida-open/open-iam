@@ -176,7 +176,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Happy | 1 | 0 | 0 | 0 |
 | [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) Negative | 2 | 0 | 0 | 0 |
 | [LH-FA-03.a](../../spec/specification.md#lh-fa-03a--recalculation) | 16 | 0 | 0 | 7 |
-| [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | 1 | 0 | 0 | 3 |
+| [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | 1 | 0 | 0 | 4 |
 | [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Happy | 0 | 0 | 0 | 1 |
 | [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Negative | 0 | 0 | 0 | 2 |
 | [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) | 60 | 0 | 0 | 0 |
@@ -190,8 +190,8 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) | 4 | 0 | 1 | 0 |
 | [LH-FA-25](../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) Negative | 6 | 0 | 0 | 0 |
 | [LH-FA-32](../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | 6 | 0 | 0 | 0 |
-| [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | 0 | 0 | 0 | 3 |
-| [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Boundary | 2 | 0 | 0 | 6 |
+| [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | 0 | 0 | 0 | 4 |
+| [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Boundary | 3 | 0 | 0 | 6 |
 | [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Happy | 0 | 0 | 0 | 3 |
 | [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Negative | 0 | 0 | 0 | 7 |
 | [LH-FA-34](../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Happy | 0 | 0 | 1 | 0 |
@@ -491,7 +491,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [PSEUDO-E2E-015](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 1 | 0 | 0 | 2 |
 | [PSEUDO-E2E-016](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 2 |
 | [PSEUDO-E2E-020](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 1 |
-| [PSEUDO-E2E-024](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 4 |
+| [PSEUDO-E2E-024](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 1 | 0 | 0 | 5 |
 | [RCG-CT-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
 | [REC-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
 | [REC-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
@@ -608,7 +608,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-119](../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) | 23 | 0 | 0 | 6 |
 | [SPEC-120](../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | 2 | 0 | 0 | 0 |
 | [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 76 | 0 | 2 | 6 |
-| [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 85 | 0 | 1 | 13 |
+| [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 87 | 0 | 1 | 13 |
 | [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 35 | 0 | 0 | 5 |
 | [SPEC-126](../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) | 3 | 0 | 0 | 0 |
 | [SPEC-127](../../spec/specification.md#spec-127--bestätigung-der-defaults) | 1 | 0 | 0 | 0 |
@@ -646,10 +646,10 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-235](../../spec/specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge) | 30 | 0 | 5 | 6 |
 | [SPEC-236](../../spec/specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) | 124 | 0 | 6 | 22 |
 | [SPEC-237](../../spec/specification.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym) | 31 | 0 | 1 | 3 |
-| [SPEC-238](../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) | 71 | 0 | 0 | 11 |
+| [SPEC-238](../../spec/specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) | 77 | 0 | 0 | 11 |
 | [SPEC-239](../../spec/specification.md#spec-239--rückführung) | 28 | 0 | 1 | 9 |
 | [SPEC-240](../../spec/specification.md#spec-240--löschen-vernichten-und-restore) | 13 | 0 | 2 | 7 |
-| [SPEC-241](../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) | 41 | 0 | 3 | 15 |
+| [SPEC-241](../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) | 42 | 0 | 3 | 15 |
 | [SPEC-242](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 0 | 0 | 4 |
 | [SPEC-244](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-246](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 1 |
@@ -717,8 +717,8 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-390](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
 | [SPEC-391](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-392](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
-| [SPEC-393](../../spec/specification.md#3-defaults-und-konstanten) | 6 | 0 | 0 | 0 |
-| [SPEC-401](../../spec/specification.md#spec-401--befehle-eines-prozesses) | 277 | 0 | 0 | 41 |
+| [SPEC-393](../../spec/specification.md#3-defaults-und-konstanten) | 7 | 0 | 0 | 0 |
+| [SPEC-401](../../spec/specification.md#spec-401--befehle-eines-prozesses) | 283 | 0 | 0 | 41 |
 | [SPEC-402](../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) | 106 | 0 | 3 | 43 |
 | [SPEC-403](../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) | 1 | 0 | 0 | 0 |
 | [SPEC-406](../../spec/specification.md#5-metriken-und-tracing-felder) | 0 | 0 | 0 | 1 |
@@ -749,7 +749,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-454](../../spec/specification.md#spec-454--prozess-port) | 78 | 0 | 9 | 14 |
 | [SPEC-455](../../spec/specification.md#spec-455--observability-port) | 12 | 0 | 0 | 0 |
 | [SPEC-456](../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) | 13 | 0 | 0 | 4 |
-| [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 115 | 0 | 1 | 1 |
+| [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 120 | 0 | 1 | 1 |
 | [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | 3 | 0 | 0 | 0 |
 | [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 187 | 0 | 0 | 6 |
 | [SPEC-461](../../spec/specification.md#spec-461--regeln-und-wirkungen) | 78 | 0 | 0 | 15 |
@@ -1426,7 +1426,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-06](../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) Boundary | 0 | 2 |
 | [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) Happy | 0 | 1 |
 | [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) Negative | 0 | 1 |
-| [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | 0 | 3 |
+| [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | 0 | 4 |
 | [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Happy | 0 | 3 |
 | [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) Negative | 0 | 7 |
 | [LH-FA-34](../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Happy | 1 | 0 |
@@ -1446,7 +1446,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [PSEUDO-E2E-014](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 4 |
 | [PSEUDO-E2E-016](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 2 |
 | [PSEUDO-E2E-020](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 1 |
-| [PSEUDO-E2E-024](../../spec/specification.md#spec-242--pseudonymisierungs-e2e-szenarien-und-gates) | 0 | 4 |
 | [REG-E2E-003](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 1 |
 | [REG-E2E-004](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 2 |
 | [REG-E2E-005](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 3 |

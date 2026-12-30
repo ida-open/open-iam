@@ -68,6 +68,7 @@ internal class ProcessStandwahl(
     private val versions: ObjectVersionProvenanceStore,
     private val evaluation: ProcessCandidateCauseEvaluation,
     private val ledger: CommandLedger,
+    private val pseudonyms: ProcessPseudonymComparison? = null,
     private val historicalDefinition: (Transaction, TenantId, UUID) -> ProcessDefinition?,
 ) {
     enum class Grund { FOREIGN_CHANGE, ADDED_IDENTITY, RETURN_LIMIT, UNDETERMINED_ATTRIBUTE }
@@ -179,7 +180,8 @@ internal class ProcessStandwahl(
         val reads = mutableSetOf<String>()
         val walked = try {
             candidate(tx, current, definition, ProcessDecisionBasis.Candidate.N,
-                CandidateSubject(locked, locked.version), locked.version, reads = reads).also {
+                CandidateSubject(locked, locked.version, evaluatedAttributes = emptySet()), locked.version,
+                reads = reads).also {
                 if (it.values.orEmpty().containsValue(UndeterminedValue)) {
                     throw UndeterminedAttributeRead(ErrorCode.EVALUATION_BASIS_DORMANT)
                 }
@@ -195,7 +197,8 @@ internal class ProcessStandwahl(
         checkNotNull(o)
         val grund = reason(current, definition, ground, o, n)
         val gewaehlt = if (grund == Grund.FOREIGN_CHANGE) n else o
-        return ground.wahl(gewaehlt, o, grund, recording(current, step, o, n, versions))
+        val recording = recording(current, step, o, n, versions, OriginalFieldEquality(tx, pseudonyms))
+        return ground.wahl(gewaehlt, o, grund, recording)
     }
 
     /** Erste und dritte Wahl bei offener Position nach SPEC-401 Nr. 4 a) (5). */
@@ -223,7 +226,9 @@ internal class ProcessStandwahl(
             )
         }
         val o = paths.commands[step.stepId]
-        val recording = recording(current, step, null, n, versions, paths.uncertain(o), o, subject, paths)
+        val equality = OriginalFieldEquality(tx, pseudonyms)
+        val recording = recording(current, step, null, n, versions, equality, o?.uncertain.orEmpty(),
+            o, subject, paths)
         return Wahl(n, null, Grund.FOREIGN_CHANGE, ground.gelaufen, versions.event.version,
             versions.locked.version, null, recording, if (affected) ground.trigger() else null)
     }
@@ -262,7 +267,7 @@ internal class ProcessStandwahl(
         val locked = lock(tx, current, definition, step)
         val n = try {
             evaluateCandidateWithCauses(evaluation, tx, definition, current, step,
-                CandidateSubject(locked, locked.version), current.matched())
+                CandidateSubject(locked, locked.version, evaluatedAttributes = emptySet()), current.matched())
         } catch (read: UndeterminedAttributeRead) {
             val bound = Gebunden(definition, conditions)
             val ground = ground(tx, current, bound, step, locked)
@@ -367,12 +372,12 @@ internal class ProcessStandwahl(
 
     private fun recording(
         current: ProcessInstance, step: Step.ApplyCommand, o: CheckedProcessCandidate?, n: CheckedProcessCandidate,
-        versions: ProcessVersionHistory, uncertain: Set<String> = emptySet(),
+        versions: ProcessVersionHistory, equality: OriginalFieldEquality, uncertain: Set<String> = emptySet(),
         possible: OpenRoutes.Fields? = null, subject: CandidateSubject? = null, paths: OpenRoutes? = null,
     ): OriginalStateRecording? =
         if (current.originalState == null || step.commandType != UPDATE_OBJECT) null
         else OriginalStateRecording(current, step, versions.event, versions.locked, o, n, versions,
-            uncertain, possible, subject, paths)
+            uncertain, possible, subject, paths, equality)
 
     /** Grundlage O: aus `originalState`, ohne Liste aus den belegten Eigenwirkungen (Nr. 4 a) (6)). */
     private fun original(
@@ -382,7 +387,8 @@ internal class ProcessStandwahl(
         val entries = current.originalState
             ?: return versions.original { own, previousO, previousN, after, unproven ->
                 checkedPositions(tx, current, bound, own, previousO,
-                    CandidateSubject(previousN, previousN.version), after, unproven, versions.locked.version)
+                    CandidateSubject(previousN, previousN.version, evaluatedAttributes = emptySet()),
+                    after, unproven, versions.locked.version)
             }
         val values = OriginalStateValues(tx, current, bound.definition, versions.event,
             history.mapValues { it.value.instance }, this.versions, evaluation)

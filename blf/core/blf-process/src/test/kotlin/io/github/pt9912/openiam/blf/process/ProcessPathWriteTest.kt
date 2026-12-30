@@ -270,7 +270,7 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
         val (event, before, after) = (1L..3L).map { versions.getValue(it).instance }
         val proof = checkNotNull(versions.getValue(3).provenance?.processWrite).fields.single()
         val recorded = ProcessPathWrite(definition, withoutList(id).copy(currentStep = second.stepId), conditions,
-            CandidateSubject(event, 1), CandidateSubject(before, 2), after, 3) { _, _, _ -> null }
+            CandidateSubject(event, 1, evaluatedAttributes = emptySet()), CandidateSubject(before, 2, evaluatedAttributes = emptySet()), after, 3) { _, _, _ -> null }
         assertEquals(true, recorded.overlay(proof, emptySet()))
         assertEquals(null, recorded.overlay(proof, setOf("label")))
     }
@@ -315,7 +315,7 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
     ) {
         val kind = if (versions.lastKey() == 1L) ProcessDecisionBasis.Candidate.O else ProcessDecisionBasis.Candidate.N
         val fields = chooser(definition).candidate(tx, withoutList(id).copy(currentStep = step.stepId), definition, kind,
-            CandidateSubject(latest(), latest().version), latest().version).fieldProvenance.map(change)
+            CandidateSubject(latest(), latest().version, evaluatedAttributes = emptySet()), latest().version).fieldProvenance.map(change)
         version(number, properties, p1)
         val record = versions.getValue(number)
         versions[number] = record.copy(provenance = checkNotNull(record.provenance).copy(

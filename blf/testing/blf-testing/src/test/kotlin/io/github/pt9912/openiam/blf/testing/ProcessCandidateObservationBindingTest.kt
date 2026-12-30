@@ -51,6 +51,7 @@ internal class ProcessCandidateObservationBindingTest {
             "title" to TypedValue.Text("Notiz"), "suffix" to TypedValue.Text("!"),
             "flag" to TypedValue.Bool(true), "unread" to TypedValue.Text("nur Groessenrechnung"),
         )), 4, mapOf("title" to 3, "missing" to 2),
+        evaluatedAttributes = emptySet(),
     )
 
     /** @spec SPEC-457 Nr. 5 a) bis d) tatsächlich gebundene Regel, vollständige Versionszuordnung und einmalige Auswertung */

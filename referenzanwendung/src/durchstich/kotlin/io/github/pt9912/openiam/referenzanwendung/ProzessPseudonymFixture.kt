@@ -3,14 +3,18 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.CandidateSubject
+import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ExtendsType
 import io.github.pt9912.openiam.blf.api.KeyPurpose
+import io.github.pt9912.openiam.blf.api.LogEntry
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymizationMode
@@ -19,7 +23,9 @@ import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.Relation
+import io.github.pt9912.openiam.blf.api.RelationAddition
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -28,16 +34,25 @@ import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
+import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
+import io.github.pt9912.openiam.blf.engine.RuleStands
+import io.github.pt9912.openiam.blf.model.AuditJson
 import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPolicyDataSource
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresVaultSetup
+import io.github.pt9912.openiam.blf.process.ProcessInstance
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyRecord
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymSealState
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteForms
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymWriteValue
+import io.github.pt9912.openiam.blf.security.pseudonym.ReadableEqualityForms
 import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
+import io.github.pt9912.openiam.blf.testing.insertFixture
+import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import io.github.pt9912.openiam.iam.types.access.Role
@@ -48,6 +63,7 @@ import java.time.Instant
 import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 
 /**
  * Ein Mandant [name] der Datenbank [url], in dem ein Prozess neue pseudonymisierte Werte schreibt. Ein Auftrag nennt
@@ -79,12 +95,18 @@ internal class ProzessPseudonymFixture(
 
     /** Die Signale der Komposition. */
     val signals = BrokerSignalsProbe()
+    private val receiver = MemoryObservability(null)
+    private val events = object : ObservabilityPort by receiver {
+        override fun log(entry: LogEntry) = signals.log(entry)
+        override fun count(name: String, delta: Long, attributes: Map<String, String>) =
+            signals.count(name, delta, attributes)
+    }
 
     val app = Basiskomposition(
         { DriverManager.getConnection(url.substringBefore('?'), runtimeRole(url), "") }, Basiskomposition.GRANTS,
         clock = Clock { now }, registry = registry, identityLookupKeys = lookup, identityDeletionArchive = archive,
-        identityMarkArchive = archive, pseudonymKeys = keys,
-        processTransactionAttempts = transactionAttempts, archiveObservability = signals,
+        identityMarkArchive = archive, pseudonymKeys = keys, assignmentParticipant = { _, _, _, _, _ -> },
+        processTransactionAttempts = transactionAttempts, archiveObservability = events,
         declaredEventTypes = declaredEventTypes,
     )
 
@@ -106,6 +128,47 @@ internal class ProzessPseudonymFixture(
             app.rules.activate(caller, stand.packageId, stand.version, stand.digest)
         }
     }
+
+    /** Der Partnerauftrag weist dem Inhaber die Rolle zu. */
+    fun grant(holder: UUID): UUID {
+        connectPrincipal(Actor(operator.issuer, "inhaber"), holder)
+        app.unitOfWork.execute(scope) { tx ->
+            val values = mapOf(
+                "name" to text("berichte"), "description" to text("Berichte lesen"),
+                "permissions" to ObjectValue.TextList(listOf(Basiskomposition.REPORTS_READ)),
+                "owners" to ObjectValue.TextList(listOf("[\"${operator.issuer}\",\"x\"]")),
+                "approvalRequired" to TypedValue.Bool(false),
+                "approvalStages" to ObjectValue.TextList(listOf("OWNERS")),
+                "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
+            )
+            val version = checkNotNull(registry.snapshot("role")).version
+            objects.insertFixture(tx, tenant, ObjectInstance(tenant, ROLE, "role", version, 1, values))
+        }
+        val fields = texts("x_target" to holder.toString(), "x_way" to "geben", CARD to "partner")
+        return app.commands.create(caller, ObjectCreation("partner", ORDER, fields)).objectId
+    }
+
+    /** Der Inhaber setzt den Wert des zweiten Auftrags vor der ersten Schreibung auf den des Partners. */
+    fun revoke(holder: UUID, partner: UUID): UUID {
+        val fields = texts("x_target" to holder.toString(), "x_way" to "nehmen", "x_value" to "ohne_eintrag")
+        val id = app.commands.create(caller, ObjectCreation("entzug", ORDER, fields,
+            relations = listOf(RelationAddition("x_partner", partner)))).objectId
+        app.commands.update(caller.copy(principalId = "inhaber"),
+            ObjectUpdate("wechsel", ORDER, id, 1, texts("x_value" to "partner")))
+        return id
+    }
+
+    fun assignment(holder: UUID): String = query(
+        "SELECT state FROM iam_role_assignment WHERE tenant_id = ? AND identity_id = '$holder' AND role_id = '$ROLE'",
+    ) { it.getString(1) }.single()
+
+    fun transitions(): List<String?> = query(
+        "SELECT governance FROM blf_audit WHERE tenant_id = ? AND action = 'ROLE_ASSIGNMENT_CHANGE' ORDER BY sequence",
+    ) { AuditJson.readGovernance(it.getString(1))?.transition }
+
+    fun statuses(order: UUID): List<String> = query(
+        "SELECT status FROM blf_process_instance WHERE tenant_id = ? AND subject_id = '$order'",
+    ) { it.getString(1) }
 
     /** Legt eine Identität mit [values] an. */
     fun identity(vararg values: Pair<String, String>): UUID = app.commands.create(caller,
@@ -237,10 +300,34 @@ internal class ProzessPseudonymFixture(
     val person: String get() = operator.principalId
 
     /** Zahl der Verweise des Tokens von [CARD] an [id]. */
-    fun references(id: UUID): Long? {
-        val token = checkNotNull(form(id, CARD)).removePrefix("T1.")
+    fun references(id: UUID, type: String = TYPE): Long? {
+        val token = (stored(type, id).properties.getValue(CARD) as PseudonymizedValue).form.removePrefix("T1.")
         return app.unitOfWork.execute(scope) { tx ->
-            app.pseudonymVault.get(tx, tenant, AttributeContext(tenant, TYPE, CARD), token)?.refCount
+            app.pseudonymVault.get(tx, tenant, AttributeContext(tenant, type, CARD), token)?.refCount
+        }
+    }
+
+    /** Der Auswertungsport zeigt den Fehlercode, den der Prozesskern als Fehlversuch bucht. */
+    fun compare(instance: ProcessInstance, event: ObjectInstance): Boolean? {
+        val stands = RuleStands(app.rules as CatalogView, app.processes.declarations)
+        val evaluation = ProcessStepEvaluation(stands, objects, app.relations, PostgresStandCauseStore(objects),
+            ReadableEqualityForms(PostgresPolicyDataSource(registry.snapshots), keys))
+        val step = StepRef(instance.packageId, instance.definitionVersion, instance.packageDigest,
+            instance.definitionId, instance.currentStep)
+        check(instance.triggerObjectVersion == event.version && instance.subjectId == event.id)
+        return app.unitOfWork.execute(scope) {
+            val subject = CandidateSubject(event, event.version, evaluatedAttributes = emptySet())
+            evaluation.evaluate(it, tenant, step, subject, emptyMap(), instance.correlationId).result.matched
+        }
+    }
+
+    /** Fehlerinjektion und Berichtigung allein an der gelesenen Form im aktuellen Objekt (SPEC-087). */
+    fun replaceForm(id: UUID, form: String) = DriverManager.getConnection(url).use { admin ->
+        admin.prepareStatement("UPDATE obj_$PROBE SET a_merkmal = ? WHERE tenant_id = ? AND id = ?").use {
+            it.setString(1, form)
+            it.setString(2, tenant.value)
+            it.setObject(3, id)
+            check(it.executeUpdate() == 1)
         }
     }
 
@@ -266,7 +353,9 @@ internal class ProzessPseudonymFixture(
 
     fun scan() {
         for (draw in keys.drawn) db.remember("T1." + Base64.getUrlEncoder().withoutPadding().encodeToString(draw))
-        db.scan(listOf(PseudonymVergleichSpeicher.K, PseudonymVergleichSpeicher.L), signals.logs + signals.counts)
+        receiver.export()
+        db.scan(listOf(PseudonymVergleichSpeicher.K, PseudonymVergleichSpeicher.L),
+            signals.logs + signals.counts + receiver.received())
     }
 
     fun vaultEntries(): Long =
@@ -392,6 +481,28 @@ internal class ProzessPseudonymFixture(
                "steps":[${steps.joinToString(",")}]}]}
         """.trimIndent()
 
+        private val ROLE = Basiskomposition.ROLLE_BERICHTE
+
+        private fun role(id: String, kind: String) =
+            """{"stepId":"$id","type":"APPLY_COMMAND","commandType":"$kind","next":"END","fields":{
+              "identityId":${own("x_target")},"roleId":{"op":"literal","type":"UUID","value":"$ROLE"}}}"""
+
+        /** Ein Partnerauftrag gibt eine Rolle. Der zweite Auftrag beendet sie bei abweichender Karte. */
+        val ENTZUG = paket(listOf(rule("geben"), """{"ruleId":"abweichung","typeId":"$ORDER",
+            "when":{"op":"ne","args":[${own(CARD)},{"op":"attr","source":"resource","name":"$CARD",
+              "path":["x_partner"]}]},"effect":{"kind":"DECIDE","decision":"JA","explanation":"Karte"}}"""),
+            listOf(
+                """{"stepId":"start","type":"EVALUATE_RULE","ruleId":"ist_geben"}""",
+                """{"stepId":"weg","type":"BRANCH","on":"start","then":"geben","otherwise":"setzen"}""",
+                role("geben", "ASSIGN_ROLE"),
+                """{"stepId":"setzen","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+                    "typeId":${literal(ORDER)},"objectId":${own("\$id")},"properties":{"$CARD":${own("x_value")}}}}""",
+                """{"stepId":"lesen","type":"EVALUATE_RULE","ruleId":"abweichung"}""",
+                """{"stepId":"wahl","type":"BRANCH","on":"lesen","then":"nehmen","otherwise":"behalten"}""",
+                role("nehmen", "END_ASSIGNMENT"),
+                update("behalten", """"$NOTE":${literal("bleibt")}"""),
+            ))
+
         /** Setzt je nach Weg [CARD], [ALIAS] oder [CARD] samt [TEAM] auf den Wert des Auftrags, sonst allein [NOTE]. */
         val SETZEN = listOf(CARD, ALIAS, TEAM).let { ways ->
             val set = mapOf(CARD to """"$CARD":${own("x_value")}""", ALIAS to """"$ALIAS":${own("x_value")}""",
@@ -421,9 +532,11 @@ internal class ProzessPseudonymFixture(
             val value = """{"op":"concat","args":[${literal("canary-")},${own("x_value")}]}"""
             val target = if (nebenlaeufig) PROBE else TYPE
             val attribute = if (nebenlaeufig) "kennung" else CARD
-            val validation = """{"ruleId":"verschieden","typeId":"$PROBE","when":{"op":"not","args":[
-                {"op":"ne","args":[${own(attribute)},{"op":"attr","source":"resource","name":"$attribute",
-                "path":["partner"]}]}]},"effect":{"kind":"REJECT","code":"Equal"}}"""
+            val other = """{"op":"attr","source":"resource","name":"$attribute","path":["partner"]}"""
+            val unequal = """{"op":"ne","args":[${own(attribute)},$other]}"""
+            val validation = """{"ruleId":"verschieden","typeId":"$PROBE","when":{"op":"coalesce","args":[
+                {"op":"not","args":[$unequal]},{"op":"literal","type":"BOOLEAN","value":false}]},
+                "effect":{"kind":"REJECT","code":"Equal"}}"""
             return """{"formatVersion":"1","packageId":"prozess-pseudonym","version":"1",
                 "schemaRefs":["$ORDER","$target"],"rules":[${if (nebenlaeufig) validation else ""}],
                 "processes":[{"id":"setzen","trigger":{"eventType":"ObjectChanged.v2","typeId":"$ORDER","change":"CREATED"},
@@ -443,6 +556,7 @@ internal class ProzessPseudonymFixture(
                 rule("link_probe", listOf("relation.create", "relation.delete"), probe) + ("target" to "ANY"),
                 rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"),
                 rule("write_identity", writing, identity), rule("write_order", writing, order),
+                rule("link", listOf("relation.create"), order) + ("target" to "ANY"),
                 rule("reidentify", listOf("pseudonym.reidentify.request", "pseudonym.reidentify.approve",
                     "attribute.read"), identity),
             ) + listOf(ALIAS, CARD, TEAM).map { attribute ->
@@ -485,17 +599,24 @@ internal class GestellteSchluessel(
     var onActiveSeal: (() -> Unit)? = null
     var onSeal: (() -> Unit)? = null
     val drawn = mutableListOf<ByteArray>()
+    @Volatile var unavailable = false
+    @Volatile var destroyed: Instant? = null
     var vaultUnavailable = false
     val sealReads = ThreadLocal.withInitial { 0 }
 
     private fun elsewhere(work: () -> Unit) {
-        FutureTask(work, Unit).also { Thread(it).start() }.get()
+        FutureTask(work, Unit).also { Thread(it).start() }.get(20, TimeUnit.SECONDS)
+    }
+
+    override fun keys(tenantId: TenantId) = material.keys(tenantId).map {
+        check(!unavailable)
+        if (it.keyId == "mac-1" && destroyed != null) it.copy(destroyedAt = destroyed) else it
     }
 
     override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String {
         if (purpose == KeyPurpose.VAULT) {
-            check(!vaultUnavailable)
             sealReads.set(sealReads.get() + 1)
+            check(!vaultUnavailable)
         }
         if (purpose == KeyPurpose.VAULT) onActiveSeal.also { onActiveSeal = null }?.let(::elsewhere)
         return material.activeKeyId(tenantId, purpose)
@@ -515,7 +636,11 @@ private object ProzessPseudonymTypes : TypeModuleProvider {
 }
 
 @ObjectType(ProzessPseudonymFixture.ORDER)
-private data class PseudonymAuftrag(val x_target: UUID?, val x_way: String?, val x_value: String?)
+@Relation(id = "x_partner", target = ProzessPseudonymFixture.ORDER, min = 0, max = 1)
+private data class PseudonymAuftrag(
+    val x_target: UUID?, val x_way: String?, val x_value: String?,
+    @Pseudonymized(PseudonymizationMode.TOKENIZED) val x_card: String?,
+)
 
 @ObjectType(ProzessPseudonymFixture.PROBE)
 @Relation(id = "partner", target = ProzessPseudonymFixture.PROBE, min = 0, max = 1)

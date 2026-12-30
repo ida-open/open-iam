@@ -95,7 +95,7 @@ internal class CandidateReadStandTest {
     private fun ProcessStepEvaluation.candidate(tx: Transaction, step: String, version: Long): Read {
         val label = if (version == 1L) "alt" else "neu"
         val instance = ObjectInstance(TENANT, person, PERSON, "", version, mapOf("label" to text(label)))
-        val read = evaluateWithCauses(tx, TENANT, ref(step), CandidateSubject(instance, version), emptyMap(), "c")
+        val read = evaluateWithCauses(tx, TENANT, ref(step), CandidateSubject(instance, version, evaluatedAttributes = emptySet()), emptyMap(), "c")
         return Read(checkNotNull(read.observed).inputs.result, read.readCauses)
     }
 

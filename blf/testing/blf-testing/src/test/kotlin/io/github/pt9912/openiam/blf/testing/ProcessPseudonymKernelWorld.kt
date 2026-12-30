@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditProcessSelection
+import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CommandResult
@@ -13,10 +14,13 @@ import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ObservedProcessCandidateEvaluation
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.PackageLockAuthority
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCauseEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
@@ -27,11 +31,15 @@ import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.PublicationParticipation
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
+import io.github.pt9912.openiam.blf.api.PseudonymKeyState
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.StepRef
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -39,7 +47,13 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
+import io.github.pt9912.openiam.blf.engine.QueryForms
 import io.github.pt9912.openiam.blf.engine.RuleStands
+import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymEqualityForms
+import io.github.pt9912.openiam.blf.security.pseudonym.ReadableEqualityForms
+import io.github.pt9912.openiam.blf.testing.memory.MemoryDeterminations
+import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicyData
 import io.github.pt9912.openiam.blf.process.ProcessCommandModes
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.process.ProcessStepAudit
@@ -63,7 +77,8 @@ import java.util.UUID
  * Prozesskern mit den Objektbefehlen aus [ProcessPseudonymWorld], über derselben Datenbank. Ein Auftrag nennt Ziel und
  * Wert; seine Anlage löst einen Prozess aus, der den Wert in [attribute] des Ziels schreibt und danach eine Rolle
  * beendet. [foreign] ändert den Wert nach dem Auslöser, sodass die Standwahl diesen Stand nimmt. [script] nennt je
- * Vorbereitung, was ihrem Durchlauf widerfährt.
+ * Vorbereitung, was ihrem Durchlauf widerfährt. [original] setzt das geschützte Feld am Auftrag selbst und vergleicht
+ * es auf der Ereignisgrundlage.
  */
 internal class ProcessPseudonymKernelWorld(
     private val attribute: String,
@@ -71,6 +86,7 @@ internal class ProcessPseudonymKernelWorld(
     transactionAttempts: Int = ProcessKernel.TRANSACTION_MAX_ATTEMPTS,
     checking: Boolean = true,
     private val compare: PolicyDataSource? = null,
+    private val original: OriginalPseudonymProcess? = null,
 ) {
     /** Konflikt an der Siegelzeile, am Suchschlüssel, am vorgesehenen Token, gewöhnlicher Konflikt, nichts. */
     enum class Event { SEAL, LOOKUP, TOKEN, PLAIN, NONE }
@@ -79,6 +95,19 @@ internal class ProcessPseudonymKernelWorld(
     val world = steps.world
     private val fixture = world.fixture
     val script = ArrayDeque<Event>()
+    private val observer = MemoryObservability(null)
+    private val observations = mutableListOf<String>()
+    private var partner: UUID? = null
+    var beforeProtection = false
+    val calculatedForms = mutableSetOf<String>()
+
+    /** Läuft vor Rückgabe der Schlüsselliste für den Vergleich eines ausgerechneten Werts. */
+    var beforeRuleKeys: () -> Unit = {}
+
+    private fun ruleKeys(delegate: PseudonymKeyProvider) = object : PseudonymKeyProvider by delegate {
+        override fun keys(tenantId: TenantId): List<PseudonymKeyState> =
+            delegate.keys(tenantId).also { beforeRuleKeys() }
+    }
 
     /** Der Wert jeder Vorbereitung des Objektbefehls, in ihrer Reihenfolge. */
     val prepared = mutableListOf<String>()
@@ -137,7 +166,9 @@ internal class ProcessPseudonymKernelWorld(
     }
     private val end = object : ProcessCandidateCommandHandler {
         override val commandType = "END_ASSIGNMENT"
-        override val fields = listOf(FieldDeclaration("assignmentId", AttributeType.UUID, required = true))
+        override val fields = if (original == null) listOf(FieldDeclaration("assignmentId", AttributeType.UUID, required = true))
+            else listOf(FieldDeclaration("identityId", AttributeType.UUID, required = true),
+                FieldDeclaration("roleId", AttributeType.UUID, required = true))
 
         override fun prepare(
             tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>,
@@ -171,7 +202,11 @@ internal class ProcessPseudonymKernelWorld(
     }
     private var first = "erster"
 
-    private fun comparisonFields() = if (compare == null) emptyArray() else arrayOf("secret" to "gleich")
+    private fun comparisonFields() = when {
+        compare != null -> arrayOf("secret" to "gleich")
+        original?.initial != null -> arrayOf("secret" to original.initial)
+        else -> emptyArray()
+    }
 
     fun note() = fixture.state.objects.getValue(Triple(TENANT, ORDER, order)).properties.getValue("note")
     fun noteVersion() = fixture.state.objects.getValue(Triple(TENANT, ORDER, order)).version
@@ -180,17 +215,30 @@ internal class ProcessPseudonymKernelWorld(
         fixture.declareProperties(ORDER, listOf(
             PropertyDefinition("target", DataType.UUID), PropertyDefinition("wert", DataType.TEXT),
             PropertyDefinition("note", DataType.TEXT),
-            PropertyDefinition("secret", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
+            PropertyDefinition("secret", DataType.TEXT, pseudonymization = original?.mode ?: Pseudonymization.DETERMINISTIC),
         ))
-        if (compare != null) fixture.declareRelation(RelationDeclaration("partner", ORDER, ORDER, max = 1))
+        if (compare != null || original != null) fixture.declareRelation(RelationDeclaration("partner", ORDER, ORDER, max = 1))
+        if (original != null) {
+            val fields = checkNotNull(fixture.snapshot(ACCOUNT)).propertyDefinitions
+            fixture.declareProperties(ACCOUNT, fields + PropertyDefinition("secret", DataType.TEXT))
+        }
         target = world.create("title" to "ziel", "pin" to "vorher")
-        val declarations = ProcessDeclarations.of(listOf(update, end))
+        val handlers = listOf(update, end) + objects.handlers(null).single { it.commandType == "CREATE_OBJECT" }
+        val declarations = ProcessDeclarations.of(handlers)
         val catalog = PackageCatalog(listOf(ORDER, ACCOUNT).map { checkNotNull(fixture.snapshot(it)) }, declarations)
+        val forms = with(world.pseudonyms) { PseudonymEqualityForms(ruleKeys(keys), vault, recorded) }
         val evaluation = ProcessStepEvaluation(
-            RuleStands(catalog, declarations), fixture.storage, MemoryRelationStore(null), MemoryStandCauseStore(), compare,
+            RuleStands(catalog, declarations, observer = observer), fixture.storage, MemoryRelationStore(null),
+            MemoryStandCauseStore(), compare ?: ReadableEqualityForms(
+                MemoryPolicyData(null, MemoryDeterminations()), world.pseudonyms.keys,
+            ), QueryForms { tx, attribute, mode, text ->
+                forms.ruleForms(tx, attribute, mode, text).also { values ->
+                    calculatedForms += values.map { it.form }
+                }
+            },
         )
         kernel = ProcessKernel(
-            evaluation.withViews(work), MemoryTenantRegistry(null), records, catalog, evaluation, listOf(update, end),
+            evaluation.withViews(work), MemoryTenantRegistry(null), records, catalog, evaluation, handlers,
             ProcessStepAudit(fixture.audit), { now }, transactionAttempts = transactionAttempts,
             ledger = DefaultCommandLedger(fixture.commands, { now }), counters = counters,
             commandModes = ProcessCommandModes { tx, tenantId, type, fields ->
@@ -198,11 +246,11 @@ internal class ProcessPseudonymKernelWorld(
             },
             standwahl = StandwahlPorts(
                 { tx, tenantId, typeId, id -> fixture.storage.find(tx, tenantId, typeId, id, forUpdate = true) },
-                MemoryObjectStore(null), evaluation,
+                history(), observed(evaluation), evaluation::samePseudonym,
             ),
-            state = { LifecycleState.READY },
+            observability = observer, state = { LifecycleState.READY },
         )
-        catalog.activate(TENANT, paket(attribute, maxAttempts, compare != null))
+        catalog.activate(TENANT, original?.content ?: paket(attribute, maxAttempts, compare != null))
         val content = catalog.active.getValue(TENANT).single()
         fixture.inTenant(TENANT) { tx ->
             MemoryTenantRegistry(null).insert(tx, Tenant(TENANT, TenantState.ACTIVE, 1, Instant.EPOCH))
@@ -235,10 +283,11 @@ internal class ProcessPseudonymKernelWorld(
 
     private fun started(): ProcessExecutionRef {
         val id = order
-        if (compare != null) {
+        if (compare != null || original != null) {
             val partner = world.component.create(acting, ObjectCreation("partner", ORDER, texts(
-                "target" to target.toString(), "wert" to first, "note" to "", "secret" to "partner",
+                "target" to target.toString(), "wert" to first, "note" to "", "secret" to (original?.peer ?: "partner"),
             ))).objectId
+            this.partner = partner
             fixture.inTenant(TENANT) { tx ->
                 val edge = RelationInstance(TENANT, UUID(0, 9), "partner", id, partner, 1)
                 val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("iss", "partner")))
@@ -268,8 +317,74 @@ internal class ProcessPseudonymKernelWorld(
             (fields["step_deferrals"] as TypedValue.Integer).value)
     }
 
-    private fun row() = fixture.inTenant(TENANT) { tx ->
-        records.find(tx, TENANT, ProcessKernel.TABLE, RecordQuery(limit = 2)).records.single().fields
+    private fun rows() = fixture.inTenant(TENANT) { tx ->
+        records.find(tx, TENANT, ProcessKernel.TABLE, RecordQuery(limit = 3)).records.map { it.fields }
+    }
+
+    private fun row() = rows().single { it["follow_up_of"] == null }
+
+    fun evidence() = (row().getValue("original_state") as RecordValue.Json).value
+
+    fun signals(): String {
+        observer.export()
+        return listOf(rows(), fixture.state.audit, fixture.state.outbox, observations, observer.received()).toString()
+    }
+
+    fun removePeer() = fixture.inTenant(TENANT) { tx ->
+        val actor = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("iss", "partner")))
+        check(MemoryRelationStore(null).delete(tx, TENANT, "partner", UUID(0, 9), 1, actor))
+        check(fixture.storage.delete(tx, TENANT, ORDER, checkNotNull(partner), 1))
+    }
+
+    fun advanceChild() {
+        val fields = rows().single { it["follow_up_of"] != null }
+        val child = ProcessExecutionRef(TENANT, (fields.getValue("instance_id") as RecordValue.Uuid).value,
+            (fields.getValue("correlation_id") as TypedValue.Text).value)
+        repeat(5) { kernel.advance(child) }
+        check(rows().single { it["follow_up_of"] != null }["status"] == TypedValue.Text("COMPLETED"))
+    }
+
+    /** Bei [OriginalPseudonymProcess.addedIdentity] trägt Version 2 die Identität des Rolleninhabers. */
+    private fun history(): ObjectVersionProvenanceStore {
+        val memory = MemoryObjectStore(null)
+        if (original?.addedIdentity != true) return memory
+        return object : ObjectVersionProvenanceStore by memory {
+            override fun read(
+                tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, fromVersion: Long, throughVersion: Long,
+            ) = memory.read(tx, tenantId, typeId, objectId, fromVersion, throughVersion).map { row ->
+                val item = row.instance
+                if (beforeProtection && typeId == ORDER && item.version == 1L) {
+                    row.copy(instance = item.copy(properties = item.properties + ("secret" to TypedValue.Text(first))))
+                } else if (objectId != order || item.version != 2L) row else {
+                    val provenance = checkNotNull(row.provenance)
+                    val actors = provenance.causes.actors.mapTo(mutableSetOf()) { it.copy(identityId = target) }
+                    row.copy(provenance = provenance.copy(causes = CauseSet.of(provenance.causes.origins, actors)))
+                }
+            }
+        }
+    }
+
+    private fun observed(engine: ProcessStepEvaluation) = object : ProcessCandidateCauseEvaluation by engine,
+        ObservedProcessCandidateEvaluation by engine {
+        override fun evaluate(
+            tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject,
+            results: Map<String, Boolean>, correlationId: String,
+        ) = engine.evaluate(tx, tenantId, step, subject, results, correlationId)
+
+        override fun evaluateWithCauses(
+            tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject,
+            results: Map<String, Boolean>, correlationId: String,
+        ) = try {
+            engine.evaluateWithCauses(tx, tenantId, step, subject, results, correlationId).also { result ->
+                val observed = checkNotNull(result.observed)
+                observations += listOf(observed.ruleReads, observed.fieldReads, result.fieldNodes.values.flatten().map {
+                    it.expressionPath to it.reads
+                }).toString()
+            }
+        } catch (failure: Exception) {
+            observations += failure.toString()
+            throw failure
+        }
     }
 
     /** Der festgeschriebene Wert des Ziels: der Klartext hinter dem Token, sonst der gespeicherte Wert. */

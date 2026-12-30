@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-242` (`PSEUDO-E2E-009`, `-020`) · `SPEC-239` Nr. 7 b) · `SPEC-241` Nr. 2 und Nr. 3 ·
 `SPEC-484` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-795)
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-25.
 
@@ -46,7 +46,8 @@ gelingt nach jeder Vernichtung, und die Szenarien von `PseudonymizationRunPort` 
 - Nicht `BGW-SC` mit dem Kern und nicht `list`, `read` und `resume` als eigene Kernfälle —
   [slice-739](../done/slice-739-laeufe-der-pseudonymisierung-ausfuehren-und-suchformen-entfernen.md)
    (B10 bis B12, B15).
-- Nicht die weitere Komposition — [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+- Die weitere Komposition gehört zu
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Keine Änderung am Hauptcode; ein Befund geht an den Slice, der die Stelle gebaut hat.
 
 ## 2. Definition of Done

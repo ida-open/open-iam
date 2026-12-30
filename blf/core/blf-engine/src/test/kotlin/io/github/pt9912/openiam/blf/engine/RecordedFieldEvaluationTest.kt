@@ -77,6 +77,7 @@ internal class RecordedFieldEvaluationTest {
             "moment" to ObjectValue.DateTime(Instant.parse("2026-12-01T10:00:00.123456789Z")),
         )),
         4, mapOf("title" to 3),
+        evaluatedAttributes = emptySet(),
     )
 
     /**
@@ -123,8 +124,8 @@ internal class RecordedFieldEvaluationTest {
     }
 
     /**
-     * Fehlender Wert, unbekanntes Feld, unbekannter Pfad, falscher Zieltyp, mehrere Ziele eines einfachen Pfads und ein
-     * pseudonymisiertes Attribut ergeben keinen Wert.
+     * Fehlender Wert, unbekanntes Feld, unbekannter Pfad, falscher Zieltyp, mehrere Ziele eines einfachen Pfads
+     * ergeben keinen Wert.
      *
      * @spec SPEC-401 Nr. 4 a) (2)
      */
@@ -133,13 +134,13 @@ internal class RecordedFieldEvaluationTest {
         fun fails(field: String, inputs: RecordedFieldInputs) = assertEquals(ErrorCode.EVALUATION_ERROR,
             assertThrows<BlfException>(field) { evaluator.evaluateRecorded(tx, tenant, ref(), field, inputs) }.code)
         fun paths(vararg paths: Pair<String, List<ObjectInstance>>) =
-            RecordedFieldInputs(subject.instance, paths.associate { listOf(it.first) to it.second }, emptyMap())
-        fails("properties.root", RecordedFieldInputs(subject.instance.copy(properties = emptyMap()), emptyMap(), emptyMap()))
+            RecordedFieldInputs(subject.instance, paths.associate { listOf(it.first) to it.second }, emptyMap(), evaluatedAttributes = emptySet())
+        fails("properties.root", RecordedFieldInputs(subject.instance.copy(properties = emptyMap()), emptyMap(), emptyMap(), evaluatedAttributes = emptySet()))
         fails("properties.unknown", paths())
         fails("properties.single", paths("note_unit" to listOf(named), "unknown" to listOf(named)))
         fails("properties.single", paths("note_unit" to listOf(subject.instance)))
         fails("properties.single", paths("note_unit" to listOf(named, named)))
-        fails("properties.masked", RecordedFieldInputs(subject.instance, emptyMap(), emptyMap()))
+        assertEquals(TypedValue.Text("z"), evaluator.evaluateRecorded(tx, tenant, ref(), "properties.masked", paths()))
     }
 
     /**
@@ -151,7 +152,7 @@ internal class RecordedFieldEvaluationTest {
     @Test
     fun `ein Pfad ohne Eintrag in den Eingaben ist ein Auswertungsfehler`() = transaction { tx ->
         fun recorded(paths: Map<List<String>, List<ObjectInstance>>) =
-            evaluator.evaluateRecorded(tx, tenant, ref(), "properties.none", RecordedFieldInputs(subject.instance, paths, emptyMap()))
+            evaluator.evaluateRecorded(tx, tenant, ref(), "properties.none", RecordedFieldInputs(subject.instance, paths, emptyMap(), evaluatedAttributes = emptySet()))
         assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> { recorded(emptyMap()) }.code)
         assertEquals(TypedValue.Text("t"), recorded(mapOf(listOf("note_none") to emptyList())))
     }
@@ -165,7 +166,7 @@ internal class RecordedFieldEvaluationTest {
     @Test
     fun `ein Objekt eines anderen Mandanten in den Eingaben ist ein Auswertungsfehler`() = transaction { tx ->
         fun recorded(owner: ObjectInstance, target: ObjectInstance) = evaluator.evaluateRecorded(tx, tenant, ref(),
-            "properties.ways", RecordedFieldInputs(owner, mapOf(listOf("note_units") to listOf(named, target)), emptyMap()))
+            "properties.ways", RecordedFieldInputs(owner, mapOf(listOf("note_units") to listOf(named, target)), emptyMap(), evaluatedAttributes = emptySet()))
         val foreign = TenantId("fremd")
         assertEquals(TypedValue.Integer(1), recorded(subject.instance, unnamed))
         for ((owner, target) in listOf(subject.instance.copy(tenantId = foreign) to unnamed,
@@ -182,7 +183,7 @@ internal class RecordedFieldEvaluationTest {
         "single" -> mapOf(listOf("note_unit") to listOf(named))
         "none" -> mapOf(listOf("note_none") to emptyList())
         else -> emptyMap()
-    }, emptyMap())
+    }, emptyMap(), evaluatedAttributes = emptySet())
 
     private fun unit(number: Long, version: Long, name: String?) = ObjectInstance(
         tenant, UUID(2, number), UNIT, "1", version, listOfNotNull(name?.let { "name" to TypedValue.Text(it) }).toMap(),

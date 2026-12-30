@@ -30,6 +30,7 @@ internal class ProcessCandidateObservationTest {
     private val subject = CandidateSubject(
         ObjectInstance(tenant, UUID(0, 5), "note", "1", 4, mapOf("title" to TypedValue.Text("note"))),
         4, mapOf("title" to 3),
+        evaluatedAttributes = emptySet(),
     )
     private val tx = object : Transaction { override val scope = TransactionScope.Tenant(tenant) }
     private val title = read("title", 3)

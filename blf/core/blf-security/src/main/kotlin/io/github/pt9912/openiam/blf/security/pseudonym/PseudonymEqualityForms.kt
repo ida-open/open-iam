@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.VaultEntry
 import io.github.pt9912.openiam.blf.api.VaultLookup
 import io.github.pt9912.openiam.blf.model.isWellFormedUtf16
+import io.github.pt9912.openiam.blf.security.frist.KeysWithinDeadline
 import java.security.MessageDigest
 import java.text.Normalizer
 
@@ -32,6 +33,13 @@ class PseudonymEqualityForms(
     fun forms(
         tx: Transaction, attribute: AttributeContext, mode: Pseudonymization, proposed: TypedValue.Text,
     ): Set<PseudonymizedValue> = read(tx, attribute, mode, proposed) { stock ->
+        forms(tx, attribute, mode, proposed, stock)
+    }
+
+    /** Beim Regelvergleich gilt für den Abruf von `keys` die Frist aus SPEC-393, auch ohne Policy. */
+    fun ruleForms(
+        tx: Transaction, attribute: AttributeContext, mode: Pseudonymization, proposed: TypedValue.Text,
+    ): Set<PseudonymizedValue> = read(tx, attribute, mode, proposed, KeysWithinDeadline(keys)) { stock ->
         forms(tx, attribute, mode, proposed, stock)
     }
 
@@ -57,7 +65,7 @@ class PseudonymEqualityForms(
 
     internal fun <T> read(
         tx: Transaction, attribute: AttributeContext, mode: Pseudonymization, proposed: TypedValue.Text,
-        use: (MacStock) -> T,
+        bounded: KeysWithinDeadline? = null, use: (MacStock) -> T,
     ): T {
         if (tx.scope != TransactionScope.Tenant(attribute.tenantId)) throw ScopeViolation()
         if (mode == Pseudonymization.NONE || !proposed.value.isWellFormedUtf16()) {
@@ -65,13 +73,13 @@ class PseudonymEqualityForms(
         }
         val required = recorded.read(tx, attribute.tenantId)
         return pseudonymOperation {
-            use(keyStock(attribute.tenantId, required))
+            use(keyStock(attribute.tenantId, required, bounded))
         }
     }
 
-    private fun keyStock(tenantId: TenantId, required: Set<String>): MacStock {
+    private fun keyStock(tenantId: TenantId, required: Set<String>, bounded: KeysWithinDeadline?): MacStock {
         val active = keys.activeKeyId(tenantId, KeyPurpose.MAC)
-        val states = keys.keys(tenantId)
+        val states = if (bounded == null) keys.keys(tenantId) else checkNotNull(bounded.read(tenantId))
         val byId = states.associateBy { it.keyId }
         check(states.size == byId.size && states.all { KEY_ID.matches(it.keyId) })
         val macKeys = byId.filterValues { it.purpose == KeyPurpose.MAC }

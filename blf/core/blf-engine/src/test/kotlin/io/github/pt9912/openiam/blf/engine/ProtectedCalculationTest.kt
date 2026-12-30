@@ -89,12 +89,12 @@ internal class ProtectedCalculationTest : RecalculationFixture() {
         right: ObjectValue? = new,
         expr: Expr = comparison,
         budget: ExpressionBudget = EngineLimits().budget(),
-        read: (ProtectedEquality.Operand) -> List<EqualityForm>? = { error("Lesung") },
+        read: (ProtectedEquality.Stored) -> List<EqualityForm>? = { error("Lesung") },
     ): ObjectValue? {
         val target = person(remote, right)
         val route = ResolvedRelationPath(listOf(target), ExpressionBudget.sizeOf(target, emptySet()))
         return Evaluator.evaluate(expr, person(local, left), mapOf(path to route), budget = budget,
-            equality = ProtectedEquality(rules, read))
+            equality = ProtectedEquality(rules, read = read))
     }
 
     /**
@@ -142,7 +142,7 @@ internal class ProtectedCalculationTest : RecalculationFixture() {
      */
     @Test
     fun `eine Luecke und die Existenzprobe brauchen keinen Schluessel`() {
-        val failed: (ProtectedEquality.Operand) -> List<EqualityForm> = { throw BlfException(ErrorCode.POLICY_UNAVAILABLE) }
+        val failed: (ProtectedEquality.Stored) -> List<EqualityForm> = { throw BlfException(ErrorCode.POLICY_UNAVAILABLE) }
         assertNull(compare(left = null, read = failed))
         assertNull(compare(right = null, read = failed))
         assertNull(compare(null, null, read = failed))

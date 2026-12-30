@@ -39,6 +39,33 @@ class ProzessPseudonymDurchstichTest {
     ) = ProzessPseudonymFixture(url, name, ReferenzStartarchiv.archive, paket, attempts).use(use)
 
     /**
+     * Die Karte aus dem Ereignis hat keinen Tresoreintrag. Der Prozess entzieht die Rolle auf O einmal.
+     * Die Schreibung und die Folgeinstanz verweisen beide auf die Partnerkarte.
+     *
+     * @spec PSEUDO-E2E-024 (f)
+     * @spec LH-FA-33
+     * @spec LH-FA-04
+     */
+    @Test
+    fun `die abweichende Karte des Ereignisses beendet die Rolle genau einmal`() {
+        world("pseudonym-entzug", ProzessPseudonymFixture.ENTZUG) {
+            val holder = identity()
+            val partner = grant(holder)
+            drain()
+            assertEquals("ACTIVE", assignment(holder))
+            assertEquals(1L, references(partner, ProzessPseudonymFixture.ORDER))
+            val order = revoke(holder, partner)
+            drain()
+            assertEquals(listOf("COMPLETED", "COMPLETED"), statuses(order))
+            assertEquals("ENDED", assignment(holder))
+            assertEquals(listOf("CREATE", "END"), transitions())
+            assertEquals(2, selections().count { it == "ADDED_IDENTITY O" })
+            assertEquals(1L, vaultEntries())
+            assertEquals(3L, references(partner, ProzessPseudonymFixture.ORDER))
+        }
+    }
+
+    /**
      * Beide Befehle schreiben einen neuen stabilen und einen neuen rückführbaren Wert, und derselbe Wert erneut ergibt
      * eine neue Version mit derselben Form.
      *
@@ -332,7 +359,9 @@ class ProzessPseudonymDurchstichTest {
             val order = order(target, "setzen", L.removePrefix("canary-"))
             change(order, "x_value" to K.removePrefix("canary-"))
             keys.vaultUnavailable = true
+            val reads = keys.sealReads.get()
             deferred(order) {
+                assertEquals(deferrals(order), (keys.sealReads.get() - reads).toLong())
                 assertEquals(before, stored(target))
                 assertEquals(emptyList<String>(), selections() + rejections())
                 assertEquals(0L to false, vaultEntries() to sealed())

@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-api-jdk21
-hash f30f36654d7ada022ae96eafbf07deaae3c97235acf6eb0d2d2d02c0e58b5100
+hash 1576a7bc08b646921172e0811e921c0730913293f7c124d25e85523af3b38102
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000010111
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000101010101101111101111111110000000001
 klasse 7255a34ef6171a0a io/github/pt9912/openiam/blf/api/AddressUse 100111
@@ -127,8 +127,8 @@ klasse e1461375c89e20f4 io/github/pt9912/openiam/blf/api/PolicyRequest 111111111
 klasse d798f15b57518023 io/github/pt9912/openiam/blf/api/Principal 11000000000000000000000000
 klasse 734d618978d8df16 io/github/pt9912/openiam/blf/api/ProcessAdvance 11111111111101101000000000000000001
 klasse 73387822672da4a5 io/github/pt9912/openiam/blf/api/ProcessAdvance$Companion 11
-klasse b87485ba28bcf1cd io/github/pt9912/openiam/blf/api/ProcessDecisionBasis 11000000000000000000001000000
-klasse 6490e3b5f684436c io/github/pt9912/openiam/blf/api/ProcessDecisionBasis$Candidate 100011
+klasse c63549930a6df01a io/github/pt9912/openiam/blf/api/ProcessDecisionBasis 11000000000000000000001000000
+klasse bb8637bdd762b34e io/github/pt9912/openiam/blf/api/ProcessDecisionBasis$Candidate 100011
 klasse 28a2bb951bf68ab6 io/github/pt9912/openiam/blf/api/ProcessDeclarations 110111101111111000000000000000000000000000001
 klasse a42f2f8990fa00d8 io/github/pt9912/openiam/blf/api/ProcessDeclarations$Companion 1111111111111111111111
 klasse 47558bf93b84b691 io/github/pt9912/openiam/blf/api/ProcessNext 100011

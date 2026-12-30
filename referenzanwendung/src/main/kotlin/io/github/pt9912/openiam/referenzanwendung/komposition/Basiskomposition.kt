@@ -492,7 +492,14 @@ class Basiskomposition(
         standCauses = standCauses,
     )
 
-    private val evaluation = ProcessStepEvaluation(stands, objectStore, relations, standCauses, policySources.evaluation)
+    private val equalityForms = pseudonymKeys?.let {
+        PseudonymEqualityForms(it, pseudonymVault, RecordPseudonymKeyStore(securityRecords))
+    }
+    private val queryForms = equalityForms?.let { QueryForms(it::forms) }
+    private val evaluation = ProcessStepEvaluation(
+        stands, objectStore, relations, standCauses, policySources.evaluation,
+        clearForms = equalityForms?.let { QueryForms(it::ruleForms) },
+    )
     /**
      * Prozesskern für Instanzanlage und Hintergrundarbeit im lokalen und im Brokerbetrieb, mit den Befehlen der
      * Zuweisungsschranke und der Objektkomponente (SPEC-401 Nr. 3 b)) und mit der Standwahl über die Versionsherkunft
@@ -512,7 +519,7 @@ class Basiskomposition(
             },
             standwahl = StandwahlPorts(
                 { tx, tenantId, typeId, objectId -> objectStore.find(tx, tenantId, typeId, objectId, forUpdate = true) },
-                objectPersistence.versionProvenance, evaluation,
+                objectPersistence.versionProvenance, evaluation, evaluation::samePseudonym,
             ),
             observability = archiveObservability, state = lifecycle::get,
         )
@@ -588,21 +595,10 @@ class Basiskomposition(
     fun verifyCalculationBroker(): BrokerVerdict? = brokerReception?.verifyBroker()
 
     private val identityGuard = IdentityMutationGuard(boundIdentity.records, catalog::sourceTypeOf)
-    private val pseudonymEquality = bindPseudonymEquality()
+    private val pseudonymEquality = equalityForms?.forSourceManagedValues(identityGuard)
     private val identityPerson = identity?.let { PersonCreation() }
     private val organisationRoot = identity?.let {
         typeRegistry.snapshot("org_unit")?.let { OrganisationRootCreation() }
-    }
-
-    private fun bindPseudonymEquality(): PseudonymValueEquality? {
-        val guard = identityGuard
-        val equality = PseudonymEqualityForms(
-            pseudonymKeys ?: return null, pseudonymVault, RecordPseudonymKeyStore(securityRecords),
-        )
-        return PseudonymValueEquality { tx, attribute, objectId, mode, stored, proposed ->
-            if (guard.isSourceManaged(tx, attribute, objectId)) equality.matches(tx, attribute, mode, stored, proposed)
-            else null
-        }
     }
 
     /** Formbildung für Objektport und Prozessbefehl aus denselben Trägern wie Vergleich und Löschung. */
@@ -745,9 +741,7 @@ class Basiskomposition(
     /** Wertauswahl mit derselben Rechte- und Katalogsicht wie die Objektabfrage. */
     val selection = AttributeSelection(
         unitOfWork, objectStore, catalog, authorization, audit, counters, clock, initialized, rightsReads,
-        correlationIds, modelPolicyBound || customPolicy != null, pseudonymKeys?.let {
-            QueryForms(PseudonymEqualityForms(it, pseudonymVault, RecordPseudonymKeyStore(securityRecords))::forms)
-        },
+        correlationIds, modelPolicyBound || customPolicy != null, queryForms,
     )
 
 
@@ -1175,6 +1169,13 @@ class Basiskomposition(
         fun schema(): String = checkNotNull(Basiskomposition::class.java.getResource("/schema/durchstich.sql")).readText()
     }
 }
+
+/** Die Quellenführung prüft, ob der Vorschlag den gespeicherten Wert beibehält. */
+private fun PseudonymEqualityForms.forSourceManagedValues(guard: IdentityMutationGuard) =
+    PseudonymValueEquality { tx, attribute, objectId, mode, stored, proposed ->
+        if (guard.isSourceManaged(tx, attribute, objectId)) matches(tx, attribute, mode, stored, proposed)
+        else null
+    }
 
 /**
  * Wahr, wenn ein Typ in [registry] `role_assignment` deklariert; der Bestandsaufbau ohne Registry führt die Relation.

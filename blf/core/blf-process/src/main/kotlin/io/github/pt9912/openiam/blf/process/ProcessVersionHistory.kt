@@ -130,7 +130,11 @@ internal class ProcessVersionHistory(
         private val values = event.properties.toMutableMap()
         private val positions = mutableMapOf<String, Long>()
 
-        fun subject() = CandidateSubject(event.copy(properties = values.toMap()), event.version, positions.toMap())
+        private val evaluated = mutableSetOf<String>()
+
+        fun subject() = CandidateSubject(
+            event.copy(properties = values.toMap()), event.version, positions.toMap(), evaluated.toSet(),
+        )
 
         fun apply(id: String, write: ProcessWriteProvenance, after: ObjectInstance, confirmed: Map<String, Boolean>) {
             val proof = write.fields.singleOrNull { it.attributeId == id }
@@ -145,10 +149,14 @@ internal class ProcessVersionHistory(
 
         fun record(entry: OriginalStateEntry, value: RecordedValue) = when (value) {
             RecordedValue.Open -> {
+                evaluated.remove(entry.attributeId)
                 openPositions.add(entry.attributeId)
                 positions[entry.attributeId] = entry.version
             }
-            is RecordedValue.Known -> put(entry.attributeId, value.value, entry.version)
+            is RecordedValue.Known -> {
+                if (value.evaluated) evaluated.add(entry.attributeId) else evaluated.remove(entry.attributeId)
+                put(entry.attributeId, value.value, entry.version)
+            }
         }
 
         private fun put(id: String, value: ObjectValue?, version: Long) {
