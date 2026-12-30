@@ -512,6 +512,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 - Die offenen Slices stehen in §4 oben, in der Reihenfolge ihrer Abarbeitung. Wessen Vorgänger in `done/` liegen, darf
   vorgezogen werden; maßgeblich ist die Startbedingung in §4 des jeweiligen Plans.
+  Nach unabhängigem Planreview und Pfadabgleich gemäß §4 beider Pläne dürfen 567 und 791 neben
+  562, 699, 572 und 799 ihre jeweiligen Arbeiten aus §3 A beginnen. Jede Übergabe nach A erfordert den
+  integrierten Stand, die ausdrückliche Zuteilung der Pfade und einen neuen Abgleich. Die Nennungen der
+  späteren Arbeiten reservieren keinen Pfad. Die Angaben zu den eigenen Fällen gehören im Fall-Commit in
+  die Sensoren. Kein Teil geht vorab auf `main`. Die gemeinsame Fassung entsteht nach der Übergabe.
   Slice 303 kann vor oder nach slice-615 und slice-635 starten. Slice 635 setzt slice-615 voraus.
   Slice 304 wartet auf slice-303, slice-615, slice-704, slice-796 und slice-797.
 - Wave 003 liefert Persistenz, Objekt- und Relationsspeicher sowie die Speicherbelege für Audit und Aufträge.
@@ -742,7 +747,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-642, slice-774 oder slice-777. Nach slice-434 und slice-296 folgt
     [slice-791](open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md), nicht neben slice-783, slice-297 oder
     slice-641, → [slice-794](open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md), dieser nicht neben slice-785
-    oder slice-788.
+    oder slice-788. In A baut 791 S1 und S2 in der Sicherheit mit eigenen Unit-Fällen. Die Hülle,
+    ihre Importe und die übrigen Lesungen in B folgen nach der Integration von 562, 699, 572 und 799.
+    Das betrifft insbesondere `ProcessStepEvaluation.kt`, `ProcessStandwahl.kt` und `ObjectComponent.kt`.
   - Unbekannte Urheber in der Neuberechnung: slice-315 und slice-571 →
     [slice-582](done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Er führt
     `unknown` in `RightsChange` ein;
@@ -848,8 +855,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Abweisungen am Aussteller: slice-280 → slice-745. slice-280 legt den ersten Worker in `blf-security` an
     und ändert dieselbe Schemaressource.
   - Fehler der Worker: slice-280 → slice-777 → slice-567, dieser auch nach slice-784. Die Texte des Architects dazu
-    stehen auf `main`. Er wartet nicht auf
-    slice-745; wer von beiden als Zweiter auf `main` geht, bindet dessen Worker an.
+    stehen auf `main`. 567 A ändert allein `TenantRun` mit seinen Unit-Fällen. Nach 562 und 699
+    kann 567 die Übernahme und die Worker in B bearbeiten. Die Wiederaufnahme folgt dem Nachweis von
+    W4, W5 und W14. Dazu kommen am Worker die Lauf-Fälle aus 739 und der Aussteller aus 745.
+    Beide Kompositionen mit den Worker-Fabriken und die gemeinsamen Nachweise übernimmt 567
+    nach 572 und 799 vom integrierten Hauptzweig.
+    `RecalculationRunner.kt` geht nacheinander an 567 und 791. Die Koordination vergibt den Pfad
+    nach Verfügbarkeit, der zweite übernimmt den integrierten Stand des ersten.
   - Regelwirkungen, Prozessausdrücke, Runtime und Engine-Grenzen:
     slice-317 → slice-302 → slice-303 → slice-304 (vollständige
     Writerintegration von 302 nach 317, disjunkte 302-Grundlagen wie unten).
