@@ -28,100 +28,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** Entzug auf möglichen Wegen bei offener Position auf O und bekanntem Wert am gesperrten Stand. */
-internal class ProcessRevocationTest : OriginalStateFixture() {
-    private fun uuid(value: UUID) = """{"op":"literal","type":"UUID","value":"$value"}"""
-
-    private val identity = uuid(subject)
-    private val copy = update("kopieren", "label" to call("max", attr("zahl", "einheit"), attr("quelle")))
-    private val keep = assign("behalten", identity, uuid(otherRole), next = "halt")
-    private val end = assign("entzug", identity, uuid(role), END, "halt")
-    private val relation = """{"stepId":"loesen","type":"APPLY_COMMAND","commandType":"DELETE_RELATION",
-        "next":"halt","fields":{"relationTypeId":${lit("gruppe")},"sourceId":$identity,"targetId":${uuid(OTHER)}}}"""
-    private val emit = """{"stepId":"melden","type":"EMIT_EVENT","eventType":"Gemeldet.v1","next":"entzug"}"""
-    private val missing = mutableSetOf<String>()
-    private val rejected = mutableSetOf<String>()
-    private var denyGrant = false
-    override fun relationCommands() = true
-    override fun advances(type: String) = type == DELETE || (denyGrant && type == "ASSIGN_ROLE")
-
-    override fun rejection(type: String, context: ProcessCommandContext, identity: UUID): CommandRejected? {
-        if (type != END && type != DELETE) {
-            if (denyGrant && type == "ASSIGN_ROLE") return CommandRejected("OWN_ADVANTAGE_REJECTED")
-            return super.rejection(type, context, identity)
-        }
-        if (context.causes.actors.none { it.principalId in rejected }) return null
-        return CommandRejected("OWN_ADVANTAGE_REJECTED", AuditEventDraft(
-            tenant, UUID.randomUUID(), ProcessCommandStep.PROCESS_ACTOR, "ROLE_ASSIGNMENT_CHANGE",
-            ObjectRef("OBJECT", "identity", identity.toString(), null), now, context.correlationId,
-            "REJECTED", "OWN_ADVANTAGE_REJECTED", "p", "1", evaluations = context.evaluations,
-        ))
-    }
-
-    override fun outcomeOf(fields: Map<String, ObjectValue>): CommandResult.Outcome =
-        if (contexts.last().stepId in missing) CommandResult.Outcome.NO_EFFECT else super.outcomeOf(fields)
-
-    private fun startOpen(
-        vararg route: String, changedBy: ActorRecord = p2, count: Int = 1, initial: String = "0",
-    ): UUID {
-        val unit = other(UUID(0, 7), 1, "zahl" to "1")
-        reached = mapOf("einheit" to { listOf(unit) })
-        steps = process(copy, rule("frage"), *route)
-        conditions = mapOf("frage" to equal("label", "3")) + conditions
-        val id = first("label" to "0", "quelle" to "3", "marke" to initial)
-        version(2, mapOf("label" to "0", "quelle" to "5", "marke" to initial), p3)
-        steps(id)
-        assertTrue(entries(id).single().value is OriginalValue.Inputs)
-        related.clear()
-        reached = mapOf("einheit" to { emptyList() })
-        version(4, mapOf("label" to "6", "quelle" to "5", "marke" to initial), changedBy)
-        steps(id, count)
-        applied.clear()
-        commands.clear()
-        appended.clear()
-        contexts.clear()
-        trace.clear()
-        rightsAdvances = 0
-        return id
-    }
-
-    private fun assertFailed(id: UUID) {
-        assertEquals(StepOutcome.FAILED, stepAssign(id))
-        assertEquals(ProcessKernel.FAILED, instance(id).status)
-        assertTrue(applied.isEmpty())
-        assertTrue(commands.isEmpty())
-        assertEquals(0, rightsAdvances)
-        val audit = selections().single()
-        assertEquals("REJECTED", audit.outcome)
-        assertEquals("EVALUATION_ERROR", audit.reasonCode)
-        assertEquals(Reason.PROVENANCE_MISSING, audit.processSelection?.basisReason)
-        assertNull(audit.processSelection?.candidate)
-    }
-
-    private fun assertChosen(id: UUID, branchId: String = "weg"): UUID {
-        val child = followUps(id).single()
-        assertEquals(ProcessInstance.FollowUpOf(id, "behalten"), child.followUpOf)
-        assertEquals(4L, child.triggerObjectVersion)
-        assertEquals(executedSelection(id, Candidate.O, Reason.REVOKED_IN_DOUBT, 4,
-            child.instanceId, "behalten", branchId), observed())
-        assertTrue(applied.isEmpty())
-        assertTrue(commands.isEmpty())
-        assertEquals(0, rightsAdvances)
-        return child.instanceId
-    }
-
-    private fun assertEnded(id: UUID, child: UUID, step: String = "entzug") {
-        assertEquals(step, instance(id).currentStep)
-        steps(id)
-        assertEquals(1, rightsAdvances)
-        assertEquals(step, contexts.last().stepId)
-        assertEquals("$id:$step:1", commands.keys.single().commandId)
-        assertEquals(child, followUps(id).single().instanceId)
-        assertEquals(executedSelection(id, Candidate.O, Reason.REVOKED_IN_DOUBT, 4, step = step), observed().drop(1))
-        assertEquals(1, applied.size)
-        if (step == "entzug") assertEquals(TypedValue.Text("$role"), applied.single()["roleId"])
-        else assertEquals(TypedValue.Text("$OTHER"), applied.single()["targetId"])
-    }
-
+internal class ProcessRevocationTest : ProcessRevocationFixture() {
     /**
      * @spec SPEC-401 Nr. 4 a) (5), e), f), h) drittens Z1
      * @spec SPEC-123 Z9 REVOKED_IN_DOUBT am Wegwechsel und am Entzug
@@ -703,10 +610,104 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
             }
         }
     }
+}
 
-    private companion object {
-        const val END = "END_ASSIGNMENT"
-        const val DELETE = "DELETE_RELATION"
+private const val END = "END_ASSIGNMENT"
+private const val DELETE = "DELETE_RELATION"
+
+/** Schrittdefinitionen, Handler-Vorgaben und gemeinsame Prüfungen für den Entzug im Zweifel. */
+internal abstract class ProcessRevocationFixture : OriginalStateFixture() {
+    protected fun uuid(value: UUID) = """{"op":"literal","type":"UUID","value":"$value"}"""
+
+    protected val identity = uuid(subject)
+    protected val copy = update("kopieren", "label" to call("max", attr("zahl", "einheit"), attr("quelle")))
+    protected val keep = assign("behalten", identity, uuid(otherRole), next = "halt")
+    protected val end = assign("entzug", identity, uuid(role), END, "halt")
+    protected val relation = """{"stepId":"loesen","type":"APPLY_COMMAND","commandType":"DELETE_RELATION",
+        "next":"halt","fields":{"relationTypeId":${lit("gruppe")},"sourceId":$identity,"targetId":${uuid(OTHER)}}}"""
+    protected val emit = """{"stepId":"melden","type":"EMIT_EVENT","eventType":"Gemeldet.v1","next":"entzug"}"""
+    protected val missing = mutableSetOf<String>()
+    protected val rejected = mutableSetOf<String>()
+    protected var denyGrant = false
+    override fun relationCommands() = true
+    override fun advances(type: String) = type == DELETE || (denyGrant && type == "ASSIGN_ROLE")
+
+    override fun rejection(type: String, context: ProcessCommandContext, identity: UUID): CommandRejected? {
+        if (type != END && type != DELETE) {
+            if (denyGrant && type == "ASSIGN_ROLE") return CommandRejected("OWN_ADVANTAGE_REJECTED")
+            return super.rejection(type, context, identity)
+        }
+        if (context.causes.actors.none { it.principalId in rejected }) return null
+        return CommandRejected("OWN_ADVANTAGE_REJECTED", AuditEventDraft(
+            tenant, UUID.randomUUID(), ProcessCommandStep.PROCESS_ACTOR, "ROLE_ASSIGNMENT_CHANGE",
+            ObjectRef("OBJECT", "identity", identity.toString(), null), now, context.correlationId,
+            "REJECTED", "OWN_ADVANTAGE_REJECTED", "p", "1", evaluations = context.evaluations,
+        ))
+    }
+
+    override fun outcomeOf(fields: Map<String, ObjectValue>): CommandResult.Outcome =
+        if (contexts.last().stepId in missing) CommandResult.Outcome.NO_EFFECT else super.outcomeOf(fields)
+
+    protected fun startOpen(
+        vararg route: String, changedBy: ActorRecord = p2, count: Int = 1, initial: String = "0",
+    ): UUID {
+        val unit = other(UUID(0, 7), 1, "zahl" to "1")
+        reached = mapOf("einheit" to { listOf(unit) })
+        steps = process(copy, rule("frage"), *route)
+        conditions = mapOf("frage" to equal("label", "3")) + conditions
+        val id = first("label" to "0", "quelle" to "3", "marke" to initial)
+        version(2, mapOf("label" to "0", "quelle" to "5", "marke" to initial), p3)
+        steps(id)
+        assertTrue(entries(id).single().value is OriginalValue.Inputs)
+        related.clear()
+        reached = mapOf("einheit" to { emptyList() })
+        version(4, mapOf("label" to "6", "quelle" to "5", "marke" to initial), changedBy)
+        steps(id, count)
+        applied.clear()
+        commands.clear()
+        appended.clear()
+        contexts.clear()
+        trace.clear()
+        rightsAdvances = 0
+        return id
+    }
+
+    protected fun assertFailed(id: UUID) {
+        assertEquals(StepOutcome.FAILED, stepAssign(id))
+        assertEquals(ProcessKernel.FAILED, instance(id).status)
+        assertTrue(applied.isEmpty())
+        assertTrue(commands.isEmpty())
+        assertEquals(0, rightsAdvances)
+        val audit = selections().single()
+        assertEquals("REJECTED", audit.outcome)
+        assertEquals("EVALUATION_ERROR", audit.reasonCode)
+        assertEquals(Reason.PROVENANCE_MISSING, audit.processSelection?.basisReason)
+        assertNull(audit.processSelection?.candidate)
+    }
+
+    protected fun assertChosen(id: UUID, branchId: String = "weg"): UUID {
+        val child = followUps(id).single()
+        assertEquals(ProcessInstance.FollowUpOf(id, "behalten"), child.followUpOf)
+        assertEquals(4L, child.triggerObjectVersion)
+        assertEquals(executedSelection(id, Candidate.O, Reason.REVOKED_IN_DOUBT, 4,
+            child.instanceId, "behalten", branchId), observed())
+        assertTrue(applied.isEmpty())
+        assertTrue(commands.isEmpty())
+        assertEquals(0, rightsAdvances)
+        return child.instanceId
+    }
+
+    protected fun assertEnded(id: UUID, child: UUID, step: String = "entzug") {
+        assertEquals(step, instance(id).currentStep)
+        steps(id)
+        assertEquals(1, rightsAdvances)
+        assertEquals(step, contexts.last().stepId)
+        assertEquals("$id:$step:1", commands.keys.single().commandId)
+        assertEquals(child, followUps(id).single().instanceId)
+        assertEquals(executedSelection(id, Candidate.O, Reason.REVOKED_IN_DOUBT, 4, step = step), observed().drop(1))
+        assertEquals(1, applied.size)
+        if (step == "entzug") assertEquals(TypedValue.Text("$role"), applied.single()["roleId"])
+        else assertEquals(TypedValue.Text("$OTHER"), applied.single()["targetId"])
     }
 }
 
