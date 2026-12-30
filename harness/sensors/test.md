@@ -35,7 +35,8 @@ der Objekt-, Relations- und Rollenbefehle prüfen auch die Handlerfälle, darunt
 bestehender Ziele, Sperre und Abweisung, den Halt vor `EMIT_EVENT`, Warten, Weg- und Ergebnisbelege sowie
 Rechtezähler und Folgeinstanz. Auch nach einer abgewiesenen Vergabe wird kein Schreibbefehl im Zweifel
 vorbereitet, selbst wenn er keinen Urheber betrifft. Die Auditfälle prüfen den Grund `REVOKED_IN_DOUBT`
-und die unveränderte Prüfsumme einer bestehenden Auswahl.
+und die unveränderte Prüfsumme einer bestehenden Auswahl. Bei einem nur auf einem Weg vorhandenen Ergebnis
+prüft `ProcessResultKernelTest` den daraus geschriebenen offenen Wert und die Wahl mit und ohne möglichen Entzug.
 
 `ProcessCommandStepTest` prüft die Abbildung eines vorgegebenen Resultats ohne Entscheidung an `commandContext`.
 `ProcessUndeterminedAttributeTest` prüft am Handler die erneute Auswertung des Ereignisstands beim Entzug nach

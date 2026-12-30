@@ -112,7 +112,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `ProcessWegwechsel.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `OpenRoutes.kt`, `OpenRevocations.kt` (`blf-process`) | update | Weg zum Warteschritt, Ausführung, Grund |
 | `ProcessFieldEvidence.kt` (`blf-process`) | update | Beleg `NOT_EVALUATED` (Z2) |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditProcessSelection.kt`, `tools/repo/ports/signaturstand.txt` | update | neuer Grund |
-| `StandwahlFixture.kt`, `ProcessCommandStepTest.kt`, `ProcessRevocationTest.kt`, `AuditProcessSelectionSupplementTest.kt`, `AuditProcessSelectionTest.kt`, `ProcessOriginalPseudonymTest.kt` | update / neu | Zellen der Stufe Unit |
+| `StandwahlFixture.kt`, `ProcessCommandStepTest.kt`, `ProcessRevocationTest.kt`, `AuditProcessSelectionSupplementTest.kt`, `AuditProcessSelectionTest.kt`, `ProcessOriginalPseudonymTest.kt`, `ProcessResultKernelTest.kt` | update / neu | Zellen der Stufe Unit |
 | `ProzessEreignisgrundlageDurchstichTest.kt`, `ProzessUrheberFixture.kt` | update | Z1, wie slice-641 |
 | `docs/user/betrieb-audit.md`, `docs/user/auftraege-und-warteschlangen.md`, `docs/user/regelpakete.md` | update | Bedeutung des Grunds und was zu prüfen ist |
 | `tools/repo/process-proof/JvmProofPolicy.java`, `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
@@ -141,6 +141,10 @@ Die Liefer-Punkte gelten für die in §1 genannten direkten Eingaben.
 Instanzsperre und mit den Urhebern von O und N. `NO_EFFECT` heißt: Das Ziel besteht nicht, der nächste folgt. Eine
 Abweisung heißt: Es besteht, und der dritte Ausgang gilt. Liegt der Entzug hinter einem Warteschritt, verwirft der
 Schritt die Vorbereitung und setzt den Weg fest. `apply` folgt allein am fälligen Befehl.
+
+**Abgleich mit slice-312.** Das nur auf einem Weg vorhandene Regelresultat macht den daraus geschriebenen Wert
+auf O offen. `ProcessResultKernelTest` prüft den Eintrag und anschließend Z1 mit Entzug und Z6 mit
+Schreibbefehl. Die feste Verzweigung überspringt den Regelschritt weiterhin auf allen Wegen.
 
 **Z2 am folgenden Schreibschritt.** Die offene Position stammt aus der Kopie über das gelöschte Pfadziel
 (`SPEC-401` Nr. 4 a) (5)). Beim Wegwechsel und beim Entzug fehlt dem Resultat die Entscheidung. Am folgenden
