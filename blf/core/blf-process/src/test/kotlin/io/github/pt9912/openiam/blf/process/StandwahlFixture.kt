@@ -352,7 +352,12 @@ abstract class StandwahlFixture {
         evaluatedIn += tx to candidate.inputObjectVersion
         chooseFailure?.let { throw it }
         candidateVersion = candidate.inputObjectVersion
-        candidateInputs(step, candidate, results)
+        try {
+            candidateInputs(step, candidate, results)
+        } catch (read: OpenRead) {
+            if (this.read.content.stepOf(step) is Step.EvaluateRule) read.record(candidateReads(step, candidateVersion))
+            throw read
+        }
     }, { ref, candidate -> candidateNodes(ref, candidate) }, { ref, field, inputs -> recordedValue(ref, field, inputs) },
     ) { ref, _ -> candidateReads(ref, candidateVersion) }
 

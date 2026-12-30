@@ -4,13 +4,25 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.OpenConditionReads
+import io.github.pt9912.openiam.blf.api.StepReadCauses
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.Step
 import io.github.pt9912.openiam.blf.model.attributeNodes
 
 /** Eine gelesene offene Position auf O, getrennt vom fehlenden Beleg nach g). */
-internal class OpenRead(val position: String) : RuntimeException()
+internal class OpenRead(val position: String) : RuntimeException(), OpenConditionReads {
+    private var received: StepReadCauses? = null
+
+    override fun record(causes: StepReadCauses) {
+        check(received == null)
+        received = causes
+    }
+
+    fun binding(definition: ProcessDefinition, step: Step.EvaluateRule) =
+        ReadBinding(definition, step, received ?: causesMissing(step.stepId))
+}
 
 /** Der gemeinsame Anfang und die Suche teilen sich je Schritt die Auswertung oder die offene Lesung. */
 internal class RouteEvaluations {
@@ -77,7 +89,6 @@ internal class OpenRoutes(
             val step = steps.getValue(id)
             val targets = successors.getValue(id)
             incoming[id]?.let { visit(step, it, targets) }
-            revocations.passed(step)
             for (target in targets - ProcessDefinition.END) {
                 val count = counts.getValue(target) - 1
                 counts[target] = count
@@ -123,7 +134,9 @@ internal class OpenRoutes(
             val direct = conditions[step.ruleId]?.attributeNodes().orEmpty().map { it.attr }
                 .filter { it.path.isEmpty() && it.name != Expr.Attr.ID }.map { it.name }.toSet() + read.position
             contributions += current.originalState.orEmpty().filter { it.attributeId in direct }.map { it.causes }
-            revocations.open(step.stepId, direct)
+            val actual = read.binding(definition, step).contributions(results.values.toList())
+            contributions += actual
+            revocations.open(step.stepId, direct, actual)
             unknown.add(step.stepId)
             return
         }

@@ -1,13 +1,14 @@
 package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.CandidateSubject
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Step
 
 /**
- * Wege ohne ausstehende Wirkung in der topologischen Suche [OpenRoutes]. Bei gleicher Fortsetzung
- * entscheidet die erste unterschiedliche Verzweigung, unabhängig davon, welcher Vorgänger zuerst fertig ist.
+ * Der Graph der möglichen Entzüge ohne ausstehende Wirkung. [OpenRoutes] liefert die Kanten und einmalig
+ * ausgewertete Regeln und Felder. Bei der Auswahl werden weder Werte noch Urheber neu gelesen.
  */
 internal class OpenRevocations(
     private val definition: ProcessDefinition,
@@ -16,83 +17,107 @@ internal class OpenRevocations(
     private val executed: List<String>,
 ) {
     private class Route(
-        val order: String,
         val path: List<String>,
         val branches: List<ProcessStandwahl.Abzweig>,
-        val answers: Map<String, Boolean?>,
+        val answers: Map<String, Boolean>,
     )
 
-    private val first = Route("", emptyList(), emptyList(), emptyMap())
-    private val routes = mutableMapOf(definition.steps.first().stepId to mutableListOf(first))
-    private val remaining = definition.steps.filterIsInstance<Step.Branch>()
-        .groupingBy { it.on }.eachCount().toMutableMap()
+    private class Visit(val id: String, val previous: Visit?, val prefix: Int)
+
+    private val edges = linkedMapOf<String, List<String>>()
     private val evaluations = mutableMapOf<String, BoundCandidateEvaluation>()
     private val openReads = mutableMapOf<String, Set<String>>()
+    private val carriers = mutableMapOf<String, List<CauseSet>>()
     private val recorded = RecordedCauses(current.originalState.orEmpty())
 
     fun evaluated(id: String, call: BoundCandidateEvaluation) {
         evaluations[id] = call
     }
 
-    fun open(id: String, positions: Set<String>) {
+    fun open(id: String, positions: Set<String>, causes: List<CauseSet>) {
         openReads[id] = positions
+        carriers[id] = causes
     }
 
-    /** Nach der letzten Verzweigung beeinflusst das Ergebnis keine weitere Wegwahl. */
-    fun passed(step: Step) {
-        if (step is Step.Branch) {
-            val left = remaining.getValue(step.on) - 1
-            if (left == 0) remaining.remove(step.on) else remaining[step.on] = left
-        }
-    }
-
-    /** Gleiche Fortsetzungen teilen den ersten Weg. Nur der gelaufene Anfang passiert bestätigte Wirkungen. */
+    /** Die topologische Suche liefert je Schritt genau eine Kantenmenge. Eine ausstehende Meldung beendet den Weg. */
     fun extend(step: Step, destinations: Set<String>) {
-        val arrivals = routes.remove(step.stepId) ?: return
-        val paths = arrivals.sortedBy { it.order }.distinctBy { route ->
-            (executed.take(route.path.size) == route.path) to route.answers.filterKeys { it in remaining }
+        if (step is Step.EmitEvent && step.stepId !in executed) return
+        edges[step.stepId] = destinations.filter { it != ProcessDefinition.END }
+    }
+
+    /** Die Rückwärtssuche lässt nur Schritte stehen, von denen noch ein ungeprüftes Ziel erreichbar ist. */
+    private fun reachable(commands: Set<String>): Set<String> {
+        val needed = commands.toMutableSet()
+        for ((id, targets) in edges.entries.toList().asReversed()) {
+            if (targets.any { it in needed }) needed += id
         }
-        for (route in paths) {
-            if ((step is Step.EmitEvent || step is Step.ApplyCommand) &&
-                executed.take(route.path.size + 1) != route.path + step.stepId
-            ) continue
-            for (target in destinations - ProcessDefinition.END) {
-                val next = advance(route, step, target) ?: continue
-                routes.getOrPut(target) { mutableListOf() } += next
-            }
-        }
+        return needed
     }
 
     /** Ohne Ergebnis gilt otherwise. Bei offener Regel bindet die erste unterscheidende Verzweigung das Ergebnis. */
-    private fun advance(route: Route, step: Step, target: String): Route? {
-        var answers = route.answers
-        if (step is Step.Branch) {
-            val matched = target == step.then
-            if (step.then != step.otherwise) {
-                val result = answers.getOrDefault(step.on, false)
-                if (result != null && result != matched) return null
-                answers = answers + (step.on to matched)
-            }
-            val branch = ProcessStandwahl.Abzweig(step.stepId, target, route.path.size)
-            return Route(route.order + if (matched) "0" else "1", route.path, route.branches + branch, answers)
+    private fun answer(visit: Visit, on: String): Boolean? {
+        var next = visit
+        while (true) {
+            val prior = next.previous ?: return false
+            if (prior.id == on) return evaluations[on]?.evaluated?.inputs?.result?.matched
+            val branch = definition.step(prior.id) as? Step.Branch
+            if (branch?.on == on && branch.then != branch.otherwise) return branch.then == next.id
+            next = prior
         }
-        if (step is Step.EvaluateRule) {
-            val result = evaluations[step.stepId]?.evaluated?.inputs?.result?.matched
-            answers = answers + (step.stepId to result)
-        }
-        return Route(route.order, route.path + step.stepId, route.branches, answers)
     }
 
-    /** Die Felder stammen aus dem Aufruf der Suche. Keine Regel und kein Feld wird erneut ausgewertet. */
+    private fun route(end: Visit): Route {
+        val path = mutableListOf<String>()
+        val branches = mutableListOf<ProcessStandwahl.Abzweig>()
+        val answers = mutableMapOf<String, Boolean>()
+        for (next in generateSequence(end) { it.previous }.toList().asReversed().drop(1)) {
+            val step = definition.step(checkNotNull(next.previous).id)
+            if (step is Step.Branch) {
+                branches += ProcessStandwahl.Abzweig(step.stepId, next.id, path.size)
+                if (step.then != step.otherwise) answers[step.on] = step.then == next.id
+            } else path += step.stepId
+        }
+        return Route(path, branches, answers)
+    }
+
+    /** Nur der gelaufene Anfang passiert bestätigte Wirkungen. Die Verzweigung selbst steht nicht im Schrittpfad. */
+    private fun successors(visit: Visit): List<Visit> {
+        val step = definition.step(visit.id)
+        val targets = edges[visit.id].orEmpty()
+        if (step is Step.Branch) {
+            val decision = answer(visit, step.on)
+            return targets.filter { step.then == step.otherwise || decision == null || decision == (it == step.then) }
+                .map { Visit(it, visit, visit.prefix) }
+        }
+        val follows = visit.prefix >= 0 && executed.getOrNull(visit.prefix) == visit.id
+        if (!follows && (step is Step.EmitEvent || step is Step.ApplyCommand)) return emptyList()
+        return targets.map { Visit(it, visit, if (follows) visit.prefix + 1 else -1) }
+    }
+
+    /**
+     * Die Kanten stehen in der Reihenfolge then, otherwise. Der Stapel hält nur die offenen Alternativen des
+     * aktuellen Wegs mit gemeinsamem Anfang. Erst am Befehl entsteht ein vollständiger Weg, je Ziel einmal.
+     */
     fun candidates(
         n: CheckedProcessCandidate, commands: Map<String, OpenRoutes.Fields>,
-    ): Sequence<ProcessStandwahl.Kandidat> = commands.keys.asSequence().filter { id ->
-        id in routes && commands.getValue(id).uncertain.isEmpty() &&
-            (definition.step(id) as Step.ApplyCommand).commandType in ProcessStandwahl.REVOCATIONS
-    }.map { id ->
-        id to routes.getValue(id).minBy { it.order }
-    }.sortedBy { it.second.order }.map { (id, route) ->
-        original(id, route, n)
+    ): Sequence<ProcessStandwahl.Kandidat> = sequence {
+        val remaining = commands.keys.filterTo(mutableSetOf()) { id ->
+            commands.getValue(id).uncertain.isEmpty() &&
+                (definition.step(id) as Step.ApplyCommand).commandType in ProcessStandwahl.REVOCATIONS
+        }
+        var needed = reachable(remaining)
+        val stack = ArrayDeque<Visit>()
+        stack.addLast(Visit(definition.steps.first().stepId, null, 0))
+        while (stack.isNotEmpty() && remaining.isNotEmpty()) {
+            val visit = stack.removeLast()
+            if (visit.id !in needed) continue
+            if (remaining.remove(visit.id)) {
+                yield(original(visit.id, route(visit), n))
+                needed = reachable(remaining)
+            } else {
+                stack.addAll(successors(visit).asReversed())
+            }
+        }
     }
 
     private fun original(
@@ -123,7 +148,8 @@ internal class OpenRevocations(
                 continue
             }
             val contributions = current.originalState.orEmpty()
-                .filter { it.attributeId in openReads[key].orEmpty() }.map { it.causes } + n.causes
+                .filter { it.attributeId in openReads[key].orEmpty() }.map { it.causes } +
+                carriers.getValue(key) + n.causes
             val matched = route.answers[key] == true
             results += ProcessInstance.StepResult(key, matched, null,
                 causes = ResultCauses.Known(ProcessStandwahl.union(current.causes, contributions)))

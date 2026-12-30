@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditProcessSelection.Reason
 import io.github.pt9912.openiam.blf.api.CandidateDependencies
+import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.ObjectRef
@@ -487,6 +488,54 @@ internal class ProcessRevocationTest : OriginalStateFixture() {
     /** @spec SPEC-401 Nr. 4 a) (3), (5) Z8 Beide offenen Eingänge der Bedingung zählen. */
     @Test
     fun `auch der zweite offene Eingang der Bedingung zaehlt`() = mixedInputs(true)
+
+    /** @spec SPEC-401 Nr. 4 a) (5) Z8 Der neueste Träger gehört nur zur zweiten Bedingung auf O. */
+    @Test
+    fun `die nur auf O gelesene Regel nennt den neuesten Urheber ohne eigenen Eintrag`() {
+        val author = actor("p4", UUID(0, 4))
+        rejected += author.principalId
+        readBy = { step, version -> if (step == "zweite" && version == 1L) causes(author) else null }
+        conditions = mapOf("zweite" to Expr.Call("eq", listOf(Expr.Attr("marke"), Expr.Attr("label"))))
+        val id = startOpen(branch("frage", "zweite", "behalten"), rule("zweite"),
+            branch("zweite", "entzug", "behalten", "wahl"), end, keep)
+        assertTrue(entries(id).none { it.attributeId == "marke" || author in it.causes.actors })
+        assertFailed(id)
+        assertEquals(listOf("zweite@1"), trace.filter { it.startsWith("zweite@") })
+        assertTrue(author in contexts.single().causes.actors)
+        assertEquals("OWN_ADVANTAGE_REJECTED", appended.single { it.action == "ROLE_ASSIGNMENT_CHANGE" }.reasonCode)
+    }
+
+    /** @spec SPEC-401 Nr. 4 a) (5) Z16 b) Jede Kantenmenge gelangt einmal vom Graphen in die Suche. */
+    @Test
+    fun `spaetere Verzweigungen vervielfachen die Zusammenlaeufe vor dem Befehl nicht`() {
+        val chain = (1..6).flatMap { i ->
+            val to = if (i == 6) "entzug" else "test${i + 1}"
+            listOf(rule("test$i"), branch("test$i", "links$i", "rechts$i", "wahl$i"),
+                rule("links$i", to), rule("rechts$i", to))
+        }
+        val later = (1..6).map { i ->
+            val to = if (i == 6) "halt" else "danach${i + 1}"
+            branch("test$i", to, "halt", "danach$i")
+        }
+        steps = process(*chain.toTypedArray(), end.replace("halt", "danach1"), *later.toTypedArray())
+        val id = first("label" to "0")
+        val subject = CandidateSubject(latest(), 1, evaluatedAttributes = emptySet())
+        val routes = OpenRevocations(definition, instance(id), subject, emptyList())
+        val prefix = definition.steps.takeWhile { it.stepId != "entzug" }
+        var scans = 0
+        prefix.forEachIndexed { index, step ->
+            val targets = if (step is Step.Branch) setOf(step.then, step.otherwise)
+            else setOf(next(step) ?: definition.steps[index + 1].stepId)
+            val counted = object : Set<String> by targets {
+                override fun iterator(): Iterator<String> {
+                    scans++
+                    return targets.iterator()
+                }
+            }
+            routes.extend(step, counted)
+        }
+        assertEquals(prefix.size, scans)
+    }
 
     private companion object {
         const val END = "END_ASSIGNMENT"

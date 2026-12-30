@@ -129,3 +129,11 @@ interface ProcessCandidateCauseEvaluation : ProcessCandidateEvaluation {
         tx: Transaction, tenantId: TenantId, step: StepRef, field: String, inputs: RecordedFieldInputs,
     ): ObjectValue
 }
+
+/**
+ * Unterbricht die offene Position eines Kandidaten eine Regel, übernimmt der Abbruch die Urheber der Eingaben
+ * aus demselben Aufruf von [ProcessCandidateCauseEvaluation] (SPEC-401 Nr. 4 a) (5), SPEC-457 Nr. 6).
+ */
+fun interface OpenConditionReads {
+    fun record(causes: StepReadCauses)
+}

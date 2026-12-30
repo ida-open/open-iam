@@ -1402,6 +1402,9 @@ interface ProcessCandidateCauseEvaluation : ProcessCandidateEvaluation {
 fun evaluateWithCauses( tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject, results: Map<String, Boolean>, correlationId: String, ): CandidateStepInputsWithCauses
 fun evaluateRecorded( tx: Transaction, tenantId: TenantId, step: StepRef, field: String, inputs: RecordedFieldInputs, ): ObjectValue
 }
+fun interface OpenConditionReads {
+fun record(causes: StepReadCauses)
+}
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PseudonymKeys.kt
 package io.github.pt9912.openiam.blf.api
 import java.time.Instant
