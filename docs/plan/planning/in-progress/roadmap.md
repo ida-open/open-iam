@@ -20,7 +20,6 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 - [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
 In Arbeit sind
-[slice-699](../done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),
 [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md),
 [slice-799](slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md),
 [slice-567](slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md),
