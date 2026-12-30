@@ -885,7 +885,8 @@ class Basiskomposition(
     )
 
     private val archiveState = ArchiveState(
-        unitOfWork, engineRecords, audit, auditChain, effectiveId, clock, archiveObservability,
+        unitOfWork, engineRecords, audit, { StoredAuditVerifier.requireInstallationBinding(auditChain, it) },
+        effectiveId, clock, archiveObservability,
     )
 
     /** Schritte mit Restore-Angabe; der Signierer der Prüfpunkte ist dann gebunden. */

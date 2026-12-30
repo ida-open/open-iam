@@ -166,7 +166,8 @@ class RestoreStartReihenfolgeTest {
                 }
                 var appends = 0
             }
-            val state = ArchiveState(work, records, writer, chain, INSTALLATION, { now }, null)
+            val state = ArchiveState(work, records, writer, { StoredAuditVerifier.requireInstallationBinding(chain, it) },
+                INSTALLATION, { now }, null)
             val failure = assertThrows<InitializationFailed> { state.record(AuditDecisionJustification("CHG")) }
             assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
             assertEquals(1, locks)
@@ -210,7 +211,7 @@ class RestoreStartReihenfolgeTest {
         fun lastEvent(of: TransactionScope = scope): UUID? = work.execute(of) { chain.readHead(it, of) }.auditId
 
         private val state = ArchiveState(work, MemoryRecordStore(null, RecordDeclarations.load()), audit,
-            chain, INSTALLATION, { now }, null)
+            { StoredAuditVerifier.requireInstallationBinding(chain, it) }, INSTALLATION, { now }, null)
 
         fun start(notice: RestoreNotice?, disabled: Boolean = false): PreparedStart = IdentityArchiveStartup(
             work, tenants, ::checkArchive, null, { true }, { _, category -> category == MarkCategory.SOURCE_BLOCK }, {},

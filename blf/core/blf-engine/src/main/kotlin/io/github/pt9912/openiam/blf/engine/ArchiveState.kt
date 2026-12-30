@@ -2,7 +2,6 @@ package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ArchiveReport
-import io.github.pt9912.openiam.blf.api.AuditChainStore
 import io.github.pt9912.openiam.blf.api.AuditDecisionJustification
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
@@ -30,7 +29,7 @@ class ArchiveState(
     private val work: UnitOfWork,
     private val records: RecordStore,
     private val audit: AuditWriter,
-    private val chain: AuditChainStore,
+    private val requireInstallationBinding: (Transaction) -> Unit,
     private val installationId: String,
     private val clock: Clock,
     observer: ObservabilityPort?,
@@ -61,7 +60,7 @@ class ArchiveState(
 
     private fun enable(tx: Transaction, row: Record?): ArchiveReport.Enabled {
         if (row != null) {
-            chain.readHead(tx, TransactionScope.Installation)
+            requireInstallationBinding(tx)
             if (!records.delete(tx, null, TABLE, KEY, row)) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         }
         return ArchiveReport.Enabled(reenabled = row != null)
