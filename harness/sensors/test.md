@@ -25,7 +25,9 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 den Ausfall bei einem anderen Schlüssel desselben Mandanten und die Wiedergabe mit wertgleicher Kopie.
 `AuditIssuerKeyRecordTest` prüft den Schlüsselnachweis hinter gemischten und vollständig fremden Seiten,
 die Grenze vor der Filterung und den Abbruch bei wiederkehrender Position trotz eigenem Treffer.
-Beide prüfen die Warnung ohne Daten.
+Der Nachweis scheitert an wiederholten eigenen Kennungen innerhalb einer Seite und über Seiten hinweg.
+Eine gleiche Kennung in einem anderen Mandanten lässt den eigenen Treffer bestehen.
+Beide Klassen prüfen die Warnung ohne Daten.
 
 `RuleGraphCalculationPreviewTest` prüft die Stände bei Abbruch der Vorschau. Die Fälle der Vorteileprüfung
 prüfen, wann das Modell in der Antwort steht und welche Angaben das Ereignis des Befehls übernimmt.

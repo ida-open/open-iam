@@ -112,7 +112,62 @@ class AuditIssuerKeyRecordTest {
         assertEquals(listOf<UUID?>(null), extra.cursors)
     }
 
-    private enum class Fault { NONE, REPEATED_PAGE, REPEATED_END, EXTRA_ROW }
+    /**
+     * @spec SPEC-441 Nr. 1 a) doppelte eigene Kennung innerhalb einer Antwort
+     * @spec SPEC-480 Nr. 6 f) (2) Lesefehler trotz früherem Treffer
+     */
+    @Test
+    fun `eine doppelte Kennung auf derselben Seite entwertet auch einen früheren eigenen Treffer`() {
+        for (hit in listOf(0, 2)) {
+            val pages = pages(2, hit = hit, foreign = IntRange.EMPTY, fault = Fault.DUPLICATE)
+            assertUnavailable(pages, listOf(null))
+        }
+    }
+
+    /**
+     * @spec SPEC-441 Nr. 1 a) und Nr. 7 a) alle Einträge liegen hinter after
+     * @spec SPEC-480 Nr. 6 f) (2) Lesefehler statt Treffer
+     */
+    @Test
+    fun `der eigene Cursor vor einem neuen Treffer auf der nächsten Seite ist ein Portausfall`() {
+        val pages = pages(101, hit = 101, foreign = IntRange.EMPTY, reads = 2, fault = Fault.REPEATED_CURSOR)
+        assertUnavailable(pages, listOf(null, UUID(0, 100)))
+    }
+
+    /**
+     * @spec SPEC-441 Nr. 1 a) und Nr. 7 a) doppelte eigene Kennung über Seiten hinweg
+     * @spec SPEC-480 Nr. 6 f) (2) Lesefehler statt Treffer
+     */
+    @Test
+    fun `ein Eintrag aus der Mitte der ersten Seite darf vor dem Treffer auf der dritten Seite nicht wiederkehren`() {
+        val pages = pages(201, hit = 201, foreign = IntRange.EMPTY, reads = 3, fault = Fault.REPEATED_INTERIOR)
+        assertUnavailable(pages, listOf(null, UUID(0, 100), UUID(0, 200)))
+    }
+
+    /**
+     * @spec SPEC-300 Nr. 5 und 7 gleiche Kennung in zwei Mandanten
+     * @spec SPEC-480 Nr. 6 f) (1) eigener Treffer
+     */
+    @Test
+    fun `eine fremde Kennung sperrt den eigenen Treffer mit derselben Kennung nicht`() {
+        val pages = pages(2, hit = 1, foreign = IntRange.EMPTY, fault = Fault.SHARED_ID)
+        assertStoreWarning("Die Datenhaltung lieferte fremde Audit-Einträge") {
+            assertTrue(pages.recorded())
+        }
+        assertEquals(listOf<UUID?>(null), pages.cursors)
+    }
+
+    private fun assertUnavailable(pages: Pages, expected: List<UUID?>) {
+        assertStoreWarning("Die Datenhaltung antwortete vertragswidrig") {
+            val failure = assertThrows(BlfException::class.java) { pages.recorded() }
+            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        }
+        assertEquals(expected, pages.cursors)
+    }
+
+    private enum class Fault {
+        NONE, REPEATED_PAGE, REPEATED_END, EXTRA_ROW, DUPLICATE, REPEATED_CURSOR, REPEATED_INTERIOR, SHARED_ID,
+    }
 
     private fun pages(
         count: Int, hit: Int, foreign: IntRange, reads: Int = 1, fault: Fault = Fault.NONE,
@@ -152,6 +207,16 @@ class AuditIssuerKeyRecordTest {
             val page = when (fault) {
                 Fault.NONE -> db.store.records(tx, scope, after, limit)
                 Fault.EXTRA_ROW -> db.store.records(tx, scope, after, limit + 1)
+                Fault.DUPLICATE -> db.store.records(tx, scope, after, limit).let { it + it.first() }
+                Fault.SHARED_ID -> db.store.records(tx, scope, after, limit).let { listOf(it.first().foreign()) + it }
+                Fault.REPEATED_CURSOR, Fault.REPEATED_INTERIOR -> {
+                    val rows = db.store.records(tx, scope, after, limit)
+                    if (cursors.size < reads) rows else {
+                        val first = db.store.records(tx, scope, null, limit)
+                        val repeated = if (fault == Fault.REPEATED_CURSOR) first.last() else first[limit / 2]
+                        listOf(repeated) + rows
+                    }
+                }
                 Fault.REPEATED_PAGE ->
                     db.store.records(tx, scope, if (cursors.size == reads) null else after, limit)
                 Fault.REPEATED_END -> {
@@ -160,14 +225,12 @@ class AuditIssuerKeyRecordTest {
                 }
             }
             return page.map { row ->
-                val draft = row.event.draft
-                if (draft.auditId.leastSignificantBits.toInt() in foreign) {
-                    row.copy(event = row.event.copy(draft = draft.copy(tenantId = TenantId("audit-foreign"))))
-                } else {
-                    row
-                }
+                if (row.event.draft.auditId.leastSignificantBits.toInt() in foreign) row.foreign() else row
             }
         }
+
+        private fun AuditRecord.foreign() =
+            copy(event = event.copy(draft = event.draft.copy(tenantId = TenantId("audit-foreign"))))
     }
 
     /**

@@ -47,22 +47,26 @@ class AuditIssuerKeyRecord(
 
     private fun search(tx: Transaction, scope: TransactionScope.Tenant, issuer: String, minBits: Int): Boolean {
         val cursors = mutableSetOf<UUID>()
+        val ownIds = mutableSetOf<UUID>()
         var after: UUID? = null
         do {
             val page = chain.records(tx, scope, after, PAGE_SIZE)
             val last = page.lastOrNull()?.event?.draft?.auditId
-            if (page.size > PAGE_SIZE || (last != null && !cursors.add(last))) {
-                LOG.log(System.Logger.Level.WARNING, "Die Datenhaltung antwortete vertragswidrig")
-                throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
-            }
+            if (page.size > PAGE_SIZE || (last != null && !cursors.add(last))) brokenPage()
             val own = page.filter { it.event.draft.tenantId == scope.tenantId }
             if (own.size < page.size) {
                 LOG.log(System.Logger.Level.WARNING, "Die Datenhaltung lieferte fremde Audit-Einträge")
             }
+            if (own.any { !ownIds.add(it.event.draft.auditId) }) brokenPage()
             if (own.any { matches(it, issuer, minBits) }) return true
             after = last
         } while (page.size == PAGE_SIZE)
         return false
+    }
+
+    private fun brokenPage(): Nothing {
+        LOG.log(System.Logger.Level.WARNING, "Die Datenhaltung antwortete vertragswidrig")
+        throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
     }
 
     private fun matches(record: AuditRecord, issuer: String, minBits: Int): Boolean {
