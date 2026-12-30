@@ -265,6 +265,17 @@ heißt: Der Schritt ist erledigt, kein Versuch gezählt, die Rolle endet genau e
 | Z8 | N nützt U, der Eintrag von U steht allein in einem Stand, den nur N liest; O verletzt eine Validierung (W5 aus slice-696); danach folgt ein Entzug. Eigener Lauf: kein Entzug danach | ausgelassen, weiter, `rejectedCode = VALIDATION_RULE_REJECTED`; ohne Entzug gescheiterter Versuch mit dem Fehler von O | Unit | k) gilt allein für ein nach c) gewähltes O; `rejectedCode` nennt den Fehler von N |
 | D1 | `POL-E2E-064` mit seinen drei genannten Mutationen | wie dort | E2E | wie dort |
 
+**Grenzen der Vorschau, Fehlerzählung und Abweisung.** Zu Z1 und R11 prüft
+`ProcessFallbackRouteTest` hinter dem neuen Warteziel beide Regelergebnisse und einen Auswertungsfehler.
+Die Vorschau endet vor der künftigen Auswertung. Zu Z4 und Z7 prüft der Fall auch eine frühere Lesung im
+abgeschlossenen Befehl und die spätere Regel mit und ohne weiteren Entzug. Die Sperre gilt für die Eingaben
+der Regel und des Wegs. Für die Herkunft zählt die Nennung nach k) (3).
+`ProcessRejectionTest` prüft bei fehlender ausgelassener Pflichtangabe den gescheiterten Entzug auf O
+mit der zusätzlichen Abweisung. Die Auswahl unterdrückt nach k) (5) nur den Fehlercode im Audit.
+Zu R3 und Z2 entfallen in getrennten Proben jeweils die Prüfung auf Ersetzung, die auf einen späteren
+Entzug und die auf `CommandRejected`. Die Änderungen betreffen `ProcessStandwahl`, `ProcessRejection`,
+`ProcessCommandStep`, die beiden Tests und die Nachweise der Auswertung und der JVM-Formen.
+
 Z1a gilt, wenn [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) in `done/` liegt.
 Liegt er noch nicht dort, trägt [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) die Zelle.
 
