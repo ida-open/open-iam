@@ -299,6 +299,6 @@ internal class BlockBaselineWorld(
         private const val ISSUER = "https://idp.example"
         val TENANT = TenantId("vermerk")
         val CALC = CalculatedAttributeRef(TYPE, "calc")
-        private val MODEL = ModelStand("vermerk-policy", "1", 1)
+        private val MODEL = ModelStand("modell", "1", 1)
     }
 }

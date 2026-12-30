@@ -31,7 +31,7 @@ internal class RecalculationBlockJobsTest {
     private val creator = causes("anleger")
     private val first = UUID(0, 101)
     private val second = UUID(0, 102)
-    private val model = AuditEvaluation("vermerk-policy", "1", matchedRuleIds = emptyList())
+    private val model = AuditEvaluation("modell", "1", matchedRuleIds = emptyList())
     private val rule = AuditEvaluation("vermerk", "1", matchedRuleIds = listOf("calc"))
     private val advantage = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
     private val limit = RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED, emptyList())
@@ -42,7 +42,7 @@ internal class RecalculationBlockJobsTest {
     }
 
     /**
-     * @spec SPEC-123 Ausgewertete Regeln a) bis c) Schreiben, Teilvermerk und Abweisung ohne Änderung des Objekts
+     * @spec SPEC-123 Ausgewertete Regeln a) bis c) Sortierung bei Schreiben, Teilvermerk und Abweisung
      * @spec SPEC-388 Nr. 1 a) Übernahme beider Antworten im Audit der Neuberechnung
      */
     @Test
@@ -52,7 +52,7 @@ internal class RecalculationBlockJobsTest {
         val written = world().apply { verdict = allowed }
         assertEquals(JobOutcome.COMPLETED, written.calculate(first, creator))
         assertEquals(new, written.value())
-        assertEquals(listOf(rule, model), written.world.state.audit.single().evaluations)
+        assertEquals(listOf(model, rule), written.world.state.audit.single().evaluations)
 
         val held = world(blocked = true).apply { verdict = denied }
         held.seedBlock(old)
@@ -60,7 +60,7 @@ internal class RecalculationBlockJobsTest {
         assertEquals(JobOutcome.COMPLETED, held.calculate(first, creator))
         assertEquals(version, held.version())
         assertEquals(listOf(denied.code.name), held.rejections())
-        assertEquals(listOf(rule, model), held.world.state.audit.single().evaluations)
+        assertEquals(listOf(model, rule), held.world.state.audit.single().evaluations)
 
         val partial = BlockBaselineWorld(DataType.TEXT, null, noteSource = "src", calcSource = "note").apply {
             seed(UndeterminedValue, new, creator, note = old)
@@ -72,7 +72,7 @@ internal class RecalculationBlockJobsTest {
         assertEquals(UndeterminedValue to new, partial.value() to partial.value("note"))
         assertEquals(listOf(ErrorCode.OWN_ADVANTAGE_REJECTED.name), partial.rejections())
         val both = rule.copy(matchedRuleIds = listOf("calc", "note"))
-        assertEquals(listOf(both, model), partial.world.state.audit.single().evaluations)
+        assertEquals(listOf(model, both), partial.world.state.audit.single().evaluations)
     }
 
     private fun BlockBaselineWorld.rejections() =
