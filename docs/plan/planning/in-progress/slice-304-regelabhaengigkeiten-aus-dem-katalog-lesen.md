@@ -254,9 +254,12 @@ Die Prüfungen der übrigen Komponenten bleiben bei ihren Trägern.
 
 Der Abgleich des gemeinsamen Stands zeigt im Testaufbau von `RuleRuntimeFixture` Doubles ohne Vertragslauf.
 Die Unit-Fälle liegen deshalb bei `EngineWorld` in `blf-testing` und nutzen die in `MemoryContracts` geprüften
-Speicherports (ADR-0102, ADR-0108). Die Getter in `ObjectValidationFixture` entfallen.
+Speicherports nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+und [ADR-0108](../../adr/0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md).
+Die Getter in `ObjectValidationFixture` entfallen.
 Die Laufzeit dokumentiert die gemeinsame Transaktion. Die E2E-Fälle tragen die Zuordnung zum Kriterium
-(ADR-0111). Die Zeilen in `AttributeSelection`, `RuntimeReadScenarios` und `RuntimeSupport` halten die Quellform.
+nach [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md).
+Die Zeilen in `AttributeSelection`, `RuntimeReadScenarios` und `RuntimeSupport` halten die Quellform.
 
 | Zelle | Ergänzung | Erwartung | Stufe | Rote Mutation |
 |---|---|---|---|---|
