@@ -114,7 +114,8 @@ class ReferenzschemaOfflineProfileTest {
         val owners = manifest.lines().filter { it.startsWith("table ") }.map { it.split(' ') }.groupBy({ it[1] }, { it[4] })
         assertEquals(setOf("blf-catalog", "blf-engine", "referenzanwendung"), owners.keys)
         assertEquals(setOf("obj_blf_messperson", "obj_blf_messperson_history"), owners["referenzanwendung"]?.toSet())
-        assertEquals(setOf("blf_installation_module", "blf_installation_module_lock"), owners["blf-engine"]?.toSet())
+        assertEquals(setOf("blf_installation_module", "blf_installation_module_lock", "blf_installation_archive_state"),
+            owners["blf-engine"]?.toSet())
     }
 
     @Test

@@ -1,5 +1,9 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ArchivePolicy
+import io.github.pt9912.openiam.blf.api.ArchiveReport
+import io.github.pt9912.openiam.blf.api.AuditDecisionJustification
 import io.github.pt9912.openiam.blf.api.AuditKeyAlgorithm
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BrokerVerification
@@ -20,6 +24,7 @@ import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
@@ -41,8 +46,10 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.archive.postgresql.deliveryProbeArchive
 import io.github.pt9912.openiam.blf.archive.postgresql.startProbeArchive
 import io.github.pt9912.openiam.blf.archive.postgresql.startProbeMarkArchive
+import io.github.pt9912.openiam.blf.archive.postgresql.unreadableProbeArchive
 import io.github.pt9912.openiam.blf.engine.EngineLimits
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.MacText
@@ -54,6 +61,7 @@ import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditKeys
 import io.github.pt9912.openiam.blf.testing.memory.MemoryLookupKeys
+import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.CreationProof
@@ -854,184 +862,6 @@ class BasiskompositionTest {
         assertFalse(readsRoleAssignments(Basiskomposition.registry()))
     }
 
-    /** Eine Installation mit eingerichtetem Schema und einem Mandanten, deren Objekte der reguläre Befehl anlegt. */
-    private class Bestandsinstallation(
-        modules: List<TypeModuleProvider> = emptyList(), private val typed: Boolean = true,
-        deletionLog: Boolean = typed,
-    ) {
-        private companion object {
-            const val TARGET = "probe"
-            val ROLE = mapOf(
-                "name" to TypedValue.Text("Leser"), "description" to TypedValue.Text("Prüfrolle"),
-                "permissions" to ObjectValue.TextList(listOf(Basiskomposition.REPORTS_READ)),
-                "owners" to ObjectValue.TextList(listOf("[\"https://idp.example\",\"operator\"]")),
-                "approvalRequired" to TypedValue.Bool(false),
-                "approvalStages" to ObjectValue.TextList(listOf("[\"OWNERS\",1]")),
-                "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
-            )
-            val ENDPOINT = Endpoint("https", "ziel.invalid", 443)
-
-            fun withoutDeletionLog(schema: ByteArray): ByteArray =
-                schema.decodeToString().replace(Regex("(?m)^  blf_deletion_log:\n(?:    .*\n)+"), "").encodeToByteArray()
-
-            /** [schema] mit den Tabellen der Identität in der Form, die der Speicher ohne Typregister liest. */
-            fun legacyIdentity(schema: ByteArray): ByteArray {
-                val layouts = checkNotNull(BasiskompositionTest::class.java.getResourceAsStream(LEGACY_LAYOUTS))
-                    .use { it.readBytes().decodeToString() }
-                return listOf("obj_identity", "obj_identity_history").fold(schema.decodeToString()) { text, table ->
-                    val block = Regex("(?m)^  $table:\n(?:    .*\n)+")
-                    text.replace(checkNotNull(block.find(text)).value, checkNotNull(block.find(layouts)).value)
-                }.encodeToByteArray()
-            }
-
-            const val LEGACY_LAYOUTS = "/durchstich/schema/stand-cause-legacy-layouts.yaml"
-        }
-
-        val tenant = TenantId("wiederanwendung")
-        val now: Instant = Instant.parse("2026-02-03T04:05:06Z")
-        private val registry = Basiskomposition.registry(modules)
-        private val schema = Referenzschema.registry(registry)
-        val database = TabellenDatenbank(schema.toByteArray().let { if (deletionLog) it else withoutDeletionLog(it) }
-            .let { if (typed) it else legacyIdentity(it) })
-
-        init {
-            val manifest = checkNotNull(schema.replayInventory).manifest
-            val digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(manifest.toByteArray()))
-            database.open().use { connection ->
-                connection.prepareStatement(
-                    "INSERT INTO blf_installation_replay_catalog (singleton, manifest, digest) VALUES (TRUE, ?, ?)",
-                ).use {
-                    it.setString(1, manifest)
-                    it.setString(2, digest)
-                    it.executeUpdate()
-                }
-            }
-            PostgresUnitOfWork(database::open).execute(TransactionScope.Installation) { tx ->
-                PostgresTenantRegistry().insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, now))
-            }
-        }
-
-        fun start(
-            stored: List<DeletionEntry> = emptyList(), observability: ObservabilityPort? = null,
-            participants: List<MutationParticipant> = emptyList(), target: ProvisioningTarget? = null,
-            marks: List<MarkEntry> = emptyList(), provisioning: Boolean = true, restore: RestoreNotice? = null,
-        ) = Basiskomposition(database::open, clock = { now }, furtherParticipants = participants,
-            registry = registry.takeIf { typed },
-            targets = listOfNotNull(target?.let(::allIdentities)), secrets = { error("ohne Zugangsdaten") },
-            identityLookupKeys = keys, identityDeletionArchive = startProbeArchive(stored),
-            identityMarkArchive = startProbeMarkArchive(marks), archiveObservability = observability,
-            provisioningEnabled = provisioning, restore = restore, auditKeys = auditKeys)
-
-        private val keys = MemoryLookupKeys(null).apply { activate(tenant, LookupPurpose.ACCOUNT_EXEMPTION, "k-1") }
-
-        private val auditKeys = MemoryAuditKeys(null).apply {
-            for (scope in listOf(TransactionScope.Tenant(tenant), TransactionScope.Installation)) {
-                introduce(scope, "a-1", AuditKeyAlgorithm.ED25519, now.minusSeconds(60), null)
-            }
-        }
-
-        val binding = Basiskomposition.keycloakOperatorBinding(tenant, ENDPOINT, targetId = TARGET)
-
-        fun bind(app: Basiskomposition) {
-            app.operatorBindings.apply(tenant, listOf(binding), emptyList())
-        }
-
-        /** Die Referenzabbildung mit einem Konto je Identität. */
-        private fun allIdentities(target: ProvisioningTarget) =
-            Basiskomposition.keycloak(tenant, ENDPOINT, targetId = TARGET).mit { binding ->
-                binding.copy(target = target, mapping = binding.mapping.copy(objects = binding.mapping.objects.map {
-                    it.copy(accountRule = AccountRule(AccountRule.Mode.ALL))
-                }))
-            }
-
-        fun activateExample(app: Basiskomposition) {
-            val signing = Freigabe()
-            app.allowlistPort.apply(TransactionScope.Tenant(tenant), signing.eintraege)
-            val bytes = Basiskomposition.zugangsmodell()
-            val stand = app.rules.submit(caller(), bytes, signing.nachweis(tenant, bytes)).stand
-            app.rules.activate(caller(), stand.packageId, stand.version, stand.digest)
-        }
-
-        fun create(app: Basiskomposition, vararg logins: String): List<UUID> = logins.map { login ->
-            app.commands.create(caller(), ObjectCreation("konto-$login", "identity",
-                mapOf("x_email" to TypedValue.Text(login)))).objectId
-        }
-
-        /** Weist eine Rolle mit der Berechtigung `reports.read` ohne Meldung an den Sollzustand zu. */
-        fun assignRole(app: Basiskomposition, identity: UUID) {
-            val role = UUID(0, 7)
-            val version = checkNotNull(registry.snapshot("role")).version
-            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
-                PostgresRegisteredObjectStore(registry.snapshots).insertFixture(tx, tenant,
-                    ObjectInstance(tenant, role, "role", version, 1, ROLE))
-            }
-            relate(app, "role_assignment", role, identity)
-        }
-
-        /** Legt eine Identität in der Tabelle des Aufbaus ohne Typregister an, ohne die Komposition zu starten. */
-        fun seedIdentity(): UUID {
-            val id = UUID(0, 9)
-            database.open().use { connection ->
-                connection.prepareStatement(
-                    "INSERT INTO obj_identity (tenant_id, id, schema_version, version, x_given_name) " +
-                        "VALUES (?, ?, ?, 1, ?)",
-                ).use {
-                    it.setString(1, tenant.value)
-                    it.setObject(2, id)
-                    it.setString(3, Basiskomposition.IDENTITY.version)
-                    it.setString(4, "Anna")
-                    it.executeUpdate()
-                }
-            }
-            return id
-        }
-
-        fun relate(app: Basiskomposition, type: String, source: UUID, target: UUID) =
-            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
-                app.relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), type, source, target, 1),
-                    fixtureOperationCauses)
-            }
-
-        /** Je Auftrag nach Sollversion: Zustand und ob er die Zuordnung [VIEWER] verlangt. */
-        fun viewerOrders() = database.rows("iam_provisioning_order")
-            .sortedBy { it["desired_version"].toString().toLong() }
-            .map { it["state"] to (VIEWER in TargetObjectJson.read(it["desired"].toString()).assignments.orEmpty()) }
-
-        /** Übergibt die Betreiberbindung des Ziels, wie nach jedem Start nötig, und fährt die fälligen Aufträge. */
-        fun provision(app: Basiskomposition) {
-            bind(app)
-            app.provisioningWork.runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(tenant))
-        }
-
-        /** Der archivierte Vermerk der Ausnehmung eines Kontos mit dem Abgleichswert [login]. */
-        fun exemption(login: String, comparisonId: String): MarkEntry {
-            fun mac(kind: String, value: String) = MacText.of(keys.mac(tenant, "k-1",
-                CanonicalJson.bytes(listOf("account-exemption", tenant.value, TARGET, kind, value))))
-            return MarkEntry(tenant, MarkCategory.ACCOUNT_EXEMPTION, UUID(0, 1).toString(), MarkOp.SET,
-                CanonicalJson.write(mapOf("targetId" to TARGET, "keyId" to "k-1", "accountMac" to mac("ID", "fremd"),
-                    "matchMac" to mac("MATCH", login), "matchComparisonId" to comparisonId)), now)
-        }
-
-        fun create(count: Int): List<UUID> = start().use { app ->
-            List(count) { index ->
-                app.commands.create(caller(), ObjectCreation("anlage-$index", "identity",
-                    mapOf("x_given_name" to TypedValue.Text("Person $index")))).objectId
-            }
-        }
-
-        fun caller() = SecurityContext("admin", "USER", "https://idp.example", tenant.value, null, setOf("iam-admin"),
-            now, UUID.randomUUID().toString())
-
-        /** Bestand ohne den Versandstand des Löschprotokolls, den der Hintergrundtransport nach dem Start führt. */
-        fun durable(): Map<String, List<Zeile>> = database.snapshot().mapValues { (table, rows) ->
-            if (table == "blf_deletion_log") rows.map { it - "archived" } else rows
-        }
-    }
-
-    private companion object {
-        val VIEWER = TargetGrant("REALM_ROLE", "viewer")
-    }
-
     private class Zaehlung : ObservabilityPort by UnusedObservability {
         val names = Collections.synchronizedList(mutableListOf<String>())
         override fun count(name: String, delta: Long, attributes: Map<String, String>) {
@@ -1078,3 +908,323 @@ class BasiskompositionTest {
         override fun currentTraceContext() = null
     }
 }
+
+class ArchivbetriebTest {
+    /**
+     * @spec SPEC-411 Nr. 10 b) bis d) · wiederholte Meldung, anderer Verweis und Rückstand
+     * @spec SPEC-352 Nr. 6 · Ereignisse der Installation
+     * @spec SPEC-123 · archiveChange
+     * @spec SPEC-422 · keine Altersmetrik bei abgeschalteter Ablage
+     * @spec SPEC-341 Nr. 1 i) · keine Pflicht zur Vermerkablage bei Abschaltung
+     */
+    @Test
+    fun `Abschaltung meldet jede Entscheidung und lässt den alten Rückstand beider Mandanten stehen`() {
+        val installation = Bestandsinstallation()
+        val other = TenantId("anderer")
+        val work = PostgresUnitOfWork(installation.database::open)
+        val store = PostgresRegisteredObjectStore(Basiskomposition.registry(emptyList()).snapshots)
+        val at = installation.now.minusSeconds(301)
+        work.execute(TransactionScope.Installation) { tx ->
+            PostgresTenantRegistry().insert(tx, Tenant(other, TenantState.ACTIVE, 1, at))
+        }
+        for (tenant in listOf(installation.tenant, other)) {
+            work.execute(TransactionScope.Tenant(tenant)) { tx ->
+                store.recordDeletion(tx, tenant, DeletionEntry(tenant, UUID.randomUUID(), at))
+            }
+        }
+        val observer = ArchiveSignals { error("Keine Altersmetrik bei Abschaltung") }
+        val events = observer.logs
+        val reasons = listOf("A", "A", "B")
+        for ((index, reason) in reasons.withIndex()) {
+            val config = mapOf("archive.disabled" to "true", "archive.disabledJustification" to reason)
+            val policy = ArchivePolicy(true, reason)
+            installation.disabled(observer, if (index == 0) null else policy, if (index == 1) emptyMap() else config).use { app ->
+                assertEquals(ArchiveReport.Disabled(reason), app.archive)
+                assertEquals(2L, app.pendingArchiveEntries)
+                assertFalse(Thread.getAllStackTraces().keys.any { it.name == "archive-delivery" && it.isAlive })
+                val drafts = app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+                    app.auditChain.records(tx, TransactionScope.Installation, null, 10).map { it.event.draft }
+                }
+                assertEquals(reasons.take(index + 1).map(::AuditDecisionJustification), drafts.map { it.archiveChange })
+                for (draft in drafts) {
+                    assertEquals("ARCHIVE_DISABLED", draft.action)
+                    assertEquals("EXECUTED", draft.outcome)
+                    assertEquals(Actor("system", "bootstrap"), draft.actor)
+                    assertNull(draft.tenantId)
+                    assertEquals("Werk", draft.installationId)
+                    assertEquals(ObjectRef("ARCHIVE", null, "Werk", null), draft.objectRef)
+                }
+                assertEquals(index + 1, events.size)
+                assertEquals(LogLevel.WARN, events.last().level)
+                val state = installation.database.rows("blf_installation_archive_state").single()
+                assertEquals(reason, state["justification"])
+                assertEquals(installation.now.atOffset(java.time.ZoneOffset.UTC), state["disabled_at"])
+            }
+        }
+        assertEquals(2, installation.database.rows("blf_deletion_log").count { it["archived"] == false })
+    }
+
+    /**
+     * @spec SPEC-354 · abweichende Kennung lässt den Zustand stehen
+     * @spec SPEC-411 Nr. 10 e) · Warnung und Entfernen genau einmal vor dem Anwenden
+     * @spec SPEC-428 Nr. 3 e), f) und Nr. 4 · Lesefehler lässt den Rückstand erhalten
+     * @spec SPEC-354 · Kennung vor dem Wiederanschluss und nach dem Lesefehler
+     */
+    @Test
+    fun `Lesefehler nach dem Wiedereinschalten verschiebt allein Anwenden und Transport`() {
+        val installation = Bestandsinstallation()
+        val tenant = installation.tenant
+        val removed = installation.create(1).single()
+        val pending = DeletionEntry(tenant, UUID.randomUUID(), installation.now)
+        installation.disabled(MemoryObservability(null), ArchivePolicy(true, "CHG"), emptyMap()).use { app ->
+            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+                PostgresRegisteredObjectStore(Basiskomposition.registry(emptyList()).snapshots)
+                    .recordDeletion(tx, tenant, pending)
+            }
+        }
+        rejectOtherInstallation(installation)
+        assertEquals(1, installation.database.rows("blf_installation_archive_state").size)
+        val observer = ArchiveSignals { error("Kein Transport bei gescheitertem Anwenden") }
+        val logs = observer.logs
+        val failure = assertThrows<InitializationFailed> {
+            installation.start(observability = observer, readFailure = true, installationId = "Werk")
+        }
+        assertEquals(ErrorCode.ARCHIVE_UNAVAILABLE, failure.code)
+        assertEquals(LogLevel.WARN, logs.single().level)
+        assertTrue(installation.database.rows("blf_installation_archive_state").isEmpty())
+        rejectOtherInstallation(installation)
+        assertEquals(false, installation.database.rows("blf_deletion_log").single()["archived"])
+        assertFalse(Thread.getAllStackTraces().keys.any { it.name == "archive-delivery" && it.isAlive })
+        val next = ArchiveSignals { assertTrue(installation.database.rows("obj_identity").isEmpty()) }
+        val delivered = java.util.concurrent.CompletableFuture<DeletionEntry>()
+        installation.start(listOf(DeletionEntry(tenant, removed, installation.now)), next, installationId = "Werk",
+            delivered = { if (it.objectId == pending.objectId) delivered.complete(it) }).use { app ->
+            assertEquals(ArchiveReport.Enabled(false), app.archive)
+            assertEquals(2L, app.pendingArchiveEntries)
+            assertTrue(installation.database.rows("obj_identity").isEmpty())
+            assertEquals(pending, delivered.get())
+            assertEquals(0, next.logs.count { it.level == LogLevel.WARN })
+            assertEquals(1, installation.database.rows("blf_installation_audit_event").size)
+        }
+    }
+
+    /** @spec SPEC-354 · die Kette bindet die Kennung auch nach erfolgreichem Wiederanschluss */
+    @Test
+    fun `die Installation bleibt nach dem Wiederanschluss an die Kennung ihrer Kette gebunden`() {
+        val installation = Bestandsinstallation()
+        installation.disabled(MemoryObservability(null), ArchivePolicy(true, "CHG"), emptyMap()).close()
+        installation.start(installationId = "Werk").use { assertEquals(ArchiveReport.Enabled(true), it.archive) }
+        assertTrue(installation.database.rows("blf_installation_archive_state").isEmpty())
+        rejectOtherInstallation(installation)
+        installation.start(installationId = "Werk").use { assertEquals(ArchiveReport.Enabled(false), it.archive) }
+    }
+
+    private fun rejectOtherInstallation(installation: Bestandsinstallation) {
+        val mismatch = assertThrows<InitializationFailed> { installation.start(installationId = "Andere").close() }
+        assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, mismatch.code)
+        assertEquals("INSTALLATION_ID", mismatch.parameter)
+    }
+
+    private class ArchiveSignals(
+        private val receiver: MemoryObservability = MemoryObservability(null),
+        private val onRegistration: () -> Unit,
+    ) : ObservabilityPort by receiver {
+        val logs = java.util.concurrent.ConcurrentLinkedQueue<LogEntry>()
+
+        override fun log(entry: LogEntry) {
+            logs += entry
+            receiver.log(entry)
+        }
+
+        override fun gauge(name: String, read: () -> List<Sample>): Registration {
+            if (name == "blf.archive.pending.age") onRegistration()
+            return receiver.gauge(name, read)
+        }
+    }
+}
+
+/** Eine Installation mit eingerichtetem Schema und einem Mandanten, deren Objekte der reguläre Befehl anlegt. */
+private class Bestandsinstallation(
+    modules: List<TypeModuleProvider> = emptyList(), private val typed: Boolean = true,
+    deletionLog: Boolean = typed,
+) {
+    private companion object {
+        const val TARGET = "probe"
+        val ROLE = mapOf(
+            "name" to TypedValue.Text("Leser"), "description" to TypedValue.Text("Prüfrolle"),
+            "permissions" to ObjectValue.TextList(listOf(Basiskomposition.REPORTS_READ)),
+            "owners" to ObjectValue.TextList(listOf("[\"https://idp.example\",\"operator\"]")),
+            "approvalRequired" to TypedValue.Bool(false),
+            "approvalStages" to ObjectValue.TextList(listOf("[\"OWNERS\",1]")),
+            "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
+        )
+        val ENDPOINT = Endpoint("https", "ziel.invalid", 443)
+
+        fun withoutDeletionLog(schema: ByteArray): ByteArray =
+            schema.decodeToString().replace(Regex("(?m)^  blf_deletion_log:\n(?:    .*\n)+"), "").encodeToByteArray()
+
+        /** [schema] mit den Tabellen der Identität in der Form, die der Speicher ohne Typregister liest. */
+        fun legacyIdentity(schema: ByteArray): ByteArray {
+            val layouts = checkNotNull(BasiskompositionTest::class.java.getResourceAsStream(LEGACY_LAYOUTS))
+                .use { it.readBytes().decodeToString() }
+            return listOf("obj_identity", "obj_identity_history").fold(schema.decodeToString()) { text, table ->
+                val block = Regex("(?m)^  $table:\n(?:    .*\n)+")
+                text.replace(checkNotNull(block.find(text)).value, checkNotNull(block.find(layouts)).value)
+            }.encodeToByteArray()
+        }
+
+        const val LEGACY_LAYOUTS = "/durchstich/schema/stand-cause-legacy-layouts.yaml"
+    }
+
+    val tenant = TenantId("wiederanwendung")
+    val now: Instant = Instant.parse("2026-02-03T04:05:06Z")
+    private val registry = Basiskomposition.registry(modules)
+    private val schema = Referenzschema.registry(registry)
+    val database = TabellenDatenbank(schema.toByteArray().let { if (deletionLog) it else withoutDeletionLog(it) }
+        .let { if (typed) it else legacyIdentity(it) })
+
+    init {
+        val manifest = checkNotNull(schema.replayInventory).manifest
+        val digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(manifest.toByteArray()))
+        database.open().use { connection ->
+            connection.prepareStatement(
+                "INSERT INTO blf_installation_replay_catalog (singleton, manifest, digest) VALUES (TRUE, ?, ?)",
+            ).use {
+                it.setString(1, manifest)
+                it.setString(2, digest)
+                it.executeUpdate()
+            }
+        }
+        PostgresUnitOfWork(database::open).execute(TransactionScope.Installation) { tx ->
+            PostgresTenantRegistry().insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, now))
+        }
+    }
+
+    fun disabled(observer: ObservabilityPort, policy: ArchivePolicy?, config: Map<String, String>) =
+        Basiskomposition(database::open, clock = { now }, registry = registry, installationId = "Werk",
+            identityLookupKeys = keys, archiveObservability = observer, archivePolicy = policy, archiveConfiguration = config)
+
+    fun start(
+        stored: List<DeletionEntry> = emptyList(), observability: ObservabilityPort? = null,
+        participants: List<MutationParticipant> = emptyList(), target: ProvisioningTarget? = null,
+        marks: List<MarkEntry> = emptyList(), provisioning: Boolean = true, restore: RestoreNotice? = null,
+        readFailure: Boolean = false, installationId: String? = null, delivered: ((DeletionEntry) -> Unit)? = null,
+    ) = Basiskomposition(database::open, clock = { now }, furtherParticipants = participants,
+        registry = registry.takeIf { typed },
+        targets = listOfNotNull(target?.let(::allIdentities)), secrets = { error("ohne Zugangsdaten") },
+        identityLookupKeys = keys, installationId = installationId,
+        identityDeletionArchive = when {
+            readFailure -> unreadableProbeArchive()
+            delivered != null -> deliveryProbeArchive(stored, delivered)
+            else -> startProbeArchive(stored)
+        },
+        identityMarkArchive = startProbeMarkArchive(marks), archiveObservability = observability,
+        provisioningEnabled = provisioning, restore = restore, auditKeys = auditKeys)
+
+    private val keys = MemoryLookupKeys(null).apply { activate(tenant, LookupPurpose.ACCOUNT_EXEMPTION, "k-1") }
+
+    private val auditKeys = MemoryAuditKeys(null).apply {
+        for (scope in listOf(TransactionScope.Tenant(tenant), TransactionScope.Installation)) {
+            introduce(scope, "a-1", AuditKeyAlgorithm.ED25519, now.minusSeconds(60), null)
+        }
+    }
+
+    val binding = Basiskomposition.keycloakOperatorBinding(tenant, ENDPOINT, targetId = TARGET)
+
+    fun bind(app: Basiskomposition) {
+        app.operatorBindings.apply(tenant, listOf(binding), emptyList())
+    }
+
+    /** Die Referenzabbildung mit einem Konto je Identität. */
+    private fun allIdentities(target: ProvisioningTarget) =
+        Basiskomposition.keycloak(tenant, ENDPOINT, targetId = TARGET).mit { binding ->
+            binding.copy(target = target, mapping = binding.mapping.copy(objects = binding.mapping.objects.map {
+                it.copy(accountRule = AccountRule(AccountRule.Mode.ALL))
+            }))
+        }
+
+    fun activateExample(app: Basiskomposition) {
+        val signing = Freigabe()
+        app.allowlistPort.apply(TransactionScope.Tenant(tenant), signing.eintraege)
+        val bytes = Basiskomposition.zugangsmodell()
+        val stand = app.rules.submit(caller(), bytes, signing.nachweis(tenant, bytes)).stand
+        app.rules.activate(caller(), stand.packageId, stand.version, stand.digest)
+    }
+
+    fun create(app: Basiskomposition, vararg logins: String): List<UUID> = logins.map { login ->
+        app.commands.create(caller(), ObjectCreation("konto-$login", "identity",
+            mapOf("x_email" to TypedValue.Text(login)))).objectId
+    }
+
+    /** Weist eine Rolle mit der Berechtigung `reports.read` ohne Meldung an den Sollzustand zu. */
+    fun assignRole(app: Basiskomposition, identity: UUID) {
+        val role = UUID(0, 7)
+        val version = checkNotNull(registry.snapshot("role")).version
+        app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            PostgresRegisteredObjectStore(registry.snapshots).insertFixture(tx, tenant,
+                ObjectInstance(tenant, role, "role", version, 1, ROLE))
+        }
+        relate(app, "role_assignment", role, identity)
+    }
+
+    /** Legt eine Identität in der Tabelle des Aufbaus ohne Typregister an, ohne die Komposition zu starten. */
+    fun seedIdentity(): UUID {
+        val id = UUID(0, 9)
+        database.open().use { connection ->
+            connection.prepareStatement(
+                "INSERT INTO obj_identity (tenant_id, id, schema_version, version, x_given_name) " +
+                    "VALUES (?, ?, ?, 1, ?)",
+            ).use {
+                it.setString(1, tenant.value)
+                it.setObject(2, id)
+                it.setString(3, Basiskomposition.IDENTITY.version)
+                it.setString(4, "Anna")
+                it.executeUpdate()
+            }
+        }
+        return id
+    }
+
+    fun relate(app: Basiskomposition, type: String, source: UUID, target: UUID) =
+        app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            app.relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), type, source, target, 1),
+                fixtureOperationCauses)
+        }
+
+    /** Je Auftrag nach Sollversion: Zustand und ob er die Zuordnung [VIEWER] verlangt. */
+    fun viewerOrders() = database.rows("iam_provisioning_order")
+        .sortedBy { it["desired_version"].toString().toLong() }
+        .map { it["state"] to (VIEWER in TargetObjectJson.read(it["desired"].toString()).assignments.orEmpty()) }
+
+    /** Übergibt die Betreiberbindung des Ziels, wie nach jedem Start nötig, und fährt die fälligen Aufträge. */
+    fun provision(app: Basiskomposition) {
+        bind(app)
+        app.provisioningWork.runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(tenant))
+    }
+
+    /** Der archivierte Vermerk der Ausnehmung eines Kontos mit dem Abgleichswert [login]. */
+    fun exemption(login: String, comparisonId: String): MarkEntry {
+        fun mac(kind: String, value: String) = MacText.of(keys.mac(tenant, "k-1",
+            CanonicalJson.bytes(listOf("account-exemption", tenant.value, TARGET, kind, value))))
+        return MarkEntry(tenant, MarkCategory.ACCOUNT_EXEMPTION, UUID(0, 1).toString(), MarkOp.SET,
+            CanonicalJson.write(mapOf("targetId" to TARGET, "keyId" to "k-1", "accountMac" to mac("ID", "fremd"),
+                "matchMac" to mac("MATCH", login), "matchComparisonId" to comparisonId)), now)
+    }
+
+    fun create(count: Int): List<UUID> = start().use { app ->
+        List(count) { index ->
+            app.commands.create(caller(), ObjectCreation("anlage-$index", "identity",
+                mapOf("x_given_name" to TypedValue.Text("Person $index")))).objectId
+        }
+    }
+
+    fun caller() = SecurityContext("admin", "USER", "https://idp.example", tenant.value, null, setOf("iam-admin"),
+        now, UUID.randomUUID().toString())
+
+    /** Bestand ohne den Versandstand des Löschprotokolls, den der Hintergrundtransport nach dem Start führt. */
+    fun durable(): Map<String, List<Zeile>> = database.snapshot().mapValues { (table, rows) ->
+        if (table == "blf_deletion_log") rows.map { it - "archived" } else rows
+    }
+}
+
+private val VIEWER = TargetGrant("REALM_ROLE", "viewer")

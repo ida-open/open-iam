@@ -138,6 +138,14 @@ tables:
     indices:
       - { columns: [holder], name: blf_installation_binding_claim_holder }
     primary_key: [claim_key]
+  blf_installation_module:
+    columns:
+      module_name: { required: true, type: text }
+    primary_key: [module_name]
+  blf_installation_module_lock:
+    columns:
+      lock_key: { required: true, type: text }
+    primary_key: [lock_key]
   blf_installation_module_origin:
     columns:
       digest: { required: true, type: text }

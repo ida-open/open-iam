@@ -9,6 +9,8 @@ import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.OpenConditionReads
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RelationDefinition
@@ -37,8 +39,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Urheber jeder Lesung einer Prozessauswertung, je Fall am gespeicherten Objekt und am Kandidaten mit gleicher
- * Erwartung. Jeder Träger führt einen eigenen Handelnden, sodass die Menge den gelesenen Stand benennt.
+ * Urheber der Lesungen am gespeicherten Objekt und am Kandidaten. Den Abbruch an einer offenen Position prüft
+ * allein die Kandidatenauswertung. Jeder Träger führt einen eigenen Handelnden, der den gelesenen Stand benennt.
  *
  * @spec SPEC-457 Nr. 6
  */
@@ -317,6 +319,49 @@ internal class ProcessStepReadCausesTest {
         both(request, limits = limits, restricted = resting) { result, read ->
             assertEquals(false, result.matched)
             assertEquals(Causes(causes("person-id", "member", "dept-id", "dept-name")), checkNotNull(read.rule).stands)
+        }
+    }
+
+    /**
+     * @spec SPEC-402 Nr. 7 d), e) Z8 Der neueste Stand zählt auch ohne neue Objektversion.
+     * @spec SPEC-401 Nr. 4 a) (5) Z8 Die offene Position liegt vor oder hinter der anderen Lesung.
+     */
+    @Test
+    fun `trotz offener Position zaehlen die direkte Eingabe sowie Kante und Ziel`() {
+        connect(MEMBER, person, department, "member")
+        unite(StandKey.Position(PERSON, person, "note"), "note")
+        val requested = mapOf(
+            attr("label") to causes("person-id", "label", "nachtrag", "note"),
+            attr("name", MEMBER) to causes("person-id", "member", "dept-id", "dept-name", "note"),
+        )
+        unite(StandKey.Position(PERSON, person, "label"), "nachtrag")
+        for ((other, expected) in requested) for (condition in listOf(
+            equal(other, attr("note")), equal(attr("note"), other),
+        )) {
+            val catalog = PackageCatalog(SNAPSHOTS, DECLARATIONS)
+            val (rules, step) = rule(condition)
+            val stand = catalog.activate(TENANT, """{"formatVersion":"1","packageId":"lesungen","version":"1",
+                "schemaRefs":["$PERSON","$DEPARTMENT"],"rules":[$rules],
+                "processes":[{"id":"lesen","trigger":{"eventType":"ObjectChanged.v2","typeId":"$PERSON"},
+                  "steps":[$step]}]}""")
+            val engine = ProcessStepEvaluation(
+                RuleStands(catalog, DECLARATIONS), world.objects, world.relations, world.standCauses,
+            )
+            val ref = StepRef(stand.packageId, stand.version, stand.digest, "lesen", "step")
+            val reads = mutableListOf<StepReadCauses>()
+            class Open : RuntimeException(), OpenConditionReads {
+                override fun record(causes: StepReadCauses) { reads += causes }
+            }
+            in_ { tx ->
+                val instance = checkNotNull(world.objects.find(tx, TENANT, PERSON, person, forUpdate = false))
+                val values = object : Map<String, ObjectValue> by instance.properties {
+                    override fun get(key: String) = if (key == "note") throw Open() else instance.properties[key]
+                }
+                val candidate = CandidateSubject(instance.copy(properties = values), 1, evaluatedAttributes = emptySet())
+                assertThrows<Open> { engine.evaluateWithCauses(tx, TENANT, ref, candidate, emptyMap(), "c") }
+            }
+            assertEquals(Causes(causes("person-id")), reads.single().subject)
+            assertEquals(Causes(expected), checkNotNull(reads.single().rule).stands)
         }
     }
 

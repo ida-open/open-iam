@@ -112,5 +112,10 @@ class StoredAuditVerifier(
     companion object {
         val MAX_SIGNING_INTERVAL: Duration = Duration.ofHours(24)
         private const val PAGE_SIZE = 100
+
+        /** Beim Lesen des Kopfes prüft der gebundene Speicher Kennung und Wurzel der Installation (SPEC-354). */
+        fun requireInstallationBinding(chain: AuditChainStore, tx: Transaction) {
+            chain.readHead(tx, TransactionScope.Installation)
+        }
     }
 }

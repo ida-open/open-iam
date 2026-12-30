@@ -54,6 +54,7 @@ object DdlFixtureQuellen {
      * unter `ddl/referenzschema/module/` oder ein anderes früheres Modul, das selbst ein Schlüssel ist.
      */
     val UPGRADE_MODULE = mapOf(
+        "archive-state-upgrade-before" to "blf-engine",
         "access-read-upgrade-before" to "open-iam-access",
         "account-creation-upgrade-before" to "order-suspension-upgrade-before",
         "order-suspension-upgrade-before" to "open-iam-provisioning",

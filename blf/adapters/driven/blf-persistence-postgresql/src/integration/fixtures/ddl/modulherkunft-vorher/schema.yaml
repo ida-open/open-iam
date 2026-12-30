@@ -114,6 +114,12 @@ tables:
       entries: { required: true, type: text }
       version: { required: true, type: biginteger }
     primary_key: [version]
+  blf_installation_archive_state:
+    columns:
+      disabled_at: { required: true, timezone: true, type: datetime }
+      justification: { required: true, type: text }
+      state_key: { required: true, type: text }
+    primary_key: [state_key]
   blf_installation_audit_checkpoint:
     columns:
       anchor_hash: { required: true, type: text }

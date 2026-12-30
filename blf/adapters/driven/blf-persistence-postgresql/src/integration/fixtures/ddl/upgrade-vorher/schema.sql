@@ -140,6 +140,16 @@ CREATE TABLE "blf_installation_binding_claim" (
     PRIMARY KEY ("claim_key")
 );
 
+CREATE TABLE "blf_installation_module" (
+    "module_name" TEXT NOT NULL,
+    PRIMARY KEY ("module_name")
+);
+
+CREATE TABLE "blf_installation_module_lock" (
+    "lock_key" TEXT NOT NULL,
+    PRIMARY KEY ("lock_key")
+);
+
 CREATE TABLE "blf_installation_module_origin" (
     "digest" TEXT NOT NULL,
     "manifest" TEXT NOT NULL,

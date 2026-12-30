@@ -67,6 +67,8 @@ internal class ModulstartDatenbank {
     }
 
     private fun query(sql: String, parameter: Any?, pending: Set<String>): ResultSet = when {
+        sql == "SELECT sequence, audit_id, event_hash, installation_id, root_hash " +
+            "FROM blf_installation_audit_head WHERE singleton = TRUE" -> row(null)
         sql == "SELECT manifest, digest FROM $REPLAY WHERE singleton" -> row(installed[REPLAY])
         sql == "SELECT manifest, stand, digest FROM $ORIGIN" -> row(installed[ORIGIN])
         sql.startsWith("SELECT ") && sql.endsWith(" FROM blf_tenant ORDER BY convert_to(tenant_id, 'UTF8')") ->
@@ -74,6 +76,12 @@ internal class ModulstartDatenbank {
         sql.startsWith("SELECT a.attname FROM pg_index") -> primaryKey(parameter)
         sql.startsWith("SELECT conname FROM pg_constraint") && parameter == TABLE ->
             result("conname", "blf_installation_module_pkey")
+        else -> moduleQuery(sql, parameter, pending)
+    }
+
+    private fun moduleQuery(sql: String, parameter: Any?, pending: Set<String>): ResultSet = when {
+        sql == "SELECT * FROM $ARCHIVE WHERE FALSE" -> result("state_key")
+        sql == "SELECT * FROM $ARCHIVE WHERE TRUE AND state_key = ?" -> result("state_key")
         sql == "SELECT * FROM $LOCK WHERE FALSE" -> result("lock_key")
         sql == "SELECT * FROM $LOCK WHERE TRUE AND lock_key = ?" -> result("lock_key")
         sql == "SELECT * FROM $TABLE WHERE FALSE" -> result("module_name")
@@ -86,6 +94,7 @@ internal class ModulstartDatenbank {
     }
 
     private fun primaryKey(table: Any?): ResultSet = when (table) {
+        ARCHIVE -> result("attname", "state_key")
         LOCK -> result("attname", "lock_key")
         TABLE -> result("attname", "module_name")
         else -> error("Unerwartete Primärschlüsselabfrage: $table")
@@ -165,6 +174,7 @@ internal class ModulstartDatenbank {
         val registry = TypeRegistry.register("referenzanwendung", listOf(SchemaAbleitungTestTypes))
         const val REPLAY = "blf_installation_replay_catalog"
         const val ORIGIN = "blf_installation_module_origin"
+        private const val ARCHIVE = "blf_installation_archive_state"
         private const val TABLE = "blf_installation_module"
         private const val LOCK = "blf_installation_module_lock"
     }

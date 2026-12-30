@@ -334,3 +334,10 @@ Abweisung sowie den Katalog nach erfolgreicher Einrichtung mit der frischen Able
 offenen numerischen Primärschlüsselbereich.
 
 Die PostgreSQL-Prüfung liest auch Kennungen ungültiger Form aus Audit-Ereignissen ohne Kopf.
+
+## Abschaltzustand der Ablage
+
+Das Migrationspaar `archive-state-upgrade` ergänzt die Installationstabelle für den Abschaltzustand.
+Der Persistenzlauf vergleicht den Katalog nach dem Hinweg mit der Neuinstallation und prüft den leeren Bestand.
+Die Übernahme in die Formtabellen mit Modulnachweis richtet die Tabellen von `blf-engine` einschließlich
+des Abschaltzustands aus der aktuellen Zuordnung und dem Referenzschema ein.

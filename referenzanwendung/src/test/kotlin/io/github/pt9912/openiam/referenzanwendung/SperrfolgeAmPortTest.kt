@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.ArchiveReport
+import io.github.pt9912.openiam.referenzanwendung.komposition.initialize
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
@@ -242,7 +244,7 @@ class SperrfolgeAmPortTest {
             val prepared = IdentityArchiveStartup(deletions, marks, work, tenants, modules::requireReplayBinding,
                 { true }, { deletions.list(tenant, Instant.MIN, null, 1) },
                 { marks.list(tenant, MarkCategory.SOURCE_BLOCK, null, 1) }).initialize(modules,
-                replayDeletions = replay::apply, replayMarks = MarkReplay(emptySet(), { _, _ -> }, {}))
+                recordSettings = { ArchiveReport.Enabled(false) }, replayDeletions = replay::apply, replayMarks = MarkReplay(emptySet(), { _, _ -> }, {}))
             modules.start(prepared.registration) {}
         }
         start()

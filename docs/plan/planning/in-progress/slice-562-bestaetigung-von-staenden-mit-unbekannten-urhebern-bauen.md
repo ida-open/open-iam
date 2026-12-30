@@ -334,8 +334,8 @@ aller laufenden Slices jeweils §3, `git diff --name-only main...<zweig>` sowie 
 Arbeitsbäumen einschließlich neuer Dateien. Er hält das Ergebnis hier fest. Kein anderer Lauf beansprucht
 die beiden Pfade. Kein anderer Plan in Arbeit nennt in §3 `StandCauseStore.kt`, `postgresql-base.yaml`
 oder `ProcessStepEvaluation.kt`. Die einzige Ausnahme für A ist die Prozessauswertung von
-[slice-648](../in-progress/slice-648-entzug-im-zweifel.md) einschließlich ihrer Übernahme durch
-[slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md) und
+[slice-648](../done/slice-648-entzug-im-zweifel.md) einschließlich ihrer Übernahme durch
+[slice-316](../done/slice-316-explizite-archivabschaltung-anbinden.md) und
 [slice-304](../in-progress/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
 Der Anspruch liegt vor dem Bau auf `main`. Der Implementer arbeitet in eigenem Zweig und Arbeitsbaum.
 

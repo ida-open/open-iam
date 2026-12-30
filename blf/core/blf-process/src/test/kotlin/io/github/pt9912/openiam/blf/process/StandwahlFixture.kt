@@ -141,6 +141,7 @@ abstract class StandwahlFixture {
 
     /** Sperrmodi des Rechtezählers je Versuch, auch der zurückgerollten. */
     protected val rightsModes = mutableListOf<CounterMode>()
+    protected var rightsAdvances = 0
     protected val appended = mutableListOf<AuditEventDraft>()
 
     /** Schritte der Definition; ein Fall setzt [WEGE] vor dem ersten Start. */
@@ -151,10 +152,14 @@ abstract class StandwahlFixture {
     /** Auslöser der Definition. */
     protected var trigger = """{"eventType": "ObjectChanged.v2", "typeId": "identity"}"""
 
+    /** Bedingung der gebundenen Regel r für die Ermittlung ihrer direkten Eingänge. */
+    protected var ruleCondition: String? = null
+
     protected val read by lazy {
+        val condition = ruleCondition?.let { """ "when":$it,""" }.orEmpty()
         RulePackageReader.read(
             """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"],
-            "rules": [{"ruleId": "r", "typeId": "identity",
+            "rules": [{"ruleId": "r", "typeId": "identity",$condition
               "effect": {"kind": "DECIDE", "decision": "D", "explanation": "x"}}],
             "processes": [{"id": "d", "trigger": $trigger,
             "steps": $steps}]}""".toByteArray(),
@@ -239,6 +244,7 @@ abstract class StandwahlFixture {
             committed = rows.toMap()
             val ledger = commands.toMap()
             val history = versions.toMap()
+            val advances = rightsAdvances
             aborted = null
             try {
                 val result = work(object : Transaction {
@@ -253,6 +259,7 @@ abstract class StandwahlFixture {
                 commands.putAll(ledger)
                 versions.clear()
                 versions.putAll(history)
+                rightsAdvances = advances
                 throw failure
             }
         }
@@ -264,6 +271,10 @@ abstract class StandwahlFixture {
         override val fields = if (type == UPDATE_OBJECT) listOf(
             FieldDeclaration("typeId", AttributeType.TEXT, required = true),
             FieldDeclaration("objectId", AttributeType.UUID, required = true),
+        ) else if (type == DELETE_RELATION && relationCommands()) listOf(
+            FieldDeclaration("relationTypeId", AttributeType.TEXT, required = true),
+            FieldDeclaration("sourceId", AttributeType.UUID, required = true),
+            FieldDeclaration("targetId", AttributeType.UUID, required = true),
         ) else listOf(
             FieldDeclaration("identityId", AttributeType.UUID, required = true),
             FieldDeclaration("roleId", AttributeType.UUID, required = true),
@@ -283,11 +294,13 @@ abstract class StandwahlFixture {
             prepared += context.causes
             lastProvenance = fieldProvenance
             contexts += context
-            val named = if (commandType == UPDATE_OBJECT) "objectId" else "identityId"
-            val identity = UUID.fromString((fields.getValue(named) as TypedValue.Text).value)
-            if (context.causes.actors.any { it.identityId == identity || it.principalId in blocked }) {
-                throw CommandRejected("OWN_ADVANTAGE_REJECTED")
+            val named = when {
+                commandType == UPDATE_OBJECT -> "objectId"
+                "sourceId" in fields -> "sourceId"
+                else -> "identityId"
             }
+            val identity = UUID.fromString((fields.getValue(named) as TypedValue.Text).value)
+            rejection(commandType, context, identity)?.let { throw it }
             prepareFailure?.let { failure ->
                 if (failure is RejectedRulePackageLoad) LoadRejections.rules { throw failure } else throw failure
             }
@@ -303,6 +316,15 @@ abstract class StandwahlFixture {
             return written(contexts.last(), checkNotNull(lastPrepared).second, lastProvenance)
         }
     }
+
+    protected open fun rejection(type: String, context: ProcessCommandContext, identity: UUID): CommandRejected? =
+        if (context.causes.actors.any { it.identityId == identity || it.principalId in blocked }) {
+            CommandRejected("OWN_ADVANTAGE_REJECTED")
+        } else null
+
+    protected open fun relationCommands() = false
+
+    protected open fun advances(type: String) = false
 
     protected var lastPrepared: Pair<PreparedProcessCommand, Map<String, ObjectValue>>? = null
     private var lastProvenance = emptyList<ProcessFieldProvenance>()
@@ -330,7 +352,12 @@ abstract class StandwahlFixture {
         evaluatedIn += tx to candidate.inputObjectVersion
         chooseFailure?.let { throw it }
         candidateVersion = candidate.inputObjectVersion
-        candidateInputs(step, candidate, results)
+        try {
+            candidateInputs(step, candidate, results)
+        } catch (read: OpenRead) {
+            if (this.read.content.stepOf(step) is Step.EvaluateRule) read.record(candidateReads(step, candidateVersion))
+            throw read
+        }
     }, { ref, candidate -> candidateNodes(ref, candidate) }, { ref, field, inputs -> recordedValue(ref, field, inputs) },
     ) { ref, _ -> candidateReads(ref, candidateVersion) }
 
@@ -468,12 +495,16 @@ abstract class StandwahlFixture {
         }),
         clock = Clock { now },
         ledger = commandLedger,
+        commandModes = ProcessCommandModes { _, _, type, _ -> if (advances(type)) CounterMode.ADVANCE else null },
         counters = object : CounterStore {
             override fun lock(
                 tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?,
             ): Long {
                 if (counter is CounterKey.Package) check(mode == CounterMode.SHARED)
-                else rightsModes += mode
+                else {
+                    rightsModes += mode
+                    if (mode == CounterMode.ADVANCE) rightsAdvances++
+                }
                 return 0
             }
 

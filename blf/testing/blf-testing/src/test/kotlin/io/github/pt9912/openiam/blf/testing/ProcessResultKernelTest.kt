@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.AuditProcessSelection
+import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.ProvenanceRuleState
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -154,20 +155,22 @@ internal class ProcessResultKernelTest {
      * Der fehlende Partner lässt die erste Notiz auf O offen. Im ersten Fall kann einer der beiden Wege
      * zusatz erreichen, im zweiten überspringt ihn die feststehende Verzweigung.
      *
-     * @spec SPEC-401 Nr. 4 a) (5) O16 d) und O18 c)
+     * @spec SPEC-401 Nr. 4 a) (5) O16 d), O18 c), Z1 und Z6 mit offener Angabe aus einem Regelresultat
+     * @spec SPEC-123 REVOKED_IN_DOUBT bei Wahl und Ausführung
      */
     @Test
     fun `nur auf einem Weg ausgefuehrt und auf keinem Weg ausgefuehrt unterscheiden sich`() {
         val first = update("kopieren", "note", call("concat", attr("wert", true), attr("wert")))
         val value = show(call("coalesce", result("zusatz"), no))
         val question = rule("frage", call("eq", attr("note"), text("altneu")))
-        for (possible in listOf(true, false)) {
+        for ((possible, revokes) in listOf(true to true, true to false, false to true)) {
+            val ending = if (revokes) revoke else update("ende", "note", text("gesperrt"))
             val rules = listOf(question, rule("fest", yes), rule("zusatz", yes),
                 rule("wahl", call("eq", attr("wert"), text("ja"))))
             val path = if (possible) branch("frage", "merken", "zusatz")
                 else evaluate("fest") + "," + branch("fest", "merken", "zusatz")
             start(rules, first, evaluate("frage"), path, evaluate("zusatz"), update("merken", "wert", value),
-                evaluate("wahl"), branch("wahl", "ende", "weiter"), revoke, keep).apply {
+                evaluate("wahl"), branch("wahl", "ende", "weiter"), ending, keep).apply {
                 assertEquals("frage", advance().step)
                 assertTrue("inputs" in origin("note"))
                 removePeer()
@@ -177,7 +180,14 @@ internal class ProcessResultKernelTest {
                 val expected = if (possible) mapOf("open" to true) else mapOf("version" to noteVersion())
                 assertEquals(expected, origin("wert"))
                 assertEquals("weiter", advance().step)
-                if (possible) {
+                if (possible && revokes) {
+                    assertEquals("ende", advance().step)
+                    assertEquals(0, ended)
+                    assertEquals("COMPLETED", advance().status)
+                    assertEquals(1, ended)
+                    val chosen = AuditProcessSelection.Reason.REVOKED_IN_DOUBT to ProcessDecisionBasis.Candidate.O
+                    assertEquals(listOf(chosen, chosen), selections().takeLast(2))
+                } else if (possible) {
                     assertEquals("FAILED", advance().status)
                     assertEquals(AuditProcessSelection.Reason.PROVENANCE_MISSING, selections().last().first)
                 }

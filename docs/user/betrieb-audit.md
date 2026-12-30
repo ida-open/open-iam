@@ -175,7 +175,15 @@ Angaben, keine Attributwerte; bei Änderungen nennt es auch
 von einer Validierung abgewiesene Änderung steht im Audit. Bei Prozessbefehlen führt `evaluations` die Ergebnisse
 der vorangegangenen Regelschritte des gewählten Wegs auf. Die `decisionId` im Audit bezeichnet die Entscheidung
 der für den Befehl maßgeblichen Auswertung. Die Prozessansicht zeigt keine Regelergebnisse. Bei einem Regelschritt ohne
-Treffer bleibt `matchedRuleIds` leer.
+Treffer bleibt `matchedRuleIds` leer. Das gilt auch bei einem im Zweifel festgehaltenen Ergebnis. Dort fehlt
+zusätzlich die `decisionId`.
+
+Bei `PROCESS_STEP_SELECTION` bedeutet `basisReason = REVOKED_IN_DOUBT`, dass die Instanz den Weg zu einem
+möglichen Entzug auf dem Ereignisstand (`candidate = O`) gewählt oder den Entzug ausgeführt hat. Der Grund
+hat Vorrang vor allen anderen Auswahlgründen. Ein Eintrag mit `branchStepId` belegt den Wegwechsel.
+Prüfen Sie danach den Status der [Prozessinstanz](auftraege-und-warteschlangen.md#prozessinstanzen) und die
+Änderung der Zuweisung oder Beziehung. Ein Warteschritt kann noch ausstehen. `followUpInstanceId` nennt die
+Folgeinstanz im Eintrag ihrer Anlage.
 
 Prüft das Framework eine Änderung auf eigene Vorteile, nennt das Ereignis auch das dabei angewandte Modell und
 die in der Vorschau ausgewerteten Regeln berechneter Attribute. Bei einer Abweisung sehen Sie die bis dahin

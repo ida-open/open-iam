@@ -57,7 +57,7 @@ keiner Instanz an, sonst gälte eine Instanz als vollständig belegt, an der fr�
 - Kein Befüllen der drei Felder: `startRevision` und `ownWrites` schreibt
   [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md), `blockWaits`
   [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md). Ein Regelresultat ohne
-  `decisionId` erzeugt zuerst [slice-648](../in-progress/slice-648-entzug-im-zweifel.md).
+  `decisionId` erzeugt zuerst [slice-648](../done/slice-648-entzug-im-zweifel.md).
 - Keine Ausgabe der Liste über eine Schnittstelle: `SPEC-124` schließt sie aus.
 - Kein Nachtragen an bestehenden Instanzen: `SPEC-124` sagt „niemand ergänzt sie“.
 
@@ -193,7 +193,7 @@ einmal vor dem Review, und §7 nennt Exit und Commit.
 | `SPEC-441` Nr. 9, `PERS-CT-09`: `json` und `biginteger` ohne `required` mit fehlendem Wert, leerer Liste bzw. 0 und anderem Wert, je mit `insert` und `update`; `expected` trifft allein den eigenen Stand | S2, S7 am Vertrag |
 | `SPEC-124`: eine ungültige Form eines Eintrags, auch seiner `causes` oder `adoptedCauses`, ist ein Lesefehler der Instanz | S6; die Form von `expressionPath` [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
 | `SPEC-454` Nr. 11: `start_revision` und `own_writes` fehlen allein an Instanzen aus der Zeit vor der Spalte | Zwischenstand: bis [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) fehlen beide auch an jeder neuen Instanz (S4) |
-| `SPEC-124`, `results[]`: `decisionId` optional | S8; Bilden: [slice-648](../in-progress/slice-648-entzug-im-zweifel.md) |
+| `SPEC-124`, `results[]`: `decisionId` optional | S8; Bilden: [slice-648](../done/slice-648-entzug-im-zweifel.md) |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Speichervertrag und Upgrade“ (`make contract-test`, `make integration-test`) | S7 |
 | ebenda, übrige Zeilen | Ausnahme: Träger in §1 von [slice-651](../done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Speichervertrag und Upgrade“ (`make contract-test`, `make integration-test`) | S2, S3 |
@@ -307,7 +307,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
     [slice-625](../open/slice-625-beitraege-eines-vermerks-speichern.md) §3 zieht den Typ nach `blf-api`; eine zweite
     Fassung bleibt nicht.
   - F-3 (Regelresultat ohne `decisionId` lesbar, aber noch nicht verwendbar):
-    [slice-648](../in-progress/slice-648-entzug-im-zweifel.md), Zelle Z11.
+    [slice-648](../done/slice-648-entzug-im-zweifel.md), Zelle Z11.
     Bis dahin erzeugt kein Weg ein solches Resultat.
   - Bildung und Prüfung von `expressionPath`:
     [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). `startRevision`

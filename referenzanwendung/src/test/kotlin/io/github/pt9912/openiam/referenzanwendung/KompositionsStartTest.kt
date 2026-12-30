@@ -86,7 +86,7 @@ class KompositionsStartTest {
 
             assertEquals(1, database.opens)
             assertInstanceOf(PostgresConnectionPool::class.java, database.leaseBindings.single())
-            assertEquals(3, database.startLeases)
+            assertEquals(4, database.startLeases)
             assertEquals(Referenzschema.module.toSet() + "referenzanwendung",
                 database.moduleStore.artifacts)
             assertEquals(0, database.closes)
@@ -245,7 +245,7 @@ class KompositionsStartTest {
 
             assertThrows<IllegalArgumentException> { app.worker(threads = 0) }
             assertThrows<IllegalArgumentException> { app.worker(idleWait = Duration.ZERO) }
-            assertEquals(3, database.startLeases)
+            assertEquals(4, database.startLeases)
             assertEquals(0, database.closes)
         }
         assertEquals(1, database.closes)
@@ -442,6 +442,7 @@ class KompositionsStartTest {
         processWorkerThreads = threads ?: ProcessWorker.PROCESS_WORKER_THREADS,
     )
 
+    /** @spec SPEC-120 · PORT_NOT_CONFIGURED bei fehlender Bindung der Zugriffslesesicht */
     @Test
     fun `Die Zugriffslesesicht meldet im unregistrierten Profil die fehlende Bindung`() {
         val database = Verbindungsprobe()
@@ -458,7 +459,7 @@ class KompositionsStartTest {
             val failure = assertThrows<BlfException> { app.accessReads() }
 
             assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
-            assertEquals(3, database.startLeases)
+            assertEquals(4, database.startLeases)
         }
     }
 
@@ -496,7 +497,7 @@ class KompositionsStartTest {
             assertEquals(expected, request.subscriptions.associate { it.name to it.types.toSet() })
             assertEquals(BrokerVerdict.VERIFIED, app.verifyCalculationBroker())
             assertEquals(listOf(request), publisher.requests)
-            assertEquals(3, database.startLeases)
+            assertEquals(4, database.startLeases)
             assertEquals(0L, app.pendingArchiveEntries)
             val (metric, read) = gauges.single()
             assertEquals("blf.archive.pending.age", metric)
