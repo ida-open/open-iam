@@ -90,7 +90,9 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-316](done/slice-316-explizite-archivabschaltung-anbinden.md) §7
   belegt 2059 Sekunden.
   [slice-304](done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) §7
-  belegt 2811 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+  belegt 2811 Sekunden.
+  [slice-562](in-progress/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) §7
+  belegt 2163 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
 - Das Trigger-Audit zu [ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)
   prüft, ob nach `REVOKED_IN_DOUBT` eine Zuweisung von Hand wieder angelegt wurde. In diesem Fall ist zu prüfen,
   ob der Prozess zu oft ohne Grund entzieht
@@ -98,6 +100,11 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - Die Wellen-Closure prüft für den Steering Loop die jeweils dritten Belege zur
   [Länge der Sensorzelle](observations/BEO-ALL/sensorzelle-nach-merge-zu-lang/evidence/slice-787.md)
   und zur [Objektzuordnung](observations/BEO-ALL/schluessel-ohne-dimension-des-datenmodells/evidence/slice-787.md).
+- Die Wellen-Closure prüft die dritten Belege aus slice-562 zur
+  [Adapterausnahme](observations/BEO-ALL/vertragsfall-verlangt-verhalten-eines-ziels/evidence/slice-562.md)
+  und zum [Abfrageplan](observations/BEO-ALL/abfrageplan-bei-anderer-verteilung-offen/evidence/slice-562.md).
+  Für `unknownSubjects` bleibt offen, wie viele Träger PostgreSQL je Seite eines großen Mandanten
+  filtern und sortieren muss.
 - Das Trigger-Audit prüft auch [ADR-0225](../adr/0225-leserecht-des-connectors-belegen.md) (erster
   Re-Evaluierungs-Trigger: ein Ziel, an dem keiner der drei Wege möglich ist). Anlass war SR Linux: Gelten dort Rollen,
   kann eine Rolle ihre eigenen Regeln ohne Hinweis verbergen. Open NET hat am 2026-12-24 an 26.3.3 und 26.7.2 im

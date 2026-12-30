@@ -80,32 +80,32 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Bestätigen:** `lockForConfirm`, `confirm` und `confirmers` in beiden Adaptern (B1 bis B5).
-- [ ] **Finden:** Gegenstände und Stände mit `unknown`, über Träger und Ersatzmengen nach der Ausnahme in §1 (B6, B7).
-- [ ] **Ab Version:** Eine Lesung einer älteren Version enthält `unknown` (B8, B9).
+- [x] **Bestätigen:** `lockForConfirm`, `confirm` und `confirmers` in beiden Adaptern (B1 bis B5).
+- [x] **Finden:** Gegenstände und Stände mit `unknown`, über Träger und Ersatzmengen nach der Ausnahme in §1 (B6, B7).
+- [x] **Ab Version:** Eine Lesung einer älteren Version enthält `unknown` (B8, B9).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Die Aufrufer unter `referenzanwendung/` lösen nach `SPEC-542` Anm. 10 Nr. 6 b) und 7 alle bestehenden
+- [x] Die Aufrufer unter `referenzanwendung/` lösen nach `SPEC-542` Anm. 10 Nr. 6 b) und 7 alle bestehenden
       E2E-Targets aus. Die Closure fährt sie nacheinander nach dem letzten Merge von `main` auf dem Stand für
       `main`. §7 nennt je Target Exit, Commit, Rechnerprofil, Limits, gleichzeitig laufende Targets, Wartezeit
       ab erster Anfrage und Laufzeit. Ändert sich Start oder Verdrahtung der Komposition, fährt der Implementer
       zusätzlich vor dem Review `make e2e-embedded`
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -569,7 +569,8 @@ dasteht.
   PostgreSQL wählt `Index Scan` über `ix_blf_stand_cause_related_object` mit `tenant_id` als Bedingung.
   Es filtert auf `unknown` und den Cursor. `Sort`, `Unique` und `Limit` liefern die Seite.
   Der kleine Bestand belegt den Abfrageplan des Falls. Bei großen Mandanten können Filter und Sortierung
-  je Seite den ganzen Mandantenbestand betreffen. **Ausgang** bei der Closure.
+  je Seite den ganzen Mandantenbestand betreffen. **Ausgang** · weiter offen.
+  [Beleg zur Seitenabfrage](../observations/BEO-ALL/abfrageplan-bei-anderer-verteilung-offen/evidence/slice-562.md).
 
 ## 7. Closure-Notiz
 
@@ -585,7 +586,98 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**30.12.2026** · Beide Speicheradapter sperren die Träger in Schlüsselreihenfolge.
+Eine Bestätigung ersetzt `unknown` durch V und F und erhält den bisherigen Schreiber W.
+`confirmers` liefert die Bestätigenden auch über mehrere Bestätigungen hinweg. Die Seitensuche findet
+ein Objekt auch dann, wenn allein ein Attribut unbekannte Urheber hat. Die
+[Auslegung zur Objektkennung](../../../reviews/2026-12-30-slice-562-architect.md) begründet die
+eindeutige Zuordnung des Objekts zum Typ. Eine Bestätigung ändert weder den unbestimmten Wert noch seine Historie.
+
+**Versionsgrenze.** In `CNF-03` ist die Herkunft der früheren Wunschrolle schon vor dem Schreiben durch W unbekannt.
+Nach der Bestätigung erhält Kandidat O mit der alten Version in beiden Auswertungsfolgen `CAUSES_MISSING`.
+Für N gelingt die Zuweisung. Der Rückpfad liest die Versionen im selben Ausdruck getrennt.
+Bei einem berechneten Eintrag zählt dessen eigene Version. B10 belegt Mandantentrennung, Geltungsraum,
+Rollback und Löschung. B11 prüft das wiederholte Upgrade samt Erhalt der Urhebermengen.
+
+**Prüfungen.** Der [Erstbericht](../../../reviews/2026-12-30-slice-562.md) nennt F-1 bis F-7.
+Die [erste Nachschau](../../../reviews/2026-12-30-slice-562-nachschau.md) bestätigt deren Korrekturen.
+Die [zweite](../../../reviews/2026-12-30-slice-562-nachschau-2.md) bestätigt F-8 und F-9 als behoben,
+die [dritte](../../../reviews/2026-12-30-slice-562-nachschau-3.md) F-10 und
+die [vierte](../../../reviews/2026-12-30-slice-562-nachschau-4.md) F-11. Kein Reviewbefund bleibt offen.
+Die [Verifikation](../../../reviews/2026-12-30-slice-562-verifikation.md) bestätigt alle drei Lieferpunkte
+und ordnet die roten Gegenproben B1 bis B11 zu.
+
+**Validator n/a.** Der Slice liefert den internen Speichervertrag. Nur Prüfungen rufen `confirm` auf.
+[slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md)
+trägt Vorlage, Vorschau, Berechtigungen und Freigabe. Dort gilt die Sperrfolge aus `SPEC-994` Nr. 6
+mit ausschließlichem Rechtezähler und bei Objekten der Objektsperre vor der Trägersperre.
+B3 belegt die Löschung bei bereits vorhandenen gesperrten Trägern. Eine andere Transaktion kann
+einen neuen Träger anlegen, den eine Löschung anhand sichtbarer Schlüssel allein nicht erfasst.
+[slice-793](../open/slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md)
+bindet den Endnutzerweg in der Referenzanwendung und prüft `CNF-07` und `CAU-E2E-22`.
+[slice-583](../open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md)
+verwendet `confirmers` bei der Bestätigung des unbestimmten Werts.
+
+### Prüfstände
+
+Auf `7f239f617` liefen die PostgreSQL-Integration und danach `make integration-test` mit Exit 0.
+Archiv und Keycloak liefen in der Gesamtprüfung, PostgreSQL und beide DDL-Einheiten hatten gültige Stempel.
+Der Abgleich nach Übernahme der Planung aus `3afd3c876` auf `42e9e5243` belegt
+`make gates` und `make stempel-check` mit Exit 0. Die Selbstprobe bestätigte die Stempel aller
+Integrations- und Generatoreinheiten.
+Der Vertragslauf meldete 637 bestandene Fälle, die Prüfung der Prozessformen je 3968 auf JDK 21 und 25.
+`make spec-abdeckung` meldete 4938 Fälle mit Kennung und 565 Festlegungen ohne Nachweis.
+Auf `40095d977` änderten sich allein die drei Integrationszeilen der [Matrix](../../../developer/spec-abdeckung.md).
+Start und Verdrahtung der Komposition blieben unverändert.
+
+Auf `40095d977` bestätigte `make stempel-check` mit Exit 0 die Stempel aller Integrations- und
+Generatoreinheiten. Der Baum dieses Commits entspricht dem Gate-Nachweis des Zweigs.
+Die Koordination prüft `make gates` auf `main` bei der Integration.
+
+Die [Abschlussprüfungen](../../../reviews/2026-12-30-slice-562-abschluss.md) belegen beide E2E-Läufe
+in Folge auf dem sauberen Arbeitsbaum des Zweigs. Alle 485 Fälle bestanden ohne Auslassungen.
+
+| Target | Commit | Exit | Fälle | Wartezeit ab erster Anfrage | Laufzeit | Gleichzeitig laufende Targets |
+|---|---|---|---|---|---|---|
+| `make e2e-embedded` | `40095d977` | 0 | 470 | 821,266 s | 1963 s | `gates` von odata-recorder, `schema-generate`, `docs-check`, `test` |
+| `make keycloak-e2e-embedded` | `40095d977` | 0 | 14 + 1 | 0,219 s | 200 s | `test` von odata-recorder |
+
+Auf `legion7i16` mit 20 logischen CPUs und 31 GiB RAM waren 2 GiB Reserve vorgesehen.
+Jeder Gradle-Scope hatte 300 % CPU und 4 GiB, PostgreSQL 200 % und 1 GiB, jeder Archivplatz
+100 % und 512 MiB. Einschließlich der Beobachtung mit 100 % und 256 MiB buchte Embedded mit vier
+Archivplätzen 7,25 GiB. Der zweite Lauf mit zwei Archivplätzen und exklusivem Keycloak
+(200 %, 1,5 GiB) buchte 7,75 GiB. Die Scopes nutzten 700,544 bzw. 149,708 CPU-Sekunden
+bei 5,498 bzw. 5,699 Sekunden Drosselung. Dienstmessungen und Isolation stehen im Abschlussbericht nach
+[ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) und
+[ADR-0240](../../adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
+
+Die [Laufzeiten](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-562.md)
+ergeben ohne Wartezeit 2163 Sekunden. Damit überschreiten sie die Schwelle von 1200 Sekunden.
+Die [Wellen-Closure](../wave-004-kern.md) wägt T3 nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) erneut ab.
+
+### Steering-Loop-Eintrag
+
+**Geschärfte Prüfregel.** Ein Vertragsfall, der eine Abweisung verlangt, muss den auslösenden Aufruf
+beobachten. Bei `confirm` ohne Sperre vergleicht der Fall die Ausnahme am Speicher mit der am
+Transaktionsausgang. Nach einem Konflikt prüft er erst die Folgeaufrufe und dann den Abschluss.
+`StandCauseOperationTest` verlegt die Ausnahme unter anderem auf das Öffnen und eine gültige Sperre.
+Beides muss im Bericht `FAIL` ergeben. `UNAVAILABLE` und `OUTCOME_UNKNOWN` ergeben `ERROR`.
+So lässt sich eine eigene zulässige Ausnahme des Adapters von einer zu frühen Abweisung unterscheiden.
+
+**Register.** Für F-10 und F-11 gibt es wie bei slice-446 einen gemeinsamen Beleg zur Ausnahmezuordnung.
+Das Risiko aus §6 bleibt offen. Die [Wellen-Closure](../wave-004-kern.md) prüft die drei Paarungen
+und liest die beiden Einträge, die mit diesem Slice die Schwelle erreichen. Sie betreffen die zulässigen
+Ausnahmen eines Adapters und die Kosten der Seitensuche.
+
+- [Gebundenes Double](../observations/BEO-ALL/fake-eines-ports-ohne-vertragslauf/evidence/slice-562.md)
+- [Leere Abfrage nach Abbruch](../observations/BEO-ALL/double-und-adapter-weichen-an-randform-ab/evidence/slice-562.md)
+- [Mengen, Rollenwahl und Zeitpunkte](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-562.md)
+- [Erreichbarer Eintrag](../observations/BEO-ALL/pflichtfall-aufbau-nicht-herstellbar/evidence/slice-562.md)
+- [Eigene Ausnahme](../observations/BEO-ALL/vertragsfall-verlangt-verhalten-eines-ziels/evidence/slice-562.md)
+- [Herkunft vor dem Schreiben](../observations/BEO-ALL/falltabelle-beschreibt-anderen-ablauf/evidence/slice-562.md)
+- [Ausnahmezuordnung](../observations/BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung/evidence/slice-562.md)
+- [Kosten je Seite](../observations/BEO-ALL/abfrageplan-bei-anderer-verteilung-offen/evidence/slice-562.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
