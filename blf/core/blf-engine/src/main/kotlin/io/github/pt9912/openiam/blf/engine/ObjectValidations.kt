@@ -204,7 +204,7 @@ internal class PlannedRelations(
                 request.targetId, 1)
         }
     private val changed = (plan.removed + added).mapTo(mutableSetOf()) { it.relationTypeId }
-    private val planned = mutableMapOf<String, List<RelationInstance>>()
+    private val planned = mutableMapOf<Pair<String, UUID?>, List<RelationInstance>>()
 
     override fun bySource(
         tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int,
@@ -212,19 +212,36 @@ internal class PlannedRelations(
         if (tenantId != source.tenantId || sourceId != source.id || relationTypeId !in changed) {
             return relations.bySource(tx, tenantId, relationTypeId, sourceId, after, limit)
         }
-        val edges = planned.getOrPut(relationTypeId) { edges(tx, relationTypeId) }
+        return page(tx, relationTypeId, null, after, limit)
+    }
+
+    override fun byTarget(
+        tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, after: UUID?, limit: Int,
+    ): List<RelationInstance> {
+        if (tenantId != source.tenantId || relationTypeId !in changed) {
+            return relations.byTarget(tx, tenantId, relationTypeId, targetId, after, limit)
+        }
+        return page(tx, relationTypeId, targetId, after, limit)
+    }
+
+    private fun page(
+        tx: Transaction, type: String, target: UUID?, after: UUID?, limit: Int,
+    ): List<RelationInstance> {
+        val edges = planned.getOrPut(type to target) { edges(tx, type, target) }
         val start = if (after == null) 0 else edges.indexOfFirst { it.relationId == after } + 1
         return edges.drop(start).take(limit)
     }
 
-    private fun edges(tx: Transaction, relationTypeId: String): List<RelationInstance> = buildList {
+    private fun edges(tx: Transaction, type: String, target: UUID?): List<RelationInstance> = buildList {
         var after: UUID? = null
         do {
-            val page = relations.bySource(tx, source.tenantId, relationTypeId, source.id, after, PAGE_SIZE)
+            val page = if (target == null) {
+                relations.bySource(tx, source.tenantId, type, source.id, after, PAGE_SIZE)
+            } else relations.byTarget(tx, source.tenantId, type, target, after, PAGE_SIZE)
             addAll(page.filterNot { it.relationId in removed })
             after = page.lastOrNull()?.relationId
         } while (page.size == PAGE_SIZE)
-        addAll(added.filter { it.relationTypeId == relationTypeId })
+        addAll(added.filter { it.relationTypeId == type && (target == null || target == it.targetId) })
     }
 
     private companion object {

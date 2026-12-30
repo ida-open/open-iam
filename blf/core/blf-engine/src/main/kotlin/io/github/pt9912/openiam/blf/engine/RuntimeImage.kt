@@ -43,6 +43,7 @@ internal class RuntimeImage(
     }
     private val inputs = mutableMapOf<Pair<LoadedStand, Rule>, ValidationViews>()
     private val calculations = mutableMapOf<CalculatedObjectAttributeRef, ValidationViews>()
+    private val calculated = mutableMapOf<Pair<CalculatedObjectAttributeRef, Boolean>, ObjectValue?>()
     private val queryNames = linkedSetOf<String>()
     private val required = linkedSetOf<ReadObject>()
     private val attributes = linkedSetOf<Pair<ObjectInstance, String>>()
@@ -156,14 +157,19 @@ internal class RuntimeImage(
             val ref = CalculatedObjectAttributeRef(target.typeId, target.id, attr.name)
             val views = calculations[ref] ?: continue
             val rule = definitions.getValue(ref.attribute())
-            val value = calculate(rule.expr, target, views, rule.decimalChoices, without)
+            val key = ref to without
+            if (key !in calculated) calculated[key] = calculate(rule.expr, target, views, rule.decimalChoices, without)
+            val value = calculated[key]
             if (value == null) properties.remove(attr.name) else properties[attr.name] = value
         }
         return target.copy(properties = properties)
     }
 
     private companion object {
-        val INVALID_CHANGE = setOf("UNKNOWN_ATTRIBUTE", "SCHEMA_VALIDATION_FAILED", "TYPE_MISMATCH", "RELATION_INVALID")
+        val INVALID_CHANGE = setOf(
+            "UNKNOWN_ATTRIBUTE", "SCHEMA_VALIDATION_FAILED", "TYPE_MISMATCH", "RELATION_INVALID",
+            "ATTRIBUTE_CONSTRAINT_VIOLATED",
+        )
     }
 }
 

@@ -71,23 +71,27 @@ internal class RuntimeChange(
 
     private fun plan(): RelationPlan {
         val declared = schema.relationDefinitions.associateBy { it.relationId }
-        val added = request.addRelations.distinct().filterIndexed { index, addition ->
+        val added = request.addRelations.withIndex().distinctBy { it.value }.mapNotNull { (index, addition) ->
             val target = declared[addition.relationTypeId]?.targetTypeId
             val exists = target != null &&
                 objects.find(tx, request.tenantId, target, addition.targetId, forUpdate = false) != null
             val valid = exists && access.readable(checkNotNull(target), addition.targetId)
             if (!valid) relationError("addRelations[$index]")
-            exists
+            addition.takeIf { exists }
         }
-        val removed = request.removeRelations.distinct().mapIndexedNotNull { index, removal ->
+        val removed = request.removeRelations.withIndex().distinctBy { it.value }.mapNotNull { (index, removal) ->
             val row = if (before == null || removal.relationTypeId !in declared) null else
                 relations.find(tx, request.tenantId, removal.relationTypeId, removal.relationId)
                     ?.takeIf { it.sourceId == before.id }
-            if (row == null) relationError("removeRelations[$index]")
-            row
+            val target = declared[removal.relationTypeId]?.targetTypeId
+            val valid = row != null && target != null && access.readable(target, row.targetId)
+            if (!valid) relationError("removeRelations[$index]")
+            row.takeIf { valid }
         }.filterNot { row -> added.any { it.relationTypeId == row.relationTypeId && it.targetId == row.targetId } }
         val requested = schema.relationDefinitions.flatMap { relation ->
             val type = relation.relationId
+            if (removed.none { it.relationTypeId == type } && added.none { it.relationTypeId == type } &&
+                (before != null || relation.min == 0)) return@flatMap emptyList()
             val present = existing(type).filterNot { it in removed }.associateBy { it.targetId }
             val entries = added.filter { it.relationTypeId == type }.map { it to present[it.targetId] }
             val count = present.size + entries.count { it.second == null }

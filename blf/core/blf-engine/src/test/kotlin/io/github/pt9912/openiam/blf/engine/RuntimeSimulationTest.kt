@@ -53,6 +53,9 @@ internal class RuntimeSimulationTest : RuleRuntimeFixture() {
         }
         install(*rules.toTypedArray(), rule("linked", notify, call("exists", attr("code", "peer"))))
         val before = remains()
+        for (invalid in listOf("idref" to TypedValue.Text("1-2-3-4-5"), "state" to TypedValue.Text("UNKNOWN"))) {
+            failed(ErrorCode.SCHEMA_VALIDATION_FAILED) { runtime.evaluate(allowed, simulate(invalid)) }
+        }
         val change = ProposedChange(changes, listOf(RelationAddition("peer", peer.id)), emptyList())
         val result = runtime.evaluate(allowed, query.copy(simulate = true, change = change))
         assertEquals(changes.keys.toList() + "linked", result.trace.matchedRuleIds)
