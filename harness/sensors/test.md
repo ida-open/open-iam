@@ -421,8 +421,11 @@ Bei der abgewiesenen Ersetzung vor dem Entzug prüft der Lauf das zusätzliche A
 Er unterscheidet die Abweisung von einem Auswertungsfehler der Ersetzung und dem Scheitern eines
 Rollen- oder Beziehungsentzugs vor einem weiteren Entzug. Nach einer ausgelassenen Pflichtangabe
 zählt der erfolglose Entzug einen Versuch mit dem Fehler des gesperrten Stands. Die Auswahl der
-nächsten Regel hängt von ihren Eingaben und Weichen ab. Eine künftige Regel hinter einem neuen
-Warteziel wird beim Wegwechsel auch dann nicht ausgeführt, wenn sie scheitern würde.
+nächsten Regel hängt bei Erfolg und Fehler von ihren Eingaben und den gelaufenen Weichen ab.
+Nach einer Fremdnennung der ausgelassenen Eingabe endet die Sperre, bei der Änderung eines
+anderen Felds bleibt sie bestehen. Ein bereits abgeschlossener Befehl sperrt eine unabhängige
+Regel nicht. Die Vorschau endet vor der Regel hinter einem neuen Warteziel. Das gilt auch
+für die nachträgliche Prüfung einer Eigenschreibung ohne Liste auf beiden damaligen Eingängen.
 Die Vorbereitung einer Ersetzung meldet für dasselbe Ergebnis APPLIED, ob die
 bisherige Beziehung besteht. Die Instanz liest die Kennzeichen für Rückwechsel und Auslassen wieder ein.
 Die Auditfälle prüfen den Fehlercode, das Auslassen, die bisherige Prüfsumme und den Anschluss an die Kette.

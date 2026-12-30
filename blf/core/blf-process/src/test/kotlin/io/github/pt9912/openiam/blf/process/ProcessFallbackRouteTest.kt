@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
+import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.TypedValue
 import java.util.UUID
@@ -225,6 +226,118 @@ class ProcessFallbackRouteTest : OriginalStateFixture() {
         assertEquals(null, selection.rejectedCode)
         assertTrue(applied.isEmpty())
     }
+
+    /**
+     * Z4 und Z7. Die Weiche zählt auch bei erfolgreicher Folgeauswertung bis zur Fremdnennung ihrer Eingabe.
+     * @spec SPEC-401 Nr. 4 k) (4), (5)
+     * @spec SPEC-123 Auswahl beim Weiterlaufen
+     * @spec LH-FA-04
+     */
+    @Test
+    fun `die Eingabe der Weiche zählt auch beim Erfolg der folgenden Regel`() =
+        each(listOf("ohne", "notiz", "ziel")) { change ->
+            val extra = """{"stepId":"zusatz","type":"EVALUATE_RULE","ruleId":"extra"}"""
+            command(write, rule("frage"), branch("frage", "zusatz", "entzug"), extra,
+                branch("zusatz", "entzug", "END", "mehr"), revoke)
+            conditions = mapOf("frage" to equal("ziel", "ja"), "zusatz" to equal("teiler", "1"))
+            ruleCondition = call("eq", attr("ziel"), lit("ja"))
+            extraCondition = call("eq", attr("teiler"), lit("1"))
+            val id = first(source to "ja", "ziel" to "nein", "teiler" to "1")
+            val locked = mapOf(source to "neu", "ziel" to "nein", "teiler" to "2")
+            version(2, locked, p3)
+            collide()
+            steps(id, 2)
+            assertEquals("zusatz", instance(id).currentStep)
+            assertTrue(entries(id).single().omitted)
+            val before = selections().size
+            if (change != "ohne") version(3, locked + (change to "ja"), p3)
+            steps(id)
+            val result = instance(id).results.single { it.stepId == "zusatz" }
+            assertEquals(change != "ziel", result.matched)
+            checkNotNull(result.decisionId)
+            assertEquals(0L, instance(id).stepAttempts)
+            assertTrue(applied.isEmpty())
+            if (change == "ziel") {
+                assertEquals(before, selections().size)
+            } else {
+                val selected = checkNotNull(selections().drop(before).single().processSelection)
+                assertEquals("zusatz", selected.stepId)
+                assertEquals(ProcessDecisionBasis.Candidate.O, selected.candidate)
+                assertEquals(ProcessDecisionBasis.Candidate.O, result.processBasis?.candidate)
+                assertEquals(Reason.REJECTED_FALLBACK, selected.basisReason)
+                assertEquals(null, selected.rejectedCode)
+                assertEquals("entzug", instance(id).currentStep)
+                steps(id)
+                assertEquals(TypedValue.Text("$role"), applied.single()["roleId"])
+            }
+            assertEquals(ProcessKernel.COMPLETED, instance(id).status)
+        }
+
+    /**
+     * Z4 und Z7. Eine abgeschlossene Wirkung bestimmt den Weg zur erfolgreichen letzten Regel nicht.
+     * @spec SPEC-401 Nr. 4 k) (4), (5)
+     * @spec SPEC-123 Auswahl beim Weiterlaufen
+     * @spec LH-FA-04
+     */
+    @Test
+    fun `der frühere Entzug sperrt die andere Eingabe der erfolgreichen Regel nicht`() {
+        val end = assign("nehmen", lit("$subject"), attr("ziel"), "END_ASSIGNMENT")
+        command(write, end, rule("zusatz"), branch("zusatz", "entzug", "END"), revoke)
+        conditions = mapOf("zusatz" to equal("teiler", "1"))
+        ruleCondition = call("eq", attr("teiler"), lit("1"))
+        val id = first(source to "$otherRole", "teiler" to "1")
+        version(2, mapOf(source to "$role", "teiler" to "2"), p3)
+        collide()
+        steps(id, 2)
+        assertEquals(TypedValue.Text("$otherRole"), applied.single()["roleId"])
+        assertEquals("zusatz", instance(id).currentStep)
+        val before = selections().size
+        steps(id)
+        assertEquals(ProcessKernel.COMPLETED, instance(id).status)
+        assertEquals(false, instance(id).results.single { it.stepId == "zusatz" }.matched)
+        assertEquals(0L, instance(id).stepAttempts)
+        assertEquals(before, selections().size)
+        assertEquals(1, applied.size)
+    }
+
+    /**
+     * Z1 und R11. Die Nachprüfung einer Eigenschreibung endet wie die Wahl vor einer ausstehenden Wirkung.
+     * @spec SPEC-401 Nr. 4 a) (6), c), k) (1)
+     * @spec LH-FA-04
+     */
+    @Test
+    fun `der Beleg der Kopie greift der Regel hinter dem Timer nicht vor`() =
+        each(listOf(false to false, false to true, true to false, true to true)) { (withList, onO) ->
+            val timer = """{"stepId":"pause","type":"WAIT_FOR_TIMER","durationSeconds":"60"}"""
+            val extra = """{"stepId":"zusatz","type":"EVALUATE_RULE","ruleId":"extra"}"""
+            command(rule("frage"), branch("frage", "kopie", "pause"),
+                update("kopie", "ziel" to attr(source), next = "entzug"), timer, extra,
+                branch("zusatz", "entzug", "END", "mehr"), revoke)
+            conditions = mapOf("frage" to equal(source, "neu"), "zusatz" to equal("teiler", "1"))
+            ruleCondition = call("eq", attr(source), lit("neu"))
+            extraCondition = call("eq", attr("teiler"), lit("1"))
+            val id = first(source to if (onO) "neu" else "alt", "teiler" to "0")
+            if (!withList) store(id, "original_state" to null)
+            if (onO) {
+                steps(id)
+                version(2, mapOf(source to "alt", "teiler" to "0"), p2)
+            } else {
+                version(2, mapOf(source to "neu", "teiler" to "0"), p3)
+                steps(id)
+            }
+            assertEquals("kopie", instance(id).currentStep)
+            steps(id)
+            assertEquals("entzug", instance(id).currentStep)
+            assertEquals(TypedValue.Text("neu"), versions.getValue(3).instance.properties["ziel"])
+            assertEquals("kopie", versions.getValue(3).provenance?.processWrite?.stepId)
+            if (onO) version(4, mapOf(source to "neu", "ziel" to "neu", "teiler" to "0"), p3)
+            steps(id)
+            assertEquals(ProcessKernel.COMPLETED, instance(id).status)
+            assertEquals(0L, instance(id).stepAttempts)
+            assertEquals(2, applied.size)
+            assertEquals(TypedValue.Text("$role"), applied.last()["roleId"])
+            assertTrue(trace.none { it.startsWith("zusatz@") })
+        }
 
     /** Das gestellte Regelwerk kann bei der offenen Lesung oder am Teiler der Zusatzregel scheitern. */
     override fun candidateInputs(

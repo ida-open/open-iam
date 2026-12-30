@@ -349,11 +349,12 @@ internal class ProcessStandwahl(
         if (current.originalState.orEmpty().any { it.omitted }) {
             val reads = n.evaluated.inputs.ruleDependencies?.reads.orEmpty().mapTo(mutableSetOf()) { it.attributeId }
             val ground = ground(tx, current, bound, step, locked)
-            if (ground.versions.readOmitted(current, reads)) {
+            val positions = reads + ground.gelaufen.ruleInputs(definition, step, conditions)
+            if (ground.versions.readOmitted(current, positions)) {
                 val observation = CandidateObservationAccumulator()
                 observation.include(n.evaluated)
                 val attempt = Kandidat(ProcessDecisionBasis.Candidate.N, ground.gelaufen, null, current.causes,
-                    locked.version, emptyList(), reads, emptyMap(), observation.complete(reads),
+                    locked.version, emptyList(), positions, emptyMap(), observation.complete(reads),
                     stands = n.reads.contributions(current.results) + ground.gelaufen.branchCauses(definition))
                 return ruleFallback(tx, current, bound, step, ground, null, attempt)
             }
@@ -623,8 +624,11 @@ internal class ProcessStandwahl(
             write.commandId != "${current.instanceId}:${step.stepId}:$pathChanges") return emptyMap()
         val historical = current.copy(currentStep = step.stepId, pathChanges = pathChanges)
         if (!ProcessPathWrite.concerns(definition, bound.conditions)) {
-            val o = candidate(tx, historical, definition, ProcessDecisionBasis.Candidate.O, original, lockedVersion)
-            val n = candidate(tx, historical, definition, ProcessDecisionBasis.Candidate.N, previous, lockedVersion)
+            val preview = definition.preview(historical, step, write.fields) ?: return emptyMap()
+            val o = candidate(tx, historical, definition, ProcessDecisionBasis.Candidate.O, original,
+                lockedVersion, until = preview)
+            val n = candidate(tx, historical, definition, ProcessDecisionBasis.Candidate.N, previous,
+                lockedVersion, until = preview)
             return ProcessHistoricalWrite(after, o, n, unproven).overlays(write.fields)
         }
         val recorded = ProcessPathWrite(definition, historical, bound.conditions, original, previous, after,
