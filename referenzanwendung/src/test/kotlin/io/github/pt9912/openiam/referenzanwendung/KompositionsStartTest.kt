@@ -442,7 +442,7 @@ class KompositionsStartTest {
         processWorkerThreads = threads ?: ProcessWorker.PROCESS_WORKER_THREADS,
     )
 
-    /** @spec SPEC-428 Nr. 3 · Zugriffslesesicht ohne Bindung nach dem Start */
+    /** @spec SPEC-120 · PORT_NOT_CONFIGURED bei fehlender Bindung der Zugriffslesesicht */
     @Test
     fun `Die Zugriffslesesicht meldet im unregistrierten Profil die fehlende Bindung`() {
         val database = Verbindungsprobe()

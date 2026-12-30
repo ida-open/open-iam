@@ -151,6 +151,7 @@ class ArchivabschaltungPostgresTest {
     }
 
     /**
+     * @spec LH-FA-02 · Löschung und Vermerk nach Restore mit Ablage
      * @spec SEC-70 · Restore ohne Angabe lässt Gelöschtes und Beendetes nicht wieder aufleben
      * @spec SPEC-362 Nr. 5 · ClosedMark vor späterer Übertragung des CLEAR
      * @spec SPEC-428 Nr. 3 f) · Anwendung vor Freigabe
@@ -195,6 +196,7 @@ class ArchivabschaltungPostgresTest {
     }
 
     /**
+     * @spec LH-QA-08 a) · Restore-Ereignis der Installation und Prüfung beider Ketten
      * @spec SPEC-222 Nr. 5 · Restore der Installation mit Prüfpunkt
      * @spec SPEC-428 Nr. 3 d), e) und g) · Abschaltung nach dem Prüfpunkt und vor der Prüfung
      */
@@ -214,6 +216,7 @@ class ArchivabschaltungPostgresTest {
     }
 
     /**
+     * @spec LH-FA-02 · Meldung und Audit bei jeder Abschaltung
      * @spec SPEC-428 Nr. 5 · gleichzeitiges Initialisieren
      * @spec SPEC-411 Nr. 10 b) und e) · zwei Ereignisse und genau ein Wiederanschluss
      */
@@ -236,6 +239,7 @@ class ArchivabschaltungPostgresTest {
     }
 
     /**
+     * @spec LH-FA-02 · Löschung und Rückstand bei Ausfall der Ablage
      * @spec SEC-70 · Ausfall im Betrieb schaltet die Ablage nicht ab
      * @spec SPEC-411 Nr. 2 · Löschung bei Ausfall und ausstehender Eintrag
      * @spec SPEC-422 · Altersmetrik der Löschungen
@@ -265,6 +269,7 @@ class ArchivabschaltungPostgresTest {
     }
 
     /**
+     * @spec LH-FA-02 · getrennte Datenbank für die Ablage
      * @spec SEC-70 · Datenbank der Datenhaltung als Ablage
      * @spec SPEC-411 Nr. 3 · Mandantentabelle im Systemkatalog
      */
