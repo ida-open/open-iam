@@ -49,7 +49,7 @@ läuft. Prozessfelder und Entscheidungsregeln dürfen den Vergleich über Relati
   baut sie;
   hier prüft ein Fall den Code bis zum Prozesskern.
 - Kein `result` und keine Eingaben daraus —
-  [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md). Keine
+  [slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md). Keine
   Wirkung `REQUEST_ACTION` — [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
 
 ## 2. Definition of Done
@@ -129,7 +129,7 @@ Nach dem Abgleich prüft `make process-proof-check` jede der 3955 Formen je JDK 
 
 **Größe:** etwa 13 Kotlin-Dateien, davon rund 6 mit einer Zeile. **Gemeinsame Dateien:** `ProcessStepEvaluation.kt`
 und `RuleChecker.kt` mit [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
-[slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md), die danach folgen.
+[slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md), die danach folgen.
 
 **Matrix nach Klassen:**
 
@@ -167,7 +167,7 @@ und `RuleChecker.kt` mit [slice-303](../done/slice-303-entscheidungswirkungen-an
 | `SPEC-457` Nr. 5 a): Vergleich eines Kandidatenwerts nach `SPEC-238` Nr. 1 d); fremder Mandant vor jedem Zugriff | P3; bestehender Fall |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „frühere Version“ | P1, P2 |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „Prozesskern-Tests, Ausfall“ | [slice-633](../done/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); Verbindung P5 |
-| `PSEUDO-E2E-023` | [slice-636](../in-progress/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| `PSEUDO-E2E-023` | [slice-636](../done/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | DoD Auswertung / Übergabe | P1 bis P9, C1 / T1, T2 |
 
 ### Fall → Ziel
@@ -189,7 +189,7 @@ liegt in
 erfüllt. [slice-434](../done/slice-434-speicherantworten-und-sperren-der-objektpfade-der-engine-bauen.md) liegt
 auf `main`. Kein Slice in `in-progress/` nennt in §3 `ProcessStepEvaluation.kt` oder `Evaluator.kt` (Ort: Pläne in
 `in-progress/`), namentlich [slice-767](../open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md),
-[slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md) und
+[slice-312](../in-progress/slice-312-produktive-prozessausdruecke-anbinden.md) und
 [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md). Das
 [Planreview](../../../reviews/2026-12-25-slice-635-plan-review.md) ist eingearbeitet. Der Nutzer hat den Bau nach Angabe
 des Koordinators am 2026-12-25 freigegeben, nach slice-615 und slice-434.

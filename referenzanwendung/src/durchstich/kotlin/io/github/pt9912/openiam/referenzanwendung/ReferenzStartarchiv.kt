@@ -21,7 +21,7 @@ internal class ReferenzStartarchiv : BeforeAllCallback {
 
     private class Resource : AutoCloseable {
         val directory = Files.createTempDirectory(Path.of(checkNotNull(System.getenv("OPENIAM_ARCHIVE_DIR"))), "start-")
-        private val server = ArchivePostgresFixture(directory)
+        val server = ArchivePostgresFixture(directory)
         val clientDirectory = directory.resolve("client")
         val client = try {
             Files.createDirectory(clientDirectory)
@@ -50,6 +50,15 @@ internal class ReferenzStartarchiv : BeforeAllCallback {
         private val child by lazy { readClient(Path.of(checkNotNull(System.getenv(CHILD_DIRECTORY)))) }
         val archive: PostgresArchive get() = owner?.client ?: child
         val keys = PgLookupKeys()
+
+        /** Beide Archivtabellen des Mandanten im gemeinsamen Startarchiv. */
+        fun rows(tenant: String): String {
+            require(tenant.matches(Regex("[a-z0-9-]+")))
+            return checkNotNull(owner).server.sql(
+                "SELECT row_to_json(t) FROM abl.blf_archive_deletion AS t WHERE tenant_id = '$tenant' " +
+                    "UNION ALL SELECT row_to_json(t) FROM abl.blf_archive_mark AS t WHERE tenant_id = '$tenant'",
+            )
+        }
 
         fun bindChild(process: ProcessBuilder) {
             process.environment()[CHILD_DIRECTORY] = checkNotNull(owner).clientDirectory.toString()

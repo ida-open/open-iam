@@ -55,7 +55,7 @@ Ausgang in §3 von
   Speicher über die Anwendung. Ein steuerbarer Provider steht an der externen Schlüsselgrenze.
 - Aus `E2E-029` liegt hier allein der Teil zum Mandanten: Bei abgeschalteter Ablage endet der Löschlauf ohne `purge` in
   `DELETED` (`SPEC-411` Nr. 10 c)). Die Abschaltung selbst baut und belegt
-  [slice-316](slice-316-explizite-archivabschaltung-anbinden.md).
+  [slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md).
 - Objektbezogene Einzel-Löschung trägt [slice-456](slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md).
 
 Kompositionen nutzen die gemeinsamen Fixtures der freigegebenen Referenzanwendung. Die bereits beobachteten

@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-041` d) · `SPEC-124` · `SPEC-186` · `SPEC-401` Nr. 4 a) (2) · `SPEC-402` Nr. 7 e) ·
 `SPEC-457`, auch Nr. 6 h) · `SPEC-460` · `SPEC-461` · `SPEC-462` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-312)
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-09; fortgeschrieben 2026-12-25.
 
@@ -42,7 +42,8 @@ zutraf. Der Wert ist geprüft, folgt dem gewählten Kandidaten und trägt die Ur
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Kein `result` in Parametern einer Activity — [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md)
+- Kein `result` in Parametern einer Activity —
+  [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md)
   nutzt denselben Leser und dieselbe Auswertung.
 - Keine Regel mit `REQUEST_ACTION` —
   [slice-303](../done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).

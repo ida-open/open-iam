@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.Decimal
 import io.github.pt9912.openiam.blf.api.EqualityForm
@@ -43,7 +44,6 @@ import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyRecord
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyWork
 import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
 import io.github.pt9912.openiam.blf.testing.ReceivedSignal
-import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
 import java.math.BigDecimal
 import java.sql.Connection
@@ -58,6 +58,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.assertThrows
 
 /**
@@ -79,13 +80,15 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
     /** Zahl der Lesungen der Uhr. */
     val clockReads = AtomicInteger()
     val objects = PostgresRegisteredObjectStore(registry.snapshots)
+    private val pauseAfterCommit = ThreadLocal<Boolean>()
     private val reconciliation = ThreadLocal<Int>()
     private val hook = ThreadLocal<(String, String) -> Unit>()
     val logs = CopyOnWriteArrayList<LogEntry>()
-    private val receiver = MemoryObservability(null)
+    private val receiver = PseudonymSignals()
     private val events = object : ObservabilityPort by receiver {
         override fun log(entry: LogEntry) {
             logs += entry
+            receiver.log(entry)
         }
     }
     val app = replica(keys)
@@ -135,8 +138,10 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
         override fun prepareStatement(sql: String) = event("prepare", sql).let { connection.prepareStatement(sql) }
 
         override fun commit() {
-            event("commit", "")
+            val after = pauseAfterCommit.get() == true
+            if (!after) event("commit", "")
             connection.commit()
+            if (after) event("commit", "")
             reconciliation.get()?.let {
                 reconciliation.set(it + 1)
                 if (it == 1) Thread.currentThread().interrupt()
@@ -150,11 +155,14 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
         hook.get()?.invoke(kind, sql)
     }
 
-    /** Hält [first] vor dem Commit an, führt [during] aus und lässt [first] danach festschreiben. */
-    fun <A, B> heldAtCommit(first: () -> A, write: Regex = WRITE, during: () -> B): Pair<A, B> {
+    /** Hält [first] für [during] am Commit der Schreibung [write] an, bei [after] direkt nach dem Festschreiben. */
+    fun <A, B> heldAtCommit(
+        first: () -> A, write: Regex = WRITE, after: Boolean = false, during: () -> B,
+    ): Pair<A, B> {
         val paused = CountDownLatch(1)
         val release = CountDownLatch(1)
         val holder = concurrently {
+            pauseAfterCommit.set(after)
             var written = false
             observed({ kind, sql ->
                 written = written || write.containsMatchIn(sql)
@@ -248,6 +256,11 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
 
     fun code(what: String = "", call: () -> Any?): ErrorCode = assertThrows<BlfException>(what) { call() }.code
 
+    /** Geltender Stand und Historie aller Objekte des Typs, einschließlich der gespeicherten Formen. */
+    fun objectRows() = listOf("obj_$TYPE", "obj_${TYPE}_history").associateWith { table ->
+        query("SELECT row_to_json(t)::text FROM $table AS t WHERE tenant_id = '${tenant.value}' ORDER BY 1")
+    }
+
     /** Jede Zeile des Mandanten in jeder Tabelle der Anwendung und des Tresors. */
     fun rows(): Map<String, List<String>> {
         val tables = query("SELECT table_schema || '.' || table_name FROM information_schema.columns " +
@@ -255,6 +268,15 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
         return tables.associateWith { table ->
             query("SELECT row_to_json(t)::text FROM $table AS t WHERE tenant_id = '${tenant.value}' ORDER BY 1")
         }
+    }
+
+    /** Leert den begrenzten Puffer des Testadapters zwischen den Aufrufen eines langen Szenarios. */
+    fun exportSignals() = receiver.export()
+
+    /** Alle Eingaben am Port einschließlich der Momentwerte dieses Exports. */
+    fun capturedSignals(): List<String> {
+        receiver.export()
+        return receiver.captured()
     }
 
     fun signals(): List<ReceivedSignal> {
@@ -267,8 +289,19 @@ internal class ProtectedValuesFixture(private val url: String, name: String) : A
         "SELECT status FROM blf_reidentification_grant WHERE tenant_id = '${tenant.value}' AND grant_id = '$grantId'",
     ).single()
 
+    /** Verschiebt den unabhängigen Lauf für phone, damit genau der Lauf für pin zur Übernahme ansteht. */
+    fun pinFirst() {
+        DriverManager.getConnection(url).use { db ->
+            db.prepareStatement("UPDATE blf_pseudonymization_run SET next_run_at = next_run_at + interval '1 day' " +
+                "WHERE tenant_id = ? AND attribute_id = 'phone' AND status = 'PENDING'").use {
+                it.setString(1, tenant.value)
+                assertEquals(1, it.executeUpdate())
+            }
+        }
+    }
+
     fun grantEvents(): List<AuditEventDraft> = app.unitOfWork.execute(scope) { tx ->
-        app.auditChain.records(tx, scope, null, 1000).map { it.event.draft }.filter { it.action == "REIDENTIFICATION" }
+        app.auditChain.records(tx, scope, null, Int.MAX_VALUE).map { it.event.draft }.filter { it.action == "REIDENTIFICATION" }
     }
 
     /** Die Ereignisse `PSEUDONYM_KEY_CHANGE` als Kennung und Grund, in der Reihenfolge der Kette. */
@@ -375,6 +408,7 @@ private object ProtectedProbeTypes : TypeModuleProvider {
 @Relation(id = ProtectedValuesFixture.LINK, target = ProtectedValuesFixture.TYPE, min = 0, max = 1)
 private data class ProtectedProbe(
     @Indexed val name: String,
+    @Calculated val label: String?,
     @Indexed val level: Long?,
     @Indexed val flag: Boolean?,
     @Indexed val date: LocalDate?,

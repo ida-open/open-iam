@@ -137,7 +137,7 @@ und W22; ihre Wortlaute sind eingearbeitet. Der Nutzer hat den Bau nach Angabe d
 freigegeben, nach slice-642, slice-434, slice-280 und slice-775.
 
 **Berührungen:** [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md),
-[slice-316](slice-316-explizite-archivabschaltung-anbinden.md) und
+[slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md) und
 [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md)
   erzeugen ebenfalls DDL-Stände. Wer später auf
 `main` geht, erzeugt die Stände neu. Läuft einer davon zugleich, stimmt der Koordinator die Reihenfolge vor dem Start

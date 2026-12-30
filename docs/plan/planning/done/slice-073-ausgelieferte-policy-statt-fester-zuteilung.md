@@ -206,7 +206,7 @@ Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach 
 
 **Berührungen — wer als Zweiter auf `main` geht, zieht nach:**
 [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
-[slice-316](../open/slice-316-explizite-archivabschaltung-anbinden.md),
+[slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md),
 [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) und
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) in
 `Basiskomposition.kt` und, soweit dort genannt, `tools/repo/process-proof/soll.tsv`;

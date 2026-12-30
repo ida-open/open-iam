@@ -118,7 +118,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       scheitert die Initialisierung mit `TRANSACTION_ADAPTER_NOT_CONFIGURED` (`SPEC-120`), bevor eine Anfrage angenommen
       wird, und die Testdatenbank sieht keine Anweisung. Rot, wenn der Start ohne `UnitOfWork` gelingt oder einen
       anderen Code meldet. `E2E-043` läuft auf den Persistenz-Ports im Speicher aus dem Testkit, mit der Abschaltung aus
-      [slice-316](slice-316-explizite-archivabschaltung-anbinden.md) und gesperrten Netzverbindungen.
+      [slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md) und gesperrten Netzverbindungen.
 - [ ] **Security-Fälle:** `SEC-94` und aus `SEC-70` der Teil „vor und während der Initialisierung zugreifen“
       (`SPEC-057`) laufen vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts
       hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der
@@ -157,7 +157,8 @@ der Wortlaut aufspannt, und die Satztabelle mit dem Ausgang jedes Satzes.
   gespeicherten `Long`-Rückstandsbestand aus 315 in `InitializationReport.pendingArchiveEntries` (SPEC-411 Nr. 2 und Nr.
   10 d)). Der reguläre Berichtfall verwendet tatsächliche ausstehende Lösch- und weitere gebundene Archiveinträge und
   deren bestätigte Nachholung. `archive` übernimmt er aus
-  [slice-316](slice-316-explizite-archivabschaltung-anbinden.md). Er prüft die vollständige Zahl, auch bei
+  [slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md).
+  Er prüft die vollständige Zahl, auch bei
   abgeschalteter Ablage, und deren aktualisierten Stand nach regulärem Wiederanlauf. Die von 510 gelieferte eigene
   Wiederanwendung eines Mandanteneintrags bindet der Lifecycle vor `READY` nach SPEC-301 Nr. 7 und trägt die tatsächlich
   noch ausstehenden Mandantenlöschungen in `pendingTenantDeletions`. Der reguläre Startbericht beobachtet den
@@ -193,7 +194,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in
-`done/`, ebenso [slice-316](slice-316-explizite-archivabschaltung-anbinden.md).
+`done/`, ebenso [slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md).
 [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) liegt in `done/`. Kein Slice in `in-progress/`
 ändert eine der Dateien aus §3, und §3 trägt Matrix und Satztabelle je Position.
 

@@ -60,7 +60,8 @@ mit Ablage, Restore und anschließendem Quellenlauf. G3 steuert die Erhöhung de
 - Der Archivrahmen der Kernkomposition liegt bei
   [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und seine explizite
   Abschaltung bei
-  [slice-316](slice-316-explizite-archivabschaltung-anbinden.md). Dieser Slice bindet daran die IAM-Quellenteilnehmer
+  [slice-316](../in-progress/slice-316-explizite-archivabschaltung-anbinden.md).
+  Dieser Slice bindet daran die IAM-Quellenteilnehmer
   und ihre Vermerke. Die beiden Einzelschreiber, W4-Vermerkspeicher und tatsächliche Archivwiederanwendung
   samt zugehöriger Herkunfts- und Architekturbelege kommen bereits aus 315. Dieser Slice übernimmt dieselben
   Speicher und Schreiber für seine vollständigen regulären IAM-Quellen- und Identitätslöschwege; alle

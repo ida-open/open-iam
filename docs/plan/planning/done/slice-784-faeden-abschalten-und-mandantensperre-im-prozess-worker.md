@@ -217,7 +217,7 @@ Angabe des Koordinators am 2026-12-25 freigegeben. Er wartet weder auf
 - [slice-806](../done/slice-806-decideforauthorization-in-process-proof-check-halten.md) ändert
   `tools/repo/process-proof/soll.tsv`; er läuft nicht neben diesem Slice.
 - [slice-642](../open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
-  [slice-648](../open/slice-648-entzug-im-zweifel.md),
+  [slice-648](../in-progress/slice-648-entzug-im-zweifel.md),
   [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md),
   [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md),
   [slice-699](../open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md),

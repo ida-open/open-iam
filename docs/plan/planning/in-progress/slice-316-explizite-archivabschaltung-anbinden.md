@@ -19,9 +19,9 @@ Boundary (Ablage abgeschaltet) ·
 
 **Berührte Spec-Stellen:** SPEC-411 Nr. 2 und Nr. 10 · SPEC-428 Nr. 1 und Nr. 3 a), e) und f) · SPEC-352 Nr. 6 ·
 SPEC-354 · SPEC-422 · SPEC-446 Nr. 1 und Nr. 5 · SPEC-341 Nr. 1 i) · SPEC-085 (E2E-029) · SPEC-057 (SEC-70) · SPEC-362
-Nr. 5 · SPEC-222 Nr. 5 — gelesen, nicht geändert.
+Nr. 5 · SPEC-222 Nr. 5 · SPEC-542 Anm. 10 Nr. 7 — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (slice-316)
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-09, Matrix und Startbedingung am 2026-12-22 (Claude, Planner).
 
@@ -48,21 +48,22 @@ und wieder anbinden. Bericht, Kette und ausstehende Archivarbeit zeigen den tats
 - Der Slice entscheidet nicht für Betreiber über die Abschaltung. Er liefert deren spezifizierte Konfiguration
   und die verifizierten Betriebsfolgen.
 - Kein `FrameworkLifecycle.initialize` mit Zustand und vollständigem Bericht — das baut
-  [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md). Hier führt die Komposition den
+  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
+  Hier führt die Komposition den
   Teil `archive` (`ArchiveReport`) neben dem vorhandenen `pendingArchiveEntries`, und 522 übernimmt beide in den
   Bericht.
 - Kein Mandantenlöschlauf und damit kein `purge`: Er hat im Hauptcode noch keinen Aufrufer. „Mandant wird ohne `purge`
   `DELETED`“ aus E2E-029 belegt
-  [slice-458](slice-458-mandantenloeschlauf-im-e2e-belegen.md), sobald `wave-005-iam` den Lauf baut (§6).
+  [slice-458](../open/slice-458-mandantenloeschlauf-im-e2e-belegen.md), sobald `wave-005-iam` den Lauf baut (§6).
 - Kein Einschränkungsprotokoll bei abgeschalteter Ablage (SPEC-983 Nr. 2, SPEC-984) — Träger ist
-  [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md).
+  [slice-534](../open/slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md).
 - Kein `ArchiveMarkRepairPort` bei abgeschalteter Ablage (SPEC-978 Nr. 2 a)) — den Port und den Fall baut
-  [slice-590](slice-590-werkzeug-des-betreibers-fuer-fehlerhafte-vermerke-bauen.md).
+  [slice-590](../open/slice-590-werkzeug-des-betreibers-fuer-fehlerhafte-vermerke-bauen.md).
 - Keine Abweisung mit `blf-decision` (SPEC-646 Nr. 1 c)) — das Modul gibt es noch nicht.
 - Kein `E2E-043` und kein Zugriff vor und während der Initialisierung (`SEC-70`) — beides braucht den Lebenszyklus aus
-  [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
+  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
 - START-E2E-004 — die Integrationen für Spring Boot und Micronaut gibt es noch nicht; Träger ist
-  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
 ## 2. Definition of Done
 
@@ -97,9 +98,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Security-Fall:** Aus `SEC-70` (`SPEC-057`) laufen in `make e2e-embedded` die Teile „Ablage ohne Begründung,
       still oder zur Laufzeit abschalten“, „Restore ohne Angabe“ und „Datenbank der Datenhaltung als Ablage“ (S1 bis
       S4), je mit roter Mutation und `@spec`-Tag, der den Teil nennt. „Vor und während der Initialisierung zugreifen“
-      trägt [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) mit dem Lebenszyklus, den
+      trägt [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md)
+      mit dem Lebenszyklus, den
       Lauf in der weiteren Komposition
-      [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+      [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -231,15 +233,15 @@ Rückstand; Anwenden bleibt nach dem Wiedereinschalten aus.
 | SPEC-428 Nr. 3 d) vor e), g) bei abgeschalteter Ablage | R1, R2 |
 | SPEC-428 Nr. 5, mehrere Instanzen | M1, M2; verschiedene Einstellungen Ausnahme: Grenze nach SPEC-411 Nr. 10 f), Anleitung |
 | SPEC-362 Nr. 5, `ClosedMark` auch bei abgeschalteter Ablage | W1 |
-| SEC-70, je Teil | S1 bis S4; „vor und während“ Ausnahme: [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
-| E2E-043 | Ausnahme: [slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
+| SEC-70, je Teil | S1 bis S4; „vor und während“ Ausnahme: [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
+| E2E-043 | Ausnahme: [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
 
 ### Überschneidungen
 
 | Slice | Gemeinsam | Folge |
 |---|---|---|
 | [slice-280](../done/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), [slice-073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md), [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) | `Basiskomposition.kt` | gehen voraus; [slice-073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) dürfen tauschen |
-| [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) | `Basiskomposition.kt`, `IdentityArchiveStartup.kt` | folgt; seine Bindung umhüllt den hier geordneten Startweg |
+| [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) | `Basiskomposition.kt`, `IdentityArchiveStartup.kt` | folgt; seine Bindung umhüllt den hier geordneten Startweg |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
@@ -260,17 +262,19 @@ liegt auf `main`, und kein anderer Slice ändert zugleich `Basiskomposition.kt`.
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
 dieser
 Slice, danach
-der Teil von [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), der die Kompositionen bindet.
+der Teil von [slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md),
+der die Kompositionen bindet.
 [slice-073](../done/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) und
 [slice-615](../done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) dürfen
 tauschen;
-dieser Slice liegt in jedem Fall vor [slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), weil
+dieser Slice liegt in jedem Fall vor
+[slice-572](../open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md), weil
 dessen Bindung den hier geordneten Startweg umhüllt. Das
 [Planreview](../../../reviews/2026-12-25-slice-316-plan-review.md) ist eingearbeitet, die Nachschau bestanden. Der
 Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben, nach slice-280, slice-073 und slice-615.
 
 **Bindung nach außen:** Dieser Slice liegt vor
-[slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md)
+[slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md)
 in `done/`; 522 übernimmt `archive` und `pendingArchiveEntries` in den Bericht.
 
 **Rückführungen**
@@ -339,7 +343,8 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** `*` (`ALL` in `harness/conventions.md`).
 Die Pfade gehören zum bestehenden BLF-Kern.
 
-**Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`
-Die Durchstichfälle prüfen Paketannahme und tatsächliche Schrittwirkung.
+**Vorgelagert — offene Beobachtungen sichten:** Am 2026-12-30 im [Register](../observations/README.md)
+`BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus` geprüft. Die Vertragsfälle prüfen die Kombinationen
+von Betriebsrichtlinie und gebundenen Ports, die Durchstiche den Zustand nach Abschaltung und Wiederanschluss.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
