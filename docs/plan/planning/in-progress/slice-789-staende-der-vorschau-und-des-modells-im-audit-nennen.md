@@ -71,29 +71,29 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Prüfung:** Vorschau und Wächter nennen ihre ausgewerteten Stände, auch bei Abweisung und Abbruch (V1 bis V3,
+- [x] **Prüfung:** Vorschau und Wächter nennen ihre ausgewerteten Stände, auch bei Abweisung und Abbruch (V1 bis V3,
       V7).
-- [ ] **Ereignis:** Objektbefehl, `END_ASSIGNMENT` und Neuberechnung nehmen sie auf (V1, V3, V5, V6).
+- [x] **Ereignis:** Objektbefehl, `END_ASSIGNMENT` und Neuberechnung nehmen sie auf (V1, V3, V5, V6).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -217,24 +217,85 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Einträge vergrößern jedes Ereignis einer Änderung mit vielen berechneten Attributen — **Ausgang:** bei der
-  Closure.
+- Die Einträge vergrößern jedes Ereignis einer Änderung mit vielen berechneten Attributen — **Ausgang:**
+  weiter offen. Die Größe in Byte ist ungemessen. Der
+  [Beleg](../observations/BEO-ALL/umfang-der-regelauswertungen-im-audit-ungemessen/evidence/slice-789.md)
+  führt das Risiko mit den Regelschritten aus slice-303 zusammen.
 
 ## 7. Closure-Notiz
 
-Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
-§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
-formulieren — sonst zählt das Register zwei Namen getrennt) ·
-`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
-Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
-wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
-Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
-diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
-aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
-(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
-übernimmt).
+**Ergebnis am 30.12.2026.** Das Audit der Objektbefehle, des Beendens einer Zuweisung und der Neuberechnung
+nennt die bis zur Entscheidung ausgewerteten Stände auch bei Abweisung. Der Wächter meldet das angewandte
+Modell. Die Vorschau zählt ein berechnetes Attribut über die Objekte und Bilder des Aufrufs hinweg einmal.
+Bei durchgehend gescheiterten Rechnungen bleiben auch gleiche Einträge mit leerer Trefferliste getrennt.
+Dann lässt sich das Paket ermitteln, die einzelne Regel aus der leeren Trefferliste dagegen nicht.
 
-Entsteht bei der Closure.
+**Nachweise.** Die [Übergabe](../../../reviews/2026-12-30-slice-789-uebergabe.md) ordnet V1 bis V3 und V5 bis V7
+die Fälle und Gegenproben zu. Die [Nachschau](../../../reviews/2026-12-30-slice-789-nachschau.md) bestätigt
+die [Korrekturen](../../../reviews/2026-12-30-slice-789-korrekturen.md) zu F-1 bis F-3 des
+[Reviews](../../../reviews/2026-12-30-slice-789-review.md). Die
+[Verifikation](../../../reviews/2026-12-30-slice-789-verifikation.md) fand eine weitere Ausnahme in V3.
+Die [Nachverifikation](../../../reviews/2026-12-30-slice-789-nachverifikation.md) schließt V-1 und bestätigt
+beide Lieferpunkte. Die [Validierung](../../../reviews/2026-12-30-slice-789-validierung.md) bestätigt die
+Nachvollziehbarkeit für die belegten Fälle. Die Abgrenzungen aus §1 und §3 bleiben bestehen.
+
+**Lerneintrag für den Steering Loop.** Ein Test des Abbruchs einer Auswertung prüft den Zeitpunkt und
+die Art des Fehlers getrennt. `PendingValueRightsTest` wirft eine `IOException` vor, während und nach
+der ersten Rechnung bei angewandtem Modell. Im ersten Fall steht allein das Modell. Im zweiten kommt das
+Regelpaket mit leerer Trefferliste hinzu, im dritten steht auch die rechnende Regel darin. Der Fehlercode
+ist in allen drei Fällen gleich. Die Proben 8 und 9 brechen die beiden Fangstellen einzeln und zeigen,
+welche Auskunft dann fehlt. Die Proben 10 bis 12 unterscheiden davon die unverändert weitergereichten Fehler.
+
+### Prüfläufe
+
+Nach der [Zusammenführung](../../../reviews/2026-12-30-slice-789-zusammenfuehrung.md) mit `f0f58b843` und der
+Korrektur von V-1 bestand `fe5e403fa` den Lauf
+`make -k test contract-test integration-test spec-abdeckung stempel-check gates` mit Exit 0.
+Beide JDKs und alle 637 Vertragsfälle bestanden. Die drei Integrationen liefen, beide Generatorstempel
+wurden übernommen. `make stempel-check` meldete keine fehlenden oder ungültigen Stempel.
+`6e4de2f0b` enthält die erzeugten Stempel und die [Matrix](../../../developer/spec-abdeckung.md) mit
+4808 Fällen mit Kennung bei null Befunden. Der geprüfte Baum stimmt mit diesem Commit überein.
+
+Die Änderung in `ValidierungDurchstichTest` löst die beiden E2E-Läufe nach `SPEC-542` Anm. 10 Nr. 6 b)
+und Nr. 7 aus. Sie liefen nacheinander auf dem sauberen Stand für `main`. Danach änderten sich ausschließlich
+Markdown-Dateien unter `docs/`. Der neue Fall zu V1 prüft die Vorschau bei drei betroffenen Objekten mit
+einer ruhenden Beziehung über beide Befehlswege.
+
+| Target | Commit | Start MEZ | Exit | Bestanden | Wartezeit ab Anfrage | Laufzeit | RAM samt Diensten |
+|---|---|---|---|---|---|---|---|
+| `make e2e-embedded` | `6e4de2f0b` | 10:21:08 | 0 | 450 von 450 | 0,491 s | 1837 s | 6 GiB |
+| `make keycloak-e2e-embedded` | `6e4de2f0b` | 10:51:55 | 0 | 15 von 15 | 0,511 s | 222 s | 6,5 GiB |
+
+Auf `legion7i16` mit 20 logischen CPUs und einer Reserve von zwei Kernäquivalenten und 2 GiB RAM standen
+31.215.067.136 Byte für die gemeinsame Buchung bereit. Für jeden Lauf galten 300 % CPU, 3 GiB RAM,
+kein Swap und 3600 s Timeout. PostgreSQL erhielt 200 % und 1 GiB, jedes Archiv 100 % und 512 MiB,
+Keycloak 200 % und 1,5 GiB. CPU-Zeit und Drosselung im Scope betrugen 739,46 s und 3,72 s bei Embedded
+sowie 182,52 s und 6,12 s bei Keycloak. Die Zusammenführung belegt die Dienste und Laufkennungen nach
+[ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) und
+[ADR-0240](../../adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
+
+Während Embedded liefen zeitweise `make e2e-embedded` in slice-312 und slice-316, auch in dessen Probezweig,
+`make keycloak-e2e-embedded` in slice-312 und `make test` in den Probezweigen von slice-316 und slice-648.
+Während beider Läufe liefen zeitweise die Gates samt Integration von slice-316 und slice-648, die
+Persistenzprobe von slice-316 und projektfremde Gates in dsp-analyser. Während Keycloak lief zusätzlich
+`make docs-check-host` in slice-312.
+
+### Beobachtungen
+
+[wave-004-kern](../wave-004-kern.md) prüft die drei Paarungen und wägt T3 nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md) erneut ab.
+Die beiden E2E-Läufe dauerten zusammen 2059 Sekunden zuzüglich 1,002 Sekunden Wartezeit.
+
+- [Modell bei der Zuweisung](../observations/BEO-ALL/pflichtfall-aufbau-nicht-herstellbar/evidence/slice-789.md)
+- [Abdeckung der Vorschau](../observations/BEO-ALL/satz-der-festlegung-fehlt-in-der-satztabelle/evidence/slice-789.md)
+- [Aufrufer und Dateitabelle](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-789.md)
+- [Eigener Wächter](../observations/BEO-ALL/vertragsfall-verlangt-verhalten-eines-ziels/evidence/slice-789.md)
+- [Lesefehler](../observations/BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus/evidence/slice-789.md)
+- [Ausnahme der Lesesicht](../observations/BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung/evidence/slice-789.md)
+- [Sortierung der Neuberechnung](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-789.md)
+- [Plankopf](../observations/BEO-ALL/kopf-des-plans-hinter-diff-und-dod/evidence/slice-789.md)
+- [Ereignisgröße](../observations/BEO-ALL/umfang-der-regelauswertungen-im-audit-ungemessen/evidence/slice-789.md)
+- [Laufdauer](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-789.md)
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
