@@ -363,6 +363,21 @@ internal class ProcessCommandStep(
         throw provenanceMissing(current, due, initial.lockedVersion, initial.onRejection)
     }
 
+    /** Bei einer ausgelassenen Position liest die Regel N sofort unter der Objektsperre (SPEC-401 Nr. 4 k) (5)). */
+    fun evaluateRule(
+        continuation: ContinueProcess, held: CounterMode, decide: () -> ProcessInstance.StepResult,
+    ): Gewaehlt {
+        val current = continuation.current
+        if (current.originalState.orEmpty().any { it.omitted } &&
+            continuation.definition.trigger.eventType == EventTrigger.OBJECT_CHANGED
+        ) return undetermined(continuation, null, held)
+        return try {
+            Gewaehlt(current.resultsWith(listOf(decide())))
+        } catch (failure: StepSourceFailure) {
+            undetermined(continuation, failure, held)
+        }
+    }
+
     /**
      * Fälliger `EVALUATE_RULE` nach Auswertungsfehler oder mit ausgelassener Position (SPEC-401 Nr. 4 k) (4)).
      * Las sie ein unbestimmtes Attribut, wertet [ProcessStandwahl.decide] unter der Objektsperre aus: Ein Ergebnis

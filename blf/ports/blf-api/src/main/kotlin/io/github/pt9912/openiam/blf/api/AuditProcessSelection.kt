@@ -41,11 +41,7 @@ internal fun AuditEventDraft.checkProcessSelection() {
             AuditProcessSelection.Reason.REVOKED_IN_DOUBT) ||
             selection.candidate == ProcessDecisionBasis.Candidate.O,
     ) { "${selection.basisReason} nennt eine Wahl von O" }
-    val fallback = selection.basisReason == AuditProcessSelection.Reason.REJECTED_FALLBACK
-    require(!fallback || selection.candidate == ProcessDecisionBasis.Candidate.O)
-    require(fallback || selection.rejectedCode == null)
-    require(!selection.omitted || fallback || selection.basisReason == AuditProcessSelection.Reason.RETURN_LIMIT &&
-        selection.candidate == ProcessDecisionBasis.Candidate.O)
+    selection.checkRejection()
     when (outcome) {
         "EXECUTED" -> require(
             selection.eventObjectVersion != null && selection.lockedObjectVersion != null &&
@@ -56,6 +52,14 @@ internal fun AuditEventDraft.checkProcessSelection() {
         ) { "Fehlende Herkunft nennt EVALUATION_ERROR, PROVENANCE_MISSING und keinen Kandidaten" }
         else -> throw IllegalArgumentException("PROCESS_STEP_SELECTION ist EXECUTED oder REJECTED")
     }
+}
+
+private fun AuditProcessSelection.checkRejection() {
+    val fallback = basisReason == AuditProcessSelection.Reason.REJECTED_FALLBACK
+    require(!fallback || candidate == ProcessDecisionBasis.Candidate.O)
+    require(fallback || rejectedCode == null)
+    require(!omitted || fallback || basisReason == AuditProcessSelection.Reason.RETURN_LIMIT &&
+        candidate == ProcessDecisionBasis.Candidate.O)
 }
 
 private const val PROCESS_STEP_SELECTION = "PROCESS_STEP_SELECTION"

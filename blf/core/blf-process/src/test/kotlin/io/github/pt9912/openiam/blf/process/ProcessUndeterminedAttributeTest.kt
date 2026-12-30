@@ -29,33 +29,26 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * Ein Prozess beendet eine Rolle, wenn das berechnete Attribut `k` beim Ereignis „nein“ ist; danach ist `k` am
- * gesperrten Stand unbestimmt. Der Entzug wirkt dann aus dem Stand des Ereignisses, am fälligen Befehl und am fälligen
- * `EVALUATE_RULE`; alles andere bleibt ein gescheiterter Versuch. `?` steht in den Versionen für den unbestimmten Wert.
- * Die betroffene Person ist das auslösende Objekt und trägt [p2]; [p3] ist ein Dritter.
- *
- * @spec SPEC-401 Nr. 4 a) (7)
- */
-class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
-    private val o = ProcessDecisionBasis(ProcessDecisionBasis.Candidate.O, 1, emptyList(), 2)
+/** Getrennte Fehler und Entscheidungskennungen am Ereignis, am gespeicherten und am gesperrten Stand. */
+abstract class UndeterminedAttributeInputs : OriginalStateFixture() {
+    protected val o = ProcessDecisionBasis(ProcessDecisionBasis.Candidate.O, 1, emptyList(), 2)
 
     /** Fehler jeder Kandidatenauswertung am gesperrten Stand. */
-    private var lockedFailure: RuntimeException? = null
+    protected var lockedFailure: RuntimeException? = null
 
     /** Fehler der Auswertung am gespeicherten Objekt. */
-    private var storedFailure: RuntimeException? = null
+    protected var storedFailure: RuntimeException? = null
 
     /** Fehler der Auswertung des Schritts am Stand des Ereignisses. */
-    private var eventFailure: Pair<String, RuntimeException>? = null
+    protected var eventFailure: Pair<String, RuntimeException>? = null
 
     /** `decisionId` der letzten Auswertung je Schritt und Version; am gespeicherten Objekt steht 0 als Version. */
-    private val decisions = mutableMapOf<Pair<String, Long>, UUID?>()
+    protected val decisions = mutableMapOf<Pair<String, Long>, UUID?>()
 
-    private val writtenContexts = mutableListOf<ProcessCommandContext>()
+    protected val writtenContexts = mutableListOf<ProcessCommandContext>()
 
     /** Läuft beim Anwenden jedes Befehls. */
-    private var onApply: () -> Unit = {}
+    protected var onApply: () -> Unit = {}
 
     override fun candidateInputs(step: StepRef, candidate: CandidateSubject, results: Map<String, Boolean>): CandidateStepInputs {
         if (candidate.inputObjectVersion == latest().version) lockedFailure?.let { throw it }
@@ -79,7 +72,7 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
     }
 
     /** Version mit [properties]; `?` ist der unbestimmte Wert. Ohne [by] fehlt der Herkunftsbeleg. */
-    private fun state(version: Long, vararg properties: Pair<String, String>, by: ActorRecord? = p2) {
+    protected fun state(version: Long, vararg properties: Pair<String, String>, by: ActorRecord? = p2) {
         version(version, properties.toMap(), *listOfNotNull(by).toTypedArray())
         val row = versions.getValue(version)
         val values = row.instance.properties.mapValues { (_, value) ->
@@ -89,10 +82,21 @@ class ProcessUndeterminedAttributeTest : OriginalStateFixture() {
     }
 
     /** Anlage der Instanz aus Version 1, die [p1] mit [properties] schrieb. */
-    private fun event(vararg properties: Pair<String, String>): UUID {
+    protected fun event(vararg properties: Pair<String, String>): UUID {
         state(1, *properties, by = p1)
         return start(1, p1, correlation = "c-1")
     }
+}
+
+/**
+ * Ein Prozess beendet eine Rolle, wenn das berechnete Attribut `k` beim Ereignis „nein“ ist; danach ist `k` am
+ * gesperrten Stand unbestimmt. Der Entzug wirkt dann aus dem Stand des Ereignisses, am fälligen Befehl und am fälligen
+ * `EVALUATE_RULE`. V8 prüft auch andere Fehler. `?` steht in den Versionen für den unbestimmten Wert.
+ * Die betroffene Person ist das auslösende Objekt und trägt [p2]; [p3] ist ein Dritter.
+ *
+ * @spec SPEC-401 Nr. 4 a) (7)
+ */
+class ProcessUndeterminedAttributeTest : UndeterminedAttributeInputs() {
 
     private fun reads(vararg steps: Pair<String, String>) {
         conditions = steps.associate { (step, attribute) -> step to equal(attribute, "ja") }

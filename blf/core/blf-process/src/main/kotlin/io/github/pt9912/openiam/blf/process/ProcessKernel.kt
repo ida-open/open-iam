@@ -638,15 +638,7 @@ class ProcessKernel(
         var recorded = emptyList<OriginalStateEntry>()
         val next = when (step) {
             is Step.EvaluateRule -> {
-                val ruled = if (current.originalState.orEmpty().any { it.omitted } &&
-                    definition.trigger.eventType == EventTrigger.OBJECT_CHANGED
-                ) {
-                    commands.undetermined(continuation, null, held)
-                } else try {
-                    Gewaehlt(results.filter { it.stepId != step.stepId } + decided(tx, current, definition, step))
-                } catch (failure: StepSourceFailure) {
-                    commands.undetermined(continuation, failure, held)
-                }
+                val ruled = commands.evaluateRule(continuation, held) { decided(tx, current, definition, step) }
                 results = ruled.results
                 extra = ruled.changes
                 ruled.target ?: step.next ?: definition.following(step)

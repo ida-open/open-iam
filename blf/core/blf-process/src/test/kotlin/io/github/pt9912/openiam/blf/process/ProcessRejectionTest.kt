@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertAll
@@ -234,6 +235,35 @@ class ProcessRejectionTest : OriginalStateFixture() {
         finish(id)
     }
 
+    /** Z5. Eine Änderung der Beziehung hat keinen Kandidaten O. Der Befehl folgt dem gewöhnlichen Fehlerpfad. */
+    @Test
+    fun `eine geänderte Beziehung setzt nach einer Abweisung nicht fort`() {
+        trigger = """{"eventType":"RelationChanged.v2"}"""
+        command(assign("vergabe", lit("$subject"), lit("$otherRole")), revoke)
+        val event = Events.entry("RelationChanged.v2", UUID.randomUUID(), mapOf(
+            "relationTypeId" to "gruppe", "change" to "CREATED", "sourceId" to "$subject", "targetId" to "$role",
+        ), "gruppe", now)
+        version(1, emptyMap(), p1)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, event) }
+        val id = UUID.fromString(rows.keys.single())
+        rejectFields = { ctx, _ -> reject(collision, ctx) }
+        assertEquals(StepOutcome.RETRY, stepAssign(id))
+        assertEquals(1L, instance(id).stepAttempts)
+        assertTrue(prepared.isEmpty() && applied.isEmpty() && executed.isEmpty() && selections().isEmpty())
+    }
+
+    /** Z5. Der Entzug dahinter ersetzt die fehlende Ereignisversion nicht. */
+    @Test
+    fun `eine fehlende Ereignisgrundlage sperrt auch bei ausstehendem Entzug die Fortsetzung`() {
+        command(write, revoke)
+        val id = first(source to "frei")
+        dropEventVersion(id)
+        version(2, mapOf(source to "belegt"), p3)
+        assertEquals(StepOutcome.FAILED, stepAssign(id))
+        assertEquals(Reason.PROVENANCE_MISSING, selections().single().processSelection!!.basisReason)
+        assertTrue(prepared.isEmpty() && applied.isEmpty() && executed.isEmpty())
+    }
+
     /** Z5. Die frühere Feldform trägt keine Liste und lässt den abgewiesenen Befehl dennoch aus. */
     @Test
     fun `ohne Liste entfällt allein der Eintrag`() {
@@ -264,6 +294,18 @@ class ProcessRejectionTest : OriginalStateFixture() {
             steps(id)
             ensureSkipped(id, collision)
         }
+    }
+
+    /** Z1. Selbst ein einschränkendes Feld ist kein Entzug einer Rolle oder Beziehung. */
+    @Test
+    fun `ein nachfolgendes UPDATE_OBJECT genügt nicht als Entzug`() {
+        command(write, update("sperre", "zustand" to lit("gesperrt")))
+        val id = first(source to "frei")
+        version(2, mapOf(source to "belegt"), p3)
+        prepareFailure = CommandRejected(collision)
+        assertEquals(StepOutcome.RETRY, stepAssign(id))
+        assertEquals(1L, instance(id).stepAttempts)
+        assertTrue(applied.isEmpty() && selections().isEmpty())
     }
 
     /** Z2. Eine Policy ohne Antwort bei der Vorbereitung des Entzugs verschiebt den ganzen Versuch. */
@@ -371,12 +413,12 @@ class ProcessRejectionTest : OriginalStateFixture() {
     fun `nach einem Wegwechsel verhindert der Urheber des anderen Wegs den eigenen Vorteil`() {
         each(listOf("DELETE_RELATION", "REPLACE_RELATION", "END_ASSIGNMENT")) { kind ->
             val end = assign("wechsel", lit("$role"), attr(source), kind)
-            command(rule("frage"), branch("frage", "nurN", "wechsel"), rule("nurN"),
-                branch("nurN", "wechsel", "END", "mehr"), if (kind == "END_ASSIGNMENT") end else relation(kind))
+            command(rule("frage"), branch("frage", "zusatz", "wechsel"), rule("zusatz"),
+                branch("zusatz", "wechsel", "END", "mehr"), if (kind == "END_ASSIGNMENT") end else relation(kind))
             val newer = UUID(0, 98).toString()
-            conditions = listOf("frage", "nurN").associateWith { equal(source, newer) }
+            conditions = listOf("frage", "zusatz").associateWith { equal(source, newer) }
             ruleCondition = call("eq", attr(source), lit(newer))
-            readBy = { step, _ -> if (step == "nurN") causes(p2) else null }
+            readBy = { step, _ -> if (step == "zusatz") causes(p2) else null }
             val id = first(source to "$otherRole")
             version(2, mapOf(source to newer), p3)
             steps(id, 2)

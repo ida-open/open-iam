@@ -42,10 +42,12 @@ geändert, erneut gesetzt oder entfernt hat. Er läuft dann mit den Angaben beim
 entzieht, und der Entzug tritt ein. Einen älteren Wert schreibt er dabei nie, und niemand erhält aus einem ausgelassenen
 Feld eine Rolle.
 
-**Ist im Code:** Die Wahl zwischen N und O liegt in `ProcessStandwahl.kt` und `ProcessCommandStep.kt`, der Regelschritt
-in `ProcessKernel.kt`, der Rückwechsel in `ProcessWegwechsel.kt`. Die Wahl kennt den Rückgriff nach einem eigenen
-Vorteil, den Entzug bei unbestimmtem Attribut und den Entzug im Zweifel bei offenen Positionen. Ein endgültiger
-eigener Vorteil beendet die Instanz auch vor einem späteren Entzug. Ausfälle nach Nr. 3 e) (3) zählen keinen Versuch.
+**Ist im Code:** Die Wahl zwischen N und O liegt in `ProcessStandwahl.kt` und `ProcessCommandStep.kt`,
+der Regelschritt in `ProcessKernel.kt` und `ProcessCommandStep.evaluateRule`, der Rückwechsel in
+`ProcessWegwechsel.kt`. `ProcessRejection.kt` ermittelt die noch erreichbaren Entzüge. Nach der Prüfung
+auf eigenen Vorteil läuft die Instanz bei einem auslassbaren Befehl und einem ausstehenden Entzug
+gemäß Nr. 4 k) weiter. Bei unbestimmtem Attribut und offener Position gelten die eigenen Regeln
+aus Nr. 4 a). Ausfälle nach Nr. 3 e) (3) zählen keinen Versuch.
 
 **Warum ein Slice:** Nach dem Auslassen steht am ausgelassenen Feld noch der alte Wert. Ohne das dauerhafte Kennzeichen
 liest ein späterer Schritt ihn als gültig und könnte einer dritten Person danach eine Rolle geben (R15 (b)).
@@ -175,11 +177,11 @@ und „anders“ beide der Person, die die Validierung geöffnet hat. Der Auftra
 nennt auf O „erster“ und auf N „zweiter“. Die erneute Vorbereitung liest nach dem Konflikt die
 fremde Form von „zweiter“. Die Abweisung eines ausgelassenen N erzeugt kein eigenes Audit.
 
-V8 in `ProcessUndeterminedAttributeTest` erwartet in „ein anderer Fehler des gesperrten Stands bleibt ohne Entzug“
-auch für `EVALUATION_ERROR` einen weiteren Versuch. Der Aufbau `simple()` führt auf O über „nein“ zum Entzug.
-Für diesen Code den Regelschritt und den Befehl nach R4 prüfen, mit gescheiterter Auswertung auf N und
-erfolgreicher auf O. Der Fehler der ersten Auswertung am gespeicherten Objekt allein belegt kein Scheitern
-unter der Sperre. Für die übrigen Codes bleiben V8 und die Grenze aus R10 bestehen.
+V8 in `ProcessUndeterminedAttributeTest` prüft mit R4 `EVALUATION_ERROR` und
+`EVALUATION_BUDGET_EXCEEDED` am Regelschritt und am Befehl. Der Aufbau `simple()` führt auf O
+über „nein“ zum Entzug. Die Auswertung auf N scheitert unter der Sperre, auf O gelingt sie.
+Scheitert auch O, zählt ein Versuch. Der Fehler der ersten Auswertung am gespeicherten Objekt
+allein belegt kein Scheitern unter der Sperre. Für die übrigen Codes bleiben V8 und die Grenze aus R10 bestehen.
 
 **Stufen für R11, R12 und R15.** Die Integration prüft am PostgreSQL-Adapter den wieder gelesenen Zustand
 und den Konflikt zweier Transaktionen samt Rollback. Nach

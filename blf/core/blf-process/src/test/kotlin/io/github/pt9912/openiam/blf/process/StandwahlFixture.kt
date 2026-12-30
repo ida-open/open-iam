@@ -290,6 +290,7 @@ abstract class StandwahlFixture {
         override fun execute(
             tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>,
         ): CommandResult {
+            rejectFields(context, fields)?.let { throw it }
             executed += fields
             return CommandResult(CommandResult.Outcome.APPLIED)
         }

@@ -184,7 +184,8 @@ internal class ProcessStandwahl(
             opened = true
             null
         } catch (failure: BlfException) {
-            null.also { failed = failure }
+            failed = failure
+            null
         }
         val reads = mutableSetOf<String>()
         val walked = try {
@@ -203,10 +204,17 @@ internal class ProcessStandwahl(
             val recording = recording(current, step, o, null, versions, OriginalFieldEquality(tx, pseudonyms))
             return ground.wahl(o, o, Grund.REJECTED_FALLBACK, recording, retry)
         }
-        if (!opened && o == null) throw checkNotNull(failed)
+        if (failed != null) throw failed
         val n = CheckedProcessCandidate.locked(tx, current, step.stepId, walked, versions)
         if (opened) return chooseOpen(tx, current, bound, ground, step, n)
-        checkNotNull(o)
+        return resolved(tx, current, bound.definition, ground, step, checkNotNull(o), n)
+    }
+
+    private fun resolved(
+        tx: Transaction, current: ProcessInstance, definition: ProcessDefinition, ground: Grundlage,
+        step: Step.ApplyCommand, o: CheckedProcessCandidate, n: CheckedProcessCandidate,
+    ): Wahl {
+        val versions = ground.versions
         val grund = reason(current, definition, ground, o, n)
         val omitted = grund == Grund.FOREIGN_CHANGE && versions.readOmitted(current, n.reads)
         val limited = grund == Grund.RETURN_LIMIT &&
