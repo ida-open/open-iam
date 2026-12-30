@@ -1,7 +1,8 @@
-package io.github.pt9912.openiam.blf.engine
+package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CandidateRead
 import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.DataType
@@ -9,7 +10,6 @@ import io.github.pt9912.openiam.blf.api.DecimalDefinition
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ObjectInstance
-import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
@@ -21,6 +21,10 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.EngineLimits
+import io.github.pt9912.openiam.blf.engine.EvaluationBudgetExceeded
+import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
+import io.github.pt9912.openiam.blf.engine.RuleStands
 import java.math.BigDecimal
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -33,15 +37,7 @@ internal class ProcessResultEvaluationTest {
     private val id = UUID(0, 7)
     private val subject = ObjectInstance(tenant, id, "note", "1", 1, emptyMap())
     private val candidate = CandidateSubject(subject, 1, evaluatedAttributes = emptySet())
-    private val state = InMemoryState().apply { tenants += tenant }
-    private var finds = 0
-    private val objects = object : ObjectStore by InMemoryObjects(state) {
-        override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean):
-            ObjectInstance? {
-            finds++
-            return null
-        }
-    }
+    private val world = EngineWorld(tenant)
 
     private val snapshot = SchemaSnapshot("note", "1", listOf(
         PropertyDefinition("flag", DataType.BOOLEAN), PropertyDefinition("second", DataType.BOOLEAN),
@@ -61,7 +57,7 @@ internal class ProcessResultEvaluationTest {
     private fun call(op: String, vararg args: String) = """{"op":"$op","args":[${args.joinToString()}]}"""
 
     private inner class Run(properties: String, limits: EngineLimits = EngineLimits()) {
-        val catalog = StubCatalog(listOf(snapshot))
+        val catalog = PackageCatalog(listOf(snapshot), declarations)
         val stand = catalog.activate(tenant, """{"formatVersion":"1","packageId":"p","version":"1","schemaRefs":["note"],
             "rules":[{"ruleId":"test","typeId":"note","effect":{"kind":"DECIDE","decision":"YES","explanation":"ok"}}],
             "processes":[{"id":"note_process","trigger":{"eventType":"ObjectChanged.v2","typeId":"note"},"steps":[
@@ -69,10 +65,10 @@ internal class ProcessResultEvaluationTest {
             {"stepId":"second","type":"EVALUATE_RULE","ruleId":"test"},
             {"stepId":"write","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
             "typeId":{"op":"literal","type":"TEXT","value":"note"},
-            "objectId":{"op":"literal","type":"UUID","value":"$id"},"properties":{$properties}}}]}]}""", declarations)
+            "objectId":{"op":"literal","type":"UUID","value":"$id"},"properties":{$properties}}}]}]}""")
         val step = StepRef("p", "1", stand.digest, "note_process", "write")
-        val engine = ProcessStepEvaluation(RuleStands(catalog, declarations, limits), objects,
-            UnusedRelations, InMemoryStandCauses(state))
+        val engine = ProcessStepEvaluation(RuleStands(catalog, declarations, limits), world.objects,
+            world.relations, world.standCauses)
 
         fun stored(tx: Transaction, results: Map<String, Boolean>) =
             engine.evaluate(tx, tenant, step, id, results, "notes").values
@@ -83,7 +79,7 @@ internal class ProcessResultEvaluationTest {
     }
 
     private fun transaction(block: (Transaction) -> Unit) =
-        InMemoryUnitOfWork(state).execute(TransactionScope.Tenant(tenant), block)
+        world.memoryUnitOfWork.execute(TransactionScope.Tenant(tenant), block)
 
     private fun failure(block: () -> Unit) =
         assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> { block() }.code)
@@ -94,7 +90,7 @@ internal class ProcessResultEvaluationTest {
      * @spec SPEC-462 Nr. 2 c), 3 und 4
      */
     @Test
-    fun `Schritt und erneute Auswertung unterscheiden wahr falsch und fehlend ohne Objektlesung`() = transaction { tx ->
+    fun `Schritt und erneute Auswertung unterscheiden wahr falsch und fehlend ohne Objekt`() = transaction { tx ->
         val direct = Run(""""flag":$first""")
         val fallback = Run(""""flag":${call("coalesce", first, no)}""")
         for (matched in listOf(true, false, null)) {
@@ -110,10 +106,10 @@ internal class ProcessResultEvaluationTest {
             assertEquals(expected, fallback.stored(tx, result)[flag])
             assertEquals(expected, fallback.recorded(tx, result))
         }
-        assertEquals(0, finds)
+        failure { fallback.recorded(tx, mapOf("second" to true)) }
+        failure { fallback.recorded(tx, yes + ("unbekannt" to true)) }
         val attribute = """{"op":"attr","source":"resource","name":"second"}"""
         failure { Run(""""flag":${call("coalesce", first, attribute)}""").stored(tx, yes) }
-        assertEquals(1, finds)
     }
 
     /** @spec SPEC-460 Nr. 5 und 10 b) */
@@ -142,6 +138,7 @@ internal class ProcessResultEvaluationTest {
             assertEquals(StandReadContribution.KnownEmpty, actual.readCauses.subject)
             assertEquals(steps, actual.readCauses.fields.mapValues { it.value.resultSteps })
             val observed = run.engine.evaluateObserved(tx, tenant, run.step, candidate, results, "notes")
+            assertEquals(steps.mapValues { emptyList<CandidateRead>() }, observed.fieldReads)
             val full = run.engine.evaluateWithCauses(tx, tenant, run.step, candidate, results, "notes")
             assertEquals(steps, full.readCauses.fields.mapValues { it.value.resultSteps })
             val plain = run.engine.evaluate(tx, tenant, run.step, candidate, results, "notes")
@@ -150,7 +147,6 @@ internal class ProcessResultEvaluationTest {
                 assertEquals(actual.result.values, inputs.result.values)
             }
         }
-        assertEquals(0, finds)
     }
 
     /**

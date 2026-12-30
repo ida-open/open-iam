@@ -163,6 +163,7 @@ abstract class OriginalStateFixture : StandwahlFixture() {
     }
 
     private fun applyCall(op: String, args: List<ObjectValue?>): ObjectValue? = when (op) {
+        "if" -> (args.first() as? TypedValue.Bool)?.let { if (it.value) args[1] else args[2] }
         "toText" -> (args.single() as? TypedValue.Bool)?.let { TypedValue.Text(it.value.toString()) }
         "coalesce" -> args.firstNotNullOfOrNull { it }
         "concat" -> args.takeIf { null !in it }

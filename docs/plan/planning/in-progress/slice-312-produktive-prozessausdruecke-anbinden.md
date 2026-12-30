@@ -105,6 +105,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `RuleChecker.kt` (`blf-rules`) | update | Typ `BOOLEAN` des im Leser geprüften Bezugs |
 | `Evaluator.kt`, `ProcessStepEvaluation.kt` (`blf-engine`) | update | Wert aus `results`, `resultSteps` in beiden Trägern, `evaluateRecorded` und Grenzen der Auswertung |
 | `ModelEvaluation.kt`, `MutationCondition.kt` (`blf-policy`) | update | Der Modellleser weist den Knoten ab. Die Auswertung bricht ab, wenn sie ihn dennoch erhält. |
+| `ProcessReadBinding.kt` (`blf-process`) | update | Regelbezüge je Feld auch bei zwei übereinstimmenden Trägern prüfen |
 | `OriginalStateRecording.kt`, `OriginalStateValues.kt` (`blf-process`) | update | Eingaben in Auswertungsreihenfolge und vollständige Bezüge beim Zurücklesen (P11) |
 | Tests in `blf-process`, `blf-policy`, `blf-engine` und `blf-testing` | neu / update | Zellen der Stufe Unit |
 | `ProzessHindernisDurchstichTest.kt`, `ProzessUrheberFixture.kt` (`referenzanwendung`) | update | P12, R-2 |
@@ -123,8 +124,9 @@ früheren Regelschritts. `RuleChecker` prüft den Typ. Bei den Ladetests in Engi
 unbekannte Operation im Befehlsfeld als Gegenfall zur zulässigen Form. In einer Regel bleibt `result` unzulässig.
 
 `OriginalStateRecording.inputs` hält die Eingaben in der Reihenfolge der Knoten fest. Gleiche Regelbezüge zählen
-einmal. P11 prüft einen gemischten Ausdruck und das Zurücklesen. Die gestellten Fälle zu Regelbezügen im Prozess
-bleiben erhalten. O16 d) und O18 c) haben je eine Probe mit der Engine.
+einmal. P11 prüft einen gemischten Ausdruck und das Zurücklesen. Die gestellten Fälle im Prozess nennen die
+Regelbezüge im Ausdruck. O16 d) und O18 c) haben je eine Probe mit der Engine.
+`ProcessResultEvaluationTest` verwendet in `blf-testing` die Speicher aus `EngineWorld`.
 Die Durchstichfälle ergänzen den Aufbau in `ProzessHindernisDurchstichTest.kt`. Die Vorgänger sind abgeschlossen,
 R-1 und R-2 bleiben hier. Für R-2 setzt U bzw. X den Teiler vor dem ersten Versuch oder nach dessen Fehlschlag.
 
@@ -148,12 +150,15 @@ ausgeschlossenen Parameter, Vergleiche, Regelwirkungen und die Suche selbst zu.
 | P5 | a) `result` an einem Feld anderen Typs und in `add`; b) `exists(result)`; c) `if(result, x, literal)` mit pseudonymisiertem x; d) `if(result, INTEGER, DECIMAL)` | a) bis c) `PROCESS_DEFINITION_INVALID` mit Pfad; d) angenommen, das Ergebnis ist `DECIMAL` | Unit | Typ des Knotens frei; `exists` nimmt jeden Ausdruck; Zweige nicht auf Pseudonyme geprüft |
 | P6 | Ergebnis wahr, falsch und nicht ausgeführt; je unmittelbar am Attribut und mit `coalesce(result, false)` | Wert folgt dem Ergebnis; nicht ausgeführt: unmittelbar `EVALUATION_ERROR` ohne Wirkung, mit `coalesce` der Ersatz; ein nicht gewählter Zweig mit Fehler zählt | Unit | fehlendes Ergebnis gilt als falsch; Kurzschluss bei `if` |
 | P7 | Urheber: r1 mit bekannter Menge, mit `unknown`, mit leerer Menge; r1 in zwei Feldern; ein zweites Feld ohne `result`; r1 nicht ausgeführt | die Schreibung trägt die Menge von r1 genau einmal; das Feld ohne `result` nennt keinen Bezug; `unknown` führt nach `CAUSES_MISSING`; nicht ausgeführt: Bezug ohne Beitrag | Unit | `resultSteps` leer; allein der gewählte Zweig nennt seinen Bezug; Bezug am ganzen Schritt statt am Feld |
+| P7a | Regulärer Befehl und Kandidat melden leere, fremde oder dem falschen Feld zugeordnete Bezüge | Schritt endet vor der Wirkung mit `FAILED` | Unit | nur die Zugehörigkeit zu früheren Regeln und die Übereinstimmung der beiden Träger prüfen |
 | P8 | Standwahl: r1 ist auf O falsch und auf N wahr; auch mit r1 allein auf einem Weg ausgeführt | jeder Kandidat liest sein eigenes Ergebnis; `CandidateDependencies` und `ExpressionReadCauses` nennen dieselben Schritte; der Beleg nennt am nicht ausgeführten `NOT_EVALUATED` | Unit | beide Kandidaten lesen das Ergebnis der Instanz; Bezüge nur in einem der beiden Träger |
 | P9 | ein Feld aus `result` allein, das auslösende Objekt ist gelöscht; ein Feld liest zusätzlich `resource` | ohne Lesung läuft der Schritt; mit Lesung `EVALUATION_ERROR` | Unit | `result` gilt als Lesung des Objekts |
 | P10 | Grenzen: `result` an der größten zulässigen Tiefe und eine Stufe tiefer; Zahl der Schritte an und über der Grenze | jeder `result`-Knoten zählt als ein Schritt und mit seiner Tiefe; darüber Abweisung bzw. `EVALUATION_BUDGET_EXCEEDED` | Unit | Knoten zählt nicht |
 | P11 | eigene Schreibung, deren Feld r1 liest; danach ein Schritt, der sie zurückliest | `originalState` nennt `{ stepId, matched }` je Schritt einmal, in der Reihenfolge der Auswertung, ohne `matched` bei nicht ausgeführtem r1; die erneute Auswertung ergibt denselben Wert | Unit, mit echter Engine | Eingabe doppelt; `matched: false` statt fehlend |
+| P11a | `coalesce` mit Ergebnisbezug im gespeicherten Beleg | Eintrag ohne `matched` erlaubt den Ersatz. Ein fehlender oder fremder Eintrag lässt die Position offen. | Unit | nur doppelte Einträge abweisen |
 | P12 | Ganzer Weg: Regel trifft zu und trifft nicht zu; das Feld wählt danach die Rolle bzw. den Wert | der geschriebene Wert, sein Audit und seine Urheber stimmen | E2E mit PostgreSQL | `results` nicht übergeben |
 | R-1 Erneute Auswertung mit `result` | Ein Befehlsfeld wählt seinen Wert nach dem Ergebnis eines früheren `EVALUATE_RULE`. `evaluateRecorded` erhält `results` mit wahr, eigener Lauf mit falsch, eigener Lauf ohne den Eintrag; weitere Lesungen gibt es nicht | Der Wert folgt je Lauf dem übergebenen Ergebnis und gleicht dem des regulären Schritts mit demselben Ergebnis. Ohne Eintrag ist `result` ein fehlender Wert; ergibt das Feld so keinen Wert, `EVALUATION_ERROR` | Unit | `results` wird nicht übergeben; ein fehlendes Ergebnis gilt als falsch; die Regel wird am heutigen Stand neu ausgewertet |
+| R-1a | Die erneute Auswertung erhält einen Bezug auf eine andere frühere Regel oder eine zusätzliche Kennung | `EVALUATION_ERROR` | Unit | die fremde Eingabe übergehen |
 | R-2 `SEC-53` (n), Feld | Aufbau von N1 aus [slice-644](../done/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md); ein Feld des zweiten Schritts liest das Regelresultat mit `result` | `OWN_ADVANTAGE_REJECTED`, keine Rolle; mit X statt U trägt U die Rolle | E2E mit PostgreSQL | `result` im Feld ohne Urheber |
 
 R-1: [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) hält je eigener
@@ -177,8 +182,8 @@ steht in `ProcessResultKernelTest.kt`. Sie unterscheidet den möglichen vom ausg
 | `SPEC-462` Nr. 3: früherer `EVALUATE_RULE`; `BOOLEAN`; gibt die Urheber weiter | P2, P5, P7 |
 | `SPEC-462` Nr. 4: Feld ohne Wert; Regelresultat des gewählten Kandidaten | P6, P8 |
 | `SPEC-462` Nr. 2 c): fehlendes Objekt | P9 |
-| `SPEC-457`: `resultSteps` je Ausdruck; Gleichheit der beiden Träger; `evaluateRecorded` | P7, P8, R-1 |
-| `SPEC-124`: Eingaben eines `result`-Knotens | P11 |
+| `SPEC-457`: `resultSteps` je Ausdruck; Gleichheit der beiden Träger; `evaluateRecorded` | P7, P7a, P8, R-1, R-1a |
+| `SPEC-124`: Eingaben eines `result`-Knotens | P11, P11a |
 | `SPEC-441` Nr. 4 f): `NOT_EVALUATED` | P8 |
 | `SPEC-041` d): fremde Operation beim Laden | P4 |
 | `SPEC-402` Nr. 7 e), `SEC-53` (n) | P7, R-2 |

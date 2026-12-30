@@ -13,6 +13,9 @@ Der Prozesskern schreibt und liest mit der Engine die Belege zu Regelresultaten 
 Er prüft die Urheber über einen ungewählten Zweig und unterscheidet bei der Standwahl auch ein Resultat,
 das nur ein möglicher Weg trägt, von einem auf allen Wegen fehlenden. Für mehrere Felder mit demselben
 Bezug prüft die Bindung der Lesungen den einmaligen Beitrag auch bei leerer oder unbekannter Urhebermenge.
+Der Kern weist unpassende Ergebnislisten am regulären Schritt und am Kandidaten ab. Beim Zurücklesen
+unterscheidet er den fehlenden Eintrag vom Eintrag einer übersprungenen Regel. Die erneute Auswertung
+weist fremde Ergebnisse ab. Die Engine-Fälle verwenden die gebundenen Speicher von `EngineWorld`.
 Die Übergabe prüft Form, Schrittfolge, Ausdruckstiefe und Typ. Auch im Modell ist `result` unzulässig.
 Die Auswertung prüft Feldwerte, Lesungen bei fehlendem Objekt, das gemeinsame Schrittkonto, die Bezüge je Feld
 beider Ausgaben und die erneute Auswertung mit und ohne gespeichertes Ergebnis.

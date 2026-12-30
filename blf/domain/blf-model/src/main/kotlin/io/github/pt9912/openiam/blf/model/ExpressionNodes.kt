@@ -14,6 +14,9 @@ data class AttributeNode(val expressionPath: String, val attr: Expr.Attr) : Inpu
 /** Die `attr`-Knoten in der Reihenfolge der Auswertung, auch gleiche an mehreren Stellen (SPEC-460 Nr. 11). */
 fun Expr.attributeNodes(): List<AttributeNode> = inputNodes().filterIsInstance<AttributeNode>()
 
+/** Die gelesenen Regelschritte, je einmal in der Reihenfolge des ersten Bezugs. */
+fun Expr.resultStepIds(): List<String> = inputNodes().filterIsInstance<ResultNode>().map { it.stepId }
+
 /** Je Attributknoten und je Regelschritt eine Eingabe in der Reihenfolge des ersten Auftretens. */
 fun Expr.inputNodes(): List<InputNode> = nodesBelow("").distinct()
 

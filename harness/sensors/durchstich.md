@@ -543,6 +543,7 @@ Divisionsergebnis oder liest der Rollenbefehl die Beziehung, scheitert die Zuwei
 wenn U ein Ereignis mit passender Korrelation zum Warteschritt beiträgt. Bei einem Ereignis von X gelingt sie.
 Auch bei der Auswahl der Identität über `result` scheitert die eigene Zuweisung. Der Lauf prüft die Gegenprobe
 mit X sowie bei zutreffender und nicht zutreffender Regel Empfänger, Audit und Urheber.
+Beide Varianten stehen in der Fallliste unter `SEC-53` (n) und `LH-FA-50` g).
 
 `ProzessUrheberDurchstichTest` fährt Prozesse, deren begünstigte Person einen gelesenen oder geprüften Stand selbst
 geschrieben hat, während eine andere sie auslöst: Beziehung und Zielobjekt eines Pfads, fremd überschriebene und

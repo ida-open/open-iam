@@ -54,7 +54,7 @@ internal class ProcessResultKernelTest {
      * Die Kante zum Partner geht allein über das Regelresultat in den Befehl ein.
      *
      * @spec SPEC-402 Nr. 7 e) und Nr. 8
-     * @spec SPEC-457 Nr. 6 e)
+     * @spec SPEC-457 Nr. 6 d)
      */
     @Test
     fun `die Lesung der Regel traegt auch aus dem nicht gewaehlten Zweig zur Wirkung bei`() {

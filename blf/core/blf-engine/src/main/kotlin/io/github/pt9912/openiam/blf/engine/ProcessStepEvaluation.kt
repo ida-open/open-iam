@@ -47,6 +47,7 @@ import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.Rule
 import io.github.pt9912.openiam.blf.model.Step
 import io.github.pt9912.openiam.blf.model.attributeNodes
+import io.github.pt9912.openiam.blf.model.resultStepIds
 import java.util.UUID
 
 /**
@@ -201,6 +202,11 @@ class ProcessStepEvaluation(
         val bound = bound(tx, tenantId, step)
         val expr = (bound.step as? Step.ApplyCommand)?.fields?.get(field)
             ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: Feld $field fehlt")
+        if (!expr.resultStepIds().containsAll(inputs.results.keys)) {
+            throw BlfException(
+                ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: fremdes Ergebnis für Feld $field",
+            )
+        }
         val subject = inputs.subject
         val value = Evaluator.evaluateStep(
             expr, subject, recordedPaths(stands, expr, subject.typeId, inputs.paths), stands.uuidAttributes(subject.typeId),

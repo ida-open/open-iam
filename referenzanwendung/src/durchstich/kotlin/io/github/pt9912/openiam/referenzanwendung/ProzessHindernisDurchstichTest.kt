@@ -47,6 +47,7 @@ class ProzessHindernisDurchstichTest {
     fun `der Zweig über das Divisionsergebnis bringt U zur Prüfung der Zuweisung`() = division(true)
 
     /**
+     * @spec LH-FA-50 Boundary (Hintergrundverarbeitung) g) Eigener Vorteil und Gegenprobe mit X
      * @spec SEC-53 (n) Regelbezug im Feld vor und nach dem ersten Fehlversuch
      * @spec SPEC-402 Nr. 7 e) U bzw. X ermöglicht die Division.
      */
@@ -62,6 +63,9 @@ class ProzessHindernisDurchstichTest {
     }
 
     /**
+     * @spec LH-FA-04 Happy Teil der Prozessausführung mit aus dem Ergebnis bestimmtem Ziel
+     * @spec LH-FA-50 Boundary (Hintergrundverarbeitung) g) Zulässige Zuweisung mit den Urhebern der Regel
+     * @spec SEC-53 (n) Variante mit X und mit einem anderen Empfänger beim negativen Ergebnis
      * @spec SPEC-462 Nr. 3 und 4
      * @spec SPEC-402 Nr. 7 e) Auch ein negatives Ergebnis gibt die Urheber weiter.
      */
