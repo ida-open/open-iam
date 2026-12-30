@@ -7,6 +7,10 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 ## Vertrag
 
+`ModuleWriteUnitOfWorkTest` prüft in Installation und Mandant den Schutz der Arbeitstransaktion vor
+jedem Aufruf der Facharbeit (A1), die Abweisung einer geschlossenen Bindung auch nach Neubindung (A2)
+und den Ausschlussversuch für beide gebundenen Namen vor und nach Commit bzw. Rollback (A3).
+
 `RuleGraphCalculationPreviewTest` prüft die Stände bei Abbruch der Vorschau. Die Fälle der Vorteileprüfung
 prüfen, wann das Modell in der Antwort steht und welche Angaben das Ereignis des Befehls übernimmt.
 `PendingValueRightsTest` prüft Lesefehler nach der ersten Rechnung und Ausnahmen im Regelaufruf.
