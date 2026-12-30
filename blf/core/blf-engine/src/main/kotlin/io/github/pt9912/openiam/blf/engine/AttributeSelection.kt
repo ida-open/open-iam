@@ -105,7 +105,8 @@ class AttributeSelection(
     }
 
     private fun record(context: SecurityContext, query: AttributeQuery, code: ErrorCode?) {
-        val event = queryEvent(context, query.tenantId, query.correlationId, query.typeId, query.attributeId, clock, code)
+        val event = queryEvent(context, query.tenantId, query.correlationId, query.typeId,
+            query.attributeId, clock, code)
         transactions.execute(query.tenantId, query.correlationId) { tx ->
             counters.lock(tx, query.tenantId, CounterKey.Rights, CounterMode.SHARED)
             audit.append(tx, TransactionScope.Tenant(query.tenantId), listOf(event))

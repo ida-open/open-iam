@@ -34,7 +34,7 @@ import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.util.UUID
 
 /**
- * Lokaler Leseport (SPEC-456). Alle Regel- und Objektlesungen eines Versuchs sehen denselben Stand.
+ * Lokaler Leseport (SPEC-456). Regel- und Objektlesungen eines Versuchs laufen in einer gemeinsamen Transaktion.
  * Das Audit der Gleichheitsabfragen ist vor der Antwort festgeschrieben.
  */
 class RuleRuntime(
@@ -98,7 +98,7 @@ class RuleRuntime(
             if (request.ruleId != null && rules.isEmpty()) invalidRequest()
             val active = if (request.simulate) stands.selected(tx, request.tenantId, null, null) else emptyList()
             val image = image(tx, access, before, schema, proposal, active)
-            image.check(rules.map { stand to it })
+            image.check(rules.map { stand to it }, request.simulate)
             image.result(request, stand, rules)
         }
     }

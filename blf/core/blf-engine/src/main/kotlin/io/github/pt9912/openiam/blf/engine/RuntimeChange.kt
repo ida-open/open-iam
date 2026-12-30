@@ -68,6 +68,14 @@ internal class RuntimeChange(
 
     fun supplied(name: String) = name in request.properties && definitions[name]?.calculated == false
 
+    /** Nur ein Vergleich mit dem Bestand verlangt das Leserecht am Altwert, auch wenn dieser fehlt. */
+    fun changed(name: String): Boolean {
+        if (!supplied(name)) return false
+        if (before == null || definitions.getValue(name).pseudonymization != Pseudonymization.NONE) return true
+        access.attribute(before, name)
+        return before.properties[name] != resource.properties[name]
+    }
+
     fun protected(name: String) = request.properties[name] != null &&
         definitions[name]?.pseudonymization != Pseudonymization.NONE
 

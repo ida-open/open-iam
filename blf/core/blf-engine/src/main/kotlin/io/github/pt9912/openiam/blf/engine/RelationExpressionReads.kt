@@ -42,6 +42,7 @@ internal class RelationExpressionReads(
     private val objects: ObjectStoreReads,
     private val relations: RelationStore?,
     private val excluded: Set<RelationRef> = emptySet(),
+    private val authorizing: ObjectInstance? = null,
 ) {
     private val touched = linkedSetOf<ReadObject>()
     private val followed = linkedSetOf<RelationRef>()
@@ -55,7 +56,7 @@ internal class RelationExpressionReads(
     fun resolve(start: ObjectInstance, paths: List<List<String>>): Map<List<String>, ResolvedRelationPath> {
         if (paths.isEmpty()) return emptyMap()
         val prefetch = stands.limits.budget()
-        prefetch.input(start, stands.uuidAttributes(start.typeId))
+        if (authorizing == null) prefetch.input(start, stands.uuidAttributes(start.typeId))
         return paths.associateWith { path ->
             val used = prefetch.used()
             resolveOne(start, path, prefetch).also { if (it.failure != null) prefetch.restore(used) }
@@ -70,7 +71,7 @@ internal class RelationExpressionReads(
         check(flags.size == edges.size)
         val dormant = edges.filterIndexedTo(mutableSetOf()) { index, _ -> flags[index] }
         if (dormant.isEmpty()) return null
-        return RelationExpressionReads(tx, stands, objects, relations, excluded = dormant)
+        return RelationExpressionReads(tx, stands, objects, relations, excluded = dormant, authorizing = authorizing)
     }
 
     private fun resolveOne(
@@ -78,7 +79,7 @@ internal class RelationExpressionReads(
         path: List<String>,
         prefetch: ExpressionBudget,
     ): ResolvedRelationPath {
-        var inputBytes = 0L
+        val input = PathInput(prefetch, authorizing)
         var sources = listOf(start)
         var typeId = start.typeId
         var multiple = false
@@ -103,25 +104,22 @@ internal class RelationExpressionReads(
                             val target = readTarget(source, definition, edge)
                             touched += ReadObject(target.typeId, target.id)
                             followed += edge.mutationRef()
-                            val bytes = ExpressionBudget.sizeOf(target, targetUuids)
-                            inputBytes += bytes
-                            prefetch.inputBytes(bytes)
-                            add(target)
+                            add(input.retain(target, targetUuids))
                         }
                     }
                 }
             }
             ResolvedRelationPath(
                 sources,
-                inputBytes,
+                input.bytes, failure = input.exceeded,
                 uuidAttributes = stands.uuidAttributes(typeId),
                 collectionEnd = if (multiple) stands.snapshot(typeId) ?: invalidPath() else null,
                 edgeStands = edgeStands,
             )
         } catch (failure: BlfException) {
-            ResolvedRelationPath(emptyList(), inputBytes, failure, edgeStands = edgeStands)
+            ResolvedRelationPath(emptyList(), input.bytes, failure, edgeStands = edgeStands)
         } catch (failure: TransactionFailed) {
-            ResolvedRelationPath(emptyList(), inputBytes, failure, edgeStands = edgeStands)
+            ResolvedRelationPath(emptyList(), input.bytes, failure, edgeStands = edgeStands)
         }
     }
 
@@ -152,4 +150,29 @@ internal class RelationExpressionReads(
     }
 
     private fun invalidPath(): Nothing = throw BlfException(ErrorCode.EVALUATION_ERROR, "Ungültiger Relationspfad")
+}
+
+/**
+ * Hält je Pfad die Eingabe bis zur Budgetgrenze. Für die Rechteprüfung bleiben danach die Identitäten und
+ * die Referenz auf die Vorgabe erhalten. Der Pfad trägt dann den Fehler für den Zugriff des Auswerters.
+ */
+private class PathInput(private val prefetch: ExpressionBudget, private val authorizing: ObjectInstance?) {
+    var bytes = 0L
+        private set
+    var exceeded: EvaluationBudgetExceeded? = null
+        private set
+
+    fun retain(target: ObjectInstance, uuids: Set<String>): ObjectInstance {
+        val size = ExpressionBudget.sizeOf(target, uuids)
+        bytes += size
+        if (exceeded == null) {
+            try {
+                prefetch.inputBytes(size)
+            } catch (failure: EvaluationBudgetExceeded) {
+                if (authorizing == null) throw failure
+                exceeded = failure
+            }
+        }
+        return if (exceeded == null || target === authorizing) target else target.copy(properties = emptyMap())
+    }
 }

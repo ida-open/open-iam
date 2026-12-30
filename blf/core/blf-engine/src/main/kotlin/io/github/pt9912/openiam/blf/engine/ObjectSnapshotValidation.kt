@@ -43,7 +43,7 @@ internal fun objectValueFindings(snapshot: SchemaSnapshot, values: Map<String, O
     }
 }
 
-private fun PropertyDefinition.check(value: ObjectValue): String? {
+internal fun PropertyDefinition.check(value: ObjectValue): String? {
     if (!matchesType(value)) return "TYPE_MISMATCH"
     val valid = when (value) {
         is TypedValue.Text -> acceptsText(value.value)

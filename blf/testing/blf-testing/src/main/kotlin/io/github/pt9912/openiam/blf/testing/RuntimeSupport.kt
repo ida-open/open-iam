@@ -21,7 +21,7 @@ internal object RuntimeSupport {
     val first: UUID = UUID(0L, 1L)
     val second: UUID = UUID(0L, 2L)
 
-    /** Eine Entscheidung und eine Aktion, die immer zutreffen, eine Entscheidung nach `FLAG`, eine Abweisung und eine Berechnung. */
+    /** Entscheidung und Aktion ohne Bedingung, Entscheidung nach `FLAG`, Abweisung und Berechnung. */
     val activeRules = listOf(
         RuntimeRuleSeed("d1", EffectKind.DECIDE, decision = "ALLOW", explanation = "because"),
         RuntimeRuleSeed("a1", EffectKind.REQUEST_ACTION, action = "NOTIFY"),

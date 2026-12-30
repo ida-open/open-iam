@@ -38,37 +38,51 @@ internal class RuntimeImage(
     private val equality = equality.supplied(resource)
     private val definitions = active.definitions()
     private val affected by lazy(LazyThreadSafetyMode.NONE) {
+        val changes = definitions.values.flatMap { it.dependency.readPaths }
+            .filter { it.typeId == resource.typeId }.map { it.attributeId }.distinct().filter(proposal::changed)
         PreviewTargets(tx, tenant, catalog, stands, proposal.relations, proposal.planned)
-            .affected(proposal.change, definitions)
+            .affected(proposal.change, definitions) { changes }
     }
     private val inputs = mutableMapOf<Pair<LoadedStand, Rule>, ValidationViews>()
     private val calculations = mutableMapOf<CalculatedObjectAttributeRef, ValidationViews>()
-    private val calculated = mutableMapOf<Pair<CalculatedObjectAttributeRef, Boolean>, ObjectValue?>()
+    private val calculated = mutableMapOf<CalculatedObjectAttributeRef, ObjectValue?>()
+    private val pending = ArrayDeque<Pair<CalculatedObjectAttributeRef, ObjectInstance>>()
     private val queryNames = linkedSetOf<String>()
     private val required = linkedSetOf<ReadObject>()
     private val attributes = linkedSetOf<Pair<ObjectInstance, String>>()
     val findings get() = proposal.findings
 
-    fun check(decisions: List<Pair<LoadedStand, Rule>>) {
+    fun check(decisions: List<Pair<LoadedStand, Rule>>, simulate: Boolean = false) {
         for ((stand, rule) in ValidationRules.applicable(active, resource.typeId) + decisions) {
             val reads = stand.validationReads[rule.ruleId] ?: stand.decisionReads[rule.ruleId].orEmpty()
             val views = prepare(resource, reads, rule.condition)
             inputs[stand to rule] = views
         }
         access.query(resource.typeId, queryNames)
+        queryNames.clear()
+        val scheduled = if (simulate) affected else emptySet()
+        while (pending.isNotEmpty()) {
+            val (ref, target) = pending.removeFirst()
+            if (ref !in scheduled || ref in calculations) continue
+            val rule = definitions.getValue(ref.attribute())
+            calculations[ref] = prepare(target, rule.dependency.readPaths, rule.expr)
+            access.query(resource.typeId, queryNames)
+            queryNames.clear()
+        }
         for ((type, id) in required) access.read(type, id)
         for ((target, name) in attributes) access.attribute(target, name)
     }
 
     private fun prepare(source: ObjectInstance, reads: Collection<AttributeRead>, expr: Expr?): ValidationViews {
-        val resolver = RelationExpressionReads(tx, stands, proposal.reads, proposal.planned)
+        val resolver = RelationExpressionReads(tx, stands, proposal.reads, proposal.planned, authorizing = resource)
         val paths = reads.map { it.path }.filter { it.isNotEmpty() }.distinct()
         val all = resolver.resolve(source, paths)
         val without = resolver.withoutDormant(tenant, restricted)?.resolve(source, paths)
         required += resolver.pathObjects.filterNot { it.typeId == resource.typeId && it.id == resource.id }
         for (path in all.values + without.orEmpty().values) {
             val failure = path.failure ?: continue
-            if (failure is TransactionFailed || failure is EvaluationBudgetExceeded) throw failure
+            if (failure is EvaluationBudgetExceeded) continue
+            if (failure is TransactionFailed) throw failure
             throw BlfException(ErrorCode.ACCESS_DENIED)
         }
         for (read in reads) {
@@ -95,9 +109,7 @@ internal class RuntimeImage(
         if (target === resource && (proposal.before == null || proposal.supplied(name))) return
         attributes += target to name
         val ref = CalculatedObjectAttributeRef(target.typeId, target.id, name)
-        val rule = definitions[ref.attribute()] ?: return
-        if (ref !in affected || ref in calculations) return
-        calculations[ref] = prepare(target, rule.dependency.readPaths, rule.expr)
+        if (ref.attribute() in definitions) pending += ref to target
     }
 
     fun validations() = ValidationRules.evaluate(active, resource, stands.uuidAttributes(resource.typeId),
@@ -121,7 +133,7 @@ internal class RuntimeImage(
     private fun matches(stand: LoadedStand, rule: Rule): Boolean {
         val expr = rule.condition ?: return true
         val views = inputs.getValue(stand to rule)
-        val dual = views.withoutDormant != null || calculations.values.any { it.withoutDormant != null }
+        val dual = views.withoutDormant != null
         val results = (if (dual) listOf(false, true) else listOf(false)).map { without ->
             val value = calculate(expr, resource, views, stand.decimalChoices, without)
             if (value === UndeterminedValue) throw BlfException(ErrorCode.EVALUATION_BASIS_DORMANT)
@@ -138,15 +150,17 @@ internal class RuntimeImage(
     ): ObjectValue? {
         val paths = if (without) views.withoutDormant ?: views.all else views.all
         val related = paths.mapValues { (_, path) ->
-            path.copy(targets = path.targets.map { computed(it, without, expr, path, paths) })
+            if (path.failure != null) path else path.copy(
+                targets = path.targets.map { computed(it, expr, path, paths) },
+            )
         }
-        val local = computed(source, without, expr, null, paths)
+        val local = computed(source, expr, null, paths)
         return Evaluator.evaluate(expr, local, related, stands.uuidAttributes(source.typeId),
             stands.limits.budget(), decimals, equality)
     }
 
     private fun computed(
-        target: ObjectInstance, without: Boolean, expr: Expr, path: ResolvedRelationPath?,
+        target: ObjectInstance, expr: Expr, path: ResolvedRelationPath?,
         paths: Map<List<String>, ResolvedRelationPath>,
     ): ObjectInstance {
         if (calculations.isEmpty()) return target
@@ -156,13 +170,25 @@ internal class RuntimeImage(
             if (paths[attr.path] !== path) continue
             val ref = CalculatedObjectAttributeRef(target.typeId, target.id, attr.name)
             val views = calculations[ref] ?: continue
-            val rule = definitions.getValue(ref.attribute())
-            val key = ref to without
-            if (key !in calculated) calculated[key] = calculate(rule.expr, target, views, rule.decimalChoices, without)
-            val value = calculated[key]
+            if (ref !in calculated) calculated[ref] = computedValue(ref, target, views)
+            val value = calculated[ref]
             if (value == null) properties.remove(attr.name) else properties[attr.name] = value
         }
         return target.copy(properties = properties)
+    }
+
+    private fun computedValue(
+        ref: CalculatedObjectAttributeRef, target: ObjectInstance, views: ValidationViews,
+    ): ObjectValue? {
+        val rule = definitions.getValue(ref.attribute())
+        val property = stands.snapshot(target.typeId)?.propertyDefinitions?.singleOrNull {
+            it.attributeId == ref.attributeId && it.calculated
+        } ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
+        fun value(without: Boolean) = property.calculatedValue(
+            calculate(rule.expr, target, views, rule.decimalChoices, without),
+        )
+        val all = value(false)
+        return if (views.withoutDormant != null && all != value(true)) UndeterminedValue else all
     }
 
     private companion object {

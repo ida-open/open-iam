@@ -48,6 +48,7 @@ internal class RuntimePostgresTest {
 
     /**
      * @spec REG-E2E-012
+     * @spec LH-FA-12 Happy gemeinsame Regelprüfung am Objekt und in der Simulation
      * @spec SPEC-466 REG-E2E-012 Abweisungen bei Prüfung und Simulation
      * @spec SPEC-456 Nr. 1 bis 3 Befunde und Simulation ohne Änderung des Zustands
      * @spec SPEC-461 Nr. 3 derselbe Validierungskern beim Schreiben
@@ -85,6 +86,7 @@ internal class RuntimePostgresTest {
 
     /**
      * @spec REG-E2E-012
+     * @spec LH-FA-12 Happy Auswertung der veröffentlichten Version, Abweisung ohne aktiven Stand
      * @spec SPEC-466 REG-E2E-012 frühere, nie aktivierte und unzulässige Version sowie Regelwahl
      * @spec SPEC-456 Nr. 3 Auswahl im Katalog
      */
@@ -105,6 +107,7 @@ internal class RuntimePostgresTest {
 
     /**
      * @spec REG-E2E-012
+     * @spec LH-FA-08 Negative abweichende Schemaversion
      * @spec SPEC-466 REG-E2E-012 Schema der Installation an beiden Aufrufen
      * @spec SPEC-456 Nr. 1 und 2 Typ, Pflichtangabe, Kardinalität, Ziel und Regelbefunde
      */
@@ -132,6 +135,8 @@ internal class RuntimePostgresTest {
 
     /**
      * @spec LH-FA-12 Happy veröffentlichte Regel für eine Rollenzuweisung und ihre Folgeaktion
+     * @spec LH-QA-07 Gleiche und ungleiche Vorgabe ohne Recht am Altwert
+     * @spec SEC-79 geschützter Altwert im Vergleich der Simulation
      * @spec E2E-019
      * @spec SPEC-085 E2E-019 betroffene Berechnungen und leeres Effektjournal
      * @spec LH-QA-11 Erklärung, Reihenfolge und Folgeaktion aus dem Katalog
@@ -156,6 +161,19 @@ internal class RuntimePostgresTest {
         install(rule("outside", decide), id = "other")
         val request = simulation(validation(source, mapOf("name" to TypedValue.Text("editor"))))
         val before = test.rows()
+        val same = simulation(validation(source, mapOf("name" to TypedValue.Text("probe"))))
+        for (blocked in listOf(false, true)) {
+            hide = {
+                it.action == "attribute.read" && it.resource.objectId == source && it.resource.attributeId == "name" ||
+                    blocked && it.action == "object.read" && it.resource.objectId != source
+            }
+            denied { runtime.evaluate(caller, same) }
+            denied { runtime.evaluate(caller, request) }
+        }
+        hide = { false }
+        val unchanged = runtime.evaluate(caller, same)
+        assertEquals(listOf(source), unchanged.affectedObjects.map { it.objectId })
+        assertFalse(unchanged.restrictedToReadable)
         val result = runtime.evaluate(caller, request)
         assertEquals(setOf(source, visible, hidden), result.affectedObjects.map { it.objectId }.toSet())
         assertFalse(result.restrictedToReadable)
@@ -177,6 +195,8 @@ internal class RuntimePostgresTest {
     }
 
     /**
+     * @spec LH-FA-14 Negative manipuliertes Regelpaket
+     * @spec SEC-02 Änderung des gespeicherten Inhalts vor beiden Leseoperationen
      * @spec SPEC-041 i) Integritätsfehler beim erneuten Laden
      * @spec SPEC-456 Nr. 1 genau ein Ereignis mit der Korrelation der Eingabe
      */
@@ -213,6 +233,7 @@ internal class RuntimePostgresTest {
     }
 
     /**
+     * @spec LH-FA-08 Boundary Korrelationskennung ohne abweichende Festlegung
      * @spec E2E-039
      * @spec SPEC-042 h) unzulässige Korrelation im Kontext oder in der Eingabe ohne Audit oder Ausgabe
      */
@@ -222,6 +243,7 @@ internal class RuntimePostgresTest {
         install(rule("d", decide))
         val correlation = caller.correlationId
         val samples = listOf(correlation.replace("-", ""), "{$correlation}", "g${correlation.drop(1)}")
+        val rows = test.rows()
         val before = audit()
         val output = recordOutputs {
             for (bad in samples) {
@@ -239,12 +261,15 @@ internal class RuntimePostgresTest {
                 }
             }
         }
+        assertEquals(rows, test.rows())
         assertEquals(before, audit())
         val logs = output + test.capturedSignals() + test.logs.map { it.toString() }
         assertTrue(logs.none { line -> samples.any { it in line } })
     }
 
     /**
+     * @spec LH-FA-12 Happy Simulation ohne Änderung der produktiven Daten
+     * @spec REG-E2E-012 Simulation mit Änderung
      * @spec SPEC-456 Nr. 3 b) Werte aller Datentypen einschließlich Listen und Entfernen einer Property
      * @spec SPEC-001 gültige Sprachen für die Änderung
      */
@@ -281,6 +306,7 @@ internal class RuntimePostgresTest {
     }
 
     /**
+     * @spec LH-FA-12 Happy Simulation mit den Leserechten und Verweigerung bei verborgenem Wert
      * @spec SEC-79 a) gleiche Abweisung für beide Vorgaben und gespeicherte Werte
      * @spec SPEC-456 Nr. 6 a) und b) auch die Eingabe des neu berechneten Werts
      * @spec LH-QA-07 Keine Aussage über ein verborgenes Attribut
@@ -315,6 +341,8 @@ internal class RuntimePostgresTest {
     }
 
     /**
+     * @spec LH-FA-12 Happy Leserecht an allen erreichten Eingaben bei der Simulation
+     * @spec LH-QA-07 Keine Aussage über ein gesperrtes Pfadziel
      * @spec SEC-79 b) gespeicherter und umgehängter Pfad
      * @spec SPEC-456 Nr. 6 a) alle Leserechte am geplanten Stand
      */
@@ -333,7 +361,9 @@ internal class RuntimePostgresTest {
             hide = { it.resource.objectId == hidden && it.action == "object.read" }
             denied { runtime.validate(caller, input) }
             denied { runtime.evaluate(caller, simulation(input)) }
+            if (input == before) denied { runtime.evaluate(caller, query(source)) }
             hide = { false }
+            assertEquals(listOf("equal"), runtime.evaluate(caller, query(source)).trace.matchedRuleIds)
             assertEquals(input == before, runtime.validate(caller, input).rejections.isNotEmpty())
             assertEquals(input == before, runtime.evaluate(caller, simulation(input)).trace.effects.isNotEmpty())
         }
