@@ -364,6 +364,18 @@ Z8 und `ProzessUrheberFixture.kt`, aus 316 die DDL-Fixtures mit Archivschema und
 `postgresql-base.yaml` und `ProcessStepEvaluation.kt` gilt die Sperre ohne Ausnahme. Kein anderer laufender
 Slice darf sie in §3 nennen oder im Zweig bzw. Arbeitsbaum ändern.
 
+**Übergabe B am 2026-12-30.** Die Koordination hat `cee6dedbdfa66862b50eec1c67d32d8533b746b3`
+von `main` und `origin/main` freigegeben. Der Zweig enthält damit die Prozesslesung mit Z8 in
+`ProcessStepEvaluation.kt`, `ProzessUrheberFixture.kt` (648), die DDL-Fixtures mit Archivschema,
+`ProvisioningModuleStartTest.kt` (316) sowie Signaturen und Nachweise beider. Beide Pläne liegen in
+`done/`. Geprüft sind §3 des laufenden Plans von 304, die Zweigdiffs gegen `main` und die Arbeitsbäume
+einschließlich der Prüfbäume von 304 und neuer Dateien. Keine der drei gesperrten Dateien ist dort belegt.
+Der Abgleich nach `StandCauseStore`, `StandKey` und den Adapterklassen findet in den Produktpfaden von
+304 auch `Evaluator.kt`, `ObjectValidations.kt`, `RelationExpressionReads.kt`, `Basiskomposition.kt` und
+`BlfModelComposition.kt`. Keine dieser Stellen ruft die geänderte Lesung auf. Sie bleiben bei 304.
+Die Positionen im Prozess bekommen die Version ihres Werts, Kanten und aktuelle Lagen `null`.
+Der Aufbau in A bleibt der Ausgangspunkt für die Vertragsfälle aus der Matrix.
+
 **Grenze zu 304 in B.** Alle von 304 beanspruchten Produkt- und Testpfade bleiben bei 304, insbesondere
 `Evaluator.kt`, `ObjectValidations.kt`, `ValidationRules.kt`, `RuleGraphCalculationPreview.kt`,
 `ProtectedEquality.kt`, `AttributeSelection.kt`, `Basiskomposition.kt`, `BlfModelComposition.kt` und die
