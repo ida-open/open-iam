@@ -104,7 +104,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [x] **Stand** (S1 bis S4): `Protection` in `StandCauseStore` und beiden Adaptern. Der Teil-Vermerk von `PERS-CT-29`
       nennt danach allein die Bestätigung
-      ([slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)).
+      ([slice-562](../next/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)).
 - [x] **Lesung** (P1 bis P7): Ein Prozessbefehl kennt vor der ersten Prüfung eines Wächters die Urheber aus `Protection`
       jedes Mitglieds, das er verlangt, und aus `Link` der Identität an der Quelle einer Beziehung.
 - [x] **Löschprotokoll** (A1 bis A3): Ein gelöschtes Angebot vereinigt in die Angebotslage jeder Art, die es nennt.
@@ -236,7 +236,7 @@ Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben. D
 [Planreview](../../../reviews/2026-12-25-slice-563-plan-review.md) ist eingearbeitet.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
+[slice-562](../next/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md),
 [slice-750](../open/slice-750-zugriffsschranke-und-datensaetze-der-zugriffe-bauen.md) und
 [slice-786](../open/slice-786-ende-des-schutzes-eines-merkmals-festhalten.md) beginnen.
 

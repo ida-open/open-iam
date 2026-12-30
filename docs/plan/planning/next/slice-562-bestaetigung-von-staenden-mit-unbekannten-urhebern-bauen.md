@@ -38,9 +38,9 @@ Urheber unbekannt sind, sperrt sie für eine Bestätigung, ersetzt `unknown` dur
 danach einen älteren Wert verwendet, liest weiter `unknown`.
 
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-562-plan-review.md), F-4): Port,
-Vorlage, Vorschau und Rechte trägt [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md),
+Vorlage, Vorschau und Rechte trägt [slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md),
 die Bindung in der Referenzanwendung
-[slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md). Kein Slice der Welle 4 wartet auf
+[slice-793](../open/slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md). Kein Slice der Welle 4 wartet auf
 sie; beide liegen in `wave-005-iam`, vom Nutzer nach Angabe des Koordinators am
 2026-12-25 bestätigt. Bis dahin bleibt `unknown`
 wie heute ohne Ausgang; ein Recht entsteht daraus nicht.
@@ -50,19 +50,19 @@ wie heute ohne Ausgang; ein Recht entsteht daraus nicht.
 `usedVersion` als Pflichtangabe; `null` heißt „aktueller Stand“. Fehlt der Träger einer Position und ist ihre
 Ersatzmenge die von `$id`, gilt dessen `confirmedFrom`. Eine gemerkte Menge gilt je Version. Zuweisungs- und
 Verknüpfungslagen ohne Träger nennt der Speicher nicht; sie ergänzt
-[slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md).
+[slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Driving Port, keine Vorschau, keine Vorlage, keine Rechte —
-  [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md). Bis dahin ruft niemand `confirm`.
+  [slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md). Bis dahin ruft niemand `confirm`.
 - Keine Bindung des Bestätigungsports in der Referenzanwendung und kein `POL-E2E-003` —
-  [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md).
+  [slice-793](../open/slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md).
 - Die Stände selbst und die Ersatzmengen — `slice-061`, `slice-315`, `slice-566`,
   [slice-561](../done/slice-561-angebotslage-und-staende-der-waechter-bauen.md) (`Offers`) und
   [slice-563](../done/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) (`Protection`).
 - Kein Bestätigen des unbestimmten Werts selbst —
-  [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md), der `confirmers` aus diesem Slice liest.
+  [slice-583](../open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md), der `confirmers` aus diesem Slice liest.
 
 ## 2. Definition of Done
 
@@ -204,16 +204,16 @@ aus §2 gelten auf dem gemeinsamen Stand.
 | Satz | Ausgang |
 |---|---|
 | `SPEC-441` Nr. 4 g) (6) und (7) | B1 bis B8, B10 |
-| ebenda (7): Zuweisungs- und Verknüpfungslage ohne Träger ergänzt der Aufrufer | Ausnahme: [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) |
+| ebenda (7): Zuweisungs- und Verknüpfungslage ohne Träger ergänzt der Aufrufer | Ausnahme: [slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) |
 | ebenda: `null` allein beim aktuellen Stand; ausgerechneter Wert | B9; übrige Aufrufer: Review |
 | `SPEC-457` Nr. 5 a): gemerkte Menge je Version | B9 |
 | `SPEC-994` Nr. 1 Satz 1 und 2 | B1, B6, B7 |
 | `SPEC-994` Nr. 7, `SPEC-402` Nr. 7 d) | B8, B9 |
 | `SPEC-994` Nr. 2 Reihenfolge und Gegenstand | B6, B7 |
-| `SPEC-994` Nr. 2 übrige Sätze, Nr. 3 bis 6, 8 bis 10; Nr. 6: Rechtezähler ausschließlich | Ausnahme: [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md); Rechtezähler C3 (`CNF-04`) |
+| `SPEC-994` Nr. 2 übrige Sätze, Nr. 3 bis 6, 8 bis 10; Nr. 6: Rechtezähler ausschließlich | Ausnahme: [slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md); Rechtezähler C3 (`CNF-04`) |
 | `PERS-CT-29`, Bestätigung, Finden und Version | B1 bis B8, B10 |
 | `CNF-03` | B9 |
-| übrige `CNF`-Fälle, `CAU-E2E-22` | Ausnahme: `CNF-07` und `CAU-E2E-22` [slice-793](slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md), die anderen [slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) |
+| übrige `CNF`-Fälle, `CAU-E2E-22` | Ausnahme: `CNF-07` und `CAU-E2E-22` [slice-793](../open/slice-793-bestaetigung-unbekannter-urheber-in-der-referenzanwendung.md), die anderen [slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) |
 | [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md), Fitness Function | `PERS-CT-29` B1 bis B8, B10 (Vertrag), `CNF-03` B9 (Unit). Ausnahmen wie oben für `CNF-01/02/04/05/06` (Unit) und `CNF-07`, `CAU-E2E-22` (E2E). |
 | [ADR-0158](../../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6 | B1 und B7 auch für eine Position mit `UndeterminedValue`. Der Wert bleibt unbestimmt. Rote Mutation ersetzt ihn bei der Bestätigung. |
 | Deren Fitness Function außerhalb des Speichervertrags | Quellmengen `PERS-CT-34/35` (Vertrag und Integration) in slice-581, `TGT-CT-18` (Vertrag) in slice-586, E2E zu Tilgung (`E2E-063/064`) in slice-584/585, `POL-E2E-047` in slice-509, `PROV-E2E-023` in slice-587 |
@@ -282,8 +282,8 @@ gemeinsame Fassung entsteht erst in C.
 Testfälle, Deskriptoren, Sensoren und Erzeugnisse. Erst danach führt 562 die Stände nach §3 C zusammen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-792](slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) und
-[slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) beginnen und bevor `wave-004-kern` schließt.
+[slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) und
+[slice-583](../open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) beginnen und bevor `wave-004-kern` schließt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
