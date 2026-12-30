@@ -449,6 +449,24 @@ gemeinsame Fassung entsteht erst in C.
 **Start von C.** Auch 304 liegt auf `main` in `done/`. Die Übergabe umfasst seine Laufzeitbindung,
 Testfälle, Deskriptoren, Sensoren und Erzeugnisse. Erst danach führt 562 die Stände nach §3 C zusammen.
 
+**Übergabe C am 2026-12-30.** Die Koordination hat `40285206cc482f1324ba7262f8e5ac2cdf295cfe`
+mit 304 in `done/` freigegeben. Der Zweig enthält auch die anschließende Tabellenkorrektur
+des Wellenplans aus `b58b3b6fe` von `main` und `origin/main`. Übernommen sind
+`Basiskomposition.kt`, `BlfModelComposition.kt`, die Laufzeitbindung, die Laufzeitfälle in Testkit
+und Referenzanwendung sowie die gemeinsamen JVM-Formen in `tools/repo/process-proof/soll.tsv`.
+Die Sensorangaben zu Prüfung, Simulation, Durchstich und Bestätigung stehen nebeneinander.
+Die Stempel und die Matrix aus 304 sind Grundlage der gemeinsamen Prüfung.
+
+Der Abgleich vor dem Merge umfasst §3 der laufenden Pläne von 572 und 699, die Zweigdiffs gegen
+`main` und die Arbeitsbäume von 304, 562, 572, 699 und dessen Prüfzweig samt neuen Dateien.
+Keine der drei Sperren aus B ist anderweitig belegt. Die eigenen Dateien von 699 und Phase A von
+572 bleiben dort. Gemeinsame Angaben zu Sensoren, Signaturen, Stempeln und Matrix betreffen in C
+nur den übernommenen Stand und die Bestätigung. Der erneute Abgleich der Trägeraufrufe und Doubles
+ergibt in den fünf bereits unter B genannten Laufzeitpfaden von 304 keine zusätzliche Positionslesung.
+Im Hauptquellsatz der Referenzanwendung ändert 562 allein das eigenständige Schemawerkzeug
+`Referenzschema.kt`. Start und Verdrahtung der Komposition entsprechen 304. Die E2E-Läufe aus §2
+bleiben der Closure zugeordnet.
+
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-792](../open/slice-792-staende-mit-unbekannten-urhebern-vorlegen-und-freigeben.md) und
 [slice-583](../open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md)
