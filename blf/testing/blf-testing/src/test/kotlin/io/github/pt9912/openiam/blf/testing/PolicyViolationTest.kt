@@ -216,11 +216,11 @@ class PolicyViolationTest {
         ),
         m(
             "rights-change-guard", PolicyDefect.GUARD_IGNORES_TENANT,
-            "liefert Reject(code=OWN_ADVANTAGE_REJECTED), erwartet Allow", "ISO-01",
+            "liefert Reject(code=OWN_ADVANTAGE_REJECTED, evaluations=", "ISO-01",
         ),
         m(
             "rights-change-guard", PolicyDefect.GUARD_CACHES_BY_CHANGE,
-            "liefert Allow(evaluatedActorIndexes=[1]), erwartet Reject", "ISO-01",
+            "liefert Allow(evaluatedActorIndexes=[1], evaluations=", "ISO-01",
         ),
         m(
             "rights-change-guard", PolicyDefect.GUARD_ACCEPTS_OTHER_INSTANCE,
@@ -262,12 +262,12 @@ class PolicyViolationTest {
         m("rights-change-guard", PolicyDefect.GUARD_HANDLE_DIAGNOSTIC_HAS_ID, "Ausnahme nennt eine Kennung", "ISO-01"),
         m(
             "rights-change-guard", PolicyDefect.GUARD_ACCEPTS_FOREIGN_REFERENCE,
-            "erwartet Reject(code=POLICY_UNAVAILABLE)", "ISO-01",
+            "erwartet Reject(code=POLICY_UNAVAILABLE, evaluations=[])", "ISO-01",
         ),
         m("rights-change-guard", PolicyDefect.GUARD_REPORTS_ALL_ACTORS, "evaluatedActorIndexes=[0, 1]", "ISO-01"),
         m(
             "rights-change-guard", PolicyDefect.GUARD_REPORTS_ACTORS_WITHOUT_MODEL,
-            "erwartet Allow(evaluatedActorIndexes=[])", "ISO-01",
+            "erwartet Allow(evaluatedActorIndexes=[], evaluations=[])", "ISO-01",
         ),
         m(
             "policy-model-compiler", PolicyDefect.COMPILER_IGNORES_SCOPE,

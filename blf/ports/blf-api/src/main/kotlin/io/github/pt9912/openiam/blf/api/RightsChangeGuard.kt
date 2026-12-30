@@ -5,11 +5,20 @@ interface RightsChangeHandle
 
 /** Ergebnis der Prüfung auf eigene Vorteile (SPEC-388 Nr. 1 a), SPEC-386 Nr. 5). */
 sealed interface RightsCheck {
+    /** Ausgewertetes Modell und Stände der Vorschau bis zur Antwort (SPEC-388 Nr. 1 a)). */
+    val evaluations: List<AuditEvaluation>
+
     /** Nullbasierte Positionen der tatsächlich geprüften und bestandenen Akteurseinträge. */
-    data class Allow(val evaluatedActorIndexes: Set<Int>) : RightsCheck
+    data class Allow(val evaluatedActorIndexes: Set<Int>, override val evaluations: List<AuditEvaluation>) : RightsCheck
 
     /** Ablehnung mit OWN_ADVANTAGE_REJECTED, POLICY_LIMIT_EXCEEDED oder POLICY_UNAVAILABLE. */
-    data class Reject(val code: ErrorCode) : RightsCheck
+    data class Reject(val code: ErrorCode, override val evaluations: List<AuditEvaluation>) : RightsCheck {
+        /** Unbekannte Abweisungen behandelt der Aufrufer wie einen Ausfall (SPEC-388 Nr. 1 a)). */
+        fun reason(): ErrorCode = when (code) {
+            ErrorCode.OWN_ADVANTAGE_REJECTED, ErrorCode.POLICY_LIMIT_EXCEEDED -> code
+            else -> ErrorCode.POLICY_UNAVAILABLE
+        }
+    }
 }
 
 /** Lesender Vertrag der Prüfung auf eigene Vorteile in der Transaktion des Aufrufers (SPEC-388 Nr. 1 a), b)). */

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CalculatedObjectAttributeRef
@@ -13,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PolicyDataSource
 import io.github.pt9912.openiam.blf.api.PreviewResult
 import io.github.pt9912.openiam.blf.api.PreviewSelection
+import io.github.pt9912.openiam.blf.api.PreviewUnavailable
 import io.github.pt9912.openiam.blf.api.PreviewValues
 import io.github.pt9912.openiam.blf.api.PreviewedValue
 import io.github.pt9912.openiam.blf.api.RecalculationStore
@@ -23,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.Expr
@@ -48,7 +51,7 @@ class RuleGraphCalculationPreview(
     ): PreviewResult {
         val scope = TransactionScope.Tenant(tenantId)
         if (tx.scope != scope || change.plannedForeignObject(tenantId)) throw ScopeViolation()
-        val budget = PreviewEffort(selection.remainingEffort)
+        val budget = PreviewRun(selection.remainingEffort)
         return try {
             val view = data.view(tx, scope, restricted)
             val before = MutationReadView(view, tenantId, change, after = false)
@@ -69,14 +72,13 @@ class RuleGraphCalculationPreview(
             val result = references.mapNotNull { ref ->
                 previewed(ref, ref in changes, first, second, before, after, budget)
             }
-            PreviewResult.Values(result, budget.consumed)
-        } catch (failure: BlfException) {
-            if (failure.code != ErrorCode.EVALUATION_TIMEOUT) throw failure
-            PreviewResult.TimedOut
+            PreviewResult.Values(result, budget.consumed, budget.entries())
         } catch (_: PreviewLimit) {
-            PreviewResult.LimitExceeded
+            PreviewResult.LimitExceeded(budget.entries())
         } catch (_: PreviewMissing) {
-            PreviewResult.MissingInput
+            PreviewResult.MissingInput(budget.entries())
+        } catch (failure: RuntimeException) {
+            budget.failed(failure)
         }
     }
 
@@ -86,7 +88,8 @@ class RuleGraphCalculationPreview(
             stand.rules.mapNotNull { rule ->
                 val effect = rule.effect as? Effect.SetCalculated ?: return@mapNotNull null
                 val output = CalculatedAttributeRef(rule.typeId, effect.attributeId)
-                output to PreviewRule(byRule.getValue(rule.ruleId), effect.value, stand.decimalChoices)
+                output to PreviewRule(byRule.getValue(rule.ruleId), effect.value, stand.decimalChoices,
+                    AuditEvaluation(stand.stand.packageId, stand.stand.version, matchedRuleIds = listOf(rule.ruleId)))
             }
         }
         check(rules.map { it.first }.distinct().size == rules.size)
@@ -95,7 +98,7 @@ class RuleGraphCalculationPreview(
 
     private fun previewed(
         ref: CalculatedObjectAttributeRef, affected: Boolean, before: PreviewImage, after: PreviewImage,
-        beforeView: MutationReadView, afterView: MutationReadView, budget: PreviewEffort,
+        beforeView: MutationReadView, afterView: MutationReadView, budget: PreviewRun,
     ): PreviewedValue? {
         if (beforeView.find(ref.typeId, ref.objectId) == null && afterView.find(ref.typeId, ref.objectId) == null) {
             throw PreviewMissing()
@@ -116,7 +119,7 @@ class RuleGraphCalculationPreview(
         private val tenantId: TenantId,
         private val view: MutationReadView,
         private val definitions: Map<CalculatedAttributeRef, PreviewRule>,
-        private val budget: PreviewEffort,
+        private val budget: PreviewRun,
         private val includeDormant: Boolean,
     ) {
         var dormantReads = 0L
@@ -164,7 +167,7 @@ class RuleGraphCalculationPreview(
             return selected
         }
 
-        fun withoutDormant(other: MutationReadView, effort: PreviewEffort): PreviewImage =
+        fun withoutDormant(other: MutationReadView, effort: PreviewRun): PreviewImage =
             PreviewImage(tx, tenantId, other, definitions, effort, includeDormant = false)
 
         fun pending(ref: CalculatedObjectAttributeRef): Boolean {
@@ -230,9 +233,11 @@ class RuleGraphCalculationPreview(
                 val attributes = paths.getValue(path).map { it.attributeId }
                 image.copy(targets = image.targets.map { calculateInputs(it, attributes, baseline) })
             }
+            budget.started(ref.attribute(), rule)
             val result = try {
                 Evaluator.evaluate(rule.expr, local, related, stands.uuidAttributes(stored.typeId),
                     stands.limits.budget(budget::step), rule.decimalChoices, equality)
+                    .also { budget.succeeded(ref.attribute(), rule) }
             } catch (failure: BlfException) {
                 if (failure.code == ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) {
                     throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
@@ -259,7 +264,9 @@ class RuleGraphCalculationPreview(
     }
 }
 
-internal data class PreviewRule(val dependency: RuleDependency, val expr: Expr, val decimalChoices: Set<Expr>)
+internal data class PreviewRule(
+    val dependency: RuleDependency, val expr: Expr, val decimalChoices: Set<Expr>, val evaluation: AuditEvaluation,
+)
 
 internal fun CalculatedObjectAttributeRef.attribute() = CalculatedAttributeRef(typeId, attributeId)
 
@@ -267,7 +274,28 @@ internal fun PlannedChange.plannedForeignObject(tenantId: TenantId): Boolean = o
     listOfNotNull(entry.before, entry.after).any { it.tenantId != tenantId }
 }
 
-internal class PreviewEffort(private val max: Long) {
+/** Alle Bilder desselben Aufrufs teilen den Aufwand und die Auswertungen je Attribut. */
+private class PreviewRun(private val max: Long) {
+    private val evaluations = linkedMapOf<CalculatedAttributeRef, AuditEvaluation>()
+
+    fun started(attribute: CalculatedAttributeRef, rule: PreviewRule) {
+        evaluations.getOrPut(attribute) { rule.evaluation.copy(matchedRuleIds = emptyList()) }
+    }
+
+    fun succeeded(attribute: CalculatedAttributeRef, rule: PreviewRule) {
+        evaluations[attribute] = rule.evaluation
+    }
+
+    fun entries() = evaluations.values.toList()
+
+    fun failed(failure: RuntimeException): PreviewResult.TimedOut {
+        if (failure is BlfException && failure.code == ErrorCode.EVALUATION_TIMEOUT) {
+            return PreviewResult.TimedOut(entries())
+        }
+        if (failure is TransactionFailed || failure is ScopeViolation || evaluations.isEmpty()) throw failure
+        throw PreviewUnavailable(entries())
+    }
+
     var consumed = 0L
         private set
 

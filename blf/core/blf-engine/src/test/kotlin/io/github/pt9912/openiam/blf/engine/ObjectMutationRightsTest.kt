@@ -153,7 +153,7 @@ internal class ObjectMutationRightsTest : RecalculationFixture() {
             tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
         ): RightsCheck {
             guardChecks++
-            return RightsCheck.Allow(emptySet())
+            return RightsCheck.Allow(emptySet(), emptyList())
         }
     }
     private val checking = ObjectMutationRights(

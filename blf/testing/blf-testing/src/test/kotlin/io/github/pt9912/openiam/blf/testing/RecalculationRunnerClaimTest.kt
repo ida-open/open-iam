@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -76,13 +78,8 @@ internal class RecalculationRunnerClaimTest {
         val position = StandKey.Position(job.typeId, job.objectId, "display")
         val store = MemoryStandCauseStore()
         fun read() = fixture.inTenant(tenant) { tx -> store.read(tx, tenant, position) }
-        var verdict: RightsCheck = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
-        val guard = object : RightsChangeGuard {
-            override fun open(tx: Transaction, tenantId: TenantId) = object : RightsChangeHandle {}
-            override fun check(tx: Transaction, handle: RightsChangeHandle, change: RightsChange,
-                actors: List<ActorRecord>,
-            ): RightsCheck = verdict
-        }
+        var verdict: RightsCheck = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, emptyList())
+        val guard = guardReturning { verdict }
         val model = ModelRecalculationRights(ModelStand("neutral", "1", 1), mapOf(job.typeId to setOf("display")))
         val runner = fixture.runner(1, rights = { _, _ -> RecalculationRights(model, emptyMap()) }, guard = guard)
         val scope = WorkScope.Tenant(tenant)
@@ -97,7 +94,7 @@ internal class RecalculationRunnerClaimTest {
         assertEquals(0, fixture.jobs(tenant).single().attempts)
 
         fixture.advanceTo(fixture.jobs(tenant).single().nextRunAt)
-        verdict = RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED)
+        verdict = RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED, emptyList())
         assertEquals(WorkResult(1, false), runner.runDue(BackgroundWork.RECALCULATION, scope))
         val marked = world.versions(tenant, job.objectId).last()
         assertEquals(4L, marked.version)
@@ -116,7 +113,7 @@ internal class RecalculationRunnerClaimTest {
                 mapOf("name" to restoredBy)))
         }
         fixture.advanceTo(fixture.jobs(tenant).single().nextRunAt)
-        verdict = RightsCheck.Allow(setOf(0))
+        verdict = RightsCheck.Allow(setOf(0), emptyList())
         assertEquals(WorkResult(1, false), runner.runDue(BackgroundWork.RECALCULATION, scope))
         val result = world.versions(tenant, job.objectId).last()
         assertEquals(6L, result.version)
@@ -127,6 +124,7 @@ internal class RecalculationRunnerClaimTest {
     }
 
     /**
+     * @spec SPEC-123 Ausgewertete Regeln c) unveränderter Vermerk ohne Anwendung des Modells
      * @spec SPEC-004 j) Eine gehaltene Ausgabeposition behält ihren Träger bei Abschluss weiterer Ausgaben
      * @spec SPEC-386 Nr. 9 a) (3) Abschluss mit fortbestehendem Vermerk und REJECTED-Audit
      */
@@ -139,13 +137,8 @@ internal class RecalculationRunnerClaimTest {
         val job = fixture.enqueue(tenant, 1, mixed, inputName = "Bea", previousCalculatedValues = mapOf(
             "basis" to TypedValue.Text("Bea"), "other" to TypedValue.Text("alt"),
         ))
-        var verdict: RightsCheck = RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED)
-        val guard = object : RightsChangeGuard {
-            override fun open(tx: Transaction, tenantId: TenantId) = object : RightsChangeHandle {}
-            override fun check(tx: Transaction, handle: RightsChangeHandle, change: RightsChange,
-                actors: List<ActorRecord>,
-            ): RightsCheck = verdict
-        }
+        var verdict: RightsCheck = RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED, emptyList())
+        val guard = guardReturning { verdict }
         val model = ModelRecalculationRights(ModelStand("neutral", "1", 1),
             mapOf(job.typeId to setOf("display", "basis")))
         val runner = fixture.runner(1, rights = { _, _ -> RecalculationRights(model, emptyMap()) }, guard = guard)
@@ -175,7 +168,7 @@ internal class RecalculationRunnerClaimTest {
         assertEquals(UndeterminedValue, before.properties["basis"])
         val retained = world.state.blocks.single { it.key.attributeId == "display" }
         fixture.advanceTo(pending.nextRunAt)
-        verdict = RightsCheck.Allow(setOf(0))
+        verdict = RightsCheck.Allow(setOf(0), emptyList())
         assertEquals(WorkResult(1, false), runner.runDue(BackgroundWork.RECALCULATION, scope))
         val after = world.versions(tenant, job.objectId).last()
         assertEquals(before.version + 1, after.version)
@@ -185,6 +178,8 @@ internal class RecalculationRunnerClaimTest {
         assertEquals(RecalculationStatus.COMPLETED, fixture.jobs(tenant).single { it.jobId == job.jobId }.status)
         val audit = world.state.audit.single { it.objectRef.version == after.version }
         assertEquals("REJECTED", audit.outcome)
+        val rules = listOf(AuditEvaluation("mixed", "1", matchedRuleIds = listOf("display", "other")))
+        assertEquals(rules, audit.evaluations)
         assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED.name, audit.reasonCode)
         fixture.inTenant(tenant) { tx ->
             assertEquals(initialDisplay, store.read(tx, tenant, display))
@@ -192,6 +187,37 @@ internal class RecalculationRunnerClaimTest {
                 job.causes.actors + inputCause.actors)
             assertEquals(expected, store.read(tx, tenant, StandKey.Position(job.typeId, job.objectId, "other")))
         }
+        verdict = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, emptyList())
+        assertUnchangedFollowUp(fixture, runner, job, rules)
+    }
+
+    private fun guardReturning(verdict: () -> RightsCheck) = object : RightsChangeGuard {
+        override fun open(tx: Transaction, tenantId: TenantId) = object : RightsChangeHandle {}
+        override fun check(tx: Transaction, handle: RightsChangeHandle, change: RightsChange,
+            actors: List<ActorRecord>,
+        ): RightsCheck = verdict()
+    }
+
+    /** Der Folgeauftrag findet beide Werte unverändert und hält denselben Vermerk. */
+    private fun assertUnchangedFollowUp(
+        fixture: RecalculationWorkFixture, runner: RecalculationRunner, job: RecalculationJob,
+        rules: List<AuditEvaluation>,
+    ) {
+        val world = fixture.world
+        val after = world.versions(tenant, job.objectId).last()
+        val retained = world.state.blocks.single { it.key.attributeId == "display" }
+        val count = world.state.audit.size
+        fixture.inTenant(tenant) { tx ->
+            world.jobs.insert(tx, tenant, job.copy(jobId = UUID(1, 3), causeVersion = after.version,
+                nextRunAt = fixture.now))
+        }
+        assertEquals(WorkResult(1, false), runner.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(tenant)))
+        assertEquals(after, world.versions(tenant, job.objectId).last())
+        assertEquals(retained, world.state.blocks.single { it.key.attributeId == "display" })
+        val unchanged = world.state.audit.drop(count).single()
+        assertEquals("REJECTED", unchanged.outcome)
+        assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED.name, unchanged.reasonCode)
+        assertEquals(rules, unchanged.evaluations)
     }
 
     /**

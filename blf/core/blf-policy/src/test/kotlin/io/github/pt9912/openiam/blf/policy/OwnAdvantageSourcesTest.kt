@@ -308,7 +308,7 @@ class OwnAdvantageSourcesTest {
     }
 
     private fun expected(rejected: Boolean): RightsCheck =
-        if (rejected) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED) else RightsCheck.Allow(setOf(0))
+        if (rejected) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, guardModel) else RightsCheck.Allow(setOf(0), guardModel)
 
     private fun actor(principalId: String?): ActorRecord = when (principalId) {
         null -> OPERATOR

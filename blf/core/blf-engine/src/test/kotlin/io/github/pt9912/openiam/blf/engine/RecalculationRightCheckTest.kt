@@ -88,8 +88,8 @@ class RecalculationRightCheckTest {
             seen += change.planned.objects.single().before
             seenActors += actors
             val only = allowFor
-            if (only != null) return RightsCheck.Allow(actors.indices.filter { actors[it].principalId == only }.toSet())
-            return verdict ?: RightsCheck.Allow(actors.indices.toSet())
+            if (only != null) return RightsCheck.Allow(actors.indices.filter { actors[it].principalId == only }.toSet(), emptyList())
+            return verdict ?: RightsCheck.Allow(actors.indices.toSet(), emptyList())
         }
     }
     private val check = RecalculationRightCheck(guard, store, { Instant.EPOCH })
@@ -157,7 +157,7 @@ class RecalculationRightCheckTest {
      */
     @Test
     fun `ein Speicher ohne portablen Zugang schreibt allein Vermerke mit einem Einzelwert`() {
-        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
         val single = stored.copy(properties = stored.properties + ("summary" to TypedValue.Text("alt")))
         before(stored = single)
         val saved = written.single()
@@ -188,7 +188,7 @@ class RecalculationRightCheckTest {
      */
     @Test
     fun `ein Speicher ohne portablen Zugang führt einen bestehenden Vermerk mit allen Feldern fort`() {
-        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
         val input = RecalculationBlockInput(objectId, "title", null, null, rewritten = false)
         val creationInput = RecalculationBlockInput(objectId, null, null, null, rewritten = false)
         val since = Instant.parse("2020-01-02T03:04:05Z")
@@ -252,7 +252,7 @@ class RecalculationRightCheckTest {
         assertNull(decision.reason)
         assertEquals(TypedValue.Text("neu"), decision.changed?.properties?.get("summary"))
         allowFor = null
-        verdict = RightsCheck.Allow(emptySet())
+        verdict = RightsCheck.Allow(emptySet(), emptyList())
         assertEquals(mapOf("anleger" to false, "fremd" to false), checked(decide()))
         assertEquals(CauseSet.of(creator.origins, setOf(creator.actors.single(), other.actors.single())).origins,
             decision.causes.origins)
@@ -321,7 +321,7 @@ class RecalculationRightCheckTest {
     @Test
     fun `ein erneuter Vorteil ergaenzt die Urheber des bestehenden Vermerks`() {
         existing += block(inputs = listOf(titleInput.copy(rewritten = true)))
-        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
         decide()
         assertEquals(setOf("anleger", "fremd"), written.single().causes.actors.map { it.principalId }.toSet())
     }
@@ -334,7 +334,7 @@ class RecalculationRightCheckTest {
     @Test
     fun `ein fortgefuehrter Vermerk fuehrt dieselbe Eingabe genau einmal`() {
         existing += block(inputs = listOf(titleInput.copy(rewritten = true), titleInput.copy(attributeId = "x")))
-        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
         decide()
         assertEquals(1, written.single().inputs.count { it.attributeId == "title" })
     }
@@ -365,7 +365,7 @@ class RecalculationRightCheckTest {
     fun `bei nicht verfügbarer Policy bleibt der bestehende Vermerk zur erneuten Prüfung`() {
         val existingBlock = block(inputs = listOf(titleInput.copy(rewritten = true)))
         existing += existingBlock
-        verdict = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
+        verdict = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE, emptyList())
 
         val failure = assertThrows(BlfException::class.java) { decide() }
 
@@ -373,7 +373,7 @@ class RecalculationRightCheckTest {
         assertEquals(emptyList<RecalculationBlock>(), written)
         assertEquals(emptyList<Pair<String, Long>>(), removed)
 
-        verdict = RightsCheck.Allow(setOf(0))
+        verdict = RightsCheck.Allow(setOf(0), emptyList())
         val accepted = decide()
         assertNull(accepted.reason)
         assertEquals(TypedValue.Text("neu"), accepted.changed?.properties?.get("summary"))
@@ -403,7 +403,7 @@ class RecalculationRightCheckTest {
     @Test
     fun `ein verlorenes Schreiben eines Vermerks bricht die Berechnung ab und schreibt keinen Vermerk`() {
         existing += block()
-        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+        verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED, emptyList())
         putGranted = false
         runCatching { decide() }
         assertEquals(listOf<Long?>(3L), expected)
@@ -412,8 +412,9 @@ class RecalculationRightCheckTest {
 
     /**
      * Bei `OWN_ADVANTAGE_REJECTED` und `POLICY_LIMIT_EXCEEDED` erhält das Attribut `UndeterminedValue` und einen
-     * Vermerk; bei `POLICY_UNAVAILABLE` meldet sie den Code und schreibt nichts. Der Fall läuft über genau einen
-     * weiteren Code, `POLICY_UNAVAILABLE`; weitere Codes prüft er nicht, und der Name sagt nicht, dass sie werfen.
+     * Vermerk; bei Ausfall und unbekannter Antwort meldet sie `POLICY_UNAVAILABLE` und schreibt nichts.
+     *
+     * @spec SPEC-388 Nr. 1 a) unbekannter Code
      *
      * @spec SPEC-386 Nr. 9 a)
      */
@@ -421,16 +422,16 @@ class RecalculationRightCheckTest {
     fun `eine Abweisung schreibt den Vermerk nur bei Vorteil und Grenze, jede andere wirft`() {
         for (code in listOf(ErrorCode.OWN_ADVANTAGE_REJECTED, ErrorCode.POLICY_LIMIT_EXCEEDED)) {
             written.clear()
-            verdict = RightsCheck.Reject(code)
+            verdict = RightsCheck.Reject(code, emptyList())
             val decision = decide()
             assertEquals(code, decision.reason)
             assertEquals(UndeterminedValue, decision.changed?.properties?.get("summary"))
             assertEquals(1, written.size)
         }
         written.clear()
-        for (code in listOf(ErrorCode.POLICY_UNAVAILABLE)) {
-            verdict = RightsCheck.Reject(code)
-            assertEquals(code, assertThrows(BlfException::class.java) { decide() }.code)
+        for (code in listOf(ErrorCode.POLICY_UNAVAILABLE, ErrorCode.ACCESS_DENIED)) {
+            verdict = RightsCheck.Reject(code, emptyList())
+            assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows(BlfException::class.java) { decide() }.code)
         }
         assertEquals(emptyList<RecalculationBlock>(), written)
     }
