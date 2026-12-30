@@ -463,7 +463,7 @@ Spezifikation.
   V-4 ohne Eintrag: im Slice behoben.
 - **Folge-Slices:**
   - F-2, Leser außerhalb von `blf-engine`:
-    [slice-791](../open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) für `blf-process` und
+    [slice-791](../in-progress/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) für `blf-process` und
     `blf-security`, [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) für die IAM-Module.
   - F-3, Aufwand beim Nachlesen: slice-791 §6. Er trifft allein bei einem Verstoß des Adapters zu und endet immer.
   - V-3 lässt für slice-791 nichts übrig.

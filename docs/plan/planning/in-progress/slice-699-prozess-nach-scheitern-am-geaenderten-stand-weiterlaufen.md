@@ -288,6 +288,16 @@ liest §3 dann gegen den Stand auf `main`. [slice-642](../open/slice-642-urheber
 `in-progress/` nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessWegwechsel.kt`,
 `OriginalState.kt` oder `ObjectProcessRelationCommands.kt`.
 
+Beim erneuten Abgleich sind ausschließlich folgende Nennungen späterer Arbeit ohne Anspruch zulässig.
+[slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) §3 B benennt
+`ProcessKernel.kt` für die Übernahme,
+[slice-791](../in-progress/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) §3 B
+`ProcessStandwahl.kt` für die Prüfung der Lesungen und
+[slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) §3 B
+`ProcessKernel.kt` für die Sperre von `advance` und `runDue`. Diese Pfade bleiben für die Genannten
+bis zur Integration von 699 in `done/` und bis zur jeweiligen Übergabe ohne Anspruch und ohne Änderung.
+776 übernimmt den Prozesskern erst nach 567. Bei einem Anspruch oder einer Änderung greift die Sperre.
+
 **Startabgleich am 2026-12-30 auf `main` bei `cee6dedbd`.** Alle sechs Vorgänger und slice-648 liegen in
 `done/`. Der vierte Gegenfall nennt die entfernte Befehlsangabe und die Zahl 0 als Divisor am Regelschritt.
 Die sechs Dateien sind frei. Geprüft sind §3 und §4 von slice-304 und slice-562 auf dem Hauptzweig und in

@@ -144,7 +144,7 @@ vergessen wird.
 | [slice-796](done/slice-796-regelabhaengigkeiten-abfragen.md)                                                                        | Regelabhängigkeiten abfragen                                                                      | SPEC-456, SPEC-027                                                                                                                                                                                                                             |
 | [slice-797](done/slice-797-objekte-nach-gleichem-wert-auswaehlen.md)                                                                | Objekte nach gleichem Wert auswählen (übernimmt slice-305)                                        | SPEC-025, SPEC-238, SPEC-288                                                                                                                                                                                                                   |
 | [slice-279](done/slice-279-produktive-rueckfuehrung-anbinden.md)                                                                    | Produktive Rückführung                                                                            | SPEC-239, SPEC-484                                                                                                                                                                                                                             |
-| [slice-776](open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md)                                                      | Driving Ports im Kontext einer Activity sperren                                                   | SPEC-401, SPEC-082                                                                                                                                                                                                                             |
+| [slice-776](in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md)                                                      | Driving Ports im Kontext einer Activity sperren                                                   | SPEC-401, SPEC-082                                                                                                                                                                                                                             |
 | [slice-784](done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md)                                              | Fäden, Abschalten und Mandantensperre im Prozess-Worker                                           | SPEC-454, SPEC-1010, SPEC-428, SPEC-301                                                                                                                                                                                                        |
 | [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md)                                                           | Registrierte Prozess-Activities ausführen                                                         | SPEC-401, SPEC-454, SPEC-462                                                                                                                                                                                                                   |
 | [slice-303](done/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md)                                                      | Entscheidungswirkungen an der Laufzeit                                                            | SPEC-456, SPEC-461, SPEC-462                                                                                                                                                                                                                   |
@@ -190,9 +190,9 @@ vergessen wird.
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md)                                    | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen                                | SPEC-236, SPEC-461, SPEC-460, SPEC-441                                                                                                                                                                                                         |
 | [slice-762](done/slice-762-fremde-zeilen-in-der-policy-verwerfen.md)                                                                | Fremde Zeilen in der Policy verwerfen                                                             | SPEC-300, SPEC-388, SPEC-441, SPEC-385                                                                                                                                                                                                         |
 | [slice-783](done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md)                                                         | Fremde Zeilen in der Neuberechnung verwerfen                                                      | SPEC-300, SPEC-441                                                                                                                                                                                                                             |
-| [slice-791](open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md)                                                        | Fremde Zeilen außerhalb der Engine verwerfen                                                      | SPEC-300, SPEC-441                                                                                                                                                                                                                             |
+| [slice-791](in-progress/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md)                                                 | Fremde Zeilen außerhalb der Engine verwerfen                                                      | SPEC-300, SPEC-441                                                                                                                                                                                                                             |
 | [slice-794](open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md)                                                           | Fremde Zeilen in den IAM-Modulen verwerfen                                                        | SPEC-300, SPEC-441, SPEC-225                                                                                                                                                                                                                   |
-| [slice-567](open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)                                                     | Fehlerbehandlung der Worker nach `java.lang.Error`                                                | SPEC-486, SPEC-531, SPEC-382                                                                                                                                                                                                                   |
+| [slice-567](in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)                                              | Fehlerbehandlung der Worker nach `java.lang.Error`                                                | SPEC-486, SPEC-531, SPEC-382                                                                                                                                                                                                                   |
 | [slice-057](done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md)                                                            | Instanzgrundlage für die Entscheidung auf dem Stand des Ereignisses                               | SPEC-124, SPEC-454                                                                                                                                                                                                                             |
 | [slice-061](done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md)                                                    | Urheber über Relationspfade und andere Auslöser: Träger und Einrichtung                           | SPEC-402, SPEC-459                                                                                                                                                                                                                             |
 | [slice-062](done/slice-062-pruefungen-von-kern-und-regelpaket.md)                                                                   | Prüfungen von Kern und Regelpaket                                                                 | SPEC-460, SPEC-486                                                                                                                                                                                                                             |
@@ -512,6 +512,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 
 - Die offenen Slices stehen in §4 oben, in der Reihenfolge ihrer Abarbeitung. Wessen Vorgänger in `done/` liegen, darf
   vorgezogen werden; maßgeblich ist die Startbedingung in §4 des jeweiligen Plans.
+  Nach unabhängigem Planreview und Pfadabgleich gemäß §4 beider Pläne dürfen 567 und 791 neben
+  562, 699, 572 und 799 ihre jeweiligen Arbeiten aus §3 A beginnen. Jede Übergabe nach A erfordert den
+  integrierten Stand, die ausdrückliche Zuteilung der Pfade und einen neuen Abgleich. Die Nennungen der
+  späteren Arbeiten reservieren keinen Pfad. Die Angaben zu den eigenen Fällen gehören im Fall-Commit in
+  die Sensoren. Kein Teil geht vorab auf `main`. Die gemeinsame Fassung entsteht nach der Übergabe.
   Slice 303 kann vor oder nach slice-615 und slice-635 starten. Slice 635 setzt slice-615 voraus.
   Slice 304 wartet auf slice-303, slice-615, slice-704, slice-796 und slice-797.
 - Wave 003 liefert Persistenz, Objekt- und Relationsspeicher sowie die Speicherbelege für Audit und Aufträge.
@@ -689,15 +694,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-777](done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
     (die übrigen Läufe);
     darauf wartet keiner der anderen.
-  - Activities: [slice-776](open/slice-776-driving-ports-im-kontext-einer-activity-sperren.md), nach slice-775 und
+  - Activities: [slice-776](in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
+    nach slice-775 und
     slice-434, nicht neben slice-777, → [slice-297](open/slice-297-registrierte-prozess-activities-ausfuehren.md),
     dieser auch nach slice-296, slice-767 und
     [slice-784](done/slice-784-faeden-abschalten-und-mandantensperre-im-prozess-worker.md), →
     [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md), dieser auch nach slice-641;
     die Texte zu `SPEC-401` Nr. 4 a) (5) „Activity“ und (8) stehen auf `main`; slice-297 →
     [slice-781](open/slice-781-import-von-driving-ports-in-activity-modulen-abweisen.md). slice-784
-    folgt auf slice-775 und wartet sonst auf keinen Slice. slice-784, slice-776 und slice-297 laufen nicht neben einem
-    anderen Slice an `ProcessKernel.kt`.
+    folgt auf slice-775 und wartet sonst auf keinen Slice. An `ProcessKernel.kt` arbeitet nur ein Lauf.
+    776 darf nach §4 in A allein den Kontext und die Sperre an `TenantAllowlist.apply` mit eigenen
+    Unit-Fällen bauen. 776 B beansprucht bis zur Übergabe keine Pfade. Es folgt nach 562, 699, 572, 799,
+    567 und 791 auf `main` und wartet auf freie Prozess- und Engine-Pfade gemäß §4. Die Nennungen
+    in 776 B von `ProcessKernel.kt` und `ObjectComponent.kt` sind in §4 von 699 und 799 abgegrenzt.
+    297 wartet auf den vollständig integrierten Slice 776.
   - Prüfung der Prozessübergänge: slice-775 →
     [slice-804](done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md) →
     [slice-806](done/slice-806-decideforauthorization-in-process-proof-check-halten.md), dieser nicht neben
@@ -740,9 +750,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     auf keinen Slice. Nach slice-434 folgt
     [slice-783](done/slice-783-fremde-zeilen-in-der-neuberechnung-verwerfen.md), an `blf-engine` nicht neben
     slice-642, slice-774 oder slice-777. Nach slice-434 und slice-296 folgt
-    [slice-791](open/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md), nicht neben slice-783, slice-297 oder
+    [slice-791](in-progress/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md),
+    nicht neben slice-783, slice-297 oder
     slice-641, → [slice-794](open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md), dieser nicht neben slice-785
-    oder slice-788.
+    oder slice-788. In A baut 791 S1 und S2 in der Sicherheit mit eigenen Unit-Fällen. Die Hülle,
+    ihre Importe und die übrigen Lesungen in B folgen nach der Integration von 562, 699, 572 und 799.
+    Das betrifft insbesondere `ProcessStepEvaluation.kt`, `ProcessStandwahl.kt` und `ObjectComponent.kt`.
   - Unbekannte Urheber in der Neuberechnung: slice-315 und slice-571 →
     [slice-582](done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Er führt
     `unknown` in `RightsChange` ein;
@@ -848,8 +861,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Abweisungen am Aussteller: slice-280 → slice-745. slice-280 legt den ersten Worker in `blf-security` an
     und ändert dieselbe Schemaressource.
   - Fehler der Worker: slice-280 → slice-777 → slice-567, dieser auch nach slice-784. Die Texte des Architects dazu
-    stehen auf `main`. Er wartet nicht auf
-    slice-745; wer von beiden als Zweiter auf `main` geht, bindet dessen Worker an.
+    stehen auf `main`. 567 A ändert allein `TenantRun` mit seinen Unit-Fällen. Nach 562 und 699
+    kann 567 die Übernahme und die Worker in B bearbeiten. Die Wiederaufnahme folgt dem Nachweis von
+    W4, W5 und W14. Dazu kommen am Worker die Lauf-Fälle aus 739 und der Aussteller aus 745.
+    Beide Kompositionen mit den Worker-Fabriken und die gemeinsamen Nachweise übernimmt 567
+    nach 572 und 799 vom integrierten Hauptzweig.
+    `RecalculationRunner.kt` geht nacheinander an 567 und 791. Die Koordination vergibt den Pfad
+    nach Verfügbarkeit, der zweite übernimmt den integrierten Stand des ersten.
   - Regelwirkungen, Prozessausdrücke, Runtime und Engine-Grenzen:
     slice-317 → slice-302 → slice-303 → slice-304 (vollständige
     Writerintegration von 302 nach 317, disjunkte 302-Grundlagen wie unten).

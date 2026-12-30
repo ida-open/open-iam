@@ -93,7 +93,7 @@ Läufe. Sie ändern Dateien, an denen slice-434 und slice-280 arbeiten.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Wiederanlauf nach `java.lang.Error` —
-  [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
+  [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md).
 - Kein anderer Lauf über alle Mandanten als die des Prozesskerns und kein Vertragsfall —
   [slice-777](../done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)
   trägt `blf-engine`,
@@ -249,7 +249,7 @@ Transaktion wie die Übernahme der übrigen. Die Meldung folgt nach dem Commit.
 | `SPEC-684`, `SPEC-128`: Meldung je Durchlauf | M14 |
 | `SPEC-041` i), `SPEC-442` Nr. 1 c): Ereignis und Buchung in einer Transaktion | M12, M14 |
 | `SPEC-454` Nr. 7: der Worker führt fällige Instanzen aus | M3, M10 |
-| `SPEC-486` Nr. 5: `Error` unverändert | M8; Behandlung im Worker: Ausnahme, [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) |
+| `SPEC-486` Nr. 5: `Error` unverändert | M8; Behandlung im Worker: Ausnahme, [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) |
 | [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung), `SPEC-300` Nr. 11 (getrennt sind Daten, nicht Betriebsmittel) | Ausnahme: verlangt die Trennung des Laufs nicht; sie folgt aus `SPEC-486` |
 | DoD Trennung / Meldung / Anleitung | M1 bis M6, M8, M10 bis M12, M15, M16, M18 / M9, M14 / Review |
 | [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) Nr. 2: Schreibort der Buchung | `make process-proof-check` |
@@ -391,7 +391,7 @@ Mandant in einem Lauf des Prozesskerns, laufen die übrigen weiter, und der Betr
   im Slice behoben.
 - **Folge-Slices:** übrige Läufe
   [slice-777](../done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md); Wiederanlauf nach
-  `java.lang.Error` [slice-567](../open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md); Wächter
+  `java.lang.Error` [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md); Wächter
   slice-804.
 - **Drei Paarungen:** Anker entfällt, es ist keine Regel verkörpert. Folge-Slices und Belege im Register liegen vor. Die
   Prüfung der Wellen-Closure steht aus.

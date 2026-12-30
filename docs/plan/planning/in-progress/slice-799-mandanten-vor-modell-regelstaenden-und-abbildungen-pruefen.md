@@ -235,6 +235,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
    `TenantRegistry`. Kein anderer laufender Plan nennt in §3 `ObjectComponent.kt` oder
    `Basiskomposition.kt`, kein laufender Zweig oder Arbeitsbaum ändert sie. Die einzige Ausnahme für A
    ist die Basiskomposition bei 562 C und 572 B einschließlich ihrer Übernahme durch 699.
+   Beim erneuten Abgleich vor dem Bau und vor B sind genau folgende Nennungen ohne Anspruch zulässig.
+   [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) §3 B benennt
+   `Basiskomposition.kt` für die spätere Übergabe der Worker-Fabriken.
+   [slice-791](../in-progress/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md) §3 B benennt
+   `ObjectComponent.kt` für den späteren Import und führt `Basiskomposition.kt` als Aufrufer der
+   Sperrlesung und der Typabfrage auf. Die Aufruferliste erteilt kein Schreibrecht. Beide Pfade
+   bleiben für 567 und 791 bis zum Abschluss von 799 in `done/` ohne Anspruch und ohne Änderung.
+   [slice-776](../in-progress/slice-776-driving-ports-im-kontext-einer-activity-sperren.md) §3 B benennt allein
+   `ObjectComponent.kt` für die Sperre aus dem Activity-Kontext. Für 776 bleibt die Datei bis zum
+   Abschluss von 799 und 791 in `done/` und der Übergabe nach §4 von 776 ohne Anspruch und ohne Änderung.
+   Bei einem Anspruch oder einer Änderung greift die Sperre.
 
 Der Nutzer hat den Bau nach Angabe des Koordinators am 2026-12-25 freigegeben.
 
@@ -268,7 +279,8 @@ Pfade. Kein Teil geht vorab nach `main`.
 304 → 562 → 699 → 572 → 799. Die Koordination übergibt die Basiskomposition mit Modulschutz,
 beide Konstruktorformen, die Testaufbauten und gemeinsamen Nachweise ausdrücklich. Der Implementer
 hält hier Hauptzweig-Commit und übergebene Pfade fest, übernimmt den Stand in den eigenen Zweig
-und wiederholt den Abgleich aus Nr. 3 für alle betroffenen Pfade. Die Ausnahme für A entfällt.
+und wiederholt den Abgleich aus Nr. 3 für alle betroffenen Pfade. Die Ausnahme für A zu 562, 572 und 699 entfällt.
+Die späteren Übergaben nach Nr. 3 bleiben gesperrt.
 Bei fehlender Übergabe, geändertem Vertrag oder weiterer Überschneidung ruht die betroffene Arbeit.
 Der Implementer meldet sie vor der Änderung und wartet auf Klärung und erneuten Abgleich.
 
