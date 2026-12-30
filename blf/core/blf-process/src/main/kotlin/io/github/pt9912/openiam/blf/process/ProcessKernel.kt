@@ -574,9 +574,8 @@ class ProcessKernel(
      * Stand.
      */
     private fun finishStepFailure(claimed: ProcessInstance, maxAttempts: Int?, failure: RuntimeException): StepOutcome {
-        if (failure is TransactionFailed && failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN) {
+        if (failure is TransactionFailed && failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN)
             return StepOutcome.DISCARDED
-        }
         val source = StepFailure(failure)
         val event = source.rejectedLoad
             ?.let { (stand, code) -> stand.loadRejection(claimed, code, clock.now()) } ?: source.event
@@ -722,7 +721,8 @@ class ProcessKernel(
             else instances.lockUnchanged(hold.tx, current)
             if (!instances.write(change)) throw Fenced()
             val child = followUp?.let { commands.insertFollowUp(checkNotNull(parent), it) }
-            if (events.isNotEmpty()) audit.append(tx, TransactionScope.Tenant(current.tenantId), events.map { it.withChild(child) })
+            if (events.isNotEmpty()) audit.append(tx, TransactionScope.Tenant(current.tenantId),
+                events.map { it.withChild(child) })
             plan.outcome
         }
 

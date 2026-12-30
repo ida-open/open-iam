@@ -33,7 +33,9 @@ ohne Fachschreibung, die Zuordnung zur Instanz nach Standwahl und Wegwechsel sow
 der Objekt-, Relations- und Rollenbefehle prüfen auch die Handlerfälle, darunter der Wächter mit eigener Aktion.
 `ProcessRevocationTest` prüft den Entzug auf möglichen Wegen der Ereignisgrundlage, die Reihenfolge
 bestehender Ziele, Sperre und Abweisung, den Halt vor `EMIT_EVENT`, Warten, Weg- und Ergebnisbelege sowie
-Rechtezähler und Folgeinstanz. Auch nach einer abgewiesenen Vergabe wird kein Schreibbefehl im Zweifel
+Rechtezähler und Folgeinstanz. Zusammenläufe vor einer bereits bestätigten Wirkung, die wiederholte Verzweigung
+desselben Ergebnisses und der Beitrag mehrerer Eingänge einer offenen Bedingung gehören zum Entzug.
+Auch nach einer abgewiesenen Vergabe wird kein Schreibbefehl im Zweifel
 vorbereitet, selbst wenn er keinen Urheber betrifft. Die Auditfälle prüfen den Grund `REVOKED_IN_DOUBT`
 und die unveränderte Prüfsumme einer bestehenden Auswahl. Bei einem nur auf einem Weg vorhandenen Ergebnis
 prüft `ProcessResultKernelTest` den daraus geschriebenen offenen Wert und die Wahl mit und ohne möglichen Entzug.
