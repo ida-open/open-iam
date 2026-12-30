@@ -38,8 +38,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 zutraf. Der Wert ist geprüft, folgt dem gewählten Kandidaten und trägt die Urheber des Ergebnisses weiter.
 
 **Ist:** Relationspfade, Typprüfung und Herkunft der Felder stehen
-([slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)). Der Prozesskern nimmt
-`resultSteps` entgegen; die Engine liefert keine, weil der Leser `result` abweist.
+([slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)). Die Engine meldet die gelesenen Regelschritte
+je Befehlsfeld. Der Prozesskern verwendet die Bezüge für die Urheber und die Ereignisgrundlage.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -66,9 +66,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Prüfen:** Der Leser nimmt `result` allein in einer Prozessdefinition an und bindet es an einen früher in der
       Liste stehenden `EVALUATE_RULE`; Typ `BOOLEAN` (P1 bis P5).
 - [ ] **Auswerten:** Feld, Standwahl und erneute Auswertung lesen das übergebene Ergebnis; fehlt es, fehlt der Wert
-      (P6, P9, P10, R-1).
+      (P6, P9, P10, P12, R-1).
 - [ ] **Urheber:** `resultSteps` nennt jeden ausgewerteten Bezug; Schreibung und Beleg tragen dessen Urheber
-      (P7, P8, P11, R-2).
+      (P7, P8, P11, P12, R-2).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -102,17 +102,15 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `RulePackage.kt`, `ExpressionNodes.kt` (`blf-model`) | update | Knoten `Expr.Result`, Leser je Zusammenhang, `containsForeignOperation`, `depth` |
 | `RuleChecker.kt` (`blf-rules`) | update | Typ `BOOLEAN` des im Leser geprüften Bezugs |
-| `Evaluator.kt`, `ProcessStepEvaluation.kt` (`blf-engine`) | update | Wert aus `results`, `resultSteps` in beiden Trägern, `evaluateRecorded`; KDoc „Grenze“ entfällt |
-| `ModelEvaluation.kt`, `ModelPackageReader.kt`, `ModelExpressionTypes.kt`, `TenantModelPolicy.kt`, `MutationCondition.kt`, `UnknownCauseSearch.kt` (`blf-policy`) | update, soweit ihr `when` kein `else` hat | der Knoten kommt dort nie an; der Zweig bricht ab, ohne einen Wert zu liefern |
-| `ProcessReadBinding.kt`, `ProcessPathWrite.kt` (`blf-process`) | read, sonst update | haben ein `else`; `result` liest weder Objekt noch Pfad (P9) |
+| `Evaluator.kt`, `ProcessStepEvaluation.kt` (`blf-engine`) | update | Wert aus `results`, `resultSteps` in beiden Trägern, `evaluateRecorded` und Grenzen der Auswertung |
+| `ModelEvaluation.kt`, `MutationCondition.kt` (`blf-policy`) | update | Der Modellleser weist den Knoten ab. Die Auswertung bricht ab, wenn sie ihn dennoch erhält. |
+| `OriginalStateRecording.kt`, `OriginalStateValues.kt` (`blf-process`) | update | Eingaben in Auswertungsreihenfolge und vollständige Bezüge beim Zurücklesen (P11) |
 | Tests in `blf-process`, `blf-policy`, `blf-engine` und `blf-testing` | neu / update | Zellen der Stufe Unit |
-| Ergänzung unter `referenzanwendung/src/durchstich/` | neu | P12, R-2 |
-| `docs/user/regelpakete.md` | update | `result` nennt „nur in Prozessen“; ergänzen: nicht ausgeführter Schritt und `coalesce` |
+| `ProzessHindernisDurchstichTest.kt`, `ProzessUrheberFixture.kt` (`referenzanwendung`) | update | P12, R-2 |
+| `docs/user/regelpakete.md` | update | Befehlsfelder, nicht ausgeführter Regelschritt und `coalesce` |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `tools/repo/process-proof/soll.tsv`, `stempel/` | update, soweit nötig | Matrix, Beschreibung der neuen Fälle, Sollform, Stempel aus den Läufen |
 
-**Größe:** etwa 5 Kotlin-Dateien im Hauptquelltext mit Verhalten, dazu bis zu 6 mit einem Zweig in `blf-policy`.
-
-### Abgleich vor dem Bau
+### Abgleich mit den Vorgängern
 
 Gelesen wurden auch `ARC-004`, `SPEC-043` und `SPEC-441` Nr. 4 f). Der Rücksprung wegen fehlenden Zugriffs auf
 Kandidatenwerte greift nicht. Alle Aufrufformen in `ProcessStepEvaluation.kt` erhalten die Werte des Aufrufers.
@@ -120,9 +118,9 @@ Kandidatenwerte greift nicht. Alle Aufrufformen in `ProcessStepEvaluation.kt` er
 früheren Regelschritts. `RuleChecker` prüft den Typ. Bei den Ladetests in Engine, Prozess und Testkit dient eine
 unbekannte Operation im Befehlsfeld als Gegenfall zur zulässigen Form. In einer Regel bleibt `result` unzulässig.
 
-`OriginalStateRecording.inputs` hängt die Regelbezüge hinter die Attributlesungen. P11 prüft auch einen gemischten
-Ausdruck. Die Eingaben folgen der Reihenfolge der Knoten, gleiche Regelbezüge zählen einmal. Die gestellten Fälle zu
-Regelbezügen im Prozess bleiben erhalten. O16 d) und O18 c) bekommen je eine Probe mit der Engine.
+`OriginalStateRecording.inputs` hält die Eingaben in der Reihenfolge der Knoten fest. Gleiche Regelbezüge zählen
+einmal. P11 prüft einen gemischten Ausdruck und das Zurücklesen. Die gestellten Fälle zu Regelbezügen im Prozess
+bleiben erhalten. O16 d) und O18 c) haben je eine Probe mit der Engine.
 Die Durchstichfälle ergänzen den Aufbau in `ProzessHindernisDurchstichTest.kt`. Die Vorgänger sind abgeschlossen,
 R-1 und R-2 bleiben hier. Für R-2 setzt U bzw. X den Teiler vor dem ersten Versuch oder nach dessen Fehlschlag.
 
@@ -152,7 +150,7 @@ ausgeschlossenen Parameter, Vergleiche, Regelwirkungen und die Suche selbst zu.
 | P11 | eigene Schreibung, deren Feld r1 liest; danach ein Schritt, der sie zurückliest | `originalState` nennt `{ stepId, matched }` je Schritt einmal, in der Reihenfolge der Auswertung, ohne `matched` bei nicht ausgeführtem r1; die erneute Auswertung ergibt denselben Wert | Unit, mit echter Engine | Eingabe doppelt; `matched: false` statt fehlend |
 | P12 | Ganzer Weg: Regel trifft zu und trifft nicht zu; das Feld wählt danach die Rolle bzw. den Wert | der geschriebene Wert, sein Audit und seine Urheber stimmen | E2E mit PostgreSQL | `results` nicht übergeben |
 | R-1 Erneute Auswertung mit `result` | Ein Befehlsfeld wählt seinen Wert nach dem Ergebnis eines früheren `EVALUATE_RULE`. `evaluateRecorded` erhält `results` mit wahr, eigener Lauf mit falsch, eigener Lauf ohne den Eintrag; weitere Lesungen gibt es nicht | Der Wert folgt je Lauf dem übergebenen Ergebnis und gleicht dem des regulären Schritts mit demselben Ergebnis. Ohne Eintrag ist `result` ein fehlender Wert; ergibt das Feld so keinen Wert, `EVALUATION_ERROR` | Unit | `results` wird nicht übergeben; ein fehlendes Ergebnis gilt als falsch; die Regel wird am heutigen Stand neu ausgewertet |
-| R-2 `SEC-53` (n), Feld | Aufbau von N1 aus [slice-644](../done/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md); ein Feld des zweiten Schritts liest das Regelresultat mit `result` | `OWN_ADVANTAGE_REJECTED`, keine Rolle; mit X statt U trägt U die Rolle | E2E | `result` im Feld ohne Urheber |
+| R-2 `SEC-53` (n), Feld | Aufbau von N1 aus [slice-644](../done/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md); ein Feld des zweiten Schritts liest das Regelresultat mit `result` | `OWN_ADVANTAGE_REJECTED`, keine Rolle; mit X statt U trägt U die Rolle | E2E mit PostgreSQL | `result` im Feld ohne Urheber |
 
 R-1: [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) hält je eigener
 Schreibung die Eingaben fest und nennt diesen Slice als Träger für `results` in der Engine. R-2 geht an
@@ -160,10 +158,9 @@ Schreibung die Eingaben fest und nennt diesen Slice als Träger für `results` i
 wenn dieser beim Start nicht in
 `done/` liegt.
 
-O16 d) aus [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md):
-Dort ist die Auswertung gestellt,
-solange dieser Slice nicht auf `main` liegt. Wer von beiden als Zweiter auf `main` geht, ergänzt O16 d) mit der echten
-Engine.
+Die Probe zu O16 d) und O18 c) aus [slice-641](../done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md)
+steht in `ProcessResultKernelTest.kt`. Sie unterscheidet den möglichen vom ausgeschlossenen Regelschritt an
+`originalState`. Die Gegenproben behandeln jeden Regelbezug als offen bzw. keinen als offen.
 
 **Satztabelle:**
 
