@@ -70,7 +70,7 @@ zusätzlich eine Änderung des Lastenhefts.
   Hier beginnt
   allein keine Übernahme im gesperrten Mandanten; das verlangt `SPEC-301` Nr. 6 a) schon.
 - Keine Reihenfolge der Ereignisse und Paare in den Relationswegen von `blf-engine` —
-  [slice-568](../next/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (RE-1).
+  [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (RE-1).
 
 ## 2. Definition of Done
 
@@ -241,7 +241,7 @@ gehaltene bleibt offen und macht ihn rot; die Gegenprobe in derselben Klasse bel
 | `SPEC-301` Nr. 6 a): keine Übernahme im gesperrten Mandanten | P10 |
 | `SPEC-301` Nr. 6 a), `SEC-31` (c): laufender Versuch | Ausnahme: [slice-788](../done/slice-788-mandantensperre-waehrend-eines-provisionierungsauftrags-beachten.md) |
 | `SPEC-119` Nr. 3: Rest der Lease reicht nicht | P14 |
-| `SPEC-440` Nr. 5 l): Ereignisse vor dem Teilnehmer | P4 am Port; Relationswege: Ausnahme, [slice-568](../next/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (RE-1) |
+| `SPEC-440` Nr. 5 l): Ereignisse vor dem Teilnehmer | P4 am Port; Relationswege: Ausnahme, [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (RE-1) |
 | `SPEC-441` Nr. 2 e): Wiederholung bei `CONFLICT` | P8 |
 | `SPEC-441` Nr. 2 f): kein Aufruf nach außen in der Transaktion | P7 |
 | DoD Rechtezähler / Folge der Zeilen / Zielaufruf und Übernahme | P1 bis P3, P8, P14 / P4 bis P6 / P7, P10 |

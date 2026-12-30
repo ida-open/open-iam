@@ -58,7 +58,7 @@ Zugriffsdatensätzen, die erst er anlegt. Der Entzug einer Rezertifizierung folg
   Entzug trotz verletzter Validierung.
 - Kein Zurückschreiben berechneter Werte — die Engine schreibt sie auf eigenem Weg ohne Validierung, gebaut und belegt.
 - Keine anderen Vorbedingungen des Schreibpfads und keine mehreren Handelnden —
-  [slice-568](../next/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md); mehrere Änderungen je Aufruf —
+  [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md); mehrere Änderungen je Aufruf —
   [slice-770](slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md).
 - Keine Prüfung, ob der Aufrufer wirklich einen der Wege nach `SPEC-461` Nr. 3 d) geht: Der `ObjectWriter` sieht allein
   Inhalt und `path` der Änderung; den Weg hält der Aufrufer ein.
@@ -154,7 +154,7 @@ den Bestand; ein Fall, der die Zelle schon trägt, bekommt nur den Tag.
 | b): `NONE` allein für eine Änderungsmenge, die ausschließlich Beziehungen auf einem Weg nach `SPEC-461` Nr. 3 d) entfernt | N1, N2, N3; den Weg selbst: [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md), [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) |
 | b): `NONE` für berechnete Werte | Ausnahme: eigener Schreibweg der Engine (§1) |
 | b): `ObjectWriter` wertet bei `NONE` keine Validierung aus | N1 |
-| b): verletzte Vorbedingung endet vor jedem Datenzugriff | N2, N3; übrige Vorbedingungen [slice-568](../next/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) |
+| b): verletzte Vorbedingung endet vor jedem Datenzugriff | N2, N3; übrige Vorbedingungen [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) |
 | `SPEC-461` Nr. 3 a) und b): jede Änderung geprüft, gleich wer schreibt | A1 bis A3 |
 | `SPEC-238` Nr. 1 e) und f) bei der Ausnahme aus `SPEC-461` Nr. 3 d) | N1 (c) mit Aufzeichnung der Abrufe von `valueEqualityForms` und Gegenprobe unter `APPLY` |
 | `SPEC-461` Nr. 3 d): kein `VALIDATION_RULE_REJECTED`, kein Fehler der Auswertung, kein Eintrag; nächste geprüfte Änderung wird abgewiesen | N1; N4 |
@@ -170,7 +170,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Der Operator gibt den Bau eigens frei.
 [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet; damit liegen
 [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
-[slice-568](../next/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) und
+[slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) und
 [slice-704](../done/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) in `done/`,
 die dieselben Dateien ändern.
 [slice-770](slice-770-mehrere-aenderungen-je-aufruf-des-objectwriter.md) liegt ebenfalls in `done/`; er geht
