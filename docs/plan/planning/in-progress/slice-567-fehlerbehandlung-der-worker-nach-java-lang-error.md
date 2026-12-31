@@ -176,6 +176,8 @@ Worker neu und ändert weder den Arbeitsport noch `WorkResult` oder `FrameworkLo
 | `StepDeferralSignals.kt` in `blf-process` | update | Bei der Meldung nach dem Commit die Ausnahme des Adapters je Aufruf verwerfen und den `Error` unverändert weitergeben. |
 | `ProcessUnavailableStandTest.kt` in `blf-testing` | ergänzen | W13e bis W13g bei Wiederholung ohne Übernahme, auch mit abgelaufener Lease oder gehaltener Lease einer anderen Instanz derselben Gruppe. |
 | `ProcessStepDeferralErrorTest.kt` in `blf-testing` | neu | W13e nach Rückgabe des Versuchs mit der vorhandenen `ProcessDeferralWorld`, auch am Worker. |
+| `PseudonymizationGroups.kt` in `blf-security` | ergänzen | Bei W2 allein `perform(scope, claim)` als gezählt kennzeichnen. Fehler der Übernahme davor oder der Restprüfung danach fallen unter W3. Die Gruppen bleiben unverändert. |
+| `ProcessLifecycleTest.kt`, `ProcessEmitEventTest.kt` | ergänzen | Nach Ablauf der letzten Lease und nach dem Abschalten die weitere Instanz im Folgeaufruf prüfen. |
 | `PseudonymizationRunWorker.kt`, `PseudonymKeyWork.kt`, `IssuerRejectionWorker.kt` | update | Kennzeichnung am Lauf mit Lease und am Abgleich auseinanderhalten, Fehlerbehandlung beider Worker. Bei `ALL_TENANTS` überlässt `PseudonymKeyWork` die Fehlerfolge `TenantRun` aus A (W13d). |
 | `PseudonymizationRunWorkerTest.kt`, `PurgeGroupsTest.kt`, `PseudonymKeyWorkTest.kt`, `IssuerRejectionWorkerTest.kt`, `ProcessWorkerThreadsTest.kt` | prüfen und ergänzen | B17 bis B19 aus 739, W1 bis W3, W6, W7, W9, W11 bis W13 je betroffener Arbeit |
 | `ProvisioningWorker.kt`, `OrderProcessor.kt` | update | Behandlung in `runOnce`; Kennzeichnung |
@@ -395,6 +397,13 @@ gemeinsame Nachweise bleiben bis zur gesonderten Übergabe nach 572 und 799 gesp
 und 816 abgeglichen. Die Nennungen der Workerpfade in 776 und des Imports in 791 gehören zu späteren
 Übergaben. 568 liest den Läufer. Für die eigenen Fälle werden allein die zugehörigen Sensorangaben
 ergänzt. Die übrigen Sperren gelten weiter.
+
+**Konkretisierung zu den Workern am 2026-12-31.** Die Koordination bestätigt die Kennzeichnung
+in `PseudonymizationGroups.kt` an `perform(scope, claim)`. In `run` beginnt sie nach dem Commit
+der Übernahme und endet vor dem Lesen des Rests. Bei unmittelbarer Quarantäne entfällt sie.
+Die beiden genannten Prozessfälle betreffen die Fortsetzung der übergebenen Arbeit. Der erneute
+Abgleich der Pläne, Zweigdiffs und Arbeitsbäume einschließlich 642 und der Prüfbäume ergibt für
+diese Pfade keine Überschneidung.
 
 **Übergabe beider Kompositionen.** Bis zur Übergabe bleiben `Basiskomposition.kt` und
 `BlfModelComposition.kt` samt Fällen aus 572 B für diese Arbeit gesperrt. Erst nach 572 und 799 in
