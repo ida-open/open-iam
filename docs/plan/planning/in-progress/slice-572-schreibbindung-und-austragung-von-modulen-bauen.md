@@ -171,6 +171,7 @@ Die A-Fälle belegen die Hülle. K3 belegt ihren Anschluss am produktiven Einsti
 | `blf-engine` mit `RecalculationRunner.kt`, `blf-catalog` mit `RulePackageCatalog.kt`, `PackageApprovals.kt`, `TenantAllowlist.kt` | ergänzen | K3 sperrt die schon veröffentlichten Empfänger `runDue`, `submit` und `activate` unmittelbar nach erkanntem Verlust. |
 | `blf-engine` mit neu `ModuleWriteSession.kt` | ergänzen | Hält die Bindung der Komposition, schaltet ihre Arbeit nach bestätigter Registrierung frei und sperrt sie nach Verlust. |
 | `referenzanwendung/src/test/` mit `ModulstartDatenbank.kt`, `TabellenDatenbank.kt`, `SperrfolgeAmPortTest.kt` und `RestoreStartReihenfolgeTest.kt` | ergänzen | JDBC-Doppel für die getrennte Sitzung und Bindung am selben Speicher wie die Prüfkomposition. |
+| `docs/plan/adr/belege/0137/` mit `README.md`, `messbericht-slice-572.md`, `kerne.txt` und je `laeufe.tsv`, `pfade.txt`, `protokoll.txt`, `statistik.tsv` und `umgebung.txt` in `vorlauf/` und `nachlauf/` | neu | Der Bericht hält die Neubewertung mit beiden Messreihen und der Fremdlast fest. |
 | `tools/repo/durchstich-schema.sh` (allein SQL-Zusammenbau), `docs/referenzanwendung/registry-text-upgrade.md` | ergänzen | K4 bindet das Vorskript zur Ersteinrichtung vor dem vom Generator gelieferten DDL. |
 | `blf-persistence-postgresql/src/test/` mit `PostgresProcessActivationUpgradeTest.kt` | ergänzen | K4 bindet den Ausschluss in der JDBC-Probe vor der Tabellensperre. |
 | `blf-persistence-postgresql` mit `PostgresModuleInventory.kt`, `AdvisoryLockKeys.kt`, `PostgresModuleUseStore.kt` und neu `ModuleSchemaExclusion.kt` | ergänzen | K4 bindet den Ausschluss an die Artefakte des Schemawechsels. |
@@ -381,6 +382,13 @@ In `apply` bleibt die Activity-Abweisung von 776 A nach der bisherigen Bereitsch
 Quellform von `ProcessActivationInstallation.java`. Die gemeinsame Methodenform steht in `soll.tsv`.
 Die unterschiedlichen Ausgaben der Java-Compiler für die gesamte Quelldatei stehen in
 `soll-jdk21.tsv` und `soll-jdk25.tsv`. Die Vergleichsläufe prüfen beide Ausgaben separat.
+
+**Übergabe des gemeinsamen Stands am 2026-12-31.** Die Koordination übergibt den Stand von 816 auf
+`main` bei `aca1cb45b6eea6e52478ef47db31f1fb32bdbe9f` samt den gemeinsamen Sensorangaben, dem
+Startskript und den Erzeugnissen sowie die [Messbelege](../../adr/belege/0137/README.md).
+Die Generatoraufrufe und Grenzen von 816 bleiben erhalten. Im gemeinsamen Skript läuft der Ausschluss
+innerhalb derselben Transaktion vor dem DDL. Beim Abgleich stimmen die Pfadlisten der beiden Messungen
+mit den Unterschieden zum gemeinsamen Hauptzweig-Vorgänger `a49c6856b` überein.
 
 **Bei Überschneidung.** Fehlt eine Übergabe, ändert sich der vorausgesetzte Vertrag oder beansprucht ein
 anderer Lauf einen betroffenen Pfad, ruht die betroffene Arbeit. Der Implementer meldet das der Koordination

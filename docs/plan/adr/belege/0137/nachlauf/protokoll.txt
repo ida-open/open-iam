@@ -1,0 +1,846 @@
+RECHTE_CSV 572nach.txt.rechte.csv
+KATALOG_CSV 572nach.txt.katalog.csv
+LAEUFE_TSV 572nach.txt.laeufe.tsv
+SKALIERUNGSMESSUNG SPEC-203 Nr. 2: auftraege=10000 paare_je_profil=5
+DATUM 2026-12-31T02:38:20Z
+COMMIT 2cbbde5ffc4901157cb28d0d8cf6300b95e21631
+RECHNER 13th Gen Intel(R) Core(TM) i9-13900H, 20 vCPU, 31.1 GB, Kernel 6.8.0-155-generic
+HOST messrechner
+KERNE anwendung_und_datenbank=1,2,3 steuerung=4 archiv=5
+FREMDE_CONTAINER 4 kontrolle816-1 kontrolle816-2 buildkit-3 buildkit-4
+LAST 14.82 15.49 16.23 13/3610
+BAU gradle.sh messung (ohne Netz)
+KLASSENPFAD ./annotations-13.0.jar ./blf-api.jar ./blf-archive-postgresql.jar ./blf-catalog.jar ./blf-engine.jar ./blf-model.jar ./blf-persistence-postgresql.jar ./blf-policy.jar ./blf-process.jar ./blf-rules.jar ./blf-security.jar ./checker-qual-3.49.3.jar ./kotlin-stdlib-2.4.21.jar ./open-iam-access.jar ./open-iam-api.jar ./open-iam-connector-keycloak.jar ./open-iam-domain.jar ./open-iam-identity-types.jar ./open-iam-identity.jar ./open-iam-provisioning.jar ./postgresql-42.7.7.jar ./referenzanwendung-messung.jar ./snakeyaml-engine-2.10.jar
+ZUTEILUNG datenbank
+  messung-postgres-1 image=postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f cpuset=1,2,3 speicher=4294967296
+NETZ messung_messung internal=true
+ARCHIV schritt=dienst exit=0
+ZUTEILUNG archiv und statusdienst
+messung-messarchiv-1 image=postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f cpuset=5 speicher=2147483648
+messung-messhilfe-1 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=5 speicher=268435456
+ARCHIV schritt=pruefmuster exit=0
+ARCHIV schritt=clientrechte exit=0
+ARCHIV schritt=schema-und-rollen exit=0
+ARCHIV schritt=rechte exit=0
+ARCHIV schritt=rechte-gegenprobe exit=0
+ARCHIV schritt=ocsp-beginn exit=0
+ARCHIV schritt=verbindung exit=0
+ARCHIV schritt=ocsp-delta exit=0
+ARCHIV schritt=fremder-anker exit=0
+ARCHIV schritt=lookup-steuerung exit=0
+ARCHIV schritt=lookup-replikat exit=0
+ARCHIV schritt=lookup-fehlt exit=0
+ARCHIV schritt=setzen exit=0
+ARCHIV schritt=lesen exit=0
+ARCHIV schritt=entfernen exit=0
+ARCHIV schritt=leer exit=0
+ARCHIV schritt=falscher-purger exit=0
+ARCHIV schritt=lesen exit=0
+ARCHIV schritt=entfernen exit=0
+ARCHIV schritt=leer exit=0
+ZUTEILUNG steuerung schritt=umgebung
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+DATENBANK PostgreSQL 19.0 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+EINSTELLUNG fsync=on
+EINSTELLUNG synchronous_commit=on
+EINSTELLUNG full_page_writes=on
+EINSTELLUNG wal_sync_method=fdatasync
+EINSTELLUNG shared_buffers=1GB
+EINSTELLUNG max_wal_size=4GB
+EINSTELLUNG default_transaction_isolation=read committed
+EINSTELLUNG max_connections=100
+JVM OpenJDK 64-Bit Server VM 21.0.13.1+2-LTS, Prozessoren=1, maxHeap=989 MiB
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :build-logic:checkKotlinCompilerVersion
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava UP-TO-DATE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :blf-archive-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-catalog:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-rules:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-archive-postgresql:processResources UP-TO-DATE
+> Task :blf-engine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-engine:processResources UP-TO-DATE
+> Task :blf-catalog:processResources UP-TO-DATE
+> Task :blf-persistence-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model:processResources NO-SOURCE
+> Task :blf-policy:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-persistence-postgresql:processResources UP-TO-DATE
+> Task :blf-policy:processResources NO-SOURCE
+> Task :blf-process:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-rules:processResources NO-SOURCE
+> Task :blf-security:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-process:processResources UP-TO-DATE
+> Task :open-iam-access:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-access:processResources UP-TO-DATE
+> Task :open-iam-api:processResources NO-SOURCE
+> Task :open-iam-connector-keycloak:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-keycloak:processResources NO-SOURCE
+> Task :open-iam-domain:processResources NO-SOURCE
+> Task :open-iam-identity:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-identity:processResources UP-TO-DATE
+> Task :open-iam-identity-types:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-security:processResources UP-TO-DATE
+> Task :open-iam-provisioning:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-identity-types:processResources UP-TO-DATE
+> Task :referenzanwendung:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-provisioning:processResources UP-TO-DATE
+> Task :referenzanwendung:processResources UP-TO-DATE
+> Task :blf-api:compileKotlin UP-TO-DATE
+> Task :blf-api:compileJava NO-SOURCE
+> Task :blf-api:processResources NO-SOURCE
+> Task :blf-api:classes UP-TO-DATE
+> Task :blf-api:jar UP-TO-DATE
+> Task :open-iam-identity-types:compileKotlin UP-TO-DATE
+> Task :blf-model:compileKotlin UP-TO-DATE
+> Task :open-iam-identity-types:compileJava NO-SOURCE
+> Task :open-iam-identity-types:classes UP-TO-DATE
+> Task :open-iam-identity-types:jar UP-TO-DATE
+> Task :blf-model:compileJava UP-TO-DATE
+> Task :blf-model:classes UP-TO-DATE
+> Task :blf-model:jar UP-TO-DATE
+> Task :blf-rules:compileKotlin UP-TO-DATE
+> Task :blf-rules:compileJava NO-SOURCE
+> Task :blf-archive-postgresql:compileKotlin UP-TO-DATE
+> Task :blf-archive-postgresql:compileJava NO-SOURCE
+> Task :blf-archive-postgresql:classes UP-TO-DATE
+> Task :blf-archive-postgresql:jar UP-TO-DATE
+> Task :blf-catalog:compileKotlin UP-TO-DATE
+> Task :blf-persistence-postgresql:compileKotlin UP-TO-DATE
+> Task :blf-catalog:compileJava NO-SOURCE
+> Task :blf-catalog:classes UP-TO-DATE
+> Task :blf-catalog:jar UP-TO-DATE
+> Task :blf-engine:compileKotlin UP-TO-DATE
+> Task :blf-persistence-postgresql:compileJava UP-TO-DATE
+> Task :blf-persistence-postgresql:classes UP-TO-DATE
+> Task :blf-persistence-postgresql:jar UP-TO-DATE
+> Task :blf-rules:classes UP-TO-DATE
+> Task :blf-engine:compileJava UP-TO-DATE
+> Task :blf-engine:classes UP-TO-DATE
+> Task :blf-engine:jar UP-TO-DATE
+> Task :blf-rules:jar UP-TO-DATE
+> Task :blf-process:compileKotlin UP-TO-DATE
+> Task :blf-process:compileJava NO-SOURCE
+> Task :blf-process:classes UP-TO-DATE
+> Task :blf-process:jar UP-TO-DATE
+> Task :blf-security:compileKotlin UP-TO-DATE
+> Task :blf-security:compileJava NO-SOURCE
+> Task :blf-policy:compileKotlin UP-TO-DATE
+> Task :blf-security:classes UP-TO-DATE
+> Task :blf-policy:compileJava NO-SOURCE
+> Task :blf-policy:classes UP-TO-DATE
+> Task :open-iam-api:compileKotlin UP-TO-DATE
+> Task :blf-security:jar UP-TO-DATE
+> Task :open-iam-api:compileJava NO-SOURCE
+> Task :open-iam-api:classes UP-TO-DATE
+> Task :blf-policy:jar UP-TO-DATE
+> Task :open-iam-api:jar UP-TO-DATE
+> Task :open-iam-domain:compileKotlin UP-TO-DATE
+> Task :open-iam-domain:compileJava NO-SOURCE
+> Task :open-iam-provisioning:compileKotlin UP-TO-DATE
+> Task :open-iam-connector-keycloak:compileKotlin UP-TO-DATE
+> Task :open-iam-domain:classes UP-TO-DATE
+> Task :open-iam-connector-keycloak:compileJava NO-SOURCE
+> Task :open-iam-connector-keycloak:classes UP-TO-DATE
+> Task :open-iam-access:compileKotlin UP-TO-DATE
+> Task :open-iam-domain:jar UP-TO-DATE
+> Task :open-iam-access:compileJava NO-SOURCE
+> Task :open-iam-connector-keycloak:jar UP-TO-DATE
+> Task :open-iam-access:classes UP-TO-DATE
+> Task :open-iam-provisioning:compileJava NO-SOURCE
+> Task :open-iam-provisioning:classes UP-TO-DATE
+> Task :open-iam-access:jar UP-TO-DATE
+> Task :open-iam-provisioning:jar UP-TO-DATE
+> Task :open-iam-identity:compileKotlin UP-TO-DATE
+> Task :open-iam-identity:compileJava NO-SOURCE
+> Task :open-iam-identity:classes UP-TO-DATE
+> Task :open-iam-identity:jar UP-TO-DATE
+> Task :referenzanwendung:compileKotlin UP-TO-DATE
+> Task :referenzanwendung:compileJava NO-SOURCE
+> Task :referenzanwendung:classes UP-TO-DATE
+> Task :referenzanwendung:referenzschema
+
+[Incubating] Problems report is available at: problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 10s
+61 actionable tasks: 2 executed, 59 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
+DDL written to ergaenzung.sql
+Report written to ergaenzung.report.yaml
+SCHEMA profil=A erzeuger=ghcr.io/pt9912/d-migrate:1.18.0@sha256:efa3c192dce8b9788dcd20c57c29ef3f814a6038f251054cfee6959ff090aa10 sha256=dbcb3fe0fc793a98256c479222ff1a99f2422a328e39296bb12e07e1406e815b
+ZUTEILUNG steuerung schritt=laden
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+REGEL profil=A paket=anzeigename/1.0.0 digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb
+LADEN db=bestand_a identitaeten=10000 dauer_s=68.4 je_s=146 faeden=4 auftraege_offen=10000 kettenglieder=10003 groesse=77 MB weg=AllowlistPort,RuleCatalogPort,ObjectCommandPort
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ARCHIV schritt=lookup-fachkopie exit=0
+ZUTEILUNG A-lauf1-r1
+  messung-replikat-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 6 sonstige-5 kontrolle816-6 kontrolle816-1 kontrolle816-2 buildkit-3 buildkit-4
+LAST_VOR 16.71 15.61 16.01 22/3798
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START A-lauf1-r1 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+AUFTRAGSENDE A-lauf1-r1 status={COMPLETED=10000}
+BEOBACHTET A-lauf1-r1 sekunden=227.573
+LAUF A-lauf1-r1 replikate=1 auftraege=10000 start_ns=1798684996020146851 dauer_ns=226748572870 je_s=44.10
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=10000
+  AUFTEILUNG abgeschlossene_commits=[10000] verarbeitet=[10000] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=143878547341 rechte_warten_summe=781046810 kette_halten_summe=53472231541 kette_warten_summe=1045181794 schreib_tx_summe=152637912716 schreib_tx_mittel=15263791.27 schreib_tx_p50=1.45284105E7 ausserhalb_mittel=7411066.02
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename anzahl=10000 summe_ns=25489122801 p50_ns=2281217.5
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=6897f4c2d93d0a84431c4f7204a7087adcbd2d1eb8e95d7cef9508a9373660bd kettenglieder=20003 revision_nach=1 rechte_delta=0 befunde=[]
+LAST_NACH 16.25 16.20 16.18 17/3680
+AUSLASTUNG cpu0=99% cpu1=99% cpu2=99% cpu3=99% cpu4=24% cpu5=57% cpu6=19% cpu7=22% cpu8=22% cpu9=18% cpu10=23% cpu11=15% cpu12=28% cpu13=25% cpu14=25% cpu15=23% cpu16=19% cpu17=19% cpu18=19% cpu19=19%
+LAUF_EXIT A-lauf1-r1 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ARCHIV schritt=lookup-fachkopie exit=0
+ZUTEILUNG A-lauf1-r2
+  messung-replikat-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+  messung-replikat-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 6 sonstige-7 kontrolle816-6 kontrolle816-1 kontrolle816-2 buildkit-3 buildkit-4
+LAST_VOR 16.31 16.21 16.18 18/3764
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START A-lauf1-r2 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+AUFTRAGSENDE A-lauf1-r2 status={COMPLETED=10000}
+BEOBACHTET A-lauf1-r2 sekunden=136.439
+LAUF A-lauf1-r2 replikate=2 auftraege=10000 start_ns=1798685232901486645 dauer_ns=135389351064 je_s=73.86
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=4992 | faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=5008
+  AUFTEILUNG abgeschlossene_commits=[4992, 5008] verarbeitet=[4992, 5008] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=172869302795 rechte_warten_summe=820637819 kette_halten_summe=56525849543 kette_warten_summe=3030026672 schreib_tx_summe=182439761786 schreib_tx_mittel=18243976.18 schreib_tx_p50=1.65561165E7 ausserhalb_mittel=8718444.69
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename anzahl=10000 summe_ns=27418716125 p50_ns=2352921.0
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=6897f4c2d93d0a84431c4f7204a7087adcbd2d1eb8e95d7cef9508a9373660bd kettenglieder=20003 revision_nach=1 rechte_delta=0 befunde=[]
+LAST_NACH 14.96 16.20 16.22 8/3672
+AUSLASTUNG cpu0=95% cpu1=96% cpu2=96% cpu3=96% cpu4=28% cpu5=36% cpu6=20% cpu7=21% cpu8=22% cpu9=30% cpu10=25% cpu11=13% cpu12=31% cpu13=29% cpu14=30% cpu15=27% cpu16=24% cpu17=24% cpu18=23% cpu19=23%
+LAUF_EXIT A-lauf1-r2 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ARCHIV schritt=lookup-fachkopie exit=0
+ZUTEILUNG A-lauf2-r1
+  messung-replikat-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 5 kontrolle816-6 kontrolle816-1 kontrolle816-2 buildkit-3 buildkit-4
+LAST_VOR 15.21 16.23 16.23 11/3696
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START A-lauf2-r1 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+AUFTRAGSENDE A-lauf2-r1 status={COMPLETED=10000}
+BEOBACHTET A-lauf2-r1 sekunden=166.195
+LAUF A-lauf2-r1 replikate=1 auftraege=10000 start_ns=1798685377910876958 dauer_ns=165820648267 je_s=60.31
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=10000
+  AUFTEILUNG abgeschlossene_commits=[10000] verarbeitet=[10000] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=109737028388 rechte_warten_summe=419016695 kette_halten_summe=42645509097 kette_warten_summe=688192035 schreib_tx_summe=115000426108 schreib_tx_mittel=11500042.61 schreib_tx_p50=9851679.5 ausserhalb_mittel=5082022.22
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename anzahl=10000 summe_ns=19565715907 p50_ns=1924572.5
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=6897f4c2d93d0a84431c4f7204a7087adcbd2d1eb8e95d7cef9508a9373660bd kettenglieder=20003 revision_nach=1 rechte_delta=0 befunde=[]
+LAST_NACH 7.35 12.61 14.86 6/3690
+AUSLASTUNG cpu0=53% cpu1=74% cpu2=68% cpu3=69% cpu4=32% cpu5=35% cpu6=28% cpu7=16% cpu8=27% cpu9=15% cpu10=26% cpu11=15% cpu12=30% cpu13=28% cpu14=27% cpu15=25% cpu16=20% cpu17=20% cpu18=20% cpu19=20%
+LAUF_EXIT A-lauf2-r1 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ARCHIV schritt=lookup-fachkopie exit=0
+ZUTEILUNG A-lauf2-r2
+  messung-replikat-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+  messung-replikat-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 6 kontrolle816-8 kontrolle816-6 kontrolle816-1 kontrolle816-2 buildkit-3 buildkit-4
+LAST_VOR 7.32 12.52 14.82 12/3765
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START A-lauf2-r2 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+AUFTRAGSENDE A-lauf2-r2 status={COMPLETED=10000}
+BEOBACHTET A-lauf2-r2 sekunden=103.076
+LAUF A-lauf2-r2 replikate=2 auftraege=10000 start_ns=1798685552111545538 dauer_ns=102738654068 je_s=97.33
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=4992 | faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=5008
+  AUFTEILUNG abgeschlossene_commits=[4992, 5008] verarbeitet=[4992, 5008] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=129334030036 rechte_warten_summe=635300192 kette_halten_summe=40706426771 kette_warten_summe=2065707577 schreib_tx_summe=137495176448 schreib_tx_mittel=13749517.64 schreib_tx_p50=1.25455965E7 ausserhalb_mittel=6722039.36
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename anzahl=10000 summe_ns=23099889458 p50_ns=2203728.5
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=6897f4c2d93d0a84431c4f7204a7087adcbd2d1eb8e95d7cef9508a9373660bd kettenglieder=20003 revision_nach=1 rechte_delta=0 befunde=[]
+LAST_NACH 8.39 11.33 14.13 12/3732
+AUSLASTUNG cpu0=69% cpu1=80% cpu2=81% cpu3=81% cpu4=31% cpu5=34% cpu6=25% cpu7=21% cpu8=31% cpu9=14% cpu10=25% cpu11=16% cpu12=30% cpu13=28% cpu14=28% cpu15=26% cpu16=21% cpu17=21% cpu18=21% cpu19=20%
+LAUF_EXIT A-lauf2-r2 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ARCHIV schritt=lookup-fachkopie exit=0
+ZUTEILUNG A-lauf3-r1
+  messung-replikat-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 6 kontrolle816-9 kontrolle816-6 kontrolle816-1 kontrolle816-2 buildkit-3 buildkit-4
+LAST_VOR 8.39 11.33 14.13 8/3734
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START A-lauf3-r1 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+AUFTRAGSENDE A-lauf3-r1 status={COMPLETED=10000}
+BEOBACHTET A-lauf3-r1 sekunden=175.011
+LAUF A-lauf3-r1 replikate=1 auftraege=10000 start_ns=1798685663637907676 dauer_ns=174417943863 je_s=57.33
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=10000
+  AUFTEILUNG abgeschlossene_commits=[10000] verarbeitet=[10000] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=114750160715 rechte_warten_summe=459155096 kette_halten_summe=43127005446 kette_warten_summe=788006283 schreib_tx_summe=120434161738 schreib_tx_mittel=12043416.17 schreib_tx_p50=1.1153916E7 ausserhalb_mittel=5398378.21
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename anzahl=10000 summe_ns=20642281996 p50_ns=2110112.5
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=6897f4c2d93d0a84431c4f7204a7087adcbd2d1eb8e95d7cef9508a9373660bd kettenglieder=20003 revision_nach=1 rechte_delta=0 befunde=[]
+LAST_NACH 10.49 10.65 13.33 6/3667
+AUSLASTUNG cpu0=59% cpu1=74% cpu2=70% cpu3=74% cpu4=30% cpu5=32% cpu6=27% cpu7=15% cpu8=29% cpu9=16% cpu10=26% cpu11=13% cpu12=33% cpu13=31% cpu14=29% cpu15=29% cpu16=23% cpu17=23% cpu18=23% cpu19=22%
+LAUF_EXIT A-lauf3-r1 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ARCHIV schritt=lookup-fachkopie exit=0
+ZUTEILUNG A-lauf3-r2
+  messung-replikat-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+  messung-replikat-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 7 weiterer-test-10 kontrolle816-11 kontrolle816-6 kontrolle816-1 kontrolle816-2 buildkit-3 buildkit-4
+LAST_VOR 10.29 10.60 13.31 11/3741
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START A-lauf3-r2 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+AUFTRAGSENDE A-lauf3-r2 status={COMPLETED=10000}
+BEOBACHTET A-lauf3-r2 sekunden=123.167
+LAUF A-lauf3-r2 replikate=2 auftraege=10000 start_ns=1798685846620498608 dauer_ns=123363152336 je_s=81.06
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=4976 | faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=5024
+  AUFTEILUNG abgeschlossene_commits=[4976, 5024] verarbeitet=[4976, 5024] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=156290070665 rechte_warten_summe=828261063 kette_halten_summe=43775588254 kette_warten_summe=2605965937 schreib_tx_summe=165201872905 schreib_tx_mittel=16520187.29 schreib_tx_p50=1.52867575E7 ausserhalb_mittel=8060866.80
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename anzahl=10000 summe_ns=26152659220 p50_ns=2326899.5
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=6897f4c2d93d0a84431c4f7204a7087adcbd2d1eb8e95d7cef9508a9373660bd kettenglieder=20003 revision_nach=1 rechte_delta=0 befunde=[]
+LAST_NACH 12.95 11.98 13.49 7/3642
+AUSLASTUNG cpu0=89% cpu1=94% cpu2=94% cpu3=95% cpu4=29% cpu5=29% cpu6=26% cpu7=18% cpu8=25% cpu9=21% cpu10=27% cpu11=13% cpu12=34% cpu13=29% cpu14=30% cpu15=29% cpu16=23% cpu17=23% cpu18=22% cpu19=23%
+LAUF_EXIT A-lauf3-r2 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ARCHIV schritt=lookup-fachkopie exit=0
+ZUTEILUNG A-lauf4-r1
+  messung-replikat-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 5 kontrolle816-6 kontrolle816-1 kontrolle816-2 buildkit-3 buildkit-4
+LAST_VOR 12.95 11.98 13.49 7/3651
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START A-lauf4-r1 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+AUFTRAGSENDE A-lauf4-r1 status={COMPLETED=10000}
+BEOBACHTET A-lauf4-r1 sekunden=158.268
+LAUF A-lauf4-r1 replikate=1 auftraege=10000 start_ns=1798685978366730682 dauer_ns=157592786894 je_s=63.45
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=10000
+  AUFTEILUNG abgeschlossene_commits=[10000] verarbeitet=[10000] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=105683058296 rechte_warten_summe=387073841 kette_halten_summe=40789418896 kette_warten_summe=597984769 schreib_tx_summe=110454716120 schreib_tx_mittel=11045471.61 schreib_tx_p50=9690917.0 ausserhalb_mittel=4713807.08
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename anzahl=10000 summe_ns=17968703962 p50_ns=1501148.5
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=6897f4c2d93d0a84431c4f7204a7087adcbd2d1eb8e95d7cef9508a9373660bd kettenglieder=20003 revision_nach=1 rechte_delta=0 befunde=[]
+LAST_NACH 8.67 10.64 12.74 9/3659
+AUSLASTUNG cpu0=41% cpu1=56% cpu2=57% cpu3=57% cpu4=31% cpu5=37% cpu6=29% cpu7=26% cpu8=30% cpu9=24% cpu10=31% cpu11=18% cpu12=37% cpu13=38% cpu14=36% cpu15=37% cpu16=27% cpu17=27% cpu18=27% cpu19=28%
+LAUF_EXIT A-lauf4-r1 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ARCHIV schritt=lookup-fachkopie exit=0
+ZUTEILUNG A-lauf4-r2
+  messung-replikat-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+  messung-replikat-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 6 sonstige-12 kontrolle816-6 kontrolle816-1 kontrolle816-2 buildkit-3 buildkit-4
+LAST_VOR 8.70 10.62 12.72 12/3714
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START A-lauf4-r2 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+AUFTRAGSENDE A-lauf4-r2 status={COMPLETED=10000}
+BEOBACHTET A-lauf4-r2 sekunden=85.341
+LAUF A-lauf4-r2 replikate=2 auftraege=10000 start_ns=1798686144072519858 dauer_ns=85184924611 je_s=117.39
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=5008 | faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=4992
+  AUFTEILUNG abgeschlossene_commits=[5008, 4992] verarbeitet=[5008, 4992] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=111314977403 rechte_warten_summe=382280054 kette_halten_summe=40204541600 kette_warten_summe=1072902281 schreib_tx_summe=116334444193 schreib_tx_mittel=11633444.42 schreib_tx_p50=1.06031325E7 ausserhalb_mittel=5310455.94
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename anzahl=10000 summe_ns=18911853299 p50_ns=1626681.5
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=6897f4c2d93d0a84431c4f7204a7087adcbd2d1eb8e95d7cef9508a9373660bd kettenglieder=20003 revision_nach=1 rechte_delta=0 befunde=[]
+LAST_NACH 8.50 10.08 12.35 5/3614
+AUSLASTUNG cpu0=12% cpu1=62% cpu2=64% cpu3=64% cpu4=29% cpu5=40% cpu6=32% cpu7=23% cpu8=33% cpu9=23% cpu10=29% cpu11=24% cpu12=36% cpu13=33% cpu14=35% cpu15=34% cpu16=27% cpu17=26% cpu18=26% cpu19=26%
+LAUF_EXIT A-lauf4-r2 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ARCHIV schritt=lookup-fachkopie exit=0
+ZUTEILUNG A-lauf5-r1
+  messung-replikat-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 6 sonstige-13 kontrolle816-6 kontrolle816-1 kontrolle816-2 buildkit-3 buildkit-4
+LAST_VOR 8.14 9.98 12.30 4/3660
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START A-lauf5-r1 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+AUFTRAGSENDE A-lauf5-r1 status={COMPLETED=10000}
+BEOBACHTET A-lauf5-r1 sekunden=139.619
+LAUF A-lauf5-r1 replikate=1 auftraege=10000 start_ns=1798686237021918299 dauer_ns=139378959536 je_s=71.75
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=10000
+  AUFTEILUNG abgeschlossene_commits=[10000] verarbeitet=[10000] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=94989160306 rechte_warten_summe=271942641 kette_halten_summe=39346702495 kette_warten_summe=451914673 schreib_tx_summe=98870448891 schreib_tx_mittel=9887044.89 schreib_tx_p50=9533988.0 ausserhalb_mittel=4050851.06
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename anzahl=10000 summe_ns=16200931754 p50_ns=1446412.0
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=6897f4c2d93d0a84431c4f7204a7087adcbd2d1eb8e95d7cef9508a9373660bd kettenglieder=20003 revision_nach=1 rechte_delta=0 befunde=[]
+LAST_NACH 7.45 9.14 11.66 10/3620
+AUSLASTUNG cpu0=12% cpu1=44% cpu2=41% cpu3=44% cpu4=35% cpu5=32% cpu6=23% cpu7=15% cpu8=27% cpu9=10% cpu10=28% cpu11=8% cpu12=28% cpu13=26% cpu14=26% cpu15=25% cpu16=19% cpu17=19% cpu18=19% cpu19=19%
+LAUF_EXIT A-lauf5-r1 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ARCHIV schritt=lookup-fachkopie exit=0
+ZUTEILUNG A-lauf5-r2
+  messung-replikat-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+  messung-replikat-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 5 kontrolle816-6 kontrolle816-1 kontrolle816-2 buildkit-3 buildkit-4
+LAST_VOR 7.90 9.21 11.67 14/3711
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START A-lauf5-r2 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+AUFTRAGSENDE A-lauf5-r2 status={COMPLETED=10000}
+BEOBACHTET A-lauf5-r2 sekunden=122.976
+LAUF A-lauf5-r2 replikate=2 auftraege=10000 start_ns=1798686384006507062 dauer_ns=123027169109 je_s=81.28
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=4992 | faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=5008
+  AUFTEILUNG abgeschlossene_commits=[4992, 5008] verarbeitet=[4992, 5008] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=155496261674 rechte_warten_summe=804289198 kette_halten_summe=46533925869 kette_warten_summe=2796771633 schreib_tx_summe=164950005505 schreib_tx_mittel=16495000.55 schreib_tx_p50=1.50016485E7 ausserhalb_mittel=8010032.19
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename anzahl=10000 summe_ns=26142226698 p50_ns=2315873.0
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=6897f4c2d93d0a84431c4f7204a7087adcbd2d1eb8e95d7cef9508a9373660bd kettenglieder=20003 revision_nach=1 rechte_delta=0 befunde=[]
+LAST_NACH 15.61 11.42 12.15 15/3724
+AUSLASTUNG cpu0=85% cpu1=93% cpu2=93% cpu3=93% cpu4=29% cpu5=47% cpu6=26% cpu7=20% cpu8=24% cpu9=24% cpu10=25% cpu11=19% cpu12=32% cpu13=29% cpu14=31% cpu15=27% cpu16=23% cpu17=22% cpu18=23% cpu19=22%
+LAUF_EXIT A-lauf5-r2 0
+ZUTEILUNG steuerung schritt=gegenprobe
+  messung-steuerung-a-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+GEGENPROBE unverändert: richtig []
+GEGENPROBE falscher Wert: richtig [ergebnisabweichung=1 statt 0]
+GEGENPROBE zweite wirksame Version: richtig [version_nicht_2=1 statt 0]
+GEGENPROBE falsche Historienversion: richtig [historie_nicht_1_2=1 statt 0]
+GEGENPROBE vollständig fehlende Historie: richtig [historie_nicht_1_2=1 statt 0]
+GEGENPROBE doppeltes Audit zum Auftrag: richtig [kette_hash_bei=6635, zurueckschreiben_nicht_1=1 statt 0, zurueckschreiben_auditinhalt=1 statt 0]
+GEGENPROBE fehlendes Zurückschreib-Audit: richtig [kette_sequenz=16628, kette_anschluss_bei=16628, ohne_ereignis_des_zurueckschreibens=1 statt 0]
+GEGENPROBE falsch markiertes Audit: richtig [kette_hash_bei=16627, zurueckschreiben_auditinhalt=1 statt 0]
+GEGENPROBE falsches Rechte-Audit: richtig [kette_hash_bei=16627, zurueckschreiben_auditinhalt=1 statt 0]
+GEGENPROBE offener Auftrag: richtig [restbestand=1 statt 0]
+GEGENPROBE fehlender Auftrag: richtig [auftrag_objektbezug=1 statt 0, auftraege=9999 statt 10000, outbox_nicht_1_2=1 statt 0, zurueckschreiben_auditinhalt=1 statt 0]
+GEGENPROBE abweichende Outbox-Urheber: richtig [outbox_nicht_1_2=1 statt 0]
+GEGENPROBE falsche Ursachenversion: richtig [auftrag_ursprung_oder_stand=1 statt 0]
+GEGENPROBE fehlendes Objekt: richtig [auftrag_objektbezug=1 statt 0, objekte=9999 statt 10000, historie_nicht_1_2=1 statt 0]
+GEGENPROBE verändertes Kettenglied: richtig [kette_hash_bei=10001]
+GEGENPROBE fehlendes Kettenglied: richtig [kette_sequenz=10002, kette_anschluss_bei=10002]
+GEGENPROBE falscher Auditkopf: richtig [kettenkopf=20003]
+GEGENPROBE fehlende Outbox-Zeile: richtig [outbox_nicht_1_2=1 statt 0]
+GEGENPROBE falscher Rechtezähler: richtig [rechte_delta=1 statt 0]
+GEGENPROBE Workerfehler über fertig-Datei bei null Commits: richtig Replikat 1: java.lang.IllegalStateException: Probe
+GEGENPROBE Abbruch bei Teilfortschritt: richtig Zeitgrenze mit laufenden Aufträgen
+GEGENPROBE unvollständige Endmeldung: richtig Ungültige Endmeldung fertig-1
+GEGENPROBE fehlende Endmeldung: richtig fertig-1
+GEGENPROBE korrekte Matrix mit B ohne Ziel: richtig
+GEGENPROBE zu geringe A-Quote: richtig
+GEGENPROBE abweichender Ergebnisdigest: richtig
+GEGENPROBE fachlicher Befund ohne Schreib-Commits: richtig
+GEGENPROBE fehlende Rasterzelle: richtig
+GEGENPROBE falscher Modus: richtig
+GEGENPROBE fehlender Kettenkopf-Marker: richtig
+GEGENPROBE profil=A richtig=30/30
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :build-logic:checkKotlinCompilerVersion
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava UP-TO-DATE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :blf-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-archive-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-catalog:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-rules:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-archive-postgresql:processResources UP-TO-DATE
+> Task :blf-engine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-catalog:processResources UP-TO-DATE
+> Task :blf-model:processResources NO-SOURCE
+> Task :blf-engine:processResources UP-TO-DATE
+> Task :blf-persistence-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-policy:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-policy:processResources NO-SOURCE
+> Task :blf-process:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-persistence-postgresql:processResources UP-TO-DATE
+> Task :blf-rules:processResources NO-SOURCE
+> Task :blf-security:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-process:processResources UP-TO-DATE
+> Task :open-iam-access:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-access:processResources UP-TO-DATE
+> Task :open-iam-api:processResources NO-SOURCE
+> Task :open-iam-connector-keycloak:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-keycloak:processResources NO-SOURCE
+> Task :blf-security:processResources UP-TO-DATE
+> Task :open-iam-domain:processResources NO-SOURCE
+> Task :open-iam-identity:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-identity-types:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-identity-types:processResources UP-TO-DATE
+> Task :open-iam-identity:processResources UP-TO-DATE
+> Task :open-iam-provisioning:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :referenzanwendung:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-provisioning:processResources UP-TO-DATE
+> Task :referenzanwendung:processResources UP-TO-DATE
+> Task :blf-api:compileKotlin UP-TO-DATE
+> Task :blf-api:compileJava NO-SOURCE
+> Task :blf-api:processResources NO-SOURCE
+> Task :blf-api:classes UP-TO-DATE
+> Task :blf-api:jar UP-TO-DATE
+> Task :open-iam-identity-types:compileKotlin UP-TO-DATE
+> Task :open-iam-identity-types:compileJava NO-SOURCE
+> Task :open-iam-identity-types:classes UP-TO-DATE
+> Task :open-iam-identity-types:jar UP-TO-DATE
+> Task :blf-model:compileKotlin UP-TO-DATE
+> Task :blf-model:compileJava UP-TO-DATE
+> Task :blf-model:classes UP-TO-DATE
+> Task :blf-model:jar UP-TO-DATE
+> Task :blf-rules:compileKotlin UP-TO-DATE
+> Task :blf-rules:compileJava NO-SOURCE
+> Task :blf-archive-postgresql:compileKotlin UP-TO-DATE
+> Task :blf-archive-postgresql:compileJava NO-SOURCE
+> Task :blf-archive-postgresql:classes UP-TO-DATE
+> Task :blf-archive-postgresql:jar UP-TO-DATE
+> Task :blf-persistence-postgresql:compileKotlin UP-TO-DATE
+> Task :blf-catalog:compileKotlin UP-TO-DATE
+> Task :blf-catalog:compileJava NO-SOURCE
+> Task :blf-catalog:classes UP-TO-DATE
+> Task :blf-catalog:jar UP-TO-DATE
+> Task :blf-persistence-postgresql:compileJava UP-TO-DATE
+> Task :blf-persistence-postgresql:classes UP-TO-DATE
+> Task :blf-persistence-postgresql:jar UP-TO-DATE
+> Task :blf-rules:classes UP-TO-DATE
+> Task :blf-rules:jar UP-TO-DATE
+> Task :blf-engine:compileKotlin UP-TO-DATE
+> Task :blf-engine:compileJava UP-TO-DATE
+> Task :blf-engine:classes UP-TO-DATE
+> Task :blf-process:compileKotlin UP-TO-DATE
+> Task :blf-security:compileKotlin UP-TO-DATE
+> Task :blf-engine:jar UP-TO-DATE
+> Task :blf-process:compileJava NO-SOURCE
+> Task :blf-process:classes UP-TO-DATE
+> Task :blf-security:compileJava NO-SOURCE
+> Task :blf-security:classes UP-TO-DATE
+> Task :blf-process:jar UP-TO-DATE
+> Task :blf-security:jar UP-TO-DATE
+> Task :blf-policy:compileKotlin UP-TO-DATE
+> Task :blf-policy:compileJava NO-SOURCE
+> Task :blf-policy:classes UP-TO-DATE
+> Task :blf-policy:jar UP-TO-DATE
+> Task :open-iam-api:compileKotlin UP-TO-DATE
+> Task :open-iam-domain:compileKotlin UP-TO-DATE
+> Task :open-iam-api:compileJava NO-SOURCE
+> Task :open-iam-api:classes UP-TO-DATE
+> Task :open-iam-domain:compileJava NO-SOURCE
+> Task :open-iam-api:jar UP-TO-DATE
+> Task :open-iam-domain:classes UP-TO-DATE
+> Task :open-iam-domain:jar UP-TO-DATE
+> Task :open-iam-connector-keycloak:compileKotlin UP-TO-DATE
+> Task :open-iam-connector-keycloak:compileJava NO-SOURCE
+> Task :open-iam-connector-keycloak:classes UP-TO-DATE
+> Task :open-iam-connector-keycloak:jar UP-TO-DATE
+> Task :open-iam-access:compileKotlin UP-TO-DATE
+> Task :open-iam-access:compileJava NO-SOURCE
+> Task :open-iam-access:classes UP-TO-DATE
+> Task :open-iam-access:jar UP-TO-DATE
+> Task :open-iam-identity:compileKotlin UP-TO-DATE
+> Task :open-iam-identity:compileJava NO-SOURCE
+> Task :open-iam-identity:classes UP-TO-DATE
+> Task :open-iam-identity:jar UP-TO-DATE
+> Task :open-iam-provisioning:compileKotlin UP-TO-DATE
+> Task :open-iam-provisioning:compileJava NO-SOURCE
+> Task :open-iam-provisioning:classes UP-TO-DATE
+> Task :open-iam-provisioning:jar UP-TO-DATE
+> Task :referenzanwendung:compileKotlin UP-TO-DATE
+> Task :referenzanwendung:compileJava NO-SOURCE
+> Task :referenzanwendung:classes UP-TO-DATE
+> Task :referenzanwendung:referenzschema
+
+[Incubating] Problems report is available at: problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 10s
+61 actionable tasks: 2 executed, 59 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
+DDL written to ergaenzung.sql
+Report written to ergaenzung.report.yaml
+SCHEMA profil=B erzeuger=ghcr.io/pt9912/d-migrate:1.18.0@sha256:efa3c192dce8b9788dcd20c57c29ef3f814a6038f251054cfee6959ff090aa10 sha256=4475c7a26ef7a8bb9b747e9886195952cda5c37888498405e5a224fb0c2e9e6e
+ZUTEILUNG steuerung schritt=modell-laden
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+MODELL profil=modell kontrolle=messung-kontrollmodell/1.0.0 digest=sha256:44c71535404f29f09b5f598b2778971a7ec31f4a8c86abbb0c5b1cac6bb13ea8 aktiv=messung-folgemodell/1.0.0 digest=sha256:6f81244531c7ad09470395c64c51ca64a40b2acc54d19b777bb09cd91d0c735a
+LADEN profil=modell db=bestand_b objekte=10000 auftraege_offen=10000
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ZUTEILUNG B-lauf1-r1
+  messung-replikat-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 2 buildkit-3 buildkit-4
+LAST_VOR 17.43 14.23 13.12 6/3509
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START B-lauf1-r1 rechte_revision=3 pakete=[Paketmessstand(paket=anzeigename-blf-messung, version=1.0.0, digest=sha256:f161e7b6b3a930b200c9b64dd11260bc13939b23e01bf6e06296ebca83af6b7b), Paketmessstand(paket=messung-folgemodell, version=1.0.0, digest=sha256:6f81244531c7ad09470395c64c51ca64a40b2acc54d19b777bb09cd91d0c735a)]
+AUFTRAGSENDE B-lauf1-r1 status={COMPLETED=10000}
+BEOBACHTET B-lauf1-r1 sekunden=298.685
+LAUF B-lauf1-r1 replikate=1 auftraege=10000 start_ns=1798686677137548463 dauer_ns=298580566615 je_s=33.49
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=10000
+  AUFTEILUNG abgeschlossene_commits=[10000] verarbeitet=[10000] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=196918924898 rechte_warten_summe=676312032 kette_halten_summe=58750450336 kette_warten_summe=949727840 schreib_tx_summe=203289837607 schreib_tx_mittel=20328983.76 schreib_tx_p50=1.9330164E7 ausserhalb_mittel=9529072.90
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename-blf-messung anzahl=10000 summe_ns=24081458483 p50_ns=2218812.0
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=70f21f93e6a6d552413f64f44e32b23cf6d2d5be96b225a5f61d0eabaca56e0f kettenglieder=20007 revision_nach=10003 rechte_delta=10000 befunde=[]
+LAST_NACH 11.51 13.43 13.18 11/3455
+AUSLASTUNG cpu0=92% cpu1=94% cpu2=93% cpu3=94% cpu4=26% cpu5=30% cpu6=27% cpu7=27% cpu8=23% cpu9=29% cpu10=24% cpu11=26% cpu12=25% cpu13=23% cpu14=21% cpu15=21% cpu16=17% cpu17=15% cpu18=15% cpu19=15%
+LAUF_EXIT B-lauf1-r1 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ZUTEILUNG B-lauf1-r2
+  messung-replikat-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+  messung-replikat-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 2 buildkit-3 buildkit-4
+LAST_VOR 11.87 13.47 13.20 12/3567
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START B-lauf1-r2 rechte_revision=3 pakete=[Paketmessstand(paket=anzeigename-blf-messung, version=1.0.0, digest=sha256:f161e7b6b3a930b200c9b64dd11260bc13939b23e01bf6e06296ebca83af6b7b), Paketmessstand(paket=messung-folgemodell, version=1.0.0, digest=sha256:6f81244531c7ad09470395c64c51ca64a40b2acc54d19b777bb09cd91d0c735a)]
+AUFTRAGSENDE B-lauf1-r2 status={COMPLETED=10000}
+BEOBACHTET B-lauf1-r2 sekunden=236.003
+LAUF B-lauf1-r2 replikate=2 auftraege=10000 start_ns=1798686984034272861 dauer_ns=236895450244 je_s=42.21
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=5008 | faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=4992
+  AUFTEILUNG abgeschlossene_commits=[5008, 4992] verarbeitet=[5008, 4992] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=219809148669 rechte_warten_summe=121881069455 kette_halten_summe=54330070837 kette_warten_summe=982011387 schreib_tx_summe=348075739644 schreib_tx_mittel=34807573.96 schreib_tx_p50=3.3402444E7 ausserhalb_mittel=12464046.97
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename-blf-messung anzahl=10000 summe_ns=27363618953 p50_ns=2309047.0
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=70f21f93e6a6d552413f64f44e32b23cf6d2d5be96b225a5f61d0eabaca56e0f kettenglieder=20007 revision_nach=10003 rechte_delta=10000 befunde=[]
+LAST_NACH 17.18 14.48 13.61 18/3690
+AUSLASTUNG cpu0=98% cpu1=98% cpu2=98% cpu3=98% cpu4=41% cpu5=40% cpu6=20% cpu7=11% cpu8=17% cpu9=12% cpu10=17% cpu11=9% cpu12=17% cpu13=16% cpu14=15% cpu15=14% cpu16=12% cpu17=12% cpu18=12% cpu19=12%
+LAUF_EXIT B-lauf1-r2 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ZUTEILUNG B-lauf2-r1
+  messung-replikat-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 5 sonstige-14 abschluss816-15 abschluss816-16 buildkit-3 buildkit-4
+LAST_VOR 16.85 14.45 13.61 17/3735
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START B-lauf2-r1 rechte_revision=3 pakete=[Paketmessstand(paket=anzeigename-blf-messung, version=1.0.0, digest=sha256:f161e7b6b3a930b200c9b64dd11260bc13939b23e01bf6e06296ebca83af6b7b), Paketmessstand(paket=messung-folgemodell, version=1.0.0, digest=sha256:6f81244531c7ad09470395c64c51ca64a40b2acc54d19b777bb09cd91d0c735a)]
+AUFTRAGSENDE B-lauf2-r1 status={COMPLETED=10000}
+BEOBACHTET B-lauf2-r1 sekunden=297.360
+LAUF B-lauf2-r1 replikate=1 auftraege=10000 start_ns=1798687229455970366 dauer_ns=297351303125 je_s=33.63
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=10000
+  AUFTEILUNG abgeschlossene_commits=[10000] verarbeitet=[10000] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=193300578744 rechte_warten_summe=711856894 kette_halten_summe=51357651183 kette_warten_summe=1030608954 schreib_tx_summe=199835602267 schreib_tx_mittel=19983560.23 schreib_tx_p50=1.88095385E7 ausserhalb_mittel=9751570.09
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename-blf-messung anzahl=10000 summe_ns=24513743479 p50_ns=2225726.0
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=70f21f93e6a6d552413f64f44e32b23cf6d2d5be96b225a5f61d0eabaca56e0f kettenglieder=20007 revision_nach=10003 rechte_delta=10000 befunde=[]
+LAST_NACH 15.07 15.50 14.38 11/3736
+AUSLASTUNG cpu0=98% cpu1=98% cpu2=98% cpu3=98% cpu4=28% cpu5=41% cpu6=24% cpu7=22% cpu8=25% cpu9=25% cpu10=25% cpu11=21% cpu12=30% cpu13=28% cpu14=27% cpu15=26% cpu16=21% cpu17=21% cpu18=21% cpu19=21%
+LAUF_EXIT B-lauf2-r1 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ZUTEILUNG B-lauf2-r2
+  messung-replikat-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+  messung-replikat-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 6 abschluss816-17 abschluss816-18 abschluss816-19 abschluss816-16 buildkit-3 buildkit-4
+LAST_VOR 15.06 15.49 14.38 15/3816
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START B-lauf2-r2 rechte_revision=3 pakete=[Paketmessstand(paket=anzeigename-blf-messung, version=1.0.0, digest=sha256:f161e7b6b3a930b200c9b64dd11260bc13939b23e01bf6e06296ebca83af6b7b), Paketmessstand(paket=messung-folgemodell, version=1.0.0, digest=sha256:6f81244531c7ad09470395c64c51ca64a40b2acc54d19b777bb09cd91d0c735a)]
+AUFTRAGSENDE B-lauf2-r2 status={COMPLETED=10000}
+BEOBACHTET B-lauf2-r2 sekunden=189.894
+LAUF B-lauf2-r2 replikate=2 auftraege=10000 start_ns=1798687535659138570 dauer_ns=191084113762 je_s=52.33
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=5007 | faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=4993
+  AUFTEILUNG abgeschlossene_commits=[5007, 4993] verarbeitet=[5007, 4993] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=176756818779 rechte_warten_summe=98400298840 kette_halten_summe=46608703938 kette_warten_summe=684798834 schreib_tx_summe=280149325458 schreib_tx_mittel=28014932.55 schreib_tx_p50=2.39650065E7 ausserhalb_mittel=10112192.28
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename-blf-messung anzahl=10000 summe_ns=24420061741 p50_ns=2276781.5
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=70f21f93e6a6d552413f64f44e32b23cf6d2d5be96b225a5f61d0eabaca56e0f kettenglieder=20007 revision_nach=10003 rechte_delta=10000 befunde=[]
+LAST_NACH 9.52 12.62 13.48 3/3741
+AUSLASTUNG cpu0=63% cpu1=79% cpu2=79% cpu3=78% cpu4=28% cpu5=47% cpu6=23% cpu7=16% cpu8=22% cpu9=18% cpu10=24% cpu11=13% cpu12=24% cpu13=23% cpu14=23% cpu15=22% cpu16=17% cpu17=17% cpu18=17% cpu19=17%
+LAUF_EXIT B-lauf2-r2 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ZUTEILUNG B-lauf3-r1
+  messung-replikat-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 7 sonstige-20 abschluss816-21 abschluss816-18 abschluss816-19 abschluss816-16 buildkit-3 buildkit-4
+LAST_VOR 9.24 12.51 13.44 9/3802
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START B-lauf3-r1 rechte_revision=3 pakete=[Paketmessstand(paket=anzeigename-blf-messung, version=1.0.0, digest=sha256:f161e7b6b3a930b200c9b64dd11260bc13939b23e01bf6e06296ebca83af6b7b), Paketmessstand(paket=messung-folgemodell, version=1.0.0, digest=sha256:6f81244531c7ad09470395c64c51ca64a40b2acc54d19b777bb09cd91d0c735a)]
+AUFTRAGSENDE B-lauf3-r1 status={COMPLETED=10000}
+BEOBACHTET B-lauf3-r1 sekunden=218.157
+LAUF B-lauf3-r1 replikate=1 auftraege=10000 start_ns=1798687735457184494 dauer_ns=218600458614 je_s=45.75
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=10000
+  AUFTEILUNG abgeschlossene_commits=[10000] verarbeitet=[10000] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=147043228323 rechte_warten_summe=444145038 kette_halten_summe=41661772940 kette_warten_summe=659192791 schreib_tx_summe=151005907442 schreib_tx_mittel=15100590.74 schreib_tx_p50=1.44869455E7 ausserhalb_mittel=6759455.12
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename-blf-messung anzahl=10000 summe_ns=18903729055 p50_ns=1877845.0
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=70f21f93e6a6d552413f64f44e32b23cf6d2d5be96b225a5f61d0eabaca56e0f kettenglieder=20007 revision_nach=10003 rechte_delta=10000 befunde=[]
+LAST_NACH 8.17 10.25 12.32 14/3662
+AUSLASTUNG cpu0=55% cpu1=70% cpu2=66% cpu3=70% cpu4=26% cpu5=43% cpu6=29% cpu7=15% cpu8=28% cpu9=13% cpu10=26% cpu11=11% cpu12=31% cpu13=30% cpu14=29% cpu15=28% cpu16=22% cpu17=23% cpu18=22% cpu19=22%
+LAUF_EXIT B-lauf3-r1 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ZUTEILUNG B-lauf3-r2
+  messung-replikat-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+  messung-replikat-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 5 abschluss816-18 abschluss816-19 abschluss816-16 buildkit-3 buildkit-4
+LAST_VOR 8.47 10.28 12.31 16/3756
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START B-lauf3-r2 rechte_revision=3 pakete=[Paketmessstand(paket=anzeigename-blf-messung, version=1.0.0, digest=sha256:f161e7b6b3a930b200c9b64dd11260bc13939b23e01bf6e06296ebca83af6b7b), Paketmessstand(paket=messung-folgemodell, version=1.0.0, digest=sha256:6f81244531c7ad09470395c64c51ca64a40b2acc54d19b777bb09cd91d0c735a)]
+AUFTRAGSENDE B-lauf3-r2 status={COMPLETED=10000}
+BEOBACHTET B-lauf3-r2 sekunden=208.885
+LAUF B-lauf3-r2 replikate=2 auftraege=10000 start_ns=1798687961803566943 dauer_ns=209403779092 je_s=47.75
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=5008 | faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=4992
+  AUFTEILUNG abgeschlossene_commits=[5008, 4992] verarbeitet=[5008, 4992] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=193230798477 rechte_warten_summe=108361256732 kette_halten_summe=44482540603 kette_warten_summe=953395293 schreib_tx_summe=306871580112 schreib_tx_mittel=30687158.01 schreib_tx_p50=2.90938755E7 ausserhalb_mittel=11107138.68
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename-blf-messung anzahl=10000 summe_ns=24965565934 p50_ns=2266379.0
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=70f21f93e6a6d552413f64f44e32b23cf6d2d5be96b225a5f61d0eabaca56e0f kettenglieder=20007 revision_nach=10003 rechte_delta=10000 befunde=[]
+LAST_NACH 12.04 11.60 12.44 19/3699
+AUSLASTUNG cpu0=79% cpu1=86% cpu2=87% cpu3=87% cpu4=31% cpu5=39% cpu6=27% cpu7=19% cpu8=27% cpu9=18% cpu10=29% cpu11=15% cpu12=32% cpu13=31% cpu14=31% cpu15=29% cpu16=23% cpu17=23% cpu18=23% cpu19=23%
+LAUF_EXIT B-lauf3-r2 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ZUTEILUNG B-lauf4-r1
+  messung-replikat-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 6 abschluss816-22 abschluss816-18 abschluss816-19 abschluss816-16 buildkit-3 buildkit-4
+LAST_VOR 12.43 11.69 12.46 16/3766
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START B-lauf4-r1 rechte_revision=3 pakete=[Paketmessstand(paket=anzeigename-blf-messung, version=1.0.0, digest=sha256:f161e7b6b3a930b200c9b64dd11260bc13939b23e01bf6e06296ebca83af6b7b), Paketmessstand(paket=messung-folgemodell, version=1.0.0, digest=sha256:6f81244531c7ad09470395c64c51ca64a40b2acc54d19b777bb09cd91d0c735a)]
+AUFTRAGSENDE B-lauf4-r1 status={COMPLETED=10000}
+BEOBACHTET B-lauf4-r1 sekunden=206.962
+LAUF B-lauf4-r1 replikate=1 auftraege=10000 start_ns=1798688179428110895 dauer_ns=206913042815 je_s=48.33
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=10000
+  AUFTEILUNG abgeschlossene_commits=[10000] verarbeitet=[10000] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=141304625503 rechte_warten_summe=351690475 kette_halten_summe=44150389842 kette_warten_summe=539506679 schreib_tx_summe=144648780433 schreib_tx_mittel=14464878.04 schreib_tx_p50=1.31721605E7 ausserhalb_mittel=6226426.24
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename-blf-messung anzahl=10000 summe_ns=17394361415 p50_ns=1454968.0
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=70f21f93e6a6d552413f64f44e32b23cf6d2d5be96b225a5f61d0eabaca56e0f kettenglieder=20007 revision_nach=10003 rechte_delta=10000 befunde=[]
+LAST_NACH 9.41 10.21 11.70 8/3693
+AUSLASTUNG cpu0=36% cpu1=54% cpu2=52% cpu3=57% cpu4=27% cpu5=38% cpu6=31% cpu7=19% cpu8=30% cpu9=18% cpu10=29% cpu11=14% cpu12=36% cpu13=34% cpu14=34% cpu15=33% cpu16=25% cpu17=25% cpu18=25% cpu19=25%
+LAUF_EXIT B-lauf4-r1 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ZUTEILUNG B-lauf4-r2
+  messung-replikat-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+  messung-replikat-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 6 abschluss816-23 abschluss816-18 abschluss816-19 abschluss816-16 buildkit-3 buildkit-4
+LAST_VOR 9.62 10.24 11.70 12/3817
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START B-lauf4-r2 rechte_revision=3 pakete=[Paketmessstand(paket=anzeigename-blf-messung, version=1.0.0, digest=sha256:f161e7b6b3a930b200c9b64dd11260bc13939b23e01bf6e06296ebca83af6b7b), Paketmessstand(paket=messung-folgemodell, version=1.0.0, digest=sha256:6f81244531c7ad09470395c64c51ca64a40b2acc54d19b777bb09cd91d0c735a)]
+AUFTRAGSENDE B-lauf4-r2 status={COMPLETED=10000}
+BEOBACHTET B-lauf4-r2 sekunden=226.013
+LAUF B-lauf4-r2 replikate=2 auftraege=10000 start_ns=1798688394878741346 dauer_ns=227143826170 je_s=44.02
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=5007 | faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=4993
+  AUFTEILUNG abgeschlossene_commits=[5007, 4993] verarbeitet=[5007, 4993] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=210900741513 rechte_warten_summe=118407372336 kette_halten_summe=48004334633 kette_warten_summe=1069608088 schreib_tx_summe=335283306538 schreib_tx_mittel=33528330.65 schreib_tx_p50=3.17346255E7 ausserhalb_mittel=11800044.24
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename-blf-messung anzahl=10000 summe_ns=26611678735 p50_ns=2305261.0
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=70f21f93e6a6d552413f64f44e32b23cf6d2d5be96b225a5f61d0eabaca56e0f kettenglieder=20007 revision_nach=10003 rechte_delta=10000 befunde=[]
+LAST_NACH 17.52 14.20 12.99 13/3725
+AUSLASTUNG cpu0=96% cpu1=98% cpu2=98% cpu3=98% cpu4=24% cpu5=41% cpu6=23% cpu7=24% cpu8=26% cpu9=19% cpu10=25% cpu11=18% cpu12=33% cpu13=30% cpu14=29% cpu15=28% cpu16=23% cpu17=23% cpu18=23% cpu19=23%
+LAUF_EXIT B-lauf4-r2 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ZUTEILUNG B-lauf5-r1
+  messung-replikat-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 5 abschluss816-18 abschluss816-19 abschluss816-16 buildkit-3 buildkit-4
+LAST_VOR 17.64 14.28 13.02 9/3784
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START B-lauf5-r1 rechte_revision=3 pakete=[Paketmessstand(paket=anzeigename-blf-messung, version=1.0.0, digest=sha256:f161e7b6b3a930b200c9b64dd11260bc13939b23e01bf6e06296ebca83af6b7b), Paketmessstand(paket=messung-folgemodell, version=1.0.0, digest=sha256:6f81244531c7ad09470395c64c51ca64a40b2acc54d19b777bb09cd91d0c735a)]
+AUFTRAGSENDE B-lauf5-r1 status={COMPLETED=10000}
+BEOBACHTET B-lauf5-r1 sekunden=301.968
+LAUF B-lauf5-r1 replikate=1 auftraege=10000 start_ns=1798688631047440081 dauer_ns=302291406360 je_s=33.08
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=10000
+  AUFTEILUNG abgeschlossene_commits=[10000] verarbeitet=[10000] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=201387937754 rechte_warten_summe=729591608 kette_halten_summe=66045138604 kette_warten_summe=906341155 schreib_tx_summe=207922727357 schreib_tx_mittel=20792272.74 schreib_tx_p50=2.0081177E7 ausserhalb_mittel=9436867.90
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename-blf-messung anzahl=10000 summe_ns=24252394799 p50_ns=2217397.0
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=70f21f93e6a6d552413f64f44e32b23cf6d2d5be96b225a5f61d0eabaca56e0f kettenglieder=20007 revision_nach=10003 rechte_delta=10000 befunde=[]
+LAST_NACH 17.41 15.80 14.04 17/3737
+AUSLASTUNG cpu0=95% cpu1=96% cpu2=96% cpu3=96% cpu4=25% cpu5=48% cpu6=22% cpu7=23% cpu8=24% cpu9=19% cpu10=22% cpu11=18% cpu12=29% cpu13=26% cpu14=26% cpu15=26% cpu16=20% cpu17=20% cpu18=20% cpu19=20%
+LAUF_EXIT B-lauf5-r1 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+ZUTEILUNG B-lauf5-r2
+  messung-replikat-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+  messung-replikat-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=1,2,3 speicher=1073741824
+FREMDE_CONTAINER 6 abschluss816-24 abschluss816-18 abschluss816-19 abschluss816-16 buildkit-3 buildkit-4
+LAST_VOR 17.14 15.77 14.04 14/3823
+ZUTEILUNG steuerung schritt=messen
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+START B-lauf5-r2 rechte_revision=3 pakete=[Paketmessstand(paket=anzeigename-blf-messung, version=1.0.0, digest=sha256:f161e7b6b3a930b200c9b64dd11260bc13939b23e01bf6e06296ebca83af6b7b), Paketmessstand(paket=messung-folgemodell, version=1.0.0, digest=sha256:6f81244531c7ad09470395c64c51ca64a40b2acc54d19b777bb09cd91d0c735a)]
+AUFTRAGSENDE B-lauf5-r2 status={COMPLETED=10000}
+BEOBACHTET B-lauf5-r2 sekunden=209.726
+LAUF B-lauf5-r2 replikate=2 auftraege=10000 start_ns=1798688942581420318 dauer_ns=210547185848 je_s=47.50
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=5007 | faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 bindungssitzungen=1 bestaetigte_schreibvorgaenge=4993
+  AUFTEILUNG abgeschlossene_commits=[5007, 4993] verarbeitet=[5007, 4993] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=195362948380 rechte_warten_summe=114395853530 kette_halten_summe=60892749685 kette_warten_summe=781622502 schreib_tx_summe=314957224162 schreib_tx_mittel=31495722.42 schreib_tx_p50=2.8980747E7 ausserhalb_mittel=10522785.52
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename-blf-messung anzahl=10000 summe_ns=24946500041 p50_ns=2275783.0
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=70f21f93e6a6d552413f64f44e32b23cf6d2d5be96b225a5f61d0eabaca56e0f kettenglieder=20007 revision_nach=10003 rechte_delta=10000 befunde=[]
+LAST_NACH 13.39 14.46 13.89 15/3698
+AUSLASTUNG cpu0=65% cpu1=76% cpu2=77% cpu3=79% cpu4=27% cpu5=44% cpu6=23% cpu7=20% cpu8=23% cpu9=14% cpu10=22% cpu11=15% cpu12=27% cpu13=24% cpu14=24% cpu15=22% cpu16=18% cpu17=19% cpu18=18% cpu19=18%
+LAUF_EXIT B-lauf5-r2 0
+ZUTEILUNG steuerung schritt=gegenprobe
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+GEGENPROBE unverändert: richtig []
+GEGENPROBE falscher Wert: richtig [ergebnisabweichung=1 statt 0]
+GEGENPROBE zweite wirksame Version: richtig [version_nicht_2=1 statt 0]
+GEGENPROBE falsche Historienversion: richtig [historie_nicht_1_2=1 statt 0]
+GEGENPROBE vollständig fehlende Historie: richtig [historie_nicht_1_2=1 statt 0]
+GEGENPROBE doppeltes Audit zum Auftrag: richtig [kette_hash_bei=1911, zurueckschreiben_nicht_1=1 statt 0, zurueckschreiben_auditinhalt=1 statt 0]
+GEGENPROBE fehlendes Zurückschreib-Audit: richtig [kette_sequenz=11900, kette_anschluss_bei=11900, ohne_ereignis_des_zurueckschreibens=1 statt 0]
+GEGENPROBE falsch markiertes Audit: richtig [kette_hash_bei=11899, zurueckschreiben_auditinhalt=1 statt 0]
+GEGENPROBE falsches Rechte-Audit: richtig [kette_hash_bei=11899, zurueckschreiben_auditinhalt=1 statt 0]
+GEGENPROBE offener Auftrag: richtig [restbestand=1 statt 0]
+GEGENPROBE fehlender Auftrag: richtig [auftrag_objektbezug=1 statt 0, auftraege=9999 statt 10000, outbox_nicht_1_2=1 statt 0, zurueckschreiben_auditinhalt=1 statt 0]
+GEGENPROBE abweichende Outbox-Urheber: richtig [outbox_nicht_1_2=1 statt 0]
+GEGENPROBE falsche Ursachenversion: richtig [auftrag_ursprung_oder_stand=1 statt 0]
+GEGENPROBE fehlendes Objekt: richtig [auftrag_objektbezug=1 statt 0, objekte=9999 statt 10000, historie_nicht_1_2=1 statt 0]
+GEGENPROBE verändertes Kettenglied: richtig [kette_hash_bei=10003]
+GEGENPROBE fehlendes Kettenglied: richtig [kette_sequenz=10004, kette_anschluss_bei=10004]
+GEGENPROBE falscher Auditkopf: richtig [kettenkopf=20007]
+GEGENPROBE fehlende Outbox-Zeile: richtig [outbox_nicht_1_2=1 statt 0]
+GEGENPROBE falscher Rechtezähler: richtig [rechte_delta=10001 statt 10000]
+GEGENPROBE profil=B richtig=19/19
+ZUTEILUNG steuerung schritt=auswerten
+  messung-steuerung-run image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=4 speicher=2147483648
+AUSWERTUNG profil=A paare=5 ergebnisgleich=true digest=6897f4c2d93d0a84431c4f7204a7087adcbd2d1eb8e95d7cef9508a9373660bd restbestand=0 mehrfach_uebernommen=0
+  MEDIAN replikate=1 dauer_s=165.821 je_s=60.31 anteil_rechte_seriell=0.0000 anteil_kette_seriell=0.2572
+  JE_AUFTRAG median_der_laufmittel_innen_ms=11.500 median_der_laufmittel_aussen_ms=5.082 median_der_lauf_p50_innen_ms=9.852 ladepruefung_median_der_lauf_p50_ms=1.925
+  MEDIAN replikate=2 dauer_s=123.027 je_s=81.28 anteil_rechte_seriell=0.0000 anteil_kette_seriell=0.3962
+  JE_AUFTRAG median_der_laufmittel_innen_ms=16.495 median_der_laufmittel_aussen_ms=8.010 median_der_lauf_p50_innen_ms=15.002 ladepruefung_median_der_lauf_p50_ms=2.316
+  QUOTE median_dauer_1/median_dauer_2=1.348 ziel=1.6 erreicht=false paare=1.675,1.614,1.414,1.850,1.133
+AUSWERTUNG profil=B paare=5 ergebnisgleich=true digest=70f21f93e6a6d552413f64f44e32b23cf6d2d5be96b225a5f61d0eabaca56e0f restbestand=0 mehrfach_uebernommen=0
+  MEDIAN replikate=1 dauer_s=297.351 je_s=33.63 anteil_rechte_seriell=0.6662 anteil_kette_seriell=0.1968
+  JE_AUFTRAG median_der_laufmittel_innen_ms=19.984 median_der_laufmittel_aussen_ms=9.437 median_der_lauf_p50_innen_ms=18.810 ladepruefung_median_der_lauf_p50_ms=2.217
+  MEDIAN replikate=2 dauer_s=210.547 je_s=47.50 anteil_rechte_seriell=0.9279 anteil_kette_seriell=0.2293
+  JE_AUFTRAG median_der_laufmittel_innen_ms=31.496 median_der_laufmittel_aussen_ms=11.107 median_der_lauf_p50_innen_ms=29.094 ladepruefung_median_der_lauf_p50_ms=2.277
+ENDE 2026-12-31T03:52:58Z status=1
+ARCHIV pruefung=ausgaben ergebnis=PASS
