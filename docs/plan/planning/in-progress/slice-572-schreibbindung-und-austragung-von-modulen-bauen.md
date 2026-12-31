@@ -188,6 +188,13 @@ Für die Übernahme bleiben die vollständigen Unterlagen Pflicht. Ein widerspr�
 die Migration an. Die getrennte Übernahme aus den Unterlagen zur Sicherung bleibt bei 771.
 Die Berechnungsstand- und Vermerkergänzungen sowie die Ersteinrichtung der Urheberträger ändern
 nur Tabellen des Adaptergrundschemas. Ihre Wartungsbedingungen bleiben bestehen.
+Der vorhandene `ReferenceBrokerReception` führt die Aufnahme über die geschützte Arbeit aus.
+Das dauerhafte Brokermerkmal mit seiner Rücknahme und dem Fehler `PERSISTENCE_UNAVAILABLE` bei
+gescheiterter Rücknahme gehört gemäß [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md)
+zu [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+Es gibt auf diesem Stand keinen solchen Schreiber. K3 prüft die Aufnahme und die Sperre bei Verlust.
+`close` endet weiterhin über den bestehenden expliziten Aufruf. Der automatische Übergang nach
+`CLOSED` einschließlich Frist bleibt wie in §1 bei slice-522.
 Die gemeinsame Sensorfassung übernimmt die Beiträge aus 304, 562 und 699.
 
 **Abgleich.** Auf dem übernommenen Stand mit `git grep` alle Aufrufer von `UnitOfWork`, `rightsSnapshot`,
@@ -237,7 +244,7 @@ Schreibt heute ein Weg über `rightsSnapshot`, stellt der Implementer ihn auf `u
 |---|---|---|---|---|
 | K1 | leere Modulmenge mit und ohne Port, nichtleere ohne Port | Start ohne Portaufruf, Sitzung oder Registrierungscommit bei leerer Menge, sonst `PORT_NOT_CONFIGURED` mit `ModuleUseStore` | Unit | Port immer bzw. nie verlangt, leere Menge eingetragen |
 | K2 | Binden scheitert, Bestätigen beim Eintragen scheitert, Registrierungscommit bleibt unbestätigt | Bei Binde- und Bestätigungsfehler `PORT_UNAVAILABLE` ohne Eintrag. Keine weitere Schreibfreigabe ohne bestätigten Commit. Keine Sperre bleibt nach den Rücknahmen. | Unit | Eintragen vor der Bindung, Freigabe vor Commit, Bindung bleibt offen |
-| K3 | je schreibfähigem Einstieg der Kompositionen vor und nach Verlust, einschließlich Registrierung, Rücknahmen, Worker und Broker | Schutz vor Facharbeit und Rechtezähler. Betroffene Transaktion `UNAVAILABLE` ohne Fachwirkung, danach Driving Ports `NOT_INITIALIZED`. Startfehler siehe K2, gescheiterte Broker-Rücknahme `PERSISTENCE_UNAVAILABLE`. | Unit, dazu E2E für Objektbefehl, Worker und Laufzeitport in `ModuleWritePostgresTest.kt` | ein Weg ohne Hülle, insbesondere beim getrennten Audit, Schutz erst nach dem Zähler, erneute Freigabe nach Verlust |
+| K3 | je schreibfähigem Einstieg der Kompositionen vor und nach Verlust, einschließlich Registrierung, Rücknahmen, Worker und Broker | Schutz vor Facharbeit und Rechtezähler. Betroffene Transaktion `UNAVAILABLE` ohne Fachwirkung, danach Driving Ports `NOT_INITIALIZED`. Startfehler siehe K2, Rücknahme des künftigen Brokermerkmals siehe Abgleich (slice-512). | Unit, dazu E2E für Objektbefehl, Worker und Laufzeitport in `ModuleWritePostgresTest.kt` | ein Weg ohne Hülle, insbesondere beim getrennten Audit, Schutz erst nach dem Zähler, erneute Freigabe nach Verlust |
 | K4 | je Upgrade und Bereitstellung mit betroffenen Artefakten bei laufender Bindung, offenem Schutz nach deren Ende oder Werkzeuglauf, je betroffener Name vor bzw. nach der Änderung, dazu freier Bestand | ohne Warten und ohne Änderung bei Belegung, sonst Schema und Nachweis gemeinsam veröffentlicht | Integration am Adapter, zusätzlich E2E für Einstiege der Anwendung | Ausschluss fehlt, kommt nach der Tabellensperre oder übergeht einen betroffenen Namen des Ausgangs- oder Zielstands |
 | K5 | zwei Instanzen, eine beendet; Werkzeug; danach die zweite beendet | `IN_USE`, dann bei Leere `DEREGISTERED` | E2E | eine Bindung genügt nicht zum Halten |
 | K6 | Werkzeug prüft, während eine Instanz startet, auch ohne Verzeichniszeile. Danach startet ein neues Replikat mit denselben Namen. | Der erste Start scheitert mit `PORT_UNAVAILABLE` ohne Schreiben. Nach Werkzeugende trägt das neue Replikat das Modul wieder ein und schreibt. Der Eintrag gilt auch im zweiten Mandanten. Die alte verlorene Bindung aus K3 bleibt unwirksam. | E2E | Ausschluss nur auf der Verzeichniszeile, erneutes Schreiben ohne Registrierung, alte Bindung durch neue ersetzt |
@@ -252,7 +259,7 @@ Schreibt heute ein Weg über `rightsSnapshot`, stellt der Implementer ihn auf `u
 | Satz | Ausgang |
 |---|---|
 | `SPEC-428` Nr. 3 c): Portpflicht, Ausfall beim Binden | K1, K2 |
-| `SPEC-428` Nr. 8 a): Bindung vor dem Eintragen, Schutz jeder Transaktion | A1 bis A3, K2, K3 einschließlich Rücknahmen |
+| `SPEC-428` Nr. 8 a): Bindung vor dem Eintragen, Schutz jeder Transaktion | A1 bis A3, K2, K3 einschließlich bestehender Rücknahmen, Brokermerkmal bei slice-512 |
 | `SPEC-428` Nr. 8 a): Verlust vor bzw. in `READY`, `CLOSED`, neuer Versuch | K3 für das Schreiben; Ausnahme: übrige Teile [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) |
 | `SPEC-428` Nr. 8 b) bis f): Ausschluss, Sperrpunkt, aktive und installierte Nachweise, Meldung nach Commit | K5 bis K8, K10 und K11. Die Strukturprüfungen in B verwerfen den fehlenden Ausschluss. |
 | `SPEC-256` Nr. 1: Ausschluss während einer Schemaänderung | K4; Nachweis Ausnahme: [slice-771](../done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) |
