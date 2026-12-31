@@ -15889,12 +15889,19 @@ Anm. 6:
 
 Anm. 7: Rollenmatrix der Beispieldomäne mit fünf Principals: (1) uneingeschränkte Leseberechtigung für den Typ, (2) auf
 einzelne Objekte eingeschränkte Leseberechtigung, (3) keine Leseberechtigung für den Typ, (4) Leseberechtigung für O,
-aber nicht für das geschützte Attribut A, das einen Canary trägt, (5) uneingeschränkte Leseberechtigung für den Typ wie
+aber nicht für das Attribut A, das einen Canary trägt, (5) uneingeschränkte Leseberechtigung für den Typ wie
 (1), aber für das `@Indexed`-Attribut B eine Attributregel, die die Policy je Objekt entscheidet: B ist für (5) nur bei
 Objekten der Abteilung X lesbar (sonst `HIDE`; die Policy der Fixture entscheidet für (5) auf Typebene `ALLOW` und je
 Objekt der Abteilung Y `HIDE`); für (1) bis (4) ist B bei jedem Objekt lesbar, das sie lesen dürfen.
 Fixture für B: zwei Objekte mit B = v, eines in Abteilung X und eines in Abteilung Y, und ein Objekt in Abteilung X mit
 B = w als einziger Treffer von w.
+
+Festlegung heißt in dieser Anmerkung die Wahl zwischen `HIDE` und `DENY` für den, der A nicht lesen darf (SPEC-126).
+Mit Festlegung führt das Modell A mit diesem `onDenied` in `protectedAttributes`, und keine Erlaubnis für (4) nennt A.
+Ohne Festlegung führt es A dort nicht, und das Framework fragt A ohne `explicit`; dass A nicht gelesen bzw. geschrieben
+werden darf, folgt dann allein aus einem zutreffenden Verbot (SPEC-385 Nr. 7 b)): für `attribute.read` bei (4), in (b)
+für `attribute.write` bei jedem der fünf. `object.update` an O ist in (b) jedem der fünf erlaubt, sodass allein dieses
+Verbot die Abweisung trägt.
 
 - Je Principal:
   - (a) O lesen mit der Festlegung `HIDE` für A, mit `DENY` und ohne Festlegung;
@@ -15911,7 +15918,8 @@ B = w als einziger Treffer von w.
 
 Anm. 8:
 
-- (a) `HIDE` und ohne Festlegung: A fehlt, die übrigen Attribute werden geliefert; `DENY`: `ACCESS_DENIED`; nie beides;
+- (a) wer O, aber nicht A lesen darf: bei `HIDE` und ohne Festlegung fehlt A, die übrigen Attribute werden geliefert,
+  bei `DENY` `ACCESS_DENIED`, nie beides; wer O und A lesen darf, erhält beide; wer O nicht lesen darf, `ACCESS_DENIED`;
 - (b) `ACCESS_DENIED`, Zustand unverändert;
 - (c) `ACCESS_DENIED` ohne Werte;
 - (d) `OBJECT_NOT_FOUND` nur für (1) und (5), sonst `ACCESS_DENIED`, und ein nicht lesbares Objekt nie mit einem
@@ -15926,7 +15934,7 @@ Anm. 8:
   Auswahl über B ist für (5) nach v und nach w `ACCESS_DENIED`, auch nach w, dessen einziger Treffer B für (5) lesbar
   trägt (B ist nicht bei jedem Objekt lesbar, das (5) lesen darf, SPEC-238 Nr. 3 c) (2)); für (1) und (4) liefert sie
   nach v beide Objekte und nach w das eine, für (2) nur die lesbaren, für (3) `ACCESS_DENIED`;
-- (g) der Canary fehlt überall;
+- (g) der Canary fehlt überall, ausgenommen in einer Leseantwort an einen Principal, der A lesen darf;
 - in allen Fällen keine Mutation, keine Outbox (SPEC-126).
 - Die Listenoperationen des REST-Vertrags über Objekte und Aufträge (§6) sind die Gleichheitsauswahl (SPEC-287 und
   SPEC-496, mit denselben Orakeln) und die Sammel-Wiederaufnahme (SPEC-219); sie prüft die Matrix nach (f)
@@ -37812,3 +37820,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-29 | Klargestellt, Mandantensperre im letzten zulässigen Versuch eines Provisionierungsauftrags. Der Versuch bleibt gezählt. Für jede Fachdomäne hält `retryAfterSuspension` fest, ob ein weiterer Versuch aussteht. Allein für andere Fachdomänen als `iam` gilt daneben die einmalige Ausnahme bei einer Rückfrage ohne Antwort (SPEC-301 Nr. 6 a) (1), SPEC-119 Nr. 3, SPEC-165, SPEC-451, SPEC-674 Nr. 3, SPEC-677 Nr. 2 h) (2), SPEC-679 Nr. 3) ([LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-31 | `make e2e-embedded` führt bei belegter Isolation, nachgewiesenem Parallelbetrieb und gemeinsam reserviertem RAM zwei Gruppen mit einem Laufnachweis aus. Der Messlauf mit Agent bleibt seriell (SPEC-542 Anm. 10 Nr. 1). |
 | 2026-12-31 | Die Slice-Closure kann den vollständigen Vorabtest von `make e2e-embedded` bei unverändertem Prüfungseingang einmal als ersten Lauf desselben Slice anrechnen (SPEC-513 Anm. 6 Nr. 1 und 7, SPEC-542 Anm. 10 Nr. 6 b)). |
+| 2026-12-31 | Klargestellt, `SEC-29`: Ohne Festlegung heißt, dass das Modell das Attribut nicht in `protectedAttributes` führt und allein ein Verbot es sperrt; in (b) ist `object.update` erlaubt; Orakel (a) und (g) nach dem Leserecht des Principals (SPEC-057, SPEC-385 Nr. 7 b)) ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-07](lastenheft.md#lh-qa-07--berechtigungsisolation)). |
