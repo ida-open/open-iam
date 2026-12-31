@@ -62,7 +62,7 @@ internal class ProcessClaimGroup(
         tenantId: TenantId, more: Boolean, booking: ProcessClaimBooking,
         clearCommands: (Transaction, ProcessInstance) -> Unit,
         lockPackage: (Transaction, TenantId, String) -> ProcessAuthority.Package,
-        finishAbort: (AbortProcess) -> AuditEventDraft,
+        finishAbort: (ProcessAuthority.Package, ProcessInstance) -> AuditEventDraft,
     ): Due {
         val ordered = decisions.keys.sortedBy { it.instanceId.toString() }
         ordered.filter { it.instanceId in marked || candidates[it.instanceId]?.terminal == true }
@@ -77,7 +77,7 @@ internal class ProcessClaimGroup(
             val decision = activation.abortFor(hold.tx, current)
             if (decision is Decision.Marked) {
                 if (current.instanceId !in marked) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-                audits += finishAbort(AbortProcess.checked(activation, hold, current))
+                audits += finishAbort(hold, current)
                 progressed++
             } else {
                 val candidate = candidates[current.instanceId]

@@ -404,7 +404,9 @@ class ProcessKernel(
                     claimPlan(tx, current, now, decision, locks)
                 }
                 group.candidates.values.forEach { verifyBudget(tx, it, now, slot) }
-                group.book(tenantId, more, booking, ::clearCommands, ::lockPackage, aborts::finishAbort)
+                group.book(tenantId, more, booking, ::clearCommands, ::lockPackage) { hold, current ->
+                    aborts.finishAbort(AbortProcess.checked(activation, hold, current))
+                }
             }
         }
 
