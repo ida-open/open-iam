@@ -245,7 +245,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start von A** (`next` → `in-progress`). Die Texte zu `SPEC-126` und `SEC-29` (e) sowie
 `SPEC-085` und `SPEC-300` Nr. 3 stehen auf `main`. Die Freigabe vom 2026-12-25 gilt nach
-[slice-799](../in-progress/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md).
+[slice-799](../done/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md).
 Am 2026-12-31 um 01:22 Uhr MEZ gab der Nutzer nach Angabe der Koordination ausdrücklich
 „Ja, nur S7 vorziehen“ frei. Das [Planreview](../../../reviews/2026-12-30-slice-798-plan-review-A.md)
 nennt F-1 und F-2. Die [Nachschau](../../../reviews/2026-12-30-slice-798-plan-review-A-r2.md)

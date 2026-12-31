@@ -1102,7 +1102,7 @@ korrigierten Reihe nicht erneut ein. Die Entscheidung bleibt unverändert.
 
 **Übergabe nach §4.** Nach der Integration auf `main` steht die gesonderte Übergabe der
 Basiskomposition und der gemeinsamen Nachweise an
-[slice-799](../in-progress/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md)
+[slice-799](../done/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md)
 für §3 B an. Die Koordination prüft davor die Überschneidungen auf dem tatsächlichen Übergabestand.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
