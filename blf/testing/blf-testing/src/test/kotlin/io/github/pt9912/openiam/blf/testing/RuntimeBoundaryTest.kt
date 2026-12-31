@@ -201,4 +201,21 @@ internal class RuntimeBoundaryTest : RuleRuntimeFixture() {
         assertEquals(listOf("entscheidung"),
             runtime.evaluate(allowed, query.copy(objectId = high.id)).trace.matchedRuleIds)
     }
+
+    /**
+     * `validate` und `evaluate` öffnen die Transaktion des Lesewegs, sperren den Rechtezähler geteilt, dann den
+     * Mandantensatz und keine Objektzeile.
+     *
+     * @spec SPEC-382 Nr. 10 b)
+     * @spec SPEC-456 Nr. 1
+     */
+    @Test
+    fun `die Laufzeit sperrt Rechtezaehler und Mandant in der Transaktion des Lesewegs`() {
+        install(rule("grenze", decide, call("gt", attr("score"), integer(5))))
+        for (call in listOf({ runtime.validate(allowed, input) }, { runtime.evaluate(allowed, query) })) {
+            locks.clear()
+            call()
+            assertEquals(listOf("Lesestand", "Rights SHARED", "Mandant SHARED"), locks)
+        }
+    }
 }

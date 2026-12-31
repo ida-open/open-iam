@@ -45,7 +45,9 @@ import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -142,6 +144,12 @@ internal class ObjectReadRightsBeforeChangeTest : RelationCommandsFixture() {
         isManagedType = { it == managed }, guards = listOf(guard), relations = relationStore,
         relationAccess = { _, _ -> RelationPortAccess() }, tenants = state.activeTenants(),
         standCauses = InMemoryStandCauses(state), versionProvenance = memory,
+        readUnitOfWork = object : UnitOfWork {
+            override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+                calls += "Lesestand"
+                return unitOfWork.execute(scope, work)
+            }
+        },
     )
     private val context = SecurityContext("p", "USER", "iss", tenant.value, null, emptySet(), Instant.EPOCH,
         UUID(0, 1).toString())
@@ -477,7 +485,8 @@ internal class ObjectReadRightsBeforeChangeTest : RelationCommandsFixture() {
     }
 
     /**
-     * Z6: Jeder Lesezugriff sperrt den Rechtezähler geteilt, dann den Mandantensatz, und danach keine Objektzeile.
+     * Z6: Jeder Lesezugriff öffnet die Transaktion des Lesewegs, sperrt den Rechtezähler geteilt, dann den
+     * Mandantensatz, und danach keine Objektzeile.
      *
      * @spec SPEC-382 Nr. 10 b)
      * @spec SPEC-386 Nr. 6
@@ -492,8 +501,9 @@ internal class ObjectReadRightsBeforeChangeTest : RelationCommandsFixture() {
         for (call in lesend) {
             calls.clear()
             call()
-            assertEquals(listOf("Rights SHARED", "Mandant SHARED"), calls.filter { !it.startsWith("Objekt") })
-            assertEquals(listOf("Rights SHARED", "Mandant SHARED"), calls.take(2))
+            val opening = listOf("Lesestand", "Rights SHARED", "Mandant SHARED")
+            assertEquals(opening, calls.filter { !it.startsWith("Objekt") })
+            assertEquals(opening, calls.take(opening.size))
             assertTrue("Objektzeile" !in calls, "$calls")
         }
     }

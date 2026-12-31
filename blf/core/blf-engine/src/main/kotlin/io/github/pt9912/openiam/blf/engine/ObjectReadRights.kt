@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.AuthorizationDenied
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
@@ -18,12 +19,19 @@ internal const val ATTRIBUTE_WRITE = "attribute.write"
  * `FAILED` mit seinem Code (SPEC-126, SPEC-383 Nr. 4 a) und d)).
  */
 internal fun AuthorizationStep.requireAllowed(tx: Transaction, caller: Caller, question: Question) {
-    val decision = authorize(tx, caller, listOf(question)).single()
+    val decision = answers(tx, caller, listOf(question)).single()
     when (decision.outcome) {
         PolicyDecision.Outcome.ALLOW -> Unit
         PolicyDecision.Outcome.FAILED -> throw BlfException(decision.code ?: ErrorCode.POLICY_UNAVAILABLE)
         else -> throw BlfException(ErrorCode.ACCESS_DENIED)
     }
+}
+
+/** Die Entscheidungen zu [questions]; eine verneinte nennt dem Aufrufer keinen Modellstand. */
+private fun AuthorizationStep.answers(tx: Transaction, caller: Caller, questions: List<Question>) = try {
+    authorize(tx, caller, questions)
+} catch (denied: AuthorizationDenied) {
+    throw BlfException(denied.code)
 }
 
 /** Leserechte vor dem Ändern in ihrer Folge; an der ersten Antwort ohne `ALLOW` folgt keine weitere Frage. */
@@ -45,7 +53,7 @@ internal fun writeQuestions(objectQuestion: Question, properties: Set<String>): 
 /** [stored] mit den Attributen, die `ALLOW` haben; `HIDE` lässt eines weg, `DENY` verweigert den Abruf (SPEC-126). */
 internal fun AuthorizationStep.readable(tx: Transaction, caller: Caller, stored: ObjectInstance): ObjectInstance {
     val questions = attributeQuestions(ATTRIBUTE_READ, resourceOf(stored.typeId, stored), stored.properties.keys)
-    val decisions = authorize(tx, caller, questions)
+    val decisions = answers(tx, caller, questions)
     val allowed = questions.zip(decisions).filter { (_, decision) ->
         when (decision.outcome) {
             PolicyDecision.Outcome.ALLOW -> true

@@ -6,6 +6,9 @@ import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.Decimal
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -26,8 +29,10 @@ import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
@@ -148,6 +153,38 @@ internal class AttributeSelectionTest : RecalculationFixture() {
             assertTrue(asked.any { it.action == "attribute.read" && it.resource.attributeId == query.attributeId })
             assertTrue(asked.none { it.action == "attribute.write" || it.resource.explicit })
         }
+    }
+
+    /**
+     * Z6: Die Auswahl öffnet die Transaktion des Lesewegs, sperrt den Rechtezähler geteilt, dann den Mandantensatz.
+     *
+     * @spec SPEC-382 Nr. 10 b)
+     * @spec SPEC-238 Nr. 3 c)
+     */
+    @Test
+    fun `die Auswahl sperrt Rechtezaehler und Mandant in der Transaktion des Lesewegs`() {
+        val calls = mutableListOf<String>()
+        val counter = object : CounterStore by SharedCounter {
+            override fun lock(
+                tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?,
+            ): Long = SharedCounter.lock(tx, tenantId, counter, mode, expected).also { calls += "$counter $mode" }
+        }
+        val rights = object : AuthorizationStep by policy {
+            override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller =
+                policy.resolve(tx, context, lock).also { calls += "Mandant $lock" }
+        }
+        val reading = object : UnitOfWork {
+            override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+                calls += "Lesestand"
+                return unitOfWork.execute(scope, work)
+            }
+        }
+        val found = AttributeSelection(
+            unitOfWork, searchable, CatalogView { SchemaSnapshot(query.typeId, "1", listOf(plain), emptyList()) },
+            rights, audit, counter, clock, { true }, reading,
+        ).findByAttribute(reader, query)
+        assertTrue(found.items.isEmpty())
+        assertEquals(listOf("Lesestand", "Rights SHARED", "Mandant SHARED"), calls)
     }
 
     /** @spec SPEC-238 Nr. 3 a) und c) Adresse vor Index, Index vor Wert */
