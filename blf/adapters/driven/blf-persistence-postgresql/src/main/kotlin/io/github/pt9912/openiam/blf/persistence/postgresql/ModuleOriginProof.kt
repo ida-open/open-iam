@@ -38,9 +38,10 @@ internal object ModuleOriginProof {
             listOf(TABLE), RecordRows::next)
 
     /**
-     * Anweisungen, die [modules] nach dem DDL derselben Transaktion prüfen und als Nachweis eintragen. Jede Tabelle der
-     * Datenbank mit einem Präfix des Frameworks (SPEC-256 Nr. 5) steht im Adaptergrundschema oder in [modules], und
-     * jede genannte besteht; sonst bricht die Transaktion mit den Namen der Tabellen ab.
+     * Anweisungen, die [modules] nach dem DDL derselben Transaktion prüfen und als Nachweis eintragen. Tabellen mit
+     * einem Präfix des Frameworks (SPEC-256 Nr. 5) in public und alle weiteren sichtbaren Tabellen mit
+     * einem solchen Präfix stehen im Adaptergrundschema oder in [modules]. Fehlt eine Zuordnung oder
+     * eine genannte Tabelle, bricht die Transaktion mit den Namen der betroffenen Tabellen ab.
      */
     fun publication(replay: PostgresReplayInventory, modules: PostgresModuleInventory): String {
         require(modules.matches(replay)) { "Modultabellen und Bestandskatalog führen verschiedene Typen oder Relationen" }
@@ -51,7 +52,9 @@ internal object ModuleOriginProof {
             appendLine("DO \$origin\$ DECLARE unassigned text; BEGIN")
             appendLine("SELECT string_agg(c.relname, ', ' ORDER BY c.relname) " +
                 "INTO unassigned FROM pg_catalog.pg_class c")
-            appendLine("WHERE c.relkind IN ('r', 'p') AND pg_catalog.pg_table_is_visible(c.oid)")
+            appendLine("WHERE c.relkind IN ('r', 'p')")
+            appendLine("AND (c.relnamespace = pg_catalog.to_regnamespace('public')")
+            appendLine("OR pg_catalog.pg_table_is_visible(c.oid))")
             appendLine("AND c.relname ~ '^(obj|rel|pfm|pfv|blf|iam|ext)_' AND c.relname <> ALL (ARRAY[$known]);")
             appendLine("IF unassigned IS NOT NULL THEN")
             appendLine("RAISE EXCEPTION 'Modultabellen ohne Zuordnung: %', unassigned; END IF; END \$origin\$;")

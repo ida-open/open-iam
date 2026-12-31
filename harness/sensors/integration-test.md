@@ -11,6 +11,8 @@ Beim Schemawechsel prüft der Lauf, dass Bindungen, laufende Arbeit und Werkzeug
 wartenden Tabellensperren verhindern. Übernahme, Modul- und Katalogwechsel prüfen beide Seiten der Zuordnung
 getrennt. Der Lauf erfasst auch die ältere Einrichtung ohne Nachweis.
 Die Ersteinrichtung prüft das Vorskript und die Veröffentlichung getrennt.
+Bei fehlender Zuordnung verhindert eine durch eine temporäre Sicht verdeckte Tabelle in
+`public` ebenso wie eine sichtbare temporäre Tabelle den Eintrag des Katalogs.
 Beim Austragen prüft der Lauf die belegte und die aktive Leerheit unter demselben Ausschluss.
 Eine Zeile allein in der Ressource oder allein in der früheren Historie desselben Artefakts
 verhindert beide Nachweise und die Entfernung. Eine leere Historie im vorangestellten

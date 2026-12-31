@@ -475,6 +475,37 @@ class ModuleWriteIntegrationTest {
         }
     }
 
+    /** @spec SPEC-256 Nr. 1 · K4 Auch eine verdeckte Tabelle in public verlangt eine Zuordnung. */
+    @Test
+    fun `eine temporäre Sicht verdeckt keine unbekannte Tabelle bei der Veröffentlichung`(db: PersistenzTestumgebung) {
+        unassigned(db, "CREATE TABLE public.ext_unbekannt (id int); CREATE TEMP VIEW ext_unbekannt AS SELECT 1 AS id")
+    }
+
+    /** @spec SPEC-256 Nr. 1 · K4 Eine sichtbare Tabelle mit Modulpräfix verlangt ebenfalls eine Zuordnung. */
+    @Test
+    fun `eine sichtbare fremde Tabelle verhindert die Veröffentlichung`(db: PersistenzTestumgebung) {
+        unassigned(db, "CREATE TEMP TABLE ext_unbekannt (id int)")
+    }
+
+    private fun unassigned(db: PersistenzTestumgebung, ddl: String) {
+        val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+        db.sql(url, "DELETE FROM blf_installation_replay_catalog")
+        val modules = Modulnachweis.zuordnung(Modulnachweis.ressourcen() + Modulnachweis.typen())
+        val inventory = PostgresReplayInventory.fromSnapshots(DdlFixtureQuellen.registryStoreTypes)
+        val script = PostgresReplayCatalogSetup.newInstallation(inventory, modules)
+        connect(url) { connection ->
+            connection.createStatement().use { statement ->
+                statement.execute(ddl)
+                val failure = assertThrows<SQLException> { statement.execute(script) }
+                assertEquals("P0001", failure.sqlState)
+                assertTrue("ext_unbekannt" in failure.message.orEmpty())
+                statement.executeQuery("SELECT 1 FROM public.blf_installation_replay_catalog").use { rows ->
+                    assertFalse(rows.next())
+                }
+            }
+        }
+    }
+
     /** @spec SPEC-256 Nr. 1 · K4 Die Kataloglesung trifft stets die tatsächlichen PostgreSQL-Relationen. */
     @Test
     fun `der physische Katalog bleibt bei gleichnamigen temporären Tabellen unverändert`(db: PersistenzTestumgebung) {
