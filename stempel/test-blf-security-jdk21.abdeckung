@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-security-jdk21
-hash 6a8e6bf0d32f4752d2ba5e9971198aed9efb3babd443961fc77ad374a374bedb
+hash cbda2021d5b1a310db1c72e4a4b4df682f17bd9cc76ee8c0e9f2f07822879537
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111001111110000001
 klasse fae545ce7b4ab67e io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000000000000000000000000
 klasse 332fdbefb2d67693 io/github/pt9912/openiam/blf/api/AllowlistChange 111110000000000000000000
@@ -166,7 +166,7 @@ klasse 54866e5d9a0eb002 io/github/pt9912/openiam/blf/model/AuditSupplementFields
 klasse b9ba6fb74ea13cd9 io/github/pt9912/openiam/blf/model/CanonicalJson 111011111110001111110001111111011111111111101111110111100111011111111
 klasse 360a3cfbf01c15dd io/github/pt9912/openiam/blf/model/CanonicalJson$append$$inlined$sortedBy$1 11111
 klasse 9dbeaf05500e5397 io/github/pt9912/openiam/blf/model/CanonicalJsonKt 11001011
-klasse 33e5b1cdfe3f55fb io/github/pt9912/openiam/blf/model/HaltedWork 11001101
+klasse 6a739bf4165ab99f io/github/pt9912/openiam/blf/model/HaltedWork 1111101000000000000000000
 klasse 26941e88c5a227a0 io/github/pt9912/openiam/blf/model/JsonReader 1110011111
 klasse 42d3c85dea9a69fc io/github/pt9912/openiam/blf/model/JsonReader$Parser 11111101110111010111011111111111111111111111011110011111111101110010000000000000000000011010111001011001011000000110000000001111111101111111
 klasse c03a0ca58f79f16a io/github/pt9912/openiam/blf/model/JsonReader$Parser$ArrayFrame 1111111
@@ -176,9 +176,9 @@ klasse deeda249b049eb7f io/github/pt9912/openiam/blf/model/Sha256 11111111
 klasse 68252f647a248c5e io/github/pt9912/openiam/blf/model/WorkBackoffKt 111111
 klasse e7cbca2fb1afbd75 io/github/pt9912/openiam/blf/model/WorkFailure 111111110100000000010100000000000000000000000011
 klasse 172421810e94d289 io/github/pt9912/openiam/blf/model/WorkFailure$Call 10000
-klasse 27a19ed219657347 io/github/pt9912/openiam/blf/model/WorkerErrors 1111101011100000000001000110010110110000000000000000001100110000000000000000001
-klasse 11c6250b4ddc301f io/github/pt9912/openiam/blf/model/WorkerErrors$Companion 11
-klasse 433a2ab784e85c2f io/github/pt9912/openiam/blf/model/WorkerLoop 11111111110101110110010010111111111101101111011110100000111110101111111111101
+klasse 1538ab792d907cd1 io/github/pt9912/openiam/blf/model/WorkerErrors 1111010111000000000010001100101101100000000000000000000000000001
+klasse 3a8366855b1b3413 io/github/pt9912/openiam/blf/model/WorkerErrors$Companion 11
+klasse 124042ca9145009f io/github/pt9912/openiam/blf/model/WorkerLoop 1111111111010111011001001011111111110110111101111010000011111010111111111101
 klasse ed0fb5209a4ce6e9 io/github/pt9912/openiam/blf/model/WorkerLoop$pause$1 1111
 klasse 20a4bd1f35fc7b0d io/github/pt9912/openiam/blf/security/AuditCheckpointSignatures 11110010011111111111111100000000000000011011101111100110001011000100100101000111111100011111111111111111111111111
 klasse 56e49fc0fa61c0e5 io/github/pt9912/openiam/blf/security/AuditCheckpointSignatures$WhenMappings 110101
