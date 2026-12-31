@@ -144,7 +144,7 @@ internal class WorkerErrorTest {
     @Test
     fun `zwei gleichzeitige Fehler führen zu einem Rückruf oder einer Sperre`() {
         for (kind in listOf(process, recalculation)) for (fatal in listOf(true, false)) {
-            val signals = WorkerSignals()
+            val signals = WorkerSignals(expectedLines = 2)
             val calls = AtomicInteger()
             val both = CountDownLatch(2)
             val other = CountDownLatch(2)

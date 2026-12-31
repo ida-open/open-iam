@@ -201,19 +201,25 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
             assertTrue(signals.gauges.isEmpty())
             assertEquals(0, run.runOnce())
             assertEquals(2, calls)
-            assertEquals(if (leased && !fatal) 1 else 0, run.runOnce())
-            assertEquals(if (leased && !fatal) 3 else 2, calls)
-            if (fatal) assertSame(error, callbacks.single()) else assertTrue(callbacks.isEmpty())
-            val kind = if (fatal) "VIRTUAL_MACHINE_ERROR" else "ERROR"
-            val work = "PROVISIONING_ORDER"
-            assertEquals(listOf(mapOf("operation" to work, "error" to kind)), signals.reported)
-            if (leased || fatal) assertTrue(signals.gauges.isEmpty())
-            else {
-                assertEquals(setOf("iam.work.halted"), signals.gauges.keys)
-                assertEquals(listOf(Sample(1.0, mapOf("work" to work))), signals.gauges.values.single()())
-            }
+            val next = if (leased && !fatal) 1 else 0
+            assertEquals(next, run.runOnce())
+            assertEquals(2 + next, calls)
+            signals.checkError(leased, error, callbacks)
             run.close()
             assertTrue(signals.gauges.isEmpty())
+        }
+    }
+
+    private fun WorkSignals.checkError(leased: Boolean, error: Error, callbacks: List<Error>) {
+        val fatal = error is VirtualMachineError
+        if (fatal) assertSame(error, callbacks.single()) else assertTrue(callbacks.isEmpty())
+        val kind = if (fatal) "VIRTUAL_MACHINE_ERROR" else "ERROR"
+        val work = "PROVISIONING_ORDER"
+        assertEquals(listOf(mapOf("operation" to work, "error" to kind)), reported)
+        if (leased || fatal) assertTrue(gauges.isEmpty())
+        else {
+            assertEquals(setOf("iam.work.halted"), gauges.keys)
+            assertEquals(listOf(Sample(1.0, mapOf("work" to work))), gauges.values.single()())
         }
     }
 

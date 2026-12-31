@@ -28,12 +28,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 /** Fehler gezielt nur bei der Meldung des Aufschubs. Der Worker hat eine eigene Logzeile. */
 internal class WorkerSignals(
     private val point: String = "", private val problem: Throwable? = null,
-    private val stopped: CountDownLatch? = null,
+    private val stopped: CountDownLatch? = null, expectedLines: Int = 1,
 ) : ObservabilityPort by MemoryObservability(null) {
     val reports = CopyOnWriteArrayList<String>()
     val tenants = CopyOnWriteArrayList<String>()
     val lines = CopyOnWriteArrayList<LogEntry>()
-    val reported = CountDownLatch(1)
+    val reported = CountDownLatch(expectedLines)
     private val readers = ConcurrentHashMap<() -> List<Sample>, String>()
 
     override fun count(name: String, delta: Long, attributes: Map<String, String>) {
