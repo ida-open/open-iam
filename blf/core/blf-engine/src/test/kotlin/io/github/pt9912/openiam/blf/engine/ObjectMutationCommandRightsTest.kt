@@ -76,10 +76,14 @@ import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
+import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantRegistry
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -1052,6 +1056,181 @@ internal class ObjectMutationCommandRightsTest {
         val deletion = RelationDeletion("remove-managed", LINK, linked.relationId, 1)
         assertManagedRejected("Typ") { component(managedType = "note").deleteRelation(caller, deletion) }
         assertManagedRejected("Relation") { component(managedRelation = LINK).deleteRelation(caller, deletion) }
+    }
+
+    /**
+     * @spec SPEC-300 Nr. 3 b), d) und e) Die Vorprüfung weist vor Lesetransaktion und Rechtezähler ab.
+     * @spec SPEC-302 TENANT_SUSPENDED bei gesperrtem Mandanten
+     * @spec SPEC-440 Nr. 5 a) Kein Ermitteln der Sperrart für die fünf abgewiesenen Befehle
+     */
+    @Test
+    fun `alle Objektbefehle lesen beim gesperrten Mandanten allein den Mandantensatz`() {
+        checkRejections(TenantState.SUSPENDED, ErrorCode.TENANT_SUSPENDED)
+    }
+
+    /**
+     * @spec SPEC-300 Nr. 3 b), d) und e) Die Vorprüfung weist vor Lesetransaktion und Rechtezähler ab.
+     * @spec SPEC-302 TENANT_UNKNOWN bei fehlendem oder gelöschtem Mandanten
+     */
+    @Test
+    fun `alle Objektbefehle weisen fehlende und gelöschte Mandanten vor der Sperrwahl ab`() {
+        checkRejections(null, ErrorCode.TENANT_UNKNOWN)
+        checkRejections(TenantState.DELETED, ErrorCode.TENANT_UNKNOWN)
+    }
+
+    /**
+     * @spec SPEC-300 Nr. 3 b), d) und e) Die Vorprüfung weist vor Lesetransaktion und Rechtezähler ab.
+     * @spec SPEC-302 TENANT_SUSPENDED bei Löschvormerkung
+     */
+    @Test
+    fun `alle Objektbefehle weisen vorgemerkte Mandanten vor der Sperrwahl ab`() {
+        checkRejections(TenantState.DELETION_PENDING, ErrorCode.TENANT_SUSPENDED)
+    }
+
+    /**
+     * @spec SPEC-300 Nr. 3 e) Die Sperre geht dem Fehler beim Modellladen vor.
+     */
+    @Test
+    fun `auch bei nicht verfügbarem Modell weist die Vorprüfung den gesperrten Mandanten ab`() {
+        checkRejections(TenantState.SUSPENDED, ErrorCode.TENANT_SUSPENDED, broken = true)
+        val active = TenantPath(TenantState.ACTIVE, CounterMode.ADVANCE, split = true, broken = true)
+        val failure = assertThrows<BlfException> { active.commands().first().invoke() }
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, failure.code)
+        assertEquals(listOf("Aufruf", "Mandant NONE", "Lesen", "Modell"), active.trace)
+    }
+
+    private fun checkRejections(status: TenantState?, code: ErrorCode, broken: Boolean = false) {
+        val path = TenantPath(status, CounterMode.ADVANCE, split = true, broken = broken)
+        val before = state.snapshot()
+        val rows = relationRows.toMap()
+        for (command in path.commands()) {
+            path.trace.clear()
+            val failure = assertThrows<BlfException> { command() }
+            assertEquals(code, failure.code)
+            assertEquals(code.name, failure.message)
+            assertEquals(listOf("Aufruf", "Mandant NONE"), path.trace)
+            assertTrue(phases.isEmpty() && participantTenants.isEmpty() && base.questions.isEmpty())
+            assertEquals(before.objects, state.objects)
+            assertEquals(rows, relationRows)
+            assertEquals(before.history, state.history)
+            assertEquals(before.outbox, state.outbox)
+            assertEquals(before.audit, state.audit)
+            assertEquals(before.jobs, state.jobs)
+            assertEquals(before.commands, state.commands)
+        }
+    }
+
+    /**
+     * @spec SPEC-300 Nr. 3 e) Erst NONE, dann Sperrwahl, nach dem Zähler SHARED vor den Versionslesungen
+     * @spec SPEC-386 Nr. 6 Beide Zählermodi bei den Objekt- und Relationsbefehlen
+     * @spec SPEC-440 Nr. 5 a) und b) Vorprüfung und erneute Prüfung über beide Autorisierungswege
+     */
+    @Test
+    fun `aktive Mandanten durchlaufen bei allen Befehlen beide Prüfungen in Sperrfolge`() {
+        objectCommands = true
+        for (split in listOf(false, true)) {
+            for (mode in listOf(CounterMode.SHARED, CounterMode.ADVANCE)) {
+                val path = TenantPath(TenantState.ACTIVE, mode, split)
+                for (command in path.commands()) {
+                    val before = state.snapshot()
+                    val rows = relationRows.toMap()
+                    path.trace.clear()
+                    command()
+                    val opening = listOf("Aufruf", "Mandant NONE", "Lesen", "Modell", "Abbildungen", "Regeln",
+                        "Aufruf", "Zähler $mode", "Mandant SHARED", "Modell", "Regeln", "Abbildungen")
+                    assertEquals(opening, path.trace.take(opening.size))
+                    assertEquals(1, path.trace.count { it == "Lesen" })
+                    assertEquals(2, path.trace.count { it == "Aufruf" })
+                    assertEquals(1, path.trace.count { it == "Mandant SHARED" })
+                    assertEquals(split, "Principal" in path.trace)
+                    assertTrue(state.outbox.size > before.outbox.size)
+                    state.restore(before)
+                    relationRows.clear()
+                    relationRows.putAll(rows)
+                }
+            }
+        }
+    }
+
+    private inner class TenantPath(status: TenantState?, mode: CounterMode, split: Boolean, broken: Boolean = false) {
+        val trace = mutableListOf<String>()
+        private val records = InMemoryTenants(mutableMapOf<TenantId, TenantState>().apply {
+            if (status != null) put(tenant, status)
+        })
+        private val registry = object : TenantRegistry by records {
+            override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
+                assertEquals(tenant, tenantId)
+                assertEquals(scope, tx.scope)
+                trace += "Mandant $lock"
+                return records.find(tx, tenantId, lock)
+            }
+        }
+        private val basic = object : AuthorizationStep by base {
+            override fun resolve(tx: Transaction, context: SecurityContext, lock: LockMode): Caller {
+                check(registry.find(tx, TenantId(checkNotNull(context.tenantId)), lock)?.state == TenantState.ACTIVE)
+                return base.resolve(tx, context, lock)
+            }
+        }
+        private val twoSteps = object : AuthorizationStep by basic, MutationAuthorizationStep {
+            override fun beginMutation(tx: Transaction, context: SecurityContext) = basic.resolve(tx, context, LockMode.SHARED)
+
+            override fun completeMutation(tx: Transaction, context: SecurityContext, caller: Caller): MutationCaller {
+                trace += "Principal"
+                return MutationCaller(caller, ActorRecord(caller.principal.issuer, caller.principal.principalId))
+            }
+        }
+        private val revisions = object : CounterStore by counters {
+            override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?): Long {
+                trace += "Zähler $mode"
+                return counters.lock(tx, tenantId, counter, mode, expected)
+            }
+        }
+        private val observed = object : CatalogView by catalog {
+            override fun activeStands(tx: Transaction, tenantId: TenantId): List<RuleStand> {
+                trace += "Regeln"
+                return catalog.activeStands(tx, tenantId)
+            }
+        }
+        private val active = if (mode == CounterMode.ADVANCE) {
+            modelOf(setOf(CalculatedAttributeRef("note", "title")), setOf(LINK))
+        } else modelOf()
+        private val binding = ObjectMutationRights(
+            RuleStands(observed, ProcessDeclarations(emptyList())),
+            { _, _ ->
+                trace += "Modell"
+                if (broken) throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
+                active
+            },
+            { _, _ -> trace += "Abbildungen"; RecalculationRights(null, emptyMap()) },
+            rightsGuard,
+        )
+        private fun access(name: String) = object : UnitOfWork {
+            override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+                assertEquals(this@ObjectMutationCommandRightsTest.scope, scope)
+                trace += name
+                return unitOfWork.execute(scope, work)
+            }
+        }
+
+        private val target = ObjectComponent(
+            access("Aufruf"), objects, OutboxEventWriter(InMemoryOutbox(state)), if (split) twoSteps else basic,
+            InMemoryAudit(state), observed, listOf(participant), { Instant.EPOCH }, ledger = ledger, counters = revisions,
+            readUnitOfWork = access("Lesen"), rightsMutation = binding, tenants = registry, relations = relationStore,
+            versionProvenance = memory, standCauses = InMemoryStandCauses(state),
+            relationAccess = { _, _ -> RelationPortAccess(managed = false) },
+        )
+
+        fun commands(): List<() -> Any> {
+            val values = mapOf("title" to TypedValue.Text("Neu"))
+            val editor = caller.copy(permissions = caller.permissions + "object.update")
+            return listOf(
+                { target.create(creator, ObjectCreation("create", "note", values)) },
+                { target.update(editor, ObjectUpdate("update", "note", n.id, 1, values)) },
+                { target.delete(caller, ObjectDeletion("delete", "note", n.id, 1)) },
+                { target.createRelation(caller, RelationCreation("add", LINK, n.id, q.id)) },
+                { target.deleteRelation(caller, RelationDeletion("remove", LINK, linked.relationId, 1)) },
+            )
+        }
     }
 
     private companion object {

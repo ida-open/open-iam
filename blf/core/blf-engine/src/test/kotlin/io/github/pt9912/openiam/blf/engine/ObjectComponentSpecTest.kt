@@ -143,3 +143,15 @@ class ObjectComponentSpecTest {
     }
 
 }
+
+internal class ObjectMutationBindingTest : ObjectCommandsFixture() {
+    /**
+     * @spec SPEC-300 Nr. 3 e) Die Sperrwahl am Objektport setzt die Möglichkeit der Vorprüfung voraus.
+     */
+    @Test
+    fun `gebundene Sperrwahl braucht die Mandantenregistry`() {
+        component()
+        component(bound = null, tenants = null)
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, assertThrows<BlfException> { component(tenants = null) }.code)
+    }
+}

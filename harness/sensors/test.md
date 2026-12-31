@@ -63,6 +63,16 @@ der nächste Aufruf den Mandanten erneut. Nennt die Antwort auf `find` eine ande
 bricht die Vorprüfung in jedem Zustand des gelieferten Satzes mit `PERSISTENCE_UNAVAILABLE`
 ab. Der Lesezugang bleibt geschlossen.
 
+Bei Objekt- und Relationsbefehlen trennt `ObjectMutationCommandRightsTest` Vorprüfung,
+Lesetransaktion und Schreibversuch. Ein abgewiesener Mandant erreicht weder die Sperrwahl
+noch den Rechtezähler, auch bei Modellfehler. Im aktiven Mandanten liegt die geteilte Prüfung
+bei beiden Zählermodi und Autorisierungswegen vor dem Vergleich der Stände.
+`ObjectMutationSuspensionTest` protokolliert am Speicherdouble eine Sperre nach der Lesetransaktion
+oder nach einem Versionskonflikt. Er prüft die Rücknahme der Zählererhöhung und die erneute Vorprüfung
+beim Wiederholen. `ObjectMutationBindingTest` prüft den Aufbau ohne Registry.
+`IdentityMutationTenantTest` bindet die Anlage von Personen und Organisationseinheiten an den
+Objektport. Bei unbekanntem oder gesperrtem Mandanten bleiben Modell und Principalzuordnung ungelesen.
+
 `RuleGraphCalculationPreviewTest` prüft die Stände bei Abbruch der Vorschau. Die Fälle der Vorteileprüfung
 prüfen, wann das Modell in der Antwort steht und welche Angaben das Ereignis des Befehls übernimmt.
 `PendingValueRightsTest` prüft Lesefehler nach der ersten Rechnung und Ausnahmen im Regelaufruf.
