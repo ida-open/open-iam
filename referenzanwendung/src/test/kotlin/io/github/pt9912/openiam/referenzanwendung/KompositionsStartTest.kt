@@ -463,7 +463,7 @@ class KompositionsStartTest {
             var ready = false
             val record = app.issuerKeyRecord { ready }
             fun failure() = assertThrows<BlfException> { record.isRecorded(TenantId("t"), "issuer", 2048) }.code
-            database.moduleStore.bindingValid = false
+            database.moduleStore.startThreadBindingValid = false
             assertEquals(ErrorCode.NOT_INITIALIZED, failure())
             ready = true
             assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure())

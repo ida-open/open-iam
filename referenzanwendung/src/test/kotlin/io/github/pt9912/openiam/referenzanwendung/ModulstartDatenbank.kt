@@ -17,6 +17,7 @@ internal class ModulstartDatenbank {
     private val startThread = Thread.currentThread()
     @Volatile
     var bindingValid = true
+    var startThreadBindingValid = true
     var directoryMissing = false
     var confirmations = 0
     var protections = 0
@@ -34,7 +35,7 @@ internal class ModulstartDatenbank {
             when (method) {
                 "isValid" -> if (binding) {
                     if (Thread.currentThread() === startThread) confirmations++
-                    bindingValid
+                    bindingValid && (Thread.currentThread() !== startThread || startThreadBindingValid)
                 } else true
                 "getAutoCommit" -> autoCommit
                 "setAutoCommit" -> { autoCommit = args.single() as Boolean }
