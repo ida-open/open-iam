@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.StoreAnswers
 import java.util.UUID
 
 /** Liest die Sicherheitsabweichung des Ausstellers aus der Kette des genannten Mandanten (SPEC-480 Nr. 6 f)). */
@@ -52,23 +53,15 @@ class AuditIssuerKeyRecord(
         do {
             val page = chain.records(tx, scope, after, PAGE_SIZE)
             val last = page.lastOrNull()?.event?.draft?.auditId
-            if (page.size > PAGE_SIZE || (last != null && !cursors.add(last))) brokenPage()
-            val own = page.filter { it.event.draft.tenantId == scope.tenantId }
-            if (own.size < page.size) {
-                LOG.log(System.Logger.Level.WARNING, "Die Datenhaltung lieferte fremde Audit-Einträge")
-            }
+            StoreAnswers.require(page.size <= PAGE_SIZE && (last == null || cursors.add(last)))
+            val own = StoreAnswers.own(scope.tenantId, page) { it.event.draft.tenantId }
             // Eigene Ereignisse müssen hinter jedem verwendeten Cursor liegen, auch bei fremder Schlusszeile.
             after?.let(readPositions::add)
-            if (own.any { !readPositions.add(it.event.draft.auditId) }) brokenPage()
+            StoreAnswers.require(own.all { readPositions.add(it.event.draft.auditId) })
             if (own.any { matches(it, issuer, minBits) }) return true
             after = last
         } while (page.size == PAGE_SIZE)
         return false
-    }
-
-    private fun brokenPage(): Nothing {
-        LOG.log(System.Logger.Level.WARNING, "Die Datenhaltung antwortete vertragswidrig")
-        throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
     }
 
     private fun matches(record: AuditRecord, issuer: String, minBits: Int): Boolean {
@@ -80,8 +73,6 @@ class AuditIssuerKeyRecord(
     }
 
     companion object {
-        private val LOG = System.getLogger(AuditIssuerKeyRecord::class.java.name)
-
         /** Höchstzahl vollständiger Transaktionsversuche bei einem Konflikt (SPEC-445). */
         const val TRANSACTION_MAX_ATTEMPTS = 5
         private const val PAGE_SIZE = 100

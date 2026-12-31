@@ -37,6 +37,7 @@ import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
+import io.github.pt9912.openiam.blf.model.checked
 import java.util.UUID
 
 /** Liest die Formen des Klartexts im selben Stand wie die Seite. */

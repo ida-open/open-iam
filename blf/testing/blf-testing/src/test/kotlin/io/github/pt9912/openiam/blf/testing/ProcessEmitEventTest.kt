@@ -32,6 +32,7 @@ import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.UnreadableEvent
 import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.model.StoreAnswers
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.process.StepOutcome
 import java.time.Duration
@@ -239,7 +240,7 @@ internal class ProcessEmitEventTest {
         world.eventWriter().append(tx, tenantId, event)
         afterAppend()
     }
-    private val kernel = world.kernel(eventWriter = writer)
+    private var kernel = world.kernel(eventWriter = writer)
 
     /** Läuft einmal nach dem Anhängen, wenn der Schritt seinen Ausgang schreibt. */
     private fun atExit(action: () -> Unit) {
@@ -390,6 +391,76 @@ internal class ProcessEmitEventTest {
             assertEquals(keys, payload.keys, label)
             assertEquals(type, payload["typeId"], label)
         }
+    }
+
+    /**
+     * V4: Die Lesung des Subjekts liefert ein Objekt eines anderen Mandanten mit eigenem Typ und eigener Version. Das
+     * Ereignis gleicht dem ohne bestehendes Objekt, auch wenn erst die Lesung den Typ bestimmt.
+     *
+     * @spec SPEC-300 Nr. 5 und 6 Objekt nach Kennung
+     * @spec SPEC-465 Nr. 4 aggregateVersion und typeId ohne bestehendes Objekt
+     */
+    @Test
+    fun `ein fremdes Objekt gilt dem Ereignis als nicht bestehend`() {
+        for (typed in listOf(true, false)) {
+            val events = listOf<(ObjectInstance?) -> ObjectInstance?>(
+                { null }, { it?.copy(tenantId = TenantId("anderer"), typeId = "fremd", version = 77) },
+            ).mapIndexed { index, row ->
+                val tenant = reading("fremd-$typed-$index", typed, row)
+                assertEquals(List(index) { StoreAnswers.FOREIGN_ROW }, storeMessages {
+                    assertEquals(StepOutcome.STEPPED, step(tenant), "$typed $index")
+                })
+                val entry = rows(tenant).single()
+                assertEquals(subject to "$subject", entry.aggregateId to entry.key)
+                body(entry)["aggregateVersion"] to (body(entry)["payload"] as Map<*, *>).minus("instanceId")
+            }
+            val payload = mapOf("definitionId" to "ablauf") + if (typed) mapOf("typeId" to "identity") else emptyMap()
+            assertEquals(listOf(1L to payload, 1L to payload), events, "$typed")
+        }
+    }
+
+    /**
+     * V4a: Ein eigenes Objekt anderer Kennung oder anderen Typs beendet den Versuch ohne Ereignis.
+     *
+     * @spec SPEC-441 Nr. 1 a)
+     */
+    @Test
+    fun `ein eigenes Objekt anderer Kennung oder anderen Typs erzeugt kein Ereignis`() {
+        val wrong = listOf<(ObjectInstance?) -> ObjectInstance?>(
+            { it?.copy(id = UUID(7, 9)) }, { it?.copy(typeId = "role") },
+        )
+        wrong.forEachIndexed { index, row ->
+            val tenant = reading("vertragswidrig-$index", true, row)
+            assertEquals(listOf(StoreAnswers.BROKEN), storeMessages {
+                assertEquals(StepOutcome.RETRY, step(tenant), "$index")
+            })
+            assertEquals(emptyList<OutboxEntry>(), rows(tenant), "$index")
+            assertEquals("RUNNING" to "melden", state(instance(tenant)), "$index")
+        }
+    }
+
+    /**
+     * Ein Mandant mit fälligem Ereignisschritt am gespeicherten Subjekt der Version 3, dessen Lesung [row] verändert.
+     * Mit [typed] legt der Auslöser den Typ fest.
+     */
+    private fun reading(name: String, typed: Boolean, row: (ObjectInstance?) -> ObjectInstance?): TenantId {
+        val trigger = if (typed) CREATED else """{"eventType":"RelationChanged.v2"}"""
+        val tenant = world.tenant(name, file(emit("melden"), trigger = trigger))
+        store(tenant, 3)
+        kernel = world.kernel(eventWriter = writer, objects = object : ObjectStoreReads by world.objects {
+            override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
+                row(world.objects.find(tx, tenantId, typeId, objectId, forUpdate))
+        })
+        if (typed) start(tenant, "auftrag-1", subject)
+        else world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            val body = CanonicalJson.bytes(mapOf(
+                "aggregateVersion" to 9L, "correlationId" to "c",
+                "payload" to mapOf("sourceId" to "$subject", "relationTypeId" to "kante", "change" to "CREATED"),
+            ))
+            kernel.start(tx, tenant, OutboxEntry(UUID.randomUUID(), UUID(8, 1), world.clock.now(),
+                "RelationChanged.v2", "$subject", emptyMap(), null, body, Sha256.hex(body), ProcessWorld.CAUSES))
+        }
+        return tenant
     }
 
     /**

@@ -13,6 +13,8 @@ import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.ViewRelation
+import io.github.pt9912.openiam.blf.model.StoreAnswers
+import io.github.pt9912.openiam.blf.model.follows
 import java.util.UUID
 
 /**

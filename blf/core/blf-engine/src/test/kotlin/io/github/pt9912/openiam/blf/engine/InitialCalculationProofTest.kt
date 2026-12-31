@@ -24,6 +24,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.model.StoreAnswers
 import io.github.pt9912.openiam.blf.rules.AttributeRef
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals

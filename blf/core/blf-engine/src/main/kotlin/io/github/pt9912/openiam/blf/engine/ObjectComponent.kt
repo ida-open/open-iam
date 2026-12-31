@@ -81,6 +81,7 @@ import io.github.pt9912.openiam.blf.api.WritePath
 import io.github.pt9912.openiam.blf.api.WriteValidations
 import io.github.pt9912.openiam.blf.api.WrittenRelation
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
+import io.github.pt9912.openiam.blf.model.checked
 import io.github.pt9912.openiam.blf.model.loadRejection
 import java.util.UUID
 

@@ -61,6 +61,17 @@ mit dieser Kennung aus. Eine fremde Kennung vor dem Seitenende lässt den eigene
 Kennung auf derselben Seite oder auf der Folgeseite bestehen.
 Beide Klassen prüfen die Warnung ohne Daten.
 
+`CheckedProvenanceStoreTest` in `blf-model-tests` prüft die Hülle um die Versionsherkunft: Eine Version eines anderen
+Mandanten fehlt allein und neben eigenen, eine eigene zu anderem Objekt, anderem Typ, außerhalb des Bereichs oder außer
+der Folge ist ein Portausfall. `ProcessForeignRowsTest` in `blf-process` stellt je Lage dieselbe Instanz mit fremder und
+mit fehlender Zeile: am gesperrten Objekt, an jeder Version der Historie und am Endobjekt einer gespeicherten Eingabe.
+`ProcessEmitEventTest` vergleicht das Ereignis bei fremdem Objekt mit dem ohne bestehendes Objekt.
+`ReidentificationKernelContractTest` vergleicht Ergebnis, Fragen und Auflösung der Rückführung bei fremdem, fehlendem
+und eigenem Objekt, `RekeyEntriesTest` Zähler und Tresorzugriffe der Tresorumstellung mit und ohne fremde Version. Jede
+Klasse führt dazu eine eigene Zeile zu anderer Kennung. Grenze: `typeOf` und die Einträge einer Objektseite tragen
+keinen Mandanten.
+· seit slice-791
+
 `ModuleWriteUnitOfWorkTest` prüft in Installation und Mandant den Schutz der Arbeitstransaktion vor
 jedem Aufruf der Facharbeit (A1), die Abweisung einer geschlossenen Bindung auch nach Neubindung (A2)
 und den Ausschlussversuch für beide gebundenen Namen vor und nach Commit bzw. Rollback (A3).
@@ -1154,8 +1165,9 @@ Doubles sperren nicht; das Zurückrollen der Belegungen in PostgreSQL hält `Ope
 
 `StoreAnswersTest` in `blf-engine` führt Objektports und Prozessbefehle über Doubles, die vertragswidrig antworten:
 Seiten außer der Ordnung, mit doppelter Kennung oder fremder Art, Objekte anderer Kennung, jede Verletzung an jeder
-schreibenden Operation, Zeilen eines anderen Mandanten und Relationen ohne Ende. `CheckedStoresTest` prüft dieselben
-Regeln an den Speichern selbst, mit den Lesungen je Seite, und die Wirkung eines gescheiterten Pfads allein beim Lesen.
+schreibenden Operation, Zeilen eines anderen Mandanten und Relationen ohne Ende. `CheckedStoresTest`, auch in
+`blf-engine`, prüft dieselben Regeln an den Hüllen aus `blf-model`, mit den Lesungen je Seite, und die Wirkung eines
+gescheiterten Pfads allein beim Lesen.
 `RecalculationMissingEndTest` hält Neuberechnung und Anlage der Aufträge, `RuleGraphCalculationPreviewTest` und
 `MutationReadViewTest` die Lesesicht. In `blf-testing` belegt `ModelRightsGuardContractTest` die Abweisung am
 ausgelieferten Rechtevergleich und `RecalculationBlockJobsTest` ein verlorenes Compare-and-Set eines Vermerks.

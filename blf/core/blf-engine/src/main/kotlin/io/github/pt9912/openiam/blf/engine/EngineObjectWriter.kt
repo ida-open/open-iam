@@ -52,6 +52,7 @@ import io.github.pt9912.openiam.blf.api.WriteContext
 import io.github.pt9912.openiam.blf.api.WriteHandle
 import io.github.pt9912.openiam.blf.api.WritePath
 import io.github.pt9912.openiam.blf.api.WriteValidations
+import io.github.pt9912.openiam.blf.model.checked
 import io.github.pt9912.openiam.blf.model.isStoredPseudonymForm
 import java.util.UUID
 

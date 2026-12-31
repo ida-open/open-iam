@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.model.StoreAnswers
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.testing.memory.MemoryCommandStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
@@ -53,7 +54,7 @@ class ForeignCommandRecordTest {
         for (key in requests) {
             assertNull(lookup(key, null))
             for (foreign in listOf(key.copy(tenantId = other), key.copy(tenantId = other, commandId = "other-id"))) {
-                assertStoreWarning("Die Datenhaltung lieferte eine fremde Kommandoaufzeichnung") {
+                assertStoreWarning(StoreAnswers.FOREIGN_ROW) {
                     assertNull(lookup(key, foreign))
                 }
             }
@@ -75,7 +76,7 @@ class ForeignCommandRecordTest {
             val wrong = others.map { key.copy(caller = it) } +
                 listOf(key.copy(operation = "ObjectCommandPort.delete"), key.copy(commandId = "other-id"))
             for (answer in wrong) {
-                assertStoreWarning("Die Datenhaltung antwortete vertragswidrig") {
+                assertStoreWarning(StoreAnswers.BROKEN) {
                     val failure = assertThrows<BlfException> { lookup(key, answer) }
                     assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
                 }

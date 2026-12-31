@@ -14,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.StoreAnswers
 import io.github.pt9912.openiam.blf.security.AuditIssuerKeyRecord
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -35,7 +36,7 @@ class AuditIssuerKeyRecordTest {
     @Test
     fun `die einzige passende Abweichung eines fremden Mandanten zählt nicht`() {
         val pages = pages(1, hit = 1, foreign = 1..1)
-        assertStoreWarning("Die Datenhaltung lieferte fremde Audit-Einträge") {
+        assertStoreWarning(StoreAnswers.FOREIGN_ROW) {
             assertFalse(pages.recorded())
         }
         assertEquals(listOf<UUID?>(null), pages.cursors)
@@ -105,7 +106,7 @@ class AuditIssuerKeyRecordTest {
         assertEquals(listOf<UUID?>(null), full.cursors)
 
         val extra = pages(101, hit = 2, foreign = 1..1, fault = Fault.EXTRA_ROW)
-        assertStoreWarning("Die Datenhaltung antwortete vertragswidrig") {
+        assertStoreWarning(StoreAnswers.BROKEN) {
             val failure = assertThrows(BlfException::class.java) { extra.recorded() }
             assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
         }
@@ -167,7 +168,7 @@ class AuditIssuerKeyRecordTest {
     @Test
     fun `eine fremde Innenposition sperrt den eigenen Treffer auf der Folgeseite nicht`() {
         val pages = pages(100, hit = 100, foreign = IntRange.EMPTY, reads = 2, fault = Fault.SHARED_INTERIOR)
-        assertStoreWarning("Die Datenhaltung lieferte fremde Audit-Einträge") {
+        assertStoreWarning(StoreAnswers.FOREIGN_ROW) {
             assertTrue(pages.recorded())
         }
         assertEquals(listOf(null, UUID(0, 99)), pages.cursors)
@@ -190,14 +191,14 @@ class AuditIssuerKeyRecordTest {
     @Test
     fun `eine fremde Kennung sperrt den eigenen Treffer mit derselben Kennung nicht`() {
         val pages = pages(2, hit = 1, foreign = IntRange.EMPTY, fault = Fault.SHARED_ID)
-        assertStoreWarning("Die Datenhaltung lieferte fremde Audit-Einträge") {
+        assertStoreWarning(StoreAnswers.FOREIGN_ROW) {
             assertTrue(pages.recorded())
         }
         assertEquals(listOf<UUID?>(null), pages.cursors)
     }
 
     private fun assertUnavailable(pages: Pages, expected: List<UUID?>) {
-        assertStoreWarning("Die Datenhaltung antwortete vertragswidrig") {
+        assertStoreWarning(StoreAnswers.BROKEN) {
             val failure = assertThrows(BlfException::class.java) { pages.recorded() }
             assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
         }

@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
@@ -20,6 +21,8 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.model.StoreAnswers
+import io.github.pt9912.openiam.blf.model.checked
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
@@ -165,7 +168,8 @@ internal class CheckedStoresTest {
     fun `ein geprüfter Speicher wird nicht erneut umhuellt`() {
         val relations = store.checked()
         assertSame(relations, relations.checked())
-        val objects = InMemoryObjects(InMemoryState()).checked()
+        val unchecked: ObjectStore = InMemoryObjects(InMemoryState())
+        val objects = unchecked.checked()
         assertSame(objects, objects.checked())
         assertSame(objects, (objects as ObjectStoreReads).checked())
     }
@@ -192,6 +196,7 @@ internal class CheckedStoresTest {
         state.objects[Triple(own, "note", LARGE)] =
             ObjectInstance(own, LARGE, "note", "", 1, mapOf("name" to TypedValue.Text("x".repeat(1_100_000))))
         val edge = RelationInstance(own, UUID(0, 1), FAULTY, START, END, 1)
+        val objects: ObjectStore = InMemoryObjects(state)
         val faults = mapOf<List<RelationInstance>, Any>(
             listOf(edge, edge) to ErrorCode.PERSISTENCE_UNAVAILABLE,
             listOf(edge.copy(targetId = UUID(0, 99))) to TransactionFailed.Kind.CONFLICT,
@@ -205,7 +210,7 @@ internal class CheckedStoresTest {
                 ) = if (relationTypeId == NEXT) listOf(edge.copy(relationTypeId = NEXT)) else faulty
             }
             for (paths in listOf(listOf(listOf(NEXT), listOf(FAULTY)), listOf(listOf(FAULTY), listOf(NEXT)))) {
-                val image = RelationExpressionReads(tx, stands, InMemoryObjects(state).checked(), links.checked())
+                val image = RelationExpressionReads(tx, stands, objects.checked(), links.checked())
                     .resolve(start, paths)
                 assertEquals(TypedValue.Text("Ziel"), Evaluator.evaluate(Expr.Attr("name", listOf(NEXT)), start, image))
                 val failure = assertThrows<RuntimeException> {
