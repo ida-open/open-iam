@@ -23,12 +23,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md)
 
 **Berührte Spec-Stellen:** `SPEC-126` · `SPEC-238` Nr. 3 c) · `SPEC-382` Nr. 5, Nr. 8 und Nr. 9 · `SPEC-383` Nr. 3 und
-Nr. 4 · `SPEC-385` Nr. 7 · `SPEC-387` Nr. 3 · `SPEC-440` Nr. 4 und Nr. 5 · `SPEC-443` Nr. 3 und Nr. 4 · `SPEC-456`
-Nr. 1 und Nr. 6 a) · `SPEC-382` Nr. 10 · `SPEC-386` Nr. 6 · `SPEC-441` Nr. 2 b) · `SPEC-300` Nr. 3 e) ·
-`SPEC-203` Nr. 1 · `SPEC-057` (`SEC-29`, `SEC-79`, `SEC-103`, `SEC-130`, `SEC-131`, `SEC-132`) — die Texte liegen auf dem Zweig; der Slice baut sie
-und ändert sie nicht. Lastenheft und beide ADRs sind angenommen; `SPEC-382` Nr. 10, die darauf
-verweisenden Sätze, `SPEC-441` Nr. 2 b) und `SEC-132` brauchen vor dem Start die Annahme durch den Nutzer (§4).
-
+Nr. 4 · `SPEC-385` Nr. 7 · `SPEC-387` Nr. 3 · `SPEC-440` Nr. 4 und Nr. 5 · `SPEC-443` Nr. 3 und Nr. 4 · `SPEC-456` Nr. 1
+und Nr. 6 a) · `SPEC-382` Nr. 10 · `SPEC-386` Nr. 6 · `SPEC-441` Nr. 2 b) · `SPEC-300` Nr. 3 e) · `SPEC-203` Nr. 1 ·
+`SPEC-057` (`SEC-29`, `SEC-79`, `SEC-103`, `SEC-130`, `SEC-131`, `SEC-132`) — die Texte liegen auf dem Zweig; der Slice
+baut sie und ändert sie nicht. Lastenheft und beide ADRs sind angenommen; `SPEC-382` Nr. 10, die darauf verweisenden
+Sätze, `SPEC-441` Nr. 2 b) und `SEC-132` brauchen vor dem Start die Annahme durch den Nutzer (§4).
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-31.
@@ -229,9 +228,10 @@ Der Implementer hält je geänderter Testklasse fest, welches Recht fehlte.
   derselben Reihenfolge oder allein den Mandantensatz (Änderung der Erlaubnisliste). So entsteht kein Kreis; gewartet
   wird nach `SPEC-382` Nr. 10 b) (1) und (2).
 - Verklemmung im selben Faden: Ruft Code in einer offenen Transaktion einen lesenden Port, wartet dieser auf die eigene
-  Transaktion, wenn sie eine der Sperren ausschließlich hält; die Datenbank sieht darin keinen Kreis. `SPEC-441` Nr. 2 b) verlangt dort einen sofortigen Programmfehler.
-  Heute erkennt ihn jede Instanz von `PostgresUnitOfWork` nur für sich; der Bau teilt die Erkennung (Z10).
-- Aufrufe ohne Leserecht enden, bevor der Port Existenz, Version, Schema, Eindeutigkeit oder einen `MutationGuard`
+  Transaktion, wenn sie eine der Sperren ausschließlich hält; die Datenbank sieht darin keinen Kreis. `SPEC-441` Nr. 2
+  b) verlangt dort einen sofortigen Programmfehler. Heute erkennt ihn jede Instanz von `PostgresUnitOfWork` nur für
+  sich; der Bau teilt die Erkennung (Z10). - Aufrufe ohne Leserecht enden, bevor der Port Existenz, Version, Schema,
+  Eindeutigkeit oder einen `MutationGuard`
   auswertet. Sperren dürfen davor liegen (`SPEC-440` Nr. 5 d)).
 
 **Messung.** `make skalierungsmessung` misst die Neuberechnung; im Messfenster stellt sie keine Attributfrage
@@ -243,9 +243,8 @@ demselben Rechner ohne Fremdlast:
 - Aufrufe: `get`, `update` mit einem und mit allen Attributen, Entfernen von zehn Relationen; Objekte mit 10
   Attributen wie im Lastprofil (`SPEC-189`) und mit 50.
 - Umsetzungen: Modell der Installation und eine eigene Policy, die alles erlaubt.
-- Werte: Fragen an `PolicyPort`, Lesesichten und SQL-Anweisungen je Aufruf, davon gesondert die innerhalb
-  der Entscheidungen; Zeit je Aufruf als Median und 95. Perzentil
-  nach einer Aufwärmphase.
+- Werte: Fragen an `PolicyPort`, Lesesichten und SQL-Anweisungen je Aufruf, davon gesondert die innerhalb der
+  Entscheidungen; Zeit je Aufruf als Median und 95. Perzentil nach einer Aufwärmphase.
 
 Für `get` und für `update` mit einem Attribut nennt
 [LH-QA-05](../../../../spec/lastenheft.md#lh-qa-05--api-performance) Zielwerte: 95. Perzentil unter 200 ms und unter
