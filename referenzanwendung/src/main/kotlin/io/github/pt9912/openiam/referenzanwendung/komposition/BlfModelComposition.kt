@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.referenzanwendung.komposition.WorkerBinding
 import io.github.pt9912.openiam.referenzanwendung.komposition.admittedWhen
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.engine.ModuleWriteSession
@@ -86,6 +87,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Eigenständiger BLF-Einstieg mit Modellkatalog und einer Registrierung ohne IAM-Identitätstyp.
  * [correlationIdTokenMaxLength] nimmt `CORRELATION_ID_TOKEN_MAX_LENGTH` entgegen (SPEC-494).
  * Ohne Angabe gilt die UUID-Form.
+ * Nach einem `VirtualMachineError` in einem ihrer Worker ruft die Komposition [endJvm] mit Status 1. Ohne Angabe endet
+ * die JVM mit `Runtime.halt` ohne Shutdown-Hooks (SPEC-486 Nr. 5 a)).
  */
 class BlfModelComposition(
     connections: () -> Connection,
@@ -97,6 +100,7 @@ class BlfModelComposition(
     correlationIdTokenMaxLength: String? = null,
     val engineLimits: EngineLimits = EngineLimits(),
     engineObservability: ObservabilityPort? = null,
+    endJvm: (Int) -> Unit = Runtime.getRuntime()::halt,
     clock: Clock = Clock(Instant::now),
 ) : AutoCloseable {
     init {
@@ -202,9 +206,12 @@ class BlfModelComposition(
         observability = engineObservability,
     )
 
+    private val workerBinding = WorkerBinding(engineObservability, clock, endJvm)
+
     /** Worker dieses Replikats; gestartet wird er vom Aufrufer. */
-    fun worker(): RecalculationWorker =
-        RecalculationWorker(recalculation.admittedWhen(::ready), activation = ruleActivation, events = eventProcessing)
+    fun worker(): RecalculationWorker = workerBinding.bind(
+        RecalculationWorker(recalculation.admittedWhen(::ready), activation = ruleActivation, events = eventProcessing),
+    )
 
     @Synchronized
     override fun close() {

@@ -222,6 +222,7 @@ import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessRea
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
 import io.github.pt9912.openiam.referenzanwendung.komposition.RestoreStep
+import io.github.pt9912.openiam.referenzanwendung.komposition.WorkerBinding
 import io.github.pt9912.openiam.referenzanwendung.komposition.admittedWhen
 import io.github.pt9912.openiam.referenzanwendung.komposition.closeAll
 import io.github.pt9912.openiam.referenzanwendung.komposition.closeWithin
@@ -271,6 +272,8 @@ import java.util.concurrent.atomic.AtomicReference
  * Nr. 5 d)): Der verifizierte Nachrichteneingang legt Neuberechnungsaufträge und Prozessinstanzen an und setzt wartende Instanzen
  * fort. Die Objektmutation hält für die Aufträge die offenen Eingaben. Grenze: Die Abbildung eines Ziels steht hier
  * ohne Freigabe nach SPEC-408.
+ * Nach einem `VirtualMachineError` in einem ihrer Worker ruft die Komposition [endJvm] mit Status 1. Ohne Angabe endet
+ * die JVM mit `Runtime.halt` ohne Shutdown-Hooks (SPEC-486 Nr. 5 a)).
  */
 class Basiskomposition(
     connections: () -> Connection,
@@ -320,6 +323,7 @@ class Basiskomposition(
     archiveConfiguration: Map<String, String> = emptyMap(),
     archivePolicy: ArchivePolicy? = null,
     val runtime: RuntimeBinding = RuntimeBinding(),
+    endJvm: (Int) -> Unit = Runtime.getRuntime()::halt,
 ) : AutoCloseable {
     private val publishRuntime = runtime.reserve()
     private val prozessDeklarationen = prozessDeklarationen(declaredEventTypes)
@@ -430,6 +434,7 @@ class Basiskomposition(
     }
     private val processAudit = ProcessStepAudit(audit)
     private val processWorkers = CopyOnWriteArrayList<ProcessWorker>()
+    private val workerBinding = WorkerBinding(engineObservability, clock, endJvm)
 
     /** Abweisungen am Aussteller und Sammelarbeit im Audit der Installation (SPEC-352 Nr. 7). */
     val issuerRejections = IssuerRejections(
@@ -438,7 +443,7 @@ class Basiskomposition(
     )
 
     /** Der Aufrufer startet den Worker nach dem Aufbau und schließt ihn vor der Komposition. */
-    fun issuerRejectionWorker() = IssuerRejectionWorker(issuerRejections)
+    fun issuerRejectionWorker() = workerBinding.bind(IssuerRejectionWorker(issuerRejections))
     private val tenantAllowlist =
         TenantAllowlist(unitOfWork, catalogRecords, tenants, audit, clock, effectiveId, initialized)
     val allowlistPort: AllowlistPort = tenantAllowlist
@@ -863,17 +868,17 @@ class Basiskomposition(
     fun worker(
         threads: Int = RecalculationWorker.RECALCULATION_WORKER_THREADS,
         idleWait: Duration = RecalculationWorker.RECALCULATION_IDLE_WAIT,
-    ): RecalculationWorker = RecalculationWorker(
+    ): RecalculationWorker = workerBinding.bind(RecalculationWorker(
         recalculation.admittedWhen(initialized), threads, idleWait, ruleActivation, recalculationCatchup, eventCausesCleanupInterval,
         eventProcessing,
-    )
+    ))
 
     /** Worker der Prozessinstanzen dieses Replikats; gestartet wird er vom Aufrufer, beendet spätestens von [close]. */
     fun processWorker(idleWait: Duration = Duration.ofMillis(50)): ProcessWorker =
-        ProcessWorker(
+        workerBinding.bind(ProcessWorker(
             processes, idleWait, withAdapter = processExecution != null, cleanupInterval = eventCausesCleanupInterval,
             threads = processWorkerThreads,
-        ).also { processWorkers += it }
+        )).also { processWorkers += it }
 
     /** Abgleich und Ausführung der Läufe mit [pseudonymKeys] (SPEC-236 Nr. 4 und SPEC-241 Nr. 2). */
     val pseudonymizationWork: BackgroundWorkPort? = pseudonymKeys?.let { keys ->
@@ -886,7 +891,7 @@ class Basiskomposition(
 
     /** Worker von [pseudonymizationWork] für dieses Replikat; gestartet wird er vom Aufrufer. */
     fun pseudonymizationWorker(idleWait: Duration = Duration.ofSeconds(1)): PseudonymizationRunWorker? =
-        pseudonymizationWork?.let { PseudonymizationRunWorker(it, idleWait) }
+        pseudonymizationWork?.let { workerBinding.bind(PseudonymizationRunWorker(it, idleWait)) }
 
     private val markLedger = RecordDurableMarkLedger(identityRecords)
     val durableMarkLedger: DurableMarkLedger = markLedger
@@ -934,7 +939,7 @@ class Basiskomposition(
         orderProcessor?.admittedWhen(initialized) ?: missingProvisioning()
 
     /** Worker der Provisionierungsaufträge für alle Mandanten (`ALL_TENANTS`). */
-    fun provisioningWorker() = ProvisioningWorker(provisioningWork)
+    fun provisioningWorker() = workerBinding.bind(ProvisioningWorker(provisioningWork))
 
     init {
         try {
