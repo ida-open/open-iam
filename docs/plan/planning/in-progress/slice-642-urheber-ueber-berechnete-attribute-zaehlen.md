@@ -153,6 +153,26 @@ Mandantensperre, Zeitpunkt vor Aktivierung) und keine Brokerbedingung (Kopien, E
 Knotenausfall). Ablauf, Entzug, Anfrage, Abgleichsmerkmal, Aktivierung und Ausnahmen von g)
 bleiben außerhalb der Graphabfrage. Beide Lieferpunkte bleiben für B offen.
 
+**Teilnachweis A.** Prüfstand ist `0f15f1203913a5bf643a4fea94456ff870751e39` auf `main`
+mit dem Abgleich in §3 und §4 dieses Plans, den beiden neuen Dateien und beiden Sensorangaben aus §3 A.
+`ActiveCalculationInputs.kt` · `ActiveCalculationInputs.forReads` übergibt die typisierten
+Lesungen mit dem gemeinsamen Graphen aus `RuleStands.active` an `readDependencies` und schränkt
+dessen Ergebnis auf den Auslösertyp ein. Die Berichte von `make test` für `blf-engine`
+(`test`, `testJdk25`) führen die Fälle von `ActiveCalculationInputsTest` auf beiden JDKs grün.
+
+Im eigenen Prüfbaum liefen die Varianten je unter einem eigenen Klassennamen. Nach Rückbenennung
+sind die Testquellen bytegleich, die Kontrollklasse ebenfalls. Die übrigen Klassen weichen
+je um den genannten Eingriff ab. Die Kontrolle ist auf beiden JDKs grün. Die Tabelle nennt
+die maßgeblichen roten Assertions aus der Testdatei und die beobachteten Mengen auf beiden JDKs.
+
+| Zelle | Variante und Eingriff | Zeile und Istmenge |
+|---|---|---|
+| A1 | `Direct` leerer Graph, `Computed` nur berechnete Positionen, `All` alle Eingänge | 30 · `k,d` bzw. `k` bzw. `k,d,s,w` |
+| A2 | `SingleStep` nur Regeln mit unmittelbar gelesenem Ausgang | 37, 47, 57 · jeweils `k,m` |
+| A2 | `FirstPackage` nur erster Stand | 47 · `k,m` und 57 · `k` |
+| A3 | `EarlyFilter` nur Ausgänge am Auslösertyp, `NameOnly` alle Typen gleichgesetzt, `Foreign` Ergebnis ohne Typfilter | 67 · `k` bzw. `k,m,s,w` bzw. `k,m,s` |
+| A4 | `Stale` erste Stände je Mandant festhalten, `Shared` Stände je Paket und Version über Mandantengrenzen teilen | 80 · `k,s` und 81 · `k,s` |
+
 ### B. Anschluss der Abfrage, Prozess und Signale nach Übergabe
 
 Die Nennung in B gibt bis zur Übergabe keinen Anspruch auf eine Datei.
