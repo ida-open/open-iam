@@ -7,13 +7,30 @@ import io.github.pt9912.openiam.blf.api.WorkResult
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Je Replikat eine Sperre über alle seine Worker. Ausschließlich ein Neustart ersetzt sie. */
-class HaltedWork {
+/**
+ * Je Replikat eine Sperre über alle seine Worker, mit einem Momentwert je angehaltener Arbeit (SPEC-486 Nr. 5 c)).
+ * Ausschließlich ein Neustart des Replikats ersetzt sie. [close] beendet die Messung, die Sperre bleibt.
+ */
+class HaltedWork : AutoCloseable {
     private val halted = ConcurrentHashMap.newKeySet<String>()
-
-    internal fun halt(work: String) = halted.add(work)
+    private val gauges = mutableListOf<Registration>()
+    private var closed = false
 
     internal fun allows(work: String) = work !in halted
+
+    /** Der erste Aufruf je Arbeit meldet den Wert über [log] an, bis [close] einmal. */
+    @Synchronized
+    internal fun halt(work: String, metric: String, log: FrameworkLog?) {
+        if (!halted.add(work) || closed || log == null) return
+        runCatching { gauges += log.gauge(metric) { listOf(Sample(1.0, mapOf("work" to work))) } }
+    }
+
+    @Synchronized
+    override fun close() {
+        closed = true
+        gauges.forEach { it.unregister() }
+        gauges.clear()
+    }
 }
 
 /**
@@ -23,13 +40,11 @@ class HaltedWork {
 class WorkerErrors(
     private val metric: String = "blf.work.halted",
     private val fallback: System.Logger = System.getLogger("blf.worker"),
-) : AutoCloseable {
+) {
     private var replica = HaltedWork()
     private var log: FrameworkLog? = null
     private var onFatal: ((VirtualMachineError) -> Unit)? = null
     private val fatal = AtomicBoolean()
-    private val gauges = mutableListOf<Registration>()
-    private var closed = false
     @Volatile
     private var used = false
 
@@ -45,7 +60,6 @@ class WorkerErrors(
     fun open() {
         check(!fatal.get()) { "Der Worker ist nach einem VM-Fehler beendet" }
         used = true
-        closed = false
     }
 
     fun allowed(work: String) = !fatal.get() && replica.allows(work)
@@ -57,11 +71,11 @@ class WorkerErrors(
         return WorkFailure.observe<WorkResult?>({ failure, counted ->
             if (failure is VirtualMachineError) {
                 val first = fatal.compareAndSet(false, true)
-                if (first) stop()
+                if (first) runCatching(stop)
                 report(work, "VIRTUAL_MACHINE_ERROR")
                 if (first) runCatching { onFatal?.invoke(failure) }
             } else {
-                if (!counted && replica.halt(work)) measure(work)
+                if (!counted) replica.halt(work, metric, log)
                 report(work, "ERROR")
             }
             null
@@ -75,22 +89,6 @@ class WorkerErrors(
             log?.log(LogLevel.ERROR, MESSAGE, fields)
                 ?: fallback.log(System.Logger.Level.ERROR, "$MESSAGE operation=$work error=$kind")
         }
-    }
-
-    @Synchronized
-    private fun measure(work: String) {
-        val sink = log ?: return
-        if (!closed) runCatching {
-            gauges += sink.gauge(metric) { listOf(Sample(1.0, mapOf("work" to work))) }
-        }
-    }
-
-    /** Die Messung endet, die Sperre bleibt. */
-    @Synchronized
-    override fun close() {
-        closed = true
-        gauges.forEach { it.unregister() }
-        gauges.clear()
     }
 
     private companion object {

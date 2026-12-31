@@ -37,7 +37,7 @@ internal class WorkerErrorCompositionTest {
             base(it) { checkNotNull(pseudonymizationWorker(short)).start() }
         }
         checkFatal(OrderProcessor::class.java, "PROVISIONING_ORDER") {
-            base(it) { provisioningWorker().also { worker -> assertEquals(0, worker.runOnce()) } }
+            base(it) { AutoCloseable {}.also { assertEquals(0, provisioningWorker().runOnce()) } }
         }
         checkFatal(RecalculationRunner::class.java, "RECALCULATION") { endJvm ->
             val app = model(endJvm)
@@ -114,16 +114,19 @@ internal class WorkerErrorCompositionTest {
             val first = replica.worker().start()
             assertTrue(probe.reached())
             assertTrue(probe.continues(), "die übrigen Arbeiten halten an")
-            assertEquals(listOf("blf.work.halted" to Sample(1.0, mapOf("work" to "RULE_ACTIVATION"))), probe.halted())
+            val halted = listOf("blf.work.halted" to Sample(1.0, mapOf("work" to "RULE_ACTIVATION")))
+            assertEquals(halted, probe.halted())
             existing.start()
             first.close()
-            assertTrue(probe.halted().isEmpty())
+            assertEquals(halted, probe.halted())
             assertTrue(probe.continues(), "der zweite Worker läuft nicht")
             existing.close()
             replica.worker().start().use { assertTrue(probe.continues(), "der neue Worker läuft nicht") }
             assertEquals(1, probe.calls.get())
+            assertEquals(halted, probe.halted())
             checkAccepted(open)
         }
+        assertTrue(probe.halted().isEmpty())
         checkAccepted(open)
     }
 
@@ -149,17 +152,16 @@ internal class WorkerErrorCompositionTest {
             val first = app.provisioningWorker()
             assertEquals(0, first.runOnce())
             assertEquals(1, probe.calls.get())
-            assertEquals(listOf("iam.work.halted" to Sample(1.0, mapOf("work" to "PROVISIONING_ORDER"))), probe.halted())
+            val halted = listOf("iam.work.halted" to Sample(1.0, mapOf("work" to "PROVISIONING_ORDER")))
             first.runOnce()
-            existing.runOnce()
-            first.close()
-            assertTrue(probe.halted().isEmpty())
             existing.runOnce()
             app.provisioningWorker().runOnce()
             assertEquals(1, probe.calls.get())
+            assertEquals(halted, probe.halted())
             app.worker(idleWait = short).start().use { assertTrue(probe.continues(), "die Neuberechnung hält an") }
             checkProvisioned()
         }
+        assertTrue(probe.halted().isEmpty())
         checkProvisioned()
     }
 

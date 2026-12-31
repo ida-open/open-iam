@@ -216,10 +216,8 @@ class BlfModelComposition(
     @Synchronized
     override fun close() {
         initialized.set(false)
-        try {
-            moduleRegistry.close()
-        } finally {
-            pool.close()
+        workerBinding.use {
+            pool.use { moduleRegistry.close() }
         }
     }
 

@@ -130,7 +130,7 @@ class RecalculationRunner(
     }
 
     private fun runTenant(tenantId: TenantId, unknownIsError: Boolean): WorkResult {
-        val result = expired.during { attempt ->
+        val result = expired.during(worker = true) { attempt ->
             val batch = claimBatch(tenantId, unknownIsError, attempt) ?: return@during null
             val count = batch.claimed.count { job ->
                 WorkFailure.counted { process(job) } !in setOf(JobOutcome.DISCARDED, JobOutcome.RESTING)
@@ -164,7 +164,7 @@ class RecalculationRunner(
      * Geliefert werden die übernommenen mit ihrer neuen `leaseVersion`.
      */
     fun claim(tenantId: TenantId, unknownIsError: Boolean = true): List<RecalculationJob>? =
-        expired.during { claimBatch(tenantId, unknownIsError, it)?.claimed }
+        expired.during(worker = false) { claimBatch(tenantId, unknownIsError, it)?.claimed }
 
     private fun claimBatch(tenantId: TenantId, unknownIsError: Boolean, slot: ExpiredLeaseSlot.Attempt): ClaimBatch? =
         messmarke(EngineMarke.QUEUE_CLAIM, ergebnis = {
@@ -224,23 +224,27 @@ class RecalculationRunner(
         /** Falsch beendet das Lesen an der Gruppengrenze (SPEC-486 Nr. 5 e)). */
         fun add(job: RecalculationJob): Boolean {
             val elapsed = job.status == RecalculationStatus.IN_PROGRESS
+            if (elapsed && slot.busy()) return skip(job)
+            if (job.attempts >= maxAttempts) return finish(job, elapsed)
             val alone = elapsed || job.attempts == maxAttempts - 1
-            if (elapsed && expired.busy()) return skip(job)
-            if (alone && remaining < claimSize) return false
-            if (job.attempts >= maxAttempts) {
-                if (elapsed && !slot.reserveCheck(ORDER_LEASE_DURATION)) return skip(job)
-                if (!recoverExhausted(tx, job, slot)) return skip(job)
-                written++
-            } else {
-                if (elapsed && !slot.reserve(now.plus(leaseDuration))) return skip(job)
-                val taken = job.copy(
-                    status = RecalculationStatus.IN_PROGRESS, attempts = job.attempts + 1,
-                    leaseVersion = job.leaseVersion + 1, leaseUntil = now.plus(leaseDuration),
-                )
-                if (!jobs.update(tx, job.tenantId, taken, job.leaseVersion)) return skip(job)
-                claimed += taken
-            }
+            if (alone && claimed.isNotEmpty()) return false
+            if (elapsed && !slot.reserve(now.plus(leaseDuration))) return skip(job)
+            val taken = job.copy(
+                status = RecalculationStatus.IN_PROGRESS, attempts = job.attempts + 1,
+                leaseVersion = job.leaseVersion + 1, leaseUntil = now.plus(leaseDuration),
+            )
+            if (!jobs.update(tx, job.tenantId, taken, job.leaseVersion)) return skip(job)
+            claimed += taken
             return !alone && remaining > 0
+        }
+
+        /** Beendet ohne Übernahme und ohne eigene Gruppe. Der Platz ist nach der Prüfung wieder frei. */
+        private fun finish(job: RecalculationJob, elapsed: Boolean): Boolean {
+            if (elapsed && !slot.reserveCheck(ORDER_LEASE_DURATION)) return skip(job)
+            if (!recoverExhausted(tx, job, slot)) return skip(job)
+            slot.release()
+            written++
+            return remaining > 0
         }
 
         private fun skip(job: RecalculationJob): Boolean {

@@ -68,7 +68,6 @@ class WorkerLoop {
             halt()
             if (Thread.currentThread() in threads) emptyList() else threads.toList()
         }
-        errors.close()
         ending.forEach { it.interrupt() }
         ending.forEach { it.join() }
         synchronized(this) { threads.removeAll(ending.toSet()) }

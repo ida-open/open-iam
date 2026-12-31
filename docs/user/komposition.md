@@ -580,7 +580,7 @@ class Hintergrundarbeit(anwendung: Basiskomposition) : AutoCloseable {
 |---|---|---|
 | Ausnahme | Der Worker versucht die Arbeit nach einer Wartezeit erneut, die Provisionierung beim nächsten `runOnce`. | `lastFailure` und Protokoll überwachen |
 | `VirtualMachineError`, etwa zu wenig Speicher | Der Worker endet und ruft `endJvm` der Komposition mit Status 1. Ohne Ihre Angabe endet die JVM sofort mit `Runtime.halt(1)`, **ohne Shutdown-Hooks**. | Den Prozess von Ihrer Plattform neu starten lassen |
-| Anderer `Error` bei einem Auftrag, dessen Versuche zählen | Die Arbeit läuft nach einer Wartezeit weiter. Der Auftrag kommt nach Ablauf seiner Übernahme wieder, bis seine Versuche erschöpft sind. | Ursache im Protokoll suchen |
+| Anderer `Error` bei einem Auftrag, dessen Versuche zählen | Die Arbeit läuft nach einer Wartezeit weiter. Der Auftrag kommt nach Ablauf seiner Übernahme wieder, bis seine Versuche erschöpft sind. | Den Auftrag und seine Eingaben prüfen; das Protokoll nennt nur Arbeit und Fehlerart, nicht die Ursache |
 | Anderer `Error` bei sonstiger Arbeit | Diese Instanz der Anwendung hält die Arbeit an, die übrigen Arbeiten laufen weiter. Auch ein neu erzeugter Worker derselben Komposition nimmt sie nicht auf. | Ursache beheben und die Instanz neu starten |
 
 Welche Arbeit steht, nennen `blf.work.halted` und für die Provisionierung `iam.work.halted`, siehe

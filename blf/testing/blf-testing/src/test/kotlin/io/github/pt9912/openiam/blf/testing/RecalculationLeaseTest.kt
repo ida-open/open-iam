@@ -184,6 +184,51 @@ internal class RecalculationLeaseTest {
         }
     }
 
+    /** @spec SPEC-486 Nr. 5 e) und f) Der Platz nach einem VM-Fehler je Eingang */
+    @Test
+    fun `nach einem VM-Fehler der Prüfung sperrt allein runDue den Platz und allein für runDue`() {
+        for (direct in listOf(true, false)) with(Case()) {
+            enqueue(1, 3, true)
+            val next = enqueue(2, 1, true)
+            val fatal = StackOverflowError()
+            whenReading = { throw fatal }
+            val worker = runner()
+            assertSame(fatal, assertThrows<Error> { if (direct) worker.claim(tenant) else run(worker) })
+            assertEquals(RecalculationStatus.QUARANTINED, jobs().first().status)
+            whenReading = {}
+            assertEquals(WorkResult(if (direct) 1 else 0, false), run(worker))
+            if (!direct) {
+                assertEquals(next, jobs().last())
+                assertEquals(next.jobId, checkNotNull(worker.claim(tenant)).single().jobId)
+            }
+        }
+    }
+
+    /** @spec SPEC-486 Nr. 5 e) Ohne Übernahme abgeschlossene Aufträge zählen nicht für die Einzelübernahme. */
+    @Test
+    fun `verbrauchte Aufträge bilden keine Gruppe und halten keine Einzelübernahme auf`() {
+        with(Case()) {
+            enqueue(1)
+            enqueue(2, 3, true)
+            enqueue(3, 3)
+            enqueue(4)
+            assertEquals(WorkResult(2, false), run(runner()))
+            assertEquals(listOf(RecalculationStatus.COMPLETED, RecalculationStatus.QUARANTINED,
+                RecalculationStatus.QUARANTINED, RecalculationStatus.COMPLETED), jobs().map { it.status })
+        }
+        for (expired in listOf(true, false)) with(Case()) {
+            enqueue(1, 3, expired)
+            enqueue(2, 1, true)
+            val last = enqueue(3)
+            val worker = runner()
+            assertEquals(WorkResult(1, true), run(worker))
+            assertEquals(listOf(RecalculationStatus.QUARANTINED, RecalculationStatus.COMPLETED),
+                jobs().dropLast(1).map { it.status })
+            assertEquals(last, jobs().last())
+            assertEquals(WorkResult(1, false), run(worker))
+        }
+    }
+
     /** @spec SPEC-486 Nr. 5 e) Die Suche vor der Prüfung verbraucht nichts von ihrer Platzfrist. */
     @Test
     fun `die Frist der Neuberechnung beginnt nach der Suche`() {

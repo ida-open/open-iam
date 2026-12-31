@@ -833,8 +833,8 @@ class Basiskomposition(
      * Brokereingang nimmt keine Zustellung mehr an, der Archivtransport beginnt keine Lieferung mehr, und jede andere
      * Hintergrundarbeit weist neue Aufrufe ab, ausgenommen [recalculation] beim direkten Aufruf. Auf laufende
      * Aufrufe der Prozess-Worker wartet er zusammen höchstens [timeout] (0 oder mehr) und nennt die Zahl derer, die noch
-     * laufen. Danach schreibt der Prozesskern nichts mehr fest. Zuletzt enden Archivtransport, Brokerrollen und der
-     * Vorrat der Verbindungen.
+     * laufen. Danach schreibt der Prozesskern nichts mehr fest. Zuletzt enden Archivtransport, Brokerrollen, die
+     * Momentwerte angehaltener Arbeiten und der Vorrat der Verbindungen.
      *
      * Ein weiterer Aufruf hat keine Wirkung, wartet nicht und liefert 0, auch während der erste noch wartet. Seine 0 sagt
      * nichts über laufende Aufrufe; deren Zahl und das Ende der Komposition nennt allein der erste.
@@ -858,6 +858,7 @@ class Basiskomposition(
             { lifecycle.set(LifecycleState.CLOSED) },
             { activeArchive?.transport?.close() },
             { brokerReception?.close() },
+            { workerBinding.close() },
             { moduleRegistry.close() },
             { pool.close() },
         ))

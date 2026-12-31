@@ -41,7 +41,7 @@ class ProcessWorker internal constructor(
 
     private var current: WorkThreads? = null
 
-    /** Sperre je Arbeit, Rückruf und Messung nach SPEC-486 Nr. 5. */
+    /** Sperre je Arbeit und Rückruf nach SPEC-486 Nr. 5. */
     val errors = WorkerErrors()
 
     val lastFailure = AtomicReference<Throwable?>(null)
@@ -88,7 +88,6 @@ class ProcessWorker internal constructor(
         require(!timeout.isNegative) { "die Frist beim Abschalten ist 0 oder mehr (SPEC-434)" }
         val stopping = synchronized(this) { current } ?: return 0
         val running = stopping.stop(timeout)
-        errors.close()
         synchronized(this) { if (running == 0 && current === stopping) current = null }
         return running
     }

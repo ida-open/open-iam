@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.model.WorkFailure
+import io.github.pt9912.openiam.blf.model.WorkerErrors
 import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
 import io.github.pt9912.openiam.blf.security.adapter.driving.IssuerRejectionWorker
 import io.github.pt9912.openiam.blf.security.adapter.driving.PseudonymizationRunWorker
@@ -18,6 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -46,6 +48,10 @@ internal class WorkerErrorTest {
             .also { signals.bind(it.errors, callback) }.start()
     }
 
+    /** Hält bei `PROCESS_STEP` den zweiten Faden an. Die übrigen Arbeiten laufen nie in zwei Fäden zugleich. */
+    private fun WorkerSignals.single(type: BackgroundWork, port: BackgroundWorkPort) =
+        if (type == process) alone(port) else port
+
     private fun WorkerSignals.checkLine(work: BackgroundWork, kind: String) {
         val line = lines.single()
         assertEquals(LogLevel.ERROR, line.level)
@@ -70,7 +76,7 @@ internal class WorkerErrorTest {
                     }
                     done
                 }
-                start(type, port, signals, callback = callback).use {
+                start(type, signals.single(type, port), signals, callback = callback).use {
                     signals.reported.await()
                     signals.checkLine(type, "VIRTUAL_MACHINE_ERROR")
                     calls.first().join()
@@ -84,7 +90,7 @@ internal class WorkerErrorTest {
 
     /** @spec SPEC-486 Nr. 5 c) und d) Auch vor der ersten Übernahme fehlt die Zählung. */
     @Test
-    fun `nur die betroffene Arbeit hält an und verliert beim Schließen ihren Momentwert`() {
+    fun `nur die betroffene Arbeit hält an und behält beim Schließen ihren Momentwert`() {
         val single = setOf(keys, issuer)
         val kinds = workers + listOf(BackgroundWork.RULE_ACTIVATION, BackgroundWork.EVENT_PROCESSING,
             BackgroundWork.RECALCULATION_CATCHUP, BackgroundWork.PROCESS_ABORT, BackgroundWork.PROCESS_CLEANUP,
@@ -101,14 +107,17 @@ internal class WorkerErrorTest {
                 if (signals.reported.count == 0L) other.countDown()
                 done
             }
-            start(kind, port, signals).use {
+            val expected = listOf("blf.work.halted" to Sample(1.0, mapOf("work" to kind.name)))
+            start(kind, signals.single(kind, port), signals).use {
                 signals.reported.await()
                 if (kind in single) calls.single().join()
                 else other.await()
                 assertEquals(1, calls.size)
                 signals.checkLine(kind, "ERROR")
-                assertEquals(listOf("blf.work.halted" to Sample(1.0, mapOf("work" to kind.name))), signals.values())
+                assertEquals(expected, signals.values())
             }
+            assertEquals(expected, signals.values())
+            signals.replica.close()
             assertTrue(signals.values().isEmpty())
         }
     }
@@ -223,7 +232,7 @@ internal class WorkerErrorTest {
                 }
                 done
             }
-            val worker = start(type, port, signals) {
+            val worker = start(type, signals.single(type, port), signals) {
                 if (closes) hold.get().close()
                 finished.countDown()
                 if (!closes) throw IllegalStateException()
@@ -239,7 +248,7 @@ internal class WorkerErrorTest {
 
     /** @spec SPEC-486 Nr. 5 c) Zwei verschiedene Arbeiten ergeben zwei getrennte Momentwerte. */
     @Test
-    fun `der Momentwert nennt jede angehaltene Arbeit und verschwindet beim Schließen`() {
+    fun `der Momentwert nennt jede angehaltene Arbeit und verschwindet mit dem Replikat`() {
         val signals = WorkerSignals()
         val held = setOf(recalculation, BackgroundWork.EVENT_PROCESSING)
         val both = CountDownLatch(1)
@@ -249,12 +258,91 @@ internal class WorkerErrorTest {
             done
         }
         assertTrue(signals.values().isEmpty())
-        start(recalculation, port, signals).use {
-            both.await()
-            val expected = held.mapTo(mutableSetOf()) { "blf.work.halted" to Sample(1.0, mapOf("work" to it.name)) }
-            assertEquals(expected, signals.values().toSet())
-        }
+        start(recalculation, port, signals).use { both.await() }
+        assertEquals(held.map { it.name }.sorted(), signals.values().map { it.second.attributes["work"] }.sortedBy { it })
+        signals.replica.close()
         assertTrue(signals.values().isEmpty())
+    }
+
+    /**
+     * @spec SPEC-486 Nr. 5 c) Erst ein Neustart des Replikats nimmt die Arbeit wieder auf
+     * @spec SPEC-992 Wert 1 je Arbeit des Replikats
+     */
+    @Test
+    fun `der Momentwert bleibt über Schließen und Neustart des Workers genau einmal`() {
+        val signals = WorkerSignals()
+        val events = BackgroundWork.EVENT_PROCESSING
+        val calls = AtomicInteger()
+        val rounds = AtomicReference(CountDownLatch(3))
+        val port = BackgroundWorkPort { work, _ ->
+            if (work == events) {
+                calls.incrementAndGet()
+                throw LinkageError()
+            }
+            if (work == recalculation) rounds.get().countDown()
+            done
+        }
+        val expected = listOf("blf.work.halted" to Sample(1.0, mapOf("work" to events.name)))
+        val worker = RecalculationWorker(port, idleWait = delay, events = port).also { signals.bind(it.errors) }
+        repeat(2) {
+            rounds.set(CountDownLatch(3))
+            worker.start()
+            rounds.get().await()
+            assertEquals(expected, signals.values())
+            worker.close()
+            assertEquals(expected, signals.values())
+        }
+        assertEquals(1, calls.get())
+        signals.replica.close()
+        assertTrue(signals.values().isEmpty())
+    }
+
+    /** @spec SPEC-992 Zwei Worker desselben Replikats melden dieselbe Arbeit nur einmal, nach dessen Ende keine mehr. */
+    @Test
+    fun `zwei Worker eines Replikats teilen sich einen Momentwert bis zu dessen Ende`() {
+        val signals = WorkerSignals(expectedLines = 2)
+        val both = CountDownLatch(2)
+        val port = BackgroundWorkPort { work, _ ->
+            if (work == recalculation) {
+                both.countDown()
+                both.await()
+                throw LinkageError()
+            }
+            done
+        }
+        val expected = listOf("blf.work.halted" to Sample(1.0, mapOf("work" to recalculation.name)))
+        val first = start(recalculation, port, signals)
+        val second = start(recalculation, port, signals)
+        signals.reported.await()
+        assertEquals(expected, signals.values())
+        first.close()
+        assertEquals(expected, signals.values())
+        second.close()
+        assertEquals(expected, signals.values())
+        signals.replica.close()
+        val late = WorkerErrors().also { signals.bind(it) }
+        assertNull(late.run(issuer.name, {}) { throw LinkageError() })
+        assertFalse(late.allowed(issuer.name))
+        assertTrue(signals.values().isEmpty())
+    }
+
+    /** @spec SPEC-486 Nr. 5 a) und d) Zeile und Rückruf folgen auch, wenn das Anhalten der Fäden scheitert. */
+    @Test
+    fun `ein Fehler beim Anhalten unterdrückt weder Zeile noch Rückruf`() {
+        val signals = WorkerSignals()
+        val callbacks = mutableListOf<Error>()
+        val errors = WorkerErrors().also { worker -> signals.bind(worker) { callbacks += it } }
+        val fatal = StackOverflowError()
+        val calls = AtomicInteger()
+        repeat(2) {
+            assertNull(errors.run(recalculation.name, { throw OutOfMemoryError() }) {
+                calls.incrementAndGet()
+                throw fatal
+            })
+        }
+        assertEquals(1, calls.get())
+        assertSame(fatal, callbacks.single())
+        signals.checkLine(recalculation, "VIRTUAL_MACHINE_ERROR")
     }
 
     /** @spec SPEC-486 Nr. 5 b) Schließen oder Unterbrechung während der Wartezeit beendet den Lauf. */

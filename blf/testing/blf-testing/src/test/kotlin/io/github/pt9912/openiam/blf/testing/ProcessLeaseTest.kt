@@ -74,6 +74,10 @@ internal class ProcessLeaseTest {
             "lease_version" to TypedValue.Integer(used),
             "lease_until" to if (expired) RecordValue.DateTime(at) else null,
         )
+        change(ref, fields)
+    }
+
+    private fun change(ref: ProcessExecutionRef, fields: Map<String, RecordValue?>) {
         world.satz.unit.execute(TransactionScope.Tenant(ref.tenantId)) { tx ->
             check(world.satz.records.update(tx, ref.tenantId, ProcessKernel.TABLE,
                 listOf(RecordValue.Uuid(ref.instanceId)), Record(emptyMap()), Record(fields)))
@@ -90,8 +94,11 @@ internal class ProcessLeaseTest {
         val finished = CountDownLatch(1)
         val signals = WorkerSignals(stopped = finished)
         val port = BackgroundWorkPort { work, all ->
-            if (work != BackgroundWork.PROCESS_STEP) WorkResult(0, false)
-            else try {
+            if (work != BackgroundWork.PROCESS_STEP) {
+                // Der zweite Faden bleibt hier, bis die Instanz beendet ist oder die Arbeit anhält.
+                if (work == BackgroundWork.PROCESS_ABORT) finished.await()
+                WorkResult(0, false)
+            } else try {
                 kernel.runDue(work, all).also { finished.countDown() }
             } catch (problem: LinkageError) {
                 world.offset += LEASE
@@ -180,6 +187,102 @@ internal class ProcessLeaseTest {
             assertEquals(WorkResult(1, false), group())
             assertEquals("COMPLETED", status(b))
         }
+    }
+
+    /** @spec SPEC-486 Nr. 5 e) und f) Die dauerhafte Sperre des Platzes gilt allein für `runDue`. */
+    @Test
+    fun `bei advance endet der Schritt auch nach VM-Fehlern am selben Kern nach der Höchstzahl`() {
+        for (error in listOf(LinkageError(), StackOverflowError())) ProcessLeaseTest().exhaustByAdvance(error)
+    }
+
+    private fun exhaustByAdvance(error: Error) {
+        val a = create()
+        world.beforeEvaluation = { throw error }
+        for (used in 1L..3L) {
+            assertSame(error, assertThrows<Error> { kernel.advance(a) })
+            assertEquals(used, attempts(a))
+            world.offset += LEASE
+        }
+        assertEquals("RUNNING", status(a))
+        assertSame(error, assertThrows<Error> { kernel.advance(a) })
+        assertEquals("FAILED", status(a))
+    }
+
+    /** @spec SPEC-486 Nr. 5 e) und f) VM-Fehler der Prüfung je Eingang, danach eine weitere abgelaufene Lease */
+    @Test
+    fun `nach einem VM-Fehler sperrt allein runDue den Platz und allein für runDue`() {
+        for (entry in listOf("advance", "claim", "runDue")) ProcessLeaseTest().checkEntry(entry)
+    }
+
+    private fun checkEntry(entry: String) {
+        val a = create()
+        val b = create()
+        set(a, -2, 3, expired = true)
+        set(b, -1, 3, expired = true)
+        val before = row(b)
+        val fatal = StackOverflowError()
+        world.beforeEvaluation = { throw fatal }
+        assertSame(fatal, assertThrows<Error> {
+            when (entry) {
+                "advance" -> kernel.advance(a)
+                "claim" -> kernel.claim(tenant)
+                else -> group()
+            }
+        })
+        assertEquals("FAILED", status(a))
+        world.beforeEvaluation = {}
+        assertEquals(WorkResult(0, false), group())
+        if (entry == "runDue") {
+            assertEquals(before, row(b))
+            kernel.advance(b)
+        }
+        assertEquals("FAILED", status(b))
+    }
+
+    /** @spec SPEC-486 Nr. 5 e) Beendete Instanzen bilden keine eigene Gruppe. */
+    @Test
+    fun `verbrauchte Instanzen laufen in der Gruppe gewöhnlicher mit`() {
+        val a = create()
+        val b = create()
+        val c = create()
+        val d = create()
+        set(a, -4, 0)
+        set(b, -3, 3, expired = true)
+        set(c, -2, 3)
+        set(d, -1, 0)
+        assertEquals(WorkResult(2, false), group())
+        assertEquals(listOf("COMPLETED", "FAILED", "FAILED", "COMPLETED"), listOf(a, b, c, d).map(::status))
+    }
+
+    /** @spec SPEC-486 Nr. 5 e) Was der Aufruf ohne Übernahme beendet, steht einer Einzelübernahme nicht im Weg. */
+    @Test
+    fun `hinter einer beendeten Instanz läuft die abgelaufene Lease im selben Aufruf allein`() {
+        for (kind in listOf("Lease", "Versuche", "Urheber", "Frist", "Abbruch")) ProcessLeaseTest().checkBehind(kind)
+    }
+
+    private fun checkBehind(kind: String) {
+        val elapsed = create()
+        val last = create()
+        if (kind in setOf("Frist", "Abbruch")) world.activate(tenant, waiting("1", TIMER, ""), Actor("test", "neu"))
+        val first = create()
+        if (kind == "Abbruch") {
+            world.activate(tenant, waiting("2", "", """{"definitionId":"zuvor"}"""), Actor("test", "abbruch"))
+        }
+        world.offset = Duration.ofSeconds(60)
+        set(first, -3, if (kind in setOf("Lease", "Versuche")) 3 else 0, expired = kind == "Lease")
+        if (kind == "Urheber") {
+            val broken = """[{"stepId":"revoke","matched":true,"causes":{}}]"""
+            change(first, mapOf("results" to RecordValue.Json(broken)))
+        }
+        set(elapsed, -2, 1, expired = true)
+        set(last, -1, 0)
+        val before = row(last)
+        val finished = if (kind in setOf("Lease", "Versuche")) 0 else 1
+        assertEquals(WorkResult(1 + finished, true), group(), kind)
+        assertTrue(status(first) != "RUNNING", kind)
+        assertEquals("COMPLETED", status(elapsed), kind)
+        assertEquals(before, row(last), kind)
+        assertEquals(WorkResult(1, false), group(), kind)
     }
 
     private fun afterRollback(problem: Error, action: () -> Unit) = object : UnitOfWork {
@@ -411,6 +514,13 @@ internal class ProcessLeaseTest {
         override val outcome = CommandResult.Outcome.APPLIED
     }
 
+    /** Paket `zuvor` mit einem Prozess aus [step] oder ohne Prozess und den Abbrüchen [aborts]. */
+    private fun waiting(version: String, step: String, aborts: String): String {
+        val trigger = """{"eventType":"ObjectChanged.v2","typeId":"identity","change":"CREATED"}"""
+        val process = if (step.isEmpty()) "" else """{"id":"zuvor","trigger":$trigger,"steps":[$step]}"""
+        return """{"formatVersion":"1","packageId":"zuvor","version":"$version","schemaRefs":["identity"],
+            "rules":[],"processes":[$process],"processAborts":[$aborts]}"""
+    }
 
     private fun file(max: Int) = """
         {"formatVersion":"1","packageId":"entzug","version":"$max","schemaRefs":["identity"],
@@ -425,5 +535,6 @@ internal class ProcessLeaseTest {
 
     private companion object {
         val LEASE: Duration = Duration.ofSeconds(30)
+        const val TIMER = """{"stepId":"warten","type":"WAIT_FOR_TIMER","durationSeconds":"60"}"""
     }
 }

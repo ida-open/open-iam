@@ -23,6 +23,9 @@ internal class ProcessClaimGroup(
     private val decisions = mutableMapOf<ProcessInstance, Decision>()
     private val candidates = mutableMapOf<UUID, ProcessClaim>()
     private var single = false
+
+    /** Wahr hinter einer Instanz, die nach diesem Aufruf weiterläuft. Eine beendete steht keiner Einzelgruppe im Weg. */
+    private var continued = false
     private val marked = mutableSetOf<UUID>()
 
     /** Wahr, wenn hinter der ausgewählten Gruppe bearbeitbare Instanzen folgen. */
@@ -59,23 +62,25 @@ internal class ProcessClaimGroup(
             marked += current.instanceId
         } else {
             val candidate = plan(current, decision)
-            if (candidate is ProcessClaimPlan && candidate.counted) {
+            if (candidate is ProcessClaimPlan && candidate.exhausted) {
+                if (elapsed && !checked(candidate)) return false
+            } else if (candidate is ProcessClaimPlan && candidate.counted) {
                 single = elapsed || candidate.lastAttempt
-                if (single && decisions.isNotEmpty()) return true
-                if (elapsed && !reserve(candidate)) {
+                if (single && continued) return true
+                if (elapsed && !slot.reserve(now.plus(candidate.definition.stepTimeout()))) {
                     single = false
                     return false
                 }
             }
+            if (!candidate.terminal) continued = true
             candidates[current.instanceId] = candidate
         }
         decisions[current] = decision
         return false
     }
 
-    /** Die Leseprobe läuft am ausgewählten Kandidaten vor der Suche nach einem Rest. */
-    private fun reserve(candidate: ProcessClaimPlan): Boolean =
-        if (candidate.exhausted) verify(candidate) else slot.reserve(now.plus(candidate.definition.stepTimeout()))
+    /** Nach gelungener Leseprobe ist der Platz für die nächste abgelaufene Lease frei. */
+    private fun checked(candidate: ProcessClaimPlan): Boolean = verify(candidate).also { if (it) slot.release() }
 
     fun book(
         tenantId: TenantId, more: Boolean, booking: ProcessClaimBooking,

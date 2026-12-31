@@ -19,7 +19,7 @@ class ProvisioningWorker(
     private val work: IamBackgroundWorkPort,
     private val maxGroups: Int = 10,
     private val log: System.Logger = System.getLogger("open-iam.provisioning"),
-) : AutoCloseable {
+) {
     val errors = WorkerErrors("iam.work.halted", log)
 
     /** Die letzte Ausnahme, die ein Lauf fing. */
@@ -45,7 +45,4 @@ class ProvisioningWorker(
         }
         return processed
     }
-
-    /** Die Messung endet auch dann, wenn die Arbeit im Replikat gesperrt bleibt. */
-    override fun close() = errors.close()
 }

@@ -13,14 +13,14 @@ import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWor
 
 /**
  * Fehlerbehandlung der Worker genau eines Replikats (SPEC-486 Nr. 5). Eine angehaltene Arbeit bleibt für jeden Worker
- * dieses Objekts gesperrt, auch für später erzeugte. Bei einem `VirtualMachineError` ruft der Worker [endJvm] mit
- * Status 1. Kopplung: Jede Worker-Fabrik der Komposition gibt ihren Worker über [bind] zurück.
+ * dieses Objekts gesperrt, auch für später erzeugte, und ihr Momentwert steht bis [close]. Bei einem
+ * `VirtualMachineError` ruft der Worker [endJvm] mit Status 1. Kopplung: Jede Worker-Fabrik der Komposition gibt ihren Worker über [bind] zurück.
  */
 internal class WorkerBinding(
     private val observability: ObservabilityPort?,
     private val clock: Clock,
     private val endJvm: (Int) -> Unit,
-) {
+) : AutoCloseable {
     private val halted = HaltedWork()
 
     fun bind(worker: RecalculationWorker) = worker.also { bind(it.errors) }
@@ -37,4 +37,7 @@ internal class WorkerBinding(
     private fun bind(errors: WorkerErrors, name: String = "blf.worker") {
         errors.bind(halted, FrameworkLog(observability, clock, name)) { endJvm(1) }
     }
+
+    /** Beendet die Messung mit der Komposition. */
+    override fun close() = halted.close()
 }

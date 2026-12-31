@@ -362,7 +362,7 @@ class ProcessKernel(
         BackgroundWork.PROCESS_WAKE -> persistence { dispatcher?.run(tenantId) ?: WorkResult(0, false) }
         BackgroundWork.PROCESS_ABORT -> persistence { abortGroup(tenantId) }
         BackgroundWork.PROCESS_STEP -> {
-            if (execution != null) WorkResult(0, false) else expired.during { slot ->
+            if (execution != null) WorkResult(0, false) else expired.during(worker = true) { slot ->
                 val picked = claimDue(tenantId, slot)
                 val executed = picked.claimed.count { taken ->
                     WorkFailure.counted { step(taken) } !in setOf(StepOutcome.DISCARDED, StepOutcome.RESTING)
@@ -375,7 +375,7 @@ class ProcessKernel(
 
     /** Übernimmt fällige Instanzen des Mandanten; geliefert werden die übernommenen mit ihrer neuen `leaseVersion`. */
     fun claim(tenantId: TenantId): List<ProcessInstance> =
-        expired.during { claimDue(tenantId, it).claimed }
+        expired.during(worker = false) { claimDue(tenantId, it).claimed }
 
     /** Die Meldung einer Wiederholung ohne Versuch folgt nach dem Commit (SPEC-455 Nr. 2 b)). */
     private fun claimDue(tenantId: TenantId, slot: ExpiredLeaseSlot.Attempt): Due =
@@ -421,7 +421,7 @@ class ProcessKernel(
     }
 
     override fun advance(execution: ProcessExecutionRef): ProcessAdvance =
-        expired.during { advance(execution, it) }
+        expired.during(worker = false) { advance(execution, it) }
 
     private fun advance(execution: ProcessExecutionRef, slot: ExpiredLeaseSlot.Attempt): ProcessAdvance {
         unitOfWork.requireReady()

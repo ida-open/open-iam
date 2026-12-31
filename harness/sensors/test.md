@@ -790,14 +790,17 @@ Der Einzelaufruf reicht beide Fehlerarten weiter. Ein neuer Lauf beginnt unbelas
 die Logfelder und die Momentwerte. `ProcessWorkerThreadsTest` prüft mit gestellter Uhr auch den Abstand
 bis zum Wechsel des Fadens. `RecalculationWorkerTest` und `WorkRoundsTest` stellen die Uhr bis
 zur Freigabe nach einem gezählten Fehler und einer späteren Ausnahme eines früheren Aufrufs.
-`WorkerErrorTest` unterbricht oder schließt in der Wartezeit.
+`WorkerErrorTest` unterbricht oder schließt in der Wartezeit. Er prüft auch, dass der Momentwert über Schließen und
+Neustart des Workers und bei zwei Workern eines Replikats einmal bis zu dessen Ende steht, und dass Zeile und Rückruf
+einem gescheiterten Anhalten der Fäden folgen. Wo zwei Fäden denselben Schritt aufrufen könnten, hält die Probe den
+zweiten bis zur Meldung des Fehlers fest.
 `IamBackgroundWorkPortTest` prüft den Aufrufer ohne Faden mit Fehler
 vor der Übernahme, beim Lesen und nach dem Schreiben. Die Fälle an den Läufern prüfen die Wirkung
 des Aufschubs und die Höchstzahl nach Ablauf der Lease auch am Worker. · seit slice-567
 
 `WorkerErrorCompositionTest` in der Referenzanwendung prüft jede Worker-Fabrik beider Kompositionen: den Rückruf mit
-Status 1 samt Logzeile und die Sperre einer angehaltenen Arbeit über alle Worker des Replikats, auch für die
-Provisionierung. Ein weiteres Replikat und ein Neustart nehmen die Arbeit an. Die Voreinstellung `Runtime.halt` läuft
+Status 1 samt Logzeile und die Sperre einer angehaltenen Arbeit samt Momentwert über alle Worker des
+Replikats bis zu dessen Ende, auch für die Provisionierung. Ein weiteres Replikat und ein Neustart nehmen die Arbeit an. Die Voreinstellung `Runtime.halt` läuft
 je Komposition in einer eigenen JVM, deren Shutdown-Hook ausbleibt. · seit slice-567
 
 `ProcessWorkerThreadsTest` prüft die ungezählte Verzweigung im Übergang eines Schritts mit Lease.
@@ -815,9 +818,11 @@ Frist ab Prüfungsbeginn. Die weitere Transaktion lässt den Stand bei gesperrte
 unverändert, beim Prozess auch bei geänderter Frist derselben Version.
 Die Neuberechnung prüft bei belegtem Platz
 auch den Rest hinter der vollen Gruppe. Der Prozessfall umfasst auch das Abschalten,
-den fälligen Entzug und die Prüfung in `advance`. `ProcessLifecycleTest` und `ProcessEmitEventTest` prüfen
-die nächste Instanz im Folgeaufruf. `ExpiredLeaseSlotTest` prüft die Belegung bis zur
-Frist, die weitere Transaktion und die Sperre nach einem VM-Fehler. · seit slice-567
+den fälligen Entzug und die Prüfung in `advance`. Ohne Übernahme beendete Einheiten bilden keine
+eigene Gruppe und halten keine Einzelübernahme auf. Nach einem VM-Fehler sperrt allein `runDue` den Platz auf Dauer;
+`advance` und `claim` lassen ihn frei. `ProcessLifecycleTest` prüft die nächste Instanz im Folgeaufruf.
+`ExpiredLeaseSlotTest` prüft die Belegung bis zur Frist, die weitere Transaktion und die Sperre nach einem VM-Fehler.
+· seit slice-567
 
 `TenantFailureChecks` in `blf-testing` prüft Mandantenausfälle bei Neuberechnung, Nachholen, Regelaktivierung,
 Ereignisverarbeitung und Pseudonymisierung. `IamBackgroundWorkPortTest` prüft sie für die Provisionierung.

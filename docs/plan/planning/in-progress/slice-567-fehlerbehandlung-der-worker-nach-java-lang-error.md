@@ -172,7 +172,7 @@ Worker neu und ändert weder den Arbeitsport noch `WorkResult` oder `FrameworkLo
 | `WorkFailureTest.kt`, `TenantFailureChecks.kt`, `WorkerSignals.kt`, `IamBackgroundWorkPortTest.kt` | ergänzen / neu | Zählung je Aufruf und W13 an den Arbeitseingängen. |
 | `FrameworkLog.kt` (`blf-model`) | update | Momentwert an- und abmelden, ohne Adapter ohne Wirkung. Das Abmelden ruft allein das Ende des Replikats. |
 | `ExpiredLeaseSlot.kt` in `blf-model`, `ProcessClaimGroup.kt` im Prozesskern | neu | Platz mit Frist und Freigabe über die Transaktionsgrenze. `ProcessClaimGroup` liest die fälligen Instanzen seitenweise mit `dueRows` und wählt die Gruppe vor den Paketsperren aus. `ProcessKernel` gibt Abfrage und Transaktion vor. |
-| `RecalculationClaimWindowTest.kt`, `RecalculationRunnerClaimTest.kt`, `RecalculationWorkFixture.kt`, `ProcessUnavailableStandTest.kt`, neue `RecalculationLeaseTest.kt`, `ProcessLeaseTest.kt` und `ExpiredLeaseSlotTest.kt` | ergänzen / neu | W4, W5, W14 und W15 an den Übernahmen, gesonderte Kontrolle der Platzfrist |
+| `RecalculationClaimWindowTest.kt`, `RecalculationWorkFixture.kt`, `ProcessUnavailableStandTest.kt`, neue `RecalculationLeaseTest.kt`, `ProcessLeaseTest.kt` und `ExpiredLeaseSlotTest.kt` | ergänzen / neu | W4, W5, W14 und W15 an den Übernahmen, gesonderte Kontrolle der Platzfrist |
 | `WorkRoundsTest.kt`, `RecalculationWorkerTest.kt` | ergänzen | W9 bei überlappenden Fehlern derselben Arbeit mit gestellter Zeit |
 | `RecalculationWorker.kt`, `RetryPace.kt` | update | Behandlung, neuer Faden und gemeinsamer Abstand bis zum nächsten Aufruf der Arbeit nach einem gezählten Fehler. |
 | `RecalculationRunner.kt` · `claimDue`, `recoverExhausted` | update | Kennzeichnung; Grenze der Gruppe; Platz für die Einheit mit abgelaufener Lease; Beenden in zweiter Transaktion |
@@ -183,7 +183,8 @@ Worker neu und ändert weder den Arbeitsport noch `WorkResult` oder `FrameworkLo
 | `ProcessUnavailableStandTest.kt` in `blf-testing` | ergänzen | W13e bis W13g bei Wiederholung ohne Übernahme, auch mit abgelaufener Lease oder gehaltener Lease einer anderen Instanz derselben Gruppe. |
 | `ProcessStepDeferralErrorTest.kt` in `blf-testing` | neu | W13e nach Rückgabe des Versuchs mit der vorhandenen `ProcessDeferralWorld`, auch am Worker. |
 | `PseudonymizationGroups.kt` in `blf-security` | ergänzen | Bei W2 allein `perform(scope, claim)` als gezählt kennzeichnen. Fehler der Übernahme davor oder der Restprüfung danach fallen unter W3. Die Gruppen bleiben unverändert. |
-| `ProcessLifecycleTest.kt`, `ProcessEmitEventTest.kt` | ergänzen | Nach Ablauf der letzten Lease und nach dem Abschalten die weitere Instanz im Folgeaufruf prüfen. |
+| `ProcessLifecycleTest.kt` | ergänzen | Nach dem Abschalten die weitere Instanz im Folgeaufruf prüfen. |
+| `ProcessEmitEventTest.kt`, `RecalculationRunnerClaimTest.kt` | unverändert | Die Fälle zur erschöpften Lease vor einer weiteren fälligen Einheit gelten nach W14a in ihrer Fassung vor diesem Slice. |
 | `PseudonymizationRunWorker.kt`, `PseudonymKeyWork.kt`, `IssuerRejectionWorker.kt` | update | Kennzeichnung am Lauf mit Lease und am Abgleich auseinanderhalten, Fehlerbehandlung beider Worker. Bei `ALL_TENANTS` überlässt `PseudonymKeyWork` die Fehlerfolge `TenantRun` aus A (W13d). |
 | `PseudonymizationRunWorkerTest.kt`, `PurgeGroupsTest.kt`, `PseudonymKeyWorkTest.kt`, `IssuerRejectionWorkerTest.kt`, `ProcessWorkerThreadsTest.kt` | prüfen und ergänzen | B17 bis B19 aus 739, W1 bis W3, W6, W7, W9, W11 bis W13 je betroffener Arbeit |
 | `ProvisioningWorker.kt`, `OrderProcessor.kt` | update | Behandlung in `runOnce`; Kennzeichnung |

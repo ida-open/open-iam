@@ -331,13 +331,13 @@ internal class RecalculationRunnerClaimTest {
         val runner = fixture.runner(2)
         val scope = WorkScope.Tenant(tenant)
 
-        assertEquals(WorkResult(0, true), runner.runDue(BackgroundWork.RECALCULATION, scope))
-        val closed = exhausted.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null)
-        assertEquals(listOf(closed, second, remaining), fixture.jobs(tenant))
-        assertEquals(WorkResult(2, false), runner.runDue(BackgroundWork.RECALCULATION, scope))
-        assertEquals(listOf(closed) + listOf(second, remaining).map {
-            it.copy(status = RecalculationStatus.COMPLETED, attempts = 1, leaseVersion = 1)
-        }, fixture.jobs(tenant))
+        assertEquals(WorkResult(1, true), runner.runDue(BackgroundWork.RECALCULATION, scope))
+        assertEquals(listOf(
+            exhausted.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null),
+            second.copy(status = RecalculationStatus.COMPLETED, attempts = 1, leaseVersion = 1),
+            remaining,
+        ), fixture.jobs(tenant))
+        assertEquals(WorkResult(1, false), runner.runDue(BackgroundWork.RECALCULATION, scope))
     }
 
     /** @spec SPEC-486 Nr. 1 a) Rest eines aktiven Mandanten zählt im Sammelergebnis */

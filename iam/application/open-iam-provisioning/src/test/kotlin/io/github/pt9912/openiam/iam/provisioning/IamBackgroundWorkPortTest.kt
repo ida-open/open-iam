@@ -197,7 +197,8 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
                 }
             }
             val run = ProvisioningWorker(port)
-            run.errors.bind(HaltedWork(), FrameworkLog(signals, clock, "test")) { callbacks += it }
+            val replica = HaltedWork()
+            run.errors.bind(replica, FrameworkLog(signals, clock, "test")) { callbacks += it }
             assertTrue(signals.gauges.isEmpty())
             assertEquals(0, run.runOnce())
             assertEquals(2, calls)
@@ -205,7 +206,7 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
             assertEquals(next, run.runOnce())
             assertEquals(2 + next, calls)
             signals.checkError(leased, error, callbacks)
-            run.close()
+            replica.close()
             assertTrue(signals.gauges.isEmpty())
         }
     }
@@ -244,7 +245,6 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         val entry = log.entries.single()
         assertEquals("Hintergrundarbeit mit Fehler beendet operation=PROVISIONING_ORDER error=ERROR", entry.message)
         assertEquals(null, entry.thrown)
-        run.close()
     }
 
     /**
@@ -287,7 +287,6 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
         assertEquals(if (write) ProvisioningLimits.MAX_ATTEMPTS else ProvisioningLimits.MAX_READ_RETRIES + 1, errors)
         assertTrue(signals.gauges.isEmpty())
         assertEquals(errors, signals.reported.size)
-        run.close()
     }
 
     private val installation = object : Transaction {

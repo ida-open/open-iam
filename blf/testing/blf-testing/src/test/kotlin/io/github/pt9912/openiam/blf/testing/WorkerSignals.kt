@@ -36,6 +36,9 @@ internal class WorkerSignals(
     val reported = CountDownLatch(expectedLines)
     private val readers = ConcurrentHashMap<() -> List<Sample>, String>()
 
+    /** Ein Replikat für alle über [bind] gebundenen Worker. */
+    val replica = HaltedWork()
+
     override fun count(name: String, delta: Long, attributes: Map<String, String>) {
         if (name.endsWith(".work.tenant.failed")) tenants += name
         if (name == "blf.process.step.deferred") signal("count")
@@ -60,7 +63,16 @@ internal class WorkerSignals(
     fun values() = readers.flatMap { (read, name) -> read().map { name to it } }
 
     fun bind(errors: WorkerErrors, callback: ((VirtualMachineError) -> Unit)? = null) {
-        errors.bind(HaltedWork(), FrameworkLog(this, Clock { Instant.EPOCH }, "worker"), callback)
+        errors.bind(replica, FrameworkLog(this, Clock { Instant.EPOCH }, "worker"), callback)
+    }
+
+    /**
+     * Hält den zweiten Faden eines Prozessworkers in `PROCESS_ABORT` fest, bis der Fehler gemeldet ist. Der erste Aufruf
+     * von `PROCESS_STEP` bleibt so unabhängig von seiner Dauer allein.
+     */
+    fun alone(port: BackgroundWorkPort) = BackgroundWorkPort { work, scope ->
+        if (work == BackgroundWork.PROCESS_ABORT) reported.await()
+        port.runDue(work, scope)
     }
 
     /** Führt den echten Port im Worker aus. Eine andere Prozessarbeit belegt den Weiterlauf nach dem Anhalten. */
@@ -88,7 +100,7 @@ internal class WorkerSignals(
         }
         val step = work == BackgroundWork.PROCESS_STEP
         val worker = if (step) {
-            ProcessWorker(wrapped, delay).also { bind(it.errors, fatal::set) }.start()
+            ProcessWorker(alone(wrapped), delay).also { bind(it.errors, fatal::set) }.start()
         } else {
             PseudonymizationRunWorker(wrapped, delay).also { bind(it.errors, fatal::set) }.start()
         }
@@ -96,9 +108,11 @@ internal class WorkerSignals(
             reported.await()
             if (failure !is VirtualMachineError) {
                 if (step) continued.await() else failing.get().join()
-                assertEquals(listOf("blf.work.halted" to Sample(1.0, mapOf("work" to work.name))), values())
             }
         }
+        val halted = listOf("blf.work.halted" to Sample(1.0, mapOf("work" to work.name)))
+        assertEquals(if (failure is VirtualMachineError) emptyList() else halted, values())
+        replica.close()
         assertEquals(1, calls.get())
         assertSame(failure, thrown.get())
         assertSame(failure as? VirtualMachineError, fatal.get())

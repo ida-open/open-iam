@@ -13,13 +13,16 @@ class ExpiredLeaseSlot(private val clock: Clock) {
     private var deadline = Instant.MIN
     private var stopped = false
 
-    /** [work] umfasst Übernahme und Ausführung, bei der letzten Prüfung auch die weitere Transaktion. */
-    fun <T> during(work: (Attempt) -> T): T {
-        val attempt = Attempt()
+    /**
+     * [work] umfasst Übernahme und Ausführung, bei der letzten Prüfung auch die weitere Transaktion. [worker] ist wahr
+     * für `runDue`: Allein dort sperrt ein `VirtualMachineError` den Platz auf Dauer, und allein dort gilt diese Sperre.
+     */
+    fun <T> during(worker: Boolean, work: (Attempt) -> T): T {
+        val attempt = Attempt(worker)
         try {
             return work(attempt)
         } catch (failure: Error) {
-            if (failure is VirtualMachineError) stop()
+            if (failure is VirtualMachineError) attempt.stop()
             attempt.complete(failure)
             throw failure
         } finally {
@@ -27,15 +30,20 @@ class ExpiredLeaseSlot(private val clock: Clock) {
         }
     }
 
-    fun busy(): Boolean = synchronized(this) { stopped || owner != null && clock.now() < deadline }
+    /** Sicht von `runDue`. */
+    fun busy(): Boolean = synchronized(this) { stopped || occupied() }
 
-    private fun stop() = synchronized(this) { stopped = true }
+    private fun occupied() = owner != null && clock.now() < deadline
 
-    inner class Attempt internal constructor() {
+    inner class Attempt internal constructor(private val worker: Boolean) {
         private var recovery: (() -> Unit)? = null
+
+        fun busy(): Boolean = synchronized(this@ExpiredLeaseSlot) { worker && stopped || occupied() }
 
         /** Hinter der eigenen Gruppe ist die nächste abgelaufene Lease wieder bearbeitbar. */
         fun blockedByOther(): Boolean = synchronized(this@ExpiredLeaseSlot) { owner !== this && busy() }
+
+        internal fun stop() = synchronized(this@ExpiredLeaseSlot) { if (worker) stopped = true }
 
         /** Die Frist der Leseprobe läuft ab dieser Zusage, nach Fälligkeitssuche und Vorbereitung. */
         fun reserveCheck(duration: Duration): Boolean = synchronized(this@ExpiredLeaseSlot) {
