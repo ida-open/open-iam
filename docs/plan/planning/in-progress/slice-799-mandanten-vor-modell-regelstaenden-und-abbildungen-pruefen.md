@@ -17,8 +17,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md)
 
-**Berührte Spec-Stellen:** `SPEC-300` Nr. 3 b), d) und e) · `SPEC-386` Nr. 6 · `SPEC-440` Nr. 5 a) und b) ·
-`SPEC-441` Nr. 1 a), 2 a) und 3 · `SPEC-302` · `SPEC-304` Nr. 1 (`ISO-07`) · `SPEC-542` Anm. 10 — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-300` Nr. 2 b), 3 b), d) und e) · `SPEC-386` Nr. 6 · `SPEC-440` Nr. 5 a) und b) ·
+`SPEC-441` Nr. 1 a), 2 a) und 3 · `SPEC-302` · `SPEC-304` Nr. 1 (`ISO-07`) · `SPEC-542` Anm. 10
+— gelesen, nicht geändert.
 
 **Verantwortlich:** Codex (slice-799)
 
@@ -156,6 +157,24 @@ auf jedem JDK genau 45 fehlgeschlagene Fälle aus den folgenden 16 Varianten.
 Das lokale Belegpaket `799-a-belege-NBtEcpDL` enthält die Laufprotokolle, XML-Berichte,
 den Diff der Gegenproben und `SHA256SUMS`. Der Prüfbaum ist abgebaut. Die Stempel des
 erfolgreichen Laufs liegen auf `probe-799-a`. Die Wiederholung im selben Aufruf folgt in B.
+
+**Beleg für A1 bis A4 am 2026-12-31.** Geprüft wurde der Stand auf `c329ab525` von `main`
+mit den Änderungen des Plans und der vier Dateien aus A einschließlich der Kennungsprüfung.
+Das lokale Belegpaket `799-an-iqPUTSvB` enthält den Diff der Gegenproben, die Protokolle und
+XML-Berichte. `make test` endete mit Exit 0, alle sechs Fälle bestanden auf JDK 21 und 25.
+Im Mutationslauf blieben die sechs Kontrollfälle je JDK grün. `make test` endete mit Exit 2,
+je JDK mit 73 Fehlschlägen in 29 Varianten. Die 16 Varianten vom Vortag trafen dieselben
+Fälle und bei den beiden Zeilen mit „jeweils A1 bis A3“ zusätzlich A4.
+
+| Weitere Änderung an `prepareObjectMutation` | Rote Fälle je JDK |
+|---|---|
+| Vergleich der Kennung weglassen, jeweils ganz oder einzeln für jeden Zustand | A4 |
+| Gegen B vergleichen oder Gleichheit und Ungleichheit vertauschen | A1 für Löschung, A2, A3 und A4 |
+| Referenzgleichheit verlangen | A3 |
+| Fehlenden Satz wie eine falsche Kennung behandeln | A1 für fehlenden Satz |
+| `POLICY_UNAVAILABLE` für die falsche Kennung | A4 |
+| Erst nach der Transaktion prüfen oder erst im Zweig für `ACTIVE` | A4 |
+| Bei falscher Kennung den Lesezugang öffnen | A4 |
 
 ### B. Anschluss nach der Übergabe der Basiskomposition
 
