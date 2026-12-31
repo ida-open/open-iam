@@ -66,7 +66,7 @@ class RegistryTextUpgradeDurchstichTest {
         assertEquals("Abweichender Ausgangskatalog: slice-270-probe", beforeDdl.message)
         assertEquals(listOf(oldValue, looksLikeMarker, null), storedTexts(url))
         connections().use { it.execute("ALTER TABLE blf_command ALTER COLUMN digest TYPE text COLLATE \"default\"") }
-        assertUpgradeExcluded(url) { RegistryTextUpgrade.install(work, connections) }
+        assertUpgradeExcluded(url) { RegistryTextUpgrade.install(work, it) }
         assertEquals(packagePlan.sourceCatalog, RegistryTextUpgradePlanProbe.catalog(url, work))
         RegistryTextUpgrade.install(work, connections)
         assertEquals(packagePlan.targetCatalog, RegistryTextUpgradePlanProbe.catalog(url, work))

@@ -130,7 +130,10 @@ object RegistryTextUpgrade {
             get() = connection.autoCommit
             set(value) { connection.autoCommit = value }
 
-        override fun catalogTables(): Set<String> = plan.catalogTables(connection)
+        override fun catalogTables(): Set<String> {
+            connection.createStatement().use { it.execute("SET LOCAL search_path TO public") }
+            return plan.catalogTables(connection)
+        }
 
         override fun checkCatalog(target: Boolean) = plan.checkCatalog(connection, target)
 
@@ -140,7 +143,6 @@ object RegistryTextUpgrade {
             ModuleSchemaExclusion.forTables(connection, plan.tables)
             val qualified = tables.joinToString { "public.$it" }
             connection.createStatement().use { statement ->
-                statement.execute("SET LOCAL search_path TO public")
                 statement.execute("LOCK TABLE $qualified IN ACCESS EXCLUSIVE MODE")
                 install(UpgradeDdl { ddl -> statement.execute(ddl) })
             }

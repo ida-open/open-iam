@@ -163,12 +163,13 @@ Die A-Fälle belegen die Hülle. K3 belegt ihren Anschluss am produktiven Einsti
 | `blf-persistence-postgresql` mit `PostgresReplayCatalogSetup.kt` (`newInstallation`, `adopt`, `adoptModules`, `migrate`, `migrateModules`), `PostgresValueFormUpgrade.kt` und `ProcessActivationInstallation.java` | ergänzen | Ausschluss ohne Warten vor Bereitstellung und Upgrades |
 | `referenzanwendung/src/main/` mit `Referenzschema.kt` und `RegistryTextUpgrade.kt` | ergänzen | Eintritt in die Bereitstellung und gemeinsame Sperre für den Text- und den Urheberwechsel |
 | `blf-testing` mit `ModuleRegistryTest.kt`, `referenzanwendung/src/test/` mit `ManifestWiringTest.kt`, `ReferenceModuleBindingTest.kt`, `KompositionsStartTest.kt` und `ProvisioningModuleStartTest.kt` | ergänzen | K1 bis K3 und K10. `ManifestWiringTest` verlangt den Ausschluss vor dem Lesen und weist ein Gegenbeispiel ohne Ausschluss ab. |
-| `blf-persistence-postgresql/src/integration/` mit `Modulnachweis.kt`, `ReplayCatalogIntegrationTest.kt` und neu `ModuleWriteIntegrationTest.kt` | ergänzen | K4, K9 und K11 an der realen Datenhaltung |
+| `blf-persistence-postgresql/src/integration/` mit `Modulnachweis.kt`, `Formtabellennachweis.kt`, `ReplayCatalogIntegrationTest.kt` und neu `ModuleWriteIntegrationTest.kt` | ergänzen | K4, K9 und K11 an der realen Datenhaltung |
 | `referenzanwendung/src/durchstich/` mit `ModuleRegistryPostgresTest.kt`, `ModelRecalculationPostgresTest.kt`, `ProtectedValuesFixture.kt`, `PseudonymPurgeDurchstichTest.kt`, `RuntimeContractPostgresTest.kt`, `RegistryTextUpgradeDurchstichTest.kt`, `ObjectVersionProvenancePostgresTest.kt` und neu `ModuleWritePostgresTest.kt` | ergänzen | K3 und K5 bis K8 mit beiden regulären Kompositionen, K4 zusätzlich an den Upgrade-Einstiegen der Anwendung und K11 am Werkzeug |
 | `referenzanwendung/src/messung/` mit `Replikat.kt` und `Verbindungen.kt`, `docs/user/betrieb-restore.md` | ergänzen | Messung und Umstieg |
 | `harness/README.md` §Sensors und unter `harness/sensors/` die Dateien `test.md`, `integration-test.md`, `durchstich.md`, `skalierungsmessung.md` und `process-proof-check.md` | zusammenführen und ergänzen | Je verändertem Target im Fall- bzw. Bindungscommit die Zeile und zugehörige Beschreibung nachziehen |
 | `tools/repo/process-proof/soll.tsv`, `tools/repo/process-proof/soll-jdk21.tsv`, `tools/repo/process-proof/soll-jdk25.tsv`, `docs/developer/spec-abdeckung.md`, `stempel/` | nachziehen bzw. erzeugen | Gemeinsamer Stand nach §4. Die Signaturen und das Fachschema bleiben gleich. |
 | `blf-engine` mit `RecalculationRunner.kt`, `blf-catalog` mit `RulePackageCatalog.kt`, `PackageApprovals.kt`, `TenantAllowlist.kt` | ergänzen | K3 sperrt die schon veröffentlichten Empfänger `runDue`, `submit` und `activate` unmittelbar nach erkanntem Verlust. |
+| `blf-security` mit `AdoptOperatorBindings.kt` | ergänzen | K3 bindet die Bereitschaft der Komposition an den veröffentlichten Empfänger der Betreiberübergabe. |
 | `blf-engine` mit neu `ModuleWriteSession.kt` | ergänzen | Hält die Bindung der Komposition, schaltet ihre Arbeit nach bestätigter Registrierung frei und sperrt sie nach Verlust. |
 | `referenzanwendung/src/test/` mit `ModulstartDatenbank.kt`, `TabellenDatenbank.kt`, `SperrfolgeAmPortTest.kt` und `RestoreStartReihenfolgeTest.kt` | ergänzen | JDBC-Doppel für die getrennte Sitzung und Bindung am selben Speicher wie die Prüfkomposition. |
 | `docs/plan/adr/belege/0137/` mit `README.md`, `messbericht-slice-572.md`, `kerne.txt` und je `laeufe.tsv`, `pfade.txt`, `protokoll.txt`, `statistik.tsv` und `umgebung.txt` in `vorlauf/` und `nachlauf/` | neu | Der Bericht hält die Neubewertung mit beiden Messreihen und der Fremdlast fest. |
@@ -248,6 +249,27 @@ zulässig. Erst ihr bestätigter Commit gibt weitere Schreibvorgänge frei.
   dieselbe Übernahme die fehlende Tabelle ein. Eine neu gestartete Instanz setzt genau den
   quarantänisierten Lauf nach Freigabe fort. Die Gegenprobe entfernt an diesem Einstieg
   den Ausschluss vor der Übernahme.
+
+**Präzisierung aus dem Review vom 2026-12-31.** Die bisherigen Fälle bleiben bestehen.
+
+- K3 umfasst den bereits gebundenen Empfänger in der Modellkomposition. Ein zweites
+  `attach` scheitert unter derselben Startkontrolle wie `initialize`, ohne die bestätigte
+  Bindung zu schließen. Eine weitere geschützte Arbeit muss gelingen. Die Gegenprobe
+  zieht die Vorbedingung in die Rücknahme eines begonnenen Starts.
+- K3 prüft nach erkanntem Verlust auch `OperatorBindingPort.apply` an der zuvor
+  gespeicherten konkreten Instanz. Erwartet ist `NOT_INITIALIZED`. Die Gegenprobe
+  entfernt die Übergabe der Bereitschaft, die übrigen Produktionsprüfungen bleiben wirksam.
+- K4 verlangt bei der Übernahme fehlender Formtabellen den Veröffentlichungsausschluss
+  vor der ersten Lesung des physischen Bestands. Eine konkurrierende Veröffentlichung
+  beim ersten Lesen scheitert. Die Gegenprobe verschiebt den Ausschluss hinter die Lesung.
+  Beim Text- und Urheberwechsel gilt für Herkunft, physischen Katalog und DDL dasselbe
+  Schema. Ein vorangestelltes Fremdschema darf die Sperrmenge nicht ändern. Die Gegenprobe
+  setzt den Suchpfad erst nach der Herkunftslesung.
+- K9 prüft die gemeinsame Zeilensperre mit einem unabhängigen Zugriff über
+  `FOR UPDATE NOWAIT`. Das Verbot der schreibenden Anweisung gilt auch im Zeitbudget
+  der Policy und für die per SELECT aufgerufene Löschfunktion des Tresors. Die
+  Gegenproben entfernen die gemeinsame Zeilensperre, die Weitergabe der Prüfung oder
+  den Ausschluss der Tresorfunktionen einzeln.
 
 **Schreibwege:**
 
@@ -401,6 +423,13 @@ mit den Unterschieden zum gemeinsamen Hauptzweig-Vorgänger `a49c6856b` überein
 `PseudonymPurgeDurchstichTest.kt` und die zugehörigen Sensorangaben. Die Installation der fehlenden
 Formtabelle erfordert das Ende der Bindungen. Die geprüften Hilfen `ProtectedValuesFixture` und
 `ValueFormUpgradeFixture` bieten die benötigten Aufrufe. Der Schritt ändert allein den Testablauf.
+
+**Übergabe für die Reviewkorrekturen am 2026-12-31.** Die Koordination übergibt auf
+`main` bei `24c68a5bf` die Datei `AdoptOperatorBindings.kt` für K3 und
+`Formtabellennachweis.kt` für K4. Der konkrete Empfänger, der vorhandene Konstruktor und der
+Port der Betreiberübergabe bleiben erhalten. Die Erweiterung betrifft allein den Aufruf
+von `apply` aus dem laufenden Betrieb. Die Wiederherstellung im Start bleibt möglich.
+Der Einstieg von 776 B bleibt bis zur Übergabe nach 572 gesperrt.
 
 **Bei Überschneidung.** Fehlt eine Übergabe, ändert sich der vorausgesetzte Vertrag oder beansprucht ein
 anderer Lauf einen betroffenen Pfad, ruht die betroffene Arbeit. Der Implementer meldet das der Koordination

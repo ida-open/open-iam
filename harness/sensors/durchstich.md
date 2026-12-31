@@ -7,8 +7,10 @@ Beide E2E-Targets führen das Vorskript zur Sperrung der Module vor dem DDL der 
 `ModuleWritePostgresTest` trennt die physische Sitzung vor einem Objektbefehl, vor dem Worker und zwischen
 Lesung und Audit. In beiden Kompositionen weisen die zuvor erhaltenen Empfänger des Katalogs und der
 Neuberechnung auch Aufrufe mit ungültiger Form und Arbeit über alle Mandanten ab.
+In der Modellkomposition lässt ein abgewiesenes zweites `attach` die bestätigte Bindung wirksam.
 Die ursprüngliche Instanz bleibt auch nach einer neuen Bindung gesperrt. Registry-Text und
 Versionsherkunft prüfen die Sperre bei aktiver Bindung, geschützter Transaktion und Werkzeugzugriff.
+Eine gleichnamige Herkunftstabelle im vorangestellten Fremdschema darf den Ausschluss nicht bestimmen.
 `ModuleRegistryPostgresTest` prüft Ausschluss und Registrierung bei zwei Replikaten, auch ohne Verzeichniszeile.
 Der Startversuch läuft bei vorhandenem und bei fehlendem Eintrag. Der Lauf vergleicht bei Daten die ganze
 Verzeichniszeile. Zeilen des zweiten Mandanten, frühere Historie und fehlende Herkunft verhindern das Austragen.

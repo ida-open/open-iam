@@ -5,7 +5,7 @@ anschließende Freigabe und Verlust bei laufender Komposition.
 Die Startprobe prüft die Freigabe beider Verbindungen nach Bestätigungsfehlern
 bei der Registrierung und bei der folgenden Arbeit. Sie zählt im Startfaden die Sitzung, ihre Bestätigungen
 und den gemeinsamen Schutz vor einem Altwechsel. Nach einer ausgefallenen Bestätigung prüft sie die
-Abweisung an Prozess, Hintergrundarbeit und Broker sowie das sofortige Schließen der Bindungssitzung.
+Abweisung an Prozess, Betreiberübergabe, Hintergrundarbeit und Broker sowie das sofortige Schließen der Bindungssitzung.
 Die Prozessports für Schritte und Hintergrundarbeit weisen die Annahme ab.
 Die direkte Übernahme über `claim` trifft auf den gesperrten Schreibweg.
 Der Abschaltfall wartet vor dem Schließen auf den ersten Verbindungsabruf des Archivfadens.

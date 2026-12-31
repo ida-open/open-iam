@@ -417,15 +417,16 @@ class Basiskomposition(
     ).let { base -> identity?.let { IdentityReadAuthorization(base, it.principals::resolveActor) } ?: base }
     private val counters = PostgresCounterStore()
     private val audit = ChainedAuditWriter(PostgresAuditLog(effectiveId), effectiveId, clock)
+    private val lifecycle = AtomicReference(LifecycleState.CREATED)
+    private val initialized: () -> Boolean = { lifecycle.get() == LifecycleState.READY && !writes.lost }
+
     /** Betreiberübergabe nach Schema- und Mandanteninitialisierung. */
     val operatorBindings = AdoptOperatorBindings(unitOfWork, securityRecords, tenants, counters, audit, clock,
-        sourceProfiles, targetRemoval)
+        sourceProfiles, targetRemoval, initialized)
     val targetBindings: List<ProvisioningTargetBinding> = configuredTargets.map { configured ->
         configured.copy(target = BetreibergebundenesZiel(configured.target, configured.ref(), operatorBindings))
     }
     private val processAudit = ProcessStepAudit(audit)
-    private val lifecycle = AtomicReference(LifecycleState.CREATED)
-    private val initialized: () -> Boolean = { lifecycle.get() == LifecycleState.READY && !writes.lost }
     private val processWorkers = CopyOnWriteArrayList<ProcessWorker>()
 
     /** Abweisungen am Aussteller und Sammelarbeit im Audit der Installation (SPEC-352 Nr. 7). */

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.BudgetedPolicyReadView
 import io.github.pt9912.openiam.blf.api.EmptyModuleProof
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -8,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.testing.ContractTenants
 import java.sql.Connection
 import java.sql.DriverManager
+import java.sql.PreparedStatement
 import java.sql.SQLException
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -20,7 +22,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 class ModuleWriteIntegrationTest {
     /** @spec SPEC-386 Nr. 6 · K9 Rechte-Lesesicht sperrt die gelesene Mandantenzeile und verbietet Schreiben */
     @Test
-    fun `der Lesestand erlaubt die gemeinsame Sperre und weist das Schreiben vor dem JDBC-Aufruf ab`(
+    fun `der Lesestand hält die gemeinsame Zeilensperre und weist die UPDATE-Anweisung ab`(
         umgebung: PersistenzTestumgebung,
     ) {
         val url = umgebung.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
@@ -29,6 +31,12 @@ class ModuleWriteIntegrationTest {
         val tenant = ContractTenants.A
         snapshot.execute(TransactionScope.Tenant(tenant)) { tx ->
             val current = checkNotNull(tenants.find(tx, tenant, LockMode.SHARED))
+            connect(url) { other ->
+                other.prepareStatement("SELECT tenant_id FROM blf_tenant WHERE tenant_id = ? FOR UPDATE NOWAIT").use {
+                    it.setString(1, tenant.value)
+                    assertEquals("55P03", assertThrows<SQLException> { it.executeQuery().close() }.sqlState)
+                }
+            }
             assertThrows<IllegalStateException> { tenants.update(tx, current, current.version) }
             assertEquals(current, tenants.find(tx, tenant, LockMode.SHARED))
         }
@@ -54,6 +62,35 @@ class ModuleWriteIntegrationTest {
         val catalog = PostgresReplayInventory.fromSnapshots(DdlFixtureQuellen.registryStoreTypes)
         migration(db) { connection, change ->
             PostgresReplayCatalogSetup.migrate(connection, catalog, catalog, "SELECT 1", change)
+        }
+    }
+
+    /** @spec SPEC-386 Nr. 6 · K9 Das Zeitbudget der Policy erhält die Schreibsperre. */
+    @Test
+    fun `die Verbindung im Zeitbudget der Policy weist das UPDATE ab`(db: PersistenzTestumgebung) {
+        val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+        val snapshot = PostgresUnitOfWork.rightsSnapshot { DriverManager.getConnection(url) }
+        val tenants = PostgresTenantRegistry()
+        val tenant = ContractTenants.A
+        snapshot.execute(TransactionScope.Tenant(tenant)) { tx ->
+            val current = checkNotNull(tenants.find(tx, tenant, LockMode.SHARED))
+            val view = PostgresPolicyDataSource(emptyList()).view(tx, tx.scope, null) as BudgetedPolicyReadView
+            val failure = assertThrows<IllegalStateException> {
+                view.withinPolicyBudget(5000) { tenants.update(tx, current, current.version) }
+            }
+            assertEquals("Schreibende Anweisung in der Rechte-Lesesicht", failure.message)
+        }
+    }
+
+    /** @spec SPEC-386 Nr. 6 · K9 Die schreibende Tresorfunktion verwendet SELECT. */
+    @Test
+    fun `die Lesesicht weist das Löschen über die Tresorfunktion ab`(db: PersistenzTestumgebung) {
+        val url = db.datenbank(PersistenzTestumgebung.REFERENZSCHEMA)
+        val snapshot = PostgresUnitOfWork.rightsSnapshot { DriverManager.getConnection(url) }
+        val tenant = ContractTenants.A
+        snapshot.execute(TransactionScope.Tenant(tenant)) { tx ->
+            val failure = assertThrows<IllegalStateException> { PostgresPseudonymVault().eraseTenant(tx, tenant, 1) }
+            assertEquals("Schreibende Anweisung in der Rechte-Lesesicht", failure.message)
         }
     }
 
@@ -95,6 +132,27 @@ class ModuleWriteIntegrationTest {
         }
         db.sql(url, locks + script)
         assertEquals(inventory.manifest, manifest(url))
+    }
+
+    /** @spec SPEC-256 Nr. 1 · K4 Die Veröffentlichung ist bereits während der ersten Bestandslesung gesperrt. */
+    @Test
+    fun `Formübernahme hält die Veröffentlichung vor der Bestimmung der Eigentümer fest`(db: PersistenzTestumgebung) {
+        val url = Formtabellennachweis.vorher(db)
+        var checked = false
+        connect(url) { database ->
+            val observed = object : Connection by database {
+                override fun prepareStatement(sql: String): PreparedStatement {
+                    if (!checked && sql.contains("FROM pg_class table_class")) {
+                        val failure = assertThrows<IllegalStateException> { Formtabellennachweis.uebernehmen(url) }
+                        assertEquals("Bereitstellung belegt", failure.message)
+                        checked = true
+                    }
+                    return database.prepareStatement(sql)
+                }
+            }
+            assertTrue(Formtabellennachweis.uebernehmen(observed).installed.isNotEmpty())
+        }
+        assertTrue(checked)
     }
 
     /** @spec SPEC-256 Nr. 1 · K4 ein Altwechsel ohne Zuordnung und eine benannte Änderung in beiden Richtungen */

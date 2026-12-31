@@ -47,7 +47,8 @@ object ModuleSchemaExclusion {
         return previous
     }
 
-    private fun publication(connection: Connection) {
+    /** Hält den Bestand bereits für die erste Kataloglesung bis zum Transaktionsende fest. */
+    internal fun publication(connection: Connection) {
         check(!connection.autoCommit)
         check(connection.tryLock(EXCLUSIVE, AdvisoryLockKeys.modulePublication())) { "Bereitstellung belegt" }
     }

@@ -206,6 +206,7 @@ class BlfModelComposition(
     fun worker(): RecalculationWorker =
         RecalculationWorker(recalculation.admittedWhen(::ready), activation = ruleActivation, events = eventProcessing)
 
+    @Synchronized
     override fun close() {
         initialized.set(false)
         try {
@@ -218,6 +219,7 @@ class BlfModelComposition(
     private fun ready() = initialized.get() && !writes.lost
 
     private inline fun starting(work: () -> Unit) {
+        check(!initialized.get())
         try {
             work()
         } catch (failure: RuntimeException) {
@@ -228,6 +230,7 @@ class BlfModelComposition(
     }
 
     /** Ein leerer Mandant wird nach Installation des abgeleiteten Schemas registriert. */
+    @Synchronized
     fun initialize(tenant: Tenant) {
         if (ready()) {
             unitOfWork.execute(TransactionScope.Installation) { tx -> tenants.insert(tx, tenant) }
@@ -246,8 +249,8 @@ class BlfModelComposition(
     }
 
     /** Bindet ein Replikat an den vorhandenen Mandanten, bevor seine Objektports freigegeben werden. */
+    @Synchronized
     fun attach(tenantId: TenantId) = starting {
-        check(!initialized.get())
         PostgresUnitOfWork.readOnlySnapshot(connectionsForWork).execute(TransactionScope.Tenant(tenantId)) { tx ->
             val state = tenants.find(tx, tenantId, LockMode.NONE)?.state
             if (state == null || state == TenantState.DELETED) throw BlfException(ErrorCode.TENANT_UNKNOWN)

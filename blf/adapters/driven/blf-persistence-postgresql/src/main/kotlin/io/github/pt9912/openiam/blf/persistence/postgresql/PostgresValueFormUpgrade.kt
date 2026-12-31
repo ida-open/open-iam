@@ -60,6 +60,7 @@ private class ValueFormUpgradeRun(private val connection: Connection) {
 
     fun run(tables: List<ValueFormTable>, sentUntil: Instant): ValueFormUpgradeResult {
         database.execute("SET LOCAL search_path TO public", emptyList())
+        ModuleSchemaExclusion.publication(connection)
         val before = PostgresCatalogDigest.tables(connection)
         val missing = tables.filter { it.name !in before }.sortedBy { it.name }
         if (missing.isEmpty()) return ValueFormUpgradeResult(emptyList(), emptyList())

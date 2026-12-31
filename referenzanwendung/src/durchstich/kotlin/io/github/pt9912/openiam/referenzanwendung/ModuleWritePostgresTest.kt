@@ -85,6 +85,8 @@ internal class ModuleWritePostgresTest {
                 val session = BindingProbe()
                 BlfModelComposition({ session.observe(connect()) }, installation).use { replica ->
                     replica.attach(tenant)
+                    assertThrows<IllegalStateException> { replica.attach(tenant) }
+                    replica.unitOfWork.execute(TransactionScope.Tenant(tenant)) { }
                     val port = replica.runtime
                     val caller = setup.context()
                     val runner = replica.recalculation
@@ -149,13 +151,25 @@ internal class ModuleWritePostgresTest {
 }
 
 /** K4 · Ein Altwechsel ohne Zuordnung darf bei Belegung in keiner der drei Phasen beginnen. */
-internal fun assertUpgradeExcluded(url: String, install: () -> Unit) {
+internal fun assertUpgradeExcluded(url: String, install: (() -> Connection) -> Unit) {
     val connect = { DriverManager.getConnection(url) }
     val port = PostgresModuleUseStore(connect)
     val unit = PostgresUnitOfWork(connect)
     val artifact = "referenzanwendung"
+    connect().use { connection ->
+        connection.createStatement().use {
+            it.execute("CREATE SCHEMA fremd")
+            it.execute("CREATE TABLE fremd.blf_installation_module_origin (fremd text)")
+        }
+    }
     fun rejected() {
-        val failure = assertThrows<IllegalStateException> { install() }
+        val failure = assertThrows<IllegalStateException> {
+            install {
+                connect().also { connection ->
+                    connection.createStatement().use { it.execute("SET search_path TO fremd, public") }
+                }
+            }
+        }
         assertEquals("Modulbestand belegt", failure.message)
     }
     port.bind(setOf(artifact)).use { binding ->

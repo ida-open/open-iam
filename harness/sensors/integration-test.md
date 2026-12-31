@@ -1,6 +1,10 @@
 # `make integration-test` — fährt die Integrations- und Generator-Einheiten der Adapter gegen ihr echtes System
 
-Die Rechte-Lesesicht erlaubt die gemeinsame Sperre des Mandantensatzes und verweigert seine Änderung.
+Die Rechte-Lesesicht hält eine gemeinsame Sperre auf der Mandantenzeile. Ein unabhängiger Zugriff
+mit `FOR UPDATE NOWAIT` scheitert. Die Lesesicht weist die UPDATE-Anweisung auch im Zeitbudget
+der Policy ab und verweigert den SELECT-Aufruf der Löschfunktion des Tresors.
+Bei der Übernahme fehlender Formtabellen scheitert eine zweite Veröffentlichung schon während
+der ersten Lesung des physischen Bestands.
 Beim Schemawechsel prüft der Lauf, dass Bindungen, laufende Arbeit und Werkzeugläufe die Änderung vor
 wartenden Tabellensperren verhindern. Übernahme, Modul- und Katalogwechsel prüfen beide Seiten der Zuordnung
 getrennt. Der Lauf erfasst auch die ältere Einrichtung ohne Nachweis.

@@ -456,6 +456,7 @@ class KompositionsStartTest {
             val work = app.eventProcessing
             val process = app.processes
             val steps = app.processSteps
+            val adoption = app.operatorBindings
             database.moduleStore.bindingValid = false
             val failure = assertThrows<TransactionFailed> {
                 app.unitOfWork.execute(TransactionScope.Installation) { error("ungeschützte Arbeit") }
@@ -463,6 +464,9 @@ class KompositionsStartTest {
             assertEquals(TransactionFailed.Kind.UNAVAILABLE, failure.kind)
             assertNotReady(work, database)
             val ref = ProcessExecutionRef(TenantId("t"), UUID(0, 1), "c")
+            assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> {
+                adoption.apply(ref.tenantId, emptyList(), emptyList(), null)
+            }.code)
             assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> {
                 process.runDue(BackgroundWork.PROCESS_STEP, WorkScope.AllTenants)
             }.code)
