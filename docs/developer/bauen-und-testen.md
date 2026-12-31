@@ -80,7 +80,7 @@ für die gewählte Betriebsart, die Limits und die Wartezeit. `Freigabe` bedeute
 `keine Freigabe` und `Kontrolle` bedeuten eine.
 
 Die Zeitgrenze von 18000 Sekunden schließt die Wartezeit auf den Platz ein. Während des Wartens gibt der Runner
-nichts aus. Exit 124 meldet den Ablauf dieser Grenze und belegt keinen roten Test. Dann das Protokoll lesen:
+nichts aus. Exit 124 des Aufrufs meldet den Ablauf dieser Grenze und belegt keinen roten Test. Dann das Protokoll lesen:
 Steht darin eine Zeile `Profil`, hatte der Lauf begonnen, sonst wartete er noch. In beiden Fällen fehlt der Nachweis.
 Den Lauf wiederholen, den Slice nicht an den Implementer zurückgeben.
 
