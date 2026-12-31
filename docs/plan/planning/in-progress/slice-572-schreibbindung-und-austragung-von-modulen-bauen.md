@@ -296,6 +296,18 @@ zulässig. Erst ihr bestätigter Commit gibt weitere Schreibvorgänge frei.
   SQL-Text durch Ausführung. Ein Schemawechsel im Migrationsskript darf keinen
   abweichenden Stand veröffentlichen.
 
+**Abgleich mit ADR-0144 und ADR-0147 am 2026-12-31.** In den übergebenen Pfaden von K4
+gilt die Identität des Verzeichnisses auch für die Belegungsprüfung nach H13 von
+slice-771. Die Übernahme liest das bestehende Verzeichnis in derselben offenen Transaktion
+über den dedizierten Zugang unter gemeinsamem Schlüssel vor der exklusiven Tabellensperre
+der Veröffentlichung. Ohne Verzeichnis gilt die Altbestandsgrenze von H13.
+Die Gegenprobe übergeht den Schlüssel. Der Fall hält nur den tatsächlich ermittelten
+Schlüssel eines Schreibzugangs. Zusätzlich prüft K4 nach jedem übergebenen Form-DDL
+erneut dieselben Quellen und Ziele vor der Befüllung. Eine temporäre Tabelle im Skript
+führt zur Rücknahme. Die Gegenprobe entfernt diese Folgeprüfung.
+`ManifestStructureTest` und PERS-CT-31 bis PERS-CT-33 bleiben für die Verzeichnisketten
+verbindlich, einschließlich ihrer Gegenproben. Die Pflichtports bleiben gleich.
+
 **Schreibwege:**
 
 | Weg | Behandlung |
