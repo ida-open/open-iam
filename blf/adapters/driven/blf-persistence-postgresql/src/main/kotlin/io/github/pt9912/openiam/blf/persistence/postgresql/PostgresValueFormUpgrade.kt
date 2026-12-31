@@ -28,12 +28,12 @@ data class ValueFormUpgradeResult(val installed: List<String>, val deferred: Lis
 /** Übernahme des Bestands in die Formtabellen der Werte bei angehaltener Anwendung (SPEC-256 Nr. 9 f)). */
 object PostgresValueFormUpgrade {
     /**
-     * Legt die fehlenden [tables] in einer Transaktion an und füllt sie. Bestehen alle, endet der Aufruf ohne Prüfung
-     * und ohne Wirkung. Eine laufende Prozessinstanz, ein offenes `ObjectChanged.v2` und ein widersprüchlicher Bestand
-     * brechen ihn vor jeder Wirkung mit `IllegalStateException` ab; ihre Meldung nennt Art und Zahl, keine Werte.
-     * [retention] ist die Aufbewahrungsfrist der Ereignisse (SPEC-418), [now] der Zeitpunkt ihrer Prüfung.
-     * Der Lauf liest mit `READ COMMITTED`; die Prüfung nach der Sperre sieht damit jeden Commit, auf den er gewartet
-     * hat. [connection] gehört dem Aufrufer und beginnt im Auto-Commit-Modus.
+     * Legt fehlende [tables] mit vorhandenen Quelltabellen an und füllt sie in derselben Transaktion.
+     * Findet die erste Kataloglesung unter der Veröffentlichungssperre alle [tables], entfällt die Bestandsprüfung.
+     * Sonst führen laufende Prozesse, offene `ObjectChanged.v2` oder Widersprüche zum Abbruch vor jeder Änderung.
+     * Die `IllegalStateException` nennt Art und Zahl, keine Werte. [retention] ist die Aufbewahrungsfrist der
+     * Ereignisse (SPEC-418), [now] der Prüfzeitpunkt. Mit `READ COMMITTED` sieht die Prüfung nach der Tabellensperre
+     * jeden abgewarteten Commit. [connection] gehört dem Aufrufer und beginnt im Auto-Commit-Modus.
      */
     fun install(
         connection: Connection, tables: List<ValueFormTable>, retention: Duration, now: Instant,
