@@ -184,20 +184,22 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/process-proof/soll*.tsv` | nachführen | Sollstand der geänderten Komposition |
 | `testing/main/…/ObjectWriteScenarios.kt`, `ObjectRelationWriteScenarios.kt`, `ObjectCommandRuleScenarios.kt`, `RelationQueryScenarios.kt` | ändern | V2 bis V5, V10, V12; übrige Szenarien auf Principals ohne Leserecht prüfen |
 | `testing/main/…/ObjectPortFixture.kt` | ergänzen | `ObjectRights` braucht je Attribut die Antworten `HIDE` und `DENY` beim Lesen und `DENY` beim Schreiben, mit Voreinstellung |
-| `testing/main/…/ObjectQueryScenarios.kt` | ergänzen | V11; der Ausnahmetext (`SEEN`) nennt den Attributschutz nicht mehr als ungeprüft |
+| `testing/main/…/ObjectQueryScenarios.kt` | ergänzen | V11 als Teil von `OQP-SC-01`, ohne eigene Kennung; der Ausnahmetext (`SEEN`) nennt den Attributschutz nicht mehr als ungeprüft |
 | `testing/test/…/ObjectPortKernelFixture.kt` | ändern | beantwortet `attribute.*`; `relation.create` für eine nicht deklarierte Relationsart verweigert sie (V10) |
 | `testing/main/…/PolicyContract.kt`, `Policy*Cases.kt` | ergänzen | `POL-CT-26` (V1) |
 | `testing/testFixtures/…/memory/` (`MemoryDatabase` für Z10, `MemoryPolicy`, `MemoryObjectCommands`, `MemoryObjectQueries`, `ObjectWorld`, `MemoryRuntime`, `ObjectPortDefect`, `PolicyDefect`) | ändern | Double nach dem neuen Text; je Mutation der Fitness Function eine Verletzung |
 | `testing/test/…/ObjectPortViolationTest.kt`, Policy-Verletzungen, Kern-Verträge | ergänzen | genaue Zuordnung der Verletzungen (V6) |
 | `blf/testing/blf-testing/verbraucher/…/BeispielPolicy.kt` | ändern | `HIDE` statt `DENY` beim Lesen; Muster für eigene Umsetzungen |
 | `blf/core/blf-engine/src/test/` (`ObjectAttributeChecksTest`, neue Klasse zur Leserechtsfolge) | ändern, neu | P1 bis P9, L1 bis L19, Z6 als Unit (Z10 als Unit bei `PostgresUnitOfWorkTest` und am Double); die beiden Fälle „ohne aktives Modell fragt es keines“ widersprechen dem Text und kehren sich um |
-| `iam/application/open-iam-provisioning/src/test/…/KontoEigentumTest.kt` | prüfen | trägt `SEC-103`; der Implementer sucht die Fälle zu den Principals `P1` und `P2` und gibt ihnen die Rechte des neuen Aufbaus |
+| `iam/application/open-iam-provisioning/src/test/…/KontoEigentumTest.kt` | geprüft, unverändert | trägt `SEC-103`, setzt seine Zustände am Speicher und führt keinen Principal; ein Leserecht hat dort keinen Gegenstand. Fall (a) mit den Principals `P1` und `P2` ist nicht gebaut |
 | `ref/durchstich/…` (je eine Klasse zu `SEC-130`, `SEC-131` und `SEC-132`, Fixture mit aufzeichnender und anhaltender Policy) | neu | P1 bis P8, L1 bis L10, L19, Z1 bis Z10 ohne Z6 im E2E |
 | `ref/durchstich/…/ObjectReadRightsPostgresTest.kt`, `TenantIsolationModel.kt` | ändern | `SEC-29` nach dem neuen Text (L14, L15); die Dateien stammen aus [slice-798](../done/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) |
 | `ref/test/`, `ref/durchstich/`, `iam/**/src/test/` mit eigener Policy oder eigenen Zuteilungen | ändern | Principals erhalten das Leserecht, das ihr Fall braucht; keine Erwartung ändert sich. Modelle, deren Leseregel selbst Gegenstand des Falls ist, geben es über eine Angabe in `call.permissions`; keine Änderung am Bestand gibt oder nimmt es |
+| `ref/durchstich/…/UnknownCausesRestorePostgresTest.kt`, `ProtectedValuesFixture.kt` | ändern | In `UnknownCausesRestorePostgresTest` ruft die begünstigte Person ohne Angabe in `call.permissions` auf und liest das Prüfobjekt deshalb weiter nicht; in `ProtectedValuesFixture` ersetzt `object.read` die Zuteilung von `attribute.read`, die nicht wirkt |
 | `ref/durchstich/…/ModuleWritePostgresTest.kt` | ändern | Der Mitschnitt nach dem Commit des Lesestands enthält auch bei fester Zuteilung die Freigabe des geteilten Rechtezählers |
 | `ref/main/resources/regelpakete/zugang.json` | ändern | Das ausgelieferte Beispielmodell erlaubt `iam-admin` das Ändern von Identitäten; ohne `object.read` und `attribute.read` in derselben Regel endete jedes `update` mit `ACCESS_DENIED` |
 | `docs/user/autorisierung-einrichten.md`, `docs/user/eigenen-adapter-schreiben.md`, `docs/user/komposition.md` | ändern | V7, V8 |
+| `docs/user/pseudonymisierung.md` | ändern | Leserecht bei der Rückführung mit fester Zuteilung; was ein Attribut sperrt |
 | `harness/sensors/skalierungsmessung.md` | ergänzen | V9 |
 | `harness/README.md` §Sensors, `harness/sensors/{test,contract-test,durchstich,process-proof-check}.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | nachführen | neue Fälle; Stempel schreibt allein der Lauf |
 
@@ -264,7 +266,10 @@ Der Implementer hält an und legt den Befund vor dem Review dem Architect vor, w
 - **Anweisungen je Frage:** Gezählt werden allein SQL-Anweisungen zwischen Beginn und Ende einer Entscheidung des
   `PolicyPort`. Ihre Steigung über die Zahl der Fragen, gemessen zwischen 10 und 50 Attributen, ist beim Modell auf dem
   Zweig größer als auf `main`, je Aufruf verglichen; oder die eigene Policy, die nichts liest, löst auf dem Zweig eine
-  solche Anweisung aus.
+  solche Anweisung aus. `set_config('statement_timeout', …)` zählt nicht: `PostgresPolicyBudget` setzt die Zeitgrenze
+  vor einer Lesung nur, wenn sich die Restzeit in ganzen Millisekunden geändert hat. Ihre Zahl folgt damit der Laufzeit
+  und nicht der Zahl der Fragen, und sie schwankt zwischen gleichen Aufrufen. Die Koordination hat diese Auslegung am
+  2027-01-01 bestätigt; die Werte mit dieser Anweisung stehen in §7.
 - **Zielwert:** `get` oder `update` mit einem Attribut hält bei 10 Attributen auf `main` den Zielwert ein und verfehlt
   ihn auf dem Zweig.
 
@@ -278,7 +283,7 @@ voraus, dass `main` den Wert hält. Das Messprogramm bleibt außerhalb des Repos
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| P1 | `get`, (a) bis (e) | (a), (e) T ohne A; (b) `ACCESS_DENIED`; (c), (d) beide | Unit, E2E | Frage entfällt für ein ungeschütztes Attribut |
+| P1 | `get`, (a) bis (e); als Unit auch `DENY` als Entscheidung eines eigenen Autorisierungsschritts und eine Abweisung mit Modellstand | (a), (e) T ohne A; (b) `ACCESS_DENIED`, ohne Modellstand; (c), (d) beide | Unit, E2E | Frage entfällt für ein ungeschütztes Attribut; `DENY` lässt das Attribut nur weg; der Modellstand erreicht den Aufrufer |
 | P2 | `update` mit gespeichertem und mit neuem Wert für A, (a) bis (e) | nur (c) gelingt, sonst `ACCESS_DENIED` | Unit, E2E | `attribute.read` entfällt vor dem Setzen; `HIDE` lässt das Setzen zu; gleicher Wert überspringt die Frage |
 | P3 | `update`, das A entfernt, (a) bis (e) | wie P2 | Unit, E2E | Entfernen fragt nur nach gesetzten Attributen |
 | P4 | Anlage mit A, (a) bis (e) | (c), (e) gelingt, sonst `ACCESS_DENIED` ohne neues Objekt | Unit, E2E | das Anlegen fragt `attribute.read`; `attribute.write` entfällt |
@@ -319,9 +324,9 @@ Principals P, Q, R, S, T und U nach `SEC-131`. „Ohne Wirkung“ heißt: keine 
 | L1 | (a) P: `update` und `delete`, je mit passender Version, veralteter Version, eingehender Referenz, nicht vorhandener Kennung; dazu ein verwalteter Typ | stets `ACCESS_DENIED`, gleich bis auf `correlationId`, einzige Frage `object.read`, ohne Wirkung | Unit, E2E | Frage entfällt je Operation; `object.read` steht nach `object.update` bzw. `object.delete` |
 | L2 | (a) P: `createRelation` und `deleteRelation` an O, mit nicht vorhandener Quelle bzw. `relationId` | wie L1 | Unit, E2E | Frage an der Quelle entfällt je Operation; Existenz der Quelle vor dem Recht |
 | L3 | (b) R: `update` und `delete` an einem anderen vorhandenen Objekt und an einer nicht vorhandenen Kennung | wie L1 | Unit, E2E | nicht vorhandene Kennung fragt `ANY_OF_TYPE` |
-| L4 | (c) Q verliert `object.read`: Wiederholung mit gleichem Inhalt, mit Aufzeichnung ohne diese Frage, mit anderem Inhalt | `ACCESS_DENIED` ohne gespeichertes Ergebnis, ebenso; `COMMAND_ID_CONFLICT` ohne Stand | Unit, E2E | Frage fehlt bei der Wiederholung; Aufzeichnung ohne Frage gilt als Erlaubnis; Recht vor dem Inhaltsvergleich |
+| L4 | (c) Q verliert `object.read`: Wiederholung mit gleichem Inhalt, mit Aufzeichnung ohne diese Frage, mit anderem Inhalt; Leserecht allein am einzelnen, inzwischen gelöschten Objekt bzw. Ziel | `ACCESS_DENIED` ohne gespeichertes Ergebnis, ebenso; `COMMAND_ID_CONFLICT` ohne Stand; `ACCESS_DENIED` nach Fragen auf Typebene (`SPEC-443` Nr. 4) | Unit, E2E; gelöschtes Objekt Unit | ein gelöschtes Objekt gilt als vorhanden; Frage fehlt bei der Wiederholung; Aufzeichnung ohne Frage gilt als Erlaubnis; Recht vor dem Inhaltsvergleich |
 | L5 | (d) Q: die Aufrufe aus L1 und L2 | Erfolg, `OBJECT_VERSION_CONFLICT`, `OBJECT_REFERENCED`, `OBJECT_NOT_FOUND` | Unit, E2E | jeder Aufruf mit Leserecht wird abgewiesen |
-| L6 | (d) P legt ein Objekt an; ein Prozess aus einer Handlung von Q ändert ein für Q nicht lesbares Objekt | beides gelingt; der Prozess stellt keine Leserechtsfrage | Unit, E2E | die Frage steht auch vor einem Prozessbefehl; das Anlegen fragt `object.read` |
+| L6 | (d) P legt ein Objekt an; ein Prozess aus einer Handlung von Q ändert ein für Q nicht lesbares Objekt | beides gelingt; der Prozess stellt keine Leserechtsfrage | Unit, E2E | das Anlegen fragt `object.read`. Für den Prozess gibt es keine Mutation: `ObjectProcessCommands` erhält keinen Autorisierungsschritt; der E2E-Fall belegt, dass keine Leserechtsfrage entsteht |
 | L7 | (e) S: `getRelation`, `deleteRelation`, `removeRelations` für eine bestehende und eine unbekannte Relation; Entfernen zusammen mit Anlage zu nicht vorhandenem Ziel; Q an der unbekannten | S stets `ACCESS_DENIED`, je Operation gleich, ohne Wirkung; Q `OBJECT_NOT_FOUND` | Unit, E2E | Existenz hängt allein am Typ der Quelle; `RELATION_INVALID` steht vor dem Leserecht; `relation.delete` wird bei unbekannter Relation gefragt |
 | L8 | (f) T, je mit `HIDE` und `DENY`: A gleich, A anders, A entfernen, A mit fremdem eindeutigem Wert, A mit veralteter Version, A mit Relation zu nicht vorhandenem Ziel | stets `ACCESS_DENIED`, bei `HIDE` und `DENY` gleich, ohne `attribute.write` für A, ohne Wirkung | Unit, E2E | gleicher Wert gelingt ohne `attribute.read`; Eindeutigkeit, Version oder `RELATION_INVALID` vor dem Leserecht |
 | L9 | (f) Q setzt A, verliert `attribute.read` für A, wiederholt; auch mit Aufzeichnung ohne diese Frage | `ACCESS_DENIED` | Unit, E2E | Wiederholung prüft allein `object.read` |
@@ -333,7 +338,7 @@ Principals P, Q, R, S, T und U nach `SEC-131`. „Ohne Wirkung“ heißt: keine 
 | L15 | `SEC-29` (e), Zelle S5: Relation auf fehlendes, verborgenes, lesbares Ziel; Löschen eines referenzierten Objekts | (3) `ACCESS_DENIED` in jedem Fall; die übrigen wie bisher | E2E | Leserecht wird beim Ändern nicht gefragt |
 | L16 | Wiederholung mit pseudonymisiertem Wert, Schlüssel für den Vergleich nicht nutzbar, ohne Leserecht | `PSEUDONYMIZATION_UNAVAILABLE` | Unit | Leserecht vor dem Vergleich |
 | L17 | Pseudonymisiertes Attribut mit Leserecht ohne `pseudonym.query`; Eingabe eines berechneten Attributs, das der Principal nicht lesen darf | beides gelingt | Unit | `pseudonym.query` wird verlangt; abhängige Attribute werden gefragt |
-| L18 | `HIDE` auf `object.read` am Objekt, an der Quelle und am entfernten Ziel | `ACCESS_DENIED` | Unit | `HIDE` gilt als Erlaubnis |
+| L18 | `HIDE` auf `object.read` am Objekt, an der Quelle und am entfernten Ziel, aus einem eigenen Autorisierungsschritt; der ausgelieferte endet bei `HIDE` außerhalb von `attribute.read` mit `POLICY_UNAVAILABLE` (`SPEC-382` Nr. 1 b)) | `ACCESS_DENIED` | Unit | `HIDE` gilt als Erlaubnis |
 | L19 | (e) `relationTypeId`, die kein Typ deklariert: `getRelation`, `deleteRelation`, `removeRelations` mit passender und veralteter Version, durch P, Q, S und U (eigene Policy) | P, Q, S `ACCESS_DENIED`, bei P und S wie für die unbekannte `relationId`; U `SCHEMA_VALIDATION_FAILED` vor der Version; eine Typfrage mit der genannten Kennung, keine Frage `relation.delete`, ohne Wirkung | Unit, E2E | `SCHEMA_VALIDATION_FAILED` ohne Typfrage; Frage entfällt neben lesbarem O; Version vor der Relationsart; `relation.delete` wird gefragt |
 
 Zu L14: Ist das zweite Attribut aus S2 das Attribut B, liegt O für Principal (5) in Abteilung X. Der Fall belegt je
@@ -359,7 +364,7 @@ prüfen die Unit-Fälle am Kern.
 | V9 | Sensor-Beschreibung [`skalierungsmessung.md`](../../../../harness/sensors/skalierungsmessung.md), neuer Abschnitt „Leistungsziele und Attributfragen“ | nennt: keine Attributfrage im Messfenster der Neuberechnung; die Leistungsmessung nach `SPEC-203` Nr. 1 gehört zu dieser Beschreibung, ihr Bau steht aus; ihr Bericht nennt Zahl der Attributfragen und Dauer der Entscheidungen; ein ihretwegen verfehlter Zielwert löst die Neubewertung von [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md) aus | Review; `make docs-check-host` | Textlesung, keine Mutation |
 
 | V10 | `OCP-SC-12`: `create` und `createRelation` mit nicht deklarierter Relationsart, auch mit jedem deklarierten Recht | `ACCESS_DENIED` statt `SCHEMA_VALIDATION_FAILED` (`SPEC-382` Nr. 1 h)), ohne Wirkung; die übrigen Teilfälle unverändert | Unit, `make contract-test` | Double bzw. Fixture erlaubt `relation.create` ohne Deklaration |
-| V11 | neuer Fall des Objekt-Leseports: `get` mit `HIDE` und mit `DENY` für ein Attribut | Attribut fehlt, die übrigen stehen; `ACCESS_DENIED` | Unit, `make contract-test` | `get` fragt `attribute.read` nicht; `HIDE` weist den Abruf ab |
+| V11 | `OQP-SC-01`: `get` mit `HIDE` und mit `DENY` für ein Attribut | Attribut fehlt, die übrigen stehen; `ACCESS_DENIED` | Unit, `make contract-test` | `get` fragt `attribute.read` nicht; `HIDE` weist den Abruf ab |
 | V12 | `OCP-SC-11`: alle Rechte außer `attribute.write` für ein Attribut; `update` und `create`, je mit und ohne dieses Attribut | mit ihm `ACCESS_DENIED` ohne Wirkung, ohne es Erfolg | Unit, `make contract-test` | `attribute.write` entfällt je Operation |
 
 **Verträglichkeit des Testkits.** Eine fremde Umsetzung des Policy-Ports oder der Objektports, die das Testkit bisher
@@ -371,9 +376,9 @@ belegt den Weg.
 
 | Fall | Träger |
 |---|---|
-| `SEC-130`, `SEC-131`, `SEC-132`, `POL-CT-26`, `OCP-SC-05`, `OCP-SC-09`, `OCP-SC-11`, `OCP-SC-12`, `OQP-SC-05`, neuer Fall V11 | dieser Slice, Basiskomposition; weitere Komposition [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| `SEC-130`, `SEC-131`, `SEC-132`, `POL-CT-26`, `OCP-SC-05`, `OCP-SC-09`, `OCP-SC-11`, `OCP-SC-12`, `OQP-SC-05`, `OQP-SC-01` mit V11 | dieser Slice, Basiskomposition; weitere Komposition [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
 | `SEC-29` (b), (e); `SEC-79` | dieser Slice (L14, L15; P9) |
-| `SEC-103` | dieser Slice für die Rechte im vorhandenen Aufbau (`KontoEigentumTest`) |
+| `SEC-103` | ohne Änderung in diesem Slice: `KontoEigentumTest` führt keinen Principal; Fall (a) ist dort nicht gebaut |
 | `SEC-43` | [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), Teilfälle zu Sperren [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) |
 | `SEC-44`, `BES-E2E-011`, `BES-E2E-013` | [slice-761](../open/slice-761-bestandsaufnahme-im-e2e-belegen.md) |
 | `E2E-055` | [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md), Zelle B2 |
@@ -520,6 +525,10 @@ dasteht.
   bei der Closure.
 - Einzeln gestellte Leserechte erhöhen Lesesichten und Anweisungen je Aufruf. Die Messung aus §3 zeigt den Aufschlag —
   **Ausgang:** bei der Closure.
+- `update` mit 50 Attributen stellt beim Modell 102 einzelne Fragen mit 53 statt 2 Lesesichten; der Median steigt von
+  203 auf 473 ms, das 95. Perzentil von 294 auf 703 ms (§7). So lange bleiben der Rechtezähler geteilt und die
+  Objektzeile gesperrt. Einen Zielwert dafür gibt es nicht; der Aufruf mit vielen Attributen und seine
+  Sperrdauer sind ein Punkt für die Leistungsmessung, die slice-513 baut — **Ausgang:** bei der Closure.
 - Mit eigener Policy halten künftig auch `get`, `list`, `getRelation` und `listRelations` den Rechtezähler geteilt;
   Gleichheitsauswahl und Laufzeit tun es schon heute, beim Mandantenmodell alle. Eine Transaktion, die ihn erhöht oder
   ausschließlich sperrt, wartet auf laufende Leser. Solange sie wartet, warten auch alle später beginnenden lesenden und
@@ -594,7 +603,8 @@ Eigene Policy, die alles erlaubt:
   500 ms.
 - **Grenze:** Die Messung läuft ohne das Lastprofil und nicht auf dem CI-Runner; sie belegt die Zielwerte nicht.
   `update` mit allen 50 Attributen braucht beim Modell gut doppelt so lange wie auf `main`; einen Zielwert gibt es
-  dafür nicht.
+  dafür nicht. Rechtezähler (geteilt) und Objektzeile bleiben entsprechend länger gesperrt; die Sperrdauer selbst ist
+  nicht gemessen. Beides ist ein Punkt für die Leistungsmessung (§6).
 
 ### Übrige Closure-Notiz
 
