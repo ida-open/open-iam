@@ -445,9 +445,9 @@ class ProcessKernel(
                 }
                 if (current.nextRunAt > now) return@retrying AdvanceRead(null, status(current, now))
                 val plan = claimPlan(tx, current, now, decision, tenant.locks)
-                if (plan is ProcessClaimPlan && plan.exhausted && current.leaseUntil?.let { it <= now } == true &&
-                    !slot.reserve(now.plus(STEP_TIMEOUT))
-                ) return@retrying AdvanceRead(null, wait(backoff(1)))
+                if (!canVerify(plan, now, slot)) {
+                    return@retrying AdvanceRead(null, wait(backoff(1)))
+                }
                 verifyBudget(tx, plan, now, slot)
                 if (plan.terminal) clearCommands(tx, current)
                 val hold = lockPackage(tx, current.tenantId, current.packageId)
@@ -467,8 +467,11 @@ class ProcessKernel(
         }
     }
 
+    private fun canVerify(plan: ProcessClaim, now: Instant, slot: ExpiredLeaseSlot.Attempt) =
+        plan !is ProcessClaimPlan || !plan.needsVerification(now) || slot.reserve(now.plus(STEP_TIMEOUT))
+
     private fun verifyBudget(tx: Transaction, plan: ProcessClaim, now: Instant, slot: ExpiredLeaseSlot.Attempt) {
-        if (plan !is ProcessClaimPlan || !plan.exhausted || plan.current.leaseUntil?.let { it <= now } != true) return
+        if (plan !is ProcessClaimPlan || !plan.needsVerification(now)) return
         slot.verify({
             retrying(TransactionScope.Tenant(plan.current.tenantId)) { next ->
                 counters.lock(next, plan.current.tenantId, CounterKey.Rights, CounterMode.SHARED)

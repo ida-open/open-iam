@@ -19,34 +19,42 @@ internal class ProcessClaimGroup(
 ) {
     private val decisions = mutableMapOf<ProcessInstance, Decision>()
     val candidates = mutableMapOf<UUID, ProcessClaim>()
+    private var single = false
     private val marked = mutableSetOf<UUID>()
 
     /** Wahr, wenn hinter der ausgewählten Gruppe bearbeitbare Instanzen folgen. */
     fun select(
         due: Sequence<ProcessInstance>, plan: (ProcessInstance, Decision) -> ProcessClaim,
     ): Boolean {
-        var single = false
         for (current in due) {
             val elapsed = current.leaseUntil?.let { it <= now } == true
             if (elapsed && slot.blockedByOther()) continue
             if (single || decisions.size == limit) return true
-            val decision = activation.abortFor(tx, current)
-            if (decision is Decision.Marked) {
-                marked += current.instanceId
-            } else {
-                val candidate = plan(current, decision)
-                if (candidate is ProcessClaimPlan && candidate.counted) {
-                    single = elapsed || candidate.lastAttempt
-                    if (single && decisions.isNotEmpty()) return true
-                    if (elapsed && !slot.reserve(now.plus(candidate.duration))) {
-                        single = false
-                        continue
-                    }
-                }
-                candidates[current.instanceId] = candidate
-            }
-            decisions[current] = decision
+            if (boundary(current, elapsed, plan)) return true
         }
+        return false
+    }
+
+    /** Übernimmt die Entscheidung, lässt einen belegten Platz aus oder meldet die Grenze. */
+    private fun boundary(
+        current: ProcessInstance, elapsed: Boolean, plan: (ProcessInstance, Decision) -> ProcessClaim,
+    ): Boolean {
+        val decision = activation.abortFor(tx, current)
+        if (decision is Decision.Marked) {
+            marked += current.instanceId
+        } else {
+            val candidate = plan(current, decision)
+            if (candidate is ProcessClaimPlan && candidate.counted) {
+                single = elapsed || candidate.lastAttempt
+                if (single && decisions.isNotEmpty()) return true
+                if (elapsed && !slot.reserve(now.plus(candidate.duration))) {
+                    single = false
+                    return false
+                }
+            }
+            candidates[current.instanceId] = candidate
+        }
+        decisions[current] = decision
         return false
     }
 

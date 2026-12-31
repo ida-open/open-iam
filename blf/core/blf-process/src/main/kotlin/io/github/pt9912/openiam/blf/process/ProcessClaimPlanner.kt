@@ -119,6 +119,7 @@ internal data class ProcessClaimPlan(
     val attemptsBefore: Long,
     val invalidCauses: Boolean = false,
 ) : ProcessClaim {
+    fun needsVerification(now: Instant) = exhausted && current.leaseUntil?.let { it <= now } == true
     val counted get() = waitChanges == null && !invalidCauses
     val lastAttempt get() = attemptsBefore + 1 >= (definition.maxAttempts ?: ProcessKernel.MAX_ATTEMPTS)
     val duration get() = if (exhausted) ProcessKernel.STEP_TIMEOUT else definition.stepTimeout()
