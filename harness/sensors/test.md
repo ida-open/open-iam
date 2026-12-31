@@ -23,10 +23,12 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 `ForeignCommandRecordTest` prüft das Verwerfen fremder Kommandoaufzeichnungen vor Frist und Digest,
 den Ausfall bei einem anderen Schlüssel desselben Mandanten und die Wiedergabe mit wertgleicher Kopie.
+Prozess und Quellenlauf erhalten die Aufzeichnung für ihren jeweiligen Schlüssel ohne Inhaltsvergleich.
 `AuditIssuerKeyRecordTest` prüft den Schlüsselnachweis hinter gemischten und vollständig fremden Seiten,
 die Grenze vor der Filterung und den Abbruch bei wiederkehrender Position trotz eigenem Treffer.
 Der Nachweis scheitert an wiederholten eigenen Kennungen innerhalb einer Seite und über Seiten hinweg.
-Eine gleiche Kennung in einem anderen Mandanten lässt den eigenen Treffer bestehen.
+Auch die Endkennung einer fremden Zeile schließt als verwendeter Cursor ein späteres eigenes Ereignis
+mit dieser Kennung aus. Eine fremde Innenposition lässt den eigenen Treffer gleicher Kennung bestehen.
 Beide Klassen prüfen die Warnung ohne Daten.
 
 `RuleGraphCalculationPreviewTest` prüft die Stände bei Abbruch der Vorschau. Die Fälle der Vorteileprüfung

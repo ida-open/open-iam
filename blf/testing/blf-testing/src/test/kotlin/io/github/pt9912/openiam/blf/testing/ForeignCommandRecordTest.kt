@@ -31,7 +31,13 @@ class ForeignCommandRecordTest {
     private val principal = CommandCaller.Principal("issuer-a", "actor-a")
     private val process = CommandCaller.Process(UUID(0, 1))
     private val source = CommandCaller.SourceRun(UUID(0, 1))
-    private val callers = listOf(principal, process, source)
+    private val requests = listOf(
+        CommandKey(tenant, principal, "ObjectCommandPort.create", "command-a"),
+        CommandKey(tenant, process, "ProcessCommands.execute", "${process.instanceId}:apply:0"),
+        CommandKey(tenant, process, "ProcessCommands.execute", "${process.instanceId}:apply:1"),
+        CommandKey(tenant, source, "IdentityPort.create", "${source.runId}:1:APPLY"),
+        CommandKey(tenant, source, "OrganisationPort.setManager", "${source.runId}:1:MANAGER"),
+    )
     private val reply = CommandReplay(emptyList(), """{"result":"private-reply"}""")
     private val clock = Clock { error("Frist vor der Schlüsselprüfung") }
 
@@ -44,8 +50,7 @@ class ForeignCommandRecordTest {
      */
     @Test
     fun `fremde Aufzeichnung lässt die Kennung frei und meldet den Verstoß ohne Daten`() {
-        for (caller in callers) {
-            val key = key(caller)
+        for (key in requests) {
             assertNull(lookup(key, null))
             for (foreign in listOf(key.copy(tenantId = other), key.copy(tenantId = other, commandId = "other-id"))) {
                 assertStoreWarning("Die Datenhaltung lieferte eine fremde Kommandoaufzeichnung") {
@@ -61,9 +66,8 @@ class ForeignCommandRecordTest {
      */
     @Test
     fun `eigener Mandant mit falschem Aufrufer falscher Operation oder Kennung ist ein Portausfall`() {
-        for (caller in callers) {
-            val key = key(caller)
-            val others = when (caller) {
+        for (key in requests) {
+            val others = when (val caller = key.caller) {
                 is CommandCaller.Principal -> listOf(caller.copy(issuer = "issuer-b"), caller.copy(principalId = "b"))
                 is CommandCaller.Process -> listOf(caller.copy(instanceId = UUID(0, 2)), source)
                 is CommandCaller.SourceRun -> listOf(caller.copy(runId = UUID(0, 2)), process)
@@ -82,22 +86,20 @@ class ForeignCommandRecordTest {
     /**
      * @spec SPEC-441 Nr. 8 festgeschriebene Aufzeichnung
      * @spec SPEC-443 Nr. 2 wertgleicher Schlüssel
+     * @spec SPEC-443 Nr. 6 a) und b) Wiedergabe für Prozess und Quellenlauf ohne Inhaltsvergleich
      */
     @Test
     fun `wertgleiche Schlüssel geben die eigene Aufzeichnung wieder`() {
-        for (caller in callers) {
-            val copy = when (caller) {
+        for (key in requests) {
+            val copy = when (val caller = key.caller) {
                 is CommandCaller.Principal -> caller.copy()
                 is CommandCaller.Process -> caller.copy()
                 is CommandCaller.SourceRun -> caller.copy()
             }
-            val key = key(caller)
             val answer = key.copy(tenantId = TenantId(tenant.value), caller = copy)
             assertEquals(reply, lookup(key, answer, Clock { pruefZeit }))
         }
     }
-
-    private fun key(caller: CommandCaller) = CommandKey(tenant, caller, "ObjectCommandPort.create", "command-a")
 
     /** Die Lesung ersetzt am gesperrten Satz nur den Schlüssel. Ohne [answer] bleibt der Speicher leer. */
     private fun lookup(request: CommandKey, answer: CommandKey?, time: Clock = clock): CommandReplay? {
@@ -121,9 +123,10 @@ class ForeignCommandRecordTest {
         }
         val ledger = DefaultCommandLedger(access, time)
         return unit.execute(scope) { tx ->
+            if (digest == null) return@execute ledger.lookup(tx, request)
             ledger.lookup(tx, request) {
                 check(request == answer) { "Digest für abweichenden Schlüssel" }
-                checkNotNull(digest)
+                digest
             }
         }
     }

@@ -47,7 +47,7 @@ class AuditIssuerKeyRecord(
 
     private fun search(tx: Transaction, scope: TransactionScope.Tenant, issuer: String, minBits: Int): Boolean {
         val cursors = mutableSetOf<UUID>()
-        val ownIds = mutableSetOf<UUID>()
+        val readPositions = mutableSetOf<UUID>()
         var after: UUID? = null
         do {
             val page = chain.records(tx, scope, after, PAGE_SIZE)
@@ -57,7 +57,9 @@ class AuditIssuerKeyRecord(
             if (own.size < page.size) {
                 LOG.log(System.Logger.Level.WARNING, "Die Datenhaltung lieferte fremde Audit-Einträge")
             }
-            if (own.any { !ownIds.add(it.event.draft.auditId) }) brokenPage()
+            // Eigene Ereignisse müssen hinter jedem verwendeten Cursor liegen, auch bei fremder Schlusszeile.
+            after?.let(readPositions::add)
+            if (own.any { !readPositions.add(it.event.draft.auditId) }) brokenPage()
             if (own.any { matches(it, issuer, minBits) }) return true
             after = last
         } while (page.size == PAGE_SIZE)

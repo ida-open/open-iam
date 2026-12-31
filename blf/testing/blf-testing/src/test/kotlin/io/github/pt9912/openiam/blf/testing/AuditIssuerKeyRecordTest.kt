@@ -135,6 +135,39 @@ class AuditIssuerKeyRecordTest {
     }
 
     /**
+     * Die erste Seite endet mit einer fremden 100. Auf der letzten Seite steht die eigene 100
+     * vor oder hinter dem Treffer oder ist selbst der Treffer. Die Schlusszeile hat eine neue Kennung.
+     *
+     * @spec SPEC-441 Nr. 1 a) und Nr. 7 a) eigene Einträge hinter jedem verwendeten after
+     * @spec SPEC-480 Nr. 6 f) (2) Lesefehler statt Treffer
+     */
+    @Test
+    fun `ein Cursor aus einer fremden Zeile darf auf keiner Folgeseite als eigenes Ereignis wiederkehren`() {
+        for (start in listOf(100, 200)) {
+            val expected = listOf(null) + (100..start step 100).map { UUID(0, it.toLong()) }
+            for (fault in listOf(Fault.REPEATED_CURSOR, Fault.CURSOR_AFTER_FIRST)) {
+                for (hit in listOf(100, start + 1)) {
+                    val pages = pages(start + 2, hit, foreign = 100..100, reads = expected.size, fault = fault)
+                    val failure = assertThrows(BlfException::class.java) { pages.recorded() }
+                    assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+                    assertEquals(expected, pages.cursors)
+                }
+            }
+        }
+    }
+
+    /**
+     * @spec SPEC-300 Nr. 5 und 7 gleiche Kennung in zwei Mandanten ohne Cursorbezug
+     * @spec SPEC-480 Nr. 6 f) (1) eigener Treffer auf einer späteren Seite
+     */
+    @Test
+    fun `eine fremde Innenposition sperrt den eigenen Treffer auf der Folgeseite nicht`() {
+        val pages = pages(101, hit = 51, foreign = 51..51, reads = 2, fault = Fault.REPEATED_INTERIOR)
+        assertTrue(pages.recorded())
+        assertEquals(listOf(null, UUID(0, 100)), pages.cursors)
+    }
+
+    /**
      * @spec SPEC-441 Nr. 1 a) und Nr. 7 a) doppelte eigene Kennung über Seiten hinweg
      * @spec SPEC-480 Nr. 6 f) (2) Lesefehler statt Treffer
      */
@@ -166,7 +199,8 @@ class AuditIssuerKeyRecordTest {
     }
 
     private enum class Fault {
-        NONE, REPEATED_PAGE, REPEATED_END, EXTRA_ROW, DUPLICATE, REPEATED_CURSOR, REPEATED_INTERIOR, SHARED_ID,
+        NONE, REPEATED_PAGE, REPEATED_END, EXTRA_ROW, DUPLICATE, REPEATED_CURSOR, CURSOR_AFTER_FIRST,
+        REPEATED_INTERIOR, SHARED_ID,
     }
 
     private fun pages(
@@ -209,13 +243,16 @@ class AuditIssuerKeyRecordTest {
                 Fault.EXTRA_ROW -> db.store.records(tx, scope, after, limit + 1)
                 Fault.DUPLICATE -> db.store.records(tx, scope, after, limit).let { it + it.first() }
                 Fault.SHARED_ID -> db.store.records(tx, scope, after, limit).let { listOf(it.first().foreign()) + it }
-                Fault.REPEATED_CURSOR, Fault.REPEATED_INTERIOR -> {
+                Fault.REPEATED_CURSOR, Fault.CURSOR_AFTER_FIRST, Fault.REPEATED_INTERIOR -> {
                     val rows = db.store.records(tx, scope, after, limit)
-                    if (cursors.size < reads) rows else {
+                    if (cursors.size == reads) {
                         val first = db.store.records(tx, scope, null, limit)
-                        val repeated = if (fault == Fault.REPEATED_CURSOR) first.last() else first[limit / 2]
-                        listOf(repeated) + rows
+                        val repeated = if (fault == Fault.REPEATED_INTERIOR) first[limit / 2] else first.last()
+                        // Die Wiederholung stammt aus der eigenen Kette, auch bei fremder erster Antwort.
+                        val index = if (fault == Fault.CURSOR_AFTER_FIRST) 1 else 0
+                        return rows.toMutableList().apply { add(index, repeated) }
                     }
+                    rows
                 }
                 Fault.REPEATED_PAGE ->
                     db.store.records(tx, scope, if (cursors.size == reads) null else after, limit)
