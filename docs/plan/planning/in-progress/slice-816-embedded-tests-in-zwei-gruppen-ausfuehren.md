@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0239](../../adr/0239-parallele-e2e-laeufe-nach-rechnerbudget.md) mit der Änderung aus
 [ADR-0240](../../adr/0240-cpu-limits-ohne-reservierung-bei-e2e-laeufen.md).
 
-**Entscheidung vor der Übernahme:** [ADR-0241](../../adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md), §6.
+**Angenommene Entscheidung:** [ADR-0241](../../adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md), §6.
 
 **Berührte Spec-Stellen:** `SPEC-542` Anm. 10 Nr. 1, 5, 6 a) und b), 7 · `SPEC-054` · `SPEC-086` · `SPEC-088` ·
 `SPEC-089` · `SPEC-121` Nr. 4 · `SPEC-283` Nr. 4 · `SPEC-540` Anm. 9 · `SPEC-076` und `SPEC-082` (Build-Sollform).
@@ -85,7 +85,7 @@ Versuch. Die Abnahme braucht einen neuen Vergleich am selben unveränderten Stan
 | `tools/repo/architecture-referenzanwendung.gradle.kts` und `tools/repo/architecture/beispiele/baum/referenzanwendung/build.gradle.kts` | Änderung | Sollform und Gegenbeispiel B41 synchron halten, allein die Testkante bleibt verschieden |
 | `referenzanwendung/src/durchstich/` | neu | A, B. Launcher-Listener mit Registrierung und Hilfen für Gruppenzuordnung, Prozessumgebung und Prüfung der Fälle |
 | `EmbeddedResultCheck.kt` und `EmbeddedResultCheckTest.kt` im Quellsatz test der Referenzanwendung | neu | B, C. Abgleich der Ereignisse mit Auswahl und Berichten, eigene Gegenfälle für beide Betriebsarten |
-| `ArchivePostgresFixture.kt` und `ReferenzStartarchiv.kt` im selben Quellsatz | Änderung | A. Archiv, eigenständige Archivdienste und Verzeichnisse je Fork |
+| `ArchivePostgresFixture.kt` und `ReferenzStartarchiv.kt` im Quellsatz durchstich | Änderung | A. Archiv, eigenständige Archivdienste und Verzeichnisse je Fork |
 | Weitere Hilfen für die Ausführung unter `referenzanwendung/` | bei Bedarf neu | B, C. Soll vor der Verteilung erheben und mit den Ergebnissen abgleichen |
 | `harness/README.md`, `harness/sensors/durchstich.md`, `harness/sensors/test.md`, `docs/developer/bauen-und-testen.md` | Änderung | A bis C. Bedienung und Grenzen des Targets |
 
@@ -134,12 +134,19 @@ Die Kontrolle der Matrix auf fehlende Szenarien und Zeilen bleibt bei `make e2e-
 
 ## 4. Trigger
 
-**Start** (`next` → `in-progress`). Der Entwurf für `SPEC-542` Anm. 10 Nr. 1 legt die interne
+**Start** (`next` → `in-progress`). `SPEC-542` Anm. 10 Nr. 1 legt die interne
 Gruppenausführung fest. Die Freigabe zur Vorabimplementierung und Prüfung ist in §6 dokumentiert.
 Ein eigener Lauf mit freiem WIP-Platz übernimmt den Slice.
 Das [Planreview mit Nachschau](../../../reviews/2026-12-30-slice-816-plan-review.md) hat keine offenen Befunde.
 Der Abgleich der laufenden Zweige und der Pläne in §3 und §4 lässt die Runner-Pfade frei. Die gemeinsamen
 Sensor- und Dokumentationsdateien erhalten nur die Änderungen am Embedded-Lauf.
+
+**Abgrenzung mit 572 am 2026-12-31.** In `tools/repo/durchstich-schema.sh` gehören die Grenzen
+und die Kennungen der Generator-Container an den beiden Aufrufen von `docker run` zu 816.
+Der Zusammenbau der SQL-Anweisungen im Abschnitt mit `BEGIN` liegt bei
+[slice-572](slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
+Vor der Übernahme sind beide Abschnitte und die Eingänge des lokalen Freigabeprofils abzugleichen.
+Nach einer Änderung dieser Eingänge erfordert der Gruppenlauf eine erneute Rechnerprüfung.
 
 **Rückführungen**
 
@@ -157,10 +164,9 @@ Registerentscheidung und die Ausgänge aller Risiken ein, bevor er den Plan nach
 ## 6. Risiken und offene Punkte
 
 - **Vorabfreigabe.** Am 30.12.2026 um 20:23 Uhr hat der Auftraggeber die vorgezogene Arbeit mit
-  „Ja, vorab implementieren und testen“ freigegeben. Ohne Annahme der
-  [ADR-0241](../../adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md) bleiben Implementierung und
-  Versuchsstand außerhalb von `main`. Bei abweichender Annahme werden Plan und Umsetzung vor Übernahme
-  angepasst und die betroffenen Nachweise am angepassten Stand neu erbracht.
+  „Ja, vorab implementieren und testen“ freigegeben. Am 31.12.2026 hat er
+  [ADR-0241](../../adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md) unverändert angenommen.
+  Die Annahme und die Festlegung in der Spezifikation stehen auf `main` in `de9187cc7`.
 - **Unvollständige Ausführung.** Eine verlorene Methode oder Parameterinstanz kann bei gleicher Fallzahl
   unbemerkt bleiben. Die Gegenproben in B prüfen Identität und Häufigkeit.
 - **Abbruch.** Ein Fehler beim Aufräumen kann weitere Dienste und die Reservierung hinterlassen. Die Proben
@@ -171,7 +177,7 @@ Registerentscheidung und die Ausgänge aller Risiken ein, bevor er den Plan nach
 
 ## 7. Closure-Notiz
 
-Offen bis zu den Belegen aus §§2 und 3 und der Entscheidung aus §6.
+Offen bis zu den Belegen aus §§2 und 3.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
