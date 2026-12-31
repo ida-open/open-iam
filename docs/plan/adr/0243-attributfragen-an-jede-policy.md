@@ -1,6 +1,6 @@
 # ADR-0243: Das Framework fragt jede Policy je Attribut
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-31
 
@@ -103,6 +103,7 @@ Port ein ausdrückliches Verbot von einer fehlenden Festlegung unterscheidet.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-31 | Proposed | Richtungsentscheidung des Auftraggebers, auch zur Ausnahme für den Bestellkatalog; der Wortlaut ist nicht angenommen |
+| 2026-12-31 | Accepted | Annahme durch den Auftraggeber samt den zugehörigen Spezifikationstexten |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

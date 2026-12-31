@@ -1,6 +1,6 @@
 # ADR-0244: Leserecht als Voraussetzung für das Ändern
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-31
 
@@ -138,6 +138,7 @@ lesen zu dürfen.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-31 | Proposed | Der Auftraggeber hat [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) o) und die sechs Folgen freigegeben; diese ADR ist nicht angenommen |
+| 2026-12-31 | Accepted | Annahme durch den Auftraggeber samt den zugehörigen Spezifikationstexten |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
