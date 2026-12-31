@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -423,6 +425,32 @@ class KompositionsStartTest {
         assertEquals(ErrorCode.NOT_INITIALIZED, refused.code)
     }
 
+    /** @spec SPEC-428 Nr. 8 a) · K3 Verlust schließt die Instanz und sperrt Prozess, Broker und Hintergrundarbeit. */
+    @Test
+    @Timeout(20)
+    fun `eine ausgefallene Bestätigung sperrt sofort und beendet die Komposition selbständig`() {
+        val database = Verbindungsprobe()
+        val messaging = CalculationMessaging(
+            ReferenceBrokerReceptionTest.PublisherProbe(BrokerVerdict.VERIFIED), ReferenceBrokerReceptionTest.Observer,
+        )
+        build(database, null, messaging) {}.use { app ->
+            val intake = checkNotNull(app.calculationIntake)
+            val work = app.eventProcessing
+            val process = app.processes
+            database.moduleStore.bindingValid = false
+            val failure = assertThrows<TransactionFailed> {
+                app.unitOfWork.execute(TransactionScope.Installation) { error("ungeschützte Arbeit") }
+            }
+            assertEquals(TransactionFailed.Kind.UNAVAILABLE, failure.kind)
+            assertNotReady(work, database)
+            assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> { process.claim(TenantId("t")) }.code)
+            assertEquals(IntakeResult.RETRY, intake.receive("blf_${Basiskomposition.INSTALLATION_ID}_recalculation",
+                InboundMessage("RoleAssignmentChanged.v1", emptyMap(), byteArrayOf())))
+            database.closed.await()
+        }
+        assertEquals(2, database.closes)
+    }
+
     /** Eine Komposition, die vor jeder geliehenen Verbindung [take] ruft. */
     private fun build(
         database: Verbindungsprobe, threads: Int?, messaging: CalculationMessaging? = null, take: () -> Unit,
@@ -517,12 +545,16 @@ class KompositionsStartTest {
         private val startThread = Thread.currentThread()
         var startLeases = 0
             private set
+        val closed = CountDownLatch(2)
         var closes = 0
             private set
 
         fun open(): Connection {
             opens++
-            return moduleStore.open { closes++ }
+            return moduleStore.open {
+                synchronized(this) { closes++ }
+                closed.countDown()
+            }
         }
 
         fun decorate(pool: () -> Connection): () -> Connection {

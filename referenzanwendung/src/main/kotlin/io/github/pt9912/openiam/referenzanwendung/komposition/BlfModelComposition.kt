@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.referenzanwendung.komposition.admittedWhen
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.engine.ModuleWriteSession
@@ -107,7 +108,7 @@ class BlfModelComposition(
 
     private val pool = PostgresConnectionPool(connections, persistence)
     private val connectionsForWork = lease(pool)
-    private val writes = ModuleWriteSession(PostgresUnitOfWork(connectionsForWork), PostgresModuleUseStore(connections))
+    private val writes = ModuleWriteSession(PostgresUnitOfWork(connectionsForWork), PostgresModuleUseStore(connections), ::bindingLost)
     val unitOfWork: UnitOfWork = writes
     private val policyReads = PostgresUnitOfWork.rightsSnapshot(connectionsForWork)
     val tenants = PostgresTenantRegistry()
@@ -142,7 +143,7 @@ class BlfModelComposition(
         correlationIds = correlationIds,
     )
     val schemaQueries: SchemaQueryPort = SchemaQuery(
-        unitOfWork, authorization, { REGISTRY.takeIf { initialized.get() } }, audit, counters,
+        unitOfWork, authorization, { REGISTRY.takeIf { ready() } }, audit, counters,
         readUnitOfWork = policyReads, correlationIds = correlationIds,
     )
     val ruleActivation = RuleActivationWork(
@@ -204,7 +205,7 @@ class BlfModelComposition(
 
     /** Worker dieses Replikats; gestartet wird er vom Aufrufer. */
     fun worker(): RecalculationWorker =
-        RecalculationWorker(recalculation, activation = ruleActivation, events = eventProcessing)
+        RecalculationWorker(recalculation.admittedWhen(::ready), activation = ruleActivation, events = eventProcessing)
 
     override fun close() {
         initialized.set(false)
@@ -213,6 +214,10 @@ class BlfModelComposition(
         } finally {
             pool.close()
         }
+    }
+
+    private fun bindingLost() {
+        if (initialized.get()) Thread({ close() }, "module-shutdown").start()
     }
 
     private fun ready() = initialized.get() && !writes.lost
@@ -230,7 +235,15 @@ class BlfModelComposition(
     }
 
     /** Ein leerer Mandant wird nach Installation des abgeleiteten Schemas registriert. */
-    fun initialize(tenant: Tenant) = starting {
+    fun initialize(tenant: Tenant) {
+        if (ready()) {
+            unitOfWork.execute(TransactionScope.Installation) { tx -> tenants.insert(tx, tenant) }
+            return
+        }
+        starting { firstTenant(tenant) }
+    }
+
+    private fun firstTenant(tenant: Tenant) {
         check(REGISTRY.snapshot("identity") == null)
         val registration = moduleRegistry.registerForInitialization(emptyList())
         moduleRegistry.start(registration) {
@@ -241,6 +254,7 @@ class BlfModelComposition(
 
     /** Bindet ein Replikat an den vorhandenen Mandanten, bevor seine Objektports freigegeben werden. */
     fun attach(tenantId: TenantId) = starting {
+        check(!initialized.get())
         PostgresUnitOfWork.readOnlySnapshot(connectionsForWork).execute(TransactionScope.Tenant(tenantId)) { tx ->
             val state = tenants.find(tx, tenantId, LockMode.NONE)?.state
             if (state == null || state == TenantState.DELETED) throw BlfException(ErrorCode.TENANT_UNKNOWN)

@@ -2,7 +2,8 @@
 
 Die Modulregistrierung prüft Portpflicht, leere Menge, Bindung vor dem Eintrag, Freigabe nach Commit und
 Verlust bei laufender Komposition. Die Startprobe zählt die gesonderte Sitzung, ihre Bestätigungen
-und den gemeinsamen Schutz vor einem Altwechsel.
+und den gemeinsamen Schutz vor einem Altwechsel. Nach einer ausgefallenen Bestätigung prüft sie die
+Abweisung an Prozess, Hintergrundarbeit und Broker sowie das selbständige Schließen beider Verbindungen.
 Der Werkzeuglauf prüft den Ausschluss vor der Lesung, beide Leerheitsnachweise und den Commit (K1 bis K3, K10).
 
 Der Speichervertrag von `AuditLog` prüft in `PERS-CT-07` auch die Kette einer bisherigen und einer ausgelassenen

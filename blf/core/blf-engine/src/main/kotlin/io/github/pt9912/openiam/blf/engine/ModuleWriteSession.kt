@@ -8,20 +8,23 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Eine Freigabe je Start. Nur [ModuleRegistry] erhält vor dem Registrierungscommit den Schreibweg. */
 class ModuleWriteSession(
     internal val source: UnitOfWork,
     internal val store: ModuleUseStore?,
+    private val onLoss: () -> Unit = {},
 ) : UnitOfWork, AutoCloseable {
+    @Volatile
     private var binding: ModuleUse? = null
 
     @Volatile
     private var released: UnitOfWork? = null
 
-    @Volatile
-    var lost = false
-        private set
+    private val invalid = AtomicBoolean()
+    val lost get() = invalid.get()
+    internal val diagnosticWork: UnitOfWork get() = if (released == null && !lost) source else this
 
     internal fun acquire(artifacts: Set<String>): UnitOfWork {
         check(released == null && binding == null && !lost)
@@ -37,8 +40,8 @@ class ModuleWriteSession(
                 try {
                     acquired.protect(tx)
                 } catch (failure: TransactionFailed) {
-                    lost = true
-                    if (released == null) throw unavailable(failure)
+                    if (released == null && binding === acquired) throw unavailable(failure)
+                    if (invalid.compareAndSet(false, true)) onLoss()
                     throw failure
                 }
             }
@@ -57,9 +60,10 @@ class ModuleWriteSession(
     }
 
     override fun close() {
-        released = null
-        binding?.close()
+        val former = binding
         binding = null
+        released = null
+        former?.close()
     }
 
     private fun unavailable(failure: TransactionFailed) =

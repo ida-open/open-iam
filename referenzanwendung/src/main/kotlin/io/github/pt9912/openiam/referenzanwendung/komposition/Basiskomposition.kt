@@ -366,7 +366,7 @@ class Basiskomposition(
     )
     private val pool = PostgresConnectionPool(connections, persistence)
     private val connectionsForWork = lease(pool)
-    private val writes = ModuleWriteSession(PostgresUnitOfWork(connectionsForWork), PostgresModuleUseStore(connections))
+    private val writes = ModuleWriteSession(PostgresUnitOfWork(connectionsForWork), PostgresModuleUseStore(connections), ::bindingLost)
     val unitOfWork: UnitOfWork = writes
     private val rightsReads = if (modelPolicyBound) PostgresUnitOfWork.rightsSnapshot(connectionsForWork) else unitOfWork
     val tenants: TenantRegistry = PostgresTenantRegistry()
@@ -425,6 +425,12 @@ class Basiskomposition(
     }
     private val processAudit = ProcessStepAudit(audit)
     private val lifecycle = AtomicReference(LifecycleState.CREATED)
+    private fun bindingLost() {
+        if (lifecycle.get() == LifecycleState.READY) {
+            Thread({ close() }, "module-shutdown").start()
+        }
+    }
+
     private val initialized: () -> Boolean = { lifecycle.get() == LifecycleState.READY && !writes.lost }
     private val processWorkers = CopyOnWriteArrayList<ProcessWorker>()
 
@@ -547,7 +553,10 @@ class Basiskomposition(
                 { tx, tenantId, typeId, objectId -> objectStore.find(tx, tenantId, typeId, objectId, forUpdate = true) },
                 objectPersistence.versionProvenance, evaluation, evaluation::samePseudonym,
             ),
-            observability = archiveObservability, state = lifecycle::get,
+            observability = archiveObservability, state = {
+                val current = lifecycle.get()
+                if (current == LifecycleState.READY && writes.lost) LifecycleState.SHUTTING_DOWN else current
+            },
         )
     }
 
@@ -611,7 +620,7 @@ class Basiskomposition(
             put(BrokerKernelRole.RECALCULATION, CalculationBrokerRole(counters, tenants, objectStore, scheduler))
             processBrokerHandler?.let { put(BrokerKernelRole.PROCESS, it) }
         }
-        ReferenceBrokerReception(messaging, effectiveId, prozessDeklarationen, roles, unitOfWork, outbox, clock)
+        ReferenceBrokerReception(messaging, effectiveId, prozessDeklarationen, roles, unitOfWork, outbox, clock, initialized)
     }
 
     /** Der Adapter liefert seine unveränderte Nachricht mit dem registrierten Abonnement an diesen Eingang. */

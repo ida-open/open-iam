@@ -148,7 +148,7 @@ class ModuleRegistry(
     }
 
     private fun binding(available: Set<String>): ModuleBinding = try {
-        unitOfWork.execute(TransactionScope.Installation) { tx -> activeBinding(tx, available) }
+        session.diagnosticWork.execute(TransactionScope.Installation) { tx -> activeBinding(tx, available) }
     } catch (failure: RuntimeException) {
         ModuleBinding.Unreadable(failure)
     }
