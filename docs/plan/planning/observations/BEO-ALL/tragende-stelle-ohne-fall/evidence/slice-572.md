@@ -7,4 +7,4 @@ Bei K11 fehlte im PostgreSQL-Fall das gemeinsame Artefakt für Ressource und fr�
 **Quelle:** [Planreview](../../../../../../reviews/2026-12-25-slice-572-plan-review.md) F-5 zur Fallmatrix,
 [Code-Review](../../../../../../reviews/2026-12-31-slice-572-code.md) F-4,
 [Verifikation](../../../../../../reviews/2026-12-31-slice-572-verifikation.md) V-2 und
-[Fehlerproben](../../../../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §7.
+[Fehlerproben](../../../../done/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §7.

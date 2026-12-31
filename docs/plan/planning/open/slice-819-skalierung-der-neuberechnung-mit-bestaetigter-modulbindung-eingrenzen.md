@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Messung zeigt, welche Skalierung in Profil A bei aktivem Schutz reproduzierbar ist und
 welchen Anteil der Schreibzeit die Transaktionssperren und die Sitzungsbestätigung belegen.
 
-**Anlass.** [slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §7
+**Anlass.** [slice-572](../done/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §7
 belegt drei getrennte Reihen für Profil A. Die Durchsätze sind in Aufträgen pro Sekunde angegeben.
 
 | Stand | Ein Replikat | Zwei Replikate | Quote bei Ziel 1,6 |

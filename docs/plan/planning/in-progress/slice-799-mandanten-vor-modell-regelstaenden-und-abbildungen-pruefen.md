@@ -265,7 +265,7 @@ Laufzeitbindung aus 304 und ändert auch `ObjectMutationCommandRightsTest.kt`, `
 und `InMemory.kt`.
 [slice-699](../done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)
 nutzt `RelationCommandsFixture.kt` für die Prozessfälle. Die Basiskomposition geht nach diesen beiden
-Läufen an [slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §3 B.
+Läufen an [slice-572](../done/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §3 B.
 
 Nach dem [Planreview zum Parallelstart](../../../reviews/2026-12-30-slice-799-plan-review-parallel.md)
 ohne offenen Befund hat der Planner auf `main` bei `453a57b01` Pläne, Zweigdiffs und Arbeitsbäume von

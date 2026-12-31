@@ -172,7 +172,7 @@ der Wortlaut aufspannt, und die Satztabelle mit dem Ausgang jedes Satzes.
   entfernt `lastCode` (`SPEC-004`): Ein Auftrag mit `lastCode`, der in `QUARANTINED` steht, trägt nach
   `ResumeRecalculationJob` keines. Rote Mutation: Das Feld bleibt stehen. (Unit)
 
-**Übergabe aus** [slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
+**Übergabe aus** [slice-572](../done/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
 (`SPEC-428` Nr. 4, 5, 7 und 8
 a)):
 
@@ -196,7 +196,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-578](../done/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in
 `done/`, ebenso [slice-316](../done/slice-316-explizite-archivabschaltung-anbinden.md).
-[slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) liegt in `done/`.
+[slice-572](../done/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) liegt in `done/`.
 Kein Slice in `in-progress/`
 ändert eine der Dateien aus §3, und §3 trägt Matrix und Satztabelle je Position.
 

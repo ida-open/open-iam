@@ -144,7 +144,7 @@ Sensor- und Dokumentationsdateien erhalten nur die Änderungen am Embedded-Lauf.
 **Abgrenzung mit 572 am 2026-12-31.** In `tools/repo/durchstich-schema.sh` gehören die Grenzen
 und die Kennungen der Generator-Container an den beiden Aufrufen von `docker run` zu 816.
 Der Zusammenbau der SQL-Anweisungen im Abschnitt mit `BEGIN` liegt bei
-[slice-572](../in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
+[slice-572](../done/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md).
 Vor der Übernahme sind beide Abschnitte und die Eingänge des lokalen Freigabeprofils abzugleichen.
 Nach einer Änderung dieser Eingänge erfordert der Gruppenlauf eine erneute Rechnerprüfung.
 
