@@ -18,7 +18,8 @@
 [`SPEC-440`](../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 4 a),
 [`SPEC-456`](../../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) Nr. 6 a),
 [`SPEC-994`](../../../spec/specification.md#spec-994--bestätigen-von-ständen-mit-unbekannten-urhebern) Nr. 4,
-`SPEC-057` (SEC-79, SEC-130), [`ARC-082`](../../../spec/architecture.md#1-komponenten-übersicht)
+[`SPEC-313`](../../../spec/specification.md#spec-313--berechtigungsberichte) Nr. 3, `SPEC-057` (SEC-79, SEC-130),
+`SPEC-317` (GOV-E2E-051), [`ARC-082`](../../../spec/architecture.md#1-komponenten-übersicht)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
 
@@ -47,7 +48,10 @@ Wir wählen **die Frage je Attribut bei jeder Umsetzung des Policy-Ports**.
    ausgelieferte für nicht geschützte Attribute tut.
 3. **Ausblenden oder Verweigern:** `DENY` auf `attribute.read` weist den Abruf ab, `HIDE` lässt das Attribut weg. Ohne
    ausdrückliche Festlegung antwortet jede Umsetzung für ein nicht lesbares Attribut `HIDE`; ein Vertragsfall hält das.
-4. **Grenze:** Die Wege ohne Frage an den Port bleiben, darunter die Verarbeitung nach freigegebenen Regeln. Der
+4. **Berichte:** Das Recht am Bericht öffnet den Bericht, nicht die Attribute der Objekte darin. Ein Attribut steht nur
+   mit `object.read` am Objekt und `ALLOW` für `attribute.read`; sonst fehlt es, auch bei `DENY`, und der Bericht
+   gelingt. Eine Zuweisung bleibt so prüfbar, ohne dass die Policy den Bericht zum Leserecht erweitert.
+5. **Grenze:** Die Wege ohne Frage an den Port bleiben, darunter die Verarbeitung nach freigegebenen Regeln. Der
    Bestellkatalog ist nicht Teil dieser Entscheidung; er setzt nach
    [LH-FA-39](../../../spec/lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) m) keine Erlaubnis zum Lesen
    voraus.
@@ -78,6 +82,7 @@ Die Signaturen des Ports ändern sich nicht.
 |---|---|---|---|
 | `POL-CT-26` gegen jede Umsetzung des Testkits | `ALLOW` oder `HIDE` ohne `explicit`, `HIDE` mit `explicit` | Die Umsetzung antwortet ohne Festlegung `DENY`, oder sie erlaubt mit `explicit` | `make contract-test` |
 | `SEC-130` mit aufzeichnender eigener Policy | Je Attribut eine Frage; Verbot wirkt bei Lesen, Ändern, Anlegen, Auswerten und Auswählen | Die Frage entfällt für ein ungeschütztes Attribut | `make test`, `make e2e-embedded` |
+| `GOV-E2E-051` mit `HIDE`, `DENY` und ohne `object.read` | Das Attribut fehlt in jeder Sicht, der Bericht gelingt | `access.report.read` gilt als Leserecht, oder ein `DENY` weist den Bericht ab | `make e2e-embedded` |
 | `SEC-79` mit verbotenem ungeschützten Attribut | `ACCESS_DENIED` ohne Aussage über den Wert | Die Auswertung fragt nur geschützte Attribute | `make test`, `make e2e-embedded` |
 
 ## Re-Evaluierungs-Trigger
