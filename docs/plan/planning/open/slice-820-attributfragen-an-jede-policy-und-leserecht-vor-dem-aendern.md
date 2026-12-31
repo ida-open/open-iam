@@ -344,7 +344,8 @@ Principal vorab die Lesbarkeit über `get`.
 
 **Verträglichkeit des Testkits.** Eine fremde Umsetzung des Policy-Ports oder der Objektports, die das Testkit bisher
 bestand, kann an V1 bis V5 und V10 bis V12 scheitern. Das ist die Absicht. Die neuen Felder in `ObjectRights` haben eine
-Voreinstellung; Quelltext bleibt gültig, übersetzte Verbraucher müssen neu übersetzt werden. `verbraucher/` belegt den Weg.
+Voreinstellung; Quelltext bleibt gültig, übersetzte Verbraucher müssen neu übersetzt werden. `verbraucher/`
+belegt den Weg.
 
 ### Falltabelle
 
@@ -473,8 +474,10 @@ dasteht.
 - Bis slice-513 die Leistungsmessung baut, kann der Re-Evaluierungs-Trigger von
   [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md) zur Leistung nicht eintreten; seine übrigen Auslöser
   können es. Die einmalige Messung aus §3 überbrückt das, ohne die Zielwerte zu belegen — **Ausgang:** bei der Closure.
-- Folgt der Nutzer dem Vorschlag in §4, ruhen währenddessen die Teile B von slice-791, slice-776 und slice-568. Deren Pläne
-  auf `main` nennen ihn nicht, weil der Zweig lokal bleibt; die Koordination hält die Reihenfolge — **Ausgang:** bei der Closure.
+- Folgt der Nutzer dem Vorschlag in §4, ruhen währenddessen die Teile B von slice-791, slice-776 und slice-568.
+  Deren Pläne
+  auf `main` nennen ihn nicht, weil der Zweig lokal bleibt; die Koordination hält die Reihenfolge — **Ausgang:**
+  bei der Closure.
 - Einzeln gestellte Leserechte erhöhen Lesesichten und Anweisungen je Aufruf. Die Messung aus §3 zeigt den Aufschlag —
   **Ausgang:** bei der Closure.
 - Mit eigener Policy hält jeder lesende Aufruf künftig den Rechtezähler geteilt. Eine Transaktion, die ihn erhöht,
