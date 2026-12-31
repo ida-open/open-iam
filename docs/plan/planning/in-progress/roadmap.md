@@ -22,9 +22,8 @@ Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 In Arbeit sind
 [slice-791](slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md),
 [slice-776](slice-776-driving-ports-im-kontext-einer-activity-sperren.md),
-[slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),
-[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
-[slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) in wave-004-kern.
+[slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) und
+[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) in wave-004-kern.
 
 
 

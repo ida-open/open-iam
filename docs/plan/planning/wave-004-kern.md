@@ -100,7 +100,9 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-799](done/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md) §7
   belegt 2532 Sekunden.
   [slice-567](done/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) §7
-  belegt 2167 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+  belegt 2167 Sekunden.
+  [slice-798](in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) §7
+  belegt 1266 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
 - Das Trigger-Audit zu [ADR-0137](../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md)
   berücksichtigt den [Messbericht](../adr/belege/0137/messbericht-slice-572.md) von slice-572.
   Profil A verfehlt die Quote im ersten Nachlauf. Der Architect bestätigt die Entscheidung
@@ -934,12 +936,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-796 startet, wenn slice-280 und slice-296 auf `main` liegen, und läuft nicht neben Slices, die
     `RuleChecker.kt` ändern.
     [slice-798](in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)
-    ändert allein Tests und Testkit,
-    in A nach §4 allein S7 mit Vertragsfall, Unit-Fall am Double und Sensorangaben. Die Kern-Fixture
-    und die Mandantenprüfung verbleiben bei
+    ist abgeschlossen. Er änderte allein Tests und Testkit und baute die E2E-Fälle auf der Mandantenprüfung aus
     [slice-799](done/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md).
-    Erst nach 799 in `done/` übernimmt 798 in B den integrierten Stand, wiederholt S7 und baut
-    die E2E-Fälle einschließlich des Anweisungsprotokolls M7.
     Nach slice-434 darf 799 gemäß §4 seines Plans neben 562, 699 und 572 allein die Vorprüfung und
     Lesetransaktion mit eigenen Fällen aus §3 A bauen. `ObjectComponent.kt` bleibt frei.
     Erst nach der Übergabe des integrierten Stands von 572 übernimmt 799 in §3 B die Basiskomposition,
