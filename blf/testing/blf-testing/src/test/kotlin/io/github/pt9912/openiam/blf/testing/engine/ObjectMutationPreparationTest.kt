@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
 import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -41,11 +42,16 @@ class ObjectMutationPreparationTest {
     private val due = since.plus(1, ChronoUnit.DAYS)
     private val pending = suspended.copy(state = TenantState.DELETION_PENDING, deletionDueAt = due)
 
+    private val deleted = pending.copy(state = TenantState.DELETED, version = 3, since = due, deletionDueAt = null,
+        erasureStartedAt = due, recordedDestroyedKeys = emptyList())
+    private var wrongAnswer: Tenant? = null
+
     private val observed = object : TenantRegistry by tenants {
         override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
             assertSame(regular.current, tx)
             trace += "find($tenantId,$lock)"
-            return tenants.find(tx, tenantId, lock)
+            val answer = tenants.find(tx, tenantId, lock)
+            return wrongAnswer ?: answer
         }
 
         override fun insert(tx: Transaction, tenant: Tenant) {
@@ -79,8 +85,7 @@ class ObjectMutationPreparationTest {
     @Test
     fun `A ist gelöscht bei aktivem B und die Sperrart bleibt ungelesen`() {
         insert(active.copy(tenantId = B))
-        insert(pending.copy(state = TenantState.DELETED, version = 3, since = due, deletionDueAt = null,
-            erasureStartedAt = due, recordedDestroyedKeys = emptyList()))
+        insert(deleted)
         assertRejected(ErrorCode.TENANT_UNKNOWN)
     }
 
@@ -103,12 +108,13 @@ class ObjectMutationPreparationTest {
     }
 
     /**
+     * @spec SPEC-300 Nr. 2 b) Die Kennung im aktiven Satz ist wertgleich mit der des Aufrufs.
      * @spec SPEC-302 TENANT_SUSPENDED nach der Sperrung zwischen den Aufrufen
      * @spec SPEC-441 Nr. 2 Der Leseauftrag erhält die Transaktion des Lesezugangs nach Ende der Vorprüfung.
      */
     @Test
     fun `nur der Aufruf vor der Sperre liest die Sperrart in einer eigenen Transaktion`() {
-        insert(active)
+        insert(active.copy(tenantId = TenantId(A.value)))
         val result = Any()
         val actual = prepareObjectMutation(A, observed, regular, reads) { tx ->
             assertSame(reads.current, tx)
@@ -123,6 +129,20 @@ class ObjectMutationPreparationTest {
         }
         trace.clear()
         assertRejected(ErrorCode.TENANT_SUSPENDED)
+    }
+
+    /**
+     * @spec SPEC-441 Nr. 1 a), 2 a) und 3 f) Der falsche Satz bricht die Vorprüfung mit PERSISTENCE_UNAVAILABLE ab.
+     */
+    @Test
+    fun `find für das gesperrte A liefert B und die Vorprüfung bricht in jedem Zustand von B ab`() {
+        insert(suspended)
+        for (tenant in listOf(active, suspended, pending, deleted)) {
+            trace.clear()
+            wrongAnswer = tenant.copy(tenantId = B)
+            assertRejected(ErrorCode.PERSISTENCE_UNAVAILABLE)
+            assertFalse(regular.workReturned, tenant.state.name)
+        }
     }
 
     private fun insert(tenant: Tenant) {
@@ -141,13 +161,17 @@ class ObjectMutationPreparationTest {
         var current: Transaction? = null
             private set
 
+        var workReturned = false
+            private set
+
         override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
             assertEquals(TransactionScope.Tenant(A), scope)
+            workReturned = false
             trace += "$name.begin"
             try {
                 return memory.execute(scope) { tx ->
                     current = tx
-                    work(tx)
+                    work(tx).also { workReturned = true }
                 }
             } finally {
                 current = null

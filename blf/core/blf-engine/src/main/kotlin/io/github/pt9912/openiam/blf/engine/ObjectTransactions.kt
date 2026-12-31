@@ -40,7 +40,9 @@ fun <T> prepareObjectMutation(
 ): T {
     val scope = TransactionScope.Tenant(tenantId)
     unitOfWork.execute(scope) { tx ->
-        when (tenants.find(tx, tenantId, LockMode.NONE)?.state) {
+        val tenant = tenants.find(tx, tenantId, LockMode.NONE)
+        if (tenant != null && tenant.tenantId != tenantId) throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+        when (tenant?.state) {
             null, TenantState.DELETED -> throw BlfException(ErrorCode.TENANT_UNKNOWN)
             TenantState.SUSPENDED, TenantState.DELETION_PENDING -> throw BlfException(ErrorCode.TENANT_SUSPENDED)
             TenantState.ACTIVE -> Unit

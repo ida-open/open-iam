@@ -25,7 +25,10 @@ und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 Speicher. Die Vorprüfung liest den Mandantensatz ohne Sperre. Bei fehlendem, gelöschtem, gesperrtem
 oder zur Löschung vorgemerktem Mandanten prüft der Fall den Fehlercode und dass der Lesezugang
 geschlossen bleibt. Bei aktivem Mandanten läuft der Leseauftrag nach Abschluss der Vorprüfung in
-einer eigenen Transaktion. Nach einer Sperre prüft der nächste Aufruf den Mandanten erneut.
+einer eigenen Transaktion. Dabei genügt eine wertgleiche Kennung. Nach einer Sperre prüft
+der nächste Aufruf den Mandanten erneut. Nennt die Antwort auf `find` eine andere Kennung,
+bricht die Vorprüfung in jedem Zustand des gelieferten Satzes mit `PERSISTENCE_UNAVAILABLE`
+ab. Der Lesezugang bleibt geschlossen.
 
 `RuleGraphCalculationPreviewTest` prüft die Stände bei Abbruch der Vorschau. Die Fälle der Vorteileprüfung
 prüfen, wann das Modell in der Antwort steht und welche Angaben das Ereignis des Befehls übernimmt.
