@@ -35,6 +35,18 @@ object ModuleSchemaExclusion {
         acquire(connection, artifacts)
     }
 
+    /** Beim Übernehmen gilt die sortierte Vereinigung der bisherigen und der eingelesenen Namen. */
+    internal fun beforeAdoption(
+        connection: Connection,
+        declared: Set<String>,
+        read: () -> PostgresModuleInventory?,
+    ): PostgresModuleInventory? {
+        publication(connection)
+        val previous = read()
+        acquire(connection, declared + previous?.artifactNames.orEmpty())
+        return previous
+    }
+
     private fun publication(connection: Connection) {
         check(!connection.autoCommit)
         check(connection.tryLock(EXCLUSIVE, AdvisoryLockKeys.modulePublication())) { "Bereitstellung belegt" }

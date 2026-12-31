@@ -1,6 +1,6 @@
 # `make test` — übersetzt die Projekte und fährt ihre Unit-Testeinheiten auf der JVM-Matrix
 
-Die Modulregistrierung prüft Portpflicht, leere Menge, Bindung vor dem Eintrag, Freigabe nach Commit und
+Die Modulregistrierung prüft Portpflicht, leere Menge, Bindung vor dem Eintrag, Sperre bis zum Commit, anschließende Freigabe und
 Verlust bei laufender Komposition. Die Startprobe zählt die gesonderte Sitzung, ihre Bestätigungen
 und den gemeinsamen Schutz vor einem Altwechsel. Nach einer ausgefallenen Bestätigung prüft sie die
 Abweisung an Prozess, Hintergrundarbeit und Broker sowie das sofortige Schließen der Bindungssitzung.

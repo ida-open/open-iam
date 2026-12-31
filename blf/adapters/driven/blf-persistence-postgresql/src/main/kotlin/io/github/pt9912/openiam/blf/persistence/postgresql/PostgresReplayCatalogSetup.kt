@@ -53,11 +53,14 @@ object PostgresReplayCatalogSetup {
         }
         transaction(connection) {
             val database = JdbcRecordSql(connection)
-            ModuleSchemaExclusion.before(connection, installed.artifactNames)
-            val present = ModuleOriginProof.exists(database)
-            val previous = if (present) validProof(database) else null
-            if (previous != null) ModuleSchemaExclusion.before(connection, previous.artifactNames)
-            if (!present) ProvisioningScript.execute(connection, originDdl)
+            val previous = ModuleSchemaExclusion.beforeAdoption(connection, installed.artifactNames) {
+                if (ModuleOriginProof.exists(database)) {
+                    val table = ModuleOriginProof.TABLE
+                    database.execute("LOCK TABLE $table IN ACCESS SHARE MODE NOWAIT", emptyList())
+                    validProof(database)
+                } else null
+            }
+            if (!ModuleOriginProof.exists(database)) ProvisioningScript.execute(connection, originDdl)
             ModuleOriginProof.publish(connection, previous, installed)
         }
     }

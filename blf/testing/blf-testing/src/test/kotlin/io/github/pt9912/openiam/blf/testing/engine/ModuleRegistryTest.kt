@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing.engine
 
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.ModuleUse
 import io.github.pt9912.openiam.blf.api.ModuleUseStore
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -295,8 +296,16 @@ class ModuleRegistryTest {
         val tracked = object : ModuleUseStore by port {
             override fun bind(artifacts: Set<String>) = port.bind(artifacts).also { binding = it }
         }
-        val session = ModuleWriteSession(work, tracked)
-        val registry = ModuleRegistry(session, MemoryInstallationManifestStore(declarations, listOf(layout)), listOf(bound))
+        lateinit var session: ModuleWriteSession
+        val probe = object : UnitOfWork {
+            override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T =
+                this@ModuleRegistryTest.work.execute(scope) { tx ->
+                    work(tx).also { if (scope == TransactionScope.Installation) assertUnavailable(session) }
+                }
+        }
+        session = ModuleWriteSession(probe, tracked)
+        val manifest = MemoryInstallationManifestStore(declarations, listOf(layout))
+        val registry = ModuleRegistry(session, manifest, listOf(bound))
         database.faults.failNextCommit(TransactionFailed.Kind.OUTCOME_UNKNOWN)
         assertThrows<TransactionFailed> { registry.register() }
         assertUnavailable(session)
