@@ -158,16 +158,16 @@ Die A-Fälle belegen die Hülle. K3 belegt ihren Anschluss am produktiven Einsti
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ModuleRegistry.kt`, `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/ReferenceModuleRegistry.kt` | update | Bindung vor dem Eintragen, Werkzeuglauf unter Ausschluss |
-| `Basiskomposition.kt`, `BlfModelComposition.kt`, `IdentityArchiveStartup.kt` und `CalculationMessaging.kt` ebenda, `ModuleWriteUnitOfWork.kt` aus A | anbinden | Schutz aller schreibfähigen Transaktionen einschließlich Registrierung und Rücknahmen, eigene physische Sitzung für `PostgresModuleUseStore` außerhalb des Arbeitsvorrats |
+| `Basiskomposition.kt`, `BlfModelComposition.kt` und `CalculationMessaging.kt` ebenda | anbinden | Schutz aller schreibfähigen Transaktionen einschließlich Registrierung und Rücknahmen, eigene physische Sitzung für `PostgresModuleUseStore` außerhalb des Arbeitsvorrats |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresUnitOfWork.kt` und dort `PostgresPolicyBudget.kt` | update | `rightsSnapshot` weist schreibende Operationen ab |
-| `blf-persistence-postgresql` mit `PostgresReplayCatalogSetup.kt` (`newInstallation`, `adopt`, `adoptModules`, `migrate`, `migrateModules`), `ModuleOriginProof.kt`, `PostgresStandCauseUpgrade.kt`, `PostgresValueFormUpgrade.kt`, `PostgresRecalculationBlockUpgrade.kt`, `PostgresRecalculationStandUpgrade.kt`, `PostgresProcessActivationUpgrade.kt` und `ProcessActivationInstallation.java` | prüfen und ergänzen | Ausschluss ohne Warten vor Bereitstellung und Upgrades |
-| `referenzanwendung/src/main/` mit `Referenzschema.kt`, `StandCauseUpgrade.kt`, `ObjectVersionProvenanceUpgrade.kt`, `RegistryTextUpgrade.kt` | prüfen und ergänzen | Eintritt in die Bereitstellung und gemeinsame Sperre im Werkzeuglauf |
-| `blf-testing` mit `ModuleRegistryTest.kt` und `ManifestStructureTest.kt`, `referenzanwendung/src/test/` mit `ManifestWiringTest.kt`, `ReferenceModuleBindingTest.kt`, `KompositionsStartTest.kt`, `ProvisioningModuleStartTest.kt` und `IdentityArchiveStartupTest.kt` | prüfen und ergänzen | K1 bis K3 und K10. Strukturprüfungen erlauben den Ausschluss vor dem Lesen und weisen ein Gegenbeispiel ohne Ausschluss ab. |
-| `blf-persistence-postgresql/src/integration/` mit `InstallationModulesIntegrationTest.kt`, `Modulnachweis.kt`, `ModuleUseIntegrationTest.kt`, `ReplayCatalogIntegrationTest.kt`, den `*UpgradeIntegrationTest.kt` und neu `ModuleWriteIntegrationTest.kt` | prüfen und ergänzen | K4, K9 und K11 an der realen Datenhaltung |
-| `referenzanwendung/src/durchstich/` mit `DerivedSchemaProbe.kt`, `ModuleRegistryPostgresTest.kt`, `ReplayStartupPostgresTest.kt`, `ModelRecalculationPostgresTest.kt`, `ProtectedValuesFixture.kt`, `RuntimeContractPostgresTest.kt`, `RegistryTextUpgradeDurchstichTest.kt`, `ObjectVersionProvenancePostgresTest.kt` und neu `ModuleWritePostgresTest.kt` | prüfen und ergänzen | K3 und K5 bis K8 mit beiden regulären Kompositionen, K4 zusätzlich an den Upgrade-Einstiegen der Anwendung und K11 am Werkzeug |
-| `referenzanwendung/src/messung/` mit `Replikat.kt`, `Verbindungen.kt` und `Messauswertung.kt`, `tools/repo/skalierungsmessung.sh`, `docs/user/betrieb-restore.md` | prüfen und ergänzen | Messung und Umstieg |
+| `blf-persistence-postgresql` mit `PostgresReplayCatalogSetup.kt` (`newInstallation`, `adopt`, `adoptModules`, `migrate`, `migrateModules`), `PostgresValueFormUpgrade.kt` und `ProcessActivationInstallation.java` | ergänzen | Ausschluss ohne Warten vor Bereitstellung und Upgrades |
+| `referenzanwendung/src/main/` mit `Referenzschema.kt` und `RegistryTextUpgrade.kt` | ergänzen | Eintritt in die Bereitstellung und gemeinsame Sperre für den Text- und den Urheberwechsel |
+| `blf-testing` mit `ModuleRegistryTest.kt`, `referenzanwendung/src/test/` mit `ManifestWiringTest.kt`, `ReferenceModuleBindingTest.kt`, `KompositionsStartTest.kt` und `ProvisioningModuleStartTest.kt` | ergänzen | K1 bis K3 und K10. `ManifestWiringTest` verlangt den Ausschluss vor dem Lesen und weist ein Gegenbeispiel ohne Ausschluss ab. |
+| `blf-persistence-postgresql/src/integration/` mit `Modulnachweis.kt`, `ReplayCatalogIntegrationTest.kt` und neu `ModuleWriteIntegrationTest.kt` | ergänzen | K4, K9 und K11 an der realen Datenhaltung |
+| `referenzanwendung/src/durchstich/` mit `ModuleRegistryPostgresTest.kt`, `ModelRecalculationPostgresTest.kt`, `ProtectedValuesFixture.kt`, `RuntimeContractPostgresTest.kt`, `RegistryTextUpgradeDurchstichTest.kt`, `ObjectVersionProvenancePostgresTest.kt` und neu `ModuleWritePostgresTest.kt` | ergänzen | K3 und K5 bis K8 mit beiden regulären Kompositionen, K4 zusätzlich an den Upgrade-Einstiegen der Anwendung und K11 am Werkzeug |
+| `referenzanwendung/src/messung/` mit `Replikat.kt` und `Verbindungen.kt`, `docs/user/betrieb-restore.md` | ergänzen | Messung und Umstieg |
 | `harness/README.md` §Sensors und unter `harness/sensors/` die Dateien `test.md`, `integration-test.md`, `durchstich.md`, `skalierungsmessung.md` und `process-proof-check.md` | zusammenführen und ergänzen | Je verändertem Target im Fall- bzw. Bindungscommit die Zeile und zugehörige Beschreibung nachziehen |
-| `tools/repo/process-proof/soll.tsv`, `tools/repo/process-proof/soll-jdk21.tsv`, `tools/repo/process-proof/soll-jdk25.tsv`, `tools/repo/ports/signaturstand.txt`, `blf-persistence-postgresql/src/integration/fixtures/ddl/`, `docs/developer/spec-abdeckung.md`, `stempel/` | prüfen bzw. erzeugen | Gemeinsamer Stand nach §4. Kein geänderter Port und kein neues Fachschema vorgesehen. |
+| `tools/repo/process-proof/soll.tsv`, `tools/repo/process-proof/soll-jdk21.tsv`, `tools/repo/process-proof/soll-jdk25.tsv`, `docs/developer/spec-abdeckung.md`, `stempel/` | nachziehen bzw. erzeugen | Gemeinsamer Stand nach §4. Die Signaturen und das Fachschema bleiben gleich. |
 | `blf-engine` mit `RecalculationRunner.kt`, `blf-catalog` mit `RulePackageCatalog.kt`, `PackageApprovals.kt`, `TenantAllowlist.kt` | ergänzen | K3 sperrt die schon veröffentlichten Empfänger `runDue`, `submit` und `activate` unmittelbar nach erkanntem Verlust. |
 | `blf-engine` mit neu `ModuleWriteSession.kt` | ergänzen | Hält die Bindung der Komposition, schaltet ihre Arbeit nach bestätigter Registrierung frei und sperrt sie nach Verlust. |
 | `referenzanwendung/src/test/` mit `ModulstartDatenbank.kt`, `TabellenDatenbank.kt`, `SperrfolgeAmPortTest.kt` und `RestoreStartReihenfolgeTest.kt` | ergänzen | JDBC-Doppel für die getrennte Sitzung und Bindung am selben Speicher wie die Prüfkomposition. |
@@ -210,6 +210,10 @@ ihre `TenantAllowlist` mit derselben Bereitschaft wie die Objektports. `PackageA
 deren Zustand für `submit` und `activate` intern weiter. Die Aufrufer der übrigen Konstruktorform
 nutzen die explizite Schlüsselliste ohne diese Bereitschaft. Beide Konstruktorformen bleiben bestehen.
 Die gemeinsame Sensorfassung übernimmt die Beiträge aus 304, 562 und 699.
+`ObjectVersionProvenanceUpgrade.install` nutzt `RegistryTextUpgrade.installBound`.
+Die Prozessaktivierung erwirbt die Sperren in `ProcessActivationInstallation.java`.
+Die Verteilung der Arbeit und die Freigabe nach Registrierung erfolgen in `ModuleWriteSession`.
+`IdentityArchiveStartup` verwendet dieselbe geschützte Arbeit für Start und Rücknahmen.
 
 **Abgleich.** Auf dem übernommenen Stand mit `git grep` alle Aufrufer von `UnitOfWork`, `rightsSnapshot`,
 `registerForInitialization`, `ModuleRegistry`, `PostgresReplayCatalogSetup` und den Upgrade-Einstiegen samt
@@ -250,7 +254,7 @@ zulässig. Erst ihr bestätigter Commit gibt weitere Schreibvorgänge frei.
 ihn deshalb ein (`installDerivedSchema` mit `modules` aus `Referenzschema.moduleInventory`); sonst wäre K7 aus dem
 falschen Grund grün.
 
-Schreibt heute ein Weg über `rightsSnapshot`, stellt der Implementer ihn auf `unitOfWork` um und nennt ihn hier.
+Die geprüften Aufrufer von `rightsSnapshot` benötigen allein Leseoperationen und die gemeinsame Sperre.
 
 **Matrix:**
 
