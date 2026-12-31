@@ -187,9 +187,9 @@ Worker neu und ändert weder den Arbeitsport noch `WorkResult` oder `FrameworkLo
 | `PseudonymizationRunWorker.kt`, `PseudonymKeyWork.kt`, `IssuerRejectionWorker.kt` | update | Kennzeichnung am Lauf mit Lease und am Abgleich auseinanderhalten, Fehlerbehandlung beider Worker. Bei `ALL_TENANTS` überlässt `PseudonymKeyWork` die Fehlerfolge `TenantRun` aus A (W13d). |
 | `PseudonymizationRunWorkerTest.kt`, `PurgeGroupsTest.kt`, `PseudonymKeyWorkTest.kt`, `IssuerRejectionWorkerTest.kt`, `ProcessWorkerThreadsTest.kt` | prüfen und ergänzen | B17 bis B19 aus 739, W1 bis W3, W6, W7, W9, W11 bis W13 je betroffener Arbeit |
 | `ProvisioningWorker.kt`, `OrderProcessor.kt` | update | Behandlung in `runOnce`; Kennzeichnung |
-| `WorkerBinding.kt` in `komposition` der Referenzanwendung | neu | Sperre des Replikats, Log mit Beobachtungsadapter und Rückruf mit Status 1 an einer Stelle für beide Kompositionen |
+| `WorkerBinding.kt` in `komposition` der Referenzanwendung | neu | Sperre des Replikats, Log mit Beobachtungsadapter und Rückruf mit Status 1 an einer Stelle für beide Kompositionen. Je Worker-Typ eine Form von `bind`, weil die Worker keinen gemeinsamen Typ haben. |
 | `Basiskomposition.kt`, `BlfModelComposition.kt` | ändern | Jede Worker-Fabrik bindet über `WorkerBinding`. Das umfasst auch `BlfModelComposition.worker()`. Die austauschbare Stelle ist der Parameter `endJvm` beider Konstruktoren, ohne Angabe `Runtime.halt`. |
-| `WorkerErrorCompositionTest.kt`, `WorkerProbe.kt` und `HaltChild.kt` im Testquellsatz der Referenzanwendung | neu | W10 und W12a an beiden Kompositionen. Die Probe wirft beim Verbindungsbezug der gewählten Arbeit. Den Standard `Runtime.halt` belegt eine eigene JVM je Komposition mit Exit 1 ohne Lauf ihres Shutdown-Hooks. |
+| `WorkerErrorCompositionTest.kt`, `WorkerProbe.kt` und `HaltChild.kt` im Testquellsatz der Referenzanwendung | neu | W10 und W12a an beiden Kompositionen. Die Probe wirft beim Verbindungsbezug der gewählten Arbeit. Den Standard `Runtime.halt` belegt eine eigene JVM je Komposition mit Exit 1 ohne Lauf ihres Shutdown-Hooks. Die Kindprozesse starten in `make test` ohne Netz und Datenbank. |
 | Tests: `RecalculationWorkerTest.kt`, `ProcessWorkerTest.kt`, neue Klassen in `blf-model`, `blf-security` und `open-iam-provisioning` | neu / update | Zellen |
 | `docs/user/auftraege-und-warteschlangen.md`, `docs/user/komposition.md` | ändern | Weiterlauf, Stopp je Arbeit im Replikat, Rückruf, Neustart und Metriken nach Fehlerart, Versuche beim Abschalten und Pseudonymisierungslauf mit Lease |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiele/Hintergrundarbeit.kt` | ändern | Beispiel und Abdruck in `docs/user/komposition.md` zusammen nachziehen, insbesondere die Aussage zu `letzteFehler`. |
@@ -521,6 +521,12 @@ dasteht.
   Abbruch in `TenantRunTest` bleiben erhalten. **Ausgang:** bei Closure.
 - Ein Fall mit `OutOfMemoryError` stört die JVM des Testlaufs, wenn er den Fehler wirklich auslöst statt ihn zu werfen.
   — **Ausgang:** bei Closure.
+- `make process-proof-check` hielt den Körper der Prozessübernahme in `ProcessKernel.claimGroup`. Auswahl und Buchung
+  der Gruppe stehen jetzt in `ProcessClaimGroup`, die Prüfung nach der letzten Lease in
+  `ProcessClaimPlanner.verify` und `ProcessKernel.verifyBudget`. `JvmProofPolicy` wählt diese Körper nicht aus.
+  Die Sollform führt dort allein die beobachteten Aufrufe und Felder. Nach
+  `harness/sensors/process-proof-check.md` zieht die Auswahl auf den neuen Ort nach. `JvmProofPolicy.java` gehört
+  nicht zur Übergabe vom 2026-12-31. **Ausgang:** offen bis zur Übergabe der Datei durch die Koordination.
 
 ## 7. Closure-Notiz
 
