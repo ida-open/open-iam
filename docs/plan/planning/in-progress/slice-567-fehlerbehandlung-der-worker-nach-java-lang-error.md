@@ -175,6 +175,7 @@ Worker neu und ändert weder den Arbeitsport noch `WorkResult` oder `FrameworkLo
 | `RecalculationRunner.kt` · `claimDue`, `recoverExhausted` | update | Kennzeichnung; Grenze der Gruppe; Platz für die Einheit mit abgelaufener Lease; Beenden in zweiter Transaktion |
 | `ProcessWorker.kt`, `WorkThreads.kt`, `WorkRounds.kt` | update | Behandlung und neuer Faden, die Fäden führt `WorkThreads`; angehaltene Arbeit fällt aus dem Takt |
 | `ProcessKernel.kt` · `claimGroup`, `finishExpiredLease` und `ProcessClaimPlanner.kt` · `verifyExpiredLease` | update | Grenze der Gruppe und Platz wie bei der Neuberechnung. Die Grenze folgt der Fälligkeit, die Sperrfolge danach der Kennung. `more` erfasst bearbeitbare Einheiten hinter der Grenze. |
+| `ProcessWaitingSteps.kt` · `settleBranches` | ergänzen | Bei W3 allein die Entscheidung über das gespeicherte Ergebnis als ungezählt kennzeichnen. `ProcessWorkerThreadsTest.kt` löst den Fehler im Lesen dieses Ergebnisses aus. |
 | `StepDeferralSignals.kt` in `blf-process` | update | Bei der Meldung nach dem Commit die Ausnahme des Adapters je Aufruf verwerfen und den `Error` unverändert weitergeben. |
 | `ProcessUnavailableStandTest.kt` in `blf-testing` | ergänzen | W13e bis W13g bei Wiederholung ohne Übernahme, auch mit abgelaufener Lease oder gehaltener Lease einer anderen Instanz derselben Gruppe. |
 | `ProcessStepDeferralErrorTest.kt` in `blf-testing` | neu | W13e nach Rückgabe des Versuchs mit der vorhandenen `ProcessDeferralWorld`, auch am Worker. |
@@ -410,7 +411,10 @@ diese Pfade keine Überschneidung. Die Koordination übergibt für W13 auch die 
 Die späteren Testpfade von 791 und 799 sind getrennt. Im `RecalculationRunner.kt` bleiben der
 Einstieg `runDue` mit der Bereitschaftsprüfung und die dafür nötige vertragsneutrale Verdrahtung
 572 vorbehalten. 567 bearbeitet nur die internen Stellen für die Übernahme, Ausführung und
-Kennzeichnung. Die Übernahme des Stands von 572 wahrt diese Trennung.
+Kennzeichnung. Die Übernahme des Stands von 572 wahrt diese Trennung. Für
+`ProcessWaitingSteps.kt` hat die Koordination im übergebenen Prozesskern die Kennzeichnung der
+Verzweigung bestätigt. Die übrigen Warteschritte bleiben unverändert. Der Abgleich der laufenden Pläne,
+Zweigdiffs und Arbeitsbäume ergibt dafür keine weitere Belegung.
 
 **Übergabe beider Kompositionen.** Bis zur Übergabe bleiben `Basiskomposition.kt` und
 `BlfModelComposition.kt` samt Fällen aus 572 B für diese Arbeit gesperrt. Erst nach 572 und 799 in
