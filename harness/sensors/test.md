@@ -745,7 +745,8 @@ der Übernahme bei Fehlern der Meldung nach dem Commit. · seit slice-567
 
 `RecalculationLeaseTest` und `ProcessLeaseTest` prüfen die Gruppengrenze vor dem letzten Versuch,
 die Einzelübernahme nach Ablauf der Lease, die Wirkung eines Fehlers in der abschließenden Prüfung
-und das Verhalten der übrigen fälligen Einheiten. Der Prozessfall umfasst auch das Abschalten,
+und das Verhalten der übrigen fälligen Einheiten. Die Neuberechnung prüft bei belegtem Platz
+auch den Rest hinter der vollen Gruppe. Der Prozessfall umfasst auch das Abschalten,
 den fälligen Entzug und die Prüfung in `advance`. `ProcessLifecycleTest` und `ProcessEmitEventTest` prüfen
 die nächste Instanz im Folgeaufruf. `ExpiredLeaseSlotTest` prüft die Belegung bis zur
 Frist, die weitere Transaktion und die Sperre nach einem VM-Fehler. · seit slice-567

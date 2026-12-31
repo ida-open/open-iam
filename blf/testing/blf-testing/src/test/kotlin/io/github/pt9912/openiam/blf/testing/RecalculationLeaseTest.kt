@@ -45,7 +45,7 @@ internal class RecalculationLeaseTest {
             }
         }
 
-        fun runner(max: Int = 3) = fixture.runner(4, maxAttempts = max, unit = unit, rights = { _, _ ->
+        fun runner(max: Int = 3, size: Int = 4) = fixture.runner(size, maxAttempts = max, unit = unit, rights = { _, _ ->
             whenReading()
             RecalculationRights(null, emptyMap())
         })
@@ -178,7 +178,8 @@ internal class RecalculationLeaseTest {
             enqueue(1, 1, true)
             val waiting = enqueue(2, 1, true)
             enqueue(3)
-            val worker = runner()
+            val behind = enqueue(4, 1, true)
+            val worker = runner(size = 1)
             val entered = CountDownLatch(1)
             val release = CountDownLatch(1)
             afterCommit = { afterCommit = {}; entered.countDown(); release.await() }
@@ -188,7 +189,8 @@ internal class RecalculationLeaseTest {
                     entered.await()
                     assertEquals(WorkResult(1, false), run(worker))
                     assertEquals(waiting, jobs()[1])
-                    assertEquals(RecalculationStatus.COMPLETED, jobs().last().status)
+                    assertEquals(RecalculationStatus.COMPLETED, jobs()[2].status)
+                    assertEquals(behind, jobs().last())
                     expire()
                     assertEquals(WorkResult(1, true), run(worker))
                 } finally {
