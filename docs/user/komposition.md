@@ -242,7 +242,7 @@ mit Werten der Referenzanwendung; nennen Sie deshalb immer:
 
 | Angabe | Im Beispiel | In Ihrer Anwendung |
 |---|---|---|
-| Policy | Mit `role` gilt das [Berechtigungsmodell](autorisierung-einrichten.md#das-erste-berechtigungsmodell-erstellen) des Mandanten. Ohne aktives Modell verweigert die Policy Fachaktionen. | Ohne `role` gelten die festen Zuteilungen aus `grants` oder Ihre eigene Policy. Bei der festen Zuteilung folgen Attribute dem Recht am Objekt; wer ändert, braucht dazu `object.read`. |
+| Policy | Mit `role` gilt das [Berechtigungsmodell](autorisierung-einrichten.md#das-erste-berechtigungsmodell-erstellen) des Mandanten. Ohne aktives Modell verweigert die Policy Fachaktionen. | Ohne `role` gelten die festen Zuteilungen aus `grants` oder Ihre eigene Policy. Bei der festen Zuteilung folgen Attribute dem Recht am Objekt; wer ändert, braucht dazu `object.read`. Eine eigene Zuteilung von `attribute.read` oder `attribute.write` wirkt nicht. Ein einzelnes Attribut sperren Sie mit dem Berechtigungsmodell oder einer eigenen Policy. |
 | Kennung der Installation | `installationId` | Ihre [`INSTALLATION_ID`](betrieb-restore.md#die-eingaben-des-betreibers-festlegen), je Installation eine andere |
 
 **Beispiel für Zugangsdaten und Suchschlüssel:** Beide Ports fragen Ihre eigene Verwaltung, aus
