@@ -265,6 +265,10 @@ zulässig. Erst ihr bestätigter Commit gibt weitere Schreibvorgänge frei.
   Beim Text- und Urheberwechsel gilt für Herkunft, physischen Katalog und DDL dasselbe
   Schema. Ein vorangestelltes Fremdschema darf die Sperrmenge nicht ändern. Die Gegenprobe
   setzt den Suchpfad erst nach der Herkunftslesung.
+  Auch eine mitgebrachte temporäre Tabelle darf weder den Modulnachweis noch den zugehörigen
+  Bestandskatalog verdecken. `ModuleSchemaExclusion.forTables` weist eine abweichende Auflösung
+  gegenüber `public` vor der Bestimmung der Eigentümer ab. Der Adapterfall umfasst beide Tabellen
+  mit und ohne öffentliche Entsprechung. Die Gegenprobe entfernt diese Prüfung.
 - K9 prüft die gemeinsame Zeilensperre mit einem unabhängigen Zugriff über
   `FOR UPDATE NOWAIT`. Das Verbot der schreibenden Anweisung gilt auch im Zeitbudget
   der Policy und für die per SELECT aufgerufene Löschfunktion des Tresors. Die

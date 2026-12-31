@@ -155,6 +155,29 @@ class ModuleWriteIntegrationTest {
         assertTrue(checked)
     }
 
+    /** @spec SPEC-256 Nr. 1 · K4 Kein temporärer Namenszwilling bestimmt den Ausschluss. */
+    @Test
+    fun `temporäre Tabellen ersetzen weder Modulnachweis noch Bestandskatalog`(db: PersistenzTestumgebung) {
+        val url = Formtabellennachweis.vorher(db)
+        for (table in listOf("blf_installation_module_origin", "blf_installation_replay_catalog")) {
+            for (missing in listOf(false, true)) {
+                connect(url) { owner ->
+                    owner.autoCommit = false
+                    owner.createStatement().use {
+                        it.execute("SET LOCAL search_path TO public")
+                        if (missing) it.execute("ALTER TABLE public.$table RENAME TO umbenannt")
+                        it.execute("CREATE TEMP TABLE $table (fremd text)")
+                    }
+                    val failure = assertThrows<IllegalStateException> {
+                        ModuleSchemaExclusion.forTables(owner, setOf("obj_contract_object"))
+                    }
+                    assertEquals("Abweichendes Schema für den Modulnachweis oder den Bestandskatalog", failure.message)
+                    owner.rollback()
+                }
+            }
+        }
+    }
+
     /** @spec SPEC-256 Nr. 1 · K4 ein Altwechsel ohne Zuordnung und eine benannte Änderung in beiden Richtungen */
     @Test
     fun `Formtabellen verlangen alle Eigentümer und ohne Inventar den Ausschluss jeder Bindung`(

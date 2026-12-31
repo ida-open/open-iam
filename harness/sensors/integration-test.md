@@ -4,7 +4,9 @@ Die Rechte-Lesesicht hält eine gemeinsame Sperre auf der Mandantenzeile. Ein un
 mit `FOR UPDATE NOWAIT` scheitert. Die Lesesicht weist die UPDATE-Anweisung auch im Zeitbudget
 der Policy ab und verweigert den SELECT-Aufruf der Löschfunktion des Tresors.
 Bei der Übernahme fehlender Formtabellen scheitert eine zweite Veröffentlichung schon während
-der ersten Lesung des physischen Bestands.
+der ersten Lesung des physischen Bestands. Für die Ermittlung der Eigentümer weist der Adapter einen
+von einer temporären Tabelle verdeckten Modulnachweis oder Bestandskatalog ab. Das gilt auch dann,
+wenn unter demselben Namen in `public` keine Tabelle besteht.
 Beim Schemawechsel prüft der Lauf, dass Bindungen, laufende Arbeit und Werkzeugläufe die Änderung vor
 wartenden Tabellensperren verhindern. Übernahme, Modul- und Katalogwechsel prüfen beide Seiten der Zuordnung
 getrennt. Der Lauf erfasst auch die ältere Einrichtung ohne Nachweis.

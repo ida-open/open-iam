@@ -17,6 +17,13 @@ object ModuleSchemaExclusion {
         if (affected.isEmpty()) return
         publication(connection)
         val database = JdbcRecordSql(connection)
+        // PostgreSQL sucht eine nicht ausdrücklich eingeordnete temporäre Tabelle noch vor public.
+        val shadowed = database.query(
+            "SELECT 1 FROM (VALUES (?), (?)) AS proof(name) WHERE pg_catalog.to_regclass(name) " +
+                "IS DISTINCT FROM pg_catalog.to_regclass('public.' || name)",
+            listOf(ModuleOriginProof.TABLE, "blf_installation_replay_catalog"), RecordRows::next,
+        )
+        check(!shadowed) { "Abweichendes Schema für den Modulnachweis oder den Bestandskatalog" }
         val inventory = if (ModuleOriginProof.exists(database)) {
             database.execute("LOCK TABLE ${ModuleOriginProof.TABLE} IN ACCESS SHARE MODE NOWAIT", emptyList())
             ModuleOriginProof.read(database)
