@@ -79,33 +79,34 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Eine Prüfung:** `CheckedStores.kt` liegt in `blf-model`, prüft auch Lesungen der Versionsherkunft und wirkt in
+- [x] **Eine Prüfung:** `CheckedStores.kt` liegt in `blf-model`, prüft auch Lesungen der Versionsherkunft und wirkt in
       `blf-engine` wie zuvor (H1, H2).
-- [ ] **Prozess und Sicherheit:** Prozessschritt, Kommando-Aufzeichnung, Schlüsselnachweis, Rückführung und
+- [x] **Prozess und Sicherheit:** Prozessschritt, Kommando-Aufzeichnung, Schlüsselnachweis, Rückführung und
       Tresorumstellung verwenden keine fremde Zeile (V1 bis V4, S1 bis S4).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Bei einem Auslöser nennt §7 je E2E-Lauf auch Rechnerprofil, Limits, zeitgleiche Targets, Wartezeit ab
+      Kein Auslöser: Der Diff berührt keine der dort genannten Dateien (§7).
+- [x] Bei einem Auslöser nennt §7 je E2E-Lauf auch Rechnerprofil, Limits, zeitgleiche Targets, Wartezeit ab
       erster Anfrage und Laufzeit nach `SPEC-542` Anm. 10 Nr. 6 b). Ohne Nachweis der Parallelität laufen die
-      Targets seriell.
-- [ ] `make gates` grün. Unabhängige Verifikation der DoD liegt vor.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Targets seriell. Kein Auslöser, keine Angaben.
+- [x] `make gates` grün. Unabhängige Verifikation der DoD liegt vor.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -360,14 +361,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Umzug der Hülle ändert die Sichtbarkeit nach außen: Sie wird Teil der öffentlichen Typen von `blf-model` —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** eingetreten und begrenzt. Öffentlich sind `StoreAnswers` und die Zugänge zu den Hüllen, die Hüllen
+  selbst bleiben `private`. Die Klassen brauchen allein Typen aus `blf-api`, keine Projektkante kam hinzu, und
+  `make architecture-check` meldet keinen Befund.
 - **Aufwand beim Nachlesen.** Hinter verworfenen Zeilen hängt die Laufzeit vom weiteren Fortschritt
   des Adapters ab. S2 prüft volle fremde Seiten und den Übergang zum eigenen Treffer oder Ende.
   S2b prüft direkte Wiederholung und Wechsel zweier Endkennungen.
   S2c hält die Grenze an der gelieferten Seite vor der Filterung.
   S2d prüft jede eigene Ereigniskennung gegen eigene Ereignisse und verwendete Cursor.
   Der Speicherbedarf wächst mit der Zahl der gelesenen eigenen Ereignisse und Seiten.
-  **Ausgang:** bei der Closure.
+  **Ausgang:** entfallen. Kehrt ein Cursor wieder, endet die Suche sofort, ebenso bei zu großer Seite und
+  doppelter eigener Kennung (S2b bis S2d). Der mitgelieferte PostgreSQL-Speicher fragt allein die Kette
+  des genannten Mandanten ab. Aufwand hinter verworfenen Zeilen entsteht nur bei einem Speicher, der seinen Vertrag
+  verletzt; gemessen ist er nicht.
 
 ## 7. Closure-Notiz
 
@@ -383,7 +389,73 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Geliefert.** Die Prüfung der Speicherantworten liegt in `blf-model` und umfasst die Versionsherkunft. Prozessschritt,
+Kommando-Aufzeichnung, Schlüsselnachweis, Rückführung und Tresorumstellung lesen darüber oder prüfen mit denselben
+Texten: Eine Zeile eines anderen Mandanten wirkt wie eine fehlende, eine vertragswidrige eigene endet mit
+`PERSISTENCE_UNAVAILABLE`. Kein Konstruktor und keine Komposition ändert sich.
+
+### Läufe am 31.12.2026
+
+| Lauf | Commit | Exit und Ergebnis |
+|---|---|---|
+| `make gates`, bis 22:12 | `a26f4f8a3` | Exit 0. `make stempel-check` nannte danach Integrationseinheiten mit ungültigem Stempel. |
+| `make integration-test`, 22:12 bis 22:17 | `a26f4f8a3` | Exit 0. Fünf Einheiten `PASS`. |
+| `make spec-abdeckung`, danach `make stempel-check` | `a26f4f8a3` mit den neuen Stempeln | Exit 0. Matrix und Stempel stehen in `693f69653`. |
+| `make gates`, 22:19 bis 22:22 | `693f69653` | Exit 0, 637 Vertragsfälle bestanden. |
+| `make gates`, 22:48 bis 22:57 | `20d9ba399` | Exit 0. `make stempel-check` nannte danach drei Integrationseinheiten mit ungültigem Stempel. |
+| `make integration-test`, 22:57 bis 23:02 | `20d9ba399` | Exit 0. Archiv, Persistenz und Keycloak-Connector liefen neu, die beiden Generator-Einheiten sind übernommen. |
+| `make spec-abdeckung`, danach `make stempel-check`, bis 23:03 | `20d9ba399` mit den neuen Stempeln | Exit 0. Kein ungültiger Integrationsstempel, die Matrix bleibt gleich. Die Stempel stehen in `b121cdaa4`. |
+| `make gates`, 23:03 bis 23:06 | `b121cdaa4` | Exit 0, 637 Vertragsfälle bestanden, kein ungültiger Stempel. |
+
+- **E2E:** kein Lauf, weil kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7 vorliegt. Der Diff ändert Kotlin-Dateien unter
+  `blf/`, dazu `docs/`, `harness/` und `stempel/`. Er berührt weder `referenzanwendung/` noch eine Build-Datei oder ein
+  Skript. Nach `b121cdaa4` ändern sich nur Dokumente unter `docs/`. Start und Verdrahtung der Komposition
+  bleiben gleich, ein Zusatzlauf vor dem Review war nicht verlangt.
+- **Mutationen:** Zu jeder Zelle aus §3 ist die genannte Mutation rot; Review und Verifikation haben eigene Proben
+  ergänzt. Zur Behebung von F-1 liefen auf `20d9ba399` acht Mutationen an Text, Ursache und Klasse der Ausnahme, alle
+  rot. Zu S1b und S2a hatte die Verifikation die Meldung nur gelesen. Bei der Closure liefen dafür auf `b121cdaa4` drei
+  Mutationen in einer Wegwerfkopie: Meldung zur fremden Zeile entfernt, dieselbe Meldung mit der gelieferten Zeile,
+  Meldung zum Ausfall entfernt. Jede macht `ForeignCommandRecordTest` und `AuditIssuerKeyRecordTest` rot, die Basis ist
+  grün.
+- **Prüfung:** [Review](../../../reviews/2026-12-31-slice-791-review.md),
+  [Nachschau](../../../reviews/2026-12-31-slice-791-review-r2.md) und
+  [Verifikation](../../../reviews/2026-12-31-slice-791-verifikation.md). F-1 ist mit `20d9ba399` behoben, V-1 mit den
+  neuen Zeilen der Satztabelle, V-2 mit den Läufen oben. Die Verifikation galt `693f69653`; danach ändern sich
+  Testquellen, Sensor-Beschreibung, Stempel und Dokumente, kein Hauptcode.
+
+### Verlauf und Lerneintrag
+
+- **Was hat funktioniert:** Der Umzug der Hülle kam ohne neue Projektkante aus. S1 und S2 entstanden vorab neben den
+  laufenden Slices und wurden in B an die gemeinsame Prüfung gebunden.
+- **Was ging anders als geplant:**
+  - Der erste Entwurf erfasste auch die IAM-Module. Das Planreview trennte sie ab; sie liegen in slice-794.
+  - `RekeyVault` prüft über die Hülle auch Seite und Folge der Versionen. Dafür kam S4a hinzu.
+  - Für S2 reichte der Vergleich mit dem letzten Cursor nicht. S2b bis S2d entstanden in mehreren Schritten.
+- **Neuer Sensor:** Die Fälle zu fremden und vertragswidrigen Zeilen in Prozess, Sicherheit und Versionsherkunft laufen
+  in `make test`, liegt in `harness/sensors/test.md`.
+- **Gelernt:** Wer fremde Zeilen verwirft und dahinter weiterliest, braucht eine eigene Bedingung für das Ende: jeder
+  verwendete Cursor zählt, auch der aus einer verworfenen Zeile, und die Seitengröße gilt vor der Filterung. Und der
+  Vergleich einer Abweisung gehört in einen gemeinsamen Helfer, der Code, Text, Ursache und Klasse prüft. Dann fehlt an
+  keiner Abweisung ein Teil; dieselbe Lücke stand schon in slice-798.
+
+### Register und Folgen
+
+- **Finding-Klassen:** „Abweisung nur am Code verglichen“ (F-1), „Satz mit Fall fehlt in der Satztabelle“ (V-1) und
+  „Stempel nach Nacharbeit ungültig“ (V-2).
+- **Wieder aufgetreten:** `BEO-ALL/tragende-stelle-ohne-fall` (F-1),
+  `BEO-ALL/satz-der-festlegung-fehlt-in-der-satztabelle` (V-1) und `BEO-ALL/weiterlesen-ohne-eigene-grenze`
+  (F-2 des Planreviews zum Parallelstart).
+- **Ohne neuen Beleg:** V-2 ist die vorgesehene Wirkung der Stempel, die Einheiten liefen neu. Die übrigen Befunde der
+  Planreviews waren vor dem Bau erledigt. Zu `BEO-ALL/benannt-statt-gebaut-ohne-traeger` trat nichts auf: Jede Ausnahme
+  der Satztabelle nennt ihren Träger oder ihren Grund.
+- **Folge-Slices:** keine neuen. [slice-794](../open/slice-794-fremde-zeilen-in-den-iam-modulen-verwerfen.md) nutzt die
+  Prüfung für die IAM-Module und kann nach seiner Startbedingung folgen.
+- **Wartende Pläne:** In den Plänen zu slice-776, slice-568 und slice-642 ist 791 als Vorgänger ihres Teils B mit
+  diesem Abschluss erledigt. Ihre übrigen Bedingungen bleiben.
+- **Risiken aus §6:** eines eingetreten und begrenzt, eines entfallen. Keines bleibt offen.
+- **Paarungen:** Der Zielort trägt `seit slice-791`, der Folge-Slice liegt in `open/`, die Kennungen haben ihren Beleg
+  im Register. Das Kästchen in §2 setzt die Closure der Welle.
+- **Übernahme:** ohne Rebase und ohne Squash, damit die genannten Commits auf `main` liegen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
