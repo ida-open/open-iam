@@ -108,7 +108,7 @@ class BlfModelComposition(
 
     private val pool = PostgresConnectionPool(connections, persistence)
     private val connectionsForWork = lease(pool)
-    private val writes = ModuleWriteSession(PostgresUnitOfWork(connectionsForWork), PostgresModuleUseStore(connections), ::bindingLost)
+    private val writes = ModuleWriteSession(PostgresUnitOfWork(connectionsForWork), PostgresModuleUseStore(connections))
     val unitOfWork: UnitOfWork = writes
     private val policyReads = PostgresUnitOfWork.rightsSnapshot(connectionsForWork)
     val tenants = PostgresTenantRegistry()
@@ -214,10 +214,6 @@ class BlfModelComposition(
         } finally {
             pool.close()
         }
-    }
-
-    private fun bindingLost() {
-        if (initialized.get()) Thread({ close() }, "module-shutdown").start()
     }
 
     private fun ready() = initialized.get() && !writes.lost

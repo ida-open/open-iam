@@ -34,6 +34,10 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryRecordStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.RecordDeclarations
 import java.util.UUID
+import java.util.logging.Handler
+import java.util.logging.Level
+import java.util.logging.LogRecord
+import java.util.logging.Logger
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
@@ -330,9 +334,25 @@ class ModuleRegistryTest {
         assertEquals(Deregistration.IN_USE, tool.deregister(name))
         assertEquals(ModuleBinding.Missing(setOf(name)), registry().deletionBinding())
         val normal = registry(bound)
-        database.faults.failNextCommit(TransactionFailed.Kind.OUTCOME_UNKNOWN)
-        val failure = assertThrows<TransactionFailed> { normal.deregister(name) }
-        assertEquals(TransactionFailed.Kind.OUTCOME_UNKNOWN, failure.kind)
-        repeat(2) { assertEquals(Deregistration.DEREGISTERED, normal.deregister(name)) }
+        val notices = mutableListOf<Pair<Level, String>>()
+        val handler = object : Handler() {
+            override fun publish(record: LogRecord) {
+                notices.add(record.level to java.text.MessageFormat.format(record.message, *record.parameters.orEmpty()))
+            }
+            override fun flush() = Unit
+            override fun close() = Unit
+        }
+        val logger = Logger.getLogger(ModuleRegistry::class.java.name)
+        logger.addHandler(handler)
+        try {
+            database.faults.failNextCommit(TransactionFailed.Kind.OUTCOME_UNKNOWN)
+            val failure = assertThrows<TransactionFailed> { normal.deregister(name) }
+            assertEquals(TransactionFailed.Kind.OUTCOME_UNKNOWN, failure.kind)
+            assertEquals(emptyList<Pair<Level, String>>(), notices)
+            repeat(2) { assertEquals(Deregistration.DEREGISTERED, normal.deregister(name)) }
+            assertEquals(List(2) { Level.INFO to "Modul ausgetragen: $name" }, notices)
+        } finally {
+            logger.removeHandler(handler)
+        }
     }
 }

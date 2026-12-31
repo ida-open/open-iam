@@ -14,7 +14,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 class ModuleWriteSession(
     internal val source: UnitOfWork,
     internal val store: ModuleUseStore?,
-    private val onLoss: () -> Unit = {},
 ) : UnitOfWork, AutoCloseable {
     @Volatile
     private var binding: ModuleUse? = null
@@ -24,7 +23,8 @@ class ModuleWriteSession(
 
     private val invalid = AtomicBoolean()
     val lost get() = invalid.get()
-    internal val diagnosticWork: UnitOfWork get() = if (released == null && !lost) source else this
+    internal val tool get() = binding == null && released == null && !lost
+    internal val diagnosticWork: UnitOfWork get() = if (tool) source else this
 
     internal fun acquire(artifacts: Set<String>): UnitOfWork {
         check(released == null && binding == null && !lost)
@@ -41,7 +41,13 @@ class ModuleWriteSession(
                     acquired.protect(tx)
                 } catch (failure: TransactionFailed) {
                     if (released == null && binding === acquired) throw unavailable(failure)
-                    if (invalid.compareAndSet(false, true)) onLoss()
+                    if (invalid.compareAndSet(false, true)) {
+                        try {
+                            acquired.close()
+                        } catch (release: TransactionFailed) {
+                            failure.addSuppressed(release)
+                        }
+                    }
                     throw failure
                 }
             }

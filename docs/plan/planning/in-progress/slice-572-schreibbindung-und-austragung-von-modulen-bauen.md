@@ -170,6 +170,7 @@ Die A-Fälle belegen die Hülle. K3 belegt ihren Anschluss am produktiven Einsti
 | `tools/repo/process-proof/soll.tsv`, `tools/repo/ports/signaturstand.txt`, `blf-persistence-postgresql/src/integration/fixtures/ddl/`, `docs/developer/spec-abdeckung.md`, `stempel/` | prüfen bzw. erzeugen | Gemeinsamer Stand nach §4. Kein geänderter Port und kein neues Fachschema vorgesehen. |
 | `blf-engine` mit neu `ModuleWriteSession.kt` | ergänzen | Hält die Bindung der Komposition, schaltet ihre Arbeit nach bestätigter Registrierung frei und sperrt sie nach Verlust. |
 | `referenzanwendung/src/test/` mit `ModulstartDatenbank.kt`, `TabellenDatenbank.kt`, `SperrfolgeAmPortTest.kt` und `RestoreStartReihenfolgeTest.kt` | ergänzen | JDBC-Doppel für die getrennte Sitzung und Bindung am selben Speicher wie die Prüfkomposition. |
+| `blf-persistence-postgresql/src/test/` mit `PostgresProcessActivationUpgradeTest.kt` | ergänzen | K4 bindet den Ausschluss in der JDBC-Probe vor der Tabellensperre. |
 | `blf-persistence-postgresql` mit `PostgresModuleInventory.kt`, `AdvisoryLockKeys.kt`, `PostgresModuleUseStore.kt` und neu `ModuleSchemaExclusion.kt` | ergänzen | K4 bindet den Ausschluss an die Artefakte des Schemawechsels. |
 
 **Abgleich nach der Übergabe.** Beide Kompositionen sind frei. Die Übergabe enthält alle in §3 B

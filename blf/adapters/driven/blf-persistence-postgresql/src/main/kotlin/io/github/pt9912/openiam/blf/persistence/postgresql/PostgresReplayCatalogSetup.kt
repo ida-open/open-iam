@@ -111,7 +111,8 @@ object PostgresReplayCatalogSetup {
         modules: PostgresModuleMigration? = null,
     ) {
         transaction(connection) {
-            ModuleSchemaExclusion.before(connection, modules?.let { it.previous.artifactNames + it.target.artifactNames })
+            val affected = modules?.let { it.previous.artifactNames + it.target.artifactNames }
+            ModuleSchemaExclusion.before(connection, affected)
             val proven = installedModules(JdbcRecordSql(connection), modules)
             connection.createStatement().use { statement ->
                 statement.execute("LOCK TABLE blf_installation_replay_catalog IN ACCESS EXCLUSIVE MODE")

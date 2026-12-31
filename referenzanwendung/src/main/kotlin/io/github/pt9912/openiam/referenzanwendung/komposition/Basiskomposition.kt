@@ -366,7 +366,7 @@ class Basiskomposition(
     )
     private val pool = PostgresConnectionPool(connections, persistence)
     private val connectionsForWork = lease(pool)
-    private val writes = ModuleWriteSession(PostgresUnitOfWork(connectionsForWork), PostgresModuleUseStore(connections), ::bindingLost)
+    private val writes = ModuleWriteSession(PostgresUnitOfWork(connectionsForWork), PostgresModuleUseStore(connections))
     val unitOfWork: UnitOfWork = writes
     private val rightsReads = if (modelPolicyBound) PostgresUnitOfWork.rightsSnapshot(connectionsForWork) else unitOfWork
     val tenants: TenantRegistry = PostgresTenantRegistry()
@@ -425,12 +425,6 @@ class Basiskomposition(
     }
     private val processAudit = ProcessStepAudit(audit)
     private val lifecycle = AtomicReference(LifecycleState.CREATED)
-    private fun bindingLost() {
-        if (lifecycle.get() == LifecycleState.READY) {
-            Thread({ close() }, "module-shutdown").start()
-        }
-    }
-
     private val initialized: () -> Boolean = { lifecycle.get() == LifecycleState.READY && !writes.lost }
     private val processWorkers = CopyOnWriteArrayList<ProcessWorker>()
 

@@ -165,7 +165,9 @@ class ModuleRegistry(
         session.close()
     }
 
+    @Synchronized
     fun deregister(artifactName: String): Deregistration {
+        if (!session.tool) return Deregistration.IN_USE
         val module = modules[artifactName] ?: return Deregistration.IN_USE
         val use = session.store ?: return Deregistration.IN_USE
         var reading = false

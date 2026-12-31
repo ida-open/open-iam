@@ -425,10 +425,10 @@ class KompositionsStartTest {
         assertEquals(ErrorCode.NOT_INITIALIZED, refused.code)
     }
 
-    /** @spec SPEC-428 Nr. 8 a) · K3 Verlust schließt die Instanz und sperrt Prozess, Broker und Hintergrundarbeit. */
+    /** @spec SPEC-428 Nr. 8 a) · K3 Verlust schließt die Bindung und sperrt Prozess, Broker und Hintergrundarbeit. */
     @Test
     @Timeout(20)
-    fun `eine ausgefallene Bestätigung sperrt sofort und beendet die Komposition selbständig`() {
+    fun `eine ausgefallene Bestätigung sperrt sofort und schließt die Bindung`() {
         val database = Verbindungsprobe()
         val messaging = CalculationMessaging(
             ReferenceBrokerReceptionTest.PublisherProbe(BrokerVerdict.VERIFIED), ReferenceBrokerReceptionTest.Observer,
@@ -446,7 +446,7 @@ class KompositionsStartTest {
             assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> { process.claim(TenantId("t")) }.code)
             assertEquals(IntakeResult.RETRY, intake.receive("blf_${Basiskomposition.INSTALLATION_ID}_recalculation",
                 InboundMessage("RoleAssignmentChanged.v1", emptyMap(), byteArrayOf())))
-            database.closed.await()
+            assertEquals(1, database.closes)
         }
         assertEquals(2, database.closes)
     }
@@ -545,16 +545,12 @@ class KompositionsStartTest {
         private val startThread = Thread.currentThread()
         var startLeases = 0
             private set
-        val closed = CountDownLatch(2)
         var closes = 0
             private set
 
         fun open(): Connection {
             opens++
-            return moduleStore.open {
-                synchronized(this) { closes++ }
-                closed.countDown()
-            }
+            return moduleStore.open { closes++ }
         }
 
         fun decorate(pool: () -> Connection): () -> Connection {

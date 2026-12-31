@@ -44,7 +44,7 @@ class PostgresProcessActivationUpgradeTest {
     private fun install(probe: InstallerProbe) = ProcessActivationUpgradeFixture.install(probe.connection, DDL)
 
     private class InstallerProbe(
-        private val autoCommit: Boolean = true,
+        private var autoCommit: Boolean = true,
         private val ddlFailure: SQLException? = null,
         private val rollbackFailure: SQLException? = null,
     ) {
@@ -61,6 +61,7 @@ class PostgresProcessActivationUpgradeTest {
             when (method) {
                 "getAutoCommit" -> autoCommit
                 "setAutoCommit" -> {
+                    autoCommit = arguments.single() as Boolean
                     operations += "autoCommit:${arguments.single()}"
                     null
                 }
@@ -81,6 +82,28 @@ class PostgresProcessActivationUpgradeTest {
 
         /** Die Installation dieser Probe führt keinen Nachweis der Modultabellen. */
         private fun origin(sql: String): PreparedStatement {
+            if (sql.startsWith("SELECT pg_try_advisory_xact_lock")) {
+                return proxy(PreparedStatement::class.java) { method, args ->
+                    when (method) {
+                        "setLong" -> {
+                            val key = args.last() as Long
+                            val shared = key == AdvisoryLockKeys.moduleSchema()
+                            val function = if (shared) "pg_try_advisory_xact_lock_shared" else "pg_try_advisory_xact_lock"
+                            assertEquals("SELECT $function(?)", sql)
+                            operations += "key:$key"
+                            null
+                        }
+                        "executeQuery" -> proxy(ResultSet::class.java) { call, _ ->
+                            when (call) {
+                                "next", "getBoolean" -> true
+                                else -> null
+                            }
+                        }
+                        "close" -> null
+                        else -> error("nicht erwartet: $method")
+                    }
+                }
+            }
             assertEquals("SELECT 1 FROM pg_class WHERE oid = to_regclass(?)", sql)
             operations += "origin"
             return proxy(PreparedStatement::class.java) { method, arguments ->
@@ -135,6 +158,10 @@ class PostgresProcessActivationUpgradeTest {
         val DDL = checkNotNull(PostgresProcessActivationUpgradeTest::class.java.getResourceAsStream(
             "/ddl/prozessaktivierung/schema.sql",
         )).use { it.readAllBytes().decodeToString() }
-        val operations = listOf("autoCommit:false", "search_path", "lock", "target", "orphaned", "count", "active", "ddl")
+        val operations = listOf(
+            "autoCommit:false", "search_path", "key:${AdvisoryLockKeys.modulePublication()}",
+            "key:${AdvisoryLockKeys.moduleSchema()}", "key:${AdvisoryLockKeys.module("blf-process")}",
+            "lock", "target", "orphaned", "count", "active", "ddl",
+        )
     }
 }
