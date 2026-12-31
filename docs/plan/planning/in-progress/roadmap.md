@@ -25,8 +25,6 @@ In Arbeit sind
 [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),
 [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
 [slice-798](slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) in wave-004-kern.
-Dazu [slice-821](slice-821-freigabe-fuer-zwei-embedded-gruppen-an-startumgebung-binden.md)
-ohne Welle, vor den Abschlussläufen von slice-798.
 
 
 
