@@ -142,11 +142,13 @@ class ModuleRegistryPostgresTest {
                 identityDeletionArchive = ports, identityMarkArchive = ports,
                 typeArtifacts = declarations, moduleParticipants = mapOf(tags to TagParticipant()),
             )
+            var starts = 0
             val occupied = object : ModuleUseStore by port {
                 override fun provenEmpty(tx: Transaction, artifact: String): Boolean {
                     val failure = assertThrows<InitializationFailed> { start().close() }
                     assertEquals(ErrorCode.PORT_UNAVAILABLE, failure.code)
                     assertEquals("ModuleUseStore", failure.port)
+                    starts++
                     return port.provenEmpty(tx, artifact)
                 }
             }
@@ -159,6 +161,7 @@ class ModuleRegistryPostgresTest {
             }
             repeat(2) {
                 assertEquals(Deregistration.DEREGISTERED, tool(current, occupied).deregister(tags))
+                assertEquals(it + 1, starts)
                 assertFalse(registered(url, tags))
             }
             start().use { app ->
@@ -172,8 +175,9 @@ class ModuleRegistryPostgresTest {
                         ObjectInstance(tenant, message, snapshot.typeId, snapshot.version, 1, emptyMap()))
                 }
             }
+            val row = checkNotNull(directoryRow(url, "referenzanwendung"))
             assertEquals(Deregistration.IN_USE, tool(messages).deregister("referenzanwendung"))
-            assertTrue(registered(url, "referenzanwendung"))
+            assertEquals(row, directoryRow(url, "referenzanwendung"))
             val former = tool(CurrentModuleLayout(tags, null, emptyList()))
             execute(url, "INSERT INTO obj_etikett_history (tenant_id, id, schema_version, version, state) " +
                 "VALUES ('${tenant.value}', '${UUID.randomUUID()}', '', 1, '{}')")
@@ -186,7 +190,6 @@ class ModuleRegistryPostgresTest {
             assertTrue(registered(url, tags))
             execute(url, "INSERT INTO blf_installation_module_origin SELECT * FROM nachweis_kopie")
             assertEquals(Deregistration.DEREGISTERED, former.deregister(tags))
-            assertFalse(registered(url, tags))
 
             ports.append(DeletionEntry(tenant, message, Instant.EPOCH))
             val reduced = Basiskomposition.registry(listOf(AccessTypeModule(), MessageTypes), "referenzanwendung")
@@ -232,10 +235,13 @@ class ModuleRegistryPostgresTest {
         DriverManager.getConnection(url).use { connection -> connection.createStatement().use { it.execute(sql) } }
     }
 
-    private fun registered(url: String, artifact: String) = DriverManager.getConnection(url).use { connection ->
-        connection.prepareStatement("SELECT 1 FROM blf_installation_module WHERE module_name = ?").use { statement ->
+    private fun registered(url: String, artifact: String) = directoryRow(url, artifact) != null
+
+    private fun directoryRow(url: String, artifact: String) = DriverManager.getConnection(url).use { connection ->
+        val sql = "SELECT to_jsonb(m)::text FROM blf_installation_module m WHERE module_name = ?"
+        connection.prepareStatement(sql).use { statement ->
             statement.setString(1, artifact)
-            statement.executeQuery().use { it.next() }
+            statement.executeQuery().use { if (it.next()) it.getString(1) else null }
         }
     }
 

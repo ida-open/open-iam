@@ -8,7 +8,8 @@ Beide E2E-Targets führen das Vorskript zur Sperrung der Module vor dem DDL der 
 Lesung und Audit. Die ursprüngliche Instanz bleibt auch nach einer neuen Bindung gesperrt. Registry-Text und
 Versionsherkunft prüfen die Sperre bei aktiver Bindung, geschützter Transaktion und Werkzeugzugriff.
 `ModuleRegistryPostgresTest` prüft Ausschluss und Registrierung bei zwei Replikaten, auch ohne Verzeichniszeile.
-Zeilen des zweiten Mandanten, frühere Historie und fehlende Herkunft verhindern das Austragen.
+Der Startversuch läuft bei vorhandenem und bei fehlendem Eintrag. Der Lauf vergleicht bei Daten die ganze
+Verzeichniszeile. Zeilen des zweiten Mandanten, frühere Historie und fehlende Herkunft verhindern das Austragen.
 Nach nachgewiesener Leere trägt das Werkzeug aus. Ohne das Modul wendet eine neue Instanz das Löschprotokoll an.
 `ModelRecalculationPostgresTest` prüft den Modulschutz vor der ersten Rechtesperre des Ablehnungs-Audits.
 

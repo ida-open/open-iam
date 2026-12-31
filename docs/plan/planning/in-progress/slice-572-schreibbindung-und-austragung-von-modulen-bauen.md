@@ -197,6 +197,10 @@ zu [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-parit
 Es gibt auf diesem Stand keinen solchen Schreiber. K3 prüft die Aufnahme und die Sperre bei Verlust.
 `close` endet weiterhin über den bestehenden expliziten Aufruf. Der automatische Übergang nach
 `CLOSED` einschließlich Frist bleibt wie in §1 bei slice-522.
+Den Eintrag prüft K7 als vollständige Verzeichniszeile. Das darin vorgesehene Merkmal
+`keeps_restriction_log` gehört gemäß
+[slice-564](../done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) §1 zu
+[slice-565](../open/slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md).
 Die gemeinsame Sensorfassung übernimmt die Beiträge aus 304, 562 und 699.
 
 **Abgleich.** Auf dem übernommenen Stand mit `git grep` alle Aufrufer von `UnitOfWork`, `rightsSnapshot`,
@@ -250,7 +254,7 @@ Schreibt heute ein Weg über `rightsSnapshot`, stellt der Implementer ihn auf `u
 | K4 | je Upgrade und Bereitstellung mit betroffenen Artefakten bei laufender Bindung, offenem Schutz nach deren Ende oder Werkzeuglauf, je betroffener Name vor bzw. nach der Änderung, dazu freier Bestand | ohne Warten und ohne Änderung bei Belegung, sonst Schema und Nachweis gemeinsam veröffentlicht | Integration am Adapter, zusätzlich E2E für Einstiege der Anwendung | Ausschluss fehlt, kommt nach der Tabellensperre oder übergeht einen betroffenen Namen des Ausgangs- oder Zielstands |
 | K5 | zwei Instanzen, eine beendet; Werkzeug; danach die zweite beendet | `IN_USE`, dann bei Leere `DEREGISTERED` | E2E | eine Bindung genügt nicht zum Halten |
 | K6 | Werkzeug prüft, während eine Instanz startet, auch ohne Verzeichniszeile. Danach startet ein neues Replikat mit denselben Namen. | Der erste Start scheitert mit `PORT_UNAVAILABLE` ohne Schreiben. Nach Werkzeugende trägt das neue Replikat das Modul wieder ein und schreibt. Der Eintrag gilt auch im zweiten Mandanten. Die alte verlorene Bindung aus K3 bleibt unwirksam. | E2E | Ausschluss nur auf der Verzeichniszeile, erneutes Schreiben ohne Registrierung, alte Bindung durch neue ersetzt |
-| K7 | Modul mit Daten, alle Instanzen beendet | `IN_USE`, Eintrag und Merkmal unverändert | E2E | Leerheit nicht geprüft |
+| K7 | Modul mit Daten, alle Instanzen beendet | `IN_USE`, gesamte Verzeichniszeile unverändert, Merkmal bei slice-565 | E2E | Leerheit nicht geprüft |
 | K8 | Austragen, danach Mandanten löschen bzw. Löschprotokoll anwenden ohne das Modul | gelingt ohne das Modul; mit Daten wäre das Austragen abgewiesen (K7) | E2E, Löschprotokoll; Löschlauf Ausnahme: [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) | Eintrag bleibt nach `DEREGISTERED` |
 | K9 | schreibende Operation in einer Transaktion aus `rightsSnapshot` | Programmfehler vor der Anweisung; Lesen samt Sperre des Mandantensatzes gelingt | Integration | Prüfung der Betriebsart entfernt |
 | K10 | Werkzeug ohne Deklaration, belegter Name, fehlender aktiver Nachweis, Lesefehler, bestätigter oder unbekannter Commit, Eintrag vorhanden oder schon entfernt | `IN_USE` ohne Änderung bei fehlender Deklaration, Belegung oder fehlendem Nachweis, bei Lesefehler erst nach Rollback. `DEREGISTERED` und `INFO` mit Namen erst nach bestätigtem Commit, bei unbekanntem Ausgang technischer Fehler ohne Erfolgsmeldung. | Unit | erst lesen, dann ausschließen, aktiven Nachweis umgehen, Erfolg vor Commit oder bei ungewissem Ausgang melden |
