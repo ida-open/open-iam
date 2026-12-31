@@ -73,32 +73,32 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Mandantenkontext:** `E2E-020` läuft bis auf den Aufruf mit zwei verschiedenen Mandanten (M1, M3 bis M7).
-- [ ] **Mandantengrenze:** `E2E-010` läuft bis auf die Gleichheitsauswahl (T1 bis T5).
-- [ ] **Leserechte:** `SEC-29` (a) bis (e) und (g) laufen am Objektport für alle fünf Principals (S1 bis S6).
+- [x] **Mandantenkontext:** `E2E-020` läuft bis auf den Aufruf mit zwei verschiedenen Mandanten (M1, M3 bis M7).
+- [x] **Mandantengrenze:** `E2E-010` läuft bis auf die Gleichheitsauswahl (T1 bis T5).
+- [x] **Leserechte:** `SEC-29` (a) bis (e) und (g) laufen am Objektport für alle fünf Principals (S1 bis S6).
       Bei `OBJECT_REFERENCED` prüft S7 im Vertragsfall das Fehlen beider Kennungen und am Double
       zusätzlich den Standardtext ohne Angaben zu den Referenzierern.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt, bei neuen
       Integrationsstempeln noch einmal nach `make integration-test`.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
-- [ ] Wegen `referenzanwendung/` in B fährt die Closure alle E2E-Targets nacheinander auf dem Stand für
+- [x] Wegen `referenzanwendung/` in B fährt die Closure alle E2E-Targets nacheinander auf dem Stand für
       `main` nach dem letzten Merge von `main` in den Zweig und vor der Übernahme. §7 belegt je Target
       Exit, Commit, Rechnerprofil, Limits, gleichzeitige Targets, Wartezeit ab erster Anfrage und Laufzeit.
       Für Wiederholung und Parallelbetrieb gilt `SPEC-542` Anm. 10 Nr. 6 b) und Nr. 7.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -441,16 +441,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- „Ohne Festlegung“ in `SEC-29` ließ zwei Lesarten zu. Die erste, ein ohne Eintrag geschütztes A nach `SPEC-385`
-  Nr. 7 a), hat am Objektport keinen Zugang und ist nicht gemeint. Der Text nennt jetzt Nr. 7 b): Allein ein Verbot
-  sperrt A. S1 und S2 folgen ihm. **Ausgang** bei der Closure.
+- „Ohne Festlegung“ in `SEC-29` ließ zwei Lesarten zu. Der Text nennt jetzt `SPEC-385` Nr. 7 b): Allein ein Verbot
+  sperrt A. **Ausgang:** eingetreten und geklärt. S1 und S2 folgen dem geprüften Text auf `main` und werden rot, wenn
+  das Verbot nicht wirkt.
 - Das Double und der Kern können bei der Meldung voneinander abweichen. Ein Fehler mit beiden Kennungen
   erfasst eine fehlende Einzelprüfung nicht. S7 prüft beide getrennt und läuft nach Übergabe der
-  Kern-Fixture erneut. **Ausgang** bei der Closure.
+  Kern-Fixture erneut. **Ausgang:** entfallen. Double und Kern bestehen denselben Fall. Jede der drei Verletzungen
+  macht genau `OCP-SC-07` rot, und `make test` prüft das bei jedem Lauf.
 - Teile beider Szenarien könnten schon belegt sein, ohne ihre Kennung zu tragen; dann bekommt der bestehende Fall den
-  Tag statt eines zweiten — **Ausgang:** bei der Closure.
+  Tag statt eines zweiten — **Ausgang:** entfallen. Der Abgleich vor B fand keinen Fall, der eine Zelle ganz deckt.
+  Alle Zellen haben eigene Fälle.
 - Offen war, ob `OBJECT_REFERENCED` lesbare Referenzierer nennen muss — **Ausgang:** entfallen; nach dem Text des
-  Architects nennt die Antwort keinen. Kern und Double weisen in S7 ab. Die Rollenmatrix folgt in S5.
+  Architects nennt die Antwort keinen. Kern und Double weisen in S7 ab, S5 prüft es für alle fünf Principals.
 
 ## 7. Closure-Notiz
 
@@ -466,7 +468,83 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Geliefert.** `E2E-020`, `E2E-010` und `SEC-29` (a) bis (e) samt (g) laufen in der Basiskomposition mit PostgreSQL,
+ohne die Teilfälle, die §1 anderen Slices zuweist. Dazu kommt der Vertragsfall S7 am Objektport. Am Hauptcode ändert
+der Slice nichts.
+
+### Abschlussläufe am 31.12.2026
+
+Beide Targets liefen nacheinander auf `29697838e56db2d09f8f6c1444d5b201a17b9063`. Der Commit enthält die Spitze von
+`main` (`2e93d0a59`). Alle drei Laufnachweise nennen ihn mit sauberem Baum und `artifactDigest`
+`sha256:11df5ac7e130620ca6850fb3036c17f079c28f006f0996d42e4c0bf7e045c423`. Rechner `legion7i16` mit 20 logischen CPUs
+und 32.580.616 KiB RAM. Zeiten in MEZ.
+
+| Target | Zeit | Exit | Fälle | Wartezeit | Laufzeit |
+|---|---|---|---:|---:|---:|
+| `make e2e-embedded` | 20:27:28 bis 20:45:45 | 0 | 493 | 0,145 s | 1.097,21 s |
+| `make keycloak-e2e-embedded` | 20:45:45 bis 20:48:35 | 0 | 14 und 1 | 0 s | 169 s |
+
+- **Neue Fälle:** `TenantContextPostgresTest` mit 4, `TenantBoundaryPostgresTest` mit 3 und
+  `ObjectReadRightsPostgresTest` mit 8 Fällen. Kein Fall beider Targets ist fehlgeschlagen oder übersprungen.
+- **Betriebsart:** Embedded startete über den Runner mit `auto --closure` und lief mit zwei Gruppen. Die Zeile `Profil`
+  nennt als Grund `Freigabe`. Verfügbar waren 15.673.884.672 Bytes RAM, kein Platz war belegt.
+- **`runId`:** `openiam-durchstich-1362751-13977`, `openiam-keycloak-1803804-11391`, `openiam-keycloak-1826064-2734`.
+- **Limits Embedded:** Gradle samt Testprozessen 3 GiB und 600 % CPU, je Gruppe PostgreSQL mit 1 GiB und 200 % und bis
+  zu vier Archive mit je 256 MiB und 100 %, je Schemagenerator 384 MiB und 100 %, Steuerung 256 MiB und 100 %.
+- **Limits Keycloak:** Scope 6 GiB ohne eigene CPU-Grenze, PostgreSQL 1 GiB und 200 %, Keycloak 1,5 GiB und 200 %, je
+  Archiv 256 MiB und 100 %, Schemagenerator 384 MiB und 100 %. Das Target startete direkt nach Embedded, ohne Runner und
+  ohne Warten.
+- **Verbrauch:** Der Gradle-Scope von Embedded brauchte 767 s CPU-Zeit bei 1,5 s Drosselung und höchstens 1.527 MiB.
+  Der von Keycloak lag bei der letzten Stichprobe bei 197 s und 1.103 MiB.
+- **Zeitgleich:** Kein anderer E2E-Lauf. Neben beiden Targets liefen Gradle-Läufe aus einem anderen Arbeitsbaum mit
+  Grenzen von 4 und 5 GiB. Die Stichproben liegen 15 s auseinander.
+- **Keine Anrechnung** nach [ADR-0242](../../adr/0242-vorabtest-als-ersten-embedded-abschlusslauf-anrechnen.md). Der
+  Slice ändert weder Start noch Verdrahtung der Komposition, einen Vorabtest gab es nicht.
+
+Nach diesem Commit ändern sich nur Dokumente unter `docs/`. Sie fallen unter die Ausnahme nach `SPEC-542` Anm. 10 Nr. 6,
+die Läufe gelten weiter.
+
+### Weitere Belege
+
+- **Gates und Integration:** `make gates` endete am 31.12.2026 um 20:21 Uhr auf `8659cfc31` mit Exit 0, mit 637
+  bestandenen Vertragsfällen. `make integration-test` endete um 20:26 Uhr mit Exit 0: Archiv, Persistenz und
+  Keycloak-Connector liefen neu, die beiden Generator-Einheiten sind übernommen.
+- **Matrix und Stempel:** `make spec-abdeckung` und danach `make stempel-check` endeten mit Exit 0. Keine Einheit steht
+  mehr als „nicht bewertet“, kein Integrationsstempel ist ungültig. Beides liegt in `29697838e`.
+- **Mutationen:** Jede Mutation aus §3 war rot. Stände und Ergebnisse nennt §3, eigene Proben nennen Review und
+  Verifikation.
+- **Prüfung:** [Review](../../../reviews/2026-12-31-slice-798-review.md),
+  [Nachschau](../../../reviews/2026-12-31-slice-798-review-r2.md),
+  [Verifikation](../../../reviews/2026-12-31-slice-798-verifikation.md) und
+  [Nachverifikation](../../../reviews/2026-12-31-slice-798-verifikation-r2.md). F-1, F-2 und V-1 sind behoben, F-3 mit
+  der neu erzeugten Matrix.
+
+### Verlauf und Lerneintrag
+
+- **Was hat funktioniert:** S7 lief vor dem E2E-Teil und kam ohne die Pfade der parallelen Slices aus. Alle Fälle
+  bestanden am unveränderten Hauptcode.
+- **Was ging anders als geplant:** S1 und S2 ohne Festlegung warteten auf eine Klarstellung in `SEC-29`. Review und
+  Verifikation fanden je eine Lücke in den Fällen: Der fünfte Principal hatte dieselben Rechte wie der erste (F-1), und
+  vier Fälle verglichen von der Abweisung nur den Code (V-1).
+- **Neuer Sensor:** Die drei Klassen zu Mandantenkontext, Mandantengrenze und Leserechten laufen in `make e2e-embedded`,
+  liegt in `harness/sensors/durchstich.md`.
+- **Gelernt:** Ein Fall zu einer Abweisung vergleicht sie als Ganzes: Code, Text, Ursache und eigene Felder. Der Code
+  allein zeigt nicht, ob die Antwort etwas verrät. Und eine Rollenmatrix belegt nur so viele Principals, wie sich in
+  ihren Rechten unterscheiden.
+
+### Register und Folgen
+
+- **Wieder aufgetreten:** `BEO-ALL/test-belegt-nicht-was-sein-name-sagt` (F-1), `BEO-ALL/tragende-stelle-ohne-fall`
+  (V-1), `BEO-ALL/kommentar-beschreibt-nicht-den-code` (F-2), `BEO-ALL/praezisierung-laesst-lesart-offen` (`SEC-29`)
+  und `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`.
+- **Ohne neuen Beleg:** F-3 war eine Angabe im Plan. `BEO-ALL/double-und-adapter-weichen-an-randform-ab` und
+  `BEO-ALL/szenario-der-nachweisliste-ohne-fall` traten nicht auf.
+- **Folge-Slices:** keine neuen. Die Schnittstelle zu `SEC-29` (f) und die weitere Komposition trägt
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
+- **Risiken aus §6:** eines eingetreten und geklärt, drei entfallen. Keines bleibt offen.
+- **Paarungen:** Der Zielort trägt `seit slice-798`, der Folge-Slice liegt in `open/`, die Kennungen haben ihren Beleg
+  im Register. Das Kästchen in §2 setzt die Closure der Welle.
+- **Übernahme:** ohne Rebase und ohne Squash, damit die genannten Commits auf `main` liegen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

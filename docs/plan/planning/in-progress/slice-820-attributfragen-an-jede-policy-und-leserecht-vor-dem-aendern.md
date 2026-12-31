@@ -193,7 +193,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/test/` (`ObjectAttributeChecksTest`, neue Klasse zur Leserechtsfolge) | ändern, neu | P1 bis P9, L1 bis L19, Z6 als Unit (Z10 als Unit bei `PostgresUnitOfWorkTest` und am Double); die beiden Fälle „ohne aktives Modell fragt es keines“ widersprechen dem Text und kehren sich um |
 | `iam/application/open-iam-provisioning/src/test/…/KontoEigentumTest.kt` | prüfen | trägt `SEC-103`; der Implementer sucht die Fälle zu den Principals `P1` und `P2` und gibt ihnen die Rechte des neuen Aufbaus |
 | `ref/durchstich/…` (je eine Klasse zu `SEC-130`, `SEC-131` und `SEC-132`, Fixture mit aufzeichnender und anhaltender Policy) | neu | P1 bis P8, L1 bis L10, L19, Z1 bis Z10 ohne Z6 im E2E |
-| `ref/durchstich/…/ObjectReadRightsPostgresTest.kt`, `TenantIsolationModel.kt` | ändern | `SEC-29` nach dem neuen Text (L14, L15); die Dateien stammen aus [slice-798](../in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) |
+| `ref/durchstich/…/ObjectReadRightsPostgresTest.kt`, `TenantIsolationModel.kt` | ändern | `SEC-29` nach dem neuen Text (L14, L15); die Dateien stammen aus [slice-798](../done/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) |
 | `ref/test/`, `ref/durchstich/`, `iam/**/src/test/` mit eigener Policy oder eigenen Zuteilungen | ändern | Principals erhalten das Leserecht, das ihr Fall braucht; keine Erwartung ändert sich. Modelle, deren Leseregel selbst Gegenstand des Falls ist, geben es über eine Angabe in `call.permissions`; keine Änderung am Bestand gibt oder nimmt es |
 | `ref/durchstich/…/ModuleWritePostgresTest.kt` | ändern | Der Mitschnitt nach dem Commit des Lesestands enthält auch bei fester Zuteilung die Freigabe des geteilten Rechtezählers |
 | `ref/main/resources/regelpakete/zugang.json` | ändern | Das ausgelieferte Beispielmodell erlaubt `iam-admin` das Ändern von Identitäten; ohne `object.read` und `attribute.read` in derselben Regel endete jedes `update` mit `ACCESS_DENIED` |
@@ -340,8 +340,8 @@ Zu L14: Ist das zweite Attribut aus S2 das Attribut B, liegt O für Principal (5
 Principal vorab die Lesbarkeit über `get`.
 
 **Aufbau im E2E.** Die Basiskomposition ohne Rolle reicht einer eigenen Policy eine Lesesicht ohne Objekte
-(`NoPolicyData`). Die Umsetzung (1) in `SEC-132` liest S daher über eine eigene `PolicyDataSource` in der Transaktion der
-gereichten Sicht, also im Lesestand des Aufrufs. Die Fragenfolge am Mandantenmodell zeichnet im E2E nichts auf; sie
+(`NoPolicyData`). Die Umsetzung (1) in `SEC-132` liest S daher über eine eigene `PolicyDataSource` in der Transaktion
+der gereichten Sicht, also im Lesestand des Aufrufs. Die Fragenfolge am Mandantenmodell zeichnet im E2E nichts auf; sie
 prüfen die Unit-Fälle am Kern.
 
 ### Matrix: Vertrag und Anleitung
@@ -444,7 +444,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`), alle fünf:
 
-- [slice-798](../in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) und
+- [slice-798](../done/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) und
   [slice-567](../done/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) liegen auf `main` in
   `done/`. slice-798 schließt nach dem Text ab, der auf `main` gilt.
 - Der Zweig `attributrechte-entwurf` enthält `main` am Stand `2e93d0a59` mit slice-567 und slice-821 sowie slice-798 am
