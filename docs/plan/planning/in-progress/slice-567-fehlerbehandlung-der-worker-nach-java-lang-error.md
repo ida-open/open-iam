@@ -165,13 +165,14 @@ Worker neu und ändert weder den Arbeitsport noch `WorkResult` oder `FrameworkLo
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
+| `WorkerLoop.kt` in `blf-model` | neu | Fäden, Start, unterbrechbare Pause und Ende für die Worker ohne geordnetes Prozessende. Der Prozessworker behält die Frist und die eigene Uhr. |
 | `WorkerErrorTest.kt` und `WorkerSignals.kt` in `blf-testing` | ergänzen / neu | W1, W2, W3, W6, W7, W9, W11 und W12 an den vier Workern mit Fäden. |
 | `WorkFailure.kt`, `WorkerErrors.kt` in `blf-model` und `TenantRun.kt` | ergänzen / neu | Kennzeichnung je Aufruf am Faden, Sperre je Arbeit im Replikat, Rückruf einmal je Worker, Zeile, Momentwert |
 | `WorkFailureTest.kt`, `TenantFailureChecks.kt`, `WorkerSignals.kt`, `IamBackgroundWorkPortTest.kt` | ergänzen / neu | Zählung je Aufruf und W13 an den Arbeitseingängen. |
 | `FrameworkLog.kt` (`blf-model`) | update | Momentwert an- und abmelden, ohne Adapter ohne Wirkung |
 | `ExpiredLeaseSlot.kt` in `blf-model`, `ProcessClaimGroup.kt` im Prozesskern | neu | Platz mit Frist und Freigabe über die Transaktionsgrenze, Auswahl in Fälligkeitsfolge vor den Paketsperren |
 | `RecalculationClaimWindowTest.kt`, `RecalculationRunnerClaimTest.kt`, `RecalculationWorkFixture.kt`, `ProcessUnavailableStandTest.kt`, neue `RecalculationLeaseTest.kt`, `ProcessLeaseTest.kt` und `ExpiredLeaseSlotTest.kt` | ergänzen / neu | W4, W5, W14 und W15 an den Übernahmen, gesonderte Kontrolle der Platzfrist |
-| `RecalculationWorker.kt` | update | Behandlung, neuer Faden |
+| `RecalculationWorker.kt`, `RetryPace.kt` | update | Behandlung, neuer Faden und gemeinsamer Abstand bis zum nächsten Aufruf der Arbeit nach einem gezählten Fehler. |
 | `RecalculationRunner.kt` · `claimDue`, `recoverExhausted` | update | Kennzeichnung; Grenze der Gruppe; Platz für die Einheit mit abgelaufener Lease; Beenden in zweiter Transaktion |
 | `ProcessWorker.kt`, `WorkThreads.kt`, `WorkRounds.kt` | update | Behandlung und neuer Faden, die Fäden führt `WorkThreads`; angehaltene Arbeit fällt aus dem Takt |
 | `ProcessKernel.kt` · `claimGroup`, `finishExpiredLease` und `ProcessClaimPlanner.kt` · `verifyExpiredLease` | update | Grenze der Gruppe und Platz wie bei der Neuberechnung. Die Grenze folgt der Fälligkeit, die Sperrfolge danach der Kennung. `more` erfasst bearbeitbare Einheiten hinter der Grenze. |
