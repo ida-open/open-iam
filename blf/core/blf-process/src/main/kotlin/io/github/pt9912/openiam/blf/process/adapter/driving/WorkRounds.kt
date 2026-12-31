@@ -28,6 +28,7 @@ internal class WorkRounds(
     private class Pace(val interval: Duration) {
         /** Zeitpunkt der nächsten Fälligkeit; `null` vor dem ersten Aufruf. */
         var due: Long? = null
+        var replacement: Long? = null
         var running = 0
         var lastCall = 0L
         var failures = 0L
@@ -45,6 +46,7 @@ internal class WorkRounds(
     fun begin(now: Long): Call? {
         val (work, pace) = paces.entries.filter { free(it.key, it.value) && it.value.left(now) <= 0 }
             .minByOrNull { it.value.lastCall } ?: return null
+        pace.replacement = null
         pace.running++
         pace.lastCall = ++sequence
         pace.due = now + pace.interval.toNanos()
@@ -60,7 +62,8 @@ internal class WorkRounds(
             if (sinceFailure) pace.failures++
             pace.begunAtFailure = sequence
             val delay = if (replace) pace.interval else minOf(backoff(pace.failures), pace.interval)
-            pace.due = now + delay.toNanos()
+            if (replace) pace.replacement = now + pace.interval.toNanos()
+            pace.due = now + maxOf(delay.toNanos(), pace.replacement?.minus(now) ?: 0L)
         } else if (sinceFailure) {
             pace.failures = 0
             if (rest) pace.due = now

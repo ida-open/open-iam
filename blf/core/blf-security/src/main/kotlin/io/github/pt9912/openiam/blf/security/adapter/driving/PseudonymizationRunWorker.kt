@@ -13,7 +13,8 @@ import kotlin.random.Random
  * Worker der Arbeit `PSEUDONYMIZATION_RUN` im Prozess der Anwendung (SPEC-486 Nr. 1): Ein Faden ruft sie für
  * `ALL_TENANTS` auf und wartet [idleWait] (mehr als 0), wenn der Aufruf keinen Rest meldet. Wann ein Abgleich fällig
  * ist, entscheidet [port]. Nach einer Ausnahme wartet er
- * höchstens [idleWait] und sonst das Backoff nach SPEC-166. Die letzte Ausnahme steht in [lastFailure]. Einen Error behandelt [errors].
+ * höchstens [idleWait] und sonst das Backoff nach SPEC-166.
+ * Die letzte Ausnahme steht in [lastFailure]. Einen Error behandelt [errors].
  */
 class PseudonymizationRunWorker(
     private val port: BackgroundWorkPort,

@@ -20,7 +20,8 @@ import kotlin.random.Random
  *
  * Ohne Adapter führt er [threads] Fäden, mit Adapter einen (SPEC-454 Nr. 7). Takt und Backoff gelten je Arbeit für alle
  * Fäden gemeinsam ([WorkRounds]); allein `PROCESS_STEP` läuft in mehreren zugleich.
- * Die letzte Ausnahme hält [lastFailure]. Einen Error behandelt [errors]. Ein unterbrochener Faden beginnt keine Arbeit mehr.
+ * Die letzte Ausnahme hält [lastFailure]. Einen Error behandelt [errors].
+ * Ein unterbrochener Faden beginnt keine Arbeit mehr.
  */
 class ProcessWorker internal constructor(
     private val port: BackgroundWorkPort,

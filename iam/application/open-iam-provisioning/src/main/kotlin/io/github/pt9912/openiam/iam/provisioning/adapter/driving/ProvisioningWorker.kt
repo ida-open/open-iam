@@ -10,7 +10,8 @@ import java.util.concurrent.atomic.AtomicReference
 /**
  * Worker der Provisionierungsaufträge (Driving Adapter, SPEC-279 Nr. 2 a)): ruft `runDue` für `PROVISIONING_ORDER`
  * mit `ALL_TENANTS` (SPEC-486 Nr. 1 a)), bis keine Gruppe mehr fällig ist oder [maxGroups] Gruppen gelaufen sind; die
- * Mandanten liest die Umsetzung des Ports. Nach einer Ausnahme oder einem Error liefert der Lauf 0. [lastFailure] trägt die Ausnahme,
+ * Mandanten liest die Umsetzung des Ports. Nach einer Ausnahme oder einem Error liefert der Lauf 0.
+ * [lastFailure] trägt die Ausnahme,
  * der Logeintrag allein Arbeit und gegebenenfalls Code (SPEC-486 Nr. 1 b)).
  * Grenze: Der Worker hat keine eigene Zeitsteuerung; einen Lauf löst `runOnce` aus.
  */

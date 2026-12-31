@@ -378,9 +378,10 @@ class ProcessKernel(
         expired.during { claimDue(tenantId, it).claimed }
 
     /** Die Meldung einer Wiederholung ohne Versuch folgt nach dem Commit (SPEC-455 Nr. 2 b)). */
-    private fun claimDue(tenantId: TenantId, slot: ExpiredLeaseSlot.Attempt): Due = claimGroup(tenantId, slot).also { due ->
-        due.deferred.forEach { deferralSignals.deferred(it.current, it.code.name) }
-    }
+    private fun claimDue(tenantId: TenantId, slot: ExpiredLeaseSlot.Attempt): Due =
+        claimGroup(tenantId, slot).also { due ->
+            due.deferred.forEach { deferralSignals.deferred(it.current, it.code.name) }
+        }
 
     private fun dueRows(tx: Transaction, tenant: TenantId, now: Instant): Sequence<ProcessInstance> = sequence {
         val query = due(now, claimSize)
@@ -399,11 +400,12 @@ class ProcessKernel(
                 counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
                 val locks = tenants.active(tx, tenantId)?.locks ?: return@retrying Due(emptyList(), 0, false)
                 val now = clock.now()
-                val group = ProcessClaimGroup(activation, tx, now, claimSize, slot)
+                val group = ProcessClaimGroup(activation, tx, now, claimSize, slot) { candidate ->
+                    verifyBudget(tx, candidate, now, slot)
+                }
                 val more = group.select(dueRows(tx, tenantId, now)) { current, decision ->
                     claimPlan(tx, current, now, decision, locks)
                 }
-                group.candidates.values.forEach { verifyBudget(tx, it, now, slot) }
                 group.book(tenantId, more, booking, ::clearCommands, ::lockPackage) { hold, current ->
                     aborts.finishAbort(AbortProcess.checked(activation, hold, current))
                 }
@@ -450,10 +452,9 @@ class ProcessKernel(
                 }
                 if (current.nextRunAt > now) return@retrying AdvanceRead(null, status(current, now))
                 val plan = claimPlan(tx, current, now, decision, tenant.locks)
-                if (!canVerify(plan, now, slot)) {
+                if (!verifyBudget(tx, plan, now, slot)) {
                     return@retrying AdvanceRead(null, wait(backoff(1)))
                 }
-                verifyBudget(tx, plan, now, slot)
                 if (plan.terminal) clearCommands(tx, current)
                 val hold = lockPackage(tx, current.tenantId, current.packageId)
                 if (activation.abortFor(hold.tx, current) != decision) {
@@ -472,17 +473,19 @@ class ProcessKernel(
         }
     }
 
-    private fun canVerify(plan: ProcessClaim, now: Instant, slot: ExpiredLeaseSlot.Attempt) =
-        plan !is ProcessClaimPlan || !plan.needsVerification(now) || slot.reserve(now.plus(STEP_TIMEOUT))
-
-    private fun verifyBudget(tx: Transaction, plan: ProcessClaim, now: Instant, slot: ExpiredLeaseSlot.Attempt) {
-        if (plan !is ProcessClaimPlan || !plan.needsVerification(now)) return
+    /** Nur ein fremder Platzinhaber verhindert die anstehende Prüfung nach der letzten Lease. */
+    private fun verifyBudget(
+        tx: Transaction, plan: ProcessClaim, now: Instant, slot: ExpiredLeaseSlot.Attempt,
+    ): Boolean {
+        if (plan !is ProcessClaimPlan || !plan.needsVerification(now)) return true
+        if (!slot.reserveCheck(STEP_TIMEOUT)) return false
         slot.verify({
             retrying(TransactionScope.Tenant(plan.current.tenantId)) { next ->
                 counters.lock(next, plan.current.tenantId, CounterKey.Rights, CounterMode.SHARED)
                 finishExpiredLease(next, plan.current)
             }
         }) { claims.verify(tx, plan) }
+        return true
     }
 
     private fun advanceClaim(

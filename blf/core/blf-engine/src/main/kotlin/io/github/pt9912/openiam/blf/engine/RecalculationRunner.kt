@@ -174,7 +174,9 @@ class RecalculationRunner(
             }
         }, anzahl = { it?.claimed?.size ?: -1 }) { claimJobs(tenantId, unknownIsError, slot) }
 
-    private fun claimJobs(tenantId: TenantId, unknownIsError: Boolean, slot: ExpiredLeaseSlot.Attempt): ClaimBatch? = persistence {
+    private fun claimJobs(
+        tenantId: TenantId, unknownIsError: Boolean, slot: ExpiredLeaseSlot.Attempt,
+    ): ClaimBatch? = persistence {
         retrying(TransactionScope.Tenant(tenantId)) { tx ->
             counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
             slot.release()
@@ -224,12 +226,12 @@ class RecalculationRunner(
             val alone = elapsed || job.attempts == maxAttempts - 1
             if (elapsed && expired.busy()) return skip(job)
             if (alone && remaining < claimSize) return false
-            val duration = if (job.attempts >= maxAttempts) ORDER_LEASE_DURATION else leaseDuration
-            if (elapsed && !slot.reserve(now.plus(duration))) return skip(job)
             if (job.attempts >= maxAttempts) {
+                if (elapsed && !slot.reserveCheck(ORDER_LEASE_DURATION)) return skip(job)
                 if (!recoverExhausted(tx, job, slot)) return skip(job)
                 written++
             } else {
+                if (elapsed && !slot.reserve(now.plus(leaseDuration))) return skip(job)
                 val taken = job.copy(
                     status = RecalculationStatus.IN_PROGRESS, attempts = job.attempts + 1,
                     leaseVersion = job.leaseVersion + 1, leaseUntil = now.plus(leaseDuration),

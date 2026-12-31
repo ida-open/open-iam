@@ -4,7 +4,9 @@ import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -15,6 +17,7 @@ import io.github.pt9912.openiam.blf.engine.RecalculationRights
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import java.time.Duration
+import java.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -27,15 +30,15 @@ import org.junit.jupiter.api.assertThrows
 /** W4, W5 und W14 mit getrennten Transaktionen für Übernahme und Ausführung. */
 @Timeout(20)
 internal class RecalculationLeaseTest {
-    private class Case {
+    private class Case(vararg others: TenantId) {
         val tenant = TenantId("arbeit")
-        val fixture = RecalculationWorkFixture(tenant)
+        val fixture = RecalculationWorkFixture(tenant, *others)
         val stand = fixture.publish(tenant)
         var whenReading: () -> Unit = {}
         var afterRollback: () -> Unit = {}
         var afterCommit: () -> Unit = {}
         var before: () -> Unit = {}
-        private val unit = object : UnitOfWork {
+        val unit = object : UnitOfWork {
             override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
                 before()
                 val value = try {
@@ -49,10 +52,11 @@ internal class RecalculationLeaseTest {
             }
         }
 
-        fun runner(max: Int = 3, size: Int = 4) = fixture.runner(size, maxAttempts = max, unit = unit, rights = { _, _ ->
-            whenReading()
-            RecalculationRights(null, emptyMap())
-        })
+        fun runner(max: Int = 3, size: Int = 4) =
+            fixture.runner(size, maxAttempts = max, unit = unit, rights = { _, _ ->
+                whenReading()
+                RecalculationRights(null, emptyMap())
+            })
 
         fun enqueue(id: Long, attempts: Int = 0, expired: Boolean = false): RecalculationJob {
             val job = fixture.enqueue(tenant, id, stand, inputName = "Bea")
@@ -65,10 +69,10 @@ internal class RecalculationLeaseTest {
         }
 
         fun replace(job: RecalculationJob) {
-            fixture.inTenant(tenant) { tx ->
+            fixture.inTenant(job.tenantId) { tx ->
                 val jobs = fixture.world.jobs
-                val old = checkNotNull(jobs.find(tx, tenant, job.jobId, forUpdate = true))
-                check(jobs.update(tx, tenant, job, old.leaseVersion))
+                val old = checkNotNull(jobs.find(tx, job.tenantId, job.jobId, forUpdate = true))
+                check(jobs.update(tx, job.tenantId, job, old.leaseVersion))
             }
         }
 
@@ -173,9 +177,71 @@ internal class RecalculationLeaseTest {
             assertSame(error, assertThrows<Error> { run(worker) })
             assertEquals(1, calls)
             assertEquals(audit, fixture.world.state.audit)
-            assertEquals(listOf(exhausted.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null), last), jobs())
+            val failed = exhausted.copy(status = RecalculationStatus.QUARANTINED, leaseUntil = null)
+            assertEquals(listOf(failed, last), jobs())
             whenReading = {}
             assertEquals(WorkResult(1, false), run(if (error is VirtualMachineError) runner() else worker))
+        }
+    }
+
+    /** @spec SPEC-486 Nr. 5 e) Die Suche vor der Prüfung verbraucht nichts von ihrer Platzfrist. */
+    @Test
+    fun `die Frist der Neuberechnung beginnt nach der Suche`() {
+        val other = TenantId("weiter")
+        with(Case(other)) {
+            enqueue(1, 3, true)
+            val next = fixture.enqueue(other, 2, fixture.publish(other), inputName = "Bea")
+            val waiting = next.copy(
+                status = RecalculationStatus.IN_PROGRESS, attempts = 1, leaseVersion = 1, leaseUntil = fixture.now,
+            )
+            replace(waiting)
+            val start = fixture.now.plusSeconds(290)
+            val jobs = object : RecalculationStore by fixture.world.jobs {
+                override fun due(
+                    tx: Transaction, tenantId: TenantId, now: Instant, limit: Int,
+                ): List<RecalculationJob> {
+                    val due = fixture.world.jobs.due(tx, tenantId, now, limit)
+                    if (tenantId == tenant) fixture.advanceTo(start)
+                    return due
+                }
+            }
+            val problem = LinkageError()
+            val worker = fixture.runner(4, unit = unit, jobs = jobs, rights = { _, _ ->
+                if (fixture.now == start) throw problem
+                RecalculationRights(null, emptyMap())
+            })
+            fun second() = worker.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(other))
+            val entered = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            afterRollback = { entered.countDown(); release.await() }
+            Executors.newSingleThreadExecutor().use { pool ->
+                val first = pool.submit<Error> { assertThrows<Error> { run(worker) } }
+                try {
+                    entered.await()
+                    fixture.advanceTo(start.plusSeconds(300).minusNanos(1))
+                    assertEquals(WorkResult(0, false), second())
+                    assertEquals(waiting, fixture.jobs(other).single())
+                    fixture.advanceTo(start.plusSeconds(300))
+                    assertEquals(WorkResult(1, false), second())
+                } finally {
+                    release.countDown()
+                }
+                assertSame(problem, first.get())
+            }
+        }
+    }
+
+    /** @spec SPEC-486 Nr. 5 f) Die weitere Transaktion prüft den Mandanten nach dem Rollback erneut. */
+    @Test
+    fun `nach Sperrung des Mandanten bleibt der Auftrag unverändert`() {
+        with(Case()) {
+            val expired = enqueue(1, 3, true)
+            val problem = LinkageError()
+            whenReading = { throw problem }
+            afterRollback = { fixture.restTenant(tenant, TenantState.SUSPENDED) }
+            val worker = runner()
+            assertSame(problem, assertThrows<Error> { run(worker) })
+            assertEquals(expired, jobs().single())
         }
     }
 

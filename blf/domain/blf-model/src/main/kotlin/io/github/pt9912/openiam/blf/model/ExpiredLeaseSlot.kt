@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.model
 
 import io.github.pt9912.openiam.blf.api.Clock
+import java.time.Duration
 import java.time.Instant
 
 /**
@@ -35,6 +36,11 @@ class ExpiredLeaseSlot(private val clock: Clock) {
 
         /** Hinter der eigenen Gruppe ist die nächste abgelaufene Lease wieder bearbeitbar. */
         fun blockedByOther(): Boolean = synchronized(this@ExpiredLeaseSlot) { owner !== this && busy() }
+
+        /** Die Frist der Leseprobe läuft ab dieser Zusage, nach Fälligkeitssuche und Vorbereitung. */
+        fun reserveCheck(duration: Duration): Boolean = synchronized(this@ExpiredLeaseSlot) {
+            reserve(clock.now().plus(duration))
+        }
 
         fun reserve(until: Instant): Boolean = synchronized(this@ExpiredLeaseSlot) {
             if (busy()) return false

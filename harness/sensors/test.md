@@ -738,7 +738,10 @@ Der Einzelaufruf reicht beide Fehlerarten weiter. Ein neuer Lauf beginnt unbelas
 
 `WorkerErrorTest` prüft den Rückruf bei VM-Fehler, den Stopp einer Arbeit, den Wechsel des Fadens,
 die Logfelder und die Momentwerte. `ProcessWorkerThreadsTest` prüft mit gestellter Uhr auch den Abstand
-bis zum Wechsel des Fadens. `IamBackgroundWorkPortTest` prüft den Aufrufer ohne Faden mit Fehler
+bis zum Wechsel des Fadens. `RecalculationWorkerTest` und `WorkRoundsTest` stellen die Uhr bis
+zur Freigabe nach einem gezählten Fehler und einer späteren Ausnahme eines früheren Aufrufs.
+`WorkerErrorTest` unterbricht oder schließt in der Wartezeit.
+`IamBackgroundWorkPortTest` prüft den Aufrufer ohne Faden mit Fehler
 vor der Übernahme, beim Lesen und nach dem Schreiben. Die Fälle an den Läufern prüfen die Wirkung
 des Aufschubs und die Höchstzahl nach Ablauf der Lease auch am Worker. · seit slice-567
 
@@ -752,7 +755,10 @@ der Übernahme bei Fehlern der Meldung nach dem Commit. · seit slice-567
 
 `RecalculationLeaseTest` und `ProcessLeaseTest` prüfen die Gruppengrenze vor dem letzten Versuch,
 die Einzelübernahme nach Ablauf der Lease, die Wirkung eines Fehlers in der abschließenden Prüfung
-und das Verhalten der übrigen fälligen Einheiten. Die Neuberechnung prüft bei belegtem Platz
+und das Verhalten der übrigen fälligen Einheiten. Nach langsamer Vorbereitung läuft die volle
+Frist ab Prüfungsbeginn. Die weitere Transaktion lässt den Stand bei gesperrtem Mandanten
+unverändert, beim Prozess auch bei geänderter Frist derselben Version.
+Die Neuberechnung prüft bei belegtem Platz
 auch den Rest hinter der vollen Gruppe. Der Prozessfall umfasst auch das Abschalten,
 den fälligen Entzug und die Prüfung in `advance`. `ProcessLifecycleTest` und `ProcessEmitEventTest` prüfen
 die nächste Instanz im Folgeaufruf. `ExpiredLeaseSlotTest` prüft die Belegung bis zur

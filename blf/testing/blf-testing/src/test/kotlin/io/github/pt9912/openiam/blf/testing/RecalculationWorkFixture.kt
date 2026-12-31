@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -147,9 +148,10 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
         checks: TenantFailureChecks? = null,
         maxAttempts: Int = RecalculationRunner.MAX_RECALC_ATTEMPTS,
         unit: UnitOfWork = world.memoryUnitOfWork,
+        jobs: RecalculationStore = world.jobs,
     ): RecalculationRunner = RecalculationRunner(
         unit, checks?.failing(world.tenants) ?: world.tenants,
-        world.jobs, world.objects, stands, component, clock, world.counters,
+        jobs, world.objects, stands, component, clock, world.counters,
         rights, claimSize = claimSize, leaseDuration = LEASE, maxAttempts = maxAttempts, guard = guard,
         observability = checks,
     )

@@ -17,11 +17,13 @@ internal class RetryPace(
     private var begunAtFailure = 0L
     private var failures = 0
     private var due: Long? = null
+    private var replacement: Long? = null
 
     /** [RecalculationWorker.start] setzt den Takt vor dem ersten Faden zurück. */
     fun reset() {
         failures = 0
         due = null
+        replacement = null
     }
 
     /** Liefert die Nummer des Aufrufs, wenn er jetzt beginnen darf. */
@@ -29,6 +31,7 @@ internal class RetryPace(
     fun begin(periodic: Boolean): Long? {
         val start = now()
         if (due?.let { it - start > 0 } == true) return null
+        replacement = null
         due = if (periodic) start + interval.toNanos() else null
         return ++sequence
     }
@@ -40,7 +43,9 @@ internal class RetryPace(
             if (call > begunAtFailure) failures++
             begunAtFailure = sequence
             val delay = if (replace) interval else minOf(interval, provisioningBackoff(failures, random))
-            due = now() + delay.toNanos()
+            val end = now()
+            if (replace) replacement = end + interval.toNanos()
+            due = end + maxOf(delay.toNanos(), replacement?.minus(end) ?: 0L)
         } else if (call > begunAtFailure) {
             failures = 0
             if (more) due = null

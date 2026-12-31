@@ -35,14 +35,14 @@ internal class WorkerErrorTest {
 
     private fun start(
         type: BackgroundWork, port: BackgroundWorkPort, signals: WorkerSignals, threads: Int = 1,
-        callback: ((VirtualMachineError) -> Unit)? = null,
+        pause: Duration = delay, callback: ((VirtualMachineError) -> Unit)? = null,
     ): AutoCloseable = when (type) {
         process, BackgroundWork.PROCESS_ABORT, BackgroundWork.PROCESS_WAKE, BackgroundWork.PROCESS_CLEANUP ->
             ProcessWorker(port, delay, withAdapter = type == BackgroundWork.PROCESS_WAKE, threads = 2)
                 .also { signals.bind(it.errors, callback) }.start()
-        keys -> PseudonymizationRunWorker(port, delay).also { signals.bind(it.errors, callback) }.start()
+        keys -> PseudonymizationRunWorker(port, pause).also { signals.bind(it.errors, callback) }.start()
         issuer -> IssuerRejectionWorker(port).also { signals.bind(it.errors, callback) }.start()
-        else -> RecalculationWorker(port, threads, delay, port, port, Duration.ofSeconds(1), port)
+        else -> RecalculationWorker(port, threads, pause, port, port, Duration.ofSeconds(1), port)
             .also { signals.bind(it.errors, callback) }.start()
     }
 
@@ -270,11 +270,17 @@ internal class WorkerErrorTest {
                 }
                 done
             }
-            val worker = start(kind, port, signals)
+            val worker = start(kind, port, signals, pause = Duration.ofHours(1))
             try {
                 signals.reported.await()
-                if (interrupt) calls.single().interrupt() else worker.close()
-                calls.first().join()
+                val waiting = calls.single()
+                while (waiting.state != Thread.State.TIMED_WAITING) {
+                    assertTrue(waiting.isAlive)
+                    check(!Thread.currentThread().isInterrupted)
+                    Thread.onSpinWait()
+                }
+                if (interrupt) waiting.interrupt() else worker.close()
+                waiting.join()
                 assertFalse(calls.single().isAlive)
             } finally {
                 worker.close()

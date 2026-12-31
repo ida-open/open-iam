@@ -16,9 +16,10 @@ internal class ProcessClaimGroup(
     private val now: Instant,
     private val limit: Int,
     private val slot: ExpiredLeaseSlot.Attempt,
+    private val verify: (ProcessClaimPlan) -> Boolean,
 ) {
     private val decisions = mutableMapOf<ProcessInstance, Decision>()
-    val candidates = mutableMapOf<UUID, ProcessClaim>()
+    private val candidates = mutableMapOf<UUID, ProcessClaim>()
     private var single = false
     private val marked = mutableSetOf<UUID>()
 
@@ -47,7 +48,7 @@ internal class ProcessClaimGroup(
             if (candidate is ProcessClaimPlan && candidate.counted) {
                 single = elapsed || candidate.lastAttempt
                 if (single && decisions.isNotEmpty()) return true
-                if (elapsed && !slot.reserve(now.plus(candidate.duration))) {
+                if (elapsed && !reserve(candidate)) {
                     single = false
                     return false
                 }
@@ -57,6 +58,10 @@ internal class ProcessClaimGroup(
         decisions[current] = decision
         return false
     }
+
+    /** Die Leseprobe läuft am ausgewählten Kandidaten vor der Suche nach einem Rest. */
+    private fun reserve(candidate: ProcessClaimPlan): Boolean =
+        if (candidate.exhausted) verify(candidate) else slot.reserve(now.plus(candidate.definition.stepTimeout()))
 
     fun book(
         tenantId: TenantId, more: Boolean, booking: ProcessClaimBooking,

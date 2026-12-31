@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.LifecycleState
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
@@ -14,8 +15,13 @@ import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordPage
+import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantLock
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -55,7 +61,8 @@ internal class ProcessLeaseTest {
     }
 
     private fun subject(ref: ProcessExecutionRef) = (row(ref).fields.getValue("subject_id") as RecordValue.Uuid).value
-    private fun attempts(ref: ProcessExecutionRef) = (row(ref).fields.getValue("step_attempts") as TypedValue.Integer).value
+    private fun attempts(ref: ProcessExecutionRef) =
+        (row(ref).fields.getValue("step_attempts") as TypedValue.Integer).value
     private fun status(ref: ProcessExecutionRef) = world.field(row(ref), "status")
     private fun group() = kernel.runDue(BackgroundWork.PROCESS_STEP, scope)
 
@@ -64,7 +71,8 @@ internal class ProcessLeaseTest {
         val at = world.clock.now().plusSeconds(seconds)
         val fields = mapOf(
             "next_run_at" to RecordValue.DateTime(at), "step_attempts" to TypedValue.Integer(used),
-            "lease_version" to TypedValue.Integer(used), "lease_until" to if (expired) RecordValue.DateTime(at) else null,
+            "lease_version" to TypedValue.Integer(used),
+            "lease_until" to if (expired) RecordValue.DateTime(at) else null,
         )
         world.satz.unit.execute(TransactionScope.Tenant(ref.tenantId)) { tx ->
             check(world.satz.records.update(tx, ref.tenantId, ProcessKernel.TABLE,
@@ -172,6 +180,96 @@ internal class ProcessLeaseTest {
             assertEquals(WorkResult(1, false), group())
             assertEquals("COMPLETED", status(b))
         }
+    }
+
+    private fun afterRollback(problem: Error, action: () -> Unit) = object : UnitOfWork {
+        override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T = try {
+            world.satz.unit.execute(scope, work)
+        } catch (failure: Error) {
+            if (failure === problem) action()
+            throw failure
+        }
+    }
+
+    /** @spec SPEC-486 Nr. 5 e) Die Vorbereitung der Prüfung verbraucht nichts von der Platzfrist. */
+    @Test
+    fun `der Prüfplatz bleibt nach langer Vorbereitung bis zum Ende seiner Frist belegt`() {
+        for (advance in listOf(false, true)) ProcessLeaseTest().checkDeadline(advance)
+    }
+
+    private fun checkDeadline(advance: Boolean) {
+        val a = create()
+        val other = world.tenant("weitere", file(3))
+        val b = create(other)
+        set(a, -2, 3, expired = true)
+        set(b, -1, 1, expired = true)
+        val before = row(b)
+        val problem = LinkageError()
+        val start = Duration.ofSeconds(290)
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val unit = afterRollback(problem) { entered.countDown(); release.await() }
+        val records = object : RecordStore by world.satz.records {
+            override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
+                if (tenantId == tenant && table == "blf_process_abort" && world.offset.isZero) world.offset = start
+                return world.satz.records.find(tx, tenantId, table, query)
+            }
+        }
+        kernel = world.kernel(unit, records)
+        world.beforeEvaluation = { world.beforeEvaluation = {}; throw problem }
+        fun second() = kernel.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(other))
+        Executors.newSingleThreadExecutor().use { pool ->
+            val first = pool.submit<Error> { assertThrows<Error> { if (advance) kernel.advance(a) else group() } }
+            try {
+                entered.await()
+                assertEquals(start, world.offset)
+                world.offset = start.plusSeconds(300).minusNanos(1)
+                assertEquals(WorkResult(0, false), second())
+                assertEquals(before, row(b))
+                world.offset = start.plusSeconds(300)
+                assertEquals(WorkResult(1, false), second())
+                assertEquals("COMPLETED", status(b))
+            } finally {
+                release.countDown()
+            }
+            assertSame(problem, first.get())
+        }
+    }
+
+    /** @spec SPEC-486 Nr. 5 f) Die weitere Transaktion verlangt den aktiven Mandanten und dieselbe Lease. */
+    @Test
+    fun `bei Mandantensperre oder anderer Frist derselben Version unterbleibt der Abschluss`() {
+        for (advance in listOf(false, true)) for (locked in listOf(false, true)) {
+            ProcessLeaseTest().checkChanged(advance, locked)
+        }
+    }
+
+    private fun checkChanged(advance: Boolean, locked: Boolean) {
+        val a = create()
+        set(a, -2, 3, expired = true)
+        val problem = LinkageError()
+        lateinit var after: Record
+        kernel = world.kernel(afterRollback(problem) {
+            if (locked) suspendTenant() else set(a, -1, 3, expired = true)
+            after = row(a)
+        })
+        val before = row(a)
+        world.beforeEvaluation = { throw problem }
+        assertSame(problem, assertThrows<Error> { if (advance) kernel.advance(a) else group() })
+        assertEquals(before.fields["lease_version"], after.fields["lease_version"])
+        assertEquals(locked, before == after)
+        assertEquals(after, row(a))
+    }
+
+    private fun suspendTenant() = world.satz.unit.execute(TransactionScope.Installation) { tx ->
+        val store = world.satz.tenants
+        val current = checkNotNull(store.find(tx, tenant, LockMode.EXCLUSIVE))
+        val now = world.clock.now()
+        val suspended = current.copy(
+            state = TenantState.SUSPENDED, version = current.version + 1, since = now,
+            locks = current.locks + TenantLock(now),
+        )
+        check(store.update(tx, suspended, current.version))
     }
 
     /** @spec SPEC-486 Nr. 5 f) Nach gescheiterter Folge prüft der nächste Aufruf erneut */
