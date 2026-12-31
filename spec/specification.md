@@ -1520,10 +1520,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      Verschachtelte Aufrufe gibt es nicht: `execute` im Faden einer offenen Transaktion, auch über eine andere
      `UnitOfWork` derselben Komposition, endet sofort mit einer Ausnahme ohne Fehlercode (Programmfehler nach SPEC-446
      Nr. 3 h)), bevor es eine Verbindung nimmt oder eine Sperre anfordert. Operationen, die laut ihrem Abschnitt in der
-     Transaktion des Aufrufers laufen (`Pseudonymizer`, `PseudonymVault`, die Verträge nach SPEC-341 Nr. 1, SPEC-366 Nr.
-     1 und SPEC-388 Nr. 1), erhalten `tx` als zusätzlichen ersten Parameter; ihre dort gezeigten Signaturen lassen ihn
-     aus. - c) Alle Schreibvorgänge einer Transaktion werden gemeinsam sichtbar oder gar nicht; sie liest ihre eigenen.
-     Nach
+     Transaktion des Aufrufers laufen (`Pseudonymizer`, `PseudonymVault`, die Verträge nach SPEC-341 Nr. 1, SPEC-366
+     Nr. 1 und SPEC-388 Nr. 1), erhalten `tx` als zusätzlichen ersten Parameter; ihre dort gezeigten Signaturen lassen
+     ihn aus.
+   - c) Alle Schreibvorgänge einer Transaktion werden gemeinsam sichtbar oder gar nicht; sie liest ihre eigenen. Nach
      dem Erwerb einer Sperre liest sie den Stand nach dem Commit des vorigen Halters; kann die Datenhaltung das nicht
      gewähren, ist das `CONFLICT`.
    - d) `CONFLICT` (Serialisierungsfehler, Deadlock, Sperrzeitgrenze, gleichzeitiges Anlegen desselben Schlüssels eines
