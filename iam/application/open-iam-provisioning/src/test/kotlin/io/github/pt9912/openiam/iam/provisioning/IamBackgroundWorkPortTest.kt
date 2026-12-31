@@ -24,6 +24,11 @@ import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.iam.api.IamBackgroundWork
 import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
 import io.github.pt9912.openiam.iam.provisioning.adapter.driving.ProvisioningWorker
+import io.github.pt9912.openiam.iam.api.TargetGrant
+import io.github.pt9912.openiam.iam.api.TargetObjectState
+import io.github.pt9912.openiam.blf.model.FrameworkLog
+import io.github.pt9912.openiam.blf.model.HaltedWork
+import io.github.pt9912.openiam.blf.model.WorkFailure
 import io.github.pt9912.openiam.iam.api.TargetObject
 import java.time.Instant
 import java.util.UUID
@@ -104,7 +109,12 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
     private class WorkSignals : ObservabilityPort {
         override fun startSpan(span: SpanStart): Span = error("nicht erwartet")
         override fun record(name: String, value: Double, attributes: Map<String, String>) = error("nicht erwartet")
-        override fun gauge(name: String, read: () -> List<Sample>): Registration = error("nicht erwartet")
+        val gauges = mutableMapOf<String, () -> List<Sample>>()
+
+        override fun gauge(name: String, read: () -> List<Sample>): Registration {
+            gauges[name] = read
+            return Registration { gauges.remove(name) }
+        }
         override fun currentTraceContext(): TraceContext? = null
 
         val reported = mutableListOf<Map<String, String>>()
@@ -168,6 +178,110 @@ class IamBackgroundWorkPortTest : ProvisioningFixture() {
                 assertEquals(listOf(mapOf("operation" to work.name, "tenant_id" to b.value)), signals.reported)
             }
         }
+    }
+
+    /** @spec SPEC-486 Nr. 5 a) bis d) Keine weitere Gruppe im selben Aufruf. */
+    @Test
+    fun `der Aufrufer sieht null Aufträge und allein gezählte Fehler erlauben den nächsten Lauf`() {
+        for (leased in listOf(false, true)) for (fatal in listOf(true, false)) {
+            val signals = WorkSignals()
+            val error = if (fatal) OutOfMemoryError("Probe") else LinkageError("Probe")
+            error.initCause(IllegalStateException("geheim"))
+            val callbacks = mutableListOf<Error>()
+            var calls = 0
+            val port = IamBackgroundWorkPort { _, _ ->
+                when (++calls) {
+                    1 -> WorkResult(2, true)
+                    2 -> if (leased) WorkFailure.counted<WorkResult> { throw error } else throw error
+                    else -> WorkResult(1, false)
+                }
+            }
+            val run = ProvisioningWorker(port)
+            run.errors.bind(HaltedWork(), FrameworkLog(signals, clock, "test")) { callbacks += it }
+            assertTrue(signals.gauges.isEmpty())
+            assertEquals(0, run.runOnce())
+            assertEquals(2, calls)
+            assertEquals(if (leased && !fatal) 1 else 0, run.runOnce())
+            assertEquals(if (leased && !fatal) 3 else 2, calls)
+            if (fatal) assertSame(error, callbacks.single()) else assertTrue(callbacks.isEmpty())
+            val kind = if (fatal) "VIRTUAL_MACHINE_ERROR" else "ERROR"
+            val work = "PROVISIONING_ORDER"
+            assertEquals(listOf(mapOf("operation" to work, "error" to kind)), signals.reported)
+            if (leased || fatal) assertTrue(signals.gauges.isEmpty())
+            else {
+                assertEquals(setOf("iam.work.halted"), signals.gauges.keys)
+                assertEquals(listOf(Sample(1.0, mapOf("work" to work))), signals.gauges.values.single()())
+            }
+            run.close()
+            assertTrue(signals.gauges.isEmpty())
+        }
+    }
+
+    /** @spec SPEC-486 Nr. 5 c) und d) Ohne Beobachtungsadapter nennt die Zeile keine Fehlerdaten. */
+    @Test
+    fun `ein Fehler vor der Übernahme hält die Arbeit ohne Adapter an`() {
+        val log = RecordingLogger()
+        val failure = LinkageError("Probe", IllegalArgumentException("geheim"))
+        var calls = 0
+        val registry = object : TenantRegistry by this.registry {
+            override fun find(tx: Transaction, tenantId: TenantId, lock: LockMode): Tenant? {
+                calls++
+                throw failure
+            }
+        }
+        val run = ProvisioningWorker(port(tenants = registry), log = log)
+        assertEquals(0, run.runOnce())
+        assertTrue(calls > 0)
+        val before = calls
+        assertEquals(0, run.runOnce())
+        assertEquals(before, calls)
+        val entry = log.entries.single()
+        assertEquals("Hintergrundarbeit mit Fehler beendet operation=PROVISIONING_ORDER error=ERROR", entry.message)
+        assertEquals(null, entry.thrown)
+        run.close()
+    }
+
+    /**
+     * @spec SPEC-486 Nr. 5 b) und Nr. 5 c)
+     * @spec SPEC-119 Nr. 3 a)
+     * @spec SPEC-210
+     */
+    @Test
+    fun `der Fehler beim Lesen oder nach dem ersten Schreibaufruf erschöpft nur den eigenen Auftrag`() {
+        for (write in listOf(false, true)) IamBackgroundWorkPortTest().exhaust(write)
+    }
+
+    private fun exhaust(write: Boolean) {
+        managedGrants(true, emptySet(), emptySet(), TargetObjectState.ACTIVE, listOf(TargetGrant("REALM_ROLE", "viewer")))
+        val problem = LinkageError("Probe")
+        var errors = 0
+        if (write) target.afterWrite = {
+            target.users.getValue("u-1").roles.clear()
+            errors++
+            throw problem
+        } else target.onRead = {
+            errors++
+            throw problem
+        }
+        val run = ProvisioningWorker(port())
+        val signals = WorkSignals()
+        run.errors.bind(HaltedWork(), FrameworkLog(signals, clock, "test"))
+        for (index in 1..40) {
+            val before = errors
+            val processed = run.runOnce()
+            val order = orders().single()
+            if (errors > before) {
+                assertEquals(0, processed)
+                assertEquals(clock.now + ProvisioningLimits.LEASE, order.leaseUntil)
+            }
+            if (order.state == OrderState.QUARANTINED) break
+            clock.advance(ProvisioningLimits.LEASE.multipliedBy(2))
+        }
+        assertEquals(OrderState.QUARANTINED, orders().single().state)
+        assertEquals(if (write) ProvisioningLimits.MAX_ATTEMPTS else ProvisioningLimits.MAX_READ_RETRIES + 1, errors)
+        assertTrue(signals.gauges.isEmpty())
+        assertEquals(errors, signals.reported.size)
+        run.close()
     }
 
     private val installation = object : Transaction {

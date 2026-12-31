@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -19,20 +20,25 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
+import io.github.pt9912.openiam.blf.security.adapter.driving.PseudonymizationRunWorker
 import io.github.pt9912.openiam.blf.security.pseudonym.DefaultPseudonymizationRuns
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyWork
 import io.github.pt9912.openiam.blf.testing.memory.MemoryCommandStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
+import java.time.Duration
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertThrows
 
 class PurgeGroupsTest {
@@ -380,13 +386,15 @@ class PurgeGroupsTest {
      * @spec SPEC-236 Nr. 4
      */
     @Test
+    @Timeout(20)
     fun `Abbruch im zweiten Mandanten hat Vorrang auch bei Fehlern auf beiden Seiten der Übernahme`() {
         for (leasedFirst in listOf(false, true)) for (interrupt in listOf(false, true)) {
             PurgeGroupsTest().mixed(leasedFirst, interrupt)
+            if (!interrupt) PurgeGroupsTest().mixed(leasedFirst, false, threaded = true)
         }
     }
 
-    private fun mixed(leasedFirst: Boolean, interrupt: Boolean) {
+    private fun mixed(leasedFirst: Boolean, interrupt: Boolean, threaded: Boolean = false) {
         val c = TenantId("third")
         val tenants = listOf(a, b, c)
         tenants.forEach { source.tenant(it); seed(it, it.value) }
@@ -412,7 +420,9 @@ class PurgeGroupsTest {
             world.unit, world.tenants, world.counters, world.records, emptyList(), provider, world.writer,
             { source.now }, { true }, objects = removal, observability = signals,
         )
-        try {
+        if (threaded) {
+            signals.checkStopped(port, BackgroundWork.PSEUDONYMIZATION_RUN, errors.getValue(a))
+        } else try {
             val thrown = assertThrows<Error> { port.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, WorkScope.AllTenants) }
             assertSame(errors.getValue(if (interrupt) b else a), thrown)
             assertEquals(interrupt, Thread.currentThread().isInterrupted)
@@ -430,6 +440,62 @@ class PurgeGroupsTest {
         assertTrue((claimed["lease_until"] as RecordValue.DateTime).value > source.now)
         if (interrupt) assertEquals(before.getValue(c), source.runs(c))
         else assertEquals(TypedValue.Text("COMPLETED"), source.runs(c).single()["status"])
+    }
+
+    /** @spec SPEC-486 Nr. 5 b) Die Wiederholung am Worker reicht bis zur Quarantäne. */
+    @Test
+    @Timeout(20)
+    fun `der Worker schöpft nur die Versuche der übernommenen Gruppe aus`() {
+        source.tenant(a)
+        seed()
+        val finished = CountDownLatch(1)
+        val signals = WorkerSignals(stopped = finished)
+        effect = { _, _, _ -> throw LinkageError() }
+        val port = BackgroundWorkPort { type, scope ->
+            try {
+                worker.runDue(type, scope).also { finished.countDown() }
+            } catch (problem: LinkageError) {
+                source.now = source.now.plusSeconds(301)
+                throw problem
+            }
+        }
+        PseudonymizationRunWorker(port, Duration.ofMillis(15)).use {
+            signals.bind(it.errors)
+            it.start()
+            finished.await()
+            assertTrue(signals.values().isEmpty())
+        }
+        assertEquals(8, signals.lines.size)
+        assertEquals(8, steps.size)
+        assertEquals(TypedValue.Text("QUARANTINED"), source.runs(a).single()["status"])
+    }
+
+    /** @spec SPEC-486 Nr. 5 c) Der Fehler im Lesen vor oder nach der Gruppe hat keine eigene Lease. */
+    @Test
+    @Timeout(20)
+    fun `Übernahme und Restprüfung gehören nicht zur Gruppe unter Lease`() {
+        for (after in listOf(false, true)) PurgeGroupsTest().outside(after)
+    }
+
+    private fun outside(after: Boolean) {
+        source.tenant(a)
+        seed()
+        var calls = 0
+        val error = LinkageError()
+        val unit = object : UnitOfWork {
+            override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+                if (scope == TransactionScope.Tenant(a) && ++calls == (if (after) 4 else 2)) throw error
+                return world.unit.execute(scope, work)
+            }
+        }
+        val port = PseudonymKeyWork(
+            unit, world.tenants, world.counters, world.records, emptyList(), GestellteSicht(), world.writer,
+            { source.now }, { true }, objects = removal,
+        )
+        WorkerSignals().checkStopped(port, BackgroundWork.PSEUDONYMIZATION_RUN, error)
+        val status = if (after) "COMPLETED" else "PENDING"
+        assertEquals(TypedValue.Text(status), source.runs(a).single()["status"])
+        assertEquals(if (after) listOf("expired") else emptyList(), steps)
     }
 
     private fun all() = worker.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, WorkScope.AllTenants)

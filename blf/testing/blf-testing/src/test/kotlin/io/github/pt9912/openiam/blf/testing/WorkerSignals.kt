@@ -1,17 +1,34 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
+import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.LogEntry
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.Registration
 import io.github.pt9912.openiam.blf.api.Sample
+import io.github.pt9912.openiam.blf.api.WorkResult
+import io.github.pt9912.openiam.blf.model.FrameworkLog
+import io.github.pt9912.openiam.blf.model.HaltedWork
+import io.github.pt9912.openiam.blf.model.WorkerErrors
+import io.github.pt9912.openiam.blf.process.adapter.driving.ProcessWorker
+import io.github.pt9912.openiam.blf.security.adapter.driving.PseudonymizationRunWorker
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObservability
+import java.time.Duration
+import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 
 /** Fehler gezielt nur bei der Meldung des Aufschubs. Der Worker hat eine eigene Logzeile. */
 internal class WorkerSignals(
     private val point: String = "", private val problem: Throwable? = null,
+    private val stopped: CountDownLatch? = null,
 ) : ObservabilityPort by MemoryObservability(null) {
     val reports = CopyOnWriteArrayList<String>()
     val tenants = CopyOnWriteArrayList<String>()
@@ -30,15 +47,63 @@ internal class WorkerSignals(
         if ("error" in entry.fields) {
             lines += entry
             reported.countDown()
+            if (point == "worker" && problem != null) throw problem
         }
     }
 
     override fun gauge(name: String, read: () -> List<Sample>): Registration {
         readers[read] = name
+        stopped?.countDown()
         return Registration { readers.remove(read) }
     }
 
     fun values() = readers.flatMap { (read, name) -> read().map { name to it } }
+
+    fun bind(errors: WorkerErrors, callback: ((VirtualMachineError) -> Unit)? = null) {
+        errors.bind(HaltedWork(), FrameworkLog(this, Clock { Instant.EPOCH }, "worker"), callback)
+    }
+
+    /** Führt den echten Port im Worker aus. Eine andere Prozessarbeit belegt den Weiterlauf nach dem Anhalten. */
+    fun checkStopped(port: BackgroundWorkPort, work: BackgroundWork, failure: Error) {
+        val delay = Duration.ofMillis(100)
+        val fatal = AtomicReference<VirtualMachineError>()
+        val thrown = AtomicReference<Error>()
+        val calls = AtomicInteger()
+        val failing = AtomicReference<Thread>()
+        val continued = CountDownLatch(2)
+        val wrapped = BackgroundWorkPort { type, scope ->
+            if (type != work) {
+                if (reported.count == 0L && type == BackgroundWork.PROCESS_ABORT) continued.countDown()
+                WorkResult(0, false)
+            } else {
+                calls.incrementAndGet()
+                try {
+                    port.runDue(type, scope)
+                } catch (problem: Error) {
+                    failing.set(Thread.currentThread())
+                    thrown.set(problem)
+                    throw problem
+                }
+            }
+        }
+        val step = work == BackgroundWork.PROCESS_STEP
+        val worker = if (step) {
+            ProcessWorker(wrapped, delay).also { bind(it.errors, fatal::set) }.start()
+        } else {
+            PseudonymizationRunWorker(wrapped, delay).also { bind(it.errors, fatal::set) }.start()
+        }
+        worker.use {
+            reported.await()
+            if (failure !is VirtualMachineError) {
+                if (step) continued.await() else failing.get().join()
+                assertEquals(listOf("blf.work.halted" to Sample(1.0, mapOf("work" to work.name))), values())
+            }
+        }
+        assertEquals(1, calls.get())
+        assertSame(failure, thrown.get())
+        assertSame(failure as? VirtualMachineError, fatal.get())
+        assertTrue(values().isEmpty())
+    }
 
     private fun signal(name: String) {
         reports += name

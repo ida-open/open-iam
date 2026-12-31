@@ -33,13 +33,14 @@ internal class RetryPace(
         return ++sequence
     }
 
-    /** Ein fehlendes Ergebnis setzt den nächsten Versuch ab Ende des Aufrufs an. */
+    /** Ein fehlendes Ergebnis setzt den nächsten Versuch ab Aufrufende an, bei Fadenwechsel nach dem Abstand. */
     @Synchronized
-    fun finish(call: Long, more: Boolean?) {
+    fun finish(call: Long, more: Boolean?, replace: Boolean = false) {
         if (more == null) {
             if (call > begunAtFailure) failures++
             begunAtFailure = sequence
-            due = now() + minOf(interval, provisioningBackoff(failures, random)).toNanos()
+            val delay = if (replace) interval else minOf(interval, provisioningBackoff(failures, random))
+            due = now() + delay.toNanos()
         } else if (call > begunAtFailure) {
             failures = 0
             if (more) due = null

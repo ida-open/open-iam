@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.provisioningBackoff
+import io.github.pt9912.openiam.blf.model.WorkerLoop
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.random.Random
@@ -11,17 +12,15 @@ import kotlin.random.Random
 /**
  * Worker der Arbeit `PSEUDONYMIZATION_RUN` im Prozess der Anwendung (SPEC-486 Nr. 1): Ein Faden ruft sie für
  * `ALL_TENANTS` auf und wartet [idleWait] (mehr als 0), wenn der Aufruf keinen Rest meldet. Wann ein Abgleich fällig
- * ist, entscheidet [port]. Nach einem Fehler wartet er
- * höchstens [idleWait] und sonst das Backoff nach SPEC-166. Der letzte Fehler steht in [lastFailure].
+ * ist, entscheidet [port]. Nach einer Ausnahme wartet er
+ * höchstens [idleWait] und sonst das Backoff nach SPEC-166. Die letzte Ausnahme steht in [lastFailure]. Einen Error behandelt [errors].
  */
 class PseudonymizationRunWorker(
     private val port: BackgroundWorkPort,
     private val idleWait: Duration = Duration.ofSeconds(1),
 ) : AutoCloseable {
-    private var thread: Thread? = null
-
-    @Volatile
-    private var stopped = false
+    private val running = WorkerLoop()
+    val errors get() = running.errors
 
     val lastFailure = AtomicReference<Throwable?>(null)
 
@@ -29,45 +28,33 @@ class PseudonymizationRunWorker(
         require(!idleWait.isNegative && !idleWait.isZero) { "idleWait ist mehr als 0" }
     }
 
-    @Synchronized
     fun start(): PseudonymizationRunWorker {
-        check(thread == null) { "der Worker läuft schon" }
-        stopped = false
-        thread = Thread(::loop, "pseudonymization-run").apply {
-            isDaemon = true
-            start()
-        }
+        running.start(1, { "pseudonymization-run" }, ::loop)
         return this
     }
 
     private fun loop() {
+        val work = BackgroundWork.PSEUDONYMIZATION_RUN
         var failures = 0
-        while (!stopped) {
-            val more = run()
+        while (running.active() && errors.allowed(work.name)) {
+            val more = try {
+                val result = errors.run(work.name, running::halt) { port.runDue(work, WorkScope.AllTenants) }
+                if (result == null) {
+                    if (errors.allowed(work.name)) running.replaceAfter(idleWait, ::loop)
+                    return
+                }
+                result.more
+            } catch (failure: RuntimeException) {
+                lastFailure.set(failure)
+                null
+            }
             failures = if (more == null) failures + 1 else 0
             if (more == true) continue
             val wait = if (failures == 0) idleWait else minOf(idleWait, provisioningBackoff(failures, Random.Default))
-            try {
-                Thread.sleep(wait)
-            } catch (interrupted: InterruptedException) {
-                return
-            }
+            if (!running.pause(wait)) return
         }
     }
 
-    private fun run(): Boolean? = try {
-        port.runDue(BackgroundWork.PSEUDONYMIZATION_RUN, WorkScope.AllTenants).more
-    } catch (failure: RuntimeException) {
-        lastFailure.set(failure)
-        null
-    }
-
-    /** Hält den Faden an und wartet, bis er seinen laufenden Aufruf beendet hat. */
-    @Synchronized
-    override fun close() {
-        stopped = true
-        thread?.interrupt()
-        thread?.join()
-        thread = null
-    }
+    /** Hält den Faden an und wartet von außen bis zum Ende seines laufenden Aufrufs. */
+    override fun close() = running.close()
 }

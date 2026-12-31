@@ -30,6 +30,7 @@ class WorkerErrors(
     private val fatal = AtomicBoolean()
     private val gauges = mutableListOf<Registration>()
     private var closed = false
+    @Volatile
     private var used = false
 
     @Synchronized
@@ -51,6 +52,7 @@ class WorkerErrors(
 
     /** Null bei ausgelassenem Aufruf oder Error. Nur für eine weiter zugelassene Arbeit gilt Nr. 5 b). */
     fun run(work: String, stop: () -> Unit, call: () -> WorkResult): WorkResult? {
+        used = true
         if (!allowed(work)) return null
         return WorkFailure.observe<WorkResult?>({ failure, counted ->
             if (failure is VirtualMachineError) {

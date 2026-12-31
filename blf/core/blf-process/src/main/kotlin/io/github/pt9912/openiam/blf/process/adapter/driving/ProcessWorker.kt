@@ -6,6 +6,8 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.model.ProvisioningBackoff
+import io.github.pt9912.openiam.blf.api.WorkResult
+import io.github.pt9912.openiam.blf.model.WorkerErrors
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.random.Random
@@ -18,7 +20,7 @@ import kotlin.random.Random
  *
  * Ohne Adapter führt er [threads] Fäden, mit Adapter einen (SPEC-454 Nr. 7). Takt und Backoff gelten je Arbeit für alle
  * Fäden gemeinsam ([WorkRounds]); allein `PROCESS_STEP` läuft in mehreren zugleich.
- * Den letzten Fehler eines Aufrufs hält [lastFailure]. Ein unterbrochener Faden beginnt keine Arbeit mehr.
+ * Die letzte Ausnahme hält [lastFailure]. Einen Error behandelt [errors]. Ein unterbrochener Faden beginnt keine Arbeit mehr.
  */
 class ProcessWorker internal constructor(
     private val port: BackgroundWorkPort,
@@ -38,6 +40,9 @@ class ProcessWorker internal constructor(
 
     private var current: WorkThreads? = null
 
+    /** Sperre je Arbeit, Rückruf und Messung nach SPEC-486 Nr. 5. */
+    val errors = WorkerErrors()
+
     val lastFailure = AtomicReference<Throwable?>(null)
 
     init {
@@ -49,25 +54,21 @@ class ProcessWorker internal constructor(
     @Synchronized
     fun start(): ProcessWorker {
         check(current == null) { "der Worker läuft schon" }
+        errors.open()
         val activity = if (withAdapter) BackgroundWork.PROCESS_WAKE else BackgroundWork.PROCESS_STEP
         val rounds = WorkRounds(
             linkedMapOf(
                 BackgroundWork.PROCESS_CLEANUP to cleanupInterval, BackgroundWork.PROCESS_ABORT to idleWait,
                 activity to idleWait,
             ),
-            parallel = setOf(BackgroundWork.PROCESS_STEP), backoff,
+            parallel = setOf(BackgroundWork.PROCESS_STEP), allowed = { errors.allowed(it.name) }, backoff = backoff,
         )
-        current = WorkThreads(rounds, time, ::run).also { it.start(if (withAdapter) 1 else threads) }
+        current = WorkThreads(rounds, time, idleWait, errors, lastFailure::set, ::run)
+        checkNotNull(current).start(if (withAdapter) 1 else threads)
         return this
     }
 
-    /** Ob [work] einen Rest meldet; `null` nach einem gescheiterten Aufruf. */
-    private fun run(work: BackgroundWork): Boolean? = try {
-        port.runDue(work, WorkScope.AllTenants).more
-    } catch (failure: RuntimeException) {
-        lastFailure.set(failure)
-        null
-    }
+    private fun run(work: BackgroundWork): WorkResult = port.runDue(work, WorkScope.AllTenants)
 
     /** [close] mit der Frist [SHUTDOWN_TIMEOUT]. */
     override fun close() {
@@ -86,6 +87,7 @@ class ProcessWorker internal constructor(
         require(!timeout.isNegative) { "die Frist beim Abschalten ist 0 oder mehr (SPEC-434)" }
         val stopping = synchronized(this) { current } ?: return 0
         val running = stopping.stop(timeout)
+        errors.close()
         synchronized(this) { if (running == 0 && current === stopping) current = null }
         return running
     }

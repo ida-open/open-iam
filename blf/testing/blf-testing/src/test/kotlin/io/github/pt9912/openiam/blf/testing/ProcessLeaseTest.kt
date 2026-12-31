@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.testing
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.LifecycleState
@@ -32,6 +33,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertThrows
@@ -71,6 +73,32 @@ internal class ProcessLeaseTest {
     }
 
     private fun three() = List(3) { create() }.sortedBy { it.instanceId.toString() }
+
+    /** @spec SPEC-486 Nr. 5 b) und f) Schritt und abschließende Prüfung am Worker */
+    @Test
+    fun `ein Fehler der abschließenden Prüfung hält den Prozessworker nicht an`() {
+        val a = create()
+        world.beforeEvaluation = { throw LinkageError() }
+        val finished = CountDownLatch(1)
+        val signals = WorkerSignals(stopped = finished)
+        val port = BackgroundWorkPort { work, all ->
+            if (work != BackgroundWork.PROCESS_STEP) WorkResult(0, false)
+            else try {
+                kernel.runDue(work, all).also { finished.countDown() }
+            } catch (problem: LinkageError) {
+                world.offset += LEASE
+                throw problem
+            }
+        }
+        ProcessWorker(port, Duration.ofMillis(100)).use {
+            signals.bind(it.errors)
+            it.start()
+            finished.await()
+            assertTrue(signals.values().isEmpty())
+        }
+        assertEquals(4, signals.lines.size)
+        assertEquals("FAILED", status(a))
+    }
 
     /** @spec SPEC-486 Nr. 5 e) Einzelübernahme auch für den fälligen Entzug hinter dem Fehler */
     @Test

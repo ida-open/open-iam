@@ -44,6 +44,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertThrows
 
 /**
@@ -209,15 +210,17 @@ internal class ProcessUnavailableStandTest {
 
     /** @spec SPEC-486 Nr. 1 b) und Nr. 5 a) bis c) */
     @Test
+    @Timeout(20)
     fun `Fehler der Meldung lassen den übrigen Entzug nur beim VM-Fehler aus`() {
         for (point in listOf("count", "log")) {
             for (kind in listOf("ohne", "abgelaufen", "daneben", "davor", "danach", "VM")) {
-                deferral(point, kind)
+                deferral(point, kind, worker = false)
+                deferral(point, kind, worker = true)
             }
         }
     }
 
-    private fun deferral(point: String, kind: String) {
+    private fun deferral(point: String, kind: String, worker: Boolean) {
         val case = Case()
         val a = case.tenant("aa")
         val b = case.tenant("b")
@@ -244,7 +247,8 @@ internal class ProcessUnavailableStandTest {
         val signals = WorkerSignals(point, failure)
         val kernel = case.kernel(observer = signals)
         val first = if (kind == "davor") counted else failure
-        assertSame(first, assertThrows<Error> { steps(kernel, WorkScope.AllTenants) })
+        if (worker) signals.checkStopped(kernel, BackgroundWork.PROCESS_STEP, first)
+        else assertSame(first, assertThrows<Error> { steps(kernel, WorkScope.AllTenants) })
         assertEquals(if (point == "count") listOf("count") else listOf("count", "log"), signals.reports)
         assertTrue(signals.tenants.isEmpty())
         case.assertWaits(a, row)

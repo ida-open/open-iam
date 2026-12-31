@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.engine.adapter.driving
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.WorkerLoop
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicReference
 
@@ -11,8 +12,8 @@ import java.util.concurrent.atomic.AtomicReference
  * je eine Gruppe Aktivierungsaufträge und Neuberechnungen für `ALL_TENANTS` ab. Genau ein Faden übernimmt je
  * [catchupInterval] das Nachholen offener Urheber (SPEC-419), beginnend beim Start. Ist [events] gebunden, ruft
  * jeder Faden je Durchlauf auch `EVENT_PROCESSING` ab (SPEC-492 Nr. 6). Die Fäden warten [idleWait], wenn keine weitere
- * Arbeit fällig ist (mehr als 0; ein anderer Wert weist der Bau mit `IllegalArgumentException` ab). Ein Fehler eines
- * Aufrufs hält den Faden nicht an; der letzte steht in [lastFailure].
+ * Arbeit fällig ist (mehr als 0; ein anderer Wert weist der Bau mit `IllegalArgumentException` ab). Die letzte Ausnahme
+ * steht in [lastFailure]. Einen Error behandelt [errors].
  */
 class RecalculationWorker(
     private val port: BackgroundWorkPort,
@@ -23,13 +24,11 @@ class RecalculationWorker(
     private val catchupInterval: Duration = EVENT_CAUSES_CLEANUP_INTERVAL,
     private val events: BackgroundWorkPort? = null,
 ) : AutoCloseable {
-    private val running = mutableListOf<Thread>()
+    private val running = WorkerLoop()
+    val errors get() = running.errors
     private val pace = BackgroundWork.entries.associateWith {
         RetryPace(if (it == BackgroundWork.RECALCULATION_CATCHUP) catchupInterval else idleWait)
     }
-
-    @Volatile
-    private var stopped = false
 
     val lastFailure = AtomicReference<Throwable?>(null)
 
@@ -39,42 +38,38 @@ class RecalculationWorker(
         require(catchupInterval >= Duration.ofSeconds(1)) { "catchupInterval ist mindestens 1 s (SPEC-419)" }
     }
 
-    @Synchronized
     fun start(): RecalculationWorker {
-        check(running.isEmpty()) { "der Worker läuft schon" }
-        stopped = false
-        pace.values.forEach { it.reset() }
-        repeat(threads) { index ->
-            running += Thread(::loop, "recalculation-$index").apply {
-                isDaemon = true
-                start()
-            }
-        }
+        running.start(threads, { "recalculation-$it" }, ::loop) { pace.values.forEach { it.reset() } }
         return this
     }
 
     private fun loop() {
-        while (!stopped) {
+        while (running.active()) {
             val moreActivations = activation?.let { run(it, BackgroundWork.RULE_ACTIVATION) } ?: false
             val moreCatchup = catchup?.let { run(it, BackgroundWork.RECALCULATION_CATCHUP) } ?: false
             val moreEvents = events?.let { run(it, BackgroundWork.EVENT_PROCESSING) } ?: false
             val moreRecalculations = run(port, BackgroundWork.RECALCULATION)
+                ?: return running.replaceAfter(idleWait, ::loop)
             if (!moreActivations && !moreCatchup && !moreEvents && !moreRecalculations) {
-                try {
-                    Thread.sleep(pace.values.fold(idleWait) { wait, work -> work.shorten(wait) })
-                } catch (interrupted: InterruptedException) {
-                    Thread.currentThread().interrupt()
-                    return
-                }
+                val delay = pace.filterKeys { errors.allowed(it.name) }.values
+                    .fold(idleWait) { wait, work -> work.shorten(wait) }
+                if (!running.pause(delay)) return
             }
         }
     }
 
-    private fun run(workPort: BackgroundWorkPort, work: BackgroundWork): Boolean {
+    /** Null verlangt den Wechsel des Fadens nach einem gezählten Fehler der Neuberechnung. */
+    private fun run(workPort: BackgroundWorkPort, work: BackgroundWork): Boolean? {
+        if (!running.active() || !errors.allowed(work.name)) return false
         val timing = pace.getValue(work)
         val call = timing.begin(work == BackgroundWork.RECALCULATION_CATCHUP) ?: return false
         val more = try {
-            workPort.runDue(work, WorkScope.AllTenants).more
+            val result = errors.run(work.name, running::halt) { workPort.runDue(work, WorkScope.AllTenants) }
+            if (result == null && work == BackgroundWork.RECALCULATION && errors.allowed(work.name)) {
+                timing.finish(call, null, replace = true)
+                return null
+            }
+            result?.more
         } catch (failure: RuntimeException) {
             lastFailure.set(failure)
             null
@@ -84,13 +79,7 @@ class RecalculationWorker(
     }
 
     /** Hält die Fäden an und wartet, bis jeder seinen laufenden Aufruf beendet hat. */
-    @Synchronized
-    override fun close() {
-        stopped = true
-        running.forEach { it.interrupt() }
-        running.forEach { it.join() }
-        running.clear()
-    }
+    override fun close() = running.close()
 
     companion object {
         /** `RECALCULATION_WORKER_THREADS` (SPEC-511): Fäden je Replikat. */

@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -12,10 +13,13 @@ import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.engine.RecalculationRights
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
+import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
+import java.time.Duration
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertThrows
@@ -71,6 +75,34 @@ internal class RecalculationLeaseTest {
         fun jobs() = fixture.jobs(tenant)
         fun expire() = fixture.advanceTo(fixture.now.plus(RecalculationWorkFixture.LEASE))
         fun run(runner: RecalculationRunner) = runner.runDue(BackgroundWork.RECALCULATION, WorkScope.Tenant(tenant))
+    }
+
+    /** @spec SPEC-486 Nr. 5 b) und f) Auftrag und abschließende Prüfung am Worker */
+    @Test
+    fun `ein Fehler der abschließenden Prüfung lässt die Neuberechnung weiterlaufen`() {
+        with(Case()) {
+            enqueue(1)
+            whenReading = { throw LinkageError() }
+            val run = runner(2)
+            val finished = CountDownLatch(1)
+            val signals = WorkerSignals(stopped = finished)
+            val port = BackgroundWorkPort { type, scope ->
+                try {
+                    run.runDue(type, scope).also { finished.countDown() }
+                } catch (problem: LinkageError) {
+                    expire()
+                    throw problem
+                }
+            }
+            RecalculationWorker(port, idleWait = Duration.ofMillis(15)).use {
+                signals.bind(it.errors)
+                it.start()
+                finished.await()
+                assertTrue(signals.values().isEmpty())
+            }
+            assertEquals(3, signals.lines.size)
+            assertEquals(RecalculationStatus.QUARANTINED, jobs().single().status)
+        }
     }
 
     /** @spec SPEC-486 Nr. 5 e) Einzelübernahme auch der bei Abbruch noch nicht begonnenen Aufträge */

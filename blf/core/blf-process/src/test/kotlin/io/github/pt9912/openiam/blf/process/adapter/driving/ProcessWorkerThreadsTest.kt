@@ -21,6 +21,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertThrows
@@ -49,6 +50,43 @@ class ProcessWorkerThreadsTest {
             }
         }
         assertFalse(errors.allowed(work))
+    }
+
+    /** @spec SPEC-486 Nr. 5 b) Die andere laufende Arbeit hält den zweiten Faden belegt. */
+    @Test
+    fun `der Ersatz übernimmt den Schritt erst nach dem Abstand und nach dem Ende des Vorgängers`() {
+        val held = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val old = CompletableFuture<Thread>()
+        val next = CompletableFuture<Thread>()
+        val worker = worker { work, _ ->
+            when (work) {
+                BackgroundWork.PROCESS_ABORT -> {
+                    held.countDown()
+                    release.await()
+                }
+                BackgroundWork.PROCESS_STEP -> {
+                    held.await()
+                    if (old.complete(Thread.currentThread())) WorkFailure.counted<Unit> { throw LinkageError() }
+                    next.complete(Thread.currentThread())
+                }
+                else -> Unit
+            }
+            WorkResult(0, false)
+        }.start()
+        try {
+            val first = old.get()
+            time.awaitOnly { it === first }
+            time.advance(HOUR.minusNanos(1))
+            time.awaitWaiting(1)
+            assertFalse(next.isDone)
+            time.advance(Duration.ofNanos(1))
+            assertTrue(first !== next.get())
+            assertFalse(first.isAlive)
+        } finally {
+            release.countDown()
+            worker.close()
+        }
     }
 
     private fun worker(withAdapter: Boolean = false, port: BackgroundWorkPort) =
@@ -193,7 +231,7 @@ class ProcessWorkerThreadsTest {
                     ending.complete(thread)
                     release.await()
                 }
-                throw AssertionError("beendet den Faden")
+                throw InterruptedException("beendet den Faden")
             }
             WorkResult(0, false)
         }.start()
