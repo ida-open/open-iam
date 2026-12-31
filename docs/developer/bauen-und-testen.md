@@ -74,7 +74,10 @@ systemd-run --user --scope -p MemoryMax=256M -p CPUQuota=100% \
   timeout -k 60s 6000 python3 -IB docs/plan/adr/belege/0241/embedded.py auto --closure
 ```
 
-Für einen Vorlauf entfällt `--closure`. Vor der ersten parallelen Nutzung am Rechner mit `qualify` anstelle
+Mit `--closure` laufen die Abschlussläufe eines Slice und einer Welle. Sie haben beim Warten Vorrang.
+Für einen Vorlauf, auch den vor dem Review, entfällt `--closure`. Die Ausgabezeile `Profil` nennt den Grund
+für die gewählte Betriebsart, die Limits und die Wartezeit.
+Vor der ersten parallelen Nutzung am Rechner mit `qualify` anstelle
 von `auto --closure` und 18000 Sekunden Zeitgrenze den Abbruch, die beiden Gruppen und die serielle Kontrolle
 am selben sauberen Stand prüfen. Die Messdaten liegen unter `build/embedded-profile/`. Nach einer Freigabe
 wählt `auto` die Gruppen nach verfügbarem RAM. Bei Platz für nur eine Gruppe, fehlendem Nachweis oder im
