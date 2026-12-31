@@ -1520,9 +1520,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      Verschachtelte Aufrufe gibt es nicht: `execute` im Faden einer offenen Transaktion, auch über eine andere
      `UnitOfWork` derselben Komposition, endet sofort mit einer Ausnahme ohne Fehlercode (Programmfehler nach SPEC-446
      Nr. 3 h)), bevor es eine Verbindung nimmt oder eine Sperre anfordert. Operationen, die laut ihrem Abschnitt in der
-     Transaktion des Aufrufers laufen (`Pseudonymizer`, `PseudonymVault`, die Verträge nach SPEC-341 Nr. 1, SPEC-366
-     Nr. 1 und SPEC-388 Nr. 1), erhalten `tx` als zusätzlichen ersten Parameter; ihre dort gezeigten Signaturen lassen ihn aus.
-   - c) Alle Schreibvorgänge einer Transaktion werden gemeinsam sichtbar oder gar nicht; sie liest ihre eigenen. Nach
+     Transaktion des Aufrufers laufen (`Pseudonymizer`, `PseudonymVault`, die Verträge nach SPEC-341 Nr. 1, SPEC-366 Nr.
+     1 und SPEC-388 Nr. 1), erhalten `tx` als zusätzlichen ersten Parameter; ihre dort gezeigten Signaturen lassen ihn
+     aus. - c) Alle Schreibvorgänge einer Transaktion werden gemeinsam sichtbar oder gar nicht; sie liest ihre eigenen.
+     Nach
      dem Erwerb einer Sperre liest sie den Stand nach dem Commit des vorigen Halters; kann die Datenhaltung das nicht
      gewähren, ist das `CONFLICT`.
    - d) `CONFLICT` (Serialisierungsfehler, Deadlock, Sperrzeitgrenze, gleichzeitiges Anlegen desselben Schlüssels eines
@@ -7866,10 +7867,11 @@ schon besteht, gelten bei jeder.
    geteilt, der Abschluss einer Activity mit mehreren Befehlen und die Freigabe unbekannter Urheber (SPEC-994 Nr. 6)
    ausschließlich ohne Erhöhung (SPEC-462 Nr. 5 g)), sodass
    eine Aktivierung oder geänderte Abbildung erst nach ihr festgeschrieben wird; eine wartende Erhöhung oder andere
-   ausschließliche Sperre hat Vorrang vor später angeforderten geteilten Sperren (SPEC-441 Nr. 3 a)). Ein
-   lesender Aufruf nach SPEC-382 Nr. 10 sperrt den Zähler ebenso zuerst und geteilt. Die Prüfung nimmt außerdem den Zähler der Zuordnungen (SPEC-348 Nr. 7). Die
-   erste Anweisung bezeichnet die erste der Facharbeit. Der technische Schutz der Modulbindung am Transaktionseingang
-   nach SPEC-441 Nr. 2 i) steht vor dieser Reihenfolge. **Sperrreihenfolge** jeder Transaktion, auch der, die eine
+   ausschließliche Sperre hat Vorrang vor später angeforderten geteilten Sperren (SPEC-441 Nr. 3 a)). Ein lesender
+   Aufruf nach SPEC-382 Nr. 10 sperrt den Zähler ebenso zuerst und geteilt. Die Prüfung nimmt außerdem den Zähler der
+   Zuordnungen (SPEC-348 Nr. 7). Die erste Anweisung bezeichnet die erste der Facharbeit. Der technische Schutz der
+   Modulbindung am Transaktionseingang nach SPEC-441 Nr. 2 i) steht vor dieser Reihenfolge. **Sperrreihenfolge** jeder
+   Transaktion, auch der, die eine
    Löschung aus dem Löschprotokoll anwendet (SPEC-125 g) (7)), beim Abschluss einer Activity mit mehreren Befehlen nach
    dem Rechtezähler allein je Befehl: Rechtezähler, Mandantensatz, Schlüssel der `commandId` (SPEC-443), Katalogeintrag
    des Pakets (SPEC-005 Nr. 4 b)), Organisationszähler, Zähler der Zuordnungen, Quellenzähler, `assignmentRevision`,
