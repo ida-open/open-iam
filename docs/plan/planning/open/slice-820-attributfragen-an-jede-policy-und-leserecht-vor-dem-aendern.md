@@ -24,10 +24,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-126` · `SPEC-238` Nr. 3 c) · `SPEC-382` Nr. 5, Nr. 8 und Nr. 9 · `SPEC-383` Nr. 3 und
 Nr. 4 · `SPEC-385` Nr. 7 · `SPEC-387` Nr. 3 · `SPEC-440` Nr. 4 und Nr. 5 · `SPEC-443` Nr. 3 und Nr. 4 · `SPEC-456`
-Nr. 1 und Nr. 6 a) · `SPEC-382` Nr. 10 · `SPEC-386` Nr. 6 · `SPEC-300` Nr. 3 e) · `SPEC-203` Nr. 1 · `SPEC-057`
-(`SEC-29`, `SEC-79`, `SEC-103`, `SEC-130`, `SEC-131`, `SEC-132`) — die Texte liegen auf dem Zweig; der Slice baut sie
-und ändert sie nicht. Lastenheft und beide ADRs sind angenommen; `SPEC-382` Nr. 10 und `SEC-132` brauchen vor dem Start
-noch ihre Nachschau (§4).
+Nr. 1 und Nr. 6 a) · `SPEC-382` Nr. 10 · `SPEC-386` Nr. 6 · `SPEC-441` Nr. 2 b) · `SPEC-300` Nr. 3 e) ·
+`SPEC-203` Nr. 1 · `SPEC-057` (`SEC-29`, `SEC-79`, `SEC-103`, `SEC-130`, `SEC-131`, `SEC-132`) — die Texte liegen auf dem Zweig; der Slice baut sie
+und ändert sie nicht. Lastenheft und beide ADRs sind angenommen; `SPEC-382` Nr. 10, die darauf
+verweisenden Sätze, `SPEC-441` Nr. 2 b) und `SEC-132` brauchen vor dem Start die Annahme durch den Nutzer (§4).
 
 **Verantwortlich:** —
 
@@ -116,7 +116,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] **Attributfragen:** Objektport, Gleichheitsauswahl und Laufzeit fragen bei jeder Umsetzung der Policy je
       Attribut. Kein Schalter der Komposition nimmt die Fragen weg (P1 bis P11). Entscheidungen und Antwort jedes
-      lesenden Aufrufs stammen aus einem Lesestand (Z1 bis Z9).
+      lesenden Aufrufs stammen aus einem Lesestand (Z1 bis Z10).
 - [ ] **Leserecht vor dem Ändern:** `update`, `delete`, `createRelation` und `deleteRelation` stellen alle Leserechte in
       der festgelegten Folge zuerst, auch bei einer Wiederholung und bei nicht vorhandenen Kennungen (L1 bis L19).
 - [ ] **Vertrag für eigene Umsetzungen:** `POL-CT-26`, `OCP-SC-05`, `OCP-SC-09`, `OCP-SC-11`, `OCP-SC-12`,
@@ -151,7 +151,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); unabhängige Verifikation
       belegt die DoD.
-- [ ] Doku-Update nach §3 (V7 bis V9).
+- [ ] Doku-Update nach §3 (V7 bis V9); die Anleitung für Betreiber nennt die Folge langer lesender Aufrufe (V8).
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
@@ -178,18 +178,19 @@ Aussagen-Berührung steht hier gar nicht.
 | `engine/ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt` | prüfen | teilen Bausteine mit dem Port und dürfen keine Frage erben (L6) |
 | `blf/core/blf-policy/…/GrantPolicy.kt` | ändern | beantwortet `attribute.read` aus `object.read`, `attribute.write` aus `object.update`, bei `NEW` aus `object.create`; mit `explicit` keine Erlaubnis |
 | `ref/main/…/komposition/Basiskomposition.kt`, `BlfModelComposition.kt`, `NoPolicyData.kt` | ändern | Verdrahtung ohne Schalter; `rightsReads` ist bei jeder Umsetzung `rightsSnapshot`; Kommentare nach dem Stand |
+| `blf/adapters/driven/blf-persistence-postgresql/…/PostgresUnitOfWork.kt`, dazu beide Kompositionen oben | ändern | Alle Instanzen einer Komposition (schreibend, `rightsSnapshot`, `readOnlySnapshot`) teilen einen Fadenvermerk über die offene Transaktion; geprüft wird vor Verbindung und Rechtesperre (Z10) |
 | `tools/repo/process-proof/soll*.tsv` | nachführen | Sollstand der geänderten Komposition |
 | `testing/main/…/ObjectWriteScenarios.kt`, `ObjectRelationWriteScenarios.kt`, `ObjectCommandRuleScenarios.kt`, `RelationQueryScenarios.kt` | ändern | V2 bis V5, V10, V12; übrige Szenarien auf Principals ohne Leserecht prüfen |
 | `testing/main/…/ObjectPortFixture.kt` | ergänzen | `ObjectRights` braucht je Attribut die Antworten `HIDE` und `DENY` beim Lesen und `DENY` beim Schreiben, mit Voreinstellung |
 | `testing/main/…/ObjectQueryScenarios.kt` | ergänzen | V11; der Ausnahmetext (`SEEN`) nennt den Attributschutz nicht mehr als ungeprüft |
 | `testing/test/…/ObjectPortKernelFixture.kt` | ändern | beantwortet `attribute.*`; `relation.create` für eine nicht deklarierte Relationsart verweigert sie (V10) |
 | `testing/main/…/PolicyContract.kt`, `Policy*Cases.kt` | ergänzen | `POL-CT-26` (V1) |
-| `testing/testFixtures/…/memory/` (`MemoryPolicy`, `MemoryObjectCommands`, `MemoryObjectQueries`, `ObjectWorld`, `MemoryRuntime`, `ObjectPortDefect`, `PolicyDefect`) | ändern | Double nach dem neuen Text; je Mutation der Fitness Function eine Verletzung |
+| `testing/testFixtures/…/memory/` (`MemoryDatabase` für Z10, `MemoryPolicy`, `MemoryObjectCommands`, `MemoryObjectQueries`, `ObjectWorld`, `MemoryRuntime`, `ObjectPortDefect`, `PolicyDefect`) | ändern | Double nach dem neuen Text; je Mutation der Fitness Function eine Verletzung |
 | `testing/test/…/ObjectPortViolationTest.kt`, Policy-Verletzungen, Kern-Verträge | ergänzen | genaue Zuordnung der Verletzungen (V6) |
 | `blf/testing/blf-testing/verbraucher/…/BeispielPolicy.kt` | ändern | `HIDE` statt `DENY` beim Lesen; Muster für eigene Umsetzungen |
-| `blf/core/blf-engine/src/test/` (`ObjectAttributeChecksTest`, neue Klasse zur Leserechtsfolge) | ändern, neu | P1 bis P9, L1 bis L19, Z6 als Unit; die beiden Fälle „ohne aktives Modell fragt es keines“ widersprechen dem Text und kehren sich um |
+| `blf/core/blf-engine/src/test/` (`ObjectAttributeChecksTest`, neue Klasse zur Leserechtsfolge) | ändern, neu | P1 bis P9, L1 bis L19, Z6 als Unit (Z10 als Unit bei `PostgresUnitOfWorkTest` und am Double); die beiden Fälle „ohne aktives Modell fragt es keines“ widersprechen dem Text und kehren sich um |
 | `iam/application/open-iam-provisioning/src/test/…/KontoEigentumTest.kt` | prüfen | trägt `SEC-103`; der Implementer sucht die Fälle zu den Principals `P1` und `P2` und gibt ihnen die Rechte des neuen Aufbaus |
-| `ref/durchstich/…` (je eine Klasse zu `SEC-130`, `SEC-131` und `SEC-132`, Fixture mit aufzeichnender und anhaltender Policy) | neu | P1 bis P8, L1 bis L10, L19, Z1 bis Z9 ohne Z6 im E2E |
+| `ref/durchstich/…` (je eine Klasse zu `SEC-130`, `SEC-131` und `SEC-132`, Fixture mit aufzeichnender und anhaltender Policy) | neu | P1 bis P8, L1 bis L10, L19, Z1 bis Z10 ohne Z6 im E2E |
 | `ref/durchstich/…/ObjectReadRightsPostgresTest.kt`, `TenantIsolationModel.kt` | ändern | `SEC-29` nach dem neuen Text (L14, L15); die Dateien stammen aus [slice-798](../in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) |
 | `ref/test/`, `ref/durchstich/`, `iam/**/src/test/` mit eigener Policy oder eigenen Zuteilungen | ändern | Principals erhalten das Leserecht, das ihr Fall braucht; keine Erwartung ändert sich |
 | `docs/user/autorisierung-einrichten.md`, `docs/user/eigenen-adapter-schreiben.md`, `docs/user/komposition.md` | ändern | V7, V8 |
@@ -219,12 +220,17 @@ Der Implementer hält je geänderter Testklasse fest, welches Recht fehlte.
   Stelle `ACCESS_DENIED`.
 - Die Wiederholung bestimmt Objekt, Quelle, Attribute und Ziele aus Befehlsinhalt und Aufzeichnung. Eine ältere
   Aufzeichnung ohne die neuen Fragen gilt nie als Erlaubnis. Fehlt ihr eine Angabe, meldet der Implementer das.
-- Lesestand: Die tragende Stelle ist `SPEC-382` Nr. 10. Der Bau braucht keinen neuen Baustein: `rightsSnapshot` leistet
-  a) und b) schon und ist in beiden Kompositionen vorhanden. Der Schutz der Modulbindung gilt schreibfähigen
-  Transaktionen (`SPEC-428` Nr. 8 a)); dieser Leseweg weist Schreiben ab. Das Audit-Ereignis `PSEUDONYM_QUERY` bleibt
-  in seiner eigenen Transaktion nach dem Lesen.
-- Verklemmung: Ein lesender Aufruf nimmt allein die ersten beiden Sperren der Folge nach `SPEC-386` Nr. 6, in deren
-  Reihenfolge, und danach keine mehr. Er kann deshalb in keinem Kreis stehen.
+- Lesestand: Die tragende Stelle ist `SPEC-382` Nr. 10. `rightsSnapshot` leistet a) und b) (1) bis (4) schon und ist
+  in beiden Kompositionen vorhanden; neu ist allein der gemeinsame Fadenvermerk für (5). Der Schutz der
+  Modulbindung gilt schreibfähigen Transaktionen (`SPEC-428` Nr. 8 a)); dieser Leseweg weist Schreiben ab. Das
+  Audit-Ereignis `PSEUDONYM_QUERY` bleibt in seiner eigenen Transaktion nach dem Lesen.
+- Verklemmung zwischen getrennten Aufrufen: Ein lesender Aufruf nimmt allein die ersten beiden Sperren der Folge nach
+  `SPEC-386` Nr. 6, in deren Reihenfolge, und danach keine mehr. Wer eine davon ausschließlich hält, nimmt sie in
+  derselben Reihenfolge oder allein den Mandantensatz (Änderung der Erlaubnisliste). So entsteht kein Kreis; gewartet
+  wird nach `SPEC-382` Nr. 10 b) (1) und (2).
+- Verklemmung im selben Faden: Ruft Code in einer offenen Transaktion einen lesenden Port, wartet dieser auf die eigene
+  Transaktion, wenn sie eine der Sperren ausschließlich hält; die Datenbank sieht darin keinen Kreis. `SPEC-441` Nr. 2 b) verlangt dort einen sofortigen Programmfehler.
+  Heute erkennt ihn jede Instanz von `PostgresUnitOfWork` nur für sich; der Bau teilt die Erkennung (Z10).
 - Aufrufe ohne Leserecht enden, bevor der Port Existenz, Version, Schema, Eindeutigkeit oder einen `MutationGuard`
   auswertet. Sperren dürfen davor liegen (`SPEC-440` Nr. 5 d)).
 
@@ -237,7 +243,8 @@ demselben Rechner ohne Fremdlast:
 - Aufrufe: `get`, `update` mit einem und mit allen Attributen, Entfernen von zehn Relationen; Objekte mit 10
   Attributen wie im Lastprofil (`SPEC-189`) und mit 50.
 - Umsetzungen: Modell der Installation und eine eigene Policy, die alles erlaubt.
-- Werte: Fragen an `PolicyPort`, Lesesichten und SQL-Anweisungen je Aufruf; Zeit je Aufruf als Median und 95. Perzentil
+- Werte: Fragen an `PolicyPort`, Lesesichten und SQL-Anweisungen je Aufruf, davon gesondert die innerhalb
+  der Entscheidungen; Zeit je Aufruf als Median und 95. Perzentil
   nach einer Aufwärmphase.
 
 Für `get` und für `update` mit einem Attribut nennt
@@ -250,9 +257,10 @@ Der Implementer hält an und legt den Befund vor dem Review dem Architect vor, w
 
 - **Fragen je Aufruf:** Ihre Zahl liegt über der Folge der Spezifikation: `get` 1 + n, `update` mit m Attributen
   2 + 2m, Entfernen von r Relationen 2 + 2r, je mit einem Leserecht am Objekt und dem Recht zum Ändern.
-- **Anweisungen je Frage:** Die Steigung der SQL-Anweisungen über die Zahl der Fragen, gemessen zwischen 10 und 50
-  Attributen, ist beim Modell auf dem Zweig größer als auf `main`, je Aufruf verglichen. Bei `get` mit
-  der eigenen Policy, die nichts liest, wächst ihre Zahl auf dem Zweig mit den Attributen.
+- **Anweisungen je Frage:** Gezählt werden allein SQL-Anweisungen zwischen Beginn und Ende einer Entscheidung des
+  `PolicyPort`. Ihre Steigung über die Zahl der Fragen, gemessen zwischen 10 und 50 Attributen, ist beim Modell auf dem
+  Zweig größer als auf `main`, je Aufruf verglichen; oder die eigene Policy, die nichts liest, löst auf dem Zweig eine
+  solche Anweisung aus.
 - **Zielwert:** `get` oder `update` mit einem Attribut hält bei 10 Attributen auf `main` den Zielwert ein und verfehlt
   ihn auf dem Zweig.
 
@@ -281,7 +289,9 @@ voraus, dass `main` den Wert hält. Das Messprogramm bleibt außerhalb des Repos
 ### Matrix: Ein Lesestand
 
 Aufbau nach `SEC-132`: Status S und Attribut A an O. Die Policy hält den Aufruf an der letzten Frage an; dann läuft die
-zweite Transaktion. „Eigene“ ist die eigene Umsetzung, „Modell“ die ausgelieferte. Jeder Wartepunkt hat eine Frist.
+zweite Transaktion. „Eigene“ ist die eigene Umsetzung, „Modell“ die ausgelieferte. Jeder Wartepunkt hat eine Frist;
+ihr Ablauf ist ein Fehlschlag, kein Beleg. Dass eine Sitzung wartet, belegt `pg_blocking_pids` für ihre Kennung: Es
+nennt die Sitzung des anderen Aufrufs. Woran sie wartet, zeigt `wait_event` (`advisory` ist der Rechtezähler).
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
@@ -289,11 +299,12 @@ zweite Transaktion. „Eigene“ ist die eigene Umsetzung, „Modell“ die ausg
 | Z2 | Gleichheitsauswahl über A, eigene; Änderung nach der Attributfrage zum letzten Objekt, vor der Suche | `ACCESS_DENIED` bzw. Treffer nach dem früheren Wert | E2E | wie Z1; Suche in eigener Transaktion |
 | Z3 | `evaluate` und `validate`, eigene; Änderung an O und an einem über einen Pfad gelesenen Objekt | `ACCESS_DENIED` bzw. Ergebnis aus den früheren Werten | E2E | wie Z1 |
 | Z4 | `getRelation` und `listRelations`, eigene; Lesbarkeit des Ziels ändert sich | Relation fehlt bzw. `ACCESS_DENIED`, oder sie steht nach dem früheren Stand | E2E | wie Z1 |
-| Z5 | Aufrufe aus Z1 bis Z4 mit Modell; S ist rechterelevant | Antwort nach dem früheren Stand; die zweite Transaktion wird erst nach dem Aufruf bestätigt; danach folgt jeder Aufruf dem neuen Stand | E2E | geteilter Rechtezähler entfällt beim Lesen |
+| Z5 | Aufrufe aus Z1 bis Z4 mit Modell; S ist rechterelevant | Antwort nach dem früheren Stand; die zweite Transaktion wartet am Rechtezähler auf den Aufruf und wird erst nach ihm bestätigt; danach folgt jeder Aufruf dem neuen Stand | E2E | die Rechtesperre in `rightsSnapshot` (`withSharedRights`) entfällt |
 | Z6 | Sperren je Leseweg bei Modell, eigener Policy und fester Zuteilung | zuerst Rechtezähler geteilt, dann Mandantensatz; keine Objektzeile; Transaktion aus dem Leseweg | Unit | Zählersperre hängt an der Umsetzung; Mandantensatz vor dem Zähler |
 | Z7 | Z1 mit eigener Policy; mit Modell eine Änderung eines nicht rechterelevanten Attributs | die zweite Transaktion wird bestätigt, während der Aufruf angehalten ist | E2E | `get` liest mit `forUpdate` |
-| Z8 | `update` von A, je Umsetzung; zweite Transaktion ändert S an O | sie wartet bis zum Commit des `update` | E2E | `update` liest O ohne `forUpdate` |
-| Z9 | Wiederholung eines `update` von A, je Umsetzung; S wird vor der ersten Frage auf `geheim` bestätigt | `ACCESS_DENIED` ohne gespeichertes Ergebnis | E2E | die Wiederholung entscheidet aus dem Stand der Aufzeichnung |
+| Z8 | `update` von A, je Umsetzung; zweite Transaktion ändert S an O | sie wartet bis zum Commit des `update`: bei der eigenen an der Objektzeile, beim Modell am Rechtezähler | E2E | eigene: `update` liest O ohne `forUpdate`; Modell: `update` sperrt den Rechtezähler nicht, die zweite wartet dann an der Objektzeile statt am Zähler |
+| Z9 | Wiederholung eines `update` von A; S wird auf `geheim` bestätigt: je Umsetzung, bevor die Wiederholung den Rechtezähler sperrt; bei der eigenen dazu nach dieser Sperre, vor der ersten Frage | `ACCESS_DENIED` ohne gespeichertes Ergebnis | E2E | die Wiederholung entscheidet aus dem Stand der Aufzeichnung |
+| Z10 | verschachtelt: `get` und die Gleichheitsauswahl im Faden einer offenen Transaktion, die den Rechtezähler erhöht hat, je bei eigener Policy und Modell; `execute` über jede andere Instanz derselben Komposition | sofortiger Programmfehler ohne Fehlercode, keine zweite Verbindung geliehen, keine Sperre angefordert; danach läuft derselbe Aufruf außerhalb der Transaktion normal | Unit, E2E | Fadenvermerk gilt je Instanz: Im E2E wartet der Aufruf, bis die Frist den Fall abbricht und die Sitzung beendet; im Unit-Fall wird eine Verbindung geliehen |
 
 ### Matrix: Leserecht vor dem Ändern
 
@@ -335,7 +346,7 @@ Principal vorab die Lesbarkeit über `get`.
 | V5 | `OQP-SC-05` und `OCP-SC-14`: `getRelation` mit einem Typrecht; Wiederholung nach Entzug des Leserechts | `ACCESS_DENIED` | Unit, `make contract-test` | allein der Quelltyp zählt; Wiederholung ohne Frage |
 | V6 | Verletzungen am Double zu V1 bis V5 und V10 bis V12 | jede bricht genau die zugeordneten Fälle | Unit | Zuordnung nennt einen Fall zu viel oder zu wenig |
 | V7 | Anleitung für eigene Policy und Adapter | nennt: Fragen je Attribut, Antwort ohne Festlegung, Folge von `DENY`, Muster der `BeispielPolicy` | Review; `make docs-check-host` | Textlesung, keine Mutation |
-| V8 | Anleitung für Betreiber | nennt: Dienste brauchen das Leserecht am Objekt, an geänderten Attributen und am entfernten Ziel; Katalogfelder tragen keine vertraulichen Angaben | Review; `make docs-check-host` | Textlesung, keine Mutation |
+| V8 | Anleitung für Betreiber | nennt: Dienste brauchen das Leserecht am Objekt, an geänderten Attributen und am entfernten Ziel; Katalogfelder tragen keine vertraulichen Angaben; eine Änderung an Rechten und ein Übergang des Mandanten warten auf laufende lesende Aufrufe, und solange sie warten, warten auch alle später beginnenden Aufrufe des Mandanten; deshalb Seiten begrenzen und eigene Policies schnell antworten lassen | Review; `make docs-check-host` | Textlesung, keine Mutation |
 | V9 | Sensor-Beschreibung [`skalierungsmessung.md`](../../../../harness/sensors/skalierungsmessung.md), neuer Abschnitt „Leistungsziele und Attributfragen“ | nennt: keine Attributfrage im Messfenster der Neuberechnung; die Leistungsmessung nach `SPEC-203` Nr. 1 gehört zu dieser Beschreibung, ihr Bau steht aus; ihr Bericht nennt Zahl der Attributfragen und Dauer der Entscheidungen; ein ihretwegen verfehlter Zielwert löst die Neubewertung von [ADR-0243](../../adr/0243-attributfragen-an-jede-policy.md) aus | Review; `make docs-check-host` | Textlesung, keine Mutation |
 
 | V10 | `OCP-SC-12`: `create` und `createRelation` mit nicht deklarierter Relationsart, auch mit jedem deklarierten Recht | `ACCESS_DENIED` statt `SCHEMA_VALIDATION_FAILED` (`SPEC-382` Nr. 1 h)), ohne Wirkung; die übrigen Teilfälle unverändert | Unit, `make contract-test` | Double bzw. Fixture erlaubt `relation.create` ohne Deklaration |
@@ -369,7 +380,9 @@ belegt den Weg.
 | Satz | Ausgang |
 |---|---|
 | Liefer-Punkt Attributfragen: je Umsetzung an drei Eingängen; kein Schalter | P1 bis P11; Unit und E2E |
-| `SPEC-382` Nr. 10 a); b); c); d) | Z1 bis Z5; Z5 bis Z7; Grenze, keine Zusage; Z8, Z9 |
+| `SPEC-382` Nr. 10 a); b); c); d) | Z1 bis Z5; (1) Z5, (3) Z7, (5) Z10, Sperren Z6; Grenze, keine Zusage; Z8, Z9 |
+| `SPEC-382` Nr. 10 b) (2) Vorrang; (4) `CONFLICT` und Übergang des Mandanten | Ausnahme: trägt der Speicher, vorhandene Fälle `PERS-CT-02`, `PERS-CT-11` und `ISO-07`; im Bau benennen |
+| `SPEC-441` Nr. 2 b), Satz zum verschachtelten Aufruf | Z10 |
 | `SPEC-385` Nr. 10, `SPEC-386` Nr. 6, `SPEC-300` Nr. 3 e), je Satz zum lesenden Aufruf | Z1 bis Z6 |
 | `SPEC-440` Nr. 4 a), `SPEC-238` Nr. 3 c), `SPEC-456` Nr. 1, je Satz zum Lesestand | Z1, Z4; Z2; Z3 |
 | Liefer-Punkt Leserecht: Folge, Wiederholung, nicht vorhandene Kennungen | L1 bis L19; Unit und E2E |
@@ -416,7 +429,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
   Ergebnis des Abgleichs mit den laufenden Zweigen, darunter slice-568 und slice-642.
 - Die Koordination hat die Pfade in `blf-engine` an diesen Slice übergeben (Reihenfolge unten).
 - Ein Planreview hat §2 und §3 geprüft.
-- Eine Nachschau hat `SPEC-382` Nr. 10, die darauf verweisenden Sätze und `SEC-132` geprüft.
+- Der Nutzer hat `SPEC-382` Nr. 10, die darauf verweisenden Sätze, `SPEC-441` Nr. 2 b) und `SEC-132` angenommen. Die
+  Nachschau dazu liegt vor (Report `2026-12-31-slice-820-plan-review-r2`), ihre Befunde sind eingearbeitet.
 
 **Reihenfolge — Vorschlag, bis der Nutzer entscheidet.** Betroffen sind slice-791, slice-776, slice-568 und slice-642;
 slice-642 wartet nach seinem Plan auf die drei übrigen. Vorgeschlagen ist: Dieser Slice geht vor Teil B von
@@ -480,9 +494,11 @@ dasteht.
   bei der Closure.
 - Einzeln gestellte Leserechte erhöhen Lesesichten und Anweisungen je Aufruf. Die Messung aus §3 zeigt den Aufschlag —
   **Ausgang:** bei der Closure.
-- Mit eigener Policy hält jeder lesende Aufruf künftig den Rechtezähler geteilt. Eine Transaktion, die ihn erhöht,
-  wartet auf laufende Leser, wie beim Mandantenmodell schon heute; dafür entfällt in `get` die Sperre der Objektzeile —
-  **Ausgang:** bei der Closure.
+- Mit eigener Policy halten künftig auch `get`, `list`, `getRelation` und `listRelations` den Rechtezähler geteilt;
+  Gleichheitsauswahl und Laufzeit tun es schon heute, beim Mandantenmodell alle. Eine Transaktion, die ihn erhöht oder
+  ausschließlich sperrt, wartet auf laufende Leser. Solange sie wartet, warten auch alle später beginnenden lesenden und
+  ändernden Aufrufe des Mandanten; wie lange, bestimmt der längste laufende Leser. Dafür entfällt in `get` die Sperre
+  der Objektzeile. Den Betreiber weist V8 darauf hin — **Ausgang:** bei der Closure.
 - Bestandsfälle ändern Objekte ohne Leserecht. Wer dort pauschal Rechte vergibt, kann einen Negativfall entwerten, etwa
   in der Rückführung (`ProtectedValuesFixture`). Der Reviewer liest je geändertem Negativfall, ob er weiter an der
   gemeinten Prüfung endet — **Ausgang:** bei der Closure.
