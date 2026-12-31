@@ -165,6 +165,7 @@ Worker neu und ändert weder den Arbeitsport noch `WorkResult` oder `FrameworkLo
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
+| `WorkerErrorTest.kt` und `WorkerSignals.kt` in `blf-testing` | ergänzen / neu | W1, W2, W3, W6, W7, W9, W11 und W12 an den vier Workern mit Fäden. |
 | `WorkFailure.kt`, `WorkerErrors.kt` in `blf-model` und `TenantRun.kt` | ergänzen / neu | Kennzeichnung je Aufruf am Faden, Sperre je Arbeit im Replikat, Rückruf einmal je Worker, Zeile, Momentwert |
 | `WorkFailureTest.kt`, `TenantFailureChecks.kt`, `WorkerSignals.kt`, `IamBackgroundWorkPortTest.kt` | ergänzen / neu | Zählung je Aufruf und W13 an den Arbeitseingängen. |
 | `FrameworkLog.kt` (`blf-model`) | update | Momentwert an- und abmelden, ohne Adapter ohne Wirkung |
@@ -406,7 +407,10 @@ Die beiden genannten Prozessfälle betreffen die Fortsetzung der übergebenen Ar
 Abgleich der Pläne, Zweigdiffs und Arbeitsbäume einschließlich 642 und der Prüfbäume ergibt für
 diese Pfade keine Überschneidung. Die Koordination übergibt für W13 auch die Störungen in
 `TenantFailureChecks.kt`, `ProcessUnavailableStandTest.kt` und `IamBackgroundWorkPortTest.kt`.
-Die späteren Testpfade von 791 und 799 sind getrennt.
+Die späteren Testpfade von 791 und 799 sind getrennt. Im `RecalculationRunner.kt` bleiben der
+Einstieg `runDue` mit der Bereitschaftsprüfung und die dafür nötige vertragsneutrale Verdrahtung
+572 vorbehalten. 567 bearbeitet nur die internen Stellen für die Übernahme, Ausführung und
+Kennzeichnung. Die Übernahme des Stands von 572 wahrt diese Trennung.
 
 **Übergabe beider Kompositionen.** Bis zur Übergabe bleiben `Basiskomposition.kt` und
 `BlfModelComposition.kt` samt Fällen aus 572 B für diese Arbeit gesperrt. Erst nach 572 und 799 in
