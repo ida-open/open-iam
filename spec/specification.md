@@ -14458,8 +14458,9 @@ jeder Stelle. Auf oberster Ebene führt die Konfiguration allein `version`, `lan
 `coverage`, `layers`, `edges`, `forbidden_constructs`, `qualified_names`, `allowed_imports`, `tech`, `constructs`,
 `shapes` und `resolution` (geschlossene Menge, SPEC-121 Nr. 1); jeder andere Schlüssel dort endet ebenso mit Exit `2`,
 auch wenn a-check ihn kennt. Der Aufruf übergibt a-check keinen Schalter, der einen Befund aus der Ausgabe oder dem Exit
-nimmt oder den Stichtag einer Ausnahme setzt. Einen anderen Schlüssel unterhalb der obersten Ebene, der etwas aus der
-Prüfung nimmt, hält das Review.
+nimmt oder den Stichtag einer Ausnahme setzt. Das Review hält, was darüber hinaus etwas aus der Prüfung nimmt: die Werte
+der zugelassenen Schlüssel, etwa ein enger Glob unter `exclude`, `composition_root` oder `languages`, und einen anderen
+Schlüssel unterhalb der obersten Ebene.
 
 **Auflösender Slice:** Eine Ausnahme gilt nur vorübergehend. `reviewIssue` nennt mit seiner Kennung den einen Slice,
 der sie auflöst. Offen ist er, wenn sein Plan unmittelbar in `open/`, `next/` oder `in-progress/` unter
@@ -14757,7 +14758,8 @@ sie gelegt sind; eine Build-Datei ersetzt die des Moduls ganz. Der Lauf vergleic
 fehlschlagen. Eine mit `pfad:0: ohne-befund` gebundene Datei gehört zum Beispielbaum und darf keinen Befund erzeugen.
 Im selben Lauf endet `architecture-check` bei einer Konfiguration, die einen der fünf in SPEC-080 abgewiesenen Schlüssel
 in einer von a-check angenommenen Form trägt, vor dem Prüfen mit Exit `2`, ebenso bei einem Schlüssel oberster Ebene,
-den a-check annimmt und die Liste nach SPEC-080 nicht führt. `ARCH-NEG-06` belegt den
+den a-check annimmt und die Liste nach SPEC-080 nicht führt, auch in einer eingerückten Konfiguration und in einem
+Flow-Mapping. Der Lauf verlangt je Form die Meldung der Prüfung, die sie belegt. `ARCH-NEG-06` belegt den
 Ausnahmevertrag an `solid-check`, `ARCH-NEG-32` die Regel `SOLID-ZEIT-01`. Die Prüfung von `ARCH-NEG-41` und
 `ARCH-NEG-42` in `make test` vergleicht die vollständige
 neutrale Befundmenge einschließlich der erlaubten Paket- und Schemafälle nach derselben Zeilenform. Der reale
