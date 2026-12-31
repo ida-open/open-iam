@@ -44,8 +44,9 @@ Sensor-Beschreibung und im Kommentar von `.a-check.yml`, nicht im Befund.
 eine Regel-ID und nimmt `architecture-check` aus, weil a-check keine kannte.
 
 Gemessen mit v0.29.1 ([`belege/0245/`](belege/0245/README.md)): Mit 19 Einträgen unter `rule_ids` und einem `id` an
-jedem der 15 Einträge unter `constructs` trägt jeder der 107 Befunde der Beispiele eine Kennung: 61 die ihrer Regel,
-38 die des Falls in SPEC-082, der ihre Regel führt, und 8 allein `SPEC-076`. Sie widerspricht keiner Regel, die
+jedem der 15 Einträge unter `constructs` und an der Sollform von `blf-model-tests` trägt jeder der 107 Befunde der
+Beispiele eine Kennung: 61 die ihrer Regel, 38 die des Falls in SPEC-082, der ihre Regel führt, und 8 allein
+`SPEC-076`. Sie widerspricht keiner Regel, die
 [`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures) und
 [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) zum Fall nennen (Grenzen in
 §Konsequenzen). Befunde, Exit und Dauer ändern sich nicht. Eigener Code zur Abbildung ist nicht nötig.
@@ -66,7 +67,8 @@ wo ein Regelname von a-check für mehrere steht. Der Preis ist einmalig ein klei
 Muster.
 
 1. **Kennung je Befund (#18).** `.a-check.yml` führt `rule_ids` und ein `id` an jedem Eintrag unter `constructs`; an
-   `tech` und `shapes` steht keines. Jeder Befund trägt genau eine Kennung nach
+   `tech` steht keines, unter `shapes` allein an der Sollform von `blf-model-tests` (`SPEC-076`), weil das Testprojekt
+   in der Schicht des Testkits liegt und nicht dazugehört. Jeder Befund trägt genau eine Kennung nach
    [`SPEC-279`](../../../spec/specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 3. Die Zeile lautet
    `pfad:zeile: regel: meldung [id=… quelle=… ziel=…]`, wie a-check sie schreibt. Exit-Codes bleiben.
 2. **Beispiele.** `erwartet.txt` führt je Zeile zusätzlich die Kennung, und der Lauf vergleicht sie mit. Neue Beispiele
@@ -86,7 +88,7 @@ Muster.
 | Option | Pro | Contra |
 |---|---|---|
 | A — Nichts übernehmen | Kein Aufwand, keine Pflege; Datei, Zeile und Import erfüllen das Lastenheft; die Sensor-Beschreibung ordnet die Prüfungen den Regeln zu | Die verletzte Regel steht in der Sensor-Beschreibung und im Kommentar, nicht im Befund; der Sonderfall in SPEC-075 bleibt, obwohl sein Grund entfallen ist |
-| **B — Kennungen, Text bleibt (gewählt)** | Der Befund nennt die Regel der Spezifikation; allein Konfiguration, kein eigener Code, keine zusätzliche Laufzeit; die Beispiele prüfen die Zuordnung mit | 34 Angaben mehr in `.a-check.yml`; längere Befundzeile; 8 von 107 Befunden nur grob zugeordnet, 38 mit der Kennung eines Falls |
+| **B — Kennungen, Text bleibt (gewählt)** | Der Befund nennt die Regel der Spezifikation; allein Konfiguration, kein eigener Code, keine zusätzliche Laufzeit; die Beispiele prüfen die Zuordnung mit | 35 Angaben mehr in `.a-check.yml`; längere Befundzeile; 8 von 107 Befunden nur grob zugeordnet, 38 mit der Kennung eines Falls |
 | C — B und JSON und JUnit von a-check als zusätzliche Dateien | Maschinenlesbarer Bericht ohne eigenen Code | Je Form ein weiterer Lauf von 6 bis 7 s, die Grenze von 3 s aus [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) ist schon überschritten; heute kein Leser |
 | D — B, ein Lauf mit JSON, Text und SPEC-081-Form daraus erzeugt | Ein Lauf, eine Form mit den anderen Gates | Der Überführungsschritt kehrt zurück, den [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) abgeschafft hat; `jq` als neues gepinntes Werkzeug |
 | E — B und befristete Ausnahmen über `exceptions` | a-check führt Kennung, Owner, Begründung, Genehmigung, Geltungsbereich und Ablauf | Lockerung ohne Fall; dass `reviewIssue` einen offenen Slice nennt, prüft a-check nicht, das bliebe eigener Code |

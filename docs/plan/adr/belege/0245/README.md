@@ -10,7 +10,9 @@ Ein `id` am Eintrag geht `rule_ids` vor, darin gilt der erste passende Eintrag. 
 `constructs` trägt ein `id`: Port-Namen `HEX-05`, `AuditChainStore` `ARCH-NEG-29`, `AuditLog` `ARCH-NEG-30`,
 Pseudonym-Schlüssel und Aufruf von `keys` `ARCH-NEG-11`, `ProcessStepPort` `HEX-03`, Deklaration und Nennung
 eines Pakets der zweiten Rolle `HEX-01`, die vier Namen der JDK-Technik `HEX-02`, die zwei Sperrlisten der
-Typmodule `SPEC-076.d`, Abgabe an einen Thread `ARCH-NEG-40`. Dazu:
+Typmodule `SPEC-076.d`, Abgabe an einen Thread `ARCH-NEG-40`. Unter `shapes` trägt allein die
+Sollform von `blf-model-tests` ein `id`, `SPEC-076`: Das Testprojekt liegt in der Schicht `werkzeug`, gehört aber nicht
+zum Testkit. Dazu:
 
 ```yaml
 rule_ids:
@@ -44,7 +46,8 @@ die ohne Kennungen (ausgenommen die Zeilennummer von B39, die auf die Regelzeile
 ohne Beispiele: 0 Befunde, Exit 0.
 
 Probe für die Deklaration: Eine Klasse im Paket `io.github.pt9912.openiam.blf.policy.adapter.driving` in `blf-policy`
-ist `construct-leak` mit `HEX-01`. Bei Build-Dateien steht das Modul statt des Beispiels.
+ist `construct-leak` mit `HEX-01`. Eine fremde Projektkante in `blf-model-tests` ist `shape-unlisted` mit `SPEC-076`,
+an `blf-testing` bleibt es `SPEC-076.h`. Bei Build-Dateien steht das Modul statt des Beispiels.
 
 | Befunde | Beispiel | Regel | Kennung |
 |---|---|---|---|
