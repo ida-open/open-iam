@@ -48,7 +48,7 @@ internal class TenantFailureChecks(
         reported += entry.fields
     }
 
-    /** Die Liste wird regulär ermittelt; nur die Operation in der Transaktion des Mandanten scheitert. */
+    /** Die Fehlerfolge hat eigene Mandantenkennungen außerhalb der Meldesperre der übrigen Fälle. */
     fun failing(inner: TenantRegistry) = object : TenantRegistry by inner {
         override fun list(tx: Transaction, state: TenantState?): List<Tenant> {
             val available = inner.list(tx, state)
@@ -90,7 +90,7 @@ internal class TenantFailureChecks(
         counted.clear()
         reported.clear()
         seen.clear()
-        val (a, b, c) = listOf(first, last, TenantId("weiterer")).sortedBy { it.value }
+        val (a, b, c) = listOf("probe-a", "probe-b", "probe-c").map(::TenantId)
         faults = mapOf(a to problem, b to IllegalStateException(), c to LinkageError())
         try {
             assertSame(problem, assertThrows<Error> { port.runDue(work, WorkScope.AllTenants) })
