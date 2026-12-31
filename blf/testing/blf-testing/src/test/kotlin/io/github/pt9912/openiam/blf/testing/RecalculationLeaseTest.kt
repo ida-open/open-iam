@@ -189,7 +189,7 @@ internal class RecalculationLeaseTest {
     fun `die Frist der Neuberechnung beginnt nach der Suche`() {
         val other = TenantId("weiter")
         with(Case(other)) {
-            enqueue(1, 3, true)
+            val exhausted = enqueue(1, 3, true)
             val next = fixture.enqueue(other, 2, fixture.publish(other), inputName = "Bea")
             val waiting = next.copy(
                 status = RecalculationStatus.IN_PROGRESS, attempts = 1, leaseVersion = 1, leaseUntil = fixture.now,
@@ -206,7 +206,7 @@ internal class RecalculationLeaseTest {
                 }
             }
             val problem = LinkageError()
-            val worker = fixture.runner(4, unit = unit, jobs = jobs, rights = { _, _ ->
+            val worker = fixture.runner(4, maxAttempts = 3, unit = unit, jobs = jobs, rights = { _, _ ->
                 if (fixture.now == start) throw problem
                 RecalculationRights(null, emptyMap())
             })
@@ -218,6 +218,7 @@ internal class RecalculationLeaseTest {
                 val first = pool.submit<Error> { assertThrows<Error> { run(worker) } }
                 try {
                     entered.await()
+                    assertEquals(exhausted, fixture.jobs(tenant).single())
                     fixture.advanceTo(start.plusSeconds(300).minusNanos(1))
                     assertEquals(WorkResult(0, false), second())
                     assertEquals(waiting, fixture.jobs(other).single())
@@ -227,6 +228,7 @@ internal class RecalculationLeaseTest {
                     release.countDown()
                 }
                 assertSame(problem, first.get())
+                assertEquals(RecalculationStatus.QUARANTINED, fixture.jobs(tenant).single().status)
             }
         }
     }
