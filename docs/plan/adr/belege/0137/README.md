@@ -64,3 +64,25 @@ Die Dateien beider Proben sind nach ihrer Funktion benannt. Für beide gelten fo
   des Protokolls, Datenbankkopien, kurzlebige Dienstkonfigurationen und Schlüssel außerhalb der Ablage.
   Der Bericht verwendet die Summen aus dem Sensorprotokoll. Das vollständige äußere Protokoll und die
   lokalen Hilfsprogramme zur Ressourcenbuchung und Auswertung sind nicht abgelegt.
+
+## Zweiter Nachlauf nach der Korrektur des Verzeichniszugriffs
+
+Der [ergänzende Messbericht](messbericht-slice-572-nachlauf-2.md) wertet den Lauf vom 31.12.2026
+mit zusätzlicher Identitätsprüfung bei der Registrierung aus. Der
+[Messstand](nachlauf-2/protokoll.txt) ist `0411455de45f0460885533b693f25c5d2b328c95`.
+Die [Dateiliste](nachlauf-2/pfade.txt) enthält den vollständigen Unterschied nach
+`git diff --name-only` zum Vorgänger `24c68a5bf168834af71f77c39bc49baf7edfb0fc` auf `main`.
+Der Aufruf im eigenen Arbeitsbaum war `make skalierungsmessung PROTOKOLL="$PWD/build/572neu.txt"`.
+
+Messablauf, Eingaben, Images mit Tag und Digest und die CPU-Zuordnung entsprechen den obigen Angaben.
+Die [Laufdaten](nachlauf-2/laeufe.tsv) sind unverändert. Für das Protokoll und die
+[Statistik](nachlauf-2/statistik.tsv) gelten dieselben Bearbeitungen und Auslassungen wie im ersten
+Nachlauf. Die [Umgebung](nachlauf-2/umgebung.txt) ergänzt Auszüge der kontrollierten Grenzen und
+Dienste beim Wechsel der Speicherzuteilung. Die lokale Suchpfadvariable des Aufrufs ist entfernt.
+Die Aufzeichnung beschreibt die Steuerung des Speicherlimits. Die lokalen Hilfsprogramme der
+Ressourcenbuchung, der Docker-Weiterleitung und der Auswertung sind nicht abgelegt.
+
+Die Zeitangaben für parallele Aufrufe stammen aus deren Start- und Endprotokollen. Einzelne
+Prozessbilder ergänzen diese Zeitfenster. Fremde Projekte und Prozessnummern sind weggelassen.
+`durchstich` kennzeichnet Container der parallel laufenden Embedded-Prüfung, `integration` solche
+aus der Adapterintegration. Die Angaben zum Dienstabbau stammen aus der Laufkontrolle.
