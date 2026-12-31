@@ -89,7 +89,12 @@ internal class WorkerErrorCompositionTest {
         }
     }
 
-    /** @spec SPEC-486 Nr. 5 c) und SPEC-992 Sperre im Replikat bis zum Neustart, an beiden Kompositionen. */
+    /**
+     * Sperre im Replikat bis zum Neustart, an beiden Kompositionen.
+     *
+     * @spec SPEC-486 Nr. 5 c)
+     * @spec SPEC-992 Momentwert 1 mit `work`
+     */
     @Test
     fun `eine angehaltene Arbeit bleibt für jeden Worker des Replikats gesperrt und für kein anderes`() {
         checkHalted { probe ->
@@ -130,7 +135,12 @@ internal class WorkerErrorCompositionTest {
         }
     }
 
-    /** @spec SPEC-531 Nr. 5 und SPEC-993 Die IAM-Arbeit vor ihrer Übernahme, Sperre im Replikat bis zum Neustart. */
+    /**
+     * Die IAM-Arbeit vor ihrer Übernahme, Sperre im Replikat bis zum Neustart.
+     *
+     * @spec SPEC-531 Nr. 5
+     * @spec SPEC-993 Momentwert 1 mit `work`
+     */
     @Test
     fun `eine angehaltene Provisionierung bleibt für jeden Worker des Replikats gesperrt`() {
         val probe = WorkerProbe(OrderProcessor::class.java, LinkageError("Probe"))
