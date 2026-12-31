@@ -316,7 +316,7 @@ des Koordinators am 2026-12-25 freigegeben, nach den genannten Vorgängern.
 [ADR-0229](../../adr/0229-activity-ausserhalb-der-transaktion.md) ist angenommen, ihr Text steht in der Spezifikation.
 
 **Berührung:** Die eigene Gruppe einer Activity und die nach `SPEC-486` Nr. 5 e), die
-[slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
+[slice-567](../done/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
 gebaut hat (`ProcessClaimGroup`), sind dieselbe Grenze. Dieser Slice nutzt sie.
 
 **Reihenfolge:**
