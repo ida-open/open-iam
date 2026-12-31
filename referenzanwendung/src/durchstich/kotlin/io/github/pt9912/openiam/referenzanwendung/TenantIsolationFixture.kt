@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.Indexed
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -203,7 +204,9 @@ private object TenantIsolationTypes : TypeModuleProvider {
 }
 
 @ObjectType(TenantIsolationFixture.ITEM)
-private data class IsolatedItem(val title: String?, val area: String?, @Unique val code: String?, val secret: String?)
+private data class IsolatedItem(
+    val title: String?, val area: String?, @Unique val code: String?, val secret: String?, @Indexed val label: String?,
+)
 
 @ObjectType(TenantIsolationFixture.SOURCE)
 @Relation(id = TenantIsolationFixture.LINK, target = TenantIsolationFixture.TARGET)

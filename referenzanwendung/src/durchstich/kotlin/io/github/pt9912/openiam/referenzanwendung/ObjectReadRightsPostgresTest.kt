@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Compani
 import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Companion.text
 import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Companion.values
 import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Rejection
+import io.github.pt9912.openiam.referenzanwendung.TenantIsolationModel.LABEL
 import io.github.pt9912.openiam.referenzanwendung.TenantIsolationModel.OPEN_AREA
 import io.github.pt9912.openiam.referenzanwendung.TenantIsolationModel.SECRET
 import io.github.pt9912.openiam.referenzanwendung.TenantIsolationModel.SHARED_CODE
@@ -32,7 +33,8 @@ import java.util.UUID
 
 /**
  * Rollenmatrix zu `SEC-29` am Objektport der Basiskomposition: (1) und (5) lesen jedes Objekt des Typs, (2) eine
- * Teilmenge mit O, (3) keines, (4) allein O ohne das geschützte Attribut A.
+ * Teilmenge mit O, (3) keines, (4) allein O ohne das geschützte Attribut A. Das Attribut B liest (5) allein an Objekten
+ * der Abteilung X, jeder andere an jedem Objekt, das er lesen darf.
  *
  * O trägt den Canary in A. Jeder Fall aktiviert sein Modell mit eigener `version`, sammelt Antworten, Text der
  * Abweisungen und Ausgaben und vergleicht bei jeder Abweisung alle Tabellen außerhalb des Audits.
@@ -125,6 +127,34 @@ class ObjectReadRightsPostgresTest {
         assertEquals(version, version())
         assertEquals(version + 1, change(number, version, "title" to "von $number"))
         assertEquals(CANARY to "von $number", values(stored()).let { it[SECRET] to it["title"] })
+    }
+
+    /**
+     * B steht mit demselben Wert an O in Abteilung X und an einem Objekt in Abteilung Y, mit einem anderen an einem
+     * zweiten Objekt in X. In Y fehlt (5) allein B. Das Leserecht für den Typ bleibt: Eine fehlende Kennung ergibt
+     * `OBJECT_NOT_FOUND`.
+     * @spec SEC-29 (a) Attributregel, die je Objekt entscheidet
+     * @spec SEC-29 (d) nicht vorhandene Kennung bei einer Attributregel je Objekt
+     * @spec SPEC-385 Nr. 7 a) Erlaubnis für ein geschütztes Attribut nach einem Attribut des Objekts
+     */
+    @Test
+    fun `eine Attributregel je Objekt blendet allein ihr Attribut aus`() = withoutCanary {
+        test.activate(A, TenantIsolationModel.policy("12"))
+        val open = mapOf("title" to "offen", "area" to OPEN_AREA, LABEL to "w")
+        val other = mapOf("title" to "andere", "area" to "Y", LABEL to sharedValues.getValue(LABEL))
+        val openId = test.seed(A, ITEM, open)
+        val otherId = test.seed(A, ITEM, other)
+
+        for (number in listOf(1, 2, 5)) {
+            assertComplete(number)
+            assertEquals(open, read(number, ITEM, openId))
+        }
+        assertEquals(sharedValues, read(4, ITEM, shared))
+        assertEquals(other, read(1, ITEM, otherId))
+        assertEquals(other - LABEL, read(5, ITEM, otherId))
+        assertEquals(ErrorCode.OBJECT_NOT_FOUND, rejected { read(5, ITEM, UUID.randomUUID()) }.code)
+        for (number in listOf(2, 3, 4)) assertDenied { read(number, ITEM, otherId) }
+        for (number in listOf(3, 4)) assertDenied { read(number, ITEM, openId) }
     }
 
     /** @spec SEC-29 (c) Objekt eines Typs ohne Regel im Modell */
@@ -261,6 +291,6 @@ class ObjectReadRightsPostgresTest {
         val PRINCIPALS = 1..5
         const val CANARY = "canary-798"
         const val WRITTEN = "$CANARY-geschrieben"
-        val sharedValues = mapOf("title" to "O", "area" to OPEN_AREA, "code" to SHARED_CODE)
+        val sharedValues = mapOf("title" to "O", "area" to OPEN_AREA, "code" to SHARED_CODE, LABEL to "v")
     }
 }

@@ -10,7 +10,8 @@ import io.github.pt9912.openiam.referenzanwendung.TenantIsolationFixture.Compani
 /**
  * Berechtigungsmodell der Fälle zu Mandantengrenze und Leserechten. Jede Regel nennt den Handelnden über
  * `call.permissions`: [SETUP] darf alles außer an [TenantIsolationFixture.UNRULED], `query-1` bis `query-5` haben die
- * Leserechte der Rollenmatrix zu `SEC-29`.
+ * Leserechte der Rollenmatrix zu `SEC-29`. In jedem Modell ist [LABEL] geschützt, und `query-5` darf es allein an
+ * Objekten mit [OPEN_AREA] lesen.
  */
 internal object TenantIsolationModel {
     const val SETUP = "setup"
@@ -24,11 +25,14 @@ internal object TenantIsolationModel {
     /** Geschütztes Attribut von [ITEM]. */
     const val SECRET = "secret"
 
+    /** Attribut von [ITEM], über das für `query-5` das einzelne Objekt entscheidet. */
+    const val LABEL = "label"
+
     fun query(number: Int) = "query-$number"
 
     /** [onDenied] ist die Festlegung für [SECRET]. Eine Erlaubnis zum Lesen von [SECRET] trifft `query-4` nicht. */
     fun policy(version: String, onDenied: String = "HIDE"): ByteArray = model(version, secretRules(),
-        listOf(mapOf("typeId" to ITEM, "attributeId" to SECRET, "onDenied" to onDenied)))
+        listOf(protection(SECRET, onDenied)))
 
     /** Modell ohne Festlegung für [SECRET]: Das Attribut folgt dem Objekt, soweit [prohibitions] es nicht sperren. */
     fun unprotected(version: String, vararg prohibitions: Map<String, Any>): ByteArray =
@@ -40,9 +44,9 @@ internal object TenantIsolationModel {
 
     private fun model(version: String, secret: List<Map<String, Any>>, protected: List<Map<String, Any>>): ByteArray =
         content("grenzmodell", version, "policyModel" to mapOf(
-            "rules" to setupRules() + itemRules() + secret + relationRules(),
+            "rules" to setupRules() + itemRules() + secret + labelRules() + relationRules(),
             "testCases" to listOf(updateCase()),
-            "protectedAttributes" to protected,
+            "protectedAttributes" to protected + protection(LABEL, "HIDE"),
         ))
 
     /** Regelpaket mit einer Entscheidung ohne Bezug zum Mandanten. */
@@ -66,6 +70,17 @@ internal object TenantIsolationModel {
         rule("setup_secret", listOf("attribute.read", "attribute.write"), type(ITEM), permitted(SETUP)) + secretOnly(),
         rule("read_secret", listOf("attribute.read"), type(ITEM), permitted(1, 2, 5)) + secretOnly(),
     )
+
+    /** Erlaubnisse für [LABEL]. Zum Schreiben hat sie allein [SETUP]. */
+    private fun labelRules(): List<Map<String, Any>> = listOf(
+        rule("setup_label", listOf("attribute.read", "attribute.write"), type(ITEM), permitted(SETUP)) + labelOnly(),
+        rule("read_label", listOf("attribute.read"), type(ITEM), permitted(1, 2, 3, 4)) + labelOnly(),
+        rule("read_label_area", listOf("attribute.read"), type(ITEM), both(permitted(5), equal("area", OPEN_AREA))) +
+            labelOnly(),
+    )
+
+    private fun protection(attribute: String, onDenied: String): Map<String, Any> =
+        mapOf("typeId" to ITEM, "attributeId" to attribute, "onDenied" to onDenied)
 
     private fun prohibition(id: String, action: String, condition: Any): Map<String, Any> =
         rule(id, listOf(action), type(ITEM), condition) + secretOnly() + ("effect" to "PROHIBITION")
@@ -100,6 +115,8 @@ internal object TenantIsolationModel {
     private fun type(id: String) = mapOf("typeId" to id)
 
     private fun secretOnly() = mapOf("attributes" to listOf(SECRET))
+
+    private fun labelOnly() = mapOf("attributes" to listOf(LABEL))
 
     private fun anyTarget() = mapOf("relationTypes" to listOf(LINK), "target" to "ANY")
 

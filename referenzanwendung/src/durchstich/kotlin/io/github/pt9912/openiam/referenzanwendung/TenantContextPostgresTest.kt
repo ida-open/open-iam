@@ -31,7 +31,7 @@ import java.util.UUID
 /**
  * Aufrufe ohne eindeutigen oder aktiven Mandanten an den Objektports und am Nachrichteneingang der Basiskomposition.
  * Jede Abweisung lässt alle Tabellen außerhalb des Audits unverändert. Der Mitschnitt an der Verbindungsquelle zeigt,
- * was die Komposition davor gelesen hat.
+ * was der aufrufende Faden davor gelesen hat; Anweisungen aus anderen Fäden enthält er nicht.
  */
 @ExtendWith(ReferenzStartarchiv::class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

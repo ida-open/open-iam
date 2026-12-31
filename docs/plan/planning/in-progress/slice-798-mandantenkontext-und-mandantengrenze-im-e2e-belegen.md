@@ -84,7 +84,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
 - [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
-      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt, bei neuen
+      Integrationsstempeln noch einmal nach `make integration-test`.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel (`SPEC-542` Anm. 10 Nr. 6 a)).
 - [ ] Wegen `referenzanwendung/` in B fährt die Closure alle E2E-Targets nacheinander auf dem Stand für
@@ -169,6 +170,11 @@ Leseregeln für B. `BlfModelMeasurement.queryMatrix()` gibt `object.create` dem 
 aktiviert die eigene Fixture Modelle mit folgenden Rechten. Die Aufrufe laufen als jeweiliger Principal,
 der Aufbau und die Bestandskontrolle getrennt davon. Kein Principal wird herausgefiltert.
 
+- **Attribut B von (5)** (`SEC-29` Anm. 7). Jedes Modell führt am Typ von O ein zweites geschütztes Attribut B mit
+  `@Indexed` und `HIDE`. (1) bis (4) dürfen B ohne Bedingung lesen, (5) allein an Objekten der Abteilung X. B = v steht
+  an O in X und an einem Objekt in Y, B = w an einem weiteren Objekt in X. (5) liest jedes Objekt des Typs, in Y ohne B.
+  Seine Typentscheidung für `object.read` bleibt eine Erlaubnis. Die Gleichheitsauswahl (f) über B gehört zu
+  `slice-797`.
 - **S1, S3 und S4.** Für den Typ von O lesen (1) und (5) alle Objekte, (2) eine Teilmenge mit O,
   (3) keines und (4) nur O. Die Regel für (4) muss auch in der Typentscheidung auf einzelne Objekte
   beschränkt sein. Für S4 die fehlende Kennung an diesem Typ verwenden. Die verborgene Kennung
@@ -192,7 +198,8 @@ der Aufbau und die Bestandskontrolle getrennt davon. Kein Principal wird herausg
 - **S6.** Aufrufe der Schreibkontrollen mit eigener Befehlskennung und getrennt von den Abweisungen
   messen. Ihre erwarteten Änderungen und Ereignisse liegen außerhalb der Vergleiche auf Wirkungslosigkeit.
 
-**Umfang.** Die Matrix zählt 18 Zellen. Auf `eb244438c` (Stand nach Übernahme von `main`) liefert
+**Umfang.** Die Matrix zählt 18 Zellen; die Zeile „S1, B“ gehört zu S1.
+Auf `eb244438c` (Stand nach Übernahme von `main`) liefert
 `git ls-files 'referenzanwendung/src/durchstich/**/*.kt'` 131 Dateien und
 `git grep -nE '@spec (E2E-010|E2E-020|SEC-29)\b' -- 'referenzanwendung/src/durchstich/**/*.kt'`
 sechs Tag-Stellen in drei Klassen. Sie tragen A2, Q17 und Q18. Vor B den Bestand und die Fälle erneut mit den
@@ -227,6 +234,8 @@ Mandanten, T4 und S1 bis S6 auf `83cc988bb`. Zwischen beiden Ständen ändern si
 
 **Folge für die Stempel:** Das Testkit ist Eingang der Einheiten, die seine Fälle fahren. `make gates` fährt deren
 Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die Closure `make integration-test` (§2).
+Bis dahin führt die Matrix diese Einheiten als „nicht bewertet“. Nach dem Lauf erzeugt `make spec-abdeckung` sie neu;
+Stempel und Matrix kommen in denselben Commit.
 
 ### Matrix nach Klassen für A und B
 
@@ -244,9 +253,10 @@ Tests neu; nennt `make stempel-check` danach Integrationseinheiten, fährt die C
 | T4 | derselbe `@Unique`-Wert in A und in B, danach ein zweites Mal in A | gelingt; gelingt; `UNIQUENESS_VIOLATED` | E2E | Eindeutigkeit über Mandanten hinweg |
 | T5 | Audit-Ketten von A und B | eigene Kettenwurzel; keine Kette nennt den anderen Mandanten | E2E | gemeinsame Kette |
 | S1 | `SEC-29` (a), fünf Principals nach Anm. 7: O lesen, je mit `HIDE`, mit `DENY` und ohne Festlegung für A | wer A nicht lesen darf: bei `HIDE` und ohne Festlegung fehlt A, die übrigen Attribute sind da; bei `DENY` `ACCESS_DENIED`; wer A lesen darf, erhält es; (3) je `ACCESS_DENIED` | E2E | `HIDE` liefert den Wert; `DENY` lässt ihn nur weg; ohne Festlegung wird er trotz Verbots geliefert oder die ganze Antwort verweigert |
+| S1, B | `SEC-29` Anm. 7 zu (5): Objekte mit B in Abteilung X und Y, je Principal | (5) erhält B in X, in Y fehlt allein B; (1), (2) und (4) erhalten B an jedem Objekt, das sie lesen dürfen | E2E | Bedingung am Objekt wirkt nicht; (5) liest B nirgends |
 | S2 | (b), ohne Festlegung und zusätzlich mit Eintrag für A, je Principal mit `object.update`: A allein, A zusammen mit dem erlaubten Attribut, nur das erlaubte Attribut | zweimal `ACCESS_DENIED` bei unverändertem Objekt und unveränderter Version, dann Änderung mit neuer Version | E2E | Verbot an A wirkt nicht, Frage nach Schreibrecht an A entfällt, erlaubtes Attribut wird trotz Abweisung geschrieben oder allgemeines Änderungsrecht fehlt |
 | S3 | (c), je Principal: Objekt eines Typs, zu dem das Modell keine Regel nennt | `ACCESS_DENIED` ohne Werte | E2E | ohne Regel gilt `ALLOW` |
-| S4 | (d), je Principal: nicht vorhandene Kennung; nicht lesbares Objekt | nicht vorhanden: (1) und (5) `OBJECT_NOT_FOUND`, sonst `ACCESS_DENIED`; nicht lesbar: immer `ACCESS_DENIED`; für (2) bis (4) Code und Text beider Antworten gleich | E2E | Existenz vor dem Recht geprüft; (2) gilt als uneingeschränkt |
+| S4 | (d), je Principal: nicht vorhandene Kennung; nicht lesbares Objekt | nicht vorhanden: (1) und (5) `OBJECT_NOT_FOUND`, sonst `ACCESS_DENIED`; nicht lesbar: immer `ACCESS_DENIED`; für (2) bis (4) Code und Text beider Antworten gleich | E2E | Existenz vor dem Recht geprüft; (2) gilt als uneingeschränkt; die Attributregel zu B gilt für (5) als Einschränkung des Typs |
 | S5 | (e), jeder der fünf Principals: Relation auf fehlendes, verborgenes und lesbares Ziel, Löschung bei allein verborgener, allein lesbarer und fehlender Quelle | zweimal `RELATION_INVALID` mit gleichem Text, dann Anlage. Zweimal `OBJECT_REFERENCED` mit gleichem Text ohne Kennung, Typ und Zahl der Referenzierer, dann Löschung | E2E | verborgenes Ziel ergibt `ACCESS_DENIED`, Text weicht ab, Kennung, Typ oder Anzahl genannt, `relation.create` oder `object.delete` entzogen, je einzeln |
 | S6 | (g) nach S1 bis S5: Antworten, Fehlermeldungen, Outbox und Log; Bestand vor und nach jedem abgewiesenen Aufruf | der Canary fehlt überall außer als Wert von A im gelieferten Objekt an einen Principal, der A dort lesen darf; keine Mutation, kein Ereignis | E2E | Canary in der Fehlermeldung von S2, in der für (2) an einem nicht lesbaren Objekt und in einem Ereignis; Ereignis bei einer Abweisung |
 | S7 | `OCP-SC-07` mit einer lesbaren und einer verborgenen Quelle gegen Double und Kern. Zusätzlich am Double jede Quelle einzeln und beide zusammen | `OBJECT_REFERENCED` ohne beide Kennungen. Am regulären Double nur der Code als Text | Unit (`make test`), Vertragsfall auch `make contract-test` | nur lesbare, nur verborgene oder beide Kennungen (`CMD_DELETE_REFERENCED_NAMES_ALL`), am regulären Double allein Typ oder allein Anzahl |

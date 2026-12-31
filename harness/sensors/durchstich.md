@@ -774,17 +774,20 @@ der Initialisierung gehört nicht zu diesem Fall.
 
 ## Mandantenkontext, Mandantengrenze und Leserechte am Objektport
 
-Zwei Mandanten der Basiskomposition haben je ein aktives Berechtigungsmodell. `StatementRecording` zeichnet die
-Anweisungen der Komposition mit ihren Werten an der Verbindungsquelle auf.
+Zwei Mandanten der Basiskomposition haben je ein aktives Berechtigungsmodell. `StatementRecording` zeichnet an
+der Verbindungsquelle der Komposition die Anweisungen des aufrufenden Fadens mit ihren Werten auf. Anweisungen aus
+anderen Fäden, etwa der Hintergrundarbeit, enthält der Mitschnitt nicht.
 
 `TenantContextPostgresTest` ruft die Objektports ohne `tenantId`, im Verwaltungskontext, mit unbekanntem und mit
-gesperrtem Mandanten auf und gibt dem Nachrichteneingang ein Ereignis ohne `tenantId`. Ohne Mandanten läuft keine
-Anweisung. Bei unbekanntem und gesperrtem Mandanten lesen die Aufrufe den Mandantensatz, lesende dazu höchstens den
-Rechtezähler. Nach der Aufhebung nennt der Mitschnitt Modell und Objekttabelle.
+gesperrtem Mandanten auf und gibt dem Nachrichteneingang ein Ereignis ohne `tenantId`. Ohne Mandanten läuft im
+aufrufenden Faden keine Anweisung. Bei unbekanntem und gesperrtem Mandanten lesen die Aufrufe den Mandantensatz,
+lesende dazu höchstens den Rechtezähler. Nach der Aufhebung nennt der Mitschnitt Modell und Objekttabelle.
 `TenantBoundaryPostgresTest` vergleicht jede Abweisung einer Kennung aus dem anderen Mandanten in Code und Text mit
 der einer nicht vorhandenen, dazu Bestand und Audit des anderen Mandanten, den eindeutigen Wert je Mandant und die
 Audit-Ketten.
 `ObjectReadRightsPostgresTest` fährt die Rollenmatrix aus `SEC-29` (a) bis (e) und sucht den Canary in Antworten,
 Abweisungen, Ereignissen, Audit und Ausgaben. Ausgenommen ist allein der Wert im gelieferten Objekt an einen Principal,
 der ihn lesen darf. Ohne Festlegung sperrt allein ein Verbot das Attribut; ein Modell ohne dieses Verbot zeigt, dass es
-sonst dem Objekt folgt. · seit slice-798
+sonst dem Objekt folgt. Ein zweites geschütztes Attribut darf (5) allein an Objekten einer Abteilung lesen. An einem
+Objekt der anderen fehlt ihm dieses Attribut, und eine fehlende Kennung bleibt für ihn `OBJECT_NOT_FOUND`.
+· seit slice-798
