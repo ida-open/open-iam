@@ -12521,7 +12521,8 @@ Anm. 6: Stempel je Prüfeinheit.
    `make architecture-check`, der Abgleich der erwarteten E2E-Läufe (Satz 3), die Kernprobe (Satz 10), das Übersetzen
    aller Artefakte samt Quellsätzen `durchstich` und `integration`, jeder Test mit Testumgebung über Docker Compose,
    Netz oder laufenden Dienst außerhalb einer Integrations- oder Generator-Einheit, jeder Contract-Test mit Testumgebung
-   außerhalb einer Integrationseinheit und jeder E2E-Lauf. Ein Test mit Testumgebung liegt in einem eigenen Task, nie in
+   außerhalb einer Integrationseinheit und jeder E2E-Lauf. Die lokale Anrechnung nach SPEC-542 Anm. 10 Nr. 6 b)
+   begründet keine solche Einheit. Ein Test mit Testumgebung liegt in einem eigenen Task, nie in
    einem Test-Task nach Satz 1. Die Fälle des Testkits gegen Testdoubles im Speicher (SPEC-299 Nr. 2) laufen in den
    Test-Tasks von `blf-testing` und `open-iam-testing` und gehören zu deren Einheit; `make contract-test` fährt keinen
    eigenen Lauf, es liest den Bericht dieser Einheit (Satz 2). Das Release-Gate fährt seine Contract-Tests selbst (Satz
@@ -12665,7 +12666,8 @@ Anm. 6: Stempel je Prüfeinheit.
    die Gates nach SPEC-065 gilt es nicht:
    Publikations-Gates, Contract-Tests mit Testumgebung außerhalb einer Integrationseinheit, die Contract-Tests des
    Release-Gates, auch die der Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 6 d)), und E2E-Läufe werden
-   nie übernommen.
+   nie übernommen. Die einzige Ausnahme für E2E ist die Anrechnung des Vorabtests an der Slice-Closure nach
+   SPEC-542 Anm. 10 Nr. 6 b). Sie gilt für kein Release-Gate.
 8. **`make stempel-check`** läuft in `make gates` nach `make test` und vor dem Gate-Nachweis. Es fährt die Selbstprobe
    (Exit 2 wie Satz 4) und verlangt, dass jede Datei unter `stempel/` der Stempel einer Einheit des letzten Laufs von
    `make test` — Test-Task oder Fixture-Satz — oder einer Integrations- oder Generator-Einheit (SPEC-542 Anm. 10
@@ -13245,9 +13247,10 @@ Anm. 10: Teststufen.
      Stempel, ohne Docker nachrechenbar (Nr. 5). Gibt es keine Einheit, ist a) ohne Lauf erfüllt.
    - b) **Slice-Closure, E2E:** Ändert der Diff einen Auslöser nach Nr. 7, laufen alle E2E-Targets (Nr. 1) je einmal
      und nacheinander auf dem Stand, der nach `main` geht: nach dem letzten Merge von `main` in den Zweig und vor dem
-     Merge nach `main`, nie gestempelt. Beleg ist Exit 0 je Target mit Commit in der Closure-Notiz. Ändert sich danach
-     bis zum Merge nach `main` eine Datei außerhalb der Ausnahme, laufen sie erneut. Ein Diff ohne Auslöser fährt
-     keines. Die Reihenfolge gilt je Slice. E2E-Läufe verschiedener Slices dürfen sich überschneiden, wenn die
+     Merge nach `main`. Allein für den ersten Embedded-Lauf gilt die Anrechnung unten. Beleg ist Exit 0 je Target
+     mit Commit in der Closure-Notiz. Ändert sich danach bis zum Merge nach `main` eine Datei außerhalb
+     der Ausnahme, laufen sie erneut. Ein Diff ohne Auslöser fährt keines. Die Reihenfolge gilt je Slice.
+     E2E-Läufe verschiedener Slices dürfen sich überschneiden, wenn die
      Isolation und der Parallelbetrieb je Target-Paar auf dem jeweiligen Rechner nachgewiesen sind. Fehlt der
      Nachweis, laufen sie nacheinander. Der Runner reserviert den RAM einschließlich der Testdienste gemeinsam
      im Budget des Rechners und prüft zusätzlich, ob nach Abzug der Reserve genug RAM verfügbar ist. Er setzt
@@ -13255,6 +13258,49 @@ Anm. 10: Teststufen.
      weder zur Reservierung noch als Startbedingung. Er beobachtet die tatsächliche CPU-Nutzung und Drosselung
      je Scope und Dienst. Bei Engpässen passt der Betreiber die CPU-Limits oder die Parallelität an. Der Beleg
      nennt Rechnerprofil, Limits, gleichzeitig laufende Targets, Wartezeit bis zum Start und Laufzeit.
+     **Einmalige Anrechnung des Vorabtests.** Ändert der Diff Start oder Verdrahtung der Komposition,
+     fährt der Implementer vor dem Review `make e2e-embedded`. Nur dieser vollständige, überwachte Pflichtlauf
+     kann bei einem Auslöser nach Nr. 7 im ersten Abschlussversuch desselben Slice den ersten Lauf der Folge
+     erfüllen. Die Closure prüft die Anrechnung nach Review und Verifikation. Der Vorabtest muss nach dem
+     letzten Einbeziehen von `main` liegen und dessen aktuelle Spitze enthalten. Alle übrigen Targets folgen
+     mit echten Läufen. Die bisherigen Berichtspflichten gelten unverändert.
+
+     - (1) Allein der Runner stellt den lokalen Stempel außerhalb der Versionsverwaltung nach beobachtetem
+       Exit 0 und `PASS` aus. Er prüft die vollständige Ausführung nach Nr. 1 einschließlich aller registrierten
+       Instanzen, die frischen JUnit-Berichte, den Abbau und die Restprüfung. Er bindet die vollständige Menge der
+       Originalbelege mit Prüfsummen, auch Auswahl, Häufigkeiten, Ergebnisse und Ressourcenbeleg.
+     - (2) Vor und nach dem Lauf und beim Einlösen prüft der Runner die Gleichheit von Slice, Zweig,
+       Rechner, sauberem Arbeitsbaum einschließlich `stempel/`, Commit und Gesamt-Digest (`artifactDigest`
+       ohne Abzug der Ausnahme). Während der Ausführung und Prüfung schützt er den Prüfstand vor Änderung.
+       Das erfordert keine durchgehende Sperre zwischen Vorabtest und Closure und keine Sperre von `main`. Der
+       versionierte Eingangs-Hash umfasst auch Target, Komposition, Task, Dateitypen, Modi, Linkziele,
+       tatsächliche Build- und Testeingänge einschließlich generierter und ignorierter Eingaben, Werkzeuge,
+       Abhängigkeiten, Image-Digests, Konfiguration, wirksame Umgebungsoptionen, Filter, Klassen, Methodensoll,
+       Rechnerprofil, Limits, Betriebsart und Freigabe. Der Runner ermittelt die Eingänge erneut, prüft die
+       Belege samt Prüfsummen und gleicht die Ausführung erneut mit dem Soll ab. Die Regeln für die Isolation
+       gehören zum Eingang. Erst im Lauf zugewiesene Werte wie zufällige Ports, Container-Kennungen und
+       temporäre Pfade prüft er am ursprünglichen Isolations- und Abbaunachweis. Zum Einlösen richtet er
+       keine Umgebung neu ein. Kein Beleg enthält Geheimnisse.
+     - (3) Der Runner sperrt Ausstellung, Entwertung und Einlösung gegeneinander. Er veröffentlicht atomar,
+       entwertet den Vorgänger vor jedem neuen regulären Embedded-Versuch im Arbeitsbaum und verbraucht die
+       Berechtigung vor der Anrechnung dauerhaft, auch bei Abbruch. Eine Kopie oder ein älterer Stand begründet
+       keine Berechtigung. Ohne Stempel oder bei abweichendem oder unbelegtem Eingang fährt die Closure
+       den echten Lauf und nennt den Grund. Ein Prüffehler oder ein beschädigter, widersprüchlicher oder
+       unvollständiger angebotener Nachweis blockiert den Versuch. Nach Fehler oder Abbruch gibt es keine
+       Übernahme und keinen stillen Neustart. Wechselt der Stand innerhalb der Folge einschließlich einer
+       zugehörigen Berichtsprüfung, läuft die ganze Folge neu. Danach gilt bis zum Merge die Ausnahme nach Nr. 6 fort.
+       Reine Review-Dokumente unter `docs/` dürfen dann ohne neuen Lauf folgen. Änderungen unter
+       `referenzanwendung/` und `referenzanwendung-typen/` verlangen auch bei Markdown die gesamte Folge neu.
+     - (4) Für jede mögliche Anrechnung nennt das Protokoll des Runners den Treffer oder den Grund der
+       Nichtanrechnung, auch bei geänderten Dokumenten oder Stempeln. Die Closure-Notiz nennt je Versuch das
+       Ergebnis und trennt Warte- und Laufzeiten des Vorabtests und etwaiger weiterer Läufe. Bei einem
+       Treffer zählt das beobachtete `PASS` mit Herkunft einmal. Der Bericht vor dem Review und
+       die Closure-Notiz nennen Datum, `runId`, Commit, Gesamt-Digest, Exit und Ressourcenangaben des
+       ursprünglichen Laufs. Die Closure-Notiz nennt zusätzlich Anrechnung, Zeitpunkt, Stempelkennung,
+       Eingangs-Hash und Belegverweis. Für SPEC-089 bleiben die Originalnachweise am selben Commit mit
+       unveränderten Laufdaten erhalten. Eine Anrechnung erzeugt keinen weiteren Lauf.
+     - (5) Keine Anrechnung oder Ausstellung bei direktem Aufruf, Wiederholung, anderen Targets, Mutation,
+       Profilfreigabe, Kontroll-, Abbruch- oder Messprobe, Abdeckung, Welle, Release-Kandidat oder Release.
    - c) **Welle-Closure:** alle E2E-Targets auf einem frischen Klon des Closure-Stands und, wenn es eine Einheit nach
      Nr. 2 oder Nr. 8 b) gibt, `make integration-test`.
    - d) **Release:** Das Release-Gate fährt die Einheiten nach Nr. 2 und Nr. 8 b) ohne Stempel und jedes Target der
@@ -37765,3 +37811,4 @@ nicht gibt; dass der Connector oder sein Client sie nicht erfüllen kann, ist ke
 | 2026-12-29 | E2E-Läufe verschiedener Slices reservieren gemeinsam RAM. CPU-Limits gelten je Scope und Dienst. Überbuchung ist zulässig. Der Beleg trennt Wartezeit und Laufzeit (SPEC-542 Anm. 10 Nr. 6 b)). |
 | 2026-12-29 | Klargestellt, Mandantensperre im letzten zulässigen Versuch eines Provisionierungsauftrags. Der Versuch bleibt gezählt. Für jede Fachdomäne hält `retryAfterSuspension` fest, ob ein weiterer Versuch aussteht. Allein für andere Fachdomänen als `iam` gilt daneben die einmalige Ausnahme bei einer Rückfrage ohne Antwort (SPEC-301 Nr. 6 a) (1), SPEC-119 Nr. 3, SPEC-165, SPEC-451, SPEC-674 Nr. 3, SPEC-677 Nr. 2 h) (2), SPEC-679 Nr. 3) ([LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-31 | `make e2e-embedded` führt bei belegter Isolation, nachgewiesenem Parallelbetrieb und gemeinsam reserviertem RAM zwei Gruppen mit einem Laufnachweis aus. Der Messlauf mit Agent bleibt seriell (SPEC-542 Anm. 10 Nr. 1). |
+| 2026-12-31 | Die Slice-Closure kann den vollständigen Vorabtest von `make e2e-embedded` bei unverändertem Prüfungseingang einmal als ersten Lauf desselben Slice anrechnen (SPEC-513 Anm. 6 Nr. 1 und 7, SPEC-542 Anm. 10 Nr. 6 b)). |
