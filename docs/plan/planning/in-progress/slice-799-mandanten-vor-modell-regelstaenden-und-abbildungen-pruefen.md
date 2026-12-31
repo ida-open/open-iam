@@ -229,6 +229,32 @@ Autorisierungswege und die Zählermodi `SHARED` und `ADVANCE`.
 | V10 | gesperrter und unbekannter Mandant, `unitOfWork` und `readUnitOfWork` getrennt aufgezeichnet | eine Transaktion von `unitOfWork`, keine von `readUnitOfWork`. Bei aktivem Mandanten Vorprüfung, Lesetransaktion, dann Schreibtransaktion über `unitOfWork` | Unit | Vorprüfung in der Lesetransaktion der Sperrart |
 | V11 | Aufbau mit `rightsMutation` ohne `TenantRegistry` | `PORT_NOT_CONFIGURED` | Unit | Aufbau gelingt, die Vorprüfung entfällt still |
 
+**Beleg für V1 bis V11 am 2026-12-31.** Geprüft wurde der Stand auf `a822abc44` von `main` mit
+diesem Plan und den Änderungen der Dateitabellen A und B vor Erzeugung von Matrix und Stempeln.
+Das Testziel lief für `make spec-abdeckung` grün. Die Berichte auf JDK 21 und 25 nennen je fünf neue Fälle in
+`ObjectCommandTenantTest`, zwei in `ObjectMutationSuspensionTest`, zwei in `IdentityMutationTenantTest`
+und einen in `ObjectMutationBindingTest`. V10 prüfen die Fälle für V1, V2 und V7 mit.
+
+Im eigenen Prüfbaum wählt jede Gegenprobe eine Änderung für den laufenden Aufruf und ruft den
+unveränderten Fall auf. Auf beiden JDKs blieben die zehn Fälle ohne Änderung grün. `make test`
+endete mit Exit 2. Die Berichte zeigen je JDK 91 Fehlschläge aus 32 Varianten. Das lokale Belegpaket
+`799B.F875xDFe` enthält die Laufprotokolle sowie unter `post` den Diff und die XML-Berichte.
+
+| Änderung am Aufruf | Rote Fälle je JDK |
+|---|---|
+| Vorprüfung für jeweils einen der fünf Befehle überspringen | jeweils V1 bis V4 und V7, beim Anlegen zusätzlich V8 und V9 |
+| Fehlenden, gelöschten, gesperrten oder vorgemerkten Satz jeweils einzeln zulassen | V2, V2, V1 bzw. V4 |
+| Principalzuordnung vor dem Mandanten lesen | V8 und V9 |
+| Vorprüfung über den Lesezugang | V10 in V1, V2 und V7 sowie V8 und V9 |
+| Sperrwahl über den regulären Zugang | V10 in V7 |
+| Vorprüfung mit `SHARED` | V1, V5 und V7 |
+| Vorprüfung beim Wiederholen auslassen | V6 |
+| Trotz Abweisung oder Konflikt den Zähler festschreiben | V5 und V6 |
+| Versionsvergleich auslassen | V6 und V7 |
+| Aufbau ohne Registry zulassen oder mit falschem Code ablehnen | V11 |
+| Erst Versionen vergleichen, zweite Prüfung überspringen oder Mandanten vor dem Zähler prüfen, je Autorisierungsweg und Zählermodus | jeweils V5 bis V7 |
+| `resolve` mit `NONE` je Zählermodus | V5 bis V7 |
+
 **Satztabelle:**
 
 | Satz | Ausgang |
