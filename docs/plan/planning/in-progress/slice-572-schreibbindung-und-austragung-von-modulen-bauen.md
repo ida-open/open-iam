@@ -322,6 +322,12 @@ Registrierung und Lesezugang. Die Gegenproben entfernen die Qualifizierung.
 Gleiche Operationen am regulären Bestand verlangen weder eine andere Startfolge
 noch zusätzliche Anweisungen. Der Zugriff auf andere RecordStore-Tabellen bleibt gleich.
 
+**K10 und K11 bei fehlender Pflichtquelle.** Fehlt im PostgreSQL-Adapter das Verzeichnis
+oder seine Sperrtabelle vollständig, liefert der Werkzeugweg den vereinbarten Lesefehler.
+Je ein Fall verwendet einen frischen Adapter ohne bereits gelesene Schlüsselspalten und
+verlangt `ManifestUnreadable`. Der Werkzeuglauf behandelt diesen Ausgang als `IN_USE`.
+Gegenprobe ist die Schlüsselermittlung außerhalb der Fehlerbehandlung.
+
 **Schreibwege:**
 
 | Weg | Behandlung |
@@ -490,7 +496,8 @@ verwendeten Tabellen in K4, K10 und K11. Die übrigen Pfade samt JDBC-Doppeln st
 **Übergabe für die Katalogquellen am 2026-12-31.** Die Koordination übergibt auf
 `main` bei `24c68a5bf` die direkten Katalogabfragen in `PostgresCatalogDigest.kt`,
 `ObjectVersionProvenanceUpgrade.kt` und `PostgresStores.kt` sowie die SQL-Probe
-`JdbcStandCausesTest.kt`. Die übrigen Pfade für die Namensprüfung gelten unverändert.
+`JdbcStandCausesTest.kt`. Die Übergabe von `PostgresInstallationManifestStore.kt` gilt
+auch für die Fehlerbehandlung beim Fehlen der Verzeichnistabellen.
 
 **Bei Überschneidung.** Fehlt eine Übergabe, ändert sich der vorausgesetzte Vertrag oder beansprucht ein
 anderer Lauf einen betroffenen Pfad, ruht die betroffene Arbeit. Der Implementer meldet das der Koordination
