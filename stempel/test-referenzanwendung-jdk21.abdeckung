@@ -1,6 +1,6 @@
 format 1
 einheit test-referenzanwendung-jdk21
-hash 06c9fc74297de7e97ace882be80016923fc99ca8250377fa2a2281960458617e
+hash 2389281cbb44cdabc42d227bec650252be711801608c489c9b07ffa84a2b6bbf
 klasse 7c4b09db43e1a577 io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000101010101111111111000000000000000
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000001100011
 klasse 07f5c6115bfb6769 io/github/pt9912/openiam/blf/api/ActorIdentities 1111000000000000000
@@ -667,9 +667,9 @@ klasse 321a39ae91b3d95a io/github/pt9912/openiam/blf/engine/ValidationRules 1111
 klasse 25cea4134a2cf520 io/github/pt9912/openiam/blf/engine/ValidationRules$applicable$lambda$2$$inlined$sortedBy$1 10000
 klasse 0c71078c74ad647f io/github/pt9912/openiam/blf/engine/ValidationViews 11011001101111111000000000000000000000000000000000
 klasse 28906f16bc6120c6 io/github/pt9912/openiam/blf/engine/VerifiedBrokerEvent 111111110000000000000000000000000000000
-klasse 4cc07867b5e613e1 io/github/pt9912/openiam/blf/engine/adapter/driving/RecalculationWorker 1111111111111111011111100010000000000000100111111111111110110110100001111111011011101101111111111111111111111
+klasse 4cc07867b5e613e1 io/github/pt9912/openiam/blf/engine/adapter/driving/RecalculationWorker 1111111111111111011111100010000000000000100111111111111110110110100001111111111011111101111111111111111111111
 klasse aadbf23fc45a82df io/github/pt9912/openiam/blf/engine/adapter/driving/RecalculationWorker$Companion 1111
-klasse 3426d1ee1f79bdaf io/github/pt9912/openiam/blf/engine/adapter/driving/RetryPace 11010111100001011110111000011011
+klasse 3426d1ee1f79bdaf io/github/pt9912/openiam/blf/engine/adapter/driving/RetryPace 11010111111111111110111000011011
 klasse 263a2e698e043125 io/github/pt9912/openiam/blf/engine/adapter/driving/RetryPace$1 1111
 klasse 70f1742f05b7d7b3 io/github/pt9912/openiam/blf/model/ActingPrincipal 1101001001010101110001011
 klasse 589a761cdd2fc1e4 io/github/pt9912/openiam/blf/model/ApprovalRole 111111
@@ -829,7 +829,7 @@ klasse 20aec899cc02485f io/github/pt9912/openiam/blf/persistence/postgresql/Kett
 klasse 37ddd21e4a56b3c5 io/github/pt9912/openiam/blf/persistence/postgresql/Kettenglieder$Companion 1111
 klasse 3c37e2597bae9613 io/github/pt9912/openiam/blf/persistence/postgresql/ManifestTables 111111
 klasse 042df4cd274f199d io/github/pt9912/openiam/blf/persistence/postgresql/ModuleOriginProof 11111000011001001111111111111100000000000000000000000000000000000000000000000000000000000000000001110001100011100000001
-klasse d071e5ee0d4600a2 io/github/pt9912/openiam/blf/persistence/postgresql/ModuleSchemaExclusion 100000000000000000000000000000000000000000000000000000000000000111111111111111
+klasse 2a37a5881644f73e io/github/pt9912/openiam/blf/persistence/postgresql/ModuleSchemaExclusion 10000000000000000000000000000000000000000000000000000000000000000000111111111111111
 klasse 0342ea7a539a6c8e io/github/pt9912/openiam/blf/persistence/postgresql/ModuleTable 110010000001001100100000111111000000000000100000010001111
 klasse 6db6e2eca4098827 io/github/pt9912/openiam/blf/persistence/postgresql/ModuleTable$Companion 10001
 klasse b03acbc95f78d1e1 io/github/pt9912/openiam/blf/persistence/postgresql/ModuleTable$Kind 110111
