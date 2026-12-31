@@ -182,6 +182,7 @@ internal class ProcessForeignRowsTest : OriginalStateFixture() {
             assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code, name)
             assertEquals("PERSISTENCE_UNAVAILABLE", failure.message, name)
             assertNull(failure.cause, name)
+            assertEquals(BlfException::class.java, failure.javaClass, name)
             assertEquals(listOf(StoreAnswers.BROKEN), storeMessages { assertEquals(StepOutcome.RETRY, stepAssign(id), name) })
             assertEquals(1L, instance(id).stepAttempts, name)
             assertEquals(emptyList<Any>(), applied, name)

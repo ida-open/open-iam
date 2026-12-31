@@ -123,8 +123,9 @@ internal class RekeyWorld(private val batch: Int = 2) {
         }
     }
     private val writer = PseudonymWriteForms(provider, vault, source.store)
+    val unit = ObservedUnitOfWork(db.unit)
     private val work = PseudonymKeyWork(
-        db.unit, db.tenants, db.counters, db.records, emptyList(), provider, db.writer, db.clock, { true },
+        unit, db.tenants, db.counters, db.records, emptyList(), provider, db.writer, db.clock, { true },
         objects = tracing, batchSize = batch, vault = bound,
     )
 

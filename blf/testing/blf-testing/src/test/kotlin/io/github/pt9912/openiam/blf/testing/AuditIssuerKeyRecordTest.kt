@@ -4,7 +4,6 @@ import io.github.pt9912.openiam.blf.api.AuditChainStore
 import io.github.pt9912.openiam.blf.api.AuditCursorNotFound
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditRecord
-import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.PolicyChange
 import io.github.pt9912.openiam.blf.api.PolicyChangeParameter
@@ -20,7 +19,6 @@ import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -72,8 +70,7 @@ class AuditIssuerKeyRecordTest {
     fun `Wiederkehr einer vollen fremden Seite beendet die Suche beim ersten wiederholten Cursor`() {
         for (count in listOf(100, 200)) {
             val pages = pages(count, hit = 0, foreign = 1..count, reads = count / 100 + 1, fault = Fault.REPEATED_PAGE)
-            val failure = assertThrows(BlfException::class.java) { pages.recorded() }
-            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+            assertRejected(ErrorCode.PERSISTENCE_UNAVAILABLE) { pages.recorded() }
             assertEquals(listOf(null) + (100..count step 100).map { UUID(0, it.toLong()) }, pages.cursors)
         }
     }
@@ -88,8 +85,7 @@ class AuditIssuerKeyRecordTest {
     @Test
     fun `ein eigener Treffer vor dem wiederholten Cursor bestätigt die Abweichung nicht`() {
         val pages = pages(101, hit = 101, foreign = 1..100, reads = 2, fault = Fault.REPEATED_END)
-        val failure = assertThrows(BlfException::class.java) { pages.recorded() }
-        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertRejected(ErrorCode.PERSISTENCE_UNAVAILABLE) { pages.recorded() }
         assertEquals(listOf(null, UUID(0, 100)), pages.cursors)
     }
 
@@ -107,8 +103,7 @@ class AuditIssuerKeyRecordTest {
 
         val extra = pages(101, hit = 2, foreign = 1..1, fault = Fault.EXTRA_ROW)
         assertStoreWarning(StoreAnswers.BROKEN) {
-            val failure = assertThrows(BlfException::class.java) { extra.recorded() }
-            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+            assertRejected(ErrorCode.PERSISTENCE_UNAVAILABLE) { extra.recorded() }
         }
         assertEquals(listOf<UUID?>(null), extra.cursors)
     }
@@ -149,8 +144,7 @@ class AuditIssuerKeyRecordTest {
             for (fault in listOf(Fault.REPEATED_CURSOR, Fault.CURSOR_AFTER_FIRST)) {
                 for (hit in listOf(100, start + 1)) {
                     val pages = pages(start + 2, hit, foreign = 100..100, reads = expected.size, fault = fault)
-                    val failure = assertThrows(BlfException::class.java) { pages.recorded() }
-                    assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+                    assertRejected(ErrorCode.PERSISTENCE_UNAVAILABLE) { pages.recorded() }
                     assertEquals(expected, pages.cursors)
                 }
             }
@@ -199,8 +193,7 @@ class AuditIssuerKeyRecordTest {
 
     private fun assertUnavailable(pages: Pages, expected: List<UUID?>) {
         assertStoreWarning(StoreAnswers.BROKEN) {
-            val failure = assertThrows(BlfException::class.java) { pages.recorded() }
-            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+            assertRejected(ErrorCode.PERSISTENCE_UNAVAILABLE) { pages.recorded() }
         }
         assertEquals(expected, pages.cursors)
     }
@@ -304,10 +297,9 @@ class AuditIssuerKeyRecordTest {
 
         val db = AuditPruefBestand()
         val notReady = AuditIssuerKeyRecord(db.unit, db.store) { false }
-        val failure = assertThrows(BlfException::class.java) {
+        assertRejected(ErrorCode.NOT_INITIALIZED) {
             notReady.isRecorded(TenantId("audit-missing"), ISSUER, BITS)
         }
-        assertEquals(ErrorCode.NOT_INITIALIZED, failure.code)
 
         val tenant = TenantId("audit-paged")
         val scope = TransactionScope.Tenant(tenant)
@@ -343,8 +335,7 @@ class AuditIssuerKeyRecordTest {
         )) {
             val faults = ReadFaults(db.unit, kind, failures = 3)
             val port = AuditIssuerKeyRecord(faults, db.store, maxAttempts = 2) { true }
-            val failure = assertThrows(BlfException::class.java) { port.isRecorded(tenant, ISSUER, BITS) }
-            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+            assertRejected(ErrorCode.PERSISTENCE_UNAVAILABLE) { port.isRecorded(tenant, ISSUER, BITS) }
             assertEquals(count, faults.attempts.size)
         }
     }
@@ -400,10 +391,9 @@ class AuditIssuerKeyRecordTest {
             ): List<AuditRecord> =
                 if (after == null) db.store.records(tx, scope, null, limit) else throw AuditCursorNotFound()
         }
-        val failure = assertThrows(BlfException::class.java) {
+        assertRejected(ErrorCode.PERSISTENCE_UNAVAILABLE) {
             AuditIssuerKeyRecord(db.unit, cursorGone) { true }.isRecorded(tenant, ISSUER, BITS)
         }
-        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
     }
 
     /**
@@ -418,10 +408,9 @@ class AuditIssuerKeyRecordTest {
         val tenant = TenantId("audit-attempts")
         db.append(policy(db, TransactionScope.Tenant(tenant), 1, PolicyChangeParameter.TOKEN_RSA_MIN_BITS), COMMITTED)
         assertTrue(AuditIssuerKeyRecord(db.unit, db.store, maxAttempts = 1) { true }.isRecorded(tenant, ISSUER, BITS))
-        val failure = assertThrows(BlfException::class.java) {
+        assertRejected(ErrorCode.INSTALLATION_CONFIGURATION_INVALID) {
             AuditIssuerKeyRecord(db.unit, db.store, maxAttempts = 0) { true }
         }
-        assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, failure.code)
     }
 
     private fun policy(
