@@ -39,7 +39,7 @@ Disziplin.
      im Kopf bleibt, damit die Rollen-Achse der Erfassung besetzt bleibt. -->
 
 **In diesem Repo:** Die Verifikation fährt die E2E-Targets (jedes bestehende nach `SPEC-542` Anm. 10 Nr. 1; `make help`
-nennt sie) nicht und verlangt keinen Beleg von ihnen; ändert der Diff einen Auslöser nach Nr. 7 dort, laufen sie je
+nennt sie) nicht und verlangt keinen Beleg von ihnen, ausgenommen den Lauf vor dem Review nach dem nächsten Absatz; ändert der Diff einen Auslöser nach Nr. 7 dort, laufen sie je
 Slice einmal an der Closure auf dem Stand, der nach `main` geht ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b),
 [ADR-0112](../../docs/plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). Das geht der Regel vor,
 Sensoren selbst zu fahren. Durchsetzung: Review; permanent. · seit slice-330

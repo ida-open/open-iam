@@ -215,7 +215,8 @@ Die Regeln halten den Speicher des Rechners, nicht die Zahl der Agenten.
 - **`make e2e-embedded`** startet vor dem Review und an der Closure über den
   [Budget-Runner](../../docs/developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen),
   vor dem Review ohne `--closure`. Der direkte Aufruf läuft immer seriell. Speicherdeckel und Zeitgrenze stehen im
-  dokumentierten Aufruf. · seit slice-567 — Auflösungs-Trigger:
+  dokumentierten Aufruf. Bei Exit 124 den Lauf nach der Anleitung dort wiederholen; er belegt keinen roten Test.
+  · seit slice-567 — Auflösungs-Trigger:
   [ADR-0241](../../docs/plan/adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md) wird abgelöst oder `Deprecated`.
 
 Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.

@@ -62,7 +62,8 @@ Exit, Commit, Rechnerprofil, Limits, zeitgleiche Targets, Wartezeit ab erster An
 
 Der Abschlusslauf von `make e2e-embedded` startet über den [Budget-Runner](../../docs/developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen)
 im Modus `auto` mit `--closure`, nicht direkt. §7 nennt dazu Betriebsart (eine oder zwei Gruppen) und den Grund, den der
-Runner ausgibt. `make keycloak-e2e-embedded` läuft wie bisher.
+Runner ausgibt. Exit 124 des Aufrufs ist kein roter Lauf im Sinn des vorigen Absatzes: Nach der Anleitung dort wird der
+Lauf wiederholt, der Slice geht nicht zurück. `make keycloak-e2e-embedded` läuft wie bisher.
 · seit slice-567 — Durchsetzung: Review; Auflösungs-Trigger:
 [ADR-0241](../../docs/plan/adr/0241-zwei-isolierte-gruppen-in-einem-embedded-lauf.md) wird abgelöst oder `Deprecated`.
 
