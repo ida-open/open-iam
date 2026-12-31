@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md)
 
-**Berührte Spec-Stellen:** `SPEC-300` Nr. 2 b), 3 b), d) und e) · `SPEC-386` Nr. 6 · `SPEC-440` Nr. 5 a) und b) ·
+**Berührte Spec-Stellen:** `SPEC-300` Nr. 2 b), 3 b), d) und e) · `SPEC-382` Nr. 2 a) und b) · `SPEC-386` Nr. 6 · `SPEC-440` Nr. 5 a) und b) ·
 `SPEC-441` Nr. 1 a), 2 a) und 3 · `SPEC-302` · `SPEC-304` Nr. 1 (`ISO-07`) · `SPEC-542` Anm. 10
 — gelesen, nicht geändert.
 
@@ -195,6 +195,7 @@ Fälle und bei den beiden Zeilen mit „jeweils A1 bis A3“ zusätzlich A4.
 | `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/` mit `ObjectMutationRightsOrderTest.kt`, `ObjectMutationCommandRightsTest.kt` | ergänzen | Bestehende Engine-Aufbauten mit unveränderter Registry versorgen |
 | Ebenda `FremderVertragInDerObjektoperationTest.kt`, `ObjectCommandsFixture.kt`, `ObjectValidationFixture.kt`, `RelationCommandsFixture.kt` | anpassen | Bestehende Aufbauten mit `rightsMutation` erhalten die passende Registry |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/` mit `MutationRightsWorld.kt`, `ObjectPortKernelFixture.kt` | anpassen | Registry und Autorisierung gehen vom gleichen Mandantenzustand aus. V5 und V6 mit protokolliertem Rechtezähler und beobachtetem Rollback am Speicherdouble in `ObjectMutationSuspensionTest` in der Datei `ObjectMutationPreparationTest.kt` aus A |
+| Ebenda `ProcessPseudonymKernelWorld.kt` und `ProcessValidationKernelWorld.kt` | anpassen | Beide Aufbauten rufen vor der Aktivierung `principal` auf. Dieser Schritt legt den Mandanten bereits im gemeinsamen Speicher an. Bei der Aktivierung Kennung, Zustand, Fassung und Zeitpunkt gegen die bisherigen Startdaten prüfen. |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/IdentityMutationTenantTest.kt` | neu | V8, V9, V12 mit `PersonCreation`, `OrganisationRootCreation` und `IdentityReadAuthorization` über `ObjectComponent` |
 | `tools/repo/process-proof/soll.tsv`, `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/process-proof-check.md` | prüfen und ergänzen | Beide Konstruktorformen der Basiskomposition prüfen. Änderungen an Fällen und geprüfter Bindung im selben Commit in der Target-Zeile und beim Sensor nachziehen |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | erzeugen | Gemeinsame Matrix und Stempel aus den Läufen der jeweiligen Einheiten |
@@ -287,10 +288,11 @@ endete mit Exit 2. Die Berichte zeigen je JDK 91 Fehlschläge aus 32 Varianten. 
 | `SPEC-300` Nr. 3 d) und e), Sperre nach der Vorprüfung und Rücknahme der Zählererhöhung | V5 |
 | `SPEC-300` Nr. 3 e) und `SPEC-441` Nr. 3, Vorprüfung ohne Sperre vor den Ständen | A1 bis A4, V1, V3, V7, V10 |
 | `SPEC-441` Nr. 1 a), 2 a) und 3 f), Abbruch in beiden Prüfungen bei Antwort mit falscher Kennung | A4, V12 |
-| `SPEC-300` Nr. 3 e) und `SPEC-440` Nr. 5 b), nach dem Rechtezähler erneut, vor dem Vergleich der Versionen | V5, V7 |
+| `SPEC-300` Nr. 3 e) und `SPEC-440` Nr. 5 b), nach dem Rechtezähler erneut, vor dem Vergleich der Versionen | V5, V7, V12 |
 | `SPEC-386` Nr. 6: Reihenfolge der Sperren; Wiederholung | V7; V6 |
 | `SPEC-440` Nr. 5 a): Prüfung vor der Bestimmung der Sperrart | V1 |
-| `SPEC-300` Nr. 3 b) und `SPEC-302`, Codes für fehlenden Satz, Löschung und Sperre | A1, A2, V1, V2, V4 |
+| `SPEC-300` Nr. 3 b) und `SPEC-302`, Codes für fehlenden Satz, Löschung und Sperre | A1, A2, V1, V2, V4, V8, V9, V12 |
+| `SPEC-382` Nr. 2 a) und b), Abweisung vor der Auflösung des Principals | V8, V9, V12 |
 | `SPEC-304` Nr. 1 (`ISO-07`), Sperre wartet auf die laufende Mutation | Bestehende Fälle von `TenantRegistryContract` und `UnitOfWorkContract` am Double und in der PostgreSQL-Integration behalten |
 | DoD Vorprüfung / Zweite Prüfung / Driving Ports der Identität | A1 bis A4, V1 bis V4, V7, V10, V11 / V5, V6, V12 / V8, V9 |
 | Fitness Function [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md), Persistenz und Szenarien der IAM-Worker | Bestehende Verträge mit `make contract-test` und Integrationsbeleg nach §2. Kein neuer Adapter oder Worker |
@@ -466,6 +468,14 @@ sind unverändert. Die Überschneidungen betreffen die eigenen Angaben in `harne
 `harness/sensors/test.md`. Die späteren Übergaben bleiben gesperrt. Der erneute Abgleich um 10:21 MEZ
 umfasst zusätzlich die Übergabe von `MemoryPolicySystem.kt` für die Fabrik des vertragsgeprüften
 Rechte-Guards. Der Pfad ist frei. 798 ändert im selben Paket `MemoryObjectCommands.kt` und `ObjectPortDefect.kt`.
+
+**Abgleich der Prozessaufbauten am 31.12.2026 um 10:30 MEZ.** Der Planner hat die §§3 und 4 der
+laufenden Pläne auf `main` bei `a822abc44` und in den Zweigen und Arbeitsbäumen von 567, 568, 642, 776,
+791, 798 und 799 sowie die Zweigdiffs und alle elf Arbeitsbäume einschließlich der drei Prüfbäume
+und neuer Dateien abgeglichen. Beim ersten Nachlauf sind `ProcessPseudonymKernelWorld.kt` und
+`ProcessValidationKernelWorld.kt` in `blf-testing` frei. 568 liest die Fälle in `ProcessPseudonymStepTest.kt`
+und `ProcessValidationStepTest.kt`. Die Korrektur der doppelten Anlage im gemeinsamen Speicher bleibt
+auf die beiden Aufbauten begrenzt.
 
 **Berührung:** [slice-063](../open/slice-063-log-der-ablehnungen.md),
 [slice-568](../in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md),
