@@ -455,13 +455,21 @@ class KompositionsStartTest {
             val intake = checkNotNull(app.calculationIntake)
             val work = app.eventProcessing
             val process = app.processes
+            val steps = app.processSteps
             database.moduleStore.bindingValid = false
             val failure = assertThrows<TransactionFailed> {
                 app.unitOfWork.execute(TransactionScope.Installation) { error("ungeschützte Arbeit") }
             }
             assertEquals(TransactionFailed.Kind.UNAVAILABLE, failure.kind)
             assertNotReady(work, database)
-            assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> { process.claim(TenantId("t")) }.code)
+            val ref = ProcessExecutionRef(TenantId("t"), UUID(0, 1), "c")
+            assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> {
+                process.runDue(BackgroundWork.PROCESS_STEP, WorkScope.AllTenants)
+            }.code)
+            assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> { steps.advance(ref) }.code)
+            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> {
+                process.claim(ref.tenantId)
+            }.code)
             assertEquals(IntakeResult.RETRY, intake.receive("blf_${Basiskomposition.INSTALLATION_ID}_recalculation",
                 InboundMessage("RoleAssignmentChanged.v1", emptyMap(), byteArrayOf())))
             assertEquals(1, database.closes)
