@@ -94,7 +94,45 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-562](done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) §7
   belegt 2163 Sekunden.
   [slice-699](done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) §7
-  belegt 2158 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+  belegt 2158 Sekunden.
+  [slice-572](done/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §7
+  belegt 2895 Sekunden.
+  [slice-799](done/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md) §7
+  belegt 2532 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+- Das Trigger-Audit zu [ADR-0137](../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md)
+  berücksichtigt den [Messbericht](../adr/belege/0137/messbericht-slice-572.md) von slice-572.
+  Profil A verfehlt die Quote im ersten Nachlauf. Der Architect bestätigt die Entscheidung
+  unverändert. Die Ursachenklärung trägt
+  [slice-819](open/slice-819-skalierung-der-neuberechnung-mit-bestaetigter-modulbindung-eingrenzen.md).
+  F-3 und F-5 im [Code-Review](../../reviews/2026-12-31-slice-572-code.md) lösten die erneute
+  Prüfung auch auf der Bereitstellungsseite aus. Das
+  [ergänzende Urteil](../../reviews/2026-12-31-slice-572-architekt-trigger.md) bestätigt die Entscheidung auch
+  dafür unverändert. Die Korrektur und die Gegenproben trägt
+  [slice-572](done/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) K4 und §7.
+  V-3 der [Verifikation](../../reviews/2026-12-31-slice-572-verifikation.md) betrifft zusätzlich die
+  Identität des Bestands bei Leerheitsnachweis und Veröffentlichung. Der
+  [Architect](../../reviews/2026-12-31-slice-572-architekt-trigger-v3.md) bewertet den Schutz und
+  die Vollständigkeit der Layoutquelle erneut. Auch die direkte Verzeichnislesung bei der Übernahme
+  löst die Prüfung von [ADR-0144](../adr/0144-konstruktive-modulbindung-und-vollstaendige-evidenz.md)
+  aus. Beide Entscheidungen bleiben bestehen.
+  [ADR-0147](../adr/0147-vollstaendiger-konstruktiver-modulnachweis.md) verlangt die erneute
+  Zuordnung der Quellen und Gegenproben zu den fünf betroffenen Aussagen.
+  F-6 und V-4 betreffen auch die Systemkataloge und verdeckte Tabellen. Die
+  [Nachschau](../../reviews/2026-12-31-slice-572-code-nachschau-verifikation.md) bestätigt die Korrekturen.
+  Die PostgreSQL-Kontrolle trägt die Übernahme des erneuten Nachlaufs auf den korrigierten Stand.
+  Der [zweite Nachlauf](../adr/belege/0137/messbericht-slice-572-nachlauf-2.md) erreicht in A 1,72620230.
+  Der Auslöser der ersten Nachreihe bleibt eingetreten.
+  Laut [Schlussurteil](../../reviews/2026-12-31-slice-572-architekt-nachlauf.md) ist die Messpflicht erfüllt.
+  Die korrigierte Reihe löst keine weitere Neubewertung aus.
+  Die [Nachverifikation](../../reviews/2026-12-31-slice-572-nachverifikation.md) bestätigt die Zuordnung
+  zu allen fünf Aussagen einschließlich der Gegenproben.
+- Der Lese-Schritt prüft den dritten Beleg zur
+  [Modulbindung](observations/BEO-ALL/aufwand-der-modulschreibbindung-ungemessen/evidence/slice-572.md) und zum
+  [Make-Exit](observations/BEO-ALL/exit-des-skripts-hinter-dem-exit-von-make/evidence/slice-572.md).
+  Der Lese-Schritt erfasst auch die alte Erwartung an die Übernahme der Formtabelle
+  [im Test](observations/BEO-ALL/durchstich-fall-ausserhalb-des-schnitts-lehrt-alten-zustand/evidence/slice-572.md).
+- Der Lese-Schritt berücksichtigt die
+  [Gegenprobe zu V6](observations/BEO-ALL/fall-rot-an-anderer-stelle/evidence/slice-799.md).
 - Das Trigger-Audit zu [ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)
   prüft, ob nach `REVOKED_IN_DOUBT` eine Zuweisung von Hand wieder angelegt wurde. In diesem Fall ist zu prüfen,
   ob der Prozess zu oft ohne Grund entzieht
@@ -169,7 +207,7 @@ vergessen wird.
 | [slice-168](done/slice-168-szenarien-der-rueckfuehrung-mit-dem-kern-und-im-e2e.md)                                                  | Szenarien der Rückführung mit dem Kern und im E2E                                                 | SPEC-239, SPEC-242, SPEC-484                                                                                                                                                                                                                   |
 | [slice-795](done/slice-795-laeufe-der-pseudonymisierung-mit-dem-kern-und-im-e2e-belegen.md)                                         | Läufe der Pseudonymisierung mit dem Kern und im E2E belegen                                       | SPEC-239, SPEC-241, SPEC-242                                                                                                                                                                                                                   |
 | [slice-562](done/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)                                             | Speichervertrag für die Bestätigung von Ständen mit unbekannten Urhebern                          | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md)                                                                                                                                              |
-| [slice-642](open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md)                                                           | Urheber über berechnete Attribute zählen                                                          | SPEC-401, SPEC-004                                                                                                                                                                                                                             |
+| [slice-642](in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md)                                                           | Urheber über berechnete Attribute zählen                                                          | SPEC-401, SPEC-004                                                                                                                                                                                                                             |
 | [slice-775](done/slice-775-gestoerten-mandanten-im-prozess-worker-ueberspringen.md)                                                 | Gestörten Mandanten im Prozess-Worker überspringen                                                | SPEC-486, SPEC-454                                                                                                                                                                                                                             |
 | [slice-777](done/slice-777-gestoerten-mandanten-in-den-uebrigen-laeufen-ueberspringen.md)                                           | Gestörten Mandanten in den übrigen Läufen überspringen                                            | SPEC-486, SPEC-531                                                                                                                                                                                                                             |
 | [slice-780](open/slice-780-eingaben-einer-activity-auf-der-ereignisgrundlage.md)                                                    | Eingaben einer Activity auf der Ereignisgrundlage                                                 | SPEC-401, SPEC-441                                                                                                                                                                                                                             |
@@ -185,7 +223,7 @@ vergessen wird.
 | [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md)                                                             | Neuberechnung vor der Standwahl abwarten                                                          | SPEC-401, SPEC-124                                                                                                                                                                                                                             |
 | [slice-771](done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md)                                          | Herkunft der Modultabellen im Installationsstand nachweisen                                       | SPEC-256, SPEC-428                                                                                                                                                                                                                             |
 | [slice-772](done/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md)                                         | `ModuleUseStore` mit Vertragsfall und PostgreSQL-Adapter bauen                                    | SPEC-441 und PERS-CT-30                                                                                                                                                                                                                        |
-| [slice-572](in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)                                               | Schreibbindung und Austragung von Modulen bauen                                                   | SPEC-256, SPEC-386, SPEC-428, SPEC-441, SPEC-203                                                                                                                                                                                               |
+| [slice-572](done/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)                                               | Schreibbindung und Austragung von Modulen bauen                                                   | SPEC-256, SPEC-386, SPEC-428, SPEC-441, SPEC-203                                                                                                                                                                                               |
 | [slice-316](done/slice-316-explizite-archivabschaltung-anbinden.md)                                                                 | Explizite Archivabschaltung und Wiederanschluss                                                   | SPEC-352, SPEC-411, SPEC-428                                                                                                                                                                                                                   |
 | [slice-312](done/slice-312-produktive-prozessausdruecke-anbinden.md)                                                                | Produktive Prozessausdrücke                                                                       | SPEC-457, SPEC-460, SPEC-462                                                                                                                                                                                                                   |
 | [slice-648](done/slice-648-entzug-im-zweifel.md)                                                                                    | Entzug im Zweifel ausführen                                                                       | SPEC-401, SPEC-123                                                                                                                                                                                                                             |
@@ -193,8 +231,8 @@ vergessen wird.
 | [slice-699](done/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md)                                             | Prozess nach einem Scheitern am geänderten Stand weiterlaufen lassen                              | SPEC-401, SPEC-123, SPEC-124                                                                                                                                                                                                                   |
 | [slice-448](done/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)             | Abweichungen zwischen Fällen und Festlegungen der Port-Module angleichen (Nr. 2, 4, 13–15, 18)    | SPEC-441, SPEC-382, SPEC-383, SPEC-387, SPEC-403, SPEC-128, SPEC-236, SPEC-446, SPEC-256, SPEC-470, SPEC-222, SPEC-314, SPEC-123, SPEC-532, SPEC-402, SPEC-204, SPEC-004, SPEC-239, SPEC-501, SPEC-366, SPEC-483, SPEC-514, SPEC-515, SPEC-530 |
 | [slice-366](done/slice-366-principal-quellen-im-modellausdruck-belegen.md)                                                          | Principal-Quellen im Modellausdruck belegen                                                       | SPEC-460, SPEC-384                                                                                                                                                                                                                             |
-| [slice-799](in-progress/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md)                                    | Mandanten vor Modell, Regelständen und Abbildungen prüfen                                         | SPEC-300, SPEC-386, SPEC-440                                                                                                                                                                                                                   |
-| [slice-798](open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)                                                  | Mandantenkontext, Mandantengrenze und Leserechte im E2E belegen                                   | SPEC-057, SPEC-085, SPEC-126, SPEC-300                                                                                                                                                                                                         |
+| [slice-799](done/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md)                                    | Mandanten vor Modell, Regelständen und Abbildungen prüfen                                         | SPEC-300, SPEC-386, SPEC-440                                                                                                                                                                                                                   |
+| [slice-798](in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)                                                  | Mandantenkontext, Mandantengrenze und Leserechte im E2E belegen                                   | SPEC-057, SPEC-085, SPEC-126, SPEC-300                                                                                                                                                                                                         |
 | [slice-304](done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)                                                           | Regelprüfung und Simulation an der Laufzeit anbinden                                              | SPEC-025, SPEC-033, SPEC-456                                                                                                                                                                                                                   |
 | [slice-568](in-progress/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md)                                          | Rechte und Prüfreaktionen der Objektpfade der Engine bauen                                        | SPEC-440, SPEC-388, SPEC-386, SPEC-366                                                                                                                                                                                                         |
 | [slice-446](done/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md)                           | Zehn Festlegungen in blf-testing einschließlich Vertragsbericht und Prüfzeit der Vormerkungen     | SPEC-443, SPEC-357, SPEC-336, SPEC-087, SPEC-236, SPEC-120, SPEC-235, SPEC-440, SPEC-455, SPEC-429, SPEC-299, SPEC-450, SPEC-388, SPEC-424, SPEC-315, SPEC-454, SPEC-304, SPEC-386, SPEC-081, SPEC-542, SPEC-041                               |
@@ -584,7 +622,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-564](done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
   ([ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3 und 7) geht
   slice-315 und [slice-560](done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) voraus.
-  [slice-572](in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
+  [slice-572](done/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md)
   folgt auf die Closure von 564 und
   560 und die Annahme der Folgeentscheidung zum Austragen. Der Bau belegt den externen Vertrag, die geschützten
   Schreibwege und die Austragung am installierten Stand.
@@ -699,7 +737,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-615](done/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) →
     [slice-316](done/slice-316-explizite-archivabschaltung-anbinden.md) →
     [slice-304](done/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) →
-    [slice-572](in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §3 B nach der Übergabe
+    [slice-572](done/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §3 B nach der Übergabe
     aus 304, 562 und 699. slice-073 und slice-615 dürfen
     tauschen. slice-296 liegt vor allen auf `main`.
   - `ProcessKernel.kt`: slice-296 →
@@ -745,7 +783,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Module austragen: slice-296 →
     [slice-771](done/slice-771-herkunft-der-modultabellen-im-installationsstand-nachweisen.md) →
     [slice-772](done/slice-772-moduleusestore-mit-vertragsfall-und-postgresql-adapter-bauen.md) →
-    [slice-572](in-progress/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md),
+    [slice-572](done/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md),
     dieser auch nach slice-316. Die
     ersten zwei ändern `Basiskomposition.kt` nicht; slice-771 erzeugt seine DDL-Stände erst nach dem Merge von
     slice-280.
@@ -824,8 +862,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-617](done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Danach
     [slice-651](done/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md)
     ([ADR-0167](../adr/0167-ende-des-wartens-bei-fremder-aenderung.md)), dann nebeneinander:
-    slice-651, slice-633 und slice-582 → [slice-642](open/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
-    dieser auch nach slice-296 und slice-434, →
+    slice-651, slice-633 und slice-582 →
+    [slice-642](in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md),
+    dieser auch nach slice-296 und slice-434. Nach 699 darf 642 gemäß §4 in A die interne
+    Abfrage der aktiven Abhängigkeiten samt eigenen Unit-Fällen bauen. Die Abgrenzungen für die
+    Basiskomposition, den Prozesskern und die neue Engine-Datei stehen in §4 von 799, 776 und 568.
+    642 B folgt nach 572, 799, 567, 791, 776 und 568 auf `main`. Erst nach Abschluss von 642 folgt
     [slice-774](open/slice-774-letzten-ausgang-am-neuberechnungsauftrag-speichern.md), dieser auch nach slice-280, →
     [slice-767](open/slice-767-neuberechnung-vor-der-standwahl-abwarten.md); slice-617, slice-296 und slice-775 →
     [slice-641](done/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →
@@ -893,9 +935,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Runtime-Port. slice-797 trägt den Gegenstand von 305 und startet nach slice-434 und nach dem Satz zu `SPEC-025`.
     slice-796 startet, wenn slice-280 und slice-296 auf `main` liegen, und läuft nicht neben Slices, die
     `RuleChecker.kt` ändern.
-    [slice-798](open/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md) ändert allein Tests und Testkit,
-    wartet auf zwei Sätze der Spezifikation und folgt auf
-    [slice-799](in-progress/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md).
+    [slice-798](in-progress/slice-798-mandantenkontext-und-mandantengrenze-im-e2e-belegen.md)
+    ändert allein Tests und Testkit,
+    in A nach §4 allein S7 mit Vertragsfall, Unit-Fall am Double und Sensorangaben. Die Kern-Fixture
+    und die Mandantenprüfung verbleiben bei
+    [slice-799](done/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md).
+    Erst nach 799 in `done/` übernimmt 798 in B den integrierten Stand, wiederholt S7 und baut
+    die E2E-Fälle einschließlich des Anweisungsprotokolls M7.
     Nach slice-434 darf 799 gemäß §4 seines Plans neben 562, 699 und 572 allein die Vorprüfung und
     Lesetransaktion mit eigenen Fällen aus §3 A bauen. `ObjectComponent.kt` bleibt frei.
     Erst nach der Übergabe des integrierten Stands von 572 übernimmt 799 in §3 B die Basiskomposition,

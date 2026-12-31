@@ -1,5 +1,30 @@
 # `make test` — übersetzt die Projekte und fährt ihre Unit-Testeinheiten auf der JVM-Matrix
 
+Die Modulregistrierung prüft Portpflicht, leere Menge, Bindung vor dem Eintrag, Sperre bis zum Commit,
+anschließende Freigabe und Verlust bei laufender Komposition.
+Fehlende Schlüsselspalten bei der ersten Registrierung führen zum technischen Startfehler
+für `blf_installation_module` und zur Freigabe beider Verbindungen.
+Die Startprobe prüft die Freigabe beider Verbindungen nach Bestätigungsfehlern
+bei der Registrierung und bei der folgenden Arbeit. Sie zählt im Startfaden die Sitzung, ihre Bestätigungen
+und den gemeinsamen Schutz vor einem Altwechsel. Nach einer ausgefallenen Bestätigung prüft sie die
+Abweisung an Prozess, Betreiberübergabe, Hintergrundarbeit und Broker sowie das sofortige Schließen der Bindungssitzung.
+Die gespeicherte Ausstellerprüfung verlangt die externe Bereitschaft.
+Die JDBC-Probe meldet den Ausfall nur dem aufrufenden Faden. Der erste Ausfall der
+Bestätigung trifft den zugelassenen Aufruf, der nächste scheitert an der internen Bereitschaft.
+Die Prozessports für Schritte und Hintergrundarbeit weisen die Annahme ab.
+Die direkte Übernahme über `claim` trifft auf den gesperrten Schreibweg.
+Der Abschaltfall wartet vor dem Schließen auf den ersten Verbindungsabruf des Archivfadens.
+Die JDBC-Probe zur Prozessaktivierung verlangt den Ausschluss und die Prüfung der Tabellennamen
+vor der ersten wartenden Tabellensperre. Sie prüft die Suche nach der Herkunft über den
+qualifizierten PostgreSQL-Systemkatalog. Die Startprobe bindet auch die Schlüssel des Verzeichnisses daran.
+Der Werkzeuglauf prüft den Ausschluss vor der Lesung, beide Leerheitsnachweise,
+die Rücknahme eines Probeeintrags nach Lesefehler und INFO erst nach bestätigtem Commit (K1 bis K3, K10).
+
+Der Ergebnisabgleich für Embedded prüft die Testauswahl gegen die registrierten Fälle und JUnit-Berichte.
+Die Gegenfälle decken Lücken, doppelte Fälle, geteilte Klassen und fehlende zeitliche Überschneidung ab.
+Auch bei passendem XML fallen eine Methode ohne Instanz, eine Instanz ohne Methode und eine geteilte Klasse auf.
+Eine leere Gruppe scheitert bereits vor dem Vergleich der Laufzeiten.
+
 Der Speichervertrag von `AuditLog` prüft in `PERS-CT-07` auch die Kette einer bisherigen und einer ausgelassenen
 Prozessauswahl mit festem Prüfwert für die erste und vorgegebenem kanonischem Inhalt für die zweite.
 Bei einer gemeinsamen Kette mehrerer Mandanten schlagen `ISO-06` und `PERS-CT-07` fehl.
@@ -24,6 +49,31 @@ Er prüft die vollständige Schrittfolge vor dem Aufteilen in Varianten
 und weist verfrühte Befehle und eine doppelte Wiederaufnahme ab.
 
 ## Vertrag
+
+`ModuleWriteUnitOfWorkTest` prüft in Installation und Mandant den Schutz der Arbeitstransaktion vor
+jedem Aufruf der Facharbeit (A1), die Abweisung einer geschlossenen Bindung auch nach Neubindung (A2)
+und den Ausschlussversuch für beide gebundenen Namen vor und nach Commit bzw. Rollback (A3).
+
+`ObjectMutationPreparationTest` prüft die Vorbereitung eines Objektbefehls an zwei Zugängen zum selben
+Speicher. Die Vorprüfung liest den Mandantensatz ohne Sperre. Bei fehlendem, gelöschtem, gesperrtem
+oder zur Löschung vorgemerktem Mandanten prüft der Fall den Fehlercode und dass der Lesezugang
+geschlossen bleibt. Bei aktivem Mandanten läuft der Leseauftrag nach Abschluss der Vorprüfung in
+einer eigenen Transaktion. Dabei genügt eine wertgleiche Kennung. Nach einer Sperre prüft
+der nächste Aufruf den Mandanten erneut. Nennt die Antwort auf `find` eine andere Kennung,
+bricht die Vorprüfung in jedem Zustand des gelieferten Satzes mit `PERSISTENCE_UNAVAILABLE`
+ab. Der Lesezugang bleibt geschlossen.
+
+Bei Objekt- und Relationsbefehlen trennt `ObjectCommandTenantTest` im Testkit Vorprüfung,
+Lesetransaktion und Schreibversuch. Bei Abweisung in der Vorprüfung erreicht der Aufruf weder die Sperrwahl
+noch den Rechtezähler, auch bei Modellfehler. Im aktiven Mandanten liegt die geteilte Prüfung
+bei beiden Zählermodi und Autorisierungswegen vor dem Vergleich der Stände.
+`ObjectMutationSuspensionTest` protokolliert am Speicherdouble eine Sperre nach der Lesetransaktion
+oder nach einem Versionskonflikt. Er prüft die Rücknahme der Zählererhöhung und die erneute Vorprüfung
+beim Wiederholen. `ObjectMutationBindingTest` prüft den Aufbau ohne Registry.
+`IdentityMutationTenantTest` bindet die Anlage von Personen und Organisationseinheiten an den
+Objektport. Bei Abweisung in der Vorprüfung bleiben Modell und Principalzuordnung ungelesen. Nach der
+Sperre eines zuvor aktiven Mandanten prüft der Fall bei beiden Zählermodi und Autorisierungswegen die
+Antwortkennung vor dem Zustand, die Rücknahme der Erhöhung und den Abbruch vor dem Versionsvergleich.
 
 `RuleGraphCalculationPreviewTest` prüft die Stände bei Abbruch der Vorschau. Die Fälle der Vorteileprüfung
 prüfen, wann das Modell in der Antwort steht und welche Angaben das Ereignis des Befehls übernimmt.

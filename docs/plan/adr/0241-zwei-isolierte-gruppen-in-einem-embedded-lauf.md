@@ -1,8 +1,8 @@
 # ADR-0241: Zwei isolierte Gruppen in einem Embedded-Lauf
 
-**Status:** Proposed
+**Status:** Accepted
 
-**Datum:** 2026-12-30
+**Datum:** 2026-12-31
 
 **Autor:** OpenAI Codex (Architect)
 
@@ -101,6 +101,7 @@ Ressourcengrenzen gelten die Prüfungen des Rechnerprofils weiter.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-30 | Proposed | Messung der beiden Gruppen am 30.12.2026 |
+| 2026-12-31 | Accepted | Entscheidung des Auftraggebers nach [Review und Nachschau](../../reviews/2026-12-30-slice-816-plan-review.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

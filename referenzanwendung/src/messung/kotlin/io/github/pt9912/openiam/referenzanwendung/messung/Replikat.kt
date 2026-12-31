@@ -59,7 +59,8 @@ object Replikat {
     private fun ausfuehren(url: String, nummer: Int, signal: File): Endmeldung {
         lateinit var verbindungen: MessendeVerbindungen
         val katalog = Katalogmessung()
-        val app = aufbau(url, katalog) { vorrat -> MessendeVerbindungen(vorrat).also { verbindungen = it } }
+        val bindung = Messbindung { DriverManager.getConnection(url) }
+        val app = aufbau(bindung, katalog) { vorrat -> MessendeVerbindungen(vorrat, bindung).also { verbindungen = it } }
         return app.komposition.use {
             val verarbeitet = AtomicInteger()
             val port = BackgroundWorkPort { work, scope ->
@@ -82,7 +83,8 @@ object Replikat {
             }
             File(signal, "katalog-$nummer.csv").writeText(katalog.zeilen(nummer).joinToString("\n", postfix = "\n"))
             val fehler = worker.lastFailure.get()?.let(::fehlerText) ?: "-"
-            Endmeldung(verarbeitet.get(), fehler, grundeinstellung(app.persistence))
+            val nachweis = bindung.nachweis(verbindungen.ausleihen)
+            Endmeldung(verarbeitet.get(), fehler, grundeinstellung(app.persistence) + " " + nachweis)
         }
     }
 
@@ -96,8 +98,7 @@ object Replikat {
     private fun fehlerText(fehler: Throwable): String =
         "${fehler::class.java.name}: ${fehler.message}".replace('\n', ' ').replace('\r', ' ')
 
-    private fun aufbau(url: String, katalog: Katalogmessung, lease: (() -> Connection) -> () -> Connection): Aufbau {
-        val connect = { DriverManager.getConnection(url) }
+    private fun aufbau(connect: () -> Connection, katalog: Katalogmessung, lease: (() -> Connection) -> () -> Connection): Aufbau {
         return when (System.getenv("MESSUNG_PROFIL") ?: "legacy") {
             "legacy" -> {
                 val app = MessIdentity.app(connect, lease = lease, workerCatalog = katalog::binden)
@@ -106,6 +107,7 @@ object Replikat {
             "modell" -> {
                 val app = BlfModelComposition(connect, BlfModelMeasurement.INSTALLATION,
                     lease = lease, workerCatalog = katalog::binden)
+                app.attach(MessLookup.MANDANT)
                 Aufbau(app, app.recalculation, app.persistence)
             }
             else -> error("Unbekanntes Messprofil")

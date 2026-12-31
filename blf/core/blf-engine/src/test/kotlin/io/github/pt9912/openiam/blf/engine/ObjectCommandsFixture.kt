@@ -45,6 +45,7 @@ import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -188,6 +189,7 @@ internal abstract class ObjectCommandsFixture {
     ) = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state),
         InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
+        tenants = state.activeTenants(),
         counters = counters, isManagedType = { it == managedType }, guards = listOf(guard), rightsMutation = bound,
         pseudonymEquality = equality, versionProvenance = provenance ?: memoryObjects,
         standCauses = InMemoryStandCauses(state), pseudonymForms = forms,
@@ -267,3 +269,6 @@ internal abstract class ObjectCommandsFixture {
         )
     }
 }
+
+/** Die vorhandenen Befehlsfälle verwenden den aktiven Bestand aus dem Aufbau ihrer Autorisierung. */
+internal fun InMemoryState.activeTenants() = InMemoryTenants(tenants.associateWithTo(mutableMapOf()) { TenantState.ACTIVE })

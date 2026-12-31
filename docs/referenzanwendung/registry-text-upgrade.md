@@ -464,7 +464,8 @@ Was der Katalog belegt und wann Sie ihn übernehmen, steht im Leitfaden zum Rest
 [Tabellen übernehmen](../user/betrieb-restore.md#installierte-objekt--und-relationstabellen-übernehmen).
 
 **Neue Installation:** Bei einer frischen Ableitung des Referenzschemas entstehen `replay-layouts.manifest` für die
-Sicherungsunterlagen und `replay-layouts.sql` für die gemeinsame Installation mit dem erzeugten DDL. Archivieren Sie die
+Sicherungsunterlagen und zwei SQL-Dateien. Führen Sie `replay-locks.sql`, das erzeugte DDL und `replay-layouts.sql`
+in dieser Reihenfolge in einer Transaktion aus. Bei Belegung bricht bereits der erste Schritt ab. Archivieren Sie die
 Manifestdatei mit der eindeutigen Versions- und Sicherungszuordnung in den Installationsunterlagen.
 
 **Ältere Sicherung ohne Katalog:** Beenden Sie alle Schreiber und verhindern Sie Neustarts bis zum Abschluss der

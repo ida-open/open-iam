@@ -20,6 +20,7 @@ internal class PostgresInstallationModules(classLoader: ClassLoader, private val
 
     fun inspect(tx: Transaction): TableFacts {
         if (tx.scope != TransactionScope.Installation) throw ScopeViolation()
+        PublicModuleTables.requireSame(tx.jdbc(null), PublicModuleTables.proof)
         val modules = checkNotNull(ModuleOriginProof.read(JdbcRecordSql(tx.jdbc(null)))) {
             "Kein Nachweis der Modultabellen eingerichtet"
         }
@@ -35,7 +36,7 @@ internal class PostgresInstallationModules(classLoader: ClassLoader, private val
 internal fun Transaction.observeModuleTables(tables: Set<TableIdentity>): List<TableFact> =
     jdbc(null).createStatement().use { statement ->
         tables.map { table ->
-            val state = statement.executeQuery("SELECT 1 FROM ${identifier(table.name)} LIMIT 1").use {
+            val state = statement.executeQuery("SELECT 1 FROM public.${identifier(table.name)} LIMIT 1").use {
                 if (it.next()) TableState.OCCUPIED else TableState.EMPTY
             }
             TableFact(table, state)

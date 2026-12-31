@@ -42,7 +42,7 @@ offene Position, entzieht der Prozess im Zweifel wie sonst auch, statt den Versu
 **Schnitt** (2026-12-25, nach dem [Planreview](../../../reviews/2026-12-25-slice-648-plan-review.md), F-1): aus
 [slice-648](../done/slice-648-entzug-im-zweifel.md), dazu C15 aus
 [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md). Ob O das Attribut aus der Ereignisversion
-trägt, sagt erst die Abfrage aus [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
+trägt, sagt erst die Abfrage aus [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md).
 
 **Ist:** Bei einem unbestimmten Attribut neben eigenen Schreibungen scheitert der Versuch; ein Recht entsteht nicht.
 
@@ -101,7 +101,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `ProcessStandwahl.kt` (`blf-process`) | update | Wahl bei unbestimmtem Attribut auf N; Wert von O mit der Abfrage aus [slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) |
+| `ProcessStandwahl.kt` (`blf-process`) | update | Wahl bei unbestimmtem Attribut auf N; Wert von O mit der Abfrage aus [slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) |
 | `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessStepAudit.kt`, `ProcessFieldEvidence.kt` (`blf-process`) | update | Eingang am `EVALUATE_RULE` bei nicht leerer Liste, Resultat ohne `decisionId`, Audit, Herkunft des Befehls |
 | neue Klasse in `blf-process` (Tests) | neu | Zellen der Stufe Unit |
 | `ProzessEreignisgrundlageDurchstichTest.kt` | update | Z10 |
@@ -141,7 +141,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-648](../done/slice-648-entzug-im-zweifel.md),
-[slice-642](slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
+[slice-642](../in-progress/slice-642-urheber-ueber-berechnete-attribute-zaehlen.md) und
 [slice-767](slice-767-neuberechnung-vor-der-standwahl-abwarten.md) liegen in `done/`. Kein Slice in `in-progress/`
 nennt in §3 `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder `ProcessKernel.kt` (Ort: die Pläne in `in-progress/`).
 Das [Planreview](../../../reviews/2026-12-25-slice-790-plan-review.md) ist eingearbeitet, und der Nutzer hat den Bau

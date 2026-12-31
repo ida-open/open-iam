@@ -45,6 +45,8 @@ class PostgresModuleInventory private constructor(private val artifacts: SortedM
         }
     }
 
+    internal val artifactNames: Set<String> get() = artifacts.keys.toSet()
+
     /** Alle zugeordneten Tabellen. */
     internal val tables: Set<String> = artifacts.values.flatten().mapTo(TreeSet()) { it.name }
 
