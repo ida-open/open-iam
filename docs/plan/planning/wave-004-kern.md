@@ -98,7 +98,9 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
   [slice-572](done/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) §7
   belegt 2895 Sekunden.
   [slice-799](done/slice-799-mandanten-vor-modell-regelstaenden-und-abbildungen-pruefen.md) §7
-  belegt 2532 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
+  belegt 2532 Sekunden.
+  [slice-567](in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) §7
+  belegt 2167 Sekunden. Alle Messungen liegen über der Schwelle von 1200 Sekunden.
 - Das Trigger-Audit zu [ADR-0137](../adr/0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md)
   berücksichtigt den [Messbericht](../adr/belege/0137/messbericht-slice-572.md) von slice-572.
   Profil A verfehlt die Quote im ersten Nachlauf. Der Architect bestätigt die Entscheidung
@@ -921,13 +923,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Abweisungen am Aussteller: slice-280 → slice-745. slice-280 legt den ersten Worker in `blf-security` an
     und ändert dieselbe Schemaressource.
   - Fehler der Worker: slice-280 → slice-777 → slice-567, dieser auch nach slice-784. Die Texte des Architects dazu
-    stehen auf `main`. 567 A ändert allein `TenantRun` mit seinen Unit-Fällen. Nach 562 und 699
-    kann 567 die Übernahme und die Worker in B bearbeiten. Die Wiederaufnahme folgt dem Nachweis von
-    W4, W5 und W14. Dazu kommen am Worker die Lauf-Fälle aus 739 und der Aussteller aus 745.
-    Beide Kompositionen mit den Worker-Fabriken und die gemeinsamen Nachweise übernimmt 567
-    nach 572 und 799 vom integrierten Hauptzweig.
-    `RecalculationRunner.kt` geht nacheinander an 567 und 791. Die Koordination vergibt den Pfad
-    nach Verfügbarkeit, der zweite übernimmt den integrierten Stand des ersten.
+    stehen auf `main`. slice-567 ist abgeschlossen, mit den Lauf-Fällen aus 739, dem Aussteller aus 745
+    und beiden Kompositionen. `RecalculationRunner.kt` geht danach an 791, der den integrierten Stand
+    von 567 übernimmt.
   - Regelwirkungen, Prozessausdrücke, Runtime und Engine-Grenzen:
     slice-317 → slice-302 → slice-303 → slice-304 (vollständige
     Writerintegration von 302 nach 317, disjunkte 302-Grundlagen wie unten).

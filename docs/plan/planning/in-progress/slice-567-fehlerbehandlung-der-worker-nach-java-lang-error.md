@@ -105,35 +105,35 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Anhalten der JVM:** W1, W6, W7 und W10.
-- [ ] **Fortsetzen oder anhalten:** W2 bis W5a, W8, W9, W12a und W13 bis W15 mit W14a.
-- [ ] **Meldung:** W11, W12 und W12a. Betreiberanleitung und Beispiel unterscheiden die Fehlerarten,
+- [x] **Anhalten der JVM:** W1, W6, W7 und W10.
+- [x] **Fortsetzen oder anhalten:** W2 bis W5a, W8, W9, W12a und W13 bis W15 mit W14a.
+- [x] **Meldung:** W11, W12 und W12a. Betreiberanleitung und Beispiel unterscheiden die Fehlerarten,
       beide Namensräume der Metriken und die Wiederaufnahme nach einem Neustart.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Der Slice ändert beide Verdrahtungen der Referenzanwendung. Der Implementer fährt `make e2e-embedded`
+- [x] Der Slice ändert beide Verdrahtungen der Referenzanwendung. Der Implementer fährt `make e2e-embedded`
       einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure
       bleiben geschuldet.
-- [ ] §7 nennt je E2E-Lauf auch Rechnerprofil, Limits, zeitgleiche Targets, Wartezeit ab erster Anfrage und
+- [x] §7 nennt je E2E-Lauf auch Rechnerprofil, Limits, zeitgleiche Targets, Wartezeit ab erster Anfrage und
       Laufzeit nach `SPEC-542` Anm. 10 Nr. 6 b). Ohne Nachweis der Parallelität laufen die Targets seriell.
-- [ ] `make gates` grün. Unabhängige Verifikation der DoD liegt vor.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün. Unabhängige Verifikation der DoD liegt vor.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -587,9 +587,13 @@ dasteht.
 - Für den Abgleich des Schlüsselbestands plante kein Slice einen Träger seiner Fälle. — **Ausgang:** entfallen; dieser
   Slice trägt sie (W3).
 - Ein Abbruch nach einem früheren Fehler darf keine weitere Einheit beginnen. W13c und die Proben zum
-  Abbruch in `TenantRunTest` bleiben erhalten. **Ausgang:** bei Closure.
+  Abbruch in `TenantRunTest` bleiben erhalten. **Ausgang:** entfallen. Der Fall „fehlende Bereitschaft und Abbruch
+  haben Vorrang vor einem früheren Error“ belegt W13c, W13d den Abbruch in der Gruppe der Pseudonymisierung. Die
+  Mutation, die die Unterbrechung missachtet, wird rot
+  ([Verifikation](../../../reviews/2026-12-31-slice-567-verifikation.md), Probe 14).
 - Ein Fall mit `OutOfMemoryError` stört die JVM des Testlaufs, wenn er den Fehler wirklich auslöst statt ihn zu werfen.
-  — **Ausgang:** bei Closure.
+  — **Ausgang:** entfallen. Jeder Fall wirft ein vorbereitetes Fehlerobjekt, keiner füllt den Speicher. Den Standard
+  `Runtime.halt` prüfen eigene Kindprozesse mit Speicher- und Zeitgrenze (`HaltChild.kt`).
 - `make process-proof-check` hielt den Körper der Prozessübernahme in `ProcessKernel.claimGroup` und die Bedingung der
   Prüfung in `ProcessClaimPlanner.plan`. Beide sind in diesem Slice verschoben. **Ausgang:** entfallen. Die Auswahl hält
   sie am neuen Ort (§3 B), ohne einen Eintrag zu verlieren.
@@ -659,12 +663,51 @@ Rechner `legion7i16` mit 20 logischen CPUs und 32.580.616 KiB RAM. Zeiten in MEZ
 [ADR-0242](../../adr/0242-vorabtest-als-ersten-embedded-abschlusslauf-anrechnen.md), und der Commit hat gewechselt
 (`SPEC-542` Anm. 10 Nr. 6 b) (2), (3) und (5)). Deshalb lief die ganze Folge auf `f65e06ab0`.
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die gemeinsame Behandlung in `blf-model` trägt alle fünf Worker. W4, W5 und W14 lagen vor
+  der Wiederaufnahme, wie in §4 verlangt. `make process-proof-check` hält die verschobenen Körper der Übernahme.
+- **Was ging anders als geplant:**
+  - Das [Review](../../../reviews/2026-12-31-slice-567-review.md) fand drei blockierende Befunde. Die Messung einer
+    angehaltenen Arbeit endete mit dem Worker statt mit dem Replikat, so stand es auch im Plan (F-1). Ein
+    `VirtualMachineError` in `advance` sperrte den Platz auf Dauer (F-2). Drei Fälle hingen an echter Zeit (F-3).
+    Die [Nachschau](../../../reviews/2026-12-31-slice-567-review-r2.md) bestätigt die Korrekturen zu F-1 bis F-6.
+  - Die [Verifikation](../../../reviews/2026-12-31-slice-567-verifikation.md) fand am Prozesskern zwei Zellen ohne Fall
+    (V-1, V-2). Die [Nachverifikation](../../../reviews/2026-12-31-slice-567-verifikation-r2.md) bestätigt sie als
+    behoben. Weil sich Testcode änderte, liefen beide E2E-Targets erneut.
+  - Die Läufe von `make e2e-embedded` starteten direkt und liefen damit in einem Testprozess, auch die beiden an der
+    Closure. Der [Budget-Runner](../../../developer/bauen-und-testen.md#embedded-mit-zwei-testprozessen) mit zwei
+    Gruppen kam nicht zum Einsatz, weil weder der Auftrag noch die Rollen ihn nannten. Die Belege bleiben gültig.
+    Ob der Runner zwei Gruppen gewählt hätte, ist nicht geprüft. Zwei Arbeiten in eigenen Zweigen, beim Abschluss
+    noch nicht auf `main`, setzen hier an: `e2e-runner-in-rollen` nennt den Runner in den Rollen, slice-821 ändert die
+    Bindung der Freigabe für zwei Gruppen.
+- **Steering-Loop-Eintrag:**
+  - Neuer Sensor: Die Fälle zu Fehlern der Worker, zu Übernahme und Platz laufen in `make test`,
+    liegt in `harness/sensors/test.md`.
+  - Neuer Sensor: Die Sollform hält `ProcessClaimGroup` und die Prüfung nach der letzten Lease,
+    liegt in `harness/sensors/process-proof-check.md`.
+  - Gelernt: Gilt eine Zelle für zwei Arbeiten, braucht jede ihren eigenen Fall und ihre eigene rote Mutation. Der Fall
+    an der Neuberechnung blieb grün, während derselbe Bruch am Prozesskern unbemerkt blieb. §3 führt dafür die Tabelle
+    „Abgleich beider Arbeiten je Zelle“. Die Klasse ist als `BEO-ALL/tragende-stelle-ohne-fall` schon verkörpert.
+- **Beobachtungs-Register (`../observations/`):** je Klasse eine Datei `evidence/slice-567.md`.
+  - Neu: `BEO-ALL/pflichtlauf-am-vorgesehenen-runner-vorbei` (direkter Aufruf der Embedded-Läufe) und
+    `BEO-ALL/sperre-ohne-ausgang-auf-dem-zweiten-eingang` (F-2).
+  - Wieder aufgetreten: `BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest` (F-1),
+    `BEO-ALL/flackernder-fall-unter-last` (F-3), `BEO-ALL/aufraeumen-endet-beim-ersten-fehler` (F-4),
+    `BEO-ALL/anleitung-verweist-auf-nicht-sichtbare-daten` (F-5), `BEO-ALL/tragende-stelle-ohne-fall` (V-1, V-2) und
+    `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` (2.167 Sekunden).
+  - Ohne Eintrag: F-6 kostete allein zusätzliche Aufrufe und ist behoben, F-7 ist kein Mangel, F-8 ist durch die Läufe
+    oben erledigt. `BEO-ALL/weitere-einheit-nach-fadenabbruch` trat nicht wieder auf.
+- **Folge-Slices:** Keine neuen. Die Ausnahmen der Satztabelle tragen
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md),
+  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) und
+  [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
+  [slice-711](../open/slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) bindet `EVENT_DELIVERY` an die
+  gemeinsame Behandlung, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) nutzt die
+  Gruppengrenze. `RecalculationRunner.kt` geht nach der Integration an
+  [slice-791](../in-progress/slice-791-fremde-zeilen-ausserhalb-der-engine-verwerfen.md).
+- **Risiken aus §6:** Alle vier entfallen, Begründung dort. Keines bleibt offen.
+- **Paarungen:** Bei diesem Abschluss geprüft. Beide Zielorte tragen `seit slice-567`, die genannten Folge-Slices liegen
+  im Lifecycle, die genannten Kennungen liegen mit Beleg im Register. Das Kästchen in §2 setzt die Wellen-Closure.
+- **Übernahme:** Die genannten Commits liegen im Zweig. Sie kommen ohne Rebase und ohne Squash auf `main`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

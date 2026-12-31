@@ -317,8 +317,7 @@ des Koordinators am 2026-12-25 freigegeben, nach den genannten Vorgängern.
 
 **Berührung:** Die eigene Gruppe einer Activity und die nach `SPEC-486` Nr. 5 e), die
 [slice-567](../in-progress/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md)
-baut, sind dieselbe Grenze. Wer als
-Zweiter baut, nutzt die des Ersten.
+gebaut hat (`ProcessClaimGroup`), sind dieselbe Grenze. Dieser Slice nutzt sie.
 
 **Reihenfolge:**
 [slice-804](../done/slice-804-gehaltene-koerper-ohne-treffer-in-process-proof-check-melden.md)
