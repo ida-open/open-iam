@@ -86,10 +86,10 @@ import java.util.UUID
 
 /**
  * Object-Komponente: setzt `ObjectCommandPort` und `ObjectQueryPort` als Transaktionsskript um (SPEC-440 Nr. 5).
- * Reihenfolge eines ändernden Aufrufs mit Rechteprüfung: Form, Vorprüfung des Mandanten, Sperrwahl,
- * Rechtezähler, erneute Prüfung des Mandanten, Versionsvergleich der Stände, Principal, Ledger, Berechtigung,
- * Existenz und Version, Schema, Objekt, Outbox, Mitschreibende, Ledger-Aufzeichnung und Audit. Eine Abweisung wegen
- * unbekannter Typ- oder Attributkennung oder mit `OBJECT_NOT_FOUND` erfasst ein Ereignis `REJECTED` nach SPEC-442.
+ * Mit [ObjectMutationRights] prüft jeder Versuch den Mandanten vor der Sperrwahl und erneut zwischen Rechtezähler
+ * und Versionsvergleich. [MutationAuthorizationStep.completeMutation] läuft beim Replay oder nach der
+ * Teilnehmersperre. Eine Abweisung wegen unbekannter Typ- oder Attributkennung oder mit `OBJECT_NOT_FOUND`
+ * erfasst ein Ereignis `REJECTED` nach SPEC-442.
  * Bei `CONFLICT` läuft das Skript erneut, insgesamt höchstens [maxAttempts] mal (SPEC-441 Nr. 2 e)).
  *
  * Objekt- und Relationsereignisse gehen über [events] in die Outbox. Das Objekt und seine eingebetteten

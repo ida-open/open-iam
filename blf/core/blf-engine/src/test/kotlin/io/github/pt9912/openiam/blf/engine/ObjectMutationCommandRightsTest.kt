@@ -92,17 +92,13 @@ import org.junit.jupiter.api.assertThrows
 import java.time.Instant
 import java.util.UUID
 
-/**
- * `delete`, `createRelation` und `deleteRelation` mit gebundener Rechteprüfung. Die Doubles protokollieren
- * die Aufrufe von Sperren, Wächtern und Speicher. Weitere Fälle lesen das Delta und die Aufträge
- * bei `create` und `update` mit eingebetteten Relationen.
- */
-internal class ObjectMutationCommandRightsTest {
-    private val tenant = TenantId("t")
-    private val scope = TransactionScope.Tenant(tenant)
-    private val state = InMemoryState().apply { tenants += tenant }
-    private val unitOfWork = InMemoryUnitOfWork(state)
-    private val phases = mutableListOf<String>()
+/** Gemeinsame Objekt- und Relationsbestände mit protokollierten Sperren und Schreibzugriffen. */
+internal abstract class ObjectMutationCommandFixture {
+    protected val tenant = TenantId("t")
+    protected val scope = TransactionScope.Tenant(tenant)
+    protected val state = InMemoryState().apply { tenants += tenant }
+    protected val unitOfWork = InMemoryUnitOfWork(state)
+    protected val phases = mutableListOf<String>()
 
     private fun phase(name: String) {
         if (phases.lastOrNull() != name) phases += name
@@ -116,8 +112,8 @@ internal class ObjectMutationCommandRightsTest {
         PropertyDefinition("mail", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
     ), listOf(link.definition, owner.definition, peer.definition))
     private val person = SchemaSnapshot("person", "", listOf(PropertyDefinition("name", DataType.TEXT)), emptyList())
-    private val stub = StubCatalog(listOf(note, person))
-    private val catalog = object : CatalogView by stub {
+    protected val stub = StubCatalog(listOf(note, person))
+    protected val catalog = object : CatalogView by stub {
         override fun relation(relationTypeId: String) =
             listOf(link, owner, peer).singleOrNull { it.definition.relationId == relationTypeId }
 
@@ -128,11 +124,11 @@ internal class ObjectMutationCommandRightsTest {
         }
     }
 
-    private var model: ObjectMutationModel? = modelOf()
-    private val dormant = mutableSetOf<String>()
-    private var advantage = false
-    private var checkedChange: RightsChange? = null
-    private val rightsGuard = object : RightsChangeGuard {
+    protected var model: ObjectMutationModel? = modelOf()
+    protected val dormant = mutableSetOf<String>()
+    protected var advantage = false
+    protected var checkedChange: RightsChange? = null
+    protected val rightsGuard = object : RightsChangeGuard {
         override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
             requireOwnTenant(tx, tenantId)
             phase("Rechte öffnen")
@@ -157,9 +153,9 @@ internal class ObjectMutationCommandRightsTest {
         relations.map { it.relationTypeId in dormant }
     }
 
-    private val relationRows = mutableMapOf<UUID, RelationInstance>()
+    protected val relationRows = mutableMapOf<UUID, RelationInstance>()
     private val readRelations = mutableSetOf<RelationInstance>()
-    private val relationStore = object : RelationStore {
+    protected val relationStore = object : RelationStore {
         override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
             relationRows[relationId]?.takeIf { it.relationTypeId == relationTypeId }
                 .also { requireOwnTenant(tx, tenantId); phase("Lesen") }
@@ -212,10 +208,10 @@ internal class ObjectMutationCommandRightsTest {
      * Steuert `ObjectStore.delete` des Doubles: `deleteGranted` falsch ist ein Löschen gegen eine andere Version
      * (`false`, `SPEC-441` Nr. 4 b)), `deleteFailure` ist die Verletzung des Speichers (`SPEC-441` Nr. 4 c)).
      */
-    private var deleteGranted = true
-    private var deleteFailure: RuntimeException? = null
-    private val memory = InMemoryObjects(state)
-    private val objects = object : ObjectStore by memory {
+    protected var deleteGranted = true
+    protected var deleteFailure: RuntimeException? = null
+    protected val memory = InMemoryObjects(state)
+    protected val objects = object : ObjectStore by memory {
         override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? {
             requireOwnTenant(tx, tenantId)
             phase("Lesen")
@@ -245,8 +241,8 @@ internal class ObjectMutationCommandRightsTest {
         }
     }
 
-    private val base = PermissionAuthorization(state)
-    private val authorization = object : AuthorizationStep by base, MutationAuthorizationStep {
+    protected val base = PermissionAuthorization(state)
+    protected val authorization: AuthorizationStep = object : AuthorizationStep by base, MutationAuthorizationStep {
         override fun beginMutation(tx: Transaction, context: SecurityContext): Caller {
             phase("Mandant")
             return base.resolve(tx, context, LockMode.SHARED)
@@ -257,7 +253,7 @@ internal class ObjectMutationCommandRightsTest {
             return MutationCaller(caller, ActorRecord(caller.principal.issuer, caller.principal.principalId))
         }
     }
-    private val counters = object : CounterStore {
+    protected val counters = object : CounterStore {
         override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?):
             Long {
             requireOwnTenant(tx, tenantId)
@@ -268,17 +264,17 @@ internal class ObjectMutationCommandRightsTest {
 
         override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
     }
-    private val participated = mutableListOf<MutationChange>()
+    protected val participated = mutableListOf<MutationChange>()
 
     /** Operation und genannter Mandant jedes Aufrufs eines Teilnehmers, in der Reihenfolge der Aufrufe. */
-    private val participantTenants = mutableListOf<Pair<String, TenantId>>()
+    protected val participantTenants = mutableListOf<Pair<String, TenantId>>()
 
     /** Die Einträge des Löschprotokolls, die der Speicher bekam. */
-    private val deletions = mutableListOf<DeletionEntry>()
+    protected val deletions = mutableListOf<DeletionEntry>()
 
     /** Ein Objektbefehl schreibt über `apply` mit; ohne ihn ruft keine Operation `apply`. */
-    private var objectCommands = false
-    private val participant = object : MutationParticipant {
+    protected var objectCommands = false
+    protected val participant = object : MutationParticipant {
         override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) {
             requireOwnTenant(tx, tenantId)
             participantTenants += "lock" to tenantId
@@ -309,16 +305,16 @@ internal class ObjectMutationCommandRightsTest {
             participated += change
         }
     }
-    private var permit = true
+    protected var permit = true
 
     /** Die Änderungen, die der Guard vor der Wirkung zur Prüfung bekam (`SPEC-366` Nr. 1 a)). */
-    private val guarded = mutableListOf<GuardObservation>()
-    private val guard = testGuard { _, _, change ->
+    protected val guarded = mutableListOf<GuardObservation>()
+    protected val guard = testGuard { _, _, change ->
         guarded += GuardObservation(change, base.questions.toList(), readRelations.toSet())
         phase("MutationGuard")
         if (permit) MutationVerdict.Allow else MutationVerdict.Reject(ErrorCode.ACCESS_DENIED)
     }
-    private val ledger = object : CommandLedger by InMemoryLedger(state) {
+    protected val ledger = object : CommandLedger by InMemoryLedger(state) {
         override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) =
             requireOwnTenant(tx, tenantId)
     }
@@ -341,7 +337,7 @@ internal class ObjectMutationCommandRightsTest {
         override fun destroyKeys(tenantId: TenantId): KeyDestruction = error("nicht gebraucht")
     }
 
-    private fun component(
+    protected fun component(
         recalculation: RecalculationScheduler? = null, managedType: String? = null, managedRelation: String? = null,
     ) = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state), catalog,
@@ -356,25 +352,25 @@ internal class ObjectMutationCommandRightsTest {
         pseudonymKeys = keys,
         standCauses = InMemoryStandCauses(state),
     )
-    private val port = component()
+    protected val port = component()
 
     /** Wie [port], mit [scheduler]; allein die Fälle zu Auftrag und Anlegen fahren ihn. */
-    private val scheduling = component(scheduler)
-    private val writer = EngineObjectWriter(
+    protected val scheduling = component(scheduler)
+    protected val writer = EngineObjectWriter(
         objects, catalog, OutboxEventWriter(InMemoryOutbox(state)), { Instant.EPOCH }, UUID::randomUUID, null,
         rights = rights, versionProvenance = memory,
     )
-    private val caller = SecurityContext(
+    protected val caller = SecurityContext(
         principalId = "writer", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value,
         identityId = null, permissions = setOf("object.read", "object.delete", "relation.create", "relation.delete"),
         authenticatedAt = Instant.EPOCH, correlationId = UUID.randomUUID().toString(),
     )
 
-    private val p = seed("person", UUID(0, 1), mapOf("name" to TypedValue.Text("P")))
-    private val q = seed("person", UUID(0, 2), mapOf("name" to TypedValue.Text("Q")))
-    private val n = seed("note", UUID(0, 3), mapOf("title" to TypedValue.Text("N")))
-    private val m = seed("note", UUID(0, 4), mapOf("title" to TypedValue.Text("M")))
-    private val linked = relation(LINK, n.id, p.id, UUID(0, 11))
+    protected val p = seed("person", UUID(0, 1), mapOf("name" to TypedValue.Text("P")))
+    protected val q = seed("person", UUID(0, 2), mapOf("name" to TypedValue.Text("Q")))
+    protected val n = seed("note", UUID(0, 3), mapOf("title" to TypedValue.Text("N")))
+    protected val m = seed("note", UUID(0, 4), mapOf("title" to TypedValue.Text("M")))
+    protected val linked = relation(LINK, n.id, p.id, UUID(0, 11))
     private val peered = relation(PEER, m.id, n.id, UUID(0, 12))
 
     private fun seed(typeId: String, id: UUID, values: Map<String, TypedValue>): ObjectInstance =
@@ -383,6 +379,15 @@ internal class ObjectMutationCommandRightsTest {
     private fun relation(type: String, source: UUID, target: UUID, id: UUID) =
         RelationInstance(tenant, id, type, source, target, 1).also { relationRows[id] = it }
 
+    protected val creator = caller.copy(permissions = caller.permissions + "object.create")
+}
+
+/**
+ * `delete`, `createRelation` und `deleteRelation` mit gebundener Rechteprüfung. Die Doubles protokollieren
+ * die Aufrufe von Sperren, Wächtern und Speicher. Weitere Fälle lesen das Delta und die Aufträge
+ * bei `create` und `update` mit eingebetteten Relationen.
+ */
+internal class ObjectMutationCommandRightsTest : ObjectMutationCommandFixture() {
     private fun mode(prepare: (Transaction) -> ObjectMutationRights.Prepared?): CounterMode =
         unitOfWork.execute(scope) { tx -> checkNotNull(prepare(tx)).mode }
 
@@ -887,8 +892,6 @@ internal class ObjectMutationCommandRightsTest {
         phases.clear()
     }
 
-    private val creator = caller.copy(permissions = caller.permissions + "object.create")
-
     private fun createOwned() = scheduling.create(creator, ObjectCreation("create-note", "note",
         mapOf("title" to TypedValue.Text("C")), relations = listOf(RelationAddition(OWNER, p.id))))
 
@@ -1057,7 +1060,10 @@ internal class ObjectMutationCommandRightsTest {
         assertManagedRejected("Typ") { component(managedType = "note").deleteRelation(caller, deletion) }
         assertManagedRejected("Relation") { component(managedRelation = LINK).deleteRelation(caller, deletion) }
     }
+}
 
+/** Mandantenprüfung und Sperrfolge mit einfacher und geteilter Autorisierung. */
+internal class ObjectCommandTenantTest : ObjectMutationCommandFixture() {
     /**
      * @spec SPEC-300 Nr. 3 b), d) und e) Die Vorprüfung weist vor Lesetransaktion und Rechtezähler ab.
      * @spec SPEC-302 TENANT_SUSPENDED bei gesperrtem Mandanten
@@ -1206,7 +1212,7 @@ internal class ObjectMutationCommandRightsTest {
         )
         private fun access(name: String) = object : UnitOfWork {
             override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
-                assertEquals(this@ObjectMutationCommandRightsTest.scope, scope)
+                assertEquals(this@ObjectCommandTenantTest.scope, scope)
                 trace += name
                 return unitOfWork.execute(scope, work)
             }
@@ -1232,21 +1238,19 @@ internal class ObjectMutationCommandRightsTest {
             )
         }
     }
-
-    private companion object {
-        val SUMMARY_RULE = """
-            {"formatVersion":"1","packageId":"pfad","version":"1","schemaRefs":["note","person"],"rules":[
-              {"ruleId":"summary","typeId":"note","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
-                "attributeId":"summary","value":{"op":"attr","source":"resource","name":"name","path":["owner"]}}}
-            ]}
-        """.trimIndent()
-        const val LINK = "link"
-        const val PEER = "peer"
-        const val OWNER = "owner"
-    }
 }
 
-private data class GuardObservation(
+private val SUMMARY_RULE = """
+    {"formatVersion":"1","packageId":"pfad","version":"1","schemaRefs":["note","person"],"rules":[
+      {"ruleId":"summary","typeId":"note","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+        "attributeId":"summary","value":{"op":"attr","source":"resource","name":"name","path":["owner"]}}}
+    ]}
+""".trimIndent()
+private const val LINK = "link"
+private const val PEER = "peer"
+private const val OWNER = "owner"
+
+internal data class GuardObservation(
     val change: MutationChange,
     val questions: List<Question>,
     val relations: Set<RelationInstance>,
